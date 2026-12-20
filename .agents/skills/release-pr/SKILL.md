@@ -80,7 +80,7 @@ question or a soft "probably fine" is not one.
 
 1. **Watch the deploy** (`deploy.yml`): every check workflow runs again, then the backup step
    when migrations ship, `flyctl deploy` and the smoke tests on the Fly origin: the web's `/health`, Publikace's
-   `/sign-in`, Účty's `/admin/sign-in`, Schůzky's `/sign-in` and Portál's `/sign-in` and
+   `/sign-in`, Žádosti's `/admin/sign-in`, Schůzky's `/sign-in` and Portál's `/sign-in` and
    `/manual`. Never
    start a manual backup over `fly ssh`; the pipeline takes it.
 2. **Check production lightly**: the pages, sign-in, images and PDFs from the stores, the

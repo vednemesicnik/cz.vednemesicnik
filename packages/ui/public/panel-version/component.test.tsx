@@ -8,14 +8,14 @@ import { PanelVersion } from './component.tsx'
 describe('PanelVersion', () => {
   it('links a release to its notes in a new tab', async () => {
     let html = await renderToString(
-      <PanelVersion version={{ kind: 'release', tag: 'ucty-v1.0.0', version: '1.0.0' }} />,
+      <PanelVersion version={{ kind: 'release', tag: 'zadosti-v1.0.0', version: '1.0.0' }} />,
     )
     let link = /<a [^>]*>/.exec(html)?.[0] ?? ''
     assert.match(link, /class="rmxc-[^" ]+"/)
     assert.doesNotMatch(html, /class="[^"]*vdm-(?!sr-only)/)
     assert.match(
       link,
-      /href="https:\/\/github\.com\/vednemesicnik\/cz\.vednemesicnik\/releases\/tag\/ucty-v1\.0\.0"/,
+      /href="https:\/\/github\.com\/vednemesicnik\/cz\.vednemesicnik\/releases\/tag\/zadosti-v1\.0\.0"/,
     )
     assert.match(link, /target="_blank"/)
     assert.match(link, /rel="noopener"/)

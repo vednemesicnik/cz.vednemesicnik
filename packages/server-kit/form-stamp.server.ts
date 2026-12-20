@@ -7,7 +7,7 @@ import {
 /**
  * The honeypot of a public form, which `FormStampFields` (`@vednemesicnik/ui`) draws: a field no
  * person fills, and the instant the form was drawn, signed so that a bot cannot backdate it.
- * Each app signs for a purpose of its own (`'ucty-form-drawn:'`), so a stamp from one form never
+ * Each app signs for a purpose of its own (`'zadosti-form-drawn:'`), so a stamp from one form never
  * passes another's.
  */
 

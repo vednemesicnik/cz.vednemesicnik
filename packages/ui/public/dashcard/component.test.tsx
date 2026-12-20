@@ -26,8 +26,8 @@ describe('Dashcard', () => {
   it('is one link in the grid, named in the design’s order', async () => {
     let html = await renderToString(
       <Dashcards>
-        <Dashcard href="https://ucty.vednemesicnik.test/admin/requests">
-          <DashcardSource>Účty</DashcardSource>
+        <Dashcard href="https://zadosti.vednemesicnik.test/admin/requests">
+          <DashcardSource>Žádosti</DashcardSource>
           <DashcardCount>2</DashcardCount>
           <DashcardLabel>Žádosti o účet</DashcardLabel>
           <DashcardMeta>nejdéle čeká 4 dny</DashcardMeta>
@@ -36,9 +36,9 @@ describe('Dashcard', () => {
     )
     assert.match(
       html,
-      /<ul data-dashcards="" class="rmxc-[^"]+"><li class="rmxc-[^"]+"><a data-dashcard="" href="https:\/\/ucty.vednemesicnik.test\/admin\/requests" class="rmxc-[^"]+">/,
+      /<ul data-dashcards="" class="rmxc-[^"]+"><li class="rmxc-[^"]+"><a data-dashcard="" href="https:\/\/zadosti.vednemesicnik.test\/admin\/requests" class="rmxc-[^"]+">/,
     )
-    assert.equal(heard(html), 'Účty, 2, Žádosti o účet, nejdéle čeká 4 dny')
+    assert.equal(heard(html), 'Žádosti, 2, Žádosti o účet, nejdéle čeká 4 dny')
     assert.match(html, /<span aria-hidden="true" class="rmxc-[^"]+">→<\/span>/)
     assert.doesNotMatch(html, /class="[^"]*vdm-(?!sr-only)/)
   })

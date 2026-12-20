@@ -31,7 +31,7 @@ const PRODUCTION: Environment = {
   NODE_ENV: 'production',
   SESSION_SECRET: 'fake-session-secret',
   TOKEN_KEY: Buffer.alloc(32, 3).toString('base64'),
-  UCTY_ORIGIN: 'https://ucty.vednemesicnik.test',
+  ZADOSTI_ORIGIN: 'https://zadosti.vednemesicnik.test',
 }
 
 async function inTemporaryDirectory(run: (directory: string) => Promise<void>): Promise<void> {
@@ -198,18 +198,21 @@ describe('createSchuzky', () => {
     )
   })
 
-  it('refuses production without an address of Účty, or with one that is not https', async () => {
-    for (let origin of [undefined, 'ucty', 'http://ucty.vednemesicnik.test']) {
-      await assert.rejects(createSchuzky({ ...PRODUCTION, UCTY_ORIGIN: origin }), /UCTY_ORIGIN/)
+  it('refuses production without an address of Žádosti, or with one that is not https', async () => {
+    for (let origin of [undefined, 'zadosti', 'http://zadosti.vednemesicnik.test']) {
+      await assert.rejects(
+        createSchuzky({ ...PRODUCTION, ZADOSTI_ORIGIN: origin }),
+        /ZADOSTI_ORIGIN/,
+      )
     }
   })
 
-  it('refuses a short secret of Účty and starts without one', async () => {
+  it('refuses a short secret of Žádosti and starts without one', async () => {
     await assert.rejects(
-      createSchuzky({ ...PRODUCTION, UCTY_STATUS_SECRET: 'short' }),
-      /UCTY_STATUS_SECRET musí mít aspoň 32 znaků\./,
+      createSchuzky({ ...PRODUCTION, ZADOSTI_STATUS_SECRET: 'short' }),
+      /ZADOSTI_STATUS_SECRET musí mít aspoň 32 znaků\./,
     )
-    await withApp({ ...PRODUCTION, UCTY_STATUS_SECRET: undefined }, async (fetch) => {
+    await withApp({ ...PRODUCTION, ZADOSTI_STATUS_SECRET: undefined }, async (fetch) => {
       assert.equal((await fetch('/sign-in')).status, 200)
     })
   })
@@ -221,10 +224,10 @@ describe('createSchuzky', () => {
     )
   })
 
-  it('never runs the fake Účty as production', async () => {
+  it('never runs the fake Žádosti as production', async () => {
     await assert.rejects(
       createSchuzky(PRODUCTION, { askRequestStatus: async () => ({ kind: 'none' }) }),
-      /Falešné Účty/,
+      /Falešné Žádosti/,
     )
   })
 

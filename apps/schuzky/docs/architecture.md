@@ -15,7 +15,7 @@ flowchart LR
   end
   subgraph Fly["Fly.io"]
     APP["Schůzky<br/>Remix 3, Node 26, SQLite"]
-    ACC["Účty<br/>apps/ucty"]
+    ACC["Žádosti<br/>apps/zadosti"]
     PORTAL["Portál<br/>apps/portal"]
   end
   subgraph Google["Google Workspace"]
@@ -41,14 +41,14 @@ flowchart LR
 
 ## The stack
 
-The same as Publikace and Účty, so that Schůzky runs behind the host of the
+The same as Publikace and Žádosti, so that Schůzky runs behind the host of the
 `cz.vednemesicnik` monorepo (`apps/schuzky`) as they do:
 
 - **Remix 3** server rendering, Node 26 (`Temporal`, `node:sqlite`, TypeScript stripping).
 - **SQLite** on a Fly.io volume, migrations applied on start, the same `remix db` layout and
   backup as Publikace.
 - **Design system** and the generic components from `@vednemesicnik/ui` (`packages/ui`), as in
-  Publikace and Účty.
+  Publikace and Žádosti.
 - **The server code the Remix apps share** from `@vednemesicnik/server-kit`
   (`packages/server-kit`): the asset server, the database's opening and migrating, the
   environment rule, the release gate, the Google sign-in and its sessions, the account the app works
@@ -59,7 +59,7 @@ The same as Publikace and Účty, so that Schůzky runs behind the host of the
   `{ fetch, close }`; it owns no process and refuses a misconfiguration before anything is opened.
   `server.ts` is the host for working on the app alone.
 - **Production**: `schuzky.vednemesicnik.cz`, one more host behind the front server in the Fly app
-  `cz-vednemesicnik`, in the same process as the web, Publikace and Účty
+  `cz-vednemesicnik`, in the same process as the web, Publikace and Žádosti
   (`docs/_deploy-to-fly.md` § Schůzky):
   - its variables are `SCHUZKY_<name>`, handed over without the prefix by the host's one rule for
     every app (`server/app-environment.ts`), with the host's own `NODE_ENV`; on Fly anything but
@@ -856,7 +856,7 @@ _ended_ card without a read; the nightly check catches that move for them:
 | Reminders          | every day 8:00 | deadline tomorrow → remind non-voters; deadline passed and a date still to come → remind the organiser (every 2 days); cancelled the next night → warn the organiser                                                                                                                                                         |
 | Event check        | every day 2:00 | the read above for every confirmed meeting, also after its stored end, and what became of a confirmation without an answer                                                                                                                                                                                                   |
 | Past and abandoned | every day 2:30 | confirmed and ended → _Proběhlo_, after its event is read again; not confirmed 14 days after the last date → _Zrušeno_, once the organiser was warned on an earlier day                                                                                                                                                      |
-| Session sweep      | every day 3:00 | deletes expired sessions, as Účty's job does, and the users left with no session, meeting or administrator role                                                                                                                                                                                                              |
+| Session sweep      | every day 3:00 | deletes expired sessions, as Žádosti's job does, and the users left with no session, meeting or administrator role                                                                                                                                                                                                           |
 | Retention          | every day 3:10 | deletes meetings and all that is theirs 12 months after the end, a past one after its event lost its guests from outside the domain and its description, people no meeting invites, pending votes that can no longer be confirmed, not even after an extension, and confirmed ones whose address the meeting does not invite |
 | Limit sweep        | every hour     | deletes the counted link requests older than an hour                                                                                                                                                                                                                                                                         |
 
@@ -957,7 +957,7 @@ before it asks for their groups and writes the session, so for a moment a new us
 ## E-mail
 
 **The app renders its own e-mails and hands them straight to the mail service** of `schuzky@`,
-`SCRIPT__Mail__Send`, through the server kit's `createMailer()`, as Účty does (log 0145). An
+`SCRIPT__Mail__Send`, through the server kit's `createMailer()`, as Žádosti does (log 0145). An
 e-mail's data and its words are apart:
 
 - **`app/mail/send-notice.server.ts`** is the interface the app sends through: each e-mail is data
@@ -1001,19 +1001,19 @@ and the warning count in and are never refused by, and the open link's own 100 a
 
 The sending mailbox is a new `schuzky@vednemesicnik.cz` with a mail service of its own, sender
 _Schůzky Vedneměsíčník_ (decided 5 Dec 2026), as each app sends from a mailbox of its own
-(Účty from `ucty@`, #1288). `oznameni@` was turned down: its one Apps Script quota of
+(Žádosti from `zadosti@`, #1288). `oznameni@` was turned down: its one Apps Script quota of
 1 500 recipients a day carries the web's sign-in links and account notices, and until #1288
-all of Účty's mail; Schůzky has no total daily cap, and text an organiser wrote, sent to outside
+all of Žádosti's mail; Schůzky has no total daily cap, and text an organiser wrote, sent to outside
 addresses, should not weigh on the reputation of the mailbox that sends sign-in links.
 
-## Účty, the account app
+## Žádosti, the account app
 
-[Účty](../../ucty/docs/architecture.md) (`apps/ucty`, `ucty.vednemesicnik.cz`) is where members
+[Žádosti](../../zadosti/docs/architecture.md) (`apps/zadosti`, `zadosti.vednemesicnik.cz`) is where members
 and editors-in-chief ask for an account on the domain (decided 23 Nov 2026, named 30 Nov 2026).
 Schůzky depends on it only through:
 
 1. a link without personal data (`?from=schuzky`);
-2. `POST /api/v1/requests/status`, in Účty's first version, signed with HMAC like the mail
+2. `POST /api/v1/requests/status`, in Žádosti's first version, signed with HMAC like the mail
    service under Schůzky's own secret (`STATUS_SECRET_SCHUZKY` there), answering whether a request
    from an address is pending and since which day (`13d`); done, declined or never are all
    `pending: false`.
@@ -1022,11 +1022,11 @@ Schůzky depends on it only through:
 beside the calendars' estimate, so the page arrives whole and nothing moves on it afterwards. It is
 asked only where its answer would show (`hasAccountPrompt()` in `domain/account-prompt.ts`): for a
 guest with the meeting cookie and nobody signed in, until the meeting is cancelled or over. No
-answer is kept. Účty has 500 ms; after a timeout, a network error, a status other than 200 or an
+answer is kept. Žádosti has 500 ms; after a timeout, a network error, a status other than 200 or an
 answer outside the contract the page is drawn with the nudge, unless it was put away, and for 60
-seconds the process asks nobody, so a dead Účty slows only the pages opened in the same half second,
+seconds the process asks nobody, so a dead Žádosti slows only the pages opened in the same half second,
 once a minute. A refusal (4xx) and an answer outside the contract are reported as errors, since they
-do not pass by themselves; the rest is only logged. Without `UCTY_STATUS_SECRET` the app never asks.
+do not pass by themselves; the rest is only logged. Without `ZADOSTI_STATUS_SECRET` the app never asks.
 
 _Teď ne_ is an island (`AccountNudge`): it hides the nudge and posts `/m/{key}/account-prompt` in the
 background, which writes `INVITEE.prompt_dismissed_at`. The answer is awaited by nobody; a write that
@@ -1067,6 +1067,6 @@ votes.
 | `GAS_MAIL_SEND_URL`, `GAS_MAIL_SEND_SECRET`               | the mail service of `schuzky@`, which sends what the app rendered; required in production                                                       |
 | `DATABASE_PATH`                                           | SQLite file, `./db/schuzky.sqlite` by default                                                                                                   |
 | `APP_ORIGIN`                                              | where the app is reached, `http://localhost:44300` outside production                                                                           |
-| `UCTY_ORIGIN`                                             | where Účty is reached, `http://localhost:44200` outside production; production refuses to start without it or without `https`                   |
-| `UCTY_STATUS_SECRET`                                      | signs the status call, the value of `STATUS_SECRET_SCHUZKY` in Účty, at least 32 characters; without it the app never asks                      |
+| `ZADOSTI_ORIGIN`                                          | where Žádosti is reached, `http://localhost:44200` outside production; production refuses to start without it or without `https`                |
+| `ZADOSTI_STATUS_SECRET`                                   | signs the status call, the value of `STATUS_SECRET_SCHUZKY` in Žádosti, at least 32 characters; without it the app never asks                   |
 | `SOURCE_SECRET_PORTAL`                                    | proves Portál's question of what waits, the value of `SOURCE_SECRET_SCHUZKY` in Portál, at least 32 characters; without it the path answers 404 |

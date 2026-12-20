@@ -12,7 +12,7 @@ import type { Notice, NoticeMeeting } from './send-notice.server.ts'
  * are somebody's text: they are escaped and never tied, so they read as typed.
  */
 
-/** The display name of `schuzky@`, named for the app as `ucty@`'s and `publikace@`'s are. */
+/** The display name of `schuzky@`, named for the app as `zadosti@`'s and `publikace@`'s are. */
 const SENDER_NAME = 'Schůzky Vedneměsíčník'
 
 const SMALL_STYLE = 'margin:0 0 16px;font-size:13px;line-height:1.6'

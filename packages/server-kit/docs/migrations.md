@@ -1,6 +1,6 @@
 # Migrations
 
-How every Remix app of the repository (Publikace, Účty, Schůzky, Portál) shapes and changes its
+How every Remix app of the repository (Publikace, Žádosti, Schůzky, Portál) shapes and changes its
 SQLite database. It binds each of them whole: an app's guide adds only its own defaults, the
 file its database is opened from and the name of its `create<App>`.
 
@@ -120,7 +120,7 @@ the example to copy.
   `20261211120000_cuid_row_ids` (with triggers), Portál's `20261220120000_cuid_row_ids` and
   Schůzky's `20261225120000_cuid_row_ids` (without) do it. When something outside the table holds
   a row's old number, the copy sets `rowid` to it, and every later rebuild of that table copies
-  `rowid` too: Účty's `20261221120000_cuid_row_ids` does, because its decision e-mail's key names
+  `rowid` too: Žádosti's `20261221120000_cuid_row_ids` does, because its decision e-mail's key names
   the request by it. Schůzky's keeps such a key as data instead, in `notices.mail_key`. An ID kept
   inside JSON goes through the map too: Schůzky's translates the slot IDs that key
   `pending_votes.choices`.

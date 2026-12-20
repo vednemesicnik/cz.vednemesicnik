@@ -14,7 +14,7 @@ export type SharedHintContext = { hintId: string }
 const sharedHintStyle = css({ display: 'flex', flexDirection: 'column', gap: '8px' })
 
 /**
- * Fields that share one hint, written once under all of them (Účty's `10a`: the name and the
+ * Fields that share one hint, written once under all of them (Žádosti's `10a`: the name and the
  * surname). Every `Field` inside names the hint in its description. Not a `fieldset`: the fields
  * have no legend to name a group by. Its attributes reach the `<div>` as they are, a `mix`
  * included.

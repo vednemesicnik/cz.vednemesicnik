@@ -6,7 +6,7 @@ import { neverAnswer } from './fake-request-status.server.ts'
 import { createRequestStatus, STATUS_PAUSE, type RequestStatus } from './request-status.server.ts'
 
 const EMAIL = 'ondra.cerny@external.test'
-const ORIGIN = 'https://ucty.vednemesicnik.test'
+const ORIGIN = 'https://zadosti.vednemesicnik.test'
 const SECRET = 'fictional-status-secret-of-the-suite'
 const START = Temporal.Instant.from('2026-12-13T10:00:00Z')
 const UNAVAILABLE: RequestStatus = { kind: 'unavailable' }

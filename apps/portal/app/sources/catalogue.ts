@@ -9,7 +9,7 @@ import {
   REVIEW_TITLE,
   SCHUZKY_LABEL,
   type DueWords,
-  UCTY_LABEL,
+  ZADOSTI_LABEL,
   VOTING_DUE,
 } from './source-words.ts'
 
@@ -77,8 +77,8 @@ export const CATALOGUE: Catalogue = [
     freshFor: Temporal.Duration.from({ seconds: 30 }),
     isSlow: false,
     kinds: { requests: { group: 'waiting', title: REQUESTS_TITLE } },
-    label: UCTY_LABEL,
-    name: 'ucty',
+    label: ZADOSTI_LABEL,
+    name: 'zadosti',
   },
   {
     freshFor: Temporal.Duration.from({ seconds: 30 }),

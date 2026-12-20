@@ -2,7 +2,7 @@ import { signInSessions } from '@vednemesicnik/server-kit/sign-in/sessions.serve
 
 /**
  * How long a sign-in lasts: seven days from the moment it happened, whatever happens after, as
- * Publikace's and Účty's (`10a`, decided 5 Dec 2026). In hours, because an instant is added to by
+ * Publikace's and Žádosti's (`10a`, decided 5 Dec 2026). In hours, because an instant is added to by
  * exact time, never by calendar days.
  */
 export const SESSION_LIFETIME = Temporal.Duration.from({ hours: 7 * 24 })

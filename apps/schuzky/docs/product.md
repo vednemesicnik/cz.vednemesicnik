@@ -43,7 +43,7 @@ remove such a person from ⋯ in the overview (`17h`); nobody the organiser invi
 Their vote and their links go with them, and a confirmation e-mail still in their inbox no longer
 adds them back.
 
-Technical accounts on the domain (`publikace.app@`, `web.app@`, `oznameni@`, `ucty@`, `schuzky.app@`, `schuzky@`…) can
+Technical accounts on the domain (`publikace.app@`, `web.app@`, `oznameni@`, `zadosti@`, `schuzky.app@`, `schuzky@`…) can
 sign in like anybody on the domain, but nobody invites them, so they see nothing. Who may
 _organise_ is a list of groups in Settings (`16a`), so a technical account cannot create
 meetings either. The first list is Výbor spolku, Šéfredakce and Redakční rada; the administrators
@@ -64,7 +64,7 @@ flowchart LR
   C -- no --> E[Personal link<br/>10b]
   D --> F[Vote with own calendar<br/>13a]
   E --> G[Vote without calendar<br/>13b]
-  G -. optional .-> H[Request a domain account<br/>Účty, 15e]
+  G -. optional .-> H[Request a domain account<br/>Žádosti, 15e]
   F --> I[Organiser sees votes<br/>14a]
   G --> I
   I --> J[Organiser confirms date<br/>14c]
@@ -296,10 +296,10 @@ come. After that there is nothing to choose, so the next e-mail is the warning, 
 last proposed date. The cancellation that follows e-mails nobody: every date has long passed and
 there is none to free.
 
-## The account on the domain — Účty
+## The account on the domain — Žádosti
 
 Requesting an account is **not part of Schůzky** (decided 23 Nov 2026). It is
-[Účty](../../ucty/docs/product.md) (`apps/ucty`), for the members whose account was not created on
+[Žádosti](../../zadosti/docs/product.md) (`apps/zadosti`), for the members whose account was not created on
 admission and for the editors-in-chief. Schůzky is the only app that links to it (`13b`, `15e`),
 and asks it whether a request from an address is pending, to swap the nudge for the request's
 status (`13d`).
@@ -307,21 +307,21 @@ status (`13d`).
 **Who sees it.** A guest on the page their personal link opens, while voting, while the organiser
 picks the date and once the date is confirmed, as the last thing above the others' votes. A cancelled
 meeting has neither. A visitor of the open link has only typed an address, so the app neither shows
-them the nudge nor asks Účty about it; somebody signed in on the domain has an account and sees
+them the nudge nor asks Žádosti about it; somebody signed in on the domain has an account and sees
 neither, also on a personal link sent to the address they had before it.
 
-| The request when the page opens       | _Teď ne_ | In the nudge's place |
-| ------------------------------------- | -------- | -------------------- |
-| waits                                 | either   | the request's status |
-| does not wait, or Účty did not answer | no       | the nudge            |
-| does not wait, or Účty did not answer | yes      | nothing              |
+| The request when the page opens          | _Teď ne_ | In the nudge's place |
+| ---------------------------------------- | -------- | -------------------- |
+| waits                                    | either   | the request's status |
+| does not wait, or Žádosti did not answer | no       | the nudge            |
+| does not wait, or Žádosti did not answer | yes      | nothing              |
 
 _Teď ne_ puts the nudge away in that one meeting, for good; the next meeting has it again. It
-disappears at once, without loading the page, so a vote made and not sent stays. Účty opens in a new
+disappears at once, without loading the page, so a vote made and not sent stays. Žádosti opens in a new
 tab for the same reason. The account the nudge is for opens later meetings the person is invited to
 by the new address; this one stays with the personal link (§ Not in the first version).
 
-What Schůzky needs from it, all in Účty's design ([its canvas](https://claude.ai/artifact/AgzM5UUeghPpCXgRmjHNe5), page 30):
+What Schůzky needs from it, all in Žádosti's design ([its canvas](https://claude.ai/artifact/AgzM5UUeghPpCXgRmjHNe5), page 30):
 
 - a public entry URL that takes no personal data in the query string;
 - its own e-mail verification (Schůzky does not vouch for a guest's address);

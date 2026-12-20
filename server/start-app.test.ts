@@ -95,20 +95,22 @@ describe('startApp', () => {
 
   test('names the app whose start failed', async () => {
     const logError = vi.fn()
-    const ucty = startApp({
+    const zadosti = startApp({
       environment: ENVIRONMENT,
       load: async () => async () => {
         throw new Error('Chybí povinná proměnná prostředí ADMIN_EMAIL.')
       },
       logError,
-      name: 'ucty',
+      name: 'zadosti',
     })
 
-    const response = await ucty.fetch(new Request('http://ucty.localhost/'))
+    const response = await zadosti.fetch(
+      new Request('http://zadosti.localhost/'),
+    )
 
     expect(response.status).toBe(503)
     expect(logError).toHaveBeenCalledWith(
-      '[ucty] the start failed:',
+      '[zadosti] the start failed:',
       expect.any(Error),
     )
   })

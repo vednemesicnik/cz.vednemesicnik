@@ -1,0 +1,812 @@
+import { mkdtemp, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { DatabaseSync } from 'node:sqlite'
+import * as assert from '@vednemesicnik/server-kit/assert.ts'
+import { after, before, describe, it } from 'remix/test'
+import type { MailMessage } from '@vednemesicnik/server-kit/mail/mailer.server.ts'
+import { EMAIL_LOGO_URL } from '@vednemesicnik/server-kit/mail/document.server.ts'
+import { signFormStamp } from '@vednemesicnik/server-kit/form-stamp.server.ts'
+import { createTestBrowser } from '@vednemesicnik/server-kit/fixtures/test-browser.ts'
+import {
+  HONEYPOT_FIELD,
+  STAMP_FIELD,
+} from '@vednemesicnik/ui/public/form-stamp-fields/component.tsx'
+
+import { FORM_STAMP_PURPOSE } from '../../domain/request-form.ts'
+import { type Environment, sessionSecrets } from '../../environment.server.ts'
+import {
+  createFakeMailer,
+  type FakeMailer,
+} from '@vednemesicnik/server-kit/mail/fake-mailer.server.ts'
+import { routes } from '../../routes.ts'
+import { createZadosti, type Zadosti } from '../../zadosti.server.ts'
+
+const ORIGIN = 'http://127.0.0.1:44210'
+
+const ENVIRONMENT: Environment = {
+  ADMIN_EMAIL: 'marie.horakova@vednemesicnik.test',
+  APP_ORIGIN: ORIGIN,
+  AUTHORIZED_DOMAIN: 'vednemesicnik.test',
+  NODE_ENV: 'test',
+}
+
+/* A form drawn an hour ago, so a send from a test is never refused as too fast. */
+const DRAWN_AN_HOUR_AGO = signFormStamp(
+  FORM_STAMP_PURPOSE,
+  sessionSecrets(ENVIRONMENT),
+  Temporal.Now.instant().subtract({ hours: 1 }),
+)
+
+const PETR = {
+  [STAMP_FIELD]: DRAWN_AN_HOUR_AGO,
+  email: 'petr.maly@external.test',
+  firstName: 'Petr',
+  kind: 'member',
+  lastName: 'Malý',
+  message: 'Píšu za redakci Rozhledů.',
+}
+
+/** One of the app's instances on a database file the test can read and age. */
+type Running = { app: Zadosti; database: DatabaseSync; mailer: FakeMailer }
+
+/* Every browser comes from an address of its own, so the limit of forms per IP address counts
+   only the test that is about it. */
+let nextAddress = 1
+
+/** A browser with a cookie jar, following no redirect. */
+function browserOf({ app }: Running, address = `192.0.2.${nextAddress++}`) {
+  let browser = createTestBrowser({
+    fetch: (request) => app.fetch(request),
+    headers: { 'X-Forwarded-For': address },
+    origin: ORIGIN,
+  })
+  return { ...browser, hasCookie: () => browser.cookie('zadosti_request') !== undefined }
+}
+
+type Browser = ReturnType<typeof browserOf>
+
+/**
+ * A page as two applicants would compare it: their own address aside, and the ids drawn anew for
+ * every page (the logo's gradient, a field's control, an island's hydration).
+ */
+function comparable(body: string, email: string): string {
+  return body
+    .replaceAll(email, '…')
+    .replace(/logo-gradient-[\w-]+/g, 'logo-gradient')
+    .replace(/\bfield-s\w+-\d+\b/g, 'field')
+    .replace(/\bh[0-9a-f]{8}\b/g, 'h')
+}
+
+/** The code of the last e-mail to `to`. */
+function lastCodeTo(mailer: FakeMailer, to: string): string {
+  let message = mailer.sent.findLast((each) => each.to === to)
+  return /^Kód ([A-Z0-9]{8})$/.exec(message?.subject ?? '')?.[1] ?? ''
+}
+
+/** The one-time key a drawn form carries. */
+function formKeyOf(body: string): string {
+  return /name="formKey" type="hidden" value="([\w-]{43})"/.exec(body)?.[1] ?? ''
+}
+
+/** The signed instant a drawn form carries. */
+function drawnAtOf(body: string): string {
+  return /name="drawnAt" type="hidden" value="(\d+\.[\w-]{43})"/.exec(body)?.[1] ?? ''
+}
+
+/* The way back the sent page gives a person Schůzky sent (`10c`, `10d`), whatever the line breaks. */
+const RETURN_HINT =
+  /Pokud\suž\sschůzku\snemáte\sotevřenou,\svraťte\sse\sk\sní\spřes\snejnovější\sosobní\sodkaz\sz\se-mailu\sod\sSchůzek\./
+
+/** Sends the form and follows to the code step. */
+async function ask(browser: Browser, fields: Record<string, string> = {}): Promise<Response> {
+  let response = await browser.post('/', { ...PETR, ...fields })
+  assert.equal(response.status, 303, await response.clone().text())
+  assert.equal(response.headers.get('Location'), '/code')
+  return browser.get('/code')
+}
+
+function count(database: DatabaseSync, query: string, ...values: (number | string)[]): number {
+  return Number(database.prepare(query).get(...values)?.['n'])
+}
+
+const directories: string[] = []
+
+async function start(
+  environment: Partial<Environment> = {},
+  onSend?: (message: MailMessage) => Promise<void> | void,
+): Promise<Running> {
+  let directory = await mkdtemp(join(tmpdir(), 'zadosti-request-'))
+  directories.push(directory)
+  let path = join(directory, 'zadosti.sqlite')
+  let mailer = createFakeMailer()
+  let app = await createZadosti(
+    { ...ENVIRONMENT, ...environment, DATABASE_PATH: path },
+    {
+      mailer: async (message) => {
+        await onSend?.(message)
+        return mailer.send(message)
+      },
+    },
+  )
+  return { app, database: new DatabaseSync(path), mailer }
+}
+
+async function stop(running: Running) {
+  running.database.close()
+  await running.app.close()
+}
+
+let zadosti: Running
+/** The codes in the database when each e-mail went, by its idempotency key. */
+let codesAtSend = new Map<string, number>()
+
+describe('the applicant’s request', () => {
+  before(async () => {
+    zadosti = await start({}, (message) => {
+      codesAtSend.set(
+        message.idempotencyKey ?? '',
+        count(
+          zadosti.database,
+          'SELECT count(*) AS n FROM codes WHERE id = ?',
+          message.idempotencyKey?.split(':')[1] ?? '',
+        ),
+      )
+    })
+  })
+
+  after(async () => {
+    await stop(zadosti)
+    await Promise.all(directories.map((path) => rm(path, { force: true, recursive: true })))
+  })
+
+  it('draws the form without a sign-in, kept by nobody', async () => {
+    let response = await browserOf(zadosti).get('/')
+    let body = await response.text()
+
+    assert.equal(response.status, 200)
+    assert.equal(response.headers.get('Cache-Control'), 'no-store')
+    assert.match(body, /Účet na doméně spolku/)
+    assert.match(body, /autocomplete="given-name"/)
+    assert.match(body, /maxlength="60"/i)
+    assert.match(body, /Pokračovat/)
+    assert.doesNotMatch(body, /<span aria-hidden="true">‹<\/span>/)
+    assert.notEqual(drawnAtOf(body), '')
+    assert.match(body, /<div hidden><label>Fax<input autocomplete="off" name="fax" tabindex="-1"/i)
+  })
+
+  it('carries an app the code names and links back to none', async () => {
+    let known = await (await browserOf(zadosti).get('/?from=schuzky')).text()
+    assert.match(known, /name="from" type="hidden" value="schuzky"|type="hidden" name="from"/)
+    // Schůzky's `/` is a sign-in a guest cannot pass, and the meeting is still open in its tab.
+    assert.doesNotMatch(known, /<span aria-hidden="true">‹<\/span>/)
+    assert.doesNotMatch(known, /Zpět do Schůzek|schuzky\.vednemesicnik/)
+
+    let unknown = await (await browserOf(zadosti).get('/?from=https://evil.external.test')).text()
+    assert.doesNotMatch(unknown, /name="from"/)
+    assert.doesNotMatch(unknown, /evil/)
+  })
+
+  it('names what a person can mend and keeps what they typed', async () => {
+    let sent = zadosti.mailer.sent.length
+    let response = await browserOf(zadosti).post('/', { ...PETR, email: 'petr', firstName: '' })
+    let body = await response.text()
+
+    assert.equal(response.status, 422)
+    assert.equal(response.headers.get('Cache-Control'), 'no-store')
+    assert.match(body, /Napište\sjméno\./)
+    assert.match(body, /Napište\splatnou\se-mailovou\sadresu\./)
+    assert.match(body, /value="Malý"/)
+    assert.equal(zadosti.mailer.sent.length, sent)
+  })
+
+  it('comes back with focus on the first field in error, in the page’s order', async () => {
+    for (let [fields, focused] of [
+      [{ email: 'petr', firstName: '', lastName: '' }, 'firstName'],
+      [{ email: 'petr', firstName: '' }, 'firstName'],
+      [{ email: 'petr', lastName: '' }, 'lastName'],
+      [{ email: 'petr' }, 'email'],
+    ] as const) {
+      let body = await (await browserOf(zadosti).post('/', { ...PETR, ...fields })).text()
+
+      assert.equal(body.match(/<input[^>]*\sautofocus[\s=>]/g)?.length, 1)
+      assert.match(body, new RegExp(`<input[^>]*\\sautofocus[^>]*name="${focused}"`))
+    }
+  })
+
+  it('sends no code to an address on the association’s domain', async () => {
+    let response = await browserOf(zadosti).post('/', { ...PETR, email: 'petr@vednemesicnik.test' })
+
+    assert.equal(response.status, 422)
+    assert.match(
+      await response.text(),
+      /Napište\skontaktní\se-mail\smimo\sdoménu\s@vednemesicnik\.test\./,
+    )
+  })
+
+  it('refuses a field over its limit before anything is stored', async () => {
+    let requests = count(zadosti.database, 'SELECT count(*) AS n FROM requests')
+    let events = count(zadosti.database, 'SELECT count(*) AS n FROM limit_events')
+
+    for (let fields of [
+      { firstName: 'a'.repeat(61) },
+      { message: 'a'.repeat(1001) },
+      { kind: 'owner' },
+    ]) {
+      let response = await browserOf(zadosti).post('/', { ...PETR, ...fields })
+      assert.equal(response.status, 400)
+    }
+    assert.equal(count(zadosti.database, 'SELECT count(*) AS n FROM requests'), requests)
+    assert.equal(count(zadosti.database, 'SELECT count(*) AS n FROM limit_events'), events)
+  })
+
+  describe('answers what the honeypot catches as a sent form, and does nothing', () => {
+    /** Sends `fields` as the form and checks the answer is a sent form's, with nothing done. */
+    async function caught(browser: Browser, fields: Record<string, string>) {
+      let email = 'robot@external.test'
+      let requests = count(zadosti.database, 'SELECT count(*) AS n FROM requests')
+      let events = count(zadosti.database, 'SELECT count(*) AS n FROM limit_events')
+      let mails = zadosti.mailer.sent.length
+
+      let response = await browser.post('/', { ...PETR, email, ...fields })
+      assert.equal(response.status, 303)
+      assert.equal(response.headers.get('Location'), '/code')
+      assert.equal(response.headers.get('Cache-Control'), 'no-store')
+      assert.ok(browser.hasCookie())
+
+      assert.equal(count(zadosti.database, 'SELECT count(*) AS n FROM requests'), requests)
+      assert.equal(count(zadosti.database, 'SELECT count(*) AS n FROM limit_events'), events)
+      assert.equal(zadosti.mailer.sent.length, mails)
+      let code = await browser.get('/code')
+      assert.equal(code.status, 303)
+      assert.equal(code.headers.get('Location'), '/')
+    }
+
+    it('with the hidden field filled', async () => {
+      await caught(browserOf(zadosti), { [HONEYPOT_FIELD]: '+420 777 000 000' })
+    })
+
+    it('sent sooner than a person could fill it', async () => {
+      let browser = browserOf(zadosti)
+      let drawnAt = drawnAtOf(await (await browser.get('/')).text())
+      await caught(browser, { [STAMP_FIELD]: drawnAt })
+    })
+
+    it('with no stamp, or a forged one', async () => {
+      let [, signature] = DRAWN_AN_HOUR_AGO.split('.')
+      for (let stamp of ['', '1', `0.${signature}`]) {
+        await caught(browserOf(zadosti), { [STAMP_FIELD]: stamp })
+      }
+    })
+  })
+
+  it('takes the request through the code to “sent”', async () => {
+    let browser = browserOf(zadosti)
+    let email = 'jana.novakova@external.test'
+    await browser.get('/?from=schuzky')
+    let response = await browser.post('/', {
+      ...PETR,
+      email: 'Jana.Novakova@External.test',
+      firstName: 'Jana',
+      from: 'schuzky',
+      lastName: 'Nováková Dvořáková',
+    })
+    assert.equal(response.status, 303)
+    assert.equal(response.headers.get('Cache-Control'), 'no-store')
+
+    let message = zadosti.mailer.sent.at(-1)!
+    let code = lastCodeTo(zadosti.mailer, email)
+    assert.equal(message.to, email)
+    assert.equal(message.subject, `Kód ${code}`)
+    assert.deepEqual(Object.keys(message).sort(), [
+      'htmlBody',
+      'idempotencyKey',
+      'name',
+      'subject',
+      'to',
+    ])
+    // No name and no link; the one address in it is the logo's.
+    assert.doesNotMatch(message.htmlBody, /Jana|Nováková|<a /)
+    assert.deepEqual(message.htmlBody.match(/https?:[^"]+/g), [EMAIL_LOGO_URL])
+    assert.match(message.idempotencyKey ?? '', /^zadosti-code:[0-9a-z]{24}$/)
+    // The code was committed before its e-mail went.
+    assert.equal(codesAtSend.get(message.idempotencyKey ?? ''), 1)
+    // Only its hash is kept.
+    assert.equal(
+      count(zadosti.database, 'SELECT count(*) AS n FROM codes WHERE code_hash = ?', code),
+      0,
+    )
+
+    let codeStep = await browser.get('/code')
+    let body = await codeStep.text()
+    assert.equal(codeStep.status, 200)
+    assert.equal(codeStep.headers.get('Cache-Control'), 'no-store')
+    assert.match(body, /jana\.novakova@external\.test/)
+    assert.match(body, /autocomplete="one-time-code"/)
+
+    let wrong = await browser.post('/code', { code: 'AAAAAAAA' })
+    assert.equal(wrong.status, 422)
+    assert.match(await wrong.text(), /Zkontrolujte\skód\.\sZbývají\s4\spokusy\./)
+
+    let right = await browser.post('/code', {
+      code: `${code.slice(0, 4).toLowerCase()} ${code.slice(4)}`,
+    })
+    assert.equal(right.status, 303)
+    assert.equal(right.headers.get('Location'), '/sent')
+
+    let sent = await browser.get('/sent')
+    let sentBody = await sent.text()
+    assert.equal(sent.headers.get('Cache-Control'), 'no-store')
+    assert.match(sentBody, /Žádost\sje\sodeslaná/)
+    assert.match(
+      sentBody,
+      /Zpráva\so\svyřízení\sžádosti\sse\sodešle\sna\sjana\.novakova@external\.test\./,
+    )
+    assert.match(sentBody, RETURN_HINT)
+    assert.doesNotMatch(sentBody, /Zpět do Schůzek|schuzky\.vednemesicnik/)
+
+    let row = zadosti.database
+      .prepare(
+        'SELECT proposed_address, form_token_hash, verified_at, source FROM requests WHERE contact_email = ?',
+      )
+      .get(email)
+    assert.equal(row?.['proposed_address'], 'jana.novakova-dvorakova@vednemesicnik.test')
+    assert.equal(row?.['form_token_hash'], null)
+    assert.equal(row?.['source'], 'schuzky')
+    assert.notEqual(row?.['verified_at'], null)
+
+    // The token went with the outcome: the code step leads to it, as after a page that never came.
+    assert.equal((await browser.get('/code')).headers.get('Location'), '/sent')
+    assert.equal((await browser.post('/code', { code })).headers.get('Location'), '/sent')
+  })
+
+  it('answers the same until the code whether a request from the address waits or not', async () => {
+    let waiting = 'eva.svobodova@external.test'
+    let first = browserOf(zadosti)
+    await ask(first, { email: waiting })
+    await first.post('/code', { code: lastCodeTo(zadosti.mailer, waiting) })
+
+    let fresh = 'ondrej.kral@external.test'
+    let again = browserOf(zadosti)
+    let other = browserOf(zadosti)
+    let againPage = await ask(again, { email: waiting })
+    let otherPage = await ask(other, { email: fresh })
+
+    assert.equal(againPage.status, otherPage.status)
+    assert.equal(
+      comparable(await againPage.text(), waiting),
+      comparable(await otherPage.text(), fresh),
+    )
+
+    let since = zadosti.database
+      .prepare(
+        'SELECT verified_at FROM requests WHERE contact_email = ? AND verified_at IS NOT NULL',
+      )
+      .get(waiting)?.['verified_at']
+    let date = Temporal.Instant.from(String(since)).toZonedDateTimeISO('Europe/Prague')
+
+    await again.post('/code', { code: lastCodeTo(zadosti.mailer, waiting) })
+    let body = await (await again.get('/sent')).text()
+    assert.match(body, /Žádost\suž\sčeká/)
+    assert.match(
+      body,
+      new RegExp(`čeká\\sna\\svyřízení\\sod\\s${date.day}\\.\\s${date.month}\\.\\s${date.year}`),
+    )
+    assert.doesNotMatch(body, RETURN_HINT)
+    assert.equal(
+      count(
+        zadosti.database,
+        'SELECT count(*) AS n FROM requests WHERE contact_email = ?',
+        waiting,
+      ),
+      1,
+    )
+  })
+
+  it('says how to get back to the meeting when a request from Schůzky already waits', async () => {
+    let waiting = 'marta.cerna@external.test'
+    let first = browserOf(zadosti)
+    await ask(first, { email: waiting })
+    await first.post('/code', { code: lastCodeTo(zadosti.mailer, waiting) })
+
+    let again = browserOf(zadosti)
+    await ask(again, { email: waiting, from: 'schuzky' })
+    await again.post('/code', { code: lastCodeTo(zadosti.mailer, waiting) })
+    let body = await (await again.get('/sent')).text()
+    assert.match(body, /Žádost\suž\sčeká/)
+    assert.match(body, RETURN_HINT)
+    assert.doesNotMatch(body, /schuzky\.vednemesicnik/)
+  })
+
+  it('fills the form in again for “Opravit údaje”', async () => {
+    let browser = browserOf(zadosti)
+    await ask(browser, { email: 'karel.dvorak@external.test', firstName: 'Karel' })
+
+    let body = await (await browser.get('/')).text()
+    assert.match(body, /value="Karel"/)
+    assert.match(body, /value="karel\.dvorak@external\.test"/)
+    assert.match(body, /Píšu za redakci Rozhledů\./)
+
+    // Sent again, it replaces the unverified request rather than adding one.
+    await ask(browser, { email: 'karel.dvorak@external.test', firstName: 'Karel' })
+    assert.equal(
+      count(
+        zadosti.database,
+        'SELECT count(*) AS n FROM requests WHERE contact_email = ?',
+        'karel.dvorak@external.test',
+      ),
+      1,
+    )
+    // The new code is mailed under a key of its own, whatever id SQLite gives it.
+    assert.equal(
+      zadosti.mailer.sent.filter((each) => each.to === 'karel.dvorak@external.test').length,
+      2,
+    )
+  })
+
+  it('spends a code after the fifth wrong one', async () => {
+    let browser = browserOf(zadosti)
+    let email = 'lucie.cerna@external.test'
+    await ask(browser, { email })
+    let code = lastCodeTo(zadosti.mailer, email)
+
+    // A code longer than any code is refused and takes no attempt.
+    assert.equal((await browser.post('/code', { code: 'AAAA-AAAA-AA' })).status, 400)
+    for (let remaining of [4, 3, 2, 1]) {
+      let body = await (await browser.post('/code', { code: 'AAAAAAAA' })).text()
+      assert.match(
+        body,
+        remaining === 1 ? /Zbývá\s1\spokus\./ : new RegExp(`Zbývají\\s${remaining}\\spokusy`),
+      )
+    }
+    let fifth = await (await browser.post('/code', { code: 'AAAAAAAA' })).text()
+    assert.match(fifth, /Tento\suž\sneplatí/)
+
+    let late = await browser.post('/code', { code })
+    assert.equal(late.status, 422)
+    assert.match(await late.text(), /Tento\suž\sneplatí/)
+  })
+
+  it('spends a code after 15 minutes', async () => {
+    let browser = browserOf(zadosti)
+    let email = 'tomas.vesely@external.test'
+    await ask(browser, { email })
+    zadosti.database
+      .prepare(
+        `UPDATE codes SET expires_at = '2026-01-01T00:00:00.000Z'
+         WHERE request_id = (SELECT id FROM requests WHERE contact_email = ?)`,
+      )
+      .run(email)
+
+    let body = await (await browser.get('/code')).text()
+    assert.match(body, /Pošlete\ssi\snový\skód\.\sTento\suž\sneplatí\./)
+    assert.doesNotMatch(body, /one-time-code/)
+    assert.equal(
+      (await browser.post('/code', { code: lastCodeTo(zadosti.mailer, email) })).status,
+      422,
+    )
+  })
+
+  it('sends a new code that alone counts, and says so once', async () => {
+    let browser = browserOf(zadosti)
+    let email = 'adela.mala@external.test'
+    await ask(browser, { email })
+    let old = lastCodeTo(zadosti.mailer, email)
+
+    let resend = await browser.post('/code/resend', {})
+    assert.equal(resend.status, 303)
+    assert.equal(resend.headers.get('Location'), '/code')
+    let fresh = lastCodeTo(zadosti.mailer, email)
+    assert.notEqual(fresh, old)
+
+    assert.match(await (await browser.get('/code')).text(), /Nový\skód\sbyl\sodeslán/)
+    assert.doesNotMatch(await (await browser.get('/code')).text(), /Nový\skód\sbyl\sodeslán/)
+
+    assert.equal((await browser.post('/code', { code: old })).status, 422)
+    assert.equal((await browser.post('/code', { code: fresh })).status, 303)
+  })
+
+  it('sends three codes to an address in an hour and says when the next can go', async () => {
+    let email = 'filip.horak@external.test'
+    let browser = browserOf(zadosti)
+    await ask(browser, { email })
+    await browser.post('/code/resend', {})
+    await browser.post('/code/resend', {})
+
+    let refused = await browser.post('/code/resend', {})
+    assert.equal(refused.status, 429)
+    assert.match(await refused.text(), /O\sdalší\skód\spožádejte\snejdřív\sv\s\d{1,2}:\d{2}\./)
+
+    let form = await browserOf(zadosti).post('/', { ...PETR, email })
+    assert.equal(form.status, 429)
+    assert.match(await form.text(), /nejdřív\sv\s\d{1,2}:\d{2}/)
+    assert.equal(zadosti.mailer.sent.filter((message) => message.to === email).length, 3)
+  })
+
+  it('takes ten forms an hour from one IP address', async () => {
+    let address = '198.51.100.7'
+    for (let index = 0; index < 10; index += 1) {
+      let response = await browserOf(zadosti, address).post('/', {
+        ...PETR,
+        email: `ip${index}@external.test`,
+      })
+      assert.equal(response.status, 303, String(index))
+    }
+    let refused = await browserOf(zadosti, address).post('/', {
+      ...PETR,
+      email: 'ip10@external.test',
+    })
+    assert.equal(refused.status, 429)
+    assert.match(await refused.text(), /Zkuste\sto\sznovu\sza\shodinu\.\sZ\stohoto\spřipojení/)
+  })
+
+  it('sends nothing to an empty cookie, and the code step only to its own browser', async () => {
+    let stranger = browserOf(zadosti)
+    for (let response of [
+      await stranger.get('/code'),
+      await stranger.post('/code', { code: 'AAAAAAAA' }),
+      await stranger.post('/code/resend', {}),
+      await stranger.get('/sent'),
+    ]) {
+      assert.equal(response.status, 303)
+      assert.equal(response.headers.get('Location'), '/')
+    }
+  })
+
+  it('refuses a form sent from another site', async () => {
+    let browser = browserOf(zadosti)
+    let requests = count(zadosti.database, 'SELECT count(*) AS n FROM requests')
+
+    let byOrigin = await browser.post('/', PETR, 'https://evil.external.test')
+    let byFetchSite = await browser.request('/', {
+      body: new URLSearchParams(PETR),
+      headers: { 'Sec-Fetch-Site': 'cross-site' },
+      method: 'POST',
+    })
+
+    assert.equal(byOrigin.status, 403)
+    assert.equal(byFetchSite.status, 403)
+    assert.equal(count(zadosti.database, 'SELECT count(*) AS n FROM requests'), requests)
+  })
+
+  it('tells the administrator once a request waits, and never of a second one', async () => {
+    let email = 'tereza.kralova@external.test'
+    let notices = () =>
+      zadosti.mailer.sent.filter((message) => message.subject.startsWith('Žádost'))
+    let before = notices().length
+    let first = browserOf(zadosti)
+    await ask(first, {
+      email,
+      firstName: 'Tereza',
+      lastName: 'Králová',
+      message: 'Ahoj <b>\nredakce',
+    })
+    await first.post('/code', { code: lastCodeTo(zadosti.mailer, email) })
+
+    let id = zadosti.database
+      .prepare('SELECT id FROM requests WHERE contact_email = ?')
+      .get(email)?.['id']
+    let notice = notices().at(-1)!
+    assert.equal(notices().length, before + 1)
+    assert.equal(notice.to, ENVIRONMENT.ADMIN_EMAIL)
+    assert.equal(notice.replyTo, email)
+    assert.equal(notice.subject, 'Žádost o účet: Tereza Králová')
+    assert.match(notice.idempotencyKey, new RegExp(`^zadosti-notice:${id}:\\d{4}-`))
+    assert.match(
+      notice.htmlBody,
+      new RegExp(`href="${ORIGIN}${routes.admin.requests.show.href({ id: String(id) })}"`),
+    )
+    assert.match(notice.htmlBody, /Ahoj &lt;b&gt;\nredakce/)
+
+    let second = browserOf(zadosti)
+    await ask(second, { email })
+    await second.post('/code', { code: lastCodeTo(zadosti.mailer, email) })
+    assert.match(await (await second.get('/sent')).text(), /Žádost\suž\sčeká/)
+    assert.equal(notices().length, before + 1)
+  })
+
+  it('leads a form sent again to the request its first send made, with no second code', async () => {
+    let email = 'martina.vesela@external.test'
+    let codes = () => zadosti.mailer.sent.filter((message) => message.to === email).length
+    let requestsOf = () =>
+      count(zadosti.database, 'SELECT count(*) AS n FROM requests WHERE contact_email = ?', email)
+    let browser = browserOf(zadosti)
+    let formKey = formKeyOf(await (await browser.get('/')).text())
+    assert.equal(formKey.length, 43)
+
+    let beforeSend = browser.snapshot()
+    assert.equal((await browser.post('/', { ...PETR, email, formKey })).status, 303)
+    browser.restore(beforeSend)
+    let limits = count(zadosti.database, 'SELECT count(*) AS n FROM limit_events')
+
+    let again = await browser.post('/', { ...PETR, email, firstName: 'Martina', formKey })
+    assert.equal(again.status, 303)
+    assert.equal(again.headers.get('Location'), '/code')
+    assert.equal(codes(), 1)
+    assert.equal(requestsOf(), 1)
+    assert.equal(count(zadosti.database, 'SELECT count(*) AS n FROM limit_events'), limits)
+    assert.match(await (await browser.get('/code')).text(), /martina\.vesela@external\.test/)
+
+    assert.equal(
+      (await browser.post('/code', { code: lastCodeTo(zadosti.mailer, email) })).status,
+      303,
+    )
+    let afterVerified = await browserOf(zadosti).post('/', { ...PETR, email, formKey })
+    assert.equal(afterVerified.status, 303)
+    assert.equal(codes(), 2)
+    assert.equal(requestsOf(), 2)
+  })
+
+  it('leads a form sent again while its code is on its way to the step that says where it went', async () => {
+    let reached = Promise.withResolvers<void>()
+    let released = Promise.withResolvers<void>()
+    let running = await start({}, async () => {
+      reached.resolve()
+      await released.promise
+    })
+    try {
+      let browser = browserOf(running)
+      let formKey = formKeyOf(await (await browser.get('/')).text())
+      let first = browser.post('/', { ...PETR, formKey })
+      await reached.promise
+
+      let again = await browser.post('/', { ...PETR, formKey })
+      assert.equal(again.headers.get('Location'), '/code')
+      let page = await (await browser.get('/code')).text()
+      assert.match(page, /Kód\sbyl\sodeslán\sna\spetr\.maly@external\.test/)
+      assert.doesNotMatch(page, /nepodařilo\sodeslat/)
+
+      released.resolve()
+      assert.equal((await first).status, 303)
+      assert.equal(running.mailer.sent.length, 1)
+    } finally {
+      released.resolve()
+      await stop(running)
+    }
+  })
+
+  it('takes a forged or missing form key as a first send', async () => {
+    let email = 'roman.blaha@external.test'
+    for (let formKey of ['', 'not-a-key', 'A'.repeat(43)]) {
+      assert.equal((await browserOf(zadosti).post('/', { ...PETR, email, formKey })).status, 303)
+    }
+    assert.equal(
+      count(zadosti.database, 'SELECT count(*) AS n FROM requests WHERE contact_email = ?', email),
+      3,
+    )
+  })
+
+  it('leads the code step to the outcome when the answer to the right code was lost', async () => {
+    let email = 'simona.hajkova@external.test'
+    let notices = () =>
+      zadosti.mailer.sent.filter(
+        (message) => message.replyTo === email && message.subject.startsWith('Žádost'),
+      )
+    let browser = browserOf(zadosti)
+    await ask(browser, { email })
+    let beforeAnswer = browser.snapshot()
+    assert.equal(
+      (await browser.post('/code', { code: lastCodeTo(zadosti.mailer, email) })).status,
+      303,
+    )
+
+    for (let send of [
+      () => browser.get('/code'),
+      () => browser.post('/code', { code: 'AAAAAAAA' }),
+      () => browser.post('/code/resend', {}),
+    ]) {
+      browser.restore(beforeAnswer)
+      let response = await send()
+      assert.equal(response.status, 303)
+      assert.equal(response.headers.get('Location'), '/sent')
+      assert.match(await (await browser.get('/sent')).text(), /Žádost\sje\sodeslaná/)
+    }
+    assert.equal(notices().length, 1)
+
+    let second = browserOf(zadosti)
+    await ask(second, { email })
+    let beforeWaiting = second.snapshot()
+    await second.post('/code', { code: lastCodeTo(zadosti.mailer, email) })
+    second.restore(beforeWaiting)
+    assert.equal((await second.get('/code')).headers.get('Location'), '/sent')
+    assert.match(await (await second.get('/sent')).text(), /Žádost\suž\sčeká/)
+    assert.equal(notices().length, 1)
+
+    zadosti.database
+      .prepare('UPDATE request_outcomes SET created_at = ? WHERE contact_email = ?')
+      .run(Temporal.Now.instant().subtract({ minutes: 61 }).toString(), email)
+    browser.restore(beforeAnswer)
+    assert.equal((await browser.get('/code')).headers.get('Location'), '/')
+  })
+
+  it('draws the wait and the message for an answer that never came', async () => {
+    let browser = browserOf(zadosti)
+    let form = await (await browser.get('/')).text()
+    assert.match(form, /Odesílá\sse\skód…/)
+    assert.match(form, /Stiskněte\sznovu\sPokračovat\./)
+
+    let code = await (await ask(browser, { email: 'vit.zeman@external.test' })).text()
+    assert.match(code, /data-pending-scope/)
+    assert.match(code, /data-pending-lock/)
+    assert.match(code, /Odesílá\sse\sžádost…/)
+    assert.match(code, /Zkuste\sžádost\sodeslat\sznovu\./)
+    assert.match(code, /Počkejte\sna\se-mail\ss\snovým\skódem\./)
+  })
+
+  it('keeps the request and the confirmation when the notice fails, and writes it down', async () => {
+    let email = 'pavel.cerny@external.test'
+    let browser = browserOf(zadosti)
+    await ask(browser, { email })
+    zadosti.mailer.fail(true)
+    try {
+      let right = await browser.post('/code', { code: lastCodeTo(zadosti.mailer, email) })
+      assert.equal(right.headers.get('Location'), '/sent')
+    } finally {
+      zadosti.mailer.fail(false)
+    }
+
+    assert.match(await (await browser.get('/sent')).text(), /Žádost\sje\sodeslaná/)
+    assert.equal(
+      count(
+        zadosti.database,
+        `SELECT count(*) AS n FROM request_events JOIN requests ON requests.id = request_id
+         WHERE contact_email = ? AND request_events.kind = 'mail_failed' AND mail = 'notice'
+           AND administrator_id IS NULL`,
+        email,
+      ),
+      1,
+    )
+  })
+
+  it('keeps the request when the mail service fails and offers a new code', async () => {
+    let browser = browserOf(zadosti)
+    let email = 'marek.benes@external.test'
+    zadosti.mailer.fail(true)
+    try {
+      let codeStep = await ask(browser, { email })
+      assert.match(
+        await codeStep.text(),
+        /Pošlete\ssi\snový\skód\.\sKód\sna\smarek\.benes@external\.test\sse\snepodařilo\sodeslat\./,
+      )
+      assert.equal(
+        count(
+          zadosti.database,
+          'SELECT count(*) AS n FROM requests WHERE contact_email = ? AND verified_at IS NULL',
+          email,
+        ),
+        1,
+      )
+      // A wrong code typed meanwhile still says nothing went out.
+      let wrong = await (await browser.post('/code', { code: 'AAAAAAAA' })).text()
+      assert.match(wrong, /se\snepodařilo\sodeslat/)
+      assert.doesNotMatch(wrong, /Kód\sbyl\sodeslán/)
+    } finally {
+      zadosti.mailer.fail(false)
+    }
+
+    await browser.post('/code/resend', {})
+    let body = await (await browser.get('/code')).text()
+    assert.doesNotMatch(body, /nepodařilo/)
+    assert.equal(
+      (await browser.post('/code', { code: lastCodeTo(zadosti.mailer, email) })).status,
+      303,
+    )
+  })
+})
+
+describe('the daily cap of the public page', () => {
+  it('stops the codes for everybody once it is reached', async () => {
+    let capped = await start({ PUBLIC_MAIL_PER_DAY: '2' })
+    try {
+      await ask(browserOf(capped), { email: 'a@external.test' })
+      await ask(browserOf(capped), { email: 'b@external.test' })
+
+      let refused = await browserOf(capped).post('/', { ...PETR, email: 'c@external.test' })
+      assert.equal(refused.status, 429)
+      assert.match(await refused.text(), /O\skód\szkuste\spožádat\spozději\./)
+      assert.equal(capped.mailer.sent.length, 2)
+    } finally {
+      await stop(capped)
+    }
+  })
+})

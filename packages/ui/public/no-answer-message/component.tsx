@@ -13,7 +13,7 @@ export type NoAnswerMessageProps = {
 }
 
 /**
- * The message of a server-drawn page whose form sent and got no answer (Účty's `10g`): an error
+ * The message of a server-drawn page whose form sent and got no answer (Žádosti's `10g`): an error
  * Callout where the server's messages stand, with no action of its own, since the form's button
  * stands right under it. It names the step for the form that was sent, takes focus with each new
  * failure and goes once a page stands. The server's messages from an earlier attempt step aside

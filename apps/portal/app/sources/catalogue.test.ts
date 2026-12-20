@@ -42,15 +42,15 @@ describe('the catalogue of sources', () => {
     assert.equal(publikace.kinds['proofreading']?.label, undefined)
   })
 
-  it('draws Účty’s requests in the group of what waits', () => {
-    let ucty = CATALOGUE.find((source) => source.name === 'ucty')
-    assert.equal(ucty?.kinds['requests']?.group, 'waiting')
-    assert.equal(ucty?.isSlow, false)
+  it('draws Žádosti’s requests in the group of what waits', () => {
+    let zadosti = CATALOGUE.find((source) => source.name === 'zadosti')
+    assert.equal(zadosti?.kinds['requests']?.group, 'waiting')
+    assert.equal(zadosti?.isSlow, false)
   })
 
-  it('asks Schůzky what waits, in the group of what waits, after Publikace and Účty', () => {
+  it('asks Schůzky what waits, in the group of what waits, after Publikace and Žádosti', () => {
     let names = CATALOGUE.map((source) => source.name)
-    assert.deepEqual(names.slice(0, 3), ['publikace', 'ucty', 'schuzky'])
+    assert.deepEqual(names.slice(0, 3), ['publikace', 'zadosti', 'schuzky'])
     let schuzky = CATALOGUE.find((source) => source.name === 'schuzky')
     assert.ok(schuzky !== undefined)
     assert.equal(schuzky.isSlow, false)

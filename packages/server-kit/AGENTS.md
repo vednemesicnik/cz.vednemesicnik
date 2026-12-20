@@ -4,7 +4,7 @@ The server code the Remix apps of the repository share: what runs a Remix app he
 first screen, and later the mechanisms more than one app needs. A private workspace package,
 never deployed or tagged on its own: each app imports it from its sources, as it imports
 `@vednemesicnik/ui`. The repository's guide is the root [AGENTS.md](../../AGENTS.md); the apps
-on it are [Publikace](../../apps/publikace/AGENTS.md), [Účty](../../apps/ucty/AGENTS.md),
+on it are [Publikace](../../apps/publikace/AGENTS.md), [Žádosti](../../apps/zadosti/AGENTS.md),
 [Schůzky](../../apps/schuzky/AGENTS.md) and [Portál](../../apps/portal/AGENTS.md).
 
 ## What lives here
@@ -47,24 +47,24 @@ on it are [Publikace](../../apps/publikace/AGENTS.md), [Účty](../../apps/ucty/
 - **`form-stamp.server.ts`** — the honeypot of a public form, which `FormStampFields`
   (`@vednemesicnik/ui/public/form-stamp-fields/`) draws: `signFormStamp()` signs the instant the
   form was drawn and `isPersonsSend()` checks it and the hidden field, each for a purpose the app
-  names, so one form's stamp never passes another's (Účty's request, Schůzky's open link).
+  names, so one form's stamp never passes another's (Žádosti's request, Schůzky's open link).
 - **`capped-body.server.ts`** — `readCappedText(message, limit)`, a request another app sent or
   the answer of one an app asked, as text, or `null` past the limit, read no further than it.
 - **`signed-envelope.server.ts`** — `signEnvelope()`, how an app signs a call to an Apps Script
   web app or another app's server: HMAC-SHA256 over `${timestamp}.${payload}`, which
   `Toolkit.readSignedRequest` checks in a script and `verifyEnvelope(body, callers, at)` on an
-  app's server (Účty's status API, a source Portál asks), five minutes either way.
+  app's server (Žádosti's status API, a source Portál asks), five minutes either way.
 - **`signed-address.server.ts`** — `readSignedAddress(request, callers, at, limit)`, another
   app's server asking about one address: the body capped, the envelope verified, the signed
   `{ "email" }` normalized, or a refusal (`too_large`, `invalid_signature`, `invalid_payload`) with
-  its status in `SIGNED_ADDRESS_STATUS`. What the app answers stays its own (Účty's status API,
+  its status in `SIGNED_ADDRESS_STATUS`. What the app answers stays its own (Žádosti's status API,
   Publikace's answer to Portál).
 - **`portal-waiting.server.ts`** — `answerPortalWaiting(request, { answer, callers, now })`,
   Portál's question of what waits for an address as every source app answers it: 404 without a
   caller, the refusals of `readSignedAddress` under `WAITING_BODY_LIMIT`, then `{ "cards" }` as
   the app's `answer` decides, `no-store`, and a log line with the caller and the outcome, never the
   address; `portalCallers(environment)`, Portál by `SOURCE_SECRET_PORTAL`; and `PortalCard`, the
-  contract's card. Whom a card is shown and what it counts stay in each app (Publikace, Účty,
+  contract's card. Whom a card is shown and what it counts stay in each app (Publikace, Žádosti,
   Schůzky).
 - **`envelope-secret.ts`** — `envelopeSecret(environment, name)`, the secret of such a call read
   from the variable the app names: `null` when unset, a deployment refused under
@@ -255,7 +255,7 @@ on it are [Publikace](../../apps/publikace/AGENTS.md), [Účty](../../apps/ucty/
   Each app keeps its port, its entry and the lines it prints.
 
 - **`fake-envelope-secret.ts`** — `FAKE_ENVELOPE_SECRET`, the secret Portál's fake shares with
-  Publikace's, Účty's and Schůzky's, so a running Portál fake can ask a running source app's fake.
+  Publikace's, Žádosti's and Schůzky's, so a running Portál fake can ask a running source app's fake.
 
 - **`fake-controls.server.ts`** — `fakeControlsPage(app, body)`, the page of controls an app's
   fake (`pnpm app:fake`) serves under `/_fake`, drawn as a blueprint with inline CSS only. The

@@ -8,10 +8,10 @@ export const PUBLIKACE_HOSTS: ReadonlySet<string> = new Set([
   'publikace.localhost',
 ])
 
-/** Účty's hosts. */
-export const UCTY_HOSTS: ReadonlySet<string> = new Set([
-  'ucty.vednemesicnik.cz',
-  'ucty.localhost',
+/** Žádosti's hosts. */
+export const ZADOSTI_HOSTS: ReadonlySet<string> = new Set([
+  'zadosti.vednemesicnik.cz',
+  'zadosti.localhost',
 ])
 
 /** Schůzky's hosts. */

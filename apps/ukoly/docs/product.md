@@ -69,7 +69,10 @@ own page, the **backlog** (_Zásobník_). The screens decide how; the product ne
 - the backlog and _K řešení_ in an order the members keep, the top being what matters most;
 - in each task on the board: its title, its solvers, its deadline if it has one, and whether it is
   free to take;
-- a filter to the tasks a person solves and to the tasks nobody has taken;
+- a filter to the tasks nobody has taken, and to the tasks of one or more chosen solvers: any
+  member of the board, not only the viewer, with the viewer's own tasks as the quickest choice.
+  The board's filters (`11c`) draw only the viewer's own; the screen is drawn again when the
+  board is built;
 - _Hotovo_ showing the last 30 days; the board's archive holds every cancelled task at once and
   the done ones older than that, listed by date and searchable by title, with a line for each
   deleted task.
@@ -164,7 +167,7 @@ Portál is built, on its dashboard. The app sends no e-mail and posts nothing to
 ## Portál
 
 Portál's product (1 Dec 2026) planned the task board inside the portal. It is this app instead
-(decision 7), and the portal shows it as a **source**, as it shows Účty and Schůzky: for the
+(decision 7), and the portal shows it as a **source**, as it shows Žádosti and Schůzky: for the
 signed-in address, how many tasks they solve that are not done and the nearest deadline among
 them, with a link to _Moje úkoly_; and, as a progress card of the person's boards, how many tasks
 wait free in _K řešení_. Counts only, no titles. The query is its own issue once Portál can ask.

@@ -3,7 +3,7 @@ import type { AppEnvironment, AppEnvironmentResult } from './app-environment.ts'
 
 /**
  * A running app as its entry returns it (`createPublikace` in
- * `apps/publikace/app/publikace.server.ts`, `createUcty` in `apps/ucty/app/ucty.server.ts`,
+ * `apps/publikace/app/publikace.server.ts`, `createZadosti` in `apps/zadosti/app/zadosti.server.ts`,
  * `createSchuzky` in `apps/schuzky/app/schuzky.server.ts`, `createPortal` in
  * `apps/portal/app/portal.server.ts`). Written out here so the host's
  * typecheck never reads an app's sources; each app's own typecheck holds its export to this
@@ -62,7 +62,7 @@ const unavailable = () =>
  * @param options.environment The app's record, or why the host refuses to start it.
  * @param options.load Imports the app's entry.
  * @param options.logError Where the reason a start failed goes; `console.error` by default.
- * @param options.name The app's name in the log, `publikace`, `ucty`, `schuzky` or `portal`.
+ * @param options.name The app's name in the log, `publikace`, `zadosti`, `schuzky` or `portal`.
  * @param options.reportError The host's error tracking: a failed start, and everything the app
  *   reports once running. Nothing by default.
  */

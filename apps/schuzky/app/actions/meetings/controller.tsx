@@ -66,7 +66,7 @@ import { createVoteActions } from './vote.ts'
 import { createWhileVoting } from './while-voting.ts'
 
 export type MeetingsDependencies = {
-  /** Whether a guest's request for an account waits in Účty (`13d`). */
+  /** Whether a guest's request for an account waits in Žádosti (`13d`). */
   askRequestStatus: AskRequestStatus
   /** The calendar a confirmed date becomes an event in (`14c`). */
   associationCalendar: ConfirmingCalendar
@@ -95,8 +95,8 @@ export type MeetingsDependencies = {
   origin: string
   reportError: ReportError
   sendNotice: SendNotice
-  /** Where Účty is reached, for the link to ask for an account (`13b`). */
-  uctyOrigin: string
+  /** Where Žádosti is reached, for the link to ask for an account (`13b`). */
+  zadostiOrigin: string
   users: UserStore
 }
 
@@ -127,7 +127,7 @@ export default function createMeetingsController({
   pendingVotes,
   reportError,
   sendNotice,
-  uctyOrigin,
+  zadostiOrigin,
   users,
 }: MeetingsDependencies) {
   let confirmation = createDateConfirmation({
@@ -197,7 +197,7 @@ export default function createMeetingsController({
     meetings,
     notices,
     origin,
-    uctyOrigin,
+    zadostiOrigin,
   })
   let availabilityAt = createAvailabilityAt({ freeBusy })
   let renderVisitor = createRenderVisitor({ domain, formSecrets, organiserNameOf })

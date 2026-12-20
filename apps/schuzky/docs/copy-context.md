@@ -24,7 +24,7 @@ dál v Schůzkách a aplikace je přepíše i v události.
   také pozvaný a hlasuje jako ostatní.
 - **Host** je pozvaný bez účtu na doméně. Nepřihlašuje se: hlasuje přes **osobní odkaz**
   z e-mailu, který otevře jen tu jednu schůzku. Aplikace ho jemně pobízí, ať si o účet požádá
-  v Účtech, jiné aplikaci spolku; bez účtu ale může dělat všechno, co potřebuje.
+  v aplikaci Žádosti, jiné aplikaci spolku; bez účtu ale může dělat všechno, co potřebuje.
 - **Správce** je jmenovaný účet, který spravuje Nastavení: kdo smí zakládat, které skupiny jde
   pozvat, účet aplikace, kalendář spolku, úlohy na pozadí. Zakládat schůzky smí jen přes skupinu,
   jako všichni.
@@ -47,7 +47,7 @@ k pozvání neobjevují.
   zrušením).
 - **O nepotvrzeném e-mailu neví, jestli odešel.** Když odeslání nikdo nepotvrdí, mohl e-mail
   odejít i neodejít: _nepodařilo se potvrdit odeslání_, ne _nepodařilo se odeslat_.
-- **Účet nezakládá.** O účet se žádá v Účtech; Schůzky jen ukážou, že žádost čeká, a od kdy.
+- **Účet nezakládá.** O účet se žádá v aplikaci Žádosti; Schůzky jen ukážou, že žádost čeká, a od kdy.
 - **Nový účet neotevře schůzku, na kterou byl člověk pozvaný jako host.** Ta zůstává na osobním
   odkazu; v přehledu uvidí jen schůzky, na které ho někdo pozve adresou účtu.
 - **Skupina se rozbalí při pozvání.** Kdo do skupiny přibude později, pozvánku nedostane.

@@ -34,7 +34,7 @@ flowchart TB
     DIR["Membership script (GAS, admin@)"]
     MAIL["Mail service of schuzky@ (GAS)"]
   end
-  ACC["Účty<br/>apps/ucty"]
+  ACC["Žádosti<br/>apps/zadosti"]
   PORTAL["Portál<br/>apps/portal"]
   G -- HTTPS, cookie for one meeting --> APP
   U -- HTTPS, session cookie --> APP
@@ -73,17 +73,17 @@ title, dates, invitees or votes ([architecture.md § Portál](architecture.md#po
   revokes the old link. Both limits count every well-formed address, invited or not, so neither the
   answer nor the limit's sentence tells who is invited. They are kept in `limit_events` as keys made
   by HMAC-SHA-256 under a key derived from the session secret, so no address or IP is stored and a
-  copy of the database cannot be tried against every IP, and the IP is `Fly-Client-IP`, as in Účty:
+  copy of the database cannot be tried against every IP, and the IP is `Fly-Client-IP`, as in Žádosti:
   true only while Schůzky's DNS record is not proxied by Cloudflare, which
   `docs/_deploy-to-fly.md` § Schůzky requires. The new link's e-mail counts against the organiser's 300 a day, and one guest's link is sent again at most 3 times in 24
   hours, after which the answer is the same and nothing is sent: whoever knows a meeting and an
   address can neither fill the guest's inbox nor spend the organiser's day. The e-mail leaves after
   the answer, so an invited address does not answer slower than a stranger's.
-- **The state of an account request is told only to its address.** Whether a request waits in Účty is
+- **The state of an account request is told only to its address.** Whether a request waits in Žádosti is
   asked and shown for a guest whose personal link proves the address, never for one a visitor of the
   open link typed, whose form would otherwise tell anybody who has asked for an account. A forwarded
   link shows it too, with the same risk as the vote. The address travels in the signed body of the
-  call, over `https` in production, and is in no URL, log line or error report; the link to Účty
+  call, over `https` in production, and is in no URL, log line or error report; the link to Žádosti
   carries only `?from=schuzky`.
 - **Expiry.** End of the confirmed date, or 14 days after cancellation or after the last proposed
   date. It is not stored: the link's row holds only its hash, creation and revocation, and the
@@ -114,7 +114,7 @@ title, dates, invitees or votes ([architecture.md § Portál](architecture.md#po
   both in the transaction that writes the pending row. And 20 sends an hour per client IP, in
   `limit_events` (`open-client`, the key an HMAC), since `notices` holds no IP. The same sentence
   answers every address.
-- **Bots** meet the honeypot Účty's form has (`packages/server-kit/form-stamp.server.ts`, signed
+- **Bots** meet the honeypot Žádosti's form has (`packages/server-kit/form-stamp.server.ts`, signed
   for this form alone): a filled one, or a form sent under a second after it was drawn, answers
   as sent and records and sends nothing. Every page runs `cop()` and carries a CSRF token, so the
   POST needs both.
@@ -175,9 +175,9 @@ title, dates, invitees or votes ([architecture.md § Portál](architecture.md#po
 - **Sign-in** through the Internal OAuth client of the Workspace; the server checks the ID token's
   signature, audience, `email_verified` and the `hd` claim against `AUTHORIZED_DOMAIN`. The `hd`
   request parameter is only a hint.
-- **Session** 7 days from sign-in, fixed, as in Publikace and Účty (`10a`, decided 5 Dec 2026).
+- **Session** 7 days from sign-in, fixed, as in Publikace and Žádosti (`10a`, decided 5 Dec 2026).
   Activity does not extend it; signing in again after an expiry is one choice in Google's
-  account chooser. A nightly job deletes expired sessions, as in Účty, and the users left with no
+  account chooser. A nightly job deletes expired sessions, as in Žádosti, and the users left with no
   session, meeting or administrator role.
 - **Silent sign-in.** A request that needs a sign-in and has none goes to Google first with
   `prompt=none` and `hd`, through the same client and the same checks: while the browser holds one
@@ -252,7 +252,7 @@ makes Schůzky a possible phishing relay from the association's mailbox (review 
   back, at most one a day per meeting. Nothing anybody opens or types sets them off: only the clock
   and an administrator's _Spustit teď_, and a second run sends only what nobody confirmed.
 - **The app renders its e-mails and signs them to the mail service of `schuzky@`** (log 0145). Whoever
-  holds that key can send anything from the mailbox to anybody, as with Účty's, and the limits above
+  holds that key can send anything from the mailbox to anybody, as with Žádosti's, and the limits above
   are checked in the app alone. Accepted: a script between them would render what the same app hands
   it, under a key kept in the same place. The mailbox is Schůzky's own, so its reputation and its daily
   quota are all a misuse can spend.
@@ -353,7 +353,7 @@ makes Schůzky a possible phishing relay from the association's mailbox (review 
 | Limit counters: hashed address and IP                             | the limits of _Poslat odkaz znovu_ and of the open link's form                                                                                | counted for an hour, then the hourly sweep deletes them (at most two hours)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | Who started a background job by hand: e-mail, name                | the job's history in Settings                                                                                                                 | 30 days, then the job's next run deletes it (at most 31 days while the job runs)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | Who connected the app's account: e-mail                           | knowing who gave the app its access                                                                                                           | until the account is connected again, whatever becomes of that administrator                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| A request's state in Účty                                         | the status in place of the nudge (`13d`)                                                                                                      | not stored                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| A request's state in Žádosti                                      | the status in place of the nudge (`13d`)                                                                                                      | not stored                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | When a guest put the nudge away                                   | not showing it again in that meeting                                                                                                          | with their meeting                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | Names and addresses of the domain's people                        | finding and naming invitees                                                                                                                   | not stored                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | Free/busy                                                         | the calendar estimate                                                                                                                         | not stored                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
@@ -361,7 +361,7 @@ makes Schůzky a possible phishing relay from the association's mailbox (review 
 
 The association is the controller. Every e-mail to a guest says in its footer when the
 meeting, the votes, the name and the address are deleted (`app/mail/retention-lines.ts`); a visitor is told above the open
-link's button, with no checkbox, as the web's and Účty's public forms do, and there and in the
+link's button, with no checkbox, as the web's and Žádosti's public forms do, and there and in the
 confirmation e-mail that the deletion is the app's: an address on the domain stays on a past
 meeting's event.
 
@@ -373,7 +373,7 @@ meeting's event.
 | `TOKEN_KEY` (encrypts the app account's refresh token)     | `fly secrets`                                    |
 | `SESSION_SECRET`                                           | `fly secrets`                                    |
 | Signing keys of the membership script and the mail service | `fly secrets` and the scripts' Script Properties |
-| `UCTY_STATUS_SECRET` (signs the status call to Účty)       | `fly secrets` of both apps, the same value       |
+| `ZADOSTI_STATUS_SECRET` (signs the status call to Žádosti) | `fly secrets` of both apps, the same value       |
 | `SOURCE_SECRET_PORTAL` (proves Portál's question)          | `fly secrets` of both apps, the same value       |
 
 Never in git, never in `.env.example` with a value, never in a log line.

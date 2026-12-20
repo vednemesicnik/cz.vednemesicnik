@@ -7,10 +7,10 @@ describe('createAppErrorReporter', () => {
     const capture = vi.fn()
     const error = new Error('the decision e-mail was not sent')
 
-    createAppErrorReporter({ app: 'ucty', capture })(error, 'request')
+    createAppErrorReporter({ app: 'zadosti', capture })(error, 'request')
 
     expect(capture).toHaveBeenCalledExactlyOnceWith(error, {
-      tags: { app: 'ucty', area: 'request' },
+      tags: { app: 'zadosti', area: 'request' },
     })
   })
 

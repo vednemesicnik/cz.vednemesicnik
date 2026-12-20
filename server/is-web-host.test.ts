@@ -18,8 +18,8 @@ describe('isWebHost', () => {
   test.each([
     'publikace.vednemesicnik.cz',
     'publikace.localhost',
-    'ucty.vednemesicnik.cz',
-    'ucty.localhost',
+    'zadosti.vednemesicnik.cz',
+    'zadosti.localhost',
     'schuzky.vednemesicnik.cz',
     'schuzky.localhost',
     'portal.vednemesicnik.cz',

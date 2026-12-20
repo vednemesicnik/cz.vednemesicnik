@@ -3,9 +3,9 @@
 What the portal protects, from whom, and how. Read it with [architecture.md](architecture.md),
 whose § What it keeps is the data model this document names.
 
-**Status: describes `portal-v1.0.0`**, drafted on 17 Dec 2026; the package, the sign-in, the groups, the panel, Settings, the overview and the links are built (#1499–#1501); the guides, built by #1502, left for Dokumenty (#1546) and are parked with their security design in `apps/dokumenty` (#1547). Where the portal does what Publikace, Účty or
+**Status: describes `portal-v1.0.0`**, drafted on 17 Dec 2026; the package, the sign-in, the groups, the panel, Settings, the overview and the links are built (#1499–#1501); the guides, built by #1502, left for Dokumenty (#1546) and are parked with their security design in `apps/dokumenty` (#1547). Where the portal does what Publikace, Žádosti or
 Úkoly does, the control is theirs ([../../publikace/docs/security.md](../../publikace/docs/security.md),
-[../../ucty/docs/security.md](../../ucty/docs/security.md),
+[../../zadosti/docs/security.md](../../zadosti/docs/security.md),
 [../../ukoly/docs/security.md](../../ukoly/docs/security.md)) and is only named here. **No path but the sign-in and the manual at `/manual` answers without a session**, and nothing a
 member writes becomes markup: a link's label and description are text, rendered through JSX.
 
@@ -121,7 +121,7 @@ an answer other than Google's four that only ask for a choice writes a log line.
 ### The sources
 
 - **A secret per source** (`PORTAL_SOURCE_SECRET_<SOURCE>`): the portal signs each request with
-  the envelope Účty's status API checks (HMAC-SHA256 over the timestamp and the payload, a window
+  the envelope Žádosti's status API checks (HMAC-SHA256 over the timestamp and the payload, a window
   of 5 minutes). A leaked secret lets its holder ask that one source what waits for any address:
   counts, a time and a link. It opens no other source and nothing in the portal.
 - **The source decides**, by its own rules, what waits for the address; the portal sends only the

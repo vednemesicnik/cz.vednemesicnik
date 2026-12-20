@@ -3,8 +3,8 @@
 How Úkoly will be built and how it talks to Google and the other apps. What it does:
 [product.md](product.md); what it protects: [security.md](security.md).
 
-**Status: draft of 1 Dec 2026**, nothing built. It follows Účty
-([../../ucty/docs/architecture.md](../../ucty/docs/architecture.md)) and Publikace wherever Úkoly
+**Status: draft of 1 Dec 2026**, nothing built. It follows Žádosti
+([../../zadosti/docs/architecture.md](../../zadosti/docs/architecture.md)) and Publikace wherever Úkoly
 needs the same thing, so what is said there about the host holds here unless this document says
 otherwise.
 
@@ -32,7 +32,7 @@ flowchart LR
 
 ## The stack and where it runs
 
-As Účty:
+As Žádosti:
 
 - **Remix 3**, server rendering, **Node 26** (`Temporal`, `node:sqlite`, type stripping), the
   tools of Publikace (oxlint, oxfmt, `remix test`, `remix doctor`).
@@ -43,7 +43,7 @@ As Účty:
 - **The design system and the page shell from `packages/ui`**, the server code from
   `packages/server-kit`: the asset server, the database's opening and migrating, the environment
   rule, the release gate, the Google sign-in and the session, and the signed envelope once
-  Účty has moved it there (#1178).
+  Žádosti has moved it there (#1178).
 - **Semver**, `ukoly-v1.0.0` first (`scripts/release-version.ts`), the whole app behind its release
   gate until then.
 - **Islands only where the server cannot do it**: dragging a card, and the filter that does not
@@ -58,14 +58,14 @@ As Účty:
 | Each caller of the source API (its secret) | Portál asking what waits for an address                                 | anything else           |
 
 **No app account.** Úkoly reads no directory, Drive or calendar and sends no mail, so there is no
-`ukoly.app@` and no Workspace seat. Its own Internal OAuth client, not Publikace's or Účty's, so a
+`ukoly.app@` and no Workspace seat. Its own Internal OAuth client, not Publikace's or Žádosti's, so a
 leak of one app's secret does not touch another.
 
 ## Sign-in and groups
 
 - **Every account on the domain may sign in** (`email_verified`, `hd` equal to
   `AUTHORIZED_DOMAIN`); what it sees is decided by its groups.
-- **A session lasts 7 days from sign-in, fixed**, as in Publikace and Účty; the kit's `sessions`
+- **A session lasts 7 days from sign-in, fixed**, as in Publikace and Žádosti; the kit's `sessions`
   table, keyed by `email` (log 0104).
 - **Groups as Publikace asks them**, through its client (`createMembershipCheck`, which moves
   into the server kit when Úkoly first needs it): `SCRIPT__Auth__Group_Membership` takes one
@@ -82,7 +82,7 @@ leak of one app's secret does not touch another.
 
 ## Data model
 
-States are derived from timestamps, never stored as enums, as in Účty.
+States are derived from timestamps, never stored as enums, as in Žádosti.
 
 ```mermaid
 erDiagram
@@ -152,7 +152,7 @@ erDiagram
   }
 ```
 
-Beside them stand the kit's `sessions`, `administrators` as in Účty, and Settings.
+Beside them stand the kit's `sessions`, `administrators` as in Žádosti, and Settings.
 
 - **The state** is read by precedence, not by time: _Zrušeno_ if `cancelled_at` is set, else
   _Hotovo_ if `done_at`, else _Rozpracováno_ if `started_at`, else _K řešení_ if `ready_at`, else
@@ -239,6 +239,6 @@ No Apps Script job talks to Úkoly.
 
 ## Testing without Google
 
-As Účty: a fake app on fakes of the sign-in and the group-membership script, bound to
+As Žádosti: a fake app on fakes of the sign-in and the group-membership script, bound to
 `127.0.0.1`, with `/_fake` to switch who signs in and which groups they are in; the suite uses
 the same fakes.

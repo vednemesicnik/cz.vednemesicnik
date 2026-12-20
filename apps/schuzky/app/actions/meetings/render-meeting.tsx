@@ -37,9 +37,9 @@ export function createRenderMeeting({
   meetings,
   notices,
   origin,
-  uctyOrigin,
+  zadostiOrigin,
 }: {
-  /** Whether a guest's request for an account waits in Účty (`13d`). */
+  /** Whether a guest's request for an account waits in Žádosti (`13d`). */
   askRequestStatus: AskRequestStatus
   /** What the calendars say of who has not voted, as far as the viewer may see it. */
   estimatesFor: EstimatesFor
@@ -47,8 +47,8 @@ export function createRenderMeeting({
   notices: Pick<NoticeStore, 'failedAddresses'>
   /** Where the app is reached, which the open link starts with. */
   origin: string
-  /** Where Účty is reached, for the link to ask for an account (`13b`). */
-  uctyOrigin: string
+  /** Where Žádosti is reached, for the link to ask for an account (`13b`). */
+  zadostiOrigin: string
 }) {
   /** What the organiser alone gets on the meeting's page (`14a`, `14b`, `14j`, `14s`, `17b`). */
   async function organiserPartsOf(
@@ -163,7 +163,7 @@ export function createRenderMeeting({
                 email: invitee.email,
                 isDismissed: invitee.promptDismissedAt !== null,
                 request,
-                uctyOrigin,
+                zadostiOrigin,
               }
         }
         at={at}
