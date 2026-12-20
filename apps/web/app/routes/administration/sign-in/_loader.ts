@@ -5,7 +5,7 @@ import { safeRedirect } from '~/utils/safe-redirect'
 import { readSignInNotice } from '~/utils/sign-in-notice/read-sign-in-notice.server'
 
 // Callback error codes → Czech messages (design 20a, copy gs905c2e; `domain` is
-// the sentence Publikace and Účty show too, copy hhm1h9y1). Only known
+// the sentence Publikace and Žádosti show too, copy hhm1h9y1). Only known
 // codes render a message, so the ?error param can't inject arbitrary text.
 const ERROR_MESSAGES: Record<string, string> = {
   account:

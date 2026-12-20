@@ -128,7 +128,7 @@ describe('settings, Přístup', () => {
           'Skupiny Šéfredakce, 2026 · sefredakce@vednemesicnik.test vybor@vednemesicnik.test',
         ),
       )
-      assert.ok(text.includes('Účty · 3'))
+      assert.ok(text.includes('Žádosti · 3'))
       assert.ok(!html.includes('name="email"'), 'no field')
       assert.ok(!html.includes('Další akce'), 'no menu')
     } finally {
@@ -379,7 +379,7 @@ describe('settings, Přístup', () => {
 })
 
 describe('settings, Soubory na Disku (14a, 14j)', () => {
-  it('shows every editor-in-chief where the files and the record are, before Účty Publikace', async () => {
+  it('shows every editor-in-chief where the files and the record are, before Žádosti Publikace', async () => {
     let app = await editorialBoard()
     try {
       let browser = app.browser()
@@ -467,7 +467,7 @@ describe('settings, Soubory na Disku (14a, 14j)', () => {
   })
 })
 
-describe('settings, Účty Publikace', () => {
+describe('settings, Žádosti Publikace', () => {
   it('shows every editor-in-chief the account never connected, with the way to connect (14g)', async () => {
     let app = await editorialBoard()
     try {
@@ -477,7 +477,7 @@ describe('settings, Účty Publikace', () => {
       let text = textOf(html)
 
       assert.ok(html.includes('id="accounts"'))
-      assert.ok(text.includes('Účty Publikace'))
+      assert.ok(text.includes('Žádosti Publikace'))
       assert.ok(html.includes('data-tone="waiting"'))
       assert.ok(text.includes('Nepřipojeno'))
       assert.ok(

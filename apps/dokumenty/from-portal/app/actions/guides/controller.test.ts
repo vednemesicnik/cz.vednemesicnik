@@ -93,7 +93,7 @@ describe('Guides', () => {
 
   it('adds a guide, which its page renders and the list and the overview show', async () => {
     let response = await sendNew(marie, {
-      body: '# Účty\n\nNapište **správci**.',
+      body: '# Žádosti\n\nNapište **správci**.',
       key: 'prevzeti-redakce',
       title: 'Převzetí redakce',
       visibility: redakce,
@@ -102,7 +102,7 @@ describe('Guides', () => {
     assert.equal(response.headers.get('Location'), '/guides/prevzeti-redakce')
 
     let guide = await page(marie, routes.guides.show.href({ key: 'prevzeti-redakce' }))
-    assert.match(guide, /<h2>Účty<\/h2>/)
+    assert.match(guide, /<h2>Žádosti<\/h2>/)
     assert.match(guide, /<strong>správci<\/strong>/)
     assert.match(guide, /Sekce Redakce · upraveno/)
     assert.match(guide, /Návod je přidaný\./)

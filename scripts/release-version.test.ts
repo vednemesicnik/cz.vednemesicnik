@@ -368,6 +368,6 @@ describe('appPaths', () => {
   })
 
   test('takes only its folder when the application has no manifest yet', () => {
-    expect(appPaths('ucty', undefined, packages)).toEqual(['apps/ucty/'])
+    expect(appPaths('zadosti', undefined, packages)).toEqual(['apps/zadosti/'])
   })
 })

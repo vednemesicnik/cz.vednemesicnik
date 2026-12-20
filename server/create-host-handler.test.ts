@@ -8,14 +8,15 @@ import {
   PORTAL_HOSTS,
   PUBLIKACE_HOSTS,
   SCHUZKY_HOSTS,
-  UCTY_HOSTS,
+  ZADOSTI_HOSTS,
 } from './app-hosts.ts'
+import { APP_REDIRECTS } from './app-redirects.ts'
 import { createHostHandler } from './create-host-handler.ts'
 
 const ORIGIN = 'http://web.localhost'
 const UNKNOWN_ORIGIN = 'http://unknown.test'
 const PUBLIKACE_ORIGIN = 'http://publikace.localhost'
-const UCTY_ORIGIN = 'https://ucty.vednemesicnik.cz'
+const ZADOSTI_ORIGIN = 'https://zadosti.vednemesicnik.cz'
 const SCHUZKY_ORIGIN = 'https://schuzky.vednemesicnik.cz'
 const PORTAL_ORIGIN = 'https://portal.vednemesicnik.cz'
 const LARGE_SCRIPT = `export const text = '${'a'.repeat(4096)}'\n`
@@ -42,19 +43,20 @@ const setUp = () => {
       new Response('web', { headers: { 'Content-Type': 'text/plain' } }),
   )
   const publikaceHandler = vi.fn(async () => new Response('publikace'))
-  const uctyHandler = vi.fn(async () => new Response('ucty'))
+  const zadostiHandler = vi.fn(async () => new Response('zadosti'))
   const schuzkyHandler = vi.fn(async () => new Response('schuzky'))
   const portalHandler = vi.fn(async () => new Response('portal'))
   const log = vi.fn()
   const handler = createHostHandler({
     apps: [
       { fetch: publikaceHandler, hosts: PUBLIKACE_HOSTS },
-      { fetch: uctyHandler, hosts: UCTY_HOSTS },
+      { fetch: zadostiHandler, hosts: ZADOSTI_HOSTS },
       { fetch: schuzkyHandler, hosts: SCHUZKY_HOSTS },
       { fetch: portalHandler, hosts: PORTAL_HOSTS },
     ],
     clientDirectory,
     log,
+    redirects: APP_REDIRECTS,
     webHandler,
   })
 
@@ -64,8 +66,8 @@ const setUp = () => {
     portalHandler,
     publikaceHandler,
     schuzkyHandler,
-    uctyHandler,
     webHandler,
+    zadostiHandler,
   }
 }
 
@@ -201,16 +203,32 @@ describe('createHostHandler', () => {
     expect(log).not.toHaveBeenCalled()
   })
 
-  test('hands a request for Účty to Účty alone', async () => {
-    const { handler, publikaceHandler, uctyHandler, webHandler } = setUp()
-    const request = new Request(`${UCTY_ORIGIN}/`)
+  test('hands a request for Žádosti to Žádosti alone', async () => {
+    const { handler, publikaceHandler, zadostiHandler, webHandler } = setUp()
+    const request = new Request(`${ZADOSTI_ORIGIN}/`)
 
     const response = await handler(request)
 
-    expect(await response.text()).toBe('ucty')
-    expect(uctyHandler).toHaveBeenCalledWith(request)
+    expect(await response.text()).toBe('zadosti')
+    expect(zadostiHandler).toHaveBeenCalledWith(request)
     expect(publikaceHandler).not.toHaveBeenCalled()
     expect(webHandler).not.toHaveBeenCalled()
+  })
+
+  test('redirects Účty’s old host to Žádosti before any app or the web', async () => {
+    const { handler, log, webHandler, zadostiHandler } = setUp()
+
+    const response = await handler(
+      new Request('https://ucty.vednemesicnik.cz/admin/requests?page=2'),
+    )
+
+    expect(response.status).toBe(308)
+    expect(response.headers.get('Location')).toBe(
+      `${ZADOSTI_ORIGIN}/admin/requests?page=2`,
+    )
+    expect(zadostiHandler).not.toHaveBeenCalled()
+    expect(webHandler).not.toHaveBeenCalled()
+    expect(log).not.toHaveBeenCalled()
   })
 
   test('hands a request for Schůzky to Schůzky alone', async () => {
@@ -218,7 +236,7 @@ describe('createHostHandler', () => {
       handler,
       publikaceHandler,
       schuzkyHandler,
-      uctyHandler,
+      zadostiHandler,
       webHandler,
     } = setUp()
     const request = new Request(`${SCHUZKY_ORIGIN}/`)
@@ -228,7 +246,7 @@ describe('createHostHandler', () => {
     expect(await response.text()).toBe('schuzky')
     expect(schuzkyHandler).toHaveBeenCalledWith(request)
     expect(publikaceHandler).not.toHaveBeenCalled()
-    expect(uctyHandler).not.toHaveBeenCalled()
+    expect(zadostiHandler).not.toHaveBeenCalled()
     expect(webHandler).not.toHaveBeenCalled()
   })
 
@@ -238,7 +256,7 @@ describe('createHostHandler', () => {
       portalHandler,
       publikaceHandler,
       schuzkyHandler,
-      uctyHandler,
+      zadostiHandler,
       webHandler,
     } = setUp()
     const request = new Request(`${PORTAL_ORIGIN}/`)
@@ -248,7 +266,7 @@ describe('createHostHandler', () => {
     expect(await response.text()).toBe('portal')
     expect(portalHandler).toHaveBeenCalledWith(request)
     expect(publikaceHandler).not.toHaveBeenCalled()
-    expect(uctyHandler).not.toHaveBeenCalled()
+    expect(zadostiHandler).not.toHaveBeenCalled()
     expect(schuzkyHandler).not.toHaveBeenCalled()
     expect(webHandler).not.toHaveBeenCalled()
   })
@@ -259,14 +277,14 @@ describe('createHostHandler', () => {
       portalHandler,
       publikaceHandler,
       schuzkyHandler,
-      uctyHandler,
+      zadostiHandler,
     } = setUp()
 
     const response = await handler(new Request(`${ORIGIN}/articles`))
 
     expect(await response.text()).toBe('web')
     expect(publikaceHandler).not.toHaveBeenCalled()
-    expect(uctyHandler).not.toHaveBeenCalled()
+    expect(zadostiHandler).not.toHaveBeenCalled()
     expect(schuzkyHandler).not.toHaveBeenCalled()
     expect(portalHandler).not.toHaveBeenCalled()
   })

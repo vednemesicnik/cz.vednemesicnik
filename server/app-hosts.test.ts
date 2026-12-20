@@ -4,7 +4,7 @@ import {
   PORTAL_HOSTS,
   PUBLIKACE_HOSTS,
   SCHUZKY_HOSTS,
-  UCTY_HOSTS,
+  ZADOSTI_HOSTS,
 } from './app-hosts.ts'
 
 const WEB_AND_UNKNOWN_HOSTS = [
@@ -15,7 +15,7 @@ const WEB_AND_UNKNOWN_HOSTS = [
   'member.localhost',
   'portal.vednemesicnik.cz.unknown.test',
   'publikace.vednemesicnik.cz.unknown.test',
-  'ucty.vednemesicnik.cz.unknown.test',
+  'zadosti.vednemesicnik.cz.unknown.test',
 ]
 
 describe('PUBLIKACE_HOSTS', () => {
@@ -31,22 +31,22 @@ describe('PUBLIKACE_HOSTS', () => {
   })
 })
 
-describe('UCTY_HOSTS', () => {
-  test.each(['ucty.vednemesicnik.cz', 'ucty.localhost'])(
+describe('ZADOSTI_HOSTS', () => {
+  test.each(['zadosti.vednemesicnik.cz', 'zadosti.localhost'])(
     'holds %s',
     (hostname) => {
-      expect(UCTY_HOSTS.has(hostname)).toBe(true)
+      expect(ZADOSTI_HOSTS.has(hostname)).toBe(true)
     },
   )
 
   test.each(WEB_AND_UNKNOWN_HOSTS)('leaves out %s', (hostname) => {
-    expect(UCTY_HOSTS.has(hostname)).toBe(false)
+    expect(ZADOSTI_HOSTS.has(hostname)).toBe(false)
   })
 
   test('shares no host with Publikace', () => {
-    expect([...UCTY_HOSTS].filter((host) => PUBLIKACE_HOSTS.has(host))).toEqual(
-      [],
-    )
+    expect(
+      [...ZADOSTI_HOSTS].filter((host) => PUBLIKACE_HOSTS.has(host)),
+    ).toEqual([])
   })
 })
 
@@ -62,10 +62,10 @@ describe('SCHUZKY_HOSTS', () => {
     expect(SCHUZKY_HOSTS.has(hostname)).toBe(false)
   })
 
-  test('shares no host with Publikace or Účty', () => {
+  test('shares no host with Publikace or Žádosti', () => {
     expect(
       [...SCHUZKY_HOSTS].filter(
-        (host) => PUBLIKACE_HOSTS.has(host) || UCTY_HOSTS.has(host),
+        (host) => PUBLIKACE_HOSTS.has(host) || ZADOSTI_HOSTS.has(host),
       ),
     ).toEqual([])
   })
@@ -83,12 +83,12 @@ describe('PORTAL_HOSTS', () => {
     expect(PORTAL_HOSTS.has(hostname)).toBe(false)
   })
 
-  test('shares no host with Publikace, Účty or Schůzky', () => {
+  test('shares no host with Publikace, Žádosti or Schůzky', () => {
     expect(
       [...PORTAL_HOSTS].filter(
         (host) =>
           PUBLIKACE_HOSTS.has(host) ||
-          UCTY_HOSTS.has(host) ||
+          ZADOSTI_HOSTS.has(host) ||
           SCHUZKY_HOSTS.has(host),
       ),
     ).toEqual([])

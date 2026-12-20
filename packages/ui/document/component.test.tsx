@@ -16,12 +16,12 @@ const ASSETS: DocumentAssets = {
 describe('Document', () => {
   it('names the tab by the page and the app', async () => {
     let html = await renderToString(
-      <Document appName="Účty" assets={ASSETS} title="Přihlášení">
+      <Document appName="Žádosti" assets={ASSETS} title="Přihlášení">
         <main>Obsah</main>
       </Document>,
     )
     assert.match(html, /^<!DOCTYPE html><html lang="cs">|^<html lang="cs">/)
-    assert.match(html, /<title>Přihlášení · Účty<\/title>/)
+    assert.match(html, /<title>Přihlášení · Žádosti<\/title>/)
     assert.match(html, /<body class="rmxc-[^"]+"><main>Obsah<\/main><\/body>/)
     assert.match(html, /<style data-rmx-style[^>]*>[^<]*-webkit-font-smoothing: antialiased/)
   })

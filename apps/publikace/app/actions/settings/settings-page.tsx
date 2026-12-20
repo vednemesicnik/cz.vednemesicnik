@@ -339,7 +339,7 @@ function ReadOnlyAccess(handle: Handle<ReadOnlyAccessProps>) {
             </span>
           )}
           <span>
-            <strong style={{ fontWeight: 600 }}>Účty</strong> · {accounts.length}
+            <strong style={{ fontWeight: 600 }}>Žádosti</strong> · {accounts.length}
           </span>
         </div>
       </>
@@ -689,7 +689,7 @@ function DriveFilesPart(handle: Handle<{ intro: string; rows: readonly DriveFile
 }
 
 /**
- * `/settings`: Nastavení with Přístup (`14a`, `14b`), Soubory na Disku (`14a`, `14j`), Účty
+ * `/settings`: Nastavení with Přístup (`14a`, `14b`), Soubory na Disku (`14a`, `14j`), Žádosti
  * Publikace (`14a`, `14g`, `14h`, `14c`), Korektura (`14a`, `14f`) and the way to Úlohy na pozadí
  * (`14a`, `14d`).
  */
@@ -784,7 +784,7 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
             <DriveFilesPart intro={driveFiles.intro} rows={driveFiles.rows} />
 
             <DetailSection titleId="accounts-title" id="accounts" mix={partStyle}>
-              <DetailSectionTitle>Účty Publikace</DetailSectionTitle>
+              <DetailSectionTitle>Žádosti Publikace</DetailSectionTitle>
               <AccountList>
                 <DriveAccountCard view={driveAccount} />
                 <MailboxCard email={`publikace@${accountDomain(driveAccount.expectedEmail)}`} />

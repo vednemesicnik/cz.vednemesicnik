@@ -77,7 +77,7 @@ describe('the sources’ cards when a source fails', () => {
   before(async () => {
     testApp = await startTestApp('source-groups-failing')
     testApp.sources.setMode('ukoly', 'bad-signature')
-    testApp.sources.setMode('ucty', 'failing')
+    testApp.sources.setMode('zadosti', 'failing')
     testApp.sources.setMode('tabulka', 'empty')
     testApp.sources.setMode('schuzky', 'empty')
     testApp.sources.setMode('publikace', 'more-than-counts')
@@ -104,7 +104,7 @@ describe('the sources’ cards when a source fails', () => {
 describe('the sources’ cards when a source is slow', () => {
   before(async () => {
     testApp = await startTestApp('source-groups-slow')
-    testApp.sources.setMode('ucty', 'slow')
+    testApp.sources.setMode('zadosti', 'slow')
   })
 
   after(async () => {
@@ -136,13 +136,13 @@ describe('a source card whose source did not answer', () => {
       total: null,
       ...fields,
     })
-    let ucty = FAKE_CATALOGUE.find((source) => source.name === 'ucty')!
+    let zadosti = FAKE_CATALOGUE.find((source) => source.name === 'zadosti')!
     let publikace = CATALOGUE.find((source) => source.name === 'publikace')!
     let html = await renderToString(
       <SourceGroups
         at={at}
         cards={[
-          { card: card({}), isUnavailable: true, source: ucty, takenAt },
+          { card: card({}), isUnavailable: true, source: zadosti, takenAt },
           {
             card: card({ count: 9, kind: 'issue-progress', total: 14 }),
             isUnavailable: true,

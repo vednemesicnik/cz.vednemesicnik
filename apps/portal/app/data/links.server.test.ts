@@ -71,10 +71,10 @@ describe('the link store', () => {
 
   it('adds a link at the end of its section', async () => {
     await links.add(BOTH, draft('Publikace', redakceId), AT)
-    await links.add(BOTH, draft('Ucty', redakceId), AT)
+    await links.add(BOTH, draft('Zadosti', redakceId), AT)
     await links.add(BOTH, draft('Slack', null), AT)
 
-    assert.deepEqual(await labels(redakceId), ['Publikace', 'Ucty'])
+    assert.deepEqual(await labels(redakceId), ['Publikace', 'Zadosti'])
     assert.deepEqual(await labels(null), ['Slack'])
   })
 

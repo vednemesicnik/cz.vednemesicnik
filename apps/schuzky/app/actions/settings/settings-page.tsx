@@ -244,7 +244,7 @@ function RemovalDialog(handle: Handle<{ question: RemovalQuestion }>) {
 
 /**
  * Nastavení (`16a`): _Přístup_, which is the organiser groups, the administrators and the add form,
- * with the removal's question over it (`16b`), _Skupiny k pozvání_, _Účty Schůzek_, _Kalendář
+ * with the removal's question over it (`16b`), _Skupiny k pozvání_, _Žádosti Schůzek_, _Kalendář
  * spolku_ with its dialog (`16i`), and the sentence of _Úlohy na pozadí_. Only an administrator
  * reaches it.
  */

@@ -72,13 +72,13 @@ ssh -p 10022 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null \
   > publikace-backup-$(date +%Y-%m-%d).db.gz
 ```
 
-Účty's is a third file, `$UCTY_DATABASE_PATH` (`/data/ucty.sqlite`), backed up the same way:
+Žádosti's is a third file, `$ZADOSTI_DATABASE_PATH` (`/data/zadosti.sqlite`), backed up the same way:
 
 ```shell
 ssh -p 10022 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null \
   root@localhost \
-  "sh -c 'sqlite3 \"\$UCTY_DATABASE_PATH\" \".backup /tmp/backup.db\" && gzip -c /tmp/backup.db && rm -f /tmp/backup.db'" \
-  > ucty-backup-$(date +%Y-%m-%d).db.gz
+  "sh -c 'sqlite3 \"\$ZADOSTI_DATABASE_PATH\" \".backup /tmp/backup.db\" && gzip -c /tmp/backup.db && rm -f /tmp/backup.db'" \
+  > zadosti-backup-$(date +%Y-%m-%d).db.gz
 ```
 
 Schůzky's is a fourth, `$SCHUZKY_DATABASE_PATH` (`/data/schuzky.sqlite`), the same way:
@@ -155,7 +155,7 @@ gzip -t backup-*.db.gz && echo "OK"
 ### Automated backups
 
 The command above is now automated by `scripts/backup-database.sh`, which runs the
-same steps on the machine for every database, the web's, Publikace's, Účty's, Schůzky's and
+same steps on the machine for every database, the web's, Publikace's, Žádosti's, Schůzky's and
 Portál's
 (the same `object-store` upload — see
 [`apps/web/scripts/object-store-cli.ts`](../apps/web/scripts/object-store-cli.ts)) and adds a
@@ -167,10 +167,10 @@ workflows call it:
 - **Pre-migration** — [`.github/workflows/deploy.yml`](../.github/workflows/deploy.yml)
   backs up (with a `-pre-migration` key suffix) before `flyctl deploy` whenever the
   push touches `apps/web/prisma/migrations/**`, `apps/publikace/db/migrations/**`,
-  `apps/ucty/db/migrations/**`, `apps/schuzky/db/migrations/**` or
+  `apps/zadosti/db/migrations/**`, `apps/schuzky/db/migrations/**` or
   `apps/portal/db/migrations/**`. All five apply their migrations at machine startup, so this
   captures the old schema first; a failed backup blocks the deploy. A machine with no
-  `PUBLIKACE_DATABASE_PATH`, `UCTY_DATABASE_PATH`, `SCHUZKY_DATABASE_PATH` or
+  `PUBLIKACE_DATABASE_PATH`, `ZADOSTI_DATABASE_PATH`, `SCHUZKY_DATABASE_PATH` or
   `PORTAL_DATABASE_PATH`, or whose app never started and so has no file yet, skips that app
   with a line rather than failing, so an app's problem never blocks the web's backup.
 
@@ -186,8 +186,8 @@ Automated keys carry a full timestamp — `db/backup-<YYYY-MM-DD-HHMMSS>.db.gz`,
 a `-pre-migration` suffix for the deploy-time ones (e.g.
 `db/backup-2026-07-16-030112-pre-migration.db.gz`). So when locating a backup, `ls` the
 prefix and copy the exact key rather than assuming the date-only form the manual
-command above produces. Publikace's, Účty's, Schůzky's and Portál's sit beside them as
-`db/publikace-backup-<YYYY-MM-DD-HHMMSS>.db.gz`, `db/ucty-backup-<YYYY-MM-DD-HHMMSS>.db.gz`,
+command above produces. Publikace's, Žádosti's, Schůzky's and Portál's sit beside them as
+`db/publikace-backup-<YYYY-MM-DD-HHMMSS>.db.gz`, `db/zadosti-backup-<YYYY-MM-DD-HHMMSS>.db.gz`,
 `db/schuzky-backup-<YYYY-MM-DD-HHMMSS>.db.gz` and
 `db/portal-backup-<YYYY-MM-DD-HHMMSS>.db.gz`, with the same timestamp as the web's from the
 same run.

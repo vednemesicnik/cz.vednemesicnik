@@ -20,9 +20,9 @@ apps/web/data
 apps/publikace/db/*.sqlite
 apps/publikace/db/*.sqlite-shm
 apps/publikace/db/*.sqlite-wal
-apps/ucty/db/*.sqlite
-apps/ucty/db/*.sqlite-shm
-apps/ucty/db/*.sqlite-wal
+apps/zadosti/db/*.sqlite
+apps/zadosti/db/*.sqlite-shm
+apps/zadosti/db/*.sqlite-wal
 apps/schuzky/db/*.sqlite
 apps/schuzky/db/*.sqlite-shm
 apps/schuzky/db/*.sqlite-wal

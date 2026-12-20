@@ -14,7 +14,7 @@ export type DocumentAssets = {
 }
 
 export type DocumentProps = {
-  /** The app's name, after the page's own in the tab: _Publikace_, _Účty_. */
+  /** The app's name, after the page's own in the tab: _Publikace_, _Žádosti_. */
   appName: string
   assets: DocumentAssets
   children?: RemixNode

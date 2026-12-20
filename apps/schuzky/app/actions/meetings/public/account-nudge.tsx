@@ -23,7 +23,7 @@ const dismissStyle = css({ '@media (scripting: none)': { display: 'none' } })
 const NEXT_HEADING = '[data-overview-section] h2'
 
 /**
- * The nudge to ask for an account in Účty (`13b`). _Teď ne_ takes it off the page at once and
+ * The nudge to ask for an account in Žádosti (`13b`). _Teď ne_ takes it off the page at once and
  * writes it in the background: a page drawn anew would lose a vote made and not sent. A write that
  * did not arrive says nothing, and the nudge is there at the next visit.
  */

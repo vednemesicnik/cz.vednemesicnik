@@ -1,7 +1,7 @@
 import { isOnDomainOf } from './public/invitees.ts'
 
 /* The mailboxes the apps send from, beside their working accounts (`*.app@`). */
-const SENDING_MAILBOXES = new Set(['oznameni', 'publikace', 'schuzky', 'ucty'])
+const SENDING_MAILBOXES = new Set(['oznameni', 'publikace', 'schuzky', 'zadosti'])
 
 /**
  * Whether an address belongs to one of the magazine's apps. Nobody reads its mail, so it is never

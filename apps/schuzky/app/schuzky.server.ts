@@ -53,8 +53,8 @@ import {
   isProduction,
   mailSendEndpoint,
   tokenKey,
-  uctyOrigin,
-  uctyStatusSecret,
+  zadostiOrigin,
+  zadostiStatusSecret,
 } from './environment.server.ts'
 import { createJobRunner } from './jobs/job-runner.server.ts'
 import { createJobWork, type JobWork } from './jobs/job-work.server.ts'
@@ -103,8 +103,8 @@ const TOKEN_TIMEOUT_MS = 10_000
  * sites beside it can answer this one's hostname with an error and keep serving the rest.
  * `server.ts` is the host for working on Schůzky alone.
  *
- * @param host.askRequestStatus Účty for the suite and the fake app; a host never passes it, and the
- *   app asks Účty itself (`UCTY_ORIGIN`) or, without `UCTY_STATUS_SECRET`, never asks.
+ * @param host.askRequestStatus Žádosti for the suite and the fake app; a host never passes it, and the
+ *   app asks Žádosti itself (`ZADOSTI_ORIGIN`) or, without `ZADOSTI_STATUS_SECRET`, never asks.
  * @param host.calendar The association's calendar and the members' for the suite and the fake app; a
  *   host never passes it, and the app reaches Google Calendar as its connected account.
  * @param host.checkMembership The membership service for the suite and the fake app; a host never
@@ -156,7 +156,7 @@ export async function createSchuzky(
     throw new Error('Falešný souhlas Googlu nikdy neběží jako produkce.')
   }
   if (host.askRequestStatus !== undefined && isProduction(environment)) {
-    throw new Error('Falešné Účty nikdy neběží jako produkce.')
+    throw new Error('Falešné Žádosti nikdy neběží jako produkce.')
   }
   if (host.calendar !== undefined && isProduction(environment)) {
     throw new Error('Falešný kalendář nikdy neběží jako produkce.')
@@ -248,12 +248,12 @@ export async function createSchuzky(
     )
     let freeBusy = createFreeBusy({ calendar, now, reportError })
 
-    let secret = uctyStatusSecret(environment)
+    let secret = zadostiStatusSecret(environment)
     let askRequestStatus =
       host.askRequestStatus ??
       (secret === null
         ? requestStatusUnavailable
-        : createRequestStatus({ now, origin: uctyOrigin(environment), reportError, secret }))
+        : createRequestStatus({ now, origin: zadostiOrigin(environment), reportError, secret }))
 
     let mailbox = mailSendEndpoint(environment)
     let sendNotice =

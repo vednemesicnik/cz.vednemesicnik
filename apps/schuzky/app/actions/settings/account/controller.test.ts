@@ -69,7 +69,7 @@ function errorLines(t: TestContext): string[] {
   return lines
 }
 
-describe('Účty Schůzek (16a, 16c)', () => {
+describe('Žádosti Schůzek (16a, 16c)', () => {
   beforeEach(async () => {
     testApp = await startTestApp('account')
   })
@@ -81,7 +81,7 @@ describe('Účty Schůzek (16a, 16c)', () => {
   it('shows the account not connected and the mailbox without a state', async () => {
     let html = await accountsHtml(await signedIn())
 
-    assert.match(html, /Účty Schůzek/)
+    assert.match(html, /Žádosti Schůzek/)
     assert.ok(html.includes(APP_ACCOUNT))
     assert.match(html, /Nepřipojeno/)
     assert.match(html, /Připojit účet/)

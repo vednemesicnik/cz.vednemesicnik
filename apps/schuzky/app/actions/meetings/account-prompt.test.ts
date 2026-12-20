@@ -61,7 +61,7 @@ describe('the nudge to ask for an account', () => {
   beforeEach(() => startMeetings('account-prompt'))
   afterEach(() => testApp.close())
 
-  it('points a guest to Účty with nothing about them in the address', async () => {
+  it('points a guest to Žádosti with nothing about them in the address', async () => {
     let { guest, key } = await meetingWithGuest()
     let html = await textOf(guest.get(routes.meetings.show.href({ key })))
 
@@ -70,12 +70,12 @@ describe('the nudge to ask for an account', () => {
     assert.equal(link?.[1], 'http://localhost:44200/?from=schuzky')
     assert.match(link?.[0] ?? '', /rel="noopener"/)
     assert.match(link?.[0] ?? '', /target="_blank"/)
-    assert.deepEqual(testApp.ucty.asked, [GUEST, GUEST])
+    assert.deepEqual(testApp.zadosti.asked, [GUEST, GUEST])
   })
 
   it('says since when a request waits, in place of the nudge', async () => {
     let { guest, key } = await meetingWithGuest()
-    testApp.ucty.setMode('pending', '2026-11-23')
+    testApp.zadosti.setMode('pending', '2026-11-23')
     let page = await readPage(guest, key)
 
     assert.ok(page.includes(WAITS))
@@ -83,12 +83,12 @@ describe('the nudge to ask for an account', () => {
     assert.ok(!page.includes(plain(ACCOUNT_PROMPT_TEXT.dismiss)))
   })
 
-  it('draws the nudge when Účty does not answer', async () => {
+  it('draws the nudge when Žádosti does not answer', async () => {
     let { guest, key } = await meetingWithGuest()
-    testApp.ucty.setMode('silent')
+    testApp.zadosti.setMode('silent')
     assert.ok((await readPage(guest, key)).includes(NUDGE))
     assert.ok((await readPage(guest, key)).includes(NUDGE))
-    assert.equal(testApp.ucty.asked.length, 1)
+    assert.equal(testApp.zadosti.asked.length, 1)
   })
 
   it('stands while the date is picked and once it is confirmed', async () => {
@@ -105,18 +105,18 @@ describe('the nudge to ask for an account', () => {
     assert.ok(confirmed.includes(NUDGE))
   })
 
-  it('leaves a cancelled meeting without it, and Účty unasked', async () => {
+  it('leaves a cancelled meeting without it, and Žádosti unasked', async () => {
     let { guest, key } = await meetingWithGuest()
     await cancelled(key)
     let page = await readPage(guest, key)
 
     assert.ok(page.includes('Zrušeno'))
     assert.ok(!page.includes(NUDGE))
-    assert.deepEqual(testApp.ucty.asked, [])
+    assert.deepEqual(testApp.zadosti.asked, [])
   })
 
   it('never asks about a member, the organiser or somebody on the open link', async () => {
-    testApp.ucty.setMode('pending')
+    testApp.zadosti.setMode('pending')
     let { jakub, key, path } = await meetingWithLink()
     let eva = await signedIn()
     await eva.get(path)
@@ -129,7 +129,7 @@ describe('the nudge to ask for an account', () => {
       assert.ok(!page.includes(NUDGE))
       assert.ok(!page.includes('čeká na vyřízení'))
     }
-    assert.deepEqual(testApp.ucty.asked, [])
+    assert.deepEqual(testApp.zadosti.asked, [])
   })
 
   it('never tells somebody signed in to ask for one, on a personal link either', async () => {
@@ -140,7 +140,7 @@ describe('the nudge to ask for an account', () => {
 
     assert.ok(page.includes(GUEST))
     assert.ok(!page.includes(NUDGE))
-    assert.deepEqual(testApp.ucty.asked, [])
+    assert.deepEqual(testApp.zadosti.asked, [])
   })
 })
 
@@ -148,19 +148,19 @@ describe('putting the nudge away', () => {
   beforeEach(() => startMeetings('account-prompt-away'))
   afterEach(() => testApp.close())
 
-  it('takes it off this meeting for good, whether Účty answers or not', async () => {
+  it('takes it off this meeting for good, whether Žádosti answers or not', async () => {
     let { guest, key } = await meetingWithGuest()
     assert.equal((await dismiss(guest, key)).status, 204)
 
     assert.ok(!(await readPage(guest, key)).includes(NUDGE))
-    testApp.ucty.setMode('silent')
+    testApp.zadosti.setMode('silent')
     assert.ok(!(await readPage(guest, key)).includes(NUDGE))
   })
 
   it('leaves the state of a request that waits', async () => {
     let { guest, key } = await meetingWithGuest()
     await dismiss(guest, key)
-    testApp.ucty.setMode('pending', '2026-11-23')
+    testApp.zadosti.setMode('pending', '2026-11-23')
     assert.ok((await readPage(guest, key)).includes(WAITS))
   })
 

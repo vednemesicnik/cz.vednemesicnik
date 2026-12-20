@@ -41,7 +41,7 @@ export const FAKE_CATALOGUE: Catalogue = [
     label: 'Úkoly',
     name: 'ukoly',
   },
-  realSource('ucty'),
+  realSource('zadosti'),
   {
     freshFor: Temporal.Duration.from({ minutes: 5 }),
     isSlow: true,
@@ -85,7 +85,7 @@ function cardsOf(name: string, work: string, at: Temporal.Instant): Record<strin
   switch (name) {
     case 'ukoly':
       return [{ count: 3, dueOn: inDays(3), href: work, kind: 'my-tasks' }]
-    case 'ucty':
+    case 'zadosti':
       return [{ count: 2, href: work, kind: 'requests', oldestAt: ago(4) }]
     case 'schuzky':
       return [{ count: 2, dueOn: inDays(2), href: work, kind: 'meetings' }]

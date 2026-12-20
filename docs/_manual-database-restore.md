@@ -41,11 +41,11 @@ sqlite3 $DATABASE_URL ".restore /srv/backup.db"
 ```shell
 sqlite3 "$PUBLIKACE_DATABASE_PATH" ".restore /srv/backup.db"
 ```
-   For Účty, the same from a `db/ucty-backup-…` key into its own file, and a restart after
+   For Žádosti, the same from a `db/zadosti-backup-…` key into its own file, and a restart after
    the console too. Nothing outside the database belongs to it: an e-mail sent after the
    backup stays sent.
 ```shell
-sqlite3 "$UCTY_DATABASE_PATH" ".restore /srv/backup.db"
+sqlite3 "$ZADOSTI_DATABASE_PATH" ".restore /srv/backup.db"
 ```
    For Schůzky, the same from a `db/schuzky-backup-…` key into its own file, and a restart
    after the console too. Events written into the association's calendar and e-mails sent
@@ -64,7 +64,7 @@ sqlite3 "$PORTAL_DATABASE_PATH" ".restore /srv/backup.db"
 rm /srv/backup.db
 ```
 8. Exit the console by pressing `Ctrl`+`D`.
-9. For Publikace, Účty, Schůzky or Portál, restart the machine from your own computer. Each migrates
+9. For Publikace, Žádosti, Schůzky or Portál, restart the machine from your own computer. Each migrates
    only at its start, so a `-pre-migration` backup keeps its old schema until then.
 ```shell
 fly machine restart --app cz-vednemesicnik

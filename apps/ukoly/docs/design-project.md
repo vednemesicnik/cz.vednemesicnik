@@ -6,7 +6,7 @@ The design that decides this app lives in two artifacts on claude.ai, reached th
 | What              | Artifact                                          | Holds                                                                                                                     |
 | ----------------- | ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
 | **Design canvas** | https://claude.ai/artifact/1wybfpGT9iwnhbWqkpTgWy | _Úkoly._ — the pages (`Main.dc.html` is `00 Úvod a mapa`), `navrh.css`, the design-system copy                            |
-| **Design system** | https://claude.ai/artifact/PqJtpBPrbbf3f9zEw3gMVD | _cz.vednemesicnik design system_ — tokens and components, shared with the magazine, Publikace, Fakturace, Schůzky and Účty |
+| **Design system** | https://claude.ai/artifact/PqJtpBPrbbf3f9zEw3gMVD | _cz.vednemesicnik design system_ — tokens and components, shared with the magazine, Publikace, Fakturace, Schůzky and Žádosti |
 
 Each artifact keeps its content under `project/`.
 
@@ -18,10 +18,10 @@ rather than kept here, shaped so another app could use it.
 ## Where it starts
 
 The canvas was created on 1 Dec 2026 with the design system installed and `navrh.css` taken from
-Účty's canvas (https://claude.ai/artifact/AgzM5UUeghPpCXgRmjHNe5), so the page chrome and the
-conventions (`.sec`, `.dec`, `.anno`, `.slot`, `.tbl`) are the ones Publikace, Schůzky and Účty
+Žádosti's canvas (https://claude.ai/artifact/AgzM5UUeghPpCXgRmjHNe5), so the page chrome and the
+conventions (`.sec`, `.dec`, `.anno`, `.slot`, `.tbl`) are the ones Publikace, Schůzky and Žádosti
 use, and Publikace's screen cutter reads its pages: `pnpm publikace:design:screen "<saved file>"
-11a` from the root. Účty's `Panel.dc.html` is the model for the panel every screen here imports.
+11a` from the root. Žádosti's `Panel.dc.html` is the model for the panel every screen here imports.
 
 ## Pages
 

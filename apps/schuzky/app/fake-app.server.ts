@@ -48,7 +48,7 @@ import { createSchuzky, type Schuzky } from './schuzky.server.ts'
  * page of controls under `/_fake` that exists only here: `createAppRouter()` knows nothing of it,
  * and nothing in this file is reachable from `createSchuzky`. Each fake of what the app calls has
  * its switches on this page: the Google sign-in, the consent for the app's account, the membership service, the directory, the mail
- * line, the calendars shared with the account, the association's and everybody's own, and Účty; and the background jobs.
+ * line, the calendars shared with the account, the association's and everybody's own, and Žádosti; and the background jobs.
  */
 
 export { CONTROLS_PATH } from './fake-controls.server.ts'
@@ -170,7 +170,7 @@ function controlsPage(
   notices: FakeNotices,
   sharedCalendars: FakeCalendars,
   calendar: FakeCalendar,
-  ucty: FakeRequestStatus,
+  zadosti: FakeRequestStatus,
   jobFailures: FakeJobFailures,
   origin: string,
 ): Response {
@@ -220,7 +220,7 @@ function controlsPage(
       </section>
       ${directorySection(directory)} ${mailSection(notices)}
       ${sharedCalendarsSection(sharedCalendars)} ${calendarSection(calendar)}
-      ${accountsSection(ucty)} ${jobsSection(jobFailures)}
+      ${accountsSection(zadosti)} ${jobsSection(jobFailures)}
       <section>
         <h2>Portál</h2>
         <p>
@@ -253,7 +253,7 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
   let notices = createFakeNotices()
   let sharedCalendars = createFakeCalendars()
   let calendar = createFakeCalendar({ accessTo: sharedCalendars.accessTo })
-  let ucty = createFakeRequestStatus()
+  let zadosti = createFakeRequestStatus()
   let jobFailures: FakeJobFailures = new Set()
   let app: Schuzky = await createSchuzky(
     {
@@ -265,7 +265,7 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
       DATABASE_PATH: ':memory:',
     },
     {
-      askRequestStatus: ucty.ask,
+      askRequestStatus: zadosti.ask,
       calendar: calendar.calendar,
       checkMembership: membership.check,
       directory: directory.directory,
@@ -299,7 +299,7 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
           notices,
           sharedCalendars,
           calendar,
-          ucty,
+          zadosti,
           jobFailures,
           origin,
         )
@@ -356,8 +356,8 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
         return shownMail(pathname, notices)
       }
 
-      if (pathname === `${CONTROLS_PATH}/ucty` && request.method === 'POST') {
-        await changeAccounts(request, ucty)
+      if (pathname === `${CONTROLS_PATH}/zadosti` && request.method === 'POST') {
+        await changeAccounts(request, zadosti)
         return backToControls()
       }
 

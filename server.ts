@@ -1,5 +1,5 @@
 // The host: one Node server in front of the apps on this machine, the React Router web app
-// in apps/web, Publikace in apps/publikace, Účty in apps/ucty, Schůzky in apps/schuzky and
+// in apps/web, Publikace in apps/publikace, Žádosti in apps/zadosti, Schůzky in apps/schuzky and
 // Portál in apps/portal, each by its hosts. Run directly by Node's type stripping.
 
 import './server/default-node-env.ts'
@@ -14,8 +14,9 @@ import {
   PORTAL_HOSTS,
   PUBLIKACE_HOSTS,
   SCHUZKY_HOSTS,
-  UCTY_HOSTS,
+  ZADOSTI_HOSTS,
 } from './server/app-hosts.ts'
+import { APP_REDIRECTS } from './server/app-redirects.ts'
 import {
   type AppRoute,
   createHostHandler,
@@ -62,11 +63,11 @@ const APPS: readonly AppEntry[] = [
     prefix: 'PUBLIKACE_',
   },
   {
-    entry: 'ucty.server.ts',
-    exportName: 'createUcty',
-    hosts: UCTY_HOSTS,
-    name: 'ucty',
-    prefix: 'UCTY_',
+    entry: 'zadosti.server.ts',
+    exportName: 'createZadosti',
+    hosts: ZADOSTI_HOSTS,
+    name: 'zadosti',
+    prefix: 'ZADOSTI_',
   },
   {
     entry: 'schuzky.server.ts',
@@ -125,6 +126,7 @@ const handler = createHostHandler({
   clientDirectory: fileURLToPath(
     new URL('./apps/web/build/client', import.meta.url),
   ),
+  redirects: APP_REDIRECTS,
   webHandler,
 })
 

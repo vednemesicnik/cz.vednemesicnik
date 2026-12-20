@@ -17,18 +17,18 @@ export type AccountPromptProps = {
   isDismissed: boolean
   meetingKey: string
   request: RequestStatus
-  /** Where Účty is reached. */
-  uctyOrigin: string
+  /** Where Žádosti is reached. */
+  zadostiOrigin: string
 }
 
 /**
- * The state of the guest's request while one waits (`13d`), in the words Účty itself says it, or
- * the nudge to ask for an account (`13b`) until they put it away. An Účty that did not answer
+ * The state of the guest's request while one waits (`13d`), in the words Žádosti itself says it, or
+ * the nudge to ask for an account (`13b`) until they put it away. An Žádosti that did not answer
  * leaves the nudge. The link names only the app the guest comes from.
  */
 export function AccountPrompt(handle: Handle<AccountPromptProps>) {
   return () => {
-    let { email, isDismissed, meetingKey, request, uctyOrigin } = handle.props
+    let { email, isDismissed, meetingKey, request, zadostiOrigin } = handle.props
     if (request.kind === 'pending') {
       return (
         <Callout tone="info">
@@ -40,7 +40,7 @@ export function AccountPrompt(handle: Handle<AccountPromptProps>) {
     if (isDismissed) return null
     return (
       <AccountNudge
-        askHref={`${uctyOrigin}/?from=schuzky`}
+        askHref={`${zadostiOrigin}/?from=schuzky`}
         csrfToken={getCsrfToken(getContext())}
         dismissHref={routes.meetings.dismissAccountPrompt.href({ key: meetingKey })}
       />

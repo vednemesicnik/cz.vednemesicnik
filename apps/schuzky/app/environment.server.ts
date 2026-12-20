@@ -64,28 +64,28 @@ export function initialAdminEmail(environment: Environment): string {
 }
 
 /**
- * Where Účty is reached, for the link to ask for an account and for the status of a request;
- * `http://localhost:44200` outside production without `UCTY_ORIGIN`. Anything but an address, or
+ * Where Žádosti is reached, for the link to ask for an account and for the status of a request;
+ * `http://localhost:44200` outside production without `ZADOSTI_ORIGIN`. Anything but an address, or
  * one without `https` in production, refuses the deployment.
  */
-export function uctyOrigin(environment: Environment): string {
+export function zadostiOrigin(environment: Environment): string {
   let value = isProduction(environment)
-    ? requiredVariable(environment, 'UCTY_ORIGIN')
-    : optionalVariable(environment, 'UCTY_ORIGIN', 'http://localhost:44200')
+    ? requiredVariable(environment, 'ZADOSTI_ORIGIN')
+    : optionalVariable(environment, 'ZADOSTI_ORIGIN', 'http://localhost:44200')
   let url = URL.canParse(value) ? new URL(value) : null
   let isAllowed =
     url?.protocol === 'https:' || (!isProduction(environment) && url?.protocol === 'http:')
-  if (url === null || !isAllowed) throw new Error('UCTY_ORIGIN musí být adresa Účtů.')
+  if (url === null || !isAllowed) throw new Error('ZADOSTI_ORIGIN musí být adresa Účtů.')
   return url.origin
 }
 
 /**
- * The secret the calls to Účty are signed with, the one Účty holds as `STATUS_SECRET_SCHUZKY`, or
+ * The secret the calls to Žádosti are signed with, the one Žádosti holds as `STATUS_SECRET_SCHUZKY`, or
  * `null` while there is none: the app then never asks, and the page keeps the nudge. A short one
  * refuses the deployment.
  */
-export function uctyStatusSecret(environment: Environment): string | null {
-  return envelopeSecret(environment, 'UCTY_STATUS_SECRET')
+export function zadostiStatusSecret(environment: Environment): string | null {
+  return envelopeSecret(environment, 'ZADOSTI_STATUS_SECRET')
 }
 
 /** The key the app account's refresh token is encrypted with: base64 of 32 bytes. */
@@ -117,7 +117,7 @@ export function checkConfiguration(environment: Environment): void {
   mailSendEndpoint(environment)
   tokenKey(environment)
   appAccountEmail(environment)
-  uctyOrigin(environment)
-  uctyStatusSecret(environment)
+  zadostiOrigin(environment)
+  zadostiStatusSecret(environment)
   portalCallers(environment)
 }

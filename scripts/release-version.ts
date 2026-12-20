@@ -47,9 +47,9 @@ export const RELEASE_STYLES: Record<string, AppStyle> = {
   portal: { latest: false, style: 'semver' },
   publikace: { latest: false, style: 'semver' },
   schuzky: { latest: false, style: 'semver' },
-  ucty: { latest: false, style: 'semver' },
   ukoly: { latest: false, style: 'semver' },
   web: { latest: true, style: 'date' },
+  zadosti: { latest: false, style: 'semver' },
 }
 
 /** A version named in a release PR's body. */

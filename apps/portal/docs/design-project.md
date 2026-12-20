@@ -6,7 +6,7 @@ The design that decides this app lives in two artifacts on claude.ai, reached th
 | What              | Artifact                                          | Holds                                                                                                                             |
 | ----------------- | ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
 | **Design canvas** | https://claude.ai/artifact/24swTnYmK8YpD5cqt3TMHy | _Portál._ — the pages (`Main.dc.html` is `00 Úvod a mapa`), `navrh.css`, the design-system copy                                   |
-| **Design system** | https://claude.ai/artifact/PqJtpBPrbbf3f9zEw3gMVD | _cz.vednemesicnik design system_ — tokens and components, shared with the magazine, Publikace, Fakturace, Schůzky, Účty and Úkoly |
+| **Design system** | https://claude.ai/artifact/PqJtpBPrbbf3f9zEw3gMVD | _cz.vednemesicnik design system_ — tokens and components, shared with the magazine, Publikace, Fakturace, Schůzky, Žádosti and Úkoly |
 
 Each artifact keeps its content under `project/`.
 
@@ -19,7 +19,7 @@ system rather than kept here, shaped so another app could use it.
 
 The canvas was created on 1 Dec 2026 with the design system installed and `navrh.css` taken from
 Úkoly's canvas (https://claude.ai/artifact/1wybfpGT9iwnhbWqkpTgWy), so the page chrome and the
-conventions (`.sec`, `.dec`, `.anno`, `.slot`, `.tbl`) are the ones Publikace, Schůzky, Účty and
+conventions (`.sec`, `.dec`, `.anno`, `.slot`, `.tbl`) are the ones Publikace, Schůzky, Žádosti and
 Úkoly use, and Publikace's screen cutter reads its pages: `pnpm publikace:design:screen "<saved
 file>" 11a` from the root. Úkoly's `Panel.dc.html` is the model for the panel every screen here
 imports.

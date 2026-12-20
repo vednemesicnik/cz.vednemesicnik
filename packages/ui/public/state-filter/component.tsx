@@ -68,7 +68,7 @@ const countStyle = css({
 
 /**
  * The design system's `StateFilter` as links: each item is an address, so a filter can be
- * bookmarked and the back button undoes it (Publikace `11a`, _Volba, v adrese_; Účty `20b`).
+ * bookmarked and the back button undoes it (Publikace `11a`, _Volba, v adrese_; Žádosti `20b`).
  */
 export function StateFilter(handle: Handle<StateFilterProps>) {
   return () => (

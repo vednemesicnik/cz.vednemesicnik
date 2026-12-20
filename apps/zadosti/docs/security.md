@@ -1,0 +1,232 @@
+# Security and privacy
+
+What Žádosti protects, from whom, and how. Read it with [architecture.md](architecture.md).
+
+**Status: built, released as Účty (`ucty-v1.0.0`, #1174) and renamed Žádosti in #1585**. Where Žádosti does what Publikace does, the control
+is Publikace's ([apps/publikace/docs/security.md](../../publikace/docs/security.md)) and is only
+named here.
+
+## What is worth protecting
+
+| Asset                                                                                                              | Why it matters                                                                                                    | Where it lives                                                      |
+| ------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| A waiting request                                                                                                  | an administrator creates a working identity of the association from it: a forged one is an account for a stranger | `requests`                                                          |
+| Personal data of applicants: name, contact address, kind, message                                                  | people who may never get an account, under GDPR                                                                   | the database, the notice e-mails, the sending mailbox's Sent folder |
+| Codes                                                                                                              | each one proves an address                                                                                        | `codes`, as SHA-256 only                                            |
+| Sessions and the list of administrators                                                                            | decide who sees every request and decides them                                                                    | `sessions`, `administrators`                                        |
+| `SESSION_SECRET`, `GOOGLE_CLIENT_SECRET`, `GAS_MAIL_SEND_SECRET`, `STATUS_SECRET_<CALLER>`, `SOURCE_SECRET_PORTAL` | forge a session, send mail as the sending mailbox, ask about any address                                          | `.env` locally, `fly secrets` as `ZADOSTI_<name>` in production        |
+| The mail budget                                                                                                    | the sending mailbox's Gmail quota, which the administrator's e-mails need too                                     | the limit counters, `PUBLIC_MAIL_PER_DAY`                           |
+| The status API                                                                                                     | answers whether an address has asked for an account                                                               | `/api/v1/requests/status`                                           |
+| Portál's question                                                                                                  | answers the administrator how many requests wait                                                                  | `/api/v1/portal/waiting`                                            |
+
+What the app does **not** hold is part of the design: no password, no administrator's right in
+Workspace, no Google token of any account.
+
+## Trust boundaries
+
+```mermaid
+flowchart TB
+  subgraph Internet
+    ANON["Anyone<br/>the public form"]
+    ADM["Administrator<br/>with a session"]
+    CALLER["Another app's server<br/>with its secret"]
+  end
+  subgraph Host["Fly.io machine, one process"]
+    HOST["The host<br/>routes by Host"]
+    APP["Žádosti<br/>createZadosti(environment)"]
+    OTHER["The web, Publikace"]
+    DB[("SQLite<br/>on the volume")]
+  end
+  subgraph Google["Google"]
+    OAUTH["Google sign-in"]
+    MAIL["Mail service<br/>the sending mailbox"]
+  end
+  CONSOLE["Admin console<br/>(a person, by hand)"]
+  ANON -- "form, code, /manual, no cookie" --> HOST
+  ADM -- "session cookie, CSRF" --> HOST
+  CALLER -- "HMAC envelope" --> HOST
+  HOST -- "zadosti.vednemesicnik.cz" --> APP
+  HOST --> OTHER
+  APP --> DB
+  APP -- "code + PKCE, then userinfo" --> OAUTH
+  APP -- "HMAC with a timestamp" --> MAIL
+  ADM -.-> CONSOLE
+```
+
+The dotted line is the one step the app leaves to a person: creating the account.
+
+## Threats and controls
+
+### A request for somebody else
+
+- **The contact address is proven by a code** before anybody sees the request. Whoever cannot
+  read that mailbox cannot send a request in its name.
+- **The name is not proven**, and cannot be: an applicant could ask as somebody else from their
+  own address. The administrator's check of who it is (product decision 2) is the control; the
+  notice shows the contact address beside the name for that reason.
+- **The account's first password never goes through the app.** Google sends the sign-in details
+  to the contact address when the administrator creates the user, and asks for a new password at
+  the first sign-in (product decision 3).
+
+### The code
+
+- **8 characters from an alphabet without look-alikes**, drawn from a CSPRNG; stored as SHA-256,
+  never in the clear, never in a log.
+- **Valid 15 minutes, 5 attempts**, then a new code is needed, and only the newest code counts.
+  At most 3 codes to one address an hour, so a stranger cannot flood a mailbox.
+- **The code e-mail carries the code and nothing the form carried**: no name, no link, no
+  Reply-To, as the membership application's, so that a forged form puts nothing of the forger's
+  into a stranger's inbox. Under the code stands only the ending every e-mail of the apps
+  carries, the association's own text, without a line about answering. The one address in it is
+  the magazine's logo, an image on the magazine's own site.
+
+### Telling whether an address has asked
+
+- **The form answers the same way** whether a request from the address is waiting or not, until
+  the code is entered. Only the owner of the address learns it.
+- **The status API answers only callers with a secret**, and only _waiting or not_, and since
+  which day. It never says done or declined, the name, or the kind.
+- **Portál's question tells nothing about an asked address** but whether it is the administrator:
+  anybody else gets the same empty list, whether requests wait or not, and the administrator
+  gets a count and the time the oldest started waiting, never whose they are.
+
+### Abuse of the public page
+
+- Limits per IP, per address and a daily cap on all e-mails started from the public page
+  ([product.md](product.md#limits)). The notice to the administrator takes no place under the
+  cap: each one follows a code e-mail the cap counted, at most one per request, and a full cap
+  would otherwise drop the notice of a request already stored.
+- A form or a code with a field over its limit is refused before anything is stored.
+- A contact address on `AUTHORIZED_DOMAIN` is refused: whoever has one already has an account,
+  and a code is never sent into the association's own mailboxes.
+- The IP address the limit counts is `Fly-Client-IP`, which Fly sets and a client cannot; Žádosti's
+  DNS record is not proxied by Cloudflare, so it is the applicant's.
+- The form carries a one-time key: 32 random bytes, of which only the SHA-256 is stored, on the
+  request it made and only while that request is unverified. A send that repeats the key finds
+  only that request, so it takes no place under the limits and sends nothing; a key nobody
+  stored, or one of the wrong shape, finds nothing and is a first send. The key is in the page,
+  so only the browser that holds the form has it.
+- The form carries a honeypot: a text field that is not drawn, so no person, screen reader or
+  autofill fills it, and the instant the form was drawn, signed with `SESSION_SECRET`. A send with
+  the field filled, with no valid stamp, or sooner than 1 s after the form was drawn is checked
+  before anything else, so nothing is counted or stored and no e-mail goes. Its answer is a sent
+  form's (`303` to `/code` and an `zadosti_request` cookie of the same shape), and the code step it
+  leads to sends it back to the form, as for a request that is gone: a bot that follows it, or
+  times the answer, can still tell. A person whose form was drawn before the secret it was signed
+  with left `SESSION_SECRET` is dropped the same way. It stops a bot that fills every field
+  or posts at once. A bot written for this form, which leaves the field empty and waits, gets
+  past it: the limits and the daily cap remain the defence. The honeypot is shared with
+  Schůzky's open link: the fields are `FormStampFields` in `packages/ui`, the check is
+  `form-stamp.server.ts` in `packages/server-kit`, and each form signs for a purpose of its own.
+- The outcome kept for a lost answer is found only by the hash of the cookie's token, which only
+  the browser that sent the right code holds, and it says no more than that browser's `/sent`
+  would have said.
+- `/` answers `no-store`; the `from` parameter is matched against the apps
+  `app/domain/entry-sources.ts` names and an unknown value is ignored, so it is neither shown,
+  stored nor put into a link. No page of the applicant's links to the app the person came from.
+
+### Signing in, and who sees what
+
+- As Publikace: Google's OAuth code flow with `state` and PKCE, userinfo over the back channel,
+  `email_verified`, `hd` equal to `AUTHORIZED_DOMAIN`, and then the account must be a listed
+  administrator. The domain alone is not enough: every member is on it.
+- A session lasts 7 days from sign-in, fixed; the cookie is `HttpOnly`, `SameSite=Lax`, `Secure`
+  and `Path=/admin`, so the applicant's pages never receive it; the id is rotated at sign-in and
+  sign-out, and sign-out is a `POST`. Beside it, as in Publikace, `zadosti_signed_in_until` holds
+  only the instant the sign-in ends, so a browser without a session can be told it expired; it
+  goes at sign-out and once the expiry has been said. The administrator list is
+  read on every request and follows `ADMIN_EMAIL` at every start: an account it replaces is
+  marked removed and its sessions are deleted in the same transaction. Changing who administers
+  needs the deployment's secrets; no request can.
+- **Silent sign-in.** A request that needs a sign-in and has none goes to Google first with
+  `prompt=none` and `hd`, through the same client and the same checks: while the browser holds one
+  Google session on the domain, the person is let in after a redirect. The request that finds the
+  sign-in expired goes to the sign-in screen with that message, and only a later one may sign in
+  silently. None is made in the 7 days after a sign-out here, until a sign-in by choice, and at most
+  one in 10 minutes; both are kept by one signed `HttpOnly` cookie, `zadosti_choose_account`. Every
+  other answer, Google's or the app's own refusal, ends on the sign-in screen without a message, and
+  an answer other than Google's four that only ask for a choice writes a log line. A member who is
+  not an administrator is refused as quietly, and their address is shown nowhere.
+- `/manual` is open to anybody: a static page with screenshots of fictional data, served above the
+  session, so it sets no cookie and reads nothing from the database.
+- Every screen but the public form, the code, the sign-in and the manual is behind
+  `requireAdministrator()`.
+  The administrators' pages all sit under `/admin`, the only part of the app with a session, and
+  the session, the sign-in and CSRF run there alone, by the path's first segment decoded as the
+  router decodes it. A first segment written encoded (`/%61dmin/…`) is sent to `/admin/…` before
+  anything acts, since the browser sends the cookie only to the path as written.
+- CSRF: `Origin` against `APP_ORIGIN` and a token in the session for signed-in pages. The public
+  pages have no session: every `POST` is refused when it comes from another site, by its
+  `Sec-Fetch-Site`, else its `Origin` (`cop`). The code step is bound to its unverified request by
+  a cookie of its own, `zadosti_request` (`HttpOnly`, `SameSite=Lax`, signed, `Secure` in
+  production): it holds a random token, and the request stores only the token's SHA-256. The
+  cookie is no session; a cross-site `POST` arrives without it.
+
+### The status API
+
+- The envelope is HMAC-SHA256 over the timestamp and the payload, compared in constant time; more
+  than 5 minutes off, either way, is refused. The secret is checked before the payload is parsed,
+  and a body over 4 KiB is refused before it is read; the form parser, with its far larger limit,
+  runs on every path but the API's, so no content type hands the body to it first.
+- The path lies outside the administrators' group, so no session, sign-in or CSRF runs for it.
+  `cop()` lets a request with neither `Sec-Fetch-Site` nor `Origin` through, which is what a
+  server's `fetch` sends, and refuses a browser's cross-site `POST`.
+- One secret per caller, at least 32 characters; the log names the caller and the answer, never
+  the asked address.
+- No rate limit: only a holder of a secret gets an answer, and the answer is one bit and a date.
+- A replay within 5 minutes only repeats a yes or a no.
+
+### Portál's question
+
+- The same envelope, limits and refusals as the status API, checked by the server kit's
+  `answerPortalWaiting`, under `SOURCE_SECRET_PORTAL` alone, at least 32 characters; without it
+  the path answers 404. It lies under `/api`, so the form parser, the session, the sign-in and
+  CSRF stay off it as off the status API.
+- Only the administrator `ADMIN_EMAIL` lists gets a card, read from the database: a replaced one
+  is out from the next start, and no answer waits on Google.
+- The card is a count, an instant and the requests' list, never an applicant's name, address,
+  kind or message; every answer is `no-store` and sets no cookie, and the log names the caller and
+  the outcome, never the asked address.
+- No rate limit: only Portál holds the secret, and the answer is one count.
+
+### Outbound calls
+
+- **The mail service** gets the estate's signed envelope; every e-mail carries an idempotency key,
+  so a retry after a lost answer is one message.
+- **Text from a form is escaped wherever it lands**: pages through JSX, e-mails through
+  `escapeHtml`. The decline reason goes into the e-mail as plain text.
+
+### Startup and configuration
+
+As Publikace: production is the default, production never falls back, the host never starts the
+app outside production on Fly, the fake app binds only to `127.0.0.1`, `.env` is never opened by
+tools or agents, and the repository holds only fictional data on the `.test` domains.
+
+## Accepted risks
+
+- **The web's process holds Žádosti's secrets**, as it holds Publikace's (log 0084). Žádosti adds little
+  to that reach: it holds no Google token, and its most sensitive secret sends e-mail through a
+  mail service that already caps and keys what it sends.
+- **A request can carry a false name.** The code proves the address, not the person; the
+  administrator decides.
+- **The notice e-mail copies personal data into the administrator's inbox**, where the app's
+  retention does not reach. It carries what a decision needs and a link; the message is the only
+  free text in it. Its Reply-To is the contact address, which the code proved, so an answer
+  reaches the person who asked and nobody a forged form named.
+
+## Personal data
+
+| Data                                                   | Whose                                                            | Why it is kept                                               | Kept until                                                    |
+| ------------------------------------------------------ | ---------------------------------------------------------------- | ------------------------------------------------------------ | ------------------------------------------------------------- |
+| Unverified request and its code hash                   | anyone who filled the form                                       | to confirm the code                                          | 24 hours                                                      |
+| Waiting request: name, address, kind, message          | applicants                                                       | the administrator's decision                                 | until decided                                                 |
+| Decided request, the reason                            | applicants                                                       | a later question _did I ask?_; the record of who decided     | 6 months after the decision (product decision 7)              |
+| Administrators: address, name from Google, when listed | administrators                                                   | who may sign in, and who decided                             | while listed; once replaced, as long as a decision names them |
+| Administrators' names on decisions                     | the association                                                  | who decided                                                  | with the request                                              |
+| Outcome after the right code: address, waiting since   | applicants                                                       | to answer a send whose answer was lost                       | 1 hour                                                        |
+| Limit counters (IP address, contact address)           | anyone who filled the form                                       | the limits                                                   | 24 hours                                                      |
+| The `zadosti_request` cookie, in the applicant's browser  | the applicant                                                    | the token of the code step; then the address and the outcome | 24 hours with the token; 1 hour with the outcome              |
+| Sessions                                               | administrators, and the address of an account refused at sign-in | sign-in; the refused address for the sign-in page's sentence | deleted after they expire (7 days)                            |
+
+The form says, above the button, who receives the data and for how long, as the estate's public
+forms do; no separate privacy page.

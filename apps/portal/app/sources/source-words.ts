@@ -30,10 +30,10 @@ export const REVIEW_TITLE = 'Položky ke kontrole'
 /** What Publikace's card for a proofreader counts: the articles nobody has taken yet. */
 export const PROOFREADING_TITLE = 'Články ke korektuře'
 
-/** Účty's card for its administrator: the source. */
-export const UCTY_LABEL = 'Účty'
+/** Žádosti's card for its administrator: the source. */
+export const ZADOSTI_LABEL = 'Žádosti'
 
-/** What Účty's card counts, under its figure: the requests that wait for a decision. */
+/** What Žádosti's card counts, under its figure: the requests that wait for a decision. */
 export const REQUESTS_TITLE = 'Žádosti o účet'
 
 /** Schůzky's card: the source (copy thread `xpisjmu7`). */

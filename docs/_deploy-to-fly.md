@@ -90,11 +90,11 @@ The manual path still works if you ever need it (token expired, CI down):
 fly deploy --app cz-vednemesicnik
 ```
 
-It ships without Publikace's, Účty's, Schůzky's and Portál's versions: their panels then show no
+It ships without Publikace's, Žádosti's, Schůzky's and Portál's versions: their panels then show no
 version line, and their Sentry reports carry none. To keep them, pass the tags and the short
 commit the CI deploy would
 (`--build-arg PUBLIKACE_VERSION=publikace-vX.Y.Z --build-arg PUBLIKACE_COMMIT=<7 characters>`,
-and `UCTY_VERSION=ucty-vX.Y.Z`, `UCTY_COMMIT`, `SCHUZKY_VERSION=schuzky-vX.Y.Z`,
+and `ZADOSTI_VERSION=zadosti-vX.Y.Z`, `ZADOSTI_COMMIT`, `SCHUZKY_VERSION=schuzky-vX.Y.Z`,
 `SCHUZKY_COMMIT`, `PORTAL_VERSION=portal-vX.Y.Z` and `PORTAL_COMMIT` the same way).
 
 ## Sign-in secrets
@@ -330,98 +330,98 @@ Fly origin (`--connect-to`, so it never meets Cloudflare):
 A local Publikace never writes the real Registr: each write puts the app's whole list from one
 database, so a local `.env` names the `Registr` in the root of _Publikace (test)_.
 
-## Účty
+## Žádosti
 
-The host serves Účty (`apps/ucty`) on `ucty.vednemesicnik.cz` from the same machine and the
+The host serves Žádosti (`apps/zadosti`) on `zadosti.vednemesicnik.cz` from the same machine and the
 same process, as it serves Publikace
-([apps/ucty/docs/architecture.md](../apps/ucty/docs/architecture.md#the-stack-and-where-it-runs),
-log 0109). Every variable of [apps/ucty/.env.example](../apps/ucty/.env.example) is set as
-`UCTY_<name>`; the host hands it over without the prefix (`server/app-environment.ts`) and adds
-its own `NODE_ENV`. An Účty that cannot start answers 503 on its hosts, and the web and
-Publikace keep serving. After every deploy a third smoke test asks `/admin/sign-in` on Účty's
+([apps/zadosti/docs/architecture.md](../apps/zadosti/docs/architecture.md#the-stack-and-where-it-runs),
+log 0109). Every variable of [apps/zadosti/.env.example](../apps/zadosti/.env.example) is set as
+`ZADOSTI_<name>`; the host hands it over without the prefix (`server/app-environment.ts`) and adds
+its own `NODE_ENV`. An Žádosti that cannot start answers 503 on its hosts, and the web and
+Publikace keep serving. After every deploy a third smoke test asks `/admin/sign-in` on Žádosti's
 certificate through the Fly origin, as the one for Publikace does.
 
-**Not secret, in the image** (`docker/fly/Dockerfile`): `UCTY_APP_ORIGIN`,
-`UCTY_AUTHORIZED_DOMAIN` and `UCTY_DATABASE_PATH` (`/data/ucty.sqlite`).
+**Not secret, in the image** (`docker/fly/Dockerfile`): `ZADOSTI_APP_ORIGIN`,
+`ZADOSTI_AUTHORIZED_DOMAIN` and `ZADOSTI_DATABASE_PATH` (`/data/zadosti.sqlite`).
 
-**Secret, `fly secrets`, set at the go-live**: `UCTY_GOOGLE_CLIENT_ID`,
-`UCTY_GOOGLE_CLIENT_SECRET`, `UCTY_SESSION_SECRET`, `UCTY_ADMIN_EMAIL`, `UCTY_GAS_MAIL_SEND_URL`
-and `UCTY_GAS_MAIL_SEND_SECRET`, all required in production, and `UCTY_PUBLIC_MAIL_PER_DAY`
-keeps its default of 100 unless set. **Until they are set, Účty's start is refused and
-`ucty.vednemesicnik.cz` answers 503**, with one `[ucty] the start failed` line in the log and one Sentry event (`app: ucty`, `area: startup`) at each machine start.
-`UCTY_SOURCE_SECRET_PORTAL` is optional: it turns on the answer to Portál's question
-(`/api/v1/portal/waiting`), the same value as Portál's `PORTAL_SOURCE_SECRET_UCTY`, at least 32
+**Secret, `fly secrets`, set at the go-live**: `ZADOSTI_GOOGLE_CLIENT_ID`,
+`ZADOSTI_GOOGLE_CLIENT_SECRET`, `ZADOSTI_SESSION_SECRET`, `ZADOSTI_ADMIN_EMAIL`, `ZADOSTI_GAS_MAIL_SEND_URL`
+and `ZADOSTI_GAS_MAIL_SEND_SECRET`, all required in production, and `ZADOSTI_PUBLIC_MAIL_PER_DAY`
+keeps its default of 100 unless set. **Until they are set, Žádosti's start is refused and
+`zadosti.vednemesicnik.cz` answers 503**, with one `[zadosti] the start failed` line in the log and one Sentry event (`app: zadosti`, `area: startup`) at each machine start.
+`ZADOSTI_SOURCE_SECRET_PORTAL` is optional: it turns on the answer to Portál's question
+(`/api/v1/portal/waiting`), the same value as Portál's `PORTAL_SOURCE_SECRET_ZADOSTI`, at least 32
 characters, and without it the path answers 404 (§ Portál).
 
 ### Before the go-live
 
-Hand steps, once, in any order before the release that turns Účty on:
+Hand steps, once, in any order before the release that turns Žádosti on:
 
-1. **DNS** in Cloudflare: `CNAME ucty → cz-vednemesicnik.fly.dev`, **DNS only**, not proxied,
+1. **DNS** in Cloudflare: `CNAME zadosti → cz-vednemesicnik.fly.dev`, **DNS only**, not proxied,
    as Publikace's: other apps' servers call its status API, and the zone's bot protection
    answers datacenter addresses with 403.
 2. **The certificate**, then wait for _Issued_:
    ```shell
-   fly certs add ucty.vednemesicnik.cz --app cz-vednemesicnik
-   fly certs show ucty.vednemesicnik.cz --app cz-vednemesicnik
+   fly certs add zadosti.vednemesicnik.cz --app cz-vednemesicnik
+   fly certs show zadosti.vednemesicnik.cz --app cz-vednemesicnik
    ```
-3. **The OAuth client** in Google Cloud: Účty's own in the `vednemesicnik.cz` Workspace,
+3. **The OAuth client** in Google Cloud: Žádosti's own in the `vednemesicnik.cz` Workspace,
    consent screen _Internal_, never Publikace's, with the authorised redirect URI
-   `https://ucty.vednemesicnik.cz/admin/sign-in/google/callback`. #1227 registered it under
+   `https://zadosti.vednemesicnik.cz/admin/sign-in/google/callback`. #1227 registered it under
    `/sign-in/google/callback`, which #1263 moved under `/admin`.
 
 The go-live itself (the secrets, the deploy's smoke test and the gate's removal) is the last
-step of the epic #1174. **The database starts empty** at `/data/ucty.sqlite` at Účty's first
+step of the epic #1174. **The database starts empty** at `/data/zadosti.sqlite` at Žádosti's first
 start.
 
 After the deploy, the round trip in production:
 
-1. Sign in at `https://ucty.vednemesicnik.cz/admin` as `UCTY_ADMIN_EMAIL`.
+1. Sign in at `https://zadosti.vednemesicnik.cz/admin` as `ZADOSTI_ADMIN_EMAIL`.
 2. Send a request from an address outside the domain and enter the code the e-mail brings.
-3. The notice reaches `UCTY_ADMIN_EMAIL`, and the request waits in the list.
+3. The notice reaches `ZADOSTI_ADMIN_EMAIL`, and the request waits in the list.
 4. Decide it, and the applicant gets the e-mail about the decision.
 
 ### The mailbox
 
-Účty sends every e-mail from its own mailbox, `ucty@vednemesicnik.cz`, through
-`SCRIPT__Mail__Send` deployed under it, as the sender _Účty Vedneměsíčník_. `UCTY_GAS_MAIL_SEND_URL`
-is that deployment's `/exec` and `UCTY_GAS_MAIL_SEND_SECRET` its shared secret; the variables'
-names did not change when Účty moved off `oznameni@`'s mail service (#1288). To set it up:
+Žádosti sends every e-mail from its own mailbox, `zadosti@vednemesicnik.cz`, through
+`SCRIPT__Mail__Send` deployed under it, as the sender _Žádosti Vedneměsíčník_. `ZADOSTI_GAS_MAIL_SEND_URL`
+is that deployment's `/exec` and `ZADOSTI_GAS_MAIL_SEND_SECRET` its shared secret; the variables'
+names did not change when Žádosti moved off `oznameni@`'s mail service (#1288). To set it up:
 
-1. **The mailbox**: the user `ucty@` in the Admin console, holding nothing but its Mailer, as
-   `publikace@` and `schuzky@` do. There is no `ucty.app@`: Účty reads no Drive and no sheet.
-2. **The Mailer**: deploy `SCRIPT__Mail__Send` under `ucty@` as a new web app with a fresh
+1. **The mailbox**: the user `zadosti@` in the Admin console, holding nothing but its Mailer, as
+   `publikace@` and `schuzky@` do. There is no `zadosti.app@`: Žádosti reads no Drive and no sheet.
+2. **The Mailer**: deploy `SCRIPT__Mail__Send` under `zadosti@` as a new web app with a fresh
    secret, recipients off the domain allowed (the applicants' addresses).
 3. **The secrets**, which restart the machine:
    ```shell
    fly secrets set --app cz-vednemesicnik \
-     UCTY_GAS_MAIL_SEND_URL="https://script.google.com/macros/s/…/exec" \
-     UCTY_GAS_MAIL_SEND_SECRET="…"
+     ZADOSTI_GAS_MAIL_SEND_URL="https://script.google.com/macros/s/…/exec" \
+     ZADOSTI_GAS_MAIL_SEND_SECRET="…"
    ```
-4. **The round trip** above; the code's e-mail comes from `ucty@`.
+4. **The round trip** above; the code's e-mail comes from `zadosti@`.
 
 ## Schůzky
 
 The host serves Schůzky (`apps/schuzky`) on `schuzky.vednemesicnik.cz` from the same machine and
-the same process, as it serves Účty
+the same process, as it serves Žádosti
 ([apps/schuzky/docs/architecture.md](../apps/schuzky/docs/architecture.md#the-stack), log 0109).
 Every variable of [apps/schuzky/.env.example](../apps/schuzky/.env.example) is set as
 `SCHUZKY_<name>`; the host hands it over without the prefix and adds its own `NODE_ENV`. A Schůzky
 that cannot start answers 503 on its hosts, and the others keep serving. After every deploy a
 fourth smoke test asks `/sign-in` on Schůzky's certificate through the Fly origin, as the ones for
-Publikace and Účty do, so a Schůzky that cannot start fails the deploy.
+Publikace and Žádosti do, so a Schůzky that cannot start fails the deploy.
 
 **Not secret, in the image** (`docker/fly/Dockerfile`): `SCHUZKY_APP_ORIGIN`,
 `SCHUZKY_AUTHORIZED_DOMAIN`, `SCHUZKY_DATABASE_PATH` (`/data/schuzky.sqlite`),
-`SCHUZKY_APP_ACCOUNT_EMAIL` (`schuzky.app@vednemesicnik.cz`) and `SCHUZKY_UCTY_ORIGIN`.
+`SCHUZKY_APP_ACCOUNT_EMAIL` (`schuzky.app@vednemesicnik.cz`) and `SCHUZKY_ZADOSTI_ORIGIN`.
 
 **Secret, `fly secrets`, set at the production setup**: `SCHUZKY_GOOGLE_CLIENT_ID`,
 `SCHUZKY_GOOGLE_CLIENT_SECRET`, `SCHUZKY_SESSION_SECRET`, `SCHUZKY_TOKEN_KEY`,
 `SCHUZKY_GAS_GROUP_MEMBERSHIP_URL`, `SCHUZKY_GAS_GROUP_MEMBERSHIP_SECRET`,
 `SCHUZKY_GAS_MAIL_SEND_URL` and `SCHUZKY_GAS_MAIL_SEND_SECRET`, all required in production;
 `SCHUZKY_INITIAL_ADMIN_EMAIL` is required at the first start, while Schůzky has no
-administrator, and read only then; `SCHUZKY_UCTY_STATUS_SECRET` is optional and, when set, the
-same value as Účty's `UCTY_STATUS_SECRET_SCHUZKY`; `SCHUZKY_SOURCE_SECRET_PORTAL` is optional and
+administrator, and read only then; `SCHUZKY_ZADOSTI_STATUS_SECRET` is optional and, when set, the
+same value as Žádosti's `ZADOSTI_STATUS_SECRET_SCHUZKY`; `SCHUZKY_SOURCE_SECRET_PORTAL` is optional and
 turns on Portál's question of what waits (§ Portál below). **Until they are set, Schůzky's start is
 refused and `schuzky.vednemesicnik.cz` answers 503**, with one `[schuzky]` line in the log and
 one Sentry event (`app: schuzky`, `area: startup`) at each machine start. **The database starts
@@ -452,7 +452,7 @@ What the gate hid until `schuzky-v1.0.0`, once, in production:
 
 1. Sign in at `https://schuzky.vednemesicnik.cz` as `SCHUZKY_INITIAL_ADMIN_EMAIL`, the first
    administrator.
-2. Settings › _Účty Schůzek_: connect `schuzky.app@vednemesicnik.cz` and give its consent.
+2. Settings › _Žádosti Schůzek_: connect `schuzky.app@vednemesicnik.cz` and give its consent.
 3. _Kalendář spolku_: pick the calendar _Schůzky_.
 4. _Skupiny k pozvání_: list the groups a meeting may invite; _Přístup_: list the organiser groups
    (`vsichni@`, which the membership script's `allowedGroups` lists).
@@ -499,14 +499,14 @@ Every variable of [apps/portal/.env.example](../apps/portal/.env.example) is set
 `PORTAL_<name>`; the host hands it over without the prefix and adds its own `NODE_ENV`. A Portál
 that cannot start answers 503 on its hosts, and the others keep serving. After every deploy a
 fifth smoke test asks `/sign-in` and `/manual` on Portál's certificate through the Fly origin, as
-the ones for Publikace, Účty and Schůzky do, so a Portál that cannot start fails the deploy.
+the ones for Publikace, Žádosti and Schůzky do, so a Portál that cannot start fails the deploy.
 
 **Not secret, in the image** (`docker/fly/Dockerfile`): `PORTAL_APP_ORIGIN`,
 `PORTAL_AUTHORIZED_DOMAIN`, `PORTAL_DATABASE_PATH` (`/data/portal.sqlite`),
-`PORTAL_SOURCE_URL_PUBLIKACE` (`https://publikace.vednemesicnik.cz`), `PORTAL_SOURCE_URL_UCTY`
-(`https://ucty.vednemesicnik.cz`) and `PORTAL_SOURCE_URL_SCHUZKY`
+`PORTAL_SOURCE_URL_PUBLIKACE` (`https://publikace.vednemesicnik.cz`), `PORTAL_SOURCE_URL_ZADOSTI`
+(`https://zadosti.vednemesicnik.cz`) and `PORTAL_SOURCE_URL_SCHUZKY`
 (`https://schuzky.vednemesicnik.cz`). Portál asks each source at its address over the network, as
-Schůzky asks Účty: every app's record is DNS only, so the call reaches its certificate through
+Schůzky asks Žádosti: every app's record is DNS only, so the call reaches its certificate through
 Fly's edge and never meets Cloudflare's bot protection (log 0170).
 The first production call is the first proof that the machine reaches its own app this way;
 Publikace's card after the first deploy checks it (§ After the first deploy below).
@@ -523,12 +523,12 @@ machine start. **The database starts empty** at `/data/portal.sqlite` at Portál
 without them. `PORTAL_SOURCE_SECRET_PUBLIKACE` turns Publikace's cards on, the same value as
 Publikace's `PUBLIKACE_SOURCE_SECRET_PORTAL`, at least 32 characters: set both in one
 `fly secrets set`, since with Portál's alone Publikace answers 404 and Portál pauses the source a
-minute at a time. `PORTAL_SOURCE_SECRET_UCTY` turns Účty's card on for its administrator the same
-way, with Účty's `UCTY_SOURCE_SECRET_PORTAL`:
+minute at a time. `PORTAL_SOURCE_SECRET_ZADOSTI` turns Žádosti's card on for its administrator the same
+way, with Žádosti's `ZADOSTI_SOURCE_SECRET_PORTAL`:
 
 ```shell
 secret=$(pnpm -s secret:generate)
-fly secrets set PORTAL_SOURCE_SECRET_UCTY="$secret" UCTY_SOURCE_SECRET_PORTAL="$secret" --app cz-vednemesicnik
+fly secrets set PORTAL_SOURCE_SECRET_ZADOSTI="$secret" ZADOSTI_SOURCE_SECRET_PORTAL="$secret" --app cz-vednemesicnik
 ```
 
 `PORTAL_SOURCE_SECRET_SCHUZKY` turns Schůzky's card on (#1568) the same way, with Schůzky's

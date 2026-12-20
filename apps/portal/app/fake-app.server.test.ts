@@ -104,14 +104,14 @@ describe('the fake app pointed at a running Publikace', () => {
   })
 })
 
-describe('the fake app pointed at a running Účty', () => {
+describe('the fake app pointed at a running Žádosti', () => {
   it('asks that app for its card instead of the fake one', async () => {
     let asked: string[] = []
     let fake = await createFakeApp(
       {
         APP_ORIGIN: 'http://127.0.0.1:44410',
         NODE_ENV: 'test',
-        SOURCE_URL_UCTY: 'http://127.0.0.1:44210',
+        SOURCE_URL_ZADOSTI: 'http://127.0.0.1:44210',
       },
       {
         async fetch(input) {

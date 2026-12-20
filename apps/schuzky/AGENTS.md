@@ -20,7 +20,7 @@ carries the v1 wording ([docs/design-project.md](docs/design-project.md)). The w
 `schuzky`: `createSchuzky`, its SQLite database, the asset server on `packages/ui`, the fake app,
 the Google sign-in of domain users, the panel and Settings › _Přístup_ (administrators and
 organiser groups, #1299), _Skupiny k pozvání_, the groups a meeting may invite (#1441),
-_Účty Schůzek_, where an administrator connects `schuzky.app@` (#1440), as which the directory of
+_Žádosti Schůzek_, where an administrator connects `schuzky.app@` (#1440), as which the directory of
 people and groups is read (#1441), and _Kalendář spolku_, where one picks the calendar confirmed
 meetings are written into (#1442), the overview of one's meetings at `/` and the archive at `/past`
 (#1353), and _Nová schůzka_ (#1350): an organiser creates a
@@ -39,7 +39,7 @@ proposed dates (#1381), and changes its title, description and place in the even
 alike (#1386). Until a member votes, the organiser sees what that member's calendar says of each date,
 and so does everybody invited who is signed in on the domain unless the organiser hid the votes; the
 voter can fill the form in by their own (#1412); while creating or editing a meeting the organiser
-sees beside each date how many are free and who is busy (#1413). A guest is pointed to Účty to ask for
+sees beside each date how many are free and who is busy (#1413). A guest is pointed to Žádosti to ask for
 an account, and sees since when their request waits there (#1359). The background jobs run in the app's process and Settings › _Úlohy
 na pozadí_ shows how (#1301); they are the morning reminders (#1428), the nightly event check, closing and deletion (#1429) and session sweep, and the hourly limit sweep. The core is built on
 fakes first and the real Google adapters last (re-ordered 9 Dec 2026); the app renders its e-mails and
@@ -78,14 +78,14 @@ in [apps/publikace/AGENTS.md](../publikace/AGENTS.md) § Commands.
 ## What the app is
 
 - **Remix 3 on the repository's host.** One more host behind the front server in the Fly app
-  `cz-vednemesicnik`, in the same process as the web, Publikace and Účty, with its own SQLite file
+  `cz-vednemesicnik`, in the same process as the web, Publikace and Žádosti, with its own SQLite file
   and variables `SCHUZKY_<name>`
   ([docs/architecture.md § The stack](docs/architecture.md#the-stack)). Refer to the `remix`
   skill (`../publikace/.agents/skills/remix/SKILL.md`, linked by `pnpm claude:skills:link`).
 - **It draws with `packages/ui`.** `@vednemesicnik/ui` holds the design system's copy, the
   generic components and the favicons ([packages/ui/AGENTS.md](../../packages/ui/AGENTS.md)).
   Schůzky declares it as `workspace:*` and `remix` at the same version the packages, Publikace and
-  Účty do; its asset server mounts the package as `ui` and allows its `public/**`, `ds/fonts/**`
+  Žádosti do; its asset server mounts the package as `ui` and allows its `public/**`, `ds/fonts/**`
   and `ds/assets/**` only.
 - **It runs on `packages/server-kit`.** `@vednemesicnik/server-kit` holds the server code the
   Remix apps share: the asset server's factory, the database's opening and migrating, the
@@ -122,7 +122,7 @@ What the repository's workflow skills read for Schůzky. Their map is the reposi
   events with their texts, _an hour later_, _a day later_, _rename by hand_ and _delete_, and an insert, a change, a strip or a delete that is refused,
   loses its answer, never arrives or finds the calendar unavailable; and everybody's own calendar:
   busy times, whether it is shared, and free/busy that answers after 5 seconds. Every change there
-  also forgets what the app remembers of free/busy), and Účty (a request that waits since a day, none,
+  also forgets what the app remembers of free/busy), and Žádosti (a request that waits since a day, none,
   or no answer, and whom the app asked about), Portál (how its fake asks this one), and the background jobs (each runs at once as its
   schedule would, also as if some days later, and can be made to fail; two failures in a row show the banner). Marie Horáková (`marie.horakova@vednemesicnik.test`) is the first
   administrator; to create a meeting she lists _Výbor spolku_ in Settings, and its member signs in
@@ -142,7 +142,7 @@ What the repository's workflow skills read for Schůzky. Their map is the reposi
   (_Schůzky._), the shared design system, the page map with its anchors (`13a`) and
   `03 K rozhodnutí`. The pages follow Publikace's conventions (`.sec`, `.dec`, `.anno`), so its
   screen cutter reads them: `pnpm publikace:design:screen "<saved file>" 13a` from the root. Where
-  the canvas drew again what Publikace or Účty has settled (Settings, the background jobs, the
+  the canvas drew again what Publikace or Žádosti has settled (Settings, the background jobs, the
   app account, the e-mails), the settled answer is the starting point.
 - **Copy context** — [docs/copy-context.md](docs/copy-context.md). Until the copywriter has
   been through a string, the Czech in the canvas and in the code is working copy.
@@ -170,7 +170,7 @@ What the repository's workflow skills read for Schůzky. Their map is the reposi
   Priority and Effort itself, opens it with `--label schuzky` and adds it to the board
   [Schůzky (6)](https://github.com/orgs/vednemesicnik/projects/6), which holds no priority.
 
-  A version moves as Účty's does: a **patch** carries only fixes or only gated work, a **minor**
+  A version moves as Žádosti's does: a **patch** carries only fixes or only gated work, a **minor**
   turns on something new nobody has to change for, a **major** is something its users have to
   relearn. Patches and minors are not planned: a release names the next one by what it carries.
   Only a major is planned, as a milestone (`schuzky-v2.0.0`) that the first issue whose work needs
@@ -186,7 +186,7 @@ What the repository's workflow skills read for Schůzky. Their map is the reposi
 ## Agent Rules
 
 Schůzky is built on the stack, the tools and the UI package of Publikace, so **Publikace's rules
-bind it**, as they bind `packages/ui` and Účty. Read the one that applies before acting; the
+bind it**, as they bind `packages/ui` and Žádosti. Read the one that applies before acting; the
 repository's shared rules (root [AGENTS.md](../../AGENTS.md) § Agent Rules) bind Schůzky as well,
 and the web's rules never apply here. When Schůzky needs a rule Publikace does not have, it gets
 `.agents/rules/` of its own.
