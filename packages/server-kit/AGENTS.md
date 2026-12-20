@@ -186,7 +186,7 @@ on it are [Publikace](../../apps/publikace/AGENTS.md), [Žádosti](../../apps/za
     rotated, the moment flashed under the app's key, the signed-in-until marker forgotten, the
     choose-account marker set, and `<signInPath>?signed-out=1`;
   - `sign-in-redirect.server.ts` — `createSignInRedirect({ fallbackPath, googleStartPath, pages,
-    signInPath, under })`, the answer to a request that needs a sign-in and has none
+    signInPath })`, the answer to a request that needs a sign-in and has none
     (`signInRedirect()`, also for `csrf()`): a silent sign-in through Google, or the sign-in page
     with `expired`, since an expiry is said rather than renewed; `hasSignInExpired()`, and
     `withSignInSetup()`, which wraps the app's identity middleware so that both read its origin

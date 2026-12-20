@@ -34,7 +34,6 @@ function refusingRouter(returnTo?: string) {
     now: () => NOW,
     pages: appPages(routes),
     signInPath: '/admin/sign-in',
-    under: '/admin',
   })
   let router = createRouter({
     middleware: [
