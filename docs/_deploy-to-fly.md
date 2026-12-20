@@ -374,6 +374,12 @@ The go-live itself (the secrets, the deploy's smoke test and the gate's removal)
 step of the epic #1174. **The database starts empty** at `/data/zadosti.sqlite` at Žádosti's first
 start.
 
+Žádosti went live as Účty on `ucty.vednemesicnik.cz` with `UCTY_` variables and was renamed in
+#1585. The machine's entry point (`scripts/docker-entry-point-fly.sh`) moves `/data/ucty.sqlite`
+to `ZADOSTI_DATABASE_PATH` at the first start that finds the old file and no new one. The old host
+answers 404 like any host nobody serves; its CNAME, its certificate and its redirect URI in the
+OAuth client go once the rename is deployed.
+
 After the deploy, the round trip in production:
 
 1. Sign in at `https://zadosti.vednemesicnik.cz/admin` as `ZADOSTI_ADMIN_EMAIL`.

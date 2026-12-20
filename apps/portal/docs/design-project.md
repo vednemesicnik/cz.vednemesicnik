@@ -3,9 +3,9 @@
 The design that decides this app lives in two artifacts on claude.ai, reached through the
 `Artifact` tool.
 
-| What              | Artifact                                          | Holds                                                                                                                             |
-| ----------------- | ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| **Design canvas** | https://claude.ai/artifact/24swTnYmK8YpD5cqt3TMHy | _Portál._ — the pages (`Main.dc.html` is `00 Úvod a mapa`), `navrh.css`, the design-system copy                                   |
+| What              | Artifact                                          | Holds                                                                                                                                |
+| ----------------- | ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| **Design canvas** | https://claude.ai/artifact/24swTnYmK8YpD5cqt3TMHy | _Portál._ — the pages (`Main.dc.html` is `00 Úvod a mapa`), `navrh.css`, the design-system copy                                      |
 | **Design system** | https://claude.ai/artifact/PqJtpBPrbbf3f9zEw3gMVD | _cz.vednemesicnik design system_ — tokens and components, shared with the magazine, Publikace, Fakturace, Schůzky, Žádosti and Úkoly |
 
 Each artifact keeps its content under `project/`.

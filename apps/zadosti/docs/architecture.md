@@ -90,13 +90,13 @@ administrator's right ([product.md](product.md#purpose)).
 
 ## Identities
 
-| Identity                                          | Used for                                                    | Never used for                          |
-| ------------------------------------------------- | ----------------------------------------------------------- | --------------------------------------- |
-| The signed-in administrator                       | proving who they are (OAuth code flow + PKCE, userinfo)     | any Google API call                     |
-| The applicant's contact address, proven by a code | where the e-mails go; the key of a waiting request          | signing in; anything after the decision |
+| Identity                                             | Used for                                                    | Never used for                          |
+| ---------------------------------------------------- | ----------------------------------------------------------- | --------------------------------------- |
+| The signed-in administrator                          | proving who they are (OAuth code flow + PKCE, userinfo)     | any Google API call                     |
+| The applicant's contact address, proven by a code    | where the e-mails go; the key of a waiting request          | signing in; anything after the decision |
 | `zadosti@`, the sending mailbox (through its Mailer) | every e-mail                                                | — the app never holds its credentials   |
-| Each caller of the status API (its own secret)    | asking whether a request from an address is waiting         | anything else                           |
-| Portál (its own secret)                           | asking what waits for an address: the administrator's count | anything else                           |
+| Each caller of the status API (its own secret)       | asking whether a request from an address is waiting         | anything else                           |
+| Portál (its own secret)                              | asking what waits for an address: the administrator's count | anything else                           |
 
 **No app account in the first version.** Žádosti reads no Drive, no directory and no calendar, so it
 needs no `zadosti.app@`. Its one account on the domain is the mailbox `zadosti@`, which holds nothing
@@ -439,7 +439,7 @@ Each is `ZADOSTI_<name>` in production; `createZadosti` refuses to start without
 | Group      | Variables                                                                                                                                                                                    |
 | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Sign-in    | `APP_ORIGIN`, `AUTHORIZED_DOMAIN`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `SESSION_SECRET`, `ADMIN_EMAIL`                                                                               |
-| Mail       | `GAS_MAIL_SEND_URL`, `GAS_MAIL_SEND_SECRET` (the mail service of `zadosti@`), `PUBLIC_MAIL_PER_DAY` (100 unless set); the notice address is `ADMIN_EMAIL`                                       |
+| Mail       | `GAS_MAIL_SEND_URL`, `GAS_MAIL_SEND_SECRET` (the mail service of `zadosti@`), `PUBLIC_MAIL_PER_DAY` (100 unless set); the notice address is `ADMIN_EMAIL`                                    |
 | Status API | `STATUS_SECRET_<CALLER>`, one per caller, optional; `<CALLER>` names the app in the log (`STATUS_SECRET_SCHUZKY` → `schuzky`), and a value shorter than 32 characters refuses the deployment |
 | Portál     | `SOURCE_SECRET_PORTAL`, optional; without it `/api/v1/portal/waiting` answers 404, and a value shorter than 32 characters refuses the deployment                                             |
 | Storage    | `DATABASE_PATH`                                                                                                                                                                              |

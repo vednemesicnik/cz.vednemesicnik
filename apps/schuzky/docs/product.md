@@ -310,9 +310,9 @@ meeting has neither. A visitor of the open link has only typed an address, so th
 them the nudge nor asks Žádosti about it; somebody signed in on the domain has an account and sees
 neither, also on a personal link sent to the address they had before it.
 
-| The request when the page opens       | _Teď ne_ | In the nudge's place |
-| ------------------------------------- | -------- | -------------------- |
-| waits                                 | either   | the request's status |
+| The request when the page opens          | _Teď ne_ | In the nudge's place |
+| ---------------------------------------- | -------- | -------------------- |
+| waits                                    | either   | the request's status |
 | does not wait, or Žádosti did not answer | no       | the nudge            |
 | does not wait, or Žádosti did not answer | yes      | nothing              |
 

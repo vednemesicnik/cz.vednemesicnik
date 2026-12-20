@@ -42,7 +42,7 @@ sqlite3 $DATABASE_URL ".restore /srv/backup.db"
 sqlite3 "$PUBLIKACE_DATABASE_PATH" ".restore /srv/backup.db"
 ```
    For Žádosti, the same from a `db/zadosti-backup-…` key into its own file, and a restart after
-   the console too. Nothing outside the database belongs to it: an e-mail sent after the
+   the console too; a backup from before the rename (#1585) is a `db/ucty-backup-…` key. Nothing outside the database belongs to it: an e-mail sent after the
    backup stays sent.
 ```shell
 sqlite3 "$ZADOSTI_DATABASE_PATH" ".restore /srv/backup.db"
