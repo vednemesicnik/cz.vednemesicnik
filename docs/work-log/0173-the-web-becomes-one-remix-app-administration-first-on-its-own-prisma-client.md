@@ -1,4 +1,4 @@
-# 0173. The web becomes one Remix app, the administration first, both halves on its one Prisma client
+# 0173. The web becomes one Remix app, the administration first, both halves on its one Prisma client, and turns to semver with it
 
 - Date: 2026-12-20
 - Issues: #1608, #1609, #1576
@@ -35,6 +35,11 @@ the public site after it.**
 - **The main administrator is named by a preset e-mail**, as Publikace's `INITIAL_ADMIN_EMAIL`,
   in place of the Owner from the seed. There is still exactly one (log 0003).
 - **The administration answers Portál** as a source, signed as the other sources are.
+- **The release that ships the Remix administration is `web-v2.0.0`**, and the web is tagged by
+  semver from then on, as the other apps are; its date tags (log 0089) count as version 1. The
+  administration is something its editors have to relearn, which is what a major means. Until
+  that release the web keeps its date tags. The milestone `web-v2.0.0` holds the work, the one
+  milestone of an app that is still tagged by date.
 
 ## What follows
 
@@ -44,6 +49,9 @@ the public site after it.**
 - Work that does not need Remix does not wait for it: authors synced from Publikace's roster, with
   `/editorial-board` reading the web's own database (#1589), and article drafts sent by Publikace
   from final versions (#1609).
+- The switch to semver is made in `scripts/release-version.ts` in the PR that ships the
+  administration, with the web's `AGENTS.md` (§ Issue weighing) and `docs/_workflow-skills.md`
+  (§ Planning a version), which both say the web has no milestones.
 - Entries about the administration's sign-in (logs 0011, 0040, 0062) describe what the rewrite
   removes; they hold until it does.
 - A reason to revisit: a Remix release that makes an incremental move inside one app harder than
