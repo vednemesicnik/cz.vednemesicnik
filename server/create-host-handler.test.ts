@@ -10,7 +10,6 @@ import {
   SCHUZKY_HOSTS,
   ZADOSTI_HOSTS,
 } from './app-hosts.ts'
-import { APP_REDIRECTS } from './app-redirects.ts'
 import { createHostHandler } from './create-host-handler.ts'
 
 const ORIGIN = 'http://web.localhost'
@@ -56,7 +55,6 @@ const setUp = () => {
     ],
     clientDirectory,
     log,
-    redirects: APP_REDIRECTS,
     webHandler,
   })
 
@@ -213,22 +211,6 @@ describe('createHostHandler', () => {
     expect(zadostiHandler).toHaveBeenCalledWith(request)
     expect(publikaceHandler).not.toHaveBeenCalled()
     expect(webHandler).not.toHaveBeenCalled()
-  })
-
-  test('redirects Účty’s old host to Žádosti before any app or the web', async () => {
-    const { handler, log, webHandler, zadostiHandler } = setUp()
-
-    const response = await handler(
-      new Request('https://ucty.vednemesicnik.cz/admin/requests?page=2'),
-    )
-
-    expect(response.status).toBe(308)
-    expect(response.headers.get('Location')).toBe(
-      `${ZADOSTI_ORIGIN}/admin/requests?page=2`,
-    )
-    expect(zadostiHandler).not.toHaveBeenCalled()
-    expect(webHandler).not.toHaveBeenCalled()
-    expect(log).not.toHaveBeenCalled()
   })
 
   test('hands a request for Schůzky to Schůzky alone', async () => {

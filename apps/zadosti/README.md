@@ -9,7 +9,7 @@ editors-in-chief. Schůzky only links to it.
 The interface is Czech, because the people using it are. The code is English.
 
 **Status: built, released as Účty (`ucty-v1.0.0`) and renamed Žádosti in #1585, from
-`zadosti-v1.0.0` on; `ucty.vednemesicnik.cz` redirects here.** The folder is the package `zadosti`: a Remix 3
+`zadosti-v1.0.0` on.** The folder is the package `zadosti`: a Remix 3
 app with the applicant's form and code step, the administrators' sign-in and their requests
 under `/admin`, the status API Schůzky asks and the answer to Portál's question of what waits,
 checked in CI by its `zadosti-…` jobs and run locally with `pnpm zadosti:app:dev` from the root. The

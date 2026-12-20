@@ -16,7 +16,6 @@ import {
   SCHUZKY_HOSTS,
   ZADOSTI_HOSTS,
 } from './server/app-hosts.ts'
-import { APP_REDIRECTS } from './server/app-redirects.ts'
 import {
   type AppRoute,
   createHostHandler,
@@ -126,7 +125,6 @@ const handler = createHostHandler({
   clientDirectory: fileURLToPath(
     new URL('./apps/web/build/client', import.meta.url),
   ),
-  redirects: APP_REDIRECTS,
   webHandler,
 })
 

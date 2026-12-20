@@ -5,7 +5,6 @@ import { type LoggerFunction, logger } from '@remix-run/logger-middleware'
 import { staticFiles } from '@remix-run/static-middleware'
 
 import { addDefaultCharset } from './add-default-charset.ts'
-import { redirectFromOldHost } from './app-redirects.ts'
 import type { FetchHandler } from './create-web-handler.ts'
 import { refuseUnknownHost } from './refuse-unknown-host.ts'
 
@@ -25,7 +24,6 @@ type HostHandlerOptions = {
   apps?: readonly AppRoute[]
   clientDirectory: string
   log?: LoggerFunction
-  redirects?: ReadonlyMap<string, string>
   webHandler: FetchHandler
 }
 
@@ -33,8 +31,7 @@ type HostHandlerOptions = {
  * Creates the host's request handler: each app for its hosts, and in front of the web app
  * what `react-router-serve` did.
  *
- * A request for a host an app has left is redirected to its new host before anything else. A
- * request for one of an app's hosts goes to that app as it came, since an app compresses,
+ * A request for one of an app's hosts goes to that app as it came, since an app compresses,
  * serves its files and logs by itself. Of the rest, a host the web doesn't answer
  * gets 404 before anything else. Fingerprinted files under
  * `/assets` are cached for a year, the rest of the client build revalidates, everything
@@ -45,8 +42,6 @@ type HostHandlerOptions = {
  *   left out gets 404.
  * @param options.clientDirectory The web's client build (`apps/web/build/client`).
  * @param options.log Where access-log lines go; `console.log` when left out.
- * @param options.redirects Each host an app has left and its new host (`APP_REDIRECTS`); none
- *   when left out.
  * @param options.webHandler The web app, for every request no static file answers.
  * @returns The handler the Node server calls for each request.
  */
@@ -54,7 +49,6 @@ export function createHostHandler({
   apps = [],
   clientDirectory,
   log,
-  redirects = new Map(),
   webHandler,
 }: HostHandlerOptions): FetchHandler {
   const router = createRouter({
@@ -86,10 +80,7 @@ export function createHostHandler({
     ],
   })
 
-  return async (request) => {
-    const redirect = redirectFromOldHost(request, redirects)
-    if (redirect) return redirect
-
+  return (request) => {
     const { hostname } = new URL(request.url)
     const app = apps.find(({ hosts }) => hosts.has(hostname))
     return app ? app.fetch(request) : router.fetch(request)

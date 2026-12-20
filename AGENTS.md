@@ -32,8 +32,7 @@ A pnpm workspace (`pnpm-workspace.yaml`, `packages: ['apps/*', 'packages/*']`), 
   `publikace.vednemesicnik.cz` from its sources, with its variables prefixed `PUBLIKACE_`.
 - **Žádosti lives in `apps/zadosti`** (package `zadosti`): a Remix 3 app on Publikace's stack and tools,
   first released as Účty (`ucty-v1.0.0`, #1174) and renamed in #1585. The host serves it on
-  `zadosti.vednemesicnik.cz` from its sources, with its variables prefixed `ZADOSTI_`, and
-  answers the old `ucty.vednemesicnik.cz` with a permanent redirect there.
+  `zadosti.vednemesicnik.cz` from its sources, with its variables prefixed `ZADOSTI_`.
 - **Schůzky lives in `apps/schuzky`** (package `schuzky`): a Remix 3 app on the same stack and
   tools, first released as `schuzky-v1.0.0` (#1303). The host serves it
   on `schuzky.vednemesicnik.cz` from its sources, with its variables prefixed `SCHUZKY_`.

@@ -2,8 +2,7 @@
 
 The association's app where people ask it for something, for now an account on
 `@vednemesicnik.cz`, on `zadosti.vednemesicnik.cz`: `apps/zadosti` in the `cz.vednemesicnik`
-workspace. It was Účty until #1585 (epic #1584, every request of the association in one app); the
-old `ucty.vednemesicnik.cz` redirects here. The repository's own
+workspace. It was Účty until #1585 (epic #1584, every request of the association in one app). The repository's own
 guide — the layout, the host, CI, branching, releases, the workflow skills and the shared rules —
 is the root [AGENTS.md](../../AGENTS.md); this file is what holds for Žádosti alone, and paths below
 are relative to `apps/zadosti`. [README.md](README.md) explains what it does; the plan of how it
@@ -25,8 +24,7 @@ _Opravit jméno_, _Označit jako založené_ and _Zamítnout_ with the applicant
 znovu_, the nightly deletion of requests decided six months ago, a read-only Settings, the
 status API Schůzky asks (`/api/v1/requests/status`) and the answer to Portál's question of what
 waits (`/api/v1/portal/waiting`, the administrator's count of requests waiting). The host serves it on
-`zadosti.vednemesicnik.cz` with its `ZADOSTI_` variables, and answers `ucty.vednemesicnik.cz` with
-a permanent redirect there (`server/app-redirects.ts`); the release gate that hid it is gone.
+`zadosti.vednemesicnik.cz` with its `ZADOSTI_` variables; the release gate that hid it is gone.
 
 ## Commands
 
