@@ -77,9 +77,7 @@ backup_app() {
 }
 backup "$DATABASE_URL" "$WEB" "db/backup-$STAMP'"$SUFFIX"'.db.gz"
 backup_app "$PUBLIKACE_DATABASE_PATH" PUBLIKACE "$PUBLIKACE" "db/publikace-backup-$STAMP'"$SUFFIX"'.db.gz"
-# A machine still on an image from before the rename (#1585), as the deploy of the rename backs up
-# before it starts the new one, knows the file only as UCTY_DATABASE_PATH.
-backup_app "${ZADOSTI_DATABASE_PATH:-$UCTY_DATABASE_PATH}" ZADOSTI "$ZADOSTI" "db/zadosti-backup-$STAMP'"$SUFFIX"'.db.gz"
+backup_app "$ZADOSTI_DATABASE_PATH" ZADOSTI "$ZADOSTI" "db/zadosti-backup-$STAMP'"$SUFFIX"'.db.gz"
 backup_app "$SCHUZKY_DATABASE_PATH" SCHUZKY "$SCHUZKY" "db/schuzky-backup-$STAMP'"$SUFFIX"'.db.gz"
 backup_app "$PORTAL_DATABASE_PATH" PORTAL "$PORTAL" "db/portal-backup-$STAMP'"$SUFFIX"'.db.gz"
 # Retention: drop db/ backups older than 2 years. Best-effort — never fails the
