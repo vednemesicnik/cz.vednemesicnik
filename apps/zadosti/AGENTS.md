@@ -127,7 +127,7 @@ What the repository's workflow skills read for Žádosti. Their map is the repos
   the PR that changes a screen, a step or a rule it describes: the text, and a screenshot
   retaken from `pnpm app:fake` when the screen no longer looks like it. Its Czech goes through
   `/ask-copy`.
-- **Design project** — [docs/design-project.md](docs/design-project.md): the canvas (_Žádosti._),
+- **Design project** — [docs/design-project.md](docs/design-project.md): the canvas (_Účty._, drawn before the rename),
   the shared design system, the page map with its anchors (`10a`) and `03 K rozhodnutí`. Žádosti's
   pages follow the same conventions as Publikace's (`.sec`, `.dec`, `.anno`), so Publikace's
   screen cutter reads them: `pnpm publikace:design:screen "<saved file>" 10a` from the root.
