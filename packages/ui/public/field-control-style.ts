@@ -37,7 +37,7 @@ const CONTROL = {
 
 /**
  * The look of `FieldInput`, and of a code copied by hand from an e-mail (`data-code`): a
- * fixed-width face with space between the characters, so nothing is misread (Účty's `10b`).
+ * fixed-width face with space between the characters, so nothing is misread (Žádosti's `10b`).
  */
 export const inputStyle = css({
   ...CONTROL,

@@ -127,7 +127,7 @@ Drive the `commit-push-pr` skill (`commit-commands:commit-push-pr`) with the rep
 - **Fill the sidebar in the same command**, so the PR is found the way its issue is:
   - `--assignee @me`, the user. Never `@`-mention them or refer to them in the third person:
     comments post under their account.
-  - `--label` the application of every folder the diff changes (`web`, `publikace`, `ucty`, …).
+  - `--label` the application of every folder the diff changes (`web`, `publikace`, `zadosti`, …).
     A change in `packages/` counts as one of each application that uses the package. The
     repository's own work (CI, the host, the agent setup) takes the issue's labels.
   - `--milestone` the issue's, when it has one: the major its work is part of

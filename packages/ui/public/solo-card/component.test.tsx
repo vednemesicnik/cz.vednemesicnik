@@ -7,12 +7,12 @@ import { SoloCard } from './component.tsx'
 describe('SoloCard', () => {
   it('draws the card with its own styles and no class of the design system', async () => {
     let html = await renderToString(
-      <SoloCard title="Přihlášení do Účtů">
+      <SoloCard title="Přihlášení do Žádostí">
         <p>Jen pro správce.</p>
       </SoloCard>,
     )
     assert.match(html, /<div data-solo-card="" class="rmxc-[^"]+">/)
-    assert.match(html, /<h1 class="rmxc-[^"]+">Přihlášení do Účtů<\/h1>/)
+    assert.match(html, /<h1 class="rmxc-[^"]+">Přihlášení do Žádostí<\/h1>/)
     assert.doesNotMatch(html, /class="[^"]*vdm-(?!sr-only)/)
     assert.match(html, /<style data-rmx-style[^>]*>[^<]*@media \(max-width: 767\.98px\)/)
   })

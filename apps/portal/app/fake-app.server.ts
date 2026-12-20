@@ -77,7 +77,7 @@ export const FAKE_SOURCE_AUDIENCES: Record<string, readonly string[]> = {
   publikace: [FAKE_ACCOUNTS.administrator.email, FAKE_ACCOUNTS.editor.email],
   schuzky: [FAKE_ACCOUNTS.administrator.email, FAKE_ACCOUNTS.member.email],
   tabulka: [FAKE_ACCOUNTS.administrator.email, FAKE_ACCOUNTS.editor.email],
-  ucty: [FAKE_ACCOUNTS.administrator.email],
+  zadosti: [FAKE_ACCOUNTS.administrator.email],
   ukoly: [FAKE_ACCOUNTS.administrator.email, FAKE_ACCOUNTS.member.email],
 }
 

@@ -20,8 +20,11 @@ describe('runningVersion', () => {
       { kind: 'release', tag: 'publikace-v1.1.1', version: '1.1.1' },
     )
     assert.deepEqual(
-      runningVersion({ COMMIT: '7a62267', NODE_ENV: 'production', VERSION: 'ucty-v1.0.0' }, 'ucty'),
-      { kind: 'release', tag: 'ucty-v1.0.0', version: '1.0.0' },
+      runningVersion(
+        { COMMIT: '7a62267', NODE_ENV: 'production', VERSION: 'zadosti-v1.0.0' },
+        'zadosti',
+      ),
+      { kind: 'release', tag: 'zadosti-v1.0.0', version: '1.0.0' },
     )
   })
 
@@ -33,7 +36,7 @@ describe('runningVersion', () => {
     assert.deepEqual(
       runningVersion(
         { COMMIT: '7a62267', NODE_ENV: 'production', VERSION: 'publikace-v1.1.1' },
-        'ucty',
+        'zadosti',
       ),
       { commit: '7a62267', kind: 'commit' },
     )

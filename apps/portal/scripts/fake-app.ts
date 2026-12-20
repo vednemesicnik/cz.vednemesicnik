@@ -17,7 +17,7 @@ refuseProduction(process.env)
 const address = fakeAddress(process.env, 44410)
 /* A source's `SOURCE_URL_<NAME>` alone may come from the shell, so Portál asks a running app's
    fake instead of its own fake source: `SOURCE_URL_PUBLIKACE=http://127.0.0.1:44110` for
-   `pnpm publikace:app:fake`, `SOURCE_URL_UCTY=http://127.0.0.1:44210` for `pnpm ucty:app:fake`,
+   `pnpm publikace:app:fake`, `SOURCE_URL_ZADOSTI=http://127.0.0.1:44210` for `pnpm zadosti:app:fake`,
    `SOURCE_URL_SCHUZKY=http://127.0.0.1:44310` for `pnpm schuzky:app:fake`. */
 const elsewhere = Object.fromEntries(
   FAKE_CATALOGUE.flatMap(({ name }) => {

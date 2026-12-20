@@ -14,7 +14,7 @@ export function returnMark(cancelHref: string): Record<string, string> {
 
 /**
  * Marks the region of a page's message while it says that the page's send got no answer
- * (Publikace's `20c`, `21d`, Účty's `10g`): the server's message from an earlier attempt steps
+ * (Publikace's `20c`, `21d`, Žádosti's `10g`): the server's message from an earlier attempt steps
  * aside for it.
  */
 export const NO_ANSWER_ATTRIBUTE = 'data-no-answer'
@@ -52,7 +52,7 @@ function returnHrefOf(event: NavigationEvent): string | null {
 }
 
 /**
- * Publikace's `20c`, `21d`, Účty's `10g`: tells `report` `true` with the address a write was sent
+ * Publikace's `20c`, `21d`, Žádosti's `10g`: tells `report` `true` with the address a write was sent
  * to when it got no answer, and `false` once a page stands. On such a page every page change is a
  * form's send, so a failed `GET` says nothing.
  */

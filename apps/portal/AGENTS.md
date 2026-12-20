@@ -24,7 +24,7 @@ placeholder overview listing the person's sections (#1500); the links on their p
 on the overview (#1501). The guides, built by #1502, left on 18 Dec 2026 for an app of their own,
 Dokumenty (#1546, deferred), and are parked in `apps/dokumenty` (#1547). The dashboard's sources
 are built on Portál's side, with fake sources in place of the real ones (#1504); Publikace answers
-first (#1505), then Účty (#1567) and Schůzky (#1568), and Publikace what waits for
+first (#1505), then Žádosti (#1567) and Schůzky (#1568), and Publikace what waits for
 editors-in-chief and proofreaders (#1573). The manual sits at `/manual` (#1553), and Settings orders the sections (#1555).
 The host serves it on `portal.vednemesicnik.cz` with its `PORTAL_` variables (#1507), set up for
 production in #1508, and every deploy asks its sign-in and its manual through the Fly origin.
@@ -103,7 +103,7 @@ What the repository's workflow skills read for Portál. Their map is the reposit
   `SOURCE_URL_PUBLIKACE=http://127.0.0.1:44110` it asks a running `pnpm publikace:app:fake`
   instead of its fake Publikace, where Marie Horáková and Tomáš Dvořák are editors-in-chief and
   Marie a proofreader too, and
-  with `SOURCE_URL_UCTY=http://127.0.0.1:44210` a running `pnpm ucty:app:fake`, where Marie
+  with `SOURCE_URL_ZADOSTI=http://127.0.0.1:44210` a running `pnpm zadosti:app:fake`, where Marie
   Horáková is the administrator, and with `SOURCE_URL_SCHUZKY=http://127.0.0.1:44310` a running
   `pnpm schuzky:app:fake`, where Marie Horáková is the first administrator and the meetings are
   those made there. It
@@ -150,7 +150,7 @@ What the repository's workflow skills read for Portál. Their map is the reposit
   Priority and Effort itself, opens it with `--label portal` and adds it to the board
   [Portál (9)](https://github.com/orgs/vednemesicnik/projects/9), which holds no priority.
 
-  A version moves as Účty's does: a **patch** carries only fixes or only gated work, a **minor**
+  A version moves as Žádosti's does: a **patch** carries only fixes or only gated work, a **minor**
   turns on something new nobody has to change for, a **major** is something its users have to
   relearn. Patches and minors are not planned: a release names the next one by what it carries.
   Only a major is planned, as a milestone (`portal-v2.0.0`) that the first issue whose work needs
@@ -166,7 +166,7 @@ What the repository's workflow skills read for Portál. Their map is the reposit
 ## Agent Rules
 
 Portál is built on the stack, the tools and the UI package of Publikace, so **Publikace's rules
-bind it**, as they bind `packages/ui`, Účty and Schůzky. Read the one that applies before acting;
+bind it**, as they bind `packages/ui`, Žádosti and Schůzky. Read the one that applies before acting;
 the repository's shared rules (root [AGENTS.md](../../AGENTS.md) § Agent Rules) bind Portál as
 well, and the web's rules never apply here. When Portál needs a rule Publikace does not have, it
 gets `.agents/rules/` of its own.

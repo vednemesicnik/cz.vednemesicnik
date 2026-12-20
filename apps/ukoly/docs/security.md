@@ -2,9 +2,9 @@
 
 What Úkoly protects, from whom, and how. Read it with [architecture.md](architecture.md).
 
-**Status: draft of 1 Dec 2026**, nothing built. Where Úkoly does what Publikace or Účty does, the
+**Status: draft of 1 Dec 2026**, nothing built. Where Úkoly does what Publikace or Žádosti does, the
 control is theirs ([../../publikace/docs/security.md](../../publikace/docs/security.md),
-[../../ucty/docs/security.md](../../ucty/docs/security.md)) and is only named here.
+[../../zadosti/docs/security.md](../../zadosti/docs/security.md)) and is only named here.
 
 ## What is worth protecting
 
@@ -47,7 +47,7 @@ flowchart TB
 
 ### Signing in
 
-As Publikace and Účty: Google's code flow with `state` and PKCE (S256), userinfo over the back
+As Publikace and Žádosti: Google's code flow with `state` and PKCE (S256), userinfo over the back
 channel, `email_verified` and `hd` equal to `AUTHORIZED_DOMAIN`. A session lasts 7 days from
 sign-in, fixed; the cookie is `HttpOnly`, `SameSite=Lax`, `Secure`; the id is rotated at sign-in
 and sign-out, and sign-out is a `POST`. The domain is enough to sign in and gives nothing: what a
@@ -105,7 +105,7 @@ person sees comes from their groups.
 
 ### The source API
 
-As Účty's status API: an HMAC-SHA256 envelope over the timestamp and the payload, compared in
+As Žádosti's status API: an HMAC-SHA256 envelope over the timestamp and the payload, compared in
 constant time, older than 5 minutes refused, the secret checked before the body is parsed, a body
 over 4 KiB refused. One secret per caller. It answers counts, a day and a link, never a title, and
 the boards are those of the asked address's groups, so Portál learns nothing the person could not
@@ -123,7 +123,7 @@ data on the `.test` domains.
   coordinator; the history names who did it, keeps the title and description an edit replaced,
   and cancelling is undone by restoring.
 - **A member sees a board for up to 10 minutes after leaving its group**, as in Publikace.
-- **The web's process holds Úkoly's secrets**, as it holds Publikace's and Účty's (log 0084).
+- **The web's process holds Úkoly's secrets**, as it holds Publikace's and Žádosti's (log 0084).
   Úkoly adds little to that reach: no Google token and no mail.
 - **What members write is theirs to keep sensible.** The app caps sizes and escapes everything; it
   cannot stop a member writing a sensitive thing into a task their group then reads.

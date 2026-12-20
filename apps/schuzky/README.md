@@ -22,13 +22,13 @@ the label `schuzky` and sit on the board [Schůzky (6)](https://github.com/orgs/
 | Members with an `@vednemesicnik.cz` | Google sign-in on the domain               | see all their meetings, vote with their calendar, organise |
 | Invited people without such account | a personal link from the invitation e-mail | vote in that one meeting, ask for an account on the domain |
 
-- **Remix 3**, the same stack as Publikace and Účty: Node 26 and SQLite.
+- **Remix 3**, the same stack as Publikace and Žádosti: Node 26 and SQLite.
 - **Google Workspace**: sign-in, people and groups from the directory, free/busy from Calendar,
   and the final event in the association's shared calendar. The app works under its own
   account, `schuzky.app@vednemesicnik.cz`.
 - **An account on the domain is encouraged, not required.** Without one everything still works,
   only slower: no calendar beside the dates, no overview, no organising. A quiet prompt next to
-  every vote leads to [Účty](../ucty/README.md), the association's app for requesting an account.
+  every vote leads to [Žádosti](../zadosti/README.md), the association's app for requesting an account.
 
 The written design: [product](docs/product.md), [architecture](docs/architecture.md),
 [security](docs/security.md), [Google Workspace](docs/google-workspace.md) and the

@@ -11,14 +11,14 @@ describe('appEnvironment', () => {
     const processEnvironment = {
       NODE_ENV: 'production',
       PUBLIKACE_SESSION_SECRET: 'publikace-secret',
-      UCTY_ADMIN_EMAIL: 'spravce@vednemesicnik.test',
-      UCTY_SESSION_SECRET: 'ucty-secret',
+      ZADOSTI_ADMIN_EMAIL: 'spravce@vednemesicnik.test',
+      ZADOSTI_SESSION_SECRET: 'zadosti-secret',
     }
 
-    expect(appEnvironment('UCTY_', processEnvironment).environment).toEqual({
+    expect(appEnvironment('ZADOSTI_', processEnvironment).environment).toEqual({
       ADMIN_EMAIL: 'spravce@vednemesicnik.test',
       NODE_ENV: 'production',
-      SESSION_SECRET: 'ucty-secret',
+      SESSION_SECRET: 'zadosti-secret',
     })
     expect(publikaceEnvironment(processEnvironment).environment).toEqual({
       NODE_ENV: 'production',
@@ -26,20 +26,20 @@ describe('appEnvironment', () => {
     })
   })
 
-  test("keeps Schůzky's SCHUZKY_UCTY_ variables away from Účty", () => {
+  test("keeps Schůzky's SCHUZKY_ZADOSTI_ variables away from Žádosti", () => {
     const processEnvironment = {
       NODE_ENV: 'production',
-      SCHUZKY_UCTY_ORIGIN: 'https://ucty.vednemesicnik.test',
-      UCTY_SESSION_SECRET: 'ucty-secret',
+      SCHUZKY_ZADOSTI_ORIGIN: 'https://zadosti.vednemesicnik.test',
+      ZADOSTI_SESSION_SECRET: 'zadosti-secret',
     }
 
-    expect(appEnvironment('UCTY_', processEnvironment).environment).toEqual({
+    expect(appEnvironment('ZADOSTI_', processEnvironment).environment).toEqual({
       NODE_ENV: 'production',
-      SESSION_SECRET: 'ucty-secret',
+      SESSION_SECRET: 'zadosti-secret',
     })
     expect(appEnvironment('SCHUZKY_', processEnvironment).environment).toEqual({
       NODE_ENV: 'production',
-      UCTY_ORIGIN: 'https://ucty.vednemesicnik.test',
+      ZADOSTI_ORIGIN: 'https://zadosti.vednemesicnik.test',
     })
   })
 

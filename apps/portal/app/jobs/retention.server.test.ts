@@ -53,11 +53,11 @@ describe('the retention', () => {
     let old = AT.subtract({ hours: 24 * SOURCE_ANSWER_DAYS, seconds: 1 })
     let recent = AT.subtract({ hours: 24 * SOURCE_ANSWER_DAYS - 1 })
     await answers.keep(MARIE, 'publikace', '{"cards":[]}', old)
-    await answers.keep(MARIE, 'ucty', '{"cards":[]}', recent)
+    await answers.keep(MARIE, 'zadosti', '{"cards":[]}', recent)
 
     assert.equal(await sweepSourceAnswers(opened!.database, AT), 1)
     assert.equal(await answers.read(MARIE, 'publikace'), null)
-    assert.deepEqual(await answers.read(MARIE, 'ucty'), {
+    assert.deepEqual(await answers.read(MARIE, 'zadosti'), {
       cards: '{"cards":[]}',
       receivedAt: recent,
     })

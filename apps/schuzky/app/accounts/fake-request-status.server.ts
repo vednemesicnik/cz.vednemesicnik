@@ -1,7 +1,7 @@
 import { now } from '../domain/time.ts'
 import { type AskRequestStatus, createRequestStatus } from './request-status.server.ts'
 
-/** How the fake Účty answers: a request waits since `since`, none waits, or no answer comes. */
+/** How the fake Žádosti answers: a request waits since `since`, none waits, or no answer comes. */
 export type FakeRequestStatusMode = 'none' | 'pending' | 'silent'
 
 /** No deployment's secret: the fake reads no signature. */
@@ -22,8 +22,8 @@ export function neverAnswer(signal?: AbortSignal | null): Promise<never> {
 }
 
 /**
- * Účty for the suite and the fake app: the app's own client over a transport that answers as the
- * mode says, so a silent Účty costs a page the real limit. Switching the mode starts the client
+ * Žádosti for the suite and the fake app: the app's own client over a transport that answers as the
+ * mode says, so a silent Žádosti costs a page the real limit. Switching the mode starts the client
  * anew, without the pause after the last failure, so the next page shows the switch.
  */
 export function createFakeRequestStatus() {
@@ -45,7 +45,7 @@ export function createFakeRequestStatus() {
         )
       },
       now,
-      origin: 'http://ucty.vednemesicnik.test',
+      origin: 'http://zadosti.vednemesicnik.test',
       secret: FAKE_SECRET,
     })
   }

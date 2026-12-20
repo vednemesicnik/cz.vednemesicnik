@@ -2,11 +2,11 @@ import { ignoreErrors, type ReportError } from '@vednemesicnik/server-kit/report
 import { signEnvelope } from '@vednemesicnik/server-kit/signed-envelope.server.ts'
 
 /*
- * Whether a request for an account waits in Účty (`architecture.md` § Účty, the account app): its
+ * Whether a request for an account waits in Žádosti (`architecture.md` § Žádosti, the account app): its
  * `POST /api/v1/requests/status`, asked while a guest's page is drawn (`13d`).
  */
 
-/** What Účty says of one address. Done, declined, unverified and never asked are all `none`. */
+/** What Žádosti says of one address. Done, declined, unverified and never asked are all `none`. */
 export type RequestStatus =
   | { kind: 'none' }
   /** The Prague day the request started to wait. */
@@ -16,16 +16,16 @@ export type RequestStatus =
 /** Asks about one address the app knows to be its reader's. Never throws. */
 export type AskRequestStatus = (email: string) => Promise<RequestStatus>
 
-/** How long a page waits for Účty before it is drawn without the answer. */
+/** How long a page waits for Žádosti before it is drawn without the answer. */
 export const STATUS_TIMEOUT_MS = 500
 
-/** How long nobody asks after a failure, so a dead Účty does not slow every page. */
+/** How long nobody asks after a failure, so a dead Žádosti does not slow every page. */
 export const STATUS_PAUSE = Temporal.Duration.from({ seconds: 60 })
 
 /** The app without a shared secret: it never asks and never knows. */
 export const requestStatusUnavailable: AskRequestStatus = async () => ({ kind: 'unavailable' })
 
-/** The answer as Účty's contract writes it, or `null` for anything else. */
+/** The answer as Žádosti's contract writes it, or `null` for anything else. */
 function readAnswer(body: unknown): RequestStatus | null {
   if (typeof body !== 'object' || body === null) return null
   let { ok, pending, since } = body as Record<string, unknown>
@@ -42,7 +42,7 @@ function readAnswer(body: unknown): RequestStatus | null {
 }
 
 /**
- * Asks Účty by a call signed with the shared secret. The address travels in the signed body alone:
+ * Asks Žádosti by a call signed with the shared secret. The address travels in the signed body alone:
  * no log line, report or URL carries it, which is why a failure is named by its kind and never by
  * the error it came with.
  *
@@ -60,7 +60,7 @@ export function createRequestStatus({
 }: {
   fetch?: typeof fetch
   now: () => Temporal.Instant
-  /** Where Účty is reached. */
+  /** Where Žádosti is reached. */
   origin: string
   reportError?: ReportError
   secret: string
@@ -97,11 +97,11 @@ export function createRequestStatus({
       })
       text = await response.text()
     } catch {
-      return failed('Účty did not answer the request status', false)
+      return failed('Žádosti did not answer the request status', false)
     }
     if (!response.ok) {
       return failed(
-        `Účty answered the request status with HTTP ${response.status}`,
+        `Žádosti answered the request status with HTTP ${response.status}`,
         response.status < 500,
       )
     }
@@ -112,6 +112,8 @@ export function createRequestStatus({
     } catch {
       /* Not JSON is outside the contract like any other body `readAnswer` does not know. */
     }
-    return readAnswer(body) ?? failed('Účty answered the request status outside its contract', true)
+    return (
+      readAnswer(body) ?? failed('Žádosti answered the request status outside its contract', true)
+    )
   }
 }

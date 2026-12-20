@@ -123,9 +123,9 @@ describe('the fake app', () => {
     assert.equal((await post('/nothing')).status, 404)
   })
 
-  it('switches Účty and the day a request waits since', async () => {
+  it('switches Žádosti and the day a request waits since', async () => {
     await fakeApp.fetch(
-      new Request(new URL(`${CONTROLS_PATH}/ucty`, 'http://127.0.0.1:44310'), {
+      new Request(new URL(`${CONTROLS_PATH}/zadosti`, 'http://127.0.0.1:44310'), {
         body: new URLSearchParams({ mode: 'pending', since: '2026-12-01' }),
         method: 'POST',
       }),

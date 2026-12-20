@@ -33,7 +33,7 @@ ADD package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 ADD apps/web/package.json apps/web/package.json
 ADD apps/portal/package.json apps/portal/package.json
 ADD apps/publikace/package.json apps/publikace/package.json
-ADD apps/ucty/package.json apps/ucty/package.json
+ADD apps/zadosti/package.json apps/zadosti/package.json
 ADD apps/schuzky/package.json apps/schuzky/package.json
 ADD packages/server-kit/package.json packages/server-kit/package.json
 ADD packages/ui/package.json packages/ui/package.json
@@ -48,7 +48,7 @@ ADD package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 ADD apps/web/package.json apps/web/package.json
 ADD apps/portal/package.json apps/portal/package.json
 ADD apps/publikace/package.json apps/publikace/package.json
-ADD apps/ucty/package.json apps/ucty/package.json
+ADD apps/zadosti/package.json apps/zadosti/package.json
 ADD apps/schuzky/package.json apps/schuzky/package.json
 ADD packages/server-kit/package.json packages/server-kit/package.json
 ADD packages/ui/package.json packages/ui/package.json
@@ -110,22 +110,22 @@ ENV PUBLIKACE_AUTHORIZED_DOMAIN="vednemesicnik.cz"
 ENV PUBLIKACE_DATABASE_PATH="/data/publikace.sqlite"
 ENV PUBLIKACE_DRIVE_ACCOUNT_EMAIL="publikace.app@vednemesicnik.cz"
 ENV PUBLIKACE_SCRIPT_JOB_ACCOUNT="publikace.app@vednemesicnik.cz"
-ENV UCTY_APP_ORIGIN="https://ucty.vednemesicnik.cz"
-ENV UCTY_AUTHORIZED_DOMAIN="vednemesicnik.cz"
-ENV UCTY_DATABASE_PATH="/data/ucty.sqlite"
+ENV ZADOSTI_APP_ORIGIN="https://zadosti.vednemesicnik.cz"
+ENV ZADOSTI_AUTHORIZED_DOMAIN="vednemesicnik.cz"
+ENV ZADOSTI_DATABASE_PATH="/data/zadosti.sqlite"
 ENV SCHUZKY_APP_ORIGIN="https://schuzky.vednemesicnik.cz"
 ENV SCHUZKY_AUTHORIZED_DOMAIN="vednemesicnik.cz"
 ENV SCHUZKY_DATABASE_PATH="/data/schuzky.sqlite"
 ENV SCHUZKY_APP_ACCOUNT_EMAIL="schuzky.app@vednemesicnik.cz"
-ENV SCHUZKY_UCTY_ORIGIN="https://ucty.vednemesicnik.cz"
+ENV SCHUZKY_ZADOSTI_ORIGIN="https://zadosti.vednemesicnik.cz"
 ENV PORTAL_APP_ORIGIN="https://portal.vednemesicnik.cz"
 ENV PORTAL_AUTHORIZED_DOMAIN="vednemesicnik.cz"
 ENV PORTAL_DATABASE_PATH="/data/portal.sqlite"
-# The public addresses of the sources Portál asks over the network, as Schůzky asks Účty: their
+# The public addresses of the sources Portál asks over the network, as Schůzky asks Žádosti: their
 # records are DNS only, so the call never meets Cloudflare (log 0170). Each source stays off until
 # its secret is set.
 ENV PORTAL_SOURCE_URL_PUBLIKACE="https://publikace.vednemesicnik.cz"
-ENV PORTAL_SOURCE_URL_UCTY="https://ucty.vednemesicnik.cz"
+ENV PORTAL_SOURCE_URL_ZADOSTI="https://zadosti.vednemesicnik.cz"
 ENV PORTAL_SOURCE_URL_SCHUZKY="https://schuzky.vednemesicnik.cz"
 # For WAL support: https://github.com/prisma/prisma-engines/issues/4675#issuecomment-1914383246
 ENV PRISMA_SCHEMA_DISABLE_ADVISORY_LOCK="1"
@@ -148,7 +148,7 @@ WORKDIR /srv
 COPY --from=production-deps /srv/node_modules /srv/node_modules
 COPY --from=production-deps /srv/apps/web/node_modules /srv/apps/web/node_modules
 COPY --from=production-deps /srv/apps/publikace/node_modules /srv/apps/publikace/node_modules
-COPY --from=production-deps /srv/apps/ucty/node_modules /srv/apps/ucty/node_modules
+COPY --from=production-deps /srv/apps/zadosti/node_modules /srv/apps/zadosti/node_modules
 COPY --from=production-deps /srv/apps/schuzky/node_modules /srv/apps/schuzky/node_modules
 COPY --from=production-deps /srv/apps/portal/node_modules /srv/apps/portal/node_modules
 COPY --from=production-deps /srv/packages/server-kit/node_modules /srv/packages/server-kit/node_modules
@@ -186,15 +186,15 @@ COPY apps/publikace/app apps/publikace/app
 COPY apps/publikace/db/migrations apps/publikace/db/migrations
 # The manual at /manual, a static page with its screenshots.
 COPY apps/publikace/static apps/publikace/static
-# Účty runs from its sources, which its own loader transforms at start; the loader reads
+# Žádosti runs from its sources, which its own loader transforms at start; the loader reads
 # tsconfig.json for the JSX runtime and package.json for the module type. Its migrations run
 # at its start too, and remix.json points the `remix db` CLI at them. .browserslistrc is the
 # browser floor its asset server compiles for.
-COPY apps/ucty/package.json apps/ucty/tsconfig.json apps/ucty/remix.json apps/ucty/.browserslistrc apps/ucty/
-COPY apps/ucty/app apps/ucty/app
-COPY apps/ucty/db/migrations apps/ucty/db/migrations
+COPY apps/zadosti/package.json apps/zadosti/tsconfig.json apps/zadosti/remix.json apps/zadosti/.browserslistrc apps/zadosti/
+COPY apps/zadosti/app apps/zadosti/app
+COPY apps/zadosti/db/migrations apps/zadosti/db/migrations
 # The manual at /manual, a static page with its screenshots.
-COPY apps/ucty/static apps/ucty/static
+COPY apps/zadosti/static apps/zadosti/static
 # Schůzky runs from its sources, which its own loader transforms at start; the loader reads
 # tsconfig.json for the JSX runtime and package.json for the module type. Its migrations run
 # at its start too, and remix.json points the `remix db` CLI at them. .browserslistrc is the
@@ -220,21 +220,21 @@ COPY packages/ui packages/ui
 # its sources the same way.
 COPY packages/server-kit packages/server-kit
 
-# Publikace's, Účty's, Schůzky's and Portál's tags and commits, from deploy.yml, last so that every
+# Publikace's, Žádosti's, Schůzky's and Portál's tags and commits, from deploy.yml, last so that every
 # layer above stays cached when only the commit changes. Empty outside a deploy; each app then
 # shows the commit alone, or nothing, and Sentry's reports carry what there is.
 ARG PUBLIKACE_VERSION=""
 ARG PUBLIKACE_COMMIT=""
-ARG UCTY_VERSION=""
-ARG UCTY_COMMIT=""
+ARG ZADOSTI_VERSION=""
+ARG ZADOSTI_COMMIT=""
 ARG SCHUZKY_VERSION=""
 ARG SCHUZKY_COMMIT=""
 ARG PORTAL_VERSION=""
 ARG PORTAL_COMMIT=""
 ENV PUBLIKACE_VERSION=$PUBLIKACE_VERSION
 ENV PUBLIKACE_COMMIT=$PUBLIKACE_COMMIT
-ENV UCTY_VERSION=$UCTY_VERSION
-ENV UCTY_COMMIT=$UCTY_COMMIT
+ENV ZADOSTI_VERSION=$ZADOSTI_VERSION
+ENV ZADOSTI_COMMIT=$ZADOSTI_COMMIT
 ENV SCHUZKY_VERSION=$SCHUZKY_VERSION
 ENV SCHUZKY_COMMIT=$SCHUZKY_COMMIT
 ENV PORTAL_VERSION=$PORTAL_VERSION

@@ -7,7 +7,7 @@ import { VdmLogo } from '../vdm-logo/component.tsx'
 import { Wordmark } from '../wordmark/component.tsx'
 
 export type PanelBrandProps = {
-  /** The app's name under the magazine's: _Publikace_, _Účty_. */
+  /** The app's name under the magazine's: _Publikace_, _Žádosti_. */
   children?: RemixNode
 }
 

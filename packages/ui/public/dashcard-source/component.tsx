@@ -11,7 +11,7 @@ const sourceStyle = css({
   lineHeight: 1.4,
 })
 
-/** A `Dashcard`'s first line: the app or the sheet that counted (_Účty_, _Tabulka Google_). */
+/** A `Dashcard`'s first line: the app or the sheet that counted (_Žádosti_, _Tabulka Google_). */
 export function DashcardSource(handle: Handle<DashcardSourceProps>) {
   return () => <span mix={sourceStyle}>{handle.props.children}</span>
 }

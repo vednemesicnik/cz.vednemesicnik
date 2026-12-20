@@ -77,7 +77,7 @@ import {
   type Environment,
   googleCredentials,
   portalCallers,
-  uctyOrigin,
+  zadostiOrigin,
 } from './environment.server.ts'
 import type { JobRunner } from './jobs/job-runner.server.ts'
 import type { SendNotice } from './mail/send-notice.server.ts'
@@ -161,7 +161,7 @@ export type AppDependencies = {
   account: AppAccount
   /** Google's consent for `account`, or its fake. */
   accountConsent: AccountConsent
-  /** Whether a request for an account waits in Účty, or its fake. */
+  /** Whether a request for an account waits in Žádosti, or its fake. */
   askRequestStatus: AskRequestStatus
   assets: Assets
   /** Google Calendar as `schuzky.app@` reaches it, or its fake. */
@@ -327,7 +327,7 @@ export function createAppRouter(dependencies: AppDependencies) {
       pendingVotes: createPendingVoteStore(database),
       reportError: dependencies.reportError ?? ignoreErrors,
       sendNotice: dependencies.sendNotice,
-      uctyOrigin: uctyOrigin(environment),
+      zadostiOrigin: zadostiOrigin(environment),
       users,
     }),
   )

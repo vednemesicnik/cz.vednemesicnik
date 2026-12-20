@@ -3,7 +3,7 @@
 How the portal is built and how it asks the other apps. What it does: [product.md](product.md);
 what it protects and how: [security.md](security.md).
 
-**Status: describes `portal-v1.0.0`**, drafted on 1 Dec 2026; the package, the sign-in, the groups, the panel, Settings, the overview and the links are built (#1499–#1501), and the dashboard's sources on Portál's side, with fake sources in the fake app (#1504), Publikace answering first in production (#1505), then Účty (#1567) and Schůzky (#1568), and Publikace what waits for editors-in-chief and proofreaders (#1573); the host serves the app on `portal.vednemesicnik.cz` (#1507); the guides, built by #1502, left for Dokumenty (#1546) and are parked in `apps/dokumenty` (#1547). What is settled is the shape: the stack, the sign-in, the contract with the sources and,
+**Status: describes `portal-v1.0.0`**, drafted on 1 Dec 2026; the package, the sign-in, the groups, the panel, Settings, the overview and the links are built (#1499–#1501), and the dashboard's sources on Portál's side, with fake sources in the fake app (#1504), Publikace answering first in production (#1505), then Žádosti (#1567) and Schůzky (#1568), and Publikace what waits for editors-in-chief and proofreaders (#1573); the host serves the app on `portal.vednemesicnik.cz` (#1507); the guides, built by #1502, left for Dokumenty (#1546) and are parked in `apps/dokumenty` (#1547). What is settled is the shape: the stack, the sign-in, the contract with the sources and,
 since 17 Dec 2026, the data model ([What it keeps](#what-it-keeps)).
 
 ## Context
@@ -14,7 +14,7 @@ flowchart LR
   subgraph Fly["Fly app cz-vednemesicnik, one process"]
     PORTAL["Portal<br/>portal.vednemesicnik.cz"]
     PUB["Publikace"]
-    UCTY["Účty"]
+    ZADOSTI["Žádosti"]
     SCH["Schůzky"]
   end
   subgraph Google["Google Workspace"]
@@ -25,16 +25,16 @@ flowchart LR
   PORTAL --> OAUTH
   PORTAL -- signed --> GM
   PORTAL -- "signed query" --> PUB
-  PORTAL -- "signed query" --> UCTY
+  PORTAL -- "signed query" --> ZADOSTI
   PORTAL -- "signed query" --> SCH
   PORTAL -- "signed query" --> SHEETS
   PORTAL -. "links" .-> PUB
-  PORTAL -. "links" .-> UCTY
+  PORTAL -. "links" .-> ZADOSTI
 ```
 
 ## The stack and where it runs
 
-As Účty ([../../ucty/docs/architecture.md](../../ucty/docs/architecture.md)):
+As Žádosti ([../../zadosti/docs/architecture.md](../../zadosti/docs/architecture.md)):
 
 - **Remix 3**, server rendering, Node 26, `node:sqlite`, the design system and components from
   `packages/ui`, the server code from `packages/server-kit`;
@@ -45,7 +45,7 @@ As Účty ([../../ucty/docs/architecture.md](../../ucty/docs/architecture.md)):
   `127.0.0.1:44410`;
 - semver versions, `portal-v1.0.0` first.
 - **Production**: `portal.vednemesicnik.cz`, one more host behind the front server in the Fly app
-  `cz-vednemesicnik`, in the same process as the web, Publikace, Účty and Schůzky
+  `cz-vednemesicnik`, in the same process as the web, Publikace, Žádosti and Schůzky
   (`docs/_deploy-to-fly.md` § Portál):
   - its variables are `PORTAL_<name>`, handed over without the prefix by the host's one rule for
     every app (`server/app-environment.ts`), with the host's own `NODE_ENV`; on Fly anything but
@@ -65,7 +65,7 @@ As Účty ([../../ucty/docs/architecture.md](../../ucty/docs/architecture.md)):
 ## Sign-in and groups
 
 - **Google sign-in with the portal's own Internal OAuth client**, the mechanism from
-  `packages/server-kit` (moved there by Účty's #1177): code flow with `state` and PKCE,
+  `packages/server-kit` (moved there by Žádosti's #1177): code flow with `state` and PKCE,
   `email_verified`, `hd` equal to `AUTHORIZED_DOMAIN`. Every account on the domain may sign in.
 - **No sign-in shared across the subdomains.** A session cookie on `.vednemesicnik.cz` would reach
   the web and every app; each app keeps its own client and session, so a leak of one does not
@@ -82,7 +82,7 @@ As Účty ([../../ucty/docs/architecture.md](../../ucty/docs/architecture.md)):
 ## Sources
 
 **The portal never reads another app's database or sheet** (decided 1 Dec 2026). Reading it
-directly would tie the portal to the other app's schema, copy its derived states (Účty's request
+directly would tie the portal to the other app's schema, copy its derived states (Žádosti's request
 is _Čeká_ by its timestamps) and duplicate its rules of who may see what. Each source answers one
 question instead:
 
@@ -106,14 +106,14 @@ POST <source>/api/v1/portal/waiting        HMAC envelope, the estate's
   computer, as the fake pair is.
 
 - **An app of the host is asked at its public address** (decided 18 Dec 2026, log 0170), as
-  Schůzky asks Účty: `https://publikace.vednemesicnik.cz`, `https://ucty.vednemesicnik.cz` and
+  Schůzky asks Žádosti: `https://publikace.vednemesicnik.cz`, `https://zadosti.vednemesicnik.cz` and
   `https://schuzky.vednemesicnik.cz`, set in the image, with the plain
   `fetch`. The call leaves the Fly machine and comes back to it through Fly's edge, never through
   Cloudflare: every app's DNS record is DNS only. The URL is the one a card's link leads to, so
   the link is checked against the origin it really has.
 
 - **Signed with a secret per source** (`PORTAL_SOURCE_SECRET_<SOURCE>` on the portal's side, the
-  portal's own secret on the source's side), the envelope Účty's status API uses: HMAC-SHA256 over
+  portal's own secret on the source's side), the envelope Žádosti's status API uses: HMAC-SHA256 over
   the timestamp and the payload, a window of minutes.
 - **The source applies its own rules** to the address and answers an empty list for anybody it
   would show nothing.
@@ -145,7 +145,7 @@ partnerships and the events stay on Google Drive and are only linked; the tasks 
 [Úkoly](../../ukoly/docs/architecture.md)'s, asked as a source.
 
 Settled on 17 Dec 2026 (#1498). States are derived from timestamps and nullable references, never
-stored as enums, as in Účty and Úkoly.
+stored as enums, as in Žádosti and Úkoly.
 
 Every row with an `id` but a session's is keyed by a CUID the app makes (`newRowId()`) and every reference to one
 is text, as the
@@ -178,7 +178,7 @@ erDiagram
   }
   SOURCE_ANSWER {
     text email PK "the address asked for"
-    text source PK "publikace, ucty, …"
+    text source PK "publikace, zadosti, …"
     text cards "JSON as validated: kind, count, oldestAt or dueOn, total, href"
     instant received_at
   }

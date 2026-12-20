@@ -65,7 +65,7 @@ export const PENDING_WAIT_EVENT = 'vdm:pending-wait'
 
 /**
  * Spread onto the element a wait covers as one, when it holds more than the submit's own form:
- * a card with two forms and a link (Účty's `10b`). Every form in it waits with the one sent,
+ * a card with two forms and a link (Žádosti's `10b`). Every form in it waits with the one sent,
  * its other submits locked without a spinner, its fields read-only. Without it the wait covers
  * the submit's form.
  */
@@ -73,7 +73,7 @@ export const PENDING_SCOPE_MARK = { [SCOPE_ATTRIBUTE]: '' }
 
 /**
  * Spread onto a link inside the scope that the wait locks in its place: the same word, no `href`,
- * `aria-disabled`, as a locked button (Účty's `10b`, _Opravit údaje_). With `pendingLockStyle`.
+ * `aria-disabled`, as a locked button (Žádosti's `10b`, _Opravit údaje_). With `pendingLockStyle`.
  */
 export const PENDING_LOCK_MARK = { [LOCK_ATTRIBUTE]: '' }
 
@@ -141,7 +141,7 @@ const CHOICE_KEYS = new Set(['ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowUp'])
  * refuse a change, since what was sent is what they held. A click from the submit on sends
  * nothing a second time: the runtime would take it as a new page change that replaces the first.
  * A submit the page's own handler cancels starts nothing. Inside `PENDING_SCOPE_MARK` all of that
- * covers the scope (Účty's `10b`).
+ * covers the scope (Žádosti's `10b`).
  *
  * The wait ends at `reloadComplete`, which also comes after an answer that draws the same form in
  * place, as soon as another page change replaces the write, or when the browser brings the page

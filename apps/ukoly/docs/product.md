@@ -167,7 +167,7 @@ Portál is built, on its dashboard. The app sends no e-mail and posts nothing to
 ## Portál
 
 Portál's product (1 Dec 2026) planned the task board inside the portal. It is this app instead
-(decision 7), and the portal shows it as a **source**, as it shows Účty and Schůzky: for the
+(decision 7), and the portal shows it as a **source**, as it shows Žádosti and Schůzky: for the
 signed-in address, how many tasks they solve that are not done and the nearest deadline among
 them, with a link to _Moje úkoly_; and, as a progress card of the person's boards, how many tasks
 wait free in _K řešení_. Counts only, no titles. The query is its own issue once Portál can ask.

@@ -2,7 +2,7 @@ import type { MeetingState } from './meeting-state.ts'
 
 /**
  * Whether a meeting's page has a place for the nudge to ask for an account and for the state of
- * the request (`13b`, `13d`, `13h`, `14e`), which is also whether Účty is asked at all, so that no
+ * the request (`13b`, `13d`, `13h`, `14e`), which is also whether Žádosti is asked at all, so that no
  * address leaves for an answer nobody would see. A nudge put away keeps the place: a request that
  * waits shows there all the same.
  *

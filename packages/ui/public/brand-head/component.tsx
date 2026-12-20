@@ -6,7 +6,7 @@ import { VdmLogo } from '../vdm-logo/component.tsx'
 import { Wordmark } from '../wordmark/component.tsx'
 
 export type BrandHeadProps = {
-  /** The app's name under the magazine's: _Publikace_, _Účty_. */
+  /** The app's name under the magazine's: _Publikace_, _Žádosti_. */
   appName: string
   /** `BrandHeadEnd`, where the page says whose it is. */
   children?: RemixNode

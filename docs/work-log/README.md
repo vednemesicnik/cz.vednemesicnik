@@ -205,3 +205,4 @@ Code comments cite an entry by its number (`log 0022`).
 | [0171](0171-the-remix-apps-sign-in-silently-through-google-and-an-expiry-or-a-sign-out-still-shows-the-screen.md) | The Remix apps sign in silently through Google, and an expiry or a sign-out still shows the screen | 2026-12-19 |  |
 | [0172](0172-publikace-answers-portal-a-card-per-role-and-a-source-kind-may-name-its-own-first-line.md) | Publikace answers Portál a card per role, and a source's kind may name its own first line | 2026-12-19 |  |
 | [0173](0173-the-web-becomes-one-remix-app-administration-first-on-its-own-prisma-client.md) | The web becomes one Remix app, the administration first, both halves on its one Prisma client, and turns to semver with it | 2026-12-20 |  |
+| [0174](0174-ucty-becomes-zadosti-without-a-redirect-and-starts-again-at-zadosti-v1-0-0.md) | Účty becomes Žádosti with no redirect from its old host, and its versions start again at `zadosti-v1.0.0` | 2026-12-20 |  |

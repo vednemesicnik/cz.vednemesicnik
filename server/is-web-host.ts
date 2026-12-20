@@ -2,7 +2,7 @@ import {
   PORTAL_HOSTS,
   PUBLIKACE_HOSTS,
   SCHUZKY_HOSTS,
-  UCTY_HOSTS,
+  ZADOSTI_HOSTS,
 } from './app-hosts.ts'
 
 // The hosts that reach the web on Fly: the domain, its www (both behind Cloudflare) and the
@@ -25,7 +25,7 @@ const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]'])
 export function isWebHost(hostname: string): boolean {
   if (
     PUBLIKACE_HOSTS.has(hostname) ||
-    UCTY_HOSTS.has(hostname) ||
+    ZADOSTI_HOSTS.has(hostname) ||
     SCHUZKY_HOSTS.has(hostname) ||
     PORTAL_HOSTS.has(hostname)
   )

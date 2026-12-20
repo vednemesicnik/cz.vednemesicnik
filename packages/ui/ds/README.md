@@ -6,7 +6,7 @@ artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fo
 
 **Copied from version `1797610423-5025`** on 18 December 2026.
 
-- **One copy for every Remix app.** Publikace, Účty, Schůzky and Portál draw from it. A refresh is one
+- **One copy for every Remix app.** Publikace, Žádosti, Schůzky and Portál draw from it. A refresh is one
   PR that changes every app at once, as a token changed in the design system is meant to.
 - **Do not edit them here.** A change goes into the design system first, and then the files are
   copied again, all of them, and the version above is updated.

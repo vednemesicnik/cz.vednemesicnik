@@ -1,7 +1,7 @@
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
 /* The nudge to ask for an account (`13b`; copy thread `j4vr4its`). The state of the request
-   (`13d`) is the sentence Účty itself says of it, word for word. */
+   (`13d`) is the sentence Žádosti itself says of it, word for word. */
 export const ACCOUNT_PROMPT_TEXT = {
   ask: tied`Požádat o účet`,
   dismiss: tied`Teď ne`,

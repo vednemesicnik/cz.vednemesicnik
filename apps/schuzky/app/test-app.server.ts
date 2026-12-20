@@ -32,7 +32,7 @@ import { createSchuzky, type Schuzky } from './schuzky.server.ts'
 
 /*
  * The app as the suite drives it: on a database file of its own, a fake Google with a fake consent
- * for the app's account, a fake membership service, a fake directory, a fake mail line, a fake calendar and a fake Účty, with a browser that
+ * for the app's account, a fake membership service, a fake directory, a fake mail line, a fake calendar and a fake Žádosti, with a browser that
  * keeps cookies and follows no redirect.
  */
 
@@ -94,13 +94,13 @@ export async function startTestApp(prefix: string, environment: Environment = {}
   let notices = createFakeNotices()
   let sharedCalendars = createFakeCalendars()
   let calendar = createFakeCalendar({ accessTo: sharedCalendars.accessTo })
-  let ucty = createFakeRequestStatus()
+  let zadosti = createFakeRequestStatus()
   let failingJobs = new Set<JobKey>()
   let errors: { area: string; error: unknown }[] = []
   let app: Schuzky = await createSchuzky(
     { ...ENVIRONMENT, ...environment, DATABASE_PATH: databaseFile },
     {
-      askRequestStatus: ucty.ask,
+      askRequestStatus: zadosti.ask,
       calendar: calendar.calendar,
       checkMembership: membership.check,
       directory: fakeDirectory.directory,
@@ -135,7 +135,7 @@ export async function startTestApp(prefix: string, environment: Environment = {}
     notices,
     /** The calendars shared with the app's account. */
     sharedCalendars,
-    ucty,
+    zadosti,
   }
 }
 

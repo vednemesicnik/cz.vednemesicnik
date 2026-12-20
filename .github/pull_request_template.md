@@ -22,13 +22,13 @@ Closes #NNN
 - [ ] `pnpm publikace:lint` and `pnpm publikace:format:check` pass. `oxfmt` formats Markdown,
       which the pre-commit hook does not glob, so run `pnpm publikace:format` after a docs change
 - [ ] A PR that touches packages/ui: `pnpm ui:lint`, `ui:format:check`, `ui:typecheck` and
-      `ui:test` pass, and Publikace's, Účty's, Schůzky's and Portál's typecheck and suite with
+      `ui:test` pass, and Publikace's, Žádosti's, Schůzky's and Portál's typecheck and suite with
       them
 - [ ] A PR that touches packages/server-kit: `pnpm server-kit:lint`, `server-kit:format:check`,
-      `server-kit:typecheck` and `server-kit:test` pass, and Publikace's, Účty's, Schůzky's and
+      `server-kit:typecheck` and `server-kit:test` pass, and Publikace's, Žádosti's, Schůzky's and
       Portál's typecheck and suite with them
-- [ ] A PR that touches apps/ucty: `pnpm ucty:lint` and `pnpm ucty:format:check` pass; run
-      `pnpm ucty:format` after a docs change, for the same reason
+- [ ] A PR that touches apps/zadosti: `pnpm zadosti:lint` and `pnpm zadosti:format:check` pass; run
+      `pnpm zadosti:format` after a docs change, for the same reason
 - [ ] A PR that touches apps/schuzky: `pnpm schuzky:lint` and `pnpm schuzky:format:check` pass;
       run `pnpm schuzky:format` after a docs change, for the same reason
 - [ ] A PR that touches apps/portal: `pnpm portal:lint` and `pnpm portal:format:check` pass;
