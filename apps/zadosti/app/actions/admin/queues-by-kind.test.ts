@@ -218,10 +218,10 @@ describe('the queues by kind', () => {
       assert.doesNotMatch(list, /Zkušební|Petra/)
       assert.doesNotMatch(list, /kind=test/)
       /* Settings are the administrator's alone. */
-      assert.doesNotMatch(list, /href="\/admin\/settings"/)
+      assert.doesNotMatch(list, /href="\/settings"/)
 
-      assert.equal((await browser.get('/admin/requests?kind=test')).status, 404)
-      assert.equal((await browser.get('/admin/requests?kind=nothing')).status, 404)
+      assert.equal((await browser.get('/requests?kind=test')).status, 404)
+      assert.equal((await browser.get('/requests?kind=nothing')).status, 404)
       let token = await browser.csrfToken(routes.admin.requests.index.href())
       let before = rowOf(setup.database, setup.testRequest)
       for (let [method, path, fields] of everyPathOf(setup.testRequest)) {
@@ -282,7 +282,7 @@ describe('the queues by kind', () => {
       assert.match(list, /Zkušební žádosti/)
       assert.match(list, /Petra Zkušební/)
       assert.doesNotMatch(list, /Olga|Účtová|Žádosti o\u00a0účet/)
-      assert.equal((await browser.get('/admin/requests?kind=account')).status, 404)
+      assert.equal((await browser.get('/requests?kind=account')).status, 404)
       let token = await browser.csrfToken(routes.admin.requests.index.href())
       let before = rowOf(setup.database, setup.accountRequest)
       for (let [method, path, fields] of everyPathOf(setup.accountRequest)) {
@@ -305,8 +305,8 @@ describe('the queues by kind', () => {
       let list = await (await browser.get(routes.admin.requests.index.href())).text()
       assert.match(list, /Olga Účtová/)
       assert.doesNotMatch(list, /kind=test|Zkušební/)
-      assert.match(list, /href="\/admin\/settings"/)
-      assert.equal((await browser.get('/admin/requests?kind=test')).status, 404)
+      assert.match(list, /href="\/settings"/)
+      assert.equal((await browser.get('/requests?kind=test')).status, 404)
       assert.equal(
         (await browser.get(routes.admin.requests.show.href({ id: setup.testRequest }))).status,
         404,
@@ -345,9 +345,9 @@ describe('the queues by kind', () => {
       let list = await (await browser.get(routes.admin.requests.index.href())).text()
       assert.match(list, /Olga Účtová/)
       assert.match(list, /V\u00a0panelu mohou chybět některé druhy žádostí/)
-      assert.match(list, /href="\/admin\/requests\?retry=1"/)
+      assert.match(list, /href="\/requests\?retry=1"/)
 
-      let queue = await browser.get('/admin/requests?kind=test')
+      let queue = await browser.get('/requests?kind=test')
       let queueText = await queue.text()
       assert.equal(queue.status, 200)
       assert.match(queueText, /V\u00a0panelu mohou chybět některé druhy žádostí/)

@@ -20,7 +20,7 @@ import { SharedHint } from '@vednemesicnik/ui/public/shared-hint/component.tsx'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 import { FormStampFields } from '@vednemesicnik/ui/public/form-stamp-fields/component.tsx'
 
-import type { EntrySource } from '../../domain/entry-sources.ts'
+import type { EntrySource } from '../../../domain/entry-sources.ts'
 import {
   type FieldErrors,
   type FieldProblem,
@@ -28,9 +28,9 @@ import {
   NAME_MAX_LENGTH,
   EMAIL_MAX_LENGTH,
   type RequestFormValues,
-} from '../../domain/request-form.ts'
-import { routes } from '../../routes.ts'
-import { Document } from '../document.tsx'
+} from '../../../domain/request-form.ts'
+import { routes } from '../../../routes.ts'
+import { Document } from '../../document.tsx'
 import { RequestFrame } from './request-frame.tsx'
 
 /** Why the form came back with nothing sent, above its button (`10a`, `10b`). */
@@ -170,7 +170,7 @@ export function RequestPage(handle: Handle<RequestPageProps>) {
               {tied`O účet na doméně @${domain} mohou požádat členové spolku a šéfredaktoři.`}
             </PageLead>
           </div>
-          <form action={routes.request.create.href()} method="post" mix={formStyle} noValidate>
+          <form action={routes.form.account.create.href()} method="post" mix={formStyle} noValidate>
             {source === null ? null : <input name="from" type="hidden" value={source.key} />}
             <input name="formKey" type="hidden" value={formKey} />
             <FormStampFields drawnAt={drawnAt} />
@@ -229,7 +229,7 @@ export function RequestPage(handle: Handle<RequestPageProps>) {
             <NoAnswerMessage
               messages={[
                 {
-                  action: routes.request.create.href(),
+                  action: routes.form.account.create.href(),
                   text: tied`Stiskněte znovu Pokračovat. Stránku neobnovujte. Pokud už kód odešel, dalším stisknutím se nový neodešle.`,
                 },
               ]}

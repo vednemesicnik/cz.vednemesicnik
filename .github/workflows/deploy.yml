@@ -184,13 +184,13 @@ jobs:
             --retry 5 --retry-all-errors --retry-delay 5 --max-time 20 \
             --connect-to publikace.vednemesicnik.cz:443:cz-vednemesicnik.fly.dev:443 \
             https://publikace.vednemesicnik.cz/sign-in
-      # Žádosti the same way: its administrators' sign-in answers only once createZadosti started.
+      # Žádosti the same way: its sign-in answers only once createZadosti started.
       - name: Smoke test Žádosti on the Fly origin
         run: |
           curl --fail --silent --show-error --output /dev/null \
             --retry 5 --retry-all-errors --retry-delay 5 --max-time 20 \
             --connect-to zadosti.vednemesicnik.cz:443:cz-vednemesicnik.fly.dev:443 \
-            https://zadosti.vednemesicnik.cz/admin/sign-in
+            https://zadosti.vednemesicnik.cz/sign-in
       # Schůzky's sign-in on its own certificate through the same origin: it answers only once
       # createSchuzky started, so missing secrets fail the deploy here instead of a 503 nobody sees.
       - name: Smoke test Schůzky on the Fly origin

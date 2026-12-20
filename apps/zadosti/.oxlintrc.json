@@ -44,7 +44,7 @@
       "files": [
         "app/actions/admin/controller.test.ts",
         "app/actions/admin/requests/request-page.tsx",
-        "app/actions/request/controller.test.ts",
+        "app/actions/form/account/controller.test.ts",
         "app/data/requests.server.ts"
       ],
       "rules": { "max-lines": "off" }

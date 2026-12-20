@@ -15,15 +15,15 @@ export type { SignInSetup }
 
 /**
  * The refusal of a request without a sign-in (`20t`): a silent sign-in through Google, else the
- * sign-in page under `/admin`, and the requests for a refused form no page of the administrators'
- * vouches for, so the action is dropped and the dialog opens again.
+ * sign-in page, and the requests for a refused form no page of the app vouches for, so the action
+ * is dropped and the dialog opens again. The sign-in covers the whole app; the public forms and
+ * the API never reach it (`sessionless.server.ts`).
  */
 const refusal = createSignInRedirect({
   fallbackPath: routes.admin.requests.index.href(),
   googleStartPath: routes.admin.google.start.href(),
   pages: appPages(routes),
   signInPath: routes.admin.signIn.href(),
-  under: routes.admin.index.href(),
 })
 
 /** The query _Zkusit znovu_ adds, which asks again about a group whose answer was unknown (`20y`). */

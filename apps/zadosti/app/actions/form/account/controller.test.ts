@@ -13,14 +13,14 @@ import {
   STAMP_FIELD,
 } from '@vednemesicnik/ui/public/form-stamp-fields/component.tsx'
 
-import { FORM_STAMP_PURPOSE } from '../../domain/request-form.ts'
-import { type Environment, sessionSecrets } from '../../environment.server.ts'
+import { FORM_STAMP_PURPOSE } from '../../../domain/request-form.ts'
+import { type Environment, sessionSecrets } from '../../../environment.server.ts'
 import {
   createFakeMailer,
   type FakeMailer,
 } from '@vednemesicnik/server-kit/mail/fake-mailer.server.ts'
-import { routes } from '../../routes.ts'
-import { createZadosti, type Zadosti } from '../../zadosti.server.ts'
+import { routes } from '../../../routes.ts'
+import { createZadosti, type Zadosti } from '../../../zadosti.server.ts'
 
 const ORIGIN = 'http://127.0.0.1:44210'
 
@@ -100,10 +100,10 @@ const RETURN_HINT =
 
 /** Sends the form and follows to the code step. */
 async function ask(browser: Browser, fields: Record<string, string> = {}): Promise<Response> {
-  let response = await browser.post('/', { ...PETR, ...fields })
+  let response = await browser.post('/form/account', { ...PETR, ...fields })
   assert.equal(response.status, 303, await response.clone().text())
-  assert.equal(response.headers.get('Location'), '/code')
-  return browser.get('/code')
+  assert.equal(response.headers.get('Location'), '/form/account/code')
+  return browser.get('/form/account/code')
 }
 
 function count(database: DatabaseSync, query: string, ...values: (number | string)[]): number {
@@ -161,7 +161,7 @@ describe('the applicant’s request', () => {
   })
 
   it('draws the form without a sign-in, kept by nobody', async () => {
-    let response = await browserOf(zadosti).get('/')
+    let response = await browserOf(zadosti).get('/form/account')
     let body = await response.text()
 
     assert.equal(response.status, 200)
@@ -176,20 +176,26 @@ describe('the applicant’s request', () => {
   })
 
   it('carries an app the code names and links back to none', async () => {
-    let known = await (await browserOf(zadosti).get('/?from=schuzky')).text()
+    let known = await (await browserOf(zadosti).get('/form/account?from=schuzky')).text()
     assert.match(known, /name="from" type="hidden" value="schuzky"|type="hidden" name="from"/)
     // Schůzky's `/` is a sign-in a guest cannot pass, and the meeting is still open in its tab.
     assert.doesNotMatch(known, /<span aria-hidden="true">‹<\/span>/)
     assert.doesNotMatch(known, /Zpět do Schůzek|schuzky\.vednemesicnik/)
 
-    let unknown = await (await browserOf(zadosti).get('/?from=https://evil.external.test')).text()
+    let unknown = await (
+      await browserOf(zadosti).get('/form/account?from=https://evil.external.test')
+    ).text()
     assert.doesNotMatch(unknown, /name="from"/)
     assert.doesNotMatch(unknown, /evil/)
   })
 
   it('names what a person can mend and keeps what they typed', async () => {
     let sent = zadosti.mailer.sent.length
-    let response = await browserOf(zadosti).post('/', { ...PETR, email: 'petr', firstName: '' })
+    let response = await browserOf(zadosti).post('/form/account', {
+      ...PETR,
+      email: 'petr',
+      firstName: '',
+    })
     let body = await response.text()
 
     assert.equal(response.status, 422)
@@ -207,7 +213,9 @@ describe('the applicant’s request', () => {
       [{ email: 'petr', lastName: '' }, 'lastName'],
       [{ email: 'petr' }, 'email'],
     ] as const) {
-      let body = await (await browserOf(zadosti).post('/', { ...PETR, ...fields })).text()
+      let body = await (
+        await browserOf(zadosti).post('/form/account', { ...PETR, ...fields })
+      ).text()
 
       assert.equal(body.match(/<input[^>]*\sautofocus[\s=>]/g)?.length, 1)
       assert.match(body, new RegExp(`<input[^>]*\\sautofocus[^>]*name="${focused}"`))
@@ -215,7 +223,10 @@ describe('the applicant’s request', () => {
   })
 
   it('sends no code to an address on the association’s domain', async () => {
-    let response = await browserOf(zadosti).post('/', { ...PETR, email: 'petr@vednemesicnik.test' })
+    let response = await browserOf(zadosti).post('/form/account', {
+      ...PETR,
+      email: 'petr@vednemesicnik.test',
+    })
 
     assert.equal(response.status, 422)
     assert.match(
@@ -233,7 +244,7 @@ describe('the applicant’s request', () => {
       { message: 'a'.repeat(1001) },
       { role: 'owner' },
     ]) {
-      let response = await browserOf(zadosti).post('/', { ...PETR, ...fields })
+      let response = await browserOf(zadosti).post('/form/account', { ...PETR, ...fields })
       assert.equal(response.status, 400)
     }
     assert.equal(count(zadosti.database, 'SELECT count(*) AS n FROM requests'), requests)
@@ -248,18 +259,18 @@ describe('the applicant’s request', () => {
       let events = count(zadosti.database, 'SELECT count(*) AS n FROM limit_events')
       let mails = zadosti.mailer.sent.length
 
-      let response = await browser.post('/', { ...PETR, email, ...fields })
+      let response = await browser.post('/form/account', { ...PETR, email, ...fields })
       assert.equal(response.status, 303)
-      assert.equal(response.headers.get('Location'), '/code')
+      assert.equal(response.headers.get('Location'), '/form/account/code')
       assert.equal(response.headers.get('Cache-Control'), 'no-store')
       assert.ok(browser.hasCookie())
 
       assert.equal(count(zadosti.database, 'SELECT count(*) AS n FROM requests'), requests)
       assert.equal(count(zadosti.database, 'SELECT count(*) AS n FROM limit_events'), events)
       assert.equal(zadosti.mailer.sent.length, mails)
-      let code = await browser.get('/code')
+      let code = await browser.get('/form/account/code')
       assert.equal(code.status, 303)
-      assert.equal(code.headers.get('Location'), '/')
+      assert.equal(code.headers.get('Location'), '/form/account')
     }
 
     it('with the hidden field filled', async () => {
@@ -268,7 +279,7 @@ describe('the applicant’s request', () => {
 
     it('sent sooner than a person could fill it', async () => {
       let browser = browserOf(zadosti)
-      let drawnAt = drawnAtOf(await (await browser.get('/')).text())
+      let drawnAt = drawnAtOf(await (await browser.get('/form/account')).text())
       await caught(browser, { [STAMP_FIELD]: drawnAt })
     })
 
@@ -283,8 +294,8 @@ describe('the applicant’s request', () => {
   it('takes the request through the code to “sent”', async () => {
     let browser = browserOf(zadosti)
     let email = 'jana.novakova@external.test'
-    await browser.get('/?from=schuzky')
-    let response = await browser.post('/', {
+    await browser.get('/form/account?from=schuzky')
+    let response = await browser.post('/form/account', {
       ...PETR,
       email: 'Jana.Novakova@External.test',
       firstName: 'Jana',
@@ -317,24 +328,24 @@ describe('the applicant’s request', () => {
       0,
     )
 
-    let codeStep = await browser.get('/code')
+    let codeStep = await browser.get('/form/account/code')
     let body = await codeStep.text()
     assert.equal(codeStep.status, 200)
     assert.equal(codeStep.headers.get('Cache-Control'), 'no-store')
     assert.match(body, /jana\.novakova@external\.test/)
     assert.match(body, /autocomplete="one-time-code"/)
 
-    let wrong = await browser.post('/code', { code: 'AAAAAAAA' })
+    let wrong = await browser.post('/form/account/code', { code: 'AAAAAAAA' })
     assert.equal(wrong.status, 422)
     assert.match(await wrong.text(), /Zkontrolujte\skód\.\sZbývají\s4\spokusy\./)
 
-    let right = await browser.post('/code', {
+    let right = await browser.post('/form/account/code', {
       code: `${code.slice(0, 4).toLowerCase()} ${code.slice(4)}`,
     })
     assert.equal(right.status, 303)
-    assert.equal(right.headers.get('Location'), '/sent')
+    assert.equal(right.headers.get('Location'), '/form/account/sent')
 
-    let sent = await browser.get('/sent')
+    let sent = await browser.get('/form/account/sent')
     let sentBody = await sent.text()
     assert.equal(sent.headers.get('Cache-Control'), 'no-store')
     assert.match(sentBody, /Žádost\sje\sodeslaná/)
@@ -356,15 +367,21 @@ describe('the applicant’s request', () => {
     assert.notEqual(row?.['verified_at'], null)
 
     // The token went with the outcome: the code step leads to it, as after a page that never came.
-    assert.equal((await browser.get('/code')).headers.get('Location'), '/sent')
-    assert.equal((await browser.post('/code', { code })).headers.get('Location'), '/sent')
+    assert.equal(
+      (await browser.get('/form/account/code')).headers.get('Location'),
+      '/form/account/sent',
+    )
+    assert.equal(
+      (await browser.post('/form/account/code', { code })).headers.get('Location'),
+      '/form/account/sent',
+    )
   })
 
   it('answers the same until the code whether a request from the address waits or not', async () => {
     let waiting = 'eva.svobodova@external.test'
     let first = browserOf(zadosti)
     await ask(first, { email: waiting })
-    await first.post('/code', { code: lastCodeTo(zadosti.mailer, waiting) })
+    await first.post('/form/account/code', { code: lastCodeTo(zadosti.mailer, waiting) })
 
     let fresh = 'ondrej.kral@external.test'
     let again = browserOf(zadosti)
@@ -385,8 +402,8 @@ describe('the applicant’s request', () => {
       .get(waiting)?.['verified_at']
     let date = Temporal.Instant.from(String(since)).toZonedDateTimeISO('Europe/Prague')
 
-    await again.post('/code', { code: lastCodeTo(zadosti.mailer, waiting) })
-    let body = await (await again.get('/sent')).text()
+    await again.post('/form/account/code', { code: lastCodeTo(zadosti.mailer, waiting) })
+    let body = await (await again.get('/form/account/sent')).text()
     assert.match(body, /Žádost\suž\sčeká/)
     assert.match(
       body,
@@ -407,12 +424,12 @@ describe('the applicant’s request', () => {
     let waiting = 'marta.cerna@external.test'
     let first = browserOf(zadosti)
     await ask(first, { email: waiting })
-    await first.post('/code', { code: lastCodeTo(zadosti.mailer, waiting) })
+    await first.post('/form/account/code', { code: lastCodeTo(zadosti.mailer, waiting) })
 
     let again = browserOf(zadosti)
     await ask(again, { email: waiting, from: 'schuzky' })
-    await again.post('/code', { code: lastCodeTo(zadosti.mailer, waiting) })
-    let body = await (await again.get('/sent')).text()
+    await again.post('/form/account/code', { code: lastCodeTo(zadosti.mailer, waiting) })
+    let body = await (await again.get('/form/account/sent')).text()
     assert.match(body, /Žádost\suž\sčeká/)
     assert.match(body, RETURN_HINT)
     assert.doesNotMatch(body, /schuzky\.vednemesicnik/)
@@ -422,7 +439,7 @@ describe('the applicant’s request', () => {
     let browser = browserOf(zadosti)
     await ask(browser, { email: 'karel.dvorak@external.test', firstName: 'Karel' })
 
-    let body = await (await browser.get('/')).text()
+    let body = await (await browser.get('/form/account')).text()
     assert.match(body, /value="Karel"/)
     assert.match(body, /value="karel\.dvorak@external\.test"/)
     assert.match(body, /Píšu za redakci Rozhledů\./)
@@ -451,18 +468,18 @@ describe('the applicant’s request', () => {
     let code = lastCodeTo(zadosti.mailer, email)
 
     // A code longer than any code is refused and takes no attempt.
-    assert.equal((await browser.post('/code', { code: 'AAAA-AAAA-AA' })).status, 400)
+    assert.equal((await browser.post('/form/account/code', { code: 'AAAA-AAAA-AA' })).status, 400)
     for (let remaining of [4, 3, 2, 1]) {
-      let body = await (await browser.post('/code', { code: 'AAAAAAAA' })).text()
+      let body = await (await browser.post('/form/account/code', { code: 'AAAAAAAA' })).text()
       assert.match(
         body,
         remaining === 1 ? /Zbývá\s1\spokus\./ : new RegExp(`Zbývají\\s${remaining}\\spokusy`),
       )
     }
-    let fifth = await (await browser.post('/code', { code: 'AAAAAAAA' })).text()
+    let fifth = await (await browser.post('/form/account/code', { code: 'AAAAAAAA' })).text()
     assert.match(fifth, /Tento\suž\sneplatí/)
 
-    let late = await browser.post('/code', { code })
+    let late = await browser.post('/form/account/code', { code })
     assert.equal(late.status, 422)
     assert.match(await late.text(), /Tento\suž\sneplatí/)
   })
@@ -478,11 +495,12 @@ describe('the applicant’s request', () => {
       )
       .run(email)
 
-    let body = await (await browser.get('/code')).text()
+    let body = await (await browser.get('/form/account/code')).text()
     assert.match(body, /Pošlete\ssi\snový\skód\.\sTento\suž\sneplatí\./)
     assert.doesNotMatch(body, /one-time-code/)
     assert.equal(
-      (await browser.post('/code', { code: lastCodeTo(zadosti.mailer, email) })).status,
+      (await browser.post('/form/account/code', { code: lastCodeTo(zadosti.mailer, email) }))
+        .status,
       422,
     )
   })
@@ -493,31 +511,34 @@ describe('the applicant’s request', () => {
     await ask(browser, { email })
     let old = lastCodeTo(zadosti.mailer, email)
 
-    let resend = await browser.post('/code/resend', {})
+    let resend = await browser.post('/form/account/code/resend', {})
     assert.equal(resend.status, 303)
-    assert.equal(resend.headers.get('Location'), '/code')
+    assert.equal(resend.headers.get('Location'), '/form/account/code')
     let fresh = lastCodeTo(zadosti.mailer, email)
     assert.notEqual(fresh, old)
 
-    assert.match(await (await browser.get('/code')).text(), /Nový\skód\sbyl\sodeslán/)
-    assert.doesNotMatch(await (await browser.get('/code')).text(), /Nový\skód\sbyl\sodeslán/)
+    assert.match(await (await browser.get('/form/account/code')).text(), /Nový\skód\sbyl\sodeslán/)
+    assert.doesNotMatch(
+      await (await browser.get('/form/account/code')).text(),
+      /Nový\skód\sbyl\sodeslán/,
+    )
 
-    assert.equal((await browser.post('/code', { code: old })).status, 422)
-    assert.equal((await browser.post('/code', { code: fresh })).status, 303)
+    assert.equal((await browser.post('/form/account/code', { code: old })).status, 422)
+    assert.equal((await browser.post('/form/account/code', { code: fresh })).status, 303)
   })
 
   it('sends three codes to an address in an hour and says when the next can go', async () => {
     let email = 'filip.horak@external.test'
     let browser = browserOf(zadosti)
     await ask(browser, { email })
-    await browser.post('/code/resend', {})
-    await browser.post('/code/resend', {})
+    await browser.post('/form/account/code/resend', {})
+    await browser.post('/form/account/code/resend', {})
 
-    let refused = await browser.post('/code/resend', {})
+    let refused = await browser.post('/form/account/code/resend', {})
     assert.equal(refused.status, 429)
     assert.match(await refused.text(), /O\sdalší\skód\spožádejte\snejdřív\sv\s\d{1,2}:\d{2}\./)
 
-    let form = await browserOf(zadosti).post('/', { ...PETR, email })
+    let form = await browserOf(zadosti).post('/form/account', { ...PETR, email })
     assert.equal(form.status, 429)
     assert.match(await form.text(), /nejdřív\sv\s\d{1,2}:\d{2}/)
     assert.equal(zadosti.mailer.sent.filter((message) => message.to === email).length, 3)
@@ -526,13 +547,13 @@ describe('the applicant’s request', () => {
   it('takes ten forms an hour from one IP address', async () => {
     let address = '198.51.100.7'
     for (let index = 0; index < 10; index += 1) {
-      let response = await browserOf(zadosti, address).post('/', {
+      let response = await browserOf(zadosti, address).post('/form/account', {
         ...PETR,
         email: `ip${index}@external.test`,
       })
       assert.equal(response.status, 303, String(index))
     }
-    let refused = await browserOf(zadosti, address).post('/', {
+    let refused = await browserOf(zadosti, address).post('/form/account', {
       ...PETR,
       email: 'ip10@external.test',
     })
@@ -543,13 +564,13 @@ describe('the applicant’s request', () => {
   it('sends nothing to an empty cookie, and the code step only to its own browser', async () => {
     let stranger = browserOf(zadosti)
     for (let response of [
-      await stranger.get('/code'),
-      await stranger.post('/code', { code: 'AAAAAAAA' }),
-      await stranger.post('/code/resend', {}),
-      await stranger.get('/sent'),
+      await stranger.get('/form/account/code'),
+      await stranger.post('/form/account/code', { code: 'AAAAAAAA' }),
+      await stranger.post('/form/account/code/resend', {}),
+      await stranger.get('/form/account/sent'),
     ]) {
       assert.equal(response.status, 303)
-      assert.equal(response.headers.get('Location'), '/')
+      assert.equal(response.headers.get('Location'), '/form/account')
     }
   })
 
@@ -557,8 +578,8 @@ describe('the applicant’s request', () => {
     let browser = browserOf(zadosti)
     let requests = count(zadosti.database, 'SELECT count(*) AS n FROM requests')
 
-    let byOrigin = await browser.post('/', PETR, 'https://evil.external.test')
-    let byFetchSite = await browser.request('/', {
+    let byOrigin = await browser.post('/form/account', PETR, 'https://evil.external.test')
+    let byFetchSite = await browser.request('/form/account', {
       body: new URLSearchParams(PETR),
       headers: { 'Sec-Fetch-Site': 'cross-site' },
       method: 'POST',
@@ -581,7 +602,7 @@ describe('the applicant’s request', () => {
       lastName: 'Králová',
       message: 'Ahoj <b>\nredakce',
     })
-    await first.post('/code', { code: lastCodeTo(zadosti.mailer, email) })
+    await first.post('/form/account/code', { code: lastCodeTo(zadosti.mailer, email) })
 
     let id = zadosti.database
       .prepare('SELECT id FROM requests WHERE contact_email = ?')
@@ -600,8 +621,8 @@ describe('the applicant’s request', () => {
 
     let second = browserOf(zadosti)
     await ask(second, { email })
-    await second.post('/code', { code: lastCodeTo(zadosti.mailer, email) })
-    assert.match(await (await second.get('/sent')).text(), /Žádost\suž\sčeká/)
+    await second.post('/form/account/code', { code: lastCodeTo(zadosti.mailer, email) })
+    assert.match(await (await second.get('/form/account/sent')).text(), /Žádost\suž\sčeká/)
     assert.equal(notices().length, before + 1)
   })
 
@@ -611,27 +632,36 @@ describe('the applicant’s request', () => {
     let requestsOf = () =>
       count(zadosti.database, 'SELECT count(*) AS n FROM requests WHERE contact_email = ?', email)
     let browser = browserOf(zadosti)
-    let formKey = formKeyOf(await (await browser.get('/')).text())
+    let formKey = formKeyOf(await (await browser.get('/form/account')).text())
     assert.equal(formKey.length, 43)
 
     let beforeSend = browser.snapshot()
-    assert.equal((await browser.post('/', { ...PETR, email, formKey })).status, 303)
+    assert.equal((await browser.post('/form/account', { ...PETR, email, formKey })).status, 303)
     browser.restore(beforeSend)
     let limits = count(zadosti.database, 'SELECT count(*) AS n FROM limit_events')
 
-    let again = await browser.post('/', { ...PETR, email, firstName: 'Martina', formKey })
+    let again = await browser.post('/form/account', {
+      ...PETR,
+      email,
+      firstName: 'Martina',
+      formKey,
+    })
     assert.equal(again.status, 303)
-    assert.equal(again.headers.get('Location'), '/code')
+    assert.equal(again.headers.get('Location'), '/form/account/code')
     assert.equal(codes(), 1)
     assert.equal(requestsOf(), 1)
     assert.equal(count(zadosti.database, 'SELECT count(*) AS n FROM limit_events'), limits)
-    assert.match(await (await browser.get('/code')).text(), /martina\.vesela@external\.test/)
+    assert.match(
+      await (await browser.get('/form/account/code')).text(),
+      /martina\.vesela@external\.test/,
+    )
 
     assert.equal(
-      (await browser.post('/code', { code: lastCodeTo(zadosti.mailer, email) })).status,
+      (await browser.post('/form/account/code', { code: lastCodeTo(zadosti.mailer, email) }))
+        .status,
       303,
     )
-    let afterVerified = await browserOf(zadosti).post('/', { ...PETR, email, formKey })
+    let afterVerified = await browserOf(zadosti).post('/form/account', { ...PETR, email, formKey })
     assert.equal(afterVerified.status, 303)
     assert.equal(codes(), 2)
     assert.equal(requestsOf(), 2)
@@ -646,13 +676,13 @@ describe('the applicant’s request', () => {
     })
     try {
       let browser = browserOf(running)
-      let formKey = formKeyOf(await (await browser.get('/')).text())
-      let first = browser.post('/', { ...PETR, formKey })
+      let formKey = formKeyOf(await (await browser.get('/form/account')).text())
+      let first = browser.post('/form/account', { ...PETR, formKey })
       await reached.promise
 
-      let again = await browser.post('/', { ...PETR, formKey })
-      assert.equal(again.headers.get('Location'), '/code')
-      let page = await (await browser.get('/code')).text()
+      let again = await browser.post('/form/account', { ...PETR, formKey })
+      assert.equal(again.headers.get('Location'), '/form/account/code')
+      let page = await (await browser.get('/form/account/code')).text()
       assert.match(page, /Kód\sbyl\sodeslán\sna\spetr\.maly@external\.test/)
       assert.doesNotMatch(page, /nepodařilo\sodeslat/)
 
@@ -668,7 +698,10 @@ describe('the applicant’s request', () => {
   it('takes a forged or missing form key as a first send', async () => {
     let email = 'roman.blaha@external.test'
     for (let formKey of ['', 'not-a-key', 'A'.repeat(43)]) {
-      assert.equal((await browserOf(zadosti).post('/', { ...PETR, email, formKey })).status, 303)
+      assert.equal(
+        (await browserOf(zadosti).post('/form/account', { ...PETR, email, formKey })).status,
+        303,
+      )
     }
     assert.equal(
       count(zadosti.database, 'SELECT count(*) AS n FROM requests WHERE contact_email = ?', email),
@@ -686,42 +719,46 @@ describe('the applicant’s request', () => {
     await ask(browser, { email })
     let beforeAnswer = browser.snapshot()
     assert.equal(
-      (await browser.post('/code', { code: lastCodeTo(zadosti.mailer, email) })).status,
+      (await browser.post('/form/account/code', { code: lastCodeTo(zadosti.mailer, email) }))
+        .status,
       303,
     )
 
     for (let send of [
-      () => browser.get('/code'),
-      () => browser.post('/code', { code: 'AAAAAAAA' }),
-      () => browser.post('/code/resend', {}),
+      () => browser.get('/form/account/code'),
+      () => browser.post('/form/account/code', { code: 'AAAAAAAA' }),
+      () => browser.post('/form/account/code/resend', {}),
     ]) {
       browser.restore(beforeAnswer)
       let response = await send()
       assert.equal(response.status, 303)
-      assert.equal(response.headers.get('Location'), '/sent')
-      assert.match(await (await browser.get('/sent')).text(), /Žádost\sje\sodeslaná/)
+      assert.equal(response.headers.get('Location'), '/form/account/sent')
+      assert.match(await (await browser.get('/form/account/sent')).text(), /Žádost\sje\sodeslaná/)
     }
     assert.equal(notices().length, 1)
 
     let second = browserOf(zadosti)
     await ask(second, { email })
     let beforeWaiting = second.snapshot()
-    await second.post('/code', { code: lastCodeTo(zadosti.mailer, email) })
+    await second.post('/form/account/code', { code: lastCodeTo(zadosti.mailer, email) })
     second.restore(beforeWaiting)
-    assert.equal((await second.get('/code')).headers.get('Location'), '/sent')
-    assert.match(await (await second.get('/sent')).text(), /Žádost\suž\sčeká/)
+    assert.equal(
+      (await second.get('/form/account/code')).headers.get('Location'),
+      '/form/account/sent',
+    )
+    assert.match(await (await second.get('/form/account/sent')).text(), /Žádost\suž\sčeká/)
     assert.equal(notices().length, 1)
 
     zadosti.database
       .prepare('UPDATE request_outcomes SET created_at = ? WHERE contact_email = ?')
       .run(Temporal.Now.instant().subtract({ minutes: 61 }).toString(), email)
     browser.restore(beforeAnswer)
-    assert.equal((await browser.get('/code')).headers.get('Location'), '/')
+    assert.equal((await browser.get('/form/account/code')).headers.get('Location'), '/form/account')
   })
 
   it('draws the wait and the message for an answer that never came', async () => {
     let browser = browserOf(zadosti)
-    let form = await (await browser.get('/')).text()
+    let form = await (await browser.get('/form/account')).text()
     assert.match(form, /Odesílá\sse\skód…/)
     assert.match(form, /Stiskněte\sznovu\sPokračovat\./)
 
@@ -739,13 +776,15 @@ describe('the applicant’s request', () => {
     await ask(browser, { email })
     zadosti.mailer.fail(true)
     try {
-      let right = await browser.post('/code', { code: lastCodeTo(zadosti.mailer, email) })
-      assert.equal(right.headers.get('Location'), '/sent')
+      let right = await browser.post('/form/account/code', {
+        code: lastCodeTo(zadosti.mailer, email),
+      })
+      assert.equal(right.headers.get('Location'), '/form/account/sent')
     } finally {
       zadosti.mailer.fail(false)
     }
 
-    assert.match(await (await browser.get('/sent')).text(), /Žádost\sje\sodeslaná/)
+    assert.match(await (await browser.get('/form/account/sent')).text(), /Žádost\sje\sodeslaná/)
     assert.equal(
       count(
         zadosti.database,
@@ -777,18 +816,19 @@ describe('the applicant’s request', () => {
         1,
       )
       // A wrong code typed meanwhile still says nothing went out.
-      let wrong = await (await browser.post('/code', { code: 'AAAAAAAA' })).text()
+      let wrong = await (await browser.post('/form/account/code', { code: 'AAAAAAAA' })).text()
       assert.match(wrong, /se\snepodařilo\sodeslat/)
       assert.doesNotMatch(wrong, /Kód\sbyl\sodeslán/)
     } finally {
       zadosti.mailer.fail(false)
     }
 
-    await browser.post('/code/resend', {})
-    let body = await (await browser.get('/code')).text()
+    await browser.post('/form/account/code/resend', {})
+    let body = await (await browser.get('/form/account/code')).text()
     assert.doesNotMatch(body, /nepodařilo/)
     assert.equal(
-      (await browser.post('/code', { code: lastCodeTo(zadosti.mailer, email) })).status,
+      (await browser.post('/form/account/code', { code: lastCodeTo(zadosti.mailer, email) }))
+        .status,
       303,
     )
   })
@@ -801,7 +841,10 @@ describe('the daily cap of the public page', () => {
       await ask(browserOf(capped), { email: 'a@external.test' })
       await ask(browserOf(capped), { email: 'b@external.test' })
 
-      let refused = await browserOf(capped).post('/', { ...PETR, email: 'c@external.test' })
+      let refused = await browserOf(capped).post('/form/account', {
+        ...PETR,
+        email: 'c@external.test',
+      })
       assert.equal(refused.status, 429)
       assert.match(await refused.text(), /O\skód\szkuste\spožádat\spozději\./)
       assert.equal(capped.mailer.sent.length, 2)

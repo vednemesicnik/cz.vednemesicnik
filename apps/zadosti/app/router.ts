@@ -22,7 +22,6 @@ import { render } from '@vednemesicnik/server-kit/middleware/render.ts'
 import { provideRunningVersion } from '@vednemesicnik/server-kit/middleware/running-version.ts'
 import { runningVersion } from '@vednemesicnik/server-kit/running-version.ts'
 
-import createHomeController from './actions/controller.tsx'
 import createAdminController from './actions/admin/controller.tsx'
 import createGoogleController from './actions/admin/google/controller.tsx'
 import createRequestsController from './actions/admin/requests/controller.tsx'
@@ -30,8 +29,8 @@ import createSettingsController from './actions/admin/settings/controller.tsx'
 import createStatusController from './actions/api/controller.ts'
 import createPortalWaitingController from './actions/api/portal/controller.ts'
 import type { Assets } from './assets.ts'
-import { createApplicant } from './actions/request/applicant.server.tsx'
-import createRequestController from './actions/request/controller.tsx'
+import { createApplicant } from './actions/form/account/applicant.server.tsx'
+import createRequestController from './actions/form/account/controller.tsx'
 import type { FakeGoogle } from '@vednemesicnik/server-kit/sign-in/fake-google.server.ts'
 import { createGroupAnswers } from '@vednemesicnik/server-kit/sign-in/group-answers.server.ts'
 import {
@@ -67,8 +66,9 @@ import {
   sessionSecrets,
   statusCallers,
 } from './environment.server.ts'
-import { onlyForAdmin, plainAdminPath } from './middleware/admin-only.server.ts'
+import { legacyPaths } from './middleware/legacy-paths.server.ts'
 import { outsideApi } from './middleware/outside-api.server.ts'
+import { withSession } from './middleware/sessionless.server.ts'
 import { loadPerson, signInRedirect } from './middleware/auth.server.ts'
 import { logRequests } from './middleware/request-log.server.ts'
 import { routes } from './routes.ts'
@@ -77,10 +77,9 @@ import { routes } from './routes.ts'
 const STATIC_DIR = fileURLToPath(new URL('../static', import.meta.url))
 
 /**
- * The context every controller sees. Outside the administrators' pages the session, the sign-in
- * and CSRF are not
- * there, though the type says they are: `onlyForAdmin()` takes their middlewares out at runtime,
- * and the applicant's pages read nothing of them. On the API's paths (the status API, Portál's
+ * The context every controller sees. On the public forms and the API the session, the sign-in
+ * and CSRF are not there, though the type says they are: `withSession()` takes their middlewares
+ * out at runtime, and those pages read nothing of them. On the API's paths (the status API, Portál's
  * question) the parsed form is not there either (`outsideApi()`): the API reads its own body.
  */
 export type AppContext = MiddlewareContext<
@@ -159,8 +158,8 @@ export function createAppRouter(dependencies: AppDependencies) {
      *   - the fast exits next — `serveFavicons()`, `serveManual()` and `serveAssets()` — so a
      *     file request reaches no session and the manual sets no cookie; `serveAssets()` also
      *     leaves the assets in the context,
-     *   - `plainAdminPath()` before the session, so `/%61dmin/…` is sent to `/admin/…`, where the
-     *     browser sends the session cookie,
+     *   - `legacyPaths()` before the session, so a path from before the app moved to its root
+     *     (`/admin/…`, `/code`, `/?from=…`) is sent on without a session cookie,
      *   - `asyncContext()` above `render()`, so every page drawn reaches its stylesheet and
      *     script entry, and before `csrf()`, so `<CsrfField />` reaches the token while the page
      *     is drawn,
@@ -173,8 +172,8 @@ export function createAppRouter(dependencies: AppDependencies) {
      *     before `csrf()`, whose token lives in it,
      *   - `loadPerson()` before `csrf()`, so a refused form can tell a lost sign-in apart.
      *
-     * The session, the sign-in and CSRF run for the administrators' pages under `/admin` only
-     * (`admin-only.server.ts`).
+     * The session, the sign-in and CSRF run everywhere but the public forms under `/form` and the
+     * API under `/api` (`sessionless.server.ts`).
      */
     middleware: [
       logRequests(),
@@ -183,14 +182,14 @@ export function createAppRouter(dependencies: AppDependencies) {
       serveFavicons(),
       serveManual(STATIC_DIR),
       serveAssets(dependencies.assets),
-      plainAdminPath(),
+      legacyPaths(),
       asyncContext(),
       render(dependencies.assets),
       provideRunningVersion(runningVersion(environment, 'zadosti')),
       outsideApi(formData({ suppressErrors: true })),
-      onlyForAdmin(session(createSessionCookie(environment), createSessionStorage(database))),
-      onlyForAdmin(loadPerson({ access, people }, { origin, signedInUntil })),
-      onlyForAdmin(
+      withSession(session(createSessionCookie(environment), createSessionStorage(database))),
+      withSession(loadPerson({ access, people }, { origin, signedInUntil })),
+      withSession(
         csrf({
           // Behind a TLS-terminating proxy the request's own URL says `http:`.
           origin,
@@ -218,8 +217,7 @@ export function createAppRouter(dependencies: AppDependencies) {
     origin,
     requests,
   })
-  router.map(routes, createHomeController(applicant))
-  router.map(routes.request, createRequestController(applicant))
+  router.map(routes.form.account, createRequestController(applicant))
   router.map(routes.api, createStatusController({ callers: statusCallers(environment), requests }))
   router.map(
     routes.api.portal,

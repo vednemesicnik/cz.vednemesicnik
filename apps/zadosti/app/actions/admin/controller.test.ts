@@ -112,7 +112,7 @@ describe('the administrators’ sign-in', () => {
     let session = response.headers
       .getSetCookie()
       .find((line) => line.startsWith('zadosti_session='))
-    assert.match(session ?? '', /; Path=\/admin(;|$)/)
+    assert.match(session ?? '', /; Path=\/(;|$)/)
 
     let landing = await browser.get(routes.admin.requests.index.href())
     assert.equal(landing.status, 200)
@@ -131,7 +131,7 @@ describe('the administrators’ sign-in', () => {
     assert.match(body, /Rozhodovat může jen správce\./)
     /* No membership service in this deployment: no group can be set, so no _Upravit_. */
     assert.match(body, /Skupiny zatím nejde nastavit\./)
-    assert.doesNotMatch(body, /\/admin\/settings\/account\/group/)
+    assert.doesNotMatch(body, /\/settings\/account\/group/)
     assert.match(body, /Vždy se používá adresa správce\./)
     assert.doesNotMatch(body, /ADMIN_EMAIL/)
     assert.doesNotMatch(body, /Přidáno|Správci|Odebrat|Změnit/)
@@ -150,14 +150,14 @@ describe('the administrators’ sign-in', () => {
     assert.equal([...body.matchAll(/<section aria-labelledby=/g)].length, 3)
   })
 
-  it('leads /admin to the requests, and on to the sign-in for a visitor without a session', async () => {
+  it('leads / to the requests, and on to the sign-in for a visitor without a session', async () => {
     let browser = browserOf(app)
     let admin = await browser.get(routes.admin.index.href())
     assert.equal(admin.status, 303)
     assert.equal(admin.headers.get('Location'), routes.admin.requests.index.href())
     let list = await browser.get(routes.admin.requests.index.href())
     assert.equal(list.status, 303)
-    assert.match(list.headers.get('Location') ?? '', /^\/admin\/sign-in\/google\?silent=1&/)
+    assert.match(list.headers.get('Location') ?? '', /^\/sign-in\/google\?silent=1&/)
 
     google.answerAs(MARIE)
     await browser.signIn()
@@ -165,11 +165,11 @@ describe('the administrators’ sign-in', () => {
     assert.equal(signedIn.headers.get('Location'), routes.admin.requests.index.href())
   })
 
-  it('sends a percent-encoded /admin to the plain one, where the session cookie goes', async () => {
+  it('sends the paths under /admin from before the move to the root, with their query', async () => {
     let browser = browserOf(app)
-    let read = await browser.get('/%61dmin/requests?state=done')
+    let read = await browser.get('/admin/requests?state=done')
     assert.equal(read.status, 308)
-    assert.equal(read.headers.get('Location'), '/admin/requests?state=done')
+    assert.equal(read.headers.get('Location'), '/requests?state=done')
     assert.equal(read.headers.getSetCookie().length, 0)
 
     let posted = await browser.post('/adm%69n/sign-out', {})
@@ -177,11 +177,33 @@ describe('the administrators’ sign-in', () => {
     assert.equal(posted.headers.get('Location'), routes.admin.signOut.href())
   })
 
+  it('sends the form’s paths from before the move under /form/account, with their query', async () => {
+    let browser = browserOf(app)
+    let fromSchuzky = await browser.get('/?from=schuzky')
+    assert.equal(fromSchuzky.status, 308)
+    assert.equal(fromSchuzky.headers.get('Location'), '/form/account?from=schuzky')
+    assert.equal((await browser.get('/code')).headers.get('Location'), '/form/account/code')
+    assert.equal((await browser.get('/sent')).headers.get('Location'), '/form/account/sent')
+  })
+
   it('opens no session on the applicant’s pages', async () => {
-    for (let path of [routes.home.href(), routes.request.code.href(), routes.request.sent.href()]) {
+    for (let path of [
+      routes.form.account.index.href(),
+      routes.form.account.code.href(),
+      routes.form.account.sent.href(),
+    ]) {
       let response = await browserOf(app).get(path)
       let names = response.headers.getSetCookie().map((line) => line.split('=')[0])
       assert.equal(names.includes('zadosti_session'), false, path)
+    }
+  })
+
+  it('opens no session on a public form whose first segment is percent-encoded', async () => {
+    /* The router decodes `/%66orm/account` to the form before it matches; the session's scope
+       reads the segment decoded too, so a raw prefix check cannot be slipped past. */
+    for (let path of ['/%66orm/account', '/f%6Frm/account/code']) {
+      let response = await browserOf(app).get(path)
+      assert.deepEqual(response.headers.getSetCookie(), [], path)
     }
   })
 
@@ -351,7 +373,9 @@ describe('the administrators’ sign-in', () => {
       silentAddress(routes.admin.settings.index.href()),
     )
 
-    for (let referer of ['https://external.test/admin/settings', `${ORIGIN}/`, `${ORIGIN}/admin`]) {
+    /* Every path of the app has a page above it, the root at last, so only another site's falls
+       back to the requests. */
+    for (let referer of ['https://external.test/settings', 'not an address']) {
       let fromElsewhere = await browserOf(app).post(routes.admin.signOut.href(), {}, ORIGIN, {
         Referer: referer,
       })
@@ -385,7 +409,7 @@ describe('the administrators’ sign-in', () => {
   })
 
   it('gives the applicant’s page no session', async () => {
-    let response = await browserOf(app).get('/')
+    let response = await browserOf(app).get(routes.form.account.index.href())
     assert.equal(response.status, 200)
     assert.deepEqual(response.headers.getSetCookie(), [])
   })
@@ -505,7 +529,7 @@ describe('the requests', () => {
     assert.match(body, /Олена Ковальчук/)
     assert.match(
       body,
-      /href="\/admin\/requests\?kind=account"[^>]*><span aria-hidden="true">‹<\/span><span>Žádosti o\u00a0účet</,
+      /href="\/requests\?kind=account"[^>]*><span aria-hidden="true">‹<\/span><span>Žádosti o\u00a0účet</,
     )
     assert.match(body, /od 2\. 12\. 2026/)
     assert.match(body, /Z\u00a0tohoto jména ji navrhnout nelze\./)
@@ -704,7 +728,7 @@ describe('the requests', () => {
     assert.match(done, /Žádost je označená jako založená a\u00a0e-mail byl odeslán\./)
     assert.match(
       done,
-      /href="\/admin\/requests\?kind=account&amp;state=done"[^>]*><span aria-hidden="true">‹/,
+      /href="\/requests\?kind=account&amp;state=done"[^>]*><span aria-hidden="true">‹/,
     )
     assert.match(done, /Vyřízeno<\/dt><dd>/)
     assert.doesNotMatch(done, /Adresa založeného účtu/)
@@ -780,7 +804,7 @@ describe('the requests', () => {
     assert.match(page, /Žádost je zamítnutá a\u00a0e-mail byl odeslán\./)
     assert.match(
       page,
-      /href="\/admin\/requests\?kind=account&amp;state=declined"[^>]*><span aria-hidden="true">‹/,
+      /href="\/requests\?kind=account&amp;state=declined"[^>]*><span aria-hidden="true">‹/,
     )
     assert.match(page, /Důvod zamítnutí<\/dt>/)
     assert.match(page, /nenacházíme\.\n&lt;b&gt;Napište&lt;\/b&gt; nám\./)
@@ -878,7 +902,7 @@ describe('the requests', () => {
       reason: 'Ne.',
     })
     assert.equal(stranger.status, 303)
-    assert.match(stranger.headers.get('Location') ?? '', /^\/admin\/sign-in\/google\?silent=1&/)
+    assert.match(stranger.headers.get('Location') ?? '', /^\/sign-in\/google\?silent=1&/)
 
     let browser = browserOf(app)
     await browser.signIn()
@@ -910,7 +934,7 @@ describe('the requests', () => {
   it('lets nobody without a sign-in see a request', async () => {
     let response = await browserOf(app).get(routes.admin.requests.show.href({ id: newRowId() }))
     assert.equal(response.status, 303)
-    assert.match(response.headers.get('Location') ?? '', /^\/admin\/sign-in\/google\?silent=1&/)
+    assert.match(response.headers.get('Location') ?? '', /^\/sign-in\/google\?silent=1&/)
   })
 })
 

@@ -67,7 +67,7 @@ describe('the nudge to ask for an account', () => {
 
     assert.ok((await readPage(guest, key)).includes(NUDGE))
     let link = /<a[^>]*href="(http:\/\/localhost:44200[^"]*)"[^>]*>/.exec(html)
-    assert.equal(link?.[1], 'http://localhost:44200/?from=schuzky')
+    assert.equal(link?.[1], 'http://localhost:44200/form/account?from=schuzky')
     assert.match(link?.[0] ?? '', /rel="noopener"/)
     assert.match(link?.[0] ?? '', /target="_blank"/)
     assert.deepEqual(testApp.zadosti.asked, [GUEST, GUEST])

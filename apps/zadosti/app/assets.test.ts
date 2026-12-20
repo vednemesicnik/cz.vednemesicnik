@@ -42,9 +42,9 @@ describe('asset server', () => {
   it('refuses server modules, controllers and tests', async () => {
     for (let path of [
       '/assets/app/data/database.server.ts',
-      '/assets/app/actions/request/controller.tsx',
+      '/assets/app/actions/form/account/controller.tsx',
       '/assets/app/data/limits.server.ts',
-      '/assets/app/actions/request/applicant.server.tsx',
+      '/assets/app/actions/form/account/applicant.server.tsx',
       '/assets/app/assets.test.ts',
     ]) {
       let response = await fetchAsset(path)

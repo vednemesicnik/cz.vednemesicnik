@@ -177,8 +177,8 @@ function controlsPage(
         </ul>
         <h3>Google session</h3>
         <p>
-          What a request under <code>/admin</code> without a session meets when it goes to Google
-          silently, as from another app. Once tried, it is not tried again for 10 minutes, nor after
+          What a page of the administration without a session meets when it goes to Google silently,
+          as from another app. Once tried, it is not tried again for 10 minutes, nor after
           <em>Odhlásit se</em>.
         </p>
         <ul>
@@ -205,8 +205,8 @@ function controlsPage(
         <h2>Requests</h2>
         <p>
           A waiting request, made as an applicant makes one: the form at
-          <code>${routes.home.href()}</code>, then the code from the e-mail. Each comes from another
-          applicant and another IP address, so no limit stops the next one.
+          <code>${routes.form.account.index.href()}</code>, then the code from the e-mail. Each
+          comes from another applicant and another IP address, so no limit stops the next one.
         </p>
         <form method="post" action="${CONTROLS_PATH}/request">
           <button type="submit">Seed a waiting request</button>
@@ -270,8 +270,10 @@ function controlsPage(
         <h2>Pages</h2>
         <p>
           <a href="${routes.admin.signIn.href()}">Sign in</a> ·
-          <a href="${routes.home.href()}">The applicant's page</a> ·
-          <a href="${routes.home.href()}?from=schuzky">The applicant's page from Schůzky</a>
+          <a href="${routes.form.account.index.href()}">The applicant's page</a> ·
+          <a href="${routes.form.account.index.href()}?from=schuzky"
+            >The applicant's page from Schůzky</a
+          >
         </p>
       </section>
     `,
@@ -324,7 +326,7 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
     seeds += 1
 
     let sent = await app.fetch(
-      new Request(new URL(routes.home.href(), origin), {
+      new Request(new URL(routes.form.account.index.href(), origin), {
         body: new URLSearchParams({
           email,
           firstName: applicant.firstName,
@@ -354,7 +356,7 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
 
     headers.set('Cookie', cookie)
     let verified = await app.fetch(
-      new Request(new URL(routes.request.verify.href(), origin), {
+      new Request(new URL(routes.form.account.verify.href(), origin), {
         body: new URLSearchParams({ code: mailed.subject.slice('Kód '.length) }),
         headers,
         method: 'POST',
@@ -368,7 +370,7 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
   return {
     addresses: () => ({
       admin: new URL(routes.admin.requests.index.href(), origin).href,
-      app: new URL(routes.home.href(), origin).href,
+      app: new URL(routes.form.account.index.href(), origin).href,
       controls: new URL(CONTROLS_PATH, origin).href,
     }),
     close: () => app.close(),

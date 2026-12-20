@@ -3,15 +3,15 @@ import { clientAddress } from '@vednemesicnik/server-kit/client-address.ts'
 import { isPersonsSend, signFormStamp } from '@vednemesicnik/server-kit/form-stamp.server.ts'
 import type { Mailer } from '@vednemesicnik/server-kit/mail/mailer.server.ts'
 
-import type { RequestCookie, RequestCookieValue } from '../../auth/request-cookie.server.ts'
-import { newFormToken } from '../../auth/request-cookie.server.ts'
-import { type Limit, type LimitStore, WHOLE_APP } from '../../data/limits.server.ts'
+import type { RequestCookie, RequestCookieValue } from '../../../auth/request-cookie.server.ts'
+import { newFormToken } from '../../../auth/request-cookie.server.ts'
+import { type Limit, type LimitStore, WHOLE_APP } from '../../../data/limits.server.ts'
 import {
   isCodeUsable,
   type RequestStore,
   type UnverifiedRequest,
-} from '../../data/requests.server.ts'
-import { proposeAddress } from '../../domain/address.ts'
+} from '../../../data/requests.server.ts'
+import { proposeAddress } from '../../../domain/address.ts'
 import {
   CODE_ATTEMPTS,
   CODE_LENGTH,
@@ -19,8 +19,8 @@ import {
   hashSecret,
   newCode,
   normalizeCodeInput,
-} from '../../domain/code.ts'
-import { type EntrySource, entrySourceOf } from '../../domain/entry-sources.ts'
+} from '../../../domain/code.ts'
+import { type EntrySource, entrySourceOf } from '../../../domain/entry-sources.ts'
 import {
   contactEmail,
   FORM_STAMP_PURPOSE,
@@ -28,13 +28,13 @@ import {
   hasErrors,
   parseRequestForm,
   type RequestFormValues,
-} from '../../domain/request-form.ts'
-import { calendarDate, clockTime, now } from '../../domain/time.ts'
-import type { Environment } from '../../environment.server.ts'
-import { codeEmail } from '../../mail/code-email.server.ts'
-import { noticeEmail } from '../../mail/notice-email.server.ts'
-import type { AppContext } from '../../router.ts'
-import { routes } from '../../routes.ts'
+} from '../../../domain/request-form.ts'
+import { calendarDate, clockTime, now } from '../../../domain/time.ts'
+import type { Environment } from '../../../environment.server.ts'
+import { codeEmail } from '../../../mail/code-email.server.ts'
+import { noticeEmail } from '../../../mail/notice-email.server.ts'
+import type { AppContext } from '../../../router.ts'
+import { routes } from '../../../routes.ts'
 import { type CodeState, CodePage } from './code-page.tsx'
 import { type FormRefusal, RequestPage } from './request-page.tsx'
 import { SentPage } from './sent-page.tsx'
@@ -91,7 +91,7 @@ function formField(context: AppContext, name: string): string | null {
 export type Applicant = ReturnType<typeof createApplicant>
 
 /**
- * The applicant's pages (`10a`–`10e`): the form at `/`, the code step, and what the code ends in.
+ * The applicant's pages (`10a`–`10e`): the form at `/form/account`, the code step, and what the code ends in.
  * No sign-in and no session; the cookie `zadosti_request` is the browser's place in the flow.
  *
  * Until the right code, nothing here depends on whether a request from the address is already
@@ -121,14 +121,14 @@ export function createApplicant(dependencies: ApplicantDependencies) {
    */
   async function noLongerPending(request: Request): Promise<Response> {
     let value = await cookie.read(request)
-    if (value !== null && 'outcome' in value) return seeOther(routes.request.sent.href())
+    if (value !== null && 'outcome' in value) return seeOther(routes.form.account.sent.href())
     let kept =
       value === null || !('token' in value)
         ? null
         : await requests.findOutcome(hashSecret(value.token), now())
-    if (kept === null) return seeOther(routes.home.href())
+    if (kept === null) return seeOther(routes.form.account.index.href())
     return seeOther(
-      routes.request.sent.href(),
+      routes.form.account.sent.href(),
       await cookie.write({
         email: kept.email,
         outcome: kept.outcome,
@@ -243,10 +243,13 @@ export function createApplicant(dependencies: ApplicantDependencies) {
       let form = context.get(FormData) as FormData
       /* The honeypot goes before anything else, the field checks and the form key included: what a
          bot sends is neither counted nor stored. It is answered as a sent form is, a cookie of the
-         same shape included; the token matches no request, so `/code` leads back to `/` as for a
+         same shape included; the token matches no request, so the code step leads back to the form as for a
          request that is gone. */
       if (!isPersonsSend(form, FORM_STAMP_PURPOSE, formSecrets, now())) {
-        return seeOther(routes.request.code.href(), await cookie.write({ token: newFormToken() }))
+        return seeOther(
+          routes.form.account.code.href(),
+          await cookie.write({ token: newFormToken() }),
+        )
       }
       let parsed = parseRequestForm(form, domain)
       // Only a forged form sends a field over its limit: refused before anything is stored.
@@ -261,7 +264,7 @@ export function createApplicant(dependencies: ApplicantDependencies) {
         let token = newFormToken()
         let resumed = await requests.resumeByFormKey(hashSecret(formKey), hashSecret(token))
         if (resumed !== null) {
-          return seeOther(routes.request.code.href(), await cookie.write({ token }))
+          return seeOther(routes.form.account.code.href(), await cookie.write({ token }))
         }
       }
       // A send without a usable key gets one of its own, which the form drawn after a refusal carries.
@@ -306,13 +309,13 @@ export function createApplicant(dependencies: ApplicantDependencies) {
       )
       if (created === null) {
         let resumed = await requests.resumeByFormKey(hashSecret(key), hashSecret(token))
-        if (resumed === null) return seeOther(routes.home.href())
-        return seeOther(routes.request.code.href(), await cookie.write({ token }))
+        if (resumed === null) return seeOther(routes.form.account.index.href())
+        return seeOther(routes.form.account.code.href(), await cookie.write({ token }))
       }
 
       // After the commit: an e-mail never announces a code the database does not hold.
       await sendCode(code, created.codeId, email)
-      return seeOther(routes.request.code.href(), await cookie.write({ token }))
+      return seeOther(routes.form.account.code.href(), await cookie.write({ token }))
     },
 
     /* `10b`. Without a request of its own the browser has nothing to enter a code for. */
@@ -367,7 +370,7 @@ export function createApplicant(dependencies: ApplicantDependencies) {
         attempt === null &&
         (await requests.currentCode(current.request.id))?.id !== code.id
       ) {
-        return seeOther(routes.request.code.href())
+        return seeOther(routes.form.account.code.href())
       }
       if (code === null || attempt === null) {
         return page(
@@ -393,8 +396,8 @@ export function createApplicant(dependencies: ApplicantDependencies) {
         source: current.request.source,
         tokenHash: hashSecret(current.cookie.token),
       })
-      if (verification.outcome === 'gone') return seeOther(routes.home.href())
-      if (verification.outcome === 'stale') return seeOther(routes.request.code.href())
+      if (verification.outcome === 'gone') return seeOther(routes.form.account.index.href())
+      if (verification.outcome === 'stale') return seeOther(routes.form.account.code.href())
       // After the commit, and only for the submit that verified it: one notice per request.
       if (verification.outcome === 'sent' && verification.isNew) {
         await sendNotice(current.request, proposedAddress, verification.verifiedAt)
@@ -408,7 +411,7 @@ export function createApplicant(dependencies: ApplicantDependencies) {
               since: calendarDate(verification.since),
               source: current.request.source,
             }
-      return seeOther(routes.request.sent.href(), await cookie.write(outcome))
+      return seeOther(routes.form.account.sent.href(), await cookie.write(outcome))
     },
 
     /* _Poslat nový kód_: under the same limits as the form, and only the newest code counts. */
@@ -437,7 +440,7 @@ export function createApplicant(dependencies: ApplicantDependencies) {
       let codeId = await requests.addCode(current.request.id, hashSecret(code), at)
       let isSent = await sendCode(code, codeId, email)
       return seeOther(
-        routes.request.code.href(),
+        routes.form.account.code.href(),
         await cookie.write(
           isSent
             ? { notice: 'resent', token: current.cookie.token }
@@ -449,7 +452,7 @@ export function createApplicant(dependencies: ApplicantDependencies) {
     /* `10c` or `10d`, from the cookie the right code wrote; nothing to say without it. */
     async sent(context: AppContext) {
       let value = await cookie.read(context.request)
-      if (value === null || !('outcome' in value)) return seeOther(routes.home.href())
+      if (value === null || !('outcome' in value)) return seeOther(routes.form.account.index.href())
       return page(
         context,
         <SentPage

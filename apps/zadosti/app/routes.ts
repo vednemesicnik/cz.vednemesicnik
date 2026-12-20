@@ -7,60 +7,66 @@ import { get, post, route } from 'remix/routes'
  * The built client modules are not a route: `serveAssets()` answers them above the routes, so
  * nothing here names `/assets`.
  *
- * The administration's pages (`20a`–`20y`) are the group `admin` under `/admin`, the only part of
- * the app with a session; the applicant's pages stay without one. The session runs by that one
- * prefix and its cookie goes nowhere else (`admin-only.server.ts`), so nothing but the
- * administration may start with `/admin`. Likewise the form parser runs everywhere but the group
- * `api` (`/api`), which reads its own body (`outside-api.server.ts`), so nothing but the API may
- * start with `/api`.
+ * The app is signed in from its root, as Publikace is: the administration's pages (`20a`–`20y`),
+ * the group `admin`, stand at the top (`/requests`, `/settings`, `/sign-in`). Only two named
+ * prefixes run without a session, the sign-in or CSRF (`sessionless.server.ts`): the public forms
+ * under `/form/<kind>`, the group `form`, and the API under `/api`, the group `api`. So nothing
+ * but a public form may start with `/form`, and nothing but the API with `/api`. The form parser
+ * runs everywhere but the API, which reads its own body (`outside-api.server.ts`).
+ *
+ * The paths before the app moved to its root are sent to these for good (`legacy-paths.server.ts`):
+ * e-mails already sent link them.
  */
 export const routes = route({
-  /* The form (`10a`, `10e`), filled in again from the unverified request for _Opravit údaje_. */
-  home: get('/'),
-
-  request: {
-    /* The form sent: the code goes out, and the browser continues to the code step. */
-    create: post('/'),
-    code: get('/code'),
-    verify: post('/code'),
-    resend: post('/code/resend'),
-    /* `10c` or `10d`, from what the cookie says once the code was entered. */
-    sent: get('/sent'),
+  form: {
+    /* A kind of request's public form, one group per kind (`request-kinds.ts`); the account's is
+       the only one yet. */
+    account: {
+      /* The form (`10a`, `10e`), filled in again from the unverified request for _Opravit údaje_. */
+      index: get('/form/account'),
+      /* The form sent: the code goes out, and the browser continues to the code step. */
+      create: post('/form/account'),
+      code: get('/form/account/code'),
+      verify: post('/form/account/code'),
+      resend: post('/form/account/code/resend'),
+      /* `10c` or `10d`, from what the cookie says once the code was entered. */
+      sent: get('/form/account/sent'),
+    },
   },
 
   admin: {
-    /* No page of its own: it leads to the requests' list. */
-    index: get('/admin'),
+    /* No page of its own: it leads to the first queue, or to the sign-in. */
+    index: get('/'),
     requests: {
-      /* The requests' list (`20b`), `?state=waiting|done|declined`: the administrators' first
+      /* A queue (`20b`, `20x`), `?kind=…&state=waiting|done|declined`: the deciders' first
          page. */
-      index: get('/admin/requests'),
-      show: get('/admin/requests/:id'),
+      index: get('/requests'),
+      show: get('/requests/:id'),
       /* _Opravit jméno_ (`20k`), a dialog at its own address over the request. */
-      askCorrectName: get('/admin/requests/:id/name'),
-      correctName: post('/admin/requests/:id/name'),
+      askCorrectName: get('/requests/:id/name'),
+      correctName: post('/requests/:id/name'),
       /* _Označit jako založené_ (`20d`) and _Zamítnout_ (`20e`), dialogs at their own addresses. */
-      askMarkDone: get('/admin/requests/:id/done'),
-      markDone: post('/admin/requests/:id/done'),
-      askDecline: get('/admin/requests/:id/decline'),
-      decline: post('/admin/requests/:id/decline'),
+      askMarkDone: get('/requests/:id/done'),
+      markDone: post('/requests/:id/done'),
+      askDecline: get('/requests/:id/decline'),
+      decline: post('/requests/:id/decline'),
       /* _Poslat znovu_ (`20p`): the decision's e-mail again, with the same key. */
-      resendMail: post('/admin/requests/:id/resend'),
+      resendMail: post('/requests/:id/resend'),
     },
-    signIn: get('/admin/sign-in'),
+    signIn: get('/sign-in'),
     /* `POST` only: a link could be followed from somebody else's page or by a browser fetching
        ahead. */
-    signOut: post('/admin/sign-out'),
+    signOut: post('/sign-out'),
     google: {
-      start: get('/admin/sign-in/google'),
-      callback: get('/admin/sign-in/google/callback'),
+      start: get('/sign-in/google'),
+      callback: get('/sign-in/google/callback'),
     },
     settings: {
       /* Settings (`20f`), the administrator's alone. */
-      index: get('/admin/settings'),
+      index: get('/settings'),
       /* A kind's group (`20w`), a dialog at its own address over Settings. */
-      askGroup: get('/admin/settings/:kind/group'),
-      setGroup: post('/admin/settings/:kind/group'),
+      askGroup: get('/settings/:kind/group'),
+      setGroup: post('/settings/:kind/group'),
     },
   },
 

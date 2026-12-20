@@ -1,7 +1,5 @@
 import { signInSessions } from '@vednemesicnik/server-kit/sign-in/sessions.server.ts'
 
-import { routes } from '../routes.ts'
-
 /**
  * How long a sign-in lasts: seven days from the moment it happened, whatever happens after, as
  * Publikace's (`20a`). In hours, because an instant is added to by exact time, never by
@@ -29,9 +27,9 @@ export const SIGNED_OUT_AT_SESSION_KEY = 'signedOutAt'
 export type StoredPerson = { displayName: string; email: string }
 
 /*
- * `zadosti_session`, `zadosti_signed_in_until` and `zadosti_choose_account`, sent under `/admin` only, the
- * one part of the app that reads them; the rows of Žádosti's `sessions` table, seven days from the
- * sign-in.
+ * `zadosti_session`, `zadosti_signed_in_until` and `zadosti_choose_account`, sent to the whole app,
+ * which runs signed in from its root, though the public forms and the API never read them
+ * (`sessionless.server.ts`); the rows of Žádosti's `sessions` table, seven days from the sign-in.
  */
 export const {
   createChooseAccountCookie,
@@ -42,7 +40,7 @@ export const {
 } = signInSessions({
   identityKey: PERSON_SESSION_KEY,
   lifetime: SESSION_LIFETIME,
-  path: routes.admin.index.href(),
+  path: '/',
   prefix: 'zadosti',
 })
 

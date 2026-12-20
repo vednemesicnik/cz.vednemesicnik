@@ -18,9 +18,9 @@ import { tied } from '@vednemesicnik/ui/public/typography.ts'
 import { SoloCard } from '@vednemesicnik/ui/public/solo-card/component.tsx'
 import { SoloCardText } from '@vednemesicnik/ui/public/solo-card-text/component.tsx'
 
-import { CODE_LENGTH } from '../../domain/code.ts'
-import { routes } from '../../routes.ts'
-import { Document } from '../document.tsx'
+import { CODE_LENGTH } from '../../../domain/code.ts'
+import { routes } from '../../../routes.ts'
+import { Document } from '../../document.tsx'
 import type { FormRefusal } from './request-page.tsx'
 
 export type CodeState =
@@ -88,7 +88,7 @@ export function CodePage(handle: Handle<CodePageProps>) {
     let error = state.kind === 'wrong' ? attemptsLeft(state.remaining) : null
 
     let resend = (
-      <form action={routes.request.resend.href()} method="post">
+      <form action={routes.form.account.resend.href()} method="post">
         <PendingSubmit
           label="Poslat nový kód"
           pendingLabel={SENDING_CODE}
@@ -106,11 +106,11 @@ export function CodePage(handle: Handle<CodePageProps>) {
               <NoAnswerMessage
                 messages={[
                   {
-                    action: routes.request.verify.href(),
+                    action: routes.form.account.verify.href(),
                     text: tied`Zkuste žádost odeslat znovu. Pokud už čeká na vyřízení, druhá žádost nevznikne.`,
                   },
                   {
-                    action: routes.request.resend.href(),
+                    action: routes.form.account.resend.href(),
                     text: tied`Počkejte na e-mail s novým kódem. Dřívější kód už nemusí platit. Pokud e-mail nepřijde, požádejte o další kód.`,
                   },
                 ]}
@@ -144,7 +144,7 @@ export function CodePage(handle: Handle<CodePageProps>) {
               {isSpent ? (
                 resend
               ) : (
-                <form action={routes.request.verify.href()} method="post" mix={formStyle}>
+                <form action={routes.form.account.verify.href()} method="post" mix={formStyle}>
                   <Field error={error ?? undefined} isErrorReplacedByNoAnswer>
                     <FieldLabel>Kód</FieldLabel>
                     <FieldInput
@@ -166,7 +166,11 @@ export function CodePage(handle: Handle<CodePageProps>) {
                 </form>
               )}
               <div mix={linksStyle}>
-                <Link {...PENDING_LOCK_MARK} href={routes.home.href()} mix={pendingLockStyle}>
+                <Link
+                  {...PENDING_LOCK_MARK}
+                  href={routes.form.account.index.href()}
+                  mix={pendingLockStyle}
+                >
                   Opravit údaje
                 </Link>
                 {isSpent ? null : resend}

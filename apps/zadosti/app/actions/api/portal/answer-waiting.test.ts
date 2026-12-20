@@ -118,7 +118,7 @@ describe('the answer to Portál (POST /api/v1/portal/waiting)', () => {
       insert(database, 'ondrej.benes@external.test', {})
       insert(database, 'klara.dvorakova@external.test', { done: NEWER, verified: OLDEST })
       assert.deepEqual(await cardsOf(await ask(app, MARIE)), [
-        { count: 0, href: `${ORIGIN}/admin/requests?kind=account`, kind: 'requests' },
+        { count: 0, href: `${ORIGIN}/requests?kind=account`, kind: 'requests' },
       ])
     } finally {
       await app.close()
@@ -136,7 +136,7 @@ describe('the answer to Portál (POST /api/v1/portal/waiting)', () => {
       assert.deepEqual(await cardsOf(response), [
         {
           count: 2,
-          href: `${ORIGIN}/admin/requests?kind=account`,
+          href: `${ORIGIN}/requests?kind=account`,
           kind: 'requests',
           oldestAt: '2026-12-15T09:14:00Z',
         },
