@@ -24,7 +24,7 @@ their host and cannot.
   through the code starts over.
 - **The deploy backs the file up under its old name.** The pre-migration backup runs on the old
   machine, which knows the database only as `UCTY_DATABASE_PATH`, so the backup script falls back to
-  it. A rollback across this deploy has to move the file back by hand (`docs/_deploy-to-fly.md`).
+  it. A rollback across this deploy has to move the file back by hand, and set the `UCTY_` secrets again if they are gone (`docs/_deploy-to-fly.md`).
 - **The secrets are copied on the machine.** The values of the `UCTY_` secrets, named one by one
   (never every `UCTY_` variable, since the image's own `UCTY_APP_ORIGIN` or `UCTY_DATABASE_PATH`
   would then override the new ones), are piped from the running machine into

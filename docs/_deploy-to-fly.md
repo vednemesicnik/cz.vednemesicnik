@@ -380,7 +380,7 @@ to `ZADOSTI_DATABASE_PATH` at the first start that finds the old file and no new
 answers 404 like any host nobody serves; its CNAME, its certificate and its redirect URI in the
 OAuth client go once the rename is deployed. A rollback to an image from before the rename finds
 no `/data/ucty.sqlite` and starts Účty on an empty file: move `/data/zadosti.sqlite` back to
-`/data/ucty.sqlite` by hand before it starts, or restore Účty from the deploy's backup.
+`/data/ucty.sqlite` by hand before it starts, or restore Účty from the deploy's backup. Once the `UCTY_` secrets are unset, it also refuses to start until they are set again from the `ZADOSTI_` ones, so they are unset only when the rename is known to work.
 
 After the deploy, the round trip in production:
 
