@@ -214,7 +214,7 @@ export function RequestPage(handle: Handle<RequestPageProps>) {
               </RadioTileGroup>
             </FieldGroup>
             <Field isOptional>
-              <FieldLabel>{tied`Zpráva pro správce`}</FieldLabel>
+              <FieldLabel>{tied`Zpráva`}</FieldLabel>
               <FieldTextarea
                 defaultValue={values?.message ?? ''}
                 maxLength={MESSAGE_MAX_LENGTH}
@@ -224,7 +224,7 @@ export function RequestPage(handle: Handle<RequestPageProps>) {
               />
             </Field>
             <p mix={noticeStyle}>
-              {tied`Po potvrzení kontaktního e-mailu žádost uvidí správce. Neověřená žádost se smaže po 24 hodinách, vyřízená 6 měsíců po rozhodnutí.`}
+              {tied`Po potvrzení kontaktního e-mailu vaši žádost uvidí jen ti, kdo mohou rozhodovat o žádostech o účet. Neověřená žádost se smaže po 24 hodinách, vyřízená 6 měsíců po rozhodnutí.`}
             </p>
             <NoAnswerMessage
               messages={[

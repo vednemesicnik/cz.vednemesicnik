@@ -107,7 +107,7 @@ export function CodePage(handle: Handle<CodePageProps>) {
                 messages={[
                   {
                     action: routes.request.verify.href(),
-                    text: tied`Zkuste žádost odeslat znovu. Pokud už čeká na správce, druhá žádost nevznikne.`,
+                    text: tied`Zkuste žádost odeslat znovu. Pokud už čeká na vyřízení, druhá žádost nevznikne.`,
                   },
                   {
                     action: routes.request.resend.href(),

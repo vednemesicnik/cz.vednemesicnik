@@ -37,7 +37,8 @@ Nový člen dostane účet při přijetí, bez žádosti, mimo tuhle aplikaci. A
   žádosti_ (vlákno `mjplg0ph`). Členství se ptá služby členství spolku; když neodpoví, aplikace žádosti toho druhu
   neukáže a řekne to.
 - **Žadatel se dozví, jak to dopadlo**: e-mailem, když je účet založený, nebo když je žádost
-  zamítnutá, s důvodem, jak ho správce napsal.
+  zamítnutá, s důvodem zamítnutí v původním znění. Kdo žádost vyřídil, se nedozví; odpovídá na adresu
+  pro upozornění.
 
 **Aplikace účet nezakládá.** Nevidí do administrace Googlu, neví, jestli je adresa volná, a nezná
 evidenci členů. První heslo doručí Google, ne aplikace. Adresu, kterou správce v administraci
@@ -66,9 +67,14 @@ e-mail s kódem žádnou adresu pro odpověď nemá.
 | **přihlásit se**, **přihlášení** | Správce a členové skupin, přes Google. Žadatel se nepřihlašuje nikdy.                                             |
 | **přístup do správy**            | Kdo se smí přihlásit: správce a členové skupin. Účet na doméně ho sám nedává. Ne „oprávnění“.                     |
 
+**Žadateli se neříká, že žádost vidí nebo vyřizuje _správce_**: o žádostech o účet rozhodují i
+členové skupiny. Text pro žadatele mluví o tom, _kdo může rozhodovat o žádostech o účet_, nebo
+o vyřízení bez podmětu, a manuál nazývá druhou část _Kdo žádosti vyřizuje_ (vlákno `7z9d880k`).
+_Správce_ zůstává tam, kde jde o něj samotného: upozornění a odpovědi na e-mail o vyřízení.
+
 ## Stavy: přesná jména
 
-Žádost: _Neověřená_ (kód ještě nezadán), _Čeká_, _Založeno_, _Zamítnuto_. Správce vidí jen ty,
+Žádost: _Neověřená_ (kód ještě nezadán), _Čeká_, _Založeno_, _Zamítnuto_. Ve správě jsou jen ty,
 které čekají nebo jsou vyřízené; neověřená žádost se po dni smaže.
 
 ## Jméno aplikace
@@ -80,8 +86,8 @@ Jméno _Žádosti_ se srazí s termínem _žádost_ (vlákno `w1a81ff0`). Proto:
   (_Žádosti Vedneměsíčník_), přechod z jiné aplikace.
 - **Kde by se jméno četlo jako obecné slovo, píše se _aplikace Žádosti_** a skloňuje se jen
   _aplikace_: _Vraťte se do aplikace Žádosti._
-- **Uvnitř textu stačí _aplikace_** se slovesem v jednotném čísle: _Až správce žádost vyřídí,
-  aplikace vám pošle výsledek._
+- **Uvnitř textu stačí _aplikace_** se slovesem v jednotném čísle: _Po vyřízení žádosti vám
+  aplikace pošle výsledek._
 - Seznam žádostí se v panelu a v nadpisu jmenuje _Žádosti o účet_; každý další druh žádostí
   dostane svou položku a svůj nadpis.
 
