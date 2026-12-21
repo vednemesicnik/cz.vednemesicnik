@@ -1,10 +1,13 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
-import { type Database, sql } from 'remix/data-table'
-import { loadMigrations } from 'remix/data-table/migrations/node'
+import {
+  type MigrationTrial,
+  tryMigration,
+} from '@vednemesicnik/server-kit/migrations/migration-trial.server.ts'
+import { isRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
+import { sql } from 'remix/data-table'
 import { describe, it } from 'remix/test'
 
-import { MIGRATIONS_DIRECTORY, openDatabase } from './database.server.ts'
-import { isRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
+import { MIGRATIONS_DIRECTORY } from './database.server.ts'
 
 /**
  * `20261211120000_cuid_row_ids` rebuilds every table that has a row ID or refers to one, with
@@ -12,8 +15,7 @@ import { isRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
  * reference and the order its rows were written in, and the record's triggers fire as they did.
  */
 
-const BEFORE = '20261210120000_job_starts'
-const CUIDS = '20261211120000_cuid_row_ids'
+const MIGRATION = '20261211120000_cuid_row_ids'
 const AT = '2026-11-20T09:00:00.000Z'
 const LATER = '2026-11-21T09:00:00.000Z'
 
@@ -95,228 +97,439 @@ const REFERENCES = [
      ORDER BY m.kind`,
 ]
 
-async function rows(db: Database, text: string) {
-  let result = await db.exec({ text, values: [] })
-  return (result.rows ?? []).map((row) => ({ ...row }))
-}
-
-async function counts(db: Database) {
-  let found: Record<string, number> = {}
-  for (let table of EVERY_TABLE) {
-    let [row] = await rows(db, `SELECT count(*) AS count FROM ${table}`)
-    found[table] = Number(row?.['count'])
-  }
-  return found
-}
-
-async function references(db: Database) {
-  let found = []
-  for (let query of REFERENCES) found.push(await rows(db, query))
-  return found
-}
-
 /* A row in every table, with two articles written in the order opposite to their names. */
-async function seededBeforeCuids() {
-  let opened = openDatabase(':memory:')
-  let migrations = await loadMigrations(MIGRATIONS_DIRECTORY)
-  await opened.database.migrate(migrations, { to: BEFORE })
-  let db = opened.database
-  await db.exec(sql`INSERT INTO access_accounts (id, email, is_admin, added_at)
-    VALUES (1, 'marie@vednemesicnik.test', 1, ${AT})`)
-  await db.exec(sql`INSERT INTO access_groups (id, email, name, added_at)
-    VALUES (1, 'sefredakce@vednemesicnik.test', 'Šéfredakce', ${AT})`)
-  await db.exec(sql`INSERT INTO sessions (id, email, data, created_at, expires_at, last_seen_at)
-    VALUES ('session-1', 'marie@vednemesicnik.test', '{}', ${AT}, ${LATER}, ${AT})`)
-  await db.exec(sql`INSERT INTO drive_account (id, email, refresh_token, connected_at,
-      connected_by)
-    VALUES (1, 'publikace.app@vednemesicnik.cz', 'sealed', ${AT}, 'marie@vednemesicnik.test')`)
-  await db.exec(sql`INSERT INTO proofreaders (id, email, changed_at, changed_by_email)
-    VALUES (1, 'korektura@vednemesicnik.test', ${AT}, 'marie@vednemesicnik.test')`)
-  await db.exec(sql`UPDATE record_rewrites SET last_full_at = ${AT}`)
-  await db.exec(sql`INSERT INTO issues (id, name, name_key, started_at, started_by_email,
-      started_by_name, folder_id, articles_folder_id, print_folder_id, completed_at)
-    VALUES (1, 'VDM_2003_1', 'vdm_2003_1', ${AT}, 'marie@vednemesicnik.test', 'Marie Horáková',
-      'folder-issue', 'folder-articles', 'folder-print', ${AT})`)
-  await db.exec(sql`INSERT INTO links (id, key, kind, issue_id, created_at)
-    VALUES (1, 'k7Qm2xR4pT9a', 'article', 1, ${AT})`)
-  await db.exec(sql`INSERT INTO articles (id, issue_id, link_id, form_key, name, started_at,
-      folder_id, doc_id, meta_file_id, created_at, artworks_folder_id, licences_folder_id)
-    VALUES (2, 1, 1, 'form-a-second', 'Rozhovor s ředitelkou', ${AT}, 'folder-b', 'doc-b',
-      'meta-b', ${AT}, 'folder-b-artworks', 'folder-b-licences')`)
-  await db.exec(sql`INSERT INTO articles (id, issue_id, link_id, form_key, name, started_at,
-      folder_id, doc_id, meta_file_id, created_at, artworks_folder_id, licences_folder_id)
-    VALUES (1, 1, 1, 'form-b-first', 'Školní jídelna po roce', ${AT}, 'folder-a', 'doc-a',
-      'meta-a', ${AT}, 'folder-a-artworks', 'folder-a-licences')`)
-  await db.exec(sql`INSERT INTO article_authors (article_id, position, name, email)
-    VALUES (1, 1, 'Tereza Vlková', 'tereza.vlkova@external.test')`)
-  await db.exec(sql`INSERT INTO links (id, key, kind, issue_id, article_id, created_at)
-    VALUES (2, 'w9Lc4tB2nK7d', 'artworks', 1, 1, ${AT})`)
-  await db.exec(sql`INSERT INTO artwork_groups (id, issue_id, form_key, name, name_key,
-      started_at, started_by_email, started_by_name, folder_id, artworks_folder_id,
-      licences_folder_id, meta_file_id, created_at)
-    VALUES (1, 1, 'form-group', 'Mapa obce', 'mapa obce', ${AT}, 'marie@vednemesicnik.test',
-      'Marie Horáková', 'folder-g', 'folder-g-artworks', 'folder-g-licences', 'meta-g', ${AT})`)
-  await db.exec(sql`INSERT INTO links (id, key, kind, issue_id, group_id, created_at)
-    VALUES (3, 'p3Vd8nL1sQ6e', 'artworks', 1, 1, ${AT})`)
-  await db.exec(sql`INSERT INTO final_versions (id, article_id, marked_at, marked_by_email,
-      pdf_file_id, pdf_hash, attempt_key, replaced_at)
-    VALUES (1, 1, ${AT}, 'korektura@vednemesicnik.test', 'pdf-1', 'hash-1', 'attempt-1', ${LATER})`)
-  await db.exec(sql`INSERT INTO final_versions (id, article_id, marked_at, marked_by_email,
-      pdf_file_id, pdf_hash, attempt_key, replaces_version_id)
-    VALUES (2, 1, ${LATER}, 'korektura@vednemesicnik.test', 'pdf-2', 'hash-2', 'attempt-2', 1)`)
-  await db.exec(sql`INSERT INTO article_clauses (id, final_version_id, article_id, position,
-      author_name, author_email, signature, clause_key)
-    VALUES (1, 1, 1, 1, 'Tereza Vlková', 'tereza.vlkova@external.test', 'Tereza Vlková',
-      'clause-1')`)
-  await db.exec(sql`INSERT INTO article_clauses (id, final_version_id, article_id, position,
-      author_name, author_email, signature, clause_key, replaces_clause_id)
-    VALUES (2, 2, 1, 1, 'Tereza Vlková', 'tereza.vlkova@external.test', 'Tereza Vlková',
-      'clause-2', 1)`)
-  await db.exec(sql`INSERT INTO artwork_batches (id, issue_id, article_id, link_id, form_key,
-      provider_name, provider_email, tag, started_at, created_at, mail_sent_at)
-    VALUES (1, 1, 1, 2, 'form-batch-article', 'Tereza Vlková', 'tereza.vlkova@external.test',
-      '20261120T100000', ${AT}, ${AT}, ${AT})`)
-  await db.exec(sql`INSERT INTO artwork_batches (id, issue_id, group_id, link_id, form_key,
-      provider_name, provider_email, tag, started_at, created_at)
-    VALUES (2, 1, 1, 3, 'form-batch-group', 'Klára Šimková', 'klara.simkova@external.test',
-      '20261120T110000', ${AT}, ${AT})`)
-  await db.exec(sql`INSERT INTO artworks (id, link_id, article_id, form_key, upload_key,
-      drive_file_id, original_name, stored_name, mime_type, size, is_readable, uploaded_at,
-      batch_id, position)
-    VALUES (1, 2, 1, 'form-page', 'upload-1', 'file-1', 'jidelna.jpg', 'abc.jpg', 'image/jpeg',
-      1000, 1, ${AT}, 1, 1)`)
-  await db.exec(sql`INSERT INTO artworks (id, link_id, group_id, form_key, upload_key,
-      drive_file_id, original_name, stored_name, mime_type, size, is_readable, uploaded_at,
-      batch_id, position)
-    VALUES (2, 3, 1, 'form-group-page', 'upload-2', 'file-2', 'mapa.jpg', 'def.jpg',
-      'image/jpeg', 1000, 1, ${AT}, 2, 1)`)
-  await db.exec(sql`INSERT INTO consent_answers (id, batch_id, in_reply_to_message_id,
-      reply_received_at, reply_text, text, editor_email, editor_name, idempotency_key, started_at)
-    VALUES (1, 1, 'message-1', ${AT}, 'ok', 'Děkujeme.', 'marie@vednemesicnik.test',
-      'Marie Horáková', 'answer-1', ${AT})`)
-  await db.exec(sql`INSERT INTO consent_answers (id, clause_id, in_reply_to_message_id,
-      reply_received_at, reply_text, text, editor_email, editor_name, idempotency_key, started_at)
-    VALUES (2, 2, 'message-2', ${AT}, 'ok', 'Děkujeme.', 'marie@vednemesicnik.test',
-      'Marie Horáková', 'answer-2', ${AT})`)
-  await db.exec(sql`INSERT INTO print_handoffs (issue_id, sheet_id) VALUES (1, 'sheet-1')`)
-  await db.exec(sql`INSERT INTO print_articles (article_id, issue_id, folder_id,
-      text_final_version_id)
-    VALUES (1, 1, 'folder-print-a', 2)`)
-  await db.exec(sql`INSERT INTO print_artworks (artwork_id, article_id, copy_file_id, name)
-    VALUES (1, 1, 'copy-1', 'obr-01.jpg')`)
-  await db.exec(sql`INSERT INTO print_groups (group_id, issue_id, folder_id)
-    VALUES (1, 1, 'folder-print-g')`)
-  await db.exec(sql`INSERT INTO print_group_artworks (artwork_id, group_id, copy_file_id, name)
-    VALUES (2, 1, 'copy-2', 'obr-02.jpg')`)
-  await db.exec(sql`INSERT INTO comment_digests (article_id, reported_until) VALUES (1, ${AT})`)
-  await db.exec(sql`INSERT INTO job_runs (id, job, run_key, started_at, interval_minutes)
-    VALUES (1, 'artwork-replies', 'run-1', ${AT}, 10)`)
-  await db.exec(sql`INSERT INTO job_starts (id, job, start_key, requested_by_email,
-      requested_by_name, requested_at, run_key)
-    VALUES (1, 'artwork-replies', 'start-1', 'marie@vednemesicnik.test', 'Marie Horáková', ${AT},
-      'run-1')`)
-  await db.exec(sql`INSERT INTO public_mail_log (id, kind, sent_at) VALUES (1, 'welcome', ${AT})`)
-  return { db, migrations, opened }
+const SEED = {
+  access_accounts: [
+    {
+      added_at: AT,
+      email: 'marie@vednemesicnik.test',
+      id: 1,
+      is_admin: 1,
+    },
+  ],
+  access_groups: [
+    {
+      added_at: AT,
+      email: 'sefredakce@vednemesicnik.test',
+      id: 1,
+      name: 'Šéfredakce',
+    },
+  ],
+  sessions: [
+    {
+      created_at: AT,
+      data: '{}',
+      email: 'marie@vednemesicnik.test',
+      expires_at: LATER,
+      id: 'session-1',
+      last_seen_at: AT,
+    },
+  ],
+  drive_account: [
+    {
+      connected_at: AT,
+      connected_by: 'marie@vednemesicnik.test',
+      email: 'publikace.app@vednemesicnik.cz',
+      id: 1,
+      refresh_token: 'sealed',
+    },
+  ],
+  proofreaders: [
+    {
+      changed_at: AT,
+      changed_by_email: 'marie@vednemesicnik.test',
+      email: 'korektura@vednemesicnik.test',
+      id: 1,
+    },
+  ],
+  issues: [
+    {
+      articles_folder_id: 'folder-articles',
+      completed_at: AT,
+      folder_id: 'folder-issue',
+      id: 1,
+      name: 'VDM_2003_1',
+      name_key: 'vdm_2003_1',
+      print_folder_id: 'folder-print',
+      started_at: AT,
+      started_by_email: 'marie@vednemesicnik.test',
+      started_by_name: 'Marie Horáková',
+    },
+  ],
+  links: [
+    {
+      created_at: AT,
+      id: 1,
+      issue_id: 1,
+      key: 'k7Qm2xR4pT9a',
+      kind: 'article',
+    },
+    {
+      article_id: 1,
+      created_at: AT,
+      id: 2,
+      issue_id: 1,
+      key: 'w9Lc4tB2nK7d',
+      kind: 'artworks',
+    },
+    {
+      created_at: AT,
+      group_id: 1,
+      id: 3,
+      issue_id: 1,
+      key: 'p3Vd8nL1sQ6e',
+      kind: 'artworks',
+    },
+  ],
+  articles: [
+    {
+      artworks_folder_id: 'folder-b-artworks',
+      created_at: AT,
+      doc_id: 'doc-b',
+      folder_id: 'folder-b',
+      form_key: 'form-a-second',
+      id: 2,
+      issue_id: 1,
+      licences_folder_id: 'folder-b-licences',
+      link_id: 1,
+      meta_file_id: 'meta-b',
+      name: 'Rozhovor s ředitelkou',
+      started_at: AT,
+    },
+    {
+      artworks_folder_id: 'folder-a-artworks',
+      created_at: AT,
+      doc_id: 'doc-a',
+      folder_id: 'folder-a',
+      form_key: 'form-b-first',
+      id: 1,
+      issue_id: 1,
+      licences_folder_id: 'folder-a-licences',
+      link_id: 1,
+      meta_file_id: 'meta-a',
+      name: 'Školní jídelna po roce',
+      started_at: AT,
+    },
+  ],
+  article_authors: [
+    {
+      article_id: 1,
+      email: 'tereza.vlkova@external.test',
+      name: 'Tereza Vlková',
+      position: 1,
+    },
+  ],
+  artwork_groups: [
+    {
+      artworks_folder_id: 'folder-g-artworks',
+      created_at: AT,
+      folder_id: 'folder-g',
+      form_key: 'form-group',
+      id: 1,
+      issue_id: 1,
+      licences_folder_id: 'folder-g-licences',
+      meta_file_id: 'meta-g',
+      name: 'Mapa obce',
+      name_key: 'mapa obce',
+      started_at: AT,
+      started_by_email: 'marie@vednemesicnik.test',
+      started_by_name: 'Marie Horáková',
+    },
+  ],
+  final_versions: [
+    {
+      article_id: 1,
+      attempt_key: 'attempt-1',
+      id: 1,
+      marked_at: AT,
+      marked_by_email: 'korektura@vednemesicnik.test',
+      pdf_file_id: 'pdf-1',
+      pdf_hash: 'hash-1',
+      replaced_at: LATER,
+    },
+    {
+      article_id: 1,
+      attempt_key: 'attempt-2',
+      id: 2,
+      marked_at: LATER,
+      marked_by_email: 'korektura@vednemesicnik.test',
+      pdf_file_id: 'pdf-2',
+      pdf_hash: 'hash-2',
+      replaces_version_id: 1,
+    },
+  ],
+  article_clauses: [
+    {
+      article_id: 1,
+      author_email: 'tereza.vlkova@external.test',
+      author_name: 'Tereza Vlková',
+      clause_key: 'clause-1',
+      final_version_id: 1,
+      id: 1,
+      position: 1,
+      signature: 'Tereza Vlková',
+    },
+    {
+      article_id: 1,
+      author_email: 'tereza.vlkova@external.test',
+      author_name: 'Tereza Vlková',
+      clause_key: 'clause-2',
+      final_version_id: 2,
+      id: 2,
+      position: 1,
+      replaces_clause_id: 1,
+      signature: 'Tereza Vlková',
+    },
+  ],
+  artwork_batches: [
+    {
+      article_id: 1,
+      created_at: AT,
+      form_key: 'form-batch-article',
+      id: 1,
+      issue_id: 1,
+      link_id: 2,
+      mail_sent_at: AT,
+      provider_email: 'tereza.vlkova@external.test',
+      provider_name: 'Tereza Vlková',
+      started_at: AT,
+      tag: '20261120T100000',
+    },
+    {
+      created_at: AT,
+      form_key: 'form-batch-group',
+      group_id: 1,
+      id: 2,
+      issue_id: 1,
+      link_id: 3,
+      provider_email: 'klara.simkova@external.test',
+      provider_name: 'Klára Šimková',
+      started_at: AT,
+      tag: '20261120T110000',
+    },
+  ],
+  artworks: [
+    {
+      article_id: 1,
+      batch_id: 1,
+      drive_file_id: 'file-1',
+      form_key: 'form-page',
+      id: 1,
+      is_readable: 1,
+      link_id: 2,
+      mime_type: 'image/jpeg',
+      original_name: 'jidelna.jpg',
+      position: 1,
+      size: 1000,
+      stored_name: 'abc.jpg',
+      upload_key: 'upload-1',
+      uploaded_at: AT,
+    },
+    {
+      batch_id: 2,
+      drive_file_id: 'file-2',
+      form_key: 'form-group-page',
+      group_id: 1,
+      id: 2,
+      is_readable: 1,
+      link_id: 3,
+      mime_type: 'image/jpeg',
+      original_name: 'mapa.jpg',
+      position: 1,
+      size: 1000,
+      stored_name: 'def.jpg',
+      upload_key: 'upload-2',
+      uploaded_at: AT,
+    },
+  ],
+  consent_answers: [
+    {
+      batch_id: 1,
+      editor_email: 'marie@vednemesicnik.test',
+      editor_name: 'Marie Horáková',
+      id: 1,
+      idempotency_key: 'answer-1',
+      in_reply_to_message_id: 'message-1',
+      reply_received_at: AT,
+      reply_text: 'ok',
+      started_at: AT,
+      text: 'Děkujeme.',
+    },
+    {
+      clause_id: 2,
+      editor_email: 'marie@vednemesicnik.test',
+      editor_name: 'Marie Horáková',
+      id: 2,
+      idempotency_key: 'answer-2',
+      in_reply_to_message_id: 'message-2',
+      reply_received_at: AT,
+      reply_text: 'ok',
+      started_at: AT,
+      text: 'Děkujeme.',
+    },
+  ],
+  print_handoffs: [
+    {
+      issue_id: 1,
+      sheet_id: 'sheet-1',
+    },
+  ],
+  print_articles: [
+    {
+      article_id: 1,
+      folder_id: 'folder-print-a',
+      issue_id: 1,
+      text_final_version_id: 2,
+    },
+  ],
+  print_artworks: [
+    {
+      article_id: 1,
+      artwork_id: 1,
+      copy_file_id: 'copy-1',
+      name: 'obr-01.jpg',
+    },
+  ],
+  print_groups: [
+    {
+      folder_id: 'folder-print-g',
+      group_id: 1,
+      issue_id: 1,
+    },
+  ],
+  print_group_artworks: [
+    {
+      artwork_id: 2,
+      copy_file_id: 'copy-2',
+      group_id: 1,
+      name: 'obr-02.jpg',
+    },
+  ],
+  comment_digests: [
+    {
+      article_id: 1,
+      reported_until: AT,
+    },
+  ],
+  job_runs: [
+    {
+      id: 1,
+      interval_minutes: 10,
+      job: 'artwork-replies',
+      run_key: 'run-1',
+      started_at: AT,
+    },
+  ],
+  job_starts: [
+    {
+      id: 1,
+      job: 'artwork-replies',
+      requested_at: AT,
+      requested_by_email: 'marie@vednemesicnik.test',
+      requested_by_name: 'Marie Horáková',
+      run_key: 'run-1',
+      start_key: 'start-1',
+    },
+  ],
+  public_mail_log: [
+    {
+      id: 1,
+      kind: 'welcome',
+      sent_at: AT,
+    },
+  ],
+}
+
+async function references({ rows }: MigrationTrial) {
+  let found = []
+  for (let query of REFERENCES) found.push(await rows(query))
+  return found
+}
+
+function tryCuids(run: (trial: MigrationTrial) => Promise<void>): Promise<void> {
+  return tryMigration(MIGRATIONS_DIRECTORY, MIGRATION, SEED, async (trial) => {
+    await trial.database.exec(sql`UPDATE record_rewrites SET last_full_at = ${AT}`)
+    await run(trial)
+  })
 }
 
 describe('the CUID row IDs migration (#1125)', () => {
-  it('keeps every row and every reference, with a CUID for every counted ID', async () => {
-    let { db, migrations, opened } = await seededBeforeCuids()
-    try {
-      let countsBefore = await counts(db)
-      let referencesBefore = await references(db)
+  it('keeps every row and every reference, with a CUID for every counted ID', () =>
+    tryCuids(async (trial) => {
+      let countsBefore = await trial.counts(EVERY_TABLE)
+      let referencesBefore = await references(trial)
       assert.ok(referencesBefore.at(-1)?.length === 2)
 
-      await db.migrate(migrations, { to: CUIDS })
+      await trial.up()
 
-      assert.deepEqual(await counts(db), countsBefore)
-      assert.deepEqual(await references(db), referencesBefore)
+      assert.deepEqual(await trial.counts(EVERY_TABLE), countsBefore)
+      assert.deepEqual(await references(trial), referencesBefore)
       for (let table of COUNTED) {
-        for (let row of await rows(db, `SELECT id FROM ${table}`)) {
+        for (let row of await trial.rows(`SELECT id FROM ${table}`)) {
           assert.ok(isRowId(row['id']), `${table}: ${String(row['id'])}`)
         }
       }
       for (let table of SINGLE) {
-        assert.deepEqual(await rows(db, `SELECT id FROM ${table}`), [{ id: 1 }])
+        assert.deepEqual(await trial.rows(`SELECT id FROM ${table}`), [{ id: 1 }])
       }
       assert.deepEqual(
-        await rows(db, `SELECT kind, issue_id FROM record_marks WHERE kind = 'registry'`),
+        await trial.rows(`SELECT kind, issue_id FROM record_marks WHERE kind = 'registry'`),
         [{ issue_id: '', kind: 'registry' }],
       )
-      assert.deepEqual(await rows(db, 'PRAGMA foreign_key_check'), [])
-      assert.deepEqual(await rows(db, 'PRAGMA integrity_check'), [{ integrity_check: 'ok' }])
-    } finally {
-      await opened.close()
-    }
-  })
+      await trial.holds()
+    }))
 
-  it('keeps the order the rows were written in for ORDER BY rowid', async () => {
-    let { db, migrations, opened } = await seededBeforeCuids()
-    try {
-      let before = await rows(db, 'SELECT form_key FROM articles ORDER BY id')
-      await db.migrate(migrations, { to: CUIDS })
-      assert.deepEqual(await rows(db, 'SELECT form_key FROM articles ORDER BY rowid'), before)
-    } finally {
-      await opened.close()
-    }
-  })
+  it('keeps the order the rows were written in for ORDER BY rowid', () =>
+    tryCuids(async ({ rows, up }) => {
+      let before = await rows('SELECT form_key FROM articles ORDER BY id')
+      await up()
+      assert.deepEqual(await rows('SELECT form_key FROM articles ORDER BY rowid'), before)
+    }))
 
-  it('marks the record from the rebuilt tables, the Registr by an empty issue', async () => {
-    let { db, migrations, opened } = await seededBeforeCuids()
-    try {
-      await db.migrate(migrations, { to: CUIDS })
-      let [issue] = await rows(db, 'SELECT id FROM issues')
-      await db.exec(sql`DELETE FROM record_marks`)
+  it('marks the record from the rebuilt tables, the Registr by an empty issue', () =>
+    tryCuids(async ({ database, rows, up }) => {
+      await up()
+      let [issue] = await rows('SELECT id FROM issues')
+      await database.exec(sql`DELETE FROM record_marks`)
 
-      await db.exec(
+      await database.exec(
         sql`UPDATE articles SET name = 'Jídelna po roce' WHERE form_key = 'form-b-first'`,
       )
-      await db.exec(sql`UPDATE links SET revoked_at = ${LATER} WHERE key = 'k7Qm2xR4pT9a'`)
+      await database.exec(sql`UPDATE links SET revoked_at = ${LATER} WHERE key = 'k7Qm2xR4pT9a'`)
 
-      assert.deepEqual(await rows(db, 'SELECT kind, issue_id FROM record_marks ORDER BY kind'), [
+      assert.deepEqual(await rows('SELECT kind, issue_id FROM record_marks ORDER BY kind'), [
         { issue_id: String(issue?.['id']), kind: 'evidence' },
         { issue_id: '', kind: 'registry' },
       ])
-    } finally {
-      await opened.close()
-    }
-  })
+    }))
 
-  it('refuses a row without an ID', async () => {
-    let { db, migrations, opened } = await seededBeforeCuids()
-    try {
-      await db.migrate(migrations, { to: CUIDS })
+  it('refuses a row without an ID', () =>
+    tryCuids(async ({ database, up }) => {
+      await up()
       await assert.rejects(
-        db.exec(sql`INSERT INTO public_mail_log (kind, sent_at) VALUES ('welcome', ${AT})`),
+        database.exec(sql`INSERT INTO public_mail_log (kind, sent_at) VALUES ('welcome', ${AT})`),
       )
-    } finally {
-      await opened.close()
-    }
-  })
+    }))
 
-  it('rolls back to counted integers in the order the rows were written', async () => {
-    let { db, migrations, opened } = await seededBeforeCuids()
-    try {
-      let countsBefore = await counts(db)
-      let referencesBefore = await references(db)
-      let orderBefore = await rows(db, 'SELECT form_key FROM articles ORDER BY id')
-      await db.migrate(migrations, { to: CUIDS })
+  it('rolls back to counted integers in the order the rows were written', () =>
+    tryCuids(async (trial) => {
+      let countsBefore = await trial.counts(EVERY_TABLE)
+      let referencesBefore = await references(trial)
+      let orderBefore = await trial.rows('SELECT form_key FROM articles ORDER BY id')
+      await trial.up()
 
-      await db.migrate(migrations, { direction: 'down', step: 1 })
+      await trial.down()
 
-      assert.deepEqual(await counts(db), countsBefore)
-      assert.deepEqual(await references(db), referencesBefore)
-      assert.deepEqual(await rows(db, 'SELECT form_key FROM articles ORDER BY id'), orderBefore)
-      for (let row of await rows(db, 'SELECT id FROM issues')) {
+      assert.deepEqual(await trial.counts(EVERY_TABLE), countsBefore)
+      assert.deepEqual(await references(trial), referencesBefore)
+      assert.deepEqual(await trial.rows('SELECT form_key FROM articles ORDER BY id'), orderBefore)
+      for (let row of await trial.rows('SELECT id FROM issues')) {
         assert.equal(typeof row['id'], 'number')
       }
       assert.deepEqual(
-        await rows(db, `SELECT kind, issue_id FROM record_marks WHERE kind = 'registry'`),
+        await trial.rows(`SELECT kind, issue_id FROM record_marks WHERE kind = 'registry'`),
         [{ issue_id: 0, kind: 'registry' }],
       )
-      assert.deepEqual(await rows(db, 'PRAGMA foreign_key_check'), [])
-    } finally {
-      await opened.close()
-    }
-  })
+      await trial.holds()
+    }))
 })
