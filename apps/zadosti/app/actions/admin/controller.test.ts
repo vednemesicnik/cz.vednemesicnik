@@ -3,7 +3,8 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
-import { notNull } from 'remix/data-table'
+import { readRow } from '@vednemesicnik/server-kit/row-reader.server.ts'
+import { notNull, sql } from 'remix/data-table'
 import { after, before, describe, it } from 'remix/test'
 
 import {
@@ -17,7 +18,6 @@ import {
 import { createSignedInUntilCookie } from '../../auth/session.server.ts'
 import { type OpenDatabase, openDatabase } from '../../data/database.server.ts'
 import { createPersonStore } from '../../data/people.server.ts'
-import { createRequestStore } from '../../data/requests.server.ts'
 import { administrators, requests, sessions } from '../../data/schema.generated.ts'
 import type { Environment } from '../../environment.server.ts'
 import {
@@ -864,11 +864,9 @@ describe('the requests', () => {
 
     await browser.post(routes.admin.requests.resendMail.href({ id: id }), { _csrf: token })
     assert.equal(mailer.sent.length, sentBefore + 1)
-    let stored = await createRequestStore(connection.database).findVerified(id)
-    assert.match(
-      mailer.sent.at(-1)?.idempotencyKey ?? '',
-      new RegExp(`^zadosti-done:${stored?.rowid}:`),
-    )
+    let stored = await connection.database.exec(sql`SELECT rowid FROM requests WHERE id = ${id}`)
+    let rowid = readRow('requests', stored.rows![0]!).integer('rowid')
+    assert.match(mailer.sent.at(-1)?.idempotencyKey ?? '', new RegExp(`^zadosti-done:${rowid}:`))
     let sent = await (await browser.get(routes.admin.requests.show.href({ id: id }))).text()
     assert.match(sent, /E-mail o\u00a0založení účtu byl odeslán\./)
     assert.match(sent, /E-mail o\u00a0založení účtu odeslán/)

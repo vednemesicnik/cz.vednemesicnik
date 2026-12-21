@@ -618,7 +618,7 @@ describe('the applicant’s request', () => {
 
   it('leads a form sent again to the request its first send made, with no second code', async () => {
     let email = 'martina.vesela@external.test'
-    let codes = () => zadosti.mailer.sent.filter((message) => message.to === email).length
+    let codesSent = () => zadosti.mailer.sent.filter((message) => message.to === email).length
     let browser = browserOf(zadosti)
     let formKey = formKeyOf(await (await browser.get('/form/account')).text())
     assert.equal(formKey.length, 43)
@@ -636,7 +636,7 @@ describe('the applicant’s request', () => {
     })
     assert.equal(again.status, 303)
     assert.equal(again.headers.get('Location'), '/form/account/code')
-    assert.equal(codes(), 1)
+    assert.equal(codesSent(), 1)
     assert.equal(await requestsFrom(email), 1)
     assert.equal(await zadosti.database.count(limitEvents), eventsBefore)
     assert.match(
@@ -651,7 +651,7 @@ describe('the applicant’s request', () => {
     )
     let afterVerified = await browserOf(zadosti).post('/form/account', { ...PETR, email, formKey })
     assert.equal(afterVerified.status, 303)
-    assert.equal(codes(), 2)
+    assert.equal(codesSent(), 2)
     assert.equal(await requestsFrom(email), 2)
   })
 
