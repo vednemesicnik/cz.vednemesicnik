@@ -63,8 +63,9 @@ on it are [Publikace](../../apps/publikace/AGENTS.md), [Žádosti](../../apps/za
   `@vednemesicnik/ui`'s `ErrorPage` in place of a bare 403, 404 or 405 and of an error the router
   let through, which it logs and reports; a script, another app and an asset keep the bare answer.
   A route therefore answers a bare `text/plain` refusal and draws a page only where it has more to
-  say. Each app's `wayOn` (`app/error-way.ts`) decides from the address and the status alone where
-  the page leads, since after a 500 there is no session to ask (log 0177).
+  say. Each app's `wayOn` (`app/error-way.ts`) decides where the page leads from the address, the
+  status and whether a form was sent, and nothing else, since after a 500 there is no session to
+  ask (log 0177).
 - **`report.ts`** — `ReportError`, the shape of the host's error tracking, and `ignoreErrors`.
 - **`log-line.ts`** — `logLine(text)`, a text from outside as one bounded line for the log.
 - **`client-address.ts`** — `clientAddress(request, environment)`, whom a limit per IP address

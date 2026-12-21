@@ -22,7 +22,7 @@ screen the moment it becomes a page.
 - **A person is told from a script by `Accept`.** A browser and the runtime both name `text/html`;
   a script's `fetch` and another app's server do not, and get the bare line.
 - **The page depends on nothing that may have failed.** It has no header with the signed-in
-  person, and where it leads is decided from the address and the status alone (`app/error-way.ts`),
+  person, and where it leads is decided from the address, the status and whether a form was sent (`app/error-way.ts`),
   so nobody without an account is led to a sign-in from a guest's, an applicant's or an author's
   address.
 - **The page on screen wins where it says a failed send itself.** `resolvePage`

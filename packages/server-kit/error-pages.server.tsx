@@ -24,8 +24,9 @@ export type ErrorPagesOptions = {
   assets: DocumentAssets
   reportError: ReportError
   /**
-   * Where the page sends the person, by the address and the status alone: it is asked after the
-   * database or the session may have failed, and outside the router.
+   * Where the page sends the person, by the address, the status and whether a form was sent, and
+   * nothing else: it is asked after the database or the session may have failed, and outside the
+   * router.
    */
   wayOn: (failure: PageFailure) => WayOn
 }
