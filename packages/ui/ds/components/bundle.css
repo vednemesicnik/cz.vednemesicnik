@@ -717,22 +717,6 @@ a.vdm-sidebar__version:hover { background: var(--bg-tertiary); color: var(--text
 .vdm-brandhead__end strong { display: block; font-weight: var(--font-weight-semibold); color: var(--text-primary); }
 @media (min-width: 768px) { .vdm-brandhead { padding: 20px 32px 14px; } }
 
-/* ---------- Page foot ----------
-   The last row of a page without the panel that a reader of the app's manual sees (a sign-in, a public form and its steps,
-   a guest's page): the way to the manual, the counterpart of the brand head at the top. The page is a
-   column at least the window's height and the foot is its last child, so on a short page it stands on the window's
-   bottom edge and on a long one after the content: one place at every width, never pinned over the content. A hairline
-   across the page over it, like the one under .vdm-brandhead, tells it from the page's last step: a form still ends with
-   its button. __link is centred, 13px in --text-secondary, a 44px tap target, the external-link icon at 1em and the
-   hidden new-tab note like the panel's Manuál; the manual opens in a new tab, so what the page holds stays filled in.
-   It carries the manual and nothing else, and only where the page's reader has a chapter in it. Padding 20px below 768px, 32px from 768px, as the brand head.
-   Rozhodnuto 18. 12. 2026. */
-.vdm-pagefoot { box-sizing: border-box; display: flex; justify-content: center; margin-top: auto; padding: 4px 20px 8px; border-top: 1px solid var(--border); font-family: var(--font-family); font-size: 13px; line-height: 1.5; }
-.vdm-pagefoot__link { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 8px; border-radius: var(--radius-lg); color: var(--text-secondary); text-decoration: none; transition: background-color var(--transition-fast), color var(--transition-fast); }
-.vdm-pagefoot__link:hover { background: var(--bg-tertiary); color: var(--text-primary); }
-.vdm-pagefoot__link svg { flex: none; }
-@media (min-width: 768px) { .vdm-pagefoot { padding: 4px 32px 8px; } }
-
 /* ---------- Tabs ---------- */
 .vdm-tabs { display: flex; gap: 24px; border-bottom: 1px solid var(--border); font-family: var(--font-family); font-size: var(--font-size-sm); }
 .vdm-tabs__tab { padding: 8px 0 10px; margin-bottom: -1px; border-bottom: 2px solid transparent; color: var(--text-secondary); text-decoration: none; }
