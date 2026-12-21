@@ -24,8 +24,11 @@ page as if nothing had happened.
   again. A failed `GET` still shows the error page when the server answered with one.
 - **The step after a failed send leads to the page the person was on**, which is the address of the
   request that drew it. Settings drawn after a refused form stands at an address that takes only
-  that form, so it names its own (`pageHref`), and Schůzky's card after a vote through the open link,
+  that form, so it names its own (`pageHref`), as does the page Žádosti answers an action with when a
+  group could not be asked, and Schůzky's card after a vote through the open link,
   drawn once, names none.
+- **The dialog's Callout hides only an older error**, not a warning that still holds, such as
+  Schůzky's that no Meet link can be added later. In Publikace two warnings stay for the same reason.
 - **A page that says its own sends keeps saying them.** Žádosti's applicant's pages have
   `NoAnswerMessage`; on the code step the toast says only that a page did not open
   (`isSendSaidByPage`).
