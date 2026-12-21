@@ -1,16 +1,30 @@
 import { randomBytes } from 'node:crypto'
 import type { Database } from 'remix/data-table'
-import { sql } from 'remix/data-table'
+import { and, eq, isNull, notNull, or, sql } from 'remix/data-table'
 import { oneAtATime } from '@vednemesicnik/server-kit/database.server.ts'
 import { newKey } from '@vednemesicnik/server-kit/key.server.ts'
 import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
+import { readTableRows } from '@vednemesicnik/server-kit/row-reader.server.ts'
 
 import type { StoredEvent } from '../calendar/calendar.server.ts'
 import { isOnProposedDate } from '../domain/date-change.ts'
-import { parseStamp, pragueDate, pragueInstant, stamp } from '../domain/time.ts'
-import { type CancelAttempt, cancelAttemptOf, DELETE_PENDING } from './event-delete.server.ts'
+import { pragueDate, pragueInstant, stamp } from '../domain/time.ts'
+import {
+  type CancelAttempt,
+  cancelAttemptOf,
+  isLiveEvent,
+  NO_DELETE_PENDING,
+} from './event-delete.server.ts'
 import { endDetailChanges } from './event-detail-changes.server.ts'
 import { move, stateIn } from './meeting-moves.server.ts'
+import {
+  calendarEvents,
+  type CalendarEventsRow,
+  meetings,
+  openLinks,
+  slots,
+} from './schema.generated.ts'
+import { wallClock } from './slots.server.ts'
 
 /**
  * A meeting's event in the calendar (`architecture.md` § Confirming a date, § Keeping the event
@@ -31,7 +45,7 @@ const NOT_MOVED = new Error('The meeting did not move.')
 /** Runs `write` as one transaction that rolls back whole when it throws `NOT_MOVED`. */
 async function unlessNotMoved(
   database: Database,
-  write: (db: Database) => Promise<void>,
+  write: (transaction: Database) => Promise<void>,
 ): Promise<boolean> {
   try {
     await oneAtATime(database, () => database.transaction(write))
@@ -191,31 +205,59 @@ export function newEventId(): string {
     .padStart(32, '0')
 }
 
-function wallClock(time: Temporal.PlainDateTime): string {
-  return time.toString({ smallestUnit: 'minute' })
+/** An event written before the app kept its calendar's id reads as one with none. */
+function calendarOf(row: CalendarEventsRow): EventCalendar {
+  return { id: row.calendar_id ?? '', name: row.calendar_name }
 }
 
-function calendarOf(row: Record<string, unknown>): EventCalendar {
-  return { id: String(row['calendar_id'] ?? ''), name: String(row['calendar_name']) }
+function sentAttemptOf(row: CalendarEventsRow): SentAttempt {
+  return {
+    attemptedAt: Temporal.Instant.from(row.attempted_at),
+    calendar: calendarOf(row),
+    endsAt: Temporal.PlainDateTime.from(row.ends_at),
+    eventId: row.event_id,
+    hasMeet: row.has_meet,
+    requestId: row.request_id,
+    slotId: row.slot_id,
+    startsAt: Temporal.PlainDateTime.from(row.starts_at),
+  }
 }
 
-function attemptOf(row: Record<string, unknown>): Attempt {
+function confirmedEventOf(row: CalendarEventsRow): ConfirmedEvent {
+  /* `finish` writes the two together. */
+  if (row.created_at === null) throw new Error('An event is made with no time it was made at.')
   return {
     calendar: calendarOf(row),
-    endsAt: Temporal.PlainDateTime.from(String(row['ends_at'])),
-    eventId: String(row['event_id']),
-    hasMeet: row['has_meet'] === 1,
-    requestId: String(row['request_id']),
-    slotId: typeof row['slot_id'] === 'string' ? row['slot_id'] : null,
-    startsAt: Temporal.PlainDateTime.from(String(row['starts_at'])),
+    cancelAttempt: cancelAttemptOf(row),
+    confirmedAt: Temporal.Instant.from(row.created_at),
+    endsAt: Temporal.PlainDateTime.from(row.ends_at),
+    etag: row.etag,
+    eventId: row.event_id,
+    hasMeet: row.has_meet,
+    htmlLink: row.html_link,
+    isMoved: row.is_moved,
+    meetLink: row.meet_link,
+    slotId: row.slot_id,
+    startsAt: Temporal.PlainDateTime.from(row.starts_at),
   }
 }
 
-function sentAttemptOf(row: Record<string, unknown>): SentAttempt {
+function deletedEventOf(row: CalendarEventsRow, deletedAt: string): DeletedEvent {
   return {
-    ...attemptOf(row),
-    attemptedAt: parseStamp(row['attempted_at']) ?? Temporal.Instant.fromEpochMilliseconds(0),
+    deletedAt: Temporal.Instant.from(deletedAt),
+    endsAt: Temporal.PlainDateTime.from(row.ends_at),
+    slotId: row.slot_id,
+    startsAt: Temporal.PlainDateTime.from(row.starts_at),
   }
+}
+
+/** The pending attempt `eventId` of meeting `key`. */
+function isAttempt(key: string, eventId: string) {
+  return and(
+    eq(calendarEvents.meeting_key, key),
+    eq(calendarEvents.event_id, eventId),
+    eq(calendarEvents.status, 'pending'),
+  )
 }
 
 /**
@@ -226,6 +268,7 @@ export async function eventsOf(
   database: Database,
   key: string,
 ): Promise<{ deleted: DeletedEvent | null; event: ConfirmedEvent | null }> {
+  /* In SQL, because the builder has no `rowid`, which tells the newest tombstone. */
   let found = await database.exec(
     sql`SELECT * FROM calendar_events
       WHERE meeting_key = ${key} AND (status = 'created' OR deleted_at IS NOT NULL)
@@ -233,29 +276,9 @@ export async function eventsOf(
   )
   let event: ConfirmedEvent | null = null
   let deleted: DeletedEvent | null = null
-  for (let row of found.rows ?? []) {
-    let startsAt = Temporal.PlainDateTime.from(String(row['starts_at']))
-    let endsAt = Temporal.PlainDateTime.from(String(row['ends_at']))
-    let deletedAt = parseStamp(row['deleted_at'])
-    let slotId = typeof row['slot_id'] === 'string' ? row['slot_id'] : null
-    if (deletedAt !== null) {
-      deleted ??= { deletedAt, endsAt, slotId, startsAt }
-    } else {
-      event = {
-        calendar: calendarOf(row),
-        cancelAttempt: cancelAttemptOf(row),
-        confirmedAt: parseStamp(row['created_at']) ?? Temporal.Instant.fromEpochMilliseconds(0),
-        endsAt,
-        etag: typeof row['etag'] === 'string' ? row['etag'] : null,
-        eventId: String(row['event_id']),
-        hasMeet: row['has_meet'] === 1,
-        htmlLink: typeof row['html_link'] === 'string' ? row['html_link'] : null,
-        isMoved: row['is_moved'] === 1,
-        meetLink: typeof row['meet_link'] === 'string' ? row['meet_link'] : null,
-        slotId,
-        startsAt,
-      }
-    }
+  for (let row of readTableRows(calendarEvents, found)) {
+    if (row.deleted_at !== null) deleted ??= deletedEventOf(row, row.deleted_at)
+    else event = confirmedEventOf(row)
   }
   return { deleted, event }
 }
@@ -266,30 +289,39 @@ export async function eventsOf(
  * `calendar/confirm-date.server.ts`).
  */
 export async function hasLiveEvent(
-  db: Database,
+  transaction: Database,
   key: string,
   dropping: AttemptSent | null,
 ): Promise<boolean> {
-  let live = await db.exec(
-    sql`SELECT status, event_id, attempted_at FROM calendar_events
-      WHERE meeting_key = ${key} AND deleted_at IS NULL`,
-  )
-  return (live.rows ?? []).some(
-    (row) =>
-      dropping === null ||
-      row['status'] !== 'pending' ||
-      row['event_id'] !== dropping.eventId ||
-      row['attempted_at'] !== stamp(dropping.attemptedAt),
+  let row = await liveRow(transaction, key)
+  if (row === null) return false
+  return (
+    dropping === null ||
+    row.status !== 'pending' ||
+    row.event_id !== dropping.eventId ||
+    row.attempted_at !== stamp(dropping.attemptedAt)
   )
 }
 
+/** The attempt or the event of meeting `key` that is not a tombstone; there is one at most. */
+function liveRow(database: Database, key: string): Promise<CalendarEventsRow | null> {
+  return database.findOne(calendarEvents, {
+    where: and(eq(calendarEvents.meeting_key, key), isNull(calendarEvents.deleted_at)),
+  })
+}
+
 /** Drops one sending of an attempt, inside the caller's transaction. */
-export async function dropAttempt(db: Database, key: string, sent: AttemptSent): Promise<void> {
-  await db.exec(
-    sql`DELETE FROM calendar_events
-      WHERE meeting_key = ${key} AND event_id = ${sent.eventId} AND status = 'pending'
-        AND attempted_at = ${stamp(sent.attemptedAt)}`,
-  )
+export async function dropAttempt(
+  transaction: Database,
+  key: string,
+  sent: AttemptSent,
+): Promise<void> {
+  await transaction.deleteMany(calendarEvents, {
+    where: and(
+      isAttempt(key, sent.eventId),
+      eq(calendarEvents.attempted_at, stamp(sent.attemptedAt)),
+    ),
+  })
 }
 
 /**
@@ -305,64 +337,57 @@ export function createCalendarEventStore(database: Database): CalendarEventStore
   return {
     begin({ at, calendar, hasMeet, key, retaking, slotId }) {
       return oneAtATime(database, () =>
-        database.transaction(async (db): Promise<BeginResult> => {
-          let state = await stateIn(db, key, at)
+        database.transaction(async (transaction): Promise<BeginResult> => {
+          let state = await stateIn(transaction, key, at)
           if (state !== 'voting' && state !== 'pick') return { status: 'not-open' }
 
-          let live = await db.exec(
-            sql`SELECT * FROM calendar_events WHERE meeting_key = ${key} AND deleted_at IS NULL`,
-          )
-          let row = live.rows?.[0]
-          if (row !== undefined) {
-            if (row['status'] !== 'pending') return { status: 'not-open' }
+          let row = await liveRow(transaction, key)
+          if (row !== null) {
+            if (row.status !== 'pending') return { status: 'not-open' }
             let earlier = sentAttemptOf(row)
             if (Temporal.Instant.compare(at, earlier.attemptedAt.add(IN_FLIGHT)) < 0) {
               return { status: 'in-flight' }
             }
-            if (row['event_id'] !== retaking) return { attempt: earlier, status: 'pending' }
+            if (row.event_id !== retaking) return { attempt: earlier, status: 'pending' }
             if (Temporal.Instant.compare(pragueInstant(earlier.startsAt), at) > 0) {
-              await db.exec(
-                sql`UPDATE calendar_events SET attempted_at = ${stamp(at)}
-                  WHERE meeting_key = ${key} AND event_id = ${earlier.eventId}
-                    AND status = 'pending'`,
-              )
+              await transaction.update(calendarEvents, row.id, { attempted_at: stamp(at) })
               return { attempt: earlier, status: 'started' }
             }
-            await db.exec(
-              sql`DELETE FROM calendar_events
-                WHERE meeting_key = ${key} AND event_id = ${earlier.eventId} AND status = 'pending'`,
-            )
+            await transaction.delete(calendarEvents, row.id)
           }
 
-          let slot = await db.exec(
-            sql`SELECT slots.starts_at, meetings.duration_minutes
-              FROM slots JOIN meetings ON meetings.key = slots.meeting_key
-              WHERE slots.id = ${slotId} AND slots.meeting_key = ${key}`,
-          )
-          let startsAtText = slot.rows?.[0]?.['starts_at']
-          if (typeof startsAtText !== 'string') return { status: 'unknown-slot' }
-          let startsAt = Temporal.PlainDateTime.from(startsAtText)
+          let slot = await transaction.findOne(slots, { where: { id: slotId, meeting_key: key } })
+          let meeting = await transaction.find(meetings, { key })
+          if (slot === null || meeting === null) return { status: 'unknown-slot' }
+          let startsAt = Temporal.PlainDateTime.from(slot.starts_at)
           if (Temporal.Instant.compare(pragueInstant(startsAt), at) <= 0) {
             return { status: 'begun' }
           }
 
           let attempt: Attempt = {
             calendar: { id: calendar.id, name: calendar.name },
-            endsAt: startsAt.add({ minutes: Number(slot.rows?.[0]?.['duration_minutes']) }),
+            endsAt: startsAt.add({ minutes: meeting.duration_minutes }),
             eventId: newEventId(),
             hasMeet,
             requestId: newKey(),
             slotId,
             startsAt,
           }
-          await db.exec(
-            sql`INSERT INTO calendar_events (id, meeting_key, slot_id, calendar, calendar_id,
-                calendar_name, event_id, request_id, status, starts_at, ends_at, has_meet,
-                attempted_at)
-              VALUES (${newRowId()}, ${key}, ${slotId}, 'association', ${calendar.id}, ${calendar.name},
-                ${attempt.eventId}, ${attempt.requestId}, 'pending', ${wallClock(attempt.startsAt)}, ${wallClock(attempt.endsAt)},
-                ${hasMeet ? 1 : 0}, ${stamp(at)})`,
-          )
+          await transaction.create(calendarEvents, {
+            attempted_at: stamp(at),
+            calendar: 'association',
+            calendar_id: calendar.id,
+            calendar_name: calendar.name,
+            ends_at: wallClock(attempt.endsAt),
+            event_id: attempt.eventId,
+            has_meet: hasMeet,
+            id: newRowId(),
+            meeting_key: key,
+            request_id: attempt.requestId,
+            slot_id: slotId,
+            starts_at: wallClock(attempt.startsAt),
+            status: 'pending',
+          })
           return { attempt, status: 'started' }
         }),
       )
@@ -370,128 +395,131 @@ export function createCalendarEventStore(database: Database): CalendarEventStore
 
     drop(key, eventId) {
       return oneAtATime(database, async () => {
-        await database.exec(
-          sql`DELETE FROM calendar_events
-            WHERE meeting_key = ${key} AND event_id = ${eventId} AND status = 'pending'`,
-        )
+        await database.deleteMany(calendarEvents, { where: isAttempt(key, eventId) })
       })
     },
 
     finish({ at, event, key }) {
-      return unlessNotMoved(database, async (db) => {
-        let updated = await db.exec(
-          sql`UPDATE calendar_events SET status = 'created',
-                etag = ${event.etag}, html_link = ${event.htmlLink}, meet_link = ${event.meetLink},
-                starts_at = ${wallClock(event.start)}, ends_at = ${wallClock(event.end)},
-                created_at = ${stamp(at)}
-              WHERE meeting_key = ${key} AND event_id = ${event.eventId} AND status = 'pending'
-                AND deleted_at IS NULL`,
+      return unlessNotMoved(database, async (transaction) => {
+        let updated = await transaction.updateMany(
+          calendarEvents,
+          {
+            created_at: stamp(at),
+            ends_at: wallClock(event.end),
+            etag: event.etag,
+            html_link: event.htmlLink,
+            meet_link: event.meetLink,
+            starts_at: wallClock(event.start),
+            status: 'created',
+          },
+          { where: and(isAttempt(key, event.eventId), isNull(calendarEvents.deleted_at)) },
         )
-        if ((updated.affectedRows ?? 0) === 0) throw NOT_MOVED
-        await db.exec(
-          sql`DELETE FROM calendar_events
-              WHERE meeting_key = ${key} AND deleted_at IS NOT NULL`,
-        )
+        if (updated.affectedRows === 0) throw NOT_MOVED
+        await transaction.deleteMany(calendarEvents, {
+          where: and(eq(calendarEvents.meeting_key, key), notNull(calendarEvents.deleted_at)),
+        })
+        let meeting = await transaction.find(meetings, { key })
+        if (meeting === null) throw NOT_MOVED
         let today = pragueDate(at).toString()
-        let isMoved = await move(
-          db,
-          key,
-          'confirmed',
-          at,
-          sql`, deadline = MIN(deadline, ${today})`,
-        )
-        if (!isMoved) throw NOT_MOVED
+        let deadline = meeting.deadline < today ? meeting.deadline : today
+        if (!(await move(transaction, key, 'confirmed', at, { deadline }))) throw NOT_MOVED
       })
     },
 
     async hadOpenLink(key) {
-      let found = await database.exec(
-        sql`SELECT 1 FROM open_links WHERE meeting_key = ${key} LIMIT 1`,
-      )
-      return (found.rows ?? []).length > 0
+      return (await database.findOne(openLinks, { where: { meeting_key: key } })) !== null
     },
 
     async pending(key) {
-      let found = await database.exec(
-        sql`SELECT * FROM calendar_events
-          WHERE meeting_key = ${key} AND status = 'pending' AND deleted_at IS NULL`,
-      )
-      let row = found.rows?.[0]
-      return row === undefined ? null : sentAttemptOf(row)
+      let row = await liveRow(database, key)
+      return row?.status === 'pending' ? sentAttemptOf(row) : null
     },
 
     async takeBack({ attemptedAt, eventId, key, resentAt }) {
       await oneAtATime(database, () =>
-        database.exec(
-          sql`UPDATE calendar_events SET attempted_at = ${stamp(attemptedAt)}
-            WHERE meeting_key = ${key} AND event_id = ${eventId} AND status = 'pending'
-              AND attempted_at = ${stamp(resentAt)}`,
+        database.updateMany(
+          calendarEvents,
+          { attempted_at: stamp(attemptedAt) },
+          {
+            where: and(isAttempt(key, eventId), eq(calendarEvents.attempted_at, stamp(resentAt))),
+          },
         ),
       )
     },
 
     takeFound({ event, key, previousEtag }) {
       return oneAtATime(database, () =>
-        database.transaction(async (db) => {
+        database.transaction(async (transaction) => {
+          let row = await transaction.findOne(calendarEvents, {
+            where: and(
+              isLiveEvent({ eventId: event.eventId, key }),
+              eq(calendarEvents.etag, previousEtag),
+            ),
+          })
+          let meeting = await transaction.find(meetings, { key })
+          if (row === null || meeting === null) return
+
           let start = wallClock(event.start)
           let end = wallClock(event.end)
-          let proposed = await db.exec(
-            sql`SELECT slots.id, meetings.duration_minutes
-              FROM slots JOIN meetings ON meetings.key = slots.meeting_key
-              WHERE slots.meeting_key = ${key} AND slots.starts_at = ${start}`,
+          let slot = await transaction.findOne(slots, {
+            where: { meeting_key: key, starts_at: start },
+          })
+          let isOnDate = isOnProposedDate(
+            { endsAt: event.end, startsAt: event.start },
+            event.start,
+            meeting.duration_minutes,
           )
-          let date = proposed.rows?.[0]
-          let isOnDate =
-            date !== undefined &&
-            isOnProposedDate(
-              { endsAt: event.end, startsAt: event.start },
-              event.start,
-              Number(date['duration_minutes']),
-            )
-          let chosen = isOnDate
-            ? sql`slot_id = ${String(date!['id'])}, is_moved = 0`
-            : sql`is_moved = CASE WHEN starts_at <> ${start} OR ends_at <> ${end}
-                THEN 1 ELSE is_moved END`
-          let updated = await db.exec(
-            sql`UPDATE calendar_events SET ${chosen},
-                starts_at = ${start}, ends_at = ${end}, etag = ${event.etag},
-                html_link = ${event.htmlLink}, meet_link = ${event.meetLink}
-              WHERE meeting_key = ${key} AND event_id = ${event.eventId} AND status = 'created'
-                AND deleted_at IS NULL AND etag IS ${previousEtag}`,
-          )
+          let chosen = isOnDate ? slot : null
+          let isAtAnotherTime = row.starts_at !== start || row.ends_at !== end
+          await transaction.update(calendarEvents, row.id, {
+            ends_at: end,
+            etag: event.etag,
+            html_link: event.htmlLink,
+            is_moved: chosen === null && (row.is_moved || isAtAnotherTime),
+            meet_link: event.meetLink,
+            slot_id: chosen === null ? row.slot_id : chosen.id,
+            starts_at: start,
+          })
           /* With the `etag`, which answers `unchanged` from now on: the texts cannot come later. */
-          if ((updated.affectedRows ?? 0) > 0 && event.etag !== previousEtag) {
-            await endDetailChanges(db, { changeId: event.changeId, eventId: event.eventId, key })
+          if (event.etag !== previousEtag) {
+            await endDetailChanges(transaction, {
+              changeId: event.changeId,
+              eventId: event.eventId,
+              key,
+            })
           }
         }),
       )
     },
 
     tombstone({ at, eventId, key }) {
-      return unlessNotMoved(database, async (db) => {
-        let marked = await db.exec(
-          sql`UPDATE calendar_events SET deleted_at = ${stamp(at)}
-              WHERE meeting_key = ${key} AND event_id = ${eventId} AND status = 'created'
-                AND deleted_at IS NULL AND NOT ${DELETE_PENDING}`,
+      return unlessNotMoved(database, async (transaction) => {
+        let marked = await transaction.updateMany(
+          calendarEvents,
+          { deleted_at: stamp(at) },
+          { where: and(isLiveEvent({ eventId, key }), NO_DELETE_PENDING) },
         )
-        if ((marked.affectedRows ?? 0) === 0) throw NOT_MOVED
-        let isMoved = await move(db, key, 'pick', at)
-        if (!isMoved) throw NOT_MOVED
+        if (marked.affectedRows === 0) throw NOT_MOVED
+        if (!(await move(transaction, key, 'pick', at))) throw NOT_MOVED
       })
     },
 
     async toRead() {
-      let found = await database.exec(
-        sql`SELECT meetings.key, calendar_events.status FROM meetings
-          JOIN calendar_events ON calendar_events.meeting_key = meetings.key
-          WHERE calendar_events.deleted_at IS NULL
-            AND (meetings.state = 'confirmed' OR calendar_events.status = 'pending')
-          ORDER BY calendar_events.starts_at, meetings.key`,
-      )
-      let keysOf = (status: string) =>
-        (found.rows ?? [])
-          .filter((row) => row['status'] === status)
-          .map((row) => String(row['key']))
+      let found = await database
+        .query(meetings)
+        .join(calendarEvents, eq(calendarEvents.meeting_key, meetings.key))
+        .where(
+          and(
+            isNull(calendarEvents.deleted_at),
+            or(eq(meetings.state, 'confirmed'), eq(calendarEvents.status, 'pending')),
+          ),
+        )
+        .orderBy(calendarEvents.starts_at)
+        .orderBy(meetings.key)
+        .select({ key: meetings.key, status: calendarEvents.status })
+        .all()
+      let keysOf = (status: CalendarEventsRow['status']) =>
+        found.filter((row) => row.status === status).map((row) => row.key)
       return { confirmed: keysOf('created'), pending: keysOf('pending') }
     },
   }

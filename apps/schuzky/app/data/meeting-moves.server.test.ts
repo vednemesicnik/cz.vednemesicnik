@@ -1,11 +1,17 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
-import { sql } from 'remix/data-table'
+import { and, eq, sql } from 'remix/data-table'
 import { after, beforeEach, describe, it } from 'remix/test'
 
-import { MEETING_MOVES, type MeetingState, stateOn } from '../domain/meeting-state.ts'
+import {
+  MEETING_MOVES,
+  MEETING_STATES,
+  type MeetingState,
+  stateOn,
+} from '../domain/meeting-state.ts'
 import { migrateDatabase, type OpenDatabase, openDatabase } from './database.server.ts'
-import { effectiveState, move, stateIn } from './meeting-moves.server.ts'
+import { effectiveState, isReadAs, move, stateIn } from './meeting-moves.server.ts'
 import { createMeetingStore, type MeetingStore } from './meetings.server.ts'
+import { meetings as meetingsTable } from './schema.generated.ts'
 
 /* 1 December in Prague; the meetings' last day of voting is 7 December. */
 const AT = Temporal.Instant.from('2026-12-01T09:00:00Z')
@@ -43,13 +49,12 @@ async function created(): Promise<string> {
   return result.status === 'created' ? result.key : ''
 }
 
-async function stored(key: string): Promise<string> {
-  let found = await opened!.database.exec(sql`SELECT state FROM meetings WHERE key = ${key}`)
-  return String(found.rows?.[0]?.['state'])
+async function stored(key: string): Promise<MeetingState | undefined> {
+  return (await opened!.database.find(meetingsTable, { key }))?.state
 }
 
 async function storeAs(key: string, state: MeetingState): Promise<void> {
-  await opened!.database.exec(sql`UPDATE meetings SET state = ${state} WHERE key = ${key}`)
+  await opened!.database.update(meetingsTable, { key }, { state })
 }
 
 describe("a meeting's state", () => {
@@ -74,19 +79,22 @@ describe("a meeting's state", () => {
     assert.equal(await stored(key), 'voting')
   })
 
-  it('says in SQL what stateOn says, for every stored state on either side of the deadline', async () => {
+  it('asks the database what stateOn says, for every stored state on either side of the deadline', async () => {
     let key = await created()
-    for (let state of Object.keys(MEETING_MOVES) as MeetingState[]) {
+    for (let state of MEETING_STATES) {
       await storeAs(key, state)
       for (let today of [DEADLINE, DEADLINE.add({ days: 1 })]) {
         let found = await opened!.database.exec(
           sql`SELECT ${effectiveState(today)} AS state FROM meetings WHERE key = ${key}`,
         )
-        assert.equal(
-          found.rows?.[0]?.['state'],
-          stateOn({ deadline: DEADLINE, state }, today),
-          `${state} on ${today}`,
-        )
+        let expected = stateOn({ deadline: DEADLINE, state }, today)
+        assert.equal(found.rows?.[0]?.['state'], expected, `${state} on ${today}`)
+        for (let asked of MEETING_STATES) {
+          let isRead = await opened!.database.count(meetingsTable, {
+            where: and(eq(meetingsTable.key, key), isReadAs([asked], today)),
+          })
+          assert.equal(isRead === 1, asked === expected, `${state} on ${today} asked as ${asked}`)
+        }
       }
     }
   })
@@ -127,7 +135,7 @@ describe("a meeting's state", () => {
     let key = await created()
     assert.equal(await move(opened!.database, key, 'voting', AT), false)
     assert.equal(
-      await move(opened!.database, key, 'voting', AFTER, sql`, deadline = ${'2026-12-09'}`),
+      await move(opened!.database, key, 'voting', AFTER, { deadline: '2026-12-09' }),
       true,
     )
     assert.equal((await meetings.find(key, AFTER))?.state, 'voting')

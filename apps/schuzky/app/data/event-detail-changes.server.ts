@@ -1,12 +1,14 @@
 import type { Database } from 'remix/data-table'
-import { sql } from 'remix/data-table'
+import { and, eq, inList, sql } from 'remix/data-table'
 import { oneAtATime } from '@vednemesicnik/server-kit/database.server.ts'
 import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
+import { readRow } from '@vednemesicnik/server-kit/row-reader.server.ts'
 
 import type { Details, DetailTexts } from '../domain/detail-texts.ts'
 import { pragueInstant, stamp } from '../domain/time.ts'
-import { DELETE_PENDING } from './event-delete.server.ts'
+import { isLiveEvent, NO_DELETE_PENDING } from './event-delete.server.ts'
 import { stateIn } from './meeting-moves.server.ts'
+import { calendarEvents, eventDetailChanges, meetings } from './schema.generated.ts'
 
 /**
  * The organiser's changes of a confirmed meeting's texts, each written before Google is called
@@ -47,68 +49,70 @@ export type EventDetailChangeStore = {
  * of the event goes. An id of no such change writes nothing.
  */
 export async function endDetailChanges(
-  db: Database,
+  transaction: Database,
   { changeId, eventId, key }: EventOf & { changeId: string | null },
 ): Promise<void> {
-  let found = await db.exec(
-    sql`SELECT event_detail_changes.title, event_detail_changes.description,
-        event_detail_changes.place
-      FROM event_detail_changes
-      JOIN calendar_events ON calendar_events.id = event_detail_changes.calendar_event_id
-      WHERE event_detail_changes.id = ${changeId} AND calendar_events.meeting_key = ${key}
-        AND calendar_events.event_id = ${eventId}`,
+  let events = await transaction.findMany(calendarEvents, {
+    where: { event_id: eventId, meeting_key: key },
+  })
+  let isOfEvent = inList(
+    eventDetailChanges.calendar_event_id,
+    events.map((event) => event.id),
   )
-  let change = found.rows?.[0]
-  if (change !== undefined) {
-    let text = (name: string) => (typeof change[name] === 'string' ? change[name] : null)
-    await db.exec(
-      sql`UPDATE meetings SET title = COALESCE(${text('title')}, title),
-          description = COALESCE(${text('description')}, description),
-          place = COALESCE(${text('place')}, place)
-        WHERE key = ${key}`,
+  let sent = await transaction.findMany(eventDetailChanges, { where: isOfEvent })
+  let change = sent.find((each) => each.id === changeId)
+  let meeting = await transaction.find(meetings, { key })
+  if (change !== undefined && meeting !== null) {
+    await transaction.update(
+      meetings,
+      { key },
+      {
+        description: change.description ?? meeting.description,
+        place: change.place ?? meeting.place,
+        title: change.title ?? meeting.title,
+      },
     )
   }
-  await db.exec(
-    sql`DELETE FROM event_detail_changes WHERE calendar_event_id IN (
-        SELECT id FROM calendar_events WHERE meeting_key = ${key} AND event_id = ${eventId})`,
-  )
+  await transaction.deleteMany(eventDetailChanges, { where: isOfEvent })
 }
 
 export function createEventDetailChangeStore(database: Database): EventDetailChangeStore {
   return {
     begin({ at, etag, eventId, key, texts }) {
       return oneAtATime(database, () =>
-        database.transaction(async (db): Promise<string | null> => {
-          if ((await stateIn(db, key, at)) !== 'confirmed') return null
-          let found = await db.exec(
-            sql`SELECT id, ends_at FROM calendar_events
-              WHERE meeting_key = ${key} AND event_id = ${eventId} AND status = 'created'
-                AND etag = ${etag} AND deleted_at IS NULL AND NOT ${DELETE_PENDING}`,
-          )
-          let row = found.rows?.[0]
-          if (row === undefined) return null
-          let endsAt = Temporal.PlainDateTime.from(String(row['ends_at']))
+        database.transaction(async (transaction): Promise<string | null> => {
+          if ((await stateIn(transaction, key, at)) !== 'confirmed') return null
+          let event = await transaction.findOne(calendarEvents, {
+            where: and(
+              isLiveEvent({ eventId, key }),
+              eq(calendarEvents.etag, etag),
+              NO_DELETE_PENDING,
+            ),
+          })
+          if (event === null) return null
+          let endsAt = Temporal.PlainDateTime.from(event.ends_at)
           if (Temporal.Instant.compare(pragueInstant(endsAt), at) <= 0) return null
 
           let id = newRowId()
-          await db.exec(
-            sql`INSERT INTO event_detail_changes (id, calendar_event_id, title, description, place,
-                sent_at)
-              VALUES (${id}, ${String(row['id'])}, ${texts.title ?? null},
-                ${texts.description ?? null}, ${texts.place ?? null}, ${stamp(at)})`,
-          )
+          await transaction.create(eventDetailChanges, {
+            calendar_event_id: event.id,
+            description: texts.description ?? null,
+            id,
+            place: texts.place ?? null,
+            sent_at: stamp(at),
+            title: texts.title ?? null,
+          })
           return id
         }),
       )
     },
 
     async forget(changeId) {
-      await oneAtATime(database, () =>
-        database.exec(sql`DELETE FROM event_detail_changes WHERE id = ${changeId}`),
-      )
+      await oneAtATime(database, () => database.delete(eventDetailChanges, changeId))
     },
 
     async now({ eventId, key }) {
+      /* One query, so that no change of the event comes between its parts. */
       let found = await database.exec(
         sql`SELECT meetings.title, meetings.description, meetings.place, calendar_events.etag,
             EXISTS (SELECT 1 FROM event_detail_changes
@@ -117,16 +121,17 @@ export function createEventDetailChangeStore(database: Database): EventDetailCha
           WHERE meetings.key = ${key} AND calendar_events.event_id = ${eventId}
             AND calendar_events.status = 'created' AND calendar_events.deleted_at IS NULL`,
       )
-      let row = found.rows?.[0]
+      let [row] = found.rows ?? []
       if (row === undefined) return null
+      let now = readRow('meetings', row)
       return {
         details: {
-          description: String(row['description']),
-          place: String(row['place']),
-          title: String(row['title']),
+          description: now.text('description'),
+          place: now.text('place'),
+          title: now.text('title'),
         },
-        etag: typeof row['etag'] === 'string' ? row['etag'] : null,
-        mayLand: row['may_land'] === 1,
+        etag: now.optionalText('etag'),
+        mayLand: now.bool('may_land'),
       }
     },
   }

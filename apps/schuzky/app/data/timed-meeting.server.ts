@@ -1,5 +1,7 @@
 import type { Database } from 'remix/data-table'
-import { sql } from 'remix/data-table'
+
+import { invitees, meetings } from './schema.generated.ts'
+import { type Slot, slotsOf } from './slots.server.ts'
 
 /**
  * What the jobs read of a meeting inside their transaction to decide whether its time has come
@@ -11,30 +13,24 @@ export type TimedMeeting = {
   /** The organiser's own row among the invitees. */
   inviteeId: string
   organiser: string
-  slots: { id: string; startsAt: Temporal.PlainDateTime }[]
+  slots: Slot[]
 }
 
-export async function readTimedMeeting(db: Database, key: string): Promise<TimedMeeting | null> {
-  let found = await db.exec(
-    sql`SELECT meetings.deadline, meetings.duration_minutes, meetings.organiser_email,
-        invitees.id AS invitee_id
-      FROM meetings JOIN invitees
-        ON invitees.meeting_key = meetings.key AND invitees.email = meetings.organiser_email
-      WHERE meetings.key = ${key}`,
-  )
-  let row = found.rows?.[0]
-  if (row === undefined) return null
-  let slots = await db.exec(
-    sql`SELECT id, starts_at FROM slots WHERE meeting_key = ${key} ORDER BY starts_at, rowid`,
-  )
+export async function readTimedMeeting(
+  database: Database,
+  key: string,
+): Promise<TimedMeeting | null> {
+  let meeting = await database.find(meetings, { key })
+  if (meeting === null) return null
+  let organiser = await database.findOne(invitees, {
+    where: { email: meeting.organiser_email, meeting_key: key },
+  })
+  if (organiser === null) return null
   return {
-    deadline: Temporal.PlainDate.from(String(row['deadline'])),
-    durationMinutes: Number(row['duration_minutes']),
-    inviteeId: String(row['invitee_id']),
-    organiser: String(row['organiser_email']),
-    slots: (slots.rows ?? []).map((slot) => ({
-      id: String(slot['id']),
-      startsAt: Temporal.PlainDateTime.from(String(slot['starts_at'])),
-    })),
+    deadline: Temporal.PlainDate.from(meeting.deadline),
+    durationMinutes: meeting.duration_minutes,
+    inviteeId: organiser.id,
+    organiser: meeting.organiser_email,
+    slots: await slotsOf(database, key),
   }
 }

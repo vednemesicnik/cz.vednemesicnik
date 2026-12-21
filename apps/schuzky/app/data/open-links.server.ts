@@ -1,12 +1,14 @@
 import { randomBytes } from 'node:crypto'
 import type { Database } from 'remix/data-table'
-import { sql } from 'remix/data-table'
+import { and, eq, isNull, sql } from 'remix/data-table'
 import { oneAtATime } from '@vednemesicnik/server-kit/database.server.ts'
 import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 
 import { MAX_INVITEES } from '../domain/public/invitees.ts'
-import { parseStamp, stamp } from '../domain/time.ts'
+import { stamp } from '../domain/time.ts'
 import { stateIn } from './meeting-moves.server.ts'
+import { keepPerson } from './people.server.ts'
+import { invitees, meetings, openLinks } from './schema.generated.ts'
 
 /**
  * A meeting's open link, `/m/{key}/o/{token}` (`17a`, `17b`, `security.md` § The open link): one
@@ -94,17 +96,17 @@ export async function holdingLink(
   database: Database,
   meetingKey: string,
 ): Promise<OpenLink | null> {
-  let found = await database.exec(
-    sql`SELECT id, key, created_at FROM open_links
-      WHERE meeting_key = ${meetingKey} AND revoked_at IS NULL`,
-  )
-  let row = found.rows?.[0]
-  if (row === undefined) return null
-  return {
-    createdAt: parseStamp(row['created_at']) ?? Temporal.Instant.fromEpochMilliseconds(0),
-    id: String(row['id']),
-    key: String(row['key']),
-  }
+  let row = await database.findOne(openLinks, {
+    where: and(eq(openLinks.meeting_key, meetingKey), isNull(openLinks.revoked_at)),
+  })
+  if (row === null) return null
+  return { createdAt: Temporal.Instant.from(row.created_at), id: row.id, key: row.key }
+}
+
+/** The ids of every link the meeting has had, revoked or not. */
+export async function linkIdsOf(database: Database, meetingKey: string): Promise<string[]> {
+  let rows = await database.findMany(openLinks, { where: { meeting_key: meetingKey } })
+  return rows.map((row) => row.id)
 }
 
 /**
@@ -117,13 +119,10 @@ export async function findLink(
   key: string,
 ): Promise<(FoundOpenLink & { id: string }) | null> {
   if (!KEY.test(key)) return null
-  let found = await database.exec(
-    sql`SELECT id, revoked_at FROM open_links WHERE key = ${key} AND meeting_key = ${meetingKey}`,
-  )
-  let row = found.rows?.[0]
-  if (row === undefined) return null
-  let id = String(row['id'])
-  if (row['revoked_at'] === null) return { id, status: 'open' }
+  let row = await database.findOne(openLinks, { where: { key, meeting_key: meetingKey } })
+  if (row === null) return null
+  let { id } = row
+  if (row.revoked_at === null) return { id, status: 'open' }
   return { id, status: (await isReplaced(database, meetingKey, id)) ? 'replaced' : 'off' }
 }
 
@@ -133,6 +132,7 @@ export async function isReplaced(
   meetingKey: string,
   linkId: string,
 ): Promise<boolean> {
+  /* In SQL, because the builder has no `rowid`, the only order of the links. */
   let newer = await database.exec(
     sql`SELECT 1 FROM open_links
       WHERE meeting_key = ${meetingKey}
@@ -150,25 +150,22 @@ export async function insertLink(
 ): Promise<OpenLink> {
   let id = newRowId()
   let key = newKey()
-  await database.exec(
-    sql`INSERT INTO open_links (id, meeting_key, key, created_at)
-      VALUES (${id}, ${meetingKey}, ${key}, ${stamp(at)})`,
-  )
+  await database.create(openLinks, { created_at: stamp(at), id, key, meeting_key: meetingKey })
   return { createdAt: at, id, key }
 }
 
 export function createOpenLinkStore(database: Database): OpenLinkStore {
   /** Revokes the link the dialog showed, if it is the one holding. */
   async function revoke(
-    db: Database,
+    transaction: Database,
     meetingKey: string,
     replacing: string,
     at: Temporal.Instant,
   ): Promise<ChangeResult> {
-    let holding = await holdingLink(db, meetingKey)
+    let holding = await holdingLink(transaction, meetingKey)
     if (holding === null) return 'off'
     if (holding.id !== replacing) return 'changed'
-    await db.exec(sql`UPDATE open_links SET revoked_at = ${stamp(at)} WHERE id = ${holding.id}`)
+    await transaction.update(openLinks, holding.id, { revoked_at: stamp(at) })
     return 'done'
   }
 
@@ -180,31 +177,22 @@ export function createOpenLinkStore(database: Database): OpenLinkStore {
 
     join({ at, email, key, meetingKey, name }) {
       return oneAtATime(database, () =>
-        database.transaction(async (db): Promise<JoinResult> => {
-          if ((await stateIn(db, meetingKey, at)) !== 'voting') return 'closed'
-          let holding = await holdingLink(db, meetingKey)
+        database.transaction(async (transaction): Promise<JoinResult> => {
+          if ((await stateIn(transaction, meetingKey, at)) !== 'voting') return 'closed'
+          let holding = await holdingLink(transaction, meetingKey)
           if (holding === null || holding.key !== key) return 'closed'
 
-          let invited = await db.exec(
-            sql`SELECT 1 FROM invitees WHERE meeting_key = ${meetingKey} AND email = ${email}`,
-          )
-          if ((invited.rows ?? []).length > 0) return 'invited'
-          let counted = await db.exec(
-            sql`SELECT COUNT(*) AS n FROM invitees WHERE meeting_key = ${meetingKey}`,
-          )
-          if (Number(counted.rows?.[0]?.['n'] ?? 0) >= MAX_INVITEES) return 'full'
+          let invited = await transaction.findMany(invitees, { where: { meeting_key: meetingKey } })
+          if (invited.some((invitee) => invitee.email === email)) return 'invited'
+          if (invited.length >= MAX_INVITEES) return 'full'
 
-          /* A domain name replaces the one kept, as when a meeting is created. */
-          await db.exec(
-            sql`INSERT INTO people (email, name, kind) VALUES (${email}, ${name}, 'domain')
-              ON CONFLICT (email) DO UPDATE SET
-                kind = 'domain',
-                name = COALESCE(excluded.name, people.name)`,
-          )
-          await db.exec(
-            sql`INSERT INTO invitees (id, meeting_key, email, arrived_via)
-              VALUES (${newRowId()}, ${meetingKey}, ${email}, 'open-link')`,
-          )
+          await keepPerson(transaction, { email, kind: 'domain', name })
+          await transaction.create(invitees, {
+            arrived_via: 'open-link',
+            email,
+            id: newRowId(),
+            meeting_key: meetingKey,
+          })
           return 'joined'
         }),
       )
@@ -212,24 +200,24 @@ export function createOpenLinkStore(database: Database): OpenLinkStore {
 
     open({ areVotesVisible, at, meetingKey }) {
       return oneAtATime(database, () =>
-        database.transaction(async (db): Promise<OpenResult> => {
-          let holding = await holdingLink(db, meetingKey)
+        database.transaction(async (transaction): Promise<OpenResult> => {
+          let holding = await holdingLink(transaction, meetingKey)
           if (holding !== null) return { link: holding, status: 'already' }
 
           if (areVotesVisible === false) {
-            await db.exec(sql`UPDATE meetings SET are_votes_visible = 0 WHERE key = ${meetingKey}`)
+            await transaction.update(meetings, { key: meetingKey }, { are_votes_visible: false })
           }
-          return { link: await insertLink(db, meetingKey, at), status: 'opened' }
+          return { link: await insertLink(transaction, meetingKey, at), status: 'opened' }
         }),
       )
     },
 
     reissue({ at, meetingKey, replacing }) {
       return oneAtATime(database, () =>
-        database.transaction(async (db): Promise<ChangeResult> => {
-          let result = await revoke(db, meetingKey, replacing, at)
+        database.transaction(async (transaction): Promise<ChangeResult> => {
+          let result = await revoke(transaction, meetingKey, replacing, at)
           /* The old row is revoked first, so the index of one holding link never sees two. */
-          if (result === 'done') await insertLink(db, meetingKey, at)
+          if (result === 'done') await insertLink(transaction, meetingKey, at)
           return result
         }),
       )
@@ -237,7 +225,7 @@ export function createOpenLinkStore(database: Database): OpenLinkStore {
 
     turnOff({ at, meetingKey, replacing }) {
       return oneAtATime(database, () =>
-        database.transaction((db) => revoke(db, meetingKey, replacing, at)),
+        database.transaction((transaction) => revoke(transaction, meetingKey, replacing, at)),
       )
     },
   }
