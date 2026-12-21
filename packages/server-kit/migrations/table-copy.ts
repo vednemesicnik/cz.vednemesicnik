@@ -1,4 +1,4 @@
-import type { SchemaColumn, SchemaTable } from './schema-snapshot.server.ts'
+import type { SchemaColumn, SchemaReference, SchemaTable } from './schema-snapshot.server.ts'
 import { checksOf, identifier, isSameSql } from './sql-text.ts'
 
 /*
@@ -95,14 +95,17 @@ function openQuestions(
     /* A column with nothing to copy holds `NULL`s, which are never the same. */
     .filter((columns) => columns.split(', ').every((name) => copied.includes(name)))
     .map((columns) => `${columns} is unique only here, so settle the rows that share a value`)
-  let refersTo = ({ column, table, target }: SchemaTable['references'][number]) =>
+  let refersTo = ({ column, table, target }: SchemaReference) =>
     `${column} refers to ${table}.${target}`
   let referring = to.references
-    .filter(({ column }) => copied.includes(column))
+    .filter(({ column, isMade }) => isMade && copied.includes(column))
     .map(refersTo)
     .filter((reference) => !from.references.map(refersTo).includes(reference))
     .map((reference) => `${reference} only here, so translate the values no row there has`)
-  return [...lost, ...missing, ...changed, ...narrower, ...unique, ...referring]
+  let unmade = to.references
+    .filter(({ isMade }) => !isMade)
+    .map(({ column, table }) => `${column} refers to ${table}, which is still to be made here`)
+  return [...lost, ...missing, ...changed, ...narrower, ...unique, ...referring, ...unmade]
 }
 
 /**

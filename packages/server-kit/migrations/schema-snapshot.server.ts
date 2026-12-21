@@ -16,12 +16,22 @@ export type SchemaColumn = {
   type: string
 }
 
+/** A column that refers to another table. */
+export type SchemaReference = {
+  column: string
+  /** Whether the schema has the table: a draft may name one still to be made. */
+  isMade: boolean
+  isToKey: boolean
+  table: string
+  /** The column there, `null` while the table is not made and none is named. */
+  target: string | null
+}
+
 /** A table's own `CREATE TABLE`, with what SQLite reads out of it. */
 export type SchemaTable = {
   columns: SchemaColumn[]
   name: string
-  /** Each column that refers to another table, with the column there, `null` while unknown. */
-  references: { column: string; isToKey: boolean; table: string; target: string | null }[]
+  references: SchemaReference[]
   sql: string
   /** The columns no two rows may share, `email` or `source, email`, the key's first. */
   uniques: string[]
@@ -58,7 +68,7 @@ async function columnsOf(database: Database, table: string): Promise<SchemaColum
   })
 }
 
-async function referencesOf(database: Database, table: string): Promise<SchemaTable['references']> {
+async function referencesOf(database: Database, table: string): Promise<SchemaReference[]> {
   let found = await database.exec(
     sql`SELECT "from" AS column_name, "table" AS table_name, "to" AS target
       FROM pragma_foreign_key_list(${table}) ORDER BY id, seq`,
@@ -67,6 +77,7 @@ async function referencesOf(database: Database, table: string): Promise<SchemaTa
     let row = readRow(`pragma_foreign_key_list(${table})`, raw)
     return {
       column: row.text('column_name'),
+      isMade: false,
       isToKey: false,
       table: row.text('table_name'),
       target: row.optionalText('target'),
@@ -105,7 +116,8 @@ export function withSettledReferences({ objects, tables }: SchemaSnapshot): Sche
         let referred = tables.find(({ name }) => name === reference.table)
         let [key] = keyOf(referred?.columns ?? [])
         let target = reference.target ?? key ?? null
-        return { ...reference, isToKey: target !== null && target === key, target }
+        let isToKey = target !== null && target === key
+        return { ...reference, isMade: referred !== undefined, isToKey, target }
       }),
     })),
   }

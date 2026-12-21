@@ -164,6 +164,7 @@ CREATE TABLE notes (id INTEGER PRIMARY KEY, label TEXT, marks INTEGER NOT NULL D
   tag_id TEXT REFERENCES tags (id)
 ) STRICT;`)
     assert.ok(up.includes('tag_id TEXT REFERENCES tags (id)'))
+    assert.ok(up.includes('-- Check: tag_id refers to tags, which is still to be made here.'))
   })
 
   it('refuses to leave a reference on the old IDs', async () => {
