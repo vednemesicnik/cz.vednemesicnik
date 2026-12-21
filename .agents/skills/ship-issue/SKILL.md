@@ -148,28 +148,28 @@ Once the PR exists:
   match means the branch was built without `/plan-issue`, or from its parent's plan, which the
   other sub-issues still need — move on silently.
 
-### Phase C — The second reading, and Copilot once
+### Phase C — Copilot once, and the second reading
 
 The review of record is the independent one, by the `implementation-reviewer` agent: Phase A on the
 whole diff, and here on what came after it. Copilot is a bonus: its reviews are not paid for, so
-one runs only while GitHub has free ones left.
+ask once and take what comes.
 
-1. **Read the fixes independently, always**, whether Copilot runs or not. When commits followed
-   the Phase A report, send them back to the same agent (`SendMessage`, or a new one with the same
-   brief): do its findings still reproduce, and did a fix break anything. Fix what holds, and
-   repeat until a pass brings nothing worth fixing before the merge.
-2. **Ask Copilot once**, right after the PR opens:
+1. **Ask Copilot once**, right after the PR opens:
    `gh api repos/{owner}/{repo}/pulls/<n>/requested_reviewers -X POST -f 'reviewers[]=copilot-pull-request-reviewer[bot]'`.
    Look for a `review_requested` event for `Copilot` in
    `gh api repos/{owner}/{repo}/issues/<n>/timeline`: the reviewer list can be empty while it is
    already reviewing. **Never ask again**, neither when the request does not register nor after
    fixes. Without the event, go on and say in the report that Copilot did not run.
-3. **When it registered**, poll for its one review, capped, at a cadence scaled to the change (a
-   few files ≈ 180 s, more → longer), one monitor per event. A review that has not come by the time
-   the checks are green and step 1 is done holds nothing back.
+2. **Have the fixes read independently, always**, whether Copilot runs or not. When commits
+   followed the Phase A report, send them back to the same agent (`SendMessage`, or a new one with
+   the same brief): do its findings still reproduce, and did a fix break anything. Fix what holds,
+   and repeat until a pass finds nothing worth fixing; only then go to Phase D.
+3. **When Copilot's request registered**, poll for its one review, capped, at a cadence scaled to
+   the change (a few files ≈ 180 s, more → longer), one monitor per event. A review that has not
+   come by the time the checks are green and step 2 is done holds nothing back.
 4. **Address every comment of that review.** When one flags a pattern, grep the whole diff and
    fix **all** occurrences in one commit — Copilot flags only a subset. Fixes are normal append
-   commits with Conventional subjects, and step 1 reads them.
+   commits with Conventional subjects, and step 2 reads them.
 5. **Reply** to each thread in the thread's language, naming the fixing commit, and **resolve** it
    with GraphQL `resolveReviewThread`, until **unresolved threads == 0** — counted over the full
    thread set (`reviewThreads(first: 100)` with `pageInfo.hasNextPage` checked). A thread you push
@@ -187,11 +187,10 @@ when the change warrants a second opinion, never launch them.
    feature branch — the workflows run only on PRs into `dev` and `main`, so there the gates
    run locally and the PR says so; on a PR into `dev` or `main` the same silence is an alarm:
    look before going further.
-2. **Report**: PR URL, checks, what the second reading found, whether Copilot ran and
-   its unresolved threads (0), acceptance
-   criteria status, anything left open. Name the **direction** (feature/fix → `dev`, or onto
-   its parent when stacked) and whether anything in "Open PRs, with their bases" is stacked on
-   this branch.
+2. **Report**: PR URL, checks, what the second reading found, whether Copilot ran (and its
+   unresolved threads, 0, when it did), acceptance criteria status, anything left open. Name the
+   **direction** (feature/fix → `dev`, or onto its parent when stacked) and whether anything in
+   "Open PRs, with their bases" is stacked on this branch.
 3. **If the issue has design questions in the index** — `questions/_index.json` entries in the
    app's design project whose `for` holds this issue — recommend `/ask-design tidy #<n>`. Do
    not run it; it deletes files from the design project.
