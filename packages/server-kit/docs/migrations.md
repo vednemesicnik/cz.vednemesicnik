@@ -64,7 +64,7 @@ app's folder:
 5. commit all of it together.
 
 The commands take the newest migration, or the one named: `pnpm db:down <id>_<name>`. They work
-on databases in memory and never open the app's file. Portál, Žádosti and Schůzky have them so far; an app
+on databases in memory and never open the app's file. Every Remix app has them; a new one
 gets them with a `scripts/schema.ts` that calls `runSchemaCommand()` (`migrations/command.server.ts` here).
 
 **What the generated tables are for.** `schema.generated.ts` holds one `table()` of
@@ -193,7 +193,7 @@ The script keeps these rules, and one finished by hand keeps them too:
   `pending_votes.choices`.
 - **A test migrates a seeded database through it** with `tryMigration()`
   (`migrations/migration-trial.server.ts` here): it hands the test a database at the migration
-  before, holding the rows given, with `up()`, `down()`, `counts()`, `rows()` and `holds()`, which
+  before, holding the rows given (their references are checked once all are in), with `up()`, `down()`, `counts()`, `rows()` and `holds()`, which
   expects `PRAGMA foreign_key_check` empty, `integrity_check` `ok` and the foreign keys on. The
   test says what the rows are afterwards, that the triggers still fire, and that `down.sql` brings
   the rows back. Portál's `app/data/cuid-row-ids-migration.server.test.ts` does it.

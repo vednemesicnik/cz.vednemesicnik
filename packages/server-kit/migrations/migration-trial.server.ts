@@ -27,7 +27,8 @@ export type MigrationTrial = {
  *
  * @param directory The app's `db/migrations`.
  * @param migration The migration's directory, `20261220120000_cuid_row_ids`.
- * @param seed Rows by table in the shape that schema had, inserted in this order.
+ * @param seed Rows by table in the shape that schema had, inserted in this order; the
+ *   references are checked once all of them are in.
  */
 export function tryMigration(
   directory: string,
@@ -40,18 +41,22 @@ export function tryMigration(
     let tried = findMigration(migrations, migration)
     await migrateToBefore(scratch, tried)
 
-    for (let [table, rows] of Object.entries(seed)) {
-      for (let row of rows) {
-        let columns = Object.keys(row)
-        await database.exec(
-          rawSql(
-            `INSERT INTO ${identifier(table)} (${columns.map(identifier).join(', ')})
-              VALUES (${columns.map(() => '?').join(', ')})`,
-            Object.values(row),
-          ),
-        )
+    await database.transaction(async (transaction) => {
+      /* Checked once every row is in, so two tables may refer to each other's rows. */
+      await transaction.exec(rawSql('PRAGMA defer_foreign_keys = ON'))
+      for (let [table, rows] of Object.entries(seed)) {
+        for (let row of rows) {
+          let columns = Object.keys(row)
+          await transaction.exec(
+            rawSql(
+              `INSERT INTO ${identifier(table)} (${columns.map(identifier).join(', ')})
+                VALUES (${columns.map(() => '?').join(', ')})`,
+              Object.values(row),
+            ),
+          )
+        }
       }
-    }
+    })
 
     async function rowsOf(query: string): Promise<TrialRow[]> {
       let result = await database.exec(rawSql(query))
