@@ -71,4 +71,5 @@ full word.
 ### What the lint checks
 
 In the Remix apps and the packages they share, oxlint's `eslint/id-length` refuses a one-letter
-name; `_` and `T` are its only exceptions. Every other abbreviation is the reviewer's to catch.
+name, `_` and `T` excepted. It does not check the names of properties. Those, and every other
+abbreviation, are the reviewer's to catch.

@@ -66,7 +66,7 @@ describe('the toast after Upravit autory (12y)', () => {
     )
     assert.equal(
       authorsSavedToast(
-        ['1', '2', '3', '4', '5'].map((number) => `${number}@external.test`),
+        ['1', '2', '3', '4', '5'].map((name) => `${name}@external.test`),
         [],
       ).detail,
       'Uvítací e-mail odešel na 5 adres',
