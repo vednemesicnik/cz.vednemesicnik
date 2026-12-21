@@ -74,6 +74,9 @@ page, the way the magazine's design project is laid out:
 | 34 Části stránky         | `34-Casti-stranky.dc.html`                                                                                                                                                                                                                                      |
 | Součástky                | `Panel.dc.html` — the sidebar every screen of the editors-in-chief imports                                                                                                                                                                                      |
 
+Portál's canvas, `31a`–`31f` ([its design project](../../portal/docs/design-project.md)), draws the error page
+of all four Remix apps, this one's ways on included.
+
 Every screen has an **anchor** (`11d`, `12b`) that never gets renumbered. A screen is a
 `<section id="12b" class="sec">`; its decisions are the `.dec` paragraphs under it, its notes that
 do not print are `.anno`. Page chrome lives in `project/navrh.css`. URL paths in the drawings are

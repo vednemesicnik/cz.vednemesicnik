@@ -1,10 +1,10 @@
 import type { Handle } from 'remix/component'
-import { css } from 'remix/component'
 import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
 import { CardPage } from '@vednemesicnik/ui/public/card-page/component.tsx'
 import { SignedOutCard } from '@vednemesicnik/ui/public/signed-out-card/component.tsx'
 import { SoloCard } from '@vednemesicnik/ui/public/solo-card/component.tsx'
+import { SoloCardColumn } from '@vednemesicnik/ui/public/solo-card-column/component.tsx'
 import { SoloCardNote } from '@vednemesicnik/ui/public/solo-card-note/component.tsx'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 import {
@@ -25,16 +25,6 @@ export type SignInPageProps = {
   /** `ve 14:38`, from a message read once, so a reload keeps the state and loses the time. */
   signedOutAt?: string
 }
-
-/* The card and the guests' sentence under it, one column the card's width (`10a`). */
-const columnStyle = css({
-  alignItems: 'center',
-  display: 'flex',
-  flexDirection: 'column',
-  gap: '16px',
-  maxWidth: '400px',
-  width: '100%',
-})
 
 /**
  * `10a`: the way in for every account on the domain, with a refusal after the return from Google
@@ -64,7 +54,7 @@ export function SignInPage(handle: Handle<SignInPageProps>) {
     return (
       <Document title="Přihlášení">
         <CardPage>
-          <div mix={columnStyle}>
+          <SoloCardColumn>
             <SoloCard hasWordmark title="Přihlášení do Schůzek">
               {error === undefined ? null : (
                 <Callout tone={error === 'expired' ? 'info' : 'error'}>
@@ -79,7 +69,7 @@ export function SignInPage(handle: Handle<SignInPageProps>) {
             <SoloCardNote>
               {tied`Nemáte účet na doméně spolku? Hlasujte přes osobní odkaz z e-mailové pozvánky.`}
             </SoloCardNote>
-          </div>
+          </SoloCardColumn>
         </CardPage>
       </Document>
     )

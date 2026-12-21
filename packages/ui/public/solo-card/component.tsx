@@ -6,6 +6,11 @@ import { VdmLogo } from '../vdm-logo/component.tsx'
 import { Wordmark } from '../wordmark/component.tsx'
 
 export type SoloCardProps = {
+  /**
+   * The app's name in a quiet line over the title, on a card somebody lands on without knowing
+   * where they are (Portál's `31a`). Never with `hasWordmark`, whose title names the app.
+   */
+  appName?: string
   children?: RemixNode
   /** The magazine's name between the mark and the title, only on the sign-in itself (`10a`). */
   hasWordmark?: boolean
@@ -64,6 +69,14 @@ const namesStyle = css({
   gap: '6px',
 })
 
+/* The design system's `.vdm-signin__app`. */
+const appNameStyle = css({
+  color: 'var(--text-secondary)',
+  fontSize: 'var(--font-size-sm)',
+  lineHeight: 1.4,
+  margin: 0,
+})
+
 const titleStyle = css({
   fontSize: 'var(--solo-card-title-size, 24px)',
   fontWeight: 'var(--font-weight-semibold)',
@@ -82,20 +95,25 @@ const titleStyle = css({
  */
 export function SoloCard(handle: Handle<SoloCardProps>) {
   return () => {
-    let { children, hasWordmark = false, title } = handle.props
+    let { appName, children, hasWordmark = false, title } = handle.props
     let heading = <h1 mix={titleStyle}>{title}</h1>
+    let name = hasWordmark ? (
+      <Wordmark as="p" size={28} weight={700} />
+    ) : appName === undefined ? null : (
+      <p mix={appNameStyle}>{appName}</p>
+    )
 
     return (
       <div data-has-wordmark={hasWordmark ? '' : undefined} data-solo-card="" mix={cardStyle}>
         <div mix={headStyle}>
           <VdmLogo size={40} />
-          {hasWordmark ? (
+          {name === null ? (
+            heading
+          ) : (
             <div mix={namesStyle}>
-              <Wordmark as="p" size={28} weight={700} />
+              {name}
               {heading}
             </div>
-          ) : (
-            heading
           )}
         </div>
         {children}

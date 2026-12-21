@@ -832,12 +832,16 @@ export function MeetingPage(handle: Handle<MeetingPageProps>) {
                 </DetailSectionActions>
               )}
             </DetailSectionHead>
+            {/* A whole page loads (`data-rmx-document`), so that after an error page the browser's
+                step back finds the vote filled in: within the page, a visitor's send leaves no step
+                to go back to. */}
             <form
               action={
                 viewer.kind === 'visitor'
                   ? routes.meetings.sharedSend.href({ key: meeting.key, token: viewer.linkKey })
                   : routes.meetings.vote.href({ key: meeting.key })
               }
+              data-rmx-document
               method="post"
               mix={formStyle}
               noValidate

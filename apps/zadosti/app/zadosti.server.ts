@@ -6,6 +6,7 @@ import {
   openDatabase,
 } from './data/database.server.ts'
 import type { Mailer } from '@vednemesicnik/server-kit/mail/mailer.server.ts'
+import { answerWithErrorPages } from '@vednemesicnik/server-kit/error-pages.server.tsx'
 import { ignoreErrors, type ReportError } from '@vednemesicnik/server-kit/report.ts'
 
 import type { FakeGoogle } from '@vednemesicnik/server-kit/sign-in/fake-google.server.ts'
@@ -23,6 +24,7 @@ import type { PeriodicJob } from '@vednemesicnik/server-kit/jobs/periodic.server
 import { startRetention } from './jobs/retention.server.ts'
 import { startSessionSweep } from './jobs/session-sweep.server.ts'
 import { startUnverifiedSweep } from './jobs/unverified-sweep.server.ts'
+import { errorWay } from './error-way.tsx'
 import { createAppRouter } from './router.ts'
 
 /** The running app: what answers its requests and what stops it. */
@@ -127,18 +129,13 @@ export async function createZadosti(
           .then(() => {})
         return closing
       },
-      async fetch(request) {
-        try {
-          return await router.fetch(request)
-        } catch (error) {
-          // A request the browser gave up on rejects with its own abort reason, which is noise.
-          if (!(request.signal.aborted && error === request.signal.reason)) {
-            console.error(error)
-            reportError(error, 'request')
-          }
-          return new Response('Internal Server Error', { status: 500 })
-        }
-      },
+      fetch: answerWithErrorPages({
+        answer: (request) => router.fetch(request),
+        appName: 'Žádosti',
+        assets,
+        reportError,
+        wayOn: errorWay,
+      }),
     }
   } catch (error) {
     await Promise.all(jobs.map((job) => job.stop()))

@@ -1,7 +1,7 @@
 import * as assert from 'remix/assert'
 import { describe, it } from 'remix/test'
 
-import { failureOf } from './page-change-failures.ts'
+import { failureOf, isFailureSaid, watchPageChangeFailures } from './page-change-failures.ts'
 
 const ORIGIN = 'https://publikace.vednemesicnik.test'
 
@@ -31,5 +31,28 @@ describe('failureOf', () => {
       href: '/proofreading',
       kind: 'write',
     })
+  })
+})
+
+describe('isFailureSaid', () => {
+  it('holds while something on the page watches its changes', (testContext) => {
+    let previous = globalThis.window
+    globalThis.window = new EventTarget() as unknown as typeof globalThis.window
+    testContext.after(() => {
+      globalThis.window = previous
+    })
+    let first = new AbortController()
+    let second = new AbortController()
+    let watch = (signal: AbortSignal) =>
+      watchPageChangeFailures({ fromUrl: () => null, report() {}, signal })
+    assert.equal(isFailureSaid(), false)
+
+    watch(first.signal)
+    watch(second.signal)
+    first.abort()
+    assert.equal(isFailureSaid(), true)
+
+    second.abort()
+    assert.equal(isFailureSaid(), false)
   })
 })

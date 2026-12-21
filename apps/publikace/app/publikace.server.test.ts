@@ -3,6 +3,7 @@ import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
+import { PAGE_REQUEST, readErrorPage } from '@vednemesicnik/server-kit/fixtures/error-page.ts'
 import { garbledForm } from '@vednemesicnik/server-kit/fixtures/garbled-form.ts'
 import { describe, it } from 'remix/test'
 
@@ -140,6 +141,15 @@ describe('createPublikace', () => {
       assert.equal(reported.length, 1)
       assert.ok(reported[0]?.[0] instanceof Error)
       assert.equal(reported[0]?.[1], 'request')
+
+      let page = await readErrorPage(
+        publikace.fetch(
+          new Request('http://localhost:44100/l/FakeLinkKey1/article', { headers: PAGE_REQUEST }),
+        ),
+      )
+      assert.equal(page.status, 500)
+      assert.equal(page.title, 'Stránku se nepodařilo načíst · Publikace')
+      assert.deepEqual(page.links, [{ href: '', label: 'Zkusit znovu' }])
     })
   })
 

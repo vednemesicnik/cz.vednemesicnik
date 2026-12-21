@@ -32,6 +32,10 @@ repository's guide is the root [AGENTS.md](../../AGENTS.md); Publikace, the firs
   threshold, the mark and the end of a write's own wait, which every app's islands share.
   `public/form-stamp-fields/` (`FormStampFields`, `HONEYPOT_FIELD`, `STAMP_FIELD`) draws a public
   form's honeypot, which the server kit's `form-stamp.server.ts` checks.
+  `public/resolve-page.ts` is the browser runtime's `resolveFrame` every app hands `run()`: it
+  shows the app's error page after a page change, except over a page that says a failed send
+  itself or after a reload in the background (log 0177), and `public/error-words.ts` holds the
+  page's sentences.
   `public/styles.css` is the one stylesheet every page links: `public/tokens.css`, the tokens and
   fonts of `ds/`, `vdm-sr-only` and the keyboard ring in forced colours, the two rules no
   component owns. A custom property a component animates is registered by an `@property` key in
@@ -50,7 +54,8 @@ repository's guide is the root [AGENTS.md](../../AGENTS.md); Publikace, the firs
 - **The top holds only what a browser cannot load**, which is never served: `document/`
   (`Document`, the HTML shell every page stands in, handed the app's name and assets, which
   renders through the server's `ImportMap`), `csrf-field/` (`CsrfField`, which reads the request's
-  token) and what draws it, `access-add-form/`, `callout-actions-form/`, `dialog-actions-form/`, `job-detail/`, `jobs-table/`,
+  token) and what draws it, `error-page/` (`ErrorPage`, the one page for 403, 404, 405 and 500,
+  which the server kit's `answerWithErrorPages()` draws), `access-add-form/`, `callout-actions-form/`, `dialog-actions-form/`, `job-detail/`, `jobs-table/`,
   `panel-sign-out/`, `toast-action-form/` and `page-toasts/`, which draws it for a toast that offers an action. `public-boundary.test.ts` holds both sides: a module under `public/`
   imports only from `public/` and the component runtime (`remix/component`), and nothing at the
   top could be loaded by a browser.
@@ -108,7 +113,7 @@ and its parts (`data-panel`, `data-menu`, an item's `aria-current` and `data-cou
 `AppShell`'s top bar (`data-top-bar`), `Avatar`, `VdmLogo`, `Wordmark`, `BrandHead`
 (`data-brand-head`) and its `BrandHeadEnd` (`data-brand-head-end`), `CardPage`, `SoloCard` (`data-solo-card`, `data-has-wordmark`) and its
 sentences `SoloCardText` (`data-solo-card-text`) and `SoloCardNote` (`data-solo-card-note`,
-`data-quiet`), `ParentLink` and `Link`; content and feedback, which are `Callout`
+`data-quiet`), with `SoloCardColumn` for a card that has a note under it, `ParentLink` and `Link`; content and feedback, which are `Callout`
 (`data-callout`, `data-tone`) and its parts `CalloutTitle` (`data-callout-title`), `CalloutList`
 (`data-callout-list`), `CalloutGroup` (`data-callout-group`) and the action row,
 `CalloutActions` or `CalloutActionsForm` as a form of its own (`data-callout-actions`, one style
