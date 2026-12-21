@@ -271,7 +271,7 @@ see a change and the rules that bind its code.
 - `.agents/skills/plan-issue/SKILL.md` — plan-mode implementation plan, saved to `~/.claude/plans/plan-issue-<n>-<slug>.md`.
 - `.agents/skills/implement-issue/SKILL.md` — execute the approved plan on a feature branch; stops before the PR.
 - `.agents/skills/review-implementation/SKILL.md` — the pre-PR review on its own (report-only), by the `implementation-reviewer` agent.
-- `.agents/skills/ship-issue/SKILL.md` — review, PR, Copilot loop, green CI, then ask and merge.
+- `.agents/skills/ship-issue/SKILL.md` — review, PR, a second reading of the fixes, green CI, then ask and merge.
 - `.agents/skills/next-issue/SKILL.md` — after the merge: aftermath, handoff, pick the next issue.
 - `.agents/skills/release-pr/SKILL.md` — cut a release: the `dev → main` PR, the deploy, the back-merge.
 
@@ -340,7 +340,7 @@ Read `.agents/rules/generic-guidance-examples/RULE.md` before acting.
 
 ### Self-Review Before PR
 
-Applies when opening a pull request or requesting an automated/Copilot review.
+Applies when opening a pull request or requesting an automated review.
 
 Read `.agents/rules/self-review-before-pr/RULE.md` before acting.
 
