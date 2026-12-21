@@ -378,5 +378,3 @@ Mandatory conventions for the web's code. Read the relevant rule file before act
   state, or reviewing such a diff: `.agents/rules/css-before-js/RULE.md`.
 - **One Function per File** — when writing a new utility, helper or server function, or adding
   a function to an existing module: `.agents/rules/one-function-per-file/RULE.md`.
-- **Naming (no abbreviations)** — when naming any variable, function parameter, function, or
-  callback argument: `.agents/rules/naming-no-abbreviations/RULE.md`.
