@@ -10,7 +10,7 @@ describe('textOf', () => {
 
   it('leaves no space of a tag before punctuation or inside quotation marks and brackets', () => {
     assert.equal(
-      textOf('Odebrat „<b>Mapa obce</b>“<i>?</i> Ano <b>(hned</b>), <b>dnes</b>; <b>nebo ne</b>.'),
+      textOf('Odebrat „<b>Mapa obce</b>“<i>?</i> Ano (<b>hned</b>), <b>dnes</b>; <b>nebo ne</b>.'),
       'Odebrat „Mapa obce“? Ano (hned), dnes; nebo ne.',
     )
   })
@@ -46,6 +46,13 @@ describe('visibleTextOf', () => {
         'Otevřít „<b>Mapa</b>“<span class="vdm-sr-only">\nv nové kartě</span>, <b>nebo ne</b>',
       ).trim(),
       'Otevřít „Mapa“, nebo ne',
+    )
+  })
+
+  it('keeps a status line a screen reader announces', () => {
+    assert.equal(
+      visibleTextOf('<p role="status" class="vdm-sr-only">Nově má 1 článek</p>').trim(),
+      'Nově má 1 článek',
     )
   })
 })

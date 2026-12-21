@@ -1,4 +1,4 @@
-/** The words of a screen reader alone, as the design system hides them from the eye. */
+/** The words a control or a link adds to its label for a screen reader alone. */
 const SCREEN_READER_TEXT = /<span class="vdm-sr-only">.*?<\/span>/gs
 
 /** A break `EmailAddress` puts in an address, with the start of the span it opens before the `@`. */
@@ -22,15 +22,15 @@ export function textOf(html: string): string {
     .replaceAll('&gt;', '>')
     .replace(/\s+/g, ' ')
     .replace(/ ([.,;?“)])/g, '$1')
-    .replace(/„ /g, '„')
+    .replace(/([„(]) /g, '$1')
 }
 
 /**
- * The words a person sees: `textOf` without those only a screen reader says, such as the note on a
- * link that it opens in a new tab.
+ * `textOf` without the words a label adds for a screen reader alone, such as the note on a link that
+ * it opens in a new tab. A status line hidden the same way, with a `role`, stays in.
  *
  * @param html The markup, whole or a part of it.
- * @returns Its visible text on one line.
+ * @returns Its text on one line, without those words.
  */
 export function visibleTextOf(html: string): string {
   return textOf(html.replace(SCREEN_READER_TEXT, ''))
