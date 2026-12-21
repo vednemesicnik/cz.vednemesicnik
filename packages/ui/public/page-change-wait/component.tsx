@@ -82,11 +82,12 @@ function submitChangeOf(event: SubmitEvent): PageChange | null {
 }
 
 /**
- * The wait of a page change the browser runtime handles (Publikace's `32a`–`32d`). From 300 ms after the
- * first click until the new page stands, fails or is stopped, the window line stands at the top
- * and a screen reader hears one sentence; a write with its own mark gets neither. A page change
- * that replaces the waiting one keeps the line with no gap and says nothing again, and a click
- * that only asks again for the same thing is dropped, so the server does not wait twice (`32b`).
+ * The wait of a page change the browser runtime handles (Publikace's `32a`–`32d`). From 300 ms
+ * after the first click until the new page stands, fails or is stopped, the window line stands at
+ * the top and a screen reader hears one sentence; a write with its own mark gets neither. A page
+ * change that replaces the waiting one keeps the line with no gap and says nothing again, and a
+ * click that only asks again for the same thing is dropped, so the server does not wait twice
+ * (`32b`).
  *
  * The runtime reports each page change as `rmx:navigation` with one `finished` for its whole
  * course: it resolves with an aborted signal when the change is stopped or replaced, and rejects

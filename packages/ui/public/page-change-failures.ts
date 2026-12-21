@@ -64,8 +64,8 @@ export function isFailureSaid(): boolean {
 
 /**
  * Publikace's `20c`, `21d`, Žádosti's `10g`: tells `report` `true` with the address a write was sent
- * to when it got no answer, and `false` once a page stands. On such a page every page change is a
- * form's send, so a failed `GET` says nothing.
+ * to when it got no answer, and `false` once a page stands. A failed `GET` is not told: a page with
+ * a link of its own says it by its toast (`PageChangeFailure`).
  */
 export function watchSendsWithoutAnswer(
   signal: AbortSignal,

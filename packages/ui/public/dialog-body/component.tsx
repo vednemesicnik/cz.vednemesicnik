@@ -18,9 +18,10 @@ const bodyStyle = css({
 
 /**
  * The body of a `Dialog`, between its `DialogTitle` and its actions: its Callout, its paragraphs
- * (`DialogText`) and its fields. It starts with the place for the failure of a page change while the
- * dialog stands (`PageChangeFailureCallout`), above the dialog's own Callout, since the page under
- * the dialog is `inert` and could not say it. Its attributes reach the `<div>` as they are, a `mix` included.
+ * (`DialogText`) and its fields. It starts with the place for the failure of a page change while
+ * the dialog stands (`PageChangeFailureCallout`), above the dialog's own Callout, since the page
+ * under the dialog is `inert` and could not say it. Its attributes reach the `<div>` as they are, a
+ * `mix` included.
  */
 export function DialogBody(handle: Handle<DialogBodyProps>) {
   return () => {

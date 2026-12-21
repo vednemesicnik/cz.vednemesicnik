@@ -39,14 +39,14 @@ export type PageChangeFailureProps = {
 }
 
 /**
- * The error toast of a page change that failed (Publikace's `32c`), in the alert region beside the toasts the
- * server draws, so a screen reader hears it as it hears them. A link, a `GET` form or a step in the
- * history says to try the page again: the link is where it was and the address bar already shows
- * its page. A write whose answer did not come says to look at the result, with _Otevřít stránku_,
- * a link to the page it was sent from, because a reload would ask for the form's own address,
- * which only takes a `POST`. The toast goes with the next page that stands. It is composed from
- * `Toast`, as the server's are. While a dialog stands over the page, the page is `inert` and the
- * failure is the dialog's `PageChangeFailureCallout`.
+ * The error toast of a page change that failed (Publikace's `32c`), in the alert region beside the
+ * toasts the server draws, so a screen reader hears it as it hears them. A link, a `GET` form or a
+ * step in the history says to try the page again: the link is where it was and the address bar
+ * already shows its page. A write whose answer did not come says to look at the result, with
+ * _Otevřít stránku_, a link to the page it was sent from, because a reload would ask for the form's
+ * own address, which only takes a `POST`. The toast goes with the next page that stands. It is
+ * composed from `Toast`, as the server's are. While a dialog stands over the page, the page is
+ * `inert` and the failure is the dialog's `PageChangeFailureCallout`.
  */
 export const PageChangeFailure = clientEntry(
   import.meta.url,

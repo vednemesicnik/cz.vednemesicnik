@@ -10,7 +10,7 @@ export const PAGE_CHANGE_FAILURE_ATTRIBUTE = 'data-page-change-failure'
 
 /**
  * Marks the alert region at the top of a dialog's body, set to `shown` while it holds the Callout
- * of a failed page change: it hides an older Callout of the dialog's own after it then (`32c`).
+ * of a failed page change: it hides an older error of the dialog's own after it then (`32c`).
  */
 export const PAGE_CHANGE_CALLOUT_ATTRIBUTE = 'data-page-change-callout'
 

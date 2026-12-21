@@ -32,6 +32,20 @@ describe('DialogBody', () => {
     )
   })
 
+  it('hides an older error of the dialog while it says a failure, and keeps a warning', async () => {
+    let html = await renderToString(
+      <DialogBody>
+        <Callout tone="error">Odebrání se neprovedlo.</Callout>
+      </DialogBody>,
+    )
+    assert.match(html, /<div [^>]*data-callout="" data-tone="error"/)
+    assert.ok(
+      html.includes(
+        '~ :is([data-callout][data-tone="error"], :has(> [data-callout][data-tone="error"]))',
+      ),
+    )
+  })
+
   it('draws its look with its own style', async () => {
     let html = await renderToString(<DialogBody />)
     assert.match(html, /<style data-rmx-style[^>]*>[^<]*gap: 12px/)
