@@ -12,6 +12,7 @@ import {
   startMeetings,
   testApp,
 } from './actions/meetings/meeting-steps.server.ts'
+import { errorWay } from './error-way.ts'
 import { routes } from './routes.ts'
 
 const OVERVIEW = { href: '/', label: 'Na přehled schůzek' }
@@ -53,6 +54,18 @@ describe('the error pages of Schůzky', () => {
       { href: routes.meetings.show.href({ key }), label: 'Na schůzku' },
     ])
     assert.doesNotMatch(page.text, /Schůze výboru/)
+  })
+
+  it('leads a guest whose form was not found to the meeting, not to the sign-in', () => {
+    let url = new URL(routes.meetings.vote.href({ key }), 'http://localhost')
+    let { link } = errorWay({ isWrite: true, status: 404, url })
+    assert.deepEqual(link, { href: routes.meetings.show.href({ key }), label: 'Na schůzku' })
+  })
+
+  it('sends a vote as a whole page, so the step back from an error finds it filled in', async () => {
+    let guest = await guestBrowser(key)
+    let html = await (await guest.get(routes.meetings.show.href({ key }))).text()
+    assert.match(html, /<form(?=[^>]*\/vote")(?=[^>]*data-rmx-document)/)
   })
 
   it('leaves a script and another app the bare answer', async () => {

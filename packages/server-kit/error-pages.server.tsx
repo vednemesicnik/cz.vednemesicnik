@@ -49,11 +49,21 @@ function isBareText(response: Response): boolean {
   return response.headers.get('Content-Type')?.toLowerCase().startsWith('text/plain') ?? false
 }
 
+/* What describes the bare line itself. `Content-Security-Policy` is not among them: it is the page's. */
+const BODY_HEADERS = new Set([
+  'content-disposition',
+  'content-encoding',
+  'content-language',
+  'content-length',
+  'content-range',
+  'content-type',
+])
+
 /** The bare answer's headers (`Allow`, `Set-Cookie`, `X-Robots-Tag`) without its body's own. */
 function pageHeaders(bare: Response): Headers {
   let headers = new Headers()
   for (let [name, value] of bare.headers) {
-    if (!name.startsWith('content-')) headers.append(name, value)
+    if (!BODY_HEADERS.has(name)) headers.append(name, value)
   }
   headers.set('Cache-Control', 'no-store')
   headers.set('Content-Type', 'text/html; charset=utf-8')

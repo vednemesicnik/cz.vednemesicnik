@@ -45,6 +45,9 @@ and the vote cell (`.vdm-votecell`), taken into the system on 5 Dec 2026.
 | 32 Úzké okno                | `32-Uzke-okno.dc.html`                   | 32a–32b              |
 | Součástky                   | `Panel.dc.html`                          | —                    |
 
+Portál's canvas, `31a`–`31f` ([its design project](../../portal/docs/design-project.md)), draws the error page
+of all four Remix apps, this one's ways on included.
+
 Every screen has an anchor (`13a`) that never gets renumbered. URL paths in the drawings are
 English (`/m/{key}`), the text of the app is Czech. The page chrome and the conventions
 (`.sec`, `.dec`, `.anno`, `.slot`, `.tbl`) are the ones Publikace uses.

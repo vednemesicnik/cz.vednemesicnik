@@ -23,6 +23,16 @@ describe('the error pages of Portál', () => {
     assert.deepEqual(page.links, [OVERVIEW])
   })
 
+  it('draws an address only a form is sent to, opened as a page', async () => {
+    let path = routes.signOut.href()
+    let answer = await testApp.browser().get(path, PAGE_REQUEST)
+    assert.match(answer.headers.get('Allow') ?? '', /POST/)
+    let page = await readErrorPage(answer)
+    assert.equal(page.status, 405)
+    assert.equal(page.title, 'Stránka nenalezena · Portál')
+    assert.deepEqual(page.links, [OVERVIEW])
+  })
+
   it('draws a link that is not there, and a form that was refused', async () => {
     let marie = testApp.browser()
     await marie.signIn(MARIE)

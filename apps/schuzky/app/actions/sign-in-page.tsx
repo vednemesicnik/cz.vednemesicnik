@@ -26,7 +26,6 @@ export type SignInPageProps = {
   signedOutAt?: string
 }
 
-/* The card and the guests' sentence under it, one column the card's width (`10a`). */
 /**
  * `10a`: the way in for every account on the domain, with a refusal after the return from Google
  * or the expiry of a sign-in, and the signed-out card after _Odhlásit se_. A guest has no account

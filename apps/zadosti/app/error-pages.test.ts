@@ -15,6 +15,7 @@ import { afterEach, beforeEach, describe, it } from 'remix/test'
 
 import { FORM_STAMP_PURPOSE } from './domain/request-form.ts'
 import { type Environment, sessionSecrets } from './environment.server.ts'
+import { errorWay } from './error-way.tsx'
 import { routes } from './routes.ts'
 import { createZadosti, type Zadosti } from './zadosti.server.ts'
 
@@ -126,5 +127,12 @@ describe('the error pages of Žádosti', () => {
     assert.equal(sent.status, 500)
     assert.equal(sent.title, 'Odeslání není potvrzené · Žádosti')
     assert.deepEqual(sent.links, [])
+  })
+
+  it('does not tell an applicant to ask for a code again, which would mail another', () => {
+    let isResendable = (path: string) =>
+      errorWay({ isWrite: true, status: 500, url: new URL(path, 'http://localhost') }).isResendable
+    assert.equal(isResendable(routes.form.account.resend.href()), false)
+    assert.equal(isResendable(routes.form.account.create.href()), true)
   })
 })

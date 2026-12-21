@@ -43,8 +43,11 @@ export function ExtendDialog(handle: Handle<ExtendDialogProps>) {
     let { meetingKey, question } = handle.props
     return (
       <Dialog maxWidth="520px">
+        {/* A whole page loads (`data-rmx-document`): `autofocus` on a refused date only takes effect
+            when a document loads. */}
         <form
           action={routes.meetings.extend.href({ key: meetingKey })}
+          data-rmx-document
           method="post"
           mix={formStyle}
           noValidate

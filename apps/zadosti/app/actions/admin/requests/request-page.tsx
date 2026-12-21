@@ -292,8 +292,11 @@ function NameDialog(handle: Handle<{ form: NameForm; requestId: string }>) {
     return (
       <Dialog maxWidth="480px">
         <DialogTitle>Opravit jméno</DialogTitle>
+        {/* A whole page loads (`data-rmx-document`), so that after an error page the browser's step
+            back finds the name typed: within the page, the send leaves no step to go back to. */}
         <form
           action={routes.admin.requests.correctName.href({ id: requestId })}
+          data-rmx-document
           method="post"
           noValidate
         >

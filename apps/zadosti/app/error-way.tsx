@@ -13,7 +13,11 @@ import { routes } from './routes.ts'
 export function errorWay({ url }: PageFailure): WayOn {
   let form = routes.form.account.index.href()
   if (firstSegmentOf(url.pathname) === 'form') {
-    return { isResendable: true, link: { href: form, label: tied`Na formulář žádosti` } }
+    return {
+      /* A code asked for again would go out a second time, unlike the other forms sent again. */
+      isResendable: url.pathname !== routes.form.account.resend.href(),
+      link: { href: form, label: tied`Na formulář žádosti` },
+    }
   }
   return {
     link: { href: routes.admin.index.href(), label: tied`Na žádosti` },

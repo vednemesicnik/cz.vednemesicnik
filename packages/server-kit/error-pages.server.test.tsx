@@ -74,7 +74,12 @@ describe('answerWithErrorPages', () => {
 
   it("keeps the bare answer's headers but not its body's", async () => {
     let { fetch } = appAnswering(async () => {
-      let headers = new Headers({ Allow: 'POST', 'Content-Length': '7', 'X-Robots-Tag': 'noindex' })
+      let headers = new Headers({
+        Allow: 'POST',
+        'Content-Length': '7',
+        'Content-Security-Policy': "default-src 'self'",
+        'X-Robots-Tag': 'noindex',
+      })
       headers.append('Set-Cookie', 'one=1')
       headers.append('Set-Cookie', 'two=2')
       return new Response('Refused', { headers, status: 405 })
@@ -82,6 +87,7 @@ describe('answerWithErrorPages', () => {
     let { headers } = await fetch(new Request(ADDRESS, { headers: PERSON }))
     assert.equal(headers.get('Allow'), 'POST')
     assert.equal(headers.get('X-Robots-Tag'), 'noindex')
+    assert.equal(headers.get('Content-Security-Policy'), "default-src 'self'")
     assert.deepEqual(headers.getSetCookie(), ['one=1', 'two=2'])
     assert.equal(headers.get('Content-Length'), null)
   })
