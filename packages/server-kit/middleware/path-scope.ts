@@ -2,8 +2,8 @@ import { RoutePattern } from 'remix/route-pattern'
 import type { Middleware } from 'remix/router'
 
 /*
- * A middleware scoped by a path's first segment, which has to agree with the router: the router
- * decodes a path before it matches, so `/%61pi/…` reaches the routes of `/api/…`.
+ * What a middleware reads out of a path, which has to agree with the router: the router decodes a
+ * path's segments before it matches, so `/%61pi/…` reaches the routes of `/api/…`.
  */
 
 /**
@@ -18,15 +18,39 @@ export function firstSegments(tree: object): string[] {
   return Object.values(tree).flatMap(firstSegments)
 }
 
-/** The first segment of a request's path, decoded as the router decodes it. */
-export function firstSegmentOf(pathname: string): string {
-  let segment = pathname.split('/')[1] ?? ''
+function decodeSegment(segment: string): string {
   try {
     return decodeURIComponent(segment)
   } catch {
     /* A malformed escape matches no route, so the raw text is as good as any. */
     return segment
   }
+}
+
+/**
+ * A path's segments, each decoded by itself as the router decodes it, so an escaped slash stays
+ * inside its segment. The first one is empty, before the leading `/`.
+ */
+export function segmentsOf(pathname: string): string[] {
+  return pathname.split('/').map(decodeSegment)
+}
+
+/** The first segment of a request's path, decoded as the router decodes it. */
+export function firstSegmentOf(pathname: string): string {
+  return segmentsOf(pathname)[1] ?? ''
+}
+
+/**
+ * The path with one segment written as `…` and the others as they came. An empty segment holds
+ * nothing to leave out.
+ *
+ * @param position Counted as `segmentsOf()` returns them, so `1` is the first segment.
+ */
+export function withoutSegment(pathname: string, position: number): string {
+  return pathname
+    .split('/')
+    .map((segment, index) => (index === position && segment !== '' ? '…' : segment))
+    .join('/')
 }
 
 /**
