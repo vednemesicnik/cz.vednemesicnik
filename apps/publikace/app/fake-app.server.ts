@@ -293,7 +293,8 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
           </td>
         </tr>`,
     )
-    /* Every clause a final version sent, with what a run of the job could find for its reply. */
+    /* Every clause a final version sent, with what a run of the job could find for its reply. In
+       SQL, for the article's name beside the clause and the order by `rowid`. */
     let clauseResult = await app.database.exec(
       sql`SELECT c.*, a.name AS article_name FROM article_clauses c
           JOIN final_versions f ON f.id = c.final_version_id
