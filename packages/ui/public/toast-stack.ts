@@ -8,6 +8,9 @@ import { TOAST_ATTRIBUTE, TOAST_CLOSE_ATTRIBUTE } from './toast-attributes.ts'
  */
 export const TOAST_STACK_ATTRIBUTE = 'data-toast-stack'
 
+/** Between two toasts of the column, in px. */
+export const TOAST_STACK_GAP = 8
+
 /**
  * The design system's `.vdm-toast-stack` (63d280th), the look of `ToastStack` and of its two
  * regions: a column with 8 px between toasts, which lets taps through to the page. A child with no
@@ -17,11 +20,11 @@ export const TOAST_STACK_ATTRIBUTE = 'data-toast-stack'
 export const toastStackStyle = css({
   display: 'flex',
   flexDirection: 'column',
-  gap: '8px',
+  gap: `${TOAST_STACK_GAP}px`,
   pointerEvents: 'none',
 
   [`& > :not([${TOAST_ATTRIBUTE}]):not(:has([${TOAST_ATTRIBUTE}]:not([hidden])))`]: {
-    marginBlockStart: '-8px',
+    marginBlockStart: `-${TOAST_STACK_GAP}px`,
   },
 })
 

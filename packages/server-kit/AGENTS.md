@@ -268,6 +268,9 @@ on it are [Publikace](../../apps/publikace/AGENTS.md), [Žádosti](../../apps/za
 - **`fixtures/migrations-folder.ts`** — `withMigrations(migrations, run)`, a folder of migrations
   written from their SQL and deleted afterwards, for this package's own suite.
 
+- **`fixtures/page-change.ts`** — `readPageChange(html)`, what a page draws for a page change that
+  waits or fails: the line, the toast with the page it names, the dialog's own place and where its
+  forms lead.
 - **`fixtures/garbled-form.ts`** — `garbledForm(url)`, a form posted as a scanner posts it, one
   field whose bytes are not UTF-8, for each app's suite to hold that its router refuses it
   without a 500 or a report.

@@ -11,7 +11,10 @@ describe('CardPage', () => {
         <section>Karta</section>
       </CardPage>,
     )
-    assert.match(html, /<div class="rmxc-[^" ]+"><section>Karta<\/section><\/div>/)
+    assert.match(
+      html,
+      /<div data-card-page="" class="rmxc-[^" ]+"><section>Karta<\/section><\/div>/,
+    )
     assert.match(html, /<style data-rmx-style[^>]*>[^<]*min-height: 100dvh/)
     assert.match(html, /@media \(max-width: 767\.98px\)/)
     assert.doesNotMatch(html, /class="[^"]*vdm-/)

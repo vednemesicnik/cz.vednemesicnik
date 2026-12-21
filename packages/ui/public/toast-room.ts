@@ -1,5 +1,7 @@
 import { PAGE, PHONE, PHONE_PAGE } from './page-column.ts'
+import { PAGE_CHANGE_FAILURE_ATTRIBUTE } from './page-change.ts'
 import { TOAST_ATTRIBUTE } from './toast-attributes.ts'
+import { TOAST_STACK_GAP } from './toast-stack.ts'
 
 /** Set on `ToastSlot`, the place at the page's end where its toasts stand. */
 export const TOAST_SLOT_ATTRIBUTE = 'data-toast-slot'
@@ -36,5 +38,24 @@ export function toastScrollPadding(tallest: number, root: string = TOAST_ROOT): 
   return (
     `${root} { scroll-padding-bottom: ${tallest + TOAST_OFFSET + PAGE.bottom}px }` +
     ` ${PHONE} { ${root} { scroll-padding-bottom: ${tallest + TOAST_OFFSET + PHONE_PAGE.bottom}px } }`
+  )
+}
+
+/**
+ * The tallest toast of a failed page change, in px: a write's sentence on four lines beside its
+ * action and the close button (`32c`), on a phone 320 px wide.
+ */
+export const TALLEST_FAILURE_TOAST = 103
+
+/**
+ * The style sheet for a page the server drew with a toast, whose tallest is `tallest`: while the
+ * toast of a failed page change stands above it (`32e`), focus scrolls clear of the pair, whether
+ * or not the server's is still in sight. More specific than the slot's own room, which the failure
+ * alone takes.
+ */
+export function pairScrollPadding(tallest: number): string {
+  return toastScrollPadding(
+    tallest + TOAST_STACK_GAP + TALLEST_FAILURE_TOAST,
+    `${TOAST_ROOT}:has([${PAGE_CHANGE_FAILURE_ATTRIBUTE}])`,
   )
 }

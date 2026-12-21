@@ -1,8 +1,8 @@
 import type { Handle, RemixNode } from 'remix/component'
 import { Document as SharedDocument } from '@vednemesicnik/ui/document/component.tsx'
+import { PageChangeWait } from '@vednemesicnik/ui/public/page-change-wait/component.tsx'
 
 import { requestAssets } from '../assets.ts'
-import { PageChangeWait } from '../ui/public/page-change-wait/component.tsx'
 
 export type DocumentProps = {
   children?: RemixNode

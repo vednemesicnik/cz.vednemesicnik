@@ -49,6 +49,11 @@ The same as Publikace and Žádosti, so that Schůzky runs behind the host of th
   backup as Publikace.
 - **Design system** and the generic components from `@vednemesicnik/ui` (`packages/ui`), as in
   Publikace and Žádosti.
+- **A page change that waits or fails is said on every page**, a guest's included, by the package's
+  islands (log 0178): after 300 ms a line runs along the window's top, unless the button carries its own
+  wait (`PendingSubmit`), and one that gets no answer is a toast, or a Callout in the dialog that
+  stands over the page. The forms that carry a written text load a whole page, so the browser shows
+  their wait and its step back finds the text.
 - **The server code the Remix apps share** from `@vednemesicnik/server-kit`
   (`packages/server-kit`): the asset server, the database's opening and migrating, the
   environment rule, the release gate, the Google sign-in and its sessions, the account the app works

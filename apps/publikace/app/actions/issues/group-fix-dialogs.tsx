@@ -37,7 +37,7 @@ import { DialogText } from '@vednemesicnik/ui/public/dialog-text/component.tsx'
 import { GroupFields } from './group-fields.tsx'
 import { FixCalloutView, type ReturnTo } from './issue-parts.tsx'
 import type { DriveStatus } from './overview-page.tsx'
-import { PageChangeDialogBody } from '../../ui/public/page-change-dialog-body/component.tsx'
+import { DialogBody } from '@vednemesicnik/ui/public/dialog-body/component.tsx'
 
 /**
  * _Upravit skupinu_ (`12f`) over the detail: where it is sent and where _Zrušit_ leads, the fields
@@ -133,13 +133,13 @@ function EditGroupDialog(handle: Handle<{ view: EditGroupView }>) {
           <CsrfField />
           <input name="shownName" type="hidden" value={shownName} />
           <input name="shownNote" type="hidden" value={shownNote} />
-          <PageChangeDialogBody>
+          <DialogBody>
             {callout === undefined ? null : <FixCalloutView callout={callout} />}
             <DialogText>{first}</DialogText>
             <DialogText>{second}</DialogText>
             <RequiredLegend />
             <GroupFields errors={errors} values={values} />
-          </PageChangeDialogBody>
+          </DialogBody>
           <DialogActions>
             {/* _Uložit a přejmenovat složku_ once the name differs, switched while typing, so the
                 editor knows before the step whether it reaches Drive. The switch is not announced:
@@ -172,12 +172,12 @@ function RemoveGroupDialog(handle: Handle<{ view: RemoveGroupView }>) {
     return (
       <Dialog maxWidth="480px">
         <DialogTitle>{title}</DialogTitle>
-        <PageChangeDialogBody>
+        <DialogBody>
           {callout === undefined ? null : <FixCalloutView callout={callout} />}
           {paragraphs.map((paragraph) => (
             <DialogText>{paragraph}</DialogText>
           ))}
-        </PageChangeDialogBody>
+        </DialogBody>
         <DialogActionsForm action={action} {...returnMark(cancelHref)}>
           <DialogCancel autofocus href={cancelHref}>
             Zrušit
@@ -202,10 +202,10 @@ function RenewGroupLinkDialog(handle: Handle<{ view: RenewGroupLinkView }>) {
     return (
       <Dialog maxWidth="460px">
         <DialogTitle>{title}</DialogTitle>
-        <PageChangeDialogBody>
+        <DialogBody>
           <DialogText>{first}</DialogText>
           <DialogText>{second}</DialogText>
-        </PageChangeDialogBody>
+        </DialogBody>
         <DialogActionsForm action={action} {...returnMark(cancelHref)}>
           {/* The link the dialog showed, so a renewal another editor made meanwhile is not undone. */}
           <input name="shownKey" type="hidden" value={shownKey} />
@@ -247,7 +247,7 @@ export function NewGroupDialog(
           {from.returnTo === 'overview' && from.filter !== 'all' ? (
             <input name="state" type="hidden" value={from.filter} />
           ) : null}
-          <PageChangeDialogBody>
+          <DialogBody>
             {refusal === 'not-connected' ? (
               <Callout tone="warning">
                 <p style={{ margin: 0 }}>{notConnectedDialogMessage(driveAccount.expectedEmail)}</p>
@@ -265,7 +265,7 @@ export function NewGroupDialog(
             <DialogText>{NEW_GROUP_DIALOG_TEXT}</DialogText>
             <RequiredLegend />
             <GroupFields errors={errors} values={values} />
-          </PageChangeDialogBody>
+          </DialogBody>
           <DialogActions>
             <PendingSubmit
               cancel={{ href: dialog.cancelHref, label: 'Zrušit' }}

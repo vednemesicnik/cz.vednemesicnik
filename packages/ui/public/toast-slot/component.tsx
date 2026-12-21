@@ -3,7 +3,12 @@ import { css } from 'remix/component'
 
 import { PAGE, PHONE, PHONE_PAGE } from '../page-column.ts'
 import { TOAST_ATTRIBUTE } from '../toast-attributes.ts'
-import { TOAST_OFFSET, TOAST_SLOT_ATTRIBUTE, toastScrollPadding } from '../toast-room.ts'
+import {
+  TALLEST_FAILURE_TOAST,
+  TOAST_OFFSET,
+  TOAST_SLOT_ATTRIBUTE,
+  toastScrollPadding,
+} from '../toast-room.ts'
 
 /* On a phone, with no panel, the toast stands 16 px from the window's edge (`11f`). */
 const PHONE_TOAST_INSET = 16
@@ -29,6 +34,10 @@ export type ToastSlotProps = {
  * padding to the toast's own offset, at most the page's width less 18 px on each side (`33a`).
  * `alignSelf: start` keeps it as wide as its toast. It lets taps through; a toast with an action
  * or a close button takes them back (`11g`).
+ *
+ * On a `CardPage` the slot stands beside the card in its flex row, where it would push the card
+ * aside and be squeezed by it. There it is fixed to the window's corner instead: a page of one card
+ * is seldom taller than the window, and the card stays in the middle when a toast comes.
  */
 const toastSlotStyle = css({
   marginBlockStart: `-${PAGE.gap}px`,
@@ -48,6 +57,16 @@ const toastSlotStyle = css({
       paddingBlockStart: `${PHONE_PAGE.bottom - PHONE_PAGE.gap}px`,
     },
   },
+
+  '[data-card-page] > &': { margin: 0, position: 'fixed' },
+  [`[data-card-page] > &:has([${TOAST_ATTRIBUTE}])`]: {
+    insetInline: `${TOAST_OFFSET}px`,
+    margin: 0,
+    paddingBlockStart: 0,
+    position: 'fixed',
+    width: 'fit-content',
+    [PHONE]: { insetInline: `${PHONE_TOAST_INSET}px` },
+  },
 })
 
 /**
@@ -57,7 +76,8 @@ const toastSlotStyle = css({
 export function ToastSlot(handle: Handle<ToastSlotProps>) {
   return () => (
     <div mix={toastSlotStyle} {...{ [TOAST_SLOT_ATTRIBUTE]: '' }}>
-      <style>{toastScrollPadding(handle.props.tallest)}</style>
+      {/* The toast of a failed page change can come on any page, so it counts too. */}
+      <style>{toastScrollPadding(Math.max(handle.props.tallest, TALLEST_FAILURE_TOAST))}</style>
       {handle.props.children}
     </div>
   )

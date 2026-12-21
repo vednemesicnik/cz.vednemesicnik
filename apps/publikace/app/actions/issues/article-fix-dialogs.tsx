@@ -27,7 +27,7 @@ import { DialogActions } from '@vednemesicnik/ui/public/dialog-actions/component
 import { DialogText } from '@vednemesicnik/ui/public/dialog-text/component.tsx'
 import { FixCalloutView } from './issue-parts.tsx'
 import { AuthorsForm, type AuthorsFormProps } from './public/authors-form.tsx'
-import { PageChangeDialogBody } from '../../ui/public/page-change-dialog-body/component.tsx'
+import { DialogBody } from '@vednemesicnik/ui/public/dialog-body/component.tsx'
 
 /**
  * _Přejmenovat článek_ (`12x`) over the detail: where it is sent and where _Zrušit_ leads, the
@@ -91,12 +91,12 @@ function RenameArticleDialog(handle: Handle<{ view: RenameArticleView }>) {
         <form action={action} method="post" mix={dialogFormStyle} noValidate>
           <CsrfField />
           <input name="shownName" type="hidden" value={shownName} />
-          <PageChangeDialogBody>
+          <DialogBody>
             {callout === undefined ? null : <FixCalloutView callout={callout} />}
             <DialogText>{first}</DialogText>
             <DialogText>{second}</DialogText>
             <SelectedField error={fieldError} label={ARTICLE_NAME_LABEL} name="name" value={name} />
-          </PageChangeDialogBody>
+          </DialogBody>
           <DialogActions>
             <PendingSubmit
               cancel={{ href: cancelHref, label: 'Zrušit' }}
@@ -121,12 +121,12 @@ function RemoveArticleDialog(handle: Handle<{ view: RemoveArticleView }>) {
     return (
       <Dialog maxWidth="480px">
         <DialogTitle>{REMOVE_ARTICLE_TITLE}</DialogTitle>
-        <PageChangeDialogBody>
+        <DialogBody>
           {callout === undefined ? null : <FixCalloutView callout={callout} />}
           {paragraphs.map((paragraph) => (
             <DialogText>{paragraph}</DialogText>
           ))}
-        </PageChangeDialogBody>
+        </DialogBody>
         <DialogActionsForm action={action} {...returnMark(cancelHref)}>
           <DialogCancel autofocus href={cancelHref}>
             Zrušit

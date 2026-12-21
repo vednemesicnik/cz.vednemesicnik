@@ -1,6 +1,7 @@
 # 0177. One wrapper around each Remix app's router draws the error page, and the routes keep their bare answers
 
 - Date: 2026-12-21
+- Later: 0178
 - Issues: #1527
 
 ## Context

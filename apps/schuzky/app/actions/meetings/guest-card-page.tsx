@@ -119,6 +119,7 @@ export function LinkSentPage(handle: Handle<LinkSentPageProps>) {
               Zadat jinou adresu
             </ButtonLink>
           </SoloCard>
+          <PageToasts tallest={TALLEST_TOAST} />
         </CardPage>
       </Document>
     )
@@ -168,7 +169,9 @@ export function ConfirmationSentPage(handle: Handle<ConfirmationSentPageProps>) 
               </Button>
             </form>
           </SoloCard>
-          <PageToasts tallest={TALLEST_TOAST} toast={toast} />
+          {/* The card is drawn once after a send and its address then opens the form, so a resend
+              that failed is looked for in the mailbox the card names. */}
+          <PageToasts pageHref={null} tallest={TALLEST_TOAST} toast={toast} />
         </CardPage>
       </Document>
     )

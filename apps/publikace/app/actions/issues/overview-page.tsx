@@ -74,7 +74,7 @@ import {
   stepDialogHref,
   withSeparators,
 } from './issue-parts.tsx'
-import { PageChangeDialogBody } from '../../ui/public/page-change-dialog-body/component.tsx'
+import { DialogBody } from '@vednemesicnik/ui/public/dialog-body/component.tsx'
 
 export type DriveStatus = 'connected' | 'disconnected' | 'not-connected'
 
@@ -525,12 +525,12 @@ function NewIssueDialogView(
       return (
         <Dialog maxWidth="460px">
           <DialogTitle>Nové vydání</DialogTitle>
-          <PageChangeDialogBody>
+          <DialogBody>
             <Callout tone="error">
               <CalloutTitle>{unfinishedTitle(dialog.issue.name)}</CalloutTitle>
               <p style={{ margin: 0 }}>{unfinishedText(missingFolders(dialog.issue))}</p>
             </Callout>
-          </PageChangeDialogBody>
+          </DialogBody>
           <FinishIssueForm
             filter={filter}
             issue={dialog.issue}
@@ -552,7 +552,7 @@ function NewIssueDialogView(
           noValidate
         >
           <CsrfField />
-          <PageChangeDialogBody>
+          <DialogBody>
             <DialogCallout
               driveAccount={driveAccount}
               isDriveUnavailable={dialog.isDriveUnavailable === true}
@@ -565,7 +565,7 @@ function NewIssueDialogView(
               name="name"
               value={dialog.name}
             />
-          </PageChangeDialogBody>
+          </DialogBody>
           <DialogActions>
             <PendingSubmit
               cancel={{ href: `${routes.home.href()}${search}`, label: 'Zrušit' }}

@@ -8,7 +8,7 @@ import { DialogTitle } from '@vednemesicnik/ui/public/dialog-title/component.tsx
 import { PendingSubmit } from '@vednemesicnik/ui/public/pending-submit/component.tsx'
 import { DialogActionsForm } from '@vednemesicnik/ui/dialog-actions-form/component.tsx'
 import { DialogText } from '@vednemesicnik/ui/public/dialog-text/component.tsx'
-import { PageChangeDialogBody } from '../public/page-change-dialog-body/component.tsx'
+import { DialogBody } from '@vednemesicnik/ui/public/dialog-body/component.tsx'
 
 export type FinalVersionDialogProps = {
   action: string
@@ -55,7 +55,7 @@ export function FinalVersionDialog(handle: Handle<FinalVersionDialogProps>) {
     return (
       <Dialog maxWidth="460px">
         <DialogTitle>{title}</DialogTitle>
-        <PageChangeDialogBody>
+        <DialogBody>
           {error === null ? null : (
             <div role="alert">
               <Callout tone="error">
@@ -78,7 +78,7 @@ export function FinalVersionDialog(handle: Handle<FinalVersionDialogProps>) {
           {after.map((text) => (
             <DialogText>{text}</DialogText>
           ))}
-        </PageChangeDialogBody>
+        </DialogBody>
         <DialogActionsForm action={action}>
           <PendingSubmit
             cancel={{ ...cancel, hasFocus: true }}

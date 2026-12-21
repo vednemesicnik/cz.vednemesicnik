@@ -251,7 +251,7 @@ _Resolution:_ #1244. Both apps draw `DialogBody`, `DialogText` and `DialogAction
 `packages/ui`, and Publikace draws `DialogActionsForm` for an action row that is a form of its
 own; it always posts, so it takes no `method`. Publikace's `PageChangeDialogBody` draws the
 package's body with `PageChangeFailureCallout` first, and the Callout's region hides the older
-Callout after it.
+Callout after it. #1600: `DialogBody` itself starts with that Callout, in every app.
 
 ## C-06 Toast stack and the toast's room
 

@@ -1,10 +1,10 @@
 import type { Handle } from 'remix/component'
 import { clientEntry, css, ref } from 'remix/component'
 
-import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
-import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
-import { CalloutActions } from '@vednemesicnik/ui/public/callout-actions/component.tsx'
-import { CalloutTitle } from '@vednemesicnik/ui/public/callout-title/component.tsx'
+import { ButtonLink } from '../button-link/component.tsx'
+import { Callout } from '../callout/component.tsx'
+import { CalloutActions } from '../callout-actions/component.tsx'
+import { CalloutTitle } from '../callout-title/component.tsx'
 import {
   OPEN_PAGE,
   PAGE_CHANGE_CALLOUT_ATTRIBUTE,
@@ -14,28 +14,31 @@ import {
 import {
   type PageChangeFailure as Failure,
   watchPageChangeFailures,
-} from '@vednemesicnik/ui/public/page-change-failures.ts'
+} from '../page-change-failures.ts'
+
+const ERROR = '[data-callout][data-tone="error"]'
 
 /* Empty, the region would add the body's 12 px gap above the first paragraph; the margin takes it
-   back. It stays in the tree, so the Callout put into it is announced. Shown, it replaces a
-   Callout the dialog drew from an earlier attempt (`32c`), on its own or in an alert region of
-   its own, which follows it in the body. `important`, because the Callout's own `display` sits in
-   a layer of its own, which would rank against this one by which the page inserted first. */
+   back. It stays in the tree, so the Callout put into it is announced. Shown, it replaces the
+   error the dialog drew from an earlier attempt (`32c`), on its own or in an alert region of its
+   own, which follows it in the body; a warning still holds, so it stays. `important`, because the
+   Callout's own `display` sits in a layer of its own, which would rank against this one by which
+   the page inserted first. */
 const regionStyle = css({
   [`&:not([${PAGE_CHANGE_CALLOUT_ATTRIBUTE}="shown"])`]: { marginBlockEnd: '-12px' },
-  [`&[${PAGE_CHANGE_CALLOUT_ATTRIBUTE}="shown"] ~ :is([data-callout], :has(> [data-callout]))`]: {
+  [`&[${PAGE_CHANGE_CALLOUT_ATTRIBUTE}="shown"] ~ :is(${ERROR}, :has(> ${ERROR}))`]: {
     display: 'none !important',
   },
 })
 
 /**
- * The failure of a page change while a dialog stands at its own address (`32c`): an error Callout
- * at the top of the dialog's body, where the dialog's own errors stand (`11c`), because the page
- * under the dialog is `inert` and its toast could be neither heard nor pressed. The same sentences
- * as the toast, as the Callout's title; after a write, _Otevřít stránku_ leads where the dialog's
- * _Zrušit_ does, and after a failed _Zrušit_ there is no action, since _Zrušit_ is right there.
- * The alert region is there, empty, from the dialog's first render, so the Callout is announced;
- * focus stays where it was, and a long body scrolls to show the Callout.
+ * The failure of a page change while a dialog stands at its own address (Publikace's `32c`): an
+ * error Callout at the top of the dialog's body, where the dialog's own errors stand (`11c`),
+ * because the page under the dialog is `inert` and its toast could be neither heard nor pressed.
+ * The same sentences as the toast, as the Callout's title; after a write, _Otevřít stránku_ leads
+ * where the dialog's _Zrušit_ does, and after a failed _Zrušit_ there is no action, since _Zrušit_
+ * is right there. The alert region is there, empty, from the dialog's first render, so the Callout
+ * is announced; focus stays where it was, and a long body scrolls to show the Callout.
  */
 export const PageChangeFailureCallout = clientEntry(
   import.meta.url,

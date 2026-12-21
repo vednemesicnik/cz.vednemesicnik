@@ -7,6 +7,7 @@ import { after, before, describe, it } from 'remix/test'
 import type { MailMessage } from '@vednemesicnik/server-kit/mail/mailer.server.ts'
 import { EMAIL_LOGO_URL } from '@vednemesicnik/server-kit/mail/document.server.ts'
 import { signFormStamp } from '@vednemesicnik/server-kit/form-stamp.server.ts'
+import { readPageChange } from '@vednemesicnik/server-kit/fixtures/page-change.ts'
 import { createTestBrowser } from '@vednemesicnik/server-kit/fixtures/test-browser.ts'
 import {
   HONEYPOT_FIELD,
@@ -199,6 +200,16 @@ describe('the applicant’s request', () => {
     ).text()
     assert.doesNotMatch(unknown, /name="from"/)
     assert.doesNotMatch(unknown, /evil/)
+  })
+
+  it('says on the code step that a page did not open, and leaves a send to its own message', async () => {
+    let step = await ask(browserOf(zadosti), { email: 'prechod@external.test' })
+    let { failure, isWaitDrawn } = readPageChange(await step.text())
+    assert.equal(isWaitDrawn, true)
+    assert.deepEqual(failure, {
+      isSendSaidByPage: true,
+      pageHref: routes.form.account.code.href(),
+    })
   })
 
   it('names what a person can mend and keeps what they typed', async () => {

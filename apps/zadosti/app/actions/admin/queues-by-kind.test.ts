@@ -2,6 +2,7 @@ import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
+import { readPageChange } from '@vednemesicnik/server-kit/fixtures/page-change.ts'
 import {
   createTestBrowser,
   type TestBrowser,
@@ -381,6 +382,11 @@ describe('the queues by kind', () => {
           text.includes(
             `href="${routes.admin.requests.show.href({ id: setup.testRequest })}?retry=1"`,
           ),
+          `${method} ${path}`,
+        )
+        assert.equal(
+          readPageChange(text).failure?.pageHref,
+          routes.admin.requests.show.href({ id: setup.testRequest }),
           `${method} ${path}`,
         )
         assert.doesNotMatch(text, /Petra|petra\.zkusebni/, `${method} ${path}`)

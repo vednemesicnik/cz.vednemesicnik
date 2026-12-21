@@ -21,4 +21,17 @@ describe('AppShell', () => {
       /<style data-rmx-style[^>]*>[^<]*\[data-top-bar\] > & \{\s*margin-left: auto/,
     )
   })
+
+  it('says a page change that waits from inside the menu, whose dialog leaves the page inert', async () => {
+    let html = await renderToString(
+      <AppShell panel={() => <aside />} title="Vydání">
+        <main />
+      </AppShell>,
+    )
+    assert.equal(html.match(/data-page-change-status/g)?.length, 1)
+    assert.match(
+      html,
+      /<dialog [^>]*><aside><\/aside><span role="status" data-page-change-status="" class="vdm-sr-only"><\/span><\/dialog>/,
+    )
+  })
 })

@@ -14,12 +14,14 @@ import {
   PendingSubmit,
   pendingLockStyle,
 } from '@vednemesicnik/ui/public/pending-submit/component.tsx'
+import { PageToasts } from '@vednemesicnik/ui/page-toasts/component.tsx'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 import { SoloCard } from '@vednemesicnik/ui/public/solo-card/component.tsx'
 import { SoloCardText } from '@vednemesicnik/ui/public/solo-card-text/component.tsx'
 
 import { CODE_LENGTH } from '../../../domain/code.ts'
 import { routes } from '../../../routes.ts'
+import { TALLEST_TOAST } from '../../../ui/tallest-toast.ts'
 import { Document } from '../../document.tsx'
 import type { FormRefusal } from './request-page.tsx'
 
@@ -177,6 +179,8 @@ export function CodePage(handle: Handle<CodePageProps>) {
               </div>
             </SoloCard>
           </div>
+          {/* _Opravit údaje_ that did not open; the sends are the card's own message. */}
+          <PageToasts isSendSaidByPage tallest={TALLEST_TOAST} />
         </CardPage>
       </Document>
     )

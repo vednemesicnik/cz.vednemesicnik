@@ -3,9 +3,11 @@ import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
 import { CardPage } from '@vednemesicnik/ui/public/card-page/component.tsx'
 import { SoloCard } from '@vednemesicnik/ui/public/solo-card/component.tsx'
 import { SoloCardText } from '@vednemesicnik/ui/public/solo-card-text/component.tsx'
+import { PageToasts } from '@vednemesicnik/ui/page-toasts/component.tsx'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
 import { routes } from '../../routes.ts'
+import { TALLEST_TOAST } from '../../ui/tallest-toast.ts'
 import { Document } from '../document.tsx'
 
 export type NotInvitedPageProps = {
@@ -34,6 +36,7 @@ export function NotInvitedPage(handle: Handle<NotInvitedPageProps>) {
               Na přehled schůzek
             </ButtonLink>
           </SoloCard>
+          <PageToasts tallest={TALLEST_TOAST} />
         </CardPage>
       </Document>
     )
