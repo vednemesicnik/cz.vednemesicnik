@@ -39,7 +39,7 @@ export type WayOn = {
   link?: { href: string; label: string }
   /** Under the card of an address not found, for a reader the link is not for (`31f`). */
   note?: RemixNode
-  /** What to do where there is no link: a sentence after a refusal's own (`31f`). */
+  /** What to do where there is no link: the whole sentence of a refused address (`31f`). */
   step?: string
 }
 
@@ -79,14 +79,14 @@ export function ErrorPage(handle: Handle<ErrorPageProps>) {
     let isLinked =
       link !== undefined &&
       (isWrite ? !(status === 500 && isResendable) : link.href !== url.pathname)
-    let sentence = [text, isWrite || status === 500 ? undefined : step].filter(Boolean).join(' ')
+    let sentence = isWrite || status === 500 ? text : (step ?? text)
 
     return (
       <Document appName={appName} assets={assets} title={title}>
         <CardPage>
           <SoloCardColumn>
             <SoloCard appName={appName} title={title}>
-              {sentence === '' ? null : <SoloCardText>{sentence}</SoloCardText>}
+              {sentence === undefined ? null : <SoloCardText>{sentence}</SoloCardText>}
               {/* An empty address is the one in the address bar, its query included. */}
               {isRetried ? (
                 <ButtonLink data-rmx-document href="">

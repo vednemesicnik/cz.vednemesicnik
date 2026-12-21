@@ -124,7 +124,7 @@ describe('the error pages of Žádosti', () => {
       }),
     )
     assert.equal(sent.status, 500)
-    assert.equal(sent.title, 'Akce se možná neprovedla · Žádosti')
+    assert.equal(sent.title, 'Odeslání není potvrzené · Žádosti')
     assert.deepEqual(sent.links, [])
   })
 })

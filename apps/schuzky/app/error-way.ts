@@ -16,6 +16,6 @@ export function errorWay({ status, url }: PageFailure): WayOn {
   }
   return {
     link: { href: routes.home.href(), label: tied`Na přehled schůzek` },
-    note: tied`Nemáte účet na doméně spolku? Otevřete znovu odkaz, který jste dostali.`,
+    note: tied`Nemáte účet na doméně spolku? Otevřete znovu odkaz na schůzku.`,
   }
 }

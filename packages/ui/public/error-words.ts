@@ -5,7 +5,7 @@ export type ErrorWords = { text?: string; title: string }
 
 /** `31a`, an address with nothing behind it, whatever the reason. */
 export const NOT_FOUND: ErrorWords = {
-  text: tied`Zkontrolujte adresu, může být neúplná nebo stará.`,
+  text: tied`Zkontrolujte adresu.`,
   title: 'Stránka nenalezena',
 }
 
@@ -14,24 +14,27 @@ export const NOT_ALLOWED: ErrorWords = { title: 'Sem nemáte přístup' }
 
 /** `31c`: a form the app refused, so nothing was written. */
 export const FORM_REFUSED: ErrorWords = {
-  text: tied`Vraťte se v prohlížeči o stránku zpět a případný rozepsaný text si zkopírujte. Pak stránku načtěte znovu a akci zopakujte.`,
+  text: tied`V prohlížeči se vraťte o krok zpět. Případný rozepsaný text si zkopírujte. Pak stránku obnovte a akci zopakujte.`,
   title: 'Akce se neprovedla',
 }
 
 /** `31d`: the app's own error while a page was being opened. */
 export const NOT_LOADED: ErrorWords = {
-  text: tied`Zkuste to za chvíli znovu. Chyba se nahlásila sama.`,
+  text: tied`Zkuste to za chvíli znovu.`,
   title: tied`Stránku se nepodařilo načíst`,
 }
 
-/** `31e`: the app's own error after a form, so nobody knows whether the change was written. */
+/**
+ * `31e`: the app's own error after a form, so nobody knows whether the change was written. It never
+ * says to repeat it: an e-mail may have gone although the page shows no change.
+ */
 export const FORM_UNCERTAIN: ErrorWords = {
-  text: tied`Vraťte se v prohlížeči o stránku zpět a případný rozepsaný text si zkopírujte. Pak stránku načtěte znovu a zkontrolujte, jestli se změna uložila. Pokud ne, akci zopakujte.`,
-  title: 'Akce se možná neprovedla',
+  text: tied`V prohlížeči se vraťte o krok zpět. Případný rozepsaný text si zkopírujte. Pak stránku obnovte a zkontrolujte, jestli se změna projevila.`,
+  title: tied`Výsledek akce není jistý`,
 }
 
 /** `31e`, a form that is safe to send again, but only from the page it was sent from. */
 export const FORM_UNCERTAIN_RESENDABLE: ErrorWords = {
-  text: tied`Vraťte se v prohlížeči o stránku zpět a odešlete formulář znovu. Stránku neobnovujte.`,
-  title: 'Akce se možná neprovedla',
+  text: tied`V prohlížeči se vraťte o krok zpět. Stránku neobnovujte. Odešlete formulář znovu.`,
+  title: tied`Odeslání není potvrzené`,
 }

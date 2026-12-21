@@ -76,8 +76,8 @@ describe('ErrorPage', () => {
 
   it('does not claim to know whether a form that failed was saved', async () => {
     let html = await drawn(500, { isWrite: true })
-    assert.equal(titleOf(html), 'Akce se možná neprovedla')
-    assert.match(html, /jestli se změna uložila/)
+    assert.equal(titleOf(html), 'Výsledek akce není jistý')
+    assert.match(html, /jestli se změna projevila/)
     assert.deepEqual(buttonsOf(html), ['Na přehled (outline) → /'])
   })
 
@@ -89,7 +89,7 @@ describe('ErrorPage', () => {
 
   it('says the step in the card where there is no way on', async () => {
     let wayOn: WayOn = { step: 'Otevřete znovu odkaz.' }
-    assert.match(await drawn(404, { wayOn }), /stará\. Otevřete znovu odkaz\.</)
+    assert.match(await drawn(404, { wayOn }), />Otevřete znovu odkaz\.</)
     assert.match(await drawn(403, { wayOn }), />Otevřete znovu odkaz\.</)
     assert.doesNotMatch(await drawn(500, { wayOn }), /Otevřete znovu/)
     assert.doesNotMatch(await drawn(403, { isWrite: true, wayOn }), /Otevřete znovu/)
