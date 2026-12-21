@@ -1,10 +1,12 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
+import {
+  type MigrationTrial,
+  tryMigration,
+} from '@vednemesicnik/server-kit/migrations/migration-trial.server.ts'
 import { isRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
-import { type Database, sql } from 'remix/data-table'
-import { loadMigrations } from 'remix/data-table/migrations/node'
 import { describe, it } from 'remix/test'
 
-import { MIGRATIONS_DIRECTORY, openDatabase } from './database.server.ts'
+import { MIGRATIONS_DIRECTORY } from './database.server.ts'
 
 /**
  * `20261220120000_cuid_row_ids` rebuilds every table that has a row ID or refers to one, with
@@ -12,10 +14,10 @@ import { MIGRATIONS_DIRECTORY, openDatabase } from './database.server.ts'
  * reference and the order its rows were written in.
  */
 
-const BEFORE = '20261219120000_guides'
 const CUIDS = '20261220120000_cuid_row_ids'
 const AT = '2026-12-17T09:00:00.000Z'
 const LATER = '2026-12-18T09:00:00.000Z'
+const MARIE = 'marie.horakova@vednemesicnik.test'
 
 const COUNTED = ['administrators', 'guide_events', 'guides', 'links', 'sections']
 
@@ -33,150 +35,153 @@ const REFERENCES = [
      ORDER BY g.key, e.at, e.kind`,
 ]
 
-async function rows(db: Database, text: string) {
-  let result = await db.exec({ text, values: [] })
-  return (result.rows ?? []).map((row) => ({ ...row }))
-}
-
-async function counts(db: Database) {
-  let found: Record<string, number> = {}
-  for (let table of EVERY_TABLE) {
-    let [row] = await rows(db, `SELECT count(*) AS count FROM ${table}`)
-    found[table] = Number(row?.['count'])
-  }
-  return found
-}
-
-async function references(db: Database) {
-  let found = []
-  for (let query of REFERENCES) found.push(await rows(db, query))
-  return found
-}
-
 /*
  * A row in every table, the sections' positions running against their IDs, so the order of
  * writing (their IDs) differs from the order on the page.
  */
-async function seededBeforeCuids() {
-  let opened = openDatabase(':memory:')
-  let migrations = await loadMigrations(MIGRATIONS_DIRECTORY)
-  await opened.database.migrate(migrations, { to: BEFORE })
-  let db = opened.database
-  await db.exec(sql`INSERT INTO people (email, display_name, last_seen_at)
-    VALUES ('marie.horakova@vednemesicnik.test', 'Marie Horáková', ${AT})`)
-  await db.exec(sql`INSERT INTO administrators (id, email, added_by, added_at)
-    VALUES (1, 'marie.horakova@vednemesicnik.test', NULL, ${AT})`)
-  await db.exec(sql`INSERT INTO administrators (id, email, added_by, added_at)
-    VALUES (2, 'tomas.dvorak@vednemesicnik.test', 'marie.horakova@vednemesicnik.test', ${LATER})`)
-  await db.exec(sql`INSERT INTO sessions (id, email, data, created_at, expires_at, last_seen_at)
-    VALUES ('session-1', 'marie.horakova@vednemesicnik.test', '{}', ${AT}, ${LATER}, ${AT})`)
-  await db.exec(sql`INSERT INTO sections (id, name, group_email, position, keeps_content,
-      created_at)
-    VALUES (2, 'Šéfredaktorstvo', 'sefredaktorstvo@vednemesicnik.test', 1, 1, ${AT})`)
-  await db.exec(sql`INSERT INTO sections (id, name, group_email, position, keeps_content,
-      created_at)
-    VALUES (1, 'Všichni', 'vsichni@vednemesicnik.test', 2, 0, ${AT})`)
-  await db.exec(sql`INSERT INTO links (id, section_id, label, url, position, updated_by,
-      updated_at)
-    VALUES (1, 2, 'Plán vydání', 'https://docs.external.test/plan', 1,
-      'marie.horakova@vednemesicnik.test', ${AT})`)
-  await db.exec(sql`INSERT INTO links (id, section_id, label, url, position, updated_by,
-      updated_at, removed_at)
-    VALUES (2, 1, 'Starý formulář', 'https://forms.external.test/old', 1,
-      'marie.horakova@vednemesicnik.test', ${AT}, ${LATER})`)
-  await db.exec(sql`INSERT INTO links (id, section_id, label, url, position, updated_by,
-      updated_at)
-    VALUES (3, NULL, 'Web', 'https://www.external.test', 1,
-      'marie.horakova@vednemesicnik.test', ${AT})`)
-  await db.exec(sql`INSERT INTO guides (id, key, title, body, section_id, created_at, updated_by,
-      updated_at)
-    VALUES (1, 'k1Gd5vN8rX2q', 'Jak psát článek', '# Jak psát článek', 2, ${AT},
-      'marie.horakova@vednemesicnik.test', ${AT})`)
-  await db.exec(sql`INSERT INTO guides (id, key, title, body, section_id, created_at, updated_by,
-      updated_at)
-    VALUES (2, 'p7Hs3mW9tB4c', 'Pro autory', 'Text pro autory.', NULL, ${AT},
-      'marie.horakova@vednemesicnik.test', ${AT})`)
-  await db.exec(sql`INSERT INTO guide_events (id, guide_id, kind, actor_email, at)
-    VALUES (1, 1, 'created', 'marie.horakova@vednemesicnik.test', ${AT})`)
-  await db.exec(sql`INSERT INTO guide_events (id, guide_id, kind, actor_email, at)
-    VALUES (2, 1, 'edited', 'marie.horakova@vednemesicnik.test', ${LATER})`)
-  await db.exec(sql`INSERT INTO guide_events (id, guide_id, kind, actor_email, at)
-    VALUES (3, 2, 'created', 'marie.horakova@vednemesicnik.test', ${AT})`)
-  return { db, migrations, opened }
+const SEED = {
+  people: [{ display_name: 'Marie Horáková', email: MARIE, last_seen_at: AT }],
+  administrators: [
+    { added_at: AT, added_by: null, email: MARIE, id: 1 },
+    { added_at: LATER, added_by: MARIE, email: 'tomas.dvorak@vednemesicnik.test', id: 2 },
+  ],
+  sessions: [
+    {
+      created_at: AT,
+      data: '{}',
+      email: MARIE,
+      expires_at: LATER,
+      id: 'session-1',
+      last_seen_at: AT,
+    },
+  ],
+  sections: [
+    {
+      created_at: AT,
+      group_email: 'sefredaktorstvo@vednemesicnik.test',
+      id: 2,
+      keeps_content: 1,
+      name: 'Šéfredaktorstvo',
+      position: 1,
+    },
+    {
+      created_at: AT,
+      group_email: 'vsichni@vednemesicnik.test',
+      id: 1,
+      keeps_content: 0,
+      name: 'Všichni',
+      position: 2,
+    },
+  ],
+  links: [
+    link({ id: 1, label: 'Plán vydání', section_id: 2, url: 'https://docs.external.test/plan' }),
+    link({
+      id: 2,
+      label: 'Starý formulář',
+      removed_at: LATER,
+      section_id: 1,
+      url: 'https://forms.external.test/old',
+    }),
+    link({ id: 3, label: 'Web', section_id: null, url: 'https://www.external.test' }),
+  ],
+  guides: [
+    guide({
+      body: '# Jak psát článek',
+      id: 1,
+      key: 'k1Gd5vN8rX2q',
+      section_id: 2,
+      title: 'Jak psát článek',
+    }),
+    guide({
+      body: 'Text pro autory.',
+      id: 2,
+      key: 'p7Hs3mW9tB4c',
+      section_id: null,
+      title: 'Pro autory',
+    }),
+  ],
+  guide_events: [
+    { actor_email: MARIE, at: AT, guide_id: 1, id: 1, kind: 'created' },
+    { actor_email: MARIE, at: LATER, guide_id: 1, id: 2, kind: 'edited' },
+    { actor_email: MARIE, at: AT, guide_id: 2, id: 3, kind: 'created' },
+  ],
+}
+
+function link(row: Record<string, unknown>): Record<string, unknown> {
+  return { position: 1, updated_at: AT, updated_by: MARIE, ...row }
+}
+
+function guide(row: Record<string, unknown>): Record<string, unknown> {
+  return { created_at: AT, updated_at: AT, updated_by: MARIE, ...row }
+}
+
+function beforeCuids(run: (trial: MigrationTrial) => Promise<void>): Promise<void> {
+  return tryMigration(MIGRATIONS_DIRECTORY, CUIDS, SEED, run)
+}
+
+async function references({ rows }: MigrationTrial) {
+  let found = []
+  for (let query of REFERENCES) found.push(await rows(query))
+  return found
 }
 
 describe('the CUID row IDs migration (#1537)', () => {
   it('keeps every row and every reference, with a CUID for every counted ID', async () => {
-    let { db, migrations, opened } = await seededBeforeCuids()
-    try {
-      let countsBefore = await counts(db)
-      let referencesBefore = await references(db)
+    await beforeCuids(async (trial) => {
+      let countsBefore = await trial.counts(EVERY_TABLE)
+      let referencesBefore = await references(trial)
 
-      await db.migrate(migrations, { to: CUIDS })
+      await trial.up()
 
-      assert.deepEqual(await counts(db), countsBefore)
-      assert.deepEqual(await references(db), referencesBefore)
+      assert.deepEqual(await trial.counts(EVERY_TABLE), countsBefore)
+      assert.deepEqual(await references(trial), referencesBefore)
       for (let table of COUNTED) {
-        for (let row of await rows(db, `SELECT id FROM ${table}`)) {
+        for (let row of await trial.rows(`SELECT id FROM ${table}`)) {
           assert.ok(isRowId(row['id']), `${table}: ${String(row['id'])}`)
         }
       }
-      assert.deepEqual(await rows(db, 'PRAGMA foreign_key_check'), [])
-      assert.deepEqual(await rows(db, 'PRAGMA integrity_check'), [{ integrity_check: 'ok' }])
-      assert.deepEqual(await rows(db, 'PRAGMA foreign_keys'), [{ foreign_keys: 1 }])
-    } finally {
-      await opened.close()
-    }
+      await trial.holds()
+    })
   })
 
   it('keeps the order the rows were written in for ORDER BY rowid', async () => {
-    let { db, migrations, opened } = await seededBeforeCuids()
-    try {
-      let before = await rows(db, 'SELECT name FROM sections ORDER BY id')
-      await db.migrate(migrations, { to: CUIDS })
-      assert.deepEqual(await rows(db, 'SELECT name FROM sections ORDER BY rowid'), before)
-    } finally {
-      await opened.close()
-    }
+    await beforeCuids(async (trial) => {
+      let before = await trial.rows('SELECT name FROM sections ORDER BY id')
+      await trial.up()
+      assert.deepEqual(await trial.rows('SELECT name FROM sections ORDER BY rowid'), before)
+    })
   })
 
   it('refuses a row without an ID, and still deletes a guide’s events with it', async () => {
-    let { db, migrations, opened } = await seededBeforeCuids()
-    try {
-      await db.migrate(migrations, { to: CUIDS })
+    await beforeCuids(async (trial) => {
+      await trial.up()
       await assert.rejects(
-        db.exec(sql`INSERT INTO administrators (email, added_at)
-          VALUES ('eva.mala@vednemesicnik.test', ${AT})`),
+        trial.rows(`INSERT INTO administrators (email, added_at)
+          VALUES ('eva.mala@vednemesicnik.test', '${AT}')`),
       )
 
-      await db.exec(sql`DELETE FROM guides WHERE key = 'k1Gd5vN8rX2q'`)
+      await trial.rows(`DELETE FROM guides WHERE key = 'k1Gd5vN8rX2q'`)
 
-      assert.deepEqual(await rows(db, 'SELECT kind FROM guide_events'), [{ kind: 'created' }])
-    } finally {
-      await opened.close()
-    }
+      assert.deepEqual(await trial.rows('SELECT kind FROM guide_events'), [{ kind: 'created' }])
+    })
   })
 
   it('rolls back to counted integers in the order the rows were written', async () => {
-    let { db, migrations, opened } = await seededBeforeCuids()
-    try {
-      let countsBefore = await counts(db)
-      let referencesBefore = await references(db)
-      let orderBefore = await rows(db, 'SELECT name FROM sections ORDER BY id')
-      await db.migrate(migrations, { to: CUIDS })
+    await beforeCuids(async (trial) => {
+      let countsBefore = await trial.counts(EVERY_TABLE)
+      let referencesBefore = await references(trial)
+      let orderBefore = await trial.rows('SELECT name FROM sections ORDER BY id')
+      await trial.up()
 
-      await db.migrate(migrations, { direction: 'down', step: 1 })
+      await trial.down()
 
-      assert.deepEqual(await counts(db), countsBefore)
-      assert.deepEqual(await references(db), referencesBefore)
-      assert.deepEqual(await rows(db, 'SELECT name FROM sections ORDER BY id'), orderBefore)
-      for (let row of await rows(db, 'SELECT id FROM links')) {
+      assert.deepEqual(await trial.counts(EVERY_TABLE), countsBefore)
+      assert.deepEqual(await references(trial), referencesBefore)
+      assert.deepEqual(await trial.rows('SELECT name FROM sections ORDER BY id'), orderBefore)
+      for (let row of await trial.rows('SELECT id FROM links')) {
         assert.equal(typeof row['id'], 'number')
       }
-      assert.deepEqual(await rows(db, 'PRAGMA foreign_key_check'), [])
-      assert.deepEqual(await rows(db, 'PRAGMA integrity_check'), [{ integrity_check: 'ok' }])
-    } finally {
-      await opened.close()
-    }
+      await trial.holds()
+    })
   })
 })

@@ -185,6 +185,19 @@ describe('the link store', () => {
     assert.deepEqual(await labels(redakceId), ['Publikace'])
   })
 
+  it('puts the older of two links first when one is restored to a position taken', async () => {
+    for (let label of ['A', 'B', 'C']) await links.add(BOTH, draft(label, spolekId), AT)
+    let [a, b, c] = await Promise.all(['A', 'B', 'C'].map(idOf))
+    await links.remove(BOTH, b!, 1, AT)
+    await links.move(BOTH, c!, [a!, c!], 'up')
+
+    assert.deepEqual(await links.restore(BOTH, b!, AT), { ok: true })
+
+    assert.deepEqual(await labels(spolekId), ['C', 'A', 'B'])
+    assert.deepEqual(await links.move(BOTH, b!, [c!, a!, b!], 'up'), { ok: true })
+    assert.deepEqual(await labels(spolekId), ['C', 'B', 'A'])
+  })
+
   it('refuses removing a link changed since the page was drawn', async () => {
     await links.add(BOTH, draft('Publikace', redakceId), AT)
     let link = (await links.find(await idOf('Publikace')))!
