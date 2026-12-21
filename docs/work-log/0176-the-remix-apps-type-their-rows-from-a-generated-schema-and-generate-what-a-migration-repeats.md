@@ -13,9 +13,9 @@ have nothing to look at a database with (epic #1575). A wrong column name gives 
 rather than an error.
 
 #1576 tried every option of the epic on Portál's `links` and `sections` stores, its six
-migrations and its suites, on the branch `spike/1576-data-layer-prototypes` (never merged; the
-numbers are in `apps/portal/app/data/prototypes/COMPARISON.md` there). Each store prototype ran
-Portál's own suites unchanged, 20 of 20 each. Two probes ran against every option: a misspelled
+migrations and its suites, on a throwaway branch that was never merged and is deleted; what it
+measured is in § Measurements. Each store prototype ran Portál's own suites unchanged, 20 of 20
+each. Two probes ran against every option: a misspelled
 column in a mapping, and a migration renaming `links.label` and making `sections.keeps_content`
 nullable.
 
@@ -110,3 +110,38 @@ at the user's request.
   but keeps the schema in HCL beside the SQL and is a binary; it was not run.
 - **The web keeping Prisma for good**: two data layers in one repository for good, a native module
   and a generated client; Prisma 8 replaces `schema.prisma` anyway.
+
+## Measurements
+
+Taken on 20 December 2026 on Portál, with Node 26.5 and remix 3.4.0 (`@remix-run/data-table` 1.2.0).
+
+**Results and queries.** Code lines of the `links` and `sections` stores after `oxfmt`, without the
+types and docs every option shares. The typo is `row['sectionid']` for `section_id`; the changed
+columns are `links.label` renamed to `title` and `sections.keeps_content` made nullable.
+
+| Option | Store lines | Shared code | The typo | The changed columns |
+| --- | --- | --- | --- | --- |
+| As it was | 142 + 105 | none | 6 tests fail on wrong data | only where a test writes the row |
+| Typed row reader | 139 + 107 | 72 | 10 tests fail, naming the column | as it was |
+| data-table, `table()` by hand | 151 + 116 | 27 | typecheck | suite only; the description drifts silently |
+| **data-table, `table()` generated** | 151 + 116 | 70, and 72 generated | typecheck | freshness test, then typecheck at each line |
+| Functions generated from named SQL | 116 + 82 | 120, 24 of SQL and its parameter lines, 372 generated | typecheck | the generator refuses the query, then typecheck |
+| Kysely 0.29.10, `kysely-sqlite` 0.2.0 | 180 + 156 | 37 | typecheck | suite only |
+| Drizzle 1.0.0-rc.6 | 168 + 129 | 33 | typecheck | suite only |
+
+**Migrations.** Portál's six had 321 lines of `up.sql` and 205 of `down.sql`.
+
+- The generated `down.sql` gave the schema back exactly for five. `cuid_row_ids` came back on an empty
+  database and failed with `datatype mismatch` on one with rows, since CUIDs cannot be turned back
+  into the counted IDs; the one written by hand renumbers by `rowid`.
+- The rebuild generator wrote `cuid_row_ids` from 46 lines (five new `CREATE TABLE`s and a three-line
+  ID map): 93 lines against 143 by hand, with the same schema and the same rows.
+
+**Tests.** The four apps' tests held 226 `INSERT`s by hand (Publikace 76, Schůzky 76, Žádosti 56,
+Portál 18). 161 of them seed the old schema of a migration test, which no type of today's schema
+fits, so the scaffold saves the copied helpers and not the seeding: Portál's CUID test went from 149
+lines to 140.
+
+**Browsing.** `prisma studio` refuses a `file:` address without `//`. Drizzle Studio (its interface is
+served from `local.drizzle.studio` and needs a Drizzle config), Datasette and sqlite-web (both
+Python) were not tried.
