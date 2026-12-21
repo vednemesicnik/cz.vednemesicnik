@@ -51,6 +51,17 @@ function returnHrefOf(event: NavigationEvent): string | null {
   )
 }
 
+/* The watchers on the page now, each of which says a write that failed. */
+const watchers = new Set<AbortSignal>()
+
+/**
+ * Whether something on the page says that a form's send failed, so that the page stays with what
+ * the person has written rather than giving way to the error page (`resolve-page.ts`).
+ */
+export function isFailureSaid(): boolean {
+  return watchers.size > 0
+}
+
 /**
  * Publikace's `20c`, `21d`, Žádosti's `10g`: tells `report` `true` with the address a write was sent
  * to when it got no answer, and `false` once a page stands. On such a page every page change is a
@@ -93,6 +104,10 @@ export function watchPageChangeFailures(options: {
   report: (failure: PageChangeFailure | null) => void
   signal: AbortSignal
 }): void {
+  if (options.signal.aborted) return
+  watchers.add(options.signal)
+  options.signal.addEventListener('abort', () => watchers.delete(options.signal), { once: true })
+
   let latest: Promise<AbortSignal> | null = null
   window.addEventListener(
     'rmx:navigation',

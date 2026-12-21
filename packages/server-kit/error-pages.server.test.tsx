@@ -1,0 +1,165 @@
+import type { Handle } from 'remix/component'
+import { describe, it } from 'remix/test'
+
+import { ERROR_PAGE_HEADER } from '@vednemesicnik/ui/public/resolve-page.ts'
+
+import * as assert from './assert.ts'
+import { answerWithErrorPages, type PageFailure } from './error-pages.server.ts'
+
+const ADDRESS = 'http://localhost/gone'
+const PERSON = { Accept: 'text/html,application/xhtml+xml,*/*;q=0.8' }
+
+function DrawnFailure(handle: Handle<PageFailure>) {
+  return () => {
+    let { isWrite, status, url } = handle.props
+    return (
+      <html lang="cs">
+        <body>
+          <p>{`${status} ${isWrite ? 'write' : 'page'} ${url.pathname}`}</p>
+        </body>
+      </html>
+    )
+  }
+}
+
+/** An app that answers every request as given, and what it reported and logged. */
+function appAnswering(answer: (request: Request) => Promise<Response>) {
+  let reported: unknown[] = []
+  let fetch = answerWithErrorPages({
+    answer,
+    errorPage: (failure) => <DrawnFailure {...failure} />,
+    reportError: (error, area) => reported.push([error, area]),
+  })
+  return { fetch, reported }
+}
+
+describe('answerWithErrorPages', () => {
+  for (let status of [403, 404, 405]) {
+    it(`draws a bare ${status} for a person`, async () => {
+      let { fetch, reported } = appAnswering(async () => new Response('Refused', { status }))
+      let response = await fetch(new Request(ADDRESS, { headers: PERSON }))
+
+      assert.equal(response.status, status)
+      assert.equal(response.headers.get('Content-Type'), 'text/html; charset=utf-8')
+      assert.equal(response.headers.get('Cache-Control'), 'no-store')
+      let html = await response.text()
+      assert.match(html, new RegExp(`<p>${status} page /gone</p>`))
+      assert.equal(html.match(/<!doctype html>/gi)?.length, 1)
+      assert.deepEqual(reported, [])
+    })
+  }
+
+  it("draws the page for the browser runtime's own request", async () => {
+    let { fetch } = appAnswering(async () => new Response('Not Found', { status: 404 }))
+    let headers = { Accept: 'text/html', 'X-Remix-Frame': 'true' }
+    let response = await fetch(new Request(ADDRESS, { headers }))
+    assert.match(await response.text(), /404 page/)
+  })
+
+  it('leaves a script and another app the bare answer', async () => {
+    let { fetch } = appAnswering(async () => new Response('Not Found', { status: 404 }))
+    let asked: HeadersInit[] = [{}, { Accept: '*/*' }, { Accept: 'application/json' }]
+    for (let headers of asked) {
+      let response = await fetch(new Request(ADDRESS, { headers }))
+      assert.equal(response.status, 404)
+      assert.equal(await response.text(), 'Not Found')
+    }
+  })
+
+  it('passes through what a route drew or answered itself', async () => {
+    let drawn = new Response('<p>Odkaz už neplatí</p>', {
+      headers: { 'Content-Type': 'text/html' },
+      status: 404,
+    })
+    let json = Response.json({ error: 'expired' }, { status: 403 })
+    let conflict = new Response('Conflict', { status: 409 })
+    let found = new Response('User-agent: *', { status: 200 })
+    for (let answer of [drawn, json, conflict, found]) {
+      let { fetch } = appAnswering(async () => answer)
+      assert.equal(await fetch(new Request(ADDRESS, { headers: PERSON })), answer)
+    }
+  })
+
+  it("keeps the bare answer's headers but not its body's", async () => {
+    let { fetch } = appAnswering(async () => {
+      let headers = new Headers({ Allow: 'POST', 'Content-Length': '7', 'X-Robots-Tag': 'noindex' })
+      headers.append('Set-Cookie', 'one=1')
+      headers.append('Set-Cookie', 'two=2')
+      return new Response('Refused', { headers, status: 405 })
+    })
+    let { headers } = await fetch(new Request(ADDRESS, { headers: PERSON }))
+    assert.equal(headers.get('Allow'), 'POST')
+    assert.equal(headers.get('X-Robots-Tag'), 'noindex')
+    assert.deepEqual(headers.getSetCookie(), ['one=1', 'two=2'])
+    assert.equal(headers.get('Content-Length'), null)
+  })
+
+  it('answers HEAD without a body', async () => {
+    let { fetch } = appAnswering(async () => new Response(null, { status: 404 }))
+    let bare = await fetch(new Request(ADDRESS, { headers: PERSON, method: 'HEAD' }))
+    assert.equal(await bare.text(), '')
+
+    let app = appAnswering(async () => new Response('Not Found', { status: 404 }))
+    let response = await app.fetch(new Request(ADDRESS, { headers: PERSON, method: 'HEAD' }))
+    assert.equal(response.headers.get('Content-Type'), 'text/html; charset=utf-8')
+    assert.equal(await response.text(), '')
+  })
+
+  it('says that a form was sent', async () => {
+    let { fetch } = appAnswering(async () => new Response('Forbidden', { status: 403 }))
+    let response = await fetch(new Request(ADDRESS, { headers: PERSON, method: 'POST' }))
+    assert.match(await response.text(), /403 write/)
+  })
+
+  it('logs and reports an error, and draws the 500 the runtime knows as ours', async (testContext) => {
+    let logged: unknown[] = []
+    testContext.mock.method(console, 'error', (error: unknown) => logged.push(error))
+    let error = new Error('The database is closed.')
+    let { fetch, reported } = appAnswering(() => Promise.reject(error))
+
+    let response = await fetch(new Request(ADDRESS, { headers: PERSON }))
+    assert.equal(response.status, 500)
+    assert.equal(response.headers.has(ERROR_PAGE_HEADER), true)
+    assert.equal(response.headers.get('Cache-Control'), 'no-store')
+    assert.match(await response.text(), /500 page/)
+
+    let bare = await fetch(new Request(ADDRESS))
+    assert.equal(bare.status, 500)
+    assert.equal(await bare.text(), 'Internal Server Error')
+
+    assert.deepEqual(logged, [error, error])
+    assert.deepEqual(reported, [
+      [error, 'request'],
+      [error, 'request'],
+    ])
+  })
+
+  it('reports nothing for a request the browser gave up on', async (testContext) => {
+    let logged: unknown[] = []
+    testContext.mock.method(console, 'error', (error: unknown) => logged.push(error))
+    let { fetch, reported } = appAnswering((request) => Promise.reject(request.signal.reason))
+
+    let request = new Request(ADDRESS, { headers: PERSON, signal: AbortSignal.abort() })
+    assert.equal((await fetch(request)).status, 500)
+    assert.deepEqual(logged, [])
+    assert.deepEqual(reported, [])
+  })
+
+  it('falls back to the bare answer when the page cannot be drawn', async (testContext) => {
+    testContext.mock.method(console, 'error', () => {})
+    let failure = new Error('The page broke.')
+    let reported: unknown[] = []
+    let fetch = answerWithErrorPages({
+      answer: async () => new Response('Not Found', { status: 404 }),
+      errorPage() {
+        throw failure
+      },
+      reportError: (error) => reported.push(error),
+    })
+
+    let response = await fetch(new Request(ADDRESS, { headers: PERSON }))
+    assert.equal(response.status, 404)
+    assert.equal(await response.text(), 'Not Found')
+    assert.deepEqual(reported, [failure])
+  })
+})
