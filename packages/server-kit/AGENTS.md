@@ -245,7 +245,9 @@ on it are [Publikace](../../apps/publikace/AGENTS.md), [Žádosti](../../apps/za
 
 - **`stamp.ts`** — `stamp()`, `parseStamp()` and `optionalInstant()`, an instant as the apps'
   databases, sessions and cookies keep it. `parseStamp()` answers `null` to what it cannot read,
-  `optionalInstant()` only to `null`: a stored row's column is read with the second.
+  `optionalInstant()` only to `null`. A time in a row read by `readTableRows()` goes through the
+  second, one in a row read by `readRow()` through its `stamp()`. The one exception is
+  `job_runs.finished_at`, whose reason is in `jobs/job-runs.server.ts`.
 
 - **`assert.ts`** — `remix/assert` for the tests: its `deepEqual`, `partialDeepEqual` and
   `notDeepEqual` compare `Temporal` values, which the originals take as equal. Only tests import

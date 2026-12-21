@@ -117,7 +117,7 @@ function recordOf(row: Record<string, unknown>): JobRunRecord {
     finishedAt: parseStamp(run.optionalText('finished_at')),
     intervalMinutes: run.integer('interval_minutes'),
     /* An outcome this version does not know, such as one a later version wrote before a rollback,
-       is left out, so the run stays readable. */
+       is left out, so the run stays readable. It then shows as one that ended without an error. */
     outcome: outcome === 'ok' || outcome === 'failed' ? outcome : null,
     /* Unlike the end, never guessed: without the run, an app that starts its own jobs would take
        the job for one that has not run and start it again. */

@@ -98,10 +98,15 @@ describe('the app account store', () => {
         message: 'app_account.connected_at: expected a stamp, got string',
         name: 'RowShapeError',
       })
+
+      await store.connect(CONNECTION)
       await app.database.exec(sql`ALTER TABLE app_account RENAME COLUMN disconnected_at TO left_at`)
-      for (let read of [store.state(), store.refreshToken(AT)]) {
-        await assert.rejects(read, { name: 'RowShapeError' })
+      let isMissing = {
+        message: 'app_account.disconnected_at: no such column',
+        name: 'RowShapeError',
       }
+      await assert.rejects(store.state(), isMissing)
+      await assert.rejects(store.refreshToken(AT), isMissing)
     } finally {
       await app.close()
     }
