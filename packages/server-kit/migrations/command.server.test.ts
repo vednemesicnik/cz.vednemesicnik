@@ -28,7 +28,7 @@ describe('runSchemaCommand', () => {
       assert.ok(up.includes('ALTER TABLE notes_new RENAME TO notes;'))
       let down = await readFile(join(directory, SECOND, 'down.sql'), 'utf8')
       assert.ok(down.includes('ALTER TABLE notes_old RENAME TO notes;'))
-      assert.ok((await readFile(paths.schemaFile, 'utf8')).includes('label: c.text(),'))
+      assert.ok((await readFile(paths.schemaFile, 'utf8')).includes('label: column.text(),'))
     })
   })
 

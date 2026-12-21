@@ -1,9 +1,9 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
-import { sql } from 'remix/data-table'
 import { describe, it } from 'remix/test'
 import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 
 import { migrateDatabase, openDatabase } from '../data/database.server.ts'
+import { groupChanges, people, requests, sessions } from '../data/schema.generated.ts'
 import { sweepDecided } from './retention.server.ts'
 
 describe('the nightly retention', () => {
@@ -18,24 +18,29 @@ describe('the nightly retention', () => {
         ['done-fresh', '2026-06-01T08:01:00.000Z', null],
         ['declined-fresh', null, '2026-11-01T08:00:00.000Z'],
         ['waiting', null, null],
-      ]) {
-        await database.exec(
-          sql`INSERT INTO requests
-                (id, kind, first_name, last_name, contact_email, account_role, form_token_hash,
-                 created_at, verified_at, done_at, declined_at)
-              VALUES (${newRowId()}, 'account', 'Petr', 'Malý', ${`${token}@external.test`},
-                'member', ${token},
-                ${'2026-05-01T08:00:00.000Z'}, ${'2026-05-01T08:05:00.000Z'}, ${doneAt}, ${declinedAt})`,
-        )
+      ] as const) {
+        await database.create(requests, {
+          account_role: 'member',
+          contact_email: `${token}@external.test`,
+          created_at: '2026-05-01T08:00:00.000Z',
+          declined_at: declinedAt,
+          done_at: doneAt,
+          first_name: 'Petr',
+          form_token_hash: token,
+          id: newRowId(),
+          kind: 'account',
+          last_name: 'Malý',
+          verified_at: '2026-05-01T08:05:00.000Z',
+        })
       }
 
       let deleted = await sweepDecided(database, Temporal.Instant.from('2026-12-01T08:00:00Z'))
 
       assert.equal(deleted, 2)
-      let left = await database.exec(sql`SELECT form_token_hash FROM requests ORDER BY rowid`)
+      let left = await database.findMany(requests, { orderBy: ['form_token_hash', 'asc'] })
       assert.deepEqual(
-        (left.rows ?? []).map((row) => row['form_token_hash']),
-        ['done-fresh', 'declined-fresh', 'waiting'],
+        left.map((row) => row.form_token_hash),
+        ['declined-fresh', 'done-fresh', 'waiting'],
       )
     } finally {
       await opened.close()
@@ -53,46 +58,52 @@ describe('the nightly retention', () => {
         ['cpersonfresh000000000000', 'cerstva@vednemesicnik.test'],
         ['cpersongroup000000000000', 'skupina@vednemesicnik.test'],
         ['cpersonsession0000000000', 'prihlasena@vednemesicnik.test'],
-      ]) {
-        await database.exec(
-          sql`INSERT INTO people (id, email, first_seen_at) VALUES (${id}, ${email}, ${at})`,
-        )
+      ] as const) {
+        await database.create(people, { email, first_seen_at: at, id })
       }
       for (let [decidedBy, doneAt] of [
         ['cpersonold00000000000000', '2026-05-01T08:00:00.000Z'],
         ['cpersonfresh000000000000', '2026-11-01T08:00:00.000Z'],
-      ]) {
-        await database.exec(
-          sql`INSERT INTO requests (id, kind, first_name, last_name, contact_email, account_role,
-                created_at, verified_at, done_at, decided_by)
-              VALUES (${newRowId()}, 'account', 'Petr', 'Malý', 'petr.maly@external.test',
-                'member', ${at}, ${at}, ${doneAt}, ${decidedBy})`,
-        )
+      ] as const) {
+        await database.create(requests, {
+          account_role: 'member',
+          contact_email: 'petr.maly@external.test',
+          created_at: at,
+          decided_by: decidedBy,
+          done_at: doneAt,
+          first_name: 'Petr',
+          id: newRowId(),
+          kind: 'account',
+          last_name: 'Malý',
+          verified_at: at,
+        })
       }
-      await database.exec(
-        sql`INSERT INTO group_changes (id, kind, old_group, new_group, person_id, at)
-            VALUES (${newRowId()}, 'account', NULL, 'spravci@vednemesicnik.test',
-              'cpersongroup000000000000', ${at})`,
-      )
-      await database.exec(
-        sql`INSERT INTO sessions (id, email, data, created_at, expires_at, last_seen_at)
-            VALUES ('session', 'prihlasena@vednemesicnik.test', '{}', ${at}, ${at}, ${at})`,
-      )
+      await database.create(groupChanges, {
+        at,
+        id: newRowId(),
+        kind: 'account',
+        new_group: 'spravci@vednemesicnik.test',
+        old_group: null,
+        person_id: 'cpersongroup000000000000',
+      })
+      let session = { created_at: at, data: '{}', expires_at: at, last_seen_at: at }
+      await database.create(sessions, {
+        ...session,
+        email: 'prihlasena@vednemesicnik.test',
+        id: 'session',
+      })
       // A session nobody is signed into has no address, and must not keep everybody.
-      await database.exec(
-        sql`INSERT INTO sessions (id, email, data, created_at, expires_at, last_seen_at)
-            VALUES ('anonymous', NULL, '{}', ${at}, ${at}, ${at})`,
-      )
+      await database.create(sessions, { ...session, email: null, id: 'anonymous' })
 
       await sweepDecided(database, Temporal.Instant.from('2026-12-01T08:00:00Z'))
 
-      let left = await database.exec(sql`SELECT email FROM people ORDER BY rowid`)
+      let left = await database.findMany(people, { orderBy: ['email', 'asc'] })
       assert.deepEqual(
-        (left.rows ?? []).map((row) => row['email']),
+        left.map((row) => row.email),
         [
           'cerstva@vednemesicnik.test',
-          'skupina@vednemesicnik.test',
           'prihlasena@vednemesicnik.test',
+          'skupina@vednemesicnik.test',
         ],
       )
     } finally {

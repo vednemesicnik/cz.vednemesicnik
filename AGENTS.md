@@ -320,7 +320,7 @@ Mandatory conventions. Read the relevant rule file before acting. A rule is one 
 convention with a single trigger; guidance made of several references for one body of work,
 such as building UI, is a skill (log 0014).
 
-**A rule binds the folder it sits in.** The four below, in `.agents/rules/`, bind the whole
+**A rule binds the folder it sits in.** The five below, in `.agents/rules/`, bind the whole
 repository. Each application's own rules sit in `apps/<app>/.agents/rules/` and bind its code
 only — the web's (`one-function-per-file`, `functional-style`, …) never apply to Publikace, nor
 Publikace's to the web. Each application's guide lists its rules. The shared packages, Žádosti,
@@ -337,6 +337,13 @@ Read `.agents/rules/package-versions/RULE.md` before acting.
 Applies when writing or editing a rule, a skill, or the conventions in an `AGENTS.md`.
 
 Read `.agents/rules/generic-guidance-examples/RULE.md` before acting.
+
+### Naming: No Abbreviations
+
+Applies when naming any variable, function parameter, function, object, import alias or
+callback argument, in every app and package.
+
+Read `.agents/rules/naming-no-abbreviations/RULE.md` before acting.
 
 ### Self-Review Before PR
 

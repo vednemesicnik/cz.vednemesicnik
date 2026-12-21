@@ -1,4 +1,4 @@
-import { column as c, table } from 'remix/data-table'
+import { column, table } from 'remix/data-table'
 import { describe, it } from 'remix/test'
 
 import * as assert from './assert.ts'
@@ -10,11 +10,11 @@ const AT = '2026-12-21T09:00:00.000Z'
 const notes = table({
   name: 'notes',
   columns: {
-    id: c.text(),
-    is_open: c.boolean(),
-    kind: c.enum(['idea', 'task']),
-    position: c.integer(),
-    removed_at: c.text().nullable(),
+    id: column.text(),
+    is_open: column.boolean(),
+    kind: column.enum(['idea', 'task'] as const),
+    position: column.integer(),
+    removed_at: column.text().nullable(),
   },
 })
 

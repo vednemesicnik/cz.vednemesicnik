@@ -1,7 +1,6 @@
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { DatabaseSync } from 'node:sqlite'
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import {
   createTestBrowser,
@@ -18,8 +17,17 @@ import {
   type FakeMembershipMode,
 } from '@vednemesicnik/server-kit/sign-in/fake-group-membership.server.ts'
 import { signEnvelope } from '@vednemesicnik/server-kit/signed-envelope.server.ts'
+import type { Database } from 'remix/data-table'
 import { after, describe, it } from 'remix/test'
 
+import { type OpenDatabase, openDatabase } from '../../data/database.server.ts'
+import {
+  groupChanges,
+  kindGroups,
+  people,
+  requestEvents,
+  requests,
+} from '../../data/schema.generated.ts'
 import { ACCOUNT_KIND, type RequestKind } from '../../domain/request-kinds.ts'
 import type { Environment } from '../../environment.server.ts'
 import { routes } from '../../routes.ts'
@@ -70,10 +78,11 @@ const ENVIRONMENT: Environment = {
 }
 
 const directories: string[] = []
+const connections: OpenDatabase[] = []
 
 type Setup = {
   app: Zadosti
-  database: DatabaseSync
+  database: Database
   google: ReturnType<typeof createFakeGoogle>
 }
 
@@ -100,45 +109,51 @@ async function start(mode: FakeMembershipMode = 'answers') {
       membership: membership.check,
     },
   )
-  let database = new DatabaseSync(path)
+  let opened = openDatabase(path)
+  connections.push(opened)
+  let { database } = opened
   for (let [kind, group] of [
     ['account', ACCOUNT_GROUP],
     ['test', TEST_GROUP],
-  ]) {
-    database
-      .prepare('INSERT INTO kind_groups (id, kind, group_email) VALUES (?, ?, ?)')
-      .run(newRowId(), kind, group)
+  ] as const) {
+    await database.create(kindGroups, { group_email: group, id: newRowId(), kind })
   }
-  let accountRequest = waiting(database, 'account', 'Olga', 'Účtová', 'olga.uctova@external.test')
-  let testRequest = waiting(database, 'test', 'Petra', 'Zkušební', 'petra.zkusebni@external.test')
+  let accountRequest = await waiting(
+    database,
+    'account',
+    'Olga',
+    'Účtová',
+    'olga.uctova@external.test',
+  )
+  let testRequest = await waiting(
+    database,
+    'test',
+    'Petra',
+    'Zkušební',
+    'petra.zkusebni@external.test',
+  )
   return { accountRequest, app, database, google, testRequest }
 }
 
 /** A verified request of `kind` that waits; only an account request has a role. */
-function waiting(
-  database: DatabaseSync,
+async function waiting(
+  database: Database,
   kind: string,
   firstName: string,
   lastName: string,
   email: string,
-): string {
+): Promise<string> {
   let id = newRowId()
-  database
-    .prepare(
-      `INSERT INTO requests
-         (id, first_name, last_name, contact_email, kind, account_role, created_at, verified_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-    )
-    .run(
-      id,
-      firstName,
-      lastName,
-      email,
-      kind,
-      kind === 'account' ? 'member' : null,
-      '2026-12-15T09:14:00.000Z',
-      '2026-12-15T09:14:00.000Z',
-    )
+  await database.create(requests, {
+    account_role: kind === 'account' ? 'member' : null,
+    contact_email: email,
+    created_at: '2026-12-15T09:14:00.000Z',
+    first_name: firstName,
+    id,
+    kind,
+    last_name: lastName,
+    verified_at: '2026-12-15T09:14:00.000Z',
+  })
   return id
 }
 
@@ -164,9 +179,9 @@ async function signedIn(setup: Pick<Setup, 'app' | 'google'>, person: FakeAccoun
 }
 
 /** What the request's row and its history hold, to prove an action wrote nothing. */
-function rowOf(database: DatabaseSync, id: string): string {
-  let request = database.prepare('SELECT * FROM requests WHERE id = ?').get(id)
-  let events = database.prepare('SELECT * FROM request_events WHERE request_id = ?').all(id)
+async function rowOf(database: Database, id: string): Promise<string> {
+  let request = await database.find(requests, id)
+  let events = await database.findMany(requestEvents, { where: { request_id: id } })
   return JSON.stringify({ events, request })
 }
 
@@ -205,6 +220,7 @@ async function portalCards(app: Zadosti, email: string) {
 }
 
 after(async () => {
+  for (let connection of connections.splice(0)) await connection.close()
   for (let directory of directories) await rm(directory, { force: true, recursive: true })
 })
 
@@ -223,7 +239,7 @@ describe('the queues by kind', () => {
       assert.equal((await browser.get('/requests?kind=test')).status, 404)
       assert.equal((await browser.get('/requests?kind=nothing')).status, 404)
       let token = await browser.csrfToken(routes.admin.requests.index.href())
-      let before = rowOf(setup.database, setup.testRequest)
+      let before = await rowOf(setup.database, setup.testRequest)
       for (let [method, path, fields] of everyPathOf(setup.testRequest)) {
         let response =
           method === 'GET'
@@ -232,7 +248,7 @@ describe('the queues by kind', () => {
         assert.equal(response.status, 404, `${method} ${path}`)
         assert.doesNotMatch(await response.text(), /Petra|Zkušební/, `${method} ${path}`)
       }
-      assert.equal(rowOf(setup.database, setup.testRequest), before)
+      assert.equal(await rowOf(setup.database, setup.testRequest), before)
 
       assert.equal((await browser.get(routes.admin.settings.index.href())).status, 404)
       assert.equal(
@@ -244,7 +260,7 @@ describe('the queues by kind', () => {
         group: 'jina-skupina@vednemesicnik.test',
       })
       assert.equal(saved.status, 404)
-      assert.equal(setup.database.prepare('SELECT * FROM group_changes').all().length, 0)
+      assert.equal(await setup.database.count(groupChanges), 0)
     } finally {
       await setup.app.close()
     }
@@ -262,13 +278,10 @@ describe('the queues by kind', () => {
         { _csrf: token },
       )
       assert.equal(done.status, 303)
-      let decided = setup.database
-        .prepare(
-          `SELECT people.email FROM requests JOIN people ON people.id = requests.decided_by
-           WHERE requests.id = ?`,
-        )
-        .get(setup.accountRequest) as { email: string } | undefined
-      assert.equal(decided?.email, JANA.email)
+      let decided = await setup.database.find(requests, setup.accountRequest)
+      let jana = await setup.database.findOne(people, { where: { email: JANA.email } })
+      assert.ok(jana !== null)
+      assert.equal(decided?.decided_by, jana.id)
     } finally {
       await setup.app.close()
     }
@@ -284,7 +297,7 @@ describe('the queues by kind', () => {
       assert.doesNotMatch(list, /Olga|Účtová|Žádosti o\u00a0účet/)
       assert.equal((await browser.get('/requests?kind=account')).status, 404)
       let token = await browser.csrfToken(routes.admin.requests.index.href())
-      let before = rowOf(setup.database, setup.accountRequest)
+      let before = await rowOf(setup.database, setup.accountRequest)
       for (let [method, path, fields] of everyPathOf(setup.accountRequest)) {
         let response =
           method === 'GET'
@@ -292,7 +305,7 @@ describe('the queues by kind', () => {
             : await browser.post(path, { _csrf: token, ...fields })
         assert.equal(response.status, 404, `${method} ${path}`)
       }
-      assert.equal(rowOf(setup.database, setup.accountRequest), before)
+      assert.equal(await rowOf(setup.database, setup.accountRequest), before)
     } finally {
       await setup.app.close()
     }
@@ -354,7 +367,7 @@ describe('the queues by kind', () => {
       assert.doesNotMatch(queueText, /Petra|Zkušební<\/span>/)
 
       let token = await browser.csrfToken(routes.admin.requests.index.href())
-      let before = rowOf(setup.database, setup.testRequest)
+      let before = await rowOf(setup.database, setup.testRequest)
       for (let [method, path, fields] of everyPathOf(setup.testRequest)) {
         let response =
           method === 'GET'
@@ -372,7 +385,7 @@ describe('the queues by kind', () => {
         )
         assert.doesNotMatch(text, /Petra|petra\.zkusebni/, `${method} ${path}`)
       }
-      assert.equal(rowOf(setup.database, setup.testRequest), before)
+      assert.equal(await rowOf(setup.database, setup.testRequest), before)
     } finally {
       await setup.app.close()
     }
@@ -383,7 +396,7 @@ describe('the queues by kind', () => {
     try {
       let jana = await signedIn(setup, JANA)
       assert.equal((await jana.get(routes.admin.requests.index.href())).status, 200)
-      setup.database.prepare("DELETE FROM kind_groups WHERE kind = 'account'").run()
+      await setup.database.deleteMany(kindGroups, { where: { kind: 'account' } })
       assert.equal((await jana.get(routes.admin.requests.index.href())).status, 303)
     } finally {
       await setup.app.close()
@@ -395,7 +408,8 @@ describe('the groups in Settings', () => {
   it('sets, refuses and takes away a kind’s group, and writes every change', async () => {
     let setup = await start()
     try {
-      setup.database.prepare('DELETE FROM kind_groups').run()
+      await setup.database.deleteMany(kindGroups, { where: { kind: 'account' } })
+      await setup.database.deleteMany(kindGroups, { where: { kind: 'test' } })
       let browser = await signedIn(setup, MARIE)
       let settings = await (await browser.get(routes.admin.settings.index.href())).text()
       assert.match(settings, /bez skupiny/)
@@ -413,7 +427,7 @@ describe('the groups in Settings', () => {
       assert.match(await unknown.text(), /o\u00a0povolení skupiny neznama@vednemesicnik\.test/)
       let missing = await save('test', '')
       assert.match(await missing.text(), /Zadejte adresu skupiny\./)
-      assert.equal(setup.database.prepare('SELECT * FROM group_changes').all().length, 0)
+      assert.equal(await setup.database.count(groupChanges), 0)
 
       assert.equal((await save('account', ` ${ACCOUNT_GROUP.toUpperCase()} `)).status, 303)
       let saved = await (await browser.get(routes.admin.settings.index.href())).text()
@@ -426,7 +440,7 @@ describe('the groups in Settings', () => {
 
       /* The same group again writes nothing and reports nothing. */
       assert.equal((await save('account', ACCOUNT_GROUP)).status, 303)
-      assert.equal(setup.database.prepare('SELECT * FROM group_changes').all().length, 1)
+      assert.equal(await setup.database.count(groupChanges), 1)
       assert.doesNotMatch(
         await (await browser.get(routes.admin.settings.index.href())).text(),
         /Skupina je uložená\./,
@@ -439,15 +453,12 @@ describe('the groups in Settings', () => {
       let cleared = await (await browser.get(routes.admin.settings.index.href())).text()
       assert.match(cleared, /Skupina je odebraná\./)
       assert.match(cleared, /Odebrána skupina pro žádosti o\u00a0účet/)
-      let by = setup.database
-        .prepare(
-          `SELECT people.email FROM group_changes JOIN people ON people.id = group_changes.person_id
-           ORDER BY group_changes.rowid`,
-        )
-        .all() as { email: string }[]
+      let marie = await setup.database.findOne(people, { where: { email: MARIE.email } })
+      assert.ok(marie !== null)
+      let changes = await setup.database.findMany(groupChanges)
       assert.deepEqual(
-        by.map((row) => row.email),
-        [MARIE.email, MARIE.email],
+        changes.map((change) => change.person_id),
+        [marie.id, marie.id],
       )
       assert.equal((await save('nothing', ACCOUNT_GROUP)).status, 404)
     } finally {
@@ -458,9 +469,11 @@ describe('the groups in Settings', () => {
   it('notes a group the membership service does not know under its kind', async () => {
     let setup = await start()
     try {
-      setup.database
-        .prepare("UPDATE kind_groups SET group_email = ? WHERE kind = 'test'")
-        .run('zapomenuta@vednemesicnik.test')
+      await setup.database.updateMany(
+        kindGroups,
+        { group_email: 'zapomenuta@vednemesicnik.test' },
+        { where: { kind: 'test' } },
+      )
       let browser = await signedIn(setup, MARIE)
       let settings = await (await browser.get(routes.admin.settings.index.href())).text()
       assert.match(settings, /ověřování členství ve skupině zapomenuta@vednemesicnik\.test/)

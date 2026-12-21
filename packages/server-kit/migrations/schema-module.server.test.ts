@@ -31,17 +31,17 @@ describe('schemaModule', () => {
     assert.equal(
       written,
       `/* Written by \`pnpm db:types\` from the migrations in db/migrations, never by hand. */
-import { column as c, table, type TableRow } from 'remix/data-table'
+import { column, table, type TableRow } from 'remix/data-table'
 
 export const notes = table({
   name: 'notes',
   columns: {
-    id: c.text(),
-    label: c.text().nullable(),
-    keeps_content: c.boolean(),
-    position: c.integer(),
-    kind: c.enum(['idea', "it's (a) task"]).nullable(),
-    paid_at: c.text().nullable(),
+    id: column.text(),
+    label: column.text().nullable(),
+    keeps_content: column.boolean(),
+    position: column.integer(),
+    kind: column.enum(['idea', "it's (a) task"] as const).nullable(),
+    paid_at: column.text().nullable(),
   },
 })
 
@@ -50,8 +50,8 @@ export type NotesRow = TableRow<typeof notes>
 export const sourceAnswers = table({
   name: 'source_answers',
   columns: {
-    email: c.text(),
-    source: c.text(),
+    email: column.text(),
+    source: column.text(),
   },
   primaryKey: ['source', 'email'],
 })
@@ -69,14 +69,14 @@ export type SourceAnswersRow = TableRow<typeof sourceAnswers>
     )
 
     assert.ok(
-      written.includes(`    kind: c.enum([
+      written.includes(`    kind: column.enum([
       'invitation',
       'reminder',
       'cancellation',
       'confirmation',
       'vote-confirmation',
       'moved-meeting',
-    ]),
+    ] as const),
 `),
     )
   })

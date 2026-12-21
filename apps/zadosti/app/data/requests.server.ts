@@ -1,5 +1,5 @@
 import type { Database } from 'remix/data-table'
-import { sql } from 'remix/data-table'
+import { and, gte, isNull, lt, ne, notNull, or, sql } from 'remix/data-table'
 
 import { CODE_ATTEMPTS, CODE_LIFETIME } from '../domain/code.ts'
 import { normalizeEmail } from '../domain/email.ts'
@@ -9,6 +9,17 @@ import { type DecidedState, requestStateOf, type RequestState } from '../domain/
 import { stamp } from '../domain/time.ts'
 import { oneAtATime } from '@vednemesicnik/server-kit/database.server.ts'
 import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
+import { readRow, readTableRows } from '@vednemesicnik/server-kit/row-reader.server.ts'
+import {
+  codes,
+  type CodesRow,
+  requestEvents,
+  type RequestEventsRow,
+  requestOutcomes,
+  type RequestOutcomesRow,
+  requests,
+  type RequestsRow,
+} from './schema.generated.ts'
 
 /**
  * The applicants' requests and their codes (architecture § Data model). The state of a request
@@ -271,10 +282,15 @@ export function isCodeUsable(code: CurrentCode, at: Temporal.Instant): boolean {
   return code.attempts < CODE_ATTEMPTS && Temporal.Instant.compare(at, code.expiresAt) < 0
 }
 
-type Row = Record<string, unknown>
+/* _Čeká_: verified, neither done nor declined. */
+const IS_WAITING = and(
+  notNull(requests.verified_at),
+  isNull(requests.done_at),
+  isNull(requests.declined_at),
+)
 
-function instantOf(value: unknown): Temporal.Instant | null {
-  return typeof value === 'string' && value !== '' ? Temporal.Instant.from(value) : null
+function instantOf(value: string | null): Temporal.Instant | null {
+  return value === null ? null : Temporal.Instant.from(value)
 }
 
 /* `data-table` wraps SQLite's error, whose own message names the constraint, in its cause. */
@@ -291,57 +307,62 @@ function isFormKeyTaken(error: unknown): boolean {
   )
 }
 
-/* `account_role` is set on an account request only (the migration's `CHECK`). */
-function roleOf(value: unknown): AccountRole | null {
-  return value === 'editor_in_chief' || value === 'member' ? value : null
-}
-
-function textOrNull(value: unknown): string | null {
-  return typeof value === 'string' && value !== '' ? value : null
-}
-
-/* A row of `id, kind, first_name, last_name, contact_email, account_role, message, source`. */
-function unverifiedOf(row: Row | undefined): UnverifiedRequest | null {
-  if (row === undefined) return null
+function unverifiedOf(row: RequestsRow): UnverifiedRequest {
   return {
-    contactEmail: String(row['contact_email']),
-    firstName: String(row['first_name']),
-    id: String(row['id']),
-    kind: String(row['kind']),
-    lastName: String(row['last_name']),
-    message: typeof row['message'] === 'string' ? row['message'] : '',
-    role: roleOf(row['account_role']) ?? 'member',
-    source: typeof row['source'] === 'string' ? row['source'] : null,
+    contactEmail: row.contact_email,
+    firstName: row.first_name,
+    id: row.id,
+    kind: row.kind,
+    lastName: row.last_name,
+    message: row.message ?? '',
+    role: row.account_role ?? 'member',
+    source: row.source,
   }
+}
+
+function decisionOf(row: RequestsRow, by: string | null): Decision | null {
+  let decided = { by, mailedAt: instantOf(row.decision_mailed_at) }
+  if (row.done_at !== null) {
+    return { ...decided, at: Temporal.Instant.from(row.done_at), kind: 'done' }
+  }
+  if (row.declined_at !== null) {
+    let reason = row.decline_reason ?? ''
+    return { ...decided, at: Temporal.Instant.from(row.declined_at), kind: 'declined', reason }
+  }
+  return null
+}
+
+function eventOf(row: RequestEventsRow, administrator: string | null): RequestEvent {
+  let { id, kind } = row
+  let at = Temporal.Instant.from(row.at)
+  /* The table's `CHECK` gives every `mail_failed`, and nothing else, its `mail`. */
+  return kind === 'mail_failed'
+    ? { at, id, kind, mail: row.mail! }
+    : { administrator, at, id, kind }
 }
 
 /*
  * The ordering column of each state: the one waiting longest, or decided longest ago, first, and
- * of two at the same moment the one written first.
+ * of two at the same moment the one written first. In SQL, because the builder has no `rowid`.
  */
 function listQuery(kind: string, state: Exclude<RequestState, 'unverified'>) {
   switch (state) {
     case 'declined':
-      return sql`SELECT id, kind, first_name, last_name, contact_email, account_role, verified_at
-        FROM requests
+      return sql`SELECT * FROM requests
         WHERE kind = ${kind} AND verified_at IS NOT NULL AND declined_at IS NOT NULL
           AND done_at IS NULL
         ORDER BY declined_at, rowid`
     case 'done':
-      return sql`SELECT id, kind, first_name, last_name, contact_email, account_role, verified_at
-        FROM requests
+      return sql`SELECT * FROM requests
         WHERE kind = ${kind} AND verified_at IS NOT NULL AND done_at IS NOT NULL
         ORDER BY done_at, rowid`
     case 'waiting':
-      return sql`SELECT id, kind, first_name, last_name, contact_email, account_role, verified_at
-        FROM requests
+      return sql`SELECT * FROM requests
         WHERE kind = ${kind} AND verified_at IS NOT NULL AND done_at IS NULL
           AND declined_at IS NULL
         ORDER BY verified_at, rowid`
   }
 }
-
-const FAILED_MAILS: readonly FailedMail[] = ['declined', 'done', 'notice']
 
 export function createRequestStore(database: Database): RequestStore {
   async function waitingSince(
@@ -349,62 +370,66 @@ export function createRequestStore(database: Database): RequestStore {
     kind: string,
     exceptId?: string,
   ): Promise<Temporal.Instant | null> {
-    let result = await database.exec(
-      sql`SELECT verified_at FROM requests
-          WHERE kind = ${kind} AND contact_email = ${contactEmail}
-            AND id IS NOT ${exceptId ?? null}
-            AND verified_at IS NOT NULL AND done_at IS NULL AND declined_at IS NULL
-          LIMIT 1`,
-    )
-    return instantOf(result.rows?.[0]?.['verified_at'])
+    let isAnother = exceptId === undefined ? and() : ne(requests.id, exceptId)
+    let row = await database.findOne(requests, {
+      where: and({ contact_email: contactEmail, kind }, isAnother, IS_WAITING),
+    })
+    return instantOf(row?.verified_at ?? null)
   }
 
-  /* The newest code is the one written last, by `rowid`: a CUID says nothing about when. */
-  async function isNewest(requestId: string, codeId: string): Promise<boolean> {
+  /* The code written last, by `rowid`, which the builder lacks: a CUID says nothing about when. */
+  async function newestCode(requestId: string): Promise<CodesRow | null> {
     let result = await database.exec(
-      sql`SELECT id FROM codes WHERE request_id = ${requestId} ORDER BY rowid DESC LIMIT 1`,
+      sql`SELECT * FROM codes WHERE request_id = ${requestId} ORDER BY rowid DESC LIMIT 1`,
     )
-    return result.rows?.[0]?.['id'] === codeId
+    return readTableRows(codes, result)[0] ?? null
+  }
+
+  async function createCode(
+    connection: Database,
+    requestId: string,
+    codeHash: string,
+    at: Temporal.Instant,
+  ): Promise<string> {
+    let id = newRowId()
+    await connection.create(codes, {
+      code_hash: codeHash,
+      created_at: stamp(at),
+      expires_at: stamp(at.add(CODE_LIFETIME)),
+      id,
+      request_id: requestId,
+    })
+    return id
   }
 
   return {
     addCode(requestId, codeHash, at) {
-      return oneAtATime(database, async () => {
-        let id = newRowId()
-        await database.exec(
-          sql`INSERT INTO codes (id, request_id, code_hash, created_at, expires_at)
-              VALUES (${id}, ${requestId}, ${codeHash}, ${stamp(at)},
-                ${stamp(at.add(CODE_LIFETIME))})`,
-        )
-        return id
-      })
+      return oneAtATime(database, () => createCode(database, requestId, codeHash, at))
     },
 
     createUnverified(request, at) {
       return oneAtATime(database, () =>
         database.transaction(async (transaction) => {
           if (request.replacesTokenHash !== null) {
-            await transaction.exec(
-              sql`DELETE FROM requests
-                WHERE form_token_hash = ${request.replacesTokenHash} AND verified_at IS NULL`,
-            )
+            await transaction.deleteMany(requests, {
+              where: { form_token_hash: request.replacesTokenHash, verified_at: null },
+            })
           }
           let requestId = newRowId()
-          await transaction.exec(
-            sql`INSERT INTO requests
-                (id, kind, first_name, last_name, contact_email, account_role, message, source,
-                 form_token_hash, form_key_hash, created_at)
-              VALUES (${requestId}, ${ACCOUNT_KIND.id}, ${request.firstName}, ${request.lastName},
-                ${request.contactEmail}, ${request.role},
-                ${request.message === '' ? null : request.message}, ${request.source},
-                ${request.tokenHash}, ${request.formKeyHash}, ${stamp(at)})`,
-          )
-          let codeId = newRowId()
-          await transaction.exec(
-            sql`INSERT INTO codes (id, request_id, code_hash, created_at, expires_at)
-              VALUES (${codeId}, ${requestId}, ${request.codeHash}, ${stamp(at)},
-                ${stamp(at.add(CODE_LIFETIME))})`,
-          )
+          await transaction.create(requests, {
+            account_role: request.role,
+            contact_email: request.contactEmail,
+            created_at: stamp(at),
+            first_name: request.firstName,
+            form_key_hash: request.formKeyHash,
+            form_token_hash: request.tokenHash,
+            id: requestId,
+            kind: ACCOUNT_KIND.id,
+            last_name: request.lastName,
+            message: request.message === '' ? null : request.message,
+            source: request.source,
+          })
+          let codeId = await createCode(transaction, requestId, request.codeHash, at)
           return { codeId, requestId }
         }),
       ).catch((error: unknown) => {
@@ -416,30 +441,24 @@ export function createRequestStore(database: Database): RequestStore {
     correctName(id, name, personId, at) {
       return oneAtATime(database, () =>
         database.transaction(async (transaction): Promise<NameCorrection> => {
-          let result = await transaction.exec(
-            sql`SELECT first_name, last_name, verified_at, done_at, declined_at FROM requests
-                WHERE id = ${id}`,
-          )
-          let row = result.rows?.[0]
-          if (row === undefined || instantOf(row['verified_at']) === null) {
-            return { outcome: 'gone' }
-          }
-          if (instantOf(row['done_at']) !== null || instantOf(row['declined_at']) !== null) {
-            return { outcome: 'decided' }
-          }
-          if (row['first_name'] === name.firstName && row['last_name'] === name.lastName) {
+          let row = await transaction.find(requests, id)
+          if (row === null || row.verified_at === null) return { outcome: 'gone' }
+          if (row.done_at !== null || row.declined_at !== null) return { outcome: 'decided' }
+          if (row.first_name === name.firstName && row.last_name === name.lastName) {
             return { outcome: 'unchanged' }
           }
-          await transaction.exec(
-            sql`UPDATE requests
-                SET first_name = ${name.firstName}, last_name = ${name.lastName},
-                    proposed_address = ${name.proposedAddress}
-                WHERE id = ${id}`,
-          )
-          await transaction.exec(
-            sql`INSERT INTO request_events (id, request_id, kind, person_id, at)
-                VALUES (${newRowId()}, ${id}, 'corrected', ${personId}, ${stamp(at)})`,
-          )
+          await transaction.update(requests, id, {
+            first_name: name.firstName,
+            last_name: name.lastName,
+            proposed_address: name.proposedAddress,
+          })
+          await transaction.create(requestEvents, {
+            at: stamp(at),
+            id: newRowId(),
+            kind: 'corrected',
+            person_id: personId,
+            request_id: id,
+          })
           return { outcome: 'corrected' }
         }),
       )
@@ -453,73 +472,56 @@ export function createRequestStore(database: Database): RequestStore {
               count(*) FILTER (WHERE declined_at IS NOT NULL AND done_at IS NULL) AS declined
             FROM requests WHERE kind = ${kind} AND verified_at IS NOT NULL`,
       )
-      let row = result.rows?.[0] ?? {}
+      let counts = readRow('requests', result.rows?.[0] ?? {})
       return {
-        declined: Number(row['declined'] ?? 0),
-        done: Number(row['done'] ?? 0),
-        waiting: Number(row['waiting'] ?? 0),
+        declined: counts.integer('declined'),
+        done: counts.integer('done'),
+        waiting: counts.integer('waiting'),
       }
     },
 
     async currentCode(requestId) {
-      let result = await database.exec(
-        sql`SELECT id, code_hash, expires_at, sent_at, send_failed_at, attempts FROM codes
-            WHERE request_id = ${requestId} ORDER BY rowid DESC LIMIT 1`,
-      )
-      let row = result.rows?.[0]
-      if (row === undefined) return null
+      let row = await newestCode(requestId)
+      if (row === null) return null
       return {
-        attempts: Number(row['attempts']),
-        codeHash: String(row['code_hash']),
-        expiresAt: Temporal.Instant.from(String(row['expires_at'])),
-        id: String(row['id']),
-        sendFailedAt: instantOf(row['send_failed_at']),
-        sentAt: instantOf(row['sent_at']),
+        attempts: row.attempts,
+        codeHash: row.code_hash,
+        expiresAt: Temporal.Instant.from(row.expires_at),
+        id: row.id,
+        sendFailedAt: instantOf(row.send_failed_at),
+        sentAt: instantOf(row.sent_at),
       }
     },
 
     async findVerified(id) {
+      /* In SQL, because the builder has neither `rowid` nor the name out of two columns. */
       let result = await database.exec(
-        sql`SELECT requests.id, requests.rowid, kind, first_name, last_name, contact_email,
-              account_role, message, source, proposed_address, verified_at, done_at, declined_at,
-              decline_reason, decision_mailed_at,
-              coalesce(people.display_name, people.email) AS decided_by
+        sql`SELECT requests.*, requests.rowid AS rowid,
+              coalesce(people.display_name, people.email) AS person_name
             FROM requests LEFT JOIN people ON people.id = requests.decided_by
-            WHERE requests.id = ${id} AND verified_at IS NOT NULL`,
+            WHERE requests.id = ${id} AND requests.verified_at IS NOT NULL`,
       )
-      let row = result.rows?.[0]
+      let [row] = readTableRows(requests, result)
       if (row === undefined) return null
-      let verifiedAt = Temporal.Instant.from(String(row['verified_at']))
-      let doneAt = instantOf(row['done_at'])
-      let declinedAt = instantOf(row['declined_at'])
-      let state = requestStateOf({ declinedAt, doneAt, verifiedAt })
-      let decided = {
-        by: textOrNull(row['decided_by']),
-        mailedAt: instantOf(row['decision_mailed_at']),
-      }
-      let decision: Decision | null =
-        doneAt !== null
-          ? { ...decided, at: doneAt, kind: 'done' }
-          : declinedAt !== null
-            ? {
-                ...decided,
-                at: declinedAt,
-                kind: 'declined',
-                reason: textOrNull(row['decline_reason']) ?? '',
-              }
-            : null
+      let joined = readRow('requests', result.rows![0]!)
+      let verifiedAt = Temporal.Instant.from(row.verified_at!)
+      let state = requestStateOf({
+        declinedAt: instantOf(row.declined_at),
+        doneAt: instantOf(row.done_at),
+        verifiedAt,
+      })
       return {
-        contactEmail: String(row['contact_email']),
-        decision,
-        firstName: String(row['first_name']),
-        id: String(row['id']),
-        kind: String(row['kind']),
-        lastName: String(row['last_name']),
-        message: textOrNull(row['message']) ?? '',
-        proposedAddress: textOrNull(row['proposed_address']),
-        role: roleOf(row['account_role']),
-        rowid: Number(row['rowid']),
-        source: textOrNull(row['source']),
+        contactEmail: row.contact_email,
+        decision: decisionOf(row, joined.optionalText('person_name') || null),
+        firstName: row.first_name,
+        id: row.id,
+        kind: row.kind,
+        lastName: row.last_name,
+        message: row.message ?? '',
+        proposedAddress: row.proposed_address,
+        role: row.account_role,
+        rowid: joined.integer('rowid'),
+        source: row.source,
         state: state === 'unverified' ? 'waiting' : state,
         verifiedAt,
       }
@@ -528,135 +530,126 @@ export function createRequestStore(database: Database): RequestStore {
     decide(id, decision, personId, at) {
       return oneAtATime(database, () =>
         database.transaction(async (transaction): Promise<DecisionRecord> => {
-          let result = await transaction.exec(
+          let change: Partial<RequestsRow> =
             decision.kind === 'done'
-              ? sql`UPDATE requests
-                  SET done_at = ${stamp(at)}, decided_by = ${personId}
-                  WHERE id = ${id} AND verified_at IS NOT NULL
-                    AND done_at IS NULL AND declined_at IS NULL`
-              : sql`UPDATE requests
-                  SET declined_at = ${stamp(at)}, decline_reason = ${decision.reason},
-                      decided_by = ${personId}
-                  WHERE id = ${id} AND verified_at IS NOT NULL
-                    AND done_at IS NULL AND declined_at IS NULL`,
+              ? { done_at: stamp(at) }
+              : { decline_reason: decision.reason, declined_at: stamp(at) }
+          let { affectedRows } = await transaction.updateMany(
+            requests,
+            { ...change, decided_by: personId },
+            { where: and({ id }, IS_WAITING) },
           )
-          if ((result.affectedRows ?? 0) === 0) {
-            let existing = await transaction.exec(
-              sql`SELECT id FROM requests WHERE id = ${id} AND verified_at IS NOT NULL`,
-            )
-            return existing.rows?.[0] === undefined ? { outcome: 'gone' } : { outcome: 'decided' }
+          if (affectedRows === 0) {
+            let row = await transaction.find(requests, id)
+            return { outcome: row === null || row.verified_at === null ? 'gone' : 'decided' }
           }
-          await transaction.exec(
-            sql`INSERT INTO request_events (id, request_id, kind, person_id, at)
-                VALUES (${newRowId()}, ${id}, ${decision.kind}, ${personId}, ${stamp(at)})`,
-          )
+          await transaction.create(requestEvents, {
+            at: stamp(at),
+            id: newRowId(),
+            kind: decision.kind,
+            person_id: personId,
+            request_id: id,
+          })
           return { outcome: 'recorded' }
         }),
       )
     },
 
     async findOutcome(tokenHash, at) {
-      let result = await database.exec(
-        sql`SELECT contact_email, outcome, since, source FROM request_outcomes
-            WHERE token_hash = ${tokenHash}
-              AND created_at >= ${stamp(at.subtract(OUTCOME_KEPT_FOR))}`,
-      )
-      let row = result.rows?.[0]
-      if (row === undefined) return null
+      let keptSince = gte(requestOutcomes.created_at, stamp(at.subtract(OUTCOME_KEPT_FOR)))
+      let row = await database.findOne(requestOutcomes, {
+        where: and({ token_hash: tokenHash }, keptSince),
+      })
+      if (row === null) return null
       return {
-        email: String(row['contact_email']),
-        outcome: row['outcome'] === 'waiting' ? 'waiting' : 'sent',
-        since: Temporal.Instant.from(String(row['since'])),
-        source: textOrNull(row['source']),
+        email: row.contact_email,
+        outcome: row.outcome,
+        since: Temporal.Instant.from(row.since),
+        source: row.source,
       }
     },
 
     async findUnverified(tokenHash) {
-      let result = await database.exec(
-        sql`SELECT id, kind, first_name, last_name, contact_email, account_role, message, source
-            FROM requests
-            WHERE form_token_hash = ${tokenHash} AND verified_at IS NULL LIMIT 1`,
-      )
-      return unverifiedOf(result.rows?.[0])
+      let row = await database.findOne(requests, {
+        where: { form_token_hash: tokenHash, verified_at: null },
+      })
+      return row === null ? null : unverifiedOf(row)
     },
 
     async history(id) {
+      /* In SQL, because the builder has no `rowid`, which tells two events of one moment apart. */
       let result = await database.exec(
-        sql`SELECT request_events.id, request_events.kind, request_events.mail, request_events.at,
-              coalesce(people.display_name, people.email) AS administrator
+        sql`SELECT request_events.*, coalesce(people.display_name, people.email) AS person_name
             FROM request_events LEFT JOIN people ON people.id = request_events.person_id
-            WHERE request_id = ${id} ORDER BY request_events.at DESC, request_events.rowid DESC`,
+            WHERE request_events.request_id = ${id}
+            ORDER BY request_events.at DESC, request_events.rowid DESC`,
       )
-      return (result.rows ?? []).flatMap((row): RequestEvent[] => {
-        let at = Temporal.Instant.from(String(row['at']))
-        let id = String(row['id'])
-        let kind = row['kind']
-        if (kind === 'mail_failed') {
-          let mail = FAILED_MAILS.find((each) => each === row['mail'])
-          return mail === undefined ? [] : [{ at, id, kind, mail }]
-        }
-        if (kind === 'corrected' || kind === 'done' || kind === 'declined') {
-          return [{ administrator: textOrNull(row['administrator']), at, id, kind }]
-        }
-        return []
-      })
+      let names = (result.rows ?? []).map((row) =>
+        readRow('people', row).optionalText('person_name'),
+      )
+      return readTableRows(requestEvents, result).map((row, index) =>
+        eventOf(row, names[index] || null),
+      )
     },
 
     async listByState(kind, state) {
       let result = await database.exec(listQuery(kind, state))
-      return (result.rows ?? []).map((row) => ({
-        contactEmail: String(row['contact_email']),
-        firstName: String(row['first_name']),
-        id: String(row['id']),
-        kind: String(row['kind']),
-        lastName: String(row['last_name']),
-        role: roleOf(row['account_role']),
-        verifiedAt: Temporal.Instant.from(String(row['verified_at'])),
+      return readTableRows(requests, result).map((row) => ({
+        contactEmail: row.contact_email,
+        firstName: row.first_name,
+        id: row.id,
+        kind: row.kind,
+        lastName: row.last_name,
+        role: row.account_role,
+        verifiedAt: Temporal.Instant.from(row.verified_at!),
       }))
     },
 
+    /* `updateMany` in these three, because a request may be swept while its e-mail is on its way:
+       `update` throws when the row is gone. */
     markDecisionMailed(id, at) {
       return oneAtATime(database, async () => {
-        await database.exec(
-          sql`UPDATE requests SET decision_mailed_at = ${stamp(at)}
-              WHERE id = ${id} AND decision_mailed_at IS NULL
-                AND (done_at IS NOT NULL OR declined_at IS NOT NULL)`,
+        let isDecided = or(notNull(requests.done_at), notNull(requests.declined_at))
+        await database.updateMany(
+          requests,
+          { decision_mailed_at: stamp(at) },
+          { where: and({ decision_mailed_at: null, id }, isDecided) },
         )
       })
     },
 
     markSendFailed(codeId, at) {
       return oneAtATime(database, async () => {
-        await database.exec(
-          sql`UPDATE codes SET send_failed_at = ${stamp(at)} WHERE id = ${codeId}`,
-        )
+        let change: Partial<CodesRow> = { send_failed_at: stamp(at) }
+        await database.updateMany(codes, change, { where: { id: codeId } })
       })
     },
 
     markSent(codeId, at) {
       return oneAtATime(database, async () => {
-        await database.exec(sql`UPDATE codes SET sent_at = ${stamp(at)} WHERE id = ${codeId}`)
+        await database.updateMany(codes, { sent_at: stamp(at) }, { where: { id: codeId } })
       })
     },
 
     recordMailFailed(id, mail, at) {
       return oneAtATime(database, async () => {
-        await database.exec(
-          sql`INSERT INTO request_events (id, request_id, kind, mail, at)
-              VALUES (${newRowId()}, ${id}, 'mail_failed', ${mail}, ${stamp(at)})`,
-        )
+        await database.create(requestEvents, {
+          at: stamp(at),
+          id: newRowId(),
+          kind: 'mail_failed',
+          mail,
+          request_id: id,
+        })
       })
     },
 
     resumeByFormKey(formKeyHash, tokenHash) {
       return oneAtATime(database, async () => {
-        let result = await database.exec(
-          sql`UPDATE requests SET form_token_hash = ${tokenHash}
-              WHERE form_key_hash = ${formKeyHash} AND verified_at IS NULL
-              RETURNING id, kind, first_name, last_name, contact_email, account_role, message,
-                source`,
-        )
-        return unverifiedOf(result.rows?.[0])
+        let row = await database.findOne(requests, {
+          where: { form_key_hash: formKeyHash, verified_at: null },
+        })
+        if (row === null) return null
+        return unverifiedOf(await database.update(requests, row.id, { form_token_hash: tokenHash }))
       })
     },
 
@@ -671,34 +664,34 @@ export function createRequestStore(database: Database): RequestStore {
                 RETURNING attempts`,
         )
         let row = result.rows?.[0]
-        return row === undefined ? null : Number(row['attempts'])
+        return row === undefined ? null : readRow('codes', row).integer('attempts')
       })
     },
 
     sweepDecided(before) {
       return oneAtATime(database, async () => {
-        let result = await database.exec(
-          sql`DELETE FROM requests WHERE coalesce(done_at, declined_at) < ${stamp(before)}`,
+        let decidedBefore = or(
+          lt(requests.done_at, stamp(before)),
+          and(isNull(requests.done_at), lt(requests.declined_at, stamp(before))),
         )
-        return result.affectedRows ?? 0
+        return (await database.deleteMany(requests, { where: decidedBefore })).affectedRows
       })
     },
 
     sweepOutcomes(before) {
       return oneAtATime(database, async () => {
-        let result = await database.exec(
-          sql`DELETE FROM request_outcomes WHERE created_at < ${stamp(before)}`,
-        )
-        return result.affectedRows ?? 0
+        let keptBefore = lt(requestOutcomes.created_at, stamp(before))
+        return (await database.deleteMany(requestOutcomes, { where: keptBefore })).affectedRows
       })
     },
 
     sweepUnverified(before) {
       return oneAtATime(database, async () => {
-        let result = await database.exec(
-          sql`DELETE FROM requests WHERE verified_at IS NULL AND created_at < ${stamp(before)}`,
+        let unverifiedBefore = and(
+          isNull(requests.verified_at),
+          lt(requests.created_at, stamp(before)),
         )
-        return result.affectedRows ?? 0
+        return (await database.deleteMany(requests, { where: unverifiedBefore })).affectedRows
       })
     },
 
@@ -718,9 +711,8 @@ export function createRequestStore(database: Database): RequestStore {
             WHERE verified_at IS NOT NULL AND done_at IS NULL AND declined_at IS NULL
             GROUP BY kind`,
       )
-      return new Map(
-        (result.rows ?? []).map((row) => [String(row['kind']), Number(row['waiting'])]),
-      )
+      let counts = (result.rows ?? []).map((row) => readRow('requests', row))
+      return new Map(counts.map((row) => [row.text('kind'), row.integer('waiting')]))
     },
 
     async waitingSummary(kind) {
@@ -730,8 +722,8 @@ export function createRequestStore(database: Database): RequestStore {
             WHERE kind = ${kind} AND verified_at IS NOT NULL AND done_at IS NULL
               AND declined_at IS NULL`,
       )
-      let row = result.rows?.[0] ?? {}
-      return { count: Number(row['waiting'] ?? 0), oldestAt: instantOf(row['oldest']) }
+      let summary = readRow('requests', result.rows?.[0] ?? {})
+      return { count: summary.integer('waiting'), oldestAt: summary.optionalStamp('oldest') }
     },
   }
 
@@ -743,42 +735,42 @@ export function createRequestStore(database: Database): RequestStore {
     keepFor: { source: string | null; tokenHash: string } | undefined,
   ): Promise<Verification> {
     async function keep(
-      transaction: Pick<Database, 'exec'>,
+      transaction: Database,
       outcome: 'sent' | 'waiting',
       since: Temporal.Instant,
     ) {
       if (keepFor === undefined) return
-      await transaction.exec(
-        sql`INSERT INTO request_outcomes
-              (token_hash, contact_email, outcome, since, source, created_at)
-            VALUES (${keepFor.tokenHash}, ${request.contactEmail}, ${outcome}, ${stamp(since)},
-              ${keepFor.source}, ${stamp(at)})
-            ON CONFLICT (token_hash) DO NOTHING`,
-      )
+      let kept: RequestOutcomesRow = {
+        contact_email: request.contactEmail,
+        created_at: stamp(at),
+        outcome,
+        since: stamp(since),
+        source: keepFor.source,
+        token_hash: keepFor.tokenHash,
+      }
+      /* With nothing to update, the outcome already kept for the token stands. */
+      await transaction.query(requestOutcomes).upsert(kept, { update: {} })
     }
 
     /* Read again in the queue: a second submit of the same code finds its request verified by
        the first and must leave it standing. */
-    let current = await database.exec(
-      sql`SELECT verified_at FROM requests WHERE id = ${request.id}`,
-    )
-    let row = current.rows?.[0]
-    let verifiedAt = row === undefined ? null : instantOf(row['verified_at'])
+    let row = await database.find(requests, request.id)
+    let verifiedAt = instantOf(row?.verified_at ?? null)
     if (verifiedAt !== null) return { isNew: false, outcome: 'sent', verifiedAt }
 
     let since = await waitingSince(request.contactEmail, request.kind, request.id)
-    if (since === null && row === undefined) return { outcome: 'gone' }
-    if (row !== undefined && !(await isNewest(request.id, codeId))) return { outcome: 'stale' }
+    if (since === null && row === null) return { outcome: 'gone' }
+    if (row !== null && (await newestCode(request.id))?.id !== codeId) return { outcome: 'stale' }
     if (since === null) {
       try {
         await database.transaction(async (transaction) => {
-          await transaction.exec(
-            sql`UPDATE requests
-                  SET verified_at = ${stamp(at)}, proposed_address = ${proposedAddress},
-                      form_token_hash = NULL, form_key_hash = NULL
-                  WHERE id = ${request.id} AND verified_at IS NULL`,
-          )
-          await transaction.exec(sql`UPDATE codes SET used_at = ${stamp(at)} WHERE id = ${codeId}`)
+          await transaction.update(requests, request.id, {
+            form_key_hash: null,
+            form_token_hash: null,
+            proposed_address: proposedAddress,
+            verified_at: stamp(at),
+          })
+          await transaction.update(codes, codeId, { used_at: stamp(at) })
           await keep(transaction, 'sent', at)
         })
         return { isNew: true, outcome: 'sent', verifiedAt: at }
@@ -792,7 +784,7 @@ export function createRequestStore(database: Database): RequestStore {
     }
     let waitingFrom = since
     await database.transaction(async (transaction) => {
-      await transaction.exec(sql`DELETE FROM requests WHERE id = ${request.id}`)
+      await transaction.delete(requests, request.id)
       await keep(transaction, 'waiting', waitingFrom)
     })
     return { outcome: 'waiting', since }
