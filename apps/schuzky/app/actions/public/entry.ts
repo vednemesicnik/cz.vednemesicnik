@@ -5,6 +5,8 @@ import {
   preloadShim,
 } from 'remix/multiple-import-maps-polyfill'
 
+import { resolvePage } from '@vednemesicnik/ui/public/resolve-page.ts'
+
 /*
  * Starts the browser runtime on every page: it hydrates the islands the page draws and takes over
  * its forms and links.
@@ -24,6 +26,7 @@ const app = run({
     preloadShim(preloads)
     return []
   },
+  resolveFrame: resolvePage,
 })
 
 if (import.meta.hot) {

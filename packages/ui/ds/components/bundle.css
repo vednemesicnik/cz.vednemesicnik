@@ -1150,6 +1150,8 @@ a.vdm-pagination__item:hover { background: var(--bg-tertiary); }
 .vdm-signin__head { display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; }
 .vdm-signin__title { margin: 0; font-size: 24px; font-weight: var(--font-weight-semibold); line-height: 1.25; letter-spacing: 0; text-wrap: balance; }
 .vdm-signin__names { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+/* The app's name over the heading, on a card somebody lands on without knowing where they are: the error page of an app. Never with --wordmark. Rozhodnuto 21. 12. 2026. */
+.vdm-signin__app { margin: 0; font-size: var(--font-size-sm); line-height: 1.4; color: var(--text-secondary); }
 .vdm-signin--wordmark .vdm-signin__title { font-size: 17px; line-height: 1.4; }
 .vdm-signin__text { margin: 0; font-size: var(--font-size-sm); line-height: 1.55; color: var(--text-secondary); text-align: center; text-wrap: pretty; }
 .vdm-signin__note { margin: 0; font-size: 13px; line-height: 1.5; color: var(--text-secondary); text-align: center; text-wrap: pretty; }

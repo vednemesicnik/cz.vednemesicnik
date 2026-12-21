@@ -1,3 +1,4 @@
+import { answerWithErrorPages } from '@vednemesicnik/server-kit/error-pages.server.tsx'
 import { ignoreErrors, type ReportError } from '@vednemesicnik/server-kit/report.ts'
 import type { FakeGoogle } from '@vednemesicnik/server-kit/sign-in/fake-google.server.ts'
 import {
@@ -26,6 +27,7 @@ import {
 } from './environment.server.ts'
 import { startRetention } from './jobs/retention.server.ts'
 import { startSessionSweep } from './jobs/session-sweep.server.ts'
+import { errorWay } from './error-way.ts'
 import { createAppRouter } from './router.ts'
 import { createAskSource } from './sources/ask-source.server.ts'
 import { CATALOGUE, type Catalogue } from './sources/catalogue.ts'
@@ -138,18 +140,13 @@ export async function createPortal(
         closing ??= close()
         return closing
       },
-      async fetch(request) {
-        try {
-          return await router.fetch(request)
-        } catch (error) {
-          // A request the browser gave up on rejects with its own abort reason, which is noise.
-          if (!(request.signal.aborted && error === request.signal.reason)) {
-            console.error(error)
-            reportError(error, 'request')
-          }
-          return new Response('Internal Server Error', { status: 500 })
-        }
-      },
+      fetch: answerWithErrorPages({
+        answer: (request) => router.fetch(request),
+        appName: 'Portál',
+        assets,
+        reportError,
+        wayOn: errorWay,
+      }),
     }
   } catch (error) {
     await Promise.allSettled([assets?.close(), database.close()])

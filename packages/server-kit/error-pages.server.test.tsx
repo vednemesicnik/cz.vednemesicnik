@@ -1,34 +1,26 @@
-import type { Handle } from 'remix/component'
 import { describe, it } from 'remix/test'
 
 import { ERROR_PAGE_HEADER } from '@vednemesicnik/ui/public/resolve-page.ts'
 
 import * as assert from './assert.ts'
-import { answerWithErrorPages, type PageFailure } from './error-pages.server.ts'
+import { answerWithErrorPages } from './error-pages.server.tsx'
 
 const ADDRESS = 'http://localhost/gone'
-const PERSON = { Accept: 'text/html,application/xhtml+xml,*/*;q=0.8' }
-
-function DrawnFailure(handle: Handle<PageFailure>) {
-  return () => {
-    let { isWrite, status, url } = handle.props
-    return (
-      <html lang="cs">
-        <body>
-          <p>{`${status} ${isWrite ? 'write' : 'page'} ${url.pathname}`}</p>
-        </body>
-      </html>
-    )
-  }
+const ASSETS = {
+  scriptEntry: { href: '/assets/entry.js', importMap: { imports: {} }, preloads: [] },
+  stylesheetHref: '/assets/styles.css',
 }
+const PERSON = { Accept: 'text/html,application/xhtml+xml,*/*;q=0.8' }
 
 /** An app that answers every request as given, and what it reported and logged. */
 function appAnswering(answer: (request: Request) => Promise<Response>) {
   let reported: unknown[] = []
   let fetch = answerWithErrorPages({
     answer,
-    errorPage: (failure) => <DrawnFailure {...failure} />,
+    appName: 'Portál',
+    assets: ASSETS,
     reportError: (error, area) => reported.push([error, area]),
+    wayOn: ({ status, url }) => ({ link: { href: '/', label: `${status} ${url.pathname}` } }),
   })
   return { fetch, reported }
 }
@@ -43,7 +35,7 @@ describe('answerWithErrorPages', () => {
       assert.equal(response.headers.get('Content-Type'), 'text/html; charset=utf-8')
       assert.equal(response.headers.get('Cache-Control'), 'no-store')
       let html = await response.text()
-      assert.match(html, new RegExp(`<p>${status} page /gone</p>`))
+      assert.match(html, new RegExp(`>${status} /gone</a>`))
       assert.equal(html.match(/<!doctype html>/gi)?.length, 1)
       assert.deepEqual(reported, [])
     })
@@ -53,7 +45,7 @@ describe('answerWithErrorPages', () => {
     let { fetch } = appAnswering(async () => new Response('Not Found', { status: 404 }))
     let headers = { Accept: 'text/html', 'X-Remix-Frame': 'true' }
     let response = await fetch(new Request(ADDRESS, { headers }))
-    assert.match(await response.text(), /404 page/)
+    assert.match(await response.text(), />404 \/gone<\/a>/)
   })
 
   it('leaves a script and another app the bare answer', async () => {
@@ -108,7 +100,7 @@ describe('answerWithErrorPages', () => {
   it('says that a form was sent', async () => {
     let { fetch } = appAnswering(async () => new Response('Forbidden', { status: 403 }))
     let response = await fetch(new Request(ADDRESS, { headers: PERSON, method: 'POST' }))
-    assert.match(await response.text(), /403 write/)
+    assert.match(await response.text(), /<h1[^>]*>Akce se neprovedla</)
   })
 
   it('logs and reports an error, and draws the 500 the runtime knows as ours', async (testContext) => {
@@ -121,7 +113,7 @@ describe('answerWithErrorPages', () => {
     assert.equal(response.status, 500)
     assert.equal(response.headers.has(ERROR_PAGE_HEADER), true)
     assert.equal(response.headers.get('Cache-Control'), 'no-store')
-    assert.match(await response.text(), /500 page/)
+    assert.match(await response.text(), /<h1[^>]*>Stránku se nepodařilo načíst</)
 
     let bare = await fetch(new Request(ADDRESS))
     assert.equal(bare.status, 500)
@@ -151,10 +143,12 @@ describe('answerWithErrorPages', () => {
     let reported: unknown[] = []
     let fetch = answerWithErrorPages({
       answer: async () => new Response('Not Found', { status: 404 }),
-      errorPage() {
+      appName: 'Portál',
+      assets: ASSETS,
+      reportError: (error) => reported.push(error),
+      wayOn() {
         throw failure
       },
-      reportError: (error) => reported.push(error),
     })
 
     let response = await fetch(new Request(ADDRESS, { headers: PERSON }))

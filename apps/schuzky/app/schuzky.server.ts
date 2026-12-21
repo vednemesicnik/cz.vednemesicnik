@@ -1,4 +1,5 @@
 import { createAccountToken } from '@vednemesicnik/server-kit/app-account/access-token.server.ts'
+import { answerWithErrorPages } from '@vednemesicnik/server-kit/error-pages.server.tsx'
 import { ignoreErrors, type ReportError } from '@vednemesicnik/server-kit/report.ts'
 import { createMailer, mailerUnavailable } from '@vednemesicnik/server-kit/mail/mailer.server.ts'
 import { startPeriodicJob } from '@vednemesicnik/server-kit/jobs/periodic.server.ts'
@@ -61,6 +62,7 @@ import { createJobWork, type JobWork } from './jobs/job-work.server.ts'
 import { type JobKey, JOBS } from './jobs/jobs.ts'
 import { createNoticeLine } from './mail/notice-line.server.ts'
 import type { SendNotice } from './mail/send-notice.server.ts'
+import { errorWay } from './error-way.ts'
 import { createAppRouter } from './router.ts'
 
 /** The running app: what answers its requests and what stops it. */
@@ -323,18 +325,13 @@ export async function createSchuzky(
         closing ??= close()
         return closing
       },
-      async fetch(request) {
-        try {
-          return await router.fetch(request)
-        } catch (error) {
-          // A request the browser gave up on rejects with its own abort reason, which is noise.
-          if (!(request.signal.aborted && error === request.signal.reason)) {
-            console.error(error)
-            reportError(error, 'request')
-          }
-          return new Response('Internal Server Error', { status: 500 })
-        }
-      },
+      fetch: answerWithErrorPages({
+        answer: (request) => router.fetch(request),
+        appName: 'Schůzky',
+        assets,
+        reportError,
+        wayOn: errorWay,
+      }),
       forgetFreeBusy: freeBusy.forget,
       async refreshAccount() {
         await accountToken.token()

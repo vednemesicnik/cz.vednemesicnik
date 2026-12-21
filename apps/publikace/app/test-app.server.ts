@@ -31,7 +31,9 @@ import type { IdentityTokenVerifier, VerifiedIdentity } from './auth/identity-to
 import type { JobStarter } from './jobs/job-starter.server.ts'
 import type { MailMessage } from '@vednemesicnik/server-kit/mail/mailer.server.ts'
 import type { RecordQueue } from './drive/record-queue.server.ts'
+import { answerWithErrorPages } from '@vednemesicnik/server-kit/error-pages.server.tsx'
 import { ignoreErrors } from '@vednemesicnik/server-kit/report.ts'
+import { errorWay } from './error-way.ts'
 import { type AppDependencies, createAppRouter, createRecordQueue } from './router.ts'
 
 const FAKE_IDENTITY_PREFIX = 'fake-identity.'
@@ -133,7 +135,7 @@ export type TestApp = {
   jobStarts: { job: string; startKey: string }[]
   /** Called with each start the `doPost` took, as the job's one-off trigger would run it. */
   onJobStart(handler: ((start: { job: string; startKey: string }) => void) | null): void
-  /** The router itself, for a request that is not a browser's: `pnpm app:fake` serves it. */
+  /** What the app answers, for a request that is not a browser's: `pnpm app:fake` serves it. */
   fetch(request: Request): Promise<Response>
   /** Every message the app handed the Mailer, in order, sent or not. */
   mail: MailMessage[]
@@ -287,12 +289,19 @@ export async function createTestApp(
     ...overrides,
   }
   let router = createAppRouter(dependencies)
+  let answer = answerWithErrorPages({
+    answer: (request) => router.fetch(request),
+    appName: 'Publikace',
+    assets: dependencies.assets,
+    reportError: ignoreErrors,
+    wayOn: errorWay,
+  })
   let record = createRecordQueue(dependencies)
   let storage = createSqliteSessionStorage(opened.database)
   let sessionCookie = createSessionCookie(environment)
 
   function browser(): TestBrowser {
-    let shared = createTestBrowser({ fetch: (request) => router.fetch(request), origin })
+    let shared = createTestBrowser({ fetch: answer, origin })
 
     return {
       cookie: shared.cookie,
@@ -364,7 +373,7 @@ export async function createTestApp(
     onJobStart(handler) {
       jobStartHandler = handler
     },
-    fetch: (request) => router.fetch(request),
+    fetch: answer,
     mail,
     setMembership(group, answer) {
       answers.set(group, answer)

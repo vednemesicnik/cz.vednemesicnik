@@ -1,6 +1,12 @@
-import type { RemixNode } from 'remix/component'
 import { renderToString } from 'remix/component/server'
 
+import type { DocumentAssets } from '@vednemesicnik/ui/document/component.tsx'
+import {
+  ErrorPage,
+  type ErrorPageStatus,
+  type PageFailure,
+  type WayOn,
+} from '@vednemesicnik/ui/error-page/component.tsx'
 import { ERROR_PAGE_HEADER } from '@vednemesicnik/ui/public/resolve-page.ts'
 
 import type { ReportError } from './report.ts'
@@ -11,26 +17,17 @@ import type { ReportError } from './report.ts'
  * draw themselves passes through untouched.
  */
 
-/** What the error page is told: nothing about the record or the person. */
-export type PageFailure = {
-  /** Whether a form was sent, so that what it wrote may or may not have been saved. */
-  isWrite: boolean
-  status: ErrorPageStatus
-  url: URL
-}
-
-/** 405 is an address only a form is sent to, opened as a page. */
-export type ErrorPageStatus = 403 | 404 | 405 | 500
-
 export type ErrorPagesOptions = {
   /** The app's router. */
   answer: (request: Request) => Promise<Response>
-  /**
-   * Draws the app's error page. It must not read the database or the request's context: a 500 is
-   * drawn after either may have failed, and outside the router.
-   */
-  errorPage: (failure: PageFailure) => RemixNode
+  appName: string
+  assets: DocumentAssets
   reportError: ReportError
+  /**
+   * Where the page sends the person, by the address and the status alone: it is asked after the
+   * database or the session may have failed, and outside the router.
+   */
+  wayOn: (failure: PageFailure) => WayOn
 }
 
 const REFUSALS: ReadonlySet<number> = new Set([403, 404, 405])
@@ -76,7 +73,7 @@ function pageHeaders(bare: Response): Headers {
 export function answerWithErrorPages(
   options: ErrorPagesOptions,
 ): (request: Request) => Promise<Response> {
-  let { answer, errorPage, reportError } = options
+  let { answer, appName, assets, reportError, wayOn } = options
 
   function report(error: unknown): void {
     console.error(error)
@@ -91,7 +88,10 @@ export function answerWithErrorPages(
     if (!isForPerson(request)) return bare
     try {
       let isWrite = !['GET', 'HEAD'].includes(request.method)
-      let html = await renderToString(errorPage({ isWrite, status, url: new URL(request.url) }))
+      let failure = { isWrite, status, url: new URL(request.url) }
+      let html = await renderToString(
+        <ErrorPage appName={appName} assets={assets} failure={failure} wayOn={wayOn(failure)} />,
+      )
       let body = request.method === 'HEAD' ? null : `<!DOCTYPE html>${html}`
       return new Response(body, { headers: pageHeaders(bare), status })
     } catch (error) {

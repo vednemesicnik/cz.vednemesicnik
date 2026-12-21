@@ -33,6 +33,8 @@ import { cleanUpAbandoned } from './drive/article-setup.server.ts'
 import { cleanUpAbandonedArtworks } from './drive/artworks-setup.server.ts'
 import { cleanUpAbandonedGroups, groupSetupOf } from './drive/group-setup.server.ts'
 import { startRecordQueue } from './drive/record-queue.server.ts'
+import { errorWay } from './error-way.ts'
+import { answerWithErrorPages } from '@vednemesicnik/server-kit/error-pages.server.tsx'
 import { ignoreErrors, type ReportError } from '@vednemesicnik/server-kit/report.ts'
 import {
   createAppRouter,
@@ -153,18 +155,13 @@ export async function createPublikace(
         })
         return closing
       },
-      async fetch(request) {
-        try {
-          return await router.fetch(request)
-        } catch (error) {
-          // A request the browser gave up on rejects with its own abort reason, which is noise.
-          if (!(request.signal.aborted && error === request.signal.reason)) {
-            console.error(error)
-            reportError(error, 'request')
-          }
-          return new Response('Internal Server Error', { status: 500 })
-        }
-      },
+      fetch: answerWithErrorPages({
+        answer: (request) => router.fetch(request),
+        appName: 'Publikace',
+        assets,
+        reportError,
+        wayOn: errorWay,
+      }),
     }
   } catch (error) {
     await Promise.allSettled([assets?.close(), database.close()])
