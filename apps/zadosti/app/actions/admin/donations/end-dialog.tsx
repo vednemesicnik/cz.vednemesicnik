@@ -63,7 +63,7 @@ export function EndDialog(handle: Handle<EndDialogProps>) {
               </div>
             ) : null}
             <DialogText>
-              {tied`E-mail s důvodem odejde dárci a žádost se smaže se všemi údaji. Smazání nejde vrátit.`}
+              {tied`Aplikace pošle dárci důvod e-mailem. Pokud se odeslání podaří, smaže žádost se všemi údaji a historií. Smazání nejde vrátit.`}
             </DialogText>
             <Field
               error={problem === undefined ? undefined : PROBLEMS[problem]}

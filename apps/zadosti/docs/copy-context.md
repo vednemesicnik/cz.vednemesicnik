@@ -79,8 +79,8 @@ chodí od ledna do března.
   zpět. Slova _Založeno_ a _Zamítnuto_ sem nepatří.
 - **Dárce dostane buď potvrzení z `dary@`, nebo e-mail s důvodem.** Nic mezi tím. Když se do dvou
   týdnů nic nestane, má napsat na `dary@`; tam píše i opravy, v aplikaci je nikdo neudělá.
-- **Jedna čekající žádost za jeden rok a jednoho dárce.** Za jiný rok nebo pro jiného dárce může
-  z téže adresy vzniknout další.
+- **Jedna čekající žádost z jednoho kontaktního e-mailu za jeden rok a jednoho dárce.** Za jiný rok,
+  pro jiného dárce nebo z jiné adresy vznikne další.
 - **Upozornění na novou žádost jde na adresu skupiny** a z údajů říká jen rok; údaje dárce jsou jen
   v aplikaci. Na upozornění se neodpovídá.
 - **Jak dlouho údaje zůstávají**: do vyřízení žádosti, neověřená žádost 24 hodin, v zálohách potom

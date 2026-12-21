@@ -25,7 +25,7 @@ export function GonePage() {
             data-rmx-document
             href={listHref({ kind: DONATION_KIND.id, state: 'waiting' })}
           >
-            {tied`Na potvrzení o daru`}
+            {tied`Na žádosti`}
           </ButtonLink>
         </SoloCard>
       </CardPage>

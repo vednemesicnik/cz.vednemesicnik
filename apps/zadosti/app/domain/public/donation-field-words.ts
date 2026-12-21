@@ -24,7 +24,7 @@ export function removeAccountName(number: number): string {
 
 export function accountProblemText(problem: AccountProblem): string {
   if (typeof problem === 'object') {
-    return tied`Napište jiné číslo účtu, nebo tento účet odeberte. Stejné má i účet ${problem.sameAs + 1}.`
+    return tied`Napište jiné číslo účtu, nebo toto pole odeberte. Stejné číslo je v poli „Číslo účtu ${problem.sameAs + 1}“.`
   }
   switch (problem) {
     case 'bank-code':

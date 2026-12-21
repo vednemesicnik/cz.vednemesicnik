@@ -64,7 +64,7 @@ describe('the donor’s form', () => {
     for (let ago of [1, 2, 3]) assert.ok(body.includes(`value="${Number(JANA.year) + 1 - ago}"`))
     assert.match(body, /value="person"[\s\S]*value="sole_trader"[\s\S]*value="company"/)
     assert.deepEqual(accountsOf(body), [''])
-    assert.match(body, /V zálohách údaje zůstanou nejdéle 5 dní/)
+    assert.match(body, /V zálohách údaje zůstanou ještě nejdéle 5 dní/)
     assert.match(body, /udaje@vednemesicnik\.test/)
   })
 
@@ -133,7 +133,7 @@ describe('the donor’s form', () => {
     assert.match(body, /Takový den v kalendáři není\./)
     assert.match(body, /Napište pět číslic PSČ\./)
     assert.match(body, /Zkontrolujte číslo účtu\. Některá číslice nesedí\./)
-    assert.match(body, /Stejné má i účet 2\./)
+    assert.match(body, /Stejné číslo je v poli „Číslo účtu 2“\./)
     assert.deepEqual(accountsOf(body), ['1234567898/0800', '19000107/0300', '19000107/0300'])
     assert.equal(zadosti.mailer.sent.length, sent)
   })

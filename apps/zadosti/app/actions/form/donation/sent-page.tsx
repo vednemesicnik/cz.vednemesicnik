@@ -28,11 +28,6 @@ export function DonationSentPage(handle: Handle<DonationSentPageProps>) {
   return () => {
     let { domain, email, outcome, year } = handle.props
     let mailbox = donationsMailbox(domain)
-    let contact = (
-      <Link href={`mailto:${mailbox}`}>
-        <EmailAddress email={mailbox} />
-      </Link>
-    )
     let title = outcome.kind === 'sent' ? 'Žádost je odeslaná' : 'Žádost už čeká'
 
     return (
@@ -40,30 +35,25 @@ export function DonationSentPage(handle: Handle<DonationSentPageProps>) {
         <CardPage>
           <SoloCard title={title}>
             {outcome.kind === 'sent' ? (
-              <>
-                <SoloCardText>
-                  {tied`Potvrzení o daru za rok ${year} přijde na `}
-                  <EmailAddress email={email} />
-                  {tied`. Když se dar nepodaří dohledat, přijde tam zpráva proč.`}
-                </SoloCardText>
-                <SoloCardText>
-                  {tied`Pokud do dvou týdnů nic nepřijde nebo potřebujete něco opravit, napište na `}
-                  {contact}.
-                </SoloCardText>
-              </>
+              <SoloCardText>
+                {tied`Na adresu `}
+                <EmailAddress email={email} />
+                {tied` spolek pošle potvrzení o daru za rok ${year} nebo vysvětlení, proč ho nemůže vystavit.`}
+              </SoloCardText>
             ) : (
-              <>
-                <SoloCardText>
-                  {tied`Žádost o potvrzení za rok ${year} čeká na vyřízení od ${outcome.since}. Druhá nevznikla a novou posílat nemusíte.`}
-                </SoloCardText>
-                <SoloCardText>
-                  {tied`Potvrzení přijde na `}
-                  <EmailAddress email={email} />
-                  {tied`. Pokud potřebujete něco opravit, napište na `}
-                  {contact}.
-                </SoloCardText>
-              </>
+              <SoloCardText>
+                {tied`Žádost o potvrzení o daru za rok ${year} čeká na vyřízení od ${outcome.since}. Další žádost se nevytvořila. Na adresu `}
+                <EmailAddress email={email} />
+                {tied` spolek pošle potvrzení nebo vysvětlení, proč ho nemůže vystavit.`}
+              </SoloCardText>
             )}
+            <SoloCardText>
+              {tied`Pokud potřebujete něco opravit nebo do dvou týdnů od podání žádosti nic nepřijde, napište na `}
+              <Link href={`mailto:${mailbox}`}>
+                <EmailAddress email={mailbox} />
+              </Link>
+              .
+            </SoloCardText>
             <ButtonLink href={routes.form.donation.index.href()} variant="outline">
               {tied`Požádat za jiný rok`}
             </ButtonLink>

@@ -90,6 +90,8 @@ const addressStyle = css({
   gridTemplateColumns: '110px minmax(0, 1fr)',
 })
 
+const noticesStyle = css({ display: 'flex', flexDirection: 'column', gap: '8px' })
+
 /* The form's default button for Enter in a field, which would otherwise press _Odebrat_ or
    _Přidat účet_, the first submit in the form. */
 const defaultSubmitStyle = css({ display: 'none' })
@@ -235,7 +237,7 @@ export function DonationPage(handle: Handle<DonationPageProps>) {
             </div>
             {field('email', {
               autocomplete: 'email',
-              hint: tied`Na tuto adresu se odešle kód a potom i potvrzení o daru.`,
+              hint: tied`Na tuto adresu se odešle kód i zpráva o vyřízení žádosti.`,
               label: 'Kontaktní e-mail',
               type: 'email',
             })}
@@ -243,7 +245,7 @@ export function DonationPage(handle: Handle<DonationPageProps>) {
               hint={tied`Napište číslo i s kódem banky, například 1234567899/0800. Zahraniční účet napište jako IBAN.`}
               isRequired
             >
-              <FieldGroupLegend>{tied`Účty, ze kterých dar přišel`}</FieldGroupLegend>
+              <FieldGroupLegend>{tied`Účty, ze kterých jste dar poslali`}</FieldGroupLegend>
               <AccountFields
                 accounts={accounts}
                 focused={
@@ -268,10 +270,18 @@ export function DonationPage(handle: Handle<DonationPageProps>) {
                 rows={3}
               />
             </Field>
-            <p mix={noticeStyle}>
-              {tied`Údaje použije spolek Vedneměsíčník, z. s., k dohledání daru a vystavení potvrzení. Po ověření e-mailu je uvidí jen ti, kdo žádosti o potvrzení vyřizují. Žádost se smaže, jakmile bude potvrzení odeslané nebo žádost ukončená; neověřená žádost po 24 hodinách. V zálohách údaje zůstanou nejdéle 5 dní. S dotazy ke zpracování údajů pište na `}
-              <EmailAddress email={personalDataMailbox(domain)} />.
-            </p>
+            <div mix={noticesStyle}>
+              <p mix={noticeStyle}>
+                {tied`Spolek Vedneměsíčník, z. s., použije údaje k dohledání daru a vystavení potvrzení. Po ověření kontaktního e-mailu je v aplikaci uvidí jen ti, kdo žádosti o potvrzení o daru vyřizují.`}
+              </p>
+              <p mix={noticeStyle}>
+                {tied`Žádost se smaže při vyřízení, neověřená po 24 hodinách. V zálohách údaje zůstanou ještě nejdéle 5 dní.`}
+              </p>
+              <p mix={noticeStyle}>
+                {tied`S dotazy ke zpracování údajů pište na `}
+                <EmailAddress email={personalDataMailbox(domain)} />.
+              </p>
+            </div>
             <NoAnswerMessage
               messages={[
                 {

@@ -38,7 +38,9 @@ export function donationEndedEmail(details: {
     ),
     paragraph('Důvod:', LABEL_STYLE),
     `<p style="${QUOTE_STYLE}">${escapeHtml(reason)}</p>`,
-    paragraph('Údaje z žádosti jsme smazali.'),
+    paragraph(
+      'Po odeslání tohoto e-mailu aplikace žádost smaže. V zálohách údaje zůstanou nejdéle 5 dní.',
+    ),
     houseEnding({
       question: 'Máte dotaz? Odpovězte na tento e-mail.',
       reason:
