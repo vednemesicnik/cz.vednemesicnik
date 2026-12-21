@@ -57,6 +57,8 @@ on it are [Publikace](../../apps/publikace/AGENTS.md), [Žádosti](../../apps/za
     database one migration away from having it, for that migration's own test;
   - `schema-snapshot.server.ts`, `schema-change.ts`, `table-copy.ts`, `sql-text.ts`,
     `scratch-database.server.ts` — the parts these are made of.
+- **`closing.server.ts`** — `settleBeforeClosing(work)`, how an app's `close()` waits for questions
+  whose answers still write into the database: three seconds at most, inside the host's limit.
 - **`environment.ts`** — the `Environment` record, `isProduction()`, the release gate
   `isUnreleased()`, and `requiredVariable()`/`optionalVariable()`.
 - **`error-pages.server.tsx`** — `answerWithErrorPages({ answer, appName, assets, reportError, wayOn })`,

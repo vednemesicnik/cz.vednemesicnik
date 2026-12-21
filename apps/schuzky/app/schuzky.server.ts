@@ -1,4 +1,5 @@
 import { createAccountToken } from '@vednemesicnik/server-kit/app-account/access-token.server.ts'
+import { settleBeforeClosing } from '@vednemesicnik/server-kit/closing.server.ts'
 import { answerWithErrorPages } from '@vednemesicnik/server-kit/error-pages.server.tsx'
 import { ignoreErrors, type ReportError } from '@vednemesicnik/server-kit/report.ts'
 import { createMailer, mailerUnavailable } from '@vednemesicnik/server-kit/mail/mailer.server.ts'
@@ -71,8 +72,8 @@ import { createAppRouter } from './router.ts'
 /** The running app: what answers its requests and what stops it. */
 export type Schuzky = {
   /**
-   * Waits for the background jobs that run and the questions under way about groups, then closes
-   * the asset server and the database. A second call does nothing.
+   * Waits for the background jobs that run and, a few seconds at most, for the questions under way
+   * about groups, then closes the asset server and the database. A second call does nothing.
    */
   close(): Promise<void>
   /** Answers one request; an error the router let through is a logged 500. */
@@ -328,7 +329,11 @@ export async function createSchuzky(
 
     /* The jobs and the questions about groups first: either still writes into the database. */
     async function close(): Promise<void> {
-      await Promise.allSettled([ticking.stop(), jobRunner.stop(), groupAnswers.idle()])
+      await Promise.allSettled([
+        ticking.stop(),
+        jobRunner.stop(),
+        settleBeforeClosing([groupAnswers.idle()]),
+      ])
       await Promise.allSettled([openAssets.close(), database.close()])
     }
 

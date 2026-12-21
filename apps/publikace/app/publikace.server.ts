@@ -35,6 +35,7 @@ import { cleanUpAbandonedArtworks } from './drive/artworks-setup.server.ts'
 import { cleanUpAbandonedGroups, groupSetupOf } from './drive/group-setup.server.ts'
 import { startRecordQueue } from './drive/record-queue.server.ts'
 import { errorWay } from './error-way.ts'
+import { settleBeforeClosing } from '@vednemesicnik/server-kit/closing.server.ts'
 import { answerWithErrorPages } from '@vednemesicnik/server-kit/error-pages.server.tsx'
 import { ignoreErrors, type ReportError } from '@vednemesicnik/server-kit/report.ts'
 import {
@@ -48,8 +49,9 @@ import {
 /** The running app: what answers its requests and what stops it. */
 export type Publikace = {
   /**
-   * Stops the record queue, waiting for a pass under way and for a re-check of access in the
-   * background, then closes the asset server and the database. A second call does nothing.
+   * Stops the record queue, waiting for a pass under way and, a few seconds at most, for a re-check
+   * of access in the background and the questions about groups Portál asked for, then closes the
+   * asset server and the database. A second call does nothing.
    */
   close(): Promise<void>
   /** Answers one request; an error the router let through is a logged 500. */
@@ -154,8 +156,7 @@ export async function createPublikace(
       close() {
         closing ??= Promise.all([
           recordQueue.stop(),
-          accessRechecks.idle(),
-          portalAnswers.idle(),
+          settleBeforeClosing([accessRechecks.idle(), portalAnswers.idle()]),
         ]).then(async () => {
           await Promise.allSettled([openAssets.close(), database.close()])
         })
