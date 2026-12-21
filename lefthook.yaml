@@ -19,11 +19,13 @@ pre-push:
       glob: "*.{js,ts,cjs,mjs,jsx,tsx,json,jsonc,md,css}"
     typecheck:
       run: pnpm app:typecheck
-    test:
-      run: pnpm test
     prisma-format:
       run: pnpm prisma:format
       glob: "*.prisma"
+    # A Remix app's typecheck also runs on a change in the shared packages and in the host's
+    # half of its contract (app/host-contract.test.ts). It has no `root`, which would filter
+    # those files out, and is one command, so that a push touching several of them runs it once.
+    #
     # Publikace's gates, only when the push touches it.
     publikace-format:
       root: apps/publikace/
@@ -34,37 +36,17 @@ pre-push:
       glob: "apps/publikace/**"
       run: pnpm lint
     publikace-typecheck:
-      root: apps/publikace/
-      glob: "apps/publikace/**"
-      run: pnpm typecheck
-    # The host's half of its contract with createPublikace, createZadosti, createSchuzky and
-    # createPortal, which each app's typecheck holds (app/host-contract.test.ts); `root` above
-    # would filter these files out.
-    host-contract:
       glob:
+        - "apps/publikace/**"
+        - "packages/ui/**"
+        - "packages/server-kit/**"
         - "server/start-app.ts"
         - "server/app-environment.ts"
-      run: pnpm --filter publikace typecheck && pnpm --filter zadosti typecheck && pnpm --filter schuzky typecheck && pnpm --filter portal typecheck
-    publikace-test:
-      root: apps/publikace/
-      glob: "apps/publikace/**"
-      run: pnpm test
+      run: pnpm --filter publikace typecheck
     publikace-doctor:
       root: apps/publikace/
       glob: "apps/publikace/**"
       run: pnpm app:doctor
-    # Publikace draws with the shared UI package and runs on the server kit, so its typecheck
-    # and suite run on a change there too; `root` above would filter these files out.
-    publikace-ui-typecheck:
-      glob:
-        - "packages/ui/**"
-        - "packages/server-kit/**"
-      run: pnpm --filter publikace typecheck
-    publikace-ui-test:
-      glob:
-        - "packages/ui/**"
-        - "packages/server-kit/**"
-      run: pnpm --filter publikace test
     # Žádosti's gates, only when the push touches it.
     zadosti-format:
       root: apps/zadosti/
@@ -75,28 +57,17 @@ pre-push:
       glob: "apps/zadosti/**"
       run: pnpm lint
     zadosti-typecheck:
-      root: apps/zadosti/
-      glob: "apps/zadosti/**"
-      run: pnpm typecheck
-    zadosti-test:
-      root: apps/zadosti/
-      glob: "apps/zadosti/**"
-      run: pnpm test
+      glob:
+        - "apps/zadosti/**"
+        - "packages/ui/**"
+        - "packages/server-kit/**"
+        - "server/start-app.ts"
+        - "server/app-environment.ts"
+      run: pnpm --filter zadosti typecheck
     zadosti-doctor:
       root: apps/zadosti/
       glob: "apps/zadosti/**"
       run: pnpm app:doctor
-    # Žádosti draws with the shared UI package and runs on the server kit too.
-    zadosti-ui-typecheck:
-      glob:
-        - "packages/ui/**"
-        - "packages/server-kit/**"
-      run: pnpm --filter zadosti typecheck
-    zadosti-ui-test:
-      glob:
-        - "packages/ui/**"
-        - "packages/server-kit/**"
-      run: pnpm --filter zadosti test
     # Schůzky's gates, only when the push touches it.
     schuzky-format:
       root: apps/schuzky/
@@ -107,28 +78,17 @@ pre-push:
       glob: "apps/schuzky/**"
       run: pnpm lint
     schuzky-typecheck:
-      root: apps/schuzky/
-      glob: "apps/schuzky/**"
-      run: pnpm typecheck
-    schuzky-test:
-      root: apps/schuzky/
-      glob: "apps/schuzky/**"
-      run: pnpm test
+      glob:
+        - "apps/schuzky/**"
+        - "packages/ui/**"
+        - "packages/server-kit/**"
+        - "server/start-app.ts"
+        - "server/app-environment.ts"
+      run: pnpm --filter schuzky typecheck
     schuzky-doctor:
       root: apps/schuzky/
       glob: "apps/schuzky/**"
       run: pnpm app:doctor
-    # Schůzky draws with the shared UI package and runs on the server kit too.
-    schuzky-ui-typecheck:
-      glob:
-        - "packages/ui/**"
-        - "packages/server-kit/**"
-      run: pnpm --filter schuzky typecheck
-    schuzky-ui-test:
-      glob:
-        - "packages/ui/**"
-        - "packages/server-kit/**"
-      run: pnpm --filter schuzky test
     # Portál's gates, only when the push touches it.
     portal-format:
       root: apps/portal/
@@ -139,28 +99,17 @@ pre-push:
       glob: "apps/portal/**"
       run: pnpm lint
     portal-typecheck:
-      root: apps/portal/
-      glob: "apps/portal/**"
-      run: pnpm typecheck
-    portal-test:
-      root: apps/portal/
-      glob: "apps/portal/**"
-      run: pnpm test
+      glob:
+        - "apps/portal/**"
+        - "packages/ui/**"
+        - "packages/server-kit/**"
+        - "server/start-app.ts"
+        - "server/app-environment.ts"
+      run: pnpm --filter portal typecheck
     portal-doctor:
       root: apps/portal/
       glob: "apps/portal/**"
       run: pnpm app:doctor
-    # Portál draws with the shared UI package and runs on the server kit too.
-    portal-ui-typecheck:
-      glob:
-        - "packages/ui/**"
-        - "packages/server-kit/**"
-      run: pnpm --filter portal typecheck
-    portal-ui-test:
-      glob:
-        - "packages/ui/**"
-        - "packages/server-kit/**"
-      run: pnpm --filter portal test
     # The server kit's gates, only when the push touches it.
     server-kit-format:
       root: packages/server-kit/
@@ -174,15 +123,6 @@ pre-push:
       root: packages/server-kit/
       glob: "packages/server-kit/**"
       run: pnpm typecheck
-    server-kit-test:
-      root: packages/server-kit/
-      glob: "packages/server-kit/**"
-      run: pnpm test
-    # The kit's asset tests read the design system in packages/ui; `root` above would filter
-    # those files out.
-    server-kit-ui-test:
-      glob: "packages/ui/**"
-      run: pnpm --filter @vednemesicnik/server-kit test
     # The shared UI package's gates, only when the push touches it.
     ui-format:
       root: packages/ui/
@@ -196,10 +136,49 @@ pre-push:
       root: packages/ui/
       glob: "packages/ui/**"
       run: pnpm typecheck
-    ui-test:
-      root: packages/ui/
-      glob: "packages/ui/**"
-      run: pnpm test
+  jobs:
+    # The suites run one after another: each starts a worker per core, so side by side they
+    # starve each other's time-dependent tests. A failed suite does not stop the next one. Each
+    # is one job without `root`, for the same reason as the typechecks above.
+    - name: suites
+      group:
+        parallel: false
+        jobs:
+          - name: test
+            run: pnpm test
+          - name: publikace-test
+            glob:
+              - "apps/publikace/**"
+              - "packages/ui/**"
+              - "packages/server-kit/**"
+            run: pnpm --filter publikace test
+          - name: zadosti-test
+            glob:
+              - "apps/zadosti/**"
+              - "packages/ui/**"
+              - "packages/server-kit/**"
+            run: pnpm --filter zadosti test
+          - name: schuzky-test
+            glob:
+              - "apps/schuzky/**"
+              - "packages/ui/**"
+              - "packages/server-kit/**"
+            run: pnpm --filter schuzky test
+          - name: portal-test
+            glob:
+              - "apps/portal/**"
+              - "packages/ui/**"
+              - "packages/server-kit/**"
+            run: pnpm --filter portal test
+          # The kit's asset tests read the design system in packages/ui.
+          - name: server-kit-test
+            glob:
+              - "packages/server-kit/**"
+              - "packages/ui/**"
+            run: pnpm --filter @vednemesicnik/server-kit test
+          - name: ui-test
+            glob: "packages/ui/**"
+            run: pnpm --filter @vednemesicnik/ui test
 
 pre-commit:
   parallel: true
