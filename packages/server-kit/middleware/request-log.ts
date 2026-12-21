@@ -1,5 +1,7 @@
 import { logger, type LoggerOptions } from 'remix/middleware/logger'
 
+import { segmentsOf } from './path-scope.ts'
+
 /**
  * What a log line about this request must lose: a function that rewrites the finished line, or
  * `null` when the line is logged as it is. The app decides, by the request's URL.
@@ -30,11 +32,32 @@ export function logRequests(
   }
 }
 
-/** A redaction that drops the whole query of the paths given, Google's callbacks among them. */
+/*
+ * The replacement is a function in both redactions below: in a replacement string `$&` stands for
+ * what was matched, so an address with those characters would put its secret back into the line.
+ */
+
+/**
+ * A redaction that drops the whole query of the paths given, Google's callbacks among them. The
+ * path is compared decoded, as the router reads it.
+ */
 export function withoutQueryOf(paths: Iterable<string>): LogRedaction {
   let leftOut = new Set(paths)
   return ({ pathname, search }) =>
-    leftOut.has(pathname) && search !== ''
-      ? (message) => message.replaceAll(pathname + search, pathname)
+    search !== '' && leftOut.has(segmentsOf(pathname).join('/'))
+      ? (message) => message.replaceAll(pathname + search, () => pathname)
       : null
+}
+
+/**
+ * A redaction that writes the request's path as `rewrite` returns it, for a link whose key stands
+ * in the path. A path that comes back unchanged is logged as it is.
+ */
+export function withPath(rewrite: (pathname: string) => string): LogRedaction {
+  return ({ pathname }) => {
+    let rewritten = rewrite(pathname)
+    return rewritten === pathname
+      ? null
+      : (message) => message.replaceAll(pathname, () => rewritten)
+  }
 }

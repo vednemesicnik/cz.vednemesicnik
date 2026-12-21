@@ -99,6 +99,16 @@ describe('the page behind the link (20a)', () => {
       assert.ok(!textOf(html).includes('Zkuste článek vytvořit později'))
     }))
 
+  it('answers a percent-encoded address the same, without a cookie and out of every cache', () =>
+    withLink(async ({ key, visitor }) => {
+      let response = await visitor.get(`/%6c/${key}/article`)
+
+      assert.equal(response.status, 200)
+      assert.equal(response.headers.getSetCookie().length, 0)
+      assert.match(response.headers.get('X-Robots-Tag') ?? '', /noindex/)
+      assert.equal(response.headers.get('Cache-Control'), 'no-store')
+    }))
+
   it('holds an empty alert region in the form for a send that gets no answer (20c)', () =>
     withLink(async ({ key, visitor }) => {
       let html = await (await visitor.get(`/l/${key}/article`)).text()

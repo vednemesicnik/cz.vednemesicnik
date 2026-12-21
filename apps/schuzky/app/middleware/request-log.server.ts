@@ -1,11 +1,11 @@
 import type { LoggerOptions, logger } from 'remix/middleware/logger'
 import {
-  type LogRedaction,
   logRequests as logRedacted,
   withoutQueryOf,
+  withPath,
 } from '@vednemesicnik/server-kit/middleware/request-log.ts'
 
-import { GUEST_LINK_PATH, SHARED_LINK_PATH } from '../meetings/links.ts'
+import { withoutLinkToken } from '../meetings/links.ts'
 import { routes } from '../routes.ts'
 
 /*
@@ -23,33 +23,12 @@ const withoutQuery = withoutQueryOf([
   routes.google.start.href(),
 ])
 
-/** A link's path loses its token: `/m/{key}/i/…` or `/m/{key}/o/…`, whatever follows. */
-function withoutToken(path: RegExp): LogRedaction {
-  return ({ pathname }) => {
-    let match = path.exec(pathname)
-    if (match === null) return null
-    let [whole, kept = ''] = match
-    return (message) => message.replaceAll(whole, `${kept}…`)
-  }
-}
-
-const REDACTIONS: readonly LogRedaction[] = [
-  withoutQuery,
-  withoutToken(GUEST_LINK_PATH),
-  withoutToken(SHARED_LINK_PATH),
-]
-
-/** Every redaction that applies to a request, one after the other. */
-function redaction(url: URL): ((message: string) => string) | null {
-  let applied = REDACTIONS.map((each) => each(url)).filter((each) => each !== null)
-  if (applied.length === 0) return null
-  return (message) => applied.reduce((text, each) => each(text), message)
-}
+const withoutToken = withPath(withoutLinkToken)
 
 /**
  * The kit's request log (`@vednemesicnik/server-kit/middleware/request-log.ts`) with what must
  * never reach a log left out: the queries above and the tokens of a guest's and an open link.
  */
 export function logRequests(options: LoggerOptions = {}): ReturnType<typeof logger> {
-  return logRedacted(redaction, options)
+  return logRedacted((url) => withoutToken(url) ?? withoutQuery(url), options)
 }

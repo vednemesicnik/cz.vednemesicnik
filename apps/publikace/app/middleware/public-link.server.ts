@@ -1,4 +1,4 @@
-import { firstSegmentOf } from '@vednemesicnik/server-kit/middleware/path-scope.ts'
+import { firstSegmentOf, withoutSegment } from '@vednemesicnik/server-kit/middleware/path-scope.ts'
 import type { Middleware } from 'remix/router'
 
 /**
@@ -13,29 +13,32 @@ import type { Middleware } from 'remix/router'
  * no sign-in to ride on.
  *
  * Of those, the key is the one whoever holds it can use from anywhere, so a log line names the
- * page without it (`/l/…/article`), as `request-log.server.ts` writes it.
+ * page without it (`/l/…/article`), as `request-log.server.ts` writes it. Sentry's events are
+ * scrubbed by the host's own list of links (`apps/web/app/utils/sentry/scrub-sentry-event.ts`),
+ * which has to learn of a link whose key stands elsewhere.
+ *
+ * Both segments below are read decoded, as the router matches them, so `/%6c/…` is a shared link
+ * and `/%61pi/…` is the API.
  */
 
-const PUBLIC_LINK_PREFIX = '/l/'
+const PUBLIC_LINK_SEGMENT = 'l'
+const KEY_POSITION = 2
 
 /**
  * The API (`/api/v1/…`) is sessionless too: a script or another app's server carries no cookie.
  * What proves a job's call is the Google identity token in it and the job account it names
  * (`identity-token.server.ts`), and Portál's an envelope signed with `SOURCE_SECRET_PORTAL`, never
- * a session. Its segment is read decoded, as the router matches it, so `/%61pi/…` is the API too.
+ * a session.
  */
 const API_SEGMENT = 'api'
 
 export function isPublicLinkPath(pathname: string): boolean {
-  return pathname.startsWith(PUBLIC_LINK_PREFIX)
+  return firstSegmentOf(pathname) === PUBLIC_LINK_SEGMENT
 }
 
 /** The path with a shared link's key replaced by `…`; any other path as it is. */
 export function withoutLinkKey(pathname: string): string {
-  if (!isPublicLinkPath(pathname)) return pathname
-  let rest = pathname.slice(PUBLIC_LINK_PREFIX.length)
-  let slash = rest.indexOf('/')
-  return `${PUBLIC_LINK_PREFIX}…${slash === -1 ? '' : rest.slice(slash)}`
+  return isPublicLinkPath(pathname) ? withoutSegment(pathname, KEY_POSITION) : pathname
 }
 
 /** A shared link's page or the API: answered without a session, a sign-in or CSRF. */

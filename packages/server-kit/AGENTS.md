@@ -19,12 +19,13 @@ on it are [Publikace](../../apps/publikace/AGENTS.md), [Žádosti](../../apps/za
   `packages/ui/favicon/` at the app's root, `serveManual(root)`, which answers `/manual` from the
   app's own `static/manual/` without a session, with the stylesheet every manual shares under
   `/manual/ui/` (`packages/ui/manual/`), and `logRequests()`, Remix's logger with what the
-  app's `redaction` says left out of the line (a callback's query, a shared link's key), and
+  app's `redaction` says left out of the line (`withoutQueryOf()` a callback's query, `withPath()` a
+  shared link's key), and
   `provideRunningVersion()`, which leaves the app's `RunningVersion` in every request's context
   under `RunningVersionKey` for the panel's foot, and `path-scope.ts`: `outsideSegments()`, which
   keeps a middleware off the paths of a route group by their first segment, decoded as the router
   decodes it (the form parser off an API that reads its own body), with `firstSegments()` and
-  `firstSegmentOf()`.
+  `firstSegmentOf()`, and `segmentsOf()` and `withoutSegment()`, which find and leave out a link's key.
 - **`running-version.ts`** — `runningVersion(environment, app)`: the release from `VERSION`
   (`publikace-v1.1.1` → `1.1.1`), else the short `COMMIT`, else a development build outside
   production, else nothing; the deploy bakes both into the image as `<APP>_VERSION` and

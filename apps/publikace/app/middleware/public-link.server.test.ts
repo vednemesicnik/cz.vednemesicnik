@@ -15,6 +15,11 @@ describe('withoutLinkKey', () => {
     assert.equal(withoutLinkKey(`/l/${KEY}`), '/l/…')
   })
 
+  it('knows a percent-encoded link, which the router reads as the same page', () => {
+    assert.equal(withoutLinkKey(`/%6c/${KEY}/article`), '/%6c/…/article')
+    assert.equal(withoutLinkKey(`/%6C/${KEY}`), '/%6C/…')
+  })
+
   it('leaves a path outside /l/ alone', () => {
     assert.equal(withoutLinkKey('/issues/2026-01'), '/issues/2026-01')
   })
