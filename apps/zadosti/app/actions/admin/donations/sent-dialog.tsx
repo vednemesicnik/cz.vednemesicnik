@@ -10,6 +10,7 @@ import { PendingSubmit } from '@vednemesicnik/ui/public/pending-submit/component
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
 import { routes } from '../../../routes.ts'
+import { dialogFormStyle } from '../../../ui/dialog-form-style.ts'
 
 export type SentDialogProps = { contactEmail: string; requestId: string; year: number }
 
@@ -24,7 +25,11 @@ export function SentDialog(handle: Handle<SentDialogProps>) {
     return (
       <Dialog maxWidth="480px">
         <DialogTitle>{tied`Označit potvrzení jako odeslané?`}</DialogTitle>
-        <form action={routes.admin.donations.markSent.href({ id: requestId })} method="post">
+        <form
+          action={routes.admin.donations.markSent.href({ id: requestId })}
+          method="post"
+          mix={dialogFormStyle}
+        >
           <CsrfField />
           <DialogBody>
             <DialogText>

@@ -1,5 +1,4 @@
 import type { Handle } from 'remix/component'
-import { css } from 'remix/component'
 import { CsrfField } from '@vednemesicnik/ui/csrf-field/component.tsx'
 import { Button } from '@vednemesicnik/ui/public/button/component.tsx'
 import { Dialog } from '@vednemesicnik/ui/public/dialog/component.tsx'
@@ -13,6 +12,7 @@ import { FieldLabel } from '@vednemesicnik/ui/public/field-label/component.tsx'
 
 import type { RequestKind } from '../../../domain/request-kinds.ts'
 import { routes } from '../../../routes.ts'
+import { dialogFormStyle } from '../../../ui/dialog-form-style.ts'
 import { groupDialogTitle, groupHint, saveGroupLabel } from './settings-words.ts'
 
 /** The group's dialog (`20w`): what the field holds, and why it was refused. */
@@ -25,8 +25,6 @@ export type GroupQuestion = {
 }
 
 export type GroupDialogProps = { domain: string; question: GroupQuestion }
-
-const formStyle = css({ display: 'flex', flexDirection: 'column', gap: '16px' })
 
 /**
  * `20w`: a kind's group, one field with no marks, as a dialog with one field is drawn. Saving asks
@@ -45,7 +43,7 @@ export function GroupDialog(handle: Handle<GroupDialogProps>) {
           action={routes.admin.settings.setGroup.href({ kind: kind.id })}
           data-rmx-document
           method="post"
-          mix={formStyle}
+          mix={dialogFormStyle}
           noValidate
         >
           <CsrfField />

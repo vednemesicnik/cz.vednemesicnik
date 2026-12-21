@@ -19,6 +19,7 @@ export const boxStyle = css({
 
 /* `.facts`: the label and its value, the label over the value on a phone. */
 export const factsStyle = css({
+  alignItems: 'baseline',
   display: 'grid',
   fontSize: '14px',
   gap: '10px 20px',

@@ -16,6 +16,7 @@ import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
 import type { DeclineForm } from '../../../domain/decision-form.ts'
 import { routes } from '../../../routes.ts'
+import { dialogFormStyle } from '../../../ui/dialog-form-style.ts'
 
 export type EndDialogProps = {
   contactEmail: string
@@ -45,7 +46,12 @@ export function EndDialog(handle: Handle<EndDialogProps>) {
     return (
       <Dialog maxWidth="480px">
         <DialogTitle>{tied`Ukončit žádost bez potvrzení?`}</DialogTitle>
-        <form action={routes.admin.donations.end.href({ id: requestId })} method="post" noValidate>
+        <form
+          action={routes.admin.donations.end.href({ id: requestId })}
+          method="post"
+          mix={dialogFormStyle}
+          noValidate
+        >
           <CsrfField />
           <DialogBody>
             {isUnsent ? (
