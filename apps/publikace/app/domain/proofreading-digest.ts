@@ -43,8 +43,8 @@ export type Digest = {
   waiting: readonly DigestCandidate[]
 }
 
-function isNewer(a: Temporal.Instant, than: Temporal.Instant | null): boolean {
-  return than === null || Temporal.Instant.compare(a, than) > 0
+function isNewer(moment: Temporal.Instant, than: Temporal.Instant | null): boolean {
+  return than === null || Temporal.Instant.compare(moment, than) > 0
 }
 
 /**
@@ -56,7 +56,9 @@ function isNewer(a: Temporal.Instant, than: Temporal.Instant | null): boolean {
  */
 export function digestOf(candidates: readonly DigestCandidate[]): Digest | null {
   let byTime = [...candidates].sort(
-    (a, b) => Temporal.Instant.compare(a.handedOverAt, b.handedOverAt) || compareIds(a.id, b.id),
+    (one, other) =>
+      Temporal.Instant.compare(one.handedOverAt, other.handedOverAt) ||
+      compareIds(one.id, other.id),
   )
   let handedOver = byTime.filter(
     (each) => each.cancelledAt === null && isNewer(each.handedOverAt, each.announcedAt),

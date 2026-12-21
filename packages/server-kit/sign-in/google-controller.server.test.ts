@@ -164,10 +164,10 @@ describe('the Google sign-in controller', () => {
     )
   })
 
-  it('refuses a return that did not finish as `oauth`, with one line in the log', async (t) => {
+  it('refuses a return that did not finish as `oauth`, with one line in the log', async (testContext) => {
     let { calls, fake, router } = signInApp()
     let lines: string[] = []
-    t.mock.method(console, 'error', (line: string) => {
+    testContext.mock.method(console, 'error', (line: string) => {
       lines.push(line)
     })
     fake.answerAs(new Error('access_denied'))
@@ -251,10 +251,10 @@ describe('a silent sign-in', () => {
   })
 
   for (let code of QUIET_GOOGLE_ERRORS) {
-    it(`ends on the sign-in page without a message or a log line when Google says ${code}`, async (t) => {
+    it(`ends on the sign-in page without a message or a log line when Google says ${code}`, async (testContext) => {
       let app = signInApp()
       let lines: string[] = []
-      t.mock.method(console, 'error', (line: string) => {
+      testContext.mock.method(console, 'error', (line: string) => {
         lines.push(line)
       })
       app.fake.answerSilentlyAs(code)
@@ -267,10 +267,10 @@ describe('a silent sign-in', () => {
     })
   }
 
-  it('ends on the sign-in page without a message after a return that failed, with a log line', async (t) => {
+  it('ends on the sign-in page without a message after a return that failed, with a log line', async (testContext) => {
     let app = signInApp()
     let lines: string[] = []
-    t.mock.method(console, 'error', (line: string) => {
+    testContext.mock.method(console, 'error', (line: string) => {
       lines.push(line)
     })
     app.fake.answerSilentlyAs(new Error('server_error'))
@@ -373,9 +373,9 @@ describe('a silent sign-in with Google', () => {
     assert.equal(chooser.searchParams.get('prompt'), 'select_account')
   })
 
-  it('takes Google’s `login_required` quietly, and another error with a log line', async (t) => {
+  it('takes Google’s `login_required` quietly, and another error with a log line', async (testContext) => {
     let lines: string[] = []
-    t.mock.method(console, 'error', (line: string) => {
+    testContext.mock.method(console, 'error', (line: string) => {
       lines.push(line)
     })
 
@@ -396,9 +396,9 @@ describe('a silent sign-in with Google', () => {
     assert.deepEqual(lines, ['[auth] A silent Google sign-in did not finish: access_denied'])
   })
 
-  it('refuses a chosen return with Google’s `login_required` as `oauth`, with a log line', async (t) => {
+  it('refuses a chosen return with Google’s `login_required` as `oauth`, with a log line', async (testContext) => {
     let lines: string[] = []
-    t.mock.method(console, 'error', (line: string) => {
+    testContext.mock.method(console, 'error', (line: string) => {
       lines.push(line)
     })
     let app = signInApp({ credentials, fake: undefined })
@@ -414,8 +414,8 @@ describe('a silent sign-in with Google', () => {
     assert.deepEqual(lines, ['[auth] Google sign-in did not finish: login_required'])
   })
 
-  it('opens no session for a return nobody started', async (t) => {
-    t.mock.method(console, 'error', () => {})
+  it('opens no session for a return nobody started', async (testContext) => {
+    testContext.mock.method(console, 'error', () => {})
     let app = signInApp({ credentials, fake: undefined })
 
     let stray = await app.router.fetch('http://localhost/sign-in/google/callback?code=x&state=y')

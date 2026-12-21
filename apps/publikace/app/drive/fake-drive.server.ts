@@ -330,7 +330,10 @@ export function createFakeDrive(): FakeDrive {
           let list = byId(range.sheetId)
           if (list === undefined) return failure('no such sheet', 400)
           if (rule.condition.type === 'BOOLEAN') list.checkboxColumn = range.startColumnIndex ?? 0
-          else list.statusValues = (rule.condition.values ?? []).map((v) => v.userEnteredValue)
+          else
+            list.statusValues = (rule.condition.values ?? []).map(
+              (entered) => entered.userEnteredValue,
+            )
         } else if (kind === 'addProtectedRange') {
           let { protectedRange } = value as {
             protectedRange: { editors: { users: string[] }; range: Range }

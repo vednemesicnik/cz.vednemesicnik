@@ -201,12 +201,12 @@ describe('Changing a confirmed meeting’s texts', () => {
     await assertSaved(1, { place: 'Kavárna' })
   })
 
-  it('does not claim to know while the calendar cannot be read', async (t) => {
+  it('does not claim to know while the calendar cannot be read', async (testContext) => {
     let drawn = await openForm()
     let { calendar } = testApp.calendar
     let answer: Awaited<ReturnType<typeof calendar.change>> = { status: 'lost' }
-    t.mock.method(calendar, 'change', async () => answer)
-    t.mock.method(calendar, 'read', async () => ({ status: 'unavailable' as const }))
+    testContext.mock.method(calendar, 'change', async () => answer)
+    testContext.mock.method(calendar, 'read', async () => ({ status: 'unavailable' as const }))
     let texts = { place: 'Kavárna' }
     assertSays(await textOf(send(drawn, texts)), saveUnknownText(false, true))
     answer = { reason: 'refused', status: 'failed' }

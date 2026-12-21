@@ -79,17 +79,21 @@ describe('createPublikace', () => {
     })
   })
 
-  it('answers with no variables but its database, and leaves nothing running once closed', async (t) => {
+  it('answers with no variables but its database, and leaves nothing running once closed', async (testContext) => {
     /* The record queue's interval is unref'd, so the process would not say it is still there. */
     let intervals = new Set<ReturnType<typeof setInterval>>()
     let realSetInterval = globalThis.setInterval
     let realClearInterval = globalThis.clearInterval
-    t.mock.method(globalThis, 'setInterval', ((...args: Parameters<typeof setInterval>) => {
+    testContext.mock.method(globalThis, 'setInterval', ((
+      ...args: Parameters<typeof setInterval>
+    ) => {
       let interval = realSetInterval(...args)
       intervals.add(interval)
       return interval
     }) as typeof setInterval)
-    t.mock.method(globalThis, 'clearInterval', ((interval: ReturnType<typeof setInterval>) => {
+    testContext.mock.method(globalThis, 'clearInterval', ((
+      interval: ReturnType<typeof setInterval>,
+    ) => {
       intervals.delete(interval)
       realClearInterval(interval)
     }) as typeof clearInterval)
@@ -114,8 +118,8 @@ describe('createPublikace', () => {
     })
   })
 
-  it('answers 500 for an error the router let through, and reports it to the host', async (t) => {
-    t.mock.method(console, 'error', () => {})
+  it('answers 500 for an error the router let through, and reports it to the host', async (testContext) => {
+    testContext.mock.method(console, 'error', () => {})
     await inTemporaryDirectory(async (directory) => {
       let environment: Environment = {
         DATABASE_PATH: join(directory, 'publikace.sqlite'),

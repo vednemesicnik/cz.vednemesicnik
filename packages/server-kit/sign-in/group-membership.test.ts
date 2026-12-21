@@ -40,8 +40,8 @@ describe('membership check', () => {
     })
   })
 
-  it('tells a group the service does not know from a service that cannot answer', async (t) => {
-    t.mock.method(console, 'error', () => {})
+  it('tells a group the service does not know from a service that cannot answer', async (testContext) => {
+    testContext.mock.method(console, 'error', () => {})
     let reported: string[] = []
     let check = (body: unknown, status?: number) =>
       createMembershipCheck(ENDPOINT, {
@@ -149,8 +149,8 @@ describe('remembering group names', () => {
     assert.deepEqual(recorded, [])
   })
 
-  it('keeps the answer when the name cannot be recorded, and reports it', async (t) => {
-    t.mock.method(console, 'error', () => {})
+  it('keeps the answer when the name cannot be recorded, and reports it', async (testContext) => {
+    testContext.mock.method(console, 'error', () => {})
     let answer: MembershipAnswer = { displayName: null, groupName: 'Výbor', status: 'member' }
     let areas: string[] = []
 

@@ -189,8 +189,8 @@ export type TestBrowser = {
  */
 export function forgettingDrive(drive: FakeDrive, trust: DriveTrust): FakeDrive {
   let forgetting =
-    <A extends unknown[]>(change: (...args: A) => void) =>
-    (...args: A) => {
+    <Arguments extends unknown[]>(change: (...args: Arguments) => void) =>
+    (...args: Arguments) => {
       trust.forget()
       change(...args)
     }

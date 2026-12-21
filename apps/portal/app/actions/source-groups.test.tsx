@@ -87,8 +87,8 @@ describe('the sources’ cards when a source fails', () => {
     await testApp.close()
   })
 
-  it('draws no card of a source that refused, failed or answered nothing, and no name ever', async (t) => {
-    t.mock.method(console, 'error', () => {})
+  it('draws no card of a source that refused, failed or answered nothing, and no name ever', async (testContext) => {
+    testContext.mock.method(console, 'error', () => {})
     await overviewOf(MARIE)
     await sleep(50)
     let page = await overviewOf(MARIE)

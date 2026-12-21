@@ -3,6 +3,6 @@
  * nobody issued. `c` and the number padded to 24 characters, so `isRowId()` accepts it and two
  * numbers never meet.
  */
-export function testRowId(n: number): string {
-  return `c${String(n).padStart(23, '0')}`
+export function testRowId(number: number): string {
+  return `c${String(number).padStart(23, '0')}`
 }

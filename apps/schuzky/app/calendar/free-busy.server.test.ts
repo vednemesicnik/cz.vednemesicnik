@@ -289,8 +289,8 @@ describe('createFreeBusy', () => {
     assert.deepEqual((await freeBusy.at([EVA], [DECEMBER])).availability.get(EVA), ['unknown'])
   })
 
-  it('takes a call that breaks as one that did not answer, and reports it', async (t) => {
-    let logged = t.mock.method(console, 'error', () => {})
+  it('takes a call that breaks as one that did not answer, and reports it', async (testContext) => {
+    let logged = testContext.mock.method(console, 'error', () => {})
     let broken = new SyntaxError(`Unexpected token in "${EVA}",\n"start":"2026-12-09T18:00"`)
     let { freeBusy, reported } = start({ busy: () => Promise.reject(broken) })
     assert.deepEqual([...(await freeBusy.at([EVA], [DECEMBER])).silent], [EVA])
@@ -302,8 +302,8 @@ describe('createFreeBusy', () => {
     assert.ok(!said.includes('2026-12-09'))
   })
 
-  it('reports nothing of a call it gave up itself', async (t) => {
-    let logged = t.mock.method(console, 'error', () => {})
+  it('reports nothing of a call it gave up itself', async (testContext) => {
+    let logged = testContext.mock.method(console, 'error', () => {})
     let isGivenUp = false
     let { freeBusy, reported } = start(
       {

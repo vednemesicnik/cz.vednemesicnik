@@ -53,8 +53,8 @@ describe('Google’s consent for the app’s account', () => {
     })
   })
 
-  it('tells a cancelled consent from a return that cannot be finished', async (t) => {
-    t.mock.method(console, 'error', () => {})
+  it('tells a cancelled consent from a return that cannot be finished', async (testContext) => {
+    testContext.mock.method(console, 'error', () => {})
     await withGoogleConsent(CLIENT, async (browser) => {
       await connect(browser)
       let cancelled = await browser.get(`${CALLBACK_PATH}?error=access_denied`)

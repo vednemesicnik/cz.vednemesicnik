@@ -29,9 +29,9 @@ describe('the stop of an app served alone', () => {
     assert.deepEqual(steps, ['stop true', 'close', 'exit 0'])
   })
 
-  it('still closes the app and exits when the server or the app fails to stop', async (t) => {
+  it('still closes the app and exits when the server or the app fails to stop', async (testContext) => {
     let logged: unknown[] = []
-    t.mock.method(console, 'error', (error: unknown) => logged.push(error))
+    testContext.mock.method(console, 'error', (error: unknown) => logged.push(error))
     let steps: string[] = []
     let shutdown = stopOnce(
       { stop: () => Promise.reject(new Error('the socket hung')) },

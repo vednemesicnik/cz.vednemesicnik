@@ -62,11 +62,11 @@ export function createAdministratorStore(database: Database): AdministratorStore
   return {
     add(actor, email, when) {
       return oneAtATime(database, () =>
-        database.transaction(async (db) => {
-          if (!(await administers(db, actor))) return REFUSED('not-admin')
-          if (await administers(db, email)) return REFUSED('duplicate')
+        database.transaction(async (transaction) => {
+          if (!(await administers(transaction, actor))) return REFUSED('not-admin')
+          if (await administers(transaction, email)) return REFUSED('duplicate')
 
-          await db.create(administrators, {
+          await transaction.create(administrators, {
             added_at: stamp(when),
             added_by: actor,
             email,
@@ -95,15 +95,15 @@ export function createAdministratorStore(database: Database): AdministratorStore
 
     remove(actor, id) {
       return oneAtATime(database, () =>
-        database.transaction(async (db) => {
-          if (!(await administers(db, actor))) return REFUSED('not-admin')
+        database.transaction(async (transaction) => {
+          if (!(await administers(transaction, actor))) return REFUSED('not-admin')
 
-          let administrator = await db.find(administrators, id)
+          let administrator = await transaction.find(administrators, id)
           if (administrator === null) return REFUSED('not-found')
           if (administrator.email === actor) return REFUSED('self')
-          if ((await db.count(administrators)) <= 1) return REFUSED('last-admin')
+          if ((await transaction.count(administrators)) <= 1) return REFUSED('last-admin')
 
-          await db.delete(administrators, id)
+          await transaction.delete(administrators, id)
           return DONE
         }),
       )
@@ -111,10 +111,10 @@ export function createAdministratorStore(database: Database): AdministratorStore
 
     seedFirst(email, when) {
       return oneAtATime(database, () =>
-        database.transaction(async (db) => {
-          if ((await db.count(administrators)) > 0) return false
+        database.transaction(async (transaction) => {
+          if ((await transaction.count(administrators)) > 0) return false
 
-          await db.create(administrators, {
+          await transaction.create(administrators, {
             added_at: stamp(when),
             added_by: null,
             email,

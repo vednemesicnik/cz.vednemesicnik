@@ -207,12 +207,12 @@ describe('Changing a confirmed date (14w–14y)', () => {
     assertEventStands(9, 1)
   })
 
-  it('claims nothing of the date while the calendar cannot be read (14x)', async (t) => {
+  it('claims nothing of the date while the calendar cannot be read (14x)', async (testContext) => {
     let drawn = await openDialog()
     let { calendar } = testApp.calendar
     let answer: Awaited<ReturnType<typeof calendar.change>> = { status: 'lost' }
-    t.mock.method(calendar, 'change', async () => answer)
-    t.mock.method(calendar, 'read', async () => ({ status: 'unavailable' as const }))
+    testContext.mock.method(calendar, 'change', async () => answer)
+    testContext.mock.method(calendar, 'read', async () => ({ status: 'unavailable' as const }))
     assertSays(dialogOf(await textOf(send(drawn, third))), changeUnknownText(false, true))
     answer = { reason: 'refused', status: 'failed' }
     assertSays(dialogOf(await textOf(send(drawn, third))), CHANGE_DATE_TEXT.silent)

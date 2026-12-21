@@ -106,8 +106,8 @@ describe('createSuggestedGroups', () => {
     assert.equal(asked.length, 2)
   })
 
-  it('does not remember a reading that broke', async (t) => {
-    t.mock.method(console, 'error', () => {})
+  it('does not remember a reading that broke', async (testContext) => {
+    testContext.mock.method(console, 'error', () => {})
     let broken = Promise.reject<GroupMembers>(new Error('database is locked'))
     broken.catch(() => {})
     let { answers, search } = start({ 'web@vednemesicnik.test': broken })

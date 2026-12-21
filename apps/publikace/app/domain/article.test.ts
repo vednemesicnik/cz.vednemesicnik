@@ -286,7 +286,7 @@ describe('the state of an article (01a)', () => {
 
   it('orders proofreading first, then what waits for a proofreader, then what is written', () => {
     let states = (['writing', 'proofreading', 'handedOver'] as const).toSorted(
-      (a, b) => STATE_ORDER[a] - STATE_ORDER[b],
+      (one, other) => STATE_ORDER[one] - STATE_ORDER[other],
     )
     assert.deepEqual(states, ['proofreading', 'handedOver', 'writing'])
   })

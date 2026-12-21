@@ -6,8 +6,8 @@ import { testRowId } from '../test-row-id.ts'
 import { cancelFinalVersion, type FinalVersionSetup } from './final-version.server.ts'
 
 describe('cancelling a final version', () => {
-  it('answers unavailable when the database refuses the cancel, and reports it', async (t) => {
-    t.mock.method(console, 'error', () => {})
+  it('answers unavailable when the database refuses the cancel, and reports it', async (testContext) => {
+    testContext.mock.method(console, 'error', () => {})
     let areas: string[] = []
     let setup = {
       articles: {

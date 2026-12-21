@@ -155,12 +155,12 @@ describe('the answer to Portál (POST /api/v1/portal/waiting)', () => {
     }
   })
 
-  it('logs the caller and the outcome, never the address', async (t) => {
+  it('logs the caller and the outcome, never the address', async (testContext) => {
     let { app } = await setup((email) => (email === TOMAS ? MEMBER : NOT_MEMBER))
     try {
       await seedProofreaders(app, (email) => (email === JAKUB ? MEMBER : NOT_MEMBER))
       let lines: string[] = []
-      t.mock.method(console, 'log', (line: unknown) => {
+      testContext.mock.method(console, 'log', (line: unknown) => {
         lines.push(String(line))
       })
       await ask(app, MARIE)

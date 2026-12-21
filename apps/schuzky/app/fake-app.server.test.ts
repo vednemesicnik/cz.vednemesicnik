@@ -159,8 +159,8 @@ describe('the fake app', () => {
     assert.equal((await post('nothing', {})).status, 404)
   })
 
-  it('runs a background job and makes it fail', async (t) => {
-    t.mock.method(console, 'error', () => {})
+  it('runs a background job and makes it fail', async (testContext) => {
+    testContext.mock.method(console, 'error', () => {})
     let post = (action: string, job: string) =>
       fakeApp.fetch(
         new Request(new URL(`${CONTROLS_PATH}/jobs/${action}`, 'http://127.0.0.1:44310'), {

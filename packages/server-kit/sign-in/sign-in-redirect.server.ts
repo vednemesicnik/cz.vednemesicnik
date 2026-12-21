@@ -89,12 +89,15 @@ export function createSignInRedirect({
      * The app's identity middleware with the setup in the context, because the refusal that reads
      * it is built by every `requireX()` and by `csrf()`, which are never handed the configuration.
      */
-    withSignInSetup<M extends Middleware<any>>(setup: SignInSetup, middleware: M): M {
+    withSignInSetup<Wrapped extends Middleware<any>>(
+      setup: SignInSetup,
+      middleware: Wrapped,
+    ): Wrapped {
       let withSetup: Middleware<any> = (context, next) => {
         context.set(SignIn, setup)
         return middleware(context, next)
       }
-      return withSetup as M
+      return withSetup as Wrapped
     },
   }
 }

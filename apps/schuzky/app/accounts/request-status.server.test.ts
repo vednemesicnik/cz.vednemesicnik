@@ -14,13 +14,13 @@ const UNAVAILABLE: RequestStatus = { kind: 'unavailable' }
 type Answer = (init: RequestInit) => Promise<Response>
 
 /** The client over `answer`, with a clock the test moves, and all it sent, logged and reported. */
-function clientOf(t: TestContext, answer: Answer) {
+function clientOf(testContext: TestContext, answer: Answer) {
   let sent: { init: RequestInit; url: string }[] = []
   let logged: string[] = []
   let reported: string[] = []
   let time = START
   let current = answer
-  t.mock.method(console, 'error', (...parts: unknown[]) => {
+  testContext.mock.method(console, 'error', (...parts: unknown[]) => {
     logged.push(parts.map(String).join(' '))
   })
   return {
@@ -56,8 +56,8 @@ let json =
     Response.json(body, { status })
 
 describe('createRequestStatus', () => {
-  it('signs the address in the body and names it nowhere else', async (t) => {
-    let client = clientOf(t, json({ ok: true, pending: false }))
+  it('signs the address in the body and names it nowhere else', async (testContext) => {
+    let client = clientOf(testContext, json({ ok: true, pending: false }))
     await client.ask(EMAIL)
 
     let [{ init, url } = { init: {} as RequestInit, url: '' }] = client.sent
@@ -76,8 +76,8 @@ describe('createRequestStatus', () => {
     })
   })
 
-  it('tells a request that waits, and since when, from none', async (t) => {
-    let client = clientOf(t, json({ ok: true, pending: true, since: '2026-11-23' }))
+  it('tells a request that waits, and since when, from none', async (testContext) => {
+    let client = clientOf(testContext, json({ ok: true, pending: true, since: '2026-11-23' }))
     let waiting = await client.ask(EMAIL)
     assert.equal(waiting.kind === 'pending' ? waiting.since.toString() : '', '2026-11-23')
 
@@ -115,8 +115,8 @@ describe('createRequestStatus', () => {
     [true, reported],
   ] as const) {
     for (let [name, answer] of Object.entries(answers)) {
-      it(`does not know after ${name}, ${isReported ? 'reports it' : 'only logs it'}, without the address`, async (t) => {
-        let client = clientOf(t, answer)
+      it(`does not know after ${name}, ${isReported ? 'reports it' : 'only logs it'}, without the address`, async (testContext) => {
+        let client = clientOf(testContext, answer)
 
         assert.deepEqual(await client.ask(EMAIL), UNAVAILABLE)
         /* Node's own warnings come through the same console. */
@@ -127,8 +127,8 @@ describe('createRequestStatus', () => {
     }
   }
 
-  it('asks nobody for a minute after a failure, and then asks again', async (t) => {
-    let client = clientOf(t, json({}, 503))
+  it('asks nobody for a minute after a failure, and then asks again', async (testContext) => {
+    let client = clientOf(testContext, json({}, 503))
     await client.ask(EMAIL)
     client.answerWith(json({ ok: true, pending: false }))
 
@@ -141,8 +141,8 @@ describe('createRequestStatus', () => {
     assert.equal(client.sent.length, 2)
   })
 
-  it('says one failure of several pages at once only once', async (t) => {
-    let client = clientOf(t, json({ error: 'invalid_signature', ok: false }, 401))
+  it('says one failure of several pages at once only once', async (testContext) => {
+    let client = clientOf(testContext, json({ error: 'invalid_signature', ok: false }, 401))
     await Promise.all([client.ask(EMAIL), client.ask(EMAIL), client.ask(EMAIL)])
 
     assert.equal(client.sent.length, 3)

@@ -83,9 +83,9 @@ export function leadingSlots(totals: readonly SlotTotals[]): Set<string> {
   )
 }
 
-/** Negative when `a` leads `b`. */
-function compare(a: SlotTotals, b: SlotTotals): number {
-  return b.yes - a.yes || a.no - b.no || b.maybe - a.maybe
+/** Negative when `one` leads `other`. */
+function compare(one: SlotTotals, other: SlotTotals): number {
+  return other.yes - one.yes || one.no - other.no || other.maybe - one.maybe
 }
 
 export type MeetingStatus = { detail?: string; label: string; tone: StatusTone }

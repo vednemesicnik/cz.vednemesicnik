@@ -130,15 +130,15 @@ export function createLinkStore(database: Database): LinkStore {
     add(keeper, draft, when) {
       if (!isHttpsUrl(draft.url)) return Promise.resolve(REFUSED('invalid-url'))
       return oneAtATime(database, () =>
-        database.transaction(async (db) => {
-          let refusal = await mayKeep(db, keeper, draft.sectionId)
+        database.transaction(async (transaction) => {
+          let refusal = await mayKeep(transaction, keeper, draft.sectionId)
           if (refusal !== null) return REFUSED(refusal)
 
-          await db.create(links, {
+          await transaction.create(links, {
             description: draft.description,
             id: newRowId(),
             label: draft.label,
-            position: await endOf(db, draft.sectionId),
+            position: await endOf(transaction, draft.sectionId),
             section_id: draft.sectionId,
             updated_at: stamp(when),
             updated_by: keeper.email,
@@ -159,17 +159,17 @@ export function createLinkStore(database: Database): LinkStore {
 
     move(keeper, id, seen, direction) {
       return oneAtATime(database, () =>
-        database.transaction(async (db) => {
-          let link = await findIn(db, id)
+        database.transaction(async (transaction) => {
+          let link = await findIn(transaction, id)
           if (link === null) return REFUSED('not-found')
-          let refusal = await mayKeep(db, keeper, link.sectionId)
+          let refusal = await mayKeep(transaction, keeper, link.sectionId)
           if (refusal !== null) return REFUSED(refusal)
 
-          let order = moveOneStep(await liveIdsOf(db, link.sectionId), seen, id, direction)
+          let order = moveOneStep(await liveIdsOf(transaction, link.sectionId), seen, id, direction)
           if (link.isRemoved || order === null) return REFUSED('changed')
 
           for (let [index, linkId] of order.entries()) {
-            await db.update(links, linkId, { position: index + 1 })
+            await transaction.update(links, linkId, { position: index + 1 })
           }
           return DONE
         }),
@@ -178,14 +178,14 @@ export function createLinkStore(database: Database): LinkStore {
 
     remove(keeper, id, version, when) {
       return oneAtATime(database, () =>
-        database.transaction(async (db) => {
-          let link = await findIn(db, id)
+        database.transaction(async (transaction) => {
+          let link = await findIn(transaction, id)
           if (link === null) return REFUSED('not-found')
-          let refusal = await mayKeep(db, keeper, link.sectionId)
+          let refusal = await mayKeep(transaction, keeper, link.sectionId)
           if (refusal !== null) return REFUSED(refusal)
           if (link.isRemoved || link.version !== version) return REFUSED('changed')
 
-          await db.update(links, id, {
+          await transaction.update(links, id, {
             removed_at: stamp(when),
             updated_at: stamp(when),
             updated_by: keeper.email,
@@ -198,14 +198,14 @@ export function createLinkStore(database: Database): LinkStore {
 
     restore(keeper, id, when) {
       return oneAtATime(database, () =>
-        database.transaction(async (db) => {
-          let link = await findIn(db, id)
+        database.transaction(async (transaction) => {
+          let link = await findIn(transaction, id)
           if (link === null) return REFUSED('not-found')
-          let refusal = await mayKeep(db, keeper, link.sectionId)
+          let refusal = await mayKeep(transaction, keeper, link.sectionId)
           if (refusal !== null) return REFUSED(refusal)
           if (!link.isRemoved) return DONE
 
-          await db.update(links, id, {
+          await transaction.update(links, id, {
             removed_at: null,
             updated_at: stamp(when),
             updated_by: keeper.email,
@@ -226,17 +226,17 @@ export function createLinkStore(database: Database): LinkStore {
     update(keeper, id, version, draft, when) {
       if (!isHttpsUrl(draft.url)) return Promise.resolve(REFUSED('invalid-url'))
       return oneAtATime(database, () =>
-        database.transaction(async (db) => {
-          let link = await findIn(db, id)
+        database.transaction(async (transaction) => {
+          let link = await findIn(transaction, id)
           if (link === null) return REFUSED('not-found')
           let refusal =
-            (await mayKeep(db, keeper, link.sectionId)) ??
-            (await mayKeep(db, keeper, draft.sectionId))
+            (await mayKeep(transaction, keeper, link.sectionId)) ??
+            (await mayKeep(transaction, keeper, draft.sectionId))
           if (refusal !== null) return REFUSED(refusal)
           if (link.isRemoved || link.version !== version) return REFUSED('changed')
 
           let isMoved = link.sectionId !== draft.sectionId
-          await db.update(links, id, {
+          await transaction.update(links, id, {
             description: draft.description,
             label: draft.label,
             section_id: draft.sectionId,
@@ -244,7 +244,7 @@ export function createLinkStore(database: Database): LinkStore {
             updated_by: keeper.email,
             url: draft.url,
             version: link.version + 1,
-            ...(isMoved ? { position: await endOf(db, draft.sectionId) } : {}),
+            ...(isMoved ? { position: await endOf(transaction, draft.sectionId) } : {}),
           })
           return DONE
         }),

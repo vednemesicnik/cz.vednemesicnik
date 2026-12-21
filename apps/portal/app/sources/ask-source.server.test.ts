@@ -53,8 +53,8 @@ describe('asking a source', () => {
     assert.deepEqual(JSON.parse(envelope.payload), { email: EVA })
   })
 
-  it('takes a network failure or a server error as no answer, logged and not reported', async (t) => {
-    let logged = t.mock.method(console, 'error', () => {})
+  it('takes a network failure or a server error as no answer, logged and not reported', async (testContext) => {
+    let logged = testContext.mock.method(console, 'error', () => {})
     let down = asking(() => Promise.reject(new TypeError('fetch failed')))
     assert.deepEqual(await down.ask(EVA), { isTransport: true, kind: 'failed' })
     let broken = asking(() => new Response('', { status: 503 }))
@@ -64,16 +64,16 @@ describe('asking a source', () => {
     assert.doesNotMatch(String(logged.mock.calls.map((call) => call.arguments)), /eva\.mala/)
   })
 
-  it('reports a refusal, once a minute', async (t) => {
-    t.mock.method(console, 'error', () => {})
+  it('reports a refusal, once a minute', async (testContext) => {
+    testContext.mock.method(console, 'error', () => {})
     let source = asking(() => Response.json({ error: 'invalid_signature' }, { status: 401 }))
     assert.deepEqual(await source.ask(EVA), { isTransport: true, kind: 'failed' })
     await source.ask(EVA)
     assert.deepEqual(source.reports, ['zdroj answered with HTTP 401'])
   })
 
-  it('reports a redirect as a refusal, never following it', async (t) => {
-    t.mock.method(console, 'error', () => {})
+  it('reports a redirect as a refusal, never following it', async (testContext) => {
+    testContext.mock.method(console, 'error', () => {})
     let source = asking(
       () => new Response(null, { headers: { Location: `${ORIGIN}/sign-in` }, status: 302 }),
     )
@@ -81,8 +81,8 @@ describe('asking a source', () => {
     assert.deepEqual(source.reports, ['zdroj answered with HTTP 302'])
   })
 
-  it('reports an answer too long or outside the contract, which fails the address alone', async (t) => {
-    t.mock.method(console, 'error', () => {})
+  it('reports an answer too long or outside the contract, which fails the address alone', async (testContext) => {
+    testContext.mock.method(console, 'error', () => {})
     let long = asking(() => new Response('x'.repeat(ANSWER_BYTE_LIMIT + 1)))
     assert.deepEqual(await long.ask(EVA), { isTransport: false, kind: 'failed' })
     let wrong = asking(() => Response.json({ items: [] }))
@@ -96,8 +96,8 @@ describe('asking a source', () => {
     )
   })
 
-  it('reports a card left out by its field, and shows the rest', async (t) => {
-    t.mock.method(console, 'error', () => {})
+  it('reports a card left out by its field, and shows the rest', async (testContext) => {
+    testContext.mock.method(console, 'error', () => {})
     let source = asking(() =>
       Response.json({
         cards: [

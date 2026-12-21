@@ -177,9 +177,9 @@ describe('Who is free at the dates of a new meeting (12a)', () => {
     assert.equal((await create(jakub)).status, 303)
   })
 
-  it('writes nothing to the database and no address to the log', async (t) => {
+  it('writes nothing to the database and no address to the log', async (testContext) => {
     // The app takes the console's `log` when it starts.
-    let log = t.mock.method(console, 'log', () => {})
+    let log = testContext.mock.method(console, 'log', () => {})
     await testApp.close()
     await startMeetings('availability-log')
     let jakub = await organiser()

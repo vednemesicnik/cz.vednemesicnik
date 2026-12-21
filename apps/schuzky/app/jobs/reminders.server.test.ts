@@ -182,8 +182,8 @@ describe('reminding of a vote that ends', () => {
     assert.deepEqual(await run(on(6, '10:00')), { error: null, sent: TO_VOTERS })
   })
 
-  it('reminds nobody of a meeting that would pass the daily cap, and goes on to the next', async (t) => {
-    t.mock.method(console, 'error', () => {})
+  it('reminds nobody of a meeting that would pass the daily cap, and goes on to the next', async (testContext) => {
+    testContext.mock.method(console, 'error', () => {})
     let other = await created('Výbor · prosinec')
     /* The organiser of the first one alone has spent the day. */
     await opened!.database.update(meetingsTable, { key: other }, { organiser_email: EVA })

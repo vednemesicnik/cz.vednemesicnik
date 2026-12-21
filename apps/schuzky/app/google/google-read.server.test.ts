@@ -16,10 +16,10 @@ function calendarError(status: number, reason: string): Response {
   )
 }
 
-function start(t: TestContext, account: Partial<AccountToken>) {
+function start(testContext: TestContext, account: Partial<AccountToken>) {
   let lines: string[] = []
   let reported: string[] = []
-  t.mock.method(console, 'error', (line: unknown) => lines.push(String(line)))
+  testContext.mock.method(console, 'error', (line: unknown) => lines.push(String(line)))
   let read = createGoogleRead({
     account: { fetch: async () => Response.json({}), token: async () => TOKEN, ...account },
     area: 'calendar',
@@ -30,9 +30,9 @@ function start(t: TestContext, account: Partial<AccountToken>) {
 }
 
 describe('createGoogleRead', () => {
-  it("tells the Calendar API's busy, its own trouble and a refusal apart", async (t) => {
+  it("tells the Calendar API's busy, its own trouble and a refusal apart", async (testContext) => {
     let answer = calendarError(403, 'rateLimitExceeded')
-    let { lines, read, reported } = start(t, { fetch: async () => answer })
+    let { lines, read, reported } = start(testContext, { fetch: async () => answer })
     let ask = () => read('the list of calendars', URL_ASKED, AbortSignal.timeout(1_000))
 
     assert.deepEqual(await ask(), { status: 'unavailable' })
@@ -59,9 +59,9 @@ describe('createGoogleRead', () => {
     assert.doesNotMatch(lines.join('\n'), /secret/)
   })
 
-  it('waits for a token no longer than the caller does', async (t) => {
+  it('waits for a token no longer than the caller does', async (testContext) => {
     let isAsked = false
-    let { lines, read } = start(t, {
+    let { lines, read } = start(testContext, {
       async fetch() {
         isAsked = true
         return Response.json({})

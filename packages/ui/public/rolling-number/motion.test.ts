@@ -7,7 +7,7 @@ type Browser = { isLessMotion?: boolean; isRegistering?: boolean; isSeen?: boole
 
 /** The answers of a browser, the ones a number may move in unless the test says otherwise. */
 function browser(
-  t: TestContext,
+  testContext: TestContext,
   { isLessMotion = false, isRegistering = true, isSeen = true }: Browser = {},
 ): void {
   let globals = {
@@ -20,7 +20,7 @@ function browser(
   for (let [name, value] of Object.entries(globals)) {
     let original = Object.getOwnPropertyDescriptor(globalThis, name)
     Object.defineProperty(globalThis, name, { configurable: true, value })
-    t.after(() => {
+    testContext.after(() => {
       if (original === undefined) Reflect.deleteProperty(globalThis, name)
       else Object.defineProperty(globalThis, name, original)
     })
@@ -28,23 +28,23 @@ function browser(
 }
 
 describe('canMove', () => {
-  it('lets the number move in a window that is seen', (t) => {
-    browser(t)
+  it('lets the number move in a window that is seen', (testContext) => {
+    browser(testContext)
     assert.equal(canMove(), true)
   })
 
-  it('keeps it still for a reader who asked for less motion', (t) => {
-    browser(t, { isLessMotion: true })
+  it('keeps it still for a reader who asked for less motion', (testContext) => {
+    browser(testContext, { isLessMotion: true })
     assert.equal(canMove(), false)
   })
 
-  it('keeps it still in a window nobody sees', (t) => {
-    browser(t, { isSeen: false })
+  it('keeps it still in a window nobody sees', (testContext) => {
+    browser(testContext, { isSeen: false })
     assert.equal(canMove(), false)
   })
 
-  it('keeps it still where a custom property cannot be counted', (t) => {
-    browser(t, { isRegistering: false })
+  it('keeps it still where a custom property cannot be counted', (testContext) => {
+    browser(testContext, { isRegistering: false })
     assert.equal(canMove(), false)
   })
 })

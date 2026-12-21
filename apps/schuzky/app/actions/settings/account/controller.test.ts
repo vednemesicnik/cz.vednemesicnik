@@ -63,9 +63,9 @@ function storedAccount(): Record<string, unknown> | undefined {
 }
 
 /** The lines the app writes to the error log; they are kept off the suite's output. */
-function errorLines(t: TestContext): string[] {
+function errorLines(testContext: TestContext): string[] {
   let lines: string[] = []
-  t.mock.method(console, 'error', (line: unknown) => lines.push(String(line)))
+  testContext.mock.method(console, 'error', (line: unknown) => lines.push(String(line)))
   return lines
 }
 
@@ -140,8 +140,8 @@ describe('Účty Schůzek (16a, 16c)', () => {
     assert.equal((await accountsHtml(browser)).includes(ANOTHER_ACCOUNT), false)
   })
 
-  it('says a missing permission and a cancelled consent alike, and logs which it was', async (t) => {
-    let lines = errorLines(t)
+  it('says a missing permission and a cancelled consent alike, and logs which it was', async (testContext) => {
+    let lines = errorLines(testContext)
     let browser = await signedIn()
 
     for (let mode of ['missing-permission', 'cancelled'] as const) {
@@ -157,8 +157,8 @@ describe('Účty Schůzek (16a, 16c)', () => {
     ])
   })
 
-  it('asks to try again after a return that did not finish', async (t) => {
-    errorLines(t)
+  it('asks to try again after a return that did not finish', async (testContext) => {
+    errorLines(testContext)
     let browser = await signedIn()
     await connect(browser, 'fails')
 
@@ -166,9 +166,9 @@ describe('Účty Schůzek (16a, 16c)', () => {
     assert.equal(storedAccount(), undefined)
   })
 
-  it('stores nothing without a refresh token and logs why', async (t) => {
-    let lines = errorLines(t)
-    t.mock.method(testApp.consent.consent, 'finish', async () => ({
+  it('stores nothing without a refresh token and logs why', async (testContext) => {
+    let lines = errorLines(testContext)
+    testContext.mock.method(testApp.consent.consent, 'finish', async () => ({
       ok: true,
       returned: {
         claims: { email: APP_ACCOUNT, email_verified: true },
@@ -184,8 +184,8 @@ describe('Účty Schůzek (16a, 16c)', () => {
     assert.match(lines.join('\n'), /^\[account\] .*Google sent no refresh token/)
   })
 
-  it('leaves a connected account as it was after every refusal, and says it still is', async (t) => {
-    errorLines(t)
+  it('leaves a connected account as it was after every refusal, and says it still is', async (testContext) => {
+    errorLines(testContext)
     let browser = await signedIn()
     /* The card has no button once connected, so the attempts come from a page drawn before. */
     let token = await browser.csrfToken(SETTINGS_PATH)

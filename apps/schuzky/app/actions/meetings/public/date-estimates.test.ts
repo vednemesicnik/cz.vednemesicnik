@@ -23,10 +23,10 @@ function pause(milliseconds: number): Promise<void> {
 }
 
 /** Estimates whose app gives `replies` in turn, the last one ever after. */
-function asking(t: TestContext, replies: Reply[], delays = DELAYS) {
+function asking(testContext: TestContext, replies: Reply[], delays = DELAYS) {
   let turn = 0
   let questions: string[] = []
-  t.mock.method(globalThis, 'fetch', async (_href: unknown, init?: RequestInit) => {
+  testContext.mock.method(globalThis, 'fetch', async (_href: unknown, init?: RequestInit) => {
     let body = new URLSearchParams(String(init?.body))
     let days = body.getAll('slot_day')
     let times = body.getAll('slot_time')
@@ -51,8 +51,8 @@ function asking(t: TestContext, replies: Reply[], delays = DELAYS) {
 }
 
 describe('createDateEstimates', () => {
-  it('asks once the form rests, about what it holds then', async (t) => {
-    let { changes, estimates, freeAt, questions } = asking(t, [free(3)])
+  it('asks once the form rests, about what it holds then', async (testContext) => {
+    let { changes, estimates, freeAt, questions } = asking(testContext, [free(3)])
     estimates.ask('invitee=a', [FIRST])
     estimates.ask('invitee=b', [FIRST])
     assert.equal(freeAt(FIRST), 'waiting')
@@ -62,8 +62,8 @@ describe('createDateEstimates', () => {
     assert.equal(freeAt(FIRST), 3)
   })
 
-  it('asks about a new date alone and keeps the numbers of the others', async (t) => {
-    let { estimates, freeAt, questions } = asking(t, [free(3), free(5)])
+  it('asks about a new date alone and keeps the numbers of the others', async (testContext) => {
+    let { estimates, freeAt, questions } = asking(testContext, [free(3), free(5)])
     estimates.ask('invitee=a', [FIRST])
     await pause(50)
     estimates.ask('invitee=a', [FIRST, SECOND])
@@ -77,8 +77,8 @@ describe('createDateEstimates', () => {
     assert.deepEqual(questions, ['a: 2026-12-20', 'a: 2026-12-27'])
   })
 
-  it('forgets every number when the people or the length change', async (t) => {
-    let { estimates, freeAt, questions } = asking(t, [free(3), free(4)])
+  it('forgets every number when the people or the length change', async (testContext) => {
+    let { estimates, freeAt, questions } = asking(testContext, [free(3), free(4)])
     estimates.ask('invitee=a', [FIRST, SECOND])
     await pause(50)
     estimates.ask('invitee=b', [FIRST, SECOND])
@@ -91,9 +91,9 @@ describe('createDateEstimates', () => {
     assert.equal(questions.length, 2)
   })
 
-  it('drops an older answer that comes after a newer question', async (t) => {
+  it('drops an older answer that comes after a newer question', async (testContext) => {
     let first = Promise.withResolvers<Response>()
-    let { changes, estimates, freeAt } = asking(t, [() => first.promise, free(5)])
+    let { changes, estimates, freeAt } = asking(testContext, [() => first.promise, free(5)])
     estimates.ask('invitee=a', [FIRST])
     await pause(30)
     estimates.ask('invitee=b', [FIRST])
@@ -104,8 +104,8 @@ describe('createDateEstimates', () => {
     assert.equal(freeAt(FIRST), 5)
   })
 
-  it('asks once more by itself when a calendar did not answer, keeping the numbers', async (t) => {
-    let { changes, estimates, freeAt, questions } = asking(t, [free(0, true)])
+  it('asks once more by itself when a calendar did not answer, keeping the numbers', async (testContext) => {
+    let { changes, estimates, freeAt, questions } = asking(testContext, [free(0, true)])
     estimates.ask('invitee=a', [FIRST])
     await pause(40)
     assert.equal(freeAt(FIRST), 0)
@@ -114,8 +114,12 @@ describe('createDateEstimates', () => {
     assert.deepEqual(changes, ['2026-12-20', ''])
   })
 
-  it('asks about it again with the next date', async (t) => {
-    let { estimates, freeAt, questions } = asking(t, [free(0, true), free(0, true), free(6)])
+  it('asks about it again with the next date', async (testContext) => {
+    let { estimates, freeAt, questions } = asking(testContext, [
+      free(0, true),
+      free(0, true),
+      free(6),
+    ])
     estimates.ask('invitee=a', [FIRST])
     await pause(150)
     estimates.ask('invitee=a', [FIRST, SECOND])
@@ -125,8 +129,8 @@ describe('createDateEstimates', () => {
     assert.equal(freeAt(FIRST), 6)
   })
 
-  it('asks again about a date the form left before its retry and came back to', async (t) => {
-    let { estimates, freeAt, questions } = asking(t, [free(0, true), free(5), free(6)])
+  it('asks again about a date the form left before its retry and came back to', async (testContext) => {
+    let { estimates, freeAt, questions } = asking(testContext, [free(0, true), free(5), free(6)])
     estimates.ask('invitee=a', [FIRST])
     await pause(30)
     estimates.ask('invitee=a', [SECOND])
@@ -137,8 +141,8 @@ describe('createDateEstimates', () => {
     assert.equal(freeAt(FIRST), 6)
   })
 
-  it('asks about each date again its own while after its own answer', async (t) => {
-    let { estimates, questions } = asking(t, [free(0, true)], { rest: 10, retry: 300 })
+  it('asks about each date again its own while after its own answer', async (testContext) => {
+    let { estimates, questions } = asking(testContext, [free(0, true)], { rest: 10, retry: 300 })
     estimates.ask('invitee=a', [FIRST])
     await pause(200)
     estimates.ask('invitee=a', [FIRST, SECOND])
@@ -148,8 +152,8 @@ describe('createDateEstimates', () => {
     assert.deepEqual(questions.slice(3), ['a: 2026-12-27'])
   })
 
-  it('says that the app did not answer, until it does', async (t) => {
-    let { changes, estimates, freeAt } = asking(t, [
+  it('says that the app did not answer, until it does', async (testContext) => {
+    let { changes, estimates, freeAt } = asking(testContext, [
       () => Promise.reject(new TypeError('offline')),
       free(2),
     ])
@@ -161,8 +165,8 @@ describe('createDateEstimates', () => {
     assert.deepEqual(changes, ['2026-12-20', '2026-12-20'])
   })
 
-  it('stops for good when it may not ask', async (t) => {
-    let { estimates, freeAt, questions } = asking(t, [
+  it('stops for good when it may not ask', async (testContext) => {
+    let { estimates, freeAt, questions } = asking(testContext, [
       () => new Response('Unauthorized', { status: 401 }),
     ])
     estimates.ask('invitee=a', [FIRST])
@@ -173,8 +177,8 @@ describe('createDateEstimates', () => {
     assert.equal(questions.length, 1)
   })
 
-  it('sends nothing once the form is gone', async (t) => {
-    let { end, estimates, questions } = asking(t, [free(3)])
+  it('sends nothing once the form is gone', async (testContext) => {
+    let { end, estimates, questions } = asking(testContext, [free(3)])
     estimates.ask('invitee=a', [FIRST])
     end.abort()
     await pause(40)
