@@ -219,8 +219,8 @@ may sign in is never read from it.
 **Who sees what is decided in one place**, `app/auth/access.server.ts`: for an address, whether it
 is the administrator and, per kind, `decides`, `not` or `unknown`. The administrator decides a kind
 the administrator always decides without asking; otherwise the kind's group is asked of the
-membership script through the kit's group answers (a yes or a no kept 10 minutes, a failure
-1 minute); no group, `not-member` and `unknown-group` are `not`, `unavailable` is `unknown`. The
+membership script through the kit's group answers (a yes or a no kept 10 minutes and asked again in
+the background from 5 on, so only a page after a longer pause waits; a failure kept 1 minute); no group, `not-member` and `unknown-group` are `not`, `unavailable` is `unknown`. The
 session's check, every page and action of the administration, Settings and both APIs read it.
 
 **`ADMIN_EMAIL` decides who is listed, at every start.** `createZadosti` makes the list match the

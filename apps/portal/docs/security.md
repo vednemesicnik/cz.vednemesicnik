@@ -75,8 +75,9 @@ an answer other than Google's four that only ask for a choice writes a log line.
 ### Who sees what
 
 - **Groups through the group-membership script**, as Úkoly asks it: every section's group, in
-  parallel, fail-closed; a settled answer is kept 10 minutes, a service that did not answer 1
-  minute, and _Zkusit znovu_ asks again at most every 10 seconds. A section shows only when its
+  parallel, fail-closed; a settled answer is kept 10 minutes from when it was asked, and asked
+  again in the background from 5 on; a service that did not answer is kept 1 minute, never in place
+  of a settled answer that still holds, and _Zkusit znovu_ asks again at most every 10 seconds. A section shows only when its
   group answered _member_; for the groups the script did not answer the overview says the check
   failed, and nobody is signed out (product decision 15). The sources' cards and the links for
   everybody still show, since they need no group.

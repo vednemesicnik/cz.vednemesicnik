@@ -26,8 +26,7 @@ export type SignInStanding = 'allowed' | 'not-admin' | 'unavailable'
 
 export type AccessRule = {
   /**
-   * A person's access now. The answers are kept 10 minutes for a yes or a no and 1 minute for an
-   * unknown (`createGroupAnswers`).
+   * A person's access now, from the kept answers where they hold (`createGroupAnswers`).
    *
    * @param options.retry Asks again about a group whose answer was unknown (_Zkusit znovu_).
    */

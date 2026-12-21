@@ -193,7 +193,8 @@ function controlsPage(
         <h2>Group-membership script</h2>
         <p>
           The groups it knows; any other answers <code>unknown-group</code>, as one missing from its
-          <code>allowedGroups</code>. Portál keeps an answer 10 minutes, a failure 1 minute.
+          <code>allowedGroups</code>. Portál keeps an answer 10 minutes, asked again in the
+          background from 5 on, and a failure 1 minute.
         </p>
         <ul>
           ${groups}

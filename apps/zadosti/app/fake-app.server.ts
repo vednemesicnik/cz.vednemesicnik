@@ -189,10 +189,11 @@ function controlsPage(
         <h2>Group-membership script</h2>
         <p>
           The groups it knows; any other answers <code>unknown-group</code>, as one missing from its
-          <code>allowedGroups</code>. Žádosti keeps an answer 10 minutes, a failure 1 minute. No
-          queue has a group at the start: sign in as the administrator and give
-          <code>${FAKE_ACCOUNT_GROUP}</code> to <em>Žádosti o účet</em> in <em>Nastavení</em>, and
-          ${FAKE_ACCOUNTS.decider.name} decides them too.
+          <code>allowedGroups</code>. Žádosti keeps an answer 10 minutes, asked again in the
+          background from 5 on, and a failure 1 minute. No queue has a group at the start: sign in
+          as the administrator and give <code>${FAKE_ACCOUNT_GROUP}</code> to
+          <em>Žádosti o účet</em> in <em>Nastavení</em>, and ${FAKE_ACCOUNTS.decider.name} decides
+          them too.
         </p>
         <ul>
           ${groups}

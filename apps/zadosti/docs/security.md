@@ -159,7 +159,9 @@ The dotted line is the one step the app leaves to a person: creating the account
   administrator and, per kind, _decides_, _not_ or _unknown_. The administrator decides the account
   kind always, and another kind only through its group: being the administrator opens no other
   queue. A group is asked of the membership script, in the estate's signed envelope, through the
-  server kit's group answers: a yes or a no is kept 10 minutes, a failure 1 minute. A group the
+  server kit's group answers: a yes or a no is kept 10 minutes from when it was asked, and asked
+  again in the background from 5 on; a failure is kept 1 minute, never in place of a yes or a no
+  that still holds. A group the
   script does not know counts as no; only a failure is _unknown_.
 - **A kind not decided is not there**: its queue, its requests' pages and every action on them
   answer 404 and write nothing, so a member of one group learns nothing of another kind, not even
