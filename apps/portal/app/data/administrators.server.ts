@@ -2,9 +2,11 @@ import type { Database } from 'remix/data-table'
 import { sql } from 'remix/data-table'
 import { oneAtATime } from '@vednemesicnik/server-kit/database.server.ts'
 import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
+import { readRow } from '@vednemesicnik/server-kit/row-reader.server.ts'
 
-import { parseStamp, stamp } from '../domain/time.ts'
+import { stamp } from '../domain/time.ts'
 import { type ChangeResult, DONE, REFUSED } from './change-result.ts'
+import { administrators } from './schema.generated.ts'
 
 /**
  * The administrators of Settings (`20a`), named accounts on the domain.
@@ -39,29 +41,20 @@ export type AdministratorStore = {
 }
 
 /** Whether `email` administers, read inside the caller's transaction. */
-export async function administers(database: Database, email: string): Promise<boolean> {
-  let result = await database.exec(sql`SELECT 1 FROM administrators WHERE email = ${email}`)
-  return (result.rows?.length ?? 0) > 0
+export function administers(database: Database, email: string): Promise<boolean> {
+  return database.query(administrators).where({ email }).exists()
 }
 
-async function administratorCount(database: Database): Promise<number> {
-  let result = await database.exec(sql`SELECT COUNT(*) AS n FROM administrators`)
-  return Number(result.rows?.[0]?.['n'] ?? 0)
-}
-
-function nameOf(value: unknown): string | null {
-  return typeof value === 'string' && value !== '' ? value : null
-}
-
-function toAdministrator(row: Record<string, unknown>): Administrator {
-  let addedBy = row['added_by']
+/* A row of the join in `list()`, which no table describes. */
+function toAdministrator(joined: Record<string, unknown>): Administrator {
+  let row = readRow('administrators', joined)
   return {
-    addedAt: parseStamp(row['added_at']) ?? Temporal.Instant.fromEpochMilliseconds(0),
-    addedBy: typeof addedBy === 'string' ? addedBy : null,
-    addedByName: nameOf(row['added_by_name']),
-    displayName: nameOf(row['display_name']),
-    email: String(row['email']),
-    id: String(row['id']),
+    addedAt: row.stamp('added_at'),
+    addedBy: row.optionalText('added_by'),
+    addedByName: row.optionalText('added_by_name') || null,
+    displayName: row.optionalText('display_name') || null,
+    email: row.text('email'),
+    id: row.text('id'),
   }
 }
 
@@ -73,10 +66,12 @@ export function createAdministratorStore(database: Database): AdministratorStore
           if (!(await administers(db, actor))) return REFUSED('not-admin')
           if (await administers(db, email)) return REFUSED('duplicate')
 
-          await db.exec(
-            sql`INSERT INTO administrators (id, email, added_by, added_at)
-              VALUES (${newRowId()}, ${email}, ${actor}, ${stamp(when)})`,
-          )
+          await db.create(administrators, {
+            added_at: stamp(when),
+            added_by: actor,
+            email,
+            id: newRowId(),
+          })
           return DONE
         }),
       )
@@ -87,6 +82,7 @@ export function createAdministratorStore(database: Database): AdministratorStore
     },
 
     async list() {
+      /* In SQL, because the builder joins a table once and `people` is here twice. */
       let result = await database.exec(
         sql`SELECT administrators.*, person.display_name, adder.display_name AS added_by_name
           FROM administrators
@@ -102,13 +98,12 @@ export function createAdministratorStore(database: Database): AdministratorStore
         database.transaction(async (db) => {
           if (!(await administers(db, actor))) return REFUSED('not-admin')
 
-          let found = await db.exec(sql`SELECT email FROM administrators WHERE id = ${id}`)
-          let row = found.rows?.[0]
-          if (row === undefined) return REFUSED('not-found')
-          if (String(row['email']) === actor) return REFUSED('self')
-          if ((await administratorCount(db)) <= 1) return REFUSED('last-admin')
+          let administrator = await db.find(administrators, id)
+          if (administrator === null) return REFUSED('not-found')
+          if (administrator.email === actor) return REFUSED('self')
+          if ((await db.count(administrators)) <= 1) return REFUSED('last-admin')
 
-          await db.exec(sql`DELETE FROM administrators WHERE id = ${id}`)
+          await db.delete(administrators, id)
           return DONE
         }),
       )
@@ -117,12 +112,14 @@ export function createAdministratorStore(database: Database): AdministratorStore
     seedFirst(email, when) {
       return oneAtATime(database, () =>
         database.transaction(async (db) => {
-          if ((await administratorCount(db)) > 0) return false
+          if ((await db.count(administrators)) > 0) return false
 
-          await db.exec(
-            sql`INSERT INTO administrators (id, email, added_by, added_at)
-              VALUES (${newRowId()}, ${email}, NULL, ${stamp(when)})`,
-          )
+          await db.create(administrators, {
+            added_at: stamp(when),
+            added_by: null,
+            email,
+            id: newRowId(),
+          })
           return true
         }),
       )

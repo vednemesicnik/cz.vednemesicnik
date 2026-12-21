@@ -14,7 +14,7 @@ Each migration is a directory `db/migrations/<id>_<name>/` with:
 
 - `up.sql`, required: the change;
 - `down.sql`, optional: what undoes it. Without one the migration cannot be rolled back. This
-  repository writes one every time, undoing `up.sql` in reverse order.
+  repository has one for every migration, generated from `up.sql` (§ Writing `down.sql`).
 
 The id is digits, here the 14 of `YYYYMMDDHHmmss` at the time the migration is written. Every
 id in the directory must be unique and the same length, because migrations run in the order
@@ -47,6 +47,40 @@ migration that does not run fails `pnpm test`. Each app's
 `app/data/schema-conventions.server.test.ts` also holds the migrated schema to § Writing the SQL
 with `schemaDepartures()` (`schema-conventions.server.ts` here), and finds no departure in any
 app.
+
+## A new migration, step by step
+
+`up.sql` is written by hand and is the schema's one source; the rest is generated from it. In the
+app's folder:
+
+1. write `db/migrations/<id>_<name>/up.sql` as § Writing the SQL says; for a table that has to be
+   rebuilt, write only its new `CREATE TABLE` and run `pnpm db:rebuild` (§ Rebuilding a table);
+2. `pnpm db:down` writes its `down.sql`;
+3. `pnpm db:types` writes `app/data/schema.generated.ts`, and `pnpm typecheck` then names what
+   goes through the generated tables and no longer fits them. Two things only the suite tells: a
+   column named inside SQL, and a new required column that a `create` or an `upsert` leaves out,
+   since both take a part of a row;
+4. read what was generated, answer each `-- Check:` line and take the line out;
+5. commit all of it together.
+
+The commands take the newest migration, or the one named: `pnpm db:down <id>_<name>`. They work
+on databases in memory and never open the app's file. Portál has them so far; an app gets them with
+a `scripts/schema.ts` that calls `runSchemaCommand()` (`migrations/command.server.ts` here).
+
+**What the generated tables are for.** `schema.generated.ts` holds one `table()` of
+`remix/data-table` for each table and the type of its row, read off the migrated schema: a
+nullable column by its missing `NOT NULL`, a boolean by its `CHECK (x IN (0, 1))`, a list by its
+`CHECK (x IN ('…', '…'))`. A store queries through them (`find`, `create`, `update`,
+`query(…).where(…)`), so a column that is renamed or changes its type fails the typecheck. SQL
+stays where the builder has no words for a query, such as `ORDER BY rowid` or a table joined
+twice, and its rows are read by `row-reader.server.ts` here, never column by column from an
+untyped row: `readTableRows(table, result)` for a `SELECT *`, `readRow(source, row)` for anything
+else. Both refuse a missing column or a value of another kind by the name of its column.
+
+**What holds it together.** Two tests in each app that has the commands:
+`app/data/schema-generated.server.test.ts` fails while the file differs from what the migrations
+make, and `app/data/migrations-round-trip.server.test.ts` takes every migration up and down and
+expects the schema back (`roundTripDepartures()`).
 
 ## An applied migration is never edited
 
@@ -95,13 +129,46 @@ primary key, a reference, a boolean); the rest hold by review.
 Publikace's `db/migrations/20261117120000_access_and_sessions/up.sql` shows all of it but a
 foreign key and the CUIDs, with a comment above each table saying what a row is.
 
+## Writing `down.sql`
+
+`pnpm db:down` compares the schema before `up.sql` and after it and writes what leads back: what
+was made is dropped, what was dropped is made again, an added column goes with `DROP COLUMN`, and a
+table SQLite cannot change back in place is rebuilt, every row with its `rowid`. It never
+overwrites a `down.sql`; delete one to have it written again.
+
+It reads schemas, not intentions, so a renamed column looks to it like one dropped and another
+added, and a renamed table like one gone with its rows and another come back empty. Where the
+schemas leave a question, the script says so in a line starting `-- Check:`: a table that comes
+back empty, a required column with nothing to copy, a column whose type changed, values that
+`up.sql` dropped, and a `CHECK`, a `NOT NULL`, a `UNIQUE` or a reference that rows written since
+may break. The round-trip test runs on empty tables and sees none of these, so a `Check:` about
+rows is settled in the migration's own test. A migration that changes rows alone gets its
+`down.sql` by hand, since the schema stays as it was.
+
+The script is run on a scratch database before it is written, and one that fails or does not bring
+the schema back is refused with SQLite's reason.
+
+The runner reads the transaction mode from `up.sql` alone, for both directions. When undoing a
+migration rebuilds a table that other rows refer to, `up.sql` therefore has to be out of the
+runner's transaction itself, and `pnpm db:down` refuses until it is (§ Rebuilding a table).
+
 ## Rebuilding a table
 
 SQLite cannot drop a `NOT NULL` or change a `CHECK` or a column's type in place, so such a change
 rebuilds the table: a new table, every row copied, the old one dropped, the new one renamed, and
-its indexes and triggers made again, since they go with the old table. Publikace's
-`20261203120000_artwork_groups` rebuilds `links`, `artwork_batches` and `artworks` this way and is
-the example to copy.
+its indexes and triggers made again, since they go with the old table.
+
+`pnpm db:rebuild` writes that script. Its draft is an `up.sql` with comments saying what changes
+and the whole new `CREATE TABLE` of each table to rebuild, under its real name. An index or a trigger
+on one of those tables, written in the draft, takes the place of the one of its name; the others are
+made again as they were. The command writes the migration over the draft, maps of IDs included,
+with the draft's comments gathered at its top. It refuses an `up.sql` that holds anything else, a
+rebuild that would fail, and one that changes a table's IDs and leaves out a table that refers to
+it. What it cannot know it asks in a `-- Check:` line. A rebuild that also moves values between
+tables is finished by hand: Publikace's `20261203120000_artwork_groups` rebuilds `links`,
+`artwork_batches` and `artworks` and is the example to read.
+
+The script keeps these rules, and one finished by hand keeps them too:
 
 - **The runner's transaction is turned off** with `-- data-table/transaction: none`, because
   `PRAGMA foreign_keys` changes nothing inside a transaction. With foreign keys on, dropping a
@@ -124,12 +191,50 @@ the example to copy.
   the request by it. Schůzky's keeps such a key as data instead, in `notices.mail_key`. An ID kept
   inside JSON goes through the map too: Schůzky's translates the slot IDs that key
   `pending_votes.choices`.
-- **A test migrates a seeded database through it**: the rows the old tables held, then
-  `PRAGMA foreign_key_check` empty, `integrity_check` `ok`, and the triggers still firing; and
-  it rolls back with `down.sql`. Publikace's `app/data/artwork-groups-migration.server.test.ts`
-  and `app/data/cuid-row-ids-migration.server.test.ts` in every Remix app do it.
+- **A test migrates a seeded database through it** with `tryMigration()`
+  (`migrations/migration-trial.server.ts` here): it hands the test a database at the migration
+  before, holding the rows given, with `up()`, `down()`, `counts()`, `rows()` and `holds()`, which
+  expects `PRAGMA foreign_key_check` empty, `integrity_check` `ok` and the foreign keys on. The
+  test says what the rows are afterwards, that the triggers still fire, and that `down.sql` brings
+  the rows back. Portál's `app/data/cuid-row-ids-migration.server.test.ts` does it.
 - **Out of the runner's transaction, the journal is written after the script's own `COMMIT`.**
   A process killed between the two leaves the schema changed and the migration unrecorded, and
   the next start fails on the first statement that cannot run twice. `pnpm db:status` then shows
   it `pending` while the tables say otherwise: insert its journal row by hand, with the checksum
   `remix db` reports, rather than editing the migration.
+
+## Browsing a database
+
+Prisma Studio, which the web has installed, opens any app's file: its tables, its rows and a SQL
+console. From the root, with the file's whole path:
+
+```sh
+file="file://$PWD/apps/portal/db/portal.sqlite"
+DATABASE_URL="$file" pnpm --filter web exec prisma studio --url "$file"
+```
+
+`--url` is the file Studio opens. `DATABASE_URL` is there only because the web's
+`prisma.config.ts` refuses to load without one, and set to the same file it can never lead to the
+web's.
+
+**In production** it runs on the machine and is reached through a tunnel, as the web's
+[Prisma Studio on production](../../../apps/web/docs/_prisma-studio-on-production.md) says, whose
+prerequisites, cleanup and troubleshooting hold here. Only the first command differs, by the
+app's file in `/data`:
+
+```sh
+fly ssh console --app cz-vednemesicnik --pty -C \
+  "sh -c 'cd /srv && HOST=0.0.0.0 pnpm --filter web exec prisma studio --url file:///data/portal.sqlite --port 5555 --browser none'"
+```
+
+```sh
+fly proxy 5555:5555 --app cz-vednemesicnik
+```
+
+**Studio is for reading.** An edit in it is a write by another process: it waits for nobody's turn
+in `oneAtATime()`, skips every check of the app's stores, and can make a write of the running app
+fail while it holds the file. Take a
+[backup](../../../docs/_manual-database-backup.md) before a change that has to be made by hand, and
+never change the schema or `data_table_migrations` there.
+
+Without Studio, `sqlite3 -readonly <file>` reads the same file on a developer's machine.

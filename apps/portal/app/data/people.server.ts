@@ -3,6 +3,7 @@ import { sql } from 'remix/data-table'
 import { oneAtATime } from '@vednemesicnik/server-kit/database.server.ts'
 
 import { stamp } from '../domain/time.ts'
+import { people } from './schema.generated.ts'
 
 /**
  * The people who signed in, by address, with the name Google gave at the latest sign-in
@@ -26,20 +27,15 @@ export type PeopleStore = {
 export function createPeopleStore(database: Database): PeopleStore {
   return {
     async displayName(email) {
-      let result = await database.exec(sql`SELECT display_name FROM people WHERE email = ${email}`)
-      let name = result.rows?.[0]?.['display_name']
-      return typeof name === 'string' && name !== '' ? name : null
+      let person = await database.find(people, { email })
+      return person?.display_name || null
     },
 
     async recordSignIn(email, displayName, when) {
       await oneAtATime(database, () =>
-        database.exec(
-          sql`INSERT INTO people (email, display_name, last_seen_at)
-            VALUES (${email}, ${displayName}, ${stamp(when)})
-            ON CONFLICT (email) DO UPDATE SET
-              display_name = excluded.display_name,
-              last_seen_at = excluded.last_seen_at`,
-        ),
+        database
+          .query(people)
+          .upsert({ display_name: displayName, email, last_seen_at: stamp(when) }),
       )
     },
 
