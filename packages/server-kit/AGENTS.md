@@ -57,6 +57,8 @@ on it are [Publikace](../../apps/publikace/AGENTS.md), [Žádosti](../../apps/za
     database one migration away from having it, for that migration's own test;
   - `schema-snapshot.server.ts`, `schema-change.ts`, `table-copy.ts`, `sql-text.ts`,
     `scratch-database.server.ts` — the parts these are made of.
+- **`closing.server.ts`** — `settleBeforeClosing(work)`, how an app's `close()` waits for questions
+  whose answers still write into the database: three seconds at most, inside the host's limit.
 - **`environment.ts`** — the `Environment` record, `isProduction()`, the release gate
   `isUnreleased()`, and `requiredVariable()`/`optionalVariable()`.
 - **`error-pages.server.tsx`** — `answerWithErrorPages({ answer, appName, assets, reportError, wayOn })`,
@@ -186,9 +188,14 @@ on it are [Publikace](../../apps/publikace/AGENTS.md), [Žádosti](../../apps/za
     address is in a Google group, asked with a signed envelope, an unreachable service an
     answer of its own (`unavailable`), never a yes;
   - `group-answers.server.ts` — that service's answers kept in the process by address and group
-    (`createGroupAnswers()`): a yes or a no 10 minutes, a "don't know" 1 minute, one question in
-    flight per key, at most 2,000 kept; for an app that asks about a group beyond a sign-in
-    (Portál's sections, Publikace's answer to Portál);
+    (`createGroupAnswers()`): a yes or a no 10 minutes, asked again in the background from 5 on, so
+    only a request after a longer pause waits; a "don't know" 1 minute, never in place of a yes or a
+    no that still holds; one question in flight per key, at most 2,000 kept. `renew` asks at once,
+    for a sign-in that promises a check, and `idle()` waits for the questions under way, for an app
+    whose check writes into its database. For an app that asks about a group beyond a sign-in
+    (Portál's sections, Žádosti's queues, Schůzky's organisers, Publikace's answer to Portál). An
+    app keeps no second copy of an answer, whose time would add up with this one's; Publikace, whose
+    session keeps a whole decision, takes the constants alone and asks the service itself (log 0179);
   - `access-address.ts` — the address typed into a Settings' access list: `checkAddress()`,
     `normalizeEmail()`, `isOnDomain()` and the field errors and toasts every app's list words
     the same way (`OFF_DOMAIN_MESSAGE`, `duplicateMessage()`, `unknownGroupMessage()`,

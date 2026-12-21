@@ -78,10 +78,12 @@ As Žádosti ([../../zadosti/docs/architecture.md](../../zadosti/docs/architectu
   answers are kept in the process, a settled one for 10 minutes and a service that did not answer
   for 1, so a person who leaves a group, or whose section gets another group, sees the change
   within 10 minutes rather than at the next sign-in ([security.md](security.md#who-sees-what)).
-- **The first page after those 10 minutes waits for the service**, about 1.5 s, and every page
-  change says when it waits or fails, by the islands of `packages/ui` (log 0178): after 300 ms a line
-  runs along the window's top, and one that gets no answer is a toast, or a Callout in the dialog
-  that stands over the page.
+- **A page waits for the service only when it finds no answer, or one more than 10 minutes old**,
+  about 1.5 s: from 5 minutes on a settled answer is asked again in the background, so whoever keeps working never
+  waits for one. A group the script does not answer about, or does not know, is waited for again
+  after its minute. Every page change says when it waits or fails, by the islands of `packages/ui`
+  (log 0178): after 300 ms a line runs along the window's top, and one that gets no answer is a
+  toast, or a Callout in the dialog that stands over the page.
 
 ## Sources
 

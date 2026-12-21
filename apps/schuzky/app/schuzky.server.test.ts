@@ -6,6 +6,7 @@ import { DatabaseSync } from 'node:sqlite'
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { garbledForm } from '@vednemesicnik/server-kit/fixtures/garbled-form.ts'
 import { describe, it } from 'remix/test'
+import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 import { createFakeGoogle } from '@vednemesicnik/server-kit/sign-in/fake-google.server.ts'
 
 import { createFakeConsent } from './app-account/fake-consent.server.ts'
@@ -14,6 +15,7 @@ import type { Environment } from './environment.server.ts'
 import { createFakeDirectory, FAKE_DIRECTORY } from './directory/fake-directory.server.ts'
 import { createFakeNotices } from './mail/fake-notices.server.ts'
 import { createSchuzky } from './schuzky.server.ts'
+import { browserOf, ENVIRONMENT, JAKUB } from './test-app.server.ts'
 
 /** Every variable production requires, fictional. */
 const PRODUCTION: Environment = {
@@ -278,6 +280,45 @@ describe('createSchuzky', () => {
     } finally {
       await app.close()
     }
+  })
+
+  it('waits on closing for a group asked about, whose name the answer writes', async () => {
+    await inTemporaryDirectory(async (directory) => {
+      let path = join(directory, 'schuzky.sqlite')
+      let google = createFakeGoogle(JAKUB)
+      let app = await createSchuzky(
+        { ...ENVIRONMENT, DATABASE_PATH: path },
+        {
+          async checkMembership(_email, group) {
+            if (group === 'vybor@vednemesicnik.test') {
+              return { displayName: null, groupName: null, status: 'member' }
+            }
+            await new Promise((resolve) => setTimeout(resolve, 100))
+            return { groupName: 'Redakční rada', status: 'not-member' }
+          },
+          fakeGoogle: google,
+        },
+      )
+      let groups = new DatabaseSync(path)
+      try {
+        let add = groups.prepare(
+          'INSERT INTO organiser_groups (id, email, name, added_at) VALUES (?, ?, NULL, ?)',
+        )
+        for (let name of ['vybor', 'redakcni-rada']) {
+          add.run(newRowId(), `${name}@vednemesicnik.test`, '2026-12-21T10:00:00Z')
+        }
+        /* The first yes lets the sign-in go on, with the other group still asked about. */
+        await browserOf(app, google).signIn(JAKUB)
+        await app.close()
+        let row = groups
+          .prepare('SELECT name FROM organiser_groups WHERE email = ?')
+          .get('redakcni-rada@vednemesicnik.test')
+        assert.equal(row?.name, 'Redakční rada')
+      } finally {
+        groups.close()
+        await app.close()
+      }
+    })
   })
 
   it('closes once, however often it is asked', async () => {

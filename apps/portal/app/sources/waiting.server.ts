@@ -1,4 +1,5 @@
 import { ignoreErrors, type ReportError } from '@vednemesicnik/server-kit/report.ts'
+import { settleBeforeClosing } from '@vednemesicnik/server-kit/closing.server.ts'
 
 import type { SourceAnswerStore } from '../data/source-answers.server.ts'
 import type { SourceEndpoint } from '../environment.server.ts'
@@ -21,9 +22,6 @@ export const SOURCE_PAUSE = Temporal.Duration.from({ minutes: 1 })
 /* Past this many notes in one map of failures or empty answers, those older than an hour go. */
 const PRUNE_AT = 1000
 const FORGET_NOTE_AFTER = Temporal.Duration.from({ hours: 1 })
-
-/* How long closing waits for the questions still out, inside the host's limit for every app. */
-const SETTLE_MS = 3000
 
 /** A source that is turned on, with its client. */
 export type AskedSource = { ask: AskSource; endpoint: SourceEndpoint }
@@ -187,8 +185,7 @@ export function createWaitingFor({
     {
       async settle() {
         isClosing = true
-        let limit = new Promise((resolve) => setTimeout(resolve, SETTLE_MS).unref())
-        await Promise.race([Promise.allSettled(asking.values()), limit])
+        await settleBeforeClosing([...asking.values()])
       },
     },
   )

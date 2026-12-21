@@ -158,7 +158,7 @@ that needs a session belongs behind a guard instead.
   names the outcome, never the address. What a holder of the secret learns is whether an address is
   an editor-in-chief or a proofreader, and how many things wait for them since when, which is what
   Portál shows them. The membership service is asked about an
-  address and a group for a yes or a no at most once in ten minutes and for a "don't know" once a
+  address and a group for a yes or a no at most once in five minutes and for a "don't know" once a
   minute, and the process keeps at most 2,000 answers
   (the kit's `sign-in/group-answers.server.ts`), so the memory has a ceiling; a leaked secret
   asking about ever new addresses would still spend the service's quota, and is replaced.

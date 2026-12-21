@@ -113,6 +113,14 @@ flowchart LR
 | The membership service's secret                             | asking whether an account is in a listed group                        | anything else; it answers only for listed groups                         |
 | Portál's secret (`SOURCE_SECRET_PORTAL`)                    | proving to `/api/v1/portal/waiting` that a call comes from Portál     | anything else; counts, times and links, never a title, a name or a reply |
 
+**The decision about a signed-in person's access stays Publikace's own** (`app/auth/access.server.ts`),
+apart from the server kit's kept group answers, which here serve only what Portál asks. It covers the
+editors-in-chief named in Přístup and the proofreaders' address beside the groups, and the session
+keeps it whole with the moment it was asked. The kit gives it the three times it lives by: trusted ten
+minutes, asked again in the background from five on (`app/auth/access-rechecks.server.ts`), and one
+minute after a "don't know". It asks the service itself, because a kept answer, itself up to ten
+minutes old, would be trusted in the session for ten more.
+
 Only `DRIVE_ACCOUNT_EMAIL` can be connected in Nastavení (`14g`, `14h`). A disconnected account
 blocks every action that creates files, and a banner over every screen says so (`14c`).
 
@@ -451,9 +459,9 @@ A waiting card is sent with a count of 0 when nothing waits; a person with both 
 three cards, and anybody else an empty list. A named account is an editor-in-chief from the
 database alone, and the proofreaders' address is a proofreader the same way; anybody else is asked
 of the membership service, for each role, whose answer per group is kept in the process by the
-kit's group answers, one store for both roles, ten minutes, and a "don't know" for one. An unknown
-group is kept as a no, as the sign-in keeps it, so the service is asked no more often than for the
-person's own requests. A role the service cannot vouch for gives none of its cards meanwhile.
+kit's group answers, one store for both roles: ten minutes, asked again in the background from five
+on, and a "don't know" for one. An unknown group is kept as a no, as the sign-in keeps it, so the
+service is asked no more often than for the person's own requests. A role the service cannot vouch for gives none of its cards meanwhile.
 
 ## Configuration
 

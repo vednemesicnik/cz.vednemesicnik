@@ -1,6 +1,10 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { createFakeMembership } from '@vednemesicnik/server-kit/sign-in/fake-group-membership.server.ts'
-import { createGroupAnswers } from '@vednemesicnik/server-kit/sign-in/group-answers.server.ts'
+import {
+  createGroupAnswers,
+  RECHECK_AHEAD,
+  SETTLED_TTL,
+} from '@vednemesicnik/server-kit/sign-in/group-answers.server.ts'
 import { describe, it } from 'remix/test'
 
 import { ACCOUNT_KIND, type RequestKind } from '../domain/request-kinds.ts'
@@ -28,13 +32,30 @@ function rule(groups: Record<string, string>) {
     [ACCOUNTS]: { members: [JANA], name: 'Správci účtů' },
     [TESTERS]: { members: [PETR, ADMIN], name: 'Testeři' },
   })
+  let at = Temporal.Instant.from('2026-12-21T10:00:00Z')
+  let isStuck = false
+  let answers = createGroupAnswers(
+    (email, group) => (isStuck ? new Promise(() => {}) : membership.check(email, group)),
+    () => at,
+  )
   let access = createAccess({
     administratorEmail: ADMIN,
-    answers: createGroupAnswers(membership.check),
+    answers,
     groups: async () => new Map(Object.entries(groups)),
     kinds: KINDS,
   })
-  return { access, membership }
+  return {
+    access,
+    answers,
+    later(duration: Temporal.Duration) {
+      at = at.add(duration)
+    },
+    membership,
+    /** From now on the script takes a question and never answers it. */
+    stick() {
+      isStuck = true
+    },
+  }
 }
 
 async function standings(groups: Record<string, string>, email: string) {
@@ -114,5 +135,29 @@ describe('who decides which kind', () => {
     assert.equal(signInStanding(await access.accessOf(JANA)), 'allowed')
     assert.equal(signInStanding(await access.accessOf(PETR)), 'allowed')
     assert.equal(signInStanding(await access.accessOf(EVA)), 'not-admin')
+  })
+
+  it('reads a kept answer without waiting while the script is asked again', async () => {
+    let { access, later, stick } = rule({ account: ACCOUNTS, test: TESTERS })
+    await access.accessOf(JANA)
+    stick()
+    later(RECHECK_AHEAD)
+    assert.equal((await access.accessOf(JANA)).kinds.get('account'), 'decides')
+  })
+
+  it('closes the queue of a group somebody left, after 10 minutes at the latest', async () => {
+    let asked = rule({ account: ACCOUNTS, test: TESTERS })
+    await asked.access.accessOf(JANA)
+    asked.membership.setMembers(ACCOUNTS, [])
+    asked.later(RECHECK_AHEAD)
+    await asked.access.accessOf(JANA)
+    await asked.answers.idle()
+    assert.equal(signInStanding(await asked.access.accessOf(JANA)), 'not-admin')
+
+    let paused = rule({ account: ACCOUNTS, test: TESTERS })
+    await paused.access.accessOf(JANA)
+    paused.membership.setMembers(ACCOUNTS, [])
+    paused.later(SETTLED_TTL)
+    assert.equal(signInStanding(await paused.access.accessOf(JANA)), 'not-admin')
   })
 })

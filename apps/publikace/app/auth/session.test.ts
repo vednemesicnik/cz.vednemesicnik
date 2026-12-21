@@ -4,23 +4,20 @@ import { describe, it } from 'remix/test'
 import { AUTHORIZATION_TTL_MS, storedPerson, UNSETTLED_RETRY_MS } from './session.server.ts'
 
 describe('storedPerson', () => {
-  it('trusts a settled answer for ten minutes and asks again after one when a service was silent', () => {
+  it('trusts a settled answer for ten minutes from the question, and one minute when a service was silent', () => {
     let decision = {
       displayName: 'Marie Horáková',
       email: 'marie@vednemesicnik.test',
       roles: { isEditor: true, isProofreader: false },
     }
-    let before = Date.now()
-    let settled = storedPerson({ ...decision, isSettled: true })
-    let unsettled = storedPerson({ ...decision, isSettled: false })
-    let after = Date.now()
+    let askedAt = Date.now() - 5000
+    let settled = storedPerson({ ...decision, isSettled: true }, askedAt)
+    let unsettled = storedPerson({ ...decision, isSettled: false }, askedAt)
 
-    assert.ok(settled.authorizedUntil >= before + AUTHORIZATION_TTL_MS)
-    assert.ok(settled.authorizedUntil <= after + AUTHORIZATION_TTL_MS)
-    assert.ok(unsettled.authorizedUntil >= before + UNSETTLED_RETRY_MS)
-    assert.ok(unsettled.authorizedUntil <= after + UNSETTLED_RETRY_MS)
-    assert.equal(settled.authorizedUntil - (settled.decidedAt ?? 0), AUTHORIZATION_TTL_MS)
-    assert.equal(unsettled.authorizedUntil - (unsettled.decidedAt ?? 0), UNSETTLED_RETRY_MS)
+    assert.equal(settled.decidedAt, askedAt)
+    assert.equal(settled.authorizedUntil, askedAt + AUTHORIZATION_TTL_MS)
+    assert.equal(unsettled.decidedAt, askedAt)
+    assert.equal(unsettled.authorizedUntil, askedAt + UNSETTLED_RETRY_MS)
     assert.deepEqual(
       { isEditor: unsettled.isEditor, isProofreader: unsettled.isProofreader },
       { isEditor: true, isProofreader: false },

@@ -2,9 +2,13 @@ import { existsSync } from 'node:fs'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { DatabaseSync } from 'node:sqlite'
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
+import { FAKE_ENVELOPE_SECRET } from '@vednemesicnik/server-kit/fake-envelope-secret.ts'
 import { PAGE_REQUEST, readErrorPage } from '@vednemesicnik/server-kit/fixtures/error-page.ts'
 import { garbledForm } from '@vednemesicnik/server-kit/fixtures/garbled-form.ts'
+import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
+import { signEnvelope } from '@vednemesicnik/server-kit/signed-envelope.server.ts'
 import { describe, it } from 'remix/test'
 
 import type { Environment } from './auth/environment.server.ts'
@@ -169,6 +173,47 @@ describe('createPublikace', () => {
         assert.equal(response.status, 303)
         assert.deepEqual(reported, [])
       } finally {
+        await publikace.close()
+      }
+    })
+  })
+
+  it('waits on closing for a group Portál asked about, whose name the answer writes', async (testContext) => {
+    testContext.mock.method(globalThis, 'fetch', async () => {
+      await new Promise((resolve) => setTimeout(resolve, 100))
+      return Response.json({ groupName: 'Šéfredaktorstvo', isMember: true, ok: true })
+    })
+    await inTemporaryDirectory(async (directory) => {
+      let path = join(directory, 'publikace.sqlite')
+      let publikace = await createPublikace({
+        AUTHORIZED_DOMAIN: 'vednemesicnik.test',
+        DATABASE_PATH: path,
+        GAS_GROUP_MEMBERSHIP_SECRET: 'fake-membership-secret',
+        GAS_GROUP_MEMBERSHIP_URL: 'https://membership.vednemesicnik.test/exec',
+        NODE_ENV: 'test',
+        SOURCE_SECRET_PORTAL: FAKE_ENVELOPE_SECRET,
+      })
+      let groups = new DatabaseSync(path)
+      try {
+        groups
+          .prepare('INSERT INTO access_groups (id, email, name, added_at) VALUES (?, ?, NULL, ?)')
+          .run(newRowId(), 'sefredaktorstvo@vednemesicnik.test', '2026-12-21T10:00:00Z')
+        let payload = JSON.stringify({ email: 'tomas.dvorak@vednemesicnik.test' })
+        let answer = publikace.fetch(
+          new Request('http://localhost:44100/api/v1/portal/waiting', {
+            body: JSON.stringify(
+              signEnvelope(FAKE_ENVELOPE_SECRET, payload, Math.floor(Date.now() / 1000)),
+            ),
+            method: 'POST',
+          }),
+        )
+        await new Promise((resolve) => setTimeout(resolve, 30))
+        await publikace.close()
+        let row = groups.prepare('SELECT name FROM access_groups').get()
+        assert.equal(row?.name, 'Šéfredaktorstvo')
+        await answer
+      } finally {
+        groups.close()
         await publikace.close()
       }
     })

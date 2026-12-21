@@ -392,7 +392,7 @@ sequenceDiagram
   participant C as Calendar API
   participant M as Mail service of schuzky@
   O->>A: GET /new
-  A->>GM: is O in an organiser group? (cached 10 min)
+  A->>GM: is O in an organiser group? (cached 10 min, asked ahead from 5)
   GM-->>A: yes
   O->>A: type "red"
   A->>P: search people and allowed groups (as schuzky.app@)

@@ -38,13 +38,17 @@ export default function createGoogleController(
   return createGoogleSignInController(routes.auth.google, {
     chooseAccount,
     credentials,
-    decide: (context, profile) => decideAccess(profile, context.get(Access)),
+    async decide(context, profile) {
+      let askedAt = Date.now()
+      let decision = await decideAccess(profile, context.get(Access))
+      return decision.allowed ? { ...decision, askedAt } : decision
+    },
     domain: (context) => context.get(Access).domain,
     home: routes.home.href(),
     lifetime: SESSION_LIFETIME,
     open(session, admission) {
       session.unset(REFUSED_EMAIL_SESSION_KEY)
-      session.set(EDITOR_SESSION_KEY, storedPerson(admission))
+      session.set(EDITOR_SESSION_KEY, storedPerson(admission, admission.askedAt))
     },
     origin,
     async record(context, { admission, at }) {
