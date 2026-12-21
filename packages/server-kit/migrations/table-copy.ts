@@ -104,7 +104,10 @@ function openQuestions(
     .map((reference) => `${reference} only here, so translate the values no row there has`)
   let unmade = to.references
     .filter(({ isMade }) => !isMade)
-    .map(({ column, table }) => `${column} refers to ${table}, which is still to be made here`)
+    .map(({ column, table }) => {
+      let rows = copied.includes(column) ? `, with a row for every value ${column} holds` : ''
+      return `${column} refers to ${table}, which is still to be made here${rows}`
+    })
   return [...lost, ...missing, ...changed, ...narrower, ...unique, ...referring, ...unmade]
 }
 

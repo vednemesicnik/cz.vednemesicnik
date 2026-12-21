@@ -136,13 +136,14 @@ was made is dropped, what was dropped is made again, an added column goes with `
 table SQLite cannot change back in place is rebuilt, every row with its `rowid`. It never
 overwrites a `down.sql`; delete one to have it written again.
 
-It reads schemas, not intentions, so a renamed column looks to it like one dropped and another added,
-and a renamed table like one gone with its rows and another come back empty. Where the schemas leave
-a question, the script says so in a line starting `-- Check:`: a table that comes back empty, a
-required column with nothing to copy, a column whose type changed, values that `up.sql` dropped, and
-a `CHECK`, a `NOT NULL`, a `UNIQUE` or a reference that rows written since may break. The round-trip test runs on
-empty tables and sees none of these, so a `Check:` about rows is settled in the migration's own test.
-A migration that changes rows alone gets its `down.sql` by hand, since the schema stays as it was.
+It reads schemas, not intentions, so a renamed column looks to it like one dropped and another
+added, and a renamed table like one gone with its rows and another come back empty. Where the
+schemas leave a question, the script says so in a line starting `-- Check:`: a table that comes
+back empty, a required column with nothing to copy, a column whose type changed, values that
+`up.sql` dropped, and a `CHECK`, a `NOT NULL`, a `UNIQUE` or a reference that rows written since
+may break. The round-trip test runs on empty tables and sees none of these, so a `Check:` about
+rows is settled in the migration's own test. A migration that changes rows alone gets its
+`down.sql` by hand, since the schema stays as it was.
 
 The script is run on a scratch database before it is written, and one that fails or does not bring
 the schema back is refused with SQLite's reason.

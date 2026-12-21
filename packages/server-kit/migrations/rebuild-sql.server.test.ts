@@ -160,11 +160,16 @@ CREATE TABLE notes (id INTEGER PRIMARY KEY, label TEXT, marks INTEGER NOT NULL D
 
   it('takes a reference to a table the migration is to make once the rebuild is written', async () => {
     let up = await rebuilt(`CREATE TABLE marks (
-  id TEXT PRIMARY KEY NOT NULL, note_id INTEGER NOT NULL, is_new INTEGER NOT NULL,
-  tag_id TEXT REFERENCES tags (id)
+  id TEXT PRIMARY KEY NOT NULL, is_new INTEGER NOT NULL,
+  note_id INTEGER NOT NULL REFERENCES entries (id), tag_id TEXT REFERENCES tags (id)
 ) STRICT;`)
-    assert.ok(up.includes('tag_id TEXT REFERENCES tags (id)'))
-    assert.ok(up.includes('-- Check: tag_id refers to tags, which is still to be made here.'))
+    assert.deepEqual(
+      up.split('\n').filter((line) => line.startsWith('-- Check: ')),
+      [
+        '-- Check: note_id refers to entries, which is still to be made here, with a row for every value note_id holds.',
+        '-- Check: tag_id refers to tags, which is still to be made here.',
+      ],
+    )
   })
 
   it('refuses to leave a reference on the old IDs', async () => {
