@@ -109,7 +109,9 @@ checks (product decisions 2 and 4).
 
 ## Data model
 
-States are derived from timestamps, never stored as enums.
+States are derived from timestamps, never stored as enums. The migrations are the schema's one
+source: `app/data/schema.generated.ts` describes the tables and their rows to the code and is written
+from them, and a test fails while it differs.
 
 ```mermaid
 erDiagram

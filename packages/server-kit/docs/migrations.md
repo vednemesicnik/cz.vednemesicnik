@@ -64,8 +64,8 @@ app's folder:
 5. commit all of it together.
 
 The commands take the newest migration, or the one named: `pnpm db:down <id>_<name>`. They work
-on databases in memory and never open the app's file. Portál has them so far; an app gets them with
-a `scripts/schema.ts` that calls `runSchemaCommand()` (`migrations/command.server.ts` here).
+on databases in memory and never open the app's file. Portál and Žádosti have them so far; an app
+gets them with a `scripts/schema.ts` that calls `runSchemaCommand()` (`migrations/command.server.ts` here).
 
 **What the generated tables are for.** `schema.generated.ts` holds one `table()` of
 `remix/data-table` for each table and the type of its row, read off the migrated schema: a
