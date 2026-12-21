@@ -1,5 +1,4 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
-import { sql } from 'remix/data-table'
 import { describe, it } from 'remix/test'
 
 import { appOrigin } from '../../../auth/environment.server.ts'
@@ -7,6 +6,7 @@ import { newKey } from '@vednemesicnik/server-kit/key.server.ts'
 import { testRowId } from '../../../test-row-id.ts'
 import { createJobRunStore } from '../../../data/job-runs.server.ts'
 import { createPrintHandoffStore } from '../../../data/print-handoff.server.ts'
+import { artworkBatches, printArticles, printArtworks } from '../../../data/schema.generated.ts'
 import { PRINT_HANDOFF_JOB } from '../../../domain/print-handoff.ts'
 import {
   createTestApp,
@@ -100,10 +100,10 @@ describe('the API of Print_Handoff', () => {
       let issueId = await seedIssue(app)
       let article = await seedArticle(app, issueId)
       let batch = await seedBatch(app, article, issueId, { count: 1 })
-      await app.database.exec(
-        sql`UPDATE artwork_batches SET approved_at = '2026-11-22T10:00:00.000Z',
-              consent_file_id = 'c-1' WHERE id = ${batch.id}`,
-      )
+      await app.database.update(artworkBatches, batch.id, {
+        approved_at: '2026-11-22T10:00:00.000Z',
+        consent_file_id: 'c-1',
+      })
 
       let claimed = await claim(app)
       assert.equal(claimed.copyProperty, 'publikaceHandoff')
@@ -213,11 +213,8 @@ describe('the API of Print_Handoff', () => {
       })
       assert.equal(tooManyArticles.status, 400)
 
-      let recorded = await app.database.exec(
-        sql`SELECT (SELECT count(*) FROM print_articles) + (SELECT count(*) FROM print_artworks)
-              AS count`,
-      )
-      assert.equal(Number(recorded.rows?.[0]?.['count']), 0)
+      assert.equal(await app.database.count(printArticles), 0)
+      assert.equal(await app.database.count(printArtworks), 0)
       let accepted = await call(app, REPORT, {
         issues: [issue([])],
         outcome: 'ok',

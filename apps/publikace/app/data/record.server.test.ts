@@ -1,7 +1,7 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
-import { sql } from 'remix/data-table'
 import { describe, it } from 'remix/test'
 
+import { stamp } from '../domain/time.ts'
 import {
   createTestApp,
   seedArticle,
@@ -11,20 +11,22 @@ import {
 } from '../test-app.server.ts'
 import { createIssueStore } from './issues.server.ts'
 import { createRecordStore } from './record.server.ts'
+import { articles, artworkBatches, recordMarks } from './schema.generated.ts'
 
 const AT = Temporal.Instant.from('2026-11-23T10:00:00Z')
 
 async function marks(app: TestApp): Promise<string[]> {
-  let result = await app.database.exec(
-    sql`SELECT kind, issue_id, generation FROM record_marks ORDER BY kind, issue_id`,
-  )
-  return (result.rows ?? []).map(
-    (row) => `${String(row['kind'])}:${String(row['issue_id'])}@${Number(row['generation'])}`,
-  )
+  let rows = await app.database.findMany(recordMarks, {
+    orderBy: [
+      ['kind', 'asc'],
+      ['issue_id', 'asc'],
+    ],
+  })
+  return rows.map((row) => `${row.kind}:${row.issue_id}@${row.generation}`)
 }
 
 async function clearMarks(app: TestApp): Promise<void> {
-  await app.database.exec(sql`DELETE FROM record_marks`)
+  await app.database.query(recordMarks).delete()
 }
 
 describe('the record queue’s marks', () => {
@@ -66,11 +68,10 @@ describe('the record queue’s marks', () => {
       let article = await seedArticle(app, issueId)
       await clearMarks(app)
 
-      await app.database.exec(
-        sql`UPDATE articles SET handed_over_at = ${AT.toString()},
-              handed_over_by_email = 'marie@vednemesicnik.test'
-            WHERE id = ${article.articleId}`,
-      )
+      await app.database.update(articles, article.articleId, {
+        handed_over_at: stamp(AT),
+        handed_over_by_email: 'marie@vednemesicnik.test',
+      })
       assert.deepEqual(await marks(app), [`evidence:${issueId}@1`])
 
       await clearMarks(app)
@@ -80,19 +81,19 @@ describe('the record queue’s marks', () => {
       assert.ok(afterBatch[0]?.startsWith(`evidence:${issueId}@`))
 
       await clearMarks(app)
-      await app.database.exec(
-        sql`UPDATE artwork_batches SET checked_at = ${AT.toString()}, claim_key = 'run-1'
-            WHERE id = ${batch.id}`,
-      )
+      await app.database.update(artworkBatches, batch.id, {
+        checked_at: stamp(AT),
+        claim_key: 'run-1',
+      })
       assert.deepEqual(await marks(app), [])
 
       /* The reply check writes a reply it read before again on every run: the same values. */
-      await app.database.exec(
-        sql`UPDATE artwork_batches
-            SET reply_message_id = reply_message_id, is_exact_consent = is_exact_consent,
-              mail_sent_at = mail_sent_at
-            WHERE id = ${batch.id}`,
-      )
+      let stored = await app.database.find(artworkBatches, batch.id)
+      await app.database.update(artworkBatches, batch.id, {
+        is_exact_consent: stored!.is_exact_consent,
+        mail_sent_at: stored!.mail_sent_at,
+        reply_message_id: stored!.reply_message_id,
+      })
       assert.deepEqual(await marks(app), [])
     } finally {
       await app.close()
@@ -128,7 +129,7 @@ describe('the record store', () => {
     try {
       let issueId = await seedIssue(app)
       let store = createRecordStore(app.database)
-      await app.database.exec(sql`DELETE FROM record_marks WHERE kind = 'registry'`)
+      await app.database.deleteMany(recordMarks, { where: { kind: 'registry' } })
       let [mark] = await store.takeDue(AT, 20)
       assert.ok(mark !== undefined)
 

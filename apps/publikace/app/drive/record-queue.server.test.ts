@@ -1,8 +1,8 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
-import { sql } from 'remix/data-table'
 import { describe, it } from 'remix/test'
 
 import { createIssueStore } from '../data/issues.server.ts'
+import { recordMarks } from '../data/schema.generated.ts'
 import {
   connectDriveAccount,
   createTestApp,
@@ -18,8 +18,7 @@ import { FAKE_SPREADSHEET_OWNER } from './fake-drive.server.ts'
 import { drainRecordQueue } from './record-queue.server.ts'
 
 async function pendingMarks(app: TestApp): Promise<number> {
-  let result = await app.database.exec(sql`SELECT count(*) AS n FROM record_marks`)
-  return Number(result.rows?.[0]?.['n'])
+  return app.database.count(recordMarks)
 }
 
 /** Passes until nothing is left to write, as the timer would run them. */
@@ -178,14 +177,11 @@ describe('the record queue', () => {
       await drainRecordQueue(queue)
       await drainRecordQueue(queue)
 
-      let left = await app.database.exec(
-        sql`SELECT kind, issue_id, attempts, last_error FROM record_marks`,
-      )
+      let left = await app.database.findMany(recordMarks)
       assert.deepEqual(
-        (left.rows ?? []).map((row) => [row['kind'], row['issue_id'], row['attempts']]),
-        [['evidence', broken, 1]],
+        left.map((mark) => [mark.kind, mark.issue_id, mark.attempts, mark.last_error]),
+        [['evidence', broken, 1, 'the database refused']],
       )
-      assert.equal(left.rows?.[0]?.['last_error'], 'the database refused')
       let found = await createIssueStore(app.database).findById(fine)
       assert.notEqual(found?.evidenceSpreadsheetId, null)
     } finally {
@@ -233,11 +229,9 @@ describe('the record queue', () => {
       let issueId = await seedIssue(app)
       await drainRecordQueue(app.record)
 
-      let failed = await app.database.exec(
-        sql`SELECT attempts, last_error FROM record_marks WHERE kind = 'evidence'`,
-      )
-      assert.equal(Number(failed.rows?.[0]?.['attempts']), 1)
-      assert.ok(String(failed.rows?.[0]?.['last_error']).includes('503'))
+      let failed = await app.database.findOne(recordMarks, { where: { kind: 'evidence' } })
+      assert.equal(failed?.attempts, 1)
+      assert.ok(failed?.last_error?.includes('503'))
 
       app.drive.heal()
       let later = Temporal.Now.instant().add({ minutes: 5 })

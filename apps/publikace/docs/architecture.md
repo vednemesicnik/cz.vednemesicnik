@@ -49,7 +49,9 @@ flowchart LR
 - **Remix 3** with server rendering and a few hydrated islands, on **Node 26**: `Temporal`,
   `node:sqlite`, and TypeScript stripping with no build step.
 - **SQLite** at `DATABASE_PATH`. `createPublikace` applies pending migrations from
-  `db/migrations` before the app answers ([migrations.md](migrations.md)). One process on one
+  `db/migrations` before the app answers ([migrations.md](migrations.md)). The migrations are the
+  schema's one source: `app/data/schema.generated.ts` describes the tables and their rows to the
+  code and is written from them, and a test fails while it differs. One process on one
   machine is the whole deployment, which is what makes migrating at startup safe. The app holds
   one connection, which runs one transaction at a time, so every write takes its turn in the
   server kit's queue for that database (`oneAtATime`).

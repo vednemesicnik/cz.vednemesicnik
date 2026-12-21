@@ -1,10 +1,10 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
-import { sql } from 'remix/data-table'
 import { describe, it } from 'remix/test'
 
 import { now } from '../domain/time.ts'
 import { createTestApp } from '../test-app.server.ts'
 import { testRowId } from '../test-row-id.ts'
+import { sessions } from './schema.generated.ts'
 
 describe('access directory', () => {
   it('seeds the first administrator only while there is no named account', async () => {
@@ -122,8 +122,11 @@ describe('access directory', () => {
         },
       )
 
-      let left = await app.database.exec(sql`SELECT email FROM sessions ORDER BY email`)
-      assert.deepEqual(left.rows, [{ email: 'marie@vednemesicnik.test' }])
+      let left = await app.database.findMany(sessions)
+      assert.deepEqual(
+        left.map((session) => session.email),
+        ['marie@vednemesicnik.test'],
+      )
     } finally {
       await app.close()
     }

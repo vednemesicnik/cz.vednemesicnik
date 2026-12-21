@@ -1,5 +1,4 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
-import { sql } from 'remix/data-table'
 import { describe, it } from 'remix/test'
 
 import { stamp } from '../domain/time.ts'
@@ -13,6 +12,13 @@ import {
 import { testRowId } from '../test-row-id.ts'
 import { createIssueStore } from './issues.server.ts'
 import { type ClaimedIssue, createPrintHandoffStore } from './print-handoff.server.ts'
+import {
+  articleClauses,
+  artworkBatches,
+  finalVersions,
+  printArticles,
+  printArtworks,
+} from './schema.generated.ts'
 import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 
 const AT = Temporal.Instant.from('2026-11-23T05:00:00Z')
@@ -31,35 +37,46 @@ async function seedVersion(
   options: { isApproved: boolean; markedAt?: Temporal.Instant; replacedAt?: Temporal.Instant },
 ): Promise<string> {
   versions += 1
-  let markedAt = stamp(options.markedAt ?? MARKED_AT)
-  let inserted = await app.database.exec(
-    sql`INSERT INTO final_versions (id, article_id, marked_at, marked_by_email, pdf_file_id, pdf_hash,
-          attempt_key, replaced_at)
-        VALUES (${newRowId()}, ${articleId}, ${markedAt}, 'lenka.svobodova@vednemesicnik.test',
-          ${`pdf-${versions}`}, ${`h-${versions}`}, ${`a-${versions}`},
-          ${options.replacedAt === undefined ? null : stamp(options.replacedAt)})
-        RETURNING id`,
-  )
-  let versionId = String(inserted.rows?.[0]?.['id'])
+  let versionId = newRowId()
+  await app.database.create(finalVersions, {
+    article_id: articleId,
+    attempt_key: `a-${versions}`,
+    id: versionId,
+    marked_at: stamp(options.markedAt ?? MARKED_AT),
+    marked_by_email: 'lenka.svobodova@vednemesicnik.test',
+    pdf_file_id: `pdf-${versions}`,
+    pdf_hash: `h-${versions}`,
+    replaced_at: options.replacedAt === undefined ? null : stamp(options.replacedAt),
+  })
   let approvedAt = options.isApproved ? stamp(MARKED_AT.add({ hours: 2 })) : null
-  await app.database.exec(
-    sql`INSERT INTO article_clauses (id, final_version_id, article_id, position, author_name,
-          author_email, signature, state, clause_key, claim_key, first_claimed_at, sent_at,
-          reply_message_id, reply_received_at, reply_text, is_exact_consent, approved_at,
-          consent_file_id)
-        VALUES (${newRowId()}, ${versionId}, ${articleId}, 1, 'Tereza Vlková', 'tereza.vlkova@external.test',
-          'Tereza Vlková', 'sent', ${`clause-${versions}`}, 'run-0', ${approvedAt}, ${approvedAt},
-          ${`m-${versions}`}, ${approvedAt}, 'Souhlasím', 1, ${approvedAt},
-          ${approvedAt === null ? null : `c-${versions}`})`,
-  )
+  await app.database.create(articleClauses, {
+    approved_at: approvedAt,
+    article_id: articleId,
+    author_email: 'tereza.vlkova@external.test',
+    author_name: 'Tereza Vlková',
+    claim_key: 'run-0',
+    clause_key: `clause-${versions}`,
+    consent_file_id: approvedAt === null ? null : `c-${versions}`,
+    final_version_id: versionId,
+    first_claimed_at: approvedAt,
+    id: newRowId(),
+    is_exact_consent: true,
+    position: 1,
+    reply_message_id: `m-${versions}`,
+    reply_received_at: approvedAt,
+    reply_text: 'Souhlasím',
+    sent_at: approvedAt,
+    signature: 'Tereza Vlková',
+    state: 'sent',
+  })
   return versionId
 }
 
 async function approveBatch(app: TestApp, batchId: string): Promise<void> {
-  await app.database.exec(
-    sql`UPDATE artwork_batches SET approved_at = ${stamp(MARKED_AT)}, consent_file_id = 'c-batch'
-        WHERE id = ${batchId}`,
-  )
+  await app.database.update(artworkBatches, batchId, {
+    approved_at: stamp(MARKED_AT),
+    consent_file_id: 'c-batch',
+  })
 }
 
 function only(issues: ClaimedIssue[], issueId: string): ClaimedIssue {
@@ -160,9 +177,10 @@ describe('the print folder’s claim', () => {
         issueId,
         sheetId: 'sheet-1',
       })
-      await app.database.exec(
-        sql`UPDATE artwork_batches SET approved_at = NULL, consent_file_id = NULL`,
-      )
+      await app.database.update(artworkBatches, batch.id, {
+        approved_at: null,
+        consent_file_id: null,
+      })
 
       let issue = only(await store.claim('run-2', AT.add({ hours: 6 })), issueId)
       assert.equal(issue.sheetId, 'sheet-1')
@@ -303,10 +321,7 @@ describe('the print folder’s report', () => {
         { ...(await store.summaryOf(issueId)), filledAt: undefined },
         { artworks: 2, filledAt: undefined, texts: 1 },
       )
-      let others = await app.database.exec(
-        sql`SELECT count(*) AS count FROM print_articles WHERE article_id = ${other.articleId}`,
-      )
-      assert.equal(Number(others.rows?.[0]?.['count']), 0)
+      assert.equal(await app.database.find(printArticles, { article_id: other.articleId }), null)
 
       await store.claim('run-2', AT.add({ hours: 6 }))
       await store.record('run-2', {
@@ -373,27 +388,21 @@ describe('the print folder’s report', () => {
         issueId,
         sheetId: null,
       })
-      let rows = await app.database.exec(
-        sql`SELECT artwork_id, article_id, copy_file_id, name FROM print_artworks
-            ORDER BY copy_file_id`,
-      )
-      assert.deepEqual(
-        (rows.rows ?? []).map((row) => ({ ...row })),
-        [
-          {
-            article_id: article.articleId,
-            artwork_id: first,
-            copy_file_id: 'copy-1',
-            name: 'obr-01.jpg',
-          },
-          {
-            article_id: article.articleId,
-            artwork_id: second,
-            copy_file_id: 'copy-3',
-            name: 'obr-03.jpg',
-          },
-        ],
-      )
+      let copies = await app.database.findMany(printArtworks, { orderBy: ['copy_file_id', 'asc'] })
+      assert.deepEqual(copies, [
+        {
+          article_id: article.articleId,
+          artwork_id: first,
+          copy_file_id: 'copy-1',
+          name: 'obr-01.jpg',
+        },
+        {
+          article_id: article.articleId,
+          artwork_id: second,
+          copy_file_id: 'copy-3',
+          name: 'obr-03.jpg',
+        },
+      ])
     } finally {
       await app.close()
     }

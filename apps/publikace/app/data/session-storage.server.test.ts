@@ -1,9 +1,9 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
-import { sql } from 'remix/data-table'
 import { describe, it } from 'remix/test'
 
 import { EDITOR_SESSION_KEY } from '../auth/session.server.ts'
 import { createTestApp } from '../test-app.server.ts'
+import { sessions } from './schema.generated.ts'
 import { createSqliteSessionStorage } from './session-storage.server.ts'
 
 /* The store itself is the server kit's and tested there; this holds Publikace's wiring of it. */
@@ -21,10 +21,11 @@ describe('session storage', () => {
       })
       let id = await storage.save(session)
 
-      let rows = await app.database.exec(sql`SELECT id, email, expires_at FROM sessions`)
-      assert.deepEqual(rows.rows, [
-        { email: 'eva@vednemesicnik.test', expires_at: '2026-11-24T08:00:00.000Z', id },
-      ])
+      let rows = await app.database.findMany(sessions)
+      assert.deepEqual(
+        rows.map((row) => ({ email: row.email, expires_at: row.expires_at, id: row.id })),
+        [{ email: 'eva@vednemesicnik.test', expires_at: '2026-11-24T08:00:00.000Z', id }],
+      )
     } finally {
       await app.close()
     }

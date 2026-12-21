@@ -1,10 +1,12 @@
 import type { Database } from 'remix/data-table'
-import { sql } from 'remix/data-table'
+import { isNull, lte, or, sql } from 'remix/data-table'
 
 import { oneAtATime } from '@vednemesicnik/server-kit/database.server.ts'
+import { readRow } from '@vednemesicnik/server-kit/row-reader.server.ts'
 
 import { isFullRewriteDue, type RegistryIssue, retryDelay } from '../domain/record.ts'
-import { parseStamp, stamp } from '../domain/time.ts'
+import { optionalInstant, stamp } from '../domain/time.ts'
+import { recordMarks, type RecordMarksRow, recordRewrites } from './schema.generated.ts'
 
 /**
  * The marks of the record queue (cz.vednemesicnik.publikace#111): which records are out of date, set by the triggers of
@@ -42,26 +44,24 @@ export type RecordStore = {
   markAllIfDue(at: Temporal.Instant): Promise<boolean>
 }
 
-type Row = Record<string, unknown>
-
-const EPOCH = Temporal.Instant.fromEpochMilliseconds(0)
-
-function text(value: unknown): string | null {
-  return typeof value === 'string' ? value : null
+function toMark(row: RecordMarksRow): RecordMark {
+  return {
+    attempts: row.attempts,
+    generation: row.generation,
+    issueId: row.issue_id,
+    kind: row.kind,
+  }
 }
 
-function toMark(row: Row): RecordMark {
-  return {
-    attempts: Number(row['attempts']),
-    generation: Number(row['generation']),
-    issueId: String(row['issue_id']),
-    kind: row['kind'] === 'registry' ? 'registry' : 'evidence',
-  }
+/** The mark as it was taken: none once a change bumped its `generation`. */
+function takenMark(mark: RecordMark) {
+  return { generation: mark.generation, issue_id: mark.issueId, kind: mark.kind }
 }
 
 export function createRecordStore(database: Database): RecordStore {
   return {
     async registryIssues() {
+      /* In SQL, because the builder has neither a subquery nor `rowid`. */
       let result = await database.exec(
         sql`SELECT i.name, i.folder_id, i.evidence_spreadsheet_id, i.closed_at, i.started_at,
               (SELECT l.key FROM links l WHERE l.issue_id = i.id AND l.kind = 'article'
@@ -70,70 +70,72 @@ export function createRecordStore(database: Database): RecordStore {
             WHERE i.completed_at IS NOT NULL AND i.removed_at IS NULL
             ORDER BY i.started_at, i.rowid`,
       )
-      return (result.rows ?? []).map((row) => ({
-        articleLinkKey: text(row['link_key']),
-        evidenceId: text(row['evidence_spreadsheet_id']),
-        folderId: String(row['folder_id'] ?? ''),
-        isClosed: row['closed_at'] !== null,
-        name: String(row['name']),
-        startedAt: parseStamp(row['started_at']) ?? EPOCH,
-      }))
+      return (result.rows ?? []).map((row) => {
+        let issue = readRow('issues', row)
+        return {
+          articleLinkKey: issue.optionalText('link_key'),
+          evidenceId: issue.optionalText('evidence_spreadsheet_id'),
+          folderId: issue.optionalText('folder_id') ?? '',
+          isClosed: issue.optionalStamp('closed_at') !== null,
+          name: issue.text('name'),
+          startedAt: issue.stamp('started_at'),
+        }
+      })
     },
 
     async takeDue(at, limit) {
-      let result = await database.exec(
-        sql`SELECT * FROM record_marks
-            WHERE retry_at IS NULL OR retry_at <= ${stamp(at)}
-            ORDER BY attempts, CASE kind WHEN 'evidence' THEN 0 ELSE 1 END, issue_id
-            LIMIT ${limit}`,
-      )
-      return (result.rows ?? []).map(toMark)
+      let rows = await database.findMany(recordMarks, {
+        limit,
+        /* `evidence` sorts before `registry`. */
+        orderBy: [
+          ['attempts', 'asc'],
+          ['kind', 'asc'],
+          ['issue_id', 'asc'],
+        ],
+        where: or(isNull(recordMarks.retry_at), lte(recordMarks.retry_at, stamp(at))),
+      })
+      return rows.map(toMark)
     },
 
     async markWritten(mark) {
       let result = await oneAtATime(database, () =>
-        database.exec(
-          sql`DELETE FROM record_marks
-            WHERE kind = ${mark.kind} AND issue_id = ${mark.issueId}
-              AND generation = ${mark.generation}`,
-        ),
+        database.deleteMany(recordMarks, { where: takenMark(mark) }),
       )
-      return (result.affectedRows ?? 0) === 1
+      return result.affectedRows === 1
     },
 
     async markFailed(mark, at, error) {
       let attempts = mark.attempts + 1
       await oneAtATime(database, () =>
-        database.exec(
-          sql`UPDATE record_marks
-            SET attempts = ${attempts}, retry_at = ${stamp(at.add(retryDelay(attempts)))},
-              last_error = ${error}
-            WHERE kind = ${mark.kind} AND issue_id = ${mark.issueId}
-              AND generation = ${mark.generation}`,
+        database.updateMany(
+          recordMarks,
+          { attempts, last_error: error, retry_at: stamp(at.add(retryDelay(attempts))) },
+          { where: takenMark(mark) },
         ),
       )
     },
 
     markAllIfDue(at) {
       return oneAtATime(database, () =>
-        database.transaction(async (db) => {
-          let result = await db.exec(sql`SELECT last_full_at FROM record_rewrites WHERE id = 1`)
-          let lastFullAt = parseStamp(result.rows?.[0]?.['last_full_at'])
+        database.transaction(async (transaction) => {
+          let rewrite = await transaction.find(recordRewrites, 1)
+          let lastFullAt = optionalInstant(rewrite?.last_full_at ?? null)
           if (!isFullRewriteDue(lastFullAt, at)) return false
 
-          await db.exec(
+          /* In SQL, because the builder adds to no column and inserts from no `SELECT`. */
+          await transaction.exec(
             sql`INSERT INTO record_marks (kind, issue_id)
               SELECT 'evidence', id FROM issues
               WHERE completed_at IS NOT NULL AND removed_at IS NULL
               ON CONFLICT (kind, issue_id) DO UPDATE
                 SET generation = generation + 1, attempts = 0, retry_at = NULL, last_error = NULL`,
           )
-          await db.exec(
+          await transaction.exec(
             sql`INSERT INTO record_marks (kind, issue_id) VALUES ('registry', '')
               ON CONFLICT (kind, issue_id) DO UPDATE
                 SET generation = generation + 1, attempts = 0, retry_at = NULL, last_error = NULL`,
           )
-          await db.exec(sql`UPDATE record_rewrites SET last_full_at = ${stamp(at)} WHERE id = 1`)
+          await transaction.update(recordRewrites, 1, { last_full_at: stamp(at) })
           return true
         }),
       )
