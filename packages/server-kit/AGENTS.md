@@ -160,6 +160,10 @@ on it are [Publikace](../../apps/publikace/AGENTS.md), [Žádosti](../../apps/za
 
 - **`prague-time.ts`** — the dates and times the apps write, on the Prague clock.
 
+- **`folded.ts`** — `folded(text)`, a text without its diacritics and case, for a search among
+  people (Schůzky's invitees, Publikace's roster). What is searched and in which order the matches
+  stand stay in each app.
+
 - **`sign-in/`** — the mechanism of a Google sign-in, without its policy:
   - `environment.ts` — `sessionSecrets()`, `appOrigin(environment, developmentOrigin)`,
     `googleCredentials()`, `authorizedDomain()`, `initialAdminEmail()`,
