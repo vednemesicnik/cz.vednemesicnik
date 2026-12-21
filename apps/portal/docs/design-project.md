@@ -42,7 +42,7 @@ First drawn on 2 Dec 2026.
 | 14 Sdílený návod        | `14-Sdileny-navod.dc.html`   | 14a–14c | Dokumenty's starting point (#1546): a guide without sign-in                   |
 | 15 Odkazy               | `15-Odkazy.dc.html`          | 15a–15d | links by section, add and edit, order and remove, phone                       |
 | 20 Nastavení            | `20-Nastaveni.dc.html`       | 20a–20d | sections and groups, administrators; edit, add and remove a section           |
-| 30 Manuál               | `30-Manual.dc.html`          | 30a     | the manual in the panel's foot; `30b`, the page foot, is not built (#1554)    |
+| 30 Manuál               | `30-Manual.dc.html`          | 30a     | the manual in the panel's foot; `30b` says no other page links it (#1554)     |
 | 31 Chybová stránka      | `31-Chybova-stranka.dc.html` | 31a–31f | the error page of all four Remix apps: 404, 403, 500, a sent form, phone      |
 | Součástky               | `Panel.dc.html`              | —       | the panel every screen after sign-in imports                                  |
 
