@@ -42,6 +42,9 @@ pnpm typecheck        # tsc --noEmit
 pnpm test             # remix test --type server
 pnpm app:doctor       # remix doctor, strict: a warning fails it
 pnpm db:status        # remix db status — also db:migrate, db:rollback
+pnpm db:types         # write app/data/schema.generated.ts from the migrations
+pnpm db:down          # write the newest migration's down.sql
+pnpm db:rebuild       # write a table's rebuild from a draft of its new CREATE TABLE
 pnpm lint             # oxlint
 pnpm format           # oxfmt --write
 pnpm format:check
@@ -52,7 +55,8 @@ pnpm format:check
 pending migrations from `db/migrations` before its first request, and its migrations follow the server kit's
 [docs/migrations.md](../../packages/server-kit/docs/migrations.md) whole: how they are laid out
 and run, that one that has run is never edited, how the SQL is written (a CUID for every row,
-`TEXT` references, `ORDER BY rowid` for the order of writing) and how a table is rebuilt. `remix.json` is plain JSON with the same settings as Publikace's, whose reasons are
+`TEXT` references, `ORDER BY rowid` for the order of writing), what is generated from it and how a
+table is rebuilt. `remix.json` is plain JSON with the same settings as Publikace's, whose reasons are
 in [apps/publikace/AGENTS.md](../publikace/AGENTS.md) § Commands.
 
 ## What the app is
@@ -209,6 +213,15 @@ another request's transaction waits on an `await` fails, and a lone write in the
 that transaction and rolls back with it. Every write of Portál's stores goes through
 `oneAtATime(database, …)` from `@vednemesicnik/server-kit/database.server.ts`, one queue per
 database. Nothing inside it waits on another call of it, nor on anything but the database.
+
+**A store queries through `app/data/schema.generated.ts`**, never by hand from an untyped row:
+data-table's `find`, `create`, `update` and `query(…)`, and a test sets its rows up with
+`database.create(<table>, …)`. `sql` is for what the builder has no words for (`ORDER BY rowid`, a
+table joined twice, `NOT EXISTS`), its rows read with `readTableRows()` or `readRow()` from the
+server kit's `row-reader.server.ts`. The file is written by `pnpm db:types`, never edited.
+
+**A comparison in `where` is a call, not an object.** `where: { removed_at: { lt: … } }` passes the
+typecheck and fails when it runs; `where: lt(links.removed_at, …)` is the one that works.
 
 **No design-system class is written by hand, from the first screen.** The lint rule
 `vdm/no-design-system-class` fails on one: a screen draws the design system through
