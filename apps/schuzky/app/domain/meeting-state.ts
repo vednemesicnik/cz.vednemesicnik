@@ -21,7 +21,8 @@ export const MEETING_MOVES: Readonly<Record<MeetingState, readonly MeetingState[
   voting: ['pick', 'confirmed', 'cancelled'],
 }
 
-const STATES = Object.keys(MEETING_MOVES) as MeetingState[]
+/** Every state a meeting can be in. */
+export const MEETING_STATES = Object.keys(MEETING_MOVES) as MeetingState[]
 
 /** The states the archive lists (`11d`); every other state is listed in the overview (`11a`). */
 export const ARCHIVED_STATES: readonly MeetingState[] = ['past', 'cancelled']
@@ -38,13 +39,14 @@ export function canMove(from: MeetingState, to: MeetingState): boolean {
 
 /** The states a meeting may move to `to` from, for the guard of the move's `UPDATE`. */
 export function movesInto(to: MeetingState): MeetingState[] {
-  return STATES.filter((from) => canMove(from, to))
+  return MEETING_STATES.filter((from) => canMove(from, to))
 }
 
 /**
  * The state a meeting is in on the Prague day `today`. A meeting stored as voting whose last day
  * of voting is before `today` is `pick` from the day after its deadline, without anything being
- * written; `effectiveState` in the store says the same in SQL.
+ * written; `isReadAs` and `effectiveState` in `data/meeting-moves.server.ts` ask the database the
+ * same.
  */
 export function stateOn(
   meeting: { deadline: Temporal.PlainDate; state: MeetingState },

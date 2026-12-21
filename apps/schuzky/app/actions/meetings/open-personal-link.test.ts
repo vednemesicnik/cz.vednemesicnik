@@ -1,8 +1,8 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
-import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
-import { sql } from 'remix/data-table'
 import { afterEach, beforeEach, describe, it } from 'remix/test'
 
+import { pendingVotes, slots } from '../../data/schema.generated.ts'
+import { insertSlots } from '../../data/slots.server.ts'
 import { routes } from '../../routes.ts'
 import { EVA, JAKUB, textOf } from '../../test-app.server.ts'
 import { NOT_RECORDED_SENTENCE, sharedEndSentence } from './guest-card-page.tsx'
@@ -16,12 +16,12 @@ import {
   inDays,
   inviteeEmails,
   keyOf,
+  onDatabase,
   organiser,
   setState,
   startMeetings,
   testApp,
   votesOf,
-  write,
 } from './meeting-steps.server.ts'
 import {
   answerDialog,
@@ -162,7 +162,13 @@ describe('A visitor through the open link (17c–17g)', () => {
     await testApp.browser().get(confirmed)
     /* Another vote for the same address, past the 5 minutes between two e-mails, whose link is not
        opened before the removal. */
-    await write(sql`UPDATE pending_votes SET created_at = '2026-01-01T00:00:00.000Z'`)
+    await onDatabase((database) =>
+      database.updateMany(
+        pendingVotes,
+        { created_at: '2026-01-01T00:00:00.000Z' },
+        { where: { email: VISITOR } },
+      ),
+    )
     await visitorSend(testApp.browser(), path)
     let waiting = confirmationPath()
     assert.notEqual(waiting, confirmed)
@@ -209,7 +215,7 @@ describe('A visitor through the open link (17c–17g)', () => {
     let { key, path } = await meetingWithLink()
     await visitorSend(testApp.browser(), path)
     await visitorSend(testApp.browser(), path, { email: EVA.email })
-    await write(sql`DELETE FROM slots WHERE meeting_key = ${key}`)
+    await onDatabase((database) => database.deleteMany(slots, { where: { meeting_key: key } }))
 
     let guest = testApp.browser()
     assert.equal((await guest.get(confirmationPath())).headers.get('Location'), `/m/${key}`)
@@ -228,16 +234,17 @@ describe('A visitor through the open link (17c–17g)', () => {
     /* Through the invitation, while it is the newest e-mail the guest has. */
     let invited = await guestBrowser(key)
     await visitorSend(testApp.browser(), path, { email: GUEST }, ['no', 'no'])
-    await write(sql`DELETE FROM slots WHERE meeting_key = ${key}`)
-    await write(sql`INSERT INTO slots (id, meeting_key, starts_at)
-      VALUES (${newRowId()}, ${key}, ${`${inDays(14)}T18:00`})`)
+    await onDatabase((database) => database.deleteMany(slots, { where: { meeting_key: key } }))
+    await onDatabase((database) =>
+      insertSlots(database, key, [Temporal.PlainDateTime.from(`${inDays(14)}T18:00`)]),
+    )
     await guestVote(invited, key, ['yes'], 'Ondra Černý')
 
     let guest = testApp.browser()
     await guest.get(confirmationPath(GUEST))
     assertSays(await textOf(guest.get(`/m/${key}`)), VOTE_STANDS_MESSAGE)
     assert.deepEqual(
-      (await votesOf(key)).map((row) => row['value']),
+      (await votesOf(key)).map((row) => row.value),
       ['yes'],
     )
   })

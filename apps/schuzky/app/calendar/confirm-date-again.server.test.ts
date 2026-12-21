@@ -1,5 +1,4 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
-import { sql } from 'remix/data-table'
 import { after, beforeEach, describe, it } from 'remix/test'
 
 import {
@@ -11,6 +10,7 @@ import {
 import { migrateDatabase, type OpenDatabase, openDatabase } from '../data/database.server.ts'
 import { createEventDeleteStore, type EventDeleteStore } from '../data/event-delete.server.ts'
 import { createMeetingStore, type MeetingStore } from '../data/meetings.server.ts'
+import { calendarEvents } from '../data/schema.generated.ts'
 import { createDateConfirmation, type DateConfirmation } from './confirm-date.server.ts'
 import {
   createFakeCalendar,
@@ -66,10 +66,7 @@ async function created(): Promise<{ key: string; slots: string[] }> {
 }
 
 async function rows(key: string): Promise<number> {
-  let found = await opened!.database.exec(
-    sql`SELECT COUNT(*) AS n FROM calendar_events WHERE meeting_key = ${key}`,
-  )
-  return Number(found.rows?.[0]?.['n'])
+  return opened!.database.count(calendarEvents, { where: { meeting_key: key } })
 }
 
 describe('sending an attempt to confirm again', () => {

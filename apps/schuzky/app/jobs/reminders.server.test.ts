@@ -1,9 +1,17 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
-import { sql } from 'remix/data-table'
+import { readTableRows } from '@vednemesicnik/server-kit/row-reader.server.ts'
+import { and, eq, ne, sql } from 'remix/data-table'
 import { after, beforeEach, describe, it } from 'remix/test'
 
 import { migrateDatabase, type OpenDatabase, openDatabase } from '../data/database.server.ts'
+import { insertSentNotices } from '../data/filler-rows.server.ts'
 import { createMeetingStore, type MeetingStore, NOTICES_PER_DAY } from '../data/meetings.server.ts'
+import {
+  invitees,
+  meetings as meetingsTable,
+  notices as noticesTable,
+  type NoticesRow,
+} from '../data/schema.generated.ts'
 import { createFakeNotices, type FakeNotices } from '../mail/fake-notices.server.ts'
 import { createReminders } from './reminders.server.ts'
 
@@ -64,8 +72,9 @@ async function run(at: Temporal.Instant): Promise<{ error: string | null; sent: 
   return { error, sent: notices.outbox.slice(before).map(({ kind, to }) => `${kind} ${to}`) }
 }
 
-async function execute(statement: ReturnType<typeof sql>): Promise<void> {
-  await opened!.database.exec(statement)
+/** Writes `count` e-mails of `kind` that left for the first meeting at `at`. */
+async function send(count: number, kind: NoticesRow['kind'], at: Temporal.Instant): Promise<void> {
+  await insertSentNotices(opened!.database, { at, count, key, kind, organiser: JAKUB })
 }
 
 async function vote(email: string): Promise<void> {
@@ -118,7 +127,11 @@ describe('reminding of a vote that ends', () => {
   it('leaves out who was reminded by hand in the last 24 hours', async () => {
     let byHand = await meetings.remind({ at: on(5, '20:00'), key })
     assert.equal(byHand.status, 'written')
-    await execute(sql`UPDATE notices SET status = 'sent' WHERE kind = 'reminder'`)
+    await opened!.database.updateMany(
+      noticesTable,
+      { status: 'sent' },
+      { where: { kind: 'reminder' } },
+    )
     assert.deepEqual((await run(on(6))).sent, [])
   })
 
@@ -128,9 +141,9 @@ describe('reminding of a vote that ends', () => {
     assert.equal(failed.error, 'E-mails not confirmed: 3')
     assert.equal(failed.summary, '{"skippedMeetings":0,"unconfirmed":3}')
     let written = await opened!.database.exec(
-      sql`SELECT mail_key FROM notices WHERE kind = 'reminder' ORDER BY rowid`,
+      sql`SELECT * FROM notices WHERE kind = 'reminder' ORDER BY rowid`,
     )
-    let keys = (written.rows ?? []).map((row) => String(row['mail_key']))
+    let keys = readTableRows(noticesTable, written).map((row) => row.mail_key)
 
     notices.setMode('answers')
     let again = await run(on(6, '08:01'))
@@ -144,33 +157,28 @@ describe('reminding of a vote that ends', () => {
 
   it('finishes a run that was cut off, once what it left cannot be on its way', async () => {
     await remind(on(6))
-    await execute(
-      sql`UPDATE notices SET status = 'pending'
-        WHERE kind = 'reminder' AND invitee_id IN (SELECT id FROM invitees WHERE email = ${GUEST})`,
+    let { database } = opened!
+    let guest = await database.findOne(invitees, { where: { email: GUEST, meeting_key: key } })
+    await database.updateMany(
+      noticesTable,
+      { status: 'pending' },
+      { where: { invitee_id: guest!.id, kind: 'reminder' } },
     )
     /* Until then the run says of it that it is not confirmed. */
     assert.deepEqual(await run(on(6, '08:14')), { error: 'E-mails not confirmed: 1', sent: [] })
     /* It had arrived, so the mail service knows its key: confirmed now, and mailed to nobody. */
     assert.deepEqual(await run(on(6, '08:15')), { error: null, sent: [] })
-    let left = await opened!.database.exec(
-      sql`SELECT id FROM notices WHERE kind = 'reminder' AND status <> 'sent'`,
-    )
-    assert.equal(left.rows?.length, 0)
+    let left = await database.count(noticesTable, {
+      where: and(eq(noticesTable.kind, 'reminder'), ne(noticesTable.status, 'sent')),
+    })
+    assert.equal(left, 0)
   })
 
   it('sends again an e-mail already counted in a day that is over the cap', async () => {
     notices.setMode('fails')
     await remind(on(6))
     notices.setMode('answers')
-    await execute(
-      sql`WITH RECURSIVE counted (n) AS (
-          SELECT 1 UNION ALL SELECT n + 1 FROM counted WHERE n < ${NOTICES_PER_DAY}
-        )
-        INSERT INTO notices (id, mail_key, meeting_key, invitee_id, organiser_email, kind, status, created_at)
-        SELECT 'c' || substr(lower(hex(randomblob(12))), 1, 23), 'c' || substr(lower(hex(randomblob(12))), 1, 23), ${key}, (SELECT id FROM invitees WHERE meeting_key = ${key} LIMIT 1), ${JAKUB},
-          'cancellation', 'sent', ${on(6, '09:00').toString({ smallestUnit: 'millisecond' })}
-        FROM counted`,
-    )
+    await send(NOTICES_PER_DAY, 'cancellation', on(6, '09:00'))
     assert.deepEqual(await run(on(6, '10:00')), { error: null, sent: TO_VOTERS })
   })
 
@@ -178,16 +186,8 @@ describe('reminding of a vote that ends', () => {
     t.mock.method(console, 'error', () => {})
     let other = await created('Výbor · prosinec')
     /* The organiser of the first one alone has spent the day. */
-    await execute(sql`UPDATE meetings SET organiser_email = ${EVA} WHERE key = ${other}`)
-    await execute(
-      sql`WITH RECURSIVE counted (n) AS (
-          SELECT 1 UNION ALL SELECT n + 1 FROM counted WHERE n < ${NOTICES_PER_DAY - 2}
-        )
-        INSERT INTO notices (id, mail_key, meeting_key, invitee_id, organiser_email, kind, status, created_at)
-        SELECT 'c' || substr(lower(hex(randomblob(12))), 1, 23), 'c' || substr(lower(hex(randomblob(12))), 1, 23), ${key}, (SELECT id FROM invitees WHERE meeting_key = ${key} LIMIT 1), ${JAKUB},
-          'link-again', 'sent', ${on(6, '07:00').toString({ smallestUnit: 'millisecond' })}
-        FROM counted`,
-    )
+    await opened!.database.update(meetingsTable, { key: other }, { organiser_email: EVA })
+    await send(NOTICES_PER_DAY - 2, 'link-again', on(6, '07:00'))
     let { error, sent } = await run(on(6))
     assert.equal(error, 'Meetings not reminded: 1')
     assert.equal(errors.length, 1)

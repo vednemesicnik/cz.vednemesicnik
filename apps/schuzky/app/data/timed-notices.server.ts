@@ -1,14 +1,15 @@
 import type { Database } from 'remix/data-table'
-import { sql } from 'remix/data-table'
+import { and, eq, or, sql } from 'remix/data-table'
 import { oneAtATime } from '@vednemesicnik/server-kit/database.server.ts'
-import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
+import { readTableRows } from '@vednemesicnik/server-kit/row-reader.server.ts'
 
 import { cancelsOn, warnsOn } from '../domain/abandonment.ts'
-import { canConfirm } from '../domain/meeting-state.ts'
-import { parseStamp, pragueDate, pragueInstant, stamp, startOfPragueDay } from '../domain/time.ts'
-import { effectiveState, stateIn } from './meeting-moves.server.ts'
+import { canConfirm, type MeetingState } from '../domain/meeting-state.ts'
+import { pragueDate, pragueInstant, stamp, startOfPragueDay } from '../domain/time.ts'
+import { inviteesOf } from './invitees.server.ts'
+import { isReadAs, stateIn, stateOf } from './meeting-moves.server.ts'
 import {
-  hashToken,
+  insertGuestLink,
   newToken,
   NOTICES_PER_DAY,
   type PendingEmail,
@@ -16,6 +17,7 @@ import {
   writeNotice,
 } from './meetings.server.ts'
 import { noticesSince, type NoticeStatus } from './notices.server.ts'
+import { meetings, notices, type NoticesRow } from './schema.generated.ts'
 import { readTimedMeeting } from './timed-meeting.server.ts'
 
 /**
@@ -74,18 +76,12 @@ type WrittenNotice = {
   status: NoticeStatus
 }
 
-/**
- * The notice in the columns `id`, `status`, `created_at` and `mail_key`; `null` for a row without
- * one.
- */
-function writtenNotice(row: Record<string, unknown> | undefined): WrittenNotice | null {
-  let createdAt = parseStamp(row?.['created_at'])
-  if (row === undefined || createdAt === null) return null
+function writtenNotice(row: NoticesRow): WrittenNotice {
   return {
-    createdAt,
-    id: String(row['id']),
-    mailKey: String(row['mail_key']),
-    status: row['status'] as NoticeStatus,
+    createdAt: Temporal.Instant.from(row.created_at),
+    id: row.id,
+    mailKey: row.mail_key,
+    status: row.status,
   }
 }
 
@@ -111,98 +107,103 @@ type Recipient = { email: string; inviteeId: string; isGuest: boolean }
  * hash.
  */
 async function reopenNotice(
-  db: Database,
+  transaction: Database,
   notice: WrittenNotice,
   recipient: Recipient,
   at: Temporal.Instant,
 ): Promise<PendingEmail> {
-  let token: string | null = null
-  if (recipient.isGuest) {
-    token = newToken()
-    await db.exec(
-      sql`INSERT INTO guest_links (id, invitee_id, token_hash, created_at)
-        VALUES (${newRowId()}, ${recipient.inviteeId}, ${hashToken(token)}, ${stamp(at)})`,
-    )
-  }
-  await db.exec(
-    sql`UPDATE notices SET status = 'pending', created_at = ${stamp(at)} WHERE id = ${notice.id}`,
-  )
+  let token = recipient.isGuest ? newToken() : null
+  if (token !== null) await insertGuestLink(transaction, recipient.inviteeId, token, at)
+  await transaction.update(notices, notice.id, { created_at: stamp(at), status: 'pending' })
   return { ...recipient, mailKey: notice.mailKey, noticeId: notice.id, token }
 }
 
 /** The meeting's newest notice of `kind` written on the Prague day `since` or later. */
 async function latestNotice(
-  db: Database,
+  database: Database,
   key: string,
   kind: OrganiserNotice['kind'],
   since: Temporal.PlainDate,
 ): Promise<WrittenNotice | null> {
   let from = pragueInstant(since.toPlainDateTime())
-  let found = await db.exec(
-    sql`SELECT id, status, created_at, mail_key FROM notices
+  /* In SQL, because the builder has no `rowid`, which tells two of one moment apart. */
+  let found = await database.exec(
+    sql`SELECT * FROM notices
       WHERE meeting_key = ${key} AND kind = ${kind} AND created_at >= ${stamp(from)}
       ORDER BY created_at DESC, rowid DESC LIMIT 1`,
   )
-  return writtenNotice(found.rows?.[0])
+  let [latest] = readTableRows(notices, found)
+  return latest === undefined ? null : writtenNotice(latest)
+}
+
+/**
+ * The reminder that counts for each invitee of meeting `key` among those written after `since`: one
+ * that left before any other, then the newest.
+ */
+async function remindersSince(
+  database: Database,
+  key: string,
+  since: Temporal.Instant,
+): Promise<Map<string | null, WrittenNotice>> {
+  /* In SQL, because the builder orders by no comparison and has no `rowid`. */
+  let found = await database.exec(
+    sql`SELECT * FROM notices
+      WHERE meeting_key = ${key} AND kind = 'reminder' AND created_at > ${stamp(since)}
+      ORDER BY status = 'sent' DESC, created_at DESC, rowid DESC`,
+  )
+  let counting = new Map<string | null, WrittenNotice>()
+  for (let row of readTableRows(notices, found)) {
+    if (!counting.has(row.invitee_id)) counting.set(row.invitee_id, writtenNotice(row))
+  }
+  return counting
 }
 
 export function createTimedNoticeStore(database: Database): TimedNoticeStore {
   return {
     async due(at) {
       let today = pragueDate(at)
-      let found = await database.exec(
-        sql`SELECT key, state FROM (
-            SELECT key, deadline, ${effectiveState(today)} AS state FROM meetings
-          )
-          WHERE state = 'pick'
-            OR (state = 'voting' AND deadline = ${today.add({ days: 1 }).toString()})
-          ORDER BY deadline, key`,
-      )
-      let keysIn = (state: string) =>
-        (found.rows ?? []).filter((row) => row['state'] === state).map((row) => String(row['key']))
+      let tomorrow = today.add({ days: 1 }).toString()
+      let found = await database.findMany(meetings, {
+        orderBy: [
+          ['deadline', 'asc'],
+          ['key', 'asc'],
+        ],
+        where: or(
+          isReadAs(['pick'], today),
+          and(eq(meetings.state, 'voting'), eq(meetings.deadline, tomorrow)),
+        ),
+      })
+      let keysIn = (state: MeetingState) =>
+        found.filter((row) => stateOf(row, today) === state).map((row) => row.key)
       return { organisers: keysIn('pick'), voters: keysIn('voting') }
     },
 
     remindVoters({ at, key }) {
       return oneAtATime(database, () =>
-        database.transaction(async (db): Promise<VotersReminded> => {
+        database.transaction(async (transaction): Promise<VotersReminded> => {
           let nobody: VotersReminded = { reminders: [], status: 'written', unsettled: 0 }
-          let meeting = await readTimedMeeting(db, key)
+          let meeting = await readTimedMeeting(transaction, key)
           let isLastDayTomorrow =
             meeting?.deadline.equals(pragueDate(at).add({ days: 1 })) === true &&
-            (await stateIn(db, key, at)) === 'voting'
+            (await stateIn(transaction, key, at)) === 'voting'
           if (meeting === null || !isLastDayTomorrow) return nobody
 
-          let found = await db.exec(
-            sql`SELECT invitees.id AS invitee_id, invitees.email, people.kind,
-                notices.id, notices.status, notices.created_at, notices.mail_key
-              FROM invitees
-              JOIN people ON people.email = invitees.email
-              LEFT JOIN notices ON notices.id = (
-                SELECT latest.id FROM notices AS latest
-                WHERE latest.meeting_key = ${key} AND latest.invitee_id = invitees.id
-                  AND latest.kind = 'reminder'
-                  AND latest.created_at > ${stamp(at.subtract(REMINDER_INTERVAL))}
-                ORDER BY latest.status = 'sent' DESC, latest.created_at DESC, latest.rowid DESC
-                LIMIT 1
-              )
-              WHERE invitees.meeting_key = ${key} AND invitees.voted_at IS NULL
-                AND invitees.email <> ${meeting.organiser}
-              ORDER BY invitees.rowid`,
-          )
-          let voters = (found.rows ?? []).map((row) => ({
-            last: writtenNotice(row),
-            recipient: {
-              email: String(row['email']),
-              inviteeId: String(row['invitee_id']),
-              isGuest: row['kind'] === 'guest',
-            },
-          }))
+          let reminded = await remindersSince(transaction, key, at.subtract(REMINDER_INTERVAL))
+          let voters = (await inviteesOf(transaction, key))
+            .filter((invitee) => invitee.votedAt === null && invitee.email !== meeting.organiser)
+            .map((invitee) => ({
+              last: reminded.get(invitee.id) ?? null,
+              recipient: {
+                email: invitee.email,
+                inviteeId: invitee.id,
+                isGuest: invitee.kind === 'guest',
+              },
+            }))
           let unsettled = voters.filter(({ last }) => isUnsettled(last, at)).length
           let recipients = voters.filter(({ last }) => last === null || isUnconfirmed(last, at))
 
           let today = startOfPragueDay(at)
-          let sent = await noticesSince(db, meeting.organiser, today)
+          let sent = await noticesSince(transaction, meeting.organiser, today)
           /* A row written today is in `sent` already, and opening it again adds none. */
           let added = recipients.filter(
             ({ last }) => last === null || Temporal.Instant.compare(last.createdAt, today) < 0,
@@ -219,14 +220,14 @@ export function createTimedNoticeStore(database: Database): TimedNoticeStore {
           for (let { last, recipient } of recipients) {
             reminders.push(
               last === null
-                ? await writeNotice(db, {
+                ? await writeNotice(transaction, {
                     ...recipient,
                     at,
                     key,
                     kind: 'reminder',
                     organiser: meeting.organiser,
                   })
-                : await reopenNotice(db, last, recipient, at),
+                : await reopenNotice(transaction, last, recipient, at),
             )
           }
           return { reminders, status: 'written', unsettled }
@@ -236,21 +237,26 @@ export function createTimedNoticeStore(database: Database): TimedNoticeStore {
 
     tellOrganiser({ at, key }) {
       return oneAtATime(database, () =>
-        database.transaction(async (db): Promise<OrganiserNotice | 'unsettled' | null> => {
-          let meeting = await readTimedMeeting(db, key)
-          if (meeting === null || (await stateIn(db, key, at)) !== 'pick') return null
+        database.transaction(async (transaction): Promise<OrganiserNotice | 'unsettled' | null> => {
+          let meeting = await readTimedMeeting(transaction, key)
+          if (meeting === null || (await stateIn(transaction, key, at)) !== 'pick') return null
 
           let today = pragueDate(at)
           let { inviteeId, organiser } = meeting
           let recipient = { email: organiser, inviteeId, isGuest: false }
           let write = async (kind: OrganiserNotice['kind'], last: WrittenNotice | null) =>
             last !== null && isUnconfirmed(last, at)
-              ? reopenNotice(db, last, recipient, at)
-              : writeNotice(db, { ...recipient, at, key, kind, organiser })
+              ? reopenNotice(transaction, last, recipient, at)
+              : writeNotice(transaction, { ...recipient, at, key, kind, organiser })
 
           if (meeting.slots.some((slot) => canConfirm('pick', slot.startsAt, at))) {
             /* Only since voting ended last: an extended vote starts the reminders over. */
-            let last = await latestNotice(db, key, 'pick-date', meeting.deadline.add({ days: 1 }))
+            let last = await latestNotice(
+              transaction,
+              key,
+              'pick-date',
+              meeting.deadline.add({ days: 1 }),
+            )
             if (isUnsettled(last, at)) return 'unsettled'
             let isDue =
               last === null ||
@@ -261,7 +267,7 @@ export function createTimedNoticeStore(database: Database): TimedNoticeStore {
           }
 
           if (Temporal.PlainDate.compare(today, warnsOn(meeting)) < 0) return null
-          let last = await latestNotice(db, key, 'cancellation-warning', warnsOn(meeting))
+          let last = await latestNotice(transaction, key, 'cancellation-warning', warnsOn(meeting))
           if (isUnsettled(last, at)) return 'unsettled'
           if (last !== null && !isUnconfirmed(last, at)) return null
           return {

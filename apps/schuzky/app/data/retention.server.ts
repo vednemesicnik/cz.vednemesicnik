@@ -1,8 +1,10 @@
 import type { Database } from 'remix/data-table'
 import { sql } from 'remix/data-table'
 import { oneAtATime } from '@vednemesicnik/server-kit/database.server.ts'
+import { readRow } from '@vednemesicnik/server-kit/row-reader.server.ts'
 
 import type { EventReference } from '../calendar/calendar.server.ts'
+import { MEETING_STATES } from '../domain/meeting-state.ts'
 import { pragueDate, pragueInstant, pragueWallClock, stamp } from '../domain/time.ts'
 import { effectiveState } from './meeting-moves.server.ts'
 
@@ -55,14 +57,17 @@ export async function expiredEvents(
       WHERE ${isExpired(at)}
       ORDER BY meetings.key`,
   )
-  return (found.rows ?? []).map((row) => ({
-    isCancelled: row['state'] === 'cancelled',
-    key: String(row['key']),
-    reference: {
-      calendarId: String(row['calendar_id'] ?? ''),
-      eventId: String(row['event_id']),
-    },
-  }))
+  return (found.rows ?? []).map((row) => {
+    let expired = readRow('meetings', row)
+    return {
+      isCancelled: expired.oneOf('state', MEETING_STATES) === 'cancelled',
+      key: expired.text('key'),
+      reference: {
+        calendarId: expired.optionalText('calendar_id') ?? '',
+        eventId: expired.text('event_id'),
+      },
+    }
+  })
 }
 
 /**
@@ -100,19 +105,19 @@ export function deleteExpiredMeeting(
 export function deleteExpired(database: Database, at: Temporal.Instant): Promise<void> {
   let today = pragueDate(at)
   return oneAtATime(database, () =>
-    database.transaction(async (db) => {
-      await db.exec(
+    database.transaction(async (transaction) => {
+      await transaction.exec(
         sql`DELETE FROM meetings
           WHERE ${isExpired(at)} AND NOT EXISTS (
             SELECT 1 FROM calendar_events
             WHERE calendar_events.meeting_key = meetings.key
               AND calendar_events.deleted_at IS NULL)`,
       )
-      await db.exec(
+      await transaction.exec(
         sql`DELETE FROM people
           WHERE NOT EXISTS (SELECT 1 FROM invitees WHERE invitees.email = people.email)`,
       )
-      await db.exec(
+      await transaction.exec(
         sql`DELETE FROM pending_votes
           WHERE confirmed_at IS NULL
             AND created_at <= ${stamp(at.subtract(PENDING_VOTE_KEPT))}
@@ -125,7 +130,7 @@ export function deleteExpired(database: Database, at: Temporal.Instant): Promise
                     SELECT 1 FROM slots WHERE slots.meeting_key = meetings.key
                       AND date(slots.starts_at) > ${today.toString()})))))`,
       )
-      await db.exec(
+      await transaction.exec(
         sql`DELETE FROM pending_votes
           WHERE confirmed_at IS NOT NULL AND NOT EXISTS (
             SELECT 1 FROM open_links JOIN invitees ON invitees.meeting_key = open_links.meeting_key

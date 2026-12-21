@@ -1,5 +1,4 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
-import { sql } from 'remix/data-table'
 import { afterEach, beforeEach, describe, it } from 'remix/test'
 
 import { longDay, now, stamp } from '../../domain/time.ts'
@@ -33,11 +32,13 @@ import {
   KAREL,
   keyOf,
   leaveEmails,
+  moveSlot,
   openEdit,
   organiser,
   plain,
   saveEdit,
   setDeadline,
+  setMeeting,
   signedIn,
   slotIdsOf,
   startMeetings,
@@ -45,8 +46,6 @@ import {
   testApp,
   vote,
   votesOf,
-  write,
-  yesterday,
 } from './meeting-steps.server.ts'
 
 /** Sends _Zrušit schůzku_ from its dialog, or from `from` when the dialog is drawn no more. */
@@ -137,7 +136,7 @@ describe('Cancelling a meeting before its date is confirmed (14q–14v)', () => 
     let [first] = await slotIdsOf(jakub, key)
     await vote(jakub, key, ['yes', 'yes'])
     await vote(await signedIn(EVA), key, ['yes', 'no'])
-    await write(sql`UPDATE slots SET starts_at = ${yesterday()} WHERE id = ${first!}`)
+    await moveSlot(first!)
 
     let answer = await cancelMeeting(jakub, key)
     assert.equal(answer.status, 303)
@@ -386,10 +385,7 @@ describe('Cancelling a meeting before its date is confirmed (14q–14v)', () => 
     let invitation = guestLinkPath(key)
     await cancelMeeting(jakub, key)
     let cancelledDaysAgo = (days: number) =>
-      write(
-        sql`UPDATE meetings SET cancelled_at = ${stamp(now().subtract({ hours: 24 * days }))}
-          WHERE key = ${key}`,
-      )
+      setMeeting(key, { cancelled_at: stamp(now().subtract({ hours: 24 * days })) })
 
     for (let path of [invitation, guestLinkPath(key)]) {
       await cancelledDaysAgo(13)

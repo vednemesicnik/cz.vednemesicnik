@@ -1,10 +1,10 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { WAITING_BODY_LIMIT } from '@vednemesicnik/server-kit/portal-waiting.server.ts'
 import { signEnvelope } from '@vednemesicnik/server-kit/signed-envelope.server.ts'
-import { sql } from 'remix/data-table'
 import { afterEach, describe, it } from 'remix/test'
 
 import { openDatabase } from '../../../data/database.server.ts'
+import { meetings, type MeetingsRow } from '../../../data/schema.generated.ts'
 import type { Environment } from '../../../environment.server.ts'
 import { now, pragueDate } from '../../../domain/time.ts'
 import { routes } from '../../../routes.ts'
@@ -117,14 +117,9 @@ async function vote(browser: Browser, key: string): Promise<void> {
 async function update(app: TestApp, key: string, change: 'cancelled' | 'confirmed' | 'ended') {
   let opened = openDatabase(app.databaseFile)
   try {
-    if (change === 'ended') {
-      let yesterday = inDays(-1)
-      await opened.database.exec(
-        sql`UPDATE meetings SET deadline = ${yesterday} WHERE key = ${key}`,
-      )
-    } else {
-      await opened.database.exec(sql`UPDATE meetings SET state = ${change} WHERE key = ${key}`)
-    }
+    let changes: Partial<MeetingsRow> =
+      change === 'ended' ? { deadline: inDays(-1) } : { state: change }
+    await opened.database.update(meetings, { key }, changes)
   } finally {
     await opened.close()
   }

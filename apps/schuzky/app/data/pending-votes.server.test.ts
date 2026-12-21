@@ -1,9 +1,9 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
-import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
-import { sql } from 'remix/data-table'
+import { eq, inList } from 'remix/data-table'
 import { after, beforeEach, describe, it } from 'remix/test'
 
 import { migrateDatabase, type OpenDatabase, openDatabase } from './database.server.ts'
+import { fillInvitees } from './filler-rows.server.ts'
 import { createGuestLinkStore, type GuestLinkStore } from './guest-links.server.ts'
 import {
   createMeetingStore,
@@ -20,6 +20,15 @@ import {
   type PendingVoteStore,
   type SubmitResult,
 } from './pending-votes.server.ts'
+import {
+  invitees,
+  meetings as meetingsTable,
+  notices,
+  pendingVotes,
+  people,
+  slots,
+  votes,
+} from './schema.generated.ts'
 
 /*
  * A visitor's vote through the open link: the form's send (`PendingVoteStore`) and the opening
@@ -80,18 +89,16 @@ async function sent(result: Promise<SubmitResult>) {
   return answer
 }
 
-async function rows(query: ReturnType<typeof sql>) {
-  return (await opened!.database.exec(query)).rows ?? []
-}
-
 async function votesOf(meetingKey: string, email: string): Promise<string[]> {
-  let found = await rows(
-    sql`SELECT votes.value FROM votes JOIN invitees ON invitees.id = votes.invitee_id
-      JOIN slots ON slots.id = votes.slot_id
-      WHERE invitees.meeting_key = ${meetingKey} AND invitees.email = ${email}
-      ORDER BY slots.starts_at`,
-  )
-  return found.map((row) => String(row['value']))
+  let found = await opened!.database
+    .query(votes)
+    .join(invitees, eq(invitees.id, votes.invitee_id))
+    .join(slots, eq(slots.id, votes.slot_id))
+    .where({ 'invitees.email': email, 'invitees.meeting_key': meetingKey })
+    .orderBy(slots.starts_at)
+    .select({ value: votes.value })
+    .all()
+  return found.map((row) => row.value)
 }
 
 describe('the open link’s pending votes', () => {
@@ -123,16 +130,14 @@ describe('the open link’s pending votes', () => {
       [JAKUB, GUEST],
     )
     assert.equal(found?.votes.length, 0)
-    let notice = await rows(
-      sql`SELECT invitee_id, kind, status FROM notices WHERE id = ${result.noticeId}`,
+    let notice = await opened!.database.find(notices, result.noticeId)
+    assert.deepEqual(
+      [notice?.invitee_id, notice?.kind, notice?.status],
+      [null, 'vote-confirmation', 'pending'],
     )
-    assert.deepEqual(notice, [{ invitee_id: null, kind: 'vote-confirmation', status: 'pending' }])
-    let invitations = (
-      await rows(sql`SELECT COUNT(*) AS n FROM notices WHERE kind = 'invitation'`)
-    )[0]
     assert.equal(
       await noticesSince(opened!.database, JAKUB, AT.subtract({ hours: 1 })),
-      Number(invitations?.['n']),
+      await opened!.database.count(notices, { where: { kind: 'invitation' } }),
     )
 
     let row = await pending.find(result.pendingId, meeting.key)
@@ -233,14 +238,12 @@ describe('the open link’s pending votes', () => {
   it('refuses a link off or replaced, voting over, and a full meeting for every address', async () => {
     let { linkKey, meeting } = await created()
     let ballot = ballotOf(meeting, KLARA)
-    await opened!.database.exec(sql`UPDATE meetings SET state = 'pick' WHERE key = ${meeting.key}`)
+    await opened!.database.update(meetingsTable, { key: meeting.key }, { state: 'pick' })
     assert.deepEqual(await pending.submit({ at: AT, ballot, linkKey, meeting }), {
       ended: { deadline: meeting.deadline, reason: 'voting-over' },
       status: 'ended',
     })
-    await opened!.database.exec(
-      sql`UPDATE meetings SET state = 'voting' WHERE key = ${meeting.key}`,
-    )
+    await opened!.database.update(meetingsTable, { key: meeting.key }, { state: 'voting' })
     /* The day after the deadline, read as PickDate with nothing written. */
     let dayAfter = Temporal.Instant.from('2026-12-08T09:00:00Z')
     assert.deepEqual(await pending.submit({ at: dayAfter, ballot, linkKey, meeting }), {
@@ -248,13 +251,7 @@ describe('the open link’s pending votes', () => {
       status: 'ended',
     })
 
-    for (let index = 2; index < 60; index += 1) {
-      let email = `clen-${index}@vednemesicnik.test`
-      await opened!.database.exec(sql`INSERT INTO people (email, kind) VALUES (${email}, 'domain')`)
-      await opened!.database.exec(
-        sql`INSERT INTO invitees (id, meeting_key, email) VALUES (${newRowId()}, ${meeting.key}, ${email})`,
-      )
-    }
+    await fillInvitees(opened!.database, meeting.key, 60)
     for (let email of [KLARA, GUEST]) {
       assert.deepEqual(
         await pending.submit({ at: AT, ballot: ballotOf(meeting, email), linkKey, meeting }),
@@ -332,7 +329,7 @@ describe('confirming a pending vote (17f)', () => {
 
   it('replaces an invited guest’s vote, keeps their name and their earlier link', async () => {
     let { guestToken, linkKey, meeting } = await created()
-    await opened!.database.exec(sql`UPDATE people SET name = 'Ondra' WHERE email = ${GUEST}`)
+    await opened!.database.update(people, { email: GUEST }, { name: 'Ondra' })
     let { token } = await sent(
       pending.submit({ at: AT, ballot: ballotOf(meeting, GUEST, ['no', 'no']), linkKey, meeting }),
     )
@@ -395,9 +392,7 @@ describe('confirming a pending vote (17f)', () => {
       status: 'replaced',
     })
 
-    await opened!.database.exec(
-      sql`UPDATE meetings SET state = 'cancelled' WHERE key = ${meeting.key}`,
-    )
+    await opened!.database.update(meetingsTable, { key: meeting.key }, { state: 'cancelled' })
     assert.deepEqual(
       await links.confirm({ at: AT, domain: DOMAIN, meeting, token: second.token }),
       {
@@ -405,17 +400,9 @@ describe('confirming a pending vote (17f)', () => {
         status: 'refused',
       },
     )
-    await opened!.database.exec(
-      sql`UPDATE meetings SET state = 'voting' WHERE key = ${meeting.key}`,
-    )
+    await opened!.database.update(meetingsTable, { key: meeting.key }, { state: 'voting' })
 
-    for (let index = 2; index < 60; index += 1) {
-      let email = `clen-${index}@vednemesicnik.test`
-      await opened!.database.exec(sql`INSERT INTO people (email, kind) VALUES (${email}, 'domain')`)
-      await opened!.database.exec(
-        sql`INSERT INTO invitees (id, meeting_key, email) VALUES (${newRowId()}, ${meeting.key}, ${email})`,
-      )
-    }
+    let added = await fillInvitees(opened!.database, meeting.key, 60)
     assert.deepEqual(
       await links.confirm({ at: AT, domain: DOMAIN, meeting, token: second.token }),
       {
@@ -423,7 +410,7 @@ describe('confirming a pending vote (17f)', () => {
         status: 'refused',
       },
     )
-    await opened!.database.exec(sql`DELETE FROM invitees WHERE email LIKE 'clen-%'`)
+    await opened!.database.deleteMany(invitees, { where: inList(invitees.email, added) })
     await openLinks.turnOff({ at: AT, meetingKey: meeting.key, replacing: meeting.openLink!.id })
     assert.deepEqual(
       await links.confirm({ at: AT, domain: DOMAIN, meeting, token: second.token }),
@@ -443,13 +430,7 @@ describe('confirming a pending vote (17f)', () => {
     let { token } = await sent(
       pending.submit({ at: AT, ballot: ballotOf(meeting, GUEST), linkKey, meeting }),
     )
-    for (let index = 2; index < 60; index += 1) {
-      let email = `clen-${index}@vednemesicnik.test`
-      await opened!.database.exec(sql`INSERT INTO people (email, kind) VALUES (${email}, 'domain')`)
-      await opened!.database.exec(
-        sql`INSERT INTO invitees (id, meeting_key, email) VALUES (${newRowId()}, ${meeting.key}, ${email})`,
-      )
-    }
+    await fillInvitees(opened!.database, meeting.key, 60)
     assert.equal(
       (await links.confirm({ at: AT, domain: DOMAIN, meeting, token })).status,
       'recorded',
@@ -461,13 +442,13 @@ describe('confirming a pending vote (17f)', () => {
     let { token } = await sent(
       pending.submit({ at: AT, ballot: ballotOf(meeting, KLARA), linkKey, meeting }),
     )
-    await opened!.database.exec(sql`DELETE FROM slots WHERE id = ${meeting.slots[0]!.id}`)
+    await opened!.database.delete(slots, meeting.slots[0]!.id)
     await links.confirm({ at: AT, domain: DOMAIN, meeting, token })
     assert.deepEqual(await votesOf(meeting.key, KLARA), ['no'])
 
-    await opened!.database.exec(
-      sql`DELETE FROM invitees WHERE meeting_key = ${meeting.key} AND email = ${KLARA}`,
-    )
+    await opened!.database.deleteMany(invitees, {
+      where: { email: KLARA, meeting_key: meeting.key },
+    })
     assert.deepEqual(await links.confirm({ at: AT, domain: DOMAIN, meeting, token }), {
       status: 'none',
     })
@@ -486,7 +467,7 @@ describe('confirming a pending vote (17f)', () => {
       let inviteeId = found.invitees.find((each) => each.email === email)!.id
       assert.equal(await meetings.removeJoined({ at: AT, inviteeId, key: meeting.key }), 'removed')
 
-      assert.deepEqual(await rows(sql`SELECT id FROM pending_votes WHERE email = ${email}`), [])
+      assert.equal(await opened!.database.count(pendingVotes, { where: { email } }), 0)
       assert.deepEqual(await links.confirm(opening), { status: 'none' })
       assert.equal((await links.resolve(meeting, token, AT)).status, 'unknown')
 
@@ -503,7 +484,7 @@ describe('confirming a pending vote (17f)', () => {
     let result = await sent(
       pending.submit({ at: AT, ballot: ballotOf(meeting, KLARA), linkKey, meeting }),
     )
-    await opened!.database.exec(sql`DELETE FROM slots WHERE meeting_key = ${meeting.key}`)
+    await opened!.database.deleteMany(slots, { where: { meeting_key: meeting.key } })
     let opening = { at: AT, domain: DOMAIN, meeting, token: result.token }
     assert.deepEqual(await links.confirm(opening), {
       email: KLARA,
@@ -529,7 +510,7 @@ describe('confirming a pending vote (17f)', () => {
     })
     let ballot = { choices: new Map([[second!.id, 'yes' as const]]), email: GUEST, name: 'Ondra' }
     let result = await sent(pending.submit({ at: AT, ballot, linkKey, meeting }))
-    await opened!.database.exec(sql`DELETE FROM slots WHERE id = ${second!.id}`)
+    await opened!.database.delete(slots, second!.id)
 
     let later = AT.add({ hours: 1 })
     let opening = { at: later, domain: DOMAIN, meeting, token: result.token }

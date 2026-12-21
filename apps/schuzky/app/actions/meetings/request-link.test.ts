@@ -1,8 +1,7 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
-import { sql } from 'remix/data-table'
 import { afterEach, beforeEach, describe, it } from 'remix/test'
 
-import { openDatabase } from '../../data/database.server.ts'
+import { notices } from '../../data/schema.generated.ts'
 import { MARIE, textOf } from '../../test-app.server.ts'
 import { linkClientLimitMessage, linkLimitMessage } from './guest-link-text.ts'
 import {
@@ -11,6 +10,7 @@ import {
   guestBrowser,
   guestLinkPath,
   keyOf,
+  onDatabase,
   organiser,
   requestLink,
   startMeetings,
@@ -71,15 +71,13 @@ describe('A guest’s personal link (10b, 10c, 13b)', () => {
     assert.equal(response.status, 303)
     await new Promise((resolve) => setImmediate(resolve))
 
-    let opened = openDatabase(testApp.databaseFile)
-    try {
-      let result = await opened.database.exec(
-        sql`SELECT status FROM notices WHERE kind = 'link-again' AND meeting_key = ${key}`,
-      )
-      assert.deepEqual(result.rows, [{ status: 'failed' }])
-    } finally {
-      await opened.close()
-    }
+    let written = await onDatabase((database) =>
+      database.findMany(notices, { where: { kind: 'link-again', meeting_key: key } }),
+    )
+    assert.deepEqual(
+      written.map((notice) => notice.status),
+      ['failed'],
+    )
     let reported = testApp.errors.filter((each) => each.area === 'mail')
     assert.equal(reported.length, 1)
     assert.doesNotMatch(String(reported[0]?.error), /@|\/i\//)

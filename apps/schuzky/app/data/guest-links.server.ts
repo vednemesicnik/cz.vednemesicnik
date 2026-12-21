@@ -1,5 +1,5 @@
 import type { Database } from 'remix/data-table'
-import { sql } from 'remix/data-table'
+import { and, eq, gt, isNull } from 'remix/data-table'
 import { oneAtATime } from '@vednemesicnik/server-kit/database.server.ts'
 import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 
@@ -9,6 +9,7 @@ import { type SharedLinkEnd, votingEndOf } from '../domain/shared-link-end.ts'
 import { stamp, startOfPragueDay } from '../domain/time.ts'
 import {
   hashToken,
+  insertGuestLink,
   type Meeting,
   newToken,
   NOTICES_PER_DAY,
@@ -19,6 +20,16 @@ import { stateIn } from './meeting-moves.server.ts'
 import { insertNotice, noticesSince } from './notices.server.ts'
 import { isReplaced } from './open-links.server.ts'
 import { parseChoices } from './pending-votes.server.ts'
+import {
+  guestLinks,
+  invitees,
+  notices,
+  openLinks,
+  pendingVotes,
+  people,
+  votes,
+} from './schema.generated.ts'
+import { slotsOf } from './slots.server.ts'
 
 /**
  * A guest's way into one meeting (`security.md` § Guests and their links). `resolve` is the one
@@ -106,149 +117,118 @@ export function createGuestLinkStore(database: Database): GuestLinkStore {
       if (!TOKEN.test(token)) return Promise.resolve({ status: 'none' })
       let hash = hashToken(token)
       return oneAtATime(database, () =>
-        database.transaction(async (db): Promise<Confirmation> => {
-          let linked = await db.exec(sql`SELECT 1 FROM guest_links WHERE token_hash = ${hash}`)
-          if ((linked.rows ?? []).length > 0) return { status: 'none' }
-          let found = await db.exec(
-            sql`SELECT pending_votes.*, open_links.revoked_at AS link_revoked_at
-              FROM pending_votes JOIN open_links ON open_links.id = pending_votes.open_link_id
-              WHERE pending_votes.token_hash = ${hash}
-                AND open_links.meeting_key = ${meeting.key}`,
-          )
-          let pending = found.rows?.[0]
-          if (pending === undefined) return { status: 'none' }
-          let email = String(pending['email'])
+        database.transaction(async (transaction): Promise<Confirmation> => {
+          let linked = await transaction.findOne(guestLinks, { where: { token_hash: hash } })
+          if (linked !== null) return { status: 'none' }
+          let pending = await transaction.findOne(pendingVotes, { where: { token_hash: hash } })
+          if (pending === null) return { status: 'none' }
+          let link = await transaction.find(openLinks, pending.open_link_id)
+          if (link?.meeting_key !== meeting.key) return { status: 'none' }
+          let { email, name } = pending
           let kind: PersonKind = isOnDomainOf(email, domain) ? 'domain' : 'guest'
-          if (pending['confirmed_at'] !== null) {
+          if (pending.confirmed_at !== null) {
             /* A guest's link is in `guest_links` once confirmed; a row without it is of somebody
                the meeting does not invite, kept until the next retention, and the resolver
                answers it. */
             return kind === 'domain' ? { email, status: 'domain-again' } : { status: 'none' }
           }
 
-          let state = await stateIn(db, meeting.key, at)
+          let state = await stateIn(transaction, meeting.key, at)
           let votingEnd = votingEndOf(meeting, state ?? meeting.state, at)
           if (votingEnd !== null) return { ended: votingEnd, status: 'refused' }
-          let linkId = String(pending['open_link_id'])
-          if (pending['link_revoked_at'] !== null) {
-            let isNewer = await isReplaced(db, meeting.key, linkId)
+          if (link.revoked_at !== null) {
+            let isNewer = await isReplaced(transaction, meeting.key, link.id)
             return { ended: { reason: isNewer ? 'replaced' : 'off' }, status: 'refused' }
           }
-          if (pending['replaced_at'] !== null) return { status: 'replaced' }
+          if (pending.replaced_at !== null) return { status: 'replaced' }
 
-          let invited = await db.exec(
-            sql`SELECT id FROM invitees WHERE meeting_key = ${meeting.key} AND email = ${email}`,
-          )
-          let invitedId = invited.rows?.[0]?.['id']
-          let inviteeId = typeof invitedId === 'string' ? invitedId : newRowId()
-          if (invitedId === undefined) {
-            let counted = await db.exec(
-              sql`SELECT COUNT(*) AS n FROM invitees WHERE meeting_key = ${meeting.key}`,
-            )
-            if (Number(counted.rows?.[0]?.['n'] ?? 0) >= MAX_INVITEES) {
+          let invited = await transaction.findMany(invitees, {
+            where: { meeting_key: meeting.key },
+          })
+          let inviteeId = invited.find((invitee) => invitee.email === email)?.id
+          if (inviteeId === undefined) {
+            if (invited.length >= MAX_INVITEES) {
               return { ended: { reason: 'full' }, status: 'refused' }
             }
-            await db.exec(
-              sql`INSERT INTO people (email, name, kind) VALUES (${email}, ${String(pending['name'])},
-                  ${kind})
-                ON CONFLICT (email) DO NOTHING`,
-            )
-            await db.exec(
-              sql`INSERT INTO invitees (id, meeting_key, email, arrived_via)
-                VALUES (${inviteeId}, ${meeting.key}, ${email}, 'open-link')`,
-            )
+            await transaction
+              .query(people)
+              .upsert({ email, kind, name }, { conflictTarget: ['email'], update: {} })
+            inviteeId = newRowId()
+            await transaction.create(invitees, {
+              arrived_via: 'open-link',
+              email,
+              id: inviteeId,
+              meeting_key: meeting.key,
+            })
           }
           /* The e-mail never showed the typed name, so a name kept stays; a guest without one, such
              as an invited guest who never voted, takes the typed one. */
-          await db.exec(
-            sql`UPDATE people SET name = ${String(pending['name'])}
-              WHERE email = ${email} AND kind = 'guest' AND name IS NULL`,
+          await transaction.updateMany(
+            people,
+            { name },
+            { where: and(eq(people.email, email), eq(people.kind, 'guest'), isNull(people.name)) },
           )
 
           /* The dates removed since the send are skipped; one added since stays without a vote,
              as for anybody. */
-          let slots = await db.exec(sql`SELECT id FROM slots WHERE meeting_key = ${meeting.key}`)
-          let own = new Set((slots.rows ?? []).map((slot) => String(slot['id'])))
+          let own = new Set((await slotsOf(transaction, meeting.key)).map((slot) => slot.id))
           let choices = new Map(
-            [...parseChoices(pending['choices'])].filter(([slotId]) => own.has(slotId)),
+            [...parseChoices(pending.choices)].filter(([slotId]) => own.has(slotId)),
           )
-          if (choices.size > 0) await writeVote(db, inviteeId, choices, at)
-          await db.exec(
-            sql`UPDATE pending_votes SET confirmed_at = ${stamp(at)} WHERE id = ${String(pending['id'])}`,
-          )
-          if (kind === 'guest') {
-            await db.exec(
-              sql`INSERT INTO guest_links (id, invitee_id, token_hash, created_at)
-                VALUES (${newRowId()}, ${inviteeId}, ${hash}, ${stamp(at)})`,
-            )
-          }
+          if (choices.size > 0) await writeVote(transaction, inviteeId, choices, at)
+          await transaction.update(pendingVotes, pending.id, { confirmed_at: stamp(at) })
+          if (kind === 'guest') await insertGuestLink(transaction, inviteeId, token, at)
           if (choices.size > 0) return { email, kind, status: 'recorded' }
-          let earlier = await db.exec(
-            sql`SELECT 1 FROM votes WHERE invitee_id = ${inviteeId} LIMIT 1`,
-          )
-          let isStanding = (earlier.rows ?? []).length > 0
-          return { email, kind, status: isStanding ? 'vote-stands' : 'dates-gone' }
+          let earlier = await transaction.findOne(votes, { where: { invitee_id: inviteeId } })
+          return { email, kind, status: earlier === null ? 'dates-gone' : 'vote-stands' }
         }),
       )
     },
 
     async resolve(meeting, token, at) {
       if (!TOKEN.test(token)) return { status: 'unknown' }
-      let found = await database.exec(
-        sql`SELECT guest_links.revoked_at, invitees.id, invitees.email
-          FROM guest_links JOIN invitees ON invitees.id = guest_links.invitee_id
-          WHERE guest_links.token_hash = ${hashToken(token)}
-            AND invitees.meeting_key = ${meeting.key}`,
-      )
-      let row = found.rows?.[0]
-      if (row === undefined) return { status: 'unknown' }
+      let link = await database.findOne(guestLinks, { where: { token_hash: hashToken(token) } })
+      if (link === null) return { status: 'unknown' }
+      let invitee = await database.find(invitees, link.invitee_id)
+      if (invitee?.meeting_key !== meeting.key) return { status: 'unknown' }
 
       /* An ended meeting says so whichever of its links is opened: a newer link would not open
          it either. */
       let end = guestLinkEnd(meeting, at)
       if (end.status === 'ended') return { ending: end.ending, status: 'ended' }
-      if (row['revoked_at'] !== null) return { status: 'revoked' }
-      return {
-        email: String(row['email']),
-        endsAt: end.endsAt,
-        inviteeId: String(row['id']),
-        status: 'open',
-      }
+      if (link.revoked_at !== null) return { status: 'revoked' }
+      return { email: invitee.email, endsAt: end.endsAt, inviteeId: invitee.id, status: 'open' }
     },
 
     replace({ at, email, meeting }) {
       return oneAtATime(database, () =>
-        database.transaction(async (db): Promise<ReplaceResult> => {
-          let found = await db.exec(
-            sql`SELECT invitees.id FROM invitees JOIN people ON people.email = invitees.email
-              WHERE invitees.meeting_key = ${meeting.key} AND invitees.email = ${email}
-                AND people.kind = 'guest'`,
-          )
-          let invitee = found.rows?.[0]
-          if (invitee === undefined) return { status: 'not-invited' }
+        database.transaction(async (transaction): Promise<ReplaceResult> => {
+          let invitee = await transaction.findOne(invitees, {
+            where: { email, meeting_key: meeting.key },
+          })
+          let person = await transaction.find(people, { email })
+          if (invitee === null || person?.kind !== 'guest') return { status: 'not-invited' }
           if (guestLinkEnd(meeting, at).status === 'ended') return { status: 'ended' }
-          let inviteeId = String(invitee['id'])
-          let again = await db.exec(
-            sql`SELECT COUNT(*) AS count FROM notices
-              WHERE invitee_id = ${inviteeId} AND kind = 'link-again'
-                AND created_at > ${stamp(at.subtract({ hours: 24 }))}`,
-          )
-          if (Number(again.rows?.[0]?.['count'] ?? 0) >= LINK_AGAIN_PER_DAY) {
-            return { status: 'link-cap' }
-          }
-          let sent = await noticesSince(db, meeting.organiser, startOfPragueDay(at))
+          let inviteeId = invitee.id
+          let again = await transaction.count(notices, {
+            where: and(
+              eq(notices.invitee_id, inviteeId),
+              eq(notices.kind, 'link-again'),
+              gt(notices.created_at, stamp(at.subtract({ hours: 24 }))),
+            ),
+          })
+          if (again >= LINK_AGAIN_PER_DAY) return { status: 'link-cap' }
+          let sent = await noticesSince(transaction, meeting.organiser, startOfPragueDay(at))
           if (sent >= NOTICES_PER_DAY) return { status: 'notice-cap' }
 
           let token = newToken()
-          await db.exec(
-            sql`UPDATE guest_links SET revoked_at = ${stamp(at)}
-              WHERE invitee_id = ${inviteeId} AND revoked_at IS NULL`,
+          await transaction.updateMany(
+            guestLinks,
+            { revoked_at: stamp(at) },
+            { where: and(eq(guestLinks.invitee_id, inviteeId), isNull(guestLinks.revoked_at)) },
           )
-          await db.exec(
-            sql`INSERT INTO guest_links (id, invitee_id, token_hash, created_at)
-              VALUES (${newRowId()}, ${inviteeId}, ${hashToken(token)}, ${stamp(at)})`,
-          )
-          let notice = await insertNotice(db, {
+          await insertGuestLink(transaction, inviteeId, token, at)
+          let notice = await insertNotice(transaction, {
             at,
             inviteeId,
             kind: 'link-again',

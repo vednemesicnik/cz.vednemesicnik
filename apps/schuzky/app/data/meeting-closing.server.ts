@@ -1,12 +1,13 @@
 import type { Database } from 'remix/data-table'
-import { sql } from 'remix/data-table'
+import { and, eq, gte, isNull, lt } from 'remix/data-table'
 import { oneAtATime } from '@vednemesicnik/server-kit/database.server.ts'
 
 import { cancelsOn, warnsOn } from '../domain/abandonment.ts'
 import { pragueDate, pragueInstant, stamp, startOfPragueDay } from '../domain/time.ts'
 import { type AttemptSent, dropAttempt, hasLiveEvent } from './calendar-events.server.ts'
-import { DELETE_PENDING } from './event-delete.server.ts'
-import { effectiveState, move, stateIn } from './meeting-moves.server.ts'
+import { NO_DELETE_PENDING } from './event-delete.server.ts'
+import { isReadAs, move, stateIn } from './meeting-moves.server.ts'
+import { calendarEvents, meetings, notices } from './schema.generated.ts'
 import { readTimedMeeting } from './timed-meeting.server.ts'
 
 /**
@@ -41,32 +42,39 @@ export type MeetingClosingStore = {
  * counted for its present dates: a warning before dates that came later does not hold.
  */
 async function isWarned(
-  db: Database,
+  database: Database,
   key: string,
   since: Temporal.PlainDate,
   at: Temporal.Instant,
 ): Promise<boolean> {
-  let found = await db.exec(
-    sql`SELECT 1 FROM notices
-      WHERE meeting_key = ${key} AND kind = 'cancellation-warning' AND status = 'sent'
-        AND created_at >= ${stamp(pragueInstant(since.toPlainDateTime()))}
-        AND created_at < ${stamp(startOfPragueDay(at))}
-      LIMIT 1`,
-  )
-  return (found.rows ?? []).length > 0
+  let warning = await database.findOne(notices, {
+    where: and(
+      eq(notices.meeting_key, key),
+      eq(notices.kind, 'cancellation-warning'),
+      eq(notices.status, 'sent'),
+      gte(notices.created_at, stamp(pragueInstant(since.toPlainDateTime()))),
+      lt(notices.created_at, stamp(startOfPragueDay(at))),
+    ),
+  })
+  return warning !== null
 }
 
 /** Whether the app may cancel the meeting at `at`: it waits for its date and its time is over. */
-async function isAbandoned(db: Database, key: string, at: Temporal.Instant): Promise<boolean> {
-  if ((await stateIn(db, key, at)) !== 'pick') return false
-  let meeting = await readTimedMeeting(db, key)
+async function isAbandoned(
+  database: Database,
+  key: string,
+  at: Temporal.Instant,
+): Promise<boolean> {
+  if ((await stateIn(database, key, at)) !== 'pick') return false
+  let meeting = await readTimedMeeting(database, key)
   if (meeting === null) return false
   if (Temporal.PlainDate.compare(pragueDate(at), cancelsOn(meeting)) < 0) return false
-  return isWarned(db, key, warnsOn(meeting), at)
+  return isWarned(database, key, warnsOn(meeting), at)
 }
 
-function hasEnded(endsAt: unknown, at: Temporal.Instant): boolean {
-  let end = Temporal.PlainDateTime.from(String(endsAt))
+/** @param endsAt The event's end as stored, on the Prague wall clock. */
+function hasEnded(endsAt: string, at: Temporal.Instant): boolean {
+  let end = Temporal.PlainDateTime.from(endsAt)
   return Temporal.Instant.compare(pragueInstant(end), at) <= 0
 }
 
@@ -74,58 +82,64 @@ export function createMeetingClosingStore(database: Database): MeetingClosingSto
   return {
     cancelAbandoned({ at, dropping, key }) {
       return oneAtATime(database, () =>
-        database.transaction(async (db) => {
-          if (!(await isAbandoned(db, key, at))) return false
-          if (await hasLiveEvent(db, key, dropping)) return false
-          if (dropping !== null) await dropAttempt(db, key, dropping)
-          return move(
-            db,
-            key,
-            'cancelled',
-            at,
-            sql`, cancelled_at = ${stamp(at)}, is_abandoned = 1`,
-          )
+        database.transaction(async (transaction) => {
+          if (!(await isAbandoned(transaction, key, at))) return false
+          if (await hasLiveEvent(transaction, key, dropping)) return false
+          if (dropping !== null) await dropAttempt(transaction, key, dropping)
+          return move(transaction, key, 'cancelled', at, {
+            cancelled_at: stamp(at),
+            is_abandoned: true,
+          })
         }),
       )
     },
 
     closePast({ at, key }) {
       return oneAtATime(database, () =>
-        database.transaction(async (db) => {
-          let found = await db.exec(
-            sql`SELECT ends_at FROM calendar_events
-              WHERE meeting_key = ${key} AND status = 'created' AND deleted_at IS NULL
-                AND NOT ${DELETE_PENDING}`,
-          )
-          let row = found.rows?.[0]
-          if (row === undefined || !hasEnded(row['ends_at'], at)) return false
-          return move(db, key, 'past', at)
+        database.transaction(async (transaction) => {
+          let event = await transaction.findOne(calendarEvents, {
+            where: and(
+              eq(calendarEvents.meeting_key, key),
+              eq(calendarEvents.status, 'created'),
+              isNull(calendarEvents.deleted_at),
+              NO_DELETE_PENDING,
+            ),
+          })
+          if (event === null || !hasEnded(event.ends_at, at)) return false
+          return move(transaction, key, 'past', at)
         }),
       )
     },
 
     async due(at) {
-      let confirmed = await database.exec(
-        sql`SELECT meetings.key, calendar_events.ends_at FROM meetings
-          JOIN calendar_events ON calendar_events.meeting_key = meetings.key
-          WHERE meetings.state = 'confirmed' AND calendar_events.status = 'created'
-            AND calendar_events.deleted_at IS NULL
-          ORDER BY calendar_events.ends_at, meetings.key`,
-      )
-      let waiting = await database.exec(
-        sql`SELECT key FROM meetings WHERE ${effectiveState(pragueDate(at))} = 'pick'
-          ORDER BY deadline, key`,
-      )
+      let confirmed = await database
+        .query(meetings)
+        .join(calendarEvents, eq(calendarEvents.meeting_key, meetings.key))
+        .where(
+          and(
+            eq(meetings.state, 'confirmed'),
+            eq(calendarEvents.status, 'created'),
+            isNull(calendarEvents.deleted_at),
+          ),
+        )
+        .orderBy(calendarEvents.ends_at)
+        .orderBy(meetings.key)
+        .select({ endsAt: calendarEvents.ends_at, key: meetings.key })
+        .all()
+      let waiting = await database.findMany(meetings, {
+        orderBy: [
+          ['deadline', 'asc'],
+          ['key', 'asc'],
+        ],
+        where: isReadAs(['pick'], pragueDate(at)),
+      })
       let abandoned: string[] = []
-      for (let row of waiting.rows ?? []) {
-        let key = String(row['key'])
+      for (let { key } of waiting) {
         if (await isAbandoned(database, key, at)) abandoned.push(key)
       }
       return {
         abandoned,
-        past: (confirmed.rows ?? [])
-          .filter((row) => hasEnded(row['ends_at'], at))
-          .map((row) => String(row['key'])),
+        past: confirmed.filter((event) => hasEnded(event.endsAt, at)).map((event) => event.key),
       }
     },
   }

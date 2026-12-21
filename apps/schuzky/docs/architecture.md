@@ -316,12 +316,14 @@ indexed for it, and the tag follows the meeting's state as it is read.
 **A meeting's state moves through one table.** `MEETING_MOVES` in `domain/meeting-state.ts` lists,
 for every state, the states it may move to, as the diagram in `product.md` § Meeting states draws
 them; `canMove` and `movesInto` read it. `move()` in `data/meeting-moves.server.ts` is the only
-write of `state`: `UPDATE meetings SET state = ? … WHERE key = ? AND <state as read> IN
-(<movesInto(state)>)`, and no changed row means another request moved the meeting first. _PickDate_
-is read, never written by time: `effectiveState(today)` is the SQL of `stateOn` in the domain, a
-stored `voting` whose `deadline` is before today's Prague date reads `pick`, and every store reads
-it so before it writes a vote, a join, a pending vote's confirmation or a reminder. Extending the
-deadline is a move from `pick` to `voting` that writes the new `deadline` in the same update. The
+write of `state`: an update of the meeting only while its state as read is one of
+`movesInto(state)`, and no changed row means another request moved the meeting first. _PickDate_
+is read, never written by time: a stored `voting` whose `deadline` is before today's Prague date
+reads `pick`. `stateOn` in the domain says so of a row already read, through `stateIn()`, and every
+store asks it before it writes a vote, a join, a pending vote's confirmation or a reminder;
+`isReadAs(states, today)` says it in the `where` of a query and `effectiveState(today)` in SQL, and a
+test holds the three to one answer. Extending the deadline is a move from `pick` to `voting` that
+writes the new `deadline` in the same update. The
 module stands apart from `meetings.server.ts` so the open link's store can read the state without
 an import cycle.
 
@@ -606,7 +608,7 @@ When its answer is lost, nothing tells the two deletions apart: the app takes th
 own, and nobody is told if it was not.
 
 **Anything else that changes a confirmed meeting or its event asks `isCancellationPending()` first**
-(`domain/cancellation.ts`; `DELETE_PENDING` in SQL), since the event may go any moment.
+(`domain/cancellation.ts`; `NO_DELETE_PENDING` in a query), since the event may go any moment.
 
 ### Changing a confirmed date
 

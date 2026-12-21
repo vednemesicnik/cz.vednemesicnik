@@ -47,7 +47,7 @@ describe('Voting (13a, 13d, 13e, 13f)', () => {
     assert.match(page, /Odesláno \d+\. \d+\. \d{4} v[e]? \d+:\d{2}\./)
     assert.match(page, /Hlasuje se/)
     assert.deepEqual(
-      (await votesOf(key)).map((row) => row['value']),
+      (await votesOf(key)).map((row) => row.value),
       ['yes', 'no'],
     )
 
@@ -57,7 +57,7 @@ describe('Voting (13a, 13d, 13e, 13f)', () => {
       new RegExp(changedMessage(Temporal.PlainDate.from(inDays(5))).replaceAll('\u00a0', ' ')),
     )
     assert.deepEqual(
-      (await votesOf(key)).map((row) => row['value']),
+      (await votesOf(key)).map((row) => row.value),
       ['maybe', 'yes'],
     )
   })
@@ -120,7 +120,7 @@ describe('A guest’s personal link (10b, 10c, 13b)', () => {
       new RegExp(changedMessage(Temporal.PlainDate.from(inDays(5))).replaceAll(' ', ' ')),
     )
     assert.deepEqual(
-      (await votesOf(key)).filter((row) => row['email'] === GUEST).map((row) => row['value']),
+      (await votesOf(key)).filter((row) => row.email === GUEST).map((row) => row.value),
       ['no', 'maybe'],
     )
 

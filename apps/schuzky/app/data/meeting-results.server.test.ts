@@ -1,9 +1,9 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
-import { sql } from 'remix/data-table'
 import { after, beforeEach, describe, it } from 'remix/test'
 
 import { migrateDatabase, type OpenDatabase, openDatabase } from './database.server.ts'
+import { insertSentNotices } from './filler-rows.server.ts'
 import { createGuestLinkStore } from './guest-links.server.ts'
 import {
   createMeetingStore,
@@ -14,6 +14,7 @@ import {
 } from './meetings.server.ts'
 import { stamp } from '../domain/time.ts'
 import { createOpenLinkStore } from './open-links.server.ts'
+import { guestLinks, notices, pendingVotes, type PendingVotesRow } from './schema.generated.ts'
 
 /* 1 December in Prague; voting ends on 7 December, the dates are on 8 and 15 December. */
 const AT = Temporal.Instant.from('2026-12-01T09:00:00Z')
@@ -59,11 +60,6 @@ async function created(overrides: Partial<NewMeeting> = {}): Promise<string> {
 async function inviteeId(key: string, email: string): Promise<string> {
   let found = (await meetings.find(key, AT))!
   return found.invitees.find((invitee) => invitee.email === email)!.id
-}
-
-async function count(query: ReturnType<typeof sql>): Promise<number> {
-  let found = await opened!.database.exec(query)
-  return Number(found.rows?.[0]?.['n'] ?? 0)
 }
 
 /** A database of its own for every test of the enclosing `describe`. */
@@ -129,9 +125,9 @@ describe('the organiser’s results', () => {
       )
       assert.equal(result.reminders[0]!.token, null)
       assert.equal(
-        await count(
-          sql`SELECT COUNT(*) AS n FROM notices WHERE kind = 'reminder' AND status = 'pending'`,
-        ),
+        await opened!.database.count(notices, {
+          where: { kind: 'reminder', status: 'pending' },
+        }),
         2,
       )
     })
@@ -177,9 +173,7 @@ describe('the organiser’s results', () => {
       assert.equal(first.status, 'written')
       if (first.status !== 'written') return
       for (let reminder of first.reminders) {
-        await opened!.database.exec(
-          sql`UPDATE notices SET status = 'failed' WHERE id = ${reminder.noticeId}`,
-        )
+        await opened!.database.update(notices, reminder.noticeId, { status: 'failed' })
       }
       assert.deepEqual(await meetings.reminderState({ at: AT, key }), {
         lastAt: null,
@@ -188,9 +182,7 @@ describe('the organiser’s results', () => {
       let second = await meetings.remind({ at: AT.add({ minutes: 5 }), key })
       assert.equal(second.status, 'written')
       if (second.status !== 'written') return
-      await opened!.database.exec(
-        sql`UPDATE notices SET status = 'failed' WHERE id = ${second.reminders[0]!.noticeId}`,
-      )
+      await opened!.database.update(notices, second.reminders[0]!.noticeId, { status: 'failed' })
       assert.equal((await meetings.remind({ at: AT.add({ hours: 1 }), key })).status, 'too-soon')
     })
 
@@ -201,14 +193,13 @@ describe('the organiser’s results', () => {
 
     it('counts the reminders in the organiser’s 300 e-mails a day', async () => {
       let key = await created()
-      let eva = await inviteeId(key, EVA)
-      for (let index = 0; index < NOTICES_PER_DAY - 3; index += 1) {
-        await opened!.database.exec(
-          sql`INSERT INTO notices (id, mail_key, meeting_key, invitee_id, organiser_email, kind, status,
-              created_at)
-            VALUES (${newRowId()}, ${newRowId()}, ${key}, ${eva}, ${JAKUB}, 'link-again', 'sent', ${stamp(AT)})`,
-        )
-      }
+      await insertSentNotices(opened!.database, {
+        at: AT,
+        count: NOTICES_PER_DAY - 3,
+        key,
+        kind: 'link-again',
+        organiser: JAKUB,
+      })
       /* Two invitations and 297 more leave one e-mail of 300 for two reminders. */
       assert.deepEqual(await meetings.remind({ at: AT.add({ minutes: 1 }), key }), {
         recipients: 2,
@@ -248,9 +239,7 @@ describe('the organiser’s results', () => {
       assert.equal((await links.resolve(meeting, first, AT)).status, 'open')
       assert.equal((await links.resolve(meeting, second, AT)).status, 'open')
       assert.equal(
-        await count(
-          sql`SELECT COUNT(*) AS n FROM guest_links WHERE token_hash = ${hashToken(second)}`,
-        ),
+        await opened!.database.count(guestLinks, { where: { token_hash: hashToken(second) } }),
         1,
       )
     })
@@ -281,21 +270,25 @@ describe('the organiser’s results', () => {
       let otherKey = await created({ hasOpenLink: true })
       let otherLinkId = (await meetings.find(otherKey, AT))!.openLink!.id
       let moment = stamp(AT)
-      let add = (
-        tokenHash: string,
-        row: { confirmed?: string; email?: string; link?: string; replaced?: string } = {},
-      ) =>
-        opened!.database.exec(
-          sql`INSERT INTO pending_votes (id, open_link_id, email, name, choices, token_hash, created_at,
-              replaced_at, confirmed_at)
-            VALUES (${newRowId()}, ${row.link ?? linkId}, ${row.email ?? KAREL}, 'Karel', '{}', ${tokenHash},
-              ${moment}, ${row.replaced ?? null}, ${row.confirmed ?? null})`,
-        )
-      await add('confirmed', { confirmed: moment })
-      await add('replaced', { replaced: moment })
+      let add = (tokenHash: string, changes: Partial<PendingVotesRow> = {}) =>
+        opened!.database.create(pendingVotes, {
+          choices: '{}',
+          created_at: moment,
+          email: KAREL,
+          id: newRowId(),
+          name: 'Karel',
+          open_link_id: linkId,
+          token_hash: tokenHash,
+          ...changes,
+        })
+      await add('confirmed', { confirmed_at: moment })
+      await add('replaced', { replaced_at: moment })
       await add('waiting')
-      await add('somebody-else', { confirmed: moment, email: GUEST })
-      await add('other-meeting', { confirmed: moment, link: otherLinkId })
+      await add('somebody-else', { confirmed_at: moment, email: GUEST })
+      await add('other-meeting', {
+        confirmed_at: moment,
+        open_link_id: otherLinkId,
+      })
 
       assert.equal(await meetings.removeJoined({ at: AT, inviteeId: karel, key }), 'removed')
       let found = (await meetings.find(key, AT))!
@@ -303,11 +296,9 @@ describe('the organiser’s results', () => {
         found.invitees.some((invitee) => invitee.email === KAREL),
         false,
       )
-      let left = await opened!.database.exec(
-        sql`SELECT token_hash FROM pending_votes ORDER BY token_hash`,
-      )
+      let left = await opened!.database.findMany(pendingVotes, { orderBy: ['token_hash', 'asc'] })
       assert.deepEqual(
-        (left.rows ?? []).map((row) => row['token_hash']),
+        left.map((row) => row.token_hash),
         ['other-meeting', 'somebody-else'],
       )
     })

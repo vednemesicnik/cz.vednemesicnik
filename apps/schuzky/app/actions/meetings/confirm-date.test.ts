@@ -1,5 +1,4 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
-import { sql } from 'remix/data-table'
 import { afterEach, beforeEach, describe, it } from 'remix/test'
 
 import { BEGUN_LABEL } from '../../domain/public/estimate-words.ts'
@@ -12,10 +11,13 @@ import { CONFIRMED_TEXT } from './confirmed-text.ts'
 import {
   confirmDate,
   create,
+  endEvent,
   eventRowOf,
   GUEST,
   guestBrowser,
+  inDays,
   keyOf,
+  moveSlot,
   organiser,
   plain,
   setState,
@@ -25,7 +27,6 @@ import {
   stateOf,
   testApp,
   vote,
-  write,
   yesterday,
 } from './meeting-steps.server.ts'
 
@@ -143,7 +144,7 @@ describe('Confirming a date into the association’s calendar (14c–14e)', () =
     )
     assert.equal(await stateOf(key), 'confirmed')
     assert.equal(testApp.calendar.events.length, 1)
-    assert.equal((await eventRowOf(key))?.['status'], 'created')
+    assert.equal((await eventRowOf(key))?.status, 'created')
   })
 
   it('follows an event moved or deleted in the calendar when the meeting is opened', async () => {
@@ -152,13 +153,13 @@ describe('Confirming a date into the association’s calendar (14c–14e)', () =
     let [first] = await slotIdsOf(jakub, key)
     await confirmDate(jakub, key, first!)
     let id = testApp.calendar.events[0]!.asked.id
-    let startsAt = String((await eventRowOf(key))?.['starts_at'])
+    let startsAt = String((await eventRowOf(key))?.starts_at)
 
     testApp.calendar.move(id, { hours: 1 })
     await jakub.get(routes.meetings.show.href({ key }))
     let moved = await eventRowOf(key)
-    assert.notEqual(moved?.['starts_at'], startsAt)
-    assert.equal(moved?.['is_moved'], 1)
+    assert.notEqual(moved?.starts_at, startsAt)
+    assert.equal(moved?.is_moved, true)
 
     testApp.calendar.remove(id)
     /* Somebody who only holds the key asks Google nothing and changes nothing. */
@@ -167,7 +168,7 @@ describe('Confirming a date into the association’s calendar (14c–14e)', () =
     let page = await textOf(jakub.get(routes.meetings.show.href({ key })))
     assert.equal(await stateOf(key), 'pick')
     assert.match(page, /Vyberte termín/)
-    assert.notEqual((await eventRowOf(key))?.['deleted_at'], null)
+    assert.notEqual((await eventRowOf(key))?.deleted_at, null)
   })
 
   it('gives the organiser Vybrat under each date, and nobody else (14a)', async () => {
@@ -238,7 +239,7 @@ describe('Confirming a date into the association’s calendar (14c–14e)', () =
     let key = keyOf(await create(jakub, { group: [], invitee: [EVA.email] }))
     let [first, second] = await slotIdsOf(jakub, key)
     await vote(jakub, key, ['yes', 'maybe'])
-    await write(sql`UPDATE slots SET starts_at = ${yesterday()} WHERE id = ${first!}`)
+    await moveSlot(first!)
 
     let page = plain(await textOf(jakub.get(routes.meetings.show.href({ key }))))
     assert.ok(page.includes(BEGUN_LABEL))
@@ -253,7 +254,7 @@ describe('Confirming a date into the association’s calendar (14c–14e)', () =
     assert.equal((await confirmDate(jakub, key, first!, true, show)).status, 303)
     assert.ok(plain(await textOf(jakub.get(show))).includes(plain(CONFIRM_MESSAGES.begun)))
 
-    await write(sql`UPDATE slots SET starts_at = ${yesterday('20:00')} WHERE id = ${second!}`)
+    await moveSlot(second!, yesterday('20:00'))
     await confirmDate(jakub, key, second!, true, show)
     assert.ok(plain(await textOf(jakub.get(show))).includes(plain(CONFIRM_MESSAGES.allBegun)))
 
@@ -289,26 +290,21 @@ describe('Confirming a date into the association’s calendar (14c–14e)', () =
 
     let guest = await guestBrowser(key)
     assert.ok(plain(await textOf(guest.get(show))).includes(plain(CONFIRMED_TEXT.guest)))
-    await write(
-      sql`UPDATE calendar_events SET starts_at = ${yesterday()}, ends_at = ${yesterday('19:30')}
-        WHERE meeting_key = ${key}`,
-    )
+    await endEvent(key)
     assert.ok(!plain(await textOf(guest.get(show))).includes(plain(CONFIRMED_TEXT.guest)))
   })
 
   it('says no date is left once the deleted event’s meeting has none ahead (14b, 13g, 13h)', async () => {
     let jakub = await organiser()
     let key = keyOf(await create(jakub, { group: [], invitee: [EVA.email, GUEST] }))
-    let [first] = await slotIdsOf(jakub, key)
+    let [first, second] = await slotIdsOf(jakub, key)
     await confirmDate(jakub, key, first!)
     testApp.calendar.remove(testApp.calendar.events[0]!.asked.id)
     let show = routes.meetings.show.href({ key })
     await jakub.get(show)
     /* The dates in 7 and 14 days are over, and stay a week apart. */
-    await write(
-      sql`UPDATE slots SET starts_at = strftime('%Y-%m-%dT%H:%M', starts_at, '-15 days')
-        WHERE meeting_key = ${key}`,
-    )
+    await moveSlot(first!, `${inDays(-8)}T18:00`)
+    await moveSlot(second!, `${inDays(-1)}T18:00`)
 
     let own = plain(await textOf(jakub.get(show)))
     assert.ok(own.includes(plain(CONFIRMED_TEXT.deleted)))

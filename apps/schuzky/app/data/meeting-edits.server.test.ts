@@ -1,11 +1,11 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
-import { sql } from 'remix/data-table'
 import { after, beforeEach, describe, it } from 'remix/test'
 
 import { FAKE_CALENDAR } from '../calendar/fake-calendar.server.ts'
 import { type EditFormValues, editableOf, storedForm } from '../domain/meeting-edit.ts'
 import { createCalendarEventStore, IN_FLIGHT } from './calendar-events.server.ts'
 import { migrateDatabase, type OpenDatabase, openDatabase } from './database.server.ts'
+import { insertSentNotices } from './filler-rows.server.ts'
 import { createGuestLinkStore } from './guest-links.server.ts'
 import {
   createMeetingStore,
@@ -15,6 +15,7 @@ import {
   NOTICES_PER_DAY,
   type VoteValue,
 } from './meetings.server.ts'
+import { guestLinks, notices as noticesTable, type NoticesRow } from './schema.generated.ts'
 
 /* Editing a meeting while it votes (`14f`) and inviting more people to it. */
 
@@ -68,11 +69,8 @@ async function edit(changes: Partial<EditFormValues> = {}) {
   return meetings.edit({ at: AT, dropping: null, form: await formOf(changes), key })
 }
 
-async function notices(kind: string): Promise<number> {
-  let counted = await opened!.database.exec(
-    sql`SELECT COUNT(*) AS n FROM notices WHERE meeting_key = ${key} AND kind = ${kind}`,
-  )
-  return Number(counted.rows?.[0]?.['n'])
+function notices(kind: NoticesRow['kind']): Promise<number> {
+  return opened!.database.count(noticesTable, { where: { kind, meeting_key: key } })
 }
 
 beforeEach(async () => {
@@ -191,10 +189,7 @@ describe('editing a meeting while voting', () => {
     let links = createGuestLinkStore(opened!.database)
     let opening = await links.resolve(await found(), result.changes[0]!.token!, AT)
     assert.equal(opening.status, 'open')
-    let held = await opened!.database.exec(
-      sql`SELECT COUNT(*) AS n FROM guest_links WHERE revoked_at IS NULL`,
-    )
-    assert.equal(held.rows?.[0]?.['n'], 2)
+    assert.equal(await opened!.database.count(guestLinks, { where: { revoked_at: null } }), 2)
   })
 
   it('writes one e-mail however often the same form comes', async () => {
@@ -263,15 +258,14 @@ describe('editing a meeting while voting', () => {
   it('saves nothing when the e-mails do not fit in the organiser’s day', async () => {
     await vote(EVA, ['yes', 'no'])
     await vote(LENKA, ['yes', 'no'])
-    let written = await opened!.database.exec(sql`SELECT COUNT(*) AS n FROM notices`)
-    let inviteeId = (await found()).invitees[1]!.id
-    let count = NOTICES_PER_DAY - 1 - Number(written.rows?.[0]?.['n'])
-    await opened!.database.exec(
-      sql`WITH RECURSIVE counter(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM counter WHERE n < ${count})
-        INSERT INTO notices (id, mail_key, meeting_key, invitee_id, organiser_email, kind, status, created_at)
-        SELECT 'c' || substr(lower(hex(randomblob(12))), 1, 23), 'c' || substr(lower(hex(randomblob(12))), 1, 23), ${key}, ${inviteeId}, ${JAKUB}, 'invitation', 'sent', '2026-12-01T09:00:00.000Z'
-        FROM counter`,
-    )
+    let written = await opened!.database.count(noticesTable)
+    await insertSentNotices(opened!.database, {
+      at: AT,
+      count: NOTICES_PER_DAY - 1 - written,
+      key,
+      kind: 'invitation',
+      organiser: JAKUB,
+    })
     let slots = [{ day: '2026-12-15', time: '18:00' }]
     assert.deepEqual(await edit({ slots }), {
       recipients: 2,

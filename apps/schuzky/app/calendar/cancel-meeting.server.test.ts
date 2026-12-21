@@ -1,5 +1,4 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
-import { sql } from 'remix/data-table'
 import { after, beforeEach, describe, it } from 'remix/test'
 
 import { ATTEMPT_SETTLES_AFTER, createCalendarEventStore } from '../data/calendar-events.server.ts'
@@ -10,6 +9,7 @@ import {
   type EventDeleteStore,
 } from '../data/event-delete.server.ts'
 import { createMeetingStore, type Meeting, type MeetingStore } from '../data/meetings.server.ts'
+import { calendarEvents, meetings as meetingsTable, notices } from '../data/schema.generated.ts'
 import { isCancellationPending } from '../domain/cancellation.ts'
 import type { Calendar, DeleteResult } from './calendar.server.ts'
 import { createMeetingCancellation, type MeetingCancellation } from './cancel-meeting.server.ts'
@@ -63,10 +63,7 @@ async function visit(meeting?: Meeting) {
 
 /** How many cancellation e-mails were written. */
 async function emails(): Promise<number> {
-  let counted = await opened!.database.exec(
-    sql`SELECT COUNT(*) AS n FROM notices WHERE meeting_key = ${key} AND kind = 'cancellation'`,
-  )
-  return Number(counted.rows?.[0]?.['n'])
+  return opened!.database.count(notices, { where: { kind: 'cancellation', meeting_key: key } })
 }
 
 /** Asserts that the meeting is confirmed, its event in the calendar and nobody told anything. */
@@ -248,9 +245,12 @@ describe('cancelling a confirmed meeting', () => {
   })
 
   it('cancels a meeting whose pending confirmation made its event as a confirmed one', async () => {
-    await opened!.database.exec(sql`UPDATE meetings SET state = 'voting' WHERE key = ${key}`)
-    await opened!.database.exec(
-      sql`UPDATE calendar_events SET status = 'pending' WHERE meeting_key = ${key}`,
+    let { database } = opened!
+    await database.update(meetingsTable, { key }, { state: 'voting' })
+    await database.updateMany(
+      calendarEvents,
+      { status: 'pending' },
+      { where: { meeting_key: key } },
     )
     assert.deepEqual(await cancellation.cancel(key), BY_CALENDAR)
     assert.equal(fake.events[0]!.isDeleted, true)

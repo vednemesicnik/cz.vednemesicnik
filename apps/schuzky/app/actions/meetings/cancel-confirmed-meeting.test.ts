@@ -1,5 +1,4 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
-import { sql } from 'remix/data-table'
 import { afterEach, beforeEach, describe, it } from 'remix/test'
 
 import { longDay, now, stamp } from '../../domain/time.ts'
@@ -19,6 +18,7 @@ import {
   type Browser,
   confirmDate,
   create,
+  endEvent,
   eventRowOf,
   GUEST,
   guestBrowser,
@@ -27,13 +27,12 @@ import {
   keyOf,
   organiser,
   plain,
+  setEvent,
   signedIn,
   slotIdsOf,
   startMeetings,
   stateOf,
   testApp,
-  write,
-  yesterday,
 } from './meeting-steps.server.ts'
 
 let jakub: Browser
@@ -67,9 +66,7 @@ function cancellationEmails(): number {
 /** Moves the sending of the delete `minutes` back. Returns when it was sent, as stored. */
 async function sentAgo(minutes: number): Promise<Temporal.Instant> {
   let sentAt = now().subtract({ minutes })
-  await write(
-    sql`UPDATE calendar_events SET delete_sent_at = ${stamp(sentAt)} WHERE meeting_key = ${key}`,
-  )
+  await setEvent(key, { delete_sent_at: stamp(sentAt) })
   return sentAt
 }
 
@@ -211,10 +208,7 @@ describe('Cancelling a confirmed meeting (14q–14v)', () => {
     testApp.calendar.setMode('drops')
     await cancel()
     let csrf = await jakub.csrfToken(ask)
-    await write(
-      sql`UPDATE calendar_events SET starts_at = ${yesterday()}, ends_at = ${yesterday('19:30')}
-        WHERE meeting_key = ${key}`,
-    )
+    await endEvent(key)
     let page = await textOf(jakub.get(show))
     assert.doesNotMatch(plain(page), /Pokus o zrušení/)
     assert.ok(!page.includes(ask))
@@ -253,7 +247,7 @@ describe('Cancelling a confirmed meeting (14q–14v)', () => {
     assert.equal(answer.status, 303)
     assert.equal(await stateOf(key), 'cancelled')
     assert.equal(testApp.calendar.events.at(-1)!.isDeleted, true)
-    assert.notEqual((await eventRowOf(key))?.['deleted_at'], null)
+    assert.notEqual((await eventRowOf(key))?.deleted_at, null)
     assert.equal(cancellationEmails(), 0)
     assertSays(await textOf(jakub.get(show)), CANCEL_TEXT.byCalendar)
   })

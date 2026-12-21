@@ -1,10 +1,8 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
-import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
-import { sql } from 'remix/data-table'
 import { afterEach, beforeEach, describe, it } from 'remix/test'
 
 import { createSignedInUntilCookie } from '../../auth/session.server.ts'
-import { openDatabase } from '../../data/database.server.ts'
+import { insertSlots } from '../../data/slots.server.ts'
 import { ARCHIVE_TITLE } from '../../domain/overview.ts'
 import { stamp } from '../../domain/time.ts'
 import { routes } from '../../routes.ts'
@@ -15,6 +13,7 @@ import {
   inDays,
   KAREL,
   keyOf,
+  onDatabase,
   organiser,
   setDeadline,
   setState,
@@ -144,14 +143,9 @@ describe('Voting (13a, 13d, 13e, 13f)', () => {
     let marie = await signedIn(MARIE)
     await vote(marie, key, ['yes', 'no'])
 
-    let opened = openDatabase(testApp.databaseFile)
-    try {
-      await opened.database.exec(
-        sql`INSERT INTO slots (id, meeting_key, starts_at) VALUES (${newRowId()}, ${key}, ${`${inDays(20)}T18:00`})`,
-      )
-    } finally {
-      await opened.close()
-    }
+    await onDatabase((database) =>
+      insertSlots(database, key, [Temporal.PlainDateTime.from(`${inDays(20)}T18:00`)]),
+    )
 
     let html = await textOf(marie.get(`/m/${key}`))
     assert.match(html, /zatím bez vašeho hlasu/)

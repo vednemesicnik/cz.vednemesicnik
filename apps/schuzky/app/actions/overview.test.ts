@@ -1,9 +1,10 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
-import { sql } from 'remix/data-table'
 import { afterEach, beforeEach, describe, it } from 'remix/test'
 
 import { openDatabase } from '../data/database.server.ts'
 import { ARCHIVE_PAGE_SIZE, createMeetingStore } from '../data/meetings.server.ts'
+import { meetings as meetingsTable } from '../data/schema.generated.ts'
+import type { MeetingState } from '../domain/meeting-state.ts'
 import { now, pragueDate } from '../domain/time.ts'
 import { routes } from '../routes.ts'
 import { EVA, JAKUB, MARIE, startTestApp, type TestApp, textOf } from '../test-app.server.ts'
@@ -55,10 +56,10 @@ async function create(browser: Browser, title: string): Promise<string> {
   return /^\/m\/([A-Za-z0-9_-]+)$/.exec(response.headers.get('Location') ?? '')?.[1] ?? ''
 }
 
-async function setState(key: string, state: string): Promise<void> {
+async function setState(key: string, state: MeetingState): Promise<void> {
   let opened = openDatabase(testApp.databaseFile)
   try {
-    await opened.database.exec(sql`UPDATE meetings SET state = ${state} WHERE key = ${key}`)
+    await opened.database.update(meetingsTable, { key }, { state })
   } finally {
     await opened.close()
   }
@@ -201,9 +202,7 @@ describe('the overview (11a–11c)', () => {
           title: `Schůzka ${index}`,
         })
         if (result.status === 'created') {
-          await opened.database.exec(
-            sql`UPDATE meetings SET state = 'past' WHERE key = ${result.key}`,
-          )
+          await opened.database.update(meetingsTable, { key: result.key }, { state: 'past' })
         }
       }
     } finally {

@@ -1,9 +1,7 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
-import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
-import { sql } from 'remix/data-table'
 import { afterEach, beforeEach, describe, it } from 'remix/test'
 
-import { openDatabase } from '../../data/database.server.ts'
+import { fillInvitees } from '../../data/filler-rows.server.ts'
 import { routes } from '../../routes.ts'
 import { EVA, JAKUB, PETR, textOf } from '../../test-app.server.ts'
 import {
@@ -12,6 +10,7 @@ import {
   guestBrowser,
   inviteeEmails,
   keyOf,
+  onDatabase,
   organiser,
   requestLink,
   setState,
@@ -152,21 +151,7 @@ describe('The open link (17a, 17b, 17g)', () => {
     let jakub = await organiser()
     let key = keyOf(await create(jakub, { open_link: 'on' }))
     let path = await sharedPathOf(jakub, key)
-    let opened = openDatabase(testApp.databaseFile)
-    try {
-      let count = (await inviteeEmails(key)).length
-      for (let index = count; index < 60; index += 1) {
-        let email = `doplneny-${index}@vednemesicnik.test`
-        await opened.database.exec(
-          sql`INSERT INTO people (email, kind) VALUES (${email}, 'domain')`,
-        )
-        await opened.database.exec(
-          sql`INSERT INTO invitees (id, meeting_key, email) VALUES (${newRowId()}, ${key}, ${email})`,
-        )
-      }
-    } finally {
-      await opened.close()
-    }
+    await onDatabase((database) => fillInvitees(database, key, 60))
     let full = await testApp.browser().get(path)
     assert.equal(full.status, 409)
     assert.match(

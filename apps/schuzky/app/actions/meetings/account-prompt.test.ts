@@ -1,5 +1,4 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
-import { sql } from 'remix/data-table'
 import { afterEach, beforeEach, describe, it } from 'remix/test'
 
 import { now, stamp } from '../../domain/time.ts'
@@ -18,11 +17,11 @@ import {
   organiser,
   plain,
   setDeadline,
+  setMeeting,
   signedIn,
   slotIdsOf,
   startMeetings,
   testApp,
-  write,
 } from './meeting-steps.server.ts'
 import { meetingWithLink } from './open-link-steps.server.ts'
 import { ACCOUNT_PROMPT_TEXT } from './public/account-prompt-text.ts'
@@ -47,9 +46,7 @@ async function meetingWithGuest() {
 
 /** Cancels the meeting now, as its organiser would. */
 function cancelled(key: string): Promise<void> {
-  return write(
-    sql`UPDATE meetings SET state = 'cancelled', cancelled_at = ${stamp(now())} WHERE key = ${key}`,
-  )
+  return setMeeting(key, { cancelled_at: stamp(now()), state: 'cancelled' })
 }
 
 async function dismiss(browser: Browser, key: string): Promise<Response> {
