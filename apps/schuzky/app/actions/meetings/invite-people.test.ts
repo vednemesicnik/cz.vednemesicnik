@@ -89,7 +89,7 @@ describe('Inviting more people while it votes (14l, 14m)', () => {
   it('lets nobody who may no longer create meetings invite, and still lets them edit', async () => {
     let jakub = await organiser()
     let key = keyOf(await create(jakub, { group: [], invitee: [EVA.email] }))
-    testApp.membership.setMode('unknown-group')
+    testApp.membership.setMembers('vybor@vednemesicnik.test', [])
     let later = await signedIn(JAKUB)
     let page = await textOf(later.get(routes.meetings.show.href({ key })))
     assert.match(page, /Upravit schůzku/)

@@ -194,8 +194,11 @@ title, dates, invitees or votes ([architecture.md § Portál](architecture.md#po
   no longer show it. Accepted: no directory lookup of every account is worth that week, and
   organising is asked again every 10 minutes (review finding S-03).
 - **Who may organise** is a list of groups in Settings (`16a`), checked through
-  `SCRIPT__Auth__Group_Membership` at sign-in and then when a page asks, the answer kept in the
-  session for 10 minutes, and for 1 minute after a "don't know", which counts as no.
+  `SCRIPT__Auth__Group_Membership` at every sign-in and then when a page asks. The answers are the
+  server kit's, kept in the process and never in the session: a yes or a no for 10 minutes from when
+  it was asked, asked again in the background from 5 on, so a page waits only after a longer pause;
+  a "don't know", which counts as no, for 1 minute, and never in place of a yes or a no that still
+  holds. A group taken off the list, or added to it, counts from the next request.
 - **Seeing a meeting** requires being its organiser or an invitee. A domain user who is not invited
   sees the title and the organiser's name, nothing else (`10c`).
 - **`/manual` is open to anybody**: a static page with screenshots of fictional data, served above

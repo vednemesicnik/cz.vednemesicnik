@@ -129,6 +129,20 @@ describe('Settings › Přístup (16a, 16b)', () => {
     assert.doesNotMatch(await settingsHtml(browser), /Výbor spolku/)
   })
 
+  it('lets the members of a group organise from the next page on, and no longer once it is removed', async () => {
+    let marie = await signedIn()
+    let jakub = await signedIn(JAKUB)
+    let newMeeting = async () => (await jakub.get(routes.meetings.new.href())).status
+    assert.equal(await newMeeting(), 403)
+
+    await add(marie, 'group', 'vybor@vednemesicnik.test')
+    assert.equal(await newMeeting(), 200)
+
+    let path = removalPath(await settingsHtml(marie), 'organiser-groups', 'vybor@')
+    await marie.post(path, { _csrf: await marie.csrfToken(path) })
+    assert.equal(await newMeeting(), 403)
+  })
+
   it('removes an administrator through the dialog, and they stay a user', async () => {
     let browser = await signedIn()
     await add(browser, 'account', EVA.email)

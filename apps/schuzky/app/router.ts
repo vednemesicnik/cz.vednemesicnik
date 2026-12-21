@@ -24,10 +24,8 @@ import { serveFavicons } from '@vednemesicnik/server-kit/middleware/serve-favico
 import { serveManual } from '@vednemesicnik/server-kit/middleware/serve-manual.server.ts'
 import { runningVersion } from '@vednemesicnik/server-kit/running-version.ts'
 import type { FakeGoogle } from '@vednemesicnik/server-kit/sign-in/fake-google.server.ts'
-import {
-  type MembershipCheck,
-  rememberGroupNames,
-} from '@vednemesicnik/server-kit/sign-in/group-membership.server.ts'
+import type { GroupAnswers } from '@vednemesicnik/server-kit/sign-in/group-answers.server.ts'
+import type { MembershipCheck } from '@vednemesicnik/server-kit/sign-in/group-membership.server.ts'
 import { ignoreErrors, type ReportError } from '@vednemesicnik/server-kit/report.ts'
 
 import type { AskRequestStatus } from './accounts/request-status.server.ts'
@@ -166,7 +164,10 @@ export type AppDependencies = {
   assets: Assets
   /** Google Calendar as `schuzky.app@` reaches it, or its fake. */
   calendar: Calendar
-  /** The membership service (`SCRIPT__Auth__Group_Membership`), or its fake. */
+  /**
+   * The membership service (`SCRIPT__Auth__Group_Membership`), or its fake, a listed group's name
+   * recorded as it answers.
+   */
   checkMembership: MembershipCheck
   database: Database
   /** The association's directory as `schuzky.app@` reads it, or its fake. */
@@ -183,6 +184,8 @@ export type AppDependencies = {
   fakeGoogle?: FakeGoogle
   /** The reader of the members' free/busy over `calendar`. */
   freeBusy: FreeBusy
+  /** The answers of `checkMembership`, kept in the process. */
+  groupAnswers: GroupAnswers
   /** _Spustit teď_ of the background jobs. */
   jobRunner: JobRunner
   /** The runs of the background jobs. */
@@ -204,13 +207,8 @@ export function createAppRouter(dependencies: AppDependencies) {
   let users = createUserStore(database)
   let groups = createOrganiserGroupStore(database)
   let meetings = createMeetingStore(database)
-  /* Wherever the service is asked, a listed group's name is kept current with its answer. */
-  let checkMembership = rememberGroupNames(
-    dependencies.checkMembership,
-    (group, name) => groups.recordName(group, name),
-    dependencies.reportError,
-  )
-  let organising = { check: checkMembership, groups }
+  let { checkMembership, groupAnswers } = dependencies
+  let organising = { answers: groupAnswers, groups }
 
   let router = createRouter({
     /*

@@ -4,10 +4,12 @@ import { ignoreErrors, type ReportError } from '@vednemesicnik/server-kit/report
 import { createMailer, mailerUnavailable } from '@vednemesicnik/server-kit/mail/mailer.server.ts'
 import { startPeriodicJob } from '@vednemesicnik/server-kit/jobs/periodic.server.ts'
 import type { FakeGoogle } from '@vednemesicnik/server-kit/sign-in/fake-google.server.ts'
+import { createGroupAnswers } from '@vednemesicnik/server-kit/sign-in/group-answers.server.ts'
 import {
   createMembershipCheck,
   type MembershipCheck,
   membershipUnavailable,
+  rememberGroupNames,
 } from '@vednemesicnik/server-kit/sign-in/group-membership.server.ts'
 
 import {
@@ -38,6 +40,7 @@ import {
 } from './data/database.server.ts'
 import { createInvitableGroupStore } from './data/invitable-groups.server.ts'
 import { createJobRunStore } from './data/job-runs.server.ts'
+import { createOrganiserGroupStore } from './data/organiser-groups.server.ts'
 import { createUserStore } from './data/users.server.ts'
 import type { Directory } from './directory/directory.server.ts'
 import { createGoogleDirectory } from './directory/google-directory.server.ts'
@@ -68,8 +71,8 @@ import { createAppRouter } from './router.ts'
 /** The running app: what answers its requests and what stops it. */
 export type Schuzky = {
   /**
-   * Waits for the background jobs that run, then closes the asset server and the database. A
-   * second call does nothing.
+   * Waits for the background jobs that run and the questions under way about groups, then closes
+   * the asset server and the database. A second call does nothing.
    */
   close(): Promise<void>
   /** Answers one request; an error the router let through is a logged 500. */
@@ -201,9 +204,17 @@ export async function createSchuzky(
     }
 
     let endpoint = groupMembershipEndpoint(environment)
-    let checkMembership =
+    let organiserGroups = createOrganiserGroupStore(database.database)
+    /* Wherever the service is asked, a listed group's name is kept current with its answer. */
+    let checkMembership = rememberGroupNames(
       host.checkMembership ??
-      (endpoint === null ? membershipUnavailable : createMembershipCheck(endpoint, { reportError }))
+        (endpoint === null
+          ? membershipUnavailable
+          : createMembershipCheck(endpoint, { reportError })),
+      (group, name) => organiserGroups.recordName(group, name),
+      reportError,
+    )
+    let groupAnswers = createGroupAnswers(checkMembership, now)
 
     let account = {
       expectedEmail: appAccountEmail(environment),
@@ -297,6 +308,7 @@ export async function createSchuzky(
       environment,
       fakeGoogle: host.fakeGoogle,
       freeBusy,
+      groupAnswers,
       jobRunner,
       jobRuns,
       listCalendars,
@@ -314,9 +326,9 @@ export async function createSchuzky(
     let openAssets = assets
     let closing: Promise<void> | null = null
 
-    /* The jobs first: one that runs still writes into the database. */
+    /* The jobs and the questions about groups first: either still writes into the database. */
     async function close(): Promise<void> {
-      await Promise.allSettled([ticking.stop(), jobRunner.stop()])
+      await Promise.allSettled([ticking.stop(), jobRunner.stop(), groupAnswers.idle()])
       await Promise.allSettled([openAssets.close(), database.close()])
     }
 
