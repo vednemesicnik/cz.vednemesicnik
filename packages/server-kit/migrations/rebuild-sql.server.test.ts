@@ -3,6 +3,7 @@ import { describe, it } from 'remix/test'
 import * as assert from '../assert.ts'
 import { withMigrations } from '../fixtures/migrations-folder.ts'
 import { isRowId } from '../row-id.server.ts'
+import { readRow } from '../row-reader.server.ts'
 import { downSql } from './down-sql.server.ts'
 import { tryMigration } from './migration-trial.server.ts'
 import { rebuildSql } from './rebuild-sql.server.ts'
@@ -124,7 +125,9 @@ CREATE TABLE marks (
         await trial.up()
         await trial.holds()
         assert.deepEqual(await trial.rows(REFERENCES), references)
-        for (let { id } of await trial.rows('SELECT id FROM notes')) assert.ok(isRowId(id))
+        for (let note of await trial.rows('SELECT id FROM notes')) {
+          assert.ok(isRowId(readRow('notes', note).text('id')))
+        }
         assert.deepEqual(await trial.rows('SELECT label, marks FROM notes ORDER BY rowid'), [
           { label: 'Earlier', marks: 1 },
           { label: 'Later', marks: 1 },

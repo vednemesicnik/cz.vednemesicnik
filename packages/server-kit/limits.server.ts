@@ -2,6 +2,7 @@ import type { Database } from 'remix/data-table'
 import { sql } from 'remix/data-table'
 
 import { oneAtATime } from './database.server.ts'
+import { readRow } from './row-reader.server.ts'
 import { stamp } from './stamp.ts'
 
 /**
@@ -52,7 +53,7 @@ export function createLimitStore<Kind extends string>(
       sql`SELECT at FROM limit_events
           WHERE kind = ${kind} AND key = ${key} AND at > ${stamp(since)} ORDER BY at`,
     )
-    return (result.rows ?? []).map((row) => Temporal.Instant.from(String(row['at'])))
+    return (result.rows ?? []).map((row) => readRow('limit_events', row).stamp('at'))
   }
 
   return {
