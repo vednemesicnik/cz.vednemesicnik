@@ -3,7 +3,7 @@ import { withScratch } from './scratch-database.server.ts'
 import { withoutComments } from './sql-text.ts'
 
 const HEADER = `/* Written by \`pnpm db:types\` from the migrations in db/migrations, never by hand. */
-import { column as c, table, type TableRow } from 'remix/data-table'
+import { column, table, type TableRow } from 'remix/data-table'
 `
 
 /** The width oxfmt breaks a line at in every app and package. */
@@ -43,20 +43,22 @@ function columnLine(table: SchemaTable, column: SchemaColumn): string {
 
   if (column.type === 'INTEGER') {
     let isBoolean = values !== null && values.toSorted().join() === '0,1'
-    return line(isBoolean ? 'c.boolean()' : 'c.integer()')
+    return line(isBoolean ? 'column.boolean()' : 'column.integer()')
   }
   if (column.type !== 'TEXT') {
     throw new Error(
       `${table.name}.${column.name}: ${column.type} has no column type here yet, only TEXT and INTEGER do`,
     )
   }
-  if (values === null || !values.every((value) => value.startsWith("'"))) return line('c.text()')
+  if (values === null || !values.every((value) => value.startsWith("'")))
+    return line('column.text()')
 
   let texts = values.map((value) => quoted(value.slice(1, -1).replaceAll("''", "'")))
-  let short = line(`c.enum([${texts.join(', ')}])`)
+  /* `as const`, or the column's type is any text and not one of the list. */
+  let short = line(`column.enum([${texts.join(', ')}] as const)`)
   return short.length <= LINE_WIDTH
     ? short
-    : line(`c.enum([\n${texts.map((text) => `      ${text},\n`).join('')}    ])`)
+    : line(`column.enum([\n${texts.map((text) => `      ${text},\n`).join('')}    ] as const)`)
 }
 
 function tableBlock(table: SchemaTable): string {
