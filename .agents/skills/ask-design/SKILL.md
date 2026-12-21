@@ -27,6 +27,8 @@ app's `AGENTS.md` § For the workflow skills → **Design project**: its design-
 its canvas and its screen cutter command (each app has its own parser; below it is
 `<screen cutter>`). The document has the links, what each artifact holds, how to read a screen
 cheaply, how to write, and what `questions/_index.json` holds. Read it first.
+It names the calls of the `Artifact` tool; in a session that has `mcp__claude-artifacts__*` instead,
+[ux-designer.md](../../../.claude/agents/ux-designer.md) § Your tools says which call is which.
 
 ## A question is named by its code
 
