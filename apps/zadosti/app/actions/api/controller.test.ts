@@ -1,12 +1,13 @@
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { DatabaseSync } from 'node:sqlite'
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { after, before, describe, it } from 'remix/test'
 import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 import { signEnvelope } from '@vednemesicnik/server-kit/signed-envelope.server.ts'
 
+import { type OpenDatabase, openDatabase } from '../../data/database.server.ts'
+import { requests } from '../../data/schema.generated.ts'
 import { pragueDate } from '../../domain/time.ts'
 import type { Environment } from '../../environment.server.ts'
 import { routes } from '../../routes.ts'
@@ -52,42 +53,43 @@ async function start(environment: Partial<Environment> = {}) {
   directories.push(directory)
   let path = join(directory, 'zadosti.sqlite')
   let app = await createZadosti({ ...ENVIRONMENT, ...environment, DATABASE_PATH: path })
-  return { app, database: new DatabaseSync(path) }
+  return { app, connection: openDatabase(path) }
 }
 
 let app: Zadosti
-let database: DatabaseSync
+let connection: OpenDatabase
 
 /** A request from `email` in the state its timestamps give it. */
-function insert(email: string, columns: { verified?: string; done?: string; declined?: string }) {
-  database
-    .prepare(
-      `INSERT INTO requests (id, first_name, last_name, contact_email, kind, account_role,
-         created_at, verified_at, done_at, declined_at, decline_reason)
-       VALUES (?, 'Petr', 'Malý', ?, 'account', 'member', ?, ?, ?, ?, ?)`,
-    )
-    .run(
-      newRowId(),
-      email,
-      VERIFIED_AT,
-      columns.verified ?? null,
-      columns.done ?? null,
-      columns.declined ?? null,
-      columns.declined === undefined ? null : 'Neznáme.',
-    )
+async function insert(
+  email: string,
+  columns: { verified?: string; done?: string; declined?: string },
+) {
+  await connection.database.create(requests, {
+    account_role: 'member',
+    contact_email: email,
+    created_at: VERIFIED_AT,
+    decline_reason: columns.declined === undefined ? null : 'Neznáme.',
+    declined_at: columns.declined ?? null,
+    done_at: columns.done ?? null,
+    first_name: 'Petr',
+    id: newRowId(),
+    kind: 'account',
+    last_name: 'Malý',
+    verified_at: columns.verified ?? null,
+  })
 }
 
 describe('the status API', () => {
   before(async () => {
-    ;({ app, database } = await start())
-    insert('petr.maly@external.test', { verified: VERIFIED_AT })
-    insert('eva.svobodova@external.test', {})
-    insert('lenka.hola@external.test', { done: VERIFIED_AT, verified: VERIFIED_AT })
-    insert('tomas.dvorak@external.test', { declined: VERIFIED_AT, verified: VERIFIED_AT })
+    ;({ app, connection } = await start())
+    await insert('petr.maly@external.test', { verified: VERIFIED_AT })
+    await insert('eva.svobodova@external.test', {})
+    await insert('lenka.hola@external.test', { done: VERIFIED_AT, verified: VERIFIED_AT })
+    await insert('tomas.dvorak@external.test', { declined: VERIFIED_AT, verified: VERIFIED_AT })
   })
 
   after(async () => {
-    database.close()
+    await connection.close()
     await app.close()
     await Promise.all(directories.map((path) => rm(path, { force: true, recursive: true })))
   })
@@ -186,9 +188,9 @@ describe('the status API', () => {
     assert.equal(fromAnotherSite.status, 403)
   })
 
-  it('logs the caller and the answer, never the address', async (t) => {
+  it('logs the caller and the answer, never the address', async (testContext) => {
     let lines: string[] = []
-    t.mock.method(console, 'log', (line: string) => {
+    testContext.mock.method(console, 'log', (line: string) => {
       lines.push(String(line))
     })
 
@@ -217,7 +219,7 @@ describe('the status API without a caller configured', () => {
       assert.equal(response.status, 401)
       assert.deepEqual(await response.json(), { error: 'invalid_signature', ok: false })
     } finally {
-      running.database.close()
+      await running.connection.close()
       await running.app.close()
     }
   })

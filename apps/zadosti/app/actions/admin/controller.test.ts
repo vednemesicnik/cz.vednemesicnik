@@ -1,9 +1,9 @@
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { DatabaseSync } from 'node:sqlite'
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
+import { notNull } from 'remix/data-table'
 import { after, before, describe, it } from 'remix/test'
 
 import {
@@ -15,6 +15,10 @@ import {
   type FakeAccount,
 } from '@vednemesicnik/server-kit/sign-in/fake-google.server.ts'
 import { createSignedInUntilCookie } from '../../auth/session.server.ts'
+import { type OpenDatabase, openDatabase } from '../../data/database.server.ts'
+import { createPersonStore } from '../../data/people.server.ts'
+import { createRequestStore } from '../../data/requests.server.ts'
+import { administrators, requests, sessions } from '../../data/schema.generated.ts'
 import type { Environment } from '../../environment.server.ts'
 import {
   createFakeMailer,
@@ -241,9 +245,9 @@ describe('the administrators’ sign-in', () => {
     }
   })
 
-  it('says oauth when the return from Google does not finish', async (t) => {
+  it('says oauth when the return from Google does not finish', async (testContext) => {
     let errors: string[] = []
-    t.mock.method(console, 'error', (line: string) => {
+    testContext.mock.method(console, 'error', (line: string) => {
       errors.push(line)
     })
     google.answerAs(new Error('denied'))
@@ -407,11 +411,11 @@ describe('the administrators’ sign-in', () => {
 })
 
 describe('the requests', () => {
-  let connection: DatabaseSync
+  let connection: OpenDatabase
   let mailer: FakeMailer
 
   /** A request whose code was entered at `verifiedAt`, as the applicant's pages leave it. */
-  function waiting(fields: {
+  async function waiting(fields: {
     email: string
     firstName: string
     lastName: string
@@ -419,26 +423,22 @@ describe('the requests', () => {
     proposed?: string | null
     source?: string | null
     verifiedAt: string
-  }): string {
+  }): Promise<string> {
     let id = newRowId()
-    connection
-      .prepare(
-        `INSERT INTO requests
-           (id, first_name, last_name, contact_email, kind, account_role, message, source,
-            proposed_address, created_at, verified_at)
-         VALUES (?, ?, ?, ?, 'account', 'member', ?, ?, ?, ?, ?)`,
-      )
-      .run(
-        id,
-        fields.firstName,
-        fields.lastName,
-        fields.email,
-        fields.message ?? null,
-        fields.source ?? null,
+    await connection.database.create(requests, {
+      account_role: 'member',
+      contact_email: fields.email,
+      created_at: fields.verifiedAt,
+      first_name: fields.firstName,
+      id,
+      kind: 'account',
+      last_name: fields.lastName,
+      message: fields.message ?? null,
+      proposed_address:
         fields.proposed === undefined ? 'petr.maly@vednemesicnik.test' : fields.proposed,
-        fields.verifiedAt,
-        fields.verifiedAt,
-      )
+      source: fields.source ?? null,
+      verified_at: fields.verifiedAt,
+    })
     return id
   }
 
@@ -451,35 +451,37 @@ describe('the requests', () => {
       { ...ENVIRONMENT, DATABASE_PATH: databaseFile },
       { fakeGoogle: google, mailer: mailer.send },
     )
-    connection = new DatabaseSync(databaseFile)
+    connection = openDatabase(databaseFile)
   })
 
   after(async () => {
-    connection.close()
+    await connection.close()
     await app.close()
     await rm(directory, { force: true, recursive: true })
   })
 
   it('lists the waiting requests oldest first, never an unverified one, and counts them in the panel', async () => {
-    waiting({
+    await waiting({
       email: 'jana.novakova@external.test',
       firstName: 'Jana',
       lastName: 'Nováková',
       verifiedAt: '2026-12-02T08:00:00.000Z',
     })
-    waiting({
+    await waiting({
       email: 'petr.maly@external.test',
       firstName: 'Petr',
       lastName: 'Malý',
       verifiedAt: '2026-11-30T20:14:00.000Z',
     })
-    connection
-      .prepare(
-        `INSERT INTO requests
-           (id, first_name, last_name, contact_email, kind, account_role, created_at)
-         VALUES (?, 'Eva', 'Svobodová', 'eva.svobodova@external.test', 'account', 'member', ?)`,
-      )
-      .run(newRowId(), '2026-12-01T08:00:00.000Z')
+    await connection.database.create(requests, {
+      account_role: 'member',
+      contact_email: 'eva.svobodova@external.test',
+      created_at: '2026-12-01T08:00:00.000Z',
+      first_name: 'Eva',
+      id: newRowId(),
+      kind: 'account',
+      last_name: 'Svobodová',
+    })
     let browser = browserOf(app)
     await browser.signIn()
 
@@ -503,7 +505,7 @@ describe('the requests', () => {
   })
 
   it('shows one request, without the facts it has no value for, and 404 for any other', async () => {
-    let id = waiting({
+    let id = await waiting({
       email: 'olena.kovalchuk@external.test',
       firstName: 'Олена',
       lastName: 'Ковальчук',
@@ -543,7 +545,7 @@ describe('the requests', () => {
   })
 
   it('corrects the name in a dialog, computes the address again and says so once', async () => {
-    let id = waiting({
+    let id = await waiting({
       email: 'lucie.dvorakova@external.test',
       firstName: 'Petr',
       lastName: 'Mlaý',
@@ -613,24 +615,22 @@ describe('the requests', () => {
 
   it('corrects no name once the request was decided, and says who decided', async () => {
     /* A row whose `created_address` is set; the page shows none. */
-    let id = waiting({
+    let id = await waiting({
       email: 'karel.novy@external.test',
       firstName: 'Karel',
       lastName: 'Nový',
       verifiedAt: '2026-11-30T20:14:00.000Z',
     })
-    connection
-      .prepare(
-        `INSERT INTO people (id, email, display_name, first_seen_at) VALUES (?, ?, ?, ?)
-         ON CONFLICT (email) DO NOTHING`,
-      )
-      .run(newRowId(), MARIE.email, MARIE.name, '2026-12-01T08:00:00.000Z')
-    let administrator = connection
-      .prepare('SELECT id FROM people WHERE email = ?')
-      .get(MARIE.email) as { id: string }
-    connection
-      .prepare('UPDATE requests SET done_at = ?, created_address = ?, decided_by = ? WHERE id = ?')
-      .run('2026-12-03T08:12:00.000Z', 'karel.novy@vednemesicnik.test', administrator.id, id)
+    let marie = await createPersonStore(connection.database).record(
+      MARIE.email,
+      MARIE.name,
+      Temporal.Instant.from('2026-12-01T08:00:00Z'),
+    )
+    await connection.database.update(requests, id, {
+      created_address: 'karel.novy@vednemesicnik.test',
+      decided_by: marie.id,
+      done_at: '2026-12-03T08:12:00.000Z',
+    })
     let browser = browserOf(app)
     await browser.signIn()
 
@@ -663,7 +663,7 @@ describe('the requests', () => {
   })
 
   it('marks a request done without asking for an address and tells the applicant once', async () => {
-    let id = waiting({
+    let id = await waiting({
       email: 'tomas.kral@external.test',
       firstName: 'Tomáš',
       lastName: 'Král',
@@ -753,7 +753,7 @@ describe('the requests', () => {
   })
 
   it('declines a request with the reason sent word for word', async () => {
-    let id = waiting({
+    let id = await waiting({
       email: 'tereza.mala@external.test',
       firstName: 'Tereza',
       lastName: 'Malá',
@@ -807,14 +807,14 @@ describe('the requests', () => {
   })
 
   it('keeps the decision when its e-mail fails, and sends it again once', async () => {
-    let id = waiting({
+    let id = await waiting({
       email: 'jiri.modry@external.test',
       firstName: 'Jiří',
       lastName: 'Modrý',
       proposed: 'jiri.modry@vednemesicnik.test',
       verifiedAt: '2026-12-01T10:00:00.000Z',
     })
-    let open = waiting({
+    let open = await waiting({
       email: 'hana.seda@external.test',
       firstName: 'Hana',
       lastName: 'Šedá',
@@ -864,10 +864,11 @@ describe('the requests', () => {
 
     await browser.post(routes.admin.requests.resendMail.href({ id: id }), { _csrf: token })
     assert.equal(mailer.sent.length, sentBefore + 1)
-    let { rowid } = connection.prepare('SELECT rowid FROM requests WHERE id = ?').get(id) as {
-      rowid: number
-    }
-    assert.match(mailer.sent.at(-1)?.idempotencyKey ?? '', new RegExp(`^zadosti-done:${rowid}:`))
+    let stored = await createRequestStore(connection.database).findVerified(id)
+    assert.match(
+      mailer.sent.at(-1)?.idempotencyKey ?? '',
+      new RegExp(`^zadosti-done:${stored?.rowid}:`),
+    )
     let sent = await (await browser.get(routes.admin.requests.show.href({ id: id }))).text()
     assert.match(sent, /E-mail o\u00a0založení účtu byl odeslán\./)
     assert.match(sent, /E-mail o\u00a0založení účtu odeslán/)
@@ -883,7 +884,7 @@ describe('the requests', () => {
   })
 
   it('decides nothing without a sign-in or without the form’s token', async () => {
-    let id = waiting({
+    let id = await waiting({
       email: 'alena.mala@external.test',
       firstName: 'Alena',
       lastName: 'Malá',
@@ -908,7 +909,7 @@ describe('the requests', () => {
   })
 
   it('decides nothing at a percent-encoded path without the form’s token', async () => {
-    let id = waiting({
+    let id = await waiting({
       email: 'eva.cerna@external.test',
       firstName: 'Eva',
       lastName: 'Černá',
@@ -930,25 +931,21 @@ describe('the requests', () => {
 
 describe('the administrator from ADMIN_EMAIL', () => {
   /** The listed and the removed administrators, and whose sessions are left, on `file`. */
-  function stored(file: string) {
-    let connection = new DatabaseSync(file)
+  async function stored(file: string) {
+    let { close, database } = openDatabase(file)
     try {
+      let listed = await database.findMany(administrators, { where: { removed_at: null } })
+      let removed = await database.findMany(administrators, {
+        where: notNull(administrators.removed_at),
+      })
+      let signedIn = await database.findMany(sessions, { where: notNull(sessions.email) })
       return {
-        listed: connection
-          .prepare('SELECT email, added_by FROM administrators WHERE removed_at IS NULL')
-          .all()
-          .map((row) => [row.email, row.added_by]),
-        removed: connection
-          .prepare('SELECT email FROM administrators WHERE removed_at IS NOT NULL')
-          .all()
-          .map((row) => row.email),
-        sessions: connection
-          .prepare("SELECT email FROM sessions WHERE email IS NOT NULL AND email != ''")
-          .all()
-          .map((row) => row.email),
+        listed: listed.map((row) => [row.email, row.added_by]),
+        removed: removed.map((row) => row.email),
+        sessions: signedIn.map((row) => row.email).filter((email) => email !== ''),
       }
     } finally {
-      connection.close()
+      await close()
     }
   }
 
@@ -966,7 +963,11 @@ describe('the administrator from ADMIN_EMAIL', () => {
       await (await createZadosti({ ...ENVIRONMENT, DATABASE_PATH: file })).close()
       await (await createZadosti({ ...ENVIRONMENT, DATABASE_PATH: file })).close()
 
-      assert.deepEqual(stored(file), { listed: [[MARIE.email, null]], removed: [], sessions: [] })
+      assert.deepEqual(await stored(file), {
+        listed: [[MARIE.email, null]],
+        removed: [],
+        sessions: [],
+      })
     })
   })
 
@@ -986,14 +987,14 @@ describe('the administrator from ADMIN_EMAIL', () => {
       } finally {
         await first.close()
       }
-      assert.deepEqual(stored(file).sessions, [MARIE.email])
+      assert.deepEqual((await stored(file)).sessions, [MARIE.email])
 
       let second = await createZadosti(
         { ...ENVIRONMENT, ADMIN_EMAIL: JAKUB.email, DATABASE_PATH: file },
         { fakeGoogle: google },
       )
       try {
-        assert.deepEqual(stored(file), {
+        assert.deepEqual(await stored(file), {
           listed: [[JAKUB.email, null]],
           removed: [MARIE.email],
           sessions: [],
@@ -1015,7 +1016,7 @@ describe('the administrator from ADMIN_EMAIL', () => {
       await (await createZadosti({ ...ENVIRONMENT, DATABASE_PATH: file })).close()
       await (await createZadosti({ ...ENVIRONMENT, ADMIN_EMAIL: '', DATABASE_PATH: file })).close()
 
-      assert.deepEqual(stored(file), { listed: [], removed: [MARIE.email], sessions: [] })
+      assert.deepEqual(await stored(file), { listed: [], removed: [MARIE.email], sessions: [] })
     })
   })
 })
@@ -1034,8 +1035,8 @@ describe('the way to Google itself', () => {
     }
   })
 
-  it('sends the browser to Google with state and PKCE, and refuses a return it did not start', async (t) => {
-    t.mock.method(console, 'error', () => {})
+  it('sends the browser to Google with state and PKCE, and refuses a return it did not start', async (testContext) => {
+    testContext.mock.method(console, 'error', () => {})
     let app = await createZadosti({
       ...ENVIRONMENT,
       DATABASE_PATH: ':memory:',

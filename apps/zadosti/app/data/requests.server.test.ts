@@ -1,5 +1,4 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
-import { sql } from 'remix/data-table'
 import { after, before, describe, it } from 'remix/test'
 import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 
@@ -11,6 +10,7 @@ import {
   type NewUnverifiedRequest,
   type RequestStore,
 } from './requests.server.ts'
+import { codes, people, requests as requestsTable } from './schema.generated.ts'
 
 const AT = Temporal.Instant.from('2026-12-01T08:00:00Z')
 
@@ -38,15 +38,6 @@ async function store(request: NewUnverifiedRequest, at: Temporal.Instant) {
   let created = await requests.createUnverified(request, at)
   assert.ok(created !== null)
   return created
-}
-
-async function count(table: 'codes' | 'requests'): Promise<number> {
-  let result = await opened.database.exec(
-    table === 'codes'
-      ? sql`SELECT count(*) AS n FROM codes`
-      : sql`SELECT count(*) AS n FROM requests`,
-  )
-  return Number(result.rows?.[0]?.['n'])
 }
 
 describe('the requests', () => {
@@ -112,21 +103,21 @@ describe('the requests', () => {
   it('stores one request for a form key sent twice', async () => {
     let formKeyHash = hashSecret('form-key-twice')
     await store(newRequest({ formKeyHash }), AT)
-    let before = await count('requests')
+    let before = await opened.database.count(requestsTable)
 
     assert.equal(await requests.createUnverified(newRequest({ formKeyHash }), AT), null)
-    assert.equal(await count('requests'), before)
+    assert.equal(await opened.database.count(requestsTable), before)
   })
 
   it('stores two requests sent at once, each in its own transaction', async () => {
-    let before = await count('requests')
+    let before = await opened.database.count(requestsTable)
     let created = await Promise.all([
       requests.createUnverified(newRequest(), AT),
       requests.createUnverified(newRequest({ contactEmail: 'jana.nova@external.test' }), AT),
     ])
 
     assert.ok(created.every((each) => each !== null))
-    assert.equal(await count('requests'), before + 2)
+    assert.equal(await opened.database.count(requestsTable), before + 2)
   })
 
   it('gives codes sent at once no more than the five attempts', async () => {
@@ -153,7 +144,7 @@ describe('the requests', () => {
       { outcome: 'stale' },
     )
     assert.equal((await requests.currentCode(requestId))?.attempts, 0)
-    await opened.database.exec(sql`DELETE FROM requests WHERE id = ${requestId}`)
+    await opened.database.delete(requestsTable, requestId)
   })
 
   it('takes the code written last as the newest, whatever its ID', async () => {
@@ -162,11 +153,13 @@ describe('the requests', () => {
     /* The later code's ID sorts first, so only the order of writing tells them apart. */
     let [earlier, later] = ['czzzzzzzzzzzzzzzzzzzzzzz', 'caaaaaaaaaaaaaaaaaaaaaaa']
     for (let id of [earlier, later]) {
-      await opened.database.exec(
-        sql`INSERT INTO codes (id, request_id, code_hash, created_at, expires_at)
-            VALUES (${id}, ${requestId}, ${hashSecret(id)}, ${'2026-12-01T08:00:00.000Z'},
-              ${'2026-12-01T08:15:00.000Z'})`,
-      )
+      await opened.database.create(codes, {
+        code_hash: hashSecret(id),
+        created_at: '2026-12-01T08:00:00.000Z',
+        expires_at: '2026-12-01T08:15:00.000Z',
+        id,
+        request_id: requestId,
+      })
     }
 
     assert.equal((await requests.currentCode(requestId))?.id, later)
@@ -181,7 +174,7 @@ describe('the requests', () => {
       ),
       { outcome: 'stale' },
     )
-    await opened.database.exec(sql`DELETE FROM requests WHERE id = ${requestId}`)
+    await opened.database.delete(requestsTable, requestId)
   })
 
   it('verifies a request with its proposed address', async () => {
@@ -197,10 +190,8 @@ describe('the requests', () => {
 
     assert.deepEqual(verification, { isNew: true, outcome: 'sent', verifiedAt: AT })
     assert.equal(await requests.findUnverified(request.tokenHash), null)
-    let row = await opened.database.exec(
-      sql`SELECT proposed_address, verified_at FROM requests WHERE id = ${requestId}`,
-    )
-    assert.equal(row.rows?.[0]?.['proposed_address'], 'jana.novakova@vednemesicnik.test')
+    let row = await opened.database.find(requestsTable, requestId)
+    assert.equal(row?.proposed_address, 'jana.novakova@vednemesicnik.test')
   })
 
   it('deletes a second request from a waiting address and says since when the first waits', async () => {
@@ -215,8 +206,7 @@ describe('the requests', () => {
     )
 
     assert.deepEqual(verification, { outcome: 'waiting', since: AT })
-    let row = await opened.database.exec(sql`SELECT id FROM requests WHERE id = ${requestId}`)
-    assert.equal(row.rows?.length, 0)
+    assert.equal(await opened.database.find(requestsTable, requestId), null)
   })
 
   it('binds the request a form key created to a new token, until its code is entered', async () => {
@@ -316,16 +306,24 @@ describe('the requests', () => {
       { isNew: true, outcome: 'sent', verifiedAt: AT },
       { isNew: false, outcome: 'sent', verifiedAt: AT },
     ])
-    let row = await opened.database.exec(
-      sql`SELECT verified_at FROM requests WHERE id = ${requestId}`,
-    )
-    assert.equal(row.rows?.length, 1)
+    assert.notEqual(await opened.database.find(requestsTable, requestId), null)
+  })
+
+  it('marks nothing for a code the sweep took while its e-mail was on the way', async () => {
+    let { codeId, requestId } = await store(newRequest(), AT)
+    await opened.database.delete(requestsTable, requestId)
+
+    await requests.markSent(codeId, AT)
+    await requests.markSendFailed(codeId, AT)
+    await requests.markDecisionMailed(requestId, AT)
+
+    assert.equal(await requests.currentCode(requestId), null)
   })
 
   it('answers gone for a request the sweep took before the code', async () => {
     let email = 'tomas.kral@external.test'
     let { codeId, requestId } = await store(newRequest({ contactEmail: email }), AT)
-    await opened.database.exec(sql`DELETE FROM requests WHERE id = ${requestId}`)
+    await opened.database.delete(requestsTable, requestId)
 
     let verification = await requests.verify(
       { contactEmail: email, id: requestId, kind: 'account' },
@@ -340,9 +338,7 @@ describe('the requests', () => {
   it('keeps one waiting request per kind and address in the schema too', async () => {
     let { requestId } = await store(newRequest({ contactEmail: 'jana.novakova@external.test' }), AT)
     let error = await opened.database
-      .exec(
-        sql`UPDATE requests SET verified_at = ${'2026-12-02T08:00:00.000Z'} WHERE id = ${requestId}`,
-      )
+      .update(requestsTable, requestId, { verified_at: '2026-12-02T08:00:00.000Z' })
       .then(
         () => null,
         (reason: unknown) => reason,
@@ -357,21 +353,21 @@ describe('the requests', () => {
   it('sweeps unverified requests with their codes, never a verified one', async () => {
     let old = Temporal.Instant.from('2026-11-01T08:00:00Z')
     await store(newRequest(), old)
-    let requestsBefore = await count('requests')
-    let codesBefore = await count('codes')
+    let requestsBefore = await opened.database.count(requestsTable)
+    let codesBefore = await opened.database.count(codes)
 
     let deleted = await requests.sweepUnverified(old.add({ seconds: 1 }))
 
     assert.equal(deleted, 1)
-    assert.equal(await count('requests'), requestsBefore - 1)
-    assert.equal(await count('codes'), codesBefore - 1)
+    assert.equal(await opened.database.count(requestsTable), requestsBefore - 1)
+    assert.equal(await opened.database.count(codes), codesBefore - 1)
     // The verified requests wait; a sweep long after leaves only them.
     await requests.sweepUnverified(AT.add({ hours: 720 }))
-    let left = await opened.database.exec(
-      sql`SELECT contact_email FROM requests ORDER BY contact_email`,
-    )
+    let left = await opened.database.findMany(requestsTable, {
+      orderBy: ['contact_email', 'asc'],
+    })
     assert.deepEqual(
-      (left.rows ?? []).map((row) => row['contact_email']),
+      left.map((row) => row.contact_email),
       [
         'eva.svobodova@external.test',
         'jana.novakova@external.test',
@@ -407,11 +403,12 @@ describe('the requests as the administrator reads them', () => {
     await migrateDatabase(opened.database)
     requests = createRequestStore(opened.database)
     deciderId = newRowId()
-    await opened.database.exec(
-      sql`INSERT INTO people (id, email, display_name, first_seen_at)
-          VALUES (${deciderId}, 'marie.horakova@vednemesicnik.test', 'Marie Horáková',
-            ${'2026-11-30T08:00:00.000Z'})`,
-    )
+    await opened.database.create(people, {
+      display_name: 'Marie Horáková',
+      email: 'marie.horakova@vednemesicnik.test',
+      first_seen_at: '2026-11-30T08:00:00.000Z',
+      id: deciderId,
+    })
   })
 
   after(async () => {
@@ -430,9 +427,9 @@ describe('the requests as the administrator reads them', () => {
       AT,
     )
     /* No step decides an unverified request; the lists keep it out even so. */
-    await opened.database.exec(
-      sql`UPDATE requests SET done_at = ${'2026-12-02T08:00:00.000Z'} WHERE id = ${unverified}`,
-    )
+    await opened.database.update(requestsTable, unverified, {
+      done_at: '2026-12-02T08:00:00.000Z',
+    })
 
     let listed = await requests.listByState('account', 'waiting')
 
@@ -448,12 +445,15 @@ describe('the requests as the administrator reads them', () => {
   it('keeps each kind of request to its own list, count, summary and waiting address', async () => {
     let email = 'iva.mala@external.test'
     let other = newRowId()
-    await opened.database.exec(
-      sql`INSERT INTO requests (id, kind, first_name, last_name, contact_email, created_at,
-            verified_at)
-          VALUES (${other}, 'test', 'Iva', 'Malá', ${email}, ${'2026-11-30T08:00:00.000Z'},
-            ${'2026-11-30T08:00:00.000Z'})`,
-    )
+    await opened.database.create(requestsTable, {
+      contact_email: email,
+      created_at: '2026-11-30T08:00:00.000Z',
+      first_name: 'Iva',
+      id: other,
+      kind: 'test',
+      last_name: 'Malá',
+      verified_at: '2026-11-30T08:00:00.000Z',
+    })
     let before = await requests.waitingSummary('account')
 
     let account = await waiting({ contactEmail: email }, AT)
@@ -473,7 +473,7 @@ describe('the requests as the administrator reads them', () => {
     assert.deepEqual(await requests.waitingSince(email, 'account'), AT)
     assert.equal((await requests.findVerified(account))?.kind, 'account')
     assert.equal((await requests.findVerified(other))?.role, null)
-    await opened.database.exec(sql`DELETE FROM requests WHERE id = ${other}`)
+    await opened.database.delete(requestsTable, other)
   })
 
   it('finds a verified request with its state, and none that is unverified', async () => {
@@ -508,6 +508,19 @@ describe('the requests as the administrator reads them', () => {
     assert.deepEqual(
       (await requests.history(id)).map((event) => ({ ...event, id: '' })),
       [{ administrator: 'Marie Horáková', at: AT.add({ hours: 1 }), id: '', kind: 'corrected' }],
+    )
+  })
+
+  it('tells the history of one moment last first', async () => {
+    let id = await waiting({ contactEmail: 'hana.tomanova@external.test' }, AT)
+    let name = { firstName: 'Hana', lastName: 'Tomanová', proposedAddress: null }
+    await requests.correctName(id, name, deciderId, AT)
+    await requests.decide(id, { kind: 'declined', reason: 'Neznáme.' }, deciderId, AT)
+    await requests.recordMailFailed(id, 'declined', AT)
+
+    assert.deepEqual(
+      (await requests.history(id)).map((event) => event.kind),
+      ['mail_failed', 'declined', 'corrected'],
     )
   })
 
@@ -554,10 +567,8 @@ describe('the requests as the administrator reads them', () => {
       kind: 'done',
       mailedAt: null,
     })
-    let stored = await opened.database.exec(
-      sql`SELECT created_address FROM requests WHERE id = ${id}`,
-    )
-    assert.equal(stored.rows?.[0]?.['created_address'], null)
+    let stored = await opened.database.find(requestsTable, id)
+    assert.equal(stored?.created_address, null)
     assert.deepEqual(
       (await requests.history(id)).map((event) => ({ ...event, id: '' })),
       [{ administrator: 'Marie Horáková', at: decidedAt, id: '', kind: 'done' }],
@@ -652,11 +663,12 @@ describe('the decided requests as they age', () => {
     await migrateDatabase(opened.database)
     requests = createRequestStore(opened.database)
     deciderId = newRowId()
-    await opened.database.exec(
-      sql`INSERT INTO people (id, email, display_name, first_seen_at)
-          VALUES (${deciderId}, 'marie.horakova@vednemesicnik.test', 'Marie Horáková',
-            ${'2026-11-30T08:00:00.000Z'})`,
-    )
+    await opened.database.create(people, {
+      display_name: 'Marie Horáková',
+      email: 'marie.horakova@vednemesicnik.test',
+      first_seen_at: '2026-11-30T08:00:00.000Z',
+      id: deciderId,
+    })
   })
 
   after(async () => {

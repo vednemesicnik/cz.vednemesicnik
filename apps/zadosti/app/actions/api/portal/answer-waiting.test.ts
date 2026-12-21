@@ -1,13 +1,15 @@
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { DatabaseSync } from 'node:sqlite'
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { WAITING_BODY_LIMIT } from '@vednemesicnik/server-kit/portal-waiting.server.ts'
 import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 import { signEnvelope } from '@vednemesicnik/server-kit/signed-envelope.server.ts'
+import type { Database } from 'remix/data-table'
 import { after, describe, it } from 'remix/test'
 
+import { type OpenDatabase, openDatabase } from '../../../data/database.server.ts'
+import { requests } from '../../../data/schema.generated.ts'
 import type { Environment } from '../../../environment.server.ts'
 import { routes } from '../../../routes.ts'
 import { createZadosti, type Zadosti } from '../../../zadosti.server.ts'
@@ -31,40 +33,38 @@ const OLDEST = '2026-12-15T09:14:00.000Z'
 const NEWER = '2026-12-18T16:40:00.000Z'
 
 const directories: string[] = []
-const opened: DatabaseSync[] = []
+const connections: OpenDatabase[] = []
 
 async function start(environment: Partial<Environment> = {}) {
   let directory = await mkdtemp(join(tmpdir(), 'zadosti-portal-'))
   directories.push(directory)
   let path = join(directory, 'zadosti.sqlite')
   let app = await createZadosti({ ...ENVIRONMENT, ...environment, DATABASE_PATH: path })
-  let database = new DatabaseSync(path)
-  opened.push(database)
-  return { app, database, path }
+  let connection = openDatabase(path)
+  connections.push(connection)
+  return { app, database: connection.database, path }
 }
 
 /** A request from `email` in the state its timestamps give it, with a name and a message. */
-function insert(
-  database: DatabaseSync,
+async function insert(
+  database: Database,
   email: string,
   columns: { verified?: string; done?: string; declined?: string },
 ) {
-  database
-    .prepare(
-      `INSERT INTO requests (id, first_name, last_name, contact_email, kind, account_role, message,
-         created_at, verified_at, done_at, declined_at, decline_reason)
-       VALUES (?, 'Tereza', 'Vlková', ?, 'account', 'member', 'Píšu do rubriky Kultura.', ?, ?, ?,
-         ?, ?)`,
-    )
-    .run(
-      newRowId(),
-      email,
-      OLDEST,
-      columns.verified ?? null,
-      columns.done ?? null,
-      columns.declined ?? null,
-      columns.declined === undefined ? null : 'Neznáme.',
-    )
+  await database.create(requests, {
+    account_role: 'member',
+    contact_email: email,
+    created_at: OLDEST,
+    decline_reason: columns.declined === undefined ? null : 'Neznáme.',
+    declined_at: columns.declined ?? null,
+    done_at: columns.done ?? null,
+    first_name: 'Tereza',
+    id: newRowId(),
+    kind: 'account',
+    last_name: 'Vlková',
+    message: 'Píšu do rubriky Kultura.',
+    verified_at: columns.verified ?? null,
+  })
 }
 
 /** Asks as Portál does: `{ email }` signed with `secret`, now. */
@@ -87,7 +87,7 @@ async function cardsOf(response: Response): Promise<unknown[]> {
 }
 
 after(async () => {
-  for (let database of opened) database.close()
+  for (let connection of connections.splice(0)) await connection.close()
   await Promise.all(directories.map((path) => rm(path, { force: true, recursive: true })))
 })
 
@@ -115,8 +115,8 @@ describe('the answer to Portál (POST /api/v1/portal/waiting)', () => {
   it('tells the administrator that nothing waits, as a count of 0 with the link', async () => {
     let { app, database } = await start()
     try {
-      insert(database, 'ondrej.benes@external.test', {})
-      insert(database, 'klara.dvorakova@external.test', { done: NEWER, verified: OLDEST })
+      await insert(database, 'ondrej.benes@external.test', {})
+      await insert(database, 'klara.dvorakova@external.test', { done: NEWER, verified: OLDEST })
       assert.deepEqual(await cardsOf(await ask(app, MARIE)), [
         { count: 0, href: `${ORIGIN}/requests?kind=account`, kind: 'requests' },
       ])
@@ -128,9 +128,9 @@ describe('the answer to Portál (POST /api/v1/portal/waiting)', () => {
   it('tells the administrator how many wait and since when, and nothing of whom', async () => {
     let { app, database } = await start()
     try {
-      insert(database, 'tereza.vlkova@external.test', { verified: NEWER })
-      insert(database, 'ondrej.benes@external.test', { verified: OLDEST })
-      insert(database, 'klara.dvorakova@external.test', { declined: NEWER, verified: OLDEST })
+      await insert(database, 'tereza.vlkova@external.test', { verified: NEWER })
+      await insert(database, 'ondrej.benes@external.test', { verified: OLDEST })
+      await insert(database, 'klara.dvorakova@external.test', { declined: NEWER, verified: OLDEST })
       let response = await ask(app, ' Marie.Horakova@VedneMesicnik.test ')
       let text = await response.clone().text()
       assert.deepEqual(await cardsOf(response), [
@@ -152,7 +152,7 @@ describe('the answer to Portál (POST /api/v1/portal/waiting)', () => {
   it('tells nobody else anything: a member, an address off the domain', async () => {
     let { app, database } = await start()
     try {
-      insert(database, 'tereza.vlkova@external.test', { verified: OLDEST })
+      await insert(database, 'tereza.vlkova@external.test', { verified: OLDEST })
       assert.deepEqual(await cardsOf(await ask(app, JAKUB)), [])
       assert.deepEqual(await cardsOf(await ask(app, 'petr.maly@external.test')), [])
     } finally {
@@ -196,11 +196,11 @@ describe('the answer to Portál (POST /api/v1/portal/waiting)', () => {
     }
   })
 
-  it('logs the outcome, never the address', async (t) => {
+  it('logs the outcome, never the address', async (testContext) => {
     let { app } = await start()
     try {
       let lines: string[] = []
-      t.mock.method(console, 'log', (line: unknown) => {
+      testContext.mock.method(console, 'log', (line: unknown) => {
         lines.push(String(line))
       })
       await ask(app, MARIE)

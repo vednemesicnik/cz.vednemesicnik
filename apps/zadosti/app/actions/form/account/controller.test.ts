@@ -1,8 +1,8 @@
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { DatabaseSync } from 'node:sqlite'
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
+import { and, type Database, notNull } from 'remix/data-table'
 import { after, before, describe, it } from 'remix/test'
 import type { MailMessage } from '@vednemesicnik/server-kit/mail/mailer.server.ts'
 import { EMAIL_LOGO_URL } from '@vednemesicnik/server-kit/mail/document.server.ts'
@@ -13,6 +13,14 @@ import {
   STAMP_FIELD,
 } from '@vednemesicnik/ui/public/form-stamp-fields/component.tsx'
 
+import { openDatabase } from '../../../data/database.server.ts'
+import {
+  codes,
+  limitEvents,
+  requestEvents,
+  requestOutcomes,
+  requests,
+} from '../../../data/schema.generated.ts'
 import { FORM_STAMP_PURPOSE } from '../../../domain/request-form.ts'
 import { type Environment, sessionSecrets } from '../../../environment.server.ts'
 import {
@@ -48,7 +56,12 @@ const PETR = {
 }
 
 /** One of the app's instances on a database file the test can read and age. */
-type Running = { app: Zadosti; database: DatabaseSync; mailer: FakeMailer }
+type Running = {
+  app: Zadosti
+  close: () => Promise<void>
+  database: Database
+  mailer: FakeMailer
+}
 
 /* Every browser comes from an address of its own, so the limit of forms per IP address counts
    only the test that is about it. */
@@ -106,8 +119,9 @@ async function ask(browser: Browser, fields: Record<string, string> = {}): Promi
   return browser.get('/form/account/code')
 }
 
-function count(database: DatabaseSync, query: string, ...values: (number | string)[]): number {
-  return Number(database.prepare(query).get(...values)?.['n'])
+/** The requests `email` has made, whatever their state. */
+function requestsFrom(email: string): Promise<number> {
+  return zadosti.database.count(requests, { where: { contact_email: email } })
 }
 
 const directories: string[] = []
@@ -129,11 +143,12 @@ async function start(
       },
     },
   )
-  return { app, database: new DatabaseSync(path), mailer }
+  let { close, database } = openDatabase(path)
+  return { app, close, database, mailer }
 }
 
 async function stop(running: Running) {
-  running.database.close()
+  await running.close()
   await running.app.close()
 }
 
@@ -143,14 +158,11 @@ let codesAtSend = new Map<string, number>()
 
 describe('the applicant’s request', () => {
   before(async () => {
-    zadosti = await start({}, (message) => {
+    zadosti = await start({}, async (message) => {
+      let id = message.idempotencyKey?.split(':')[1] ?? ''
       codesAtSend.set(
         message.idempotencyKey ?? '',
-        count(
-          zadosti.database,
-          'SELECT count(*) AS n FROM codes WHERE id = ?',
-          message.idempotencyKey?.split(':')[1] ?? '',
-        ),
+        await zadosti.database.count(codes, { where: { id } }),
       )
     })
   })
@@ -236,8 +248,8 @@ describe('the applicant’s request', () => {
   })
 
   it('refuses a field over its limit before anything is stored', async () => {
-    let requests = count(zadosti.database, 'SELECT count(*) AS n FROM requests')
-    let events = count(zadosti.database, 'SELECT count(*) AS n FROM limit_events')
+    let requestsBefore = await zadosti.database.count(requests)
+    let eventsBefore = await zadosti.database.count(limitEvents)
 
     for (let fields of [
       { firstName: 'a'.repeat(61) },
@@ -247,16 +259,16 @@ describe('the applicant’s request', () => {
       let response = await browserOf(zadosti).post('/form/account', { ...PETR, ...fields })
       assert.equal(response.status, 400)
     }
-    assert.equal(count(zadosti.database, 'SELECT count(*) AS n FROM requests'), requests)
-    assert.equal(count(zadosti.database, 'SELECT count(*) AS n FROM limit_events'), events)
+    assert.equal(await zadosti.database.count(requests), requestsBefore)
+    assert.equal(await zadosti.database.count(limitEvents), eventsBefore)
   })
 
   describe('answers what the honeypot catches as a sent form, and does nothing', () => {
     /** Sends `fields` as the form and checks the answer is a sent form's, with nothing done. */
     async function caught(browser: Browser, fields: Record<string, string>) {
       let email = 'robot@external.test'
-      let requests = count(zadosti.database, 'SELECT count(*) AS n FROM requests')
-      let events = count(zadosti.database, 'SELECT count(*) AS n FROM limit_events')
+      let requestsBefore = await zadosti.database.count(requests)
+      let eventsBefore = await zadosti.database.count(limitEvents)
       let mails = zadosti.mailer.sent.length
 
       let response = await browser.post('/form/account', { ...PETR, email, ...fields })
@@ -265,8 +277,8 @@ describe('the applicant’s request', () => {
       assert.equal(response.headers.get('Cache-Control'), 'no-store')
       assert.ok(browser.hasCookie())
 
-      assert.equal(count(zadosti.database, 'SELECT count(*) AS n FROM requests'), requests)
-      assert.equal(count(zadosti.database, 'SELECT count(*) AS n FROM limit_events'), events)
+      assert.equal(await zadosti.database.count(requests), requestsBefore)
+      assert.equal(await zadosti.database.count(limitEvents), eventsBefore)
       assert.equal(zadosti.mailer.sent.length, mails)
       let code = await browser.get('/form/account/code')
       assert.equal(code.status, 303)
@@ -323,10 +335,7 @@ describe('the applicant’s request', () => {
     // The code was committed before its e-mail went.
     assert.equal(codesAtSend.get(message.idempotencyKey ?? ''), 1)
     // Only its hash is kept.
-    assert.equal(
-      count(zadosti.database, 'SELECT count(*) AS n FROM codes WHERE code_hash = ?', code),
-      0,
-    )
+    assert.equal(await zadosti.database.count(codes, { where: { code_hash: code } }), 0)
 
     let codeStep = await browser.get('/form/account/code')
     let body = await codeStep.text()
@@ -356,15 +365,12 @@ describe('the applicant’s request', () => {
     assert.match(sentBody, RETURN_HINT)
     assert.doesNotMatch(sentBody, /Zpět do Schůzek|schuzky\.vednemesicnik/)
 
-    let row = zadosti.database
-      .prepare(
-        'SELECT proposed_address, form_token_hash, verified_at, source FROM requests WHERE contact_email = ?',
-      )
-      .get(email)
-    assert.equal(row?.['proposed_address'], 'jana.novakova-dvorakova@vednemesicnik.test')
-    assert.equal(row?.['form_token_hash'], null)
-    assert.equal(row?.['source'], 'schuzky')
-    assert.notEqual(row?.['verified_at'], null)
+    let row = await zadosti.database.findOne(requests, { where: { contact_email: email } })
+    assert.ok(row !== null)
+    assert.equal(row.proposed_address, 'jana.novakova-dvorakova@vednemesicnik.test')
+    assert.equal(row.form_token_hash, null)
+    assert.equal(row.source, 'schuzky')
+    assert.notEqual(row.verified_at, null)
 
     // The token went with the outcome: the code step leads to it, as after a page that never came.
     assert.equal(
@@ -395,12 +401,10 @@ describe('the applicant’s request', () => {
       comparable(await otherPage.text(), fresh),
     )
 
-    let since = zadosti.database
-      .prepare(
-        'SELECT verified_at FROM requests WHERE contact_email = ? AND verified_at IS NOT NULL',
-      )
-      .get(waiting)?.['verified_at']
-    let date = Temporal.Instant.from(String(since)).toZonedDateTimeISO('Europe/Prague')
+    let stored = await zadosti.database.findOne(requests, {
+      where: and({ contact_email: waiting }, notNull(requests.verified_at)),
+    })
+    let date = Temporal.Instant.from(stored!.verified_at!).toZonedDateTimeISO('Europe/Prague')
 
     await again.post('/form/account/code', { code: lastCodeTo(zadosti.mailer, waiting) })
     let body = await (await again.get('/form/account/sent')).text()
@@ -410,14 +414,7 @@ describe('the applicant’s request', () => {
       new RegExp(`čeká\\sna\\svyřízení\\sod\\s${date.day}\\.\\s${date.month}\\.\\s${date.year}`),
     )
     assert.doesNotMatch(body, RETURN_HINT)
-    assert.equal(
-      count(
-        zadosti.database,
-        'SELECT count(*) AS n FROM requests WHERE contact_email = ?',
-        waiting,
-      ),
-      1,
-    )
+    assert.equal(await requestsFrom(waiting), 1)
   })
 
   it('says how to get back to the meeting when a request from Schůzky already waits', async () => {
@@ -446,14 +443,7 @@ describe('the applicant’s request', () => {
 
     // Sent again, it replaces the unverified request rather than adding one.
     await ask(browser, { email: 'karel.dvorak@external.test', firstName: 'Karel' })
-    assert.equal(
-      count(
-        zadosti.database,
-        'SELECT count(*) AS n FROM requests WHERE contact_email = ?',
-        'karel.dvorak@external.test',
-      ),
-      1,
-    )
+    assert.equal(await requestsFrom('karel.dvorak@external.test'), 1)
     // The new code is mailed under a key of its own, whatever id SQLite gives it.
     assert.equal(
       zadosti.mailer.sent.filter((each) => each.to === 'karel.dvorak@external.test').length,
@@ -488,12 +478,13 @@ describe('the applicant’s request', () => {
     let browser = browserOf(zadosti)
     let email = 'tomas.vesely@external.test'
     await ask(browser, { email })
-    zadosti.database
-      .prepare(
-        `UPDATE codes SET expires_at = '2026-01-01T00:00:00.000Z'
-         WHERE request_id = (SELECT id FROM requests WHERE contact_email = ?)`,
-      )
-      .run(email)
+    let request = await zadosti.database.findOne(requests, { where: { contact_email: email } })
+    let { affectedRows } = await zadosti.database.updateMany(
+      codes,
+      { expires_at: '2026-01-01T00:00:00.000Z' },
+      { where: { request_id: request!.id } },
+    )
+    assert.equal(affectedRows, 1)
 
     let body = await (await browser.get('/form/account/code')).text()
     assert.match(body, /Pošlete\ssi\snový\skód\.\sTento\suž\sneplatí\./)
@@ -576,7 +567,7 @@ describe('the applicant’s request', () => {
 
   it('refuses a form sent from another site', async () => {
     let browser = browserOf(zadosti)
-    let requests = count(zadosti.database, 'SELECT count(*) AS n FROM requests')
+    let requestsBefore = await zadosti.database.count(requests)
 
     let byOrigin = await browser.post('/form/account', PETR, 'https://evil.external.test')
     let byFetchSite = await browser.request('/form/account', {
@@ -587,7 +578,7 @@ describe('the applicant’s request', () => {
 
     assert.equal(byOrigin.status, 403)
     assert.equal(byFetchSite.status, 403)
-    assert.equal(count(zadosti.database, 'SELECT count(*) AS n FROM requests'), requests)
+    assert.equal(await zadosti.database.count(requests), requestsBefore)
   })
 
   it('tells the administrator once a request waits, and never of a second one', async () => {
@@ -604,9 +595,8 @@ describe('the applicant’s request', () => {
     })
     await first.post('/form/account/code', { code: lastCodeTo(zadosti.mailer, email) })
 
-    let id = zadosti.database
-      .prepare('SELECT id FROM requests WHERE contact_email = ?')
-      .get(email)?.['id']
+    let request = await zadosti.database.findOne(requests, { where: { contact_email: email } })
+    let id = request!.id
     let notice = notices().at(-1)!
     assert.equal(notices().length, before + 1)
     assert.equal(notice.to, ENVIRONMENT.ADMIN_EMAIL)
@@ -615,7 +605,7 @@ describe('the applicant’s request', () => {
     assert.match(notice.idempotencyKey, new RegExp(`^zadosti-notice:${id}:\\d{4}-`))
     assert.match(
       notice.htmlBody,
-      new RegExp(`href="${ORIGIN}${routes.admin.requests.show.href({ id: String(id) })}"`),
+      new RegExp(`href="${ORIGIN}${routes.admin.requests.show.href({ id })}"`),
     )
     assert.match(notice.htmlBody, /Ahoj &lt;b&gt;\nredakce/)
 
@@ -629,8 +619,6 @@ describe('the applicant’s request', () => {
   it('leads a form sent again to the request its first send made, with no second code', async () => {
     let email = 'martina.vesela@external.test'
     let codes = () => zadosti.mailer.sent.filter((message) => message.to === email).length
-    let requestsOf = () =>
-      count(zadosti.database, 'SELECT count(*) AS n FROM requests WHERE contact_email = ?', email)
     let browser = browserOf(zadosti)
     let formKey = formKeyOf(await (await browser.get('/form/account')).text())
     assert.equal(formKey.length, 43)
@@ -638,7 +626,7 @@ describe('the applicant’s request', () => {
     let beforeSend = browser.snapshot()
     assert.equal((await browser.post('/form/account', { ...PETR, email, formKey })).status, 303)
     browser.restore(beforeSend)
-    let limits = count(zadosti.database, 'SELECT count(*) AS n FROM limit_events')
+    let eventsBefore = await zadosti.database.count(limitEvents)
 
     let again = await browser.post('/form/account', {
       ...PETR,
@@ -649,8 +637,8 @@ describe('the applicant’s request', () => {
     assert.equal(again.status, 303)
     assert.equal(again.headers.get('Location'), '/form/account/code')
     assert.equal(codes(), 1)
-    assert.equal(requestsOf(), 1)
-    assert.equal(count(zadosti.database, 'SELECT count(*) AS n FROM limit_events'), limits)
+    assert.equal(await requestsFrom(email), 1)
+    assert.equal(await zadosti.database.count(limitEvents), eventsBefore)
     assert.match(
       await (await browser.get('/form/account/code')).text(),
       /martina\.vesela@external\.test/,
@@ -664,7 +652,7 @@ describe('the applicant’s request', () => {
     let afterVerified = await browserOf(zadosti).post('/form/account', { ...PETR, email, formKey })
     assert.equal(afterVerified.status, 303)
     assert.equal(codes(), 2)
-    assert.equal(requestsOf(), 2)
+    assert.equal(await requestsFrom(email), 2)
   })
 
   it('leads a form sent again while its code is on its way to the step that says where it went', async () => {
@@ -703,10 +691,7 @@ describe('the applicant’s request', () => {
         303,
       )
     }
-    assert.equal(
-      count(zadosti.database, 'SELECT count(*) AS n FROM requests WHERE contact_email = ?', email),
-      3,
-    )
+    assert.equal(await requestsFrom(email), 3)
   })
 
   it('leads the code step to the outcome when the answer to the right code was lost', async () => {
@@ -749,9 +734,11 @@ describe('the applicant’s request', () => {
     assert.match(await (await second.get('/form/account/sent')).text(), /Žádost\suž\sčeká/)
     assert.equal(notices().length, 1)
 
-    zadosti.database
-      .prepare('UPDATE request_outcomes SET created_at = ? WHERE contact_email = ?')
-      .run(Temporal.Now.instant().subtract({ minutes: 61 }).toString(), email)
+    await zadosti.database.updateMany(
+      requestOutcomes,
+      { created_at: Temporal.Now.instant().subtract({ minutes: 61 }).toString() },
+      { where: { contact_email: email } },
+    )
     browser.restore(beforeAnswer)
     assert.equal((await browser.get('/form/account/code')).headers.get('Location'), '/form/account')
   })
@@ -785,14 +772,12 @@ describe('the applicant’s request', () => {
     }
 
     assert.match(await (await browser.get('/form/account/sent')).text(), /Žádost\sje\sodeslaná/)
+    let request = await zadosti.database.findOne(requests, { where: { contact_email: email } })
+    let failed = { kind: 'mail_failed', mail: 'notice', person_id: null } as const
     assert.equal(
-      count(
-        zadosti.database,
-        `SELECT count(*) AS n FROM request_events JOIN requests ON requests.id = request_id
-         WHERE contact_email = ? AND request_events.kind = 'mail_failed' AND mail = 'notice'
-           AND person_id IS NULL`,
-        email,
-      ),
+      await zadosti.database.count(requestEvents, {
+        where: { ...failed, request_id: request!.id },
+      }),
       1,
     )
   })
@@ -808,11 +793,9 @@ describe('the applicant’s request', () => {
         /Pošlete\ssi\snový\skód\.\sKód\sna\smarek\.benes@external\.test\sse\snepodařilo\sodeslat\./,
       )
       assert.equal(
-        count(
-          zadosti.database,
-          'SELECT count(*) AS n FROM requests WHERE contact_email = ? AND verified_at IS NULL',
-          email,
-        ),
+        await zadosti.database.count(requests, {
+          where: { contact_email: email, verified_at: null },
+        }),
         1,
       )
       // A wrong code typed meanwhile still says nothing went out.
