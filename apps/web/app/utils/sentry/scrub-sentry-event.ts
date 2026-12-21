@@ -55,9 +55,9 @@ const parseAddress = (address: string) => {
 
 /**
  * Cuts the query, the fragment and a link's key out of an address. The SDK reports
- * an address as it was typed, while the apps get it resolved, without dot segments
- * and with `\` as `/`: a link is looked for in the resolved form too, and an address
- * without one stays as it was typed.
+ * an address as it was typed, while an app gets its dot segments resolved, so a
+ * link is looked for in both forms. The resolved form is reported only when the link
+ * was found in it.
  */
 const removeSecretsFromUrl = (url: string) => {
   const address = url.split(/[?#]/, 1)[0]

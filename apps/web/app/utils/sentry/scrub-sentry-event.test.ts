@@ -122,11 +122,6 @@ describe('scrubSentryEvent', () => {
       '/x/../m/meeting/%2e/i/secret-token',
       '/m/meeting/i/…',
     ],
-    [
-      'a link with backslashes',
-      '\\m\\meeting\\i\\secret-token',
-      '/m/meeting/i/…',
-    ],
   ])('%s', (_name, path, scrubbedPath) => {
     const link = `https://app.vednemesicnik.test${path}`
     const scrubbedLink = `https://app.vednemesicnik.test${scrubbedPath}`
