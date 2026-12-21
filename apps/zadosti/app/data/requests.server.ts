@@ -16,6 +16,7 @@ import {
   requestEvents,
   type RequestEventsRow,
   requestOutcomes,
+  type RequestOutcomesRow,
   requests,
   type RequestsRow,
 } from './schema.generated.ts'
@@ -529,7 +530,7 @@ export function createRequestStore(database: Database): RequestStore {
     decide(id, decision, personId, at) {
       return oneAtATime(database, () =>
         database.transaction(async (transaction): Promise<DecisionRecord> => {
-          let change =
+          let change: Partial<RequestsRow> =
             decision.kind === 'done'
               ? { done_at: stamp(at) }
               : { decline_reason: decision.reason, declined_at: stamp(at) }
@@ -619,7 +620,7 @@ export function createRequestStore(database: Database): RequestStore {
 
     markSendFailed(codeId, at) {
       return oneAtATime(database, async () => {
-        let change = { send_failed_at: stamp(at) }
+        let change: Partial<CodesRow> = { send_failed_at: stamp(at) }
         await database.updateMany(codes, change, { where: { id: codeId } })
       })
     },
@@ -739,7 +740,7 @@ export function createRequestStore(database: Database): RequestStore {
       since: Temporal.Instant,
     ) {
       if (keepFor === undefined) return
-      let kept = {
+      let kept: RequestOutcomesRow = {
         contact_email: request.contactEmail,
         created_at: stamp(at),
         outcome,

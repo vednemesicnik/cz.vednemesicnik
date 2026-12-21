@@ -268,7 +268,8 @@ never edited.
 
 **The typecheck reads neither SQL nor what a `create` leaves out.** After a change of the schema,
 search `sql` for the column's name, and give a new required column to every `create` and `upsert`
-of its table: they take a part of a row, so a missing one fails only when it runs.
+of its table: they take a part of a row, so a missing one fails only when it runs. A row put into a
+variable first is typed there (`let person: PeopleRow`), or a column it no longer has passes too.
 
 **A comparison in `where` is a call, not an object.** `where: { created_at: { lt: … } }` passes the
 typecheck and fails when it runs; `where: lt(requests.created_at, …)` is the one that works.

@@ -44,7 +44,7 @@ export function createPersonStore(database: Database): PersonStore {
       return oneAtATime(database, async () => {
         let known = await database.findOne(people, { where: { email: address } })
         if (known === null) {
-          let person = {
+          let person: PeopleRow = {
             display_name: displayName,
             email: address,
             first_seen_at: stamp(at),
