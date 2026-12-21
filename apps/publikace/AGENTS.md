@@ -310,10 +310,9 @@ Their map is the repository's [docs/\_workflow-skills.md](../../docs/_workflow-s
 
 Mandatory conventions for Publikace's code. Read the relevant rule file before acting. They bind
 `apps/publikace` and the UI package it draws with, `packages/ui`
-([packages/ui/AGENTS.md](../../packages/ui/AGENTS.md)); the repository's shared rules (package
-versions, guidance examples, self-review before a PR, decide and inform) are in the root
-[AGENTS.md](../../AGENTS.md) § Agent Rules and bind Publikace as well, and the web's rules never
-apply here.
+([packages/ui/AGENTS.md](../../packages/ui/AGENTS.md)); the repository's shared rules are
+in the root [AGENTS.md](../../AGENTS.md) § Agent Rules and bind Publikace as well, and the web's
+rules never apply here.
 
 - **Comments** — whenever a comment is written or edited: `.agents/rules/comments/RULE.md`.
 - **One Topic per File** — adding an action to a controller, or a function or tests to a file that has
