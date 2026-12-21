@@ -166,8 +166,8 @@ CREATE TABLE notes (id INTEGER PRIMARY KEY, label TEXT, marks INTEGER NOT NULL D
     assert.deepEqual(
       up.split('\n').filter((line) => line.startsWith('-- Check: ')),
       [
-        '-- Check: note_id refers to entries, which is still to be made here, with a row for every value note_id holds.',
         '-- Check: tag_id refers to tags, which is still to be made here.',
+        '-- Check: note_id refers to entries, which is still to be made here, with a row for every value note_id holds.',
       ],
     )
   })
