@@ -172,7 +172,10 @@ input's `data-code`), its hint and its error, `FieldError` with the design syste
 `SharedHint` for one hint under two fields (`data-shared-hint`),
 `FieldRow` (`data-field-row`, which `Field` selects as its container) for a form of one field with
 its submit beside it in `FieldRowEnd`,
-`FieldGroup` (`data-field-group`) and `FieldGroupLegend` (`data-field-group-legend`), and
+`FieldGroup` (`data-field-group`) and `FieldGroupLegend` (`data-field-group-legend`),
+`RepeatedFields` (`data-repeated-fields`), the same field several times over, with
+`RepeatedFieldHead` (`data-repeated-field-head`), an item's label with its _Odebrat_, and
+`RepeatedFieldsLimit` (`data-repeated-fields-limit`) in place of the button that adds, and
 `RadioTileGroup` (`data-radio-tile-group`) and `RadioTile` (`data-radio-tile`, an answer's
 `data-tone`, `yes`, `maybe` or `no`, on the chosen tile), `RadioRowGroup`
 (`data-radio-row-group`) of `RadioRow`s (`data-radio-row`) with `RadioRowTag`

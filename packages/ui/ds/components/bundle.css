@@ -1810,3 +1810,21 @@ a.vdm-dashcard:focus-visible { outline: none; box-shadow: var(--focus-shadow); }
 .vdm-tally__note { grid-column: 1 / -1; }
 .vdm-tally > .vdm-waitline { position: absolute; top: 0; left: 0; right: 0; }
 .vdm-tally__who { margin: 0; padding: 8px 12px; border-radius: var(--radius-md); background: var(--bg-secondary); font-family: var(--font-family); font-size: 13px; line-height: 1.5; color: var(--text-primary); overflow-wrap: anywhere; text-wrap: pretty; }
+
+/* ---------- Repeated fields ----------
+   A list of the same fields a person adds to and takes from in an unsent
+   form: account numbers, authors, dates. An item is a .vdm-field, or a
+   __item--card when it holds more fields. __head carries the item's
+   numbered name at the start and Odebrat (Button ghost sm, neutral: nothing
+   saved is lost) at the end, so the input keeps the whole width, 350px on a
+   390px phone; with the only item that must stay there is no Odebrat. __add
+   (Button outline sm) stands under the last item, and at the limit a
+   .vdm-field__hint with the limit stands in its place. Focus after adding
+   goes to the new item's first field, after removing to the item that took
+   its place, else to the last one. Rozhodnuto 21. 12. 2026. */
+.vdm-repeat { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.vdm-repeat__item--card { display: flex; flex-direction: column; gap: 12px; min-width: 0; padding: 14px; border: 1px solid var(--border); border-radius: var(--radius-lg); }
+.vdm-repeat__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 32px; }
+.vdm-repeat__head > :first-child { min-width: 0; overflow-wrap: anywhere; }
+.vdm-repeat__head > .vdm-btn { flex: none; }
+.vdm-repeat__add { align-self: flex-start; }
