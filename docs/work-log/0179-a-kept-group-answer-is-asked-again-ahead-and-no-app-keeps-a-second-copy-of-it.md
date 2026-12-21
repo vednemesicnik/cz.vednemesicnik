@@ -23,15 +23,17 @@ in the session (log 0125).
   (`renew`), as Settings and the manual promise.
 - **Publikace keeps its own decision** and takes only the constants. Its session holds one decision
   over the named accounts, the groups and the proofreaders' address, with the moment it was asked.
-- **An app whose check writes into its database waits for `idle()` before closing it**: Schůzky and
-  Publikace record a group's name with its answer.
+- **An app whose check writes into its database waits for the questions under way before closing it**,
+  three seconds at most (`settleBeforeClosing()`): Schůzky and Publikace record a group's name with
+  its answer.
 
 ## What follows
 
 One answer has one keeper: a second copy, in a session or elsewhere, adds its time to the store's
 and the bound grows to 20 minutes. An app that must keep one keeps the moment it was asked. Whoever
 works all the time costs up to twice the questions. A restart forgets every answer, and the first
-page after it waits.
+page after it waits. A group the script cannot answer about still makes a page wait once a minute; a
+reason to revisit would be a page that feels it.
 
 ## Turned down
 
