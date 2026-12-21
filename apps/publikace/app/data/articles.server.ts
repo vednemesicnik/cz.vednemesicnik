@@ -883,7 +883,7 @@ function standingVersionOf(
   })
 }
 
-/** The same for SQL, where `final_versions` is joined as `f`. */
+/** A standing marking, neither cancelled nor replaced, where `final_versions` is joined as `f`. */
 const STANDING_F = sql`f.cancelled_at IS NULL AND f.replaced_at IS NULL`
 
 function asArticle(row: ArticleRow): Article {
@@ -2192,10 +2192,10 @@ export function createArticleStore(database: Database): ArticleStore {
         database.transaction(async (transaction): Promise<EditAuthorsOutcome> => {
           let found = await withIssue(transaction, input.id)
           if (found === null) return { kind: 'gone' }
-          let { isClosed, issueName } = found
+          let { isClosed, issueName, row } = found
           if (isClosed) return { issueName, kind: 'closed' }
           let version = await standingVersionOf(transaction, input.id)
-          if (version === null || version.marked_at !== stamp(input.markedAt)) {
+          if (version === null || row.finalVersion?.at.equals(input.markedAt) !== true) {
             let shown = await transaction.findOne(finalVersions, {
               where: { article_id: input.id, marked_at: stamp(input.markedAt) },
             })

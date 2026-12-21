@@ -145,7 +145,7 @@ export function countClauses(clauses: readonly ClauseStatus[]): ClauseCounts {
 /**
  * _Poslat žádost znovu_ (`12b`) takes a clause whose e-mail went and nobody answered, and one the
  * Mailer did not confirm. A failed archive is not among them: the consent stands, and the next
- * run archives it again. The store's `UPDATE` writes the same rule out for SQL.
+ * run archives it again. The store's `resendClauses` writes the same rule out as a condition.
  */
 export function isResendable(state: ClauseState): boolean {
   return state === 'waiting' || state === 'unsent'
