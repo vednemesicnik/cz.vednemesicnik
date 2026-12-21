@@ -40,7 +40,6 @@ import {
   type Environment,
   googleCredentials,
   type GoogleCredentials,
-  groupMembershipEndpoint,
   issuesFolderId,
   jobStartEndpoints,
   mailSendEndpoint,
@@ -51,17 +50,13 @@ import {
   scriptTokenAudiences,
 } from './auth/environment.server.ts'
 import { firstSegments, outsideSegments } from '@vednemesicnik/server-kit/middleware/path-scope.ts'
-import { createGroupAnswers } from '@vednemesicnik/server-kit/sign-in/group-answers.server.ts'
-import {
-  createMembershipCheck,
-  type MembershipCheck,
-  membershipUnavailable,
-  rememberGroupNames,
-} from '@vednemesicnik/server-kit/sign-in/group-membership.server.ts'
+import type { GroupAnswers } from '@vednemesicnik/server-kit/sign-in/group-answers.server.ts'
+import type { MembershipCheck } from '@vednemesicnik/server-kit/sign-in/group-membership.server.ts'
 import {
   createIdentityTokenVerifier,
   type IdentityTokenVerifier,
 } from './auth/identity-token.server.ts'
+import { createPortalAnswers, createRecordingCheck } from './auth/membership.server.ts'
 import {
   createChooseAccountCookie,
   createSessionCookie,
@@ -197,6 +192,12 @@ export type AppDependencies = {
   mailer?: Mailer
   /** The cap on e-mails public pages start in a day. Defaults to `PUBLIC_MAIL_PER_DAY`. */
   mailPerDay?: number
+  /**
+   * The membership service's answers for what Portál asks, one store for the process:
+   * `createPublikace` and the suite hand in the one whose `idle()` they wait for before the
+   * database closes. Defaults to one of its own.
+   */
+  portalAnswers?: GroupAnswers
   /** The Registr the record queue writes its list into. Defaults to `REGISTRY_SPREADSHEET_ID`. */
   registrySpreadsheetId?: string
   /** The host's error tracking. Defaults to none: the log line alone. */
@@ -355,16 +356,6 @@ export function createRecordQueue(
   }
 }
 
-function defaultMembershipCheck(
-  environment: Environment,
-  reportError: ReportError,
-): MembershipCheck {
-  let endpoint = groupMembershipEndpoint(environment)
-  return endpoint === null
-    ? membershipUnavailable
-    : createMembershipCheck(endpoint, { reportError })
-}
-
 /**
  * Builds the app on one database. `createPublikace` hands it the file on the volume; a test hands it
  * `:memory:` and a membership check of its own.
@@ -401,11 +392,7 @@ export function createAppRouter(dependencies: AppDependencies) {
     store: issueStore,
     token: drive.token,
   }
-  let checkMembership = rememberGroupNames(
-    dependencies.checkMembership ?? defaultMembershipCheck(dependencies.environment, reportError),
-    directory.recordGroupName,
-    reportError,
-  )
+  let checkMembership = createRecordingCheck(dependencies)
   let jobRuns = createJobRunStore(dependencies.database)
   let printHandoffs = createPrintHandoffStore(dependencies.database)
   let articleComments = createArticleCommentsStore(dependencies.database)
@@ -602,14 +589,7 @@ export function createAppRouter(dependencies: AppDependencies) {
         }),
     }),
   )
-  /*
-   * One store of the service's answers for both roles, so a person asked about twice is asked once.
-   * Both roles read an unknown group as a no, so it is kept as one, ten minutes as the sign-in does.
-   */
-  let portalAnswers = createGroupAnswers(async (email, group) => {
-    let answer = await checkMembership(email, group)
-    return answer.status === 'unknown-group' ? { groupName: null, status: 'not-member' } : answer
-  })
+  let portalAnswers = dependencies.portalAnswers ?? createPortalAnswers(dependencies)
   let portalDomain = dependencies.domain ?? authorizedDomain(dependencies.environment)
   router.map(
     routes.api.portal,

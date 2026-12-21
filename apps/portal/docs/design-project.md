@@ -31,19 +31,20 @@ Every screen has an anchor (`11a`) that is never renumbered. The map of files li
 
 First drawn on 2 Dec 2026.
 
-| Page                    | File                       | Anchors | What it draws                                                                 |
-| ----------------------- | -------------------------- | ------- | ----------------------------------------------------------------------------- |
-| 00 Úvod a mapa          | `Main.dc.html`             | 00a–00e | what the app does, who and how, the sources, the map, the legend              |
-| 03 K rozhodnutí         | `03-K-rozhodnuti.dc.html`  | 03a–03b | open questions, what is decided                                               |
-| 10 Přihlášení a skupiny | `10-Prihlaseni.dc.html`    | 10a–10c | sign-in, no group, groups unavailable                                         |
-| 11 Přehled              | `11-Prehled.dc.html`       | 11a–11e | the overview with every source, a source card's states, many cards, phone, v1 |
-| 12 Návody               | `12-Navody.dc.html`        | 12a–12e | Dokumenty's starting point (#1546): the list, a guide with its history        |
-| 13 Úprava návodu        | `13-Uprava-navodu.dc.html` | 13a–13e | Dokumenty's starting point (#1546): edit with preview and sharing, delete     |
-| 14 Sdílený návod        | `14-Sdileny-navod.dc.html` | 14a–14c | Dokumenty's starting point (#1546): a guide without sign-in                   |
-| 15 Odkazy               | `15-Odkazy.dc.html`        | 15a–15d | links by section, add and edit, order and remove, phone                       |
-| 20 Nastavení            | `20-Nastaveni.dc.html`     | 20a–20d | sections and groups, administrators; edit, add and remove a section           |
-| 30 Manuál               | `30-Manual.dc.html`        | 30a     | the manual in the panel's foot; `30b`, the page foot, is not built (#1554)    |
-| Součástky               | `Panel.dc.html`            | —       | the panel every screen after sign-in imports                                  |
+| Page                    | File                         | Anchors | What it draws                                                                 |
+| ----------------------- | ---------------------------- | ------- | ----------------------------------------------------------------------------- |
+| 00 Úvod a mapa          | `Main.dc.html`               | 00a–00e | what the app does, who and how, the sources, the map, the legend              |
+| 03 K rozhodnutí         | `03-K-rozhodnuti.dc.html`    | 03a–03b | open questions, what is decided                                               |
+| 10 Přihlášení a skupiny | `10-Prihlaseni.dc.html`      | 10a–10c | sign-in, no group, groups unavailable                                         |
+| 11 Přehled              | `11-Prehled.dc.html`         | 11a–11e | the overview with every source, a source card's states, many cards, phone, v1 |
+| 12 Návody               | `12-Navody.dc.html`          | 12a–12e | Dokumenty's starting point (#1546): the list, a guide with its history        |
+| 13 Úprava návodu        | `13-Uprava-navodu.dc.html`   | 13a–13e | Dokumenty's starting point (#1546): edit with preview and sharing, delete     |
+| 14 Sdílený návod        | `14-Sdileny-navod.dc.html`   | 14a–14c | Dokumenty's starting point (#1546): a guide without sign-in                   |
+| 15 Odkazy               | `15-Odkazy.dc.html`          | 15a–15d | links by section, add and edit, order and remove, phone                       |
+| 20 Nastavení            | `20-Nastaveni.dc.html`       | 20a–20d | sections and groups, administrators; edit, add and remove a section           |
+| 30 Manuál               | `30-Manual.dc.html`          | 30a     | the manual in the panel's foot; `30b` says no other page links it (#1554)     |
+| 31 Chybová stránka      | `31-Chybova-stranka.dc.html` | 31a–31f | the error page of all four Remix apps: 404, 403, 500, a sent form, phone      |
+| Součástky               | `Panel.dc.html`              | —       | the panel every screen after sign-in imports                                  |
 
 The dashboard card and the reading text went into the design system as `.vdm-dashcards`,
 `.vdm-dashcard` and `.vdm-prose` (`components/bundle.css`, preview `components/Dashcard/preview.html`);

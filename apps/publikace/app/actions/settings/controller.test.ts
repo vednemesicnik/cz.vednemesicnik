@@ -1,9 +1,11 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
+import { readPageChange } from '@vednemesicnik/server-kit/fixtures/page-change.ts'
 import { describe, it } from 'remix/test'
 
 import type { MembershipAnswer } from '@vednemesicnik/server-kit/sign-in/group-membership.server.ts'
 import { sessions } from '../../data/schema.generated.ts'
 import { now } from '../../domain/time.ts'
+import { textOf } from '../../plain-text.ts'
 import {
   connectDriveAccount,
   createTestApp,
@@ -24,14 +26,6 @@ async function editorialBoard(): Promise<TestApp> {
   await app.directory.recordSignIn('jakub@vednemesicnik.test', 'Jakub Novák', now())
   await app.directory.addAccount('marie@vednemesicnik.test', 'eva@vednemesicnik.test', now())
   return app
-}
-
-function textOf(html: string): string {
-  return html
-    .replace(/<wbr\s*\/?>(?:<span[^>]*>(?=@))?/g, '')
-    .replace(/<[^>]+>/g, ' ')
-    .replace(/\s+/g, ' ')
-    .replace(/ ([.,)])/g, '$1')
 }
 
 async function idOf(app: TestApp, email: string): Promise<string> {
@@ -188,6 +182,8 @@ describe('settings, Přístup', () => {
         await browser.post('/settings/access', { email: 'vybor@external.test', kind: 'group' })
       ).text()
       assert.ok(elsewhere.includes('Použijte adresu na doméně spolku.'))
+      /* The refused form stands at an address that takes only a form. */
+      assert.equal(readPageChange(elsewhere).failure?.pageHref, '/settings')
       assert.ok(
         /<input checked[^>]*value="group"/.test(elsewhere) ||
           /value="group"[^>]*checked/.test(elsewhere),

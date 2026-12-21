@@ -112,15 +112,17 @@ export default function createRequestsController({
     let kind = kindById(kinds, request.kind)
     let standing = kind === null ? 'not' : context.auth.identity.access.kinds.get(kind.id)
     if (kind !== null && standing === 'unknown') {
+      /* An action answers with this page too, and only the request's page is there to open again. */
+      let pageHref = routes.admin.requests.show.href({ id })
       return context.render(
         <UnsurePage
           about="request"
           active="none"
           frame={{
             ...(await frameOf(context)),
-            // An action answers with this page too, and only the request's page is there to ask again.
-            retryHref: retryHref(new URL(routes.admin.requests.show.href({ id }), context.url)),
+            retryHref: retryHref(new URL(pageHref, context.url)),
           }}
+          pageHref={pageHref}
           title="Žádost"
         />,
       )

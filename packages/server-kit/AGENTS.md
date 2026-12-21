@@ -19,12 +19,13 @@ on it are [Publikace](../../apps/publikace/AGENTS.md), [Žádosti](../../apps/za
   `packages/ui/favicon/` at the app's root, `serveManual(root)`, which answers `/manual` from the
   app's own `static/manual/` without a session, with the stylesheet every manual shares under
   `/manual/ui/` (`packages/ui/manual/`), and `logRequests()`, Remix's logger with what the
-  app's `redaction` says left out of the line (a callback's query, a shared link's key), and
+  app's `redaction` says left out of the line (`withoutQueryOf()` a callback's query, `withPath()` a
+  shared link's key), and
   `provideRunningVersion()`, which leaves the app's `RunningVersion` in every request's context
   under `RunningVersionKey` for the panel's foot, and `path-scope.ts`: `outsideSegments()`, which
   keeps a middleware off the paths of a route group by their first segment, decoded as the router
   decodes it (the form parser off an API that reads its own body), with `firstSegments()` and
-  `firstSegmentOf()`.
+  `firstSegmentOf()`, and `segmentsOf()` and `withoutSegment()`, which find and leave out a link's key.
 - **`running-version.ts`** — `runningVersion(environment, app)`: the release from `VERSION`
   (`publikace-v1.1.1` → `1.1.1`), else the short `COMMIT`, else a development build outside
   production, else nothing; the deploy bakes both into the image as `<APP>_VERSION` and
@@ -56,8 +57,18 @@ on it are [Publikace](../../apps/publikace/AGENTS.md), [Žádosti](../../apps/za
     database one migration away from having it, for that migration's own test;
   - `schema-snapshot.server.ts`, `schema-change.ts`, `table-copy.ts`, `sql-text.ts`,
     `scratch-database.server.ts` — the parts these are made of.
+- **`closing.server.ts`** — `settleBeforeClosing(work)`, how an app's `close()` waits for questions
+  whose answers still write into the database: three seconds at most, inside the host's limit.
 - **`environment.ts`** — the `Environment` record, `isProduction()`, the release gate
   `isUnreleased()`, and `requiredVariable()`/`optionalVariable()`.
+- **`error-pages.server.tsx`** — `answerWithErrorPages({ answer, appName, assets, reportError, wayOn })`,
+  the `fetch` around an app's router: a person who opens a page or sends a form gets
+  `@vednemesicnik/ui`'s `ErrorPage` in place of a bare 403, 404 or 405 and of an error the router
+  let through, which it logs and reports; a script, another app and an asset keep the bare answer.
+  A route therefore answers a bare `text/plain` refusal and draws a page only where it has more to
+  say. Each app's `wayOn` (`app/error-way.ts`) decides where the page leads from the address, the
+  status and whether a form was sent, and nothing else, since after a 500 there is no session to
+  ask (log 0177).
 - **`report.ts`** — `ReportError`, the shape of the host's error tracking, and `ignoreErrors`.
 - **`log-line.ts`** — `logLine(text)`, a text from outside as one bounded line for the log.
 - **`client-address.ts`** — `clientAddress(request, environment)`, whom a limit per IP address
@@ -177,9 +188,14 @@ on it are [Publikace](../../apps/publikace/AGENTS.md), [Žádosti](../../apps/za
     address is in a Google group, asked with a signed envelope, an unreachable service an
     answer of its own (`unavailable`), never a yes;
   - `group-answers.server.ts` — that service's answers kept in the process by address and group
-    (`createGroupAnswers()`): a yes or a no 10 minutes, a "don't know" 1 minute, one question in
-    flight per key, at most 2,000 kept; for an app that asks about a group beyond a sign-in
-    (Portál's sections, Publikace's answer to Portál);
+    (`createGroupAnswers()`): a yes or a no 10 minutes, asked again in the background from 5 on, so
+    only a request after a longer pause waits; a "don't know" 1 minute, never in place of a yes or a
+    no that still holds; one question in flight per key, at most 2,000 kept. `renew` asks at once,
+    for a sign-in that promises a check, and `idle()` waits for the questions under way, for an app
+    whose check writes into its database. For an app that asks about a group beyond a sign-in
+    (Portál's sections, Žádosti's queues, Schůzky's organisers, Publikace's answer to Portál). An
+    app keeps no second copy of an answer, whose time would add up with this one's; Publikace, whose
+    session keeps a whole decision, takes the constants alone and asks the service itself (log 0179);
   - `access-address.ts` — the address typed into a Settings' access list: `checkAddress()`,
     `normalizeEmail()`, `isOnDomain()` and the field errors and toasts every app's list words
     the same way (`OFF_DOMAIN_MESSAGE`, `duplicateMessage()`, `unknownGroupMessage()`,
@@ -259,6 +275,9 @@ on it are [Publikace](../../apps/publikace/AGENTS.md), [Žádosti](../../apps/za
 - **`fixtures/migrations-folder.ts`** — `withMigrations(migrations, run)`, a folder of migrations
   written from their SQL and deleted afterwards, for this package's own suite.
 
+- **`fixtures/page-change.ts`** — `readPageChange(html)`, what a page draws for a page change that
+  waits or fails: the line, the toast with the page it names, the dialog's own place and where its
+  forms lead.
 - **`fixtures/garbled-form.ts`** — `garbledForm(url)`, a form posted as a scanner posts it, one
   field whose bytes are not UTF-8, for each app's suite to hold that its router refuses it
   without a 500 or a report.

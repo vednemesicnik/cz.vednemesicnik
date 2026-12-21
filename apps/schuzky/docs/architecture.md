@@ -49,6 +49,11 @@ The same as Publikace and Žádosti, so that Schůzky runs behind the host of th
   backup as Publikace.
 - **Design system** and the generic components from `@vednemesicnik/ui` (`packages/ui`), as in
   Publikace and Žádosti.
+- **A page change that waits or fails is said on every page**, a guest's included, by the package's
+  islands (log 0178): after 300 ms a line runs along the window's top, unless the button carries its own
+  wait (`PendingSubmit`), and one that gets no answer is a toast, or a Callout in the dialog that
+  stands over the page. The forms that carry a written text load a whole page, so the browser shows
+  their wait and its step back finds the text.
 - **The server code the Remix apps share** from `@vednemesicnik/server-kit`
   (`packages/server-kit`): the asset server, the database's opening and migrating, the
   environment rule, the release gate, the Google sign-in and its sessions, the account the app works
@@ -69,6 +74,16 @@ The same as Publikace and Žádosti, so that Schůzky runs behind the host of th
   - its errors reach Sentry through the host's `reportError` (`server/report-app-error.ts`),
     tagged `app: schuzky`; `app/host-contract.test.ts` holds `createSchuzky` to the shape the host
     loads;
+  - the token of a guest's and of an open link reaches neither the request log nor Sentry, which
+    both leave the machine: `/m/{key}/i/{token}` and `/m/{key}/o/{token}` are written with `…` for
+    the token, a percent-encoded `m`, `i` or `o` included. The log cuts it with
+    `withoutLinkToken()` (`app/meetings/links.ts`), and the host's scrubber cuts it out of an
+    event's address, `Referer`, transaction name and breadcrumbs
+    (`apps/web/app/utils/sentry/scrub-sentry-event.ts`). Each has its own list of links, because
+    the scrubber runs ahead of the apps, so a new link with a token in its path goes into both.
+    Sentry also keeps the process's log lines as breadcrumbs, which the scrubber does not read: a
+    line written elsewhere must not name a token. The meeting's own key alone lets nobody in and
+    stays in both;
   - its database is `/data/schuzky.sqlite`, beside the others, and the host's backup copies it too;
   - its DNS record is not proxied by Cloudflare, so that `Fly-Client-IP` is the visitor's address
     for the per-IP limits;
@@ -377,7 +392,7 @@ sequenceDiagram
   participant C as Calendar API
   participant M as Mail service of schuzky@
   O->>A: GET /new
-  A->>GM: is O in an organiser group? (cached 10 min)
+  A->>GM: is O in an organiser group? (cached 10 min, asked ahead from 5)
   GM-->>A: yes
   O->>A: type "red"
   A->>P: search people and allowed groups (as schuzky.app@)

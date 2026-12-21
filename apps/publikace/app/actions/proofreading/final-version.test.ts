@@ -3,6 +3,7 @@ import { describe, it } from 'remix/test'
 
 import { createArticleStore } from '../../data/articles.server.ts'
 import { createProofreadersStore } from '../../data/proofreaders.server.ts'
+import { textOf } from '../../plain-text.ts'
 import {
   connectDriveAccount,
   createTestApp,
@@ -21,15 +22,6 @@ const PROOFREADERS = 'korektura@vednemesicnik.test'
 const ISSUE = 'VDM_2026_6'
 const PAGE = '/proofreading'
 const PROOFREADER = { isEditor: false, isProofreader: true }
-
-function textOf(html: string): string {
-  return html
-    .replace(/<[^>]+>/g, ' ')
-    .replaceAll('&nbsp;', ' ')
-    .replaceAll(' ', ' ')
-    .replace(/\s+/g, ' ')
-    .replace(/ ([.,;)])/g, '$1')
-}
 
 function statusText(html: string): string {
   let toasts = html.matchAll(/<div [^>]*data-toast=""[^>]*>(.*?)<\/div>/gs)

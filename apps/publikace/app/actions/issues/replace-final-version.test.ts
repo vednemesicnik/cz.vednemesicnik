@@ -5,6 +5,7 @@ import { createArticleStore } from '../../data/articles.server.ts'
 import { createProofreadersStore } from '../../data/proofreaders.server.ts'
 import { articleAuthors, articleClauses } from '../../data/schema.generated.ts'
 import { stamp } from '../../domain/time.ts'
+import { textOf } from '../../plain-text.ts'
 import {
   connectDriveAccount,
   createTestApp,
@@ -22,15 +23,6 @@ const PROOFREADERS = 'korektura@vednemesicnik.test'
 const ISSUE = 'VDM_2026_6'
 const DETAIL = `/issues/${ISSUE}`
 const MARKED_AT = Temporal.Instant.from('2026-11-21T09:12:00Z')
-
-function textOf(html: string): string {
-  return html
-    .replace(/<[^>]+>/g, ' ')
-    .replaceAll('&nbsp;', ' ')
-    .replaceAll(' ', ' ')
-    .replace(/\s+/g, ' ')
-    .replace(/ ([.,;)])/g, '$1')
-}
 
 function statusText(html: string): string {
   let toasts = html.matchAll(/<div [^>]*data-toast=""[^>]*>(.*?)<\/div>/gs)

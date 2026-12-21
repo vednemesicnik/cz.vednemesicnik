@@ -10,6 +10,7 @@ import { DialogBody } from '@vednemesicnik/ui/public/dialog-body/component.tsx'
 import { DialogCancel } from '@vednemesicnik/ui/public/dialog-cancel/component.tsx'
 import { DialogText } from '@vednemesicnik/ui/public/dialog-text/component.tsx'
 import { DialogTitle } from '@vednemesicnik/ui/public/dialog-title/component.tsx'
+import { returnMark } from '@vednemesicnik/ui/public/page-change-failures.ts'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
 import { FIELDS } from '../../domain/meeting-form.ts'
@@ -59,6 +60,7 @@ export function OpenLinkDialog(handle: Handle<OpenLinkDialogProps>) {
             action={routes.meetings.sharedOn.href({ key: meetingKey })}
             method="post"
             mix={formStyle}
+            {...returnMark(back)}
           >
             <CsrfField />
             <DialogTitle>Zapnout otevřený odkaz?</DialogTitle>
@@ -105,6 +107,7 @@ export function OpenLinkDialog(handle: Handle<OpenLinkDialogProps>) {
               ? routes.meetings.sharedNew.href({ key: meetingKey })
               : routes.meetings.sharedOff.href({ key: meetingKey })
           }
+          {...returnMark(back)}
         >
           <input name={REPLACING_FIELD} type="hidden" value={String(question.replacing)} />
           {cancel}

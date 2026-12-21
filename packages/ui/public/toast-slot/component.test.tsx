@@ -3,6 +3,7 @@ import { css } from 'remix/component'
 import { renderToString } from 'remix/component/server'
 import { describe, it } from 'remix/test'
 
+import { CardPage } from '../card-page/component.tsx'
 import { PAGE_COLUMN } from '../page-column.ts'
 import { Toast } from '../toast/component.tsx'
 import { ToastText } from '../toast-text/component.tsx'
@@ -32,15 +33,32 @@ describe('ToastSlot', () => {
     )
   })
 
+  it('stands fixed over a page of one card, so the card keeps its place', async () => {
+    let html = await renderToString(
+      <CardPage>
+        <ToastSlot tallest={83} />
+      </CardPage>,
+    )
+    assert.match(html, /<div data-card-page=""[^>]*><div data-toast-slot=""/)
+    assert.match(html, /\[data-card-page\] > &:has\(\[data-toast\]\) \{[^}]*position: fixed/)
+  })
+
   it('lets focus scroll clear of the tallest toast while one stands', async () => {
-    let html = await renderToString(<ToastSlot tallest={83} />)
+    let html = await renderToString(<ToastSlot tallest={122} />)
     assert.ok(
-      html.includes('html:has([data-toast-slot] [data-toast]) { scroll-padding-bottom: 141px }'),
+      html.includes('html:has([data-toast-slot] [data-toast]) { scroll-padding-bottom: 180px }'),
     )
     assert.ok(
       html.includes(
-        '@media (max-width: 767.98px) { html:has([data-toast-slot] [data-toast]) { scroll-padding-bottom: 133px } }',
+        '@media (max-width: 767.98px) { html:has([data-toast-slot] [data-toast]) { scroll-padding-bottom: 172px } }',
       ),
+    )
+  })
+
+  it('counts the toast of a failed page change where the app’s own are shorter', async () => {
+    let html = await renderToString(<ToastSlot tallest={83} />)
+    assert.ok(
+      html.includes('html:has([data-toast-slot] [data-toast]) { scroll-padding-bottom: 161px }'),
     )
   })
 })

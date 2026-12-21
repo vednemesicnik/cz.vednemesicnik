@@ -23,6 +23,7 @@ import { DialogCancel } from '@vednemesicnik/ui/public/dialog-cancel/component.t
 import { DialogText } from '@vednemesicnik/ui/public/dialog-text/component.tsx'
 import { DialogTitle } from '@vednemesicnik/ui/public/dialog-title/component.tsx'
 import { EmailAddress } from '@vednemesicnik/ui/public/email-address/component.tsx'
+import { returnMark } from '@vednemesicnik/ui/public/page-change-failures.ts'
 import { EmptyState } from '@vednemesicnik/ui/public/empty-state/component.tsx'
 import { EmptyStateText } from '@vednemesicnik/ui/public/empty-state-text/component.tsx'
 import { JobsSummary } from '@vednemesicnik/ui/public/jobs-summary/component.tsx'
@@ -228,7 +229,7 @@ function RemovalDialog(handle: Handle<{ question: RemovalQuestion }>) {
           </DialogText>
           <DialogText>{removalText(question)}</DialogText>
         </DialogBody>
-        <DialogActionsForm action={action}>
+        <DialogActionsForm action={action} {...returnMark(routes.settings.index.href())}>
           {/* Focus starts on the way back, so Enter on arrival never removes anybody. */}
           <DialogCancel autofocus href={routes.settings.index.href()}>
             Zpět
@@ -267,12 +268,14 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
       user,
     } = handle.props
     let isLast = administrators.length <= 1
+    let isRefused = addForm !== undefined || refusedInvitable !== undefined
 
     return (
       <Document title="Nastavení">
         <Layout
           active="settings"
           isInert={question !== undefined || calendarQuestion !== undefined}
+          pageHref={isRefused ? routes.settings.index.href() : undefined}
           title="Nastavení"
           toast={toast}
           user={user}

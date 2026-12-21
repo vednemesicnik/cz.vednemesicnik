@@ -6,7 +6,7 @@ import { localPath } from '@vednemesicnik/server-kit/sign-in/local-path.ts'
 import { signOut } from '@vednemesicnik/server-kit/sign-in/sign-out.server.ts'
 import { takeToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
 
-import { canOrganise, ORGANISER_SESSION_KEY } from '../auth/organiser.server.ts'
+import { canOrganise } from '../auth/organiser.server.ts'
 import {
   type ChooseAccountCookie,
   SIGNED_OUT_AT_SESSION_KEY,
@@ -120,7 +120,7 @@ export default function createHomeController({
       signOut(context) {
         return signOut(context, {
           chooseAccount,
-          identityKeys: [USER_SESSION_KEY, ORGANISER_SESSION_KEY],
+          identityKeys: [USER_SESSION_KEY],
           signInPath: routes.signIn.href(),
           signedInUntil,
           signedOutAtKey: SIGNED_OUT_AT_SESSION_KEY,

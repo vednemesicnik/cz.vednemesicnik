@@ -106,6 +106,7 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
         <Layout
           active="settings"
           isInert={question !== undefined || sectionQuestion !== undefined}
+          pageHref={adminForm === undefined ? undefined : routes.settings.index.href()}
           person={person}
           title="Nastavení"
           toast={toast}

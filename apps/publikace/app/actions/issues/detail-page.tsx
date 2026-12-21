@@ -162,7 +162,7 @@ import {
   NEW_GROUP_LABEL,
   OPEN_GROUP_FOLDER_LABEL,
 } from '../../domain/artwork-group.ts'
-import { PageChangeDialogBody } from '../../ui/public/page-change-dialog-body/component.tsx'
+import { DialogBody } from '@vednemesicnik/ui/public/dialog-body/component.tsx'
 
 /** The block _Odkaz pro redakci_ of an active issue (`12a`, `12c`, `02b`). */
 export type LinkBlockView = {
@@ -1531,7 +1531,7 @@ function DiscardDialog(handle: Handle<{ discarding: DiscardView }>) {
     return (
       <Dialog maxWidth="480px">
         <DialogTitle>{discardDialogTitle(discarding.count)}</DialogTitle>
-        <PageChangeDialogBody>
+        <DialogBody>
           {discarding.folderGone === undefined ? null : (
             <div role="alert">
               <Callout tone="error">
@@ -1556,7 +1556,7 @@ function DiscardDialog(handle: Handle<{ discarding: DiscardView }>) {
               <DialogText>{paragraph}</DialogText>
             ),
           )}
-        </PageChangeDialogBody>
+        </DialogBody>
         <DialogActionsForm action={discarding.action} {...returnMark(discarding.cancelHref)}>
           <input name="wasSent" type="hidden" value={String(discarding.isRequestSent)} />
           {/* Focus starts on the way back, so Enter on arrival never discards anything. */}
@@ -1615,10 +1615,10 @@ function RenewDialog(handle: Handle<{ issue: Issue; shownKey: string }>) {
     return (
       <Dialog maxWidth="460px">
         <DialogTitle>{RENEW_DIALOG_TITLE}</DialogTitle>
-        <PageChangeDialogBody>
+        <DialogBody>
           <DialogText>{RENEW_DIALOG_TEXT}</DialogText>
           <DialogText>{RENEW_DIALOG_NOTE}</DialogText>
-        </PageChangeDialogBody>
+        </DialogBody>
         <DialogActionsForm
           action={routes.issues.renewLink.href({ name: issue.name })}
           {...returnMark(routes.issues.show.href({ name: issue.name }))}

@@ -53,7 +53,7 @@ import { CalloutActionsForm } from '@vednemesicnik/ui/callout-actions-form/compo
 import { DialogActionsForm } from '@vednemesicnik/ui/dialog-actions-form/component.tsx'
 import { DialogActions } from '@vednemesicnik/ui/public/dialog-actions/component.tsx'
 import { DialogText } from '@vednemesicnik/ui/public/dialog-text/component.tsx'
-import { PageChangeDialogBody } from '../../ui/public/page-change-dialog-body/component.tsx'
+import { DialogBody } from '@vednemesicnik/ui/public/dialog-body/component.tsx'
 
 /** `01c`: pink waits for you, blue is in motion, grey is out of play. */
 const STATE_TONES: Record<IssueState, StatusTone> = {
@@ -248,7 +248,7 @@ export function IssueStepDialog(handle: Handle<{ step: IssueStepDialogView }>) {
         <DialogTitle>
           {isClosing ? closeDialogTitle(issue.name) : reopenDialogTitle(issue.name)}
         </DialogTitle>
-        <PageChangeDialogBody>
+        <DialogBody>
           {isClosing ? (
             <>
               <DialogText>{CLOSE_DIALOG_TEXT}</DialogText>
@@ -262,7 +262,7 @@ export function IssueStepDialog(handle: Handle<{ step: IssueStepDialogView }>) {
           ) : (
             <DialogText>{REOPEN_DIALOG_TEXT}</DialogText>
           )}
-        </PageChangeDialogBody>
+        </DialogBody>
         <DialogActionsForm action={action} {...returnMark(stepBackHref(issue, returnTo, filter))}>
           <input name="returnTo" type="hidden" value={returnTo} />
           {returnTo === 'overview' && filter !== 'all' ? (
@@ -371,7 +371,7 @@ function RenameIssueDialog(handle: Handle<{ step: IssueStepDialogView }>) {
         >
           <CsrfField />
           <StepFields step={step} />
-          <PageChangeDialogBody>
+          <DialogBody>
             {callout === undefined ? null : <FixCalloutView callout={callout} />}
             <DialogText>{first}</DialogText>
             <DialogText>{second}</DialogText>
@@ -382,7 +382,7 @@ function RenameIssueDialog(handle: Handle<{ step: IssueStepDialogView }>) {
               name="name"
               value={name ?? issue.name}
             />
-          </PageChangeDialogBody>
+          </DialogBody>
           <DialogActions>
             <PendingSubmit
               cancel={{ href: stepBackHref(issue, returnTo, filter), label: 'Zrušit' }}
@@ -408,12 +408,12 @@ function RemoveIssueDialog(handle: Handle<{ step: IssueStepDialogView }>) {
     return (
       <Dialog maxWidth="480px">
         <DialogTitle>{removeDialogTitle(issue.name)}</DialogTitle>
-        <PageChangeDialogBody>
+        <DialogBody>
           {callout === undefined ? null : <FixCalloutView callout={callout} />}
           {paragraphs.map((paragraph) => (
             <DialogText>{paragraph}</DialogText>
           ))}
-        </PageChangeDialogBody>
+        </DialogBody>
         <DialogActionsForm
           action={routes.issues.remove.href({ name: issue.name })}
           {...returnMark(stepBackHref(issue, returnTo, filter))}

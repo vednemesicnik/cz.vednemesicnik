@@ -95,7 +95,7 @@ import { DetailSectionTitle } from '@vednemesicnik/ui/public/detail-section-titl
 import { DetailSection } from '@vednemesicnik/ui/public/detail-section/component.tsx'
 import { PageLead } from '@vednemesicnik/ui/public/page-lead/component.tsx'
 import { PageTitle } from '@vednemesicnik/ui/public/page-title/component.tsx'
-import { PageChangeDialogBody } from '../../ui/public/page-change-dialog-body/component.tsx'
+import { DialogBody } from '@vednemesicnik/ui/public/dialog-body/component.tsx'
 
 /** What the add form was sent with, drawn again when it was refused. */
 export type AddForm = {
@@ -371,7 +371,7 @@ function RemovalDialog(handle: Handle<{ question: RemovalQuestion }>) {
         <DialogTitle>
           {question.kind === 'account' ? 'Odebrat účet?' : 'Odebrat skupinu?'}
         </DialogTitle>
-        <PageChangeDialogBody>
+        <DialogBody>
           {question.kind === 'account' ? (
             <>
               <DialogText>
@@ -401,7 +401,7 @@ function RemovalDialog(handle: Handle<{ question: RemovalQuestion }>) {
               </DialogText>
             </>
           )}
-        </PageChangeDialogBody>
+        </DialogBody>
         <DialogActionsForm action={action} {...returnMark(routes.settings.index.href())}>
           {/* Focus starts on the way back, so Enter on arrival never removes anybody. */}
           <DialogCancel autofocus href={routes.settings.index.href()}>
@@ -594,7 +594,7 @@ function ProofreadersDialog(handle: Handle<{ domain: string; form: ProofreadersF
           noValidate
         >
           <CsrfField />
-          <PageChangeDialogBody>
+          <DialogBody>
             <Field error={error ?? undefined} hint={proofreadersHint(domain)}>
               <FieldLabel>{PROOFREADERS_FIELD_LABEL}</FieldLabel>
               <FieldInput
@@ -608,7 +608,7 @@ function ProofreadersDialog(handle: Handle<{ domain: string; form: ProofreadersF
                 value={form.value}
               />
             </Field>
-          </PageChangeDialogBody>
+          </DialogBody>
           <DialogActions>
             <DialogCancel href={routes.settings.index.href()}>Zrušit</DialogCancel>
             <Button size="sm" type="submit">
@@ -723,6 +723,7 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
             status: driveAccount.state.status,
           }}
           isInert={question !== undefined || proofreadersForm !== undefined}
+          pageHref={addForm === undefined ? undefined : routes.settings.index.href()}
           person={editor}
           title="Nastavení"
           toasts={toasts}

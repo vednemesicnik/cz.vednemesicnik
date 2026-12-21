@@ -20,6 +20,8 @@ export type LayoutProps = {
    * focus and clicks stay in the dialog with no script to open it as a modal.
    */
   isInert?: boolean
+  /** The page's own address, where a refused form drew it at one that takes only that form. */
+  pageHref?: string
   /** The name in the top bar on a phone. */
   title: string
   /** A page as wide as its widest block, up to the area beside the panel (`31a`). */
@@ -40,7 +42,16 @@ const growingMainStyle = css({ ...GROWING_PAGE_COLUMN, ...TOAST_ROOM })
  */
 export function Layout(handle: Handle<LayoutProps>) {
   return () => {
-    let { active, children, isGrowing = false, isInert, title, toast, user } = handle.props
+    let {
+      active,
+      children,
+      isGrowing = false,
+      isInert,
+      pageHref,
+      title,
+      toast,
+      user,
+    } = handle.props
 
     return (
       <AppShell
@@ -52,7 +63,12 @@ export function Layout(handle: Handle<LayoutProps>) {
           <AccountBanner />
           <JobsBanner />
           {children}
-          <PageToasts tallest={TALLEST_TOAST} toast={toast} />
+          <PageToasts
+            isUnderDialog={isInert}
+            pageHref={pageHref}
+            tallest={TALLEST_TOAST}
+            toast={toast}
+          />
         </main>
       </AppShell>
     )

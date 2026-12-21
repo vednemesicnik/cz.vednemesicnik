@@ -7,6 +7,7 @@ import { isKey, newKey } from '@vednemesicnik/server-kit/key.server.ts'
 import { createLinkStore } from '../../data/links.server.ts'
 import { issues, links } from '../../data/schema.generated.ts'
 import { now } from '../../domain/time.ts'
+import { textOf } from '../../plain-text.ts'
 import {
   connectDriveAccount,
   createTestApp,
@@ -18,13 +19,6 @@ import {
 const MARIE = 'marie@vednemesicnik.test'
 const TEREZA = { email: 'tereza.vlkova@external.test', name: 'Tereza Vlková' }
 const ONDREJ = { email: 'ondrej.benes@external.test', name: 'Ondřej Beneš' }
-
-function textOf(html: string): string {
-  return html
-    .replace(/<[^>]+>/g, ' ')
-    .replace(/\s+/g, ' ')
-    .replace(/ ([.,;)])/g, '$1')
-}
 
 /** An app with an issue created through the dialog, its link, and an anonymous visitor. */
 async function withLink(
@@ -103,6 +97,16 @@ describe('the page behind the link (20a)', () => {
       assert.ok(textOf(html).includes('Nový článek'))
       assert.ok(formKeyOf(html) !== '')
       assert.ok(!textOf(html).includes('Zkuste článek vytvořit později'))
+    }))
+
+  it('answers a percent-encoded address the same, without a cookie and out of every cache', () =>
+    withLink(async ({ key, visitor }) => {
+      let response = await visitor.get(`/%6c/${key}/article`)
+
+      assert.equal(response.status, 200)
+      assert.equal(response.headers.getSetCookie().length, 0)
+      assert.match(response.headers.get('X-Robots-Tag') ?? '', /noindex/)
+      assert.equal(response.headers.get('Cache-Control'), 'no-store')
     }))
 
   it('holds an empty alert region in the form for a send that gets no answer (20c)', () =>

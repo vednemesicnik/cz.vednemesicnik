@@ -7,6 +7,7 @@ import { newKey } from '@vednemesicnik/server-kit/key.server.ts'
 import { createLinkStore } from '../../../data/links.server.ts'
 import { articles, artworkBatches, issues } from '../../../data/schema.generated.ts'
 import { now } from '../../../domain/time.ts'
+import { textOf } from '../../../plain-text.ts'
 import {
   connectDriveAccount,
   createTestApp,
@@ -21,13 +22,6 @@ const TEREZA = { email: 'tereza.vlkova@external.test', name: 'Tereza Vlková' }
 const ONDREJ = { email: 'ondrej.benes@external.test', name: 'Ondřej Beneš' }
 const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 4])
 const FORM = newKey()
-
-function textOf(html: string): string {
-  return html
-    .replace(/<[^>]+>/g, ' ')
-    .replace(/\s+/g, ' ')
-    .replace(/ ([.,;)])/g, '$1')
-}
 
 type Context = {
   app: TestApp

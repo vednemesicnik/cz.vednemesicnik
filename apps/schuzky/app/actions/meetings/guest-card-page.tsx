@@ -44,7 +44,8 @@ const formStyle = css({ display: 'flex', flexDirection: 'column', gap: '16px', m
  * `10c`, somebody at a meeting's address without a sign-in or a link that holds: the two ways in,
  * Google for an account on the domain and _Poslat odkaz znovu_ for a guest. The card names no
  * meeting, so nothing tells a stranger what is behind the address. The way to Google is a
- * whole-page navigation (`data-rmx-document`), as on the sign-in page.
+ * whole-page navigation (`data-rmx-document`), as on the sign-in page. The form loads a whole page
+ * too, so that after an error page the browser's step back finds the address typed.
  */
 export function GuestChoicePage(handle: Handle<GuestChoicePageProps>) {
   return () => {
@@ -62,6 +63,7 @@ export function GuestChoicePage(handle: Handle<GuestChoicePageProps>) {
             <OrDivider />
             <form
               action={routes.meetings.requestLink.href({ key: meetingKey })}
+              data-rmx-document
               method="post"
               mix={formStyle}
               noValidate
@@ -117,6 +119,7 @@ export function LinkSentPage(handle: Handle<LinkSentPageProps>) {
               Zadat jinou adresu
             </ButtonLink>
           </SoloCard>
+          <PageToasts tallest={TALLEST_TOAST} />
         </CardPage>
       </Document>
     )
@@ -166,7 +169,9 @@ export function ConfirmationSentPage(handle: Handle<ConfirmationSentPageProps>) 
               </Button>
             </form>
           </SoloCard>
-          <PageToasts tallest={TALLEST_TOAST} toast={toast} />
+          {/* The card is drawn once after a send and its address then opens the form, so a resend
+              that failed is looked for in the mailbox the card names. */}
+          <PageToasts pageHref={null} tallest={TALLEST_TOAST} toast={toast} />
         </CardPage>
       </Document>
     )

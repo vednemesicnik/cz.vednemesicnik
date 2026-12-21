@@ -175,9 +175,10 @@ Decided on 17 Dec 2026 with the security document and the data model (#1498).
     a month, a card where it last stood would mislead more than no card. The guides' history went
     with the guides to Dokumenty (#1546).
 18. Moved to Dokumenty (#1546) with the guides: [apps/dokumenty/docs/from-portal.md](../../dokumenty/docs/from-portal.md).
-19. **The groups are asked again every 10 minutes**, as in Publikace and Úkoly, so leaving a
-    group or a section's new group takes effect within 10 minutes, not at the next sign-in
-    (`20b` said the latter and is corrected).
+19. **The groups are asked again every 10 minutes at the latest**, as in Publikace and Úkoly, so
+    leaving a group or a section's new group takes effect within 10 minutes, not at the next sign-in
+    (`20b` said the latter and is corrected). Whoever keeps working never waits for a group the
+    script answers about: the next answer is asked in the background from five minutes on.
 20. **The section whose members keep the links is marked by an administrator**, with
     a checkbox in the section's dialog (`20b`); checking it moves the mark from the section that
     had it, and it is never taken off otherwise. Nothing marks a section by itself, since the

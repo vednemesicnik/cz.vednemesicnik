@@ -126,6 +126,8 @@ application would get from a PR into `main`; `release.yml` writes those tags aft
 One `lefthook.yaml` for the repository; each application's commands check its own files with
 its own tools. The root `postinstall` runs `lefthook install` (lefthook's own install script is
 refused in `pnpm-workspace.yaml`); `pnpm lefthook:install` does it by hand.
+On push, a Remix app's typecheck and suite run once when the app or a shared package changes, and
+the suites run one after another, since each already takes every core.
 
 ### Claude Code Skills
 

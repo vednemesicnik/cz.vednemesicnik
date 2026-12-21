@@ -4,6 +4,11 @@ import {
   createSessionCookie as createKitSessionCookie,
   createSignedInUntilCookie as createKitSignedInUntilCookie,
 } from '@vednemesicnik/server-kit/sign-in/cookies.ts'
+import {
+  RECHECK_AHEAD,
+  SETTLED_TTL,
+  UNSETTLED_TTL,
+} from '@vednemesicnik/server-kit/sign-in/group-answers.server.ts'
 
 import type { Environment } from './environment.server.ts'
 
@@ -20,28 +25,26 @@ export type {
  */
 export const SESSION_LIFETIME = Temporal.Duration.from({ hours: 7 * 24 })
 
-/**
- * How long an answer about access is trusted before the next request asks again: ten minutes.
- * Somebody dropped from a group loses access within ten minutes, and the
- * membership service is not asked on every request.
+/*
+ * The session keeps the whole decision about access, which covers the named editors-in-chief and
+ * the proofreaders' address beside the groups. It is trusted for as long as the kit trusts one
+ * answer about a group, and asked again ahead by the same rule, whose reasons are in the kit's
+ * `sign-in/group-answers.server.ts`. The decision asks the service itself and never reads the
+ * kit's kept answers: one already ten minutes old would be trusted here for ten more.
  */
-export const AUTHORIZATION_TTL_MS = 10 * 60 * 1000
+
+/** How long a decision about access is trusted before the next request asks and waits. */
+export const AUTHORIZATION_TTL_MS = SETTLED_TTL.total('milliseconds')
+
+/** How old a decision about access is when a request starts the next one without waiting. */
+export const RECHECK_AHEAD_MS = RECHECK_AHEAD.total('milliseconds')
 
 /**
- * How old an answer about access is when a request starts the next one without waiting for it:
- * five minutes. Whoever keeps working is asked in the background and never waits; only a request
- * after a pause longer than `AUTHORIZATION_TTL_MS` waits for the service.
+ * How long a sign-in that rested partly on an unanswered service waits before asking again. The
+ * role the service could not confirm stays off meanwhile, so nothing is granted on a guess; for an
+ * editor-in-chief named in Přístup that is only whether they proofread too.
  */
-export const RECHECK_AHEAD_MS = 5 * 60 * 1000
-
-/**
- * How long a sign-in that rested partly on an unanswered service waits before asking again: one
- * minute. The role the service could not confirm stays off meanwhile, so nothing is granted on a
- * guess. Asking on every request instead would make every page wait the service's whole timeout
- * through an outage, an editor-in-chief named in Přístup included, who is asked only whether they
- * proofread too.
- */
-export const UNSETTLED_RETRY_MS = 60 * 1000
+export const UNSETTLED_RETRY_MS = UNSETTLED_TTL.total('milliseconds')
 
 /** Session key holding the signed-in person. */
 export const EDITOR_SESSION_KEY = 'editor'
@@ -64,7 +67,7 @@ export type StoredEditor = {
    */
   authorizedUntil: number
   /**
-   * Epoch milliseconds when that answer came. From `RECHECK_AHEAD_MS` after it until
+   * Epoch milliseconds when that answer was asked for. From `RECHECK_AHEAD_MS` after it until
    * `authorizedUntil`, a request asks again in the background; an answer kept for a minute ends
    * before that window opens. A session without it is never asked ahead.
    */
@@ -80,8 +83,8 @@ export type StoredEditor = {
 }
 
 /**
- * What the session keeps of a decision that let somebody in, dated `decidedAt`: now, or the moment
- * a re-check in the background asked, so a slow answer is trusted no longer than a quick one.
+ * What the session keeps of a decision that let somebody in, dated `decidedAt`, the moment it was
+ * asked for, so a slow answer is trusted no longer than a quick one.
  */
 export function storedPerson(
   decision: {
@@ -90,7 +93,7 @@ export function storedPerson(
     isSettled: boolean
     roles: { isEditor: boolean; isProofreader: boolean }
   },
-  decidedAt = Date.now(),
+  decidedAt: number,
 ): StoredEditor {
   return {
     authorizedUntil: decidedAt + (decision.isSettled ? AUTHORIZATION_TTL_MS : UNSETTLED_RETRY_MS),

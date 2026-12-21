@@ -230,7 +230,7 @@ describe('the answer to Portál (POST /api/v1/portal/waiting)', () => {
     }
   })
 
-  it('tells a member of a listed group, and asks the service once in ten minutes', async () => {
+  it('tells a member of a listed group, and asks the service once for two questions in a row', async () => {
     let { app, asks } = await setup((email) => (email === TOMAS ? MEMBER : NOT_MEMBER))
     try {
       await seedIssue(app, 'VDM_2026_6')

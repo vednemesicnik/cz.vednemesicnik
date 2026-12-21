@@ -6,7 +6,7 @@ import { describe, it } from 'remix/test'
 import { now } from '../domain/time.ts'
 import { createTestApp, seedAdmin, TEST_DOMAIN, type TestApp } from '../test-app.server.ts'
 import { createEditorStanding } from './editor-standing.server.ts'
-import { AUTHORIZATION_TTL_MS, UNSETTLED_RETRY_MS } from './session.server.ts'
+import { AUTHORIZATION_TTL_MS, RECHECK_AHEAD_MS, UNSETTLED_RETRY_MS } from './session.server.ts'
 
 const GROUP = 'sefredaktorstvo@vednemesicnik.test'
 const MARIE = 'marie@vednemesicnik.test'
@@ -30,7 +30,7 @@ async function standingOf(app: TestApp, answer: (email: string) => MembershipAns
     () => Temporal.Instant.fromEpochMilliseconds(clock.at),
   )
   let standing = createEditorStanding({ answers, directory: app.directory, domain: TEST_DOMAIN })
-  return { asks, clock, standing }
+  return { answers, asks, clock, standing }
 }
 
 const MEMBER: MembershipAnswer = { displayName: null, groupName: null, status: 'member' }
@@ -49,20 +49,29 @@ describe('the editor standing', () => {
     }
   })
 
-  it('takes a member of a listed group and keeps the answer for ten minutes', async () => {
+  it('takes a member of a listed group, asks ahead from five minutes on and waits after ten', async () => {
     let app = await createTestApp()
     try {
-      let { asks, clock, standing } = await standingOf(app, (email) =>
-        email === TOMAS ? MEMBER : NOT_MEMBER,
+      let groupAnswer: MembershipAnswer = MEMBER
+      let { answers, asks, clock, standing } = await standingOf(app, (email) =>
+        email === TOMAS ? groupAnswer : NOT_MEMBER,
       )
       assert.equal(await standing(TOMAS), 'editor')
       assert.equal(await standing('eva.mala@vednemesicnik.test'), 'not-editor')
-      clock.at += AUTHORIZATION_TTL_MS - 1
+      clock.at += RECHECK_AHEAD_MS - 1
       assert.equal(await standing(TOMAS), 'editor')
       assert.equal(asks.length, 2)
+
+      groupAnswer = NOT_MEMBER
       clock.at += 1
-      assert.equal(await standing(TOMAS), 'editor')
+      assert.equal(await standing(TOMAS), 'editor', 'answered from the kept one')
       assert.equal(asks.length, 3)
+      await answers.idle()
+      assert.equal(await standing(TOMAS), 'not-editor')
+
+      groupAnswer = MEMBER
+      clock.at += AUTHORIZATION_TTL_MS
+      assert.equal(await standing(TOMAS), 'editor', 'waited for the service')
     } finally {
       await app.close()
     }

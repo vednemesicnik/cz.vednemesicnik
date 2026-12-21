@@ -8,6 +8,7 @@ import { DialogCancel } from '@vednemesicnik/ui/public/dialog-cancel/component.t
 import { DialogText } from '@vednemesicnik/ui/public/dialog-text/component.tsx'
 import { DialogTitle } from '@vednemesicnik/ui/public/dialog-title/component.tsx'
 import { EmailAddress } from '@vednemesicnik/ui/public/email-address/component.tsx'
+import { returnMark } from '@vednemesicnik/ui/public/page-change-failures.ts'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
 import { routes } from '../../routes.ts'
@@ -52,6 +53,7 @@ export function RemoveInviteeDialog(handle: Handle<RemoveInviteeDialogProps>) {
             id: String(question.inviteeId),
             key: meetingKey,
           })}
+          {...returnMark(routes.meetings.show.href({ key: meetingKey }))}
         >
           <DialogCancel autofocus href={routes.meetings.show.href({ key: meetingKey })}>
             Zpět

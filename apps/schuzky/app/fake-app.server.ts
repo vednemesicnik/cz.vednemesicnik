@@ -206,8 +206,9 @@ function controlsPage(
         <h2>Group membership</h2>
         <p>
           What <code>SCRIPT__Auth__Group_Membership</code> answers, when a group is added in
-          Settings and when the app asks who may create meetings. An answer is kept 10 minutes in
-          the session, a "don't know" 1 minute: sign in again to ask at once.
+          Settings and when the app asks who may create meetings. An answer is kept 10 minutes and
+          asked again in the background from 5 on, a "don't know" 1 minute. Signing in again asks at
+          once, and a "don't know" then leaves an answer that still holds.
         </p>
         <ul>
           ${choiceList(`${CONTROLS_PATH}/membership`, 'mode', MODES, membership.mode)}

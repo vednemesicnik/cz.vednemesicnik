@@ -26,8 +26,13 @@ const pageStyle = css({
 
 /**
  * A page of one `SoloCard` or `SignedOutCard` and nothing else: a sign-in, the state after
- * signing out, a step of a form that stands alone, a placeholder.
+ * signing out, a step of a form that stands alone, a placeholder. Its `ToastSlot` stands beside the
+ * card, over the page's corner.
  */
 export function CardPage(handle: Handle<CardPageProps>) {
-  return () => <div mix={pageStyle}>{handle.props.children}</div>
+  return () => (
+    <div data-card-page="" mix={pageStyle}>
+      {handle.props.children}
+    </div>
+  )
 }

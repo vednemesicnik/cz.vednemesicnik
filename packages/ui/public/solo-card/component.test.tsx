@@ -25,6 +25,15 @@ describe('SoloCard', () => {
     assert.doesNotMatch(html, /class="[^"]*vdm-(?!sr-only)/)
   })
 
+  it('draws the app’s name in a line of its own over the title', async () => {
+    let html = await renderToString(<SoloCard appName="Portál" title="Stránka nenalezena" />)
+    assert.match(
+      html,
+      /<p class="rmxc-[^"]+">Portál<\/p><h1 class="rmxc-[^"]+">Stránka nenalezena</,
+    )
+    assert.doesNotMatch(html, /<div data-has-wordmark|Vedneměsíčník/)
+  })
+
   it('names its gradient without a class prefix of the design system', async () => {
     let html = await renderToString(<SoloCard title="Jste odhlášeni" />)
     assert.match(html, /id="logo-gradient-[^"]+"/)

@@ -49,8 +49,8 @@ administrator's right ([product.md](product.md#purpose)).
 ## The stack and where it runs
 
 - **Remix 3** with server rendering and a few islands (the copy button, the wait of a submit that
-  calls the mail service, the message of a send without an answer, a toast's close, the phone's
-  menu), on **Node 26**: `Temporal`, `node:sqlite`, TypeScript stripping with no build step. The
+  calls the mail service, the message of a send without an answer, a page change that waits or
+  fails, a toast's close, the phone's menu), on **Node 26**: `Temporal`, `node:sqlite`, TypeScript stripping with no build step. The
   same tools as Publikace: oxlint, oxfmt, `remix test`, `remix doctor`.
 - **SQLite** at `DATABASE_PATH`, migrations applied at startup from `db/migrations`, as in
   Publikace. One process on one machine is the whole deployment.
@@ -219,8 +219,8 @@ may sign in is never read from it.
 **Who sees what is decided in one place**, `app/auth/access.server.ts`: for an address, whether it
 is the administrator and, per kind, `decides`, `not` or `unknown`. The administrator decides a kind
 the administrator always decides without asking; otherwise the kind's group is asked of the
-membership script through the kit's group answers (a yes or a no kept 10 minutes, a failure
-1 minute); no group, `not-member` and `unknown-group` are `not`, `unavailable` is `unknown`. The
+membership script through the kit's group answers (a yes or a no kept 10 minutes and asked again in
+the background from 5 on, so only a page after a longer pause waits; a failure kept 1 minute); no group, `not-member` and `unknown-group` are `not`, `unavailable` is `unknown`. The
 session's check, every page and action of the administration, Settings and both APIs read it.
 
 **`ADMIN_EMAIL` decides who is listed, at every start.** `createZadosti` makes the list match the
@@ -469,12 +469,14 @@ too and Schůzky will ([#1168](https://github.com/vednemesicnik/cz.vednemesicnik
 - **A send without an answer is detected once.** `public/page-change-failures.ts` tells a send
   whose answer never came from one that came, `public/no-answer-callout/` and
   `public/no-answer-message/` draw its message; Publikace's link pages and Žádosti's applicant's
-  pages use the same. Publikace's other page-change machinery and its toasts stay Publikace's
-  until another app needs them.
-- **No window wait line on a page change.** Publikace draws `.vdm-waitline--window` because a
-  page of it waits on the membership service (#1133). A page of Žádosti reads only its own SQLite,
-  and nothing it does goes out but the mail service and the Google sign-in. The writes that wait
-  on mail carry their own mark, `PendingSubmit` (#1214, #1238): one wait, one mark (otvhtt91).
+  pages use the same.
+- **A page change that waits or fails is said on every page**, by the package's islands (log
+  0178): a page of the administration waits on the membership service once a kept answer is 10
+  minutes old. After 300 ms a line runs along the window's top, and one that gets no answer is a
+  toast, or a Callout in the dialog that stands over the page. The writes that wait on mail carry
+  their own mark, `PendingSubmit` (#1214, #1238), and get no line: one wait, one mark (otvhtt91).
+  The applicant's pages say a send without an answer in their own words, so the code step's toast
+  says only that _Opravit údaje_ did not open.
 
 ## Background work
 

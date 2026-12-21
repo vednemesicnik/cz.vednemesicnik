@@ -2,6 +2,7 @@ import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { describe, it } from 'remix/test'
 
 import { pragueYear } from '../../domain/time.ts'
+import { textOf } from '../../plain-text.ts'
 import {
   connectDriveAccount,
   createTestApp,
@@ -13,13 +14,6 @@ import {
 
 const MARIE = 'marie@vednemesicnik.test'
 const YEAR = pragueYear(Temporal.Now.instant())
-
-function textOf(html: string): string {
-  return html
-    .replace(/<[^>]+>/g, ' ')
-    .replace(/\s+/g, ' ')
-    .replace(/ ([.,;)])/g, '$1')
-}
 
 /** An app with Marie signed in as an editor-in-chief, and the Drive account connected or not. */
 async function newsroom(

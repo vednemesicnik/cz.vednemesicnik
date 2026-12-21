@@ -1,7 +1,7 @@
 import type { Handle } from 'remix/component'
 import { getContext } from 'remix/middleware/async-context'
 
-import { PageChangeFailure } from '../public/page-change-failure/component.tsx'
+import { PageChangeFailure } from '@vednemesicnik/ui/public/page-change-failure/component.tsx'
 import { Toast, type ToastTone } from '@vednemesicnik/ui/public/toast/component.tsx'
 import { ToastAlerts } from '@vednemesicnik/ui/public/toast-alerts/component.tsx'
 import { ToastClose } from '@vednemesicnik/ui/public/toast-close/component.tsx'
@@ -37,11 +37,13 @@ export type ToastMessage = {
 export type ToastsProps = {
   /**
    * A dialog stands over the page, which is `inert`: a failed page change is then the dialog's
-   * Callout (`PageChangeDialogBody`, `32c`), not a toast here that could be neither heard nor
+   * Callout (`DialogBody`, `32c`), not a toast here that could be neither heard nor
    * pressed.
    */
   isUnderDialog?: boolean
   messages: readonly ToastMessage[]
+  /** Where a send that failed can be looked at: the address of the request unless given. */
+  pageHref?: string
 }
 
 /**
@@ -65,7 +67,7 @@ export function Toasts(handle: Handle<ToastsProps>) {
   return () => {
     let { isUnderDialog, messages } = handle.props
     let { url } = getContext()
-    let pageHref = url.pathname + url.search
+    let pageHref = handle.props.pageHref ?? url.pathname + url.search
     let errors = messages.filter((toast) => toast.tone === 'error')
     let confirmations = messages.filter((toast) => toast.tone === 'neutral')
 

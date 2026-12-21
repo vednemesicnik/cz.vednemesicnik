@@ -1,12 +1,16 @@
 import { createAccountToken } from '@vednemesicnik/server-kit/app-account/access-token.server.ts'
+import { settleBeforeClosing } from '@vednemesicnik/server-kit/closing.server.ts'
+import { answerWithErrorPages } from '@vednemesicnik/server-kit/error-pages.server.tsx'
 import { ignoreErrors, type ReportError } from '@vednemesicnik/server-kit/report.ts'
 import { createMailer, mailerUnavailable } from '@vednemesicnik/server-kit/mail/mailer.server.ts'
 import { startPeriodicJob } from '@vednemesicnik/server-kit/jobs/periodic.server.ts'
 import type { FakeGoogle } from '@vednemesicnik/server-kit/sign-in/fake-google.server.ts'
+import { createGroupAnswers } from '@vednemesicnik/server-kit/sign-in/group-answers.server.ts'
 import {
   createMembershipCheck,
   type MembershipCheck,
   membershipUnavailable,
+  rememberGroupNames,
 } from '@vednemesicnik/server-kit/sign-in/group-membership.server.ts'
 
 import {
@@ -37,6 +41,7 @@ import {
 } from './data/database.server.ts'
 import { createInvitableGroupStore } from './data/invitable-groups.server.ts'
 import { createJobRunStore } from './data/job-runs.server.ts'
+import { createOrganiserGroupStore } from './data/organiser-groups.server.ts'
 import { createUserStore } from './data/users.server.ts'
 import type { Directory } from './directory/directory.server.ts'
 import { createGoogleDirectory } from './directory/google-directory.server.ts'
@@ -61,13 +66,14 @@ import { createJobWork, type JobWork } from './jobs/job-work.server.ts'
 import { type JobKey, JOBS } from './jobs/jobs.ts'
 import { createNoticeLine } from './mail/notice-line.server.ts'
 import type { SendNotice } from './mail/send-notice.server.ts'
+import { errorWay } from './error-way.ts'
 import { createAppRouter } from './router.ts'
 
 /** The running app: what answers its requests and what stops it. */
 export type Schuzky = {
   /**
-   * Waits for the background jobs that run, then closes the asset server and the database. A
-   * second call does nothing.
+   * Waits for the background jobs that run and, a few seconds at most, for the questions under way
+   * about groups, then closes the asset server and the database. A second call does nothing.
    */
   close(): Promise<void>
   /** Answers one request; an error the router let through is a logged 500. */
@@ -199,9 +205,17 @@ export async function createSchuzky(
     }
 
     let endpoint = groupMembershipEndpoint(environment)
-    let checkMembership =
+    let organiserGroups = createOrganiserGroupStore(database.database)
+    /* Wherever the service is asked, a listed group's name is kept current with its answer. */
+    let checkMembership = rememberGroupNames(
       host.checkMembership ??
-      (endpoint === null ? membershipUnavailable : createMembershipCheck(endpoint, { reportError }))
+        (endpoint === null
+          ? membershipUnavailable
+          : createMembershipCheck(endpoint, { reportError })),
+      (group, name) => organiserGroups.recordName(group, name),
+      reportError,
+    )
+    let groupAnswers = createGroupAnswers(checkMembership, now)
 
     let account = {
       expectedEmail: appAccountEmail(environment),
@@ -295,6 +309,7 @@ export async function createSchuzky(
       environment,
       fakeGoogle: host.fakeGoogle,
       freeBusy,
+      groupAnswers,
       jobRunner,
       jobRuns,
       listCalendars,
@@ -312,9 +327,13 @@ export async function createSchuzky(
     let openAssets = assets
     let closing: Promise<void> | null = null
 
-    /* The jobs first: one that runs still writes into the database. */
+    /* The jobs and the questions about groups first: either still writes into the database. */
     async function close(): Promise<void> {
-      await Promise.allSettled([ticking.stop(), jobRunner.stop()])
+      await Promise.allSettled([
+        ticking.stop(),
+        jobRunner.stop(),
+        settleBeforeClosing([groupAnswers.idle()]),
+      ])
       await Promise.allSettled([openAssets.close(), database.close()])
     }
 
@@ -323,18 +342,13 @@ export async function createSchuzky(
         closing ??= close()
         return closing
       },
-      async fetch(request) {
-        try {
-          return await router.fetch(request)
-        } catch (error) {
-          // A request the browser gave up on rejects with its own abort reason, which is noise.
-          if (!(request.signal.aborted && error === request.signal.reason)) {
-            console.error(error)
-            reportError(error, 'request')
-          }
-          return new Response('Internal Server Error', { status: 500 })
-        }
-      },
+      fetch: answerWithErrorPages({
+        answer: (request) => router.fetch(request),
+        appName: 'Schůzky',
+        assets,
+        reportError,
+        wayOn: errorWay,
+      }),
       forgetFreeBusy: freeBusy.forget,
       async refreshAccount() {
         await accountToken.token()

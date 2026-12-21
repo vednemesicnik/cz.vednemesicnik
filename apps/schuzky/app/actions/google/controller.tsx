@@ -36,7 +36,7 @@ export type GoogleSignIn = {
 /**
  * Google's sign-in on the kit's controller, against Schůzky's policy (`10a`): every account on the
  * domain may sign in. What follows is the user's row, a new session, and whether they may create
- * meetings, asked now so the first page that needs it already knows.
+ * meetings, asked of the service now, so the first page that needs it already knows.
  */
 export default function createGoogleController({
   chooseAccount,
@@ -58,7 +58,7 @@ export default function createGoogleController({
     lifetime: SESSION_LIFETIME,
     async open(session, { displayName, email }) {
       session.set(USER_SESSION_KEY, { displayName, email } satisfies StoredUser)
-      await askOrganiser(organising, session, email)
+      await askOrganiser(organising, email, { renew: true })
     },
     origin,
     async record(_context, { admission, at }) {

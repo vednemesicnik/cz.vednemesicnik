@@ -17,6 +17,8 @@ export type LayoutProps = {
    * focus and clicks stay in the dialog with no script to open it as a modal.
    */
   isInert?: boolean
+  /** The page's own address, where a refused form drew it at one that takes only that form. */
+  pageHref?: string
   person: SignedInPerson
   /** The name in the top bar on a phone. */
   title: string
@@ -34,7 +36,7 @@ const mainStyle = css({ ...PAGE_COLUMN, ...TOAST_ROOM })
 /** A page of the signed-in: Portál's panel beside the page, on the shared shell. */
 export function Layout(handle: Handle<LayoutProps>) {
   return () => {
-    let { active, children, isInert, person, title, toast } = handle.props
+    let { active, children, isInert, pageHref, person, title, toast } = handle.props
 
     return (
       <AppShell
@@ -44,7 +46,12 @@ export function Layout(handle: Handle<LayoutProps>) {
       >
         <main mix={mainStyle}>
           {children}
-          <PageToasts tallest={TALLEST_TOAST} toast={toast} />
+          <PageToasts
+            isUnderDialog={isInert}
+            pageHref={pageHref}
+            tallest={TALLEST_TOAST}
+            toast={toast}
+          />
         </main>
       </AppShell>
     )
