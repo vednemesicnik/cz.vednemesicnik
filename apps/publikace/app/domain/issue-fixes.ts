@@ -294,7 +294,7 @@ function byFolder(files: readonly ForeignFile[]): ForeignFile[][] {
   let folders = new Map<string, ForeignFile[]>()
   for (let file of files) folders.set(file.folderId, [...(folders.get(file.folderId) ?? []), file])
   return [...folders.values()].map((inFolder) =>
-    inFolder.toSorted((a, b) => BY_NAME.compare(a.name, b.name)),
+    inFolder.toSorted((one, other) => BY_NAME.compare(one.name, other.name)),
   )
 }
 

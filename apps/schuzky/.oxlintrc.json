@@ -16,6 +16,7 @@
       "error",
       { "prefer": "type-imports", "fixStyle": "separate-type-imports" }
     ],
+    "id-length": ["error", { "min": 2, "properties": "never", "exceptions": ["_", "T"] }],
     "max-lines": ["error", { "max": 400, "skipBlankLines": true, "skipComments": true }],
     "no-var": "error",
     "unicorn/filename-case": ["error", { "case": "kebabCase" }],

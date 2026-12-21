@@ -51,7 +51,7 @@ export function roll(from: Counts, to: Counts): Map<number, Turn> {
   let before = (place: number) => from.get(place) ?? (place < 0 ? count(to, place) : 0)
   let change = (place: number) => count(to, place) - before(place)
 
-  let places = [...to.keys()].sort((a, b) => a - b)
+  let places = [...to.keys()].sort((one, other) => one - other)
   let driver =
     places.find(
       (place) => (place >= 0 || from.has(place)) && Math.abs(change(place)) <= MOST_STEPS,

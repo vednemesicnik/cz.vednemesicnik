@@ -17,11 +17,15 @@ const SPOLEK = {
 }
 
 /** Google's answers, a page each, and what was asked and logged. */
-function start(t: TestContext, pages: (() => Response | Promise<Response>)[], isConnected = true) {
+function start(
+  testContext: TestContext,
+  pages: (() => Response | Promise<Response>)[],
+  isConnected = true,
+) {
   let asked: URL[] = []
   let lines: string[] = []
   let reported: string[] = []
-  t.mock.method(console, 'error', (line: unknown) => lines.push(String(line)))
+  testContext.mock.method(console, 'error', (line: unknown) => lines.push(String(line)))
   let account: AccountToken = {
     async fetch(input, init) {
       asked.push(new URL(String(input)))
@@ -44,8 +48,8 @@ function start(t: TestContext, pages: (() => Response | Promise<Response>)[], is
 }
 
 describe('createGoogleCalendars', () => {
-  it('lists every calendar of every page with its right to write and its Meet', async (t) => {
-    let { asked, list } = start(t, [
+  it('lists every calendar of every page with its right to write and its Meet', async (testContext) => {
+    let { asked, list } = start(testContext, [
       () => Response.json({ items: [SPOLEK], nextPageToken: 'two' }),
       () =>
         Response.json({
@@ -90,8 +94,8 @@ describe('createGoogleCalendars', () => {
     assert.equal(asked[1]?.searchParams.get('pageToken'), 'two')
   })
 
-  it("leaves out everybody's own calendar, however it is shared, and a deleted one", async (t) => {
-    let { list } = start(t, [
+  it("leaves out everybody's own calendar, however it is shared, and a deleted one", async (testContext) => {
+    let { list } = start(testContext, [
       () =>
         Response.json({
           items: [
@@ -104,14 +108,16 @@ describe('createGoogleCalendars', () => {
     assert.deepEqual(await list(), { calendars: [], status: 'ok' })
   })
 
-  it('does not take an answer without a list for no calendar, and reports it', async (t) => {
-    let { list, reported } = start(t, [() => Response.json({ kind: 'calendar#calendarList' })])
+  it('does not take an answer without a list for no calendar, and reports it', async (testContext) => {
+    let { list, reported } = start(testContext, [
+      () => Response.json({ kind: 'calendar#calendarList' }),
+    ])
     assert.deepEqual(await list(), { status: 'unavailable' })
     assert.deepEqual(reported, ['Google listed calendars without items'])
   })
 
-  it('reports a list Google refuses, and names no calendar in the log', async (t) => {
-    let { lines, list, reported } = start(t, [
+  it('reports a list Google refuses, and names no calendar in the log', async (testContext) => {
+    let { lines, list, reported } = start(testContext, [
       () => Response.json({ items: [SPOLEK], nextPageToken: 'two' }),
       () => Response.json({ error: { code: 403, message: SPOLEK.summary } }, { status: 403 }),
     ])
@@ -120,8 +126,8 @@ describe('createGoogleCalendars', () => {
     assert.doesNotMatch(lines.join('\n'), /spolek|spolku/)
   })
 
-  it('gives up once the whole list takes too long', async (t) => {
-    let { list } = start(t, [
+  it('gives up once the whole list takes too long', async (testContext) => {
+    let { list } = start(testContext, [
       () => Response.json({ items: [SPOLEK], nextPageToken: 'two' }),
       async () => {
         await new Promise((resolve) => setTimeout(resolve, 100))
@@ -131,8 +137,8 @@ describe('createGoogleCalendars', () => {
     assert.deepEqual(await list(), { status: 'unavailable' })
   })
 
-  it('says when there is no account to ask with', async (t) => {
-    let { asked, list } = start(t, [], false)
+  it('says when there is no account to ask with', async (testContext) => {
+    let { asked, list } = start(testContext, [], false)
     assert.deepEqual(await list(), { status: 'no-account' })
     assert.equal(asked.length, 0)
   })

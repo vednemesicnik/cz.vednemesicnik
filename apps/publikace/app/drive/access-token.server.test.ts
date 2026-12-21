@@ -5,12 +5,12 @@ import { connectDriveAccount, createTestApp } from '../test-app.server.ts'
 import { createDriveToken } from './access-token.server.ts'
 
 describe('the Drive access token', () => {
-  it('logs a refresh that failed as Drive’s and leaves the account connected', async (t) => {
+  it('logs a refresh that failed as Drive’s and leaves the account connected', async (testContext) => {
     let app = await createTestApp()
     try {
       await connectDriveAccount(app)
       let lines: unknown[] = []
-      t.mock.method(console, 'error', (line: unknown) => lines.push(line))
+      testContext.mock.method(console, 'error', (line: unknown) => lines.push(line))
 
       let drive = createDriveToken({
         credentials: { clientId: 'test-client', clientSecret: 'test-secret' },

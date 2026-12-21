@@ -117,9 +117,9 @@ describe('Settings › Skupiny k pozvání (16a, 16f, 16g)', () => {
     assert.doesNotMatch(html, /data-callout/)
   })
 
-  it('says the account is gone, over the page too, when asking found it out', async (t) => {
+  it('says the account is gone, over the page too, when asking found it out', async (testContext) => {
     let marie = await administrator()
-    t.mock.method(testApp.directory.directory, 'members', async () => {
+    testContext.mock.method(testApp.directory.directory, 'members', async () => {
       testApp.consent.revokeTokens()
       await testApp.app.refreshAccount()
       return { status: 'unavailable' }
@@ -177,7 +177,7 @@ describe('Settings › Skupiny k pozvání (16a, 16f, 16g)', () => {
     assert.equal(html.split('<li').length - 1, 3)
   })
 
-  it('adds nothing for an administrator who lost the role while Google was asked', async (t) => {
+  it('adds nothing for an administrator who lost the role while Google was asked', async (testContext) => {
     let marie = await administrator()
     await marie.post(routes.settings.addAccess.href(), {
       _csrf: await marie.csrfToken(SETTINGS_PATH),
@@ -188,7 +188,7 @@ describe('Settings › Skupiny k pozvání (16a, 16f, 16g)', () => {
     await eva.signIn(EVA)
     let adding = await eva.csrfToken(SETTINGS_PATH)
     let row = /\/settings\/admins\/[a-z0-9]+\/remove/.exec(await textOf(marie.get(SETTINGS_PATH)))
-    t.mock.method(testApp.directory.directory, 'members', async () => {
+    testContext.mock.method(testApp.directory.directory, 'members', async () => {
       await marie.post(row?.[0] ?? '', { _csrf: await marie.csrfToken(SETTINGS_PATH) })
       return { members: [], name: 'Šéfredakce', status: 'ok' }
     })

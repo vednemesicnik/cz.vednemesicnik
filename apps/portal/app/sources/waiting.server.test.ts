@@ -135,8 +135,8 @@ describe('what waits for an address in the sources', () => {
     assert.deepEqual(await sources.shown(), [{ count: 3, isUnavailable: false, takenAt: START }])
   })
 
-  it('shows the kept cards as unavailable when the source fails, and nothing without them', async (t) => {
-    t.mock.method(console, 'error', () => {})
+  it('shows the kept cards as unavailable when the source fails, and nothing without them', async (testContext) => {
+    testContext.mock.method(console, 'error', () => {})
     let sources = await setUp()
     sources.answers.push(answer(2), breach, breach)
     await sources.shown()
@@ -145,8 +145,8 @@ describe('what waits for an address in the sources', () => {
     assert.deepEqual(await sources.shown(JANA), [])
   })
 
-  it('pauses the whole source after a transport failure, and one address alone after a breach', async (t) => {
-    t.mock.method(console, 'error', () => {})
+  it('pauses the whole source after a transport failure, and one address alone after a breach', async (testContext) => {
+    testContext.mock.method(console, 'error', () => {})
     let sources = await setUp()
     sources.answers.push(breach, answer(1), transport)
     await sources.shown(EVA)

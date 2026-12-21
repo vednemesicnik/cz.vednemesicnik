@@ -6,8 +6,8 @@ import { createGoogleGroups } from './google-groups.server.ts'
 import { createGoogleRead } from '../google/google-read.server.ts'
 
 describe('createGoogleGroups', () => {
-  it('gives a group and everything in it one time limit together', async (t) => {
-    t.mock.method(console, 'error', () => {})
+  it('gives a group and everything in it one time limit together', async (testContext) => {
+    testContext.mock.method(console, 'error', () => {})
     let google = createFakeWorkspace({
       groups: {
         'rada@vednemesicnik.test': {

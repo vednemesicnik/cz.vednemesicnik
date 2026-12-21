@@ -278,7 +278,7 @@ function stepBy(step: ArticleStep): string {
 /** Články: one row per created article, oldest first. */
 export function articleRows(articles: readonly RecordArticle[]): Cell[][] {
   return articles
-    .toSorted((a, b) => Temporal.Instant.compare(a.createdAt, b.createdAt))
+    .toSorted((one, other) => Temporal.Instant.compare(one.createdAt, other.createdAt))
     .map((article) => {
       let finalisedAt = article.finalVersion?.at ?? null
       return [
@@ -340,10 +340,10 @@ export type RecordClause = ClauseStatus & {
 export function clauseRows(clauses: readonly RecordClause[]): Cell[][] {
   return clauses
     .toSorted(
-      (a, b) =>
-        Temporal.Instant.compare(a.markedAt, b.markedAt) ||
-        a.docId.localeCompare(b.docId) ||
-        a.position - b.position,
+      (one, other) =>
+        Temporal.Instant.compare(one.markedAt, other.markedAt) ||
+        one.docId.localeCompare(other.docId) ||
+        one.position - other.position,
     )
     .map((clause) => [
       serialDate(clause.markedAt),
@@ -401,7 +401,7 @@ export type RecordBatch = BatchStatus & {
 /** Obrazová díla: one row per artwork, by batch and then in the batch's order. */
 export function artworkRows(batches: readonly RecordBatch[]): Cell[][] {
   return batches
-    .toSorted((a, b) => Temporal.Instant.compare(a.createdAt, b.createdAt))
+    .toSorted((one, other) => Temporal.Instant.compare(one.createdAt, other.createdAt))
     .flatMap((batch) => {
       let status = batchStatus(batch)
       let updatedAt = dateCell(

@@ -149,8 +149,8 @@ describe('the identity token of a background job', () => {
     assert.equal(keys.calls.count, 1)
   })
 
-  it('answers unavailable, never refused, when Google’s keys are out of reach', async (t) => {
-    t.mock.method(console, 'error', () => {})
+  it('answers unavailable, never refused, when Google’s keys are out of reach', async (testContext) => {
+    testContext.mock.method(console, 'error', () => {})
     let failing = (async () => {
       throw new TypeError('fetch failed')
     }) as typeof globalThis.fetch

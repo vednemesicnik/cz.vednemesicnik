@@ -67,8 +67,8 @@ type Batch = {
   result: BusyResult
 }
 
-function isBefore(a: Temporal.Instant, b: Temporal.Instant): boolean {
-  return Temporal.Instant.compare(a, b) < 0
+function isBefore(moment: Temporal.Instant, limit: Temporal.Instant): boolean {
+  return Temporal.Instant.compare(moment, limit) < 0
 }
 
 /** The Prague months `period` reaches into, as a rule one. */

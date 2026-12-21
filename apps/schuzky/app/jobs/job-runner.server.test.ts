@@ -89,8 +89,8 @@ describe('the runner of the background jobs', () => {
     await opened.close()
   })
 
-  it('lets a job be started again when its start could not open a run', async (t) => {
-    t.mock.method(console, 'error', () => {})
+  it('lets a job be started again when its start could not open a run', async (testContext) => {
+    testContext.mock.method(console, 'error', () => {})
     let store = runs
     let isBroken = true
     runs = {
@@ -140,8 +140,8 @@ describe('the runner of the background jobs', () => {
     assert.deepEqual(await tickAt(runner, '2026-12-15T07:31:00Z'), [])
   })
 
-  it('records how a run ended, and a throw as a failure that is reported', async (t) => {
-    t.mock.method(console, 'error', () => {})
+  it('records how a run ended, and a throw as a failure that is reported', async (testContext) => {
+    testContext.mock.method(console, 'error', () => {})
     let runner = runnerNow()
     await runner.runScheduled('session-sweep')
     let good = await runs.latest('session-sweep')

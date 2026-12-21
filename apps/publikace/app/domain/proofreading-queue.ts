@@ -155,11 +155,11 @@ export function queueParts<Item extends QueueItem>(
   let isMarked = (article: QueueItem) => Number((article.finalVersion ?? null) !== null)
   for (let part of PART_ORDER) {
     parts[part].sort(
-      (a, b) =>
-        isMarked(a) - isMarked(b) ||
-        orderKey(a, part) - orderKey(b, part) ||
-        a.createdAt.epochMilliseconds - b.createdAt.epochMilliseconds ||
-        compareIds(a.id, b.id),
+      (one, other) =>
+        isMarked(one) - isMarked(other) ||
+        orderKey(one, part) - orderKey(other, part) ||
+        one.createdAt.epochMilliseconds - other.createdAt.epochMilliseconds ||
+        compareIds(one.id, other.id),
     )
   }
   return parts

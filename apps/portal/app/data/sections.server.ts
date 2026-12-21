@@ -98,14 +98,14 @@ export function createSectionStore(database: Database): SectionStore {
   return {
     add(actor, draft, when) {
       return oneAtATime(database, () =>
-        database.transaction(async (db) => {
-          if (!(await administers(db, actor))) return REFUSED('not-admin')
-          let clashing = await clash(db, draft, '')
+        database.transaction(async (transaction) => {
+          if (!(await administers(transaction, actor))) return REFUSED('not-admin')
+          let clashing = await clash(transaction, draft, '')
           if (clashing !== null) return REFUSED(clashing)
 
-          if (draft.keepsContent) await takeMark(db)
-          let last = await db.query(sections).orderBy('position', 'desc').first()
-          await db.create(sections, {
+          if (draft.keepsContent) await takeMark(transaction)
+          let last = await transaction.query(sections).orderBy('position', 'desc').first()
+          await transaction.create(sections, {
             created_at: stamp(when),
             group_email: draft.groupEmail,
             id: newRowId(),
@@ -129,15 +129,15 @@ export function createSectionStore(database: Database): SectionStore {
 
     move(actor, id, seen, direction) {
       return oneAtATime(database, () =>
-        database.transaction(async (db) => {
-          if (!(await administers(db, actor))) return REFUSED('not-admin')
+        database.transaction(async (transaction) => {
+          if (!(await administers(transaction, actor))) return REFUSED('not-admin')
 
-          let current = (await inOrder(db)).map((section) => section.id)
+          let current = (await inOrder(transaction)).map((section) => section.id)
           let order = moveOneStep(current, seen, id, direction)
           if (order === null) return REFUSED('changed')
 
           for (let [index, sectionId] of order.entries()) {
-            await db.update(sections, sectionId, { position: index + 1 })
+            await transaction.update(sections, sectionId, { position: index + 1 })
           }
           return DONE
         }),
@@ -146,16 +146,19 @@ export function createSectionStore(database: Database): SectionStore {
 
     remove(actor, id) {
       return oneAtATime(database, () =>
-        database.transaction(async (db) => {
-          if (!(await administers(db, actor))) return REFUSED('not-admin')
+        database.transaction(async (transaction) => {
+          if (!(await administers(transaction, actor))) return REFUSED('not-admin')
 
-          let section = await db.find(sections, id)
+          let section = await transaction.find(sections, id)
           if (section === null) return REFUSED('not-found')
           if (section.keeps_content) return REFUSED('keeps-content')
-          let isHeld = await db.query(links).where({ removed_at: null, section_id: id }).exists()
+          let isHeld = await transaction
+            .query(links)
+            .where({ removed_at: null, section_id: id })
+            .exists()
           if (isHeld) return REFUSED('not-empty')
 
-          await db.delete(sections, id)
+          await transaction.delete(sections, id)
           return DONE
         }),
       )
@@ -163,16 +166,16 @@ export function createSectionStore(database: Database): SectionStore {
 
     update(actor, id, draft) {
       return oneAtATime(database, () =>
-        database.transaction(async (db) => {
-          if (!(await administers(db, actor))) return REFUSED('not-admin')
+        database.transaction(async (transaction) => {
+          if (!(await administers(transaction, actor))) return REFUSED('not-admin')
 
-          let section = await db.find(sections, id)
+          let section = await transaction.find(sections, id)
           if (section === null) return REFUSED('not-found')
-          let clashing = await clash(db, draft, id)
+          let clashing = await clash(transaction, draft, id)
           if (clashing !== null) return REFUSED(clashing)
 
-          if (draft.keepsContent) await takeMark(db)
-          await db.update(sections, id, {
+          if (draft.keepsContent) await takeMark(transaction)
+          await transaction.update(sections, id, {
             group_email: draft.groupEmail,
             keeps_content: section.keeps_content || draft.keepsContent,
             name: draft.name,

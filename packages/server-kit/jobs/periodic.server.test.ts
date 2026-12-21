@@ -4,9 +4,9 @@ import { describe, it } from 'remix/test'
 import { startPeriodicJob } from './periodic.server.ts'
 
 describe('a periodic job', () => {
-  it('reports a run that throws before its promise and still stops', async (t) => {
+  it('reports a run that throws before its promise and still stops', async (testContext) => {
     let reported: unknown[] = []
-    t.mock.method(console, 'error', () => {})
+    testContext.mock.method(console, 'error', () => {})
     let job = startPeriodicJob(
       () => {
         throw new Error('the database is closed')

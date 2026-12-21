@@ -145,15 +145,15 @@ export function createJobRunStore(
   let store: JobRunStore = {
     start(run) {
       return oneAtATime(database, () =>
-        database.transaction(async (db) => {
+        database.transaction(async (transaction) => {
           if (run.startKey !== undefined) {
-            let redeemed = await db.exec(
+            let redeemed = await transaction.exec(
               sql`UPDATE job_starts SET run_key = ${run.runKey}
                 WHERE job = ${run.job} AND start_key = ${run.startKey} AND run_key IS NULL`,
             )
             if ((redeemed.affectedRows ?? 0) !== 1) return false
           }
-          await db.exec(
+          await transaction.exec(
             sql`INSERT INTO job_runs (id, job, run_key, started_at, interval_minutes)
               VALUES (${newId()}, ${run.job}, ${run.runKey}, ${stamp(run.at)},
                 ${run.intervalMinutes})`,
@@ -262,8 +262,8 @@ export function createJobRunStore(
 
     async prune(job, before) {
       await oneAtATime(database, () =>
-        database.transaction(async (db) => {
-          await db.exec(
+        database.transaction(async (transaction) => {
+          await transaction.exec(
             sql`DELETE FROM job_runs
               WHERE job = ${job} AND started_at < ${stamp(before)}
                 AND id IS NOT (SELECT id FROM job_runs WHERE job = ${job}
@@ -273,7 +273,7 @@ export function createJobRunStore(
                   WHERE r.job = ${job} AND s.id IS NULL
                   ORDER BY r.started_at DESC, r.rowid DESC LIMIT 1)`,
           )
-          await db.exec(
+          await transaction.exec(
             sql`DELETE FROM job_starts
               WHERE job = ${job} AND requested_at < ${stamp(before)}
                 AND NOT EXISTS (SELECT 1 FROM job_runs WHERE run_key = job_starts.run_key)`,

@@ -52,10 +52,10 @@ describe('An address on the domain the directory does not know', () => {
     assert.deepEqual(await inviteeEmails(key), [JAKUB.email, EVA.email])
   })
 
-  it('is refused also after an address the directory did not answer about', async (t) => {
+  it('is refused also after an address the directory did not answer about', async (testContext) => {
     let jakub = await organiser()
     let { members } = testApp.directory.directory
-    t.mock.method(testApp.directory.directory, 'members', (email: string) =>
+    testContext.mock.method(testApp.directory.directory, 'members', (email: string) =>
       email === 'prvni@vednemesicnik.test'
         ? Promise.resolve({ status: 'unavailable' })
         : members(email),

@@ -94,8 +94,8 @@ describe('Úlohy na pozadí (16d)', () => {
     assert.equal((await browser.post(started, { _csrf: token })).status, 404)
   })
 
-  it('says of a failed run what holds, with its technical text', async (t) => {
-    t.mock.method(console, 'error', () => {})
+  it('says of a failed run what holds, with its technical text', async (testContext) => {
+    testContext.mock.method(console, 'error', () => {})
     let browser = await signedIn()
     await fail('session-sweep', 1)
     let html = await textOf(browser.get(SESSIONS_PATH))
@@ -105,8 +105,8 @@ describe('Úlohy na pozadí (16d)', () => {
     assert.doesNotMatch(html, BANNER_ACTION)
   })
 
-  it('puts the banner over every screen of an administrator after two failures in a row', async (t) => {
-    t.mock.method(console, 'error', () => {})
+  it('puts the banner over every screen of an administrator after two failures in a row', async (testContext) => {
+    testContext.mock.method(console, 'error', () => {})
     let browser = await signedIn()
     await fail('session-sweep', 2)
 

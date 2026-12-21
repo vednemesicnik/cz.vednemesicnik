@@ -140,7 +140,9 @@ describe('the API of Article_Approvals', () => {
       })
       assert.equal(response.status, 200)
       assert.deepEqual(
-        ((await response.json()) as { results: { answer: string }[] }).results.map((r) => r.answer),
+        ((await response.json()) as { results: { answer: string }[] }).results.map(
+          (result) => result.answer,
+        ),
         ['done', 'done', 'unknown'],
       )
 

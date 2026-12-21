@@ -87,7 +87,7 @@ function inFolderOrder(files: readonly ForeignChild[], order: readonly string[])
     let index = order.indexOf(id)
     return index === -1 ? order.length : index
   }
-  return files.toSorted((a, b) => rank(a.folderId) - rank(b.folderId))
+  return files.toSorted((one, other) => rank(one.folderId) - rank(other.folderId))
 }
 
 export async function binOwnFolder(files: IssueFiles, folder: OwnFolder): Promise<BinOutcome> {

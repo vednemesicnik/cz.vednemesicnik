@@ -40,7 +40,7 @@ describe('the parts of the page Korektura', () => {
     let parts = queueParts(articles, PROOFREADER)
     assert.deepEqual(
       Object.fromEntries(
-        Object.entries(parts).map(([part, list]) => [part, list.map((a) => a.id)]),
+        Object.entries(parts).map(([part, list]) => [part, list.map((article) => article.id)]),
       ),
       {
         mine: [testRowId(3)],
@@ -50,7 +50,7 @@ describe('the parts of the page Korektura', () => {
       },
     )
     assert.deepEqual(
-      queueParts(articles, EDITOR).others.map((a) => a.id),
+      queueParts(articles, EDITOR).others.map((article) => article.id),
       [testRowId(4), testRowId(3)],
     )
   })
@@ -62,7 +62,7 @@ describe('the parts of the page Korektura', () => {
     ]
     let parts = queueParts(articles, PROOFREADER, { id: testRowId(1), part: 'waiting' })
     assert.deepEqual(
-      parts.waiting.map((a) => a.id),
+      parts.waiting.map((article) => article.id),
       [testRowId(1), testRowId(2)],
     )
     assert.equal(parts.mine.length, 0)
@@ -115,7 +115,7 @@ describe('the final version on the page Korektura', () => {
     let others = item(4, { finalVersion: marked(true), proofreading: { at: at(1), ...JAKUB } })
     let parts = queueParts([cancellable, taken, claimed, others], PROOFREADER)
     assert.deepEqual(
-      parts.mine.map((a) => a.id),
+      parts.mine.map((article) => article.id),
       [testRowId(1), testRowId(2)],
     )
     assert.equal(parts.others.length, 0)

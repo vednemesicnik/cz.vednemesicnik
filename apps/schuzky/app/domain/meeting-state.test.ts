@@ -31,7 +31,7 @@ describe('canMove', () => {
   it('allows exactly the arrows of the diagram', () => {
     for (let from of STATES) {
       for (let to of STATES) {
-        let isArrow = DIAGRAM.some(([a, b]) => a === from && b === to)
+        let isArrow = DIAGRAM.some(([start, end]) => start === from && end === to)
         assert.equal(canMove(from, to), isArrow, `${from} → ${to}`)
       }
     }

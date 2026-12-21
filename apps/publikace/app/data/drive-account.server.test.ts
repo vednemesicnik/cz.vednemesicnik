@@ -31,7 +31,7 @@ describe('the Drive account store', () => {
     }
   })
 
-  it('reports a token that does not decrypt as Drive’s, in the log and to the host', async (t) => {
+  it('reports a token that does not decrypt as Drive’s, in the log and to the host', async (testContext) => {
     let app = await createTestApp()
     try {
       await app.driveAccount.connect({
@@ -43,7 +43,7 @@ describe('the Drive account store', () => {
 
       let areas: string[] = []
       let lines: unknown[] = []
-      t.mock.method(console, 'error', (line: unknown) => lines.push(line))
+      testContext.mock.method(console, 'error', (line: unknown) => lines.push(line))
       let withAnotherKey = createDriveAccountStore(app.database, Buffer.alloc(32, 9), (_, area) =>
         areas.push(area),
       )

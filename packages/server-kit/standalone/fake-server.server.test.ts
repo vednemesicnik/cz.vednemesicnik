@@ -15,9 +15,9 @@ describe('the address of an app’s fake', () => {
 })
 
 describe('the handler of an app’s fake', () => {
-  it('answers an error with a 500, logs it, and still runs what follows a request', async (t) => {
+  it('answers an error with a 500, logs it, and still runs what follows a request', async (testContext) => {
     let logged: unknown[] = []
-    t.mock.method(console, 'error', (error: unknown) => logged.push(error))
+    testContext.mock.method(console, 'error', (error: unknown) => logged.push(error))
     let after = 0
     let handler = fakeHandler(
       () => Promise.reject(new Error('the page broke')),
@@ -31,9 +31,9 @@ describe('the handler of an app’s fake', () => {
     assert.equal(after, 1)
   })
 
-  it('logs nothing for a request the browser gave up on', async (t) => {
+  it('logs nothing for a request the browser gave up on', async (testContext) => {
     let logged: unknown[] = []
-    t.mock.method(console, 'error', (error: unknown) => logged.push(error))
+    testContext.mock.method(console, 'error', (error: unknown) => logged.push(error))
     let controller = new AbortController()
     controller.abort()
     let handler = fakeHandler((request) => Promise.reject(request.signal.reason))

@@ -238,11 +238,14 @@ export function isWaiting(state: ArtworkState): boolean {
  * by upload, newest first.
  */
 export function compareArtworks(
-  a: { state: ArtworkState; uploadedAt: Temporal.Instant },
-  b: { state: ArtworkState; uploadedAt: Temporal.Instant },
+  one: { state: ArtworkState; uploadedAt: Temporal.Instant },
+  other: { state: ArtworkState; uploadedAt: Temporal.Instant },
 ): number {
   let rank = (state: ArtworkState) => (state === 'error' ? 0 : state === 'review' ? 1 : 2)
-  return rank(a.state) - rank(b.state) || Temporal.Instant.compare(b.uploadedAt, a.uploadedAt)
+  return (
+    rank(one.state) - rank(other.state) ||
+    Temporal.Instant.compare(other.uploadedAt, one.uploadedAt)
+  )
 }
 
 export type ArtworkCounts = Readonly<Record<ArtworkState, number>>
