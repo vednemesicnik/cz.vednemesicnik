@@ -1,5 +1,7 @@
 import type { Database } from 'remix/data-table'
 
+import { readRow, type RowReader } from './row-reader.server.ts'
+
 /*
  * The conventions every Remix app's schema keeps (`docs/migrations.md` § Writing the SQL), read
  * from a migrated database rather than from its SQL, so a table rebuilt or renamed later is held
@@ -12,11 +14,43 @@ import type { Database } from 'remix/data-table'
  */
 const BOOLEAN_NAME = /^(is|are|has|can|keeps)_/
 
-type Column = { name: string; notnull: number; pk: number; type: string }
+type Column = { isRequired: boolean; name: string; primaryKey: number; type: string }
 
-async function rowsOf(database: Database, text: string, values: unknown[] = []) {
+/** @param source What the rows are of, by which an error names their columns. */
+async function readRows(
+  database: Database,
+  source: string,
+  text: string,
+  values: unknown[] = [],
+): Promise<RowReader[]> {
   let result = await database.exec({ text, values })
-  return result.rows ?? []
+  return (result.rows ?? []).map((row) => readRow(source, row))
+}
+
+async function columnsOf(database: Database, table: string): Promise<Column[]> {
+  let rows = await readRows(
+    database,
+    `pragma_table_info(${table})`,
+    'SELECT name, type, "notnull" AS required, pk FROM pragma_table_info(?)',
+    [table],
+  )
+  return rows.map((row) => ({
+    isRequired: row.bool('required'),
+    name: row.text('name'),
+    primaryKey: row.integer('pk'),
+    type: row.text('type'),
+  }))
+}
+
+/* The names of the table's columns with `REFERENCES`. */
+async function referencesOf(database: Database, table: string): Promise<Set<string>> {
+  let rows = await readRows(
+    database,
+    `pragma_foreign_key_list(${table})`,
+    'SELECT "from" AS column_name FROM pragma_foreign_key_list(?)',
+    [table],
+  )
+  return new Set(rows.map((row) => row.text('column_name')))
 }
 
 /* SQL in lower case without whitespace or quotes, so two spellings of one clause compare equal. */
@@ -51,8 +85,9 @@ function isOneRow(createSql: string, key: Column | undefined): boolean {
  */
 export async function schemaDepartures(database: Database): Promise<string[]> {
   let departures: string[] = []
-  let tables = await rowsOf(
+  let tables = await readRows(
     database,
+    'pragma_table_list',
     `SELECT list.name AS name, list.strict AS strict, schema.sql AS sql
       FROM pragma_table_list AS list JOIN sqlite_schema AS schema
         ON schema.name = list.name AND schema.type = 'table'
@@ -63,23 +98,15 @@ export async function schemaDepartures(database: Database): Promise<string[]> {
   )
 
   for (let table of tables) {
-    let name = String(table['name'])
-    let createSql = squeezed(String(table['sql']))
-    let columns = (await rowsOf(
-      database,
-      'SELECT name, type, "notnull", pk FROM pragma_table_info(?)',
-      [name],
-    )) as Column[]
-    let references = new Set(
-      (await rowsOf(database, 'SELECT "from" FROM pragma_foreign_key_list(?)', [name])).map((row) =>
-        String(row['from']),
-      ),
-    )
-    let keys = columns.filter((column) => column.pk > 0)
+    let name = table.text('name')
+    let createSql = squeezed(table.text('sql'))
+    let columns = await columnsOf(database, name)
+    let references = await referencesOf(database, name)
+    let keys = columns.filter((column) => column.primaryKey > 0)
     let key = keys.length === 1 ? keys[0] : undefined
     let isSingleRow = isOneRow(createSql, key)
 
-    if (Number(table['strict']) !== 1) departures.push(`${name}: the table is not STRICT`)
+    if (!table.bool('strict')) departures.push(`${name}: the table is not STRICT`)
 
     if (key !== undefined && key.type !== 'TEXT' && !isSingleRow) {
       departures.push(`${name}.${key.name}: a primary key is ${key.type}, not TEXT`)
@@ -96,7 +123,7 @@ export async function schemaDepartures(database: Database): Promise<string[]> {
       if (
         BOOLEAN_NAME.test(column.name) &&
         (column.type !== 'INTEGER' ||
-          Number(column.notnull) !== 1 ||
+          !column.isRequired ||
           !hasCheck(createSql, `${column.name} IN (0, 1)`))
       ) {
         departures.push(

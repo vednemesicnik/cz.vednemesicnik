@@ -1,7 +1,8 @@
-import type { Database } from 'remix/data-table'
+import type { Database, DataManipulationResult } from 'remix/data-table'
 import { sql } from 'remix/data-table'
 
 import { oneAtATime } from '../database.server.ts'
+import { readRow } from '../row-reader.server.ts'
 import { parseStamp, stamp } from '../stamp.ts'
 import {
   type JobRunRecord,
@@ -103,23 +104,32 @@ export type JobRunStore = {
 
 export type JobSnapshot = Required<JobStateFacts> & { latest: JobRunRecord | null }
 
-function recordOf(row: Record<string, unknown> | undefined): JobRunRecord | null {
-  let startedAt = parseStamp(row?.['started_at'])
-  if (row === undefined || startedAt === null) return null
-  let outcome = row['outcome']
-  let error = row['error_text']
-  let summary = row['summary']
-  let email = row['requested_by_email']
-  let name = row['requested_by_name']
+function recordOf(row: Record<string, unknown>): JobRunRecord {
+  let run = readRow('job_runs', row)
+  let start = readRow('job_starts', row)
+  let outcome = run.optionalText('outcome')
+  let email = start.optionalText('requested_by_email')
+  let name = start.optionalText('requested_by_name')
   return {
-    error: typeof error === 'string' ? error : null,
-    finishedAt: parseStamp(row['finished_at']),
-    intervalMinutes: Number(row['interval_minutes']),
+    error: run.optionalText('error_text'),
+    /* A time that cannot be read is a run that has not finished: once overdue it shows as failed,
+       where an error would take down every page with the banner of failing jobs. */
+    finishedAt: parseStamp(run.optionalText('finished_at')),
+    intervalMinutes: run.integer('interval_minutes'),
+    /* An outcome this version does not know, such as one a later version wrote before a rollback,
+       is left out, so the run stays readable. */
     outcome: outcome === 'ok' || outcome === 'failed' ? outcome : null,
-    startedAt,
-    startedBy: typeof email === 'string' && typeof name === 'string' ? { email, name } : null,
-    summary: typeof summary === 'string' ? summary : null,
+    /* Unlike the end, never guessed: without the run, an app that starts its own jobs would take
+       the job for one that has not run and start it again. */
+    startedAt: run.stamp('started_at'),
+    startedBy: email !== null && name !== null ? { email, name } : null,
+    summary: run.optionalText('summary'),
   }
+}
+
+function firstRecordOf(result: DataManipulationResult): JobRunRecord | null {
+  let row = result.rows?.[0]
+  return row === undefined ? null : recordOf(row)
 }
 
 /* A run with the start by hand that opened it, if one did. */
@@ -186,7 +196,8 @@ export function createJobRunStore(
               AND requested_at >= ${stamp(since)}
             ORDER BY requested_at DESC, rowid DESC LIMIT 1`,
       )
-      return parseStamp(result.rows?.[0]?.['requested_at'])
+      let row = result.rows?.[0]
+      return row === undefined ? null : readRow('job_starts', row).stamp('requested_at')
     },
 
     async snapshot(job, now) {
@@ -203,7 +214,7 @@ export function createJobRunStore(
         sql`${RUN_COLUMNS} WHERE r.job = ${job} AND s.id IS NULL
             ORDER BY r.started_at DESC, r.rowid DESC LIMIT 1`,
       )
-      return recordOf(result.rows?.[0])
+      return firstRecordOf(result)
     },
 
     async finish(job, runKey, result) {
@@ -230,7 +241,7 @@ export function createJobRunStore(
       let result = await database.exec(
         sql`${RUN_COLUMNS} WHERE r.job = ${job} ORDER BY r.started_at DESC, r.rowid DESC LIMIT 1`,
       )
-      return recordOf(result.rows?.[0])
+      return firstRecordOf(result)
     },
 
     async latestRuns(job, limit) {
@@ -238,7 +249,7 @@ export function createJobRunStore(
         sql`${RUN_COLUMNS} WHERE r.job = ${job}
             ORDER BY r.started_at DESC, r.rowid DESC LIMIT ${limit}`,
       )
-      return (result.rows ?? []).flatMap((row) => recordOf(row) ?? [])
+      return (result.rows ?? []).map(recordOf)
     },
 
     async history(job, since) {
@@ -246,7 +257,7 @@ export function createJobRunStore(
         sql`${RUN_COLUMNS} WHERE r.job = ${job} AND r.started_at >= ${stamp(since)}
             ORDER BY r.started_at DESC, r.rowid DESC`,
       )
-      return (result.rows ?? []).flatMap((row) => recordOf(row) ?? [])
+      return (result.rows ?? []).map(recordOf)
     },
 
     async prune(job, before) {

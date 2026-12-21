@@ -1,11 +1,12 @@
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { type Database, sql } from 'remix/data-table'
+import { type Database, type DataManipulationResult, sql } from 'remix/data-table'
 import { describe, it } from 'remix/test'
 
 import * as assert from './assert.ts'
 import { databasePath, migrateDatabase, oneAtATime, openDatabase } from './database.server.ts'
+import { readRow } from './row-reader.server.ts'
 
 describe('openDatabase', () => {
   it('turns foreign keys on and waits on a lock instead of failing', async () => {
@@ -21,6 +22,11 @@ describe('openDatabase', () => {
     }
   })
 })
+
+/** What a query of `sqlite_master` names. */
+function namesOf(result: DataManipulationResult): string[] {
+  return (result.rows ?? []).map((row) => readRow('sqlite_master', row).text('name'))
+}
 
 describe('migrateDatabase', () => {
   it('applies the folder’s migrations once, ignoring a file beside them', async () => {
@@ -40,8 +46,8 @@ describe('migrateDatabase', () => {
       await migrateDatabase(database, directory)
       let second = await database.exec(sql`SELECT name FROM sqlite_master ORDER BY name`)
 
-      assert.ok(first.rows?.some((row) => row.name === 'notes'))
-      assert.ok(first.rows?.some((row) => row.name === 'data_table_migrations'))
+      assert.ok(namesOf(first).includes('notes'))
+      assert.ok(namesOf(first).includes('data_table_migrations'))
       assert.deepEqual(second.rows, first.rows)
     } finally {
       await close()
@@ -57,7 +63,7 @@ describe('migrateDatabase', () => {
     try {
       await migrateDatabase(database, directory)
       let tables = await database.exec(sql`SELECT name FROM sqlite_master`)
-      assert.ok(tables.rows?.some((row) => row.name === 'data_table_migrations'))
+      assert.ok(namesOf(tables).includes('data_table_migrations'))
     } finally {
       await close()
       await rm(directory, { force: true, recursive: true })
@@ -82,7 +88,7 @@ function writeTwo(database: Database, body: string) {
 
 async function bodies(database: Database): Promise<string[]> {
   let result = await database.exec(sql`SELECT body FROM notes ORDER BY rowid`)
-  return (result.rows ?? []).map((row) => String(row['body']))
+  return (result.rows ?? []).map((row) => readRow('notes', row).text('body'))
 }
 
 describe('oneAtATime', () => {

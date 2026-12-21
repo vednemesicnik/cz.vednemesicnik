@@ -3,7 +3,8 @@ import { rawSql, sql } from 'remix/data-table'
 
 import { oneAtATime } from '../database.server.ts'
 import { ignoreErrors, type ReportError } from '../report.ts'
-import { parseStamp, stamp } from '../stamp.ts'
+import { readRow, type RowReader } from '../row-reader.server.ts'
+import { stamp } from '../stamp.ts'
 import { decryptToken, encryptToken } from './token-cipher.server.ts'
 
 export type AccountState =
@@ -66,9 +67,15 @@ export function createAccountStore(
 ): AccountStore {
   let account = rawSql(table)
 
-  async function row(): Promise<Record<string, unknown> | null> {
+  async function read(): Promise<RowReader | null> {
     let result = await database.exec(sql`SELECT * FROM ${account} WHERE id = 1`)
-    return result.rows?.[0] ?? null
+    let row = result.rows?.[0]
+    return row === undefined ? null : readRow(table, row)
+  }
+
+  /* Only whether the time is there: nothing asks when. */
+  function isDisconnected(current: RowReader): boolean {
+    return current.optionalText('disconnected_at') !== null
   }
 
   async function markDisconnected(when: Temporal.Instant): Promise<void> {
@@ -99,11 +106,14 @@ export function createAccountStore(
     markDisconnected,
 
     async refreshToken(when) {
-      let current = await row()
-      if (current === null || current['disconnected_at'] !== null) return null
+      let current = await read()
+      if (current === null || isDisconnected(current)) return null
 
+      /* Read outside the `try`: a row of the wrong shape is a fault of the app's and no reason to
+         disconnect the account. */
+      let ciphertext = current.text('refresh_token')
       try {
-        return decryptToken(String(current['refresh_token']), key)
+        return decryptToken(ciphertext, key)
       } catch (error) {
         console.error(
           `[${area}] the stored token does not decrypt; marking the account disconnected`,
@@ -115,14 +125,13 @@ export function createAccountStore(
     },
 
     async state() {
-      let current = await row()
+      let current = await read()
       if (current === null) return { status: 'not-connected' }
 
       return {
-        connectedAt:
-          parseStamp(current['connected_at']) ?? Temporal.Instant.fromEpochMilliseconds(0),
-        email: String(current['email']),
-        status: current['disconnected_at'] === null ? 'connected' : 'disconnected',
+        connectedAt: current.stamp('connected_at'),
+        email: current.text('email'),
+        status: isDisconnected(current) ? 'disconnected' : 'connected',
       }
     },
   }

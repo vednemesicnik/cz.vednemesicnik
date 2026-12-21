@@ -2,6 +2,7 @@ import type { Database } from 'remix/data-table'
 import { rawSql } from 'remix/data-table'
 
 import * as assert from '../assert.ts'
+import { readRow } from '../row-reader.server.ts'
 import { identifier } from './sql-text.ts'
 import { findMigration, migrateToBefore, withScratch } from './scratch-database.server.ts'
 
@@ -69,7 +70,7 @@ export function tryMigration(
         let found: Record<string, number> = {}
         for (let table of tables) {
           let [row] = await rowsOf(`SELECT count(*) AS count FROM ${identifier(table)}`)
-          found[table] = Number(row?.['count'])
+          found[table] = readRow(table, row ?? {}).integer('count')
         }
         return found
       },
