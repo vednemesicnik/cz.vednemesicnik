@@ -10,15 +10,22 @@ s tím, co ti přišlo v otázce, **je to nález**: řekni to, neopravuj to.
 
 ## Co je to za aplikaci
 
-Žádosti jsou aplikace spolku Vedneměsíčník na `zadosti.vednemesicnik.cz`, kde lidé žádají o účet
-na doméně `@vednemesicnik.cz`. Dřív se jmenovala Účty; jméno je připravené na další druhy žádostí
-(o potvrzení o daru, přihlášky), které aplikace zatím neumí, a text je nikde neslibuje. Účet je pracovní identita spolku: e-mail, Disk, Kalendář a přihlášení
-do jeho aplikací. Mají ho **členové spolku** a **šéfredaktoři**, ať jsou členy, nebo ne.
+Žádosti jsou aplikace spolku Vedneměsíčník na `zadosti.vednemesicnik.cz`, kde lidé spolek o něco
+žádají. Dřív se jmenovala Účty. Umí dva **druhy žádostí**, každý s vlastním veřejným formulářem,
+vlastní frontou a vlastními pravidly:
 
-Nový člen dostane účet při přijetí, bez žádosti, mimo tuhle aplikaci. Aplikace je pro zbytek: pro
-člena, kterému účet nikdo nezaložil, a pro šéfredaktora, který členem být nemusí.
+- **o účet** na doméně `@vednemesicnik.cz` (`/form/account`),
+- **o potvrzení o daru** (`/form/donation`), viz [Potvrzení o daru](#potvrzení-o-daru).
 
-- **Žadatel** se nepřihlašuje. Na veřejné stránce vyplní jméno, kontaktní e-mail, jestli je člen
+Rozcestník formulářů aplikace nemá: na každý vede odkaz odjinud. Přihlášky do spolku aplikace zatím
+neumí a text je nikde neslibuje.
+
+Účet je pracovní identita spolku: e-mail, Disk, Kalendář a přihlášení do jeho aplikací. Mají ho
+**členové spolku** a **šéfredaktoři**, ať jsou členy, nebo ne. Nový člen dostane účet při přijetí,
+bez žádosti, mimo tuhle aplikaci. O účet tu žádá zbytek: člen, kterému účet nikdo nezaložil,
+a šéfredaktor, který členem být nemusí.
+
+- **Žadatel o účet** se nepřihlašuje. Na veřejné stránce vyplní jméno, kontaktní e-mail, jestli je člen
   spolku, nebo šéfredaktor, a případně zprávu; adresu potvrdí kódem, který mu přijde e-mailem.
   Často přichází ze Schůzek, další aplikace spolku, která ho sem pošle odkazem. Ze Schůzek chodí
   hosté schůzek bez účtu na doméně: ke schůzce se dostanou jen přes osobní odkaz z e-mailu od
@@ -30,15 +37,16 @@ Nový člen dostane účet při přijetí, bez žádosti, mimo tuhle aplikaci. A
   Nastavení. Ověří, kdo žádá, založí účet **ručně v administraci Googlu** a žádost označí jako
   založenou, nebo ji zamítne. Rozhodnutí nejde vzít zpět ani změnit.
 - **O žádostech každého druhu rozhodují členové jeho skupiny Google**, kterou správce nastaví
-  v Nastavení. Zatím je jediný druh, _žádosti o účet_; jeho skupina je nepovinná a správce o nich
-  může rozhodovat vždy, se skupinou i bez ní. Členové skupiny se přihlásí stejně jako správce, vidí
-  jen žádosti druhů, jejichž skupinu mají, a rozhodují o nich; Nastavení nevidí. Správce sám nemá
-  přístup k dalším druhům, až přibudou. Píše se vždy _rozhodovat o žádostech_, ne _rozhodovat
-  žádosti_ (vlákno `mjplg0ph`). Členství se ptá služby členství spolku; když neodpoví, aplikace žádosti toho druhu
-  neukáže a řekne to.
-- **Žadatel se dozví, jak to dopadlo**: e-mailem, když je účet založený, nebo když je žádost
-  zamítnutá, s důvodem zamítnutí v původním znění. Kdo žádost vyřídil, se nedozví; odpovídá na adresu
-  pro upozornění.
+  v Nastavení. U _žádostí o účet_ je skupina nepovinná a správce o nich může rozhodovat vždy, se
+  skupinou i bez ní. U _žádostí o potvrzení o daru_ je povinná: bez ní je formulář zavřený
+  a **správce k nim přístup nemá**, pokud sám není členem té skupiny. Členové skupiny se přihlásí
+  stejně jako správce, vidí jen žádosti druhů, jejichž skupinu mají, a rozhodují o nich; Nastavení
+  nevidí. Píše se vždy _rozhodovat o žádostech_, ne _rozhodovat žádosti_ (vlákno `mjplg0ph`).
+  Aplikace se na členství ptá služby členství spolku; když neodpoví, žádosti toho druhu neukáže
+  a řekne to.
+- **Žadatel o účet se dozví, jak to dopadlo**: e-mailem, když je účet založený, nebo když je žádost
+  zamítnutá, s důvodem zamítnutí v původním znění. Kdo žádost vyřídil, se nedozví; odpovídá
+  na adresu správce.
 
 **Aplikace účet nezakládá.** Nevidí do administrace Googlu, neví, jestli je adresa volná, a nezná
 evidenci členů. První heslo doručí Google, ne aplikace. Adresu, kterou správce v administraci
@@ -46,9 +54,39 @@ Googlu založí, aplikace nezná: nikde se na ni neptá a nikam ji nepošle. Tex
 že aplikace účet založí nebo že něco ověří v Googlu, a netvrdí, co přesně Google v e-mailu
 s přihlašovacími údaji pošle.
 
-Upozornění na novou žádost jde na **adresu pro upozornění**, což je vždy adresa správce z nasazení
-(dnes `admin@`). Na tutéž adresu odpovídají žadatelé, když odpoví na e-mail o vyřízení žádosti;
-e-mail s kódem žádnou adresu pro odpověď nemá.
+Upozornění na novou žádost o účet jde na adresu správce z nasazení (dnes `admin@`). Na tutéž adresu
+odpovídají žadatelé o účet, když odpoví na e-mail o vyřízení žádosti; e-mail s kódem žádnou adresu
+pro odpověď nemá, ať jde o kterýkoli druh.
+
+## Potvrzení o daru
+
+Kdo dal spolku dar, může požádat o potvrzení, které přiloží k daňovému přiznání. Nejvíc žádostí
+chodí od ledna do března.
+
+- **Dárce** se nepřihlašuje. Vyplní rok daru (nabízejí se tři poslední uplynulé roky), typ dárce,
+  údaje do potvrzení, kontaktní e-mail a **účty, ze kterých dar přišel** (jeden až deset, české
+  číslo nebo IBAN). Kontaktní e-mail potvrdí kódem, stejně jako žadatel o účet. Přichází z webu
+  spolku nebo z odkazu, který mu někdo poslal.
+- **Typ dárce** je _fyzická osoba_ (jméno, příjmení, datum narození), _podnikající fyzická osoba_
+  (jméno, příjmení, IČO) a _právnická osoba_ (název, IČO). Jsou to pojmy z úředních formulářů.
+- **Potvrzení posílá člověk, ne aplikace.** Člen skupiny najde platbu v bance, vyplní potvrzení
+  a pošle ho **ze schránky `dary@`**. Aplikace do banky nevidí, platbu nehledá, potvrzení
+  nevystavuje a neví, jestli odešlo: ví jen, že to někdo označil.
+- **Žádost má jediný stav, _Čeká_, a končí smazáním.** _Označit jako odeslané_ ji hned smaže
+  a nikomu nic nepošle. _Ukončit bez potvrzení_ pošle dárci e-mail s důvodem v původním znění
+  a teprve po odeslání žádost smaže; když e-mail neodejde, žádost čeká dál. Smazat znamená se všemi
+  údaji i historií: v aplikaci nezůstane seznam vyřízených žádostí ani jejich počet a nejde to vzít
+  zpět. Slova _Založeno_ a _Zamítnuto_ sem nepatří.
+- **Dárce dostane buď potvrzení z `dary@`, nebo e-mail s důvodem.** Nic mezi tím. Když se do dvou
+  týdnů nic nestane, má napsat na `dary@`; tam píše i opravy, v aplikaci je nikdo neudělá.
+- **Jedna čekající žádost za jeden rok a jednoho dárce.** Za jiný rok nebo pro jiného dárce může
+  z téže adresy vzniknout další.
+- **Upozornění na novou žádost jde na adresu skupiny** a z údajů říká jen rok; údaje dárce jsou jen
+  v aplikaci. Na upozornění se neodpovídá.
+- **Jak dlouho údaje zůstávají**: do vyřízení žádosti, neověřená žádost 24 hodin, v zálohách potom
+  nejdéle 5 dní. Dotazy ke zpracování osobních údajů chodí na `udaje@`, jak to má spolek všude.
+- **Formulář je zavřený, dokud správce nenastaví skupinu.** Pak se otevře všem a skupinu už jde jen
+  vyměnit, ne odebrat.
 
 ## Termíny: co se nesmí přejmenovat
 
@@ -57,13 +95,15 @@ e-mail s kódem žádnou adresu pro odpověď nemá.
 | **žádost**                       | Co žadatel pošle formulářem. Ne „požadavek“, ne „přihláška“.                                                      |
 | **účet**                         | Účet na doméně `@vednemesicnik.cz`. Ne „e-mail“, ne „schránka“, i když e-mail je jeho součást.                    |
 | **správce**                      | Jediný účet z nasazení: mění Nastavení a vždy může rozhodovat o žádostech o účet. Ne „admin“, ne „administrátor“. |
-| **druh žádostí**                 | Žádosti o účet a později další. Každý druh má v panelu svou položku a v Nastavení svou skupinu.                   |
+| **druh žádostí**                 | Žádosti o účet a o potvrzení o daru. Každý druh má v panelu svou položku a v Nastavení svou skupinu.              |
 | **skupina**                      | Skupina Google na doméně; její členové vidí žádosti jednoho druhu a rozhodují o nich.                             |
 | **člen spolku**                  | Jeden ze dvou druhů žadatele.                                                                                     |
 | **šéfredaktor(ka)**              | Druhý druh žadatele: vede redakci, členem být nemusí.                                                             |
 | **kontaktní e-mail**             | Adresa žadatele, na kterou mu aplikace píše. Není to adresa účtu, o který žádá.                                   |
 | **kód**                          | Krátký kód z e-mailu, kterým žadatel potvrdí kontaktní e-mail.                                                    |
-| **adresa pro upozornění**        | Kam jde upozornění na novou žádost a kam odpovídají žadatelé. Je to adresa správce; mění se jen nasazením.        |
+| **dar**, **dárce**               | Peníze poslané spolku na účet a ten, kdo je poslal. Ne „příspěvek“, ne „sponzor“.                                 |
+| **potvrzení o daru**             | Listina pro daňové účely, kterou spolek dárci pošle z `dary@`. Ne „potvrzení o přijetí daru“, ne „doklad“.        |
+| **číslo účtu**, **účty**         | U darů bankovní účet dárce. Kde by se spletl s účtem na doméně, píše se _číslo účtu_.                             |
 | **přihlásit se**, **přihlášení** | Správce a členové skupin, přes Google. Žadatel se nepřihlašuje nikdy.                                             |
 | **přístup do správy**            | Kdo se smí přihlásit: správce a členové skupin. Účet na doméně ho sám nedává. Ne „oprávnění“.                     |
 
@@ -74,8 +114,9 @@ _Správce_ zůstává tam, kde jde o něj samotného: upozornění a odpovědi n
 
 ## Stavy: přesná jména
 
-Žádost: _Neověřená_ (kód ještě nezadán), _Čeká_, _Založeno_, _Zamítnuto_. Ve správě jsou jen ty,
-které čekají nebo jsou vyřízené; neověřená žádost se po dni smaže.
+Žádost o účet: _Neověřená_ (kód ještě nezadán), _Čeká_, _Založeno_, _Zamítnuto_. Žádost o potvrzení
+o daru: _Neověřená_ a _Čeká_, vyřízením se maže. Ve správě neověřené žádosti nejsou; po dni se
+smažou.
 
 ## Jméno aplikace
 
@@ -88,8 +129,8 @@ Jméno _Žádosti_ se srazí s termínem _žádost_ (vlákno `w1a81ff0`). Proto:
   _aplikace_: _Vraťte se do aplikace Žádosti._
 - **Uvnitř textu stačí _aplikace_** se slovesem v jednotném čísle: _Po vyřízení žádosti vám
   aplikace pošle výsledek._
-- Seznam žádostí se v panelu a v nadpisu jmenuje _Žádosti o účet_; každý další druh žádostí
-  dostane svou položku a svůj nadpis.
+- Seznam žádostí se v panelu a v nadpisu jmenuje podle druhu: _Žádosti o účet_ a _Potvrzení
+  o daru_.
 
 ## Hlas
 
@@ -120,7 +161,7 @@ Jméno _Žádosti_ se srazí s termínem _žádost_ (vlákno `w1a81ff0`). Proto:
 Žádná skutečná data. Jména jsou vymyšlená a repozitář je veřejný. Adresy stojí na dvou doménách
 `.test`, které nikdo nezaregistruje a na které žádný e-mail nedojde:
 
-- **`vednemesicnik.test`** pro spolek: správce, založené účty, adresu pro upozornění. Ve
+- **`vednemesicnik.test`** pro spolek: správce, založené účty, skupiny. Ve
   skutečnosti přihlášení pustí jen `@vednemesicnik.cz`.
 - **`external.test`** pro všechny zvenku: kontaktní e-maily žadatelů.
 

@@ -1,7 +1,8 @@
 # Žádosti
 
-_Žádosti._ — the association's app where people ask for an account on the domain
-`@vednemesicnik.cz`, on `zadosti.vednemesicnik.cz`. The accounts belong to members of the
+_Žádosti._ — the association's app where people ask it for something, on
+`zadosti.vednemesicnik.cz`: an account on the domain `@vednemesicnik.cz`, or a confirmation of a
+donation for their taxes. The accounts belong to members of the
 association and to the editors-in-chief, who get one whether or not they are members. A new
 member gets one on admission without asking; Žádosti is for a member who was missed and for the
 editors-in-chief. Schůzky only links to it.
@@ -10,8 +11,8 @@ The interface is Czech, because the people using it are. The code is English.
 
 **Status: built, released as Účty (`ucty-v1.0.0`) and renamed Žádosti in #1585, from
 `zadosti-v1.0.0` on.** The folder is the package `zadosti`: a Remix 3
-app with the applicant's form and code step under `/form/account`, the administrators' sign-in and
-their requests from the root, the status API Schůzky asks and the answer to Portál's question of what waits,
+app with the public forms and their code step under `/form/account` and `/form/donation`, the
+administration of the requests from the root, the status API Schůzky asks and the answer to Portál's question of what waits,
 checked in CI by its `zadosti-…` jobs and run locally with `pnpm zadosti:app:dev` from the root. The
 host serves it on `zadosti.vednemesicnik.cz`. Beside it are the written design, the pointer to the design canvas
 ([docs/design-project.md](docs/design-project.md)) and the guide for working in it
@@ -24,16 +25,19 @@ association in one app.
 
 ## How it will work
 
-| Who               | How they get in                                        | What they do                                                                               |
-| ----------------- | ------------------------------------------------------ | ------------------------------------------------------------------------------------------ |
-| **Applicant**     | the public page, no sign-in; a code proves the address | ask for an account, see that a request is already waiting                                  |
-| **Administrator** | Google sign-in as the account the deployment names     | see the requests, create the account in Google's Admin console, mark it done or decline it |
+| Who               | How they get in                                        | What they do                                                                                                                  |
+| ----------------- | ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
+| **Applicant**     | the public page, no sign-in; a code proves the address | ask for an account, see that a request is already waiting                                                                     |
+| **Donor**         | the public page, no sign-in; a code proves the address | ask for a confirmation of a donation for one year                                                                             |
+| **Administrator** | Google sign-in as the account the deployment names     | see the account requests, create the account in Google's Admin console, mark it done or decline it; set who decides each kind |
+| **Decider**       | Google sign-in, a member of a kind's Google group      | decide that kind's requests: for a donation, find the payment, send the confirmation from `dary@`, mark it as sent            |
 
 - **Remix 3 on Fly.io**: Node 26 and SQLite, one more host behind the front server, like
   Publikace.
 - **The app creates no account.** Creating one takes an administrator of Google Workspace, and the
   estate gives no app that right. The app collects a verified request, proposes the address and
   tells the applicant how it ended.
+- **A donation request is deleted once it is decided**, with everything the app holds of the donor.
 - **The address is not the applicant's choice**: `jmeno.prijmeni@vednemesicnik.cz`, with a
   sequence number only when the name is taken.
 - **Schůzky only links here** (`?from=schuzky`), with no personal data in the link, and asks, by a

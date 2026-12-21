@@ -28,8 +28,9 @@ home, on `zadosti.vednemesicnik.cz`. There:
 - an applicant asks for an account and proves their contact address by a code;
 - every request has a **kind**, and each kind is a queue of its own, decided by the members of a
   Google group set in Settings; the account queue is decided by the administrator too, always, so
-  it works with no group at all. Only the account kind exists yet; the donation confirmations come
-  next (#1587);
+  it works with no group at all;
+- a donor asks for a confirmation of a donation for their taxes, the second kind
+  ([The donation confirmation](#the-donation-confirmation));
 - an administrator, or a member of the account group, checks who asks, creates the account in
   Google's Admin console and marks the request done, or declines it;
 - the applicant hears how it ended;
@@ -44,6 +45,7 @@ The account itself is created by a person in Google's Admin console, never by th
 | Who               | How they get in                                                                                                                 | What they can do                                                                                              |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
 | **Applicant**     | the public form `/form/account`, no sign-in; a code sent to the contact address proves it                                       | send a request, see that one from the same address is already waiting                                         |
+| **Donor**         | the public form `/form/donation`, no sign-in; a code sent to the contact address proves it                                      | ask for a confirmation of a donation, see that one for the same year is already waiting                       |
 | **Administrator** | Google sign-in, the account on `AUTHORIZED_DOMAIN` that `ADMIN_EMAIL` names                                                     | always decide the account requests; set each kind's group in Settings, which only they see                    |
 | **Decider**       | Google sign-in, an account on `AUTHORIZED_DOMAIN` in a kind's group                                                             | see and decide that kind's requests, and no other's                                                           |
 | **Another app**   | a link to `/form/account?from=<app>`; a signed call to `/api/v1/requests/status` (Schůzky) or `/api/v1/portal/waiting` (Portál) | send a person here; ask whether an account request from an address is waiting; ask how many wait for a person |
@@ -92,13 +94,39 @@ flowchart TB
 What happens outside the app is drawn too: the administrator creates the user in Google's Admin
 console, and Google, not the app, delivers the first password (decision 3).
 
+## The donation confirmation
+
+A donor needs a confirmation for their tax return, so most requests come from January to March. The
+form at `/form/donation` (`10i`–`10m`) asks for the year of the donation, one of the last three that
+are over, and who the donor is:
+
+- a person: name, date of birth;
+- a sole trader: name, company number (_IČO_);
+- a company: its name and company number;
+
+then the address, the contact address, the one to ten accounts the donation came from, and an
+optional note. A Czech account, an IBAN and a company number are checked by their check digits, on
+the server and as the donor leaves the field. Without script _Přidat účet_ and _Odebrat_ send the
+form and it comes back with a field more or less.
+
+**A person does the rest** (#1058). Whoever is in the donations' group finds the payment in the bank,
+fills the confirmation in and sends it from the mailbox `dary@`, then marks the request as sent
+(`21b`, `21c`). When the donation is not found, they end the request with a reason, which goes to
+the donor word for word (`21d`, `11h`). The app neither sees the bank nor issues the document:
+finding the payments (#1607) and issuing the confirmation (#1606) come later.
+
+**The form is open only while the kind has a group.** Until the administrator sets one, every path
+under `/form/donation` answers 404; the first save opens it with no deploy, and the group can then
+be changed, never taken away. Corrections and questions go to `dary@`, questions about personal data
+to `udaje@`.
+
 ## States
 
-### Request
+Each kind of request owns its states and its actions (decision 13).
 
-These are the account request's states. Each kind of request owns its states and its actions:
-`done_at` and `declined_at`, _Založeno_ and _Zamítnuto_, are the account's, and another kind gets
-states of its own in its own issue, once what produces them is designed (decision 13).
+### An account request
+
+`done_at` and `declined_at`, _Založeno_ and _Zamítnuto_, are this kind's alone.
 
 The state is derived from timestamps, as in Publikace, and never stored as an enum.
 
@@ -128,6 +156,31 @@ stateDiagram-v2
 A request that is _Čeká_ can be corrected by an administrator (a typo in the name), never by the
 applicant: a second request from the same address is refused and the waiting one is shown
 instead.
+
+### A donation request
+
+It has one state, _Čeká_, and deciding it deletes it (decision 14):
+
+```mermaid
+stateDiagram-v2
+  state "Neověřená" as unverified
+  state "Čeká" as waiting
+
+  [*] --> unverified: form sent, code mailed
+  unverified --> waiting: the right code within 15 minutes
+  unverified --> [*]: no code within 24 hours, deleted
+  waiting --> [*]: Označit jako odeslané, deleted at once
+  waiting --> [*]: Ukončit bez potvrzení, deleted once the e-mail with the reason went
+```
+
+- **Označit jako odeslané** sends nothing: the confirmation went from `dary@` by hand. The dialog
+  repeats the year and the address, since the deletion cannot be taken back.
+- **Ukončit bez potvrzení** sends the reason first. When the mail service does not take it, nothing
+  is deleted, the dialog stays with the reason and the history says so; the same button tries again,
+  and the donor never gets the e-mail twice.
+- Whoever comes second gets the queue with _Žádost už je vyřízená_, and the link of a notice whose
+  request is gone says that decided requests are deleted (`21e`).
+- **A waiting request is never deleted by itself**, however old: the donor waits for an answer.
 
 ## The address
 
@@ -159,11 +212,14 @@ app does not check that an address is free (decision 4): the Admin console refus
   (`10c`, `10d`).
 - **The address is proven before anybody sees the request.** Neither the administrator nor
   another app learns of a request whose code was not entered.
-- **One waiting request per kind and address.** A second one is not a new request; the page says the first
-  is waiting and since when.
+- **One waiting request per kind and address**, and for a donation per year and donor too: one
+  mailbox may ask for two years, or for a person and their company. A second one is not a new
+  request; the page says the first is waiting and since when.
 - **The app creates no account and holds no password.** A password never passes through the app,
   its database or its e-mails.
-- **An e-mail goes only after the change is committed**, because it cannot be taken back.
+- **An e-mail goes only after the change is committed**, because it cannot be taken back. The one
+  exception ends a donation request: the change deletes what the e-mail needs, so the e-mail goes
+  first, under one key per request.
 - **Texts carry only the next step.** The confirmation says that an administrator will write; the
   e-mail that the account exists says where the password comes from; nothing announces steps
   further ahead.
@@ -180,6 +236,16 @@ app does not check that an address is free (decision 4): the Admin console refus
 | Account ready | the contact address                         | _Označit jako založené_ | that the account is created, that the sign-in details come in Google's own e-mail, to answer if the address is missing, Reply-To the notice address |
 | Declined      | the contact address                         | _Zamítnout_             | the reason as the administrator wrote it, Reply-To the notice address                                                                               |
 
+A donation request's e-mails (`11f`–`11h`):
+
+| E-mail | To                              | When                    | Carries                                                                                                    |
+| ------ | ------------------------------- | ----------------------- | ---------------------------------------------------------------------------------------------------------- |
+| Code   | the contact address             | the form is sent        | the code, and nothing the form carried                                                                     |
+| Notice | the address of the kind's group | the code is entered     | the year and a link, nothing of the donor and no Reply-To: the app deletes the request, the inboxes do not |
+| Ended  | the contact address             | _Ukončit bez potvrzení_ | the reason as it was written, that the data is deleted, Reply-To `dary@`                                   |
+
+The confirmation itself is no e-mail of the app.
+
 The notice goes once per request and is never repeated: the panel's count of waiting requests
 stands in for a reminder. When the mail service does not take it, the request still waits, the
 applicant still sees it sent, and its history says _Nepodařilo se odeslat upozornění na žádost_.
@@ -193,18 +259,23 @@ The wording goes through the copywriter (`/ask-copy`) once the canvas draws it.
 
 ## Limits
 
-| What                                 | Limit                                                                                                                                              |
-| ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Name                                 | first and last name, each up to 60 characters                                                                                                      |
-| Message for the administrator        | plain text, up to 1 000 characters                                                                                                                 |
-| Code                                 | 8 characters, valid 15 minutes, 5 attempts; only the newest counts                                                                                 |
-| Contact address                      | never on the association's domain                                                                                                                  |
-| Codes to one address                 | 3 in the last 60 minutes                                                                                                                           |
-| A form sent                          | not sooner than 1 s after it was drawn, with a valid stamp and the hidden field empty; otherwise it is answered as sent and does nothing           |
-| Forms from one IP address            | 10 in the last 60 minutes                                                                                                                          |
-| E-mails started from the public page | `PUBLIC_MAIL_PER_DAY` in any 24 hours for the whole app, 100 unless set; the notice to the administrator, one per verified request, is not counted |
-| Reason for declining                 | plain text, up to 1 000 characters                                                                                                                 |
-| A session (administrators)           | 7 days from sign-in, fixed                                                                                                                         |
+| What                                                   | Limit                                                                                                                                              |
+| ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Name                                                   | first and last name, each up to 60 characters                                                                                                      |
+| Message for the administrator, or a donor's note       | plain text, up to 1 000 characters                                                                                                                 |
+| A donation's year                                      | one of the last three that are over, by the clock in Prague                                                                                        |
+| A donation's accounts                                  | 1 to 10, each once                                                                                                                                 |
+| A donor's company name, street; town                   | up to 200 characters; up to 100                                                                                                                    |
+| Code                                                   | 8 characters, valid 15 minutes, 5 attempts; only the newest counts                                                                                 |
+| Contact address                                        | never on the association's domain                                                                                                                  |
+| Codes to one address                                   | 3 in the last 60 minutes                                                                                                                           |
+| A form sent                                            | not sooner than 1 s after it was drawn, with a valid stamp and the hidden field empty; otherwise it is answered as sent and does nothing           |
+| Forms from one IP address                              | 10 in the last 60 minutes                                                                                                                          |
+| E-mails started from the public page                   | `PUBLIC_MAIL_PER_DAY` in any 24 hours for the whole app, 100 unless set; the notice to the administrator, one per verified request, is not counted |
+| Reason for declining, or for ending a donation request | plain text, up to 1 000 characters                                                                                                                 |
+| A session (administrators)                             | 7 days from sign-in, fixed                                                                                                                         |
+
+The limits on codes, forms and the daily e-mails are one count for both forms.
 
 ## Decisions
 
@@ -275,7 +346,16 @@ Decided on 30 Nov 2026 from the questions of the first draft; the canvas lists t
     20 Dec 2026 (#1586).
 13. **Each kind owns its states, its actions and its notice.** The account's _Založeno_ and
     _Zamítnuto_ (`done_at`, `declined_at`), _Označit jako založené_ and _Zamítnout_ are the
-    account's alone; another kind gets its own in its own issue, once what produces its states is
-    designed (the donation confirmation's in #1607, the admission's in #1594). A new request's
+    account's alone; another kind gets its own in its own issue (the donation confirmation's are
+    decision 14, the admission's come in #1594). A new request's
     notice goes to its kind's group address; the account kind keeps `ADMIN_EMAIL`. Decided
     20 Dec 2026 (#1586).
+14. **Deciding a donation request deletes it.** The confirmation is sent from `dary@` by a person,
+    and the request's data goes once it is sent (#1058, 13 Nov 2026), so marking it as sent is the
+    deletion. Nothing stays, neither a row of history nor a count: a list of who asked would be the
+    data again, and `dary@` holds the confirmation that went. The backups in the bucket leave
+    donation requests out, so the only copies are the volume's daily snapshots, kept 5 days, which
+    is what the form tells the donor. Decided 21 Dec 2026 (#1587).
+15. **A donation form opens with its group, not with a release.** Setting the kind's group in
+    Settings opens it, so there is no release gate, and nobody can ask before somebody can decide.
+    Decided 21 Dec 2026 (#1587).

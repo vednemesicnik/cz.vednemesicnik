@@ -14,8 +14,8 @@ otherwise.
 ```mermaid
 flowchart LR
   subgraph People
-    AP["Applicant"]
-    AD["Administrator"]
+    AP["Applicant or donor"]
+    AD["Administrator, group members"]
   end
   subgraph Fly["Fly.io · cz-vednemesicnik"]
     HOST["Front server<br/>routes by Host"]
@@ -30,7 +30,7 @@ flowchart LR
     MS["SCRIPT__Mail__Send<br/>zadosti@"]
     CONSOLE["Admin console"]
   end
-  AP -- "/form/account?from=…, code, /manual" --> HOST
+  AP -- "/form/account?from=…, /form/donation, code, /manual" --> HOST
   AD -- "session cookie" --> HOST
   HOST --> APP
   HOST --> PUB
@@ -68,7 +68,8 @@ administrator's right ([product.md](product.md#purpose)).
   - its errors reach Sentry through the host's `reportError` (`server/report-app-error.ts`),
     tagged `app: zadosti`; `app/host-contract.test.ts` holds `createZadosti` to the shape the host
     loads;
-  - its database is `/data/zadosti.sqlite`, beside the others, and the host's backup copies it too;
+  - its database is `/data/zadosti.sqlite`, beside the others, and the host's backup copies it too,
+    without the donation requests ([The donors' data](#the-donors-data));
   - its DNS record is not proxied by Cloudflare, like Publikace's, so that the other apps' servers
     and the Apps Script fetches reach it;
   - it gets a version of its own in `scripts/release-version.ts` (semver, `zadosti-v1.0.0`);
@@ -117,6 +118,8 @@ from them, and a test fails while it differs.
 erDiagram
   REQUEST ||--o{ CODE : "proven by"
   REQUEST ||--o{ REQUEST_EVENT : "history"
+  REQUEST ||--o| DONATION_DETAIL : "a donation's"
+  REQUEST ||--o{ DONATION_ACCOUNT : "a donation's"
   PERSON ||--o{ REQUEST_EVENT : "acted"
   PERSON ||--o{ REQUEST : "decided"
   PERSON ||--o{ GROUP_CHANGE : "changed"
@@ -125,10 +128,11 @@ erDiagram
 
   REQUEST {
     text id PK "a CUID"
-    text first_name
+    text first_name "null for a company, as last_name"
     text last_name
-    text contact_email "lower case, unique among a kind's waiting requests"
-    text kind "the kind of request, from the code: account"
+    text contact_email "lower case, unique among a kind's and scope's waiting requests"
+    text kind "the kind of request, from the code: account or donation"
+    text scope "empty for an account; a donation's year and donor"
     text account_role "member or editor_in_chief; set exactly on an account request"
     text message "plain text, optional"
     text source "from=…, only listed values"
@@ -142,6 +146,21 @@ erDiagram
     instant declined_at "and decline_reason"
     text decided_by FK
     instant decision_mailed_at "when the mail service took the decision's e-mail; null until then"
+  }
+  DONATION_DETAIL {
+    text id PK "a CUID"
+    text request_id FK "unique, deleted with the request"
+    int year
+    text donor_type "person, sole_trader or company"
+    text company_name "a company's"
+    text birth_date "a person's"
+    text company_number "a sole trader's or a company's"
+    text street "and postal_code, city"
+  }
+  DONATION_ACCOUNT {
+    text id PK "a CUID"
+    text request_id FK "deleted with the request"
+    text account "a Czech number with its bank's code, or an IBAN, without spaces"
   }
   CODE {
     text id PK "a CUID"
@@ -159,13 +178,14 @@ erDiagram
     text outcome "sent or waiting"
     instant since "verified_at, or the waiting request's"
     text source
+    int donation_year "a donation's"
     instant created_at "kept one hour"
   }
   REQUEST_EVENT {
     text id PK "a CUID"
     text request_id FK
     text kind "corrected, done, declined, mail_failed"
-    text mail "notice, done or declined: only on mail_failed"
+    text mail "notice, done, declined or ended: only on mail_failed"
     text person_id FK "empty on mail_failed"
     instant at
   }
@@ -205,8 +225,12 @@ process, and so is every transaction: the app's one SQLite connection runs one a
 
 **The kinds of request are the code's** (`app/domain/request-kinds.ts`): an ID, the queue's
 words, whether the administrator always decides it, and the card Portál gets. The column holds
-the ID with no `CHECK`, so a kind is added without rebuilding the table. Only `account` exists;
-the suite adds a second through `createZadosti`'s host options, which production refuses.
+the ID with no `CHECK`, so a kind is added without rebuilding the table. There are two,
+`account` and `donation`; the suite adds another through `createZadosti`'s host options, which
+production refuses. A kind's code is its own: its form in `app/actions/form/<kind>/` over the flow
+both share (`app/actions/form/code-flow.server.tsx`: the honeypot, the limits, the code, the
+outcome), and its screens and actions in `app/actions/admin/`. The queue and a request's page have
+one address for every kind and hand a donation to `app/actions/admin/donations/`.
 
 **Each kind's group is a row of `kind_groups`**, set in Settings by the administrator, and every
 change is a row of `group_changes`, kept for good: who could see a queue when is its record.
@@ -243,8 +267,24 @@ lost.** The right code writes it in the transaction that verifies the request or
 the address already waits, deletes it; its key is the hash of the token the browser still holds.
 It carries no link to the request, since the request it answers may be gone.
 
-**One waiting request per kind and address** is a partial unique index on `(kind, contact_email)`
-where `verified_at` is set and neither `done_at` nor `declined_at` is.
+**One waiting request per kind, address and scope** is a partial unique index on
+`(kind, contact_email, scope)` where `verified_at` is set and neither `done_at` nor `declined_at`
+is.
+
+### The donors' data
+
+A donation request is deleted when it is decided, and three things make the deletion whole:
+
+- **one transaction** deletes the request, whose codes, history, details and accounts cascade, and
+  the outcome kept for the donor's browser (`app/data/donations.server.ts`);
+- **the file keeps no trace**: the database is opened with `isErasingDeleted` (SQLite's
+  `secure_delete`), so a deleted row is overwritten, and the write-ahead log is emptied after it;
+- **the uploaded backups never had it**: `scripts/backup-database.sh` deletes the donation requests,
+  the outcomes and the limits' counters from the temporary copy and vacuums it before it is packed
+  ([docs/\_manual-database-backup.md](../../../docs/_manual-database-backup.md)). A restore from the
+  bucket comes back without the waiting ones, and those donors have to ask again.
+
+What is left are the volume's daily snapshots on Fly, kept 5 days.
 
 **`request_events` is a request's history beside `verified_at`**: a corrected name, a decision
 and an e-mail the mail service did not take, newest first on the request's page. A correction and
@@ -341,6 +381,41 @@ _Poslat znovu_ while a decided request has none, and every failed attempt is one
 row. A decision is never changed: one posted for a request another window decided first writes
 nothing. The notice of a new request fails the same way, without _Poslat znovu_: it goes once.
 
+### A donation request
+
+The form is the account's flow with a form, a cookie (`zadosti_donation`, `Path=/form/donation`) and
+a stamp purpose of its own, and every path under `/form/donation` answers 404 while the kind has no
+group. _Přidat účet_ and _Odebrat_ send the form with an `intent` when no script runs: that answer
+draws the form again with its first stamp, stores nothing and takes no place under the limits.
+
+```mermaid
+sequenceDiagram
+  actor D as Donor
+  participant A as Žádosti
+  participant M as Mail service
+  actor S as Donations group member
+  D->>A: POST /form/donation, then the code
+  A->>M: notice to the group's address: the year and a link
+  S->>A: the queue, then the request
+  Note over S: finds the payment in the bank,<br/>sends the confirmation from dary@
+  alt Označit jako odeslané (POST /requests/:id/sent)
+    A->>A: delete the request and its data
+  else Ukončit bez potvrzení (POST /requests/:id/end)
+    A->>M: the reason, key zadosti-donation-ended:<id>
+    alt taken
+      A->>A: delete the request and its data
+    else not taken
+      A->>A: mail_failed, the request waits on
+      A-->>S: the dialog with the reason
+    end
+  end
+```
+
+The e-mail that ends a request goes before the deletion, the one place where mail comes first: what
+it needs is what gets deleted. Its key is the request's, so two people who end one request, or a
+lost answer, make one e-mail. An action of one kind answers 404 on another kind's request, and one
+that finds the request gone leads to the queue with _Žádost už je vyřízená_.
+
 ## The status API
 
 What Schůzky asked for (`15e` in its canvas), open to any app of the estate that gets a secret.
@@ -400,7 +475,7 @@ which Publikace answers with too. What Žádosti decides is whom it tells:
 - **a person who decides a kind** gets one card per kind they decide, in the code's order, read
   from the access rule (§ Data model): the administrator always gets the account card without
   Google being asked, a group member gets the card of each kind whose group answers yes. The
-  account kind's card keeps `kind: "requests"`, so Portál's contract is unchanged:
+  account kind's card is `kind: "requests"`, the donations' `kind: "donations"`:
 
   ```json
   {
@@ -485,7 +560,7 @@ All in the app's process:
 | Work                | When        | Does                                                                                                                                                                 |
 | ------------------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Unverified requests | every hour  | deletes requests not verified within 24 hours, and their codes, the limits' counters older than 24 hours, and the outcomes kept for a lost answer older than an hour |
-| Retention           | every night | deletes decided requests 6 months after the decision (product decision 7)                                                                                            |
+| Retention           | every night | deletes decided account requests 6 months after the decision (product decision 7); a decided donation request is gone already                                        |
 | Expired sessions    | every night | deletes them                                                                                                                                                         |
 
 No Apps Script job talks to Žádosti.
@@ -494,15 +569,15 @@ No Apps Script job talks to Žádosti.
 
 Each is `ZADOSTI_<name>` in production; `createZadosti` refuses to start without the required ones.
 
-| Group      | Variables                                                                                                                                                                                                         |
-| ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Sign-in    | `APP_ORIGIN`, `AUTHORIZED_DOMAIN`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `SESSION_SECRET`, `ADMIN_EMAIL`                                                                                                    |
-| Mail       | `GAS_MAIL_SEND_URL`, `GAS_MAIL_SEND_SECRET` (the mail service of `zadosti@`), `PUBLIC_MAIL_PER_DAY` (100 unless set); the notice address is `ADMIN_EMAIL`                                                         |
-| Membership | `GAS_GROUP_MEMBERSHIP_URL`, `GAS_GROUP_MEMBERSHIP_SECRET` (`SCRIPT__Auth__Group_Membership`), optional, both or neither; without them no group can be set, and the account requests are the administrator's alone |
-| Status API | `STATUS_SECRET_<CALLER>`, one per caller, optional; `<CALLER>` names the app in the log (`STATUS_SECRET_SCHUZKY` → `schuzky`), and a value shorter than 32 characters refuses the deployment                      |
-| Portál     | `SOURCE_SECRET_PORTAL`, optional; without it `/api/v1/portal/waiting` answers 404, and a value shorter than 32 characters refuses the deployment                                                                  |
-| Storage    | `DATABASE_PATH`                                                                                                                                                                                                   |
-| Build      | `VERSION`, `COMMIT`, set by the image                                                                                                                                                                             |
+| Group      | Variables                                                                                                                                                                                                                                           |
+| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Sign-in    | `APP_ORIGIN`, `AUTHORIZED_DOMAIN`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `SESSION_SECRET`, `ADMIN_EMAIL`                                                                                                                                      |
+| Mail       | `GAS_MAIL_SEND_URL`, `GAS_MAIL_SEND_SECRET` (the mail service of `zadosti@`), `PUBLIC_MAIL_PER_DAY` (100 unless set); the notice address is `ADMIN_EMAIL`                                                                                           |
+| Membership | `GAS_GROUP_MEMBERSHIP_URL`, `GAS_GROUP_MEMBERSHIP_SECRET` (`SCRIPT__Auth__Group_Membership`), optional, both or neither; without them no group can be set, so the donation form stays closed and the account requests are the administrator's alone |
+| Status API | `STATUS_SECRET_<CALLER>`, one per caller, optional; `<CALLER>` names the app in the log (`STATUS_SECRET_SCHUZKY` → `schuzky`), and a value shorter than 32 characters refuses the deployment                                                        |
+| Portál     | `SOURCE_SECRET_PORTAL`, optional; without it `/api/v1/portal/waiting` answers 404, and a value shorter than 32 characters refuses the deployment                                                                                                    |
+| Storage    | `DATABASE_PATH`                                                                                                                                                                                                                                     |
+| Build      | `VERSION`, `COMMIT`, set by the image                                                                                                                                                                                                               |
 
 The Google OAuth client is Žádosti's own Internal client, not Publikace's with one more redirect
 URI, so a leak of one app's secret does not touch the other.
@@ -514,7 +589,8 @@ As Publikace: a fake app on fakes of the sign-in and the mail service, bound to 
 requests with `signEnvelope` in the tests, and the fake app's controls ask the status API as
 Schůzky would, under the fake deployment's own secret. The fake answers Portál's question under
 the secret the fakes share (`FAKE_ENVELOPE_SECRET`), so a running Portál fake can ask it. The fake
-membership script knows the group `ucty-spravci@vednemesicnik.test` with Jana Nováková in it, and
-`/_fake` switches it to answer, to fail or to know no group; the suite adds a second, test-only
+membership script knows the group `ucty-spravci@vednemesicnik.test` with Jana Nováková in it and
+`dary-vyrizeni@vednemesicnik.test` with Tomáš Dvořák, and
+`/_fake` switches it to answer, to fail or to know no group; the suite adds a test-only
 kind through `createZadosti`'s host options, which production refuses, to prove that no queue
 leaks to another kind's group.

@@ -1,7 +1,7 @@
 # AGENTS.md — Žádosti
 
-The association's app where people ask it for something, for now an account on
-`@vednemesicnik.cz`, on `zadosti.vednemesicnik.cz`: `apps/zadosti` in the `cz.vednemesicnik`
+The association's app where people ask it for something, an account on `@vednemesicnik.cz` or a
+confirmation of a donation, on `zadosti.vednemesicnik.cz`: `apps/zadosti` in the `cz.vednemesicnik`
 workspace. It was Účty until #1585 (epic #1584, every request of the association in one app). The repository's own
 guide — the layout, the host, CI, branching, releases, the workflow skills and the shared rules —
 is the root [AGENTS.md](../../AGENTS.md); this file is what holds for Žádosti alone, and paths below
@@ -24,9 +24,12 @@ _Opravit jméno_, _Označit jako založené_ and _Zamítnout_ with the applicant
 znovu_, the nightly deletion of requests decided six months ago, the status API Schůzky asks
 (`/api/v1/requests/status`) and the answer to Portál's question of what waits
 (`/api/v1/portal/waiting`, a count per queue the person decides). Since #1586 every request has a
-**kind** (only `account` yet, `app/domain/request-kinds.ts`), each kind is a queue decided by a
+**kind** (`app/domain/request-kinds.ts`), each kind is a queue decided by a
 Google group set in Settings, the administrator always decides the account queue, and who sees
-which queue is decided in one place, `app/auth/access.server.ts`. The host serves it on
+which queue is decided in one place, `app/auth/access.server.ts`. The second kind, `donation`
+(#1587), is a donor's form at `/form/donation`, open only while the kind has a group, over the flow
+both forms share (`app/actions/form/code-flow.server.tsx`), and its queue and actions in
+`app/actions/admin/donations/`; deciding such a request deletes it. The host serves it on
 `zadosti.vednemesicnik.cz` with its `ZADOSTI_` variables; the release gate that hid it is gone.
 
 ## Commands
@@ -93,8 +96,8 @@ suite's `app/data/schema-conventions.server.test.ts` holds the migrated schema t
   there is no `zadosti.app@`; its e-mails go from its own mailbox, `zadosti@`, through the mail
   service deployed under it (`GAS_MAIL_SEND_URL`), and it asks the membership script
   (`GAS_GROUP_MEMBERSHIP_URL`) about groups, both in the estate's signed envelope.
-- **Two kinds of visitor, and other apps.** An applicant uses the public form `/form/account` with no
-  sign-in and proves the contact address by a code. A decider signs in with Google on
+- **Two kinds of visitor, and other apps.** An applicant uses a public form (`/form/account`,
+  `/form/donation`) with no sign-in and proves the contact address by a code. A decider signs in with Google on
   `AUTHORIZED_DOMAIN` and must decide at least one kind: the administrator `ADMIN_EMAIL` names,
   which the app lists at every start, or a member of a kind's group, asked of the membership
   script (`GAS_GROUP_MEMBERSHIP_URL`, optional) through the server kit. Only the administrator
@@ -102,7 +105,8 @@ suite's `app/data/schema-conventions.server.test.ts` holds the migrated schema t
   `/api/v1/requests/status` with a signed envelope and a secret of its own. The manual at
   `/manual` (`static/manual/`) is a static page anybody reads, with no session.
 - **States come from timestamps**, never an enum: _Neověřená_, _Čeká_, _Založeno_, _Zamítnuto_
-  ([docs/product.md § States](docs/product.md#states)).
+  ([docs/product.md § States](docs/product.md#states)). A donation request is _Neověřená_ or
+  _Čeká_, and gone once decided.
 
 ## For the workflow skills
 
@@ -117,7 +121,8 @@ What the repository's workflow skills read for Žádosti. Their map is the repos
   database in memory, and the page of controls where each fake the app calls adds its switches.
   The fake Google answers _Přihlásit se přes Google_ as the administrator `ADMIN_EMAIL` names
   (`marie.horakova@vednemesicnik.test`), Jana Nováková in the account group
-  `ucty-spravci@vednemesicnik.test` (Marie sets it in Settings first), a member on the domain who
+  `ucty-spravci@vednemesicnik.test`, Tomáš Dvořák in the donations' group
+  `dary-vyrizeni@vednemesicnik.test` (Marie sets each in Settings first), a member on the domain who
   is in no group, an account off the
   domain, or a return that fails, and a silent sign-in meets that account alone or an answer that
   asks for a choice; the suite signs in through the same fake. The fake mail service
@@ -125,7 +130,8 @@ What the repository's workflow skills read for Žádosti. Their map is the repos
   it (`/_fake/mail/<n>`), so the code the form sent can be read and typed in, and can be
   switched to fail as the real one does, or to answer after 2 s, so a wait can be seen; _Seed a
   waiting request_ sends the form and its code as an applicant does, so a request waits for the
-  administrator without the steps by hand;
+  administrator without the steps by hand, and _Seed a waiting donation request_ does the same for a
+  person, a sole trader and a company with ten accounts in turn, once the group is set;
   `/form/account?from=schuzky` opens the form as a guest from Schůzky reaches it, and the controls ask the
   status API as Schůzky would, signed with the fake app's own secret, and show the answer. A
   fake membership script answers, fails or knows no group by its switch on `/_fake`. A
@@ -240,7 +246,14 @@ which day, never done, declined, the name or the kind.
 carries the code and the apps' ending, nothing the form carried: no name, no link, no Reply-To,
 so that a forged form puts nothing of the forger's into a stranger's inbox.
 
-**An e-mail goes only after the commit**, with an idempotency key. A mail failure keeps the
+**A donor's data must not outlive the request.** Deciding a donation request deletes it, the
+database is opened with `isErasingDeleted`, and the uploaded backups leave the kind out
+(`scripts/backup-database.sh`). A new table or column that holds a donor's data goes with the
+request (`ON DELETE CASCADE`) or into both deletions, and never into the notice e-mail or a log
+([docs/security.md § The donors' data](docs/security.md#the-donors-data)).
+
+**An e-mail goes only after the commit**, with an idempotency key; the one that ends a donation
+request goes before it, since the commit deletes what it says. A mail failure keeps the
 request or the decision, writes `mail_failed` into the history and never rolls anything back.
 Only an e-mail to the applicant after a decision offers _Poslat znovu_; the notice to the
 administrator goes once and is never repeated.
