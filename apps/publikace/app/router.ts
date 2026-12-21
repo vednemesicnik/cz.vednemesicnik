@@ -13,6 +13,7 @@ import { createRouter, type MiddlewareContext, type RequestContext } from 'remix
 import createAuthController from './actions/auth/controller.tsx'
 import createGoogleController from './actions/auth/google/controller.tsx'
 import createHomeController from './actions/controller.tsx'
+import createNewsroomController from './actions/newsroom/controller.tsx'
 import createProofreadingController from './actions/proofreading/controller.tsx'
 import createIssuesController from './actions/issues/controller.tsx'
 import createApprovalsController from './actions/api/approvals/controller.ts'
@@ -73,6 +74,7 @@ import { createJobRunStore } from './data/job-runs.server.ts'
 import { createLinkStore } from './data/links.server.ts'
 import { createArticleCommentsStore } from './data/article-comments.server.ts'
 import { createPrintHandoffStore } from './data/print-handoff.server.ts'
+import { createRosterStore } from './data/roster.server.ts'
 import { createProofreadersStore } from './data/proofreaders.server.ts'
 import { createRecordStore } from './data/record.server.ts'
 import { createPublicMailLog } from './data/public-mail.server.ts'
@@ -111,6 +113,7 @@ import { loadReviewCount } from './middleware/review-count.server.ts'
 import { publicLinkHeaders, skipWithoutSession } from './middleware/public-link.server.ts'
 import { render } from '@vednemesicnik/server-kit/middleware/render.ts'
 import { logRequests } from './middleware/request-log.server.ts'
+import { loadRoster } from './middleware/roster.server.ts'
 import { provideRunningVersion } from '@vednemesicnik/server-kit/middleware/running-version.ts'
 import { runningVersion } from '@vednemesicnik/server-kit/running-version.ts'
 import { takeToasts } from './middleware/toasts.server.ts'
@@ -138,6 +141,7 @@ export type AppContext = MiddlewareContext<
     ReturnType<typeof loadDriveAccount>,
     ReturnType<typeof loadIssues>,
     ReturnType<typeof loadArticles>,
+    ReturnType<typeof loadRoster>,
     ReturnType<typeof loadAuth>,
     ReturnType<typeof loadReviewCount>,
     ReturnType<typeof loadFailingJobs>,
@@ -470,6 +474,7 @@ export function createAppRouter(dependencies: AppDependencies) {
         runs: jobRuns,
         setup: articleSetup,
       }),
+      loadRoster(createRosterStore(dependencies.database)),
       skipWithoutSession(
         loadAuth({
           origin: articleSetup.origin,
@@ -498,6 +503,7 @@ export function createAppRouter(dependencies: AppDependencies) {
   router.map(routes, createHomeController(signedInUntil))
   router.map(routes.issues, createIssuesController(signedInUntil))
   router.map(routes.proofreading, createProofreadingController(signedInUntil))
+  router.map(routes.newsroom, createNewsroomController(signedInUntil))
   router.map(routes.links, createLinksController())
   router.map(routes.links.artworks, createArtworksController())
   router.map(

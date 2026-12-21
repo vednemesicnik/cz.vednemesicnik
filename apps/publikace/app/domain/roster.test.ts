@@ -1,7 +1,7 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { describe, it } from 'remix/test'
 
-import { byLastWord, isFoundBy, rosterName, type RosterPerson, viewRoster } from './roster.ts'
+import { byLastWord, isFoundBy, type RosterPerson, viewRoster } from './roster.ts'
 
 function person(name: string, rest: Partial<RosterPerson> = {}): RosterPerson {
   return {
@@ -19,12 +19,6 @@ function person(name: string, rest: Partial<RosterPerson> = {}): RosterPerson {
 }
 
 const ILLUSTRATOR = { id: 'illustrator', name: 'Ilustrátorka/ilustrátor', webLabel: 'Ilustrace' }
-
-describe('a name on the roster', () => {
-  it('has one form of each letter and single spaces', () => {
-    assert.equal(rosterName('  Jan \u00a0 Říha '.normalize('NFD')), 'Jan Říha')
-  })
-})
 
 describe('the order of the roster', () => {
   it('goes by the last word of the name in Czech, then by the whole name', () => {

@@ -28,11 +28,6 @@ export type RosterPerson = {
   roles: RosterRole[]
 }
 
-/** A name as the roster keeps and compares it: one form of each letter, single spaces. */
-export function rosterName(text: string): string {
-  return text.normalize('NFC').replace(/\s+/g, ' ').trim()
-}
-
 const CZECH = new Intl.Collator('cs')
 
 function lastWord(name: string): string {

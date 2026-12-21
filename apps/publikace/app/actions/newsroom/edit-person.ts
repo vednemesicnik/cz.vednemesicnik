@@ -1,0 +1,151 @@
+import {
+  checkPerson,
+  EMPTY_DATE_HINT,
+  type PersonFieldError,
+  type PersonInput,
+  PREFILLED_DATE_HINT,
+  samePersonError,
+} from '../../domain/public/roster-form.ts'
+import {
+  lastChangeLine,
+  PERSON_CHANGED_TOAST,
+  PERSON_GONE_TOAST,
+  PERSON_GONE_UNSAVED_TOAST,
+  PERSON_SAVED_TOAST,
+  STATE_LABELS,
+  today,
+} from '../../domain/roster-list.ts'
+import { type RosterPerson, type RosterRole, stateOf } from '../../domain/roster.ts'
+import { now, parseStamp, stamp } from '../../domain/time.ts'
+import { flashToast } from '../../middleware/toasts.server.ts'
+import { routes } from '../../routes.ts'
+import { editorAction } from '../issues/editor-action.ts'
+import { notFound } from '../issues/not-found.ts'
+import { formText } from '../issues/page-context.ts'
+import { type PageContext, REFUSED } from '../issues/render.tsx'
+import { listHref, listViewOf, withView } from './list-address.ts'
+import type { NewsroomDialog } from './newsroom-page.tsx'
+import { backToList, editorOf, personIdOf, rosterOf } from './page-context.ts'
+import { readSentPerson } from './person-input.ts'
+import { renderList } from './render-list.tsx'
+
+function editDialog(
+  context: PageContext,
+  roles: readonly RosterRole[],
+  person: RosterPerson,
+  {
+    errors,
+    shownAt,
+    values,
+  }: {
+    errors: readonly PersonFieldError[]
+    shownAt: string
+    values: PersonInput
+  },
+): NewsroomDialog {
+  let view = listViewOf(context)
+  return {
+    form: {
+      action: withView(routes.newsroom.edit.href({ id: person.id }), view),
+      cancelHref: listHref(view),
+      confirmLabel: 'Uložit',
+      dateHint: values.joinedOn === '' ? EMPTY_DATE_HINT : PREFILLED_DATE_HINT,
+      errors,
+      head: {
+        isInNewsroom: person.isInNewsroom,
+        lastChange: lastChangeLine(person.changedAt, person.changedBy),
+        state: STATE_LABELS[stateOf(person)],
+      },
+      pendingLabel: 'Ukládá se…',
+      roles: roles.map(({ id, name }) => ({ id, name })),
+      shownAt,
+      today: today().toString(),
+      values,
+    },
+    kind: 'form',
+    title: 'Upravit člověka',
+  }
+}
+
+/* `16f`: the record as it is. An address of somebody erased meanwhile leads back to the list. */
+export const askEditPersonAction = editorAction(routes.newsroom.askEdit, async (context) => {
+  let id = personIdOf(context)
+  if (id === null) return notFound()
+  let person = await rosterOf(context).find(id)
+  if (person === null) {
+    flashToast(context, PERSON_GONE_TOAST, 'error')
+    return backToList(context, null)
+  }
+  return renderList(
+    context,
+    context.auth.identity,
+    editDialog(context, await rosterOf(context).listRoles(), person, {
+      errors: [],
+      shownAt: stamp(person.changedAt),
+      values: {
+        emails: person.emails.length === 0 ? [''] : person.emails,
+        joinedOn: person.joinedOn?.toString() ?? '',
+        name: person.name,
+        roleIds: person.roles.map((role) => role.id),
+      },
+    }),
+  )
+})
+
+/*
+ * `16f`, `16g`: saved only over the record the form showed. What somebody else changed or erased
+ * meanwhile closes the dialog with the reason, before any message of a field.
+ */
+export const editPersonAction = editorAction(routes.newsroom.edit, async (context) => {
+  let id = personIdOf(context)
+  if (id === null) return notFound()
+  let store = rosterOf(context)
+  let gone = () => {
+    flashToast(context, PERSON_GONE_UNSAVED_TOAST, 'error')
+    return backToList(context, null)
+  }
+  let changedMeanwhile = () => {
+    flashToast(context, PERSON_CHANGED_TOAST, 'error')
+    return backToList(context, id)
+  }
+
+  let person = await store.find(id)
+  if (person === null) return gone()
+  let shownAt = parseStamp(formText(context, 'shownAt'))
+  if (shownAt === null || stamp(shownAt) !== stamp(person.changedAt)) return changedMeanwhile()
+
+  let roles = await store.listRoles()
+  let { input, isFieldsChange } = readSentPerson(
+    context.get(FormData),
+    roles.map((role) => role.id),
+  )
+  let form = (errors: readonly PersonFieldError[], status: number) =>
+    renderList(
+      context,
+      context.auth.identity,
+      editDialog(context, roles, person, { errors, shownAt: stamp(shownAt), values: input }),
+      { status },
+    )
+  if (isFieldsChange) return form([], 200)
+
+  let checked = checkPerson(input, today().toString())
+  if (!checked.ok) return form(checked.errors, REFUSED)
+  let outcome = await store.edit({
+    at: now(),
+    by: editorOf(context.auth.identity),
+    id,
+    person: checked.person,
+    shownAt,
+  })
+  switch (outcome.kind) {
+    case 'saved':
+      flashToast(context, PERSON_SAVED_TOAST)
+      return backToList(context, id)
+    case 'same-person':
+      return form([samePersonError(outcome.same, input.emails)], REFUSED)
+    case 'changed-meanwhile':
+      return changedMeanwhile()
+    case 'gone':
+      return gone()
+  }
+})

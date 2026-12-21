@@ -4,7 +4,7 @@ import { css } from 'remix/component'
 import { tied } from '../typography.ts'
 
 export type TableRowTitleProps = {
-  /** The second line under the title: _založeno 3. 11. 2026_. */
+  /** The second line under the title, _založeno 3. 11. 2026_, or more, each a block of its own. */
   sub?: RemixNode
   title: string
 } & (
@@ -26,6 +26,7 @@ const cellStyle = css({ display: 'flex', flexDirection: 'column', gap: '3px', mi
 const linkStyle = css({
   color: 'inherit',
   fontWeight: 'var(--font-weight-medium)',
+  overflowWrap: 'anywhere',
   textDecoration: 'none',
 
   '&:hover': {
