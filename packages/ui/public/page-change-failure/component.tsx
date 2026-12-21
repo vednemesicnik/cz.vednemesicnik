@@ -10,13 +10,13 @@ import {
 import {
   type PageChangeFailure as Failure,
   watchPageChangeFailures,
-} from '@vednemesicnik/ui/public/page-change-failures.ts'
-import { Toast } from '@vednemesicnik/ui/public/toast/component.tsx'
-import { ToastActionLink } from '@vednemesicnik/ui/public/toast-action-link/component.tsx'
-import { ToastClose } from '@vednemesicnik/ui/public/toast-close/component.tsx'
-import { TOAST_CLOSED_ATTRIBUTE } from '@vednemesicnik/ui/public/toast-attributes.ts'
-import { handOverGoneToasts } from '@vednemesicnik/ui/public/toast-stack.ts'
-import { ToastText } from '@vednemesicnik/ui/public/toast-text/component.tsx'
+} from '../page-change-failures.ts'
+import { Toast } from '../toast/component.tsx'
+import { ToastActionLink } from '../toast-action-link/component.tsx'
+import { ToastClose } from '../toast-close/component.tsx'
+import { TOAST_CLOSED_ATTRIBUTE } from '../toast-attributes.ts'
+import { handOverGoneToasts } from '../toast-stack.ts'
+import { ToastText } from '../toast-text/component.tsx'
 
 /* Always drawn, so the island has its node before a failure comes; with no toast in it the
    region (`ToastAlerts`) takes its gap back. It carries the mark the layout reads only while a
@@ -26,15 +26,20 @@ const markStyle = css({ display: 'flex', flexDirection: 'column', justifyContent
 
 export type PageChangeFailureProps = {
   /**
+   * The page says itself that its send got no answer (`NoAnswerMessage`), so the toast says only a
+   * page that could not be opened.
+   */
+  isSendSaidByPage?: boolean
+  /**
    * The page on screen, as the server drew it, a redirect's destination included. Not the address
    * bar: a page change that failed leaves it at the link's or the form's address, while the old
-   * page stays.
+   * page stays. `null` where no page shows what a send did, so the toast offers none.
    */
-  pageHref: string
+  pageHref: string | null
 }
 
 /**
- * The error toast of a page change that failed (`32c`), in the alert region beside the toasts the
+ * The error toast of a page change that failed (Publikace's `32c`), in the alert region beside the toasts the
  * server draws, so a screen reader hears it as it hears them. A link, a `GET` form or a step in the
  * history says to try the page again: the link is where it was and the address bar already shows
  * its page. A write whose answer did not come says to look at the result, with _Otevřít stránku_,
@@ -58,7 +63,9 @@ export const PageChangeFailure = clientEntry(
     if (typeof window !== 'undefined') {
       watchPageChangeFailures({
         fromUrl: () => handle.props.pageHref,
-        report(next) {
+        report(reported) {
+          let isSaid = reported?.kind === 'write' && handle.props.isSendSaidByPage === true
+          let next = isSaid ? null : reported
           if (next === null && failure === null) return
           if (next === null) heldHeight = null
           else if (failure === null && mark !== null) heldHeight = handOverGoneToasts(mark)

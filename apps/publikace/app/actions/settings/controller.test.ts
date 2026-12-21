@@ -1,4 +1,5 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
+import { readPageChange } from '@vednemesicnik/server-kit/fixtures/page-change.ts'
 import { describe, it } from 'remix/test'
 
 import type { MembershipAnswer } from '@vednemesicnik/server-kit/sign-in/group-membership.server.ts'
@@ -181,6 +182,8 @@ describe('settings, Přístup', () => {
         await browser.post('/settings/access', { email: 'vybor@external.test', kind: 'group' })
       ).text()
       assert.ok(elsewhere.includes('Použijte adresu na doméně spolku.'))
+      /* The refused form stands at an address that takes only a form. */
+      assert.equal(readPageChange(elsewhere).failure?.pageHref, '/settings')
       assert.ok(
         /<input checked[^>]*value="group"/.test(elsewhere) ||
           /value="group"[^>]*checked/.test(elsewhere),

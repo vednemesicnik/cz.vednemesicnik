@@ -26,10 +26,19 @@ repository's guide is the root [AGENTS.md](../../AGENTS.md); Publikace, the firs
   `public/toast-slot/` (`ToastSlot`, with the app's tallest toast) and `public/toast-room.ts`
   (`TOAST_ROOM`, spread into the page column's `css()`, and `toastScrollPadding`), both keyed on
   a toast in the slot rather than on a prop, so a toast the browser draws there takes the same
-  room; each app's `Layout` and `Panel` fill them. The islands (`public/copy-button/component.tsx`,
+  room; each app's `Layout` and `Panel` fill them. `pairScrollPadding` there is the room of that
+  toast above the server's. The islands (`public/copy-button/component.tsx`,
   `public/share-button/`) stand beside them, with `public/typography.ts` (`` tied`…` ``,
   `keepOneLetterWords` and `atClock`, a time with its _ve_ or _v_) and `public/own-wait.ts`, the
   threshold, the mark and the end of a write's own wait, which every app's islands share.
+  A page change that waits or fails (log 0178) is `public/page-change.ts`, its words and rules, and
+  three islands: `public/page-change-wait/` (`PageChangeWait`, first in every app's `Document`), the
+  window line and its sentence for a screen reader, which goes into the phone's menu while that is
+  open, through a region `AppShell` draws there; `public/page-change-failure/` (`PageChangeFailure`),
+  the toast that `PageToasts` draws unless a dialog stands over the page; and
+  `public/page-change-failure-callout/` (`PageChangeFailureCallout`), which `DialogBody` starts with.
+  A dialog's form sent within the page names where its result shows with `returnMark()`
+  (`public/page-change-failures.ts`), which `PendingSubmit`'s `cancel` does by itself.
   `public/form-stamp-fields/` (`FormStampFields`, `HONEYPOT_FIELD`, `STAMP_FIELD`) draws a public
   form's honeypot, which the server kit's `form-stamp.server.ts` checks.
   `public/resolve-page.ts` is the browser runtime's `resolveFrame` every app hands `run()`: it
@@ -146,7 +155,7 @@ rows and bands select as their container, and `data-framed` for a short, closed 
 `ToastAlerts` and `ToastStatuses` (`data-toast-stack`), the slot it stands in, `ToastSlot`
 (`data-toast-slot`), and `PageToasts` (`page-toasts/`, at the top), the one report a request
 left for the page, drawn in all of them with the app's tallest toast and, when it offers one, its
-action as a form; forms and actions, which are `Dialog`
+action as a form, with the toast of a failed page change above it; forms and actions, which are `Dialog`
 (`data-dialog`, `data-dialog-backdrop`) and its parts `DialogTitle`, `DialogBody`
 (`data-dialog-body`), `DialogText` (`data-dialog-text`) and the action row, `DialogActions` in a
 form that wraps the whole dialog or `DialogActionsForm` as a form of its own

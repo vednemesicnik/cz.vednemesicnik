@@ -1,8 +1,7 @@
 import type { Handle, NavigationEvent } from 'remix/component'
 import { clientEntry, css, ref } from 'remix/component'
-import { OWN_WAIT_ATTRIBUTE } from '@vednemesicnik/ui/public/own-wait.ts'
-import { WaitLine } from '@vednemesicnik/ui/public/wait-line/component.tsx'
 
+import { OWN_WAIT_ATTRIBUTE } from '../own-wait.ts'
 import {
   delayLeft,
   isRepeat,
@@ -10,6 +9,7 @@ import {
   type PageChange,
   WAITING_ANNOUNCEMENT,
 } from '../page-change.ts'
+import { WaitLine } from '../wait-line/component.tsx'
 
 /*
  * The line stands in the top layer, so that it is above the phone's menu, a modal `<dialog>`
@@ -82,7 +82,7 @@ function submitChangeOf(event: SubmitEvent): PageChange | null {
 }
 
 /**
- * The wait of a page change the browser runtime handles (`32a`–`32d`). From 300 ms after the
+ * The wait of a page change the browser runtime handles (Publikace's `32a`–`32d`). From 300 ms after the
  * first click until the new page stands, fails or is stopped, the window line stands at the top
  * and a screen reader hears one sentence; a write with its own mark gets neither. A page change
  * that replaces the waiting one keeps the line with no gap and says nothing again, and a click
@@ -93,6 +93,9 @@ function submitChangeOf(event: SubmitEvent): PageChange | null {
  * when it fails. A replacement is reported, synchronously, before the old `finished` settles, so
  * an episode ends only when the change it is waiting for is still the latest. What a failure
  * says is `PageChangeFailure`'s on a page and `PageChangeFailureCallout`'s in a dialog.
+ *
+ * It stands first in `body` on every page of an app, so the runtime keeps it from one page to the
+ * next.
  *
  * Without the runtime (a browser without the Navigation API) nothing is reported, every page
  * change is a document load, and the browser shows its own wait.

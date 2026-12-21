@@ -3,6 +3,7 @@ import { css } from 'remix/component'
 
 import { PHONE } from '../page-column.ts'
 import { MenuButton } from '../menu-button/component.tsx'
+import { PAGE_CHANGE_STATUS_ATTRIBUTE } from '../page-change.ts'
 import { VdmLogo } from '../vdm-logo/component.tsx'
 
 export type AppShellProps = {
@@ -111,6 +112,13 @@ export function AppShell(handle: Handle<AppShellProps>) {
         <div mix={sideStyle}>{panel(false)}</div>
         <dialog aria-label="Menu" id={menuId} mix={menuDialogStyle}>
           {panel(true)}
+          {/* While the menu is open, everything outside it is `inert`, so the sentence of a page
+              change started here is said from inside it (Publikace's `32a`). */}
+          <span
+            class="vdm-sr-only"
+            role="status"
+            {...{ [PAGE_CHANGE_STATUS_ATTRIBUTE]: '' }}
+          ></span>
         </dialog>
         {children}
       </div>
