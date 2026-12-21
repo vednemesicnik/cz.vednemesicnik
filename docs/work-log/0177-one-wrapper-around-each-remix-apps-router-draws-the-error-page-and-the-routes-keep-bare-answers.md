@@ -31,8 +31,9 @@ screen the moment it becomes a page.
   a watcher of `page-change-failures.ts` says that a send did, because that page still holds what
   the person has written.
 - **A form that carries a written text and has no such watcher loads a whole page**
-  (`data-rmx-document`), as Žádosti's decline: a send within the page to its own address leaves
-  no step in the history, so the browser's step back could not return to the text.
+  (`data-rmx-document`), as Schůzky's vote and Žádosti's decline: a send within the page to its
+  own address leaves no step in the history, and a step back within the page draws the form empty,
+  so the browser could not return to the text.
 
 ## What follows
 
