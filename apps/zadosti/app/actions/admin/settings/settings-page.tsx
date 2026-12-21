@@ -13,7 +13,13 @@ import { tied } from '@vednemesicnik/ui/public/typography.ts'
 import type { PageToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
 
 import type { GroupChange } from '../../../data/kind-groups.server.ts'
-import { kindById, type RequestKind } from '../../../domain/request-kinds.ts'
+import { donationsMailbox } from '../../../domain/mailboxes.ts'
+import {
+  DONATION_KIND,
+  kindById,
+  noticeAddressOf,
+  type RequestKind,
+} from '../../../domain/request-kinds.ts'
 import { calendarDate, clockTime } from '../../../domain/time.ts'
 import type { AdminFrame } from '../../../ui/admin-frame.ts'
 import { DETAIL_COLUMN } from '../../../ui/detail-column.ts'
@@ -143,14 +149,59 @@ function SettingsRowNote(handle: Handle<{ children?: RemixNode }>) {
   return () => <small>{handle.props.children}</small>
 }
 
+/**
+ * Where a kind's notices go and where the answers to its e-mails come: the administrator's address
+ * or the group's, or nowhere while the kind's form is closed.
+ */
+function NoticeAddress(
+  handle: Handle<{ address: string | null; domain: string; kind: RequestKind }>,
+) {
+  return () => {
+    let { address, domain, kind } = handle.props
+    if (address === null) {
+      return (
+        <SettingsRowValue>
+          {tied`zatím nikam`}
+          <SettingsRowNote>{tied`Formulář je zavřený, žádosti nepřicházejí.`}</SettingsRowNote>
+        </SettingsRowValue>
+      )
+    }
+    return (
+      <SettingsRowValue>
+        <EmailAddress email={address} />
+        {kind.isDecidedByAdministrator ? (
+          <SettingsRowNote>
+            {tied`Sem chodí upozornění na nové ověřené žádosti o ${kind.queueObject} a odpovědi žadatelů na e-maily o vyřízení.`}
+          </SettingsRowNote>
+        ) : (
+          <SettingsRowNote>
+            {tied`Sem chodí upozornění na nové ověřené žádosti o ${kind.queueObject}.`}
+            {kind.id === DONATION_KIND.id ? (
+              <>
+                {tied` Odpovědi dárců chodí na `}
+                <EmailAddress email={donationsMailbox(domain)} />.
+              </>
+            ) : null}
+          </SettingsRowNote>
+        )}
+        <SettingsRowNote>
+          {kind.isDecidedByAdministrator
+            ? tied`Vždy se používá adresa správce.`
+            : tied`Vždy se používá adresa skupiny.`}
+        </SettingsRowNote>
+      </SettingsRowValue>
+    )
+  }
+}
+
 function historyTime(instant: Temporal.Instant): string {
   return `${calendarDate(instant)}, ${clockTime(instant)}`
 }
 
 /**
  * `20f`: who decides which kind of request, with the changes of the groups; who administers the
- * app and where the notices go, both `ADMIN_EMAIL`, which only a deploy changes and the page never
- * names. Only a kind's group changes here (`20w`); the kinds and their order are the code's.
+ * app, `ADMIN_EMAIL`, which only a deploy changes and the page never names; and where each kind's
+ * notices go. Only a kind's group changes here (`20w`); the kinds and their order are the code's.
  */
 export function SettingsPage(handle: Handle<SettingsPageProps>) {
   return () => {
@@ -231,16 +282,16 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
             </SettingsBox>
             <SettingsBox>
               <SettingsBoxTitle>{tied`Upozornění na žádosti`}</SettingsBoxTitle>
-              <SettingsRow>
-                <SettingsRowLabel>{tied`Adresa pro upozornění`}</SettingsRowLabel>
-                <SettingsRowValue>
-                  <EmailAddress email={adminEmail} />
-                  <SettingsRowNote>
-                    {tied`Sem chodí upozornění na nové ověřené žádosti o účet a odpovědi žadatelů na e-maily o vyřízení.`}
-                  </SettingsRowNote>
-                  <SettingsRowNote>{tied`Vždy se používá adresa správce.`}</SettingsRowNote>
-                </SettingsRowValue>
-              </SettingsRow>
+              {kinds.map((kind) => (
+                <SettingsRow key={kind.id}>
+                  <SettingsRowLabel>{kind.queueLabel}</SettingsRowLabel>
+                  <NoticeAddress
+                    address={noticeAddressOf(kind, groups.get(kind.id), adminEmail)}
+                    domain={domain}
+                    kind={kind}
+                  />
+                </SettingsRow>
+              ))}
             </SettingsBox>
           </div>
         </Layout>

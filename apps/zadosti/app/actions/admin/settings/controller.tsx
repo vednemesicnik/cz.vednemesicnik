@@ -5,7 +5,7 @@ import type { GroupAnswers } from '@vednemesicnik/server-kit/sign-in/group-answe
 
 import type { KindGroupStore } from '../../../data/kind-groups.server.ts'
 import type { RequestStore } from '../../../data/requests.server.ts'
-import { kindById, type RequestKind } from '../../../domain/request-kinds.ts'
+import { canHaveNoGroup, kindById, type RequestKind } from '../../../domain/request-kinds.ts'
 import { now } from '../../../domain/time.ts'
 import { requireDecider, type SignedInPerson } from '../../../middleware/auth.server.ts'
 import type { AppContext } from '../../../router.ts'
@@ -35,6 +35,11 @@ type PageContext = Pick<AppContext, 'get' | 'render' | 'url'> & {
 }
 
 const NOT_FOUND = () => new Response('Not Found', { status: 404 })
+
+/** Whether a group set now is the kind's first, without which its public form answers 404. */
+function isOpeningForm(kind: RequestKind, group: string | undefined): boolean {
+  return group === undefined && !canHaveNoGroup(kind)
+}
 
 /**
  * Settings (`20f`) and a kind's group (`20w`), the administrator's alone: anybody else who signed
@@ -111,8 +116,12 @@ export default function createSettingsController({
         async handler(context) {
           let kind = editableKind(context, context.params.kind)
           if (kind instanceof Response) return kind
-          let group = (await kindGroups.all()).get(kind.id) ?? ''
-          return settingsPage(context, { kind, value: group })
+          let group = (await kindGroups.all()).get(kind.id)
+          return settingsPage(context, {
+            isOpening: isOpeningForm(kind, group),
+            kind,
+            value: group ?? '',
+          })
         },
       },
 
@@ -125,6 +134,7 @@ export default function createSettingsController({
         async handler(context) {
           let kind = editableKind(context, context.params.kind)
           if (kind instanceof Response) return kind
+          let isOpening = isOpeningForm(kind, (await kindGroups.all()).get(kind.id))
           let sent = (context.get(FormData) as FormData).get('group')
           let checked = await checkGroup(typeof sent === 'string' ? sent : '', kind, {
             actor: adminEmail,
@@ -132,7 +142,12 @@ export default function createSettingsController({
             domain,
           })
           if (!checked.ok) {
-            return settingsPage(context, { error: checked.message, kind, value: checked.value })
+            return settingsPage(context, {
+              error: checked.message,
+              isOpening,
+              kind,
+              value: checked.value,
+            })
           }
           let isChanged = await kindGroups.setGroup(
             kind.id,
@@ -141,7 +156,7 @@ export default function createSettingsController({
             now(),
           )
           if (isChanged) {
-            flashToast(context, { message: savedToast(checked.group), tone: 'neutral' })
+            flashToast(context, { message: savedToast(checked.group, isOpening), tone: 'neutral' })
           }
           return redirect(routes.admin.settings.index.href(), 303)
         },

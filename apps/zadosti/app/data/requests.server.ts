@@ -3,13 +3,14 @@ import { and, gte, isNull, lt, ne, notNull, or, sql } from 'remix/data-table'
 
 import { CODE_ATTEMPTS, CODE_LIFETIME } from '../domain/code.ts'
 import { normalizeEmail } from '../domain/email.ts'
+import type { Donation } from '../domain/donation-form.ts'
 import type { AccountRole } from '../domain/request-form.ts'
-import { ACCOUNT_KIND } from '../domain/request-kinds.ts'
 import { type DecidedState, requestStateOf, type RequestState } from '../domain/request-state.ts'
 import { optionalInstant, stamp } from '../domain/time.ts'
-import { oneAtATime } from '@vednemesicnik/server-kit/database.server.ts'
+import { clearWriteAheadLog, oneAtATime } from '@vednemesicnik/server-kit/database.server.ts'
 import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 import { readRow, readTableRows } from '@vednemesicnik/server-kit/row-reader.server.ts'
+import { createDonation } from './donations.server.ts'
 import {
   codes,
   type CodesRow,
@@ -31,13 +32,16 @@ import {
 /** A request whose code was not entered yet, as the code step and _Opravit údaje_ read it. */
 export type UnverifiedRequest = {
   contactEmail: string
+  /** Empty for a request that names a company (`donations.server.ts`), as `lastName` is. */
   firstName: string
   id: string
   kind: string
   lastName: string
   message: string
-  /** What the account is for; the form only asks for accounts. */
-  role: AccountRole
+  /** What the account is for; `null` for a request of another kind. */
+  role: AccountRole | null
+  /** What tells the address's requests of the kind apart; empty when it may have one only. */
+  scope: string
   /** The `from` key it came with, one `app/domain/entry-sources.ts` names. */
   source: string | null
 }
@@ -57,15 +61,21 @@ export type CurrentCode = {
 export type NewUnverifiedRequest = {
   codeHash: string
   contactEmail: string
-  firstName: string
+  /** What a request of the kind `donation` holds beside the common fields. */
+  donation?: Donation
+  /** `null` with `lastName` for a request that names no person. */
+  firstName: string | null
   /** The hash of the form's one-time key, `null` for a form sent without one. */
   formKeyHash: string | null
-  lastName: string
+  kind: string
+  lastName: string | null
   message: string
   /** The browser's earlier unverified request, which this one replaces. */
   replacesTokenHash: string | null
-  /** What the account is for: the form stores an account request. */
-  role: AccountRole
+  /** What the account is for; `null` for a request of another kind. */
+  role: AccountRole | null
+  /** What tells the address's requests of the kind apart; empty when it may have one only. */
+  scope: string
   source: string | null
   tokenHash: string
 }
@@ -75,11 +85,20 @@ export type NewUnverifiedRequest = {
  * lost on the way: its cookie still carries the token the code step had.
  */
 export type RequestOutcome = {
+  /** The year a donation confirmation was asked for; `null` for another kind. */
+  donationYear: number | null
   email: string
   outcome: 'sent' | 'waiting'
   /** When the request that waits started waiting. */
   since: Temporal.Instant
   source: string | null
+}
+
+/** The browser an outcome is kept for, with what `/sent` says beside it. */
+export type KeptOutcome = {
+  donationYear: number | null
+  source: string | null
+  tokenHash: string
 }
 
 /** How long an outcome is kept, as long as the cookie keeps it once the answer arrives. */
@@ -119,6 +138,7 @@ export type VerifiedRequest = {
   contactEmail: string
   /** `null` while the request waits. */
   decision: Decision | null
+  /** Empty for a request that names a company (`donations.server.ts`), as `lastName` is. */
   firstName: string
   id: string
   kind: string
@@ -146,8 +166,11 @@ export type ListedRequest = Pick<
   'contactEmail' | 'firstName' | 'id' | 'kind' | 'lastName' | 'role' | 'verifiedAt'
 >
 
-/** Which e-mail failed: the administrator's notice, or the applicant's after a decision. */
-export type FailedMail = 'declined' | 'done' | 'notice'
+/**
+ * Which e-mail failed: the deciders' notice, the applicant's after a decision, or the one that
+ * ends a donation request.
+ */
+export type FailedMail = 'declined' | 'done' | 'ended' | 'notice'
 
 /** One line of a request's history, newest first (`20l`). */
 export type RequestEvent =
@@ -214,8 +237,8 @@ export type RequestStore = {
   findVerified(id: string): Promise<VerifiedRequest | null>
   /** What the code step ended in for a cookie's token, while it is kept, or `null`. */
   findOutcome(tokenHash: string, at: Temporal.Instant): Promise<RequestOutcome | null>
-  /** The unverified request a cookie's token is bound to, or `null`. */
-  findUnverified(tokenHash: string): Promise<UnverifiedRequest | null>
+  /** The unverified request of a kind that a cookie's token is bound to, or `null`. */
+  findUnverified(tokenHash: string, kind: string): Promise<UnverifiedRequest | null>
   /** What happened to a request after its code, newest first; the verification is not in it. */
   history(id: string): Promise<RequestEvent[]>
   /** The requests of a kind in a state, the one waiting longest first (`20b`). */
@@ -230,9 +253,13 @@ export type RequestStore = {
   /**
    * The same form sent again (`10g`): binds the unverified request its first send created to a
    * new cookie token, since only the old token's hash is stored, and answers it; `null` when the
-   * key created none, or its request was verified or swept meanwhile.
+   * key created none of the kind, or its request was verified or swept meanwhile.
    */
-  resumeByFormKey(formKeyHash: string, tokenHash: string): Promise<UnverifiedRequest | null>
+  resumeByFormKey(
+    formKeyHash: string,
+    tokenHash: string,
+    kind: string,
+  ): Promise<UnverifiedRequest | null>
   /**
    * Takes one of the code's attempts before the typed code is compared, in one statement, so
    * codes sent at once cannot share an attempt. Answers the attempts used with this one, or null
@@ -246,23 +273,23 @@ export type RequestStore = {
   /** Deletes requests not verified before `before`, and their codes. Answers how many went. */
   sweepUnverified(before: Temporal.Instant): Promise<number>
   /**
-   * The right code was entered. Unless a request of the same kind from the same address is
-   * already waiting, this one waits from now on with its proposed address; if one is, this one is
-   * deleted (`10d`).
+   * The right code was entered. Unless a request of the same kind and scope from the same address
+   * is already waiting, this one waits from now on with its proposed address; if one is, this one
+   * is deleted (`10d`).
    *
    * @param keepFor The browser that entered it: what it ended in is kept for its token, in the
    *   same transaction, so a send whose answer was lost finds `10c` or `10d` (`10g`).
    */
   verify(
-    request: { contactEmail: string; id: string; kind: string },
+    request: Pick<UnverifiedRequest, 'contactEmail' | 'id' | 'kind' | 'scope'>,
     codeId: string,
     proposedAddress: string | null,
     at: Temporal.Instant,
-    keepFor?: { source: string | null; tokenHash: string },
+    keepFor?: KeptOutcome,
   ): Promise<Verification>
   /**
-   * When the request of a kind from this address started waiting, or `null` when none is
-   * _Čeká_: never asked, not verified, done and declined alike (the status API, `30b`).
+   * When the request of a kind from this address started waiting, for a kind an address may have
+   * one waiting request of (an empty scope), or `null` when none is _Čeká_: never asked, not verified, done and declined alike (the status API, `30b`).
    *
    * @param contactEmail The address in any case; it is compared lower-cased, as it is stored.
    * @returns The instant its code was entered, or `null`.
@@ -306,12 +333,13 @@ function isFormKeyTaken(error: unknown): boolean {
 function unverifiedOf(row: RequestsRow): UnverifiedRequest {
   return {
     contactEmail: row.contact_email,
-    firstName: row.first_name,
+    firstName: row.first_name ?? '',
     id: row.id,
     kind: row.kind,
-    lastName: row.last_name,
+    lastName: row.last_name ?? '',
     message: row.message ?? '',
-    role: row.account_role ?? 'member',
+    role: row.account_role,
+    scope: row.scope,
     source: row.source,
   }
 }
@@ -362,13 +390,13 @@ function listQuery(kind: string, state: Exclude<RequestState, 'unverified'>) {
 
 export function createRequestStore(database: Database): RequestStore {
   async function waitingSince(
-    contactEmail: string,
-    kind: string,
+    asked: Pick<UnverifiedRequest, 'contactEmail' | 'kind' | 'scope'>,
     exceptId?: string,
   ): Promise<Temporal.Instant | null> {
+    let { contactEmail, kind, scope } = asked
     let isAnother = exceptId === undefined ? and() : ne(requests.id, exceptId)
     let row = await database.findOne(requests, {
-      where: and({ contact_email: contactEmail, kind }, isAnother, IS_WAITING),
+      where: and({ contact_email: contactEmail, kind, scope }, isAnother, IS_WAITING),
     })
     return optionalInstant(row?.verified_at ?? null)
   }
@@ -398,6 +426,13 @@ export function createRequestStore(database: Database): RequestStore {
     return id
   }
 
+  /** Runs a sweep's deletion and leaves nothing of its rows in the write-ahead log. */
+  async function deleteForGood(run: () => Promise<{ affectedRows: number }>): Promise<number> {
+    let { affectedRows } = await run()
+    if (affectedRows > 0) await clearWriteAheadLog(database)
+    return affectedRows
+  }
+
   return {
     addCode(requestId, codeHash, at) {
       return oneAtATime(database, () => createCode(database, requestId, codeHash, at))
@@ -408,7 +443,11 @@ export function createRequestStore(database: Database): RequestStore {
         database.transaction(async (transaction) => {
           if (request.replacesTokenHash !== null) {
             await transaction.deleteMany(requests, {
-              where: { form_token_hash: request.replacesTokenHash, verified_at: null },
+              where: {
+                form_token_hash: request.replacesTokenHash,
+                kind: request.kind,
+                verified_at: null,
+              },
             })
           }
           let requestId = newRowId()
@@ -420,11 +459,15 @@ export function createRequestStore(database: Database): RequestStore {
             form_key_hash: request.formKeyHash,
             form_token_hash: request.tokenHash,
             id: requestId,
-            kind: ACCOUNT_KIND.id,
+            kind: request.kind,
             last_name: request.lastName,
             message: request.message === '' ? null : request.message,
+            scope: request.scope,
             source: request.source,
           })
+          if (request.donation !== undefined) {
+            await createDonation(transaction, requestId, request.donation)
+          }
           let codeId = await createCode(transaction, requestId, request.codeHash, at)
           return { codeId, requestId }
         }),
@@ -509,10 +552,10 @@ export function createRequestStore(database: Database): RequestStore {
       return {
         contactEmail: row.contact_email,
         decision: decisionOf(row, joined.optionalText('person_name') || null),
-        firstName: row.first_name,
+        firstName: row.first_name ?? '',
         id: row.id,
         kind: row.kind,
-        lastName: row.last_name,
+        lastName: row.last_name ?? '',
         message: row.message ?? '',
         proposedAddress: row.proposed_address,
         role: row.account_role,
@@ -558,6 +601,7 @@ export function createRequestStore(database: Database): RequestStore {
       })
       if (row === null) return null
       return {
+        donationYear: row.donation_year,
         email: row.contact_email,
         outcome: row.outcome,
         since: Temporal.Instant.from(row.since),
@@ -565,9 +609,9 @@ export function createRequestStore(database: Database): RequestStore {
       }
     },
 
-    async findUnverified(tokenHash) {
+    async findUnverified(tokenHash, kind) {
       let row = await database.findOne(requests, {
-        where: { form_token_hash: tokenHash, verified_at: null },
+        where: { form_token_hash: tokenHash, kind, verified_at: null },
       })
       return row === null ? null : unverifiedOf(row)
     },
@@ -592,10 +636,10 @@ export function createRequestStore(database: Database): RequestStore {
       let result = await database.exec(listQuery(kind, state))
       return readTableRows(requests, result).map((row) => ({
         contactEmail: row.contact_email,
-        firstName: row.first_name,
+        firstName: row.first_name ?? '',
         id: row.id,
         kind: row.kind,
-        lastName: row.last_name,
+        lastName: row.last_name ?? '',
         role: row.account_role,
         verifiedAt: Temporal.Instant.from(row.verified_at!),
       }))
@@ -629,6 +673,8 @@ export function createRequestStore(database: Database): RequestStore {
 
     recordMailFailed(id, mail, at) {
       return oneAtATime(database, async () => {
+        /* Deciding a donation request deletes it, maybe while its e-mail is on its way. */
+        if ((await database.find(requests, id)) === null) return
         await database.create(requestEvents, {
           at: stamp(at),
           id: newRowId(),
@@ -639,10 +685,10 @@ export function createRequestStore(database: Database): RequestStore {
       })
     },
 
-    resumeByFormKey(formKeyHash, tokenHash) {
+    resumeByFormKey(formKeyHash, tokenHash, kind) {
       return oneAtATime(database, async () => {
         let row = await database.findOne(requests, {
-          where: { form_key_hash: formKeyHash, verified_at: null },
+          where: { form_key_hash: formKeyHash, kind, verified_at: null },
         })
         if (row === null) return null
         return unverifiedOf(await database.update(requests, row.id, { form_token_hash: tokenHash }))
@@ -670,14 +716,14 @@ export function createRequestStore(database: Database): RequestStore {
           lt(requests.done_at, stamp(before)),
           and(isNull(requests.done_at), lt(requests.declined_at, stamp(before))),
         )
-        return (await database.deleteMany(requests, { where: decidedBefore })).affectedRows
+        return deleteForGood(() => database.deleteMany(requests, { where: decidedBefore }))
       })
     },
 
     sweepOutcomes(before) {
       return oneAtATime(database, async () => {
         let keptBefore = lt(requestOutcomes.created_at, stamp(before))
-        return (await database.deleteMany(requestOutcomes, { where: keptBefore })).affectedRows
+        return deleteForGood(() => database.deleteMany(requestOutcomes, { where: keptBefore }))
       })
     },
 
@@ -687,7 +733,7 @@ export function createRequestStore(database: Database): RequestStore {
           isNull(requests.verified_at),
           lt(requests.created_at, stamp(before)),
         )
-        return (await database.deleteMany(requests, { where: unverifiedBefore })).affectedRows
+        return deleteForGood(() => database.deleteMany(requests, { where: unverifiedBefore }))
       })
     },
 
@@ -698,7 +744,7 @@ export function createRequestStore(database: Database): RequestStore {
     },
 
     waitingSince(contactEmail, kind) {
-      return waitingSince(normalizeEmail(contactEmail), kind)
+      return waitingSince({ contactEmail: normalizeEmail(contactEmail), kind, scope: '' })
     },
 
     async waitingCounts() {
@@ -724,11 +770,11 @@ export function createRequestStore(database: Database): RequestStore {
   }
 
   async function verifyNow(
-    request: { contactEmail: string; id: string; kind: string },
+    request: Pick<UnverifiedRequest, 'contactEmail' | 'id' | 'kind' | 'scope'>,
     codeId: string,
     proposedAddress: string | null,
     at: Temporal.Instant,
-    keepFor: { source: string | null; tokenHash: string } | undefined,
+    keepFor: KeptOutcome | undefined,
   ): Promise<Verification> {
     async function keep(
       transaction: Database,
@@ -739,6 +785,7 @@ export function createRequestStore(database: Database): RequestStore {
       let kept: RequestOutcomesRow = {
         contact_email: request.contactEmail,
         created_at: stamp(at),
+        donation_year: keepFor.donationYear,
         outcome,
         since: stamp(since),
         source: keepFor.source,
@@ -754,7 +801,7 @@ export function createRequestStore(database: Database): RequestStore {
     let verifiedAt = optionalInstant(row?.verified_at ?? null)
     if (verifiedAt !== null) return { isNew: false, outcome: 'sent', verifiedAt }
 
-    let since = await waitingSince(request.contactEmail, request.kind, request.id)
+    let since = await waitingSince(request, request.id)
     if (since === null && row === null) return { outcome: 'gone' }
     if (row !== null && (await newestCode(request.id))?.id !== codeId) return { outcome: 'stale' }
     if (since === null) {
@@ -774,7 +821,7 @@ export function createRequestStore(database: Database): RequestStore {
         /* The queue keeps two verifications apart; the index of waiting requests is the last word
            should anything else ever write one: the loser is the second request `10d` describes. */
         if (!isUniqueViolation(error)) throw error
-        since = await waitingSince(request.contactEmail, request.kind, request.id)
+        since = await waitingSince(request, request.id)
         if (since === null) throw error
       }
     }

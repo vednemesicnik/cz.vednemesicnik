@@ -13,10 +13,16 @@ import { FieldLabel } from '@vednemesicnik/ui/public/field-label/component.tsx'
 
 import type { RequestKind } from '../../../domain/request-kinds.ts'
 import { routes } from '../../../routes.ts'
-import { groupDialogTitle, groupHint } from './settings-words.ts'
+import { groupDialogTitle, groupHint, saveGroupLabel } from './settings-words.ts'
 
 /** The group's dialog (`20w`): what the field holds, and why it was refused. */
-export type GroupQuestion = { error?: string; kind: RequestKind; value: string }
+export type GroupQuestion = {
+  error?: string
+  /** The kind's first group, which opens its public form. */
+  isOpening: boolean
+  kind: RequestKind
+  value: string
+}
 
 export type GroupDialogProps = { domain: string; question: GroupQuestion }
 
@@ -29,7 +35,7 @@ const formStyle = css({ display: 'flex', flexDirection: 'column', gap: '16px' })
 export function GroupDialog(handle: Handle<GroupDialogProps>) {
   return () => {
     let { domain, question } = handle.props
-    let { error, kind, value } = question
+    let { error, isOpening, kind, value } = question
 
     return (
       <Dialog maxWidth="480px">
@@ -45,7 +51,7 @@ export function GroupDialog(handle: Handle<GroupDialogProps>) {
           <CsrfField />
           <DialogTitle>{groupDialogTitle(kind)}</DialogTitle>
           <DialogBody>
-            <Field error={error} hint={groupHint(kind)}>
+            <Field error={error} hint={groupHint(kind, isOpening)}>
               <FieldLabel>Skupina Google</FieldLabel>
               <FieldInput
                 autocapitalize="none"
@@ -63,7 +69,7 @@ export function GroupDialog(handle: Handle<GroupDialogProps>) {
           <DialogActions>
             <DialogCancel href={routes.admin.settings.index.href()}>Zrušit</DialogCancel>
             <Button size="sm" type="submit">
-              Uložit skupinu
+              {saveGroupLabel(isOpening)}
             </Button>
           </DialogActions>
         </form>

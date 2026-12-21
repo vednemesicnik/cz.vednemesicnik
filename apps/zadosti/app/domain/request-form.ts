@@ -1,4 +1,5 @@
-import { emailDomain, normalizeEmail } from './email.ts'
+import { EMAIL_MAX_LENGTH, emailDomain, isEmailAddress, normalizeEmail } from './email.ts'
+import { formText } from './form-text.ts'
 
 /**
  * The applicant's form (`10a`) as the app reads it: what was typed, checked against the limits
@@ -7,8 +8,6 @@ import { emailDomain, normalizeEmail } from './email.ts'
 
 export const NAME_MAX_LENGTH = 60
 export const MESSAGE_MAX_LENGTH = 1000
-/* The longest address a mail server accepts in a path (RFC 5321). */
-export const EMAIL_MAX_LENGTH = 254
 
 /* What the form's stamp is signed for (`@vednemesicnik/server-kit/form-stamp.server.ts`), so no
    other form's stamp passes here. */
@@ -47,10 +46,10 @@ export type ParsedRequestForm =
  * since whoever has one already has an account (`10a`).
  */
 export function parseRequestForm(form: FormData, domain: string): ParsedRequestForm {
-  let firstName = text(form, 'firstName')
-  let lastName = text(form, 'lastName')
-  let email = text(form, 'email')
-  let message = text(form, 'message')
+  let firstName = formText(form, 'firstName')
+  let lastName = formText(form, 'lastName')
+  let email = formText(form, 'email')
+  let message = formText(form, 'message')
   // A form drawn before the field was renamed from `kind` still sends `kind`.
   let role = ACCOUNT_ROLES.find((each) => each === (form.get('role') ?? form.get('kind')))
 
@@ -68,7 +67,7 @@ export function parseRequestForm(form: FormData, domain: string): ParsedRequestF
   if (firstName === '') errors.firstName = 'missing'
   if (lastName === '') errors.lastName = 'missing'
   if (email === '') errors.email = 'missing'
-  else if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) errors.email = 'format'
+  else if (!isEmailAddress(email)) errors.email = 'format'
   else if (domain !== '' && emailDomain(email) === domain) errors.email = 'association'
 
   return { errors, refused: false, values: { email, firstName, lastName, message, role } }
@@ -88,7 +87,7 @@ export type NameForm = {
  * never cut short unseen.
  */
 export function parseNameForm(form: FormData): NameForm {
-  let values = { firstName: text(form, 'firstName'), lastName: text(form, 'lastName') }
+  let values = { firstName: formText(form, 'firstName'), lastName: formText(form, 'lastName') }
   let errors: NameForm['errors'] = {}
   for (let field of ['firstName', 'lastName'] as const) {
     if (values[field] === '') errors[field] = 'missing'
@@ -98,15 +97,10 @@ export function parseNameForm(form: FormData): NameForm {
 }
 
 /** The contact address as the app stores and compares it. */
-export function contactEmail(values: RequestFormValues): string {
+export function contactEmail(values: { email: string }): string {
   return normalizeEmail(values.email)
 }
 
 export function hasErrors(errors: object): boolean {
   return Object.keys(errors).length > 0
-}
-
-function text(form: FormData, name: string): string {
-  let value = form.get(name)
-  return typeof value === 'string' ? value.trim() : ''
 }

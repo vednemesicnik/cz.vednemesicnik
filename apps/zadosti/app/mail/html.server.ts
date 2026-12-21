@@ -12,3 +12,10 @@ export { houseEnding } from '@vednemesicnik/server-kit/mail/house-ending.server.
 
 /* The paragraph and the button of every app's e-mails, and what holds for their colours. */
 export { emailButton, PARAGRAPH_STYLE } from '@vednemesicnik/server-kit/mail/body.server.ts'
+
+/* A reason somebody wrote, on a ground of its own with its own text colour, its line breaks kept
+   (`11d`, `11h`), and the line that introduces it. */
+export const QUOTE_STYLE =
+  'margin:0 0 16px;padding:12px 16px;border-radius:8px;background:#f4f6f8;color:#121418;font-size:15px;line-height:1.55;white-space:pre-line'
+
+export const LABEL_STYLE = 'margin:0 0 8px;font-size:15px;line-height:1.6'

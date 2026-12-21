@@ -1,3 +1,5 @@
+import { formText } from './form-text.ts'
+
 /** The longest reason the applicant is sent (`20e`), as the schema allows it. */
 export const REASON_MAX_LENGTH = 1000
 
@@ -14,14 +16,9 @@ export type DeclineForm = {
  * in the field, to be shortened there.
  */
 export function parseDeclineForm(form: FormData): DeclineForm {
-  let reason = text(form, 'reason').replaceAll('\r\n', '\n')
+  let reason = formText(form, 'reason').replaceAll('\r\n', '\n')
   let values = { reason }
   if (reason === '') return { errors: { reason: 'missing' }, values }
   if (reason.length > REASON_MAX_LENGTH) return { errors: { reason: 'long' }, values }
   return { errors: {}, values }
-}
-
-function text(form: FormData, name: string): string {
-  let value = form.get(name)
-  return typeof value === 'string' ? value.trim() : ''
 }
