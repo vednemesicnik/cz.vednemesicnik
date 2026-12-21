@@ -1,5 +1,6 @@
 import { type Assets, createAssets } from './assets.ts'
 import { createAccessRechecks } from './auth/access-rechecks.server.ts'
+import { createPortalAnswers } from './auth/membership.server.ts'
 import {
   appOrigin,
   articleTemplateDocumentId,
@@ -137,7 +138,8 @@ export async function createPublikace(
 
     assets = await createAssets(environment)
     let accessRechecks = createAccessRechecks({ reportError })
-    let router = createAppRouter({ ...setup, accessRechecks, assets })
+    let portalAnswers = createPortalAnswers(base)
+    let router = createAppRouter({ ...setup, accessRechecks, assets, portalAnswers })
 
     /*
      * The Registr and each Evidence follow the database from here on (cz.vednemesicnik.publikace#111), a pass every 30 s
@@ -150,7 +152,11 @@ export async function createPublikace(
 
     return {
       close() {
-        closing ??= Promise.all([recordQueue.stop(), accessRechecks.idle()]).then(async () => {
+        closing ??= Promise.all([
+          recordQueue.stop(),
+          accessRechecks.idle(),
+          portalAnswers.idle(),
+        ]).then(async () => {
           await Promise.allSettled([openAssets.close(), database.close()])
         })
         return closing

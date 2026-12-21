@@ -3,6 +3,7 @@ import { createSession } from 'remix/session'
 
 import { type Assets, createAssets } from './assets.ts'
 import { type AccessRechecks, createAccessRechecks } from './auth/access-rechecks.server.ts'
+import { createPortalAnswers } from './auth/membership.server.ts'
 import { appOrigin, type Environment } from './auth/environment.server.ts'
 import type {
   MembershipAnswer,
@@ -288,7 +289,8 @@ export async function createTestApp(
     verifyJobToken: fakeIdentityVerifier,
     ...overrides,
   }
-  let router = createAppRouter(dependencies)
+  let portalAnswers = createPortalAnswers(dependencies)
+  let router = createAppRouter({ ...dependencies, portalAnswers })
   let answer = answerWithErrorPages({
     answer: (request) => router.fetch(request),
     appName: 'Publikace',
@@ -354,7 +356,7 @@ export async function createTestApp(
     assets: dependencies.assets,
     browser,
     async close() {
-      await accessRechecks.idle()
+      await Promise.all([accessRechecks.idle(), portalAnswers.idle()])
       await Promise.allSettled([isShared ? null : dependencies.assets.close(), opened.close()])
     },
     database: opened.database,
