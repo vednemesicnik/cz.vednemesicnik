@@ -8,9 +8,9 @@ import { createLinkStore } from '../../data/links.server.ts'
 import { articleClauses, recordMarks } from '../../data/schema.generated.ts'
 import { driveFileUrl } from '../../domain/artwork.ts'
 import { articleLinkPath } from '../../domain/link.ts'
-import { NBSP } from '@vednemesicnik/ui/public/typography.ts'
 import { now, stamp } from '../../domain/time.ts'
 import { drainRecordQueue } from '../../drive/record-queue.server.ts'
+import { visibleTextOf } from '../../plain-text.ts'
 import {
   connectDriveAccount,
   createTestApp,
@@ -31,20 +31,9 @@ const DETAIL = `/issues/${ISSUE}`
 const NAME = 'Školní jídelna po roce'
 const MARKED_AT = Temporal.Instant.from('2026-11-21T09:12:00Z')
 
-function textOf(html: string): string {
-  return html
-    .replace(/<span class="vdm-sr-only">.*?<\/span>/gs, '')
-    .replace(/<[^>]+>/g, ' ')
-    .replaceAll('&nbsp;', ' ')
-    .replaceAll(NBSP, ' ')
-    .replace(/\s+/g, ' ')
-    .replace(/ ([.,;?“)])/g, '$1')
-    .replace(/„ /g, '„')
-}
-
 function statusText(html: string): string {
   let toasts = html.matchAll(/<div [^>]*data-toast=""[^>]*>(.*?)<\/div>/gs)
-  return [...toasts].map((toast) => textOf(toast[1] ?? '').trim()).join(' | ')
+  return [...toasts].map((toast) => visibleTextOf(toast[1] ?? '').trim()).join(' | ')
 }
 
 /** The Callout of the dialog as text, or `null` when it has none. */
@@ -53,7 +42,7 @@ function calloutOf(html: string): string | null {
   let found = /<div data-callout=""[^>]*>(?:<svg.*?<\/svg><div class="[^"]+">)?(.*?)<\/div>/s.exec(
     dialog,
   )
-  return found === null ? null : textOf(found[1] ?? '').trim()
+  return found === null ? null : visibleTextOf(found[1] ?? '').trim()
 }
 
 type Context = { app: TestApp; articleId: string; editor: TestBrowser; issueId: string }
@@ -219,7 +208,7 @@ describe('renaming an article (12x)', () => {
   it('asks with the name in the field and the two sentences', () =>
     withArticle(async (context) => {
       let html = await (await context.editor.get(renamePath(context))).text()
-      let text = textOf(html)
+      let text = visibleTextOf(html)
       assert.ok(
         text.includes(
           'Přejmenuje se i dokument Google a složka článku. Nový název článku se v Evidenci může objevit později.',
@@ -263,10 +252,10 @@ describe('renaming an article (12x)', () => {
     withArticle(async (context) => {
       let empty = await rename(context, '  ')
       assert.equal(empty.status, 400)
-      assert.ok(textOf(await empty.text()).includes('Vyplňte název článku.'))
+      assert.ok(visibleTextOf(await empty.text()).includes('Vyplňte název článku.'))
       let long = await rename(context, 'x'.repeat(201))
       assert.equal(long.status, 400)
-      assert.ok(textOf(await long.text()).includes('Zkraťte název na nejvýš 200 znaků.'))
+      assert.ok(visibleTextOf(await long.text()).includes('Zkraťte název na nejvýš 200 znaků.'))
       assert.equal((await articleOf(context)).name, NAME)
     }))
 
@@ -389,7 +378,7 @@ describe('correcting the authors before the final version (12y)', () => {
     withArticle(
       async (context) => {
         let html = await (await context.editor.get(authorsPath(context))).text()
-        let text = textOf(html)
+        let text = visibleTextOf(html)
         assert.ok(text.includes(`Článek „${NAME}“`))
         assert.ok(
           text.includes(
@@ -473,7 +462,7 @@ describe('correcting the authors before the final version (12y)', () => {
         { email: TEREZA.email, name: 'Jan Novák' },
       ])
       assert.equal(answered.status, 400)
-      let text = textOf(await answered.text())
+      let text = visibleTextOf(await answered.text())
       assert.ok(text.includes('Opravte 1 pole'))
       assert.ok(text.includes('Zkontrolujte adresu. Stejnou má i autor 1.'))
       assert.equal((await articleOf(context)).authors.length, 1)
@@ -531,7 +520,7 @@ describe('correcting the authors after the final version (12y)', () => {
         await markFinal(context)
         await agree(context, 1)
         let html = await (await context.editor.get(authorsPath(context))).text()
-        let text = textOf(html)
+        let text = visibleTextOf(html)
         assert.ok(
           text.includes(
             `Článek „${NAME}“ má finální verzi. Upravit lze jen údaje u autorů bez souhlasu.`,
@@ -597,7 +586,7 @@ describe('correcting the authors after the final version (12y)', () => {
           marked: stamp(MARKED_AT),
         })
         assert.equal(answered.status, 400)
-        assert.ok(textOf(await answered.text()).includes('Stejnou má i autor 1.'))
+        assert.ok(visibleTextOf(await answered.text()).includes('Stejnou má i autor 1.'))
       },
       [TEREZA, ONDREJ],
     ))

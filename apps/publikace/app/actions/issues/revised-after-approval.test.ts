@@ -5,6 +5,7 @@ import { createArticleStore } from '../../data/articles.server.ts'
 import { articleAuthors, finalVersions, issues } from '../../data/schema.generated.ts'
 import { CHECK_RELOAD_COOKIE, TOAST_CLOSED_COOKIE } from '../../ui/public/detail-checks.ts'
 import { stamp } from '../../domain/time.ts'
+import { textOf } from '../../plain-text.ts'
 import {
   connectDriveAccount,
   createTestApp,
@@ -24,15 +25,6 @@ const MARKED_AT = Temporal.Instant.from('2026-11-21T09:12:00Z')
 /** The Doc's `modifiedTime` just before the export, five minutes before the marking. */
 const EXPORTED_AT = MARKED_AT.subtract({ minutes: 5 })
 const EDITED_AT = Temporal.Instant.from('2026-11-22T07:12:00Z')
-
-function textOf(html: string): string {
-  return html
-    .replace(/<[^>]+>/g, ' ')
-    .replaceAll('&nbsp;', ' ')
-    .replaceAll(' ', ' ')
-    .replace(/\s+/g, ' ')
-    .replace(/ ([.,;)])/g, '$1')
-}
 
 /** A toast the server drew closed (`11g`). */
 const CLOSED_TOAST = /<div [^>]*data-toast="" data-closed=""/

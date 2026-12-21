@@ -6,6 +6,7 @@ import { newKey } from '@vednemesicnik/server-kit/key.server.ts'
 import { createProofreadersStore } from '../../../data/proofreaders.server.ts'
 import { REPLY_CHECK_JOB } from '../../../domain/reply-check.ts'
 import { createJobStarter } from '../../../jobs/job-starter.server.ts'
+import { textOf } from '../../../plain-text.ts'
 import { createTestApp, type TestApp } from '../../../test-app.server.ts'
 
 const MARIE = 'marie@vednemesicnik.test'
@@ -36,13 +37,6 @@ async function run(
       outcome: end.outcome,
     })
   }
-}
-
-function textOf(html: string): string {
-  return html
-    .replace(/<[^>]+>/g, ' ')
-    .replace(/\s+/g, ' ')
-    .replace(/ ([.,)])/g, '$1')
 }
 
 describe('Úlohy na pozadí (14d)', () => {

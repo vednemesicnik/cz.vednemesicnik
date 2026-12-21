@@ -2,6 +2,7 @@ import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { describe, it } from 'remix/test'
 
 import type { Digest, DigestCandidate } from '../domain/proofreading-digest.ts'
+import { textOf } from '../plain-text.ts'
 import { testRowId } from '../test-row-id.ts'
 import { digestEmail, digestIdempotencyKey } from './proofreading-digest-email.server.ts'
 
@@ -25,15 +26,6 @@ const DIGEST: Digest = {
   cancelled: [article(2, { announcedAt: HANDED, cancelledAt: HANDED.add({ hours: 2 }) })],
   handedOver: [article(1)],
   waiting: [],
-}
-
-function textOf(html: string): string {
-  return html
-    .replace(/<[^>]+>/g, ' ')
-    .replaceAll('&lt;', '<')
-    .replaceAll('&gt;', '>')
-    .replaceAll(' ', ' ')
-    .replace(/\s+/g, ' ')
 }
 
 describe('the proofreaders’ morning digest (12n)', () => {

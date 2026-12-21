@@ -6,8 +6,8 @@ import { createArtworkStore, HolderRemovedError } from '../../data/artworks.serv
 import { createIssueStore } from '../../data/issues.server.ts'
 import { artworkBatches, artworks, links, recordMarks } from '../../data/schema.generated.ts'
 import { newKey } from '@vednemesicnik/server-kit/key.server.ts'
-import { NBSP } from '@vednemesicnik/ui/public/typography.ts'
 import { now, stamp } from '../../domain/time.ts'
+import { visibleTextOf } from '../../plain-text.ts'
 import {
   connectDriveAccount,
   createTestApp,
@@ -31,20 +31,9 @@ const NAME = 'Mapa obce k rozhovoru i reportáži'
 const NOTE = 'K textům „Rozhovor se starostou“ a „Cyklostezka“.'
 const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 4])
 
-function textOf(html: string): string {
-  return html
-    .replace(/<span class="vdm-sr-only">.*?<\/span>/gs, '')
-    .replace(/<[^>]+>/g, ' ')
-    .replaceAll('&nbsp;', ' ')
-    .replaceAll(NBSP, ' ')
-    .replace(/\s+/g, ' ')
-    .replace(/ ([.,;?“)])/g, '$1')
-    .replace(/„ /g, '„')
-}
-
 function statusText(html: string): string {
   let toasts = html.matchAll(/<div [^>]*data-toast=""[^>]*>(.*?)<\/div>/gs)
-  return [...toasts].map((toast) => textOf(toast[1] ?? '').trim()).join(' | ')
+  return [...toasts].map((toast) => visibleTextOf(toast[1] ?? '').trim()).join(' | ')
 }
 
 /** The dialog's text, from its title to the end of its form. */
@@ -52,7 +41,7 @@ function dialogOf(html: string): string {
   let start = html.indexOf('data-dialog=""')
   if (start === -1) return ''
   let body = html.slice(html.indexOf('>', start) + 1, html.lastIndexOf('</form>'))
-  return textOf(body).trim()
+  return visibleTextOf(body).trim()
 }
 
 function calloutOf(html: string): string | null {
@@ -60,7 +49,7 @@ function calloutOf(html: string): string | null {
   let found = /<div data-callout=""[^>]*>(?:<svg.*?<\/svg><div class="[^"]+">)?(.*?)<\/div>/s.exec(
     dialog,
   )
-  return found === null ? null : textOf(found[1] ?? '').trim()
+  return found === null ? null : visibleTextOf(found[1] ?? '').trim()
 }
 
 type Context = { app: TestApp; editor: TestBrowser; groupId: string; issueId: string }
@@ -323,7 +312,7 @@ describe('editing a group (12f)', () => {
       })
       assert.equal(refused.status, 400)
       assert.ok(
-        textOf(await refused.text()).includes(
+        visibleTextOf(await refused.text()).includes(
           'Skupina Ilustrace k volbám už ve vydání je. Zvolte jiný název.',
         ),
       )
@@ -658,7 +647,7 @@ describe('a new link for a group (02g, cz.vednemesicnik.publikace#169)', () => {
       let claimed = (await (await claimReplies(context)).json()) as { batches: unknown[] }
       assert.equal(claimed.batches.length, 1)
       let detail = await (await context.editor.get(DETAIL)).text()
-      assert.ok(textOf(detail).includes(`${NAME} · 1 dílo`))
+      assert.ok(visibleTextOf(detail).includes(`${NAME} · 1 dílo`))
     }))
 
   it('writes nothing when the link changed, the group was removed, or the issue closed meanwhile', () =>

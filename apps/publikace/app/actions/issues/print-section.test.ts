@@ -4,6 +4,7 @@ import { describe, it } from 'remix/test'
 import { appOrigin } from '../../auth/environment.server.ts'
 import { createIssueStore } from '../../data/issues.server.ts'
 import { artworkBatches } from '../../data/schema.generated.ts'
+import { textOf } from '../../plain-text.ts'
 import {
   createTestApp,
   JOB_TOKEN,
@@ -19,15 +20,6 @@ import {
 const MARIE = 'marie@vednemesicnik.test'
 const ISSUE = 'VDM_2026_7'
 const DETAIL = `/issues/${ISSUE}`
-
-function textOf(html: string): string {
-  return html
-    .replace(/<[^>]+>/g, ' ')
-    .replaceAll('&nbsp;', ' ')
-    .replaceAll(' ', ' ')
-    .replace(/\s+/g, ' ')
-    .replace(/ ([.,;?)])/g, '$1')
-}
 
 /** The section _Podklady pro tisk_ as text, or `null` when the page has none. */
 function section(html: string): string | null {

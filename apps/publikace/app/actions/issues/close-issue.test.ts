@@ -6,6 +6,7 @@ import { createLinkStore } from '../../data/links.server.ts'
 import { artworkBatches } from '../../data/schema.generated.ts'
 import { drainRecordQueue } from '../../drive/record-queue.server.ts'
 import { articleLinkPath } from '../../domain/link.ts'
+import { textOf } from '../../plain-text.ts'
 import {
   connectDriveAccount,
   createTestApp,
@@ -22,15 +23,6 @@ const ISSUE = 'VDM_2026_7'
 const DETAIL = `/issues/${ISSUE}`
 const CLOSE = `${DETAIL}/close`
 const REOPEN = `${DETAIL}/reopen`
-
-function textOf(html: string): string {
-  return html
-    .replace(/<[^>]+>/g, ' ')
-    .replaceAll('&nbsp;', ' ')
-    .replaceAll(' ', ' ')
-    .replace(/\s+/g, ' ')
-    .replace(/ ([.,;?)])/g, '$1')
-}
 
 function statusText(html: string): string {
   let toasts = html.matchAll(/<div [^>]*data-toast=""[^>]*>(.*?)<\/div>/gs)
