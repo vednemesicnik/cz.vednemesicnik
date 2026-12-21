@@ -194,6 +194,7 @@ PRAGMA foreign_keys = ON;
       [
         '-- Check: label is required and has nothing to copy, so give it a value.',
         '-- Check: author comes back without the values up.sql dropped.',
+        '-- Check: notes_author is unique and new here, so settle the rows that share a value.',
       ],
     )
 

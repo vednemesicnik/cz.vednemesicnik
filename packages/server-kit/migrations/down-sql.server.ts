@@ -34,9 +34,11 @@ export function downSql(directory: string, name?: string): Promise<string> {
         `${migrationName(migration)}: up.sql leaves the schema as it was, so only you know what undoes it. Write down.sql by hand.`,
       )
     }
-    if ((await scriptFault(scratch, change.script, before)) !== null) {
+    /* The runner takes the transaction's mode from `up.sql` for both directions. */
+    let isFramed = TRANSACTION_DIRECTIVE.exec(migration.up)?.[1]?.toLowerCase() === 'none'
+    if ((await scriptFault(scratch, change.script, before, isFramed)) !== null) {
       change = schemaChange(after, before, { dropsColumns: false, suffix: 'old' })
-      let fault = await scriptFault(scratch, change.script, before)
+      let fault = await scriptFault(scratch, change.script, before, isFramed)
       if (fault !== null) {
         throw new Error(
           `${migrationName(migration)}: no down.sql made from the schemas undoes it (${fault}). Write it by hand.`,
@@ -44,9 +46,7 @@ export function downSql(directory: string, name?: string): Promise<string> {
       }
     }
 
-    /* The runner takes the transaction's mode from `up.sql` for both directions. */
-    if (TRANSACTION_DIRECTIVE.exec(migration.up)?.[1]?.toLowerCase() === 'none')
-      return framed(COMMENT, change.script)
+    if (isFramed) return framed(COMMENT, change.script)
 
     let referredTo = change.rebuilt.find((table) =>
       after.tables.some(({ references }) =>

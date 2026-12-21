@@ -95,7 +95,14 @@ function openQuestions(
     /* A column with nothing to copy holds `NULL`s, which are never the same. */
     .filter((columns) => columns.split(', ').every((name) => copied.includes(name)))
     .map((columns) => `${columns} is unique only here, so settle the rows that share a value`)
-  return [...lost, ...missing, ...changed, ...narrower, ...unique]
+  let refersTo = ({ column, table, target }: SchemaTable['references'][number]) =>
+    `${column} refers to ${table}.${target}`
+  let referring = to.references
+    .filter(({ column }) => copied.includes(column))
+    .map(refersTo)
+    .filter((reference) => !from.references.map(refersTo).includes(reference))
+    .map((reference) => `${reference} only here, so translate the values no row there has`)
+  return [...lost, ...missing, ...changed, ...narrower, ...unique, ...referring]
 }
 
 /**

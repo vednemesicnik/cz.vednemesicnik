@@ -20,10 +20,10 @@ export type SchemaColumn = {
 export type SchemaTable = {
   columns: SchemaColumn[]
   name: string
-  /** Each column that refers to another table, and whether it names that table's primary key. */
-  references: { column: string; isToKey: boolean; table: string }[]
+  /** Each column that refers to another table, with the column there, `null` while unknown. */
+  references: { column: string; isToKey: boolean; table: string; target: string | null }[]
   sql: string
-  /** The columns no two rows may share, `email` or `source, email`; a partial index is left out. */
+  /** The columns no two rows may share, `email` or `source, email`, the key's first. */
   uniques: string[]
 }
 
@@ -60,33 +60,55 @@ async function columnsOf(database: Database, table: string): Promise<SchemaColum
 
 async function referencesOf(database: Database, table: string): Promise<SchemaTable['references']> {
   let found = await database.exec(
-    sql`SELECT refers."from" AS column_name, refers."table" AS target,
-        refers."to" IS NULL OR refers."to" IN (
-          SELECT name FROM pragma_table_info(refers."table") WHERE pk > 0
-        ) AS is_to_key
-      FROM pragma_foreign_key_list(${table}) AS refers ORDER BY refers.id, refers.seq`,
+    sql`SELECT "from" AS column_name, "table" AS table_name, "to" AS target
+      FROM pragma_foreign_key_list(${table}) ORDER BY id, seq`,
   )
   return (found.rows ?? []).map((raw) => {
     let row = readRow(`pragma_foreign_key_list(${table})`, raw)
     return {
       column: row.text('column_name'),
-      isToKey: row.bool('is_to_key'),
-      table: row.text('target'),
+      isToKey: false,
+      table: row.text('table_name'),
+      target: row.optionalText('target'),
     }
   })
 }
 
+function keyOf(columns: SchemaColumn[]): string[] {
+  let key = columns
+    .filter(({ primaryKey }) => primaryKey > 0)
+    .toSorted((one, other) => one.primaryKey - other.primaryKey)
+  return key.length === 0 ? [] : [key.map(({ name }) => name).join(', ')]
+}
+
+/* `UNIQUE` inside the table; an index made on its own is an object of the schema. */
 async function uniquesOf(database: Database, table: string): Promise<string[]> {
   let found = await database.exec(
     sql`SELECT (SELECT group_concat(name, ', ') FROM pragma_index_info(list.name)) AS columns
-      FROM pragma_index_list(${table}) AS list
-      WHERE list."unique" = 1 AND list.origin != 'pk' AND list.partial = 0 ORDER BY list.seq`,
+      FROM pragma_index_list(${table}) AS list WHERE list.origin = 'u' ORDER BY list.seq`,
   )
-  return (found.rows ?? []).flatMap((raw) => {
-    /* `NULL` for an index on expressions alone. */
-    let columns = readRow(`pragma_index_list(${table})`, raw).optionalText('columns')
-    return columns === null ? [] : [columns]
-  })
+  return (found.rows ?? []).map((raw) =>
+    readRow(`pragma_index_list(${table})`, raw).text('columns'),
+  )
+}
+
+/**
+ * The schema with each reference settled by the tables it holds: one that names no column means
+ * the key, and only a reference to the key follows a key that changes.
+ */
+export function withSettledReferences({ objects, tables }: SchemaSnapshot): SchemaSnapshot {
+  return {
+    objects,
+    tables: tables.map((table) => ({
+      ...table,
+      references: table.references.map((reference) => {
+        let referred = tables.find(({ name }) => name === reference.table)
+        let [key] = keyOf(referred?.columns ?? [])
+        let target = reference.target ?? key ?? null
+        return { ...reference, isToKey: target !== null && target === key, target }
+      }),
+    })),
+  }
 }
 
 /** Everything in the schema but SQLite's own objects and the migration runner's journal. */
@@ -104,18 +126,19 @@ export async function schemaSnapshot(database: Database): Promise<SchemaSnapshot
     let type = row.oneOf('type', ['index', 'table', 'trigger', 'view'])
     let [name, text] = [row.text('name'), row.text('sql')]
     if (type === 'table') {
+      let columns = await columnsOf(database, name)
       snapshot.tables.push({
-        columns: await columnsOf(database, name),
+        columns,
         name,
         references: await referencesOf(database, name),
         sql: text,
-        uniques: await uniquesOf(database, name),
+        uniques: [...keyOf(columns), ...(await uniquesOf(database, name))],
       })
     } else {
       snapshot.objects.push({ name, sql: text, table: row.text('tbl_name'), type })
     }
   }
-  return snapshot
+  return withSettledReferences(snapshot)
 }
 
 /**

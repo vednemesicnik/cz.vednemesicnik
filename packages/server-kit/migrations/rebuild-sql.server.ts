@@ -7,7 +7,11 @@ import {
   scriptFault,
   withScratch,
 } from './scratch-database.server.ts'
-import { schemaSnapshot, type SchemaSnapshot } from './schema-snapshot.server.ts'
+import {
+  schemaSnapshot,
+  type SchemaSnapshot,
+  withSettledReferences,
+} from './schema-snapshot.server.ts'
 import { withoutComments } from './sql-text.ts'
 
 type Draft = {
@@ -63,10 +67,10 @@ function withDraft(current: SchemaSnapshot, draft: SchemaSnapshot): SchemaSnapsh
     ...items.map((item) => drafted.find(({ name }) => name === item.name) ?? item),
     ...drafted.filter(({ name }) => !items.some((item) => item.name === name)),
   ]
-  return {
+  return withSettledReferences({
     objects: replaced(current.objects, draft.objects),
     tables: replaced(current.tables, draft.tables),
-  }
+  })
 }
 
 /**
@@ -104,10 +108,10 @@ export function rebuildSql(directory: string, name?: string): Promise<string> {
     if (change.rebuilt.length === 0) {
       throw new Error(`${label}: up.sql changes no table, so there is nothing to rebuild`)
     }
-    let fault = await scriptFault(scratch, change.script, target)
+    let fault = await scriptFault(scratch, change.script, target, true)
     if (fault !== null) {
       throw new Error(
-        `${label}: the rebuild written from this draft fails (${fault}). An index or a trigger that no longer fits its table goes into the draft in its new shape, under its name.`,
+        `${label}: the rebuild written from this draft fails (${fault}). If an index or a trigger no longer fits its table, its new shape goes into the draft under its name.`,
       )
     }
     return framed(

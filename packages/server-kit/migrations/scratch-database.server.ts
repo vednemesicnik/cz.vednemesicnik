@@ -57,12 +57,18 @@ export async function migrateToBefore(
  * What is wrong with a script that should make `target` of the scratch database's schema, or
  * `null`: SQLite's reason when it fails, else what it leaves different. The database is left as it
  * was.
+ *
+ * @param script Without a frame of its own.
+ * @param isFramed Whether it will run in one, and so with the foreign keys off.
  */
 export async function scriptFault(
   { database }: Scratch,
   script: string,
   target: SchemaSnapshot,
+  isFramed: boolean,
 ): Promise<string | null> {
+  /* Inside a savepoint the pragma would change nothing. */
+  if (isFramed) await database.executeScript('PRAGMA foreign_keys = OFF;')
   await database.executeScript('SAVEPOINT trial;')
   try {
     await database.executeScript(script)
@@ -72,6 +78,6 @@ export async function scriptFault(
     let { cause, message } = error as Error
     return cause instanceof Error ? cause.message : message
   } finally {
-    await database.executeScript('ROLLBACK TO trial; RELEASE trial;')
+    await database.executeScript('ROLLBACK TO trial; RELEASE trial; PRAGMA foreign_keys = ON;')
   }
 }

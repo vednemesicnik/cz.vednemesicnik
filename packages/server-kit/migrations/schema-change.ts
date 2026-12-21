@@ -103,10 +103,12 @@ export function schemaChange(
       ? !isWritten(object.table) && !isIn(from, object)
       : goesWithRebuild(object) || !isIn(from, object),
   )
+  let written = (object: SchemaObject): string =>
+    isIndex(object) && /^CREATE\s+UNIQUE/i.test(object.sql) && !isIn(from, object)
+      ? `-- Check: ${object.name} is unique and new here, so settle the rows that share a value.\n${statement(object.sql)}`
+      : statement(object.sql)
   let indexesOf = (table: string) =>
-    to.objects
-      .filter((object) => isIndex(object) && object.table === table)
-      .map(({ sql }) => statement(sql))
+    to.objects.filter((object) => isIndex(object) && object.table === table)
 
   let mapped = rebuilt.filter((change) => idMap(change) !== null)
   refuseForgottenReferences(mapped, to)
@@ -114,11 +116,17 @@ export function schemaChange(
   let blocks = [
     dropped.map(({ name, type }) => `DROP ${type.toUpperCase()} ${identifier(name)};`).join('\n'),
     ...added.map((table) =>
-      [withoutRows(table, gone), statement(table.sql), ...indexesOf(table.name)].join('\n'),
+      [
+        withoutRows(table, gone),
+        statement(table.sql),
+        ...indexesOf(table.name).map(({ sql }) => statement(sql)),
+      ].join('\n'),
     ),
     mapped.map((change) => idMap(change)).join('\n'),
     ...rebuilt.map((change) =>
-      [tableCopy(change, mappedNames, suffix), ...indexesOf(change.to.name)].join('\n'),
+      [tableCopy(change, mappedNames, suffix), ...indexesOf(change.to.name).map(written)].join(
+        '\n',
+      ),
     ),
     ...narrowed.map(({ from: before, to: after }) =>
       before.columns
@@ -132,7 +140,7 @@ export function schemaChange(
       .toReversed()
       .map(({ name }) => `DROP TABLE ${identifier(name)};`)
       .join('\n'),
-    made.map(({ sql }) => statement(sql)).join('\n'),
+    made.map(written).join('\n'),
     mapped.map(dropIdMap).join('\n'),
   ]
   return {

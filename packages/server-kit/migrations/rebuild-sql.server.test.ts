@@ -158,6 +158,14 @@ CREATE TABLE notes (id INTEGER PRIMARY KEY, label TEXT, marks INTEGER NOT NULL D
     assert.equal(up.split('data-table/transaction').length, 2)
   })
 
+  it('takes a reference to a table the migration is to make once the rebuild is written', async () => {
+    let up = await rebuilt(`CREATE TABLE marks (
+  id TEXT PRIMARY KEY NOT NULL, note_id INTEGER NOT NULL, is_new INTEGER NOT NULL,
+  tag_id TEXT REFERENCES tags (id)
+) STRICT;`)
+    assert.ok(up.includes('tag_id TEXT REFERENCES tags (id)'))
+  })
+
   it('refuses to leave a reference on the old IDs', async () => {
     await assert.rejects(
       rebuilt(
@@ -186,6 +194,32 @@ CREATE TABLE marks (
         '-- Check: is_new is not in the new table, so its values are lost.',
         '-- Check: author is required and has nothing to copy, so give it a value.',
         '-- Check: note_id was INTEGER and is TEXT, so translate its values.',
+      ],
+    )
+  })
+
+  it('asks about a narrower key, a new unique index and a reference to another column', async () => {
+    let first = {
+      up: `CREATE TABLE people (
+          id TEXT PRIMARY KEY NOT NULL, email TEXT NOT NULL UNIQUE
+        ) STRICT;
+        CREATE TABLE seen (
+          person TEXT NOT NULL REFERENCES people (email), day TEXT NOT NULL, PRIMARY KEY (person, day)
+        ) STRICT;`,
+    }
+    let draft = `CREATE TABLE seen (
+        person TEXT PRIMARY KEY NOT NULL REFERENCES people, day TEXT NOT NULL
+      ) STRICT;
+      CREATE UNIQUE INDEX seen_day ON seen (day) WHERE day > '2026';`
+    let up = await withMigrations({ [FIRST]: first, [SECOND]: { up: draft } }, (directory) =>
+      rebuildSql(directory),
+    )
+    assert.deepEqual(
+      up.split('\n').filter((line) => line.startsWith('-- Check: ')),
+      [
+        '-- Check: person is unique only here, so settle the rows that share a value.',
+        '-- Check: person refers to people.id only here, so translate the values no row there has.',
+        '-- Check: seen_day is unique and new here, so settle the rows that share a value.',
       ],
     )
   })
