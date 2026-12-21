@@ -1,14 +1,14 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
-import { sql } from 'remix/data-table'
 import { describe, it } from 'remix/test'
 
 import { createArticleStore } from '../../data/articles.server.ts'
 import { createArtworkStore, HolderRemovedError } from '../../data/artworks.server.ts'
 import { createIssueStore } from '../../data/issues.server.ts'
 import { createLinkStore } from '../../data/links.server.ts'
+import { artworkBatches, recordMarks } from '../../data/schema.generated.ts'
 import { articleLinkPath, artworksLinkPath, type Link } from '../../domain/link.ts'
 import { NBSP } from '@vednemesicnik/ui/public/typography.ts'
-import { now } from '../../domain/time.ts'
+import { now, stamp } from '../../domain/time.ts'
 import {
   connectDriveAccount,
   createTestApp,
@@ -128,12 +128,12 @@ async function discardedBatch(context: Context, options: { hasReply?: boolean } 
     context.issueId,
   )
   let reply = options.hasReply === true ? 'Napíšu zítra.' : null
-  await context.app.database.exec(
-    sql`UPDATE artwork_batches SET discarded_at = ${now().toString()},
-          reply_message_id = ${reply === null ? null : 'msg-1'}, reply_text = ${reply},
-          reply_received_at = ${reply === null ? null : now().toString()}
-        WHERE id = ${batch.id}`,
-  )
+  await context.app.database.update(artworkBatches, batch.id, {
+    discarded_at: stamp(now()),
+    reply_message_id: reply === null ? null : 'msg-1',
+    reply_received_at: reply === null ? null : stamp(now()),
+    reply_text: reply,
+  })
   return batch
 }
 
@@ -203,7 +203,7 @@ describe('removing an article (12z)', () => {
         { cancelled: [], handedOver: [{ handedOverAt: now(), id: context.articleId }] },
         now(),
       )
-      await context.app.database.exec(sql`DELETE FROM record_marks`)
+      await context.app.database.query(recordMarks).delete()
       let mailBefore = context.app.mail.length
 
       let answered = await remove(context)
@@ -220,9 +220,9 @@ describe('removing an article (12z)', () => {
       assert.equal(await articles.queueCount(), 0)
       /* Not even as a cancelled handover: the digest never speaks of it again. */
       assert.deepEqual(await articles.listForDigest(), [])
-      let marks = await context.app.database.exec(sql`SELECT kind, issue_id FROM record_marks`)
+      let marks = await context.app.database.findMany(recordMarks)
       assert.deepEqual(
-        (marks.rows ?? []).map((row) => [row['kind'], row['issue_id']]),
+        marks.map((mark) => [mark.kind, mark.issue_id]),
         [['evidence', context.issueId]],
       )
       assert.equal(
@@ -331,7 +331,7 @@ describe('removing an article (12z)', () => {
       )
       assert.equal((await articleOf(context)).removedAt, null)
 
-      await context.app.database.exec(sql`UPDATE artwork_batches SET discarded_at = created_at`)
+      await context.app.database.query(artworkBatches).update({ discarded_at: stamp(now()) })
       await createIssueStore(context.app.database).close(context.issueId, now())
       await remove(context, DETAIL)
       detail = await (await context.editor.get(DETAIL)).text()

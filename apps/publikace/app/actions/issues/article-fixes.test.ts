@@ -1,11 +1,11 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
-import { sql } from 'remix/data-table'
 import { describe, it } from 'remix/test'
 
 import { createArticleStore } from '../../data/articles.server.ts'
 import { createArtworkStore } from '../../data/artworks.server.ts'
 import { createIssueStore } from '../../data/issues.server.ts'
 import { createLinkStore } from '../../data/links.server.ts'
+import { articleClauses, recordMarks } from '../../data/schema.generated.ts'
 import { driveFileUrl } from '../../domain/artwork.ts'
 import { articleLinkPath } from '../../domain/link.ts'
 import { NBSP } from '@vednemesicnik/ui/public/typography.ts'
@@ -124,25 +124,30 @@ async function markFinal(context: Context): Promise<void> {
 }
 
 async function clausesOf(context: Context) {
-  let result = await context.app.database.exec(
-    sql`SELECT * FROM article_clauses WHERE article_id = ${context.articleId} ORDER BY position`,
-  )
-  return result.rows ?? []
+  return context.app.database.findMany(articleClauses, {
+    orderBy: ['position', 'asc'],
+    where: { article_id: context.articleId },
+  })
 }
 
 async function agree(context: Context, position: number): Promise<void> {
-  await context.app.database.exec(
-    sql`UPDATE article_clauses SET state = 'sent', sent_at = ${stamp(MARKED_AT)},
-          approved_at = ${stamp(MARKED_AT)}, consent_file_id = 'consent-pdf'
-        WHERE article_id = ${context.articleId} AND position = ${position}`,
+  await context.app.database.updateMany(
+    articleClauses,
+    {
+      approved_at: stamp(MARKED_AT),
+      consent_file_id: 'consent-pdf',
+      sent_at: stamp(MARKED_AT),
+      state: 'sent',
+    },
+    { where: { article_id: context.articleId, position } },
   )
 }
 
 async function evidenceMarked(context: Context): Promise<boolean> {
-  let result = await context.app.database.exec(
-    sql`SELECT 1 FROM record_marks WHERE kind = 'evidence' AND issue_id = ${context.issueId}`,
-  )
-  return (result.rows ?? []).length > 0
+  let marks = await context.app.database.count(recordMarks, {
+    where: { issue_id: context.issueId, kind: 'evidence' },
+  })
+  return marks > 0
 }
 
 function renamePath(context: Context): string {
@@ -536,7 +541,7 @@ describe('correcting the authors after the final version (12y)', () => {
         assert.ok(!html.includes('Odebrat autora'))
         assert.ok(!html.includes('Přidat autora'))
         let [, second] = await clausesOf(context)
-        assert.ok(html.includes(`name="clause" type="hidden" value="${String(second?.['id'])}"`))
+        assert.ok(html.includes(`name="clause" type="hidden" value="${second?.id ?? ''}"`))
         assert.ok(html.includes(`name="marked" type="hidden" value="${stamp(MARKED_AT)}"`))
       },
       [TEREZA, ONDREJ],
@@ -548,26 +553,28 @@ describe('correcting the authors after the final version (12y)', () => {
         await markFinal(context)
         await agree(context, 1)
         let [, second] = await clausesOf(context)
-        await context.app.database.exec(
-          sql`UPDATE article_clauses SET state = 'sent', sent_at = ${stamp(MARKED_AT)},
-                reply_message_id = 'msg-1', reply_received_at = ${stamp(MARKED_AT)},
-                reply_text = 'Opravte mi jméno.'
-              WHERE id = ${String(second?.['id'])}`,
-        )
+        assert.ok(second !== undefined)
+        await context.app.database.update(articleClauses, second.id, {
+          reply_message_id: 'msg-1',
+          reply_received_at: stamp(MARKED_AT),
+          reply_text: 'Opravte mi jméno.',
+          sent_at: stamp(MARKED_AT),
+          state: 'sent',
+        })
         let mailBefore = context.app.mail.length
         let answered = await saveAuthors(
           context,
           [{ email: 'ondrej.benes@external.test', name: 'Ondřej Beneš ml.' }],
-          { clauses: [String(second?.['id'])], marked: stamp(MARKED_AT) },
+          { clauses: [second?.id ?? ''], marked: stamp(MARKED_AT) },
         )
         assert.equal(answered.status, 303)
         assert.equal(context.app.mail.length, mailBefore)
         let [first, corrected] = await clausesOf(context)
-        assert.equal(first?.['approved_at'], stamp(MARKED_AT))
-        assert.equal(corrected?.['author_name'], 'Ondřej Beneš ml.')
-        assert.equal(corrected?.['state'], 'pending')
-        assert.equal(corrected?.['reply_message_id'], null)
-        assert.notEqual(corrected?.['clause_key'], second?.['clause_key'])
+        assert.equal(first?.approved_at, stamp(MARKED_AT))
+        assert.equal(corrected?.author_name, 'Ondřej Beneš ml.')
+        assert.equal(corrected?.state, 'pending')
+        assert.equal(corrected?.reply_message_id, null)
+        assert.notEqual(corrected?.clause_key, second.clause_key)
         assert.equal((await articleOf(context)).authors[1]?.name, 'Ondřej Beneš ml.')
         let page = await (await context.editor.get(DETAIL)).text()
         assert.ok(
@@ -586,7 +593,7 @@ describe('correcting the authors after the final version (12y)', () => {
         await agree(context, 1)
         let [, second] = await clausesOf(context)
         let answered = await saveAuthors(context, [{ email: TEREZA.email, name: ONDREJ.name }], {
-          clauses: [String(second?.['id'])],
+          clauses: [second?.id ?? ''],
           marked: stamp(MARKED_AT),
         })
         assert.equal(answered.status, 400)
@@ -602,7 +609,7 @@ describe('correcting the authors after the final version (12y)', () => {
         let [, second] = await clausesOf(context)
         await agree(context, 2)
         let answered = await saveAuthors(context, [LUCIE], {
-          clauses: [String(second?.['id'])],
+          clauses: [second?.id ?? ''],
           marked: stamp(MARKED_AT),
         })
         assert.equal(answered.status, 303)
@@ -610,7 +617,7 @@ describe('correcting the authors after the final version (12y)', () => {
         assert.ok(statusText(page).startsWith('Ondřej Beneš už souhlasí. Vaše změny se neuložily.'))
 
         let cancelled = await saveAuthors(context, [LUCIE], {
-          clauses: [String(second?.['id'])],
+          clauses: [second?.id ?? ''],
           marked: stamp(MARKED_AT.subtract({ hours: 2 })),
         })
         assert.equal(cancelled.status, 303)

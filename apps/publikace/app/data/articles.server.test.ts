@@ -1,5 +1,4 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
-import { sql } from 'remix/data-table'
 import { describe, it } from 'remix/test'
 
 import { articleState, waitsOnEditors } from '../domain/article.ts'
@@ -7,6 +6,15 @@ import { createTestApp, seedArticle, seedIssue, started, type TestApp } from '..
 import { testRowId } from '../test-row-id.ts'
 import { createArticleStore } from './articles.server.ts'
 import { createLinkStore } from './links.server.ts'
+import {
+  articleAuthors,
+  articleClauses,
+  type ArticleClausesRow,
+  articles as articlesTable,
+  finalVersions,
+  issues,
+} from './schema.generated.ts'
+import { stamp } from '../domain/time.ts'
 
 const AT = Temporal.Instant.from('2026-11-18T09:00:00Z')
 const TEREZA = { email: 'tereza.vlkova@external.test', name: 'Tereza Vlková' }
@@ -121,8 +129,7 @@ describe('the article store', () => {
       await articles.discard(attempt.id)
 
       assert.equal(await articles.findByFormKey('k'), null)
-      let authors = await app.database.exec(sql`SELECT count(*) AS count FROM article_authors`)
-      assert.equal(Number(authors.rows?.[0]?.['count']), 0)
+      assert.equal(await app.database.count(articleAuthors), 0)
     } finally {
       await app.close()
     }
@@ -228,11 +235,15 @@ describe('the article store', () => {
     try {
       let { issueId, link } = await setup(app)
       await assert.rejects(() =>
-        app.database.exec(
-          sql`INSERT INTO articles (issue_id, link_id, form_key, name, started_at, proofread_at)
-              VALUES (${issueId}, ${link.id}, 'k', 'Článek', '2026-11-18T09:00:00.000Z',
-                      '2026-11-18T09:00:00.000Z')`,
-        ),
+        app.database.create(articlesTable, {
+          form_key: 'k',
+          id: testRowId(1),
+          issue_id: issueId,
+          link_id: link.id,
+          name: 'Článek',
+          proofread_at: stamp(AT),
+          started_at: stamp(AT),
+        }),
       )
     } finally {
       await app.close()
@@ -344,9 +355,7 @@ describe('the handover to proofreading', () => {
       }
       await articles.takeProofreading(taken.articleId, JAKUB, LATER, 'writing')
       /* Nothing in the app closes an issue yet; the column says what one would. */
-      await app.database.exec(
-        sql`UPDATE issues SET closed_at = ${LATER.toString()} WHERE id = ${closedIssue}`,
-      )
+      await app.database.update(issues, closedIssue, { closed_at: stamp(LATER) })
       await articles.markAnnounced(
         { cancelled: [], handedOver: [{ handedOverAt: AT, id: told.articleId }] },
         LATER,
@@ -592,9 +601,7 @@ describe('taking proofreading', () => {
       let { articleId } = await seedArticle(app, issueId)
       await articles.handOver(articleId, MARIE, AT)
       await articles.takeProofreading(articleId, JAKUB, AT, 'writing')
-      await app.database.exec(
-        sql`UPDATE issues SET closed_at = ${LATER.toString()} WHERE id = ${issueId}`,
-      )
+      await app.database.update(issues, issueId, { closed_at: stamp(LATER) })
 
       let closed = { issueName: 'VDM_2026_6', kind: 'closed' }
       assert.deepEqual(await articles.cancelProofreading(articleId, LAST), closed)
@@ -614,18 +621,29 @@ describe('taking proofreading', () => {
 
 describe('what the articles add to Čeká na vás (11a, 01d, 12j)', () => {
   const LENKA = { email: 'lenka.svobodova@vednemesicnik.test', name: 'Lenka Svobodová' }
-  const SENT = AT.add({ hours: 2 }).toString()
+  const SENT = stamp(AT.add({ hours: 2 }))
 
   /** The clause states of `clauseState`, written straight onto the marking's one clause. */
   const CLAUSES = {
-    approved: sql`state = 'sent', sent_at = ${SENT}, reply_message_id = 'm-' || id,
-      reply_received_at = ${SENT}, is_exact_consent = 1, approved_at = ${SENT},
-      consent_file_id = 'c-' || id`,
-    consent: sql`state = 'sent', sent_at = ${SENT}`,
-    error: sql`state = 'failed'`,
-    review: sql`state = 'sent', sent_at = ${SENT}, reply_message_id = 'm-' || id,
-      reply_received_at = ${SENT}, reply_text = 'Souhlasím, ale…'`,
-  }
+    approved: {
+      approved_at: SENT,
+      consent_file_id: 'c-1',
+      is_exact_consent: true,
+      reply_message_id: 'm-1',
+      reply_received_at: SENT,
+      sent_at: SENT,
+      state: 'sent',
+    },
+    consent: { sent_at: SENT, state: 'sent' },
+    error: { state: 'failed' },
+    review: {
+      reply_message_id: 'm-1',
+      reply_received_at: SENT,
+      reply_text: 'Souhlasím, ale…',
+      sent_at: SENT,
+      state: 'sent',
+    },
+  } as const satisfies Record<string, Partial<ArticleClausesRow>>
 
   /** A created article in the issue with a final version marked and its clause as given. */
   async function marked(
@@ -650,13 +668,14 @@ describe('what the articles add to Čeká na vás (11a, 01d, 12j)', () => {
       takenAt: AT,
     })
     assert.equal(outcome.kind, 'done')
-    await app.database.exec(
-      sql`UPDATE article_clauses SET ${CLAUSES[clause]} WHERE article_id = ${articleId}`,
-    )
+    await app.database.updateMany(articleClauses, CLAUSES[clause], {
+      where: { article_id: articleId },
+    })
     if (options.isDocRevised === true) {
-      await app.database.exec(
-        sql`UPDATE final_versions SET doc_revised_at = ${AT.add({ hours: 24 }).toString()}
-            WHERE article_id = ${articleId}`,
+      await app.database.updateMany(
+        finalVersions,
+        { doc_revised_at: stamp(AT.add({ hours: 24 })) },
+        { where: { article_id: articleId } },
       )
     }
     if (options.isFolderMissing === true) await articles.markMissing(articleId, ['article'], AT)
@@ -713,8 +732,10 @@ describe('what the articles add to Čeká na vás (11a, 01d, 12j)', () => {
         await marked(app, issueId, 'approved', { isFolderMissing: true }),
       ]
       let cancelled = await marked(app, issueId, 'approved')
-      await app.database.exec(
-        sql`UPDATE final_versions SET cancelled_at = ${SENT} WHERE article_id = ${cancelled}`,
+      await app.database.updateMany(
+        finalVersions,
+        { cancelled_at: SENT },
+        { where: { article_id: cancelled } },
       )
       ids.push(cancelled)
 
@@ -742,8 +763,10 @@ describe('what the articles add to Čeká na vás (11a, 01d, 12j)', () => {
       let articleId = await marked(app, issueId, 'approved', { isDocRevised: true })
       assert.equal((await articles.waitingCountsByIssue()).get(issueId), 1)
 
-      await app.database.exec(
-        sql`UPDATE final_versions SET cancelled_at = ${SENT} WHERE article_id = ${articleId}`,
+      await app.database.updateMany(
+        finalVersions,
+        { cancelled_at: SENT },
+        { where: { article_id: articleId } },
       )
       assert.equal((await articles.waitingCountsByIssue()).get(issueId), undefined)
     } finally {
