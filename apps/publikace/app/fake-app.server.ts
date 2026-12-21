@@ -1,5 +1,6 @@
 import { fakeControlsPage } from '@vednemesicnik/server-kit/fake-controls.server.ts'
 import { FAKE_ENVELOPE_SECRET } from '@vednemesicnik/server-kit/fake-envelope-secret.ts'
+import { readRow, readTableRows } from '@vednemesicnik/server-kit/row-reader.server.ts'
 import { sql } from 'remix/data-table'
 import { html, type SafeHtml } from 'remix/html-template'
 
@@ -16,9 +17,10 @@ import { answeredAtOf } from './data/consent-patch.server.ts'
 import { createIssueStore } from './data/issues.server.ts'
 import { createLinkStore } from './data/links.server.ts'
 import { createProofreadersStore } from './data/proofreaders.server.ts'
+import { articleClauses } from './data/schema.generated.ts'
 import { articleState } from './domain/article.ts'
 import { REPLY_CHECK_JOB } from './domain/reply-check.ts'
-import { now, parseStamp, stamp } from './domain/time.ts'
+import { now, optionalInstant, parseStamp, stamp } from './domain/time.ts'
 import { FAKE_STEPS, type FakeStep } from './drive/fake-drive.server.ts'
 import { routes } from './routes.ts'
 import {
@@ -295,21 +297,23 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
             AND c.state != 'pending'
           ORDER BY c.rowid`,
     )
-    let clauseRows = (clauseResult.rows ?? []).map((row) => {
-      let id = String(row['id'])
+    let articleNames = (clauseResult.rows ?? []).map((row) =>
+      readRow('article_clauses', row).text('article_name'),
+    )
+    let clauseRows = readTableRows(articleClauses, clauseResult).map((row, index) => {
+      let { id } = row
       let status = {
         answeredAt: answeredAtOf(row),
-        approvedAt: parseStamp(row['approved_at']),
-        archiveFailedAt: parseStamp(row['archive_failed_at']),
-        consentVerifiedAt: parseStamp(row['consent_verified_at']),
-        isExactConsent: Number(row['is_exact_consent']) === 1,
-        replyMessageId:
-          typeof row['reply_message_id'] === 'string' ? row['reply_message_id'] : null,
-        state: row['state'] === 'failed' ? ('failed' as const) : ('sent' as const),
+        approvedAt: optionalInstant(row.approved_at),
+        archiveFailedAt: optionalInstant(row.archive_failed_at),
+        consentVerifiedAt: optionalInstant(row.consent_verified_at),
+        isExactConsent: row.is_exact_consent,
+        replyMessageId: row.reply_message_id,
+        state: row.state,
       }
       return html`<tr>
-        <td>${String(row['article_name'])}</td>
-        <td>${String(row['author_name'])}</td>
+        <td>${articleNames[index]}</td>
+        <td>${row.author_name}</td>
         <td>${clauseState(status)}</td>
         <td>
           ${button('/approvals/replies', 'Reply “ok, souhlas”', { id, kind: 'other' })}

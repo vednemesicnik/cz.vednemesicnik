@@ -1,7 +1,7 @@
 import type { Database } from 'remix/data-table'
 
 import { type BatchPatch, REPLY_TEXT_LIMIT } from '../domain/reply-check.ts'
-import { parseStamp, stamp } from '../domain/time.ts'
+import { optionalInstant, stamp } from '../domain/time.ts'
 import {
   articleClauses,
   type ArticleClausesRow,
@@ -31,6 +31,8 @@ type ConsentColumn =
   | 'reply_text'
   | 'reply_thread_id'
 
+type AnswerColumn = 'answered_at' | 'answered_message_id' | 'reply_message_id'
+
 /** Picked from each table on its own, so a column only one of them has fails the typecheck. */
 type ConsentChanges = Partial<
   Pick<ArticleClausesRow, ConsentColumn> & Pick<ArtworkBatchesRow, ConsentColumn>
@@ -40,10 +42,11 @@ type ConsentChanges = Partial<
  * When an answer from _Ke kontrole_ went to the latest reply, read from a row of either table:
  * only while the message it answered is still the latest one (`20261202120000_consent_answers`).
  */
-export function answeredAtOf(row: Record<string, unknown>): Temporal.Instant | null {
-  let answered = row['answered_message_id']
-  if (typeof answered !== 'string' || answered !== row['reply_message_id']) return null
-  return parseStamp(row['answered_at'])
+export function answeredAtOf(
+  row: Pick<ArticleClausesRow, AnswerColumn> | Pick<ArtworkBatchesRow, AnswerColumn>,
+): Temporal.Instant | null {
+  let { answered_at: answeredAt, answered_message_id: answered } = row
+  return answered === null || answered !== row.reply_message_id ? null : optionalInstant(answeredAt)
 }
 
 /** The caller's transaction keeps a request from ever showing half of it. */
