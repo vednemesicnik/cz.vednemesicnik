@@ -1,13 +1,13 @@
 import { migrateDatabase, openDatabase } from './database.server.ts'
 import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
-import { sql } from 'remix/data-table'
 import { afterEach, beforeEach, describe, it } from 'remix/test'
 
 import { createAssociationCalendarStore } from './association-calendar.server.ts'
+import { associationCalendar, calendarEvents, meetings } from './schema.generated.ts'
 
 const PICKED = { hasMeet: true, id: 'spolek', name: 'Schůzky' }
-const AT = '2026-12-01T12:00:00Z'
+const AT = '2026-12-01T12:00:00.000Z'
 
 describe('createAssociationCalendarStore', () => {
   let opened: ReturnType<typeof openDatabase>
@@ -17,10 +17,13 @@ describe('createAssociationCalendarStore', () => {
     opened = openDatabase(':memory:')
     await migrateDatabase(opened.database)
     store = createAssociationCalendarStore(opened.database)
-    await opened.database.exec(
-      sql`INSERT INTO association_calendar (id, calendar_id, name, has_meet, chosen_at)
-        VALUES (1, ${PICKED.id}, ${PICKED.name}, 1, ${AT})`,
-    )
+    await opened.database.create(associationCalendar, {
+      calendar_id: PICKED.id,
+      chosen_at: AT,
+      has_meet: PICKED.hasMeet,
+      id: 1,
+      name: PICKED.name,
+    })
   })
 
   afterEach(async () => {
@@ -41,26 +44,41 @@ describe('createAssociationCalendarStore', () => {
   })
 
   it('renames the calendar of its events too, and of no other', async () => {
-    await opened.database.exec(
-      sql`INSERT INTO meetings (key, title, description, place, has_meet, duration_minutes,
-          organiser_email, are_votes_visible, deadline, state, created_at, submission_key)
-        VALUES ('schuzka', 'Schůze', '', '', 1, 60, 'jakub.novak@vednemesicnik.test', 1,
-          '2026-12-07', 'confirmed', ${AT}, 'submission-abcdefgh')`,
-    )
+    await opened.database.create(meetings, {
+      are_votes_visible: true,
+      created_at: AT,
+      deadline: '2026-12-07',
+      description: '',
+      duration_minutes: 60,
+      has_meet: true,
+      key: 'schuzka',
+      organiser_email: 'jakub.novak@vednemesicnik.test',
+      place: '',
+      state: 'confirmed',
+      submission_key: 'submission-abcdefgh',
+      title: 'Schůze',
+    })
     for (let id of ['spolek', 'akce']) {
-      await opened.database.exec(
-        sql`INSERT INTO calendar_events (id, meeting_key, calendar, calendar_id, calendar_name, event_id,
-            request_id, status, starts_at, ends_at, has_meet, attempted_at, deleted_at)
-          VALUES (${newRowId()}, 'schuzka', 'association', ${id}, 'Dříve', ${`udalost-${id}`}, ${id}, 'created',
-            '2026-12-10T18:00', '2026-12-10T19:00', 0, ${AT}, ${id === 'akce' ? AT : null})`,
-      )
+      await opened.database.create(calendarEvents, {
+        attempted_at: AT,
+        calendar: 'association',
+        calendar_id: id,
+        calendar_name: 'Dříve',
+        deleted_at: id === 'akce' ? AT : null,
+        ends_at: '2026-12-10T19:00',
+        event_id: `udalost-${id}`,
+        has_meet: false,
+        id: newRowId(),
+        meeting_key: 'schuzka',
+        request_id: id,
+        starts_at: '2026-12-10T18:00',
+        status: 'created',
+      })
     }
     await store.record(PICKED)
-    let found = await opened.database.exec(
-      sql`SELECT calendar_name FROM calendar_events ORDER BY calendar_id`,
-    )
+    let found = await opened.database.findMany(calendarEvents, { orderBy: ['calendar_id', 'asc'] })
     assert.deepEqual(
-      found.rows?.map((row) => row['calendar_name']),
+      found.map((row) => row.calendar_name),
       ['Dříve', 'Schůzky'],
     )
   })
