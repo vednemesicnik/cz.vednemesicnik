@@ -241,8 +241,10 @@ database. Nothing inside it waits on another call of it, nor on anything but the
 data-table's `find`, `create`, `update` and `query(…)`, and a test sets its rows up with
 `database.create(<table>, …)`. `sql` is for what the builder has no words for (`ORDER BY rowid`,
 `NOT EXISTS`), its rows read with `readTableRows()` or `readRow()` from the server kit's
-`row-reader.server.ts`. The file is written by `pnpm db:types`, never edited. The stores of the
-sign-in and Settings do so; those of meetings, votes, links, notices and events follow in #1628.
+`row-reader.server.ts`. The file is written by `pnpm db:types`, never edited. The stores of
+the users, both lists of groups and the association's calendar do so; those of meetings, votes,
+links, notices and events follow in #1628. The server kit reads its own tables (sessions, limits,
+job runs, the app's account) untyped until #1624.
 
 **The typecheck reads neither SQL nor what a `create` leaves out.** After a change of the schema,
 search `sql` for the column's name, and give a new required column to every `create` and `upsert`
