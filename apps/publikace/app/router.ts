@@ -427,7 +427,7 @@ export function createAppRouter(dependencies: AppDependencies) {
      *     reads the person out of it,
      *   - `loadAccess()` before `loadAuth()`, whose ten-minute check asks the access list, and
      *     `loadDriveAccount()` beside it, for the banner every editor screen draws, and
-     *     `loadIssues()` beside that,
+     *     `loadIssues()`, `loadArticles()` and `loadRoster()` beside that,
      *   - `loadAuth()` before `csrf()`, so a refused form can tell an expired sign-in apart, and
      *     `loadReviewCount()` and `loadProofreadingCount()` after it, for the numbers beside _Ke
      *     kontrole_ and _Korektura_ in the panel, and

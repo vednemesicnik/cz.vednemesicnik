@@ -212,3 +212,4 @@ Code comments cite an entry by its number (`log 0022`).
 | [0178](0178-every-remix-app-says-a-waiting-and-a-failed-page-change-through-the-parts-every-page-already-draws.md) | Every Remix app says a waiting and a failed page change, through the parts every page already draws | 2026-12-21 |  |
 | [0179](0179-a-kept-group-answer-is-asked-again-ahead-and-no-app-keeps-a-second-copy-of-it.md) | A kept group answer is asked again ahead of its end, and no app keeps a second copy of it | 2026-12-21 |  |
 | [0180](0180-deciding-a-donation-request-deletes-it-and-the-uploaded-backups-never-hold-one.md) | Deciding a donation request deletes it, and the uploaded backups never hold one | 2026-12-21 |  |
+| [0181](0181-the-newsroom-roster-lives-in-publikace-and-its-import-only-adds.md) | The newsroom roster lives in Publikace, and its import only adds | 2026-12-21 |  |
