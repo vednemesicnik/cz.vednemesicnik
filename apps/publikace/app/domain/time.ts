@@ -24,7 +24,7 @@ export function now(): Temporal.Instant {
 }
 
 /* `2026-11-17T08:12:00.000Z` and back: the kit's, as every Remix app writes an instant. */
-export { parseStamp, stamp } from '@vednemesicnik/server-kit/stamp.ts'
+export { optionalInstant, parseStamp, stamp } from '@vednemesicnik/server-kit/stamp.ts'
 
 /*
  * The hours and the days before which _z_ reads as _ze_: a convention of Publikace, as `atTime`'s

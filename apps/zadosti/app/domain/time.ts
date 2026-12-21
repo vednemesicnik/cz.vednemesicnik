@@ -6,7 +6,7 @@ export function now(): Temporal.Instant {
 }
 
 /* `2026-12-01T08:12:00.000Z` and back: the kit's, as every Remix app writes an instant. */
-export { parseStamp, stamp } from '@vednemesicnik/server-kit/stamp.ts'
+export { optionalInstant, parseStamp, stamp } from '@vednemesicnik/server-kit/stamp.ts'
 
 /* The association's clock, whatever the server's. */
 const TIME_ZONE = 'Europe/Prague'

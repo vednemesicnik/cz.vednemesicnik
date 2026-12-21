@@ -1,8 +1,8 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
-import { sql } from 'remix/data-table'
 import { describe, it } from 'remix/test'
 
 import type { MembershipAnswer } from '@vednemesicnik/server-kit/sign-in/group-membership.server.ts'
+import { sessions } from '../../data/schema.generated.ts'
 import { now } from '../../domain/time.ts'
 import {
   connectDriveAccount,
@@ -334,10 +334,10 @@ describe('settings, Přístup', () => {
       )
       assert.equal(response.status, 303)
       assert.equal(await app.directory.findAccount('jakub@vednemesicnik.test'), null)
-      let left = await app.database.exec(
-        sql`SELECT COUNT(*) AS n FROM sessions WHERE email = ${'jakub@vednemesicnik.test'}`,
+      assert.equal(
+        await app.database.count(sessions, { where: { email: 'jakub@vednemesicnik.test' } }),
+        0,
       )
-      assert.deepEqual(left.rows, [{ n: 0 }])
       assert.equal((await jakubsBrowser.get('/')).status, 303)
     } finally {
       await app.close()

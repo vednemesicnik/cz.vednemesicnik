@@ -41,6 +41,10 @@
       }
     },
     {
+      "files": ["app/data/schema.generated.ts"],
+      "rules": { "max-lines": "off" }
+    },
+    {
       "files": [
         "app/actions/issues/artwork-group-fixes.test.ts",
         "app/actions/issues/artwork-groups.test.ts",

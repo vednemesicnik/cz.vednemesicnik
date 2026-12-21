@@ -6,7 +6,7 @@ import { normalizeEmail } from '../domain/email.ts'
 import type { AccountRole } from '../domain/request-form.ts'
 import { ACCOUNT_KIND } from '../domain/request-kinds.ts'
 import { type DecidedState, requestStateOf, type RequestState } from '../domain/request-state.ts'
-import { stamp } from '../domain/time.ts'
+import { optionalInstant, stamp } from '../domain/time.ts'
 import { oneAtATime } from '@vednemesicnik/server-kit/database.server.ts'
 import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 import { readRow, readTableRows } from '@vednemesicnik/server-kit/row-reader.server.ts'
@@ -289,10 +289,6 @@ const IS_WAITING = and(
   isNull(requests.declined_at),
 )
 
-function instantOf(value: string | null): Temporal.Instant | null {
-  return value === null ? null : Temporal.Instant.from(value)
-}
-
 /* `data-table` wraps SQLite's error, whose own message names the constraint, in its cause. */
 function isUniqueViolation(error: unknown): boolean {
   let cause = error instanceof Error ? error.cause : undefined
@@ -321,7 +317,7 @@ function unverifiedOf(row: RequestsRow): UnverifiedRequest {
 }
 
 function decisionOf(row: RequestsRow, by: string | null): Decision | null {
-  let decided = { by, mailedAt: instantOf(row.decision_mailed_at) }
+  let decided = { by, mailedAt: optionalInstant(row.decision_mailed_at) }
   if (row.done_at !== null) {
     return { ...decided, at: Temporal.Instant.from(row.done_at), kind: 'done' }
   }
@@ -374,7 +370,7 @@ export function createRequestStore(database: Database): RequestStore {
     let row = await database.findOne(requests, {
       where: and({ contact_email: contactEmail, kind }, isAnother, IS_WAITING),
     })
-    return instantOf(row?.verified_at ?? null)
+    return optionalInstant(row?.verified_at ?? null)
   }
 
   /* The code written last, by `rowid`, which the builder lacks: a CUID says nothing about when. */
@@ -488,8 +484,8 @@ export function createRequestStore(database: Database): RequestStore {
         codeHash: row.code_hash,
         expiresAt: Temporal.Instant.from(row.expires_at),
         id: row.id,
-        sendFailedAt: instantOf(row.send_failed_at),
-        sentAt: instantOf(row.sent_at),
+        sendFailedAt: optionalInstant(row.send_failed_at),
+        sentAt: optionalInstant(row.sent_at),
       }
     },
 
@@ -506,8 +502,8 @@ export function createRequestStore(database: Database): RequestStore {
       let joined = readRow('requests', result.rows![0]!)
       let verifiedAt = Temporal.Instant.from(row.verified_at!)
       let state = requestStateOf({
-        declinedAt: instantOf(row.declined_at),
-        doneAt: instantOf(row.done_at),
+        declinedAt: optionalInstant(row.declined_at),
+        doneAt: optionalInstant(row.done_at),
         verifiedAt,
       })
       return {
@@ -755,7 +751,7 @@ export function createRequestStore(database: Database): RequestStore {
     /* Read again in the queue: a second submit of the same code finds its request verified by
        the first and must leave it standing. */
     let row = await database.find(requests, request.id)
-    let verifiedAt = instantOf(row?.verified_at ?? null)
+    let verifiedAt = optionalInstant(row?.verified_at ?? null)
     if (verifiedAt !== null) return { isNew: false, outcome: 'sent', verifiedAt }
 
     let since = await waitingSince(request.contactEmail, request.kind, request.id)

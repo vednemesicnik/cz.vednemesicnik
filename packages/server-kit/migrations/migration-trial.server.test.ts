@@ -35,6 +35,16 @@ describe('tryMigration', () => {
     )
   })
 
+  it('takes rows in any order, and none that refer to a row not seeded', async () => {
+    let marks = [{ note_id: 'n1', order: 1 }]
+    await withMigrations(MIGRATIONS, async (directory) => {
+      await tryMigration(directory, LABEL, { marks, notes: [{ id: 'n1' }] }, (trial) =>
+        trial.holds(),
+      )
+      await assert.rejects(tryMigration(directory, LABEL, { marks }, async () => {}))
+    })
+  })
+
   it('does not hold with a reference that finds no row, or the foreign keys left off', async () => {
     await withMigrations(MIGRATIONS, (directory) =>
       tryMigration(directory, LABEL, SEED, async (trial) => {
