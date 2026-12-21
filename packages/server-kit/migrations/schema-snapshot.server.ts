@@ -1,0 +1,121 @@
+import type { Database } from 'remix/data-table'
+import { sql } from 'remix/data-table'
+
+import { readRow } from '../row-reader.server.ts'
+import { isSameSql } from './sql-text.ts'
+
+export type SchemaColumn = {
+  hasDefault: boolean
+  /** Computed by SQLite from the row's other columns, so nothing writes it. */
+  isGenerated: boolean
+  /** `NOT NULL`, or the primary key. */
+  isRequired: boolean
+  name: string
+  /** Its place in the primary key from 1, or 0. */
+  primaryKey: number
+  type: string
+}
+
+/** A table's own `CREATE TABLE`, with what SQLite reads out of it. */
+export type SchemaTable = {
+  columns: SchemaColumn[]
+  name: string
+  /** Each column that refers to another table's primary key, with that table. */
+  references: { column: string; table: string }[]
+  sql: string
+}
+
+/** An index, a trigger or a view. */
+export type SchemaObject = {
+  name: string
+  sql: string
+  /** The table an index or a trigger is on. */
+  table: string
+  type: 'index' | 'trigger' | 'view'
+}
+
+/** What a database's migrations made, each kind in the order it was made. */
+export type SchemaSnapshot = { objects: SchemaObject[]; tables: SchemaTable[] }
+
+async function columnsOf(database: Database, table: string): Promise<SchemaColumn[]> {
+  let found = await database.exec(
+    sql`SELECT name, type, "notnull" AS required, dflt_value IS NOT NULL AS has_default, pk,
+        hidden IN (2, 3) AS is_generated
+      FROM pragma_table_xinfo(${table}) WHERE hidden != 1 ORDER BY cid`,
+  )
+  return (found.rows ?? []).map((raw) => {
+    let row = readRow(`pragma_table_xinfo(${table})`, raw)
+    return {
+      hasDefault: row.bool('has_default'),
+      isGenerated: row.bool('is_generated'),
+      isRequired: row.bool('required') || row.integer('pk') > 0,
+      name: row.text('name'),
+      primaryKey: row.integer('pk'),
+      type: row.text('type').toUpperCase(),
+    }
+  })
+}
+
+/* A reference to a column other than the key is left out: a changed key does not change it. */
+async function referencesOf(database: Database, table: string): Promise<SchemaTable['references']> {
+  let found = await database.exec(
+    sql`SELECT refers."from" AS column_name, refers."table" AS target
+      FROM pragma_foreign_key_list(${table}) AS refers
+      WHERE refers."to" IS NULL OR refers."to" IN (
+        SELECT name FROM pragma_table_info(refers."table") WHERE pk > 0
+      )
+      ORDER BY refers.id, refers.seq`,
+  )
+  return (found.rows ?? []).map((raw) => {
+    let row = readRow(`pragma_foreign_key_list(${table})`, raw)
+    return { column: row.text('column_name'), table: row.text('target') }
+  })
+}
+
+/** Everything in the schema but SQLite's own objects and the migration runner's journal. */
+export async function schemaSnapshot(database: Database): Promise<SchemaSnapshot> {
+  let found = await database.exec(
+    sql`SELECT type, name, tbl_name, sql FROM sqlite_schema
+      WHERE sql IS NOT NULL
+        AND name NOT LIKE 'sqlite\\_%' ESCAPE '\\'
+        AND name NOT LIKE 'data\\_table\\_%' ESCAPE '\\'
+      ORDER BY rowid`,
+  )
+  let snapshot: SchemaSnapshot = { objects: [], tables: [] }
+  for (let raw of found.rows ?? []) {
+    let row = readRow('sqlite_schema', raw)
+    let type = row.oneOf('type', ['index', 'table', 'trigger', 'view'])
+    let [name, text] = [row.text('name'), row.text('sql')]
+    if (type === 'table') {
+      snapshot.tables.push({
+        columns: await columnsOf(database, name),
+        name,
+        references: await referencesOf(database, name),
+        sql: text,
+      })
+    } else {
+      snapshot.objects.push({ name, sql: text, table: row.text('tbl_name'), type })
+    }
+  }
+  return snapshot
+}
+
+/**
+ * The names of what differs between two schemas, `table links` or `index links_updated_by`, empty
+ * when they are the same.
+ */
+export function schemaDifferences(one: SchemaSnapshot, other: SchemaSnapshot): string[] {
+  let [first, second] = [one, other].map(
+    ({ objects, tables }) =>
+      new Map([
+        ...tables.map(({ name, sql: text }) => [`table ${name}`, text] as const),
+        ...objects.map(({ name, sql: text, type }) => [`${type} ${name}`, text] as const),
+      ]),
+  ) as [Map<string, string>, Map<string, string>]
+  return [...new Set([...first.keys(), ...second.keys()])]
+    .filter((key) => {
+      let [before, after] = [first.get(key), second.get(key)]
+      return before === undefined || after === undefined || !isSameSql(before, after)
+    })
+    .sort()
+}

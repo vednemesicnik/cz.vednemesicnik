@@ -1,0 +1,184 @@
+import { describe, it } from 'remix/test'
+
+import * as assert from '../assert.ts'
+import { withMigrations } from '../fixtures/migrations-folder.ts'
+import { isRowId } from '../row-id.server.ts'
+import { downSql } from './down-sql.server.ts'
+import { tryMigration } from './migration-trial.server.ts'
+import { rebuildSql } from './rebuild-sql.server.ts'
+import { roundTripDepartures } from './round-trip.server.ts'
+
+const FIRST = '20260101120000_notes'
+const SECOND = '20260102120000_rebuild'
+
+const SCHEMA = `
+CREATE TABLE notes (
+  id INTEGER PRIMARY KEY,
+  label TEXT NOT NULL,
+  marks INTEGER NOT NULL DEFAULT 0
+) STRICT;
+CREATE INDEX notes_label ON notes (label);
+CREATE TABLE marks (
+  id TEXT PRIMARY KEY NOT NULL,
+  note_id INTEGER NOT NULL REFERENCES notes (id) ON DELETE CASCADE,
+  is_new INTEGER NOT NULL
+) STRICT;
+CREATE TRIGGER count_marks AFTER INSERT ON marks
+BEGIN
+  UPDATE notes SET marks = marks + 1 WHERE id = NEW.note_id;
+END;
+`
+
+const SEED = {
+  notes: [
+    { id: 7, label: 'Later' },
+    { id: 3, label: 'Earlier' },
+  ],
+  marks: [
+    { id: 'z', is_new: 1, note_id: 7 },
+    { id: 'a', is_new: 0, note_id: 3 },
+  ],
+}
+
+const REFERENCES = `SELECT marks.id, notes.label FROM marks
+  JOIN notes ON notes.id = marks.note_id ORDER BY marks.rowid`
+
+function rebuilt(draft: string): Promise<string> {
+  return withMigrations({ [FIRST]: { up: SCHEMA }, [SECOND]: { up: draft } }, (directory) =>
+    rebuildSql(directory),
+  )
+}
+
+describe('rebuildSql', () => {
+  it('writes the whole migration of one table under the draft’s own comment', async () => {
+    assert.equal(
+      await rebuilt(`-- A mark may have no note.
+CREATE TABLE marks (
+  id TEXT PRIMARY KEY NOT NULL,
+  note_id INTEGER REFERENCES notes (id) ON DELETE CASCADE,
+  is_new INTEGER NOT NULL CHECK (is_new IN (0, 1))
+) STRICT;
+`),
+      `-- data-table/transaction: none
+--
+-- A mark may have no note.
+
+PRAGMA foreign_keys = OFF;
+
+BEGIN;
+
+DROP TRIGGER count_marks;
+
+-- marks
+CREATE TABLE marks_new (
+  id TEXT PRIMARY KEY NOT NULL,
+  note_id INTEGER REFERENCES notes (id) ON DELETE CASCADE,
+  is_new INTEGER NOT NULL CHECK (is_new IN (0, 1))
+) STRICT;
+
+INSERT INTO marks_new (rowid, id, note_id, is_new)
+SELECT
+  t.rowid,
+  t.id,
+  t.note_id,
+  t.is_new
+FROM marks AS t
+ORDER BY t.rowid;
+DROP TABLE marks;
+ALTER TABLE marks_new RENAME TO marks;
+
+CREATE TRIGGER count_marks AFTER INSERT ON marks
+BEGIN
+  UPDATE notes SET marks = marks + 1 WHERE id = NEW.note_id;
+END;
+
+COMMIT;
+
+PRAGMA foreign_keys = ON;
+`,
+    )
+  })
+
+  it('turns counted IDs into CUIDs with every reference, and back into the same numbers', async () => {
+    let up = await rebuilt(`
+CREATE TABLE notes (
+  id TEXT PRIMARY KEY NOT NULL, label TEXT NOT NULL, marks INTEGER NOT NULL DEFAULT 0
+) STRICT;
+CREATE TABLE marks (
+  id TEXT PRIMARY KEY NOT NULL,
+  note_id TEXT NOT NULL REFERENCES notes (id) ON DELETE CASCADE,
+  is_new INTEGER NOT NULL
+) STRICT;
+`)
+    let first = { down: 'DROP TABLE marks;\nDROP TABLE notes;', up: SCHEMA }
+    let down = await withMigrations({ [FIRST]: first, [SECOND]: { up } }, (directory) =>
+      downSql(directory),
+    )
+    await withMigrations({ [FIRST]: first, [SECOND]: { down, up } }, async (directory) => {
+      assert.deepEqual(await roundTripDepartures(directory), [])
+      await tryMigration(directory, SECOND, SEED, async (trial) => {
+        let references = await trial.rows(REFERENCES)
+
+        await trial.up()
+        await trial.holds()
+        assert.deepEqual(await trial.rows(REFERENCES), references)
+        for (let { id } of await trial.rows('SELECT id FROM notes')) assert.ok(isRowId(id))
+        assert.deepEqual(await trial.rows('SELECT label, marks FROM notes ORDER BY rowid'), [
+          { label: 'Earlier', marks: 1 },
+          { label: 'Later', marks: 1 },
+        ])
+        assert.deepEqual(await trial.rows(`SELECT name FROM sqlite_temp_schema`), [])
+
+        await trial.down()
+        await trial.holds()
+        assert.deepEqual(await trial.rows(REFERENCES), references)
+        assert.deepEqual(await trial.rows('SELECT id, label FROM notes ORDER BY id'), [
+          { id: 3, label: 'Earlier' },
+          { id: 7, label: 'Later' },
+        ])
+      })
+    })
+  })
+
+  it('takes an index of the draft in place of the one it had', async () => {
+    let up = await rebuilt(`
+CREATE TABLE notes (id INTEGER PRIMARY KEY, label TEXT, marks INTEGER NOT NULL DEFAULT 0) STRICT;
+CREATE UNIQUE INDEX notes_label ON notes (label);
+`)
+    assert.ok(up.includes('CREATE UNIQUE INDEX notes_label ON notes (label);'))
+    assert.ok(!up.includes('CREATE INDEX notes_label'))
+  })
+
+  it('says what the schemas leave open', async () => {
+    let up = await rebuilt(`
+CREATE TABLE marks (
+  id TEXT PRIMARY KEY NOT NULL, note_id TEXT NOT NULL, author TEXT NOT NULL
+) STRICT;
+`)
+    assert.deepEqual(
+      up.split('\n').filter((line) => line.startsWith('-- Check: ')),
+      [
+        '-- Check: is_new is not in the new table, so its values are lost.',
+        '-- Check: author is required and has nothing to copy, so give it a value.',
+        '-- Check: note_id was INTEGER and is TEXT, so translate its values.',
+      ],
+    )
+  })
+
+  it('refuses an up.sql that is written already, a new table and no change', async () => {
+    let written = await rebuilt(
+      'CREATE TABLE notes (id INTEGER PRIMARY KEY, label TEXT, marks INTEGER) STRICT;',
+    )
+    await assert.rejects(rebuilt(written), /up\.sql is not a draft of a rebuild/)
+    await assert.rejects(
+      rebuilt('CREATE TABLE tags (id TEXT PRIMARY KEY NOT NULL) STRICT;'),
+      /there is no table tags to rebuild/,
+    )
+    await assert.rejects(
+      rebuilt(
+        'CREATE TABLE notes (id INTEGER PRIMARY KEY, label TEXT NOT NULL, marks INTEGER NOT NULL DEFAULT 0) STRICT;',
+      ),
+      /there is nothing to rebuild/,
+    )
+  })
+})
