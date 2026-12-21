@@ -8,6 +8,7 @@ import { DialogCancel } from '@vednemesicnik/ui/public/dialog-cancel/component.t
 import { DialogText } from '@vednemesicnik/ui/public/dialog-text/component.tsx'
 import { DialogTitle } from '@vednemesicnik/ui/public/dialog-title/component.tsx'
 import { EmailAddress } from '@vednemesicnik/ui/public/email-address/component.tsx'
+import { returnMark } from '@vednemesicnik/ui/public/page-change-failures.ts'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
 import type { Administrator } from '../../data/administrators.server.ts'
@@ -44,6 +45,7 @@ export function RemovalDialog(handle: Handle<{ question: RemovalQuestion }>) {
           </DialogBody>
           <DialogActionsForm
             action={routes.settings.sections.remove.href({ id: String(section.id) })}
+            {...returnMark(routes.settings.index.href())}
           >
             <DialogCancel autofocus href={routes.settings.index.href()}>
               Zpět
@@ -69,7 +71,10 @@ export function RemovalDialog(handle: Handle<{ question: RemovalQuestion }>) {
             {tied`Účet hned přijde o možnost měnit Nastavení. Přihlásit se může dál a sekce svých skupin uvidí jako dosud.`}
           </DialogText>
         </DialogBody>
-        <DialogActionsForm action={routes.settings.admins.remove.href({ id: String(id) })}>
+        <DialogActionsForm
+          action={routes.settings.admins.remove.href({ id: String(id) })}
+          {...returnMark(routes.settings.index.href())}
+        >
           <DialogCancel autofocus href={routes.settings.index.href()}>
             Zpět
           </DialogCancel>
