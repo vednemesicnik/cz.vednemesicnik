@@ -5,7 +5,7 @@ description: |
 
   Trigger for:
   - Preparing to open a pull request
-  - Requesting or re-requesting a Copilot/automated review
+  - Requesting an automated review
   - Finishing a feature or fix branch before hand-off
 
   DO NOT trigger for:
@@ -14,10 +14,9 @@ description: |
 
 # Self-Review Before PR
 
-Before opening a PR or requesting a Copilot review, review the **entire diff**
+Before opening a PR or requesting an automated review, review the **entire diff**
 yourself first (`git diff <base>..HEAD`). The goal is to catch as much as
-possible up front so review rounds stay short — every issue found here is a
-billed, slow Copilot round-trip avoided.
+possible up front so review rounds stay short.
 
 ## How
 
@@ -62,6 +61,6 @@ skills) before pushing. The React items below apply to the web's code.
 
 ## Why
 
-Copilot review is billed and slow to iterate. A few minutes reading the diff
-against this checklist removes most findings before they cost a review cycle,
-and keeps the remaining rounds focused on genuinely subtle issues.
+Every review round costs an agent's reading of the diff and a wait. A few minutes
+with this checklist removes most findings before they cost one, and keeps the
+remaining rounds focused on genuinely subtle issues.

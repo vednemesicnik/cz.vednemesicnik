@@ -1,6 +1,6 @@
 ---
 name: ship-issue
-description: Close out the implementation on this branch — review + auto-fix, open the PR, run the Copilot review loop, get CI green, then ask and land it. Use when the implementation on a feature branch is finished and needs a review pass, a pull request, and merging.
+description: Close out the implementation on this branch — review + auto-fix, open the PR, have the fixes read again, get CI green, then ask and land it. Use when the implementation on a feature branch is finished and needs a review pass, a pull request, and merging.
 argument-hint: [issue-number]
 allowed-tools: Bash(gh issue view:*), Bash(gh issue list:*), Bash(gh pr view:*), Bash(gh pr list:*), Bash(gh pr checks:*), Bash(git rev-parse:*), Bash(git branch:*), Bash(git status:*), Bash(git diff:*), Bash(git log:*), Bash(gh api repos/{owner}/{repo}/issues/*), Bash(gh api -X PATCH repos/{owner}/{repo}/issues/*)
 ---
@@ -53,7 +53,7 @@ cloud session), skip this.
 You are the **close-out stage** of the issue pipeline:
 `/discover-idea` → `/review-idea` → `/plan-issue` → `/implement-issue` → **`/ship-issue`** → `/next-issue`.
 
-Review → auto-fix → PR → Copilot loop → green CI → ask → merge. The review is
+Review → auto-fix → PR → second reading → green CI → ask → merge. The review is
 `review-implementation`'s, and the branch and merge rules are
 [docs/\_branching-model.md](../../../docs/_branching-model.md) — where this skill and that
 document disagree, the document wins. **Two human gates** exist — respect them.
@@ -148,30 +148,32 @@ Once the PR exists:
   match means the branch was built without `/plan-issue`, or from its parent's plan, which the
   other sub-issues still need — move on silently.
 
-### Phase C — Copilot review loop
+### Phase C — The second reading, and Copilot once
 
-Copilot is the automated reviewer, for both apps, and it **does not run by itself**.
+The review of record is the independent one, by the `implementation-reviewer` agent: Phase A on the
+whole diff, and here on what came after it. Copilot is a bonus: its reviews are not paid for, so
+one runs only while GitHub has free ones left.
 
-1. **Request it**:
+1. **Read the fixes independently, always**, whether Copilot runs or not. When commits followed
+   the Phase A report, send them back to the same agent (`SendMessage`, or a new one with the same
+   brief): do its findings still reproduce, and did a fix break anything. Fix what holds, and
+   repeat until a pass brings nothing worth fixing before the merge.
+2. **Ask Copilot once**, right after the PR opens:
    `gh api repos/{owner}/{repo}/pulls/<n>/requested_reviewers -X POST -f 'reviewers[]=copilot-pull-request-reviewer[bot]'`.
-   Confirm it registered in `gh api repos/{owner}/{repo}/issues/<n>/timeline` — a
-   `review_requested` event for `Copilot` — rather than re-posting: the reviewer list can be
-   empty while it is already reviewing.
-2. **When it does not register** (no event after one retry, a quota error, a re-request that
-   never shows up), do not wait on it: the `implementation-reviewer` pass from Phase A stands
-   in — run it again on any fix commits — then go to green CI and Gate 2, and say Copilot did
-   not run.
-3. **Poll**, capped, at a cadence scaled to the change (a few files ≈ 180 s, more → longer),
-   one monitor per event; don't report mid-round.
-4. **Address every comment.** When one flags a pattern, grep the whole diff and fix **all**
-   occurrences in one commit — Copilot flags only a subset. Fixes are normal append commits
-   with Conventional subjects.
-5. **Reply** to each thread in the thread's language, naming the fixing commit; **resolve** it
-   with GraphQL `resolveReviewThread`; push; and **re-request** the review (step 1).
-6. **Repeat** until a round brings no new comments and **unresolved threads == 0** — counted
-   over the full thread set (`reviewThreads(first: 100)` with `pageInfo.hasNextPage` checked),
-   not just this round's. A thread you push back on is replied to and left unresolved for the
-   user.
+   Look for a `review_requested` event for `Copilot` in
+   `gh api repos/{owner}/{repo}/issues/<n>/timeline`: the reviewer list can be empty while it is
+   already reviewing. **Never ask again**, neither when the request does not register nor after
+   fixes. Without the event, go on and say in the report that Copilot did not run.
+3. **When it registered**, poll for its one review, capped, at a cadence scaled to the change (a
+   few files ≈ 180 s, more → longer), one monitor per event. A review that has not come by the time
+   the checks are green and step 1 is done holds nothing back.
+4. **Address every comment of that review.** When one flags a pattern, grep the whole diff and
+   fix **all** occurrences in one commit — Copilot flags only a subset. Fixes are normal append
+   commits with Conventional subjects, and step 1 reads them.
+5. **Reply** to each thread in the thread's language, naming the fixing commit, and **resolve** it
+   with GraphQL `resolveReviewThread`, until **unresolved threads == 0** — counted over the full
+   thread set (`reviewThreads(first: 100)` with `pageInfo.hasNextPage` checked). A thread you push
+   back on is replied to and left unresolved for the user.
 
 `/code-review <PR#>` and `/code-review ultra <PR#>` are user-triggered and billed: offer them
 when the change warrants a second opinion, never launch them.
@@ -185,7 +187,8 @@ when the change warrants a second opinion, never launch them.
    feature branch — the workflows run only on PRs into `dev` and `main`, so there the gates
    run locally and the PR says so; on a PR into `dev` or `main` the same silence is an alarm:
    look before going further.
-2. **Report**: PR URL, checks, unresolved threads (0) or why Copilot did not run, acceptance
+2. **Report**: PR URL, checks, what the second reading found, whether Copilot ran and
+   its unresolved threads (0), acceptance
    criteria status, anything left open. Name the **direction** (feature/fix → `dev`, or onto
    its parent when stacked) and whether anything in "Open PRs, with their bases" is stacked on
    this branch.
