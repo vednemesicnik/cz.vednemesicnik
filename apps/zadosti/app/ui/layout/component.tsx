@@ -19,6 +19,8 @@ export type LayoutProps = {
    * focus and clicks stay in the dialog with no script to open it as a modal.
    */
   isInert?: boolean
+  /** The page's own address, where it is drawn at one that takes only a form. */
+  pageHref?: string
   /** The name in the top bar on a phone. */
   title: string
   /** The report the previous request left for this page. */
@@ -30,7 +32,7 @@ const mainStyle = css({ ...PAGE_COLUMN, ...TOAST_ROOM })
 /** A screen of the administration: Žádosti's panel beside the page, on the shared shell. */
 export function Layout(handle: Handle<LayoutProps>) {
   return () => {
-    let { active, children, frame, isInert, title, toast } = handle.props
+    let { active, children, frame, isInert, pageHref, title, toast } = handle.props
 
     return (
       <AppShell
@@ -40,7 +42,12 @@ export function Layout(handle: Handle<LayoutProps>) {
       >
         <main mix={mainStyle}>
           {children}
-          <PageToasts isUnderDialog={isInert} tallest={TALLEST_TOAST} toast={toast} />
+          <PageToasts
+            isUnderDialog={isInert}
+            pageHref={pageHref}
+            tallest={TALLEST_TOAST}
+            toast={toast}
+          />
         </main>
       </AppShell>
     )

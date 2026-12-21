@@ -11,6 +11,8 @@ export type UnsurePageProps = {
   about: 'queues' | 'request'
   active: PanelSection
   frame: AdminFrame
+  /** The page's own address, where an action that takes only a form answered with it. */
+  pageHref?: string
   title: string
 }
 
@@ -20,10 +22,10 @@ export type UnsurePageProps = {
  */
 export function UnsurePage(handle: Handle<UnsurePageProps>) {
   return () => {
-    let { about, active, frame, title } = handle.props
+    let { about, active, frame, pageHref, title } = handle.props
     return (
       <Document title={title}>
-        <Layout active={active} frame={frame} title={title}>
+        <Layout active={active} frame={frame} pageHref={pageHref} title={title}>
           <PageTitle>{title}</PageTitle>
           <MembershipUnsure about={about} retryHref={frame.retryHref} />
         </Layout>
