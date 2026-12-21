@@ -1,9 +1,9 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
-import { sql } from 'remix/data-table'
 import { describe, it } from 'remix/test'
 
 import { createIssueStore } from '../../data/issues.server.ts'
 import { createLinkStore } from '../../data/links.server.ts'
+import { artworkBatches } from '../../data/schema.generated.ts'
 import { drainRecordQueue } from '../../drive/record-queue.server.ts'
 import { articleLinkPath } from '../../domain/link.ts'
 import {
@@ -132,10 +132,10 @@ describe('closing an issue (12g)', () => {
       await seedArticle(app, issueId, 'Školní jídelna po roce')
       await seedBatch(app, first, issueId, { count: 3 })
       let approved = await seedBatch(app, first, issueId, { count: 2 })
-      await app.database.exec(
-        sql`UPDATE artwork_batches SET approved_at = ${'2026-11-20T09:00:00.000Z'},
-              consent_file_id = 'c-approved' WHERE id = ${approved.id}`,
-      )
+      await app.database.update(artworkBatches, approved.id, {
+        approved_at: '2026-11-20T09:00:00.000Z',
+        consent_file_id: 'c-approved',
+      })
 
       let text = textOf(await (await editor.get(CLOSE)).text())
       assert.ok(

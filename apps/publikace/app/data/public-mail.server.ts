@@ -1,9 +1,10 @@
 import type { Database } from 'remix/data-table'
-import { sql } from 'remix/data-table'
+import { gte } from 'remix/data-table'
 
 import { oneAtATime } from '@vednemesicnik/server-kit/database.server.ts'
 
 import { stamp } from '../domain/time.ts'
+import { publicMailLog } from './schema.generated.ts'
 import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 
 /**
@@ -33,11 +34,8 @@ export type PublicMailLog = {
 }
 
 export function createPublicMailLog(database: Database): PublicMailLog {
-  async function countSince(since: Temporal.Instant): Promise<number> {
-    let result = await database.exec(
-      sql`SELECT count(*) AS count FROM public_mail_log WHERE sent_at >= ${stamp(since)}`,
-    )
-    return Number(result.rows?.[0]?.['count'] ?? 0)
+  function countSince(since: Temporal.Instant): Promise<number> {
+    return database.count(publicMailLog, { where: gte(publicMailLog.sent_at, stamp(since)) })
   }
 
   async function insertRows(
@@ -46,10 +44,7 @@ export function createPublicMailLog(database: Database): PublicMailLog {
     at: Temporal.Instant,
   ): Promise<void> {
     for (let index = 0; index < count; index += 1) {
-      await database.exec(
-        sql`INSERT INTO public_mail_log (id, kind, sent_at)
-            VALUES (${newRowId()}, ${kind}, ${stamp(at)})`,
-      )
+      await database.create(publicMailLog, { id: newRowId(), kind, sent_at: stamp(at) })
     }
   }
 

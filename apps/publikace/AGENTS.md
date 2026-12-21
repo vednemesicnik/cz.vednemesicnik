@@ -84,6 +84,9 @@ pnpm typecheck        # tsc --noEmit
 pnpm test             # remix test --type server
 pnpm app:doctor       # remix doctor, strict: a warning fails it
 pnpm db:status        # remix db status — also db:migrate, db:rollback
+pnpm db:types         # write app/data/schema.generated.ts from the migrations
+pnpm db:down          # write the newest migration's down.sql
+pnpm db:rebuild       # write a table's rebuild from a draft of its new CREATE TABLE
 pnpm lint             # oxlint
 pnpm format           # oxfmt --write
 pnpm format:check
@@ -310,10 +313,9 @@ Their map is the repository's [docs/\_workflow-skills.md](../../docs/_workflow-s
 
 Mandatory conventions for Publikace's code. Read the relevant rule file before acting. They bind
 `apps/publikace` and the UI package it draws with, `packages/ui`
-([packages/ui/AGENTS.md](../../packages/ui/AGENTS.md)); the repository's shared rules (package
-versions, guidance examples, self-review before a PR, decide and inform) are in the root
-[AGENTS.md](../../AGENTS.md) § Agent Rules and bind Publikace as well, and the web's rules never
-apply here.
+([packages/ui/AGENTS.md](../../packages/ui/AGENTS.md)); the repository's shared rules are
+in the root [AGENTS.md](../../AGENTS.md) § Agent Rules and bind Publikace as well, and the web's
+rules never apply here.
 
 - **Comments** — whenever a comment is written or edited: `.agents/rules/comments/RULE.md`.
 - **One Topic per File** — adding an action to a controller, or a function or tests to a file that has
@@ -437,6 +439,35 @@ and of the kit's session storage, goes through `oneAtATime(database, …)` from
 `@vednemesicnik/server-kit/database.server.ts`. Nothing inside it waits on another call of it,
 nor on Drive, the Mailer or anything but the database: a store method wraps its own statement or
 transaction, and a helper it calls inside never wraps again.
+
+**A store queries through `app/data/schema.generated.ts`**, never by hand from an untyped row:
+data-table's `find`, `create`, `update` and `query(…)`, and a test sets its rows up with
+`database.create(<table>, …)`. `sql` is for what the builder has no words for (`ORDER BY rowid`,
+`EXISTS`, a left join), its rows read with `readTableRows()` or `readRow()` from the server kit's
+`row-reader.server.ts`. The file is written by `pnpm db:types`, never edited.
+
+**The typecheck reads neither SQL nor what a `create` leaves out.** After a change of the schema,
+search `sql` for the column's name, and give a new required column to every `create` and `upsert`
+of its table: they take a part of a row, so a missing one fails only when it runs. A row put into a
+variable first is typed there (`let row: ArticlesRow`), or a column it no longer has passes too.
+
+**A table keyed by something else than `id` is read by an object**: `find(printHandoffs,
+{ issue_id })`, and the same for `update` and `delete`. A bare string is for the tables whose key
+is `id`.
+
+**A test's stored boolean is `true`, not `1`.** `assert` compares values of any type, so an
+`assert.equal(batch.is_exact_consent, 1)` passes the typecheck and fails when it runs.
+
+**A comparison in `where` is a call, not an object.** `where: { sent_at: { lt: … } }` passes the
+typecheck and fails when it runs; `where: lt(publicMailLog.sent_at, …)` is the one that works.
+
+**A left join's columns are typed as never `null`**, so one stays in SQL and `readRow()` reads it.
+
+**`updateMany` and `deleteMany` refuse an empty `where`**, as `where: {}` is, and only when they run.
+A condition that every row happens to meet is not refused.
+
+**`update` throws when the row is gone; `updateMany` changes nothing.** What may meet a row a job or
+another request has taken meanwhile uses `updateMany`.
 
 **SQLite triggers mark the record, not the controllers.** `20261130120000_record_queue` marks an
 issue's Evidence or the Registr in the same transaction as the change, on the columns the record

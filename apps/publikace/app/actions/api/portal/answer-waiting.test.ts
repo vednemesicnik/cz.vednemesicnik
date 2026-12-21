@@ -2,7 +2,6 @@ import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { WAITING_BODY_LIMIT } from '@vednemesicnik/server-kit/portal-waiting.server.ts'
 import { signEnvelope } from '@vednemesicnik/server-kit/signed-envelope.server.ts'
 import type { MembershipAnswer } from '@vednemesicnik/server-kit/sign-in/group-membership.server.ts'
-import { sql } from 'remix/data-table'
 import { describe, it } from 'remix/test'
 
 import { appOrigin, type Environment } from '../../../auth/environment.server.ts'
@@ -10,6 +9,7 @@ import { createProofreadersStore } from '../../../data/proofreaders.server.ts'
 import { now, stamp } from '../../../domain/time.ts'
 import { createArticleStore } from '../../../data/articles.server.ts'
 import { createArtworkStore } from '../../../data/artworks.server.ts'
+import { artworkBatches, issues } from '../../../data/schema.generated.ts'
 import {
   createTestApp,
   seedAdmin,
@@ -96,11 +96,12 @@ async function seedBatchReply(
   at: Temporal.Instant,
 ) {
   let batch = await seedBatch(app, article, issueId)
-  await app.database.exec(
-    sql`UPDATE artwork_batches SET reply_message_id = 'm-batch', reply_received_at = ${stamp(at)},
-          reply_text = ${REPLY}, is_exact_consent = 0
-        WHERE id = ${batch.id}`,
-  )
+  await app.database.update(artworkBatches, batch.id, {
+    is_exact_consent: false,
+    reply_message_id: 'm-batch',
+    reply_received_at: stamp(at),
+    reply_text: REPLY,
+  })
 }
 
 /** Hands the article over to proofreading at `at`. */
@@ -154,12 +155,12 @@ describe('the answer to Portál (POST /api/v1/portal/waiting)', () => {
     }
   })
 
-  it('logs the caller and the outcome, never the address', async (t) => {
+  it('logs the caller and the outcome, never the address', async (testContext) => {
     let { app } = await setup((email) => (email === TOMAS ? MEMBER : NOT_MEMBER))
     try {
       await seedProofreaders(app, (email) => (email === JAKUB ? MEMBER : NOT_MEMBER))
       let lines: string[] = []
-      t.mock.method(console, 'log', (line: unknown) => {
+      testContext.mock.method(console, 'log', (line: unknown) => {
         lines.push(String(line))
       })
       await ask(app, MARIE)
@@ -318,9 +319,7 @@ describe('the answer to Portál (POST /api/v1/portal/waiting)', () => {
     let { app } = await setup()
     try {
       let closed = await seedIssue(app, 'VDM_2026_5')
-      await app.database.exec(
-        sql`UPDATE issues SET closed_at = ${stamp(now())} WHERE id = ${closed}`,
-      )
+      await app.database.update(issues, closed, { closed_at: stamp(now()) })
       await seedIssue(app, 'VDM_2026_8', { isComplete: false })
       assert.deepEqual(await cardsOf(await ask(app, MARIE)), [
         { count: 0, href: `${ORIGIN}/review`, kind: 'review' },
@@ -328,9 +327,7 @@ describe('the answer to Portál (POST /api/v1/portal/waiting)', () => {
 
       await seedIssue(app, 'VDM_2026_6')
       let newer = await seedIssue(app, 'VDM_2026_7')
-      await app.database.exec(
-        sql`UPDATE issues SET started_at = ${stamp(now())} WHERE id = ${newer}`,
-      )
+      await app.database.update(issues, newer, { started_at: stamp(now()) })
       let [card] = (await cardsOf(await ask(app, MARIE))) as { href: string }[]
       assert.equal(card?.href, `${ORIGIN}/issues/VDM_2026_7`)
     } finally {

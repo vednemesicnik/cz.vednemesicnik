@@ -802,7 +802,7 @@ export default function createReviewController(
           }),
         ]
         /* Stable, so each kind keeps its own order where two replies came at the same moment. */
-        items.sort((a, b) => Temporal.Instant.compare(a.at, b.at))
+        items.sort((one, other) => Temporal.Instant.compare(one.at, other.at))
         /* The card just decided or answered stays where it was but no longer waits, so it counts
            nowhere, as in the panel (`13b`, `13e`). */
         let waiting = items.filter((item) => !item.isSettled)

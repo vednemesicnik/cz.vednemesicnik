@@ -4,6 +4,7 @@ import type { Session, SessionStorage } from 'remix/session'
 import { createSession } from 'remix/session'
 
 import { oneAtATime } from '../database.server.ts'
+import { readRow } from '../row-reader.server.ts'
 import { stamp } from '../stamp.ts'
 
 /** What an app hands its session store: its policy, and a clock for the tests. */
@@ -106,10 +107,13 @@ export function createSqliteSessionStorage(
       let row = result.rows?.[0]
       if (row === undefined) return createSession()
 
+      let text = readRow('sessions', row).text('data')
       let data
       try {
-        data = JSON.parse(String(row['data'])) as Session['data']
+        data = JSON.parse(text) as Session['data']
       } catch {
+        /* The session ends: the person signs in again, where an error would refuse that browser
+           every page until the row expires. */
         return createSession()
       }
 

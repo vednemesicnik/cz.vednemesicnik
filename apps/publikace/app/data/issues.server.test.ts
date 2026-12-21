@@ -1,9 +1,9 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
-import { sql } from 'remix/data-table'
 import { describe, it } from 'remix/test'
 
 import { createTestApp } from '../test-app.server.ts'
 import { createIssueStore } from './issues.server.ts'
+import { issues } from './schema.generated.ts'
 
 const STARTED = {
   startedByEmail: 'marie@vednemesicnik.test',
@@ -90,8 +90,10 @@ describe('the issue store', () => {
         }
         await store.complete(result.issue.id, at(day))
       }
-      await app.database.exec(
-        sql`UPDATE issues SET closed_at = ${'2026-11-10T09:00:00.000Z'} WHERE name = 'VDM_2026_5'`,
+      await app.database.updateMany(
+        issues,
+        { closed_at: '2026-11-10T09:00:00.000Z' },
+        { where: { name: 'VDM_2026_5' } },
       )
 
       let names = (await store.list()).map((issue) => issue.name)

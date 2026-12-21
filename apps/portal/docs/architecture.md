@@ -150,7 +150,9 @@ stored as enums, as in Žádosti and Úkoly.
 Every row with an `id` but a session's is keyed by a CUID the app makes (`newRowId()`) and every reference to one
 is text, as the
 server kit's [docs/migrations.md](../../../packages/server-kit/docs/migrations.md) § Writing the
-SQL says for every Remix app; the order of writing is `rowid`, never the ID (#1537).
+SQL says for every Remix app; the order of writing is `rowid`, never the ID (#1537). The
+migrations are the schema's one source: `app/data/schema.generated.ts` describes the tables and
+their rows to the code and is written from them, and a test fails while it differs.
 
 ```mermaid
 erDiagram

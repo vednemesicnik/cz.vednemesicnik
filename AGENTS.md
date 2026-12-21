@@ -271,7 +271,7 @@ see a change and the rules that bind its code.
 - `.agents/skills/plan-issue/SKILL.md` — plan-mode implementation plan, saved to `~/.claude/plans/plan-issue-<n>-<slug>.md`.
 - `.agents/skills/implement-issue/SKILL.md` — execute the approved plan on a feature branch; stops before the PR.
 - `.agents/skills/review-implementation/SKILL.md` — the pre-PR review on its own (report-only), by the `implementation-reviewer` agent.
-- `.agents/skills/ship-issue/SKILL.md` — review, PR, Copilot loop, green CI, then ask and merge.
+- `.agents/skills/ship-issue/SKILL.md` — review, PR, a second reading of the fixes, green CI, then ask and merge.
 - `.agents/skills/next-issue/SKILL.md` — after the merge: aftermath, handoff, pick the next issue.
 - `.agents/skills/release-pr/SKILL.md` — cut a release: the `dev → main` PR, the deploy, the back-merge.
 
@@ -320,7 +320,7 @@ Mandatory conventions. Read the relevant rule file before acting. A rule is one 
 convention with a single trigger; guidance made of several references for one body of work,
 such as building UI, is a skill (log 0014).
 
-**A rule binds the folder it sits in.** The four below, in `.agents/rules/`, bind the whole
+**A rule binds the folder it sits in.** The five below, in `.agents/rules/`, bind the whole
 repository. Each application's own rules sit in `apps/<app>/.agents/rules/` and bind its code
 only — the web's (`one-function-per-file`, `functional-style`, …) never apply to Publikace, nor
 Publikace's to the web. Each application's guide lists its rules. The shared packages, Žádosti,
@@ -338,9 +338,16 @@ Applies when writing or editing a rule, a skill, or the conventions in an `AGENT
 
 Read `.agents/rules/generic-guidance-examples/RULE.md` before acting.
 
+### Naming: No Abbreviations
+
+Applies when naming any variable, function parameter, function, object, import alias or
+callback argument, in every app and package.
+
+Read `.agents/rules/naming-no-abbreviations/RULE.md` before acting.
+
 ### Self-Review Before PR
 
-Applies when opening a pull request or requesting an automated/Copilot review.
+Applies when opening a pull request or requesting an automated review.
 
 Read `.agents/rules/self-review-before-pr/RULE.md` before acting.
 

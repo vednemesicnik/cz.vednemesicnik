@@ -1,12 +1,12 @@
 import type { Database } from 'remix/data-table'
-import { sql } from 'remix/data-table'
 import { oneAtATime } from '@vednemesicnik/server-kit/database.server.ts'
 
 import { stamp } from '../domain/time.ts'
 import { type AttemptSent, dropAttempt, hasLiveEvent } from './calendar-events.server.ts'
-import { DELETE_PENDING } from './event-delete.server.ts'
+import { inviteesOf } from './invitees.server.ts'
 import { move, stateIn } from './meeting-moves.server.ts'
 import type { PendingEmail, WriteNotice } from './meetings.server.ts'
+import { calendarEvents, meetings } from './schema.generated.ts'
 
 export type CancelResult =
   /** `cancellations` is empty when the meeting invites nobody but its organiser. */
@@ -54,17 +54,17 @@ export function cancelMeeting(
   writeNotice: WriteNotice,
 ): Promise<CancelResult> {
   return oneAtATime(database, () =>
-    database.transaction(async (db): Promise<CancelResult> => {
+    database.transaction(async (transaction): Promise<CancelResult> => {
       /* Asked before the move, which would take a confirmed meeting too and leave its event in
          the calendar. */
-      let state = await stateIn(db, key, at)
+      let state = await stateIn(transaction, key, at)
       if (state !== 'voting' && state !== 'pick') return { status: 'not-open' }
-      if (await hasLiveEvent(db, key, dropping)) return { status: 'confirming' }
+      if (await hasLiveEvent(transaction, key, dropping)) return { status: 'confirming' }
 
-      if (dropping !== null) await dropAttempt(db, key, dropping)
-      await move(db, key, 'cancelled', at, sql`, cancelled_at = ${stamp(at)}`)
+      if (dropping !== null) await dropAttempt(transaction, key, dropping)
+      await move(transaction, key, 'cancelled', at, { cancelled_at: stamp(at) })
       return {
-        cancellations: await writeCancellations(db, key, at, writeNotice),
+        cancellations: await writeCancellations(transaction, key, at, writeNotice),
         status: 'cancelled',
       }
     }),
@@ -86,24 +86,19 @@ export function finishCancellation(
   writeNotice: WriteNotice,
 ): Promise<FinishResult> {
   return oneAtATime(database, () =>
-    database.transaction(async (db): Promise<FinishResult> => {
-      let found = await db.exec(
-        sql`SELECT delete_sent_at, deleted_at, ${DELETE_PENDING} AS is_pending FROM calendar_events
-          WHERE meeting_key = ${key} AND event_id = ${eventId} AND status = 'created'`,
-      )
-      let row = found.rows?.[0]
-      if (row === undefined) return { status: 'not-open' }
-      let isLastSent = row['delete_sent_at'] === stamp(sentAt)
-      let state = await stateIn(db, key, at)
-      if (state === 'confirmed' && row['deleted_at'] === null) {
-        if (known === 'read' && !(isLastSent && row['is_pending'] === 1)) {
+    database.transaction(async (transaction): Promise<FinishResult> => {
+      let row = await transaction.findOne(calendarEvents, {
+        where: { event_id: eventId, meeting_key: key, status: 'created' },
+      })
+      if (row === null) return { status: 'not-open' }
+      let isLastSent = row.delete_sent_at === stamp(sentAt)
+      let state = await stateIn(transaction, key, at)
+      if (state === 'confirmed' && row.deleted_at === null) {
+        if (known === 'read' && !(isLastSent && row.delete_failed_at === null)) {
           return { status: 'not-open' }
         }
-        await db.exec(
-          sql`UPDATE calendar_events SET deleted_at = ${stamp(at)}
-            WHERE meeting_key = ${key} AND event_id = ${eventId}`,
-        )
-        await move(db, key, 'cancelled', at, sql`, cancelled_at = ${stamp(sentAt)}`)
+        await transaction.update(calendarEvents, row.id, { deleted_at: stamp(at) })
+        await move(transaction, key, 'cancelled', at, { cancelled_at: stamp(sentAt) })
       } else if (state !== 'cancelled' || known === 'read') {
         return { status: 'not-open' }
       }
@@ -111,7 +106,7 @@ export function finishCancellation(
       if (known !== 'gone' || !isLastSent) {
         return { cancellations: [], status: 'cancelled', toldBy: 'calendar' }
       }
-      let cancellations = await writeCancellations(db, key, at, writeNotice)
+      let cancellations = await writeCancellations(transaction, key, at, writeNotice)
       return { cancellations, status: 'cancelled', toldBy: 'app' }
     }),
   )
@@ -119,29 +114,25 @@ export function finishCancellation(
 
 /** Writes one cancellation e-mail for everybody invited but the organiser, inside the caller's transaction. */
 async function writeCancellations(
-  db: Database,
+  transaction: Database,
   key: string,
   at: Temporal.Instant,
   writeNotice: WriteNotice,
 ): Promise<PendingEmail[]> {
-  let found = await db.exec(
-    sql`SELECT invitees.id, invitees.email, people.kind, meetings.organiser_email
-      FROM invitees JOIN people ON people.email = invitees.email
-      JOIN meetings ON meetings.key = invitees.meeting_key
-      WHERE meetings.key = ${key} AND invitees.email <> meetings.organiser_email
-      ORDER BY invitees.rowid`,
-  )
+  let organiser = (await transaction.find(meetings, { key }))?.organiser_email
+  if (organiser === undefined) return []
   let cancellations: PendingEmail[] = []
-  for (let row of found.rows ?? []) {
+  for (let invitee of await inviteesOf(transaction, key)) {
+    if (invitee.email === organiser) continue
     cancellations.push(
-      await writeNotice(db, {
+      await writeNotice(transaction, {
         at,
-        email: String(row['email']),
-        inviteeId: String(row['id']),
-        isGuest: row['kind'] === 'guest',
+        email: invitee.email,
+        inviteeId: invitee.id,
+        isGuest: invitee.kind === 'guest',
         key,
         kind: 'cancellation',
-        organiser: String(row['organiser_email']),
+        organiser,
       }),
     )
   }

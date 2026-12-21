@@ -1,11 +1,11 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
-import { sql } from 'remix/data-table'
 import { describe, it } from 'remix/test'
 
 import { appOrigin } from '../../../auth/environment.server.ts'
 import { newKey } from '@vednemesicnik/server-kit/key.server.ts'
 import { testRowId } from '../../../test-row-id.ts'
 import { createJobRunStore } from '../../../data/job-runs.server.ts'
+import { articleAuthors, articles, commentDigests, issues } from '../../../data/schema.generated.ts'
 import { ARTICLE_COMMENTS_JOB, readCommentDigestRun } from '../../../domain/article-comments.ts'
 import {
   createTestApp,
@@ -69,11 +69,8 @@ function report(app: TestApp, runKey: string, fields: Record<string, unknown> = 
   })
 }
 
-async function digestOf(app: TestApp, articleId: string) {
-  let result = await app.database.exec(
-    sql`SELECT * FROM comment_digests WHERE article_id = ${articleId}`,
-  )
-  return result.rows?.[0]
+function digestOf(app: TestApp, articleId: string) {
+  return app.database.find(commentDigests, { article_id: articleId })
 }
 
 describe('the API of Article_Comments', () => {
@@ -127,24 +124,21 @@ describe('the API of Article_Comments', () => {
       let open = await seedIssue(app, 'VDM_2003_1')
       let article = await seedArticle(app, open)
       let removed = await seedArticle(app, open, 'Odebraný článek')
-      await app.database.exec(
-        sql`UPDATE articles SET removed_at = '2026-11-20T10:00:00.000Z'
-            WHERE id = ${removed.articleId}`,
-      )
-      await app.database.exec(
-        sql`INSERT INTO article_authors (article_id, position, name, email)
-            VALUES (${article.articleId}, 2, 'Jan Novotný', 'j.novotny@external.test')`,
-      )
+      await app.database.update(articles, removed.articleId, {
+        removed_at: '2026-11-20T10:00:00.000Z',
+      })
+      await app.database.create(articleAuthors, {
+        article_id: article.articleId,
+        email: 'j.novotny@external.test',
+        name: 'Jan Novotný',
+        position: 2,
+      })
       let closed = await seedIssue(app, 'VDM_2003_2')
       await seedArticle(app, closed)
-      await app.database.exec(
-        sql`UPDATE issues SET closed_at = '2026-11-20T10:00:00.000Z' WHERE id = ${closed}`,
-      )
+      await app.database.update(issues, closed, { closed_at: '2026-11-20T10:00:00.000Z' })
       let binned = await seedIssue(app, 'VDM_2003_3')
       await seedArticle(app, binned)
-      await app.database.exec(
-        sql`UPDATE issues SET removed_at = '2026-11-20T10:00:00.000Z' WHERE id = ${binned}`,
-      )
+      await app.database.update(issues, binned, { removed_at: '2026-11-20T10:00:00.000Z' })
 
       let claimed = await claim(app)
       assert.deepEqual(claimed.articles, [
@@ -161,9 +155,7 @@ describe('the API of Article_Comments', () => {
 
       /* The lease holds the article from another run for ten minutes, then lets it go. */
       assert.deepEqual((await claim(app)).articles, [])
-      await app.database.exec(
-        sql`UPDATE comment_digests SET claimed_at = '2026-11-18T09:00:00.000Z'`,
-      )
+      await app.database.query(commentDigests).update({ claimed_at: '2026-11-18T09:00:00.000Z' })
       assert.equal((await claim(app)).articles.length, 1)
     } finally {
       await app.close()
@@ -179,7 +171,7 @@ describe('the API of Article_Comments', () => {
       let omitted = await seedArticle(app, issueId, 'Noční autobusy')
 
       let { runKey } = await claim(app)
-      let claimedAt = (await digestOf(app, told.articleId))?.['claimed_at']
+      let claimedAt = (await digestOf(app, told.articleId))?.claimed_at
       let response = await report(app, runKey, {
         articles: [
           { articleId: told.articleId, suggestionHashes: ['a1', 'b2'] },
@@ -200,13 +192,13 @@ describe('the API of Article_Comments', () => {
       })
 
       let row = await digestOf(app, told.articleId)
-      assert.equal(row?.['reported_until'], claimedAt)
-      assert.equal(row?.['suggestion_hashes'], '["a1","b2"]')
-      assert.equal(row?.['claim_key'], null)
+      assert.equal(row?.reported_until, claimedAt)
+      assert.equal(row?.suggestion_hashes, '["a1","b2"]')
+      assert.equal(row?.claim_key, null)
       for (let kept of [unconfirmed, omitted]) {
         let keptRow = await digestOf(app, kept.articleId)
-        assert.equal(keptRow?.['reported_until'], null)
-        assert.equal(keptRow?.['claim_key'], null)
+        assert.equal(keptRow?.reported_until, null)
+        assert.equal(keptRow?.claim_key, null)
       }
 
       let latest = await createJobRunStore(app.database).latest(ARTICLE_COMMENTS_JOB)

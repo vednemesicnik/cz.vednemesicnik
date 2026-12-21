@@ -1,9 +1,10 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
-import { sql } from 'remix/data-table'
 import { describe, it } from 'remix/test'
 
 import { createArticleStore } from '../../data/articles.server.ts'
 import { createProofreadersStore } from '../../data/proofreaders.server.ts'
+import { articleAuthors, articles as articlesTable, issues } from '../../data/schema.generated.ts'
+import { now, stamp } from '../../domain/time.ts'
 import {
   createTestApp,
   seedAdmin,
@@ -195,8 +196,8 @@ describe('the page Korektura (15a, 15b, 15e)', () => {
         /<div data-empty-state="" class="[^"]+"><p data-empty-state-text="" class="[^"]+">Žádný článek teď nečeká na korekturu\.<\/p><\/div>/,
       )
 
-      await app.database.exec(sql`DELETE FROM article_authors`)
-      await app.database.exec(sql`DELETE FROM articles`)
+      await app.database.query(articleAuthors).delete()
+      await app.database.query(articlesTable).delete()
       let empty = textOf(await (await proofreader.get(PAGE)).text())
       assert.ok(empty.includes('Nic ke korektuře'))
       assert.ok(empty.includes('Až šéfredakce předá článek ke korektuře, objeví se tady.'))
@@ -217,9 +218,7 @@ describe('the page Korektura (15a, 15b, 15e)', () => {
       assert.equal(linked.status, 303)
       assert.equal(linked.headers.get('Location'), `${PAGE}#article-${articleId}`)
 
-      await app.database.exec(
-        sql`UPDATE issues SET closed_at = ${new Date().toISOString()} WHERE id = ${issueId}`,
-      )
+      await app.database.update(issues, issueId, { closed_at: stamp(now()) })
       let closed = textOf(await (await proofreader.get(`${PAGE}?article=${articleId}`)).text())
       assert.ok(closed.includes('„Kavárna v knihovně“ Vydání VDM_2026_6 je uzavřené.'))
       /* Only a handed-over article was ever in a digest: an ID tried by hand learns nothing. */
@@ -339,9 +338,7 @@ describe('taking and cancelling proofreading (15d)', () => {
         'Korektura už probíhá. od 21. 11. · Jakub Novák',
       )
 
-      await app.database.exec(
-        sql`UPDATE issues SET closed_at = ${new Date().toISOString()} WHERE id = ${issueId}`,
-      )
+      await app.database.update(issues, issueId, { closed_at: stamp(now()) })
       await proofreader.post(takePath(articleId), { shown: 'writing' }, PAGE)
       assert.equal(
         statusText(await (await proofreader.get(PAGE)).text()),

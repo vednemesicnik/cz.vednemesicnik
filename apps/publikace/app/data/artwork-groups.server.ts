@@ -1,13 +1,22 @@
-import type { Database } from 'remix/data-table'
-import { sql } from 'remix/data-table'
+import type { Database, DataManipulationResult } from 'remix/data-table'
+import { and, eq, isNull, ne, notNull, or, sql } from 'remix/data-table'
 
 import { oneAtATime } from '@vednemesicnik/server-kit/database.server.ts'
+import { readRow, readTableRows } from '@vednemesicnik/server-kit/row-reader.server.ts'
 
 import type { ArticleFolderKind } from '../domain/article-folders.ts'
 import type { Link } from '../domain/link.ts'
-import { parseStamp, stamp } from '../domain/time.ts'
+import { optionalInstant, stamp } from '../domain/time.ts'
 import type { MissingFolders } from './articles.server.ts'
 import { insertLink, toLink } from './links.server.ts'
+import {
+  artworkBatches,
+  artworkGroups,
+  type ArtworkGroupsRow,
+  artworks,
+  issues,
+  links,
+} from './schema.generated.ts'
 import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 
 /**
@@ -135,173 +144,159 @@ export type GroupStore = {
   unmarkRemoved(id: string, at: Temporal.Instant): Promise<void>
 }
 
-type Row = Record<string, unknown>
+/** The column each file's ID is in. */
+const FILE_COLUMNS = {
+  'artworks-folder': 'artworks_folder_id',
+  folder: 'folder_id',
+  'licences-folder': 'licences_folder_id',
+  meta: 'meta_file_id',
+} as const satisfies Record<GroupDriveFileKind, keyof ArtworkGroupsRow>
 
-const EPOCH = Temporal.Instant.fromEpochMilliseconds(0)
+/** The column that says since when a folder is missing (`12j`); `article` is the group's own. */
+const MISSING_COLUMNS = {
+  article: 'folder_missing_at',
+  artworks: 'artworks_folder_missing_at',
+  licences: 'licences_folder_missing_at',
+} as const satisfies Record<ArticleFolderKind, keyof ArtworkGroupsRow>
 
-function text(value: unknown): string | null {
-  return typeof value === 'string' ? value : null
-}
-
-export function toGroup(row: Row): GroupRow {
+function toGroup(row: ArtworkGroupsRow): GroupRow {
   return {
-    artworksFolderId: text(row['artworks_folder_id']),
-    cleanupAt: parseStamp(row['cleanup_at']),
-    createdAt: parseStamp(row['created_at']),
-    folderId: text(row['folder_id']),
-    formKey: String(row['form_key']),
-    id: String(row['id']),
-    issueId: String(row['issue_id']),
-    licencesFolderId: text(row['licences_folder_id']),
-    metaFileId: text(row['meta_file_id']),
+    artworksFolderId: row.artworks_folder_id,
+    cleanupAt: optionalInstant(row.cleanup_at),
+    createdAt: optionalInstant(row.created_at),
+    folderId: row.folder_id,
+    formKey: row.form_key,
+    id: row.id,
+    issueId: row.issue_id,
+    licencesFolderId: row.licences_folder_id,
+    metaFileId: row.meta_file_id,
     missing: {
-      article: parseStamp(row['folder_missing_at']),
-      artworks: parseStamp(row['artworks_folder_missing_at']),
-      licences: parseStamp(row['licences_folder_missing_at']),
+      article: optionalInstant(row.folder_missing_at),
+      artworks: optionalInstant(row.artworks_folder_missing_at),
+      licences: optionalInstant(row.licences_folder_missing_at),
     },
-    name: String(row['name']),
-    note: text(row['note']) ?? '',
-    removedAt: parseStamp(row['removed_at']),
-    startedAt: parseStamp(row['started_at']) ?? EPOCH,
+    name: row.name,
+    note: row.note,
+    removedAt: optionalInstant(row.removed_at),
+    startedAt: Temporal.Instant.from(row.started_at),
   }
 }
 
-async function byId(db: Database, id: string): Promise<GroupRow | null> {
-  let result = await db.exec(sql`SELECT * FROM artwork_groups WHERE id = ${id}`)
-  let row = result.rows?.[0]
-  return row === undefined ? null : toGroup(row)
-}
-
-async function byFormKey(db: Database, formKey: string): Promise<GroupRow | null> {
-  let result = await db.exec(sql`SELECT * FROM artwork_groups WHERE form_key = ${formKey}`)
-  let row = result.rows?.[0]
-  return row === undefined ? null : toGroup(row)
+/** The `count` of every issue in a query grouped by `issue_id`. */
+function countsOf(result: DataManipulationResult): Map<string, number> {
+  return new Map(
+    (result.rows ?? []).map((row) => {
+      let counted = readRow('artwork_groups', row)
+      return [counted.text('issue_id'), counted.integer('count')]
+    }),
+  )
 }
 
 export function createGroupStore(database: Database): GroupStore {
   return {
     async abandonedAttempts() {
+      /* In SQL, because the builder has no `rowid`, the order the attempts were written in. */
       let result = await database.exec(
         sql`SELECT * FROM artwork_groups WHERE created_at IS NULL ORDER BY rowid`,
       )
-      return (result.rows ?? []).map(toGroup)
+      return readTableRows(artworkGroups, result).map(toGroup)
     },
 
     async clearMissing(id, kinds) {
-      /* One statement per column, which a template cannot bind as a name. */
-      if (kinds.includes('article')) {
+      for (let kind of kinds) {
         await oneAtATime(database, () =>
-          database.exec(sql`UPDATE artwork_groups SET folder_missing_at = NULL WHERE id = ${id}`),
-        )
-      }
-      if (kinds.includes('artworks')) {
-        await oneAtATime(database, () =>
-          database.exec(
-            sql`UPDATE artwork_groups SET artworks_folder_missing_at = NULL WHERE id = ${id}`,
-          ),
-        )
-      }
-      if (kinds.includes('licences')) {
-        await oneAtATime(database, () =>
-          database.exec(
-            sql`UPDATE artwork_groups SET licences_folder_missing_at = NULL WHERE id = ${id}`,
-          ),
+          database.updateMany(artworkGroups, { [MISSING_COLUMNS[kind]]: null }, { where: { id } }),
         )
       }
     },
 
     commit(id, at) {
       return oneAtATime(database, () =>
-        database.transaction(async (db) => {
-          await db.exec(
-            sql`UPDATE artwork_groups SET created_at = ${stamp(at)}, cleanup_at = NULL
-              WHERE id = ${id} AND created_at IS NULL`,
+        database.transaction(async (transaction) => {
+          await transaction.updateMany(
+            artworkGroups,
+            { cleanup_at: null, created_at: stamp(at) },
+            { where: { created_at: null, id } },
           )
-          let row = await byId(db, id)
-          if (row === null || row.createdAt === null) throw new Error('The group was not written.')
-          let existing = await db.exec(sql`SELECT id FROM links WHERE group_id = ${id}`)
-          if ((existing.rows ?? []).length === 0) {
-            await insertLink(db, {
+          let row = await transaction.find(artworkGroups, id)
+          if (row === null) throw new Error('The group was not written.')
+          if ((await transaction.count(links, { where: { group_id: id } })) === 0) {
+            await insertLink(transaction, {
               articleId: null,
               at,
               groupId: id,
-              issueId: row.issueId,
+              issueId: row.issue_id,
               kind: 'artworks',
             })
           }
-          return row
+          return toGroup(row)
         }),
       )
     },
 
     async discard(id) {
       await oneAtATime(database, () =>
-        database.exec(sql`DELETE FROM artwork_groups WHERE id = ${id} AND created_at IS NULL`),
+        database.deleteMany(artworkGroups, { where: { created_at: null, id } }),
       )
     },
 
     edit(input) {
       return oneAtATime(database, () =>
-        database.transaction(async (db) => {
-          let row = await byId(db, input.id)
-          if (row === null || row.createdAt === null || row.removedAt !== null) {
+        database.transaction(async (transaction) => {
+          let row = await transaction.find(artworkGroups, input.id)
+          if (row === null || row.created_at === null || row.removed_at !== null) {
             return { kind: 'gone' }
           }
-          let issue = await db.exec(
-            sql`SELECT name, closed_at FROM issues WHERE id = ${row.issueId}`,
-          )
-          let issueRow = issue.rows?.[0]
-          if (issueRow === undefined) return { kind: 'gone' }
-          if (issueRow['closed_at'] != null) {
-            return { issueName: String(issueRow['name']), kind: 'closed' }
-          }
+          let issue = await transaction.find(issues, row.issue_id)
+          if (issue === null) return { kind: 'gone' }
+          if (issue.closed_at !== null) return { issueName: issue.name, kind: 'closed' }
           if (row.name !== input.shownName || row.note !== input.shownNote) {
             return { kind: 'changed-meanwhile' }
           }
-          let taken = await db.exec(
-            sql`SELECT id FROM artwork_groups
-              WHERE issue_id = ${row.issueId} AND name_key = ${input.nameKey}
-                AND removed_at IS NULL AND id <> ${input.id}`,
-          )
+          let taken = await transaction.count(artworkGroups, {
+            where: and(
+              eq(artworkGroups.issue_id, issue.id),
+              eq(artworkGroups.name_key, input.nameKey),
+              isNull(artworkGroups.removed_at),
+              ne(artworkGroups.id, input.id),
+            ),
+          })
           /* A failed attempt waiting for its cleanup holds its name in the index too. */
-          if ((taken.rows ?? []).length > 0) return { kind: 'name-taken' }
-          await db.exec(
-            sql`UPDATE artwork_groups SET name = ${input.name}, name_key = ${input.nameKey},
-                note = ${input.note}
-              WHERE id = ${input.id}`,
-          )
-          if (input.metaFileId !== undefined) {
-            await db.exec(
-              sql`UPDATE artwork_groups SET meta_file_id = ${input.metaFileId} WHERE id = ${input.id}`,
-            )
-          }
+          if (taken > 0) return { kind: 'name-taken' }
+          await transaction.update(artworkGroups, input.id, {
+            meta_file_id: input.metaFileId ?? row.meta_file_id,
+            name: input.name,
+            name_key: input.nameKey,
+            note: input.note,
+          })
           return { kind: 'saved' }
         }),
       )
     },
 
-    findByFormKey(formKey) {
-      return byFormKey(database, formKey)
+    async findByFormKey(formKey) {
+      let row = await database.findOne(artworkGroups, { where: { form_key: formKey } })
+      return row === null ? null : toGroup(row)
     },
 
-    findById(id) {
-      return byId(database, id)
+    async findById(id) {
+      let row = await database.find(artworkGroups, id)
+      return row === null ? null : toGroup(row)
     },
 
     async countsByIssue() {
+      /* In SQL, because the builder has no count per group. */
       let result = await database.exec(
         sql`SELECT issue_id, count(*) AS count FROM artwork_groups
             WHERE created_at IS NOT NULL AND removed_at IS NULL GROUP BY issue_id`,
       )
-      let counts = new Map<string, number>()
-      for (let row of result.rows ?? []) counts.set(String(row['issue_id']), Number(row['count']))
-      return counts
+      return countsOf(result)
     },
 
     async missingCountsByIssue() {
       /* A group's three folders are one Callout, so one item (`12j`). With the issue folder in
          the bin its one Callout stands for every folder in it, so the groups are not counted
-         beside it. */
+         beside it. In SQL, because the builder has no count per group. */
       let result = await database.exec(
         sql`SELECT issue_id, count(*) AS count FROM artwork_groups
             WHERE created_at IS NOT NULL AND removed_at IS NULL
@@ -311,13 +306,13 @@ export function createGroupStore(database: Database): GroupStore {
                 OR licences_folder_missing_at IS NOT NULL)
             GROUP BY issue_id`,
       )
-      let counts = new Map<string, number>()
-      for (let row of result.rows ?? []) counts.set(String(row['issue_id']), Number(row['count']))
-      return counts
+      return countsOf(result)
     },
 
     async listByIssue(issueId) {
-      let groups = await database.exec(
+      /* In SQL, because the builder has neither a subquery nor `rowid`, which tells two groups of
+         one moment apart. */
+      let result = await database.exec(
         sql`SELECT g.*,
               (SELECT count(*) FROM artworks a JOIN artwork_batches b ON b.id = a.batch_id
                WHERE b.group_id = g.id AND b.created_at IS NOT NULL AND b.discarded_at IS NULL)
@@ -326,18 +321,20 @@ export function createGroupStore(database: Database): GroupStore {
             WHERE g.issue_id = ${issueId} AND g.created_at IS NOT NULL AND g.removed_at IS NULL
             ORDER BY g.created_at DESC, g.rowid DESC`,
       )
-      let links = await database.exec(
-        sql`SELECT * FROM links
-            WHERE issue_id = ${issueId} AND group_id IS NOT NULL AND revoked_at IS NULL`,
+      let counts = (result.rows ?? []).map((row) =>
+        readRow('artwork_groups', row).integer('artwork_count'),
       )
-      let byGroup = new Map<string, Link>()
-      for (let row of links.rows ?? []) byGroup.set(String(row['group_id']), toLink(row))
-      return (groups.rows ?? []).map((row) => {
-        let group = toGroup(row)
+      let linkRows = await database.findMany(links, {
+        where: and(eq(links.issue_id, issueId), notNull(links.group_id), isNull(links.revoked_at)),
+      })
+      let byGroup = new Map(linkRows.map((row) => [row.group_id, toLink(row)]))
+      return readTableRows(artworkGroups, result).flatMap((row, index) => {
+        let { createdAt, ...group } = toGroup(row)
+        if (createdAt === null) return []
         return {
           ...group,
-          artworks: Number(row['artwork_count'] ?? 0),
-          createdAt: group.createdAt ?? EPOCH,
+          artworks: counts[index] ?? 0,
+          createdAt,
           link: byGroup.get(group.id) ?? null,
         }
       })
@@ -345,40 +342,39 @@ export function createGroupStore(database: Database): GroupStore {
 
     async markForCleanup(id, at) {
       await oneAtATime(database, () =>
-        database.exec(
-          sql`UPDATE artwork_groups SET cleanup_at = ${stamp(at)}
-            WHERE id = ${id} AND created_at IS NULL`,
+        database.updateMany(
+          artworkGroups,
+          { cleanup_at: stamp(at) },
+          { where: { created_at: null, id } },
         ),
       )
     },
 
     markRemoved(id, at) {
       return oneAtATime(database, () =>
-        database.transaction(async (db) => {
-          let row = await byId(db, id)
-          if (row === null || row.createdAt === null || row.removedAt !== null) {
+        database.transaction(async (transaction) => {
+          let row = await transaction.find(artworkGroups, id)
+          if (row === null || row.created_at === null || row.removed_at !== null) {
             return { kind: 'already-removed' }
           }
-          let issue = await db.exec(
-            sql`SELECT name, closed_at FROM issues WHERE id = ${row.issueId}`,
-          )
-          let issueRow = issue.rows?.[0]
-          if (issueRow === undefined) return { kind: 'already-removed' }
-          if (issueRow['closed_at'] != null) {
-            return { issueName: String(issueRow['name']), kind: 'closed' }
-          }
+          let issue = await transaction.find(issues, row.issue_id)
+          if (issue === null) return { kind: 'already-removed' }
+          if (issue.closed_at !== null) return { issueName: issue.name, kind: 'closed' }
           /* A batch the provider's page started and has not committed yet counts: its licences are
-           on their way into the folder that would go to the bin. One left to the cleanup does not. */
-          let batches = await db.exec(
-            sql`SELECT count(*) AS count FROM artwork_batches
-              WHERE group_id = ${id} AND discarded_at IS NULL
-                AND (created_at IS NOT NULL OR cleanup_at IS NULL)`,
-          )
-          if (Number(batches.rows?.[0]?.['count'] ?? 0) > 0) return { kind: 'has-artworks' }
-          await db.exec(sql`UPDATE artwork_groups SET removed_at = ${stamp(at)} WHERE id = ${id}`)
-          await db.exec(
-            sql`UPDATE artworks SET removed_at = ${stamp(at)}
-              WHERE group_id = ${id} AND batch_id IS NULL AND removed_at IS NULL`,
+             on their way into the folder that would go to the bin. One left to the cleanup does not. */
+          let batches = await transaction.count(artworkBatches, {
+            where: and(
+              eq(artworkBatches.group_id, id),
+              isNull(artworkBatches.discarded_at),
+              or(notNull(artworkBatches.created_at), isNull(artworkBatches.cleanup_at)),
+            ),
+          })
+          if (batches > 0) return { kind: 'has-artworks' }
+          await transaction.update(artworkGroups, id, { removed_at: stamp(at) })
+          await transaction.updateMany(
+            artworks,
+            { removed_at: stamp(at) },
+            { where: { batch_id: null, group_id: id, removed_at: null } },
           )
           return { kind: 'removed' }
         }),
@@ -386,125 +382,90 @@ export function createGroupStore(database: Database): GroupStore {
     },
 
     async markMissing(id, kinds, at) {
-      let when = stamp(at)
-      if (kinds.includes('article')) {
+      for (let kind of kinds) {
+        let column = MISSING_COLUMNS[kind]
         await oneAtATime(database, () =>
-          database.exec(
-            sql`UPDATE artwork_groups SET folder_missing_at = coalesce(folder_missing_at, ${when})
-              WHERE id = ${id}`,
-          ),
-        )
-      }
-      if (kinds.includes('artworks')) {
-        await oneAtATime(database, () =>
-          database.exec(
-            sql`UPDATE artwork_groups
-              SET artworks_folder_missing_at = coalesce(artworks_folder_missing_at, ${when})
-              WHERE id = ${id}`,
-          ),
-        )
-      }
-      if (kinds.includes('licences')) {
-        await oneAtATime(database, () =>
-          database.exec(
-            sql`UPDATE artwork_groups
-              SET licences_folder_missing_at = coalesce(licences_folder_missing_at, ${when})
-              WHERE id = ${id}`,
+          database.updateMany(
+            artworkGroups,
+            { [column]: stamp(at) },
+            { where: and(eq(artworkGroups.id, id), isNull(artworkGroups[column])) },
           ),
         )
       }
     },
 
     async namesOf(issueId) {
-      let result = await database.exec(
-        sql`SELECT name, name_key FROM artwork_groups
-            WHERE issue_id = ${issueId} AND cleanup_at IS NULL AND removed_at IS NULL`,
-      )
-      let names = new Map<string, string>()
-      for (let row of result.rows ?? []) names.set(String(row['name_key']), String(row['name']))
-      return names
+      let rows = await database.findMany(artworkGroups, {
+        where: { cleanup_at: null, issue_id: issueId, removed_at: null },
+      })
+      return new Map(rows.map((row) => [row.name_key, row.name]))
     },
 
     async pendingCleanups() {
+      /* In SQL, because the builder has no `rowid`, the order the attempts were written in. */
       let result = await database.exec(
         sql`SELECT * FROM artwork_groups
             WHERE created_at IS NULL AND cleanup_at IS NOT NULL ORDER BY rowid`,
       )
-      return (result.rows ?? []).map(toGroup)
+      return readTableRows(artworkGroups, result).map(toGroup)
     },
 
     async setDriveId(id, kind, fileId) {
-      /* One statement per column, which a template cannot bind as a name. */
-      if (kind === 'folder') {
-        await oneAtATime(database, () =>
-          database.exec(
-            sql`UPDATE artwork_groups SET folder_id = ${fileId}
-              WHERE id = ${id} AND folder_id IS NULL`,
-          ),
-        )
-      } else if (kind === 'artworks-folder') {
-        await oneAtATime(database, () =>
-          database.exec(
-            sql`UPDATE artwork_groups SET artworks_folder_id = ${fileId}
-              WHERE id = ${id} AND artworks_folder_id IS NULL`,
-          ),
-        )
-      } else if (kind === 'licences-folder') {
-        await oneAtATime(database, () =>
-          database.exec(
-            sql`UPDATE artwork_groups SET licences_folder_id = ${fileId}
-              WHERE id = ${id} AND licences_folder_id IS NULL`,
-          ),
-        )
-      } else {
-        await oneAtATime(database, () =>
-          database.exec(
-            sql`UPDATE artwork_groups SET meta_file_id = ${fileId}
-              WHERE id = ${id} AND meta_file_id IS NULL`,
-          ),
-        )
-      }
+      let column = FILE_COLUMNS[kind]
+      await oneAtATime(database, () =>
+        database.updateMany(
+          artworkGroups,
+          { [column]: fileId },
+          { where: and(eq(artworkGroups.id, id), isNull(artworkGroups[column])) },
+        ),
+      )
     },
 
     startAttempt(attempt) {
       return oneAtATime(database, () =>
-        database.transaction(async (db) => {
-          let existing = await byFormKey(db, attempt.formKey)
-          if (existing !== null) return { attempt: existing, isNew: false }
-          let issue = await db.exec(
-            sql`SELECT removed_at FROM issues WHERE id = ${attempt.issueId}`,
+        database.transaction(async (transaction) => {
+          let existing = await transaction.findOne(artworkGroups, {
+            where: { form_key: attempt.formKey },
+          })
+          if (existing !== null) return { attempt: toGroup(existing), isNew: false }
+          let issue = await transaction.find(issues, attempt.issueId)
+          if (issue !== null && issue.removed_at !== null) return 'issue-removed' as const
+          let taken = await transaction.count(artworkGroups, {
+            where: { issue_id: attempt.issueId, name_key: attempt.nameKey, removed_at: null },
+          })
+          if (taken > 0) return 'name-taken' as const
+          let inserted = await transaction.create(
+            artworkGroups,
+            {
+              form_key: attempt.formKey,
+              id: newRowId(),
+              issue_id: attempt.issueId,
+              name: attempt.name,
+              name_key: attempt.nameKey,
+              note: attempt.note,
+              started_at: stamp(attempt.at),
+              started_by_email: attempt.startedBy.email,
+              started_by_name: attempt.startedBy.name,
+            },
+            { returnRow: true },
           )
-          if (issue.rows?.[0]?.['removed_at'] != null) return 'issue-removed' as const
-          let taken = await db.exec(
-            sql`SELECT id FROM artwork_groups
-              WHERE issue_id = ${attempt.issueId} AND name_key = ${attempt.nameKey}
-                AND removed_at IS NULL`,
-          )
-          if ((taken.rows ?? []).length > 0) return 'name-taken' as const
-          await db.exec(
-            sql`INSERT INTO artwork_groups (id, issue_id, form_key, name, name_key, note,
-                started_at, started_by_email, started_by_name)
-              VALUES (${newRowId()}, ${attempt.issueId}, ${attempt.formKey}, ${attempt.name},
-                ${attempt.nameKey}, ${attempt.note}, ${stamp(attempt.at)}, ${attempt.startedBy.email},
-                ${attempt.startedBy.name})`,
-          )
-          let inserted = await byFormKey(db, attempt.formKey)
-          if (inserted === null) throw new Error('The attempt was not written.')
-          return { attempt: inserted, isNew: true }
+          return { attempt: toGroup(inserted), isNew: true }
         }),
       )
     },
 
     unmarkRemoved(id, at) {
       return oneAtATime(database, () =>
-        database.transaction(async (db) => {
-          await db.exec(
-            sql`UPDATE artworks SET removed_at = NULL
-              WHERE group_id = ${id} AND batch_id IS NULL AND removed_at = ${stamp(at)}`,
+        database.transaction(async (transaction) => {
+          await transaction.updateMany(
+            artworks,
+            { removed_at: null },
+            { where: { batch_id: null, group_id: id, removed_at: stamp(at) } },
           )
-          await db.exec(
-            sql`UPDATE artwork_groups SET removed_at = NULL
-              WHERE id = ${id} AND removed_at = ${stamp(at)}`,
+          await transaction.updateMany(
+            artworkGroups,
+            { removed_at: null },
+            { where: { id, removed_at: stamp(at) } },
           )
         }),
       )

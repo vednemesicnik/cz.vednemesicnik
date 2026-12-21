@@ -1,5 +1,4 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
-import { sql } from 'remix/data-table'
 import { afterEach, beforeEach, describe, it } from 'remix/test'
 
 import { longDay, now, stamp } from '../../domain/time.ts'
@@ -22,19 +21,21 @@ import {
   confirmDate,
   create,
   drawnFields,
+  endEvent,
   GUEST,
   guestBrowser,
   inDays,
   keyOf,
+  moveSlot,
   organiser,
   plain,
+  setEvent,
   signedIn,
   slotIdsOf,
   startMeetings,
   stateOf,
   testApp,
   vote,
-  write,
   yesterday,
 } from './meeting-steps.server.ts'
 
@@ -206,12 +207,12 @@ describe('Changing a confirmed date (14w–14y)', () => {
     assertEventStands(9, 1)
   })
 
-  it('claims nothing of the date while the calendar cannot be read (14x)', async (t) => {
+  it('claims nothing of the date while the calendar cannot be read (14x)', async (testContext) => {
     let drawn = await openDialog()
     let { calendar } = testApp.calendar
     let answer: Awaited<ReturnType<typeof calendar.change>> = { status: 'lost' }
-    t.mock.method(calendar, 'change', async () => answer)
-    t.mock.method(calendar, 'read', async () => ({ status: 'unavailable' as const }))
+    testContext.mock.method(calendar, 'change', async () => answer)
+    testContext.mock.method(calendar, 'read', async () => ({ status: 'unavailable' as const }))
     assertSays(dialogOf(await textOf(send(drawn, third))), changeUnknownText(false, true))
     answer = { reason: 'refused', status: 'failed' }
     assertSays(dialogOf(await textOf(send(drawn, third))), CHANGE_DATE_TEXT.silent)
@@ -266,7 +267,7 @@ describe('Changing a confirmed date (14w–14y)', () => {
     let drawn = drawnFields(html, routes.meetings.changeDate.href({ key }))
     testApp.calendar.move(testApp.calendar.events[0]!.asked.id, { days: 1 })
     testApp.calendar.move(testApp.calendar.events[0]!.asked.id, { days: 6 })
-    await write(sql`UPDATE slots SET starts_at = ${yesterday()} WHERE id = ${first}`)
+    await moveSlot(first)
     let answer = await send(drawn)
     assert.equal(answer.status, 409)
     assertSays(dialogOf(await textOf(answer)), CHANGE_DATE_TEXT.elsewhereLastDate)
@@ -276,7 +277,7 @@ describe('Changing a confirmed date (14w–14y)', () => {
 
   it('asks for no choice where a single date is left meanwhile', async () => {
     let drawn = await openDialog()
-    await write(sql`UPDATE slots SET starts_at = ${yesterday()} WHERE id = ${second}`)
+    await moveSlot(second)
     let answer = await send(drawn)
     assert.equal(answer.status, 400)
     let text = dialogText(await textOf(answer))
@@ -301,11 +302,11 @@ describe('Changing a confirmed date (14w–14y)', () => {
 
   it('says why on the page when the date can no more be changed (14x)', async () => {
     let drawn = await openDialog()
-    await write(sql`UPDATE slots SET starts_at = ${yesterday()} WHERE id = ${second}`)
+    await moveSlot(second)
     assert.equal((await send(drawn, second)).status, 303)
     assertSays(await textOf(jakub.get(show)), CONFIRM_MESSAGES.begun)
 
-    await write(sql`UPDATE slots SET starts_at = ${yesterday('20:00')} WHERE id = ${third}`)
+    await moveSlot(third, yesterday('20:00'))
     await send(drawn, third)
     let page = await textOf(jakub.get(show))
     assertSays(page, CHANGE_DATE_TEXT.noneLeft)
@@ -327,10 +328,7 @@ describe('Changing a confirmed date (14w–14y)', () => {
   it('moves nothing once the meeting is over or cancelled, and says so', async () => {
     let drawn = await openDialog()
     let { _csrf } = drawn
-    await write(
-      sql`UPDATE calendar_events SET starts_at = ${yesterday()}, ends_at = ${yesterday('19:30')}
-        WHERE meeting_key = ${key}`,
-    )
+    await endEvent(key)
     assert.ok(!(await textOf(jakub.get(show))).includes(ask))
     await send(drawn, third)
     assertSays(await textOf(jakub.get(show)), CHANGE_DATE_TEXT.over)
@@ -362,9 +360,7 @@ describe('Changing a confirmed date (14w–14y)', () => {
 
     testApp.calendar.setMode('answers')
     let sentAt = stamp(now().subtract({ minutes: 6 }))
-    await write(
-      sql`UPDATE calendar_events SET delete_sent_at = ${sentAt} WHERE meeting_key = ${key}`,
-    )
+    await setEvent(key, { delete_sent_at: sentAt })
     assert.ok((await textOf(jakub.get(show))).includes(ask))
     assert.equal((await send(drawn, third)).status, 303)
     assert.doesNotMatch(plain(await textOf(jakub.get(show))), /Pokus o zrušení/)

@@ -1,9 +1,9 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
-import { sql } from 'remix/data-table'
 import { describe, it } from 'remix/test'
 
 import { appOrigin } from '../../auth/environment.server.ts'
 import { createIssueStore } from '../../data/issues.server.ts'
+import { artworkBatches } from '../../data/schema.generated.ts'
 import {
   createTestApp,
   JOB_TOKEN,
@@ -112,10 +112,10 @@ describe('Podklady pro tisk in the issue detail (12t)', () => {
     try {
       let article = await seedArticle(app, issueId)
       let batch = await seedBatch(app, article, issueId, { count: 3 })
-      await app.database.exec(
-        sql`UPDATE artwork_batches SET approved_at = '2026-11-22T10:00:00.000Z',
-              consent_file_id = 'c-1' WHERE id = ${batch.id}`,
-      )
+      await app.database.update(artworkBatches, batch.id, {
+        approved_at: '2026-11-22T10:00:00.000Z',
+        consent_file_id: 'c-1',
+      })
       await run(app, 'ok')
 
       let line = section(await (await editor.get(DETAIL)).text()) ?? ''

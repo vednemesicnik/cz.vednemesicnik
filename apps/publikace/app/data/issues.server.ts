@@ -1,11 +1,19 @@
 import type { Database } from 'remix/data-table'
-import { sql } from 'remix/data-table'
+import { and, eq, isNull, ne, notNull, sql } from 'remix/data-table'
 
 import { oneAtATime } from '@vednemesicnik/server-kit/database.server.ts'
+import { readTableRows } from '@vednemesicnik/server-kit/row-reader.server.ts'
 
 import { type FolderKind, type Issue, type IssueFolderKind, issueNameKey } from '../domain/issue.ts'
-import { parseStamp, stamp } from '../domain/time.ts'
+import { optionalInstant, stamp } from '../domain/time.ts'
 import { ensureArticleLinkIn } from './links.server.ts'
+import {
+  articles,
+  artworkGroups,
+  issues,
+  type IssuesRow,
+  printHandoffs,
+} from './schema.generated.ts'
 import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 
 /**
@@ -105,100 +113,101 @@ export type RenameOutcome =
   | 'renamed'
   | 'renamed-meanwhile'
 
-type Row = Record<string, unknown>
+/** The column each folder's ID is in. */
+const FOLDER_COLUMNS = {
+  articles: 'articles_folder_id',
+  issue: 'folder_id',
+  print: 'print_folder_id',
+} as const satisfies Record<FolderKind, keyof IssuesRow>
 
-const EPOCH = Temporal.Instant.fromEpochMilliseconds(0)
+/** The column that says since when a folder is missing (`12j`). */
+const MISSING_COLUMNS = {
+  articles: 'articles_folder_missing_at',
+  issue: 'folder_missing_at',
+} as const satisfies Record<IssueFolderKind, keyof IssuesRow>
 
-function text(value: unknown): string | null {
-  return typeof value === 'string' ? value : null
-}
-
-function toIssue(row: Row): Issue {
+function toIssue(row: IssuesRow): Issue {
   return {
-    closedAt: parseStamp(row['closed_at']),
-    completedAt: parseStamp(row['completed_at']),
-    evidenceSpreadsheetId: text(row['evidence_spreadsheet_id']),
+    closedAt: optionalInstant(row.closed_at),
+    completedAt: optionalInstant(row.completed_at),
+    evidenceSpreadsheetId: row.evidence_spreadsheet_id,
     folderIds: {
-      articles: text(row['articles_folder_id']),
-      issue: text(row['folder_id']),
-      print: text(row['print_folder_id']),
+      articles: row.articles_folder_id,
+      issue: row.folder_id,
+      print: row.print_folder_id,
     },
-    groupsFolderId: text(row['groups_folder_id']),
-    id: String(row['id']),
+    groupsFolderId: row.groups_folder_id,
+    id: row.id,
     missing: {
-      articles: parseStamp(row['articles_folder_missing_at']),
-      issue: parseStamp(row['folder_missing_at']),
+      articles: optionalInstant(row.articles_folder_missing_at),
+      issue: optionalInstant(row.folder_missing_at),
     },
-    name: String(row['name']),
-    removedAt: parseStamp(row['removed_at']),
-    startedAt: parseStamp(row['started_at']) ?? EPOCH,
-    startedByEmail: String(row['started_by_email']),
-    startedByName: String(row['started_by_name']),
+    name: row.name,
+    removedAt: optionalInstant(row.removed_at),
+    startedAt: Temporal.Instant.from(row.started_at),
+    startedByEmail: row.started_by_email,
+    startedByName: row.started_by_name,
   }
 }
 
 /** Every row created, none still running, and the IDs exactly those expected. */
-function isExactly(rows: readonly Row[], expected: readonly string[]): boolean {
-  if (rows.some((row) => row['created_at'] == null)) return false
-  let ids = rows.map((row) => String(row['id'])).sort()
+function isExactly(
+  rows: readonly { created_at: string | null; id: string }[],
+  expected: readonly string[],
+): boolean {
+  if (rows.some((row) => row.created_at === null)) return false
+  let ids = rows.map((row) => row.id).sort()
   let wanted = [...expected].sort()
   return ids.length === wanted.length && ids.every((value, index) => value === wanted[index])
 }
 
 export function createIssueStore(database: Database): IssueStore {
-  async function byKey(db: Database, key: string): Promise<Issue | null> {
-    let result = await db.exec(
-      sql`SELECT * FROM issues WHERE name_key = ${key} AND removed_at IS NULL`,
-    )
-    let row = result.rows?.[0]
-    return row === undefined ? null : toIssue(row)
+  async function byKey(reader: Database, key: string): Promise<Issue | null> {
+    let row = await reader.findOne(issues, { where: { name_key: key, removed_at: null } })
+    return row === null ? null : toIssue(row)
   }
 
   return {
     async clearMissing(id, kinds) {
-      /* One statement per column, which a template cannot bind as a name. */
-      if (kinds.includes('issue')) {
+      for (let kind of kinds) {
         await oneAtATime(database, () =>
-          database.exec(sql`UPDATE issues SET folder_missing_at = NULL WHERE id = ${id}`),
-        )
-      }
-      if (kinds.includes('articles')) {
-        await oneAtATime(database, () =>
-          database.exec(sql`UPDATE issues SET articles_folder_missing_at = NULL WHERE id = ${id}`),
+          database.updateMany(issues, { [MISSING_COLUMNS[kind]]: null }, { where: { id } }),
         )
       }
     },
 
     async close(id, at) {
       let result = await oneAtATime(database, () =>
-        database.exec(
-          sql`UPDATE issues SET closed_at = ${stamp(at)}
-            WHERE id = ${id} AND completed_at IS NOT NULL AND closed_at IS NULL`,
+        database.updateMany(
+          issues,
+          { closed_at: stamp(at) },
+          { where: and(eq(issues.id, id), notNull(issues.completed_at), isNull(issues.closed_at)) },
         ),
       )
-      return (result.affectedRows ?? 0) === 1
+      return result.affectedRows === 1
     },
 
     /* The link for the newsroom comes into being in the same transaction, so a complete issue
        never stands without one (`12c`), whichever of creating and finishing completed it. */
     async complete(id, when) {
       await oneAtATime(database, () =>
-        database.transaction(async (db) => {
-          await db.exec(
-            sql`UPDATE issues SET completed_at = ${stamp(when)} WHERE id = ${id} AND completed_at IS NULL`,
+        database.transaction(async (transaction) => {
+          await transaction.updateMany(
+            issues,
+            { completed_at: stamp(when) },
+            { where: { completed_at: null, id } },
           )
-          let result = await db.exec(
-            sql`SELECT completed_at FROM issues WHERE id = ${id} AND closed_at IS NULL`,
-          )
-          if (result.rows?.[0]?.['completed_at'] != null) await ensureArticleLinkIn(db, id, when)
+          let issue = await transaction.find(issues, id)
+          if (issue !== null && issue.completed_at !== null && issue.closed_at === null) {
+            await ensureArticleLinkIn(transaction, id, when)
+          }
         }),
       )
     },
 
     async findById(id) {
-      let result = await database.exec(sql`SELECT * FROM issues WHERE id = ${id}`)
-      let row = result.rows?.[0]
-      return row === undefined ? null : toIssue(row)
+      let row = await database.find(issues, id)
+      return row === null ? null : toIssue(row)
     },
 
     findByName(name) {
@@ -208,23 +217,29 @@ export function createIssueStore(database: Database): IssueStore {
     insert({ at, name, startedByEmail, startedByName }) {
       let key = issueNameKey(name)
       return oneAtATime(database, () =>
-        database.transaction(async (db) => {
-          let existing = await byKey(db, key)
+        database.transaction(async (transaction) => {
+          let existing = await byKey(transaction, key)
           if (existing !== null) return { existingName: existing.name, ok: false }
 
-          await db.exec(
-            sql`INSERT INTO issues (id, name, name_key, started_at, started_by_email, started_by_name)
-              VALUES (${newRowId()}, ${name.normalize('NFC').trim()}, ${key}, ${stamp(at)},
-                ${startedByEmail}, ${startedByName})`,
+          let row = await transaction.create(
+            issues,
+            {
+              id: newRowId(),
+              name: name.normalize('NFC').trim(),
+              name_key: key,
+              started_at: stamp(at),
+              started_by_email: startedByEmail,
+              started_by_name: startedByName,
+            },
+            { returnRow: true },
           )
-          let issue = await byKey(db, key)
-          if (issue === null) throw new Error('The issue row was not written.')
-          return { issue, ok: true }
+          return { issue: toIssue(row), ok: true }
         }),
       )
     },
 
     async list() {
+      /* In SQL, because the builder orders by no expression. */
       let result = await database.exec(
         sql`SELECT * FROM issues
             WHERE removed_at IS NULL
@@ -237,25 +252,17 @@ export function createIssueStore(database: Database): IssueStore {
               started_at DESC,
               id DESC`,
       )
-      return (result.rows ?? []).map(toIssue)
+      return readTableRows(issues, result).map(toIssue)
     },
 
     async markMissing(id, kinds, at) {
-      let when = stamp(at)
-      if (kinds.includes('issue')) {
+      for (let kind of kinds) {
+        let column = MISSING_COLUMNS[kind]
         await oneAtATime(database, () =>
-          database.exec(
-            sql`UPDATE issues SET folder_missing_at = coalesce(folder_missing_at, ${when})
-              WHERE id = ${id}`,
-          ),
-        )
-      }
-      if (kinds.includes('articles')) {
-        await oneAtATime(database, () =>
-          database.exec(
-            sql`UPDATE issues
-              SET articles_folder_missing_at = coalesce(articles_folder_missing_at, ${when})
-              WHERE id = ${id}`,
+          database.updateMany(
+            issues,
+            { [column]: stamp(at) },
+            { where: and(eq(issues.id, id), isNull(issues[column])) },
           ),
         )
       }
@@ -263,75 +270,58 @@ export function createIssueStore(database: Database): IssueStore {
 
     markRemoved(id, at) {
       return oneAtATime(database, () =>
-        database.transaction(async (db) => {
-          let result = await db.exec(
-            sql`UPDATE issues SET removed_at = ${stamp(at)}
-              WHERE id = ${id} AND removed_at IS NULL
-                AND NOT EXISTS (SELECT 1 FROM articles
-                                WHERE issue_id = ${id} AND cleanup_at IS NULL
-                                  AND removed_at IS NULL)
-                AND NOT EXISTS (SELECT 1 FROM artwork_groups
-                                WHERE issue_id = ${id} AND cleanup_at IS NULL
-                                  AND removed_at IS NULL)`,
-          )
-          if ((result.affectedRows ?? 0) === 1) return 'removed'
-          let issue = await db.exec(sql`SELECT removed_at FROM issues WHERE id = ${id}`)
-          if (issue.rows?.[0]?.['removed_at'] != null) return 'already-removed'
-          let article = await db.exec(
-            sql`SELECT 1 FROM articles
-              WHERE issue_id = ${id} AND cleanup_at IS NULL AND removed_at IS NULL LIMIT 1`,
-          )
-          return (article.rows ?? []).length > 0 ? 'has-article' : 'has-group'
+        database.transaction(async (transaction) => {
+          let issue = await transaction.find(issues, id)
+          if (issue === null || issue.removed_at !== null) return 'already-removed'
+          let live = { cleanup_at: null, issue_id: id, removed_at: null }
+          if ((await transaction.count(articles, { where: live })) > 0) return 'has-article'
+          if ((await transaction.count(artworkGroups, { where: live })) > 0) return 'has-group'
+          await transaction.update(issues, id, { removed_at: stamp(at) })
+          return 'removed'
         }),
       )
     },
 
     async printSheetId(id) {
-      let result = await database.exec(
-        sql`SELECT sheet_id FROM print_handoffs WHERE issue_id = ${id}`,
-      )
-      return text(result.rows?.[0]?.['sheet_id'])
+      let handoff = await database.find(printHandoffs, { issue_id: id })
+      return handoff?.sheet_id ?? null
     },
 
     async remove(id) {
-      await oneAtATime(database, () => database.exec(sql`DELETE FROM issues WHERE id = ${id}`))
+      await oneAtATime(database, () => database.delete(issues, id))
     },
 
     rename({ expected, id, metaFiles, name, shownName }) {
       let trimmed = name.normalize('NFC').trim()
       let key = issueNameKey(name)
       return oneAtATime(database, () =>
-        database.transaction(async (db) => {
-          let current = await db.exec(sql`SELECT name, closed_at, removed_at FROM issues
-            WHERE id = ${id}`)
-          let row = current.rows?.[0]
-          if (row === undefined || row['removed_at'] != null) return 'removed'
-          if (row['name'] !== shownName) return 'renamed-meanwhile'
-          if (row['closed_at'] != null) return 'closed'
+        database.transaction(async (transaction) => {
+          let current = await transaction.find(issues, id)
+          if (current === null || current.removed_at !== null) return 'removed'
+          if (current.name !== shownName) return 'renamed-meanwhile'
+          if (current.closed_at !== null) return 'closed'
 
           /* What the rename wrote on Drive, and nothing else, so an article that came meanwhile
-           never keeps the old name in its `_meta.json`. */
-          let articles = await db.exec(sql`SELECT id, created_at FROM articles
-            WHERE issue_id = ${id} AND cleanup_at IS NULL AND removed_at IS NULL`)
-          let groups = await db.exec(sql`SELECT id, created_at FROM artwork_groups
-            WHERE issue_id = ${id} AND cleanup_at IS NULL AND removed_at IS NULL`)
-          if (!isExactly(articles.rows ?? [], expected.articles)) return 'changed'
-          if (!isExactly(groups.rows ?? [], expected.groups)) return 'changed'
+             never keeps the old name in its `_meta.json`. */
+          let live = { cleanup_at: null, issue_id: id, removed_at: null }
+          let articleRows = await transaction.findMany(articles, { where: live })
+          let groupRows = await transaction.findMany(artworkGroups, { where: live })
+          if (!isExactly(articleRows, expected.articles)) return 'changed'
+          if (!isExactly(groupRows, expected.groups)) return 'changed'
 
-          let taken = await db.exec(sql`SELECT 1 FROM issues
-            WHERE name_key = ${key} AND removed_at IS NULL AND id <> ${id}`)
-          if ((taken.rows ?? []).length > 0) return 'duplicate'
+          let taken = await transaction.count(issues, {
+            where: and(eq(issues.name_key, key), isNull(issues.removed_at), ne(issues.id, id)),
+          })
+          if (taken > 0) return 'duplicate'
 
-          await db.exec(
-            sql`UPDATE issues SET name = ${trimmed}, name_key = ${key} WHERE id = ${id}`,
-          )
+          await transaction.update(issues, id, { name: trimmed, name_key: key })
           for (let [articleId, fileId] of metaFiles.articles) {
-            await db.exec(sql`UPDATE articles SET meta_file_id = ${fileId} WHERE id = ${articleId}`)
+            let where = { id: articleId }
+            await transaction.updateMany(articles, { meta_file_id: fileId }, { where })
           }
           for (let [groupId, fileId] of metaFiles.groups) {
-            await db.exec(
-              sql`UPDATE artwork_groups SET meta_file_id = ${fileId} WHERE id = ${groupId}`,
-            )
+            let where = { id: groupId }
+            await transaction.updateMany(artworkGroups, { meta_file_id: fileId }, { where })
           }
           return 'renamed'
         }),
@@ -340,58 +330,50 @@ export function createIssueStore(database: Database): IssueStore {
 
     async reopen(id) {
       let result = await oneAtATime(database, () =>
-        database.exec(
-          sql`UPDATE issues SET closed_at = NULL WHERE id = ${id} AND closed_at IS NOT NULL`,
+        database.updateMany(
+          issues,
+          { closed_at: null },
+          { where: and(eq(issues.id, id), notNull(issues.closed_at)) },
         ),
       )
-      return (result.affectedRows ?? 0) === 1
+      return result.affectedRows === 1
     },
 
     async setEvidence(id, spreadsheetId) {
       await oneAtATime(database, () =>
-        database.exec(
-          sql`UPDATE issues SET evidence_spreadsheet_id = ${spreadsheetId}
-            WHERE id = ${id} AND evidence_spreadsheet_id IS NULL`,
+        database.updateMany(
+          issues,
+          { evidence_spreadsheet_id: spreadsheetId },
+          { where: { evidence_spreadsheet_id: null, id } },
         ),
       )
     },
 
     async setGroupsFolder(id, folderId) {
       await oneAtATime(database, () =>
-        database.exec(
-          sql`UPDATE issues SET groups_folder_id = ${folderId}
-            WHERE id = ${id} AND groups_folder_id IS NULL`,
+        database.updateMany(
+          issues,
+          { groups_folder_id: folderId },
+          { where: { groups_folder_id: null, id } },
         ),
       )
     },
 
     async unmarkRemoved(id) {
       await oneAtATime(database, () =>
-        database.exec(sql`UPDATE issues SET removed_at = NULL WHERE id = ${id}`),
+        database.updateMany(issues, { removed_at: null }, { where: { id } }),
       )
     },
 
     async setFolder(id, kind, folderId) {
-      /* Three statements rather than a column name in the SQL, which a template cannot bind. */
-      if (kind === 'issue') {
-        await oneAtATime(database, () =>
-          database.exec(
-            sql`UPDATE issues SET folder_id = ${folderId} WHERE id = ${id} AND folder_id IS NULL`,
-          ),
-        )
-      } else if (kind === 'articles') {
-        await oneAtATime(database, () =>
-          database.exec(
-            sql`UPDATE issues SET articles_folder_id = ${folderId} WHERE id = ${id} AND articles_folder_id IS NULL`,
-          ),
-        )
-      } else {
-        await oneAtATime(database, () =>
-          database.exec(
-            sql`UPDATE issues SET print_folder_id = ${folderId} WHERE id = ${id} AND print_folder_id IS NULL`,
-          ),
-        )
-      }
+      let column = FOLDER_COLUMNS[kind]
+      await oneAtATime(database, () =>
+        database.updateMany(
+          issues,
+          { [column]: folderId },
+          { where: and(eq(issues.id, id), isNull(issues[column])) },
+        ),
+      )
     },
   }
 }

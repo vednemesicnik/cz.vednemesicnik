@@ -34,6 +34,28 @@ on it are [Publikace](../../apps/publikace/AGENTS.md), [Žádosti](../../apps/za
   `migrateDatabase(database, directory)`, `databasePath(environment, fallback)` and
   `oneAtATime(database, run)`, the queue every transaction and write of an app takes its turn in,
   one per database, so the apps the host runs side by side never wait on each other.
+- **`row-reader.server.ts`** — the rows of a query written in SQL, typed: `readTableRows(table,
+  result)`, a `SELECT *` as the rows of a table from the app's `schema.generated.ts`, and
+  `readRow(source, row)`, any other row read by the kind each column has to be (`text()`,
+  `integer()`, `bool()`, `stamp()`, `oneOf()` and their optional forms). A column that is missing or
+  holds something else throws a `RowShapeError` with its name and never its value.
+- **`migrations/`** — what a migration repeats, generated, and what its tests need; how each is
+  used is in [docs/migrations.md](docs/migrations.md) § A new migration, step by step. Only an
+  app's `scripts/schema.ts` and its suite import it, never its router:
+  - `command.server.ts` — `runSchemaCommand()`, an app's `pnpm db:types`, `db:down` and
+    `db:rebuild`;
+  - `schema-module.server.ts` — `schemaModule(directory)`, the text of an app's
+    `app/data/schema.generated.ts`: a `table()` and a row type for each table of the migrated
+    schema;
+  - `down-sql.server.ts` — `downSql(directory, name)`, the `down.sql` of a migration;
+  - `rebuild-sql.server.ts` — `rebuildSql(directory, name)`, a whole rebuild from a draft of the
+    new tables;
+  - `round-trip.server.ts` — `roundTripDepartures(directory)`, every migration whose `down.sql` is
+    missing, fails or does not bring the schema back; an app's suite expects none;
+  - `migration-trial.server.ts` — `tryMigration(directory, migration, seed, run)`, a seeded
+    database one migration away from having it, for that migration's own test;
+  - `schema-snapshot.server.ts`, `schema-change.ts`, `table-copy.ts`, `sql-text.ts`,
+    `scratch-database.server.ts` — the parts these are made of.
 - **`environment.ts`** — the `Environment` record, `isProduction()`, the release gate
   `isUnreleased()`, and `requiredVariable()`/`optionalVariable()`.
 - **`report.ts`** — `ReportError`, the shape of the host's error tracking, and `ignoreErrors`.
@@ -186,7 +208,7 @@ on it are [Publikace](../../apps/publikace/AGENTS.md), [Žádosti](../../apps/za
     rotated, the moment flashed under the app's key, the signed-in-until marker forgotten, the
     choose-account marker set, and `<signInPath>?signed-out=1`;
   - `sign-in-redirect.server.ts` — `createSignInRedirect({ fallbackPath, googleStartPath, pages,
-    signInPath, under })`, the answer to a request that needs a sign-in and has none
+    signInPath })`, the answer to a request that needs a sign-in and has none
     (`signInRedirect()`, also for `csrf()`): a silent sign-in through Google, or the sign-in page
     with `expired`, since an expiry is said rather than renewed; `hasSignInExpired()`, and
     `withSignInSetup()`, which wraps the app's identity middleware so that both read its origin
@@ -221,14 +243,21 @@ on it are [Publikace](../../apps/publikace/AGENTS.md), [Žádosti](../../apps/za
   The scopes, the variables' names, the table and its migration, who may connect the account, the
   routes and every sentence stay in each app.
 
-- **`stamp.ts`** — `stamp()` and `parseStamp()`, an instant as the apps' databases, sessions and
-  cookies keep it.
+- **`stamp.ts`** — `stamp()`, `parseStamp()` and `optionalInstant()`, an instant as the apps'
+  databases, sessions and cookies keep it. `parseStamp()` answers `null` to what it cannot read,
+  `optionalInstant()` only to `null`. In a row of an app's generated tables, a time that may be
+  missing goes through the second and a required one through `Temporal.Instant.from()`; in a row read
+  by `readRow()`, through its `stamp()` or `optionalStamp()`. The one exception is
+  `job_runs.finished_at`, whose reason is in `jobs/job-runs.server.ts`.
 
 - **`assert.ts`** — `remix/assert` for the tests: its `deepEqual`, `partialDeepEqual` and
   `notDeepEqual` compare `Temporal` values, which the originals take as equal. Only tests import
   it, the package's own by its relative path, and the lint of the package and of each app refuses
   `remix/assert` in them. What stays blind to times is in Publikace's
   [AGENTS.md](../../apps/publikace/AGENTS.md) § Things that will bite you.
+
+- **`fixtures/migrations-folder.ts`** — `withMigrations(migrations, run)`, a folder of migrations
+  written from their SQL and deleted afterwards, for this package's own suite.
 
 - **`fixtures/garbled-form.ts`** — `garbledForm(url)`, a form posted as a scanner posts it, one
   field whose bytes are not UTF-8, for each app's suite to hold that its router refuses it
@@ -271,8 +300,8 @@ thin module where it has such defaults (`app/assets.ts`, `app/data/database.serv
 imports the rest from here by file, `@vednemesicnik/server-kit/environment.ts`.
 
 **The conventions of every app's database are here too**: [docs/migrations.md](docs/migrations.md)
-— how migrations are laid out, run and written, and how a table is rebuilt — binds each Remix
-app whole, beside the code that keeps them.
+— how migrations are laid out, run, written and generated, how a table is rebuilt and how a
+database is browsed — binds each Remix app whole, beside the code that keeps them.
 
 **Nothing here is served.** No asset server mounts this package, so none of it reaches a
 browser; a module a browser needs belongs in `packages/ui/public/`.

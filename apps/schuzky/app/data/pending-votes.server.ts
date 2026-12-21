@@ -1,16 +1,17 @@
 import type { Database } from 'remix/data-table'
-import { sql } from 'remix/data-table'
+import { and, eq, gt, inList, isNull, or } from 'remix/data-table'
 import { oneAtATime } from '@vednemesicnik/server-kit/database.server.ts'
 import { isRowId, newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 
 import { MAX_INVITEES } from '../domain/public/invitees.ts'
 import { type SharedLinkEnd, votingEndOf } from '../domain/shared-link-end.ts'
-import { parseStamp, stamp, startOfPragueDay } from '../domain/time.ts'
+import { stamp, startOfPragueDay } from '../domain/time.ts'
 import type { Limit } from './limits.server.ts'
 import { hashToken, type Meeting, newToken, type VoteValue } from './meetings.server.ts'
 import { stateIn } from './meeting-moves.server.ts'
 import { confirmationsSince, insertNotice } from './notices.server.ts'
-import { findLink } from './open-links.server.ts'
+import { findLink, linkIdsOf } from './open-links.server.ts'
+import { invitees, openLinks, pendingVotes } from './schema.generated.ts'
 
 /**
  * A visitor's vote through the open link before it is confirmed (`17c`–`17f`, `security.md`
@@ -92,11 +93,11 @@ function choicesJson(choices: ReadonlyMap<string, VoteValue>): string {
 }
 
 /** The stored choices, whatever does not read as one left out. */
-export function parseChoices(value: unknown): Map<string, VoteValue> {
+export function parseChoices(value: string): Map<string, VoteValue> {
   let choices = new Map<string, VoteValue>()
   let parsed: unknown
   try {
-    parsed = JSON.parse(String(value))
+    parsed = JSON.parse(value)
   } catch {
     return choices
   }
@@ -114,15 +115,15 @@ export function parseChoices(value: unknown): Map<string, VoteValue> {
  * `null` while it does.
  */
 async function endOf(
-  db: Database,
+  database: Database,
   meeting: Meeting,
   linkKey: string,
   at: Temporal.Instant,
 ): Promise<SharedLinkEnd | null> {
-  let state = await stateIn(db, meeting.key, at)
+  let state = await stateIn(database, meeting.key, at)
   let votingEnd = votingEndOf(meeting, state ?? meeting.state, at)
   if (votingEnd !== null) return votingEnd
-  let link = await findLink(db, meeting.key, linkKey)
+  let link = await findLink(database, meeting.key, linkKey)
   if (link === null) return { reason: 'off' }
   if (link.status !== 'open') return { reason: link.status }
   return null
@@ -130,58 +131,64 @@ async function endOf(
 
 export function createPendingVoteStore(database: Database): PendingVoteStore {
   async function submitIn(
-    db: Database,
+    transaction: Database,
     { at, ballot, linkKey, meeting, replacing }: Parameters<PendingVoteStore['submit']>[0],
   ): Promise<SubmitResult> {
-    let ended = await endOf(db, meeting, linkKey, at)
+    let ended = await endOf(transaction, meeting, linkKey, at)
     if (ended !== null) return { ended, status: 'ended' }
     /* Full for every address, invited or not, so the answer tells nobody who is (`17c`). */
-    let counted = await db.exec(
-      sql`SELECT COUNT(*) AS n FROM invitees WHERE meeting_key = ${meeting.key}`,
-    )
-    if (Number(counted.rows?.[0]?.['n'] ?? 0) >= MAX_INVITEES) {
+    let invited = await transaction.count(invitees, { where: { meeting_key: meeting.key } })
+    if (invited >= MAX_INVITEES) {
       return { ended: { reason: 'full' }, status: 'ended' }
     }
 
+    let isOfMeeting = inList(pendingVotes.open_link_id, await linkIdsOf(transaction, meeting.key))
     let since = at.subtract(CONFIRMATION_ADDRESS_LIMIT.window)
-    let recent = await db.exec(
-      sql`SELECT pending_votes.created_at FROM pending_votes
-        JOIN open_links ON open_links.id = pending_votes.open_link_id
-        WHERE open_links.meeting_key = ${meeting.key} AND pending_votes.email = ${ballot.email}
-          AND pending_votes.created_at > ${stamp(since)}
-        ORDER BY pending_votes.created_at`,
-    )
-    let rows = recent.rows ?? []
-    if (rows.length >= CONFIRMATION_ADDRESS_LIMIT.cap) {
-      let oldest = parseStamp(rows[rows.length - CONFIRMATION_ADDRESS_LIMIT.cap]?.['created_at'])
+    let recent = await transaction.findMany(pendingVotes, {
+      orderBy: ['created_at', 'asc'],
+      where: and(
+        isOfMeeting,
+        eq(pendingVotes.email, ballot.email),
+        gt(pendingVotes.created_at, stamp(since)),
+      ),
+    })
+    /* The oldest send of those the limit still counts: once it leaves the window, another may go. */
+    let counted = recent.at(-CONFIRMATION_ADDRESS_LIMIT.cap)
+    if (counted !== undefined) {
       return {
-        freeAt: (oldest ?? at).add(CONFIRMATION_ADDRESS_LIMIT.window),
+        freeAt: Temporal.Instant.from(counted.created_at).add(CONFIRMATION_ADDRESS_LIMIT.window),
         status: 'address-limit',
       }
     }
-    if (
-      (await confirmationsSince(db, meeting.key, startOfPragueDay(at))) >= CONFIRMATIONS_PER_DAY
-    ) {
-      return { status: 'meeting-limit' }
-    }
+    let confirmations = await confirmationsSince(transaction, meeting.key, startOfPragueDay(at))
+    if (confirmations >= CONFIRMATIONS_PER_DAY) return { status: 'meeting-limit' }
 
-    let link = await findLink(db, meeting.key, linkKey)
+    let link = await findLink(transaction, meeting.key, linkKey)
     if (link === null) return { ended: { reason: 'off' }, status: 'ended' }
-    await db.exec(
-      sql`UPDATE pending_votes SET replaced_at = ${stamp(at)}
-        WHERE replaced_at IS NULL AND confirmed_at IS NULL
-          AND open_link_id IN (SELECT id FROM open_links WHERE meeting_key = ${meeting.key})
-          AND (email = ${ballot.email} OR id = ${replacing ?? ''})`,
+    await transaction.updateMany(
+      pendingVotes,
+      { replaced_at: stamp(at) },
+      {
+        where: and(
+          isNull(pendingVotes.replaced_at),
+          isNull(pendingVotes.confirmed_at),
+          isOfMeeting,
+          or(eq(pendingVotes.email, ballot.email), eq(pendingVotes.id, replacing ?? '')),
+        ),
+      },
     )
     let token = newToken()
     let pendingId = newRowId()
-    await db.exec(
-      sql`INSERT INTO pending_votes (id, open_link_id, email, name, choices, token_hash,
-          created_at)
-        VALUES (${pendingId}, ${link.id}, ${ballot.email}, ${ballot.name},
-          ${choicesJson(ballot.choices)}, ${hashToken(token)}, ${stamp(at)})`,
-    )
-    let notice = await insertNotice(db, {
+    await transaction.create(pendingVotes, {
+      choices: choicesJson(ballot.choices),
+      created_at: stamp(at),
+      email: ballot.email,
+      id: pendingId,
+      name: ballot.name,
+      open_link_id: link.id,
+      token_hash: hashToken(token),
+    })
+    let notice = await insertNotice(transaction, {
       at,
       inviteeId: null,
       kind: 'vote-confirmation',
@@ -196,26 +203,22 @@ export function createPendingVoteStore(database: Database): PendingVoteStore {
     }
   }
 
-  async function findIn(db: Database, id: string, meetingKey: string): Promise<PendingVote | null> {
-    let found = await db.exec(
-      sql`SELECT pending_votes.*, open_links.key AS link_key FROM pending_votes
-        JOIN open_links ON open_links.id = pending_votes.open_link_id
-        WHERE pending_votes.id = ${id} AND open_links.meeting_key = ${meetingKey}`,
-    )
-    let row = found.rows?.[0]
-    if (row === undefined) return null
+  async function findIn(
+    reader: Database,
+    id: string,
+    meetingKey: string,
+  ): Promise<PendingVote | null> {
+    let row = await reader.find(pendingVotes, id)
+    let link = row === null ? null : await reader.find(openLinks, row.open_link_id)
+    if (row === null || link?.meeting_key !== meetingKey) return null
     return {
-      choices: parseChoices(row['choices']),
-      email: String(row['email']),
+      choices: parseChoices(row.choices),
+      email: row.email,
       id,
-      linkKey: String(row['link_key']),
-      name: String(row['name']),
+      linkKey: link.key,
+      name: row.name,
       status:
-        row['confirmed_at'] !== null
-          ? 'confirmed'
-          : row['replaced_at'] !== null
-            ? 'replaced'
-            : 'waiting',
+        row.confirmed_at !== null ? 'confirmed' : row.replaced_at !== null ? 'replaced' : 'waiting',
     }
   }
 
@@ -226,11 +229,11 @@ export function createPendingVoteStore(database: Database): PendingVoteStore {
 
     resend({ at, id, meeting }) {
       return oneAtATime(database, () =>
-        database.transaction(async (db) => {
-          let pending = await findIn(db, id, meeting.key)
+        database.transaction(async (transaction) => {
+          let pending = await findIn(transaction, id, meeting.key)
           /* A confirmed vote may have changed since: its old choices are never mailed again. */
           if (pending === null || pending.status === 'confirmed') return null
-          return submitIn(db, {
+          return submitIn(transaction, {
             at,
             ballot: pending,
             linkKey: pending.linkKey,
@@ -242,7 +245,9 @@ export function createPendingVoteStore(database: Database): PendingVoteStore {
     },
 
     submit(send) {
-      return oneAtATime(database, () => database.transaction((db) => submitIn(db, send)))
+      return oneAtATime(database, () =>
+        database.transaction((transaction) => submitIn(transaction, send)),
+      )
     },
   }
 }

@@ -25,8 +25,6 @@ export type SignInRedirectOptions = {
   /** The app's pages, from `appPages(routes)`. */
   pages: IsPage
   signInPath: string
-  /** The part of the app the sign-in covers, `/admin`; the whole app by default. */
-  under?: string
 }
 
 /**
@@ -49,7 +47,6 @@ export function createSignInRedirect({
   now = () => Temporal.Now.instant(),
   pages,
   signInPath,
-  under,
 }: SignInRedirectOptions) {
   let SignIn = createContextKey<SignInSetup>()
 
@@ -57,7 +54,7 @@ export function createSignInRedirect({
     if (context.method === 'GET' || context.method === 'HEAD') {
       return context.url.pathname + context.url.search
     }
-    return formPagePath(context.request, origin, pages, under) ?? fallbackPath
+    return formPagePath(context.request, origin, pages) ?? fallbackPath
   }
 
   return {
@@ -92,12 +89,15 @@ export function createSignInRedirect({
      * The app's identity middleware with the setup in the context, because the refusal that reads
      * it is built by every `requireX()` and by `csrf()`, which are never handed the configuration.
      */
-    withSignInSetup<M extends Middleware<any>>(setup: SignInSetup, middleware: M): M {
+    withSignInSetup<Wrapped extends Middleware<any>>(
+      setup: SignInSetup,
+      middleware: Wrapped,
+    ): Wrapped {
       let withSetup: Middleware<any> = (context, next) => {
         context.set(SignIn, setup)
         return middleware(context, next)
       }
-      return withSetup as M
+      return withSetup as Wrapped
     },
   }
 }

@@ -1,11 +1,10 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
-import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
-import { sql } from 'remix/data-table'
 import { afterEach, beforeEach, describe, it } from 'remix/test'
 import { signFormStamp } from '@vednemesicnik/server-kit/form-stamp.server.ts'
 
-import { openDatabase } from '../../data/database.server.ts'
-import { now, stamp } from '../../domain/time.ts'
+import { insertSentNotices } from '../../data/filler-rows.server.ts'
+import { pendingVotes } from '../../data/schema.generated.ts'
+import { now } from '../../domain/time.ts'
 import { sessionSecrets } from '../../environment.server.ts'
 import { routes } from '../../routes.ts'
 import { ENVIRONMENT, EVA, JAKUB, textOf } from '../../test-app.server.ts'
@@ -13,6 +12,7 @@ import {
   type Browser,
   GUEST,
   inviteeEmails,
+  onDatabase,
   signedIn,
   startMeetings,
   testApp,
@@ -34,13 +34,7 @@ async function cardAction(browser: Browser, path: string, intent: string): Promi
 }
 
 async function pendingCount(): Promise<number> {
-  let opened = openDatabase(testApp.databaseFile)
-  try {
-    let result = await opened.database.exec(sql`SELECT COUNT(*) AS n FROM pending_votes`)
-    return Number(result.rows?.[0]?.['n'] ?? 0)
-  } finally {
-    await opened.close()
-  }
+  return onDatabase((database) => database.count(pendingVotes))
 }
 
 describe('A visitor through the open link (17c–17g)', () => {
@@ -155,17 +149,15 @@ describe('A visitor through the open link (17c–17g)', () => {
 
   it('refuses the 101st e-mail of the day for one meeting', async () => {
     let { key, path } = await meetingWithLink()
-    let opened = openDatabase(testApp.databaseFile)
-    try {
-      for (let index = 0; index < 100; index += 1) {
-        await opened.database.exec(
-          sql`INSERT INTO notices (id, mail_key, meeting_key, organiser_email, kind, status, created_at)
-            VALUES (${newRowId()}, ${newRowId()}, ${key}, ${JAKUB.email}, 'vote-confirmation', 'sent', ${stamp(now())})`,
-        )
-      }
-    } finally {
-      await opened.close()
-    }
+    await onDatabase((database) =>
+      insertSentNotices(database, {
+        at: now(),
+        count: 100,
+        key,
+        kind: 'vote-confirmation',
+        organiser: JAKUB.email,
+      }),
+    )
     let refused = await visitorSend(testApp.browser(), path)
     assert.equal(refused.status, 429)
     assert.match(

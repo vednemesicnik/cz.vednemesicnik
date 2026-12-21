@@ -1,9 +1,11 @@
 import type { Database } from 'remix/data-table'
-import { sql } from 'remix/data-table'
+import { and, eq, isNull, ne, or, sql } from 'remix/data-table'
 import { oneAtATime } from '@vednemesicnik/server-kit/database.server.ts'
 import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
+import { readTableRows } from '@vednemesicnik/server-kit/row-reader.server.ts'
 
-import { parseStamp, stamp } from '../domain/time.ts'
+import { stamp } from '../domain/time.ts'
+import { invitableGroups, type InvitableGroupsRow } from './schema.generated.ts'
 import { type ChangeResult, DONE, isAdministrator, REFUSED } from './users.server.ts'
 
 /**
@@ -39,12 +41,12 @@ export type InvitableGroupStore = {
   seed(email: string, name: string | null, when: Temporal.Instant): Promise<void>
 }
 
-function toGroup(row: Record<string, unknown>): InvitableGroup {
+function toGroup(row: InvitableGroupsRow): InvitableGroup {
   return {
-    addedAt: parseStamp(row['added_at']) ?? Temporal.Instant.fromEpochMilliseconds(0),
-    email: String(row['email']),
-    id: String(row['id']),
-    name: typeof row['name'] === 'string' ? row['name'] : null,
+    addedAt: Temporal.Instant.from(row.added_at),
+    email: row.email,
+    id: row.id,
+    name: row.name,
   }
 }
 
@@ -52,58 +54,63 @@ export function createInvitableGroupStore(database: Database): InvitableGroupSto
   return {
     add(actor, email, name, when) {
       return oneAtATime(database, () =>
-        database.transaction(async (db) => {
-          if (!(await isAdministrator(db, actor))) return REFUSED('not-admin')
+        database.transaction(async (transaction) => {
+          if (!(await isAdministrator(transaction, actor))) return REFUSED('not-admin')
+          if ((await transaction.findOne(invitableGroups, { where: { email } })) !== null) {
+            return REFUSED('duplicate')
+          }
 
-          let existing = await db.exec(sql`SELECT 1 FROM invitable_groups WHERE email = ${email}`)
-          if ((existing.rows?.length ?? 0) > 0) return REFUSED('duplicate')
-
-          await db.exec(
-            sql`INSERT INTO invitable_groups (id, email, name, added_at)
-              VALUES (${newRowId()}, ${email}, ${name}, ${stamp(when)})`,
-          )
+          await transaction.create(invitableGroups, {
+            added_at: stamp(when),
+            email,
+            id: newRowId(),
+            name,
+          })
           return DONE
         }),
       )
     },
 
     async emails() {
-      let result = await database.exec(sql`SELECT email FROM invitable_groups`)
-      return new Set((result.rows ?? []).map((row) => String(row['email'])))
+      let rows = await database.findMany(invitableGroups)
+      return new Set(rows.map((row) => row.email))
     },
 
     async list() {
+      /* In SQL, because the builder has no `rowid`, which tells two of one moment apart. */
       let result = await database.exec(sql`SELECT * FROM invitable_groups ORDER BY added_at, rowid`)
-      return (result.rows ?? []).map(toGroup)
+      return readTableRows(invitableGroups, result).map(toGroup)
     },
 
     async recordName(email, name) {
-      // `IS NOT` writes nothing when the name is unchanged, which is nearly every answer.
+      /* Writes nothing when the name is unchanged, which is nearly every answer. */
+      let isAnother = or(isNull(invitableGroups.name), ne(invitableGroups.name, name))
       await oneAtATime(database, () =>
-        database.exec(
-          sql`UPDATE invitable_groups SET name = ${name} WHERE email = ${email} AND name IS NOT ${name}`,
+        database.updateMany(
+          invitableGroups,
+          { name },
+          { where: and(eq(invitableGroups.email, email), isAnother) },
         ),
       )
     },
 
     remove(actor, id) {
       return oneAtATime(database, () =>
-        database.transaction(async (db) => {
-          if (!(await isAdministrator(db, actor))) return REFUSED('not-admin')
-
-          let result = await db.exec(sql`DELETE FROM invitable_groups WHERE id = ${id}`)
-          return (result.affectedRows ?? 0) > 0 ? DONE : REFUSED('not-found')
+        database.transaction(async (transaction) => {
+          if (!(await isAdministrator(transaction, actor))) return REFUSED('not-admin')
+          return (await transaction.delete(invitableGroups, id)) ? DONE : REFUSED('not-found')
         }),
       )
     },
 
     async seed(email, name, when) {
       await oneAtATime(database, () =>
-        database.exec(
-          sql`INSERT INTO invitable_groups (id, email, name, added_at)
-            VALUES (${newRowId()}, ${email}, ${name}, ${stamp(when)})
-            ON CONFLICT (email) DO NOTHING`,
-        ),
+        database
+          .query(invitableGroups)
+          .upsert(
+            { added_at: stamp(when), email, id: newRowId(), name },
+            { conflictTarget: ['email'], update: {} },
+          ),
       )
     },
   }

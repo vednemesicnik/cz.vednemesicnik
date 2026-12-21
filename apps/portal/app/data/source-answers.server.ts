@@ -1,8 +1,9 @@
 import type { Database } from 'remix/data-table'
-import { sql } from 'remix/data-table'
+import { lt } from 'remix/data-table'
 import { oneAtATime } from '@vednemesicnik/server-kit/database.server.ts'
 
-import { parseStamp, stamp } from '../domain/time.ts'
+import { stamp } from '../domain/time.ts'
+import { sourceAnswers } from './schema.generated.ts'
 
 /** A source's last answer for an address, its cards as `writeCards` wrote them. */
 export type StoredAnswer = { cards: string; receivedAt: Temporal.Instant }
@@ -24,42 +25,27 @@ export type SourceAnswerStore = {
 export function createSourceAnswerStore(database: Database): SourceAnswerStore {
   return {
     async forget(email, source) {
-      await oneAtATime(database, () =>
-        database.exec(
-          sql`DELETE FROM source_answers WHERE email = ${email} AND source = ${source}`,
-        ),
-      )
+      await oneAtATime(database, () => database.delete(sourceAnswers, { email, source }))
     },
 
     async keep(email, source, cards, receivedAt) {
       await oneAtATime(database, () =>
-        database.exec(
-          sql`INSERT INTO source_answers (email, source, cards, received_at)
-            VALUES (${email}, ${source}, ${cards}, ${stamp(receivedAt)})
-            ON CONFLICT (email, source) DO UPDATE SET
-              cards = excluded.cards,
-              received_at = excluded.received_at`,
-        ),
+        database
+          .query(sourceAnswers)
+          .upsert({ cards, email, received_at: stamp(receivedAt), source }),
       )
     },
 
     async read(email, source) {
-      let result = await database.exec(
-        sql`SELECT cards, received_at FROM source_answers
-          WHERE email = ${email} AND source = ${source}`,
-      )
-      let row = result.rows?.[0]
-      let receivedAt = parseStamp(row?.['received_at'])
-      if (row === undefined || receivedAt === null) return null
-      return { cards: String(row['cards']), receivedAt }
+      let answer = await database.find(sourceAnswers, { email, source })
+      if (answer === null) return null
+      return { cards: answer.cards, receivedAt: Temporal.Instant.from(answer.received_at) }
     },
 
     sweep(before) {
       return oneAtATime(database, async () => {
-        let result = await database.exec(
-          sql`DELETE FROM source_answers WHERE received_at < ${stamp(before)}`,
-        )
-        return result.affectedRows ?? 0
+        let receivedBefore = lt(sourceAnswers.received_at, stamp(before))
+        return (await database.deleteMany(sourceAnswers, { where: receivedBefore })).affectedRows
       })
     },
   }

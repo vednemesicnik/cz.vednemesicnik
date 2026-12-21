@@ -1,5 +1,5 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
-import { sql } from 'remix/data-table'
+import { notNull } from 'remix/data-table'
 import { describe, it } from 'remix/test'
 
 import { createArticleStore } from '../data/articles.server.ts'
@@ -10,6 +10,7 @@ import { newKey } from '@vednemesicnik/server-kit/key.server.ts'
 import { createLinkStore } from '../data/links.server.ts'
 import { createPublicMailLog } from '../data/public-mail.server.ts'
 import { UPLOADS_PER_HOUR_PER_LINK } from '../domain/artwork.ts'
+import { stamp } from '../domain/time.ts'
 import type { MailMessage, MailResult } from '@vednemesicnik/server-kit/mail/mailer.server.ts'
 import {
   createTestApp,
@@ -35,6 +36,7 @@ import {
 import { createDriveTrust } from './drive-trust.server.ts'
 import type { FakeDrive } from './fake-drive.server.ts'
 import { createDriveFolders } from './folders.server.ts'
+import { articles, artworkBatches, type ArtworkBatchesRow } from '../data/schema.generated.ts'
 
 const START = Temporal.Instant.from('2026-11-18T12:45:00Z')
 const TOKEN: DriveAccessToken = { accessToken: 'test-access-token', expiresAt: START, ok: true }
@@ -333,10 +335,10 @@ describe('sending a batch', () => {
       assert.ok(message?.htmlBody.includes('Autor: neuveden'))
       assert.ok(message?.htmlBody.includes('Zdroj: https://unsplash.com/photos/jidelna-a8Kq'))
       /* The name the request went under, which the reply check looks for after a rename. */
-      let named = await harness.app.database.exec(
-        sql`SELECT sent_holder_name FROM artwork_batches WHERE created_at IS NOT NULL`,
-      )
-      assert.equal(named.rows?.[0]?.['sent_holder_name'], 'Školní jídelna po roce')
+      let named = await harness.app.database.findOne(artworkBatches, {
+        where: notNull(artworkBatches.created_at),
+      })
+      assert.equal(named?.sent_holder_name, 'Školní jídelna po roce')
 
       let again = await submitArtworks(harness.setup, batch(harness.linkKey, ids))
       assert.equal(again.kind, 'sent')
@@ -551,16 +553,15 @@ describe('the editors’ actions on a batch', () => {
       let stored = await harness.setup.artworks.findBatchByFormKey(FORM)
       assert.ok(stored !== null)
       let before = live(harness.drive).length
-      await harness.app.database.exec(
-        sql`UPDATE artwork_batches SET consent_verified_at = ${START.toString()},
-              consent_verified_by_email = 'marie@vednemesicnik.test'
-            WHERE id = ${stored.id}`,
-      )
+      await harness.app.database.update(artworkBatches, stored.id, {
+        consent_verified_at: stamp(START),
+        consent_verified_by_email: 'marie@vednemesicnik.test',
+      })
       assert.equal((await discardBatch(harness.setup, stored.id, true)).kind, 'verified')
-      await harness.app.database.exec(
-        sql`UPDATE artwork_batches SET approved_at = ${START.toString()}, consent_file_id = 'c-1'
-            WHERE id = ${stored.id}`,
-      )
+      await harness.app.database.update(artworkBatches, stored.id, {
+        approved_at: stamp(START),
+        consent_file_id: 'c-1',
+      })
       assert.equal((await discardBatch(harness.setup, stored.id, true)).kind, 'approved')
       assert.equal(live(harness.drive).length, before)
     }))
@@ -574,12 +575,14 @@ describe('the editors’ actions on a batch', () => {
       let before = live(harness.drive).length
       let store = harness.setup.artworks
       /* What reaches the batch between the check and the mark: the job, then _Je to souhlas_. */
-      let meanwhile = sql`UPDATE artwork_batches SET approved_at = ${START.toString()},
-          consent_file_id = 'c-1' WHERE id = ${stored.id}`
+      let meanwhile: Partial<ArtworkBatchesRow> = {
+        approved_at: stamp(START),
+        consent_file_id: 'c-1',
+      }
       harness.setup.artworks = {
         ...store,
         async discardBatch(id, at) {
-          await harness.app.database.exec(meanwhile)
+          await harness.app.database.update(artworkBatches, stored.id, meanwhile)
           return store.discardBatch(id, at)
         },
       }
@@ -587,13 +590,14 @@ describe('the editors’ actions on a batch', () => {
       assert.equal(live(harness.drive).length, before)
       assert.equal((await store.findBatch(stored.id))?.discardedAt, null)
 
-      await harness.app.database.exec(
-        sql`UPDATE artwork_batches SET approved_at = NULL, consent_file_id = NULL
-            WHERE id = ${stored.id}`,
-      )
-      meanwhile = sql`UPDATE artwork_batches SET consent_verified_at = ${START.toString()},
-              consent_verified_by_email = 'marie@vednemesicnik.test'
-          WHERE id = ${stored.id}`
+      await harness.app.database.update(artworkBatches, stored.id, {
+        approved_at: null,
+        consent_file_id: null,
+      })
+      meanwhile = {
+        consent_verified_at: stamp(START),
+        consent_verified_by_email: 'marie@vednemesicnik.test',
+      }
       assert.equal((await discardBatch(harness.setup, stored.id, true)).kind, 'verified')
       assert.equal(live(harness.drive).length, before)
     }))
@@ -868,9 +872,9 @@ describe('a missing folder of the article (12j)', () => {
 
   it('treats an article without its two folders as no target of its link', () =>
     withHarness(async (harness) => {
-      await harness.app.database.exec(
-        sql`UPDATE articles SET artworks_folder_id = NULL, licences_folder_id = NULL`,
-      )
+      await harness.app.database
+        .query(articles)
+        .update({ artworks_folder_id: null, licences_folder_id: null })
       assert.equal(await resolveArtworksLink(harness.setup, harness.linkKey), null)
       assert.equal((await harness.upload(FORM)).kind, 'link-gone')
     }))

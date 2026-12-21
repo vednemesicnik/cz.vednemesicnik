@@ -1,9 +1,8 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
-import { sql } from 'remix/data-table'
 import { afterEach, beforeEach, describe, it } from 'remix/test'
 
-import { openDatabase } from '../../data/database.server.ts'
 import { hashToken } from '../../data/meetings.server.ts'
+import { guestLinks, notices } from '../../data/schema.generated.ts'
 import { routes } from '../../routes.ts'
 import { EVA, JAKUB, textOf } from '../../test-app.server.ts'
 import { partlySentMessage, sentMessage } from './invitation-text.ts'
@@ -16,6 +15,7 @@ import {
   KAREL,
   keyOf,
   members,
+  onDatabase,
   organiser,
   RADA,
   signedIn,
@@ -91,8 +91,7 @@ describe('Nová schůzka (12a–12c)', () => {
       .map((notice) => notice.to)
       .sort()
     assert.deepEqual(guests, [GUEST, 'petra.dvorakova@external.test'])
-    let opened = openDatabase(testApp.databaseFile)
-    try {
+    await onDatabase(async (database) => {
       for (let notice of outbox) {
         let token = /\/m\/[^/]+\/i\/([A-Za-z0-9_-]+)$/.exec(notice.link)?.[1]
         if (!notice.isGuest) {
@@ -100,16 +99,15 @@ describe('Nová schůzka (12a–12c)', () => {
           continue
         }
         assert.ok(token)
-        let found = await opened.database.exec(
-          sql`SELECT COUNT(*) AS n FROM guest_links WHERE token_hash = ${hashToken(token)}`,
+        assert.equal(
+          await database.count(guestLinks, { where: { token_hash: hashToken(token) } }),
+          1,
         )
-        assert.equal(Number(found.rows?.[0]?.['n']), 1)
       }
-      let statuses = await opened.database.exec(sql`SELECT DISTINCT status FROM notices`)
-      assert.deepEqual(statuses.rows, [{ status: 'sent' }])
-    } finally {
-      await opened.close()
-    }
+      let written = await database.findMany(notices)
+      assert.equal(written.length, outbox.length)
+      assert.ok(written.every((notice) => notice.status === 'sent'))
+    })
 
     let page = await textOf(jakub.get(`/m/${key}`))
     assert.match(page, /Pozvánky odešly 8 lidem\./)
@@ -286,13 +284,11 @@ describe('Nová schůzka (12a–12c)', () => {
     let page = await textOf(jakub.get(`/m/${key}`))
     assert.match(page, /Schůzka je založená\. Odeslání žádné z pozvánek se nepodařilo potvrdit\./)
 
-    let opened = openDatabase(testApp.databaseFile)
-    try {
-      let statuses = await opened.database.exec(sql`SELECT status FROM notices`)
-      assert.deepEqual(statuses.rows, [{ status: 'failed' }, { status: 'failed' }])
-    } finally {
-      await opened.close()
-    }
+    let written = await onDatabase((database) => database.findMany(notices))
+    assert.deepEqual(
+      written.map((notice) => notice.status),
+      ['failed', 'failed'],
+    )
     assert.equal(testApp.errors.length, 2)
     for (let { error } of testApp.errors) {
       let message = String(error)

@@ -3,6 +3,7 @@ import type { Database } from 'remix/data-table'
 import { sql } from 'remix/data-table'
 
 import { oneAtATime } from '@vednemesicnik/server-kit/database.server.ts'
+import { readRow } from '@vednemesicnik/server-kit/row-reader.server.ts'
 
 import {
   LINK_KEY_ALPHABET,
@@ -11,7 +12,8 @@ import {
   type LinkKind,
   type LinkUsage,
 } from '../domain/link.ts'
-import { parseStamp, stamp } from '../domain/time.ts'
+import { optionalInstant, stamp } from '../domain/time.ts'
+import { artworkGroups, issues, links, type LinksRow } from './schema.generated.ts'
 import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 
 /**
@@ -58,10 +60,6 @@ export type GroupLinkRenewOutcome =
   | { kind: 'gone' }
   | { issueName: string; kind: 'closed' }
 
-type Row = Record<string, unknown>
-
-const EPOCH = Temporal.Instant.fromEpochMilliseconds(0)
-
 /*
  * 248 is the largest multiple of 62 a byte reaches, so a byte at or above it is drawn again rather
  * than folded back in, which would make the first eight characters likelier than the rest.
@@ -81,30 +79,29 @@ export function newLinkKey(): string {
   return key
 }
 
-export function toLink(row: Row): Link {
+export function toLink(row: LinksRow): Link {
   return {
-    articleId: row['article_id'] == null ? null : String(row['article_id']),
-    createdAt: parseStamp(row['created_at']) ?? EPOCH,
-    groupId: row['group_id'] == null ? null : String(row['group_id']),
-    id: String(row['id']),
-    issueId: String(row['issue_id']),
-    key: String(row['key']),
-    kind: row['kind'] === 'artworks' ? 'artworks' : 'article',
-    revokedAt: parseStamp(row['revoked_at']),
+    articleId: row.article_id,
+    createdAt: Temporal.Instant.from(row.created_at),
+    groupId: row.group_id,
+    id: row.id,
+    issueId: row.issue_id,
+    key: row.key,
+    kind: row.kind,
+    revokedAt: optionalInstant(row.revoked_at),
   }
 }
 
-async function validArticleLink(db: Database, issueId: string): Promise<Link | null> {
-  let result = await db.exec(
-    sql`SELECT * FROM links WHERE issue_id = ${issueId} AND kind = 'article' AND revoked_at IS NULL`,
-  )
-  let row = result.rows?.[0]
-  return row === undefined ? null : toLink(row)
+async function validArticleLink(database: Database, issueId: string): Promise<Link | null> {
+  let row = await database.findOne(links, {
+    where: { issue_id: issueId, kind: 'article', revoked_at: null },
+  })
+  return row === null ? null : toLink(row)
 }
 
-/** Inserts a link with a fresh key, within whatever transaction `db` is. */
+/** Inserts a link with a fresh key, within whatever transaction `transaction` is. */
 export async function insertLink(
-  db: Database,
+  transaction: Database,
   link: {
     articleId: string | null
     at: Temporal.Instant
@@ -114,27 +111,31 @@ export async function insertLink(
     kind: LinkKind
   },
 ): Promise<Link> {
-  let key = newLinkKey()
-  await db.exec(
-    sql`INSERT INTO links (id, key, kind, issue_id, article_id, group_id, created_at)
-        VALUES (${newRowId()}, ${key}, ${link.kind}, ${link.issueId}, ${link.articleId}, ${link.groupId ?? null},
-          ${stamp(link.at)})`,
+  let row = await transaction.create(
+    links,
+    {
+      article_id: link.articleId,
+      created_at: stamp(link.at),
+      group_id: link.groupId ?? null,
+      id: newRowId(),
+      issue_id: link.issueId,
+      key: newLinkKey(),
+      kind: link.kind,
+    },
+    { returnRow: true },
   )
-  let result = await db.exec(sql`SELECT * FROM links WHERE key = ${key}`)
-  let row = result.rows?.[0]
-  if (row === undefined) throw new Error('The link was not written.')
   return toLink(row)
 }
 
-/** The issue's valid link for new articles, created when it has none, within `db`. */
+/** The issue's valid link for new articles, created when it has none, within `transaction`. */
 export async function ensureArticleLinkIn(
-  db: Database,
+  transaction: Database,
   issueId: string,
   at: Temporal.Instant,
 ): Promise<Link> {
   return (
-    (await validArticleLink(db, issueId)) ??
-    insertLink(db, { articleId: null, at, issueId, kind: 'article' })
+    (await validArticleLink(transaction, issueId)) ??
+    insertLink(transaction, { articleId: null, at, issueId, kind: 'article' })
   )
 }
 
@@ -145,48 +146,44 @@ export function createLinkStore(database: Database): LinkStore {
     },
 
     async articleLinksByIssue() {
-      let result = await database.exec(
-        sql`SELECT * FROM links WHERE kind = 'article' AND revoked_at IS NULL`,
-      )
-      let links = new Map<string, Link>()
-      for (let row of result.rows ?? []) {
-        let link = toLink(row)
-        links.set(link.issueId, link)
-      }
-      return links
+      let rows = await database.findMany(links, { where: { kind: 'article', revoked_at: null } })
+      return new Map(rows.map((row) => [row.issue_id, toLink(row)]))
     },
 
     async artworksLinksOf(issueId) {
-      let result = await database.exec(
-        sql`SELECT * FROM links WHERE issue_id = ${issueId} AND kind = 'artworks' AND revoked_at IS NULL`,
-      )
-      let links = new Map<string, Link>()
-      for (let row of result.rows ?? []) {
-        let link = toLink(row)
-        if (link.articleId !== null) links.set(link.articleId, link)
+      let rows = await database.findMany(links, {
+        where: { issue_id: issueId, kind: 'artworks', revoked_at: null },
+      })
+      let byArticle = new Map<string, Link>()
+      for (let row of rows) {
+        if (row.article_id !== null) byArticle.set(row.article_id, toLink(row))
       }
-      return links
+      return byArticle
     },
 
     ensureArticleLink(issueId, at) {
       return oneAtATime(database, () =>
-        database.transaction((db) => ensureArticleLinkIn(db, issueId, at)),
+        database.transaction((transaction) => ensureArticleLinkIn(transaction, issueId, at)),
       )
     },
 
     async findByKey(key) {
-      let result = await database.exec(sql`SELECT * FROM links WHERE key = ${key}`)
-      let row = result.rows?.[0]
-      return row === undefined ? null : toLink(row)
+      let row = await database.findOne(links, { where: { key } })
+      return row === null ? null : toLink(row)
     },
 
     renew(issueId, shownKey, at) {
       return oneAtATime(database, () =>
-        database.transaction(async (db): Promise<RenewOutcome> => {
-          let valid = await validArticleLink(db, issueId)
+        database.transaction(async (transaction): Promise<RenewOutcome> => {
+          let valid = await validArticleLink(transaction, issueId)
           if (valid === null || valid.key !== shownKey) return { kind: 'changed-meanwhile' }
-          await db.exec(sql`UPDATE links SET revoked_at = ${stamp(at)} WHERE id = ${valid.id}`)
-          let link = await insertLink(db, { articleId: null, at, issueId, kind: 'article' })
+          await transaction.update(links, valid.id, { revoked_at: stamp(at) })
+          let link = await insertLink(transaction, {
+            articleId: null,
+            at,
+            issueId,
+            kind: 'article',
+          })
           return { kind: 'renewed', link }
         }),
       )
@@ -194,31 +191,24 @@ export function createLinkStore(database: Database): LinkStore {
 
     renewGroupLink({ at, groupId, shownKey }) {
       return oneAtATime(database, () =>
-        database.transaction(async (db): Promise<GroupLinkRenewOutcome> => {
-          let group = await db.exec(
-            sql`SELECT g.issue_id, i.name, i.closed_at FROM artwork_groups g
-              JOIN issues i ON i.id = g.issue_id
-              WHERE g.id = ${groupId} AND g.created_at IS NOT NULL AND g.removed_at IS NULL`,
-          )
-          let row = group.rows?.[0]
-          if (row === undefined) return { kind: 'gone' }
-          if (row['closed_at'] != null) return { issueName: String(row['name']), kind: 'closed' }
-          let valid = await db.exec(
-            sql`SELECT * FROM links WHERE group_id = ${groupId} AND revoked_at IS NULL`,
-          )
-          let validRow = valid.rows?.[0]
-          if (validRow === undefined || String(validRow['key']) !== shownKey) {
-            return { kind: 'changed-meanwhile' }
+        database.transaction(async (transaction): Promise<GroupLinkRenewOutcome> => {
+          let group = await transaction.find(artworkGroups, groupId)
+          if (group === null || group.created_at === null || group.removed_at !== null) {
+            return { kind: 'gone' }
           }
-          await db.exec(
-            sql`UPDATE links SET revoked_at = ${stamp(at)} WHERE id = ${String(validRow['id'])}`,
-          )
-          let issueId = String(row['issue_id'])
-          let link = await insertLink(db, {
+          let issue = await transaction.find(issues, group.issue_id)
+          if (issue === null) return { kind: 'gone' }
+          if (issue.closed_at !== null) return { issueName: issue.name, kind: 'closed' }
+          let valid = await transaction.findOne(links, {
+            where: { group_id: groupId, revoked_at: null },
+          })
+          if (valid === null || valid.key !== shownKey) return { kind: 'changed-meanwhile' }
+          await transaction.update(links, valid.id, { revoked_at: stamp(at) })
+          let link = await insertLink(transaction, {
             articleId: null,
             at,
             groupId,
-            issueId,
+            issueId: issue.id,
             kind: 'artworks',
           })
           return { kind: 'renewed', link }
@@ -227,13 +217,14 @@ export function createLinkStore(database: Database): LinkStore {
     },
 
     async usage(linkId) {
+      /* In SQL, because the builder has no `max`. */
       let result = await database.exec(
         sql`SELECT count(*) AS count, max(created_at) AS last_at
             FROM articles
             WHERE link_id = ${linkId} AND created_at IS NOT NULL AND removed_at IS NULL`,
       )
-      let row = result.rows?.[0] ?? {}
-      return { count: Number(row['count'] ?? 0), lastAt: parseStamp(row['last_at']) }
+      let usage = readRow('articles', result.rows?.[0] ?? {})
+      return { count: usage.integer('count'), lastAt: usage.optionalStamp('last_at') }
     },
   }
 }

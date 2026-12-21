@@ -16,6 +16,7 @@
       "error",
       { "prefer": "type-imports", "fixStyle": "separate-type-imports" }
     ],
+    "id-length": ["error", { "min": 2, "properties": "never", "exceptions": ["_", "T"] }],
     "max-lines": ["error", { "max": 400, "skipBlankLines": true, "skipComments": true }],
     "no-var": "error",
     "unicorn/filename-case": ["error", { "case": "kebabCase" }],
@@ -41,6 +42,10 @@
       }
     },
     {
+      "files": ["app/data/schema.generated.ts"],
+      "rules": { "max-lines": "off" }
+    },
+    {
       "files": [
         "app/actions/issues/artwork-group-fixes.test.ts",
         "app/actions/issues/artwork-groups.test.ts",
@@ -54,7 +59,6 @@
         "app/actions/settings/settings-page.tsx",
         "app/data/articles.server.test.ts",
         "app/data/articles.server.ts",
-        "app/data/artwork-groups.server.ts",
         "app/data/artworks.server.ts",
         "app/data/print-handoff.server.ts",
         "app/drive/artworks-setup.server.test.ts",

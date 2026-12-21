@@ -152,10 +152,12 @@ export async function linkAndArticles(
         (!row.isChanged && (row.state.tone === 'problem' || row.state.tone === 'waiting')),
     )
   rows.sort(
-    (a, b) =>
-      isWaitingRow(b) - isWaitingRow(a) ||
-      STATE_ORDER[a.sortState] - STATE_ORDER[b.sortState] ||
-      (a.sortAt !== null && b.sortAt !== null ? Temporal.Instant.compare(a.sortAt, b.sortAt) : 0),
+    (one, other) =>
+      isWaitingRow(other) - isWaitingRow(one) ||
+      STATE_ORDER[one.sortState] - STATE_ORDER[other.sortState] ||
+      (one.sortAt !== null && other.sortAt !== null
+        ? Temporal.Instant.compare(one.sortAt, other.sortAt)
+        : 0),
   )
 
   let link = issue.completedAt === null ? null : await links.articleLinkOf(issue.id)

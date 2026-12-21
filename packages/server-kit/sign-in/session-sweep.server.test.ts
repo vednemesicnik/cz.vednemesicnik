@@ -31,10 +31,7 @@ describe('the sweep of expired sessions', () => {
 
       let rows = await opened.database.exec(sql`SELECT id FROM sessions`)
       assert.equal(deleted, 2)
-      assert.deepEqual(
-        (rows.rows ?? []).map((row) => row['id']),
-        ['kept'],
-      )
+      assert.deepEqual(rows.rows, [{ id: 'kept' }])
     } finally {
       await opened.close()
     }

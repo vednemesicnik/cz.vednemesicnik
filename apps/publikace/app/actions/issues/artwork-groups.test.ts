@@ -1,5 +1,4 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
-import { sql } from 'remix/data-table'
 import { describe, it } from 'remix/test'
 
 import { appOrigin } from '../../auth/environment.server.ts'
@@ -8,6 +7,7 @@ import { createArtworkStore } from '../../data/artworks.server.ts'
 import { createIssueStore } from '../../data/issues.server.ts'
 import { newKey } from '@vednemesicnik/server-kit/key.server.ts'
 import { createLinkStore } from '../../data/links.server.ts'
+import { artworkBatches, links } from '../../data/schema.generated.ts'
 import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 import { NBSP } from '@vednemesicnik/ui/public/typography.ts'
 import { drainRecordQueue } from '../../drive/record-queue.server.ts'
@@ -527,10 +527,9 @@ describe('a group’s link and its batches', () => {
       await createGroup(context, { name: 'Zadní strana' })
       let key = await linkKeyOf(context, 'Mapa obce k rozhovoru i reportáži')
       await sendBatch(context, key)
-      await context.app.database.exec(
-        sql`UPDATE artwork_batches SET approved_at = '2026-11-24T10:00:00.000Z',
-              consent_file_id = 'consent-1'`,
-      )
+      await context.app.database
+        .query(artworkBatches)
+        .update({ approved_at: '2026-11-24T10:00:00.000Z', consent_file_id: 'consent-1' })
 
       let claimed = (await (
         await callJob(context.app, '/api/v1/print-handoff/claim', { intervalMinutes: 360 })
@@ -615,16 +614,19 @@ describe('the group store', () => {
     withIssue(async (context) => {
       await createGroup(context, { name: 'Mapa obce k rozhovoru i reportáži' })
       let [group] = await createGroupStore(context.app.database).listByIssue(context.issueId)
-      let links = createLinkStore(context.app.database)
-      let link = await links.findByKey(group?.link?.key ?? '')
+      let store = createLinkStore(context.app.database)
+      let link = await store.findByKey(group?.link?.key ?? '')
       assert.equal(link?.groupId, group?.id)
       assert.equal(link?.articleId, null)
       await assert.rejects(
-        context.app.database.exec(
-          sql`INSERT INTO links (id, key, kind, issue_id, group_id, created_at)
-              VALUES (${newRowId()}, 'AAAAAAAAAAAA', 'artworks', ${context.issueId}, ${group?.id ?? ''},
-                '2026-11-24T10:00:00.000Z')`,
-        ),
+        context.app.database.create(links, {
+          created_at: '2026-11-24T10:00:00.000Z',
+          group_id: group?.id ?? '',
+          id: newRowId(),
+          issue_id: context.issueId,
+          key: 'AAAAAAAAAAAA',
+          kind: 'artworks',
+        }),
       )
     }))
 })

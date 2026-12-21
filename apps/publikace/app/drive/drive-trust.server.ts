@@ -15,9 +15,9 @@ type Standing = Pick<DriveFolders, 'standing'>
  */
 export type DriveTrust = {
   /** Drive's own answer every time, kept for the trusting checks. */
-  recording<F extends Standing>(folders: F): F
+  recording<Folders extends Standing>(folders: Folders): Folders
   /** `exists` without asking while a check found the folder standing a few minutes ago. */
-  trusting<F extends Standing>(folders: F): F
+  trusting<Folders extends Standing>(folders: Folders): Folders
   /** Marks a final version's Doc as asked about now (`12q`). */
   askedDoc(articleId: string, markedAt: Temporal.Instant): void
   /** Whether the Doc of that final version was asked about a few minutes ago. */

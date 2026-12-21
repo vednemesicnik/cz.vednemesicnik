@@ -1,8 +1,7 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
-import { sql } from 'remix/data-table'
 import { afterEach, beforeEach, describe, it } from 'remix/test'
 
-import { openDatabase } from '../../data/database.server.ts'
+import { invitees } from '../../data/schema.generated.ts'
 import { routes } from '../../routes.ts'
 import { EVA, JAKUB, textOf } from '../../test-app.server.ts'
 import {
@@ -10,6 +9,7 @@ import {
   GUEST,
   inviteeEmails,
   keyOf,
+  onDatabase,
   organiser,
   setState,
   signedIn,
@@ -32,18 +32,10 @@ describe('The open link (17a, 17b, 17g)', () => {
     let key = keyOf(await create(jakub, { group: [], invitee: [GUEST], open_link: 'on' }))
     let eva = await signedIn(EVA)
     await eva.get(await sharedPathOf(jakub, key))
-    let opened = openDatabase(testApp.databaseFile)
-    let ids: Record<string, string>
-    try {
-      let found = await opened.database.exec(
-        sql`SELECT id, email FROM invitees WHERE meeting_key = ${key}`,
-      )
-      ids = Object.fromEntries(
-        (found.rows ?? []).map((row) => [String(row['email']), String(row['id'])]),
-      )
-    } finally {
-      await opened.close()
-    }
+    let invited = await onDatabase((database) =>
+      database.findMany(invitees, { where: { meeting_key: key } }),
+    )
+    let ids = Object.fromEntries(invited.map((invitee) => [invitee.email, invitee.id]))
     let askEva = routes.meetings.askRemoveInvitee.href({ id: ids[EVA.email]!, key })
     let removeEva = routes.meetings.removeInvitee.href({ id: ids[EVA.email]!, key })
 

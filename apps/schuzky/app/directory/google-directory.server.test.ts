@@ -39,9 +39,9 @@ function start(workspace: Workspace) {
 }
 
 /** What the adapter logs, kept off the suite's output. */
-function errorLines(t: TestContext): string[] {
+function errorLines(testContext: TestContext): string[] {
   let lines: string[] = []
-  t.mock.method(console, 'error', (line: unknown) => lines.push(String(line)))
+  testContext.mock.method(console, 'error', (line: unknown) => lines.push(String(line)))
   return lines
 }
 
@@ -84,8 +84,8 @@ describe('createGoogleDirectory: people', () => {
     assert.equal(google.asked.length, 6)
   })
 
-  it('does not answer after a failure, asks again in a minute, and logs no address', async (t) => {
-    let lines = errorLines(t)
+  it('does not answer after a failure, asks again in a minute, and logs no address', async (testContext) => {
+    let lines = errorLines(testContext)
     let { directory, google, later, reported } = start({})
     google.answerWith('listDirectoryPeople', () => googleError(503))
     assert.equal(await directory.searchPeople('eva'), null)
@@ -99,8 +99,8 @@ describe('createGoogleDirectory: people', () => {
     assert.deepEqual(await directory.searchPeople('eva'), [EVA])
   })
 
-  it('reports an API that is not enabled', async (t) => {
-    errorLines(t)
+  it('reports an API that is not enabled', async (testContext) => {
+    errorLines(testContext)
     let { directory, google, reported } = start({})
     google.answerWith('listDirectoryPeople', () => googleError(403, 'SERVICE_DISABLED'))
     assert.equal(await directory.searchPeople('eva'), null)
@@ -109,8 +109,8 @@ describe('createGoogleDirectory: people', () => {
     ])
   })
 
-  it('takes a directory of nobody for one that does not answer', async (t) => {
-    let lines = errorLines(t)
+  it('takes a directory of nobody for one that does not answer', async (testContext) => {
+    let lines = errorLines(testContext)
     let { directory, google, later, reported } = start({ people: [] })
     assert.equal(await directory.lookup([EVA.email]), null)
     assert.match(lines.join('\n'), /Contact sharing is off/)
@@ -165,8 +165,8 @@ describe('createGoogleDirectory: groups', () => {
     })
   })
 
-  it('answers a missing and a closed group alike, and names a closed one nested in it', async (t) => {
-    let lines = errorLines(t)
+  it('answers a missing and a closed group alike, and names a closed one nested in it', async (testContext) => {
+    let lines = errorLines(testContext)
     let { directory, reported } = start({
       groups: {
         [RADA]: { members: [{ email: `vedeni@${DOMAIN}`, type: 'GROUP' }] },
@@ -183,8 +183,8 @@ describe('createGoogleDirectory: groups', () => {
     assert.deepEqual([lines, reported], [[], []])
   })
 
-  it('logs a reason it does not know, and still takes the group for a closed one', async (t) => {
-    let lines = errorLines(t)
+  it('logs a reason it does not know, and still takes the group for a closed one', async (testContext) => {
+    let lines = errorLines(testContext)
     let { directory, google } = start({ groups: { [RADA]: { members: [] } } })
     google.answerWith('memberships', () => googleError(403, 'BILLING_DISABLED'))
     assert.equal((await directory.members(RADA)).status, 'unknown-group')
@@ -213,8 +213,8 @@ describe('createGoogleDirectory: groups', () => {
     assert.equal(google.asked.length, asked)
   })
 
-  it('is unavailable, not closed, when the fault is the app’s or Google’s', async (t) => {
-    let lines = errorLines(t)
+  it('is unavailable, not closed, when the fault is the app’s or Google’s', async (testContext) => {
+    let lines = errorLines(testContext)
     let { directory, google, reported } = start({
       groups: { [RADA]: { members: [{ email: EVA.email }] } },
     })
@@ -233,8 +233,8 @@ describe('createGoogleDirectory: groups', () => {
     assert.equal((await directory.members(RADA)).status, 'ok')
   })
 
-  it('gives the members without names while the list of people does not answer', async (t) => {
-    errorLines(t)
+  it('gives the members without names while the list of people does not answer', async (testContext) => {
+    errorLines(testContext)
     let { directory, google } = start({ groups: { [RADA]: { members: [{ email: EVA.email }] } } })
     google.answerWith('listDirectoryPeople', () => googleError(500))
     assert.deepEqual(await directory.members(RADA), {

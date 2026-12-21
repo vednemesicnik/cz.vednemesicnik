@@ -1,8 +1,8 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
-import { sql } from 'remix/data-table'
 import { afterEach, beforeEach, describe, it } from 'remix/test'
 
 import { FAKE_CALENDAR_ID } from '../../calendar/fake-calendar.server.ts'
+import { now, stamp } from '../../domain/time.ts'
 import { routes } from '../../routes.ts'
 import { EVA, MARIE, textOf } from '../../test-app.server.ts'
 import { MEET_FIELD } from './confirm-dialog.tsx'
@@ -16,12 +16,12 @@ import {
   keyOf,
   organiser,
   plain,
+  setEvent,
   signedIn,
   slotIdsOf,
   startMeetings,
   stateOf,
   testApp,
-  write,
 } from './meeting-steps.server.ts'
 
 const EVENTS_ID = 'akce-spolku@group.calendar.vednemesicnik.test'
@@ -154,15 +154,14 @@ describe('Confirming into a calendar without Meet, or with none picked (14ae, 14
     testApp.calendar.setMode('answers')
     testApp.sharedCalendars.change(FAKE_CALENDAR_ID, { hasMeet: false })
 
-    let twoMinutesAgo = Temporal.Now.instant().subtract({ minutes: 2 }).toString()
-    await write(sql`UPDATE calendar_events SET attempted_at = ${twoMinutesAgo}`)
+    await setEvent(key, { attempted_at: stamp(now().subtract({ minutes: 2 })) })
     let dialog = await textOf(confirmDate(jakub, key, first))
     assertSays(dialog, CONFIRM_MESSAGES.lost)
     assertSilent(dialog, CONFIRM_MESSAGES.noMeet)
     assert.match(dialog, meetLocked)
     assertSays(dialog, CONFIRM_TEXT.actionWithoutMeet)
 
-    await write(sql`UPDATE calendar_events SET attempted_at = '2026-01-01T00:00:00Z'`)
+    await setEvent(key, { attempted_at: '2026-01-01T00:00:00.000Z' })
     assert.equal((await sendDrawn(dialog, key, first)).status, 303)
     assert.equal(testApp.calendar.events.length, 1)
     assert.equal(testApp.calendar.events[0]?.asked.hasMeet, false)
@@ -243,9 +242,9 @@ describe('Confirming into a calendar without Meet, or with none picked (14ae, 14
     assert.match(dialog, />Schůzky spolku<\/strong>/)
     assert.doesNotMatch(dialog, meetLocked)
     assertSilent(dialog, CONFIRM_TEXT.meetNotAllowed)
-    await write(sql`UPDATE calendar_events SET attempted_at = '2026-01-01T00:00:00Z'`)
+    await setEvent(key, { attempted_at: '2026-01-01T00:00:00.000Z' })
     assert.equal((await confirmDate(jakub, key, first)).status, 303)
     assert.equal(testApp.calendar.events.length, 1)
-    assert.equal((await eventRowOf(key))?.['calendar_id'], FAKE_CALENDAR_ID)
+    assert.equal((await eventRowOf(key))?.calendar_id, FAKE_CALENDAR_ID)
   })
 })

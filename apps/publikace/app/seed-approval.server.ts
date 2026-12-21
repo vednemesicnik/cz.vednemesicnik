@@ -1,6 +1,5 @@
-import { sql } from 'remix/data-table'
-
 import { createArticleStore } from './data/articles.server.ts'
+import { articleClauses } from './data/schema.generated.ts'
 import { stamp } from './domain/time.ts'
 import { SEEDED_AT, type TestApp } from './test-app.server.ts'
 
@@ -42,14 +41,21 @@ export async function seedApproval(
     throw new Error(`The final version was not marked (${outcome.kind}).`)
   }
   let at = stamp(markedAt.add({ hours: 2 }))
-  await app.database.exec(
-    sql`UPDATE article_clauses
-        SET state = 'sent', claim_key = 'run-' || article_id, first_claimed_at = ${at},
-            sent_at = ${at}, reply_message_id = 'm-' || id, reply_received_at = ${at},
-            reply_text = 'Souhlasím', is_exact_consent = 1, approved_at = ${at},
-            consent_file_id = 'c-' || id
-        WHERE article_id = ${articleId}`,
-  )
+  let clauses = await app.database.findMany(articleClauses, { where: { article_id: articleId } })
+  for (let { id } of clauses) {
+    await app.database.update(articleClauses, id, {
+      approved_at: at,
+      claim_key: `run-${articleId}`,
+      consent_file_id: `c-${id}`,
+      first_claimed_at: at,
+      is_exact_consent: true,
+      reply_message_id: `m-${id}`,
+      reply_received_at: at,
+      reply_text: 'Souhlasím',
+      sent_at: at,
+      state: 'sent',
+    })
+  }
 }
 
 /**
@@ -63,10 +69,15 @@ export async function seedClauseReply(
   reply = 'Souhlasím, jen opravte prosím jméno fotografa.',
 ): Promise<void> {
   await seedApproval(app, articleId, at.subtract({ hours: 3 }))
-  await app.database.exec(
-    sql`UPDATE article_clauses SET approved_at = NULL, consent_file_id = NULL, is_exact_consent = 0,
-          reply_received_at = ${stamp(at.round({ roundingMode: 'floor', smallestUnit: 'millisecond' }))},
-          reply_text = ${reply}
-        WHERE article_id = ${articleId}`,
+  await app.database.updateMany(
+    articleClauses,
+    {
+      approved_at: null,
+      consent_file_id: null,
+      is_exact_consent: false,
+      reply_received_at: stamp(at.round({ roundingMode: 'floor', smallestUnit: 'millisecond' })),
+      reply_text: reply,
+    },
+    { where: { article_id: articleId } },
   )
 }

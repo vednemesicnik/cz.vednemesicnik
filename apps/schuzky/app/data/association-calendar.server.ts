@@ -1,8 +1,13 @@
 import type { Database } from 'remix/data-table'
-import { sql } from 'remix/data-table'
+import { and, eq, ne, or } from 'remix/data-table'
 import { oneAtATime } from '@vednemesicnik/server-kit/database.server.ts'
 
 import { stamp } from '../domain/time.ts'
+import {
+  associationCalendar,
+  type AssociationCalendarRow,
+  calendarEvents,
+} from './schema.generated.ts'
 import { type ChangeResult, DONE, isAdministrator, REFUSED } from './users.server.ts'
 
 /**
@@ -33,34 +38,39 @@ export type AssociationCalendarStore = {
   save(actor: string, calendar: AssociationCalendar, when: Temporal.Instant): Promise<ChangeResult>
 }
 
+/* The table holds one row, the calendar picked. */
+const ROW_ID = 1
+
 export function createAssociationCalendarStore(database: Database): AssociationCalendarStore {
   return {
     async find() {
-      let result = await database.exec(
-        sql`SELECT calendar_id, has_meet, name FROM association_calendar`,
-      )
-      let row = result.rows?.[0]
-      return row === undefined
-        ? null
-        : {
-            hasMeet: row['has_meet'] === 1,
-            id: String(row['calendar_id']),
-            name: String(row['name']),
-          }
+      let row = await database.find(associationCalendar, ROW_ID)
+      return row === null ? null : { hasMeet: row.has_meet, id: row.calendar_id, name: row.name }
     },
 
     record({ hasMeet, id, name }) {
-      let meet = hasMeet ? 1 : 0
       return oneAtATime(database, () =>
-        database.transaction(async (db) => {
-          // `<>` writes nothing when Google says the same as before, which is nearly every answer.
-          await db.exec(
-            sql`UPDATE association_calendar SET name = ${name}, has_meet = ${meet}
-              WHERE calendar_id = ${id} AND (name <> ${name} OR has_meet <> ${meet})`,
+        database.transaction(async (transaction) => {
+          /* `ne` writes nothing when Google says the same as before, which is nearly every answer. */
+          await transaction.updateMany(
+            associationCalendar,
+            { has_meet: hasMeet, name },
+            {
+              where: and(
+                eq(associationCalendar.calendar_id, id),
+                or(ne(associationCalendar.name, name), ne(associationCalendar.has_meet, hasMeet)),
+              ),
+            },
           )
-          await db.exec(
-            sql`UPDATE calendar_events SET calendar_name = ${name}
-              WHERE calendar_id = ${id} AND calendar_name <> ${name}`,
+          await transaction.updateMany(
+            calendarEvents,
+            { calendar_name: name },
+            {
+              where: and(
+                eq(calendarEvents.calendar_id, id),
+                ne(calendarEvents.calendar_name, name),
+              ),
+            },
           )
         }),
       )
@@ -68,23 +78,26 @@ export function createAssociationCalendarStore(database: Database): AssociationC
 
     async recordWithoutMeet(id) {
       await oneAtATime(database, () =>
-        database.exec(sql`UPDATE association_calendar SET has_meet = 0 WHERE calendar_id = ${id}`),
+        database.updateMany(
+          associationCalendar,
+          { has_meet: false },
+          { where: { calendar_id: id } },
+        ),
       )
     },
 
     save(actor, { hasMeet, id, name }, when) {
       return oneAtATime(database, () =>
-        database.transaction(async (db) => {
-          if (!(await isAdministrator(db, actor))) return REFUSED('not-admin')
-          await db.exec(
-            sql`INSERT INTO association_calendar (id, calendar_id, name, has_meet, chosen_at)
-              VALUES (1, ${id}, ${name}, ${hasMeet ? 1 : 0}, ${stamp(when)})
-              ON CONFLICT (id) DO UPDATE SET
-                calendar_id = excluded.calendar_id,
-                name = excluded.name,
-                has_meet = excluded.has_meet,
-                chosen_at = excluded.chosen_at`,
-          )
+        database.transaction(async (transaction) => {
+          if (!(await isAdministrator(transaction, actor))) return REFUSED('not-admin')
+          let row: AssociationCalendarRow = {
+            calendar_id: id,
+            chosen_at: stamp(when),
+            has_meet: hasMeet,
+            id: ROW_ID,
+            name,
+          }
+          await transaction.query(associationCalendar).upsert(row)
           return DONE
         }),
       )

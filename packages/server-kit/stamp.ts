@@ -8,6 +8,14 @@ export function stamp(instant: Temporal.Instant): string {
   return instant.toString({ smallestUnit: 'millisecond' })
 }
 
+/**
+ * A stored time that may be missing. One that is there and cannot be read throws, so a broken row
+ * never reads as something that has not happened.
+ */
+export function optionalInstant(stored: string | null): Temporal.Instant | null {
+  return stored === null ? null : Temporal.Instant.from(stored)
+}
+
 /** Reads a stamp back, or `null` for text that is not one. */
 export function parseStamp(value: unknown): Temporal.Instant | null {
   if (typeof value !== 'string') return null

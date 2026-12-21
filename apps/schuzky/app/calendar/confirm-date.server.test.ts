@@ -1,5 +1,4 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
-import { sql } from 'remix/data-table'
 import { after, beforeEach, describe, it } from 'remix/test'
 
 import {
@@ -13,6 +12,11 @@ import { migrateDatabase, type OpenDatabase, openDatabase } from '../data/databa
 import { createEventDeleteStore, type EventDeleteStore } from '../data/event-delete.server.ts'
 import { createMeetingStore, type MeetingStore } from '../data/meetings.server.ts'
 import { createOpenLinkStore } from '../data/open-links.server.ts'
+import {
+  calendarEvents,
+  meetings as meetingsTable,
+  type MeetingsRow,
+} from '../data/schema.generated.ts'
 import { createDateConfirmation, type DateConfirmation } from './confirm-date.server.ts'
 import { createFakeCalendar, FAKE_PICK, type FakeCalendar } from './fake-calendar.server.ts'
 
@@ -62,19 +66,13 @@ async function created(hasOpenLink = false): Promise<{ key: string; slots: strin
   return { key, slots: found.slots.map((slot) => slot.id) }
 }
 
-async function stored(key: string): Promise<{ deadline: string; state: string }> {
-  let found = await opened!.database.exec(
-    sql`SELECT state, deadline FROM meetings WHERE key = ${key}`,
-  )
-  let row = found.rows?.[0]
-  return { deadline: String(row?.['deadline']), state: String(row?.['state']) }
+async function stored(key: string): Promise<Pick<MeetingsRow, 'deadline' | 'state'>> {
+  let { deadline, state } = (await opened!.database.find(meetingsTable, { key }))!
+  return { deadline, state }
 }
 
 async function rows(key: string): Promise<number> {
-  let found = await opened!.database.exec(
-    sql`SELECT COUNT(*) AS n FROM calendar_events WHERE meeting_key = ${key}`,
-  )
-  return Number(found.rows?.[0]?.['n'])
+  return opened!.database.count(calendarEvents, { where: { meeting_key: key } })
 }
 
 describe('confirming a date', () => {
@@ -247,7 +245,7 @@ describe('confirming a date', () => {
     let { key, slots } = await created()
     fake.setMode('loses')
     await confirmation.confirm({ at: AT, hasMeet: true, key, slotId: slots[0]! })
-    await opened!.database.exec(sql`UPDATE meetings SET state = 'cancelled' WHERE key = ${key}`)
+    await opened!.database.update(meetingsTable, { key }, { state: 'cancelled' })
 
     assert.equal(await confirmation.resolve(key, AT), false)
     assert.equal((await stored(key)).state, 'cancelled')
@@ -264,8 +262,10 @@ describe('confirming a date', () => {
       events: {
         ...events,
         async begin(attempt) {
-          await opened!.database.exec(
-            sql`UPDATE meetings SET title = 'Porada', duration_minutes = 60 WHERE key = ${key}`,
+          await opened!.database.update(
+            meetingsTable,
+            { key },
+            { duration_minutes: 60, title: 'Porada' },
           )
           return events.begin(attempt)
         },
@@ -448,12 +448,27 @@ describe('confirming a date', () => {
     /* Both propose the same dates: the later confirmed date comes first, not the newer meeting. */
     let other = await created()
     await confirmation.confirm({ at: AT, hasMeet: true, key: other.key, slotId: other.slots[0]! })
-    await opened!.database.exec(sql`UPDATE meetings SET state = 'past'`)
+    await opened!.database.updateMany(
+      meetingsTable,
+      { state: 'past' },
+      { where: { state: 'confirmed' } },
+    )
     let { rows: archived } = await meetings.archive(EVA, { page: 1 }, AT)
     assert.deepEqual(
       archived.map((row) => row.key),
       [key, other.key],
     )
+  })
+
+  it('refuses to show an event made with no time it was made at', async () => {
+    let { key, slots } = await created()
+    await confirmation.confirm({ at: AT, hasMeet: true, key, slotId: slots[0]! })
+    await opened!.database.updateMany(
+      calendarEvents,
+      { created_at: null },
+      { where: { meeting_key: key } },
+    )
+    await assert.rejects(meetings.find(key, AT), /no time it was made at/)
   })
 
   it('chooses event ids Google takes: 32 characters of base32hex', () => {

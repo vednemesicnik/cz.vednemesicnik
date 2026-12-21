@@ -1,9 +1,9 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
-import { sql } from 'remix/data-table'
 import { describe, it } from 'remix/test'
 
 import { createArticleStore } from '../../data/articles.server.ts'
 import { createProofreadersStore } from '../../data/proofreaders.server.ts'
+import { articleAuthors, articleClauses } from '../../data/schema.generated.ts'
 import { stamp } from '../../domain/time.ts'
 import {
   connectDriveAccount,
@@ -79,10 +79,12 @@ async function sentToOne(): Promise<{
   )
   let issueId = await seedIssue(app, ISSUE)
   let { articleId, folderId } = await seedArticle(app, issueId, 'Kavárna v knihovně')
-  await app.database.exec(
-    sql`INSERT INTO article_authors (article_id, position, name, email)
-        VALUES (${articleId}, 2, 'Ondřej Beneš', 'ondrej.benes@external.test')`,
-  )
+  await app.database.create(articleAuthors, {
+    article_id: articleId,
+    email: 'ondrej.benes@external.test',
+    name: 'Ondřej Beneš',
+    position: 2,
+  })
   let articles = createArticleStore(app.database)
   await articles.takeProofreading(articleId, LENKA, MARKED_AT.subtract({ hours: 1 }), 'writing')
   let marked = await articles.markFinalVersion({
@@ -97,9 +99,10 @@ async function sentToOne(): Promise<{
   assert.ok(first !== undefined)
   await articles.recordSending('run-1', first.clauseKey, { kind: 'sent' }, MARKED_AT)
   /* The run took one clause only, as if it had stopped before the second. */
-  await app.database.exec(
-    sql`UPDATE article_clauses SET claim_key = NULL, claimed_at = NULL, first_claimed_at = NULL
-        WHERE article_id = ${articleId} AND position = 2`,
+  await app.database.updateMany(
+    articleClauses,
+    { claim_key: null, claimed_at: null, first_claimed_at: null },
+    { where: { article_id: articleId, position: 2 } },
   )
   let editor = app.browser()
   await editor.signInAs(MARIE.email, MARIE.name)
@@ -263,12 +266,17 @@ describe('a new final version before every author agreed (12r, 12s)', () => {
     try {
       let href = replaceHref(await (await editor.get(DETAIL)).text(), articleId)
       assert.ok(href !== null)
-      await app.database.exec(
-        sql`UPDATE article_clauses
-            SET state = 'sent', sent_at = ${stamp(MARKED_AT)}, approved_at = ${stamp(MARKED_AT)},
-                consent_file_id = 'consent-1', claim_key = 'run-1',
-                first_claimed_at = ${stamp(MARKED_AT)}
-            WHERE article_id = ${articleId}`,
+      await app.database.updateMany(
+        articleClauses,
+        {
+          approved_at: stamp(MARKED_AT),
+          claim_key: 'run-1',
+          consent_file_id: 'consent-1',
+          first_claimed_at: stamp(MARKED_AT),
+          sent_at: stamp(MARKED_AT),
+          state: 'sent',
+        },
+        { where: { article_id: articleId } },
       )
       await editor.get(href)
       let after = await (await editor.get(DETAIL)).text()

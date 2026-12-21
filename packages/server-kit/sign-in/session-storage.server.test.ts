@@ -121,4 +121,47 @@ describe('session storage', () => {
       await close()
     }
   })
+
+  it('ends a session whose data cannot be parsed', async () => {
+    let { close, database } = await sessionsDatabase()
+    try {
+      let storage = createSqliteSessionStorage(database, { identityOf, lifetime: LIFETIME })
+      let session = await storage.read(null)
+      session.set('person', { email: 'eva@vednemesicnik.test' })
+      let id = await storage.save(session)
+      assert.ok(typeof id === 'string')
+
+      await database.exec(sql`UPDATE sessions SET data = '[{"person":' WHERE id = ${id}`)
+      let ended = await storage.read(id)
+      assert.notEqual(ended.id, id)
+      assert.equal(identityOf(ended), null)
+    } finally {
+      await close()
+    }
+  })
+
+  it('names the column when the data is no text, without its value', async () => {
+    let { close, database } = openDatabase(':memory:')
+    try {
+      await database.exec(sql`CREATE TABLE sessions (
+        id TEXT PRIMARY KEY, email TEXT, data INTEGER NOT NULL,
+        created_at TEXT NOT NULL, expires_at TEXT NOT NULL, last_seen_at TEXT NOT NULL
+      ) STRICT`)
+      let at = '2026-11-17T08:00:00.000Z'
+      await database.exec(sql`INSERT INTO sessions (id, email, data, created_at, expires_at, last_seen_at)
+        VALUES ('s-1', NULL, 7, ${at}, '2026-11-24T08:00:00.000Z', ${at})`)
+      let storage = createSqliteSessionStorage(database, {
+        clock: () => Temporal.Instant.from(at),
+        identityOf,
+        lifetime: LIFETIME,
+      })
+
+      await assert.rejects(storage.read('s-1'), {
+        message: 'sessions.data: expected text, got number',
+        name: 'RowShapeError',
+      })
+    } finally {
+      await close()
+    }
+  })
 })

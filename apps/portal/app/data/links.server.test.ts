@@ -5,6 +5,7 @@ import { createAdministratorStore } from './administrators.server.ts'
 import { migrateDatabase, type OpenDatabase, openDatabase } from './database.server.ts'
 import type { Keeper } from './keeper.server.ts'
 import { createLinkStore, type LinkDraft, type LinkStore } from './links.server.ts'
+import * as schema from './schema.generated.ts'
 import { createSectionStore, type SectionStore } from './sections.server.ts'
 
 const AT = Temporal.Instant.from('2026-12-18T10:00:00Z')
@@ -76,6 +77,24 @@ describe('the link store', () => {
 
     assert.deepEqual(await labels(redakceId), ['Publikace', 'Zadosti'])
     assert.deepEqual(await labels(null), ['Slack'])
+  })
+
+  it('counts a removed link towards the end, so one restored shares no position', async () => {
+    for (let label of ['A', 'B']) await links.add(BOTH, draft(label, spolekId), AT)
+    let removed = await idOf('B')
+    await links.remove(BOTH, removed, 1, AT)
+    await links.add(BOTH, draft('C', spolekId), AT)
+    await links.restore(BOTH, removed, AT)
+
+    let rows = await opened!.database.findMany(schema.links, { orderBy: ['label', 'asc'] })
+    assert.deepEqual(
+      rows.map(({ label, position }) => [label, position]),
+      [
+        ['A', 1],
+        ['B', 2],
+        ['C', 3],
+      ],
+    )
   })
 
   it('lets a member of the association keep only the sections of their groups', async () => {
@@ -183,6 +202,19 @@ describe('the link store', () => {
 
     assert.deepEqual(await links.restore(BOTH, link.id, AT), { ok: true })
     assert.deepEqual(await labels(redakceId), ['Publikace'])
+  })
+
+  it('puts the older of two links first when one is restored to a position taken', async () => {
+    for (let label of ['A', 'B', 'C']) await links.add(BOTH, draft(label, spolekId), AT)
+    let [first, second, third] = await Promise.all(['A', 'B', 'C'].map(idOf))
+    await links.remove(BOTH, second!, 1, AT)
+    await links.move(BOTH, third!, [first!, third!], 'up')
+
+    assert.deepEqual(await links.restore(BOTH, second!, AT), { ok: true })
+
+    assert.deepEqual(await labels(spolekId), ['C', 'A', 'B'])
+    assert.deepEqual(await links.move(BOTH, second!, [third!, first!, second!], 'up'), { ok: true })
+    assert.deepEqual(await labels(spolekId), ['C', 'B', 'A'])
   })
 
   it('refuses removing a link changed since the page was drawn', async () => {

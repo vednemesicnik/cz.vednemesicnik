@@ -1,34 +1,31 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
-import { type Database } from 'remix/data-table'
-import { loadMigrations } from 'remix/data-table/migrations/node'
+import { tryMigration } from '@vednemesicnik/server-kit/migrations/migration-trial.server.ts'
 import { describe, it } from 'remix/test'
 
-import { MIGRATIONS_DIRECTORY, openDatabase } from './database.server.ts'
+import { MIGRATIONS_DIRECTORY } from './database.server.ts'
 
 /** `20261221120000_drop_guides` takes the guides' tables away and its rollback brings them back. */
 
 const DROP = '20261221120000_drop_guides'
 
-async function tables(db: Database): Promise<string[]> {
-  let result = await db.exec({
-    text: "SELECT name FROM sqlite_schema WHERE type = 'table' AND name LIKE 'guide%' ORDER BY name",
-    values: [],
-  })
-  return (result.rows ?? []).map((row) => String(row['name']))
-}
+const GUIDE_TABLES = `SELECT name FROM sqlite_schema
+  WHERE type = 'table' AND name LIKE 'guide%' ORDER BY name`
 
 describe('the migration that drops the guides', () => {
   it('leaves no guide table, and its rollback makes both again, empty', async () => {
-    let opened = openDatabase(':memory:')
-    try {
-      let migrations = await loadMigrations(MIGRATIONS_DIRECTORY)
-      await opened.database.migrate(migrations, { to: DROP })
-      assert.deepEqual(await tables(opened.database), [])
+    await tryMigration(MIGRATIONS_DIRECTORY, DROP, {}, async (trial) => {
+      await trial.up()
+      assert.deepEqual(await trial.rows(GUIDE_TABLES), [])
 
-      await opened.database.migrate(migrations, { direction: 'down', step: 1 })
-      assert.deepEqual(await tables(opened.database), ['guide_events', 'guides'])
-    } finally {
-      await opened.close()
-    }
+      await trial.down()
+      assert.deepEqual(await trial.rows(GUIDE_TABLES), [
+        { name: 'guide_events' },
+        { name: 'guides' },
+      ])
+      assert.deepEqual(await trial.counts(['guide_events', 'guides']), {
+        guide_events: 0,
+        guides: 0,
+      })
+    })
   })
 })

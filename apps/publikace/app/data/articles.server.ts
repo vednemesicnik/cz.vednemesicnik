@@ -1,7 +1,12 @@
-import type { Database } from 'remix/data-table'
-import { sql } from 'remix/data-table'
+import type { AnyTable, Database, DataManipulationResult, TableRow } from 'remix/data-table'
+import { and, eq, getTableName, gte, inList, isNull, ne, notNull, or, sql } from 'remix/data-table'
 
 import { oneAtATime } from '@vednemesicnik/server-kit/database.server.ts'
+import {
+  readRow,
+  readTableRows,
+  type RowReader,
+} from '@vednemesicnik/server-kit/row-reader.server.ts'
 
 import {
   CLAIM_LIMIT,
@@ -24,10 +29,24 @@ import type { RecordClause } from '../domain/record.ts'
 import type { ApprovedCount } from '../domain/issue.ts'
 import type { DigestCandidate } from '../domain/proofreading-digest.ts'
 import { type BatchReport, decideReport } from '../domain/reply-check.ts'
-import { parseStamp, stamp } from '../domain/time.ts'
+import { optionalInstant, stamp } from '../domain/time.ts'
 import { summarize, type WaitingSummary } from '../domain/waiting-summary.ts'
 import { answeredAtOf, applyConsentPatch } from './consent-patch.server.ts'
 import { insertLink } from './links.server.ts'
+import {
+  articleAuthors,
+  type ArticleAuthorsRow,
+  articleClauses,
+  type ArticleClausesRow,
+  articles,
+  type ArticlesRow,
+  artworkBatches,
+  artworks,
+  finalVersions,
+  type FinalVersionsRow,
+  issues,
+  links,
+} from './schema.generated.ts'
 import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 
 /**
@@ -633,88 +652,109 @@ export type ArticleStore = {
   ): Promise<{ attempt: ArticleRow; isNew: boolean } | 'issue-removed'>
 }
 
-type Row = Record<string, unknown>
+/** The column that keeps each file's ID. */
+const FILE_COLUMNS = {
+  'artworks-folder': 'artworks_folder_id',
+  doc: 'doc_id',
+  folder: 'folder_id',
+  'licences-folder': 'licences_folder_id',
+  meta: 'meta_file_id',
+} as const satisfies Record<DriveFileKind, keyof ArticlesRow>
 
-const EPOCH = Temporal.Instant.fromEpochMilliseconds(0)
+/** The column that says since when a folder is missing (`12j`). */
+const MISSING_COLUMNS = {
+  article: 'folder_missing_at',
+  artworks: 'artworks_folder_missing_at',
+  licences: 'licences_folder_missing_at',
+} as const satisfies Record<ArticleFolderKind, keyof ArticlesRow>
 
 /** The Doc's `modifiedTime` before the export as the schema stores it, `null` when unknown. */
 function docStamp(pdf: FinalVersionPdf): string | null {
   return pdf.docModifiedAt === null ? null : stamp(pdf.docModifiedAt)
 }
 
-function text(value: unknown): string | null {
-  return typeof value === 'string' ? value : null
+/** Each row of a join as its table's own, with a reader of the columns the join adds to it. */
+function joinedRows<Table extends AnyTable>(
+  table: Table,
+  result: DataManipulationResult,
+): { joined: RowReader; row: TableRow<Table> }[] {
+  return (result.rows ?? []).flatMap((raw) =>
+    readTableRows(table, { rows: [raw] }).map((row) => ({
+      joined: readRow(getTableName(table), raw),
+      row,
+    })),
+  )
 }
 
-function toAuthor(row: Row): ArticleAuthor {
+function toAuthor(row: ArticleAuthorsRow): ArticleAuthor {
   return {
-    email: String(row['email']),
-    name: String(row['name']),
-    position: Number(row['position']),
-    welcomeFailedAt: parseStamp(row['welcome_failed_at']),
-    welcomeSentAt: parseStamp(row['welcome_sent_at']),
+    email: row.email,
+    name: row.name,
+    position: row.position,
+    welcomeFailedAt: optionalInstant(row.welcome_failed_at),
+    welcomeSentAt: optionalInstant(row.welcome_sent_at),
   }
 }
 
 function toRow(
-  row: Row,
+  row: ArticlesRow,
   authors: ArticleAuthor[],
-  finalVersion: FinalVersion | null = null,
+  finalVersion: FinalVersion | null,
 ): ArticleRow {
   return {
     finalVersion,
-    artworksFolderId: text(row['artworks_folder_id']),
+    artworksFolderId: row.artworks_folder_id,
     authors,
-    cleanupAt: parseStamp(row['cleanup_at']),
-    createdAt: parseStamp(row['created_at']),
-    docId: text(row['doc_id']),
-    folderId: text(row['folder_id']),
-    formKey: String(row['form_key']),
+    cleanupAt: optionalInstant(row.cleanup_at),
+    createdAt: optionalInstant(row.created_at),
+    docId: row.doc_id,
+    folderId: row.folder_id,
+    formKey: row.form_key,
     handover: toHandover(row, false),
     cancelledHandover: toCancelledHandover(row),
-    id: String(row['id']),
-    issueId: String(row['issue_id']),
-    licencesFolderId: text(row['licences_folder_id']),
-    linkId: String(row['link_id']),
-    metaFileId: text(row['meta_file_id']),
+    id: row.id,
+    issueId: row.issue_id,
+    licencesFolderId: row.licences_folder_id,
+    linkId: row.link_id,
+    metaFileId: row.meta_file_id,
     missing: {
-      article: parseStamp(row['folder_missing_at']),
-      artworks: parseStamp(row['artworks_folder_missing_at']),
-      licences: parseStamp(row['licences_folder_missing_at']),
+      article: optionalInstant(row.folder_missing_at),
+      artworks: optionalInstant(row.artworks_folder_missing_at),
+      licences: optionalInstant(row.licences_folder_missing_at),
     },
-    name: String(row['name']),
+    name: row.name,
     proofreading: toProofreading(row, false),
     cancelledProofreading: toCancelledProofreading(row),
-    removedAt: parseStamp(row['removed_at']),
-    startedAt: parseStamp(row['started_at']) ?? EPOCH,
+    removedAt: optionalInstant(row.removed_at),
+    startedAt: Temporal.Instant.from(row.started_at),
   }
 }
 
-function toProofreading(row: Row, isCancelled: boolean): Proofreading | null {
-  let at = parseStamp(row['proofread_at'])
-  let email = text(row['proofread_by_email'])
+function toProofreading(row: ArticlesRow, isCancelled: boolean): Proofreading | null {
+  let at = optionalInstant(row.proofread_at)
+  let email = row.proofread_by_email
   if (at === null || email === null) return null
-  if ((parseStamp(row['proofreading_cancelled_at']) !== null) !== isCancelled) return null
-  return { at, email, name: text(row['proofread_by_name']) }
+  if ((row.proofreading_cancelled_at !== null) !== isCancelled) return null
+  return { at, email, name: row.proofread_by_name }
 }
 
-function toCancelledProofreading(row: Row): ArticleRow['cancelledProofreading'] {
+function toCancelledProofreading(row: ArticlesRow): ArticleRow['cancelledProofreading'] {
   let take = toProofreading(row, true)
-  let cancelledAt = parseStamp(row['proofreading_cancelled_at'])
+  let cancelledAt = optionalInstant(row.proofreading_cancelled_at)
   return take === null || cancelledAt === null ? null : { ...take, cancelledAt }
 }
 
-function toHandover(row: Row, isCancelled: boolean): ArticleStep | null {
-  let at = parseStamp(row['handed_over_at'])
-  let email = text(row['handed_over_by_email'])
+function toHandover(row: ArticlesRow, isCancelled: boolean): ArticleStep | null {
+  let at = optionalInstant(row.handed_over_at)
+  let email = row.handed_over_by_email
   if (at === null || email === null) return null
-  if ((parseStamp(row['handover_cancelled_at']) !== null) !== isCancelled) return null
-  return { at, email, name: text(row['handed_over_by_name']) }
+  if ((row.handover_cancelled_at !== null) !== isCancelled) return null
+  return { at, email, name: row.handed_over_by_name }
 }
 
-function toCancelledHandover(row: Row): ArticleRow['cancelledHandover'] {
+function toCancelledHandover(row: ArticlesRow): ArticleRow['cancelledHandover'] {
   let handover = toHandover(row, true)
-  let cancelledAt = parseStamp(row['handover_cancelled_at'])
+  let cancelledAt = optionalInstant(row.handover_cancelled_at)
   return handover === null || cancelledAt === null ? null : { at: handover.at, cancelledAt }
 }
 
@@ -726,40 +766,37 @@ function refusalOf(row: ArticleRow | null): HandoverOutcome {
   return { kind: 'not-handed-over' }
 }
 
+/** An article with its issue's name, and whether that issue is closed. */
+type ArticleInIssue = { isClosed: boolean; issueName: string; row: ArticleRow }
+
+/** The article and its issue, open or closed; `null` for one removed or not created. */
+async function withIssue(database: Database, id: string): Promise<ArticleInIssue | null> {
+  let row = await byId(database, id)
+  if (row === null || row.createdAt === null || row.removedAt !== null) return null
+  let issue = await database.find(issues, row.issueId)
+  if (issue === null) return null
+  return { isClosed: issue.closed_at !== null, issueName: issue.name, row }
+}
+
 /** Where a step on the take left the article, read from it as it now is, its issue included. */
-async function proofreadingRefusalOf(db: Database, id: string): Promise<ProofreadingOutcome> {
-  let row = await byId(db, id)
-  if (row === null || row.createdAt === null || row.removedAt !== null) return { kind: 'gone' }
-  let issue = await db.exec(sql`SELECT name, closed_at FROM issues WHERE id = ${row.issueId}`)
-  let issueRow = issue.rows?.[0]
-  if (issueRow === undefined) return { kind: 'gone' }
-  if (issueRow['closed_at'] !== null) return { issueName: String(issueRow['name']), kind: 'closed' }
+async function proofreadingRefusalOf(database: Database, id: string): Promise<ProofreadingOutcome> {
+  let found = await withIssue(database, id)
+  if (found === null) return { kind: 'gone' }
+  let { isClosed, issueName, row } = found
+  if (isClosed) return { issueName, kind: 'closed' }
   if (row.finalVersion !== null) return { kind: 'final-version', step: row.finalVersion }
   if (row.proofreading !== null) return { kind: 'proofreading', step: row.proofreading }
   return { isHandedOver: row.handover !== null, kind: 'not-proofreading' }
 }
 
-/** The article and the name of its issue, open or closed; `null` for one not created. */
-async function withIssue(
-  db: Database,
-  id: string,
-): Promise<{ issueName: string; isClosed: boolean; row: ArticleRow } | null> {
-  let row = await byId(db, id)
-  if (row === null || row.createdAt === null || row.removedAt !== null) return null
-  let issue = await db.exec(sql`SELECT name, closed_at FROM issues WHERE id = ${row.issueId}`)
-  let issueRow = issue.rows?.[0]
-  if (issueRow === undefined) return null
-  return { isClosed: issueRow['closed_at'] !== null, issueName: String(issueRow['name']), row }
-}
-
 /** What stands in the way of marking the take shown at `takenAt`, or `null`. */
 async function finalVersionRefusalOf(
-  db: Database,
+  database: Database,
   id: string,
   takenAt: Temporal.Instant,
   owner: string | undefined,
 ): Promise<Exclude<FinalVersionOutcome, { kind: 'done' }> | null> {
-  let found = await withIssue(db, id)
+  let found = await withIssue(database, id)
   if (found === null) return { kind: 'gone' }
   let { isClosed, issueName, row } = found
   if (isClosed) return { issueName, kind: 'closed' }
@@ -777,12 +814,12 @@ async function finalVersionRefusalOf(
 
 /** What stands in the way of cancelling the marking made at `markedAt`, or `null`. */
 async function cancelFinalRefusalOf(
-  db: Database,
+  database: Database,
   id: string,
   markedAt: Temporal.Instant,
   owner: string | undefined,
 ): Promise<Exclude<CancelFinalOutcome, { kind: 'done' }> | null> {
-  let found = await withIssue(db, id)
+  let found = await withIssue(database, id)
   if (found === null) return { kind: 'gone' }
   let { isClosed, issueName, row } = found
   if (isClosed) return { issueName, kind: 'closed' }
@@ -797,11 +834,11 @@ async function cancelFinalRefusalOf(
 
 /** What stands in the way of marking a new version in place of the one made at `markedAt`. */
 async function replaceFinalRefusalOf(
-  db: Database,
+  database: Database,
   id: string,
   markedAt: Temporal.Instant,
 ): Promise<Exclude<ReplaceFinalOutcome, { kind: 'done' }> | null> {
-  let found = await withIssue(db, id)
+  let found = await withIssue(database, id)
   if (found === null) return { kind: 'gone' }
   let { isClosed, issueName, row } = found
   if (isClosed) return { issueName, kind: 'closed' }
@@ -818,22 +855,35 @@ async function replaceFinalRefusalOf(
 }
 
 /** The `_meta.json` a fix wrote anew in place of one gone for good, when it did. */
-async function setMetaFile(db: Database, id: string, metaFileId: string | undefined) {
+async function setMetaFile(
+  transaction: Database,
+  id: string,
+  metaFileId: string | undefined,
+): Promise<void> {
   if (metaFileId === undefined) return
-  await db.exec(sql`UPDATE articles SET meta_file_id = ${metaFileId} WHERE id = ${id}`)
+  await transaction.updateMany(articles, { meta_file_id: metaFileId }, { where: { id } })
 }
 
+/** A committed article nobody removed: neither an attempt nor one in the bin. */
+const IS_ARTICLE = and(notNull(articles.created_at), isNull(articles.removed_at))
+
 /** Nobody has the article: never taken, or the take was cancelled. */
-const NO_TAKE = sql`(proofread_at IS NULL OR proofreading_cancelled_at IS NOT NULL)`
+const NO_TAKE = or(isNull(articles.proofread_at), notNull(articles.proofreading_cancelled_at))
 
-/** The article belongs to an issue that is still open. */
-const IN_OPEN_ISSUE = sql`issue_id IN (SELECT id FROM issues WHERE closed_at IS NULL)`
+/** `NO_TAKE` for SQL, where `articles` may be joined. */
+const NO_TAKE_SQL = sql`(articles.proofread_at IS NULL OR articles.proofreading_cancelled_at IS NOT NULL)`
 
-/**
- * A marking that stands: neither cancelled nor replaced by a newer one (`15g`, `12s`). `STANDING`
- * for `final_versions` alone, `STANDING_F` where it is joined as `f`.
- */
-const STANDING = sql`cancelled_at IS NULL AND replaced_at IS NULL`
+/** The article's marking that stands: neither cancelled nor replaced by a newer one (`15g`, `12s`). */
+function standingVersionOf(
+  database: Database,
+  articleId: string,
+): Promise<FinalVersionsRow | null> {
+  return database.findOne(finalVersions, {
+    where: { article_id: articleId, cancelled_at: null, replaced_at: null },
+  })
+}
+
+/** A standing marking, neither cancelled nor replaced, where `final_versions` is joined as `f`. */
 const STANDING_F = sql`f.cancelled_at IS NULL AND f.replaced_at IS NULL`
 
 function asArticle(row: ArticleRow): Article {
@@ -843,56 +893,90 @@ function asArticle(row: ArticleRow): Article {
   return { ...row, createdAt: row.createdAt, docId: row.docId, folderId: row.folderId }
 }
 
-async function withAuthors(db: Database, rows: readonly Row[]): Promise<ArticleRow[]> {
+/** The articles with their authors and standing markings, in the order of the rows. */
+async function withAuthors(
+  database: Database,
+  rows: readonly ArticlesRow[],
+): Promise<ArticleRow[]> {
   if (rows.length === 0) return []
-  let ids = rows.map((row) => String(row['id']))
-  let result = await db.exec(
-    sql`SELECT * FROM article_authors WHERE article_id IN (SELECT value FROM json_each(${JSON.stringify(ids)}))
-        ORDER BY article_id, position`,
-  )
+  let ids = rows.map((row) => row.id)
+  let authors = await database.findMany(articleAuthors, {
+    orderBy: ['position', 'asc'],
+    where: inList(articleAuthors.article_id, ids),
+  })
   let byArticle = new Map<string, ArticleAuthor[]>()
-  for (let author of result.rows ?? []) {
-    let id = String(author['article_id'])
+  for (let author of authors) {
+    let id = author.article_id
     byArticle.set(id, [...(byArticle.get(id) ?? []), toAuthor(author)])
   }
-  let finalVersions = await standingFinalVersions(db, ids)
-  return rows.map((row) => {
-    let id = String(row['id'])
-    return toRow(row, byArticle.get(id) ?? [], finalVersions.get(id) ?? null)
-  })
+  let versions = await standingFinalVersions(database, ids)
+  return rows.map((row) => toRow(row, byArticle.get(row.id) ?? [], versions.get(row.id) ?? null))
 }
 
 /** What `clauseState` reads of a clause's row. */
-function toClauseStatus(row: Row): ClauseStatus {
-  let state = String(row['state'])
+function toClauseStatus(row: ArticleClausesRow): ClauseStatus {
   return {
     answeredAt: answeredAtOf(row),
-    approvedAt: parseStamp(row['approved_at']),
-    archiveFailedAt: parseStamp(row['archive_failed_at']),
-    consentVerifiedAt: parseStamp(row['consent_verified_at']),
-    isExactConsent: Number(row['is_exact_consent']) === 1,
-    replyMessageId: text(row['reply_message_id']),
-    state: state === 'failed' || state === 'sent' ? state : 'pending',
+    approvedAt: optionalInstant(row.approved_at),
+    archiveFailedAt: optionalInstant(row.archive_failed_at),
+    consentVerifiedAt: optionalInstant(row.consent_verified_at),
+    isExactConsent: row.is_exact_consent,
+    replyMessageId: row.reply_message_id,
+    state: row.state,
   }
 }
 
 /** One clause as the open row of the issue detail reads it (`12b`). */
-function toClauseDetail(row: Row): ClauseDetail {
+function toClauseDetail(row: ArticleClausesRow): ClauseDetail {
   return {
     answeredAt: answeredAtOf(row),
-    approvedAt: parseStamp(row['approved_at']),
-    archiveError: text(row['archive_error']),
-    authorEmail: String(row['author_email']),
-    authorName: String(row['author_name']),
-    error: text(row['error']),
-    id: String(row['id']),
-    position: Number(row['position']),
-    replyReceivedAt: parseStamp(row['reply_received_at']),
-    replyText: text(row['reply_text']),
-    sentAt: parseStamp(row['sent_at']),
-    signature: String(row['signature']),
+    approvedAt: optionalInstant(row.approved_at),
+    archiveError: row.archive_error,
+    authorEmail: row.author_email,
+    authorName: row.author_name,
+    error: row.error,
+    id: row.id,
+    position: row.position,
+    replyReceivedAt: optionalInstant(row.reply_received_at),
+    replyText: row.reply_text,
+    sentAt: optionalInstant(row.sent_at),
+    signature: row.signature,
     state: clauseState(toClauseStatus(row)),
   }
+}
+
+/** The clauses of the markings, by the marking's ID and in the authors' order. */
+async function clausesByVersion(
+  database: Database,
+  versions: readonly FinalVersionsRow[],
+): Promise<Map<string, ArticleClausesRow[]>> {
+  let byVersion = new Map<string, ArticleClausesRow[]>()
+  if (versions.length === 0) return byVersion
+  let clauses = await database.findMany(articleClauses, {
+    orderBy: ['position', 'asc'],
+    where: inList(
+      articleClauses.final_version_id,
+      versions.map((version) => version.id),
+    ),
+  })
+  for (let clause of clauses) {
+    let id = clause.final_version_id
+    byVersion.set(id, [...(byVersion.get(id) ?? []), clause])
+  }
+  return byVersion
+}
+
+/** The author whose reply has waited in _Ke kontrole_ the longest, if any. */
+function reviewAuthorOf(clauses: readonly ArticleClausesRow[]): string | null {
+  let [oldest] = clauses
+    .filter((clause) => clauseState(toClauseStatus(clause)) === 'review')
+    .toSorted((one, other) => {
+      let first = one.reply_received_at ?? ''
+      let second = other.reply_received_at ?? ''
+      /* A stamp's text order is its time order. */
+      return first < second ? -1 : Number(first > second)
+    })
+  return oldest?.author_name ?? null
 }
 
 /**
@@ -900,47 +984,85 @@ function toClauseDetail(row: Row): ClauseDetail {
  * `clauseState`, so the tag, the queue and the counts read a clause the same way.
  */
 async function standingFinalVersions(
-  db: Database,
+  database: Database,
   ids: readonly string[],
 ): Promise<Map<string, FinalVersion>> {
-  let versions = await db.exec(
-    sql`SELECT id, article_id, marked_at, marked_by_email, marked_by_name, pdf_file_id,
-          replaces_version_id, doc_revised_at
-        FROM final_versions
-        WHERE ${STANDING}
-          AND article_id IN (SELECT value FROM json_each(${JSON.stringify(ids)}))`,
-  )
-  let versionIds = (versions.rows ?? []).map((row) => String(row['id']))
-  let clauses = await db.exec(
-    sql`SELECT * FROM article_clauses
-        WHERE final_version_id IN (SELECT value FROM json_each(${JSON.stringify(versionIds)}))
-        ORDER BY coalesce(reply_received_at, ''), position`,
-  )
-  let byVersion = new Map<string, Row[]>()
-  for (let row of clauses.rows ?? []) {
-    let id = String(row['final_version_id'])
-    byVersion.set(id, [...(byVersion.get(id) ?? []), row])
-  }
+  let versions = await database.findMany(finalVersions, {
+    where: and(
+      inList(finalVersions.article_id, ids),
+      isNull(finalVersions.cancelled_at),
+      isNull(finalVersions.replaced_at),
+    ),
+  })
+  let byVersion = await clausesByVersion(database, versions)
   let byArticle = new Map<string, FinalVersion>()
-  for (let row of versions.rows ?? []) {
-    let rows = byVersion.get(String(row['id'])) ?? []
-    let reviewed = rows.find((clause) => clauseState(toClauseStatus(clause)) === 'review')
-    byArticle.set(String(row['article_id']), {
-      at: parseStamp(row['marked_at']) ?? EPOCH,
-      authors: rows
-        .toSorted((a, b) => Number(a['position']) - Number(b['position']))
-        .map(toClauseDetail),
-      clauses: countClauses(rows.map(toClauseStatus)),
-      docRevisedAt: parseStamp(row['doc_revised_at']),
-      email: String(row['marked_by_email']),
-      isCancellable: !rows.some((clause) => clause['first_claimed_at'] !== null),
-      isReplacement: row['replaces_version_id'] !== null,
-      name: text(row['marked_by_name']),
-      pdfFileId: String(row['pdf_file_id']),
-      reviewAuthor: reviewed === undefined ? null : String(reviewed['author_name']),
+  for (let version of versions) {
+    let clauses = byVersion.get(version.id) ?? []
+    byArticle.set(version.article_id, {
+      at: Temporal.Instant.from(version.marked_at),
+      authors: clauses.map(toClauseDetail),
+      clauses: countClauses(clauses.map(toClauseStatus)),
+      docRevisedAt: optionalInstant(version.doc_revised_at),
+      email: version.marked_by_email,
+      isCancellable: !clauses.some((clause) => clause.first_claimed_at !== null),
+      isReplacement: version.replaces_version_id !== null,
+      name: version.marked_by_name,
+      pdfFileId: version.pdf_file_id,
+      reviewAuthor: reviewAuthorOf(clauses),
     })
   }
   return byArticle
+}
+
+/**
+ * Writes the marking and one clause per author, within `transaction`. `replaced` is the marking it
+ * takes the place of and its clauses.
+ */
+async function insertFinalVersion(
+  transaction: Database,
+  marking: {
+    at: Temporal.Instant
+    authors: readonly ArticleAuthor[]
+    by: { email: string; name: string | null }
+    id: string
+    pdf: FinalVersionPdf
+  },
+  replaced: { clauses: readonly ArticleClausesRow[]; id: string } | null,
+): Promise<void> {
+  let { at, authors, by, id, pdf } = marking
+  let versionId = newRowId()
+  await transaction.create(finalVersions, {
+    article_id: id,
+    attempt_key: pdf.attemptKey,
+    doc_checked_at: docStamp(pdf),
+    doc_modified_at: docStamp(pdf),
+    id: versionId,
+    marked_at: stamp(at),
+    marked_by_email: by.email,
+    marked_by_name: by.name,
+    pdf_file_id: pdf.fileId,
+    pdf_hash: pdf.hash,
+    replaces_version_id: replaced?.id ?? null,
+  })
+  /* The same author by address: the authors are the article's as they are now, and one added
+     since has no earlier request to replace. */
+  let earlierOf = new Map(
+    replaced?.clauses.map((clause) => [clause.author_email.toLowerCase(), clause.id]),
+  )
+  for (let author of authors) {
+    await transaction.create(articleClauses, {
+      article_id: id,
+      author_email: author.email,
+      author_name: author.name,
+      clause_key: clauseKey(id, author.position, at),
+      final_version_id: versionId,
+      id: newRowId(),
+      position: author.position,
+      replaces_clause_id: earlierOf.get(author.email.toLowerCase()) ?? null,
+      /* The author's name as the form took it, as the script writes it. */
+      signature: author.name,
+    })
+  }
 }
 
 /**
@@ -992,7 +1114,8 @@ const APPROVED_F = sql`f.doc_revised_at IS NULL AND ${ALL_CLAUSES_APPROVED_F}`
 /*
  * The clauses that could be in the queue; `isQueuedClause` decides. The clause `including` names
  * comes whatever it is now, approved or in a closed issue: an answer that met either stays on its
- * card until the next load (`13e`), and the typed text with it.
+ * card until the next load (`13e`), and the typed text with it. In SQL, for the order by an
+ * expression and `rowid`.
  */
 function clauseQueueCandidates(including: string | null) {
   return sql`SELECT c.*, a.name AS article_name, i.name AS issue_name
@@ -1006,90 +1129,85 @@ function clauseQueueCandidates(including: string | null) {
 }
 
 /** What _Ke kontrole_ holds of articles: a reply that waits on a person, and a failed archive. */
-function isQueuedClause(row: Row): boolean {
+function isQueuedClause(row: ArticleClausesRow): boolean {
   let state = clauseState(toClauseStatus(row))
   return state === 'review' || state === 'unarchived'
 }
 
-function toQueuedClause(row: Row): QueuedClause {
-  return {
-    ...toClauseStatus(row),
-    archiveError: text(row['archive_error']),
-    articleId: String(row['article_id']),
-    articleName: String(row['article_name'] ?? ''),
-    authorEmail: String(row['author_email']),
-    authorName: String(row['author_name']),
-    consentVerifiedByName: text(row['consent_verified_by_name']),
-    id: String(row['id']),
-    issueName: String(row['issue_name'] ?? ''),
-    replyReceivedAt: parseStamp(row['reply_received_at']),
-    replyText: text(row['reply_text']),
-  }
+async function byFormKey(database: Database, formKey: string): Promise<ArticleRow | null> {
+  let row = await database.findOne(articles, { where: { form_key: formKey } })
+  let [article] = await withAuthors(database, row === null ? [] : [row])
+  return article ?? null
 }
 
-/** The article has no standing marking. */
-const NO_FINAL_VERSION = sql`id NOT IN (SELECT article_id FROM final_versions WHERE ${STANDING})`
-
-async function byFormKey(db: Database, formKey: string): Promise<ArticleRow | null> {
-  let result = await db.exec(sql`SELECT * FROM articles WHERE form_key = ${formKey}`)
-  let [row] = await withAuthors(db, result.rows ?? [])
-  return row ?? null
-}
-
-async function byId(db: Database, id: string): Promise<ArticleRow | null> {
-  let result = await db.exec(sql`SELECT * FROM articles WHERE id = ${id}`)
-  let [row] = await withAuthors(db, result.rows ?? [])
-  return row ?? null
+async function byId(database: Database, id: string): Promise<ArticleRow | null> {
+  let row = await database.find(articles, id)
+  let [article] = await withAuthors(database, row === null ? [] : [row])
+  return article ?? null
 }
 
 /** The articles a proofreader may take, the panel's number and Portál's card alike. */
 async function queueSummaryOf(database: Database): Promise<WaitingSummary> {
-  /* A stamp's text order is its time order, so `min` is the earliest handover. */
+  /* In SQL, because the builder has no `min`. A stamp's text order is its time order, so it is the
+     earliest handover. */
   let result = await database.exec(
     sql`SELECT count(*) AS count, min(handed_over_at) AS oldest FROM articles
-        WHERE created_at IS NOT NULL AND removed_at IS NULL AND ${NO_TAKE} AND ${IN_OPEN_ISSUE}
+        WHERE created_at IS NOT NULL AND removed_at IS NULL AND ${NO_TAKE_SQL}
+          AND issue_id IN (SELECT id FROM issues WHERE closed_at IS NULL)
           AND handed_over_at IS NOT NULL AND handover_cancelled_at IS NULL`,
   )
-  let row = result.rows?.[0]
-  return { count: Number(row?.['count'] ?? 0), oldestAt: parseStamp(row?.['oldest']) }
+  let summary = readRow('articles', result.rows?.[0] ?? {})
+  return { count: summary.integer('count'), oldestAt: summary.optionalStamp('oldest') }
 }
 
 /** The clauses of _Ke kontrole_, the panel's number and Portál's card alike. */
 async function reviewSummaryOf(database: Database): Promise<WaitingSummary> {
   let result = await database.exec(clauseQueueCandidates(null))
   return summarize(
-    (result.rows ?? [])
+    readTableRows(articleClauses, result)
       .filter(isQueuedClause)
-      .map((row) => parseStamp(row['reply_received_at']) ?? parseStamp(row['archive_failed_at'])),
+      .map((row) => optionalInstant(row.reply_received_at ?? row.archive_failed_at)),
   )
+}
+
+/** The later of two stamps, whose text order is their time order. */
+function laterStamp(known: string | null, found: string): string {
+  return known !== null && known > found ? known : found
 }
 
 export function createArticleStore(database: Database): ArticleStore {
   return {
     async abandonedAttempts() {
+      /* In SQL, because the builder has no `rowid`, the order the attempts were written in. */
       let result = await database.exec(
         sql`SELECT * FROM articles WHERE created_at IS NULL ORDER BY rowid`,
       )
-      return withAuthors(database, result.rows ?? [])
+      return withAuthors(database, readTableRows(articles, result))
     },
 
     commit(id, at) {
       return oneAtATime(database, () =>
-        database.transaction(async (db) => {
-          await db.exec(
-            sql`UPDATE articles SET created_at = ${stamp(at)}, cleanup_at = NULL
-              WHERE id = ${id} AND created_at IS NULL`,
+        database.transaction(async (transaction) => {
+          await transaction.updateMany(
+            articles,
+            { cleanup_at: null, created_at: stamp(at) },
+            { where: { created_at: null, id } },
           )
-          let row = await byId(db, id)
+          let row = await byId(transaction, id)
           if (row === null) throw new Error('The article was not written.')
           if (row.artworksFolderId === null || row.licencesFolderId === null) {
             throw new Error('An article was committed without its two folders.')
           }
-          let existing = await db.exec(
-            sql`SELECT id FROM links WHERE article_id = ${id} AND kind = 'artworks'`,
-          )
-          if ((existing.rows ?? []).length === 0) {
-            await insertLink(db, { articleId: id, at, issueId: row.issueId, kind: 'artworks' })
+          let artworksLinks = await transaction.count(links, {
+            where: { article_id: id, kind: 'artworks' },
+          })
+          if (artworksLinks === 0) {
+            await insertLink(transaction, {
+              articleId: id,
+              at,
+              issueId: row.issueId,
+              kind: 'artworks',
+            })
           }
           return asArticle(row)
         }),
@@ -1097,29 +1215,15 @@ export function createArticleStore(database: Database): ArticleStore {
     },
 
     async clearMissing(id, kinds) {
-      /* One statement per column, which a template cannot bind as a name. */
-      if (kinds.includes('article')) {
+      for (let kind of kinds) {
         await oneAtATime(database, () =>
-          database.exec(sql`UPDATE articles SET folder_missing_at = NULL WHERE id = ${id}`),
-        )
-      }
-      if (kinds.includes('artworks')) {
-        await oneAtATime(database, () =>
-          database.exec(
-            sql`UPDATE articles SET artworks_folder_missing_at = NULL WHERE id = ${id}`,
-          ),
-        )
-      }
-      if (kinds.includes('licences')) {
-        await oneAtATime(database, () =>
-          database.exec(
-            sql`UPDATE articles SET licences_folder_missing_at = NULL WHERE id = ${id}`,
-          ),
+          database.updateMany(articles, { [MISSING_COLUMNS[kind]]: null }, { where: { id } }),
         )
       }
     },
 
     async countsByIssue() {
+      /* In SQL, because the builder has no sum or count per group. */
       let result = await database.exec(
         sql`SELECT issue_id, count(*) AS total,
               sum(id IN (SELECT f.article_id FROM final_versions f
@@ -1128,9 +1232,10 @@ export function createArticleStore(database: Database): ArticleStore {
       )
       let counts = new Map<string, ApprovedCount>()
       for (let row of result.rows ?? []) {
-        counts.set(String(row['issue_id']), {
-          approved: Number(row['approved']),
-          total: Number(row['total']),
+        let count = readRow('articles', row)
+        counts.set(count.text('issue_id'), {
+          approved: count.integer('approved'),
+          total: count.integer('total'),
         })
       }
       return counts
@@ -1138,7 +1243,7 @@ export function createArticleStore(database: Database): ArticleStore {
 
     async discard(id) {
       await oneAtATime(database, () =>
-        database.exec(sql`DELETE FROM articles WHERE id = ${id} AND created_at IS NULL`),
+        database.deleteMany(articles, { where: { created_at: null, id } }),
       )
     },
 
@@ -1151,78 +1256,86 @@ export function createArticleStore(database: Database): ArticleStore {
     },
 
     async findForQueue(id) {
-      let result = await database.exec(
-        sql`SELECT articles.name, issues.name AS issue_name, issues.closed_at,
-              EXISTS (SELECT 1 FROM final_versions f
-                      WHERE f.article_id = articles.id AND ${STANDING_F}) AS has_final
-            FROM articles
-            JOIN issues ON issues.id = articles.issue_id
-            WHERE articles.id = ${id} AND articles.created_at IS NOT NULL
-              AND articles.removed_at IS NULL
-              AND articles.handed_over_at IS NOT NULL`,
-      )
-      let row = result.rows?.[0]
-      if (row === undefined) return null
+      let found = await withIssue(database, id)
+      /* A cancelled handover counts too: a digest may have told of it. */
+      if (found === null || (found.row.handover ?? found.row.cancelledHandover) === null) {
+        return null
+      }
       return {
-        hasFinalVersion: Number(row['has_final']) === 1,
-        isIssueClosed: row['closed_at'] !== null,
-        issueName: String(row['issue_name']),
-        name: String(row['name']),
+        hasFinalVersion: found.row.finalVersion !== null,
+        isIssueClosed: found.isClosed,
+        issueName: found.issueName,
+        name: found.row.name,
       }
     },
 
     handOver(id, by, at) {
       return oneAtATime(database, () =>
-        database.transaction(async (db) => {
+        database.transaction(async (transaction): Promise<HandoverOutcome> => {
           /* The announcement stays: it says what the proofreaders last heard, and a handover newer
-           than it is new to them (`12n`). */
-          let result = await db.exec(
-            sql`UPDATE articles
-              SET handed_over_at = ${stamp(at)}, handed_over_by_email = ${by.email},
-                  handed_over_by_name = ${by.name}, handover_cancelled_at = NULL
-              WHERE id = ${id} AND created_at IS NOT NULL AND removed_at IS NULL AND ${NO_TAKE}
-                AND (handed_over_at IS NULL OR handover_cancelled_at IS NOT NULL)`,
+             than it is new to them (`12n`). */
+          let { affectedRows } = await transaction.updateMany(
+            articles,
+            {
+              handed_over_at: stamp(at),
+              handed_over_by_email: by.email,
+              handed_over_by_name: by.name,
+              handover_cancelled_at: null,
+            },
+            {
+              where: and(
+                eq(articles.id, id),
+                IS_ARTICLE,
+                NO_TAKE,
+                or(isNull(articles.handed_over_at), notNull(articles.handover_cancelled_at)),
+              ),
+            },
           )
-          if ((result.affectedRows ?? 0) > 0) return { at, kind: 'done' }
-          return refusalOf(await byId(db, id))
+          return affectedRows > 0 ? { at, kind: 'done' } : refusalOf(await byId(transaction, id))
         }),
       )
     },
 
     cancelHandover(id, at, handedOverAt) {
       return oneAtATime(database, () =>
-        database.transaction(async (db) => {
-          let result =
-            handedOverAt === undefined
-              ? await db.exec(
-                  sql`UPDATE articles SET handover_cancelled_at = ${stamp(at)}
-                    WHERE id = ${id} AND created_at IS NOT NULL
-                      AND removed_at IS NULL AND ${NO_TAKE}
-                      AND handed_over_at IS NOT NULL AND handover_cancelled_at IS NULL`,
-                )
-              : await db.exec(
-                  sql`UPDATE articles SET handover_cancelled_at = ${stamp(at)}
-                    WHERE id = ${id} AND created_at IS NOT NULL
-                      AND removed_at IS NULL AND ${NO_TAKE}
-                      AND handed_over_at = ${stamp(handedOverAt)}
-                      AND handover_cancelled_at IS NULL`,
-                )
-          if ((result.affectedRows ?? 0) > 0) return { at, kind: 'done' }
-          return refusalOf(await byId(db, id))
+        database.transaction(async (transaction): Promise<HandoverOutcome> => {
+          let { affectedRows } = await transaction.updateMany(
+            articles,
+            { handover_cancelled_at: stamp(at) },
+            {
+              where: and(
+                eq(articles.id, id),
+                IS_ARTICLE,
+                NO_TAKE,
+                handedOverAt === undefined
+                  ? notNull(articles.handed_over_at)
+                  : eq(articles.handed_over_at, stamp(handedOverAt)),
+                isNull(articles.handover_cancelled_at),
+              ),
+            },
+          )
+          return affectedRows > 0 ? { at, kind: 'done' } : refusalOf(await byId(transaction, id))
         }),
       )
     },
 
     restoreHandover(id, cancelledAt) {
       return oneAtATime(database, () =>
-        database.transaction(async (db) => {
-          let result = await db.exec(
-            sql`UPDATE articles SET handover_cancelled_at = NULL
-              WHERE id = ${id} AND created_at IS NOT NULL AND removed_at IS NULL AND ${NO_TAKE}
-                AND handover_cancelled_at = ${stamp(cancelledAt)}`,
+        database.transaction(async (transaction): Promise<HandoverOutcome> => {
+          let { affectedRows } = await transaction.updateMany(
+            articles,
+            { handover_cancelled_at: null },
+            {
+              where: and(
+                eq(articles.id, id),
+                IS_ARTICLE,
+                NO_TAKE,
+                eq(articles.handover_cancelled_at, stamp(cancelledAt)),
+              ),
+            },
           )
-          let row = await byId(db, id)
-          if ((result.affectedRows ?? 0) > 0 && row?.handover != null) {
+          let row = await byId(transaction, id)
+          if (affectedRows > 0 && row !== null && row.handover !== null) {
             return { at: row.handover.at, kind: 'done' }
           }
           return refusalOf(row)
@@ -1231,31 +1344,37 @@ export function createArticleStore(database: Database): ArticleStore {
     },
 
     async listForDigest() {
+      /* In SQL, because the builder has no `rowid`, which decides between two handovers of one
+         moment. */
       let result = await database.exec(
         sql`SELECT articles.*, issues.name AS issue_name FROM articles
             JOIN issues ON issues.id = articles.issue_id
             WHERE issues.closed_at IS NULL AND articles.created_at IS NOT NULL
-              AND articles.removed_at IS NULL
-              AND (articles.proofread_at IS NULL OR articles.proofreading_cancelled_at IS NOT NULL)
+              AND articles.removed_at IS NULL AND ${NO_TAKE_SQL}
               AND articles.handed_over_at IS NOT NULL
               AND (articles.handover_cancelled_at IS NULL
                    OR articles.handover_announced_at IS NOT NULL)
             ORDER BY articles.handed_over_at, articles.rowid`,
       )
-      let rows = result.rows ?? []
-      let withNames = await withAuthors(database, rows)
-      return rows.map((row, index) => ({
-        announcedAt: parseStamp(row['handover_announced_at']),
+      let rows = joinedRows(articles, result)
+      let withNames = await withAuthors(
+        database,
+        rows.map(({ row }) => row),
+      )
+      return rows.map(({ joined, row }, index) => ({
+        announcedAt: optionalInstant(row.handover_announced_at),
         authors: (withNames[index]?.authors ?? []).map((author) => author.name),
-        cancelledAt: parseStamp(row['handover_cancelled_at']),
-        handedOverAt: parseStamp(row['handed_over_at']) ?? EPOCH,
-        id: String(row['id']),
-        issueName: String(row['issue_name']),
-        name: String(row['name']),
+        cancelledAt: optionalInstant(row.handover_cancelled_at),
+        handedOverAt: joined.stamp('handed_over_at'),
+        id: row.id,
+        issueName: joined.text('issue_name'),
+        name: row.name,
       }))
     },
 
     async listForQueue() {
+      /* In SQL, because the builder has no `rowid`, which decides between two articles of one
+         moment. */
       let result = await database.exec(
         sql`SELECT articles.*, issues.name AS issue_name FROM articles
             JOIN issues ON issues.id = articles.issue_id
@@ -1263,17 +1382,20 @@ export function createArticleStore(database: Database): ArticleStore {
               AND articles.removed_at IS NULL
             ORDER BY articles.created_at, articles.rowid`,
       )
-      let rows = result.rows ?? []
-      let withNames = await withAuthors(database, rows)
-      return withNames.map((article, index) => ({
+      let rows = joinedRows(articles, result)
+      let withNames = await withAuthors(
+        database,
+        rows.map(({ row }) => row),
+      )
+      return withNames.map(asArticle).map((article, index) => ({
         authors: article.authors.map((author) => author.name),
         cancelledProofreading: article.cancelledProofreading,
-        createdAt: article.createdAt ?? EPOCH,
-        docId: article.docId ?? '',
+        createdAt: article.createdAt,
+        docId: article.docId,
         finalVersion: article.finalVersion,
         handover: article.handover,
         id: article.id,
-        issueName: String(rows[index]?.['issue_name']),
+        issueName: rows[index]?.joined.text('issue_name') ?? '',
         name: article.name,
         proofreading: article.proofreading,
       }))
@@ -1289,22 +1411,24 @@ export function createArticleStore(database: Database): ArticleStore {
 
     markAnnounced(digest, at) {
       return oneAtATime(database, () =>
-        database.transaction(async (db) => {
+        database.transaction(async (transaction) => {
           /* Each mark is keyed on the handover the digest spoke of, not on whether it is cancelled
-           now: a cancellation or a _Vrátit_ made while the Mailer was sending must still be told
-           in the next digest. A newer handover changes `handed_over_at`, so no mark touches it. */
+             now: a cancellation or a _Vrátit_ made while the Mailer was sending must still be told
+             in the next digest. A newer handover changes `handed_over_at`, so no mark touches it. */
           for (let item of digest.handedOver) {
-            await db.exec(
-              sql`UPDATE articles SET handover_announced_at = ${stamp(at)}
-                WHERE id = ${item.id} AND handed_over_at = ${stamp(item.handedOverAt)}`,
+            await transaction.updateMany(
+              articles,
+              { handover_announced_at: stamp(at) },
+              { where: { handed_over_at: stamp(item.handedOverAt), id: item.id } },
             )
           }
           /* The proofreaders now know the cancelled handover is not theirs: nothing is left to
-           tell of it, unless _Vrátit_ brings it back, and then it is new to them. */
+             tell of it, unless _Vrátit_ brings it back, and then it is new to them. */
           for (let item of digest.cancelled) {
-            await db.exec(
-              sql`UPDATE articles SET handover_announced_at = NULL
-                WHERE id = ${item.id} AND handed_over_at = ${stamp(item.handedOverAt)}`,
+            await transaction.updateMany(
+              articles,
+              { handover_announced_at: null },
+              { where: { handed_over_at: stamp(item.handedOverAt), id: item.id } },
             )
           }
         }),
@@ -1312,6 +1436,7 @@ export function createArticleStore(database: Database): ArticleStore {
     },
 
     async listClausesForRecord(issueId) {
+      /* In SQL, for the clause's columns beside those of its marking and its article. */
       let result = await database.exec(
         sql`SELECT c.*, a.name AS article_name, a.doc_id, a.licences_folder_id,
               f.marked_at, f.pdf_file_id, f.pdf_hash
@@ -1321,68 +1446,55 @@ export function createArticleStore(database: Database): ArticleStore {
             WHERE a.issue_id = ${issueId} AND a.created_at IS NOT NULL
               AND a.removed_at IS NULL AND f.cancelled_at IS NULL`,
       )
-      return (result.rows ?? []).map((row) => ({
+      return joinedRows(articleClauses, result).map(({ joined, row }) => ({
         ...toClauseStatus(row),
-        archiveError: text(row['archive_error']),
-        articleName: String(row['article_name']),
-        authorEmail: String(row['author_email']),
-        authorName: String(row['author_name']),
-        clauseKey: String(row['clause_key']),
-        docId: String(row['doc_id'] ?? ''),
-        error: text(row['error']),
-        licencesFolderId: text(row['licences_folder_id']),
-        markedAt: parseStamp(row['marked_at']) ?? EPOCH,
-        pdfFileId: String(row['pdf_file_id']),
-        pdfHash: String(row['pdf_hash']),
-        position: Number(row['position']),
-        replyReceivedAt: parseStamp(row['reply_received_at']),
-        replyThreadId: text(row['reply_thread_id']),
-        sentAt: parseStamp(row['sent_at']),
+        archiveError: row.archive_error,
+        articleName: joined.text('article_name'),
+        authorEmail: row.author_email,
+        authorName: row.author_name,
+        clauseKey: row.clause_key,
+        docId: joined.optionalText('doc_id') ?? '',
+        error: row.error,
+        licencesFolderId: joined.optionalText('licences_folder_id'),
+        markedAt: joined.stamp('marked_at'),
+        pdfFileId: joined.text('pdf_file_id'),
+        pdfHash: joined.text('pdf_hash'),
+        position: row.position,
+        replyReceivedAt: optionalInstant(row.reply_received_at),
+        replyThreadId: row.reply_thread_id,
+        sentAt: optionalInstant(row.sent_at),
       }))
     },
 
     async listCreated(issueId) {
+      /* In SQL, because the builder has no `rowid`, which decides between two articles of one
+         moment. */
       let result = await database.exec(
         sql`SELECT * FROM articles
             WHERE issue_id = ${issueId} AND created_at IS NOT NULL AND removed_at IS NULL
             ORDER BY created_at DESC, rowid DESC`,
       )
-      return (await withAuthors(database, result.rows ?? [])).map(asArticle)
+      return (await withAuthors(database, readTableRows(articles, result))).map(asArticle)
     },
 
     async markForCleanup(id, at) {
       await oneAtATime(database, () =>
-        database.exec(
-          sql`UPDATE articles SET cleanup_at = ${stamp(at)} WHERE id = ${id} AND created_at IS NULL`,
+        database.updateMany(
+          articles,
+          { cleanup_at: stamp(at) },
+          { where: { created_at: null, id } },
         ),
       )
     },
 
     async markMissing(id, kinds, at) {
-      let when = stamp(at)
-      if (kinds.includes('article')) {
+      for (let kind of kinds) {
+        let column = MISSING_COLUMNS[kind]
         await oneAtATime(database, () =>
-          database.exec(
-            sql`UPDATE articles SET folder_missing_at = coalesce(folder_missing_at, ${when})
-              WHERE id = ${id}`,
-          ),
-        )
-      }
-      if (kinds.includes('artworks')) {
-        await oneAtATime(database, () =>
-          database.exec(
-            sql`UPDATE articles
-              SET artworks_folder_missing_at = coalesce(artworks_folder_missing_at, ${when})
-              WHERE id = ${id}`,
-          ),
-        )
-      }
-      if (kinds.includes('licences')) {
-        await oneAtATime(database, () =>
-          database.exec(
-            sql`UPDATE articles
-              SET licences_folder_missing_at = coalesce(licences_folder_missing_at, ${when})
-              WHERE id = ${id}`,
+          database.updateMany(
+            articles,
+            { [column]: stamp(at) },
+            { where: and(eq(articles.id, id), isNull(articles[column])) },
           ),
         )
       }
@@ -1390,68 +1502,81 @@ export function createArticleStore(database: Database): ArticleStore {
 
     takeProofreading(id, by, at, shown) {
       return oneAtATime(database, () =>
-        database.transaction(async (db) => {
-          let standingHandover =
-            shown === 'handedOver'
-              ? sql`AND handed_over_at IS NOT NULL AND handover_cancelled_at IS NULL`
-              : sql``
-          let result = await db.exec(
-            sql`UPDATE articles
-              SET proofread_at = ${stamp(at)}, proofread_by_email = ${by.email},
-                  proofread_by_name = ${by.name}, proofreading_cancelled_at = NULL
-              WHERE id = ${id} AND created_at IS NOT NULL
-                AND removed_at IS NULL AND ${NO_TAKE} AND ${IN_OPEN_ISSUE}
-                ${standingHandover}`,
-          )
-          if ((result.affectedRows ?? 0) > 0) {
-            let row = await byId(db, id)
-            return { at, isHandedOver: row?.handover != null, kind: 'done' }
+        database.transaction(async (transaction): Promise<ProofreadingOutcome> => {
+          let found = await withIssue(transaction, id)
+          if (found !== null && !found.isClosed) {
+            let isHandedOver = found.row.handover !== null
+            let standingHandover =
+              shown === 'handedOver'
+                ? [notNull(articles.handed_over_at), isNull(articles.handover_cancelled_at)]
+                : []
+            let { affectedRows } = await transaction.updateMany(
+              articles,
+              {
+                proofread_at: stamp(at),
+                proofread_by_email: by.email,
+                proofread_by_name: by.name,
+                proofreading_cancelled_at: null,
+              },
+              { where: and(eq(articles.id, id), NO_TAKE, ...standingHandover) },
+            )
+            if (affectedRows > 0) return { at, isHandedOver, kind: 'done' }
           }
-          return proofreadingRefusalOf(db, id)
+          return proofreadingRefusalOf(transaction, id)
         }),
       )
     },
 
-    cancelProofreading(id, at, options = {}) {
+    cancelProofreading(id, at, { owner, proofreadAt } = {}) {
       return oneAtATime(database, () =>
-        database.transaction(async (db) => {
-          let take =
-            options.proofreadAt === undefined
-              ? sql``
-              : sql`AND proofread_at = ${stamp(options.proofreadAt)}`
-          let owner =
-            options.owner === undefined ? sql`` : sql`AND proofread_by_email = ${options.owner}`
-          let result = await db.exec(
-            sql`UPDATE articles SET proofreading_cancelled_at = ${stamp(at)}
-              WHERE id = ${id} AND created_at IS NOT NULL
-                AND removed_at IS NULL AND proofread_at IS NOT NULL
-                AND proofreading_cancelled_at IS NULL AND ${IN_OPEN_ISSUE} AND ${NO_FINAL_VERSION}
-                ${take} ${owner}`,
-          )
-          if ((result.affectedRows ?? 0) > 0) {
-            let row = await byId(db, id)
-            return { at, isHandedOver: row?.handover != null, kind: 'done' }
+        database.transaction(async (transaction): Promise<ProofreadingOutcome> => {
+          let found = await withIssue(transaction, id)
+          if (found !== null && !found.isClosed && found.row.finalVersion === null) {
+            let { affectedRows } = await transaction.updateMany(
+              articles,
+              { proofreading_cancelled_at: stamp(at) },
+              {
+                where: and(
+                  eq(articles.id, id),
+                  proofreadAt === undefined
+                    ? notNull(articles.proofread_at)
+                    : eq(articles.proofread_at, stamp(proofreadAt)),
+                  isNull(articles.proofreading_cancelled_at),
+                  ...(owner === undefined ? [] : [eq(articles.proofread_by_email, owner)]),
+                ),
+              },
+            )
+            if (affectedRows > 0) {
+              return { at, isHandedOver: found.row.handover !== null, kind: 'done' }
+            }
           }
-          return proofreadingRefusalOf(db, id)
+          return proofreadingRefusalOf(transaction, id)
         }),
       )
     },
 
-    restoreProofreading(id, cancelledAt, options = {}) {
+    restoreProofreading(id, cancelledAt, { owner } = {}) {
       return oneAtATime(database, () =>
-        database.transaction(async (db) => {
-          let owner =
-            options.owner === undefined ? sql`` : sql`AND proofread_by_email = ${options.owner}`
-          let result = await db.exec(
-            sql`UPDATE articles SET proofreading_cancelled_at = NULL
-              WHERE id = ${id} AND created_at IS NOT NULL AND removed_at IS NULL
-                AND proofreading_cancelled_at = ${stamp(cancelledAt)} AND ${IN_OPEN_ISSUE} ${owner}`,
-          )
-          let row = await byId(db, id)
-          if ((result.affectedRows ?? 0) > 0 && row?.proofreading != null) {
-            return { at: row.proofreading.at, isHandedOver: row.handover !== null, kind: 'done' }
+        database.transaction(async (transaction): Promise<ProofreadingOutcome> => {
+          let found = await withIssue(transaction, id)
+          if (found !== null && !found.isClosed) {
+            let { affectedRows } = await transaction.updateMany(
+              articles,
+              { proofreading_cancelled_at: null },
+              {
+                where: and(
+                  eq(articles.id, id),
+                  eq(articles.proofreading_cancelled_at, stamp(cancelledAt)),
+                  ...(owner === undefined ? [] : [eq(articles.proofread_by_email, owner)]),
+                ),
+              },
+            )
+            let take = found.row.cancelledProofreading
+            if (affectedRows > 0 && take !== null) {
+              return { at: take.at, isHandedOver: found.row.handover !== null, kind: 'done' }
+            }
           }
-          return proofreadingRefusalOf(db, id)
+          return proofreadingRefusalOf(transaction, id)
         }),
       )
     },
@@ -1460,67 +1585,44 @@ export function createArticleStore(database: Database): ArticleStore {
       return finalVersionRefusalOf(database, id, takenAt, owner)
     },
 
-    markFinalVersion(input) {
+    markFinalVersion({ at, by, id, owner, pdf, takenAt }) {
       return oneAtATime(database, () =>
-        database.transaction(async (db) => {
-          let refusal = await finalVersionRefusalOf(db, input.id, input.takenAt, input.owner)
+        database.transaction(async (transaction): Promise<FinalVersionOutcome> => {
+          let refusal = await finalVersionRefusalOf(transaction, id, takenAt, owner)
           if (refusal !== null) return refusal
-          let row = await byId(db, input.id)
+          let row = await byId(transaction, id)
           if (row === null) return { kind: 'gone' }
-          let versionId = newRowId()
-          await db.exec(
-            sql`INSERT INTO final_versions
-                (id, article_id, marked_at, marked_by_email, marked_by_name, pdf_file_id,
-                 pdf_hash, attempt_key, doc_modified_at, doc_checked_at)
-              VALUES (${versionId}, ${input.id}, ${stamp(input.at)}, ${input.by.email},
-                      ${input.by.name}, ${input.pdf.fileId}, ${input.pdf.hash},
-                      ${input.pdf.attemptKey}, ${docStamp(input.pdf)}, ${docStamp(input.pdf)})`,
-          )
-          /* The signature is the author's name as the form took it, as the script writes it. */
-          for (let author of row.authors) {
-            await db.exec(
-              sql`INSERT INTO article_clauses
-                  (id, final_version_id, article_id, position, author_name, author_email,
-                   signature, clause_key)
-                VALUES (${newRowId()}, ${versionId}, ${input.id}, ${author.position}, ${author.name},
-                        ${author.email}, ${author.name},
-                        ${clauseKey(input.id, author.position, input.at)})`,
-            )
-          }
-          return { at: input.at, kind: 'done' }
+          await insertFinalVersion(transaction, { at, authors: row.authors, by, id, pdf }, null)
+          return { at, kind: 'done' }
         }),
       )
     },
 
     cancelFinalVersion(id, at, markedAt, owner) {
       return oneAtATime(database, () =>
-        database.transaction(async (db) => {
-          let refusal = await cancelFinalRefusalOf(db, id, markedAt, owner)
+        database.transaction(async (transaction): Promise<CancelFinalOutcome> => {
+          /* A marking whose clause a run has taken is refused here, as one past its way back. */
+          let refusal = await cancelFinalRefusalOf(transaction, id, markedAt, owner)
           if (refusal !== null) return refusal
-          let result = await db.exec(
-            sql`UPDATE final_versions SET cancelled_at = ${stamp(at)}
-              WHERE article_id = ${id} AND ${STANDING} AND marked_at = ${stamp(markedAt)}
-                AND id NOT IN (SELECT final_version_id FROM article_clauses
-                               WHERE first_claimed_at IS NOT NULL)
-              RETURNING id, pdf_file_id, replaces_version_id`,
-          )
-          let cancelled = result.rows?.[0]
-          if (cancelled === undefined) return { kind: 'too-late' }
-          await db.exec(
-            sql`DELETE FROM article_clauses WHERE final_version_id = ${String(cancelled['id'])}`,
-          )
+          let cancelled = await standingVersionOf(transaction, id)
+          if (cancelled === null) return { kind: 'not-final' }
+          await transaction.update(finalVersions, cancelled.id, { cancelled_at: stamp(at) })
+          await transaction.deleteMany(articleClauses, {
+            where: { final_version_id: cancelled.id },
+          })
           /* Nobody heard of the new version yet: the one it replaced stands again as it was, its
-           clauses where they were (`12s`). */
-          let restored = null
-          if (cancelled['replaces_version_id'] !== null) {
-            let back = await db.exec(
-              sql`UPDATE final_versions SET replaced_at = NULL
-                WHERE id = ${String(cancelled['replaces_version_id'])}
-                RETURNING marked_at`,
-            )
-            restored = parseStamp(back.rows?.[0]?.['marked_at'])
+             clauses where they were (`12s`). */
+          let restored =
+            cancelled.replaces_version_id === null
+              ? null
+              : await transaction.update(finalVersions, cancelled.replaces_version_id, {
+                  replaced_at: null,
+                })
+          return {
+            kind: 'done',
+            pdfFileId: cancelled.pdf_file_id,
+            restored: optionalInstant(restored?.marked_at ?? null),
           }
-          return { kind: 'done', pdfFileId: String(cancelled['pdf_file_id']), restored }
         }),
       )
     },
@@ -1529,148 +1631,111 @@ export function createArticleStore(database: Database): ArticleStore {
       return replaceFinalRefusalOf(database, id, markedAt)
     },
 
-    replaceFinalVersion(input) {
+    replaceFinalVersion({ at, by, id, markedAt, pdf }) {
       return oneAtATime(database, () =>
-        database.transaction(async (db) => {
-          let refusal = await replaceFinalRefusalOf(db, input.id, input.markedAt)
+        database.transaction(async (transaction): Promise<ReplaceFinalOutcome> => {
+          let refusal = await replaceFinalRefusalOf(transaction, id, markedAt)
           if (refusal !== null) return refusal
-          let row = await byId(db, input.id)
+          let row = await byId(transaction, id)
           if (row === null) return { kind: 'gone' }
+          let replaced = await standingVersionOf(transaction, id)
+          if (replaced === null) return { kind: 'not-final' }
           /* The old marking stops standing first: one standing marking per article. */
-          let replaced = await db.exec(
-            sql`UPDATE final_versions SET replaced_at = ${stamp(input.at)}
-              WHERE article_id = ${input.id} AND ${STANDING}
-                AND marked_at = ${stamp(input.markedAt)}
-              RETURNING id`,
+          await transaction.update(finalVersions, replaced.id, { replaced_at: stamp(at) })
+          let clauses = await transaction.findMany(articleClauses, {
+            where: { final_version_id: replaced.id },
+          })
+          await insertFinalVersion(
+            transaction,
+            { at, authors: row.authors, by, id, pdf },
+            { clauses, id: replaced.id },
           )
-          let replacedId = String(replaced.rows?.[0]?.['id'])
-          let versionId = newRowId()
-          await db.exec(
-            sql`INSERT INTO final_versions
-                (id, article_id, marked_at, marked_by_email, marked_by_name, pdf_file_id,
-                 pdf_hash, attempt_key, replaces_version_id, doc_modified_at, doc_checked_at)
-              VALUES (${versionId}, ${input.id}, ${stamp(input.at)}, ${input.by.email},
-                      ${input.by.name}, ${input.pdf.fileId}, ${input.pdf.hash},
-                      ${input.pdf.attemptKey}, ${replacedId}, ${docStamp(input.pdf)},
-                      ${docStamp(input.pdf)})`,
-          )
-          let earlier = await db.exec(
-            sql`SELECT id, author_email FROM article_clauses WHERE final_version_id = ${replacedId}`,
-          )
-          /* The same author by address: the authors are the article's as they are now, and one
-           added since has no earlier request to replace. */
-          let earlierOf = new Map<string, string>()
-          for (let clause of earlier.rows ?? []) {
-            earlierOf.set(String(clause['author_email']).toLowerCase(), String(clause['id']))
-          }
-          for (let author of row.authors) {
-            await db.exec(
-              sql`INSERT INTO article_clauses
-                  (id, final_version_id, article_id, position, author_name, author_email,
-                   signature, clause_key, replaces_clause_id)
-                VALUES (${newRowId()}, ${versionId}, ${input.id}, ${author.position}, ${author.name},
-                        ${author.email}, ${author.name},
-                        ${clauseKey(input.id, author.position, input.at)},
-                        ${earlierOf.get(author.email.toLowerCase()) ?? null})`,
-            )
-          }
-          return { at: input.at, kind: 'done' }
+          return { at, kind: 'done' }
         }),
       )
     },
 
     async replacedVersions(id) {
-      let versions = await database.exec(
-        sql`SELECT * FROM final_versions
-            WHERE article_id = ${id} AND replaced_at IS NOT NULL
-            ORDER BY marked_at DESC`,
-      )
-      let rows = versions.rows ?? []
-      let ids = JSON.stringify(rows.map((row) => String(row['id'])))
-      let clauses = await database.exec(
-        sql`SELECT * FROM article_clauses
-            WHERE final_version_id IN (SELECT value FROM json_each(${ids}))
-            ORDER BY position`,
-      )
-      return rows.map((row) => ({
-        at: parseStamp(row['marked_at']) ?? EPOCH,
-        authors: (clauses.rows ?? [])
-          .filter((clause) => String(clause['final_version_id']) === String(row['id']))
-          .map(toClauseDetail),
-        email: String(row['marked_by_email']),
-        name: text(row['marked_by_name']),
-        pdfFileId: String(row['pdf_file_id']),
-        replacedAt: parseStamp(row['replaced_at']) ?? EPOCH,
-      }))
+      let versions = await database.findMany(finalVersions, {
+        orderBy: ['marked_at', 'desc'],
+        where: and(eq(finalVersions.article_id, id), notNull(finalVersions.replaced_at)),
+      })
+      let byVersion = await clausesByVersion(database, versions)
+      return versions.flatMap((version) => {
+        let replacedAt = optionalInstant(version.replaced_at)
+        if (replacedAt === null) return []
+        return {
+          at: Temporal.Instant.from(version.marked_at),
+          authors: (byVersion.get(version.id) ?? []).map(toClauseDetail),
+          email: version.marked_by_email,
+          name: version.marked_by_name,
+          pdfFileId: version.pdf_file_id,
+          replacedAt,
+        }
+      })
     },
 
     async listDocCheckTargets(issueId) {
+      /* In SQL, because the builder has no `EXISTS`. */
       let result = await database.exec(
-        sql`SELECT f.article_id, f.marked_at, f.doc_modified_at, f.doc_checked_at,
-                   f.doc_revised_at, a.doc_id
+        sql`SELECT f.*, a.doc_id
             FROM final_versions f
             JOIN articles a ON a.id = f.article_id
             JOIN issues i ON i.id = a.issue_id
             WHERE ${STANDING_F} AND a.issue_id = ${issueId} AND i.closed_at IS NULL
-              AND a.doc_id IS NOT NULL
-              AND EXISTS (SELECT 1 FROM article_clauses c WHERE c.final_version_id = f.id)
-              AND NOT EXISTS (SELECT 1 FROM article_clauses c
-                              WHERE c.final_version_id = f.id AND c.approved_at IS NULL)`,
+              AND a.doc_id IS NOT NULL AND ${ALL_CLAUSES_APPROVED_F}`,
       )
-      return (result.rows ?? []).map((row) => {
-        let markedAt = parseStamp(row['marked_at']) ?? EPOCH
-        let baseline = parseStamp(row['doc_modified_at']) ?? markedAt
+      return joinedRows(finalVersions, result).map(({ joined, row }) => {
+        let markedAt = Temporal.Instant.from(row.marked_at)
+        let baseline = optionalInstant(row.doc_modified_at) ?? markedAt
         return {
-          articleId: String(row['article_id']),
+          articleId: row.article_id,
           baseline,
-          checkedAt: parseStamp(row['doc_checked_at']) ?? baseline,
-          docId: String(row['doc_id']),
+          checkedAt: optionalInstant(row.doc_checked_at) ?? baseline,
+          docId: joined.text('doc_id'),
           markedAt,
-          revisedAt: parseStamp(row['doc_revised_at']),
+          revisedAt: optionalInstant(row.doc_revised_at),
         }
       })
     },
 
     async recordDocCheck(articleId, markedAt, found) {
-      let checkedAt = stamp(found.checkedAt)
-      let revisedAt = found.revisedAt === null ? null : stamp(found.revisedAt)
-      /* Text stamps of one length compare in time, so max() keeps the later of the two. */
+      let { checkedAt, revisedAt } = found
       await oneAtATime(database, () =>
-        database.exec(
-          sql`UPDATE final_versions
-            SET doc_checked_at = max(coalesce(doc_checked_at, ''), ${checkedAt}),
-                doc_revised_at = CASE
-                  WHEN ${revisedAt} IS NULL THEN doc_revised_at
-                  ELSE max(coalesce(doc_revised_at, ''), ${revisedAt}) END
-            WHERE article_id = ${articleId} AND ${STANDING}
-              AND marked_at = ${stamp(markedAt)}`,
-        ),
+        database.transaction(async (transaction) => {
+          let version = await standingVersionOf(transaction, articleId)
+          if (version === null || version.marked_at !== stamp(markedAt)) return
+          await transaction.update(finalVersions, version.id, {
+            doc_checked_at: laterStamp(version.doc_checked_at, stamp(checkedAt)),
+            doc_revised_at:
+              revisedAt === null
+                ? version.doc_revised_at
+                : laterStamp(version.doc_revised_at, stamp(revisedAt)),
+          })
+        }),
       )
     },
 
     async replacingVersionOf(clauseId) {
-      let result = await database.exec(
-        sql`SELECT s.marked_at, s.marked_by_email, s.marked_by_name
-            FROM article_clauses c
-            JOIN final_versions f ON f.id = c.final_version_id
-            JOIN final_versions s ON s.article_id = f.article_id
-            WHERE c.id = ${clauseId} AND f.replaced_at IS NOT NULL
-              AND s.cancelled_at IS NULL AND s.replaced_at IS NULL`,
-      )
-      let row = result.rows?.[0]
-      if (row === undefined) return null
+      let clause = await database.find(articleClauses, clauseId)
+      if (clause === null) return null
+      let version = await database.find(finalVersions, clause.final_version_id)
+      if (version === null || version.replaced_at === null) return null
+      let standing = await standingVersionOf(database, version.article_id)
+      if (standing === null) return null
       return {
-        at: parseStamp(row['marked_at']) ?? EPOCH,
-        email: String(row['marked_by_email']),
-        name: text(row['marked_by_name']),
+        at: Temporal.Instant.from(standing.marked_at),
+        email: standing.marked_by_email,
+        name: standing.marked_by_name,
       }
     },
 
     claimForSending(runKey, at) {
       let lease = stamp(at.subtract({ minutes: CLAIM_MINUTES }))
       return oneAtATime(database, () =>
-        database.transaction(async (db) => {
-          let result = await db.exec(
+        database.transaction(async (transaction) => {
+          /* Both in SQL, for `rowid` and `EXISTS`. */
+          let result = await transaction.exec(
             sql`SELECT c.id FROM article_clauses c
               JOIN final_versions f ON f.id = c.final_version_id
               JOIN articles a ON a.id = c.article_id
@@ -1681,14 +1746,19 @@ export function createArticleStore(database: Database): ArticleStore {
               ORDER BY f.marked_at, c.rowid
               LIMIT ${CLAIM_LIMIT}`,
           )
-          let ids = JSON.stringify((result.rows ?? []).map((row) => String(row['id'])))
-          await db.exec(
-            sql`UPDATE article_clauses
-              SET claim_key = ${runKey}, claimed_at = ${stamp(at)},
-                  first_claimed_at = coalesce(first_claimed_at, ${stamp(at)})
-              WHERE id IN (SELECT value FROM json_each(${ids}))`,
+          let ids = (result.rows ?? []).map((row) => readRow('article_clauses', row).text('id'))
+          if (ids.length === 0) return []
+          await transaction.updateMany(
+            articleClauses,
+            { claim_key: runKey, claimed_at: stamp(at) },
+            { where: inList(articleClauses.id, ids) },
           )
-          let claimed = await db.exec(
+          await transaction.updateMany(
+            articleClauses,
+            { first_claimed_at: stamp(at) },
+            { where: and(inList(articleClauses.id, ids), isNull(articleClauses.first_claimed_at)) },
+          )
+          let claimed = await transaction.exec(
             sql`SELECT c.*, a.name AS article_name, a.doc_id, i.name AS issue_name, f.pdf_file_id,
                 f.pdf_hash,
                 EXISTS (SELECT 1 FROM article_clauses p
@@ -1701,22 +1771,22 @@ export function createArticleStore(database: Database): ArticleStore {
               JOIN final_versions f ON f.id = c.final_version_id
               JOIN articles a ON a.id = c.article_id
               JOIN issues i ON i.id = a.issue_id
-              WHERE c.id IN (SELECT value FROM json_each(${ids}))
+              WHERE c.id IN (SELECT value FROM json_each(${JSON.stringify(ids)}))
               ORDER BY f.marked_at, c.rowid`,
           )
-          return (claimed.rows ?? []).map((row) => ({
-            articleName: String(row['article_name']),
-            authorEmail: String(row['author_email']),
-            authorName: String(row['author_name']),
-            clauseKey: String(row['clause_key']),
-            docId: String(row['doc_id']),
-            issueName: String(row['issue_name']),
-            pdfFileId: String(row['pdf_file_id']),
-            pdfHash: String(row['pdf_hash']),
-            replacesEarlier: Number(row['replaces_earlier']) === 1,
-            replacesAgreed: Number(row['replaces_agreed']) === 1,
-            sendKey: sendKey(String(row['clause_key']), Number(row['send_attempt'])),
-            signature: String(row['signature']),
+          return joinedRows(articleClauses, claimed).map(({ joined, row }) => ({
+            articleName: joined.text('article_name'),
+            authorEmail: row.author_email,
+            authorName: row.author_name,
+            clauseKey: row.clause_key,
+            docId: joined.text('doc_id'),
+            issueName: joined.text('issue_name'),
+            pdfFileId: joined.text('pdf_file_id'),
+            pdfHash: joined.text('pdf_hash'),
+            replacesEarlier: joined.bool('replaces_earlier'),
+            replacesAgreed: joined.bool('replaces_agreed'),
+            sendKey: sendKey(row.clause_key, row.send_attempt),
+            signature: row.signature,
           }))
         }),
       )
@@ -1724,59 +1794,71 @@ export function createArticleStore(database: Database): ArticleStore {
 
     resendClauses(id, markedAt) {
       return oneAtATime(database, () =>
-        database.transaction(async (db) => {
-          let found = await withIssue(db, id)
+        database.transaction(async (transaction): Promise<ResendClausesOutcome> => {
+          let found = await withIssue(transaction, id)
           if (found === null) return { kind: 'gone' }
           let { isClosed, issueName, row } = found
           if (isClosed) return { issueName, kind: 'closed' }
-          if (row.finalVersion === null || !row.finalVersion.at.equals(markedAt)) {
+          let version = await standingVersionOf(transaction, id)
+          if (version === null || row.finalVersion?.at.equals(markedAt) !== true) {
             return { kind: 'nothing' }
           }
-          /* `isResendable` for SQL: sent or not confirmed, with no reply, consent or failed archive.
-           The lease goes too, so the next run takes it; a reply run that held it and reports
-           after this is answered `unknown`, and the next one reads the same reply again. */
-          let result = await db.exec(
-            sql`UPDATE article_clauses
-              SET state = 'pending', error = NULL, sent_at = NULL, claimed_at = NULL,
-                  send_attempt = send_attempt + 1
-              WHERE final_version_id = (SELECT id FROM final_versions
-                                        WHERE article_id = ${id} AND ${STANDING}
-                                          AND marked_at = ${stamp(markedAt)})
-                AND state != 'pending' AND approved_at IS NULL AND archive_failed_at IS NULL
-                AND reply_message_id IS NULL`,
-          )
-          let count = result.affectedRows ?? 0
-          return count === 0 ? { kind: 'nothing' } : { count, kind: 'done' }
+          /* `isResendable` on the rows: sent or not confirmed, with no reply, consent or failed
+             archive. The lease goes too, so the next run takes it; a reply run that held it and
+             reports after this is answered `unknown`, and the next one reads the same reply
+             again. */
+          let clauses = await transaction.findMany(articleClauses, {
+            where: and(
+              eq(articleClauses.final_version_id, version.id),
+              ne(articleClauses.state, 'pending'),
+              isNull(articleClauses.approved_at),
+              isNull(articleClauses.archive_failed_at),
+              isNull(articleClauses.reply_message_id),
+            ),
+          })
+          for (let clause of clauses) {
+            await transaction.update(articleClauses, clause.id, {
+              claimed_at: null,
+              error: null,
+              send_attempt: clause.send_attempt + 1,
+              sent_at: null,
+              state: 'pending',
+            })
+          }
+          return clauses.length === 0
+            ? { kind: 'nothing' }
+            : { count: clauses.length, kind: 'done' }
         }),
       )
     },
 
     recordSending(runKey, key, outcome, at) {
       return oneAtATime(database, () =>
-        database.transaction(async (db) => {
+        database.transaction(async (transaction) => {
+          let clause = await transaction.findOne(articleClauses, {
+            where: { claim_key: runKey, clause_key: key },
+          })
+          if (clause === null) return 'unknown'
+          /* A clause with a reply was claimed to be asked about, not sent, so a sending result does
+             not touch it. */
+          if (clause.reply_message_id !== null) return 'done'
           /* Reported, so the lease ends. A clause already sent stays sent: a clause reported twice
-           in one report cannot turn it into a failure. A clause with a reply was claimed to be
-           asked about, not sent, so a sending result does not touch it. */
-          let result =
-            outcome.kind === 'sent'
-              ? await db.exec(
-                  sql`UPDATE article_clauses
-                    SET state = 'sent', sent_at = coalesce(sent_at, ${stamp(at)}), error = NULL,
-                        claimed_at = NULL
-                    WHERE clause_key = ${key} AND claim_key = ${runKey}
-                      AND reply_message_id IS NULL`,
-                )
-              : await db.exec(
-                  sql`UPDATE article_clauses
-                    SET state = 'failed', error = ${outcome.error}, claimed_at = NULL
-                    WHERE clause_key = ${key} AND claim_key = ${runKey} AND state != 'sent'
-                      AND reply_message_id IS NULL`,
-                )
-          if ((result.affectedRows ?? 0) > 0) return 'done'
-          let found = await db.exec(
-            sql`SELECT id FROM article_clauses WHERE clause_key = ${key} AND claim_key = ${runKey}`,
-          )
-          return (found.rows ?? []).length > 0 ? 'done' : 'unknown'
+             in one report cannot turn it into a failure. */
+          if (outcome.kind === 'sent') {
+            await transaction.update(articleClauses, clause.id, {
+              claimed_at: null,
+              error: null,
+              sent_at: clause.sent_at ?? stamp(at),
+              state: 'sent',
+            })
+          } else if (clause.state !== 'sent') {
+            await transaction.update(articleClauses, clause.id, {
+              claimed_at: null,
+              error: outcome.error,
+              state: 'failed',
+            })
+          }
+          return 'done'
         }),
       )
     },
@@ -1784,8 +1866,9 @@ export function createArticleStore(database: Database): ArticleStore {
     claimForReplies(runKey, at) {
       let lease = stamp(at.subtract({ minutes: CLAIM_MINUTES }))
       return oneAtATime(database, () =>
-        database.transaction(async (db) => {
-          let result = await db.exec(
+        database.transaction(async (transaction) => {
+          /* Both in SQL, for the order by an expression and `rowid`. */
+          let result = await transaction.exec(
             sql`SELECT c.id FROM article_clauses c
               JOIN final_versions f ON f.id = c.final_version_id
               JOIN articles a ON a.id = c.article_id
@@ -1796,29 +1879,31 @@ export function createArticleStore(database: Database): ArticleStore {
               ORDER BY coalesce(c.checked_at, ''), c.rowid
               LIMIT ${REPLY_CLAIM_LIMIT}`,
           )
-          let ids = JSON.stringify((result.rows ?? []).map((row) => String(row['id'])))
-          await db.exec(
-            sql`UPDATE article_clauses SET claim_key = ${runKey}, claimed_at = ${stamp(at)}
-              WHERE id IN (SELECT value FROM json_each(${ids}))`,
+          let ids = (result.rows ?? []).map((row) => readRow('article_clauses', row).text('id'))
+          if (ids.length === 0) return []
+          await transaction.updateMany(
+            articleClauses,
+            { claim_key: runKey, claimed_at: stamp(at) },
+            { where: inList(articleClauses.id, ids) },
           )
-          let claimed = await db.exec(
+          let claimed = await transaction.exec(
             sql`SELECT c.*, a.name AS article_name, i.name AS issue_name,
                 CASE WHEN a.licences_folder_missing_at IS NULL THEN a.licences_folder_id END
                   AS licences_folder_id
               FROM article_clauses c
               JOIN articles a ON a.id = c.article_id
               JOIN issues i ON i.id = a.issue_id
-              WHERE c.id IN (SELECT value FROM json_each(${ids}))
+              WHERE c.id IN (SELECT value FROM json_each(${JSON.stringify(ids)}))
               ORDER BY coalesce(c.checked_at, ''), c.rowid`,
           )
-          return (claimed.rows ?? []).map((row) => ({
-            articleName: String(row['article_name']),
-            authorEmail: String(row['author_email']),
-            authorName: String(row['author_name']),
-            clauseKey: String(row['clause_key']),
-            isVerified: row['consent_verified_at'] !== null,
-            issueName: String(row['issue_name']),
-            licencesFolderId: text(row['licences_folder_id']),
+          return joinedRows(articleClauses, claimed).map(({ joined, row }) => ({
+            articleName: joined.text('article_name'),
+            authorEmail: row.author_email,
+            authorName: row.author_name,
+            clauseKey: row.clause_key,
+            isVerified: row.consent_verified_at !== null,
+            issueName: joined.text('issue_name'),
+            licencesFolderId: joined.optionalText('licences_folder_id'),
           }))
         }),
       )
@@ -1826,20 +1911,18 @@ export function createArticleStore(database: Database): ArticleStore {
 
     recordReply(runKey, key, report, at) {
       return oneAtATime(database, () =>
-        database.transaction(async (db) => {
-          let result = await db.exec(
-            sql`SELECT c.*, f.replaced_at FROM article_clauses c
-              JOIN final_versions f ON f.id = c.final_version_id
-              WHERE c.clause_key = ${key} AND c.claim_key = ${runKey} AND c.state != 'pending'`,
-          )
+        database.transaction(async (transaction): Promise<ReplyAnswer> => {
+          let clause = await transaction.findOne(articleClauses, {
+            where: { claim_key: runKey, clause_key: key },
+          })
           /* A clause still to send was claimed for sending, and has no reply to report. */
-          let row = result.rows?.[0]
-          if (row === undefined) return 'unknown'
-          let id = String(row['id'])
+          if (clause === null || clause.state === 'pending') return 'unknown'
+          let { id } = clause
+          let version = await transaction.find(finalVersions, clause.final_version_id)
           /* A newer version replaced this one while the run held it: the clause stays as it stood
-           then, and a conversation the job archived for it is binned, as nothing counts it. */
-          if (row['replaced_at'] !== null) {
-            await db.exec(sql`UPDATE article_clauses SET claimed_at = NULL WHERE id = ${id}`)
+             then, and a conversation the job archived for it is binned, as nothing counts it. */
+          if (version !== null && version.replaced_at !== null) {
+            await transaction.update(articleClauses, id, { claimed_at: null })
             return report.state !== 'failed' &&
               report.state !== 'no_reply' &&
               report.archive !== null &&
@@ -1847,19 +1930,20 @@ export function createArticleStore(database: Database): ArticleStore {
               ? 'superseded'
               : 'accepted'
           }
-          let decision = decideReport({ ...toClauseStatus(row), discardedAt: null }, report, at)
-          await applyConsentPatch(db, 'clauses', id, decision.patch)
+          let decision = decideReport({ ...toClauseStatus(clause), discardedAt: null }, report, at)
+          let { reply } = decision.patch
+          await applyConsentPatch(transaction, 'clauses', id, decision.patch)
           /* A reply to an e-mail the Mailer did not confirm shows that it went after all, by the
-           time the reply came at the latest. */
-          if (decision.patch.reply !== undefined && row['state'] === 'failed') {
-            await db.exec(
-              sql`UPDATE article_clauses SET state = 'sent', error = NULL,
-                  sent_at = coalesce(sent_at, reply_received_at)
-                WHERE id = ${id}`,
-            )
+             time the reply came at the latest. */
+          if (reply !== undefined && clause.state === 'failed') {
+            await transaction.update(articleClauses, id, {
+              error: null,
+              sent_at: clause.sent_at ?? stamp(reply.receivedAt),
+              state: 'sent',
+            })
           }
           /* Reported, so the next run may take it; the key stays for a repeat of this report. */
-          await db.exec(sql`UPDATE article_clauses SET claimed_at = NULL WHERE id = ${id}`)
+          await transaction.update(articleClauses, id, { claimed_at: null })
           return decision.answer
         }),
       )
@@ -1867,56 +1951,62 @@ export function createArticleStore(database: Database): ArticleStore {
 
     verifyClause(id, replyMessageId, editor, at) {
       return oneAtATime(database, () =>
-        database.transaction(async (db) => {
-          let result = await db.exec(
-            sql`SELECT c.*, i.closed_at, f.cancelled_at, f.replaced_at FROM article_clauses c
-              JOIN final_versions f ON f.id = c.final_version_id
-              JOIN articles a ON a.id = c.article_id
-              JOIN issues i ON i.id = a.issue_id
-              WHERE c.id = ${id}`,
-          )
-          let row = result.rows?.[0]
-          if (
-            row === undefined ||
-            row['closed_at'] !== null ||
-            row['cancelled_at'] !== null ||
-            row['replaced_at'] !== null
-          ) {
-            return false
-          }
-          if (clauseState(toClauseStatus(row)) !== 'review') return false
+        database.transaction(async (transaction) => {
+          let clause = await transaction.find(articleClauses, id)
+          if (clause === null || clauseState(toClauseStatus(clause)) !== 'review') return false
           /* The reply the editor read, not one that arrived after the page was drawn. */
-          if (row['reply_message_id'] !== replyMessageId) return false
-          await db.exec(
-            sql`UPDATE article_clauses SET consent_verified_at = ${stamp(at)},
-                consent_verified_by_email = ${editor.email},
-                consent_verified_by_name = ${editor.displayName}
-              WHERE id = ${id}`,
-          )
+          if (clause.reply_message_id !== replyMessageId) return false
+          let version = await standingVersionOf(transaction, clause.article_id)
+          if (version === null || version.id !== clause.final_version_id) return false
+          let article = await transaction.find(articles, clause.article_id)
+          let issue = article === null ? null : await transaction.find(issues, article.issue_id)
+          if (issue === null || issue.closed_at !== null) return false
+          await transaction.update(articleClauses, id, {
+            consent_verified_at: stamp(at),
+            consent_verified_by_email: editor.email,
+            consent_verified_by_name: editor.displayName,
+          })
           return true
         }),
       )
     },
 
-    async undoClauseVerification(id) {
-      /* Only in the window `13b` gives it: once the archive failed, the decision stands (`13c`). */
-      let result = await oneAtATime(database, () =>
-        database.exec(
-          sql`UPDATE article_clauses SET consent_verified_at = NULL,
-              consent_verified_by_email = NULL, consent_verified_by_name = NULL
-            WHERE id = ${id} AND approved_at IS NULL AND archive_failed_at IS NULL
-              AND consent_verified_at IS NOT NULL
-              AND final_version_id IN (SELECT id FROM final_versions WHERE ${STANDING})`,
-        ),
+    undoClauseVerification(id) {
+      return oneAtATime(database, () =>
+        database.transaction(async (transaction) => {
+          let clause = await transaction.find(articleClauses, id)
+          if (clause === null || clause.consent_verified_at === null) return false
+          /* Only in the window `13b` gives it: once the archive failed, the decision stands (`13c`). */
+          if (clause.approved_at !== null || clause.archive_failed_at !== null) return false
+          let version = await standingVersionOf(transaction, clause.article_id)
+          if (version === null || version.id !== clause.final_version_id) return false
+          await transaction.update(articleClauses, id, {
+            consent_verified_at: null,
+            consent_verified_by_email: null,
+            consent_verified_by_name: null,
+          })
+          return true
+        }),
       )
-      return (result.affectedRows ?? 0) === 1
     },
 
     async reviewQueue(including) {
       let result = await database.exec(clauseQueueCandidates(including ?? null))
-      return (result.rows ?? [])
-        .filter((row) => String(row['id']) === including || isQueuedClause(row))
-        .map(toQueuedClause)
+      return joinedRows(articleClauses, result)
+        .filter(({ row }) => row.id === including || isQueuedClause(row))
+        .map(({ joined, row }) => ({
+          ...toClauseStatus(row),
+          archiveError: row.archive_error,
+          articleId: row.article_id,
+          articleName: joined.text('article_name'),
+          authorEmail: row.author_email,
+          authorName: row.author_name,
+          consentVerifiedByName: row.consent_verified_by_name,
+          id: row.id,
+          issueName: joined.text('issue_name'),
+          replyReceivedAt: optionalInstant(row.reply_received_at),
+          replyText: row.reply_text,
+        }))
     },
 
     async reviewCount() {
@@ -1928,21 +2018,19 @@ export function createArticleStore(database: Database): ArticleStore {
     },
 
     async markWelcome(articleId, position, outcome, at) {
-      if (outcome === 'sent') {
-        await oneAtATime(database, () =>
-          database.exec(
-            sql`UPDATE article_authors SET welcome_sent_at = ${stamp(at)}, welcome_failed_at = NULL
-              WHERE article_id = ${articleId} AND position = ${position}`,
-          ),
-        )
-      } else {
-        await oneAtATime(database, () =>
-          database.exec(
-            sql`UPDATE article_authors SET welcome_failed_at = ${stamp(at)}
-              WHERE article_id = ${articleId} AND position = ${position} AND welcome_sent_at IS NULL`,
-          ),
-        )
-      }
+      await oneAtATime(database, () =>
+        outcome === 'sent'
+          ? database.updateMany(
+              articleAuthors,
+              { welcome_failed_at: null, welcome_sent_at: stamp(at) },
+              { where: { article_id: articleId, position } },
+            )
+          : database.updateMany(
+              articleAuthors,
+              { welcome_failed_at: stamp(at) },
+              { where: { article_id: articleId, position, welcome_sent_at: null } },
+            ),
+      )
     },
 
     async waitingCountsByIssue() {
@@ -1950,7 +2038,8 @@ export function createArticleStore(database: Database): ArticleStore {
          whose folder is in the bin waits on two steps, a reply and a restore. An article has one
          tag, and a waiting clause rules out every clause approved, so the two sets of tags never
          meet. With the issue folder in the bin its one Callout stands for every folder in it, so
-         the articles' missing folders are not counted beside it (`12j`). */
+         the articles' missing folders are not counted beside it (`12j`). In SQL, because the
+         builder has no sum per group. */
       let result = await database.exec(
         sql`SELECT issue_id, sum(is_missing) + sum(is_tagged) AS count FROM (
               SELECT issue_id,
@@ -1968,91 +2057,63 @@ export function createArticleStore(database: Database): ArticleStore {
             GROUP BY issue_id
             HAVING count > 0`,
       )
-      let counts = new Map<string, number>()
-      for (let row of result.rows ?? []) counts.set(String(row['issue_id']), Number(row['count']))
-      return counts
+      return new Map(
+        (result.rows ?? []).map((row) => {
+          let count = readRow('articles', row)
+          return [count.text('issue_id'), count.integer('count')]
+        }),
+      )
     },
 
     async pendingCleanups() {
+      /* In SQL, because the builder has no `rowid`, the order the attempts were written in. */
       let result = await database.exec(
         sql`SELECT * FROM articles WHERE created_at IS NULL AND cleanup_at IS NOT NULL ORDER BY rowid`,
       )
-      return withAuthors(database, result.rows ?? [])
+      return withAuthors(database, readTableRows(articles, result))
     },
 
-    async recentAttempts(linkId, since) {
-      let result = await database.exec(
-        sql`SELECT count(*) AS count FROM articles
-            WHERE link_id = ${linkId} AND started_at >= ${stamp(since)}`,
-      )
-      return Number(result.rows?.[0]?.['count'] ?? 0)
+    recentAttempts(linkId, since) {
+      return database.count(articles, {
+        where: and(eq(articles.link_id, linkId), gte(articles.started_at, stamp(since))),
+      })
     },
 
     async setDriveId(id, kind, fileId) {
-      /* One statement per column, which a template cannot bind as a name. */
-      if (kind === 'folder') {
-        await oneAtATime(database, () =>
-          database.exec(
-            sql`UPDATE articles SET folder_id = ${fileId} WHERE id = ${id} AND folder_id IS NULL`,
-          ),
-        )
-      } else if (kind === 'artworks-folder') {
-        await oneAtATime(database, () =>
-          database.exec(
-            sql`UPDATE articles SET artworks_folder_id = ${fileId}
-              WHERE id = ${id} AND artworks_folder_id IS NULL`,
-          ),
-        )
-      } else if (kind === 'licences-folder') {
-        await oneAtATime(database, () =>
-          database.exec(
-            sql`UPDATE articles SET licences_folder_id = ${fileId}
-              WHERE id = ${id} AND licences_folder_id IS NULL`,
-          ),
-        )
-      } else if (kind === 'doc') {
-        await oneAtATime(database, () =>
-          database.exec(
-            sql`UPDATE articles SET doc_id = ${fileId} WHERE id = ${id} AND doc_id IS NULL`,
-          ),
-        )
-      } else {
-        await oneAtATime(database, () =>
-          database.exec(
-            sql`UPDATE articles SET meta_file_id = ${fileId} WHERE id = ${id} AND meta_file_id IS NULL`,
-          ),
-        )
-      }
+      let column = FILE_COLUMNS[kind]
+      await oneAtATime(database, () =>
+        database.updateMany(
+          articles,
+          { [column]: fileId },
+          { where: and(eq(articles.id, id), isNull(articles[column])) },
+        ),
+      )
     },
 
     markRemoved(id, at) {
       return oneAtATime(database, () =>
-        database.transaction(async (db) => {
-          let row = await byId(db, id)
-          if (row === null || row.createdAt === null) return { kind: 'already-removed' }
-          if (row.removedAt !== null) return { kind: 'already-removed' }
-          let issue = await db.exec(
-            sql`SELECT name, closed_at FROM issues WHERE id = ${row.issueId}`,
-          )
-          let issueRow = issue.rows?.[0]
-          if (issueRow === undefined) return { kind: 'already-removed' }
-          if (issueRow['closed_at'] !== null) {
-            return { issueName: String(issueRow['name']), kind: 'closed' }
-          }
+        database.transaction(async (transaction): Promise<RemoveArticleOutcome> => {
+          let found = await withIssue(transaction, id)
+          if (found === null) return { kind: 'already-removed' }
+          let { isClosed, issueName, row } = found
+          if (isClosed) return { issueName, kind: 'closed' }
           if (row.proofreading !== null) return { kind: 'proofreading', step: row.proofreading }
           if (row.finalVersion !== null) return { kind: 'too-late' }
           /* A batch the provider's page started and has not committed yet counts: its licences are
-           on their way into the folder that would go to the bin. One left to the cleanup does not. */
-          let batches = await db.exec(
-            sql`SELECT count(*) AS count FROM artwork_batches
-              WHERE article_id = ${id} AND discarded_at IS NULL
-                AND (created_at IS NOT NULL OR cleanup_at IS NULL)`,
-          )
-          if (Number(batches.rows?.[0]?.['count'] ?? 0) > 0) return { kind: 'has-artworks' }
-          await db.exec(sql`UPDATE articles SET removed_at = ${stamp(at)} WHERE id = ${id}`)
-          await db.exec(
-            sql`UPDATE artworks SET removed_at = ${stamp(at)}
-              WHERE article_id = ${id} AND batch_id IS NULL AND removed_at IS NULL`,
+             on their way into the folder that would go to the bin. One left to the cleanup does not. */
+          let batches = await transaction.count(artworkBatches, {
+            where: and(
+              eq(artworkBatches.article_id, id),
+              isNull(artworkBatches.discarded_at),
+              or(notNull(artworkBatches.created_at), isNull(artworkBatches.cleanup_at)),
+            ),
+          })
+          if (batches > 0) return { kind: 'has-artworks' }
+          await transaction.update(articles, id, { removed_at: stamp(at) })
+          await transaction.updateMany(
+            artworks,
+            { removed_at: stamp(at) },
+            { where: { article_id: id, batch_id: null, removed_at: null } },
           )
           return { kind: 'removed' }
         }),
@@ -2061,13 +2122,16 @@ export function createArticleStore(database: Database): ArticleStore {
 
     unmarkRemoved(id, at) {
       return oneAtATime(database, () =>
-        database.transaction(async (db) => {
-          await db.exec(
-            sql`UPDATE artworks SET removed_at = NULL
-              WHERE article_id = ${id} AND batch_id IS NULL AND removed_at = ${stamp(at)}`,
+        database.transaction(async (transaction) => {
+          await transaction.updateMany(
+            artworks,
+            { removed_at: null },
+            { where: { article_id: id, batch_id: null, removed_at: stamp(at) } },
           )
-          await db.exec(
-            sql`UPDATE articles SET removed_at = NULL WHERE id = ${id} AND removed_at = ${stamp(at)}`,
+          await transaction.updateMany(
+            articles,
+            { removed_at: null },
+            { where: { id, removed_at: stamp(at) } },
           )
         }),
       )
@@ -2075,15 +2139,15 @@ export function createArticleStore(database: Database): ArticleStore {
 
     rename(input) {
       return oneAtATime(database, () =>
-        database.transaction(async (db) => {
-          let found = await withIssue(db, input.id)
+        database.transaction(async (transaction): Promise<RenameArticleOutcome> => {
+          let found = await withIssue(transaction, input.id)
           if (found === null) return { kind: 'gone' }
           let { isClosed, issueName, row } = found
           if (isClosed) return { issueName, kind: 'closed' }
           if (row.finalVersion !== null) return { kind: 'final-version', step: row.finalVersion }
           if (row.name !== input.shownName) return { kind: 'renamed-meanwhile' }
-          await db.exec(sql`UPDATE articles SET name = ${input.name} WHERE id = ${input.id}`)
-          await setMetaFile(db, input.id, input.metaFileId)
+          await transaction.update(articles, input.id, { name: input.name })
+          await setMetaFile(transaction, input.id, input.metaFileId)
           return { kind: 'renamed' }
         }),
       )
@@ -2091,29 +2155,33 @@ export function createArticleStore(database: Database): ArticleStore {
 
     replaceAuthors(input) {
       return oneAtATime(database, () =>
-        database.transaction(async (db) => {
-          let found = await withIssue(db, input.id)
+        database.transaction(async (transaction): Promise<EditAuthorsOutcome> => {
+          let found = await withIssue(transaction, input.id)
           if (found === null) return { kind: 'gone' }
           let { isClosed, issueName, row } = found
           if (isClosed) return { issueName, kind: 'closed' }
           if (row.finalVersion !== null) return { kind: 'final-version' }
 
-          let before = new Map(row.authors.map((author) => [author.email.toLowerCase(), author]))
+          let rows = await transaction.findMany(articleAuthors, {
+            where: { article_id: input.id },
+          })
+          let before = new Map(rows.map((author) => [author.email.toLowerCase(), author]))
           let welcome: number[] = []
-          await db.exec(sql`DELETE FROM article_authors WHERE article_id = ${input.id}`)
+          await transaction.deleteMany(articleAuthors, { where: { article_id: input.id } })
           for (let [index, author] of input.authors.entries()) {
             let position = index + 1
             let kept = before.get(author.email.toLowerCase())
             if (kept === undefined) welcome.push(position)
-            await db.exec(
-              sql`INSERT INTO article_authors
-                  (article_id, position, name, email, welcome_sent_at, welcome_failed_at)
-                VALUES (${input.id}, ${position}, ${author.name}, ${author.email},
-                        ${kept?.welcomeSentAt == null ? null : stamp(kept.welcomeSentAt)},
-                        ${kept?.welcomeFailedAt == null ? null : stamp(kept.welcomeFailedAt)})`,
-            )
+            await transaction.create(articleAuthors, {
+              article_id: input.id,
+              email: author.email,
+              name: author.name,
+              position,
+              welcome_failed_at: kept?.welcome_failed_at ?? null,
+              welcome_sent_at: kept?.welcome_sent_at ?? null,
+            })
           }
-          await setMetaFile(db, input.id, input.metaFileId)
+          await setMetaFile(transaction, input.id, input.metaFileId)
           return { kind: 'saved', welcome }
         }),
       )
@@ -2121,29 +2189,26 @@ export function createArticleStore(database: Database): ArticleStore {
 
     correctAuthors(input) {
       return oneAtATime(database, () =>
-        database.transaction(async (db) => {
-          let found = await withIssue(db, input.id)
+        database.transaction(async (transaction): Promise<EditAuthorsOutcome> => {
+          let found = await withIssue(transaction, input.id)
           if (found === null) return { kind: 'gone' }
           let { isClosed, issueName, row } = found
           if (isClosed) return { issueName, kind: 'closed' }
-          let finalVersion = row.finalVersion
-          if (finalVersion === null || !finalVersion.at.equals(input.markedAt)) {
-            let shown = await db.exec(
-              sql`SELECT cancelled_at FROM final_versions
-                WHERE article_id = ${input.id} AND marked_at = ${stamp(input.markedAt)}`,
-            )
-            let isCancelled = shown.rows?.[0]?.['cancelled_at'] != null
+          let version = await standingVersionOf(transaction, input.id)
+          if (version === null || row.finalVersion?.at.equals(input.markedAt) !== true) {
+            let shown = await transaction.findOne(finalVersions, {
+              where: { article_id: input.id, marked_at: stamp(input.markedAt) },
+            })
+            let isCancelled = shown !== null && shown.cancelled_at !== null
             return isCancelled ? { kind: 'cancelled' } : { kind: 'final-version' }
           }
 
-          let clauses = await db.exec(
-            sql`SELECT * FROM article_clauses
-              WHERE final_version_id = (SELECT id FROM final_versions
-                                        WHERE article_id = ${input.id} AND ${STANDING})`,
-          )
-          let byClauseId = new Map((clauses.rows ?? []).map((each) => [String(each['id']), each]))
+          let clauses = await transaction.findMany(articleClauses, {
+            where: { final_version_id: version.id },
+          })
+          let byClauseId = new Map(clauses.map((clause) => [clause.id, clause]))
           /* Every clause first, so one that agreed meanwhile leaves the others unwritten too: the
-           dialog is one step (`12y`). */
+             dialog is one step (`12y`). */
           for (let correction of input.corrections) {
             let clause = byClauseId.get(correction.clauseId)
             if (clause === undefined) return { kind: 'final-version' }
@@ -2161,33 +2226,41 @@ export function createArticleStore(database: Database): ArticleStore {
           for (let correction of input.corrections) {
             let clause = byClauseId.get(correction.clauseId)
             if (clause === undefined) continue
-            let isSame =
-              String(clause['author_name']) === correction.name &&
-              String(clause['author_email']) === correction.email
-            if (isSame) continue
-            let position = Number(clause['position'])
-            let key = correctedClauseKey(input.id, position, input.markedAt, input.at)
+            let { email, name } = correction
+            if (clause.author_name === name && clause.author_email === email) continue
+            let { position } = clause
             /* The claim key stays: `first_claimed_at` needs it, and says an e-mail may have gone,
-             which still forbids cancelling the marking (`15g`). */
-            await db.exec(
-              sql`UPDATE article_clauses
-                SET author_name = ${correction.name}, author_email = ${correction.email},
-                    signature = ${correction.name}, clause_key = ${key}, send_attempt = 1,
-                    state = 'pending', error = NULL, sent_at = NULL, claimed_at = NULL,
-                    reply_thread_id = NULL, reply_message_id = NULL, reply_received_at = NULL,
-                    reply_text = NULL, is_exact_consent = 0, checked_at = NULL,
-                    consent_verified_at = NULL, consent_verified_by_email = NULL,
-                    consent_verified_by_name = NULL, answered_message_id = NULL,
-                    answered_at = NULL
-                WHERE id = ${correction.clauseId}`,
-            )
-            await db.exec(
-              sql`UPDATE article_authors SET name = ${correction.name}, email = ${correction.email}
-                WHERE article_id = ${input.id} AND position = ${position}`,
+               which still forbids cancelling the marking (`15g`). */
+            await transaction.update(articleClauses, clause.id, {
+              answered_at: null,
+              answered_message_id: null,
+              author_email: email,
+              author_name: name,
+              checked_at: null,
+              claimed_at: null,
+              clause_key: correctedClauseKey(input.id, position, input.markedAt, input.at),
+              consent_verified_at: null,
+              consent_verified_by_email: null,
+              consent_verified_by_name: null,
+              error: null,
+              is_exact_consent: false,
+              reply_message_id: null,
+              reply_received_at: null,
+              reply_text: null,
+              reply_thread_id: null,
+              send_attempt: 1,
+              sent_at: null,
+              signature: name,
+              state: 'pending',
+            })
+            await transaction.updateMany(
+              articleAuthors,
+              { email, name },
+              { where: { article_id: input.id, position } },
             )
             count += 1
           }
-          await setMetaFile(db, input.id, input.metaFileId)
+          await setMetaFile(transaction, input.id, input.metaFileId)
           return { count, kind: 'corrected' }
         }),
       )
@@ -2195,28 +2268,30 @@ export function createArticleStore(database: Database): ArticleStore {
 
     startAttempt(attempt) {
       return oneAtATime(database, () =>
-        database.transaction(async (db) => {
-          let existing = await byFormKey(db, attempt.formKey)
+        database.transaction(async (transaction) => {
+          let existing = await byFormKey(transaction, attempt.formKey)
           if (existing !== null) return { attempt: existing, isNew: false }
-          let issue = await db.exec(
-            sql`SELECT removed_at FROM issues WHERE id = ${attempt.issueId}`,
-          )
-          if (issue.rows?.[0]?.['removed_at'] != null) return 'issue-removed' as const
+          let issue = await transaction.find(issues, attempt.issueId)
+          if (issue !== null && issue.removed_at !== null) return 'issue-removed' as const
 
-          await db.exec(
-            sql`INSERT INTO articles (id, issue_id, link_id, form_key, name, started_at)
-              VALUES (${newRowId()}, ${attempt.issueId}, ${attempt.linkId}, ${attempt.formKey},
-                ${attempt.name}, ${stamp(attempt.at)})`,
-          )
-          let inserted = await byFormKey(db, attempt.formKey)
-          if (inserted === null) throw new Error('The attempt was not written.')
+          let id = newRowId()
+          await transaction.create(articles, {
+            form_key: attempt.formKey,
+            id,
+            issue_id: attempt.issueId,
+            link_id: attempt.linkId,
+            name: attempt.name,
+            started_at: stamp(attempt.at),
+          })
           for (let [index, author] of attempt.authors.entries()) {
-            await db.exec(
-              sql`INSERT INTO article_authors (article_id, position, name, email)
-                VALUES (${inserted.id}, ${index + 1}, ${author.name}, ${author.email})`,
-            )
+            await transaction.create(articleAuthors, {
+              article_id: id,
+              email: author.email,
+              name: author.name,
+              position: index + 1,
+            })
           }
-          let row = await byId(db, inserted.id)
+          let row = await byId(transaction, id)
           if (row === null) throw new Error('The attempt was not written.')
           return { attempt: row, isNew: true }
         }),

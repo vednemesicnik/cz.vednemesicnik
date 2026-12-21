@@ -1,9 +1,9 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
-import { sql } from 'remix/data-table'
 import { afterEach, beforeEach, describe, it } from 'remix/test'
 
-import { hashToken, newToken } from '../../data/meetings.server.ts'
-import { now, stamp } from '../../domain/time.ts'
+import { insertGuestLink, newToken } from '../../data/meetings.server.ts'
+import { invitees } from '../../data/schema.generated.ts'
+import { now } from '../../domain/time.ts'
 import { routes } from '../../routes.ts'
 import { EVA, MARIE, textOf } from '../../test-app.server.ts'
 import { ESTIMATE_TEXT } from './estimate-text.ts'
@@ -19,6 +19,8 @@ import {
   inDays,
   KAREL,
   keyOf,
+  moveSlot,
+  onDatabase,
   organiser,
   plain,
   setDeadline,
@@ -28,8 +30,6 @@ import {
   startMeetings,
   testApp,
   vote,
-  write,
-  yesterday,
 } from './meeting-steps.server.ts'
 import { meetingWithLink, visitorSend } from './open-link-steps.server.ts'
 
@@ -152,7 +152,7 @@ describe('A member who has not voted, as their calendar says (13a)', () => {
     let [first = '', second = ''] = await slotIdsOf(jakub, key)
     await setDeadline(key, inDays(-1))
     await setState(key, 'pick')
-    await write(sql`UPDATE slots SET starts_at = ${yesterday()} WHERE id = ${first}`)
+    await moveSlot(first)
     let picking = rowOf(await pageOf(jakub, key), 'Eva Malá')
     assert.deepEqual(cellsOf(picking), ['unknown', 'free'])
     assert.match(picking, />bez hlasu</)
@@ -269,11 +269,12 @@ describe('A calendar’s estimate and a viewer outside the domain (security.md �
   it('shows none of it to somebody on the domain who came by a guest’s link', async () => {
     let { key } = await meetingWith()
     let token = newToken()
-    await write(
-      sql`INSERT INTO guest_links (id, invitee_id, token_hash, created_at)
-        SELECT 'c' || substr(lower(hex(randomblob(12))), 1, 23), id, ${hashToken(token)}, ${stamp(now())} FROM invitees
-        WHERE meeting_key = ${key} AND email = ${EVA.email}`,
-    )
+    await onDatabase(async (database) => {
+      let invitee = await database.findOne(invitees, {
+        where: { email: EVA.email, meeting_key: key },
+      })
+      await insertGuestLink(database, invitee!.id, token, now())
+    })
     let eva = testApp.browser()
     await eva.get(routes.meetings.openLink.href({ key, token }))
     let html = await pageOf(eva, key)

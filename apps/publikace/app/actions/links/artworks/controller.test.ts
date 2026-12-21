@@ -1,11 +1,11 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
-import { sql } from 'remix/data-table'
 import { describe, it } from 'remix/test'
 
 import { createArticleStore } from '../../../data/articles.server.ts'
 import { createArtworkStore } from '../../../data/artworks.server.ts'
 import { newKey } from '@vednemesicnik/server-kit/key.server.ts'
 import { createLinkStore } from '../../../data/links.server.ts'
+import { articles, artworkBatches, issues } from '../../../data/schema.generated.ts'
 import { now } from '../../../domain/time.ts'
 import {
   connectDriveAccount,
@@ -41,22 +41,16 @@ type Context = {
 /** The ID of the one row a table holds in a test. */
 async function onlyId(
   app: TestApp,
-  table: 'artwork_batches' | 'articles' | 'issues',
+  table: typeof articles | typeof artworkBatches | typeof issues,
 ): Promise<string> {
-  let result = await app.database.exec(
-    table === 'articles'
-      ? sql`SELECT id FROM articles`
-      : table === 'issues'
-        ? sql`SELECT id FROM issues`
-        : sql`SELECT id FROM artwork_batches`,
-  )
-  assert.equal(result.rows?.length, 1)
-  return String(result.rows?.[0]?.['id'])
+  let rows = await app.database.findMany(table)
+  assert.equal(rows.length, 1)
+  return rows[0]?.id ?? ''
 }
 
 /** The ID of the batch the test sent. */
 function batchIdOf(context: Context): Promise<string> {
-  return onlyId(context.app, 'artwork_batches')
+  return onlyId(context.app, artworkBatches)
 }
 
 /** The path of the batch the test sent, under its issue. */
@@ -77,7 +71,7 @@ async function withArtworksLink(
     await editor.signInAs(MARIE, 'Marie Horáková')
     await editor.post('/issues/new', { name: 'VDM_2026_5' }, '/issues/new')
     let links = createLinkStore(app.database)
-    let issueId = await onlyId(app, 'issues')
+    let issueId = await onlyId(app, issues)
     let articleLink = await links.articleLinkOf(issueId)
     assert.ok(articleLink !== null)
     let visitor = app.browser()
@@ -91,7 +85,7 @@ async function withArtworksLink(
     assert.equal((await visitor.send(`/l/${articleLink.key}/article`, body)).status, 200)
     let [link] = [...(await links.artworksLinksOf(issueId)).values()]
     assert.ok(link !== undefined)
-    let articleId = await onlyId(app, 'articles')
+    let articleId = await onlyId(app, articles)
     if (options.isConnected === false) await app.driveAccount.markDisconnected(now())
     await run({ app, articleId, editor, issueKey: articleLink.key, key: link.key, visitor })
   } finally {
@@ -275,10 +269,7 @@ describe('the artworks in the issue detail', () => {
       let id = await uploadedId(context)
       /* The Mailer of the suite always answers; a batch is put in _Chyba_ by hand here. */
       await context.visitor.send(`/l/${context.key}/artworks`, sendForm([id]))
-      await context.app.database.exec({
-        text: 'UPDATE artwork_batches SET mail_sent_at = NULL',
-        values: [],
-      } as never)
+      await context.app.database.query(artworkBatches).update({ mail_sent_at: null })
 
       let detail = textOf(await (await context.editor.get('/issues/VDM_2026_5')).text())
       assert.ok(detail.includes('chybí potvrzení o odeslání žádosti'))
@@ -326,31 +317,27 @@ describe('the artworks in the issue detail', () => {
       let id = await uploadedId(context)
       await context.visitor.send(`/l/${context.key}/artworks`, sendForm([id]))
       let path = `${await batchPath(context)}/discard`
-      await context.app.database.exec({
-        text: 'UPDATE artwork_batches SET mail_sent_at = NULL',
-        values: [],
-      } as never)
+      await context.app.database.query(artworkBatches).update({ mail_sent_at: null })
       let dialog = textOf(await (await context.editor.get(path)).text())
       assert.ok(!dialog.includes('Žádost o souhlas už odešla'))
 
       /* _Je to souhlas_ recorded while the batch still stands at the provider (`12u`). */
-      await context.app.database.exec({
-        text: `UPDATE artwork_batches SET mail_sent_at = '2026-11-20T09:00:00.000Z',
-          consent_verified_at = '2026-11-20T09:00:00.000Z',
-          consent_verified_by_email = 'marie@vednemesicnik.test'`,
-        values: [],
-      } as never)
+      await context.app.database.query(artworkBatches).update({
+        consent_verified_at: '2026-11-20T09:00:00.000Z',
+        consent_verified_by_email: 'marie@vednemesicnik.test',
+        mail_sent_at: '2026-11-20T09:00:00.000Z',
+      })
       let detail = await (await context.editor.get('/issues/VDM_2026_5')).text()
       assert.ok(!detail.includes(path))
       assert.equal((await context.editor.get(path)).status, 303)
 
       /* A failed archive is a consent on its way to `Licence`, not a request to take back. */
-      await context.app.database.exec({
-        text: `UPDATE artwork_batches SET consent_verified_at = NULL,
-          consent_verified_by_email = NULL, archive_failed_at = '2026-11-20T09:00:00.000Z',
-          archive_error = 'quota'`,
-        values: [],
-      } as never)
+      await context.app.database.query(artworkBatches).update({
+        archive_error: 'quota',
+        archive_failed_at: '2026-11-20T09:00:00.000Z',
+        consent_verified_at: null,
+        consent_verified_by_email: null,
+      })
       assert.ok(!(await (await context.editor.get('/issues/VDM_2026_5')).text()).includes(path))
     }))
 
@@ -358,10 +345,7 @@ describe('the artworks in the issue detail', () => {
     withArtworksLink(async (context) => {
       let id = await uploadedId(context)
       await context.visitor.send(`/l/${context.key}/artworks`, sendForm([id]))
-      await context.app.database.exec({
-        text: 'UPDATE artwork_batches SET mail_sent_at = NULL',
-        values: [],
-      } as never)
+      await context.app.database.query(artworkBatches).update({ mail_sent_at: null })
       let sentBefore = context.app.mail.length
       /* The row's menu is an island: the token it posts with is the one in its props. */
       let detail = await (await context.editor.get('/issues/VDM_2026_5?artworks=error')).text()
@@ -407,10 +391,7 @@ describe('a missing folder of the article (12j, 21a, 12o)', () => {
   async function batchInError(context: Context): Promise<void> {
     let id = await uploadedId(context)
     await context.visitor.send(`/l/${context.key}/artworks`, sendForm([id]))
-    await context.app.database.exec({
-      text: 'UPDATE artwork_batches SET mail_sent_at = NULL',
-      values: [],
-    } as never)
+    await context.app.database.query(artworkBatches).update({ mail_sent_at: null })
   }
 
   it('warns on the page, refuses an upload, and shows the step under the article with its link', () =>

@@ -1,11 +1,12 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
-import { sql } from 'remix/data-table'
 import { describe, it } from 'remix/test'
 
 import { createJobRunStore } from '../../../data/job-runs.server.ts'
 
 import { appOrigin } from '../../../auth/environment.server.ts'
 import { createArticleStore } from '../../../data/articles.server.ts'
+import { articleClauses, issues } from '../../../data/schema.generated.ts'
+import { stamp } from '../../../domain/time.ts'
 import { newKey } from '@vednemesicnik/server-kit/key.server.ts'
 import {
   createTestApp,
@@ -139,7 +140,9 @@ describe('the API of Article_Approvals', () => {
       })
       assert.equal(response.status, 200)
       assert.deepEqual(
-        ((await response.json()) as { results: { answer: string }[] }).results.map((r) => r.answer),
+        ((await response.json()) as { results: { answer: string }[] }).results.map(
+          (result) => result.answer,
+        ),
         ['done', 'done', 'unknown'],
       )
 
@@ -155,10 +158,10 @@ describe('the API of Article_Approvals', () => {
         waiting: 1,
       })
       assert.equal((await articles.findById(failedId))?.finalVersion?.clauses.unsent, 1)
-      let error = await app.database.exec(
-        sql`SELECT error FROM article_clauses WHERE clause_key = ${failed.clauseKey}`,
-      )
-      assert.equal(error.rows?.[0]?.['error'], 'Mailer: 550')
+      let clause = await app.database.findOne(articleClauses, {
+        where: { clause_key: failed.clauseKey },
+      })
+      assert.equal(clause?.error, 'Mailer: 550')
     } finally {
       await app.close()
     }
@@ -180,9 +183,8 @@ describe('the API of Article_Approvals', () => {
 
       let closedId = await marked(app, 'VDM_2026_7')
       let closed = await articles.findById(closedId)
-      await app.database.exec(
-        sql`UPDATE issues SET closed_at = ${AT.toString()} WHERE id = ${closed?.issueId ?? 0}`,
-      )
+      assert.ok(closed !== null)
+      await app.database.update(issues, closed.issueId, { closed_at: stamp(AT) })
       assert.deepEqual((await claim(app)).clauses, [])
     } finally {
       await app.close()
@@ -297,7 +299,7 @@ describe('the replies of Article_Approvals', () => {
       assert.equal(answer, 'accepted')
       let articles = createArticleStore(app.database)
       assert.equal((await articles.findById(articleId))?.finalVersion?.clauses.approved, 1)
-      await app.database.exec(sql`UPDATE article_clauses SET claimed_at = NULL`)
+      await app.database.query(articleClauses).update({ claimed_at: null })
       assert.deepEqual((await claimReplies(app)).replies, [])
     } finally {
       await app.close()
@@ -389,10 +391,8 @@ describe('the replies of Article_Approvals', () => {
         reply: replyOf('m-1', 'Souhlasím'),
         state: 'reply_matches',
       })
-      let row = await app.database.exec(
-        sql`SELECT state, error FROM article_clauses WHERE clause_key = ${clauseKey}`,
-      )
-      assert.deepEqual([row.rows?.[0]?.['state'], row.rows?.[0]?.['error']], ['sent', null])
+      let clause = await app.database.findOne(articleClauses, { where: { clause_key: clauseKey } })
+      assert.deepEqual([clause?.state, clause?.error], ['sent', null])
       assert.equal((await articles.findById(articleId))?.finalVersion?.clauses.approved, 1)
     } finally {
       await app.close()
@@ -415,10 +415,12 @@ describe('the replies of Article_Approvals', () => {
       assert.equal((await articles.waitingCountsByIssue()).get(article?.issueId ?? ''), 1)
       assert.equal(await articles.reviewCount(), 1)
       /* A clause that only waits for a reply waits on nobody. */
-      await app.database.exec(
-        sql`UPDATE article_clauses SET archive_failed_at = NULL, archive_error = NULL,
-              reply_message_id = NULL, is_exact_consent = 0`,
-      )
+      await app.database.query(articleClauses).update({
+        archive_error: null,
+        archive_failed_at: null,
+        is_exact_consent: false,
+        reply_message_id: null,
+      })
       assert.equal((await articles.waitingCountsByIssue()).get(article?.issueId ?? ''), undefined)
     } finally {
       await app.close()
@@ -515,10 +517,8 @@ describe('Poslat žádost znovu', () => {
       }))
       await call(app, REPORT, { outcome: 'ok', results, runKey: second.runKey })
       assert.deepEqual(await articles.resendClauses(otherId, AT), { kind: 'nothing' })
-      let issueId = (await articles.findById(otherId))?.issueId ?? 0
-      await app.database.exec(
-        sql`UPDATE issues SET closed_at = ${AT.toString()} WHERE id = ${issueId}`,
-      )
+      let issueId = (await articles.findById(otherId))?.issueId ?? ''
+      await app.database.update(issues, issueId, { closed_at: stamp(AT) })
       assert.deepEqual(await articles.resendClauses(otherId, MARKED_AT), {
         issueName: 'VDM_2026_7',
         kind: 'closed',

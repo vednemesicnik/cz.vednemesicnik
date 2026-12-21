@@ -1,11 +1,11 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
-import { sql } from 'remix/data-table'
 import { describe, it } from 'remix/test'
 
 import { createArticleStore } from '../../data/articles.server.ts'
 import { createArtworkStore } from '../../data/artworks.server.ts'
 import type { BatchRow } from '../../data/artworks.server.ts'
 import { createJobRunStore } from '../../data/job-runs.server.ts'
+import { artworkBatches, issues } from '../../data/schema.generated.ts'
 import { newKey } from '@vednemesicnik/server-kit/key.server.ts'
 import { APPROVAL_SEND_JOB } from '../../domain/approvals.ts'
 import { REPLY_CHECK_JOB, type ReportedArchive } from '../../domain/reply-check.ts'
@@ -36,7 +36,7 @@ async function replyTo(
     job: REPLY_CHECK_JOB,
     runKey,
   })
-  await app.database.exec(sql`UPDATE artwork_batches SET claimed_at = NULL`)
+  await app.database.query(artworkBatches).update({ claimed_at: null })
   await store.claimForReplyCheck(runKey, at)
   return store.recordReport(
     runKey,
@@ -66,7 +66,7 @@ async function reportAgain(
     job: REPLY_CHECK_JOB,
     runKey,
   })
-  await app.database.exec(sql`UPDATE artwork_batches SET claimed_at = NULL`)
+  await app.database.query(artworkBatches).update({ claimed_at: null })
   await store.claimForReplyCheck(runKey, at)
   return store.recordReport(
     runKey,
@@ -347,9 +347,7 @@ describe('Ke kontrole', () => {
     let { app, batch, browser, issueId, store } = await setup()
     try {
       await replyTo(app, batch, 'ok, souhlas')
-      await app.database.exec(
-        sql`UPDATE issues SET closed_at = ${'2026-11-19T10:00:00.000Z'} WHERE id = ${issueId}`,
-      )
+      await app.database.update(issues, issueId, { closed_at: '2026-11-19T10:00:00.000Z' })
       await consent(app, browser, batch)
       assert.equal((await store.findBatch(batch.id))?.consentVerifiedAt, null)
     } finally {

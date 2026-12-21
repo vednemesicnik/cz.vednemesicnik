@@ -1,12 +1,14 @@
 import type { Database } from 'remix/data-table'
-import { sql } from 'remix/data-table'
+import { lt, sql } from 'remix/data-table'
 import { oneAtATime } from '@vednemesicnik/server-kit/database.server.ts'
 import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
+import { readTableRows } from '@vednemesicnik/server-kit/row-reader.server.ts'
 
 import { stamp } from '../domain/time.ts'
 import { type ChangeResult, DONE, REFUSED } from './change-result.ts'
 import { type Keeper, mayKeep } from './keeper.server.ts'
 import { type Direction, moveOneStep } from './order.ts'
+import { links, type LinksRow } from './schema.generated.ts'
 
 /**
  * The links of the sections and of _Pro všechny_ (`15a`–`15d`), in their order within each.
@@ -70,17 +72,15 @@ export type LinkStore = {
   ): Promise<ChangeResult>
 }
 
-function toLink(row: Record<string, unknown>): Link {
-  let sectionId = row['section_id']
-  let description = row['description']
+function toLink(row: LinksRow): Link {
   return {
-    description: typeof description === 'string' && description !== '' ? description : null,
-    id: String(row['id']),
-    isRemoved: row['removed_at'] !== null && row['removed_at'] !== undefined,
-    label: String(row['label']),
-    sectionId: sectionId === null || sectionId === undefined ? null : String(sectionId),
-    url: String(row['url']),
-    version: Number(row['version']),
+    description: row.description === '' ? null : row.description,
+    id: row.id,
+    isRemoved: row.removed_at !== null,
+    label: row.label,
+    sectionId: row.section_id,
+    url: row.url,
+    version: row.version,
   }
 }
 
@@ -95,25 +95,34 @@ export function isHttpsUrl(url: string): boolean {
 }
 
 async function findIn(database: Database, id: string): Promise<Link | null> {
-  let result = await database.exec(sql`SELECT * FROM links WHERE id = ${id}`)
-  let row = result.rows?.[0]
-  return row === undefined ? null : toLink(row)
+  let row = await database.find(links, id)
+  return row === null ? null : toLink(row)
 }
 
-/* `IS` rather than `=`, so `NULL` (Pro všechny) matches itself. */
+/*
+ * The links not removed, each section's in its order. In SQL, because the builder has no `rowid`:
+ * a restored link can come back to a position another one took meanwhile, and the older goes first.
+ */
+async function liveLinks(database: Database): Promise<Link[]> {
+  let result = await database.exec(
+    sql`SELECT * FROM links WHERE removed_at IS NULL ORDER BY position, rowid`,
+  )
+  return readTableRows(links, result).map(toLink)
+}
+
 async function liveIdsOf(database: Database, sectionId: string | null): Promise<string[]> {
-  let result = await database.exec(
-    sql`SELECT id FROM links WHERE section_id IS ${sectionId} AND removed_at IS NULL
-      ORDER BY position, rowid`,
-  )
-  return (result.rows ?? []).map((row) => String(row['id']))
+  return (await liveLinks(database))
+    .filter((link) => link.sectionId === sectionId)
+    .map(({ id }) => id)
 }
 
+/* The removed ones count too, since one restored comes back to its position. */
 async function endOf(database: Database, sectionId: string | null): Promise<number> {
-  let result = await database.exec(
-    sql`SELECT COALESCE(MAX(position), 0) + 1 AS next FROM links WHERE section_id IS ${sectionId}`,
-  )
-  return Number(result.rows?.[0]?.['next'] ?? 1)
+  let last = await database.findOne(links, {
+    orderBy: ['position', 'desc'],
+    where: { section_id: sectionId },
+  })
+  return (last?.position ?? 0) + 1
 }
 
 export function createLinkStore(database: Database): LinkStore {
@@ -121,17 +130,20 @@ export function createLinkStore(database: Database): LinkStore {
     add(keeper, draft, when) {
       if (!isHttpsUrl(draft.url)) return Promise.resolve(REFUSED('invalid-url'))
       return oneAtATime(database, () =>
-        database.transaction(async (db) => {
-          let refusal = await mayKeep(db, keeper, draft.sectionId)
+        database.transaction(async (transaction) => {
+          let refusal = await mayKeep(transaction, keeper, draft.sectionId)
           if (refusal !== null) return REFUSED(refusal)
 
-          let position = await endOf(db, draft.sectionId)
-          await db.exec(
-            sql`INSERT INTO links
-                (id, section_id, label, url, description, position, updated_by, updated_at)
-              VALUES (${newRowId()}, ${draft.sectionId}, ${draft.label}, ${draft.url}, ${draft.description},
-                ${position}, ${keeper.email}, ${stamp(when)})`,
-          )
+          await transaction.create(links, {
+            description: draft.description,
+            id: newRowId(),
+            label: draft.label,
+            position: await endOf(transaction, draft.sectionId),
+            section_id: draft.sectionId,
+            updated_at: stamp(when),
+            updated_by: keeper.email,
+            url: draft.url,
+          })
           return DONE
         }),
       )
@@ -141,26 +153,23 @@ export function createLinkStore(database: Database): LinkStore {
       return findIn(database, id)
     },
 
-    async list() {
-      let result = await database.exec(
-        sql`SELECT * FROM links WHERE removed_at IS NULL ORDER BY position, rowid`,
-      )
-      return (result.rows ?? []).map(toLink)
+    list() {
+      return liveLinks(database)
     },
 
     move(keeper, id, seen, direction) {
       return oneAtATime(database, () =>
-        database.transaction(async (db) => {
-          let link = await findIn(db, id)
+        database.transaction(async (transaction) => {
+          let link = await findIn(transaction, id)
           if (link === null) return REFUSED('not-found')
-          let refusal = await mayKeep(db, keeper, link.sectionId)
+          let refusal = await mayKeep(transaction, keeper, link.sectionId)
           if (refusal !== null) return REFUSED(refusal)
 
-          let order = moveOneStep(await liveIdsOf(db, link.sectionId), seen, id, direction)
+          let order = moveOneStep(await liveIdsOf(transaction, link.sectionId), seen, id, direction)
           if (link.isRemoved || order === null) return REFUSED('changed')
 
           for (let [index, linkId] of order.entries()) {
-            await db.exec(sql`UPDATE links SET position = ${index + 1} WHERE id = ${linkId}`)
+            await transaction.update(links, linkId, { position: index + 1 })
           }
           return DONE
         }),
@@ -169,18 +178,19 @@ export function createLinkStore(database: Database): LinkStore {
 
     remove(keeper, id, version, when) {
       return oneAtATime(database, () =>
-        database.transaction(async (db) => {
-          let link = await findIn(db, id)
+        database.transaction(async (transaction) => {
+          let link = await findIn(transaction, id)
           if (link === null) return REFUSED('not-found')
-          let refusal = await mayKeep(db, keeper, link.sectionId)
+          let refusal = await mayKeep(transaction, keeper, link.sectionId)
           if (refusal !== null) return REFUSED(refusal)
           if (link.isRemoved || link.version !== version) return REFUSED('changed')
 
-          await db.exec(
-            sql`UPDATE links SET removed_at = ${stamp(when)}, version = version + 1,
-                updated_by = ${keeper.email}, updated_at = ${stamp(when)}
-              WHERE id = ${id}`,
-          )
+          await transaction.update(links, id, {
+            removed_at: stamp(when),
+            updated_at: stamp(when),
+            updated_by: keeper.email,
+            version: link.version + 1,
+          })
           return DONE
         }),
       )
@@ -188,18 +198,19 @@ export function createLinkStore(database: Database): LinkStore {
 
     restore(keeper, id, when) {
       return oneAtATime(database, () =>
-        database.transaction(async (db) => {
-          let link = await findIn(db, id)
+        database.transaction(async (transaction) => {
+          let link = await findIn(transaction, id)
           if (link === null) return REFUSED('not-found')
-          let refusal = await mayKeep(db, keeper, link.sectionId)
+          let refusal = await mayKeep(transaction, keeper, link.sectionId)
           if (refusal !== null) return REFUSED(refusal)
           if (!link.isRemoved) return DONE
 
-          await db.exec(
-            sql`UPDATE links SET removed_at = NULL, version = version + 1,
-                updated_by = ${keeper.email}, updated_at = ${stamp(when)}
-              WHERE id = ${id}`,
-          )
+          await transaction.update(links, id, {
+            removed_at: null,
+            updated_at: stamp(when),
+            updated_by: keeper.email,
+            version: link.version + 1,
+          })
           return DONE
         }),
       )
@@ -207,33 +218,34 @@ export function createLinkStore(database: Database): LinkStore {
 
     sweep(before) {
       return oneAtATime(database, async () => {
-        let result = await database.exec(
-          sql`DELETE FROM links WHERE removed_at IS NOT NULL AND removed_at < ${stamp(before)}`,
-        )
-        return result.affectedRows ?? 0
+        let removedBefore = lt(links.removed_at, stamp(before))
+        return (await database.deleteMany(links, { where: removedBefore })).affectedRows
       })
     },
 
     update(keeper, id, version, draft, when) {
       if (!isHttpsUrl(draft.url)) return Promise.resolve(REFUSED('invalid-url'))
       return oneAtATime(database, () =>
-        database.transaction(async (db) => {
-          let link = await findIn(db, id)
+        database.transaction(async (transaction) => {
+          let link = await findIn(transaction, id)
           if (link === null) return REFUSED('not-found')
           let refusal =
-            (await mayKeep(db, keeper, link.sectionId)) ??
-            (await mayKeep(db, keeper, draft.sectionId))
+            (await mayKeep(transaction, keeper, link.sectionId)) ??
+            (await mayKeep(transaction, keeper, draft.sectionId))
           if (refusal !== null) return REFUSED(refusal)
           if (link.isRemoved || link.version !== version) return REFUSED('changed')
 
           let isMoved = link.sectionId !== draft.sectionId
-          await db.exec(
-            sql`UPDATE links SET section_id = ${draft.sectionId}, label = ${draft.label},
-                url = ${draft.url}, description = ${draft.description},
-                position = COALESCE(${isMoved ? await endOf(db, draft.sectionId) : null}, position),
-                version = version + 1, updated_by = ${keeper.email}, updated_at = ${stamp(when)}
-              WHERE id = ${id}`,
-          )
+          await transaction.update(links, id, {
+            description: draft.description,
+            label: draft.label,
+            section_id: draft.sectionId,
+            updated_at: stamp(when),
+            updated_by: keeper.email,
+            url: draft.url,
+            version: link.version + 1,
+            ...(isMoved ? { position: await endOf(transaction, draft.sectionId) } : {}),
+          })
           return DONE
         }),
       )

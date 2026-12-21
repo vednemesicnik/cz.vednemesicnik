@@ -1,11 +1,13 @@
 import type { Database } from 'remix/data-table'
-import { sql } from 'remix/data-table'
+import { and, eq, gte, ne, sql } from 'remix/data-table'
 import { oneAtATime } from '@vednemesicnik/server-kit/database.server.ts'
 import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
+import { readRow } from '@vednemesicnik/server-kit/row-reader.server.ts'
 
 import { stamp } from '../domain/time.ts'
 import { noticeKey } from '../mail/notice-key.ts'
 import type { Notice } from '../mail/send-notice.server.ts'
+import { notices } from './schema.generated.ts'
 
 /**
  * The record of every e-mail the app sends on an organiser's behalf: the daily cap of
@@ -30,31 +32,33 @@ export type NoticeStore = {
  * confirmation is left out: the open link's form has a budget of its own and never spends the
  * organiser's (`security.md` § The app as a mailer).
  */
-export async function noticesSince(
+export function noticesSince(
   database: Database,
   organiser: string,
   since: Temporal.Instant,
 ): Promise<number> {
-  let result = await database.exec(
-    sql`SELECT COUNT(*) AS n FROM notices
-      WHERE organiser_email = ${organiser} AND created_at >= ${stamp(since)}
-        AND kind <> 'vote-confirmation'`,
-  )
-  return Number(result.rows?.[0]?.['n'] ?? 0)
+  return database.count(notices, {
+    where: and(
+      eq(notices.organiser_email, organiser),
+      gte(notices.created_at, stamp(since)),
+      ne(notices.kind, 'vote-confirmation'),
+    ),
+  })
 }
 
 /** A meeting's vote confirmations written since `since`, read inside the caller's transaction. */
-export async function confirmationsSince(
+export function confirmationsSince(
   database: Database,
   meetingKey: string,
   since: Temporal.Instant,
 ): Promise<number> {
-  let result = await database.exec(
-    sql`SELECT COUNT(*) AS n FROM notices
-      WHERE meeting_key = ${meetingKey} AND kind = 'vote-confirmation'
-        AND created_at >= ${stamp(since)}`,
-  )
-  return Number(result.rows?.[0]?.['n'] ?? 0)
+  return database.count(notices, {
+    where: and(
+      eq(notices.meeting_key, meetingKey),
+      eq(notices.kind, 'vote-confirmation'),
+      gte(notices.created_at, stamp(since)),
+    ),
+  })
 }
 
 /**
@@ -75,18 +79,23 @@ export async function insertNotice(
 ): Promise<InsertedNotice> {
   let noticeId = newRowId()
   let mailKey = noticeKey(notice.meetingKey, notice.kind, noticeId)
-  await database.exec(
-    sql`INSERT INTO notices (id, meeting_key, invitee_id, organiser_email, kind, status, created_at,
-        mail_key)
-      VALUES (${noticeId}, ${notice.meetingKey}, ${notice.inviteeId}, ${notice.organiser},
-        ${notice.kind}, 'pending', ${stamp(notice.at)}, ${mailKey})`,
-  )
+  await database.create(notices, {
+    created_at: stamp(notice.at),
+    id: noticeId,
+    invitee_id: notice.inviteeId,
+    kind: notice.kind,
+    mail_key: mailKey,
+    meeting_key: notice.meetingKey,
+    organiser_email: notice.organiser,
+    status: 'pending',
+  })
   return { mailKey, noticeId }
 }
 
 export function createNoticeStore(database: Database): NoticeStore {
   return {
     async failedAddresses(key, ids) {
+      /* In SQL, because the builder has no `rowid`, the only order of the invitations. */
       let found = await database.exec(
         sql`SELECT notices.id, invitees.email
           FROM notices JOIN invitees ON invitees.id = notices.invitee_id
@@ -94,14 +103,13 @@ export function createNoticeStore(database: Database): NoticeStore {
           ORDER BY invitees.rowid`,
       )
       return (found.rows ?? [])
-        .filter((row) => ids.includes(String(row['id'])))
-        .map((row) => String(row['email']))
+        .map((row) => readRow('notices', row))
+        .filter((notice) => ids.includes(notice.text('id')))
+        .map((notice) => notice.text('email'))
     },
 
     async mark(id, status) {
-      await oneAtATime(database, () =>
-        database.exec(sql`UPDATE notices SET status = ${status} WHERE id = ${id}`),
-      )
+      await oneAtATime(database, () => database.updateMany(notices, { status }, { where: { id } }))
     },
   }
 }

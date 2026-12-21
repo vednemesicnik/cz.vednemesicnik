@@ -130,8 +130,8 @@ describe('the re-checks of access in the background', () => {
     assert.equal(rechecks.newer(JAN, 0), null)
   })
 
-  it('reports a re-check that throws and asks again a minute later', async (t) => {
-    t.mock.method(console, 'error', () => {})
+  it('reports a re-check that throws and asks again a minute later', async (testContext) => {
+    testContext.mock.method(console, 'error', () => {})
     let offset = 0
     let reported: string[] = []
     let rechecks = createAccessRechecks({

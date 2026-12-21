@@ -1,9 +1,9 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
-import { sql } from 'remix/data-table'
 import { describe, it } from 'remix/test'
 
 import type { MembershipAnswer } from '@vednemesicnik/server-kit/sign-in/group-membership.server.ts'
 import { createSignedInUntilCookie } from '../../auth/session.server.ts'
+import { sessions } from '../../data/schema.generated.ts'
 import { stamp } from '../../domain/time.ts'
 import { createTestApp, seedAdmin, TEST_ENVIRONMENT } from '../../test-app.server.ts'
 
@@ -158,7 +158,7 @@ describe('expiry', () => {
       assert.ok(token !== undefined)
 
       // The page keeps its token, but the session behind it, token and all, has expired.
-      await app.database.exec(sql`UPDATE sessions SET expires_at = ${'2000-01-01T00:00:00.000Z'}`)
+      await app.database.query(sessions).update({ expires_at: '2000-01-01T00:00:00.000Z' })
       browser.setCookie(
         await createSignedInUntilCookie(TEST_ENVIRONMENT).serialize(
           stamp(Temporal.Now.instant().subtract({ hours: 1 })),
@@ -420,13 +420,12 @@ describe('the re-check in the background', () => {
         status: 'not-member',
       }))
       let email = 'jan@vednemesicnik.test'
-      let before = await app.database.exec(sql`SELECT data FROM sessions WHERE email = ${email}`)
-      let data = (before.rows?.[0] as { data: string } | undefined)?.data ?? ''
+      let before = await app.database.findOne(sessions, { where: { email } })
 
       assert.equal((await browser.get('/')).status, 200)
       await app.accessRechecks.idle()
       // A request that loaded the session before the answer saves it as it loaded it.
-      await app.database.exec(sql`UPDATE sessions SET data = ${data} WHERE email = ${email}`)
+      await app.database.updateMany(sessions, { data: before!.data }, { where: { email } })
 
       assert.equal(locationOf(await browser.get('/')).searchParams.get('error'), 'notlisted')
     } finally {

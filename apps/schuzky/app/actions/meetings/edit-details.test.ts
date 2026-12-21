@@ -1,7 +1,7 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
-import { sql } from 'remix/data-table'
 import { afterEach, beforeEach, describe, it } from 'remix/test'
 
+import { slots } from '../../data/schema.generated.ts'
 import { MESSAGES } from '../../domain/meeting-form.ts'
 import { longDay, now, stamp } from '../../domain/time.ts'
 import { routes } from '../../routes.ts'
@@ -16,19 +16,21 @@ import {
   confirmDate,
   create,
   drawnFields,
+  endEvent,
   GUEST,
   guestBrowser,
   inDays,
   keyOf,
+  onDatabase,
   organiser,
   plain,
+  setEvent,
   setState,
   signedIn,
   slotIdsOf,
   startMeetings,
   stateOf,
   testApp,
-  write,
   yesterday,
 } from './meeting-steps.server.ts'
 
@@ -199,12 +201,12 @@ describe('Changing a confirmed meeting’s texts', () => {
     await assertSaved(1, { place: 'Kavárna' })
   })
 
-  it('does not claim to know while the calendar cannot be read', async (t) => {
+  it('does not claim to know while the calendar cannot be read', async (testContext) => {
     let drawn = await openForm()
     let { calendar } = testApp.calendar
     let answer: Awaited<ReturnType<typeof calendar.change>> = { status: 'lost' }
-    t.mock.method(calendar, 'change', async () => answer)
-    t.mock.method(calendar, 'read', async () => ({ status: 'unavailable' as const }))
+    testContext.mock.method(calendar, 'change', async () => answer)
+    testContext.mock.method(calendar, 'read', async () => ({ status: 'unavailable' as const }))
     let texts = { place: 'Kavárna' }
     assertSays(await textOf(send(drawn, texts)), saveUnknownText(false, true))
     answer = { reason: 'refused', status: 'failed' }
@@ -251,7 +253,9 @@ describe('Changing a confirmed meeting’s texts', () => {
     assert.equal((await send(drawn, { place: '' })).status, 303)
     assertSays(await textOf(jakub.get(show)), DETAILS_TEXT.notSaved)
 
-    await write(sql`UPDATE slots SET starts_at = ${yesterday()} WHERE meeting_key = ${key}`)
+    await onDatabase((database) =>
+      database.updateMany(slots, { starts_at: yesterday() }, { where: { meeting_key: key } }),
+    )
     html = await textOf(send(drawn, { place: 'Kavárna' }))
     assertSays(html, deletedText(false))
     assert.doesNotMatch(html, /potvrďte/)
@@ -259,10 +263,7 @@ describe('Changing a confirmed meeting’s texts', () => {
 
   it('saves nothing once the meeting is over or cancelled, and says so', async () => {
     let drawn = await openForm()
-    await write(
-      sql`UPDATE calendar_events SET starts_at = ${yesterday()}, ends_at = ${yesterday('19:30')}
-        WHERE meeting_key = ${key}`,
-    )
+    await endEvent(key)
     assert.ok(!(await textOf(jakub.get(show))).includes(form))
     assert.equal((await jakub.get(form)).status, 303)
     for (let title of ['Porada', ' ']) {
@@ -332,9 +333,7 @@ describe('Changing a confirmed meeting’s texts', () => {
 
     testApp.calendar.setMode('answers')
     let sentAt = stamp(now().subtract({ minutes: 6 }))
-    await write(
-      sql`UPDATE calendar_events SET delete_sent_at = ${sentAt} WHERE meeting_key = ${key}`,
-    )
+    await setEvent(key, { delete_sent_at: sentAt })
     assert.equal((await send(drawn, { place: 'Kavárna' })).status, 303)
     assert.doesNotMatch(plain(await textOf(jakub.get(show))), /Pokus o zrušení/)
     await assertSaved(1, { place: 'Kavárna' })

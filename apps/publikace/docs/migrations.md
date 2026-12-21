@@ -12,6 +12,9 @@ migrations cite this file by its path.
 - `createPublikace` (`app/publikace.server.ts`) migrates before the first request.
 - The file is `DATABASE_PATH`, `./db/publikace.sqlite` by default, for the app and for
   `remix db` alike (`remix.json`).
+- `pnpm db:types`, `db:down` and `db:rebuild` are `scripts/schema.ts` over the server kit's
+  commands. `db:types` writes `app/data/schema.generated.ts`, the one file `.oxlintrc.json` sets no
+  length for, since it grows with the tables.
 
 ## Where they live, Who runs them, An applied migration is never edited
 

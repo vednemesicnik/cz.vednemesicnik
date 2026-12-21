@@ -1,9 +1,9 @@
 import type { Database } from 'remix/data-table'
-import { sql } from 'remix/data-table'
 
 import { oneAtATime } from '@vednemesicnik/server-kit/database.server.ts'
 
-import { parseStamp, stamp } from '../domain/time.ts'
+import { stamp } from '../domain/time.ts'
+import { proofreaders } from './schema.generated.ts'
 
 /**
  * The proofreaders' address in Nastavení › Korektura (`14a`, `14f`): one address, an account or a
@@ -26,27 +26,20 @@ export type ProofreadersStore = {
 export function createProofreadersStore(database: Database): ProofreadersStore {
   return {
     async find() {
-      let result = await database.exec(
-        sql`SELECT email, changed_at, changed_by_email FROM proofreaders WHERE id = 1`,
-      )
-      let row = result.rows?.[0]
-      let changedAt = parseStamp(row?.['changed_at'])
-      if (row === undefined || changedAt === null) return null
+      let row = await database.find(proofreaders, 1)
+      if (row === null) return null
       return {
-        changedAt,
-        changedByEmail: String(row['changed_by_email']),
-        email: String(row['email']),
+        changedAt: Temporal.Instant.from(row.changed_at),
+        changedByEmail: row.changed_by_email,
+        email: row.email,
       }
     },
 
     save(email, by, at) {
       return oneAtATime(database, async () => {
-        await database.exec(
-          sql`INSERT INTO proofreaders (id, email, changed_at, changed_by_email)
-            VALUES (1, ${email}, ${stamp(at)}, ${by})
-            ON CONFLICT (id) DO UPDATE SET email = excluded.email,
-              changed_at = excluded.changed_at, changed_by_email = excluded.changed_by_email`,
-        )
+        await database
+          .query(proofreaders)
+          .upsert({ changed_at: stamp(at), changed_by_email: by, email, id: 1 })
       })
     },
   }

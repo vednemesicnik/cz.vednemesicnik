@@ -1,9 +1,21 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
-import { sql } from 'remix/data-table'
+import { readTableRows } from '@vednemesicnik/server-kit/row-reader.server.ts'
+import { type Database, eq, sql } from 'remix/data-table'
 
 import { openDatabase } from '../../data/database.server.ts'
+import { insertSentNotices } from '../../data/filler-rows.server.ts'
 import { NOTICES_PER_DAY } from '../../data/meetings.server.ts'
-import { now, pragueDate, stamp } from '../../domain/time.ts'
+import {
+  calendarEvents,
+  type CalendarEventsRow,
+  invitees,
+  meetings,
+  type MeetingsRow,
+  slots,
+  votes,
+} from '../../data/schema.generated.ts'
+import type { MeetingState } from '../../domain/meeting-state.ts'
+import { now, pragueDate } from '../../domain/time.ts'
 import { routes } from '../../routes.ts'
 import { EVA, JAKUB, MARIE, startTestApp, type TestApp } from '../../test-app.server.ts'
 
@@ -83,16 +95,26 @@ export function keyOf(response: Response): string {
   return /^\/m\/([A-Za-z0-9_-]+)$/.exec(location)?.[1] ?? ''
 }
 
-export async function inviteeEmails(key: string): Promise<string[]> {
+/** Runs `run` on the test app's database: rows read, a link removed. */
+export async function onDatabase<Result>(
+  run: (database: Database) => Promise<Result>,
+): Promise<Result> {
   let opened = openDatabase(testApp.databaseFile)
   try {
-    let result = await opened.database.exec(
-      sql`SELECT email FROM invitees WHERE meeting_key = ${key} ORDER BY rowid`,
-    )
-    return (result.rows ?? []).map((row) => String(row['email']))
+    return await run(opened.database)
   } finally {
     await opened.close()
   }
+}
+
+/** The addresses the meeting invites, in the order they were added. */
+export async function inviteeEmails(key: string): Promise<string[]> {
+  return onDatabase(async (database) => {
+    let found = await database.exec(
+      sql`SELECT * FROM invitees WHERE meeting_key = ${key} ORDER BY rowid`,
+    )
+    return readTableRows(invitees, found).map((invitee) => invitee.email)
+  })
 }
 
 /** The dates of the vote form: on the meeting's page, or at the organiser's own address (`14a`). */
@@ -123,19 +145,21 @@ export async function vote(
   return browser.post(routes.meetings.vote.href({ key }), fields)
 }
 
-export async function votesOf(key: string): Promise<Record<string, unknown>[]> {
-  let opened = openDatabase(testApp.databaseFile)
-  try {
-    let result = await opened.database.exec(
-      sql`SELECT invitees.email, slots.starts_at, votes.value
-        FROM votes JOIN invitees ON invitees.id = votes.invitee_id
-        JOIN slots ON slots.id = votes.slot_id
-        WHERE invitees.meeting_key = ${key} ORDER BY invitees.email, slots.starts_at`,
-    )
-    return result.rows ?? []
-  } finally {
-    await opened.close()
-  }
+/** Every vote of the meeting, by the voter's address and the date. */
+export async function votesOf(
+  key: string,
+): Promise<{ email: string; startsAt: string; value: string }[]> {
+  return onDatabase((database) =>
+    database
+      .query(votes)
+      .join(invitees, eq(invitees.id, votes.invitee_id))
+      .join(slots, eq(slots.id, votes.slot_id))
+      .where(eq(invitees.meeting_key, key))
+      .orderBy(invitees.email)
+      .orderBy(slots.starts_at)
+      .select({ email: invitees.email, startsAt: slots.starts_at, value: votes.value })
+      .all(),
+  )
 }
 
 /** The path of the guest's newest link to the meeting `key`. */
@@ -155,13 +179,30 @@ export async function guestBrowser(key: string): Promise<Browser> {
   return guest
 }
 
+/** Changes the meeting's row: a deadline moved into the past, another state. */
+export async function setMeeting(key: string, changes: Partial<MeetingsRow>): Promise<void> {
+  await onDatabase((database) => database.update(meetings, { key }, changes))
+}
+
 export async function setDeadline(key: string, deadline: string): Promise<void> {
-  let opened = openDatabase(testApp.databaseFile)
-  try {
-    await opened.database.exec(sql`UPDATE meetings SET deadline = ${deadline} WHERE key = ${key}`)
-  } finally {
-    await opened.close()
-  }
+  await setMeeting(key, { deadline })
+}
+
+/** Changes the rows of the meeting's events. */
+export async function setEvent(key: string, changes: Partial<CalendarEventsRow>): Promise<void> {
+  await onDatabase((database) =>
+    database.updateMany(calendarEvents, changes, { where: { meeting_key: key } }),
+  )
+}
+
+/** Moves the meeting's event to yesterday, 18:00–19:30, so that the meeting is over. */
+export async function endEvent(key: string): Promise<void> {
+  await setEvent(key, { ends_at: yesterday('19:30'), starts_at: yesterday() })
+}
+
+/** Moves the proposed date `slot` to `startsAt`, yesterday unless told otherwise. */
+export async function moveSlot(slot: string, startsAt = yesterday()): Promise<void> {
+  await onDatabase((database) => database.update(slots, slot, { starts_at: startsAt }))
 }
 
 /** A sentence as the page writes it, with `tied`'s non-breaking spaces as plain ones. */
@@ -169,29 +210,13 @@ export function plain(sentence: string): string {
   return sentence.replaceAll('\u00a0', ' ')
 }
 
-/** Runs one statement on the test app's database: a date moved into the past, a link removed. */
-export async function write(statement: ReturnType<typeof sql>): Promise<void> {
-  let opened = openDatabase(testApp.databaseFile)
-  try {
-    await opened.database.exec(statement)
-  } finally {
-    await opened.close()
-  }
-}
-
 /** Yesterday at 18:00 on the association's clock, as a slot or an event stores it. */
 export function yesterday(hour = '18:00'): string {
   return `${pragueDate(now()).subtract({ days: 1 })}T${hour}`
 }
 
-export async function stateOf(key: string): Promise<string> {
-  let opened = openDatabase(testApp.databaseFile)
-  try {
-    let result = await opened.database.exec(sql`SELECT state FROM meetings WHERE key = ${key}`)
-    return String(result.rows?.[0]?.['state'])
-  } finally {
-    await opened.close()
-  }
+export async function stateOf(key: string): Promise<MeetingState | undefined> {
+  return onDatabase(async (database) => (await database.find(meetings, { key }))?.state)
 }
 
 /**
@@ -261,14 +286,14 @@ export async function invite(
 /** Fills the organiser's day with e-mails until `left` remain. */
 export async function leaveEmails(key: string, left: number): Promise<void> {
   let count = NOTICES_PER_DAY - left - testApp.notices.outbox.length
-  await write(
-    sql`WITH RECURSIVE counter(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM counter WHERE n < ${count})
-      INSERT INTO notices (id, meeting_key, invitee_id, organiser_email, kind, status, created_at,
-        mail_key)
-      SELECT 'c' || substr(lower(hex(randomblob(12))), 1, 23), ${key},
-        (SELECT id FROM invitees WHERE meeting_key = ${key} ORDER BY rowid LIMIT 1), ${JAKUB.email},
-        'invitation', 'sent', ${stamp(now())}, ${key} || ':invitation:filler-' || n
-      FROM counter`,
+  await onDatabase((database) =>
+    insertSentNotices(database, {
+      at: now(),
+      count,
+      key,
+      kind: 'invitation',
+      organiser: JAKUB.email,
+    }),
   )
 }
 
@@ -301,25 +326,18 @@ export async function requestLink(browser: Browser, key: string, email: string):
   return browser.post(routes.meetings.requestLink.href({ key }), { _csrf: token, email })
 }
 
-export async function setState(key: string, state: string): Promise<void> {
-  let opened = openDatabase(testApp.databaseFile)
-  try {
-    await opened.database.exec(sql`UPDATE meetings SET state = ${state} WHERE key = ${key}`)
-  } finally {
-    await opened.close()
-  }
+export async function setState(key: string, state: MeetingState): Promise<void> {
+  await setMeeting(key, { state })
 }
 
-export async function eventRowOf(key: string): Promise<Record<string, unknown> | undefined> {
-  let opened = openDatabase(testApp.databaseFile)
-  try {
-    let result = await opened.database.exec(
+/** The meeting's newest event. */
+export async function eventRowOf(key: string): Promise<CalendarEventsRow | undefined> {
+  return onDatabase(async (database) => {
+    let found = await database.exec(
       sql`SELECT * FROM calendar_events WHERE meeting_key = ${key} ORDER BY rowid DESC LIMIT 1`,
     )
-    return result.rows?.[0]
-  } finally {
-    await opened.close()
-  }
+    return readTableRows(calendarEvents, found)[0]
+  })
 }
 
 /** `count` members on the domain, none of them the organiser. */
@@ -329,20 +347,17 @@ export function members(count: number): string[] {
 
 /** Every row of every table but when a session was last used, to tell that nothing was written. */
 export async function dump(): Promise<string> {
-  let opened = openDatabase(testApp.databaseFile)
-  try {
-    let tables = await opened.database.exec(
+  return onDatabase(async (database) => {
+    let tables = await database.exec(
       sql`SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name`,
     )
     let rows: unknown[] = []
     for (let { name } of tables.rows ?? []) {
       let table = String(name)
-      rows.push([table, (await opened.database.exec(`SELECT * FROM "${table}"`)).rows])
+      rows.push([table, (await database.exec(`SELECT * FROM "${table}"`)).rows])
     }
     return JSON.stringify(rows, (name, value: unknown) =>
       name === 'last_seen_at' ? undefined : value,
     )
-  } finally {
-    await opened.close()
-  }
+  })
 }

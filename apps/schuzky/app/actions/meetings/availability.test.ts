@@ -1,5 +1,4 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
-import { sql } from 'remix/data-table'
 import { afterEach, beforeEach, describe, it } from 'remix/test'
 
 import { createSignedInUntilCookie } from '../../auth/session.server.ts'
@@ -20,12 +19,12 @@ import {
   keyOf,
   members,
   organiser,
+  setMeeting,
   setState,
   signedIn,
   startMeetings,
   testApp,
   vote,
-  write,
 } from './meeting-steps.server.ts'
 
 type Fields = Record<string, string | string[]>
@@ -178,9 +177,9 @@ describe('Who is free at the dates of a new meeting (12a)', () => {
     assert.equal((await create(jakub)).status, 303)
   })
 
-  it('writes nothing to the database and no address to the log', async (t) => {
+  it('writes nothing to the database and no address to the log', async (testContext) => {
     // The app takes the console's `log` when it starts.
-    let log = t.mock.method(console, 'log', () => {})
+    let log = testContext.mock.method(console, 'log', () => {})
     await testApp.close()
     await startMeetings('availability-log')
     let jakub = await organiser()
@@ -274,7 +273,7 @@ describe('Who is free at a new date of a meeting (14f)', () => {
 
     // Jakub still may organise, but this meeting is now Eva's.
     await setState(key, 'voting')
-    await write(sql`UPDATE meetings SET organiser_email = ${EVA.email} WHERE key = ${key}`)
+    await setMeeting(key, { organiser_email: EVA.email })
     assertRefused(await ask(jakub, path), 403)
   })
 })

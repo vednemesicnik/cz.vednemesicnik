@@ -67,7 +67,7 @@ type Sent = { body: Record<string, unknown>; headers: Headers; method: string; u
 
 /** The adapter over Google's `answers`, one for each call, and what it sent and logged. */
 function start(
-  t: TestContext,
+  testContext: TestContext,
   answers: (() => Response | Promise<Response>)[],
   {
     shared = { status: 'unavailable' },
@@ -77,7 +77,7 @@ function start(
   let sent: Sent[] = []
   let lines: string[] = []
   let reported: string[] = []
-  t.mock.method(console, 'error', (line: unknown) => lines.push(String(line)))
+  testContext.mock.method(console, 'error', (line: unknown) => lines.push(String(line)))
   let calendar = createGoogleCalendar({
     account: {
       async fetch(input, init) {
@@ -154,8 +154,8 @@ const FAILURES: { answer: () => Response; isReported?: boolean; result: object; 
 ]
 
 describe('createGoogleCalendar', () => {
-  it('inserts the event under its own id, has Google tell the guests and asks for Meet', async (t) => {
-    let { calendar, sent } = start(t, [() => Response.json(HELD)])
+  it('inserts the event under its own id, has Google tell the guests and asks for Meet', async (testContext) => {
+    let { calendar, sent } = start(testContext, [() => Response.json(HELD)])
     assert.deepEqual(await calendar.insert(ASKED), { event: STORED, status: 'created' })
 
     let [{ body, method, url }] = sent as [Sent]
@@ -181,8 +181,11 @@ describe('createGoogleCalendar', () => {
     })
   })
 
-  it('sends a description as it was typed, its angle brackets escaped for Google', async (t) => {
-    let { calendar, sent } = start(t, [() => Response.json(HELD), () => Response.json(HELD)])
+  it('sends a description as it was typed, its angle brackets escaped for Google', async (testContext) => {
+    let { calendar, sent } = start(testContext, [
+      () => Response.json(HELD),
+      () => Response.json(HELD),
+    ])
     let typed = '3 < 5 & <b>ne</b>\nhttps://www.vednemesicnik.test/?a=1&b=2'
     await calendar.insert({ ...ASKED, description: typed, title: 'A & B' })
     assert.equal(
@@ -194,9 +197,9 @@ describe('createGoogleCalendar', () => {
     assert.equal(sent[1]!.body['description'], '&lt;i&gt;')
   })
 
-  it('asks for no Meet where none is wanted, and takes an event whose link is not made yet', async (t) => {
+  it('asks for no Meet where none is wanted, and takes an event whose link is not made yet', async (testContext) => {
     let { hangoutLink: _, ...withoutLink } = HELD
-    let { calendar, sent } = start(t, [() => Response.json(withoutLink)])
+    let { calendar, sent } = start(testContext, [() => Response.json(withoutLink)])
     assert.deepEqual(await calendar.insert({ ...ASKED, hasMeet: false }), {
       event: { ...STORED, meetLink: null },
       status: 'created',
@@ -204,12 +207,12 @@ describe('createGoogleCalendar', () => {
     assert.equal('conferenceData' in sent[0]!.body, false)
   })
 
-  it('takes an id Google holds already as an answer that was lost', async (t) => {
-    let { calendar } = start(t, [() => refusal(409, 'duplicate')])
+  it('takes an id Google holds already as an answer that was lost', async (testContext) => {
+    let { calendar } = start(testContext, [() => refusal(409, 'duplicate')])
     assert.deepEqual(await calendar.insert(ASKED), { status: 'lost' })
   })
 
-  it('says that the calendar has no Meet only when Google says so', async (t) => {
+  it('says that the calendar has no Meet only when Google says so', async (testContext) => {
     let shared = (hasMeet: boolean): SharedCalendars => ({
       calendars: [
         { canWrite: true, description: null, hasMeet, id: CALENDAR_ID, name: 'Schůzky spolku' },
@@ -217,7 +220,7 @@ describe('createGoogleCalendar', () => {
       status: 'ok',
     })
     let refuse = () => refusal(400, 'invalid')
-    let { calendar, reported } = start(t, [refuse], { shared: shared(false) })
+    let { calendar, reported } = start(testContext, [refuse], { shared: shared(false) })
     assert.deepEqual(await calendar.insert(ASKED), { reason: 'no-meet', status: 'failed' })
     assert.deepEqual(reported, [])
   })
@@ -226,8 +229,8 @@ describe('createGoogleCalendar', () => {
     ['allows Meet', [true]],
     ['is not among the calendars', []],
   ] as const) {
-    it(`takes a 400 for a refusal when the calendar ${what}`, async (t) => {
-      let { calendar, reported } = start(t, [() => refusal(400, 'invalid')], {
+    it(`takes a 400 for a refusal when the calendar ${what}`, async (testContext) => {
+      let { calendar, reported } = start(testContext, [() => refusal(400, 'invalid')], {
         shared: {
           calendars: shared.map((hasMeet) => ({
             canWrite: true,
@@ -245,8 +248,8 @@ describe('createGoogleCalendar', () => {
   }
 
   for (let { answer, isReported = false, result, what } of FAILURES) {
-    it(`tells ${what} alike for a new event, a change and a delete`, async (t) => {
-      let { calendar, lines, reported } = start(t, [answer, answer, answer])
+    it(`tells ${what} alike for a new event, a change and a delete`, async (testContext) => {
+      let { calendar, lines, reported } = start(testContext, [answer, answer, answer])
       let change = { changeId: 'zmena', title: 'Jinak' }
       assert.deepEqual(await calendar.insert({ ...ASKED, hasMeet: false }), result)
       assert.deepEqual(await calendar.change(REFERENCE, change, ETAG), result)
@@ -256,8 +259,8 @@ describe('createGoogleCalendar', () => {
     })
   }
 
-  it('writes nothing without a connected account, and may be asked again without a token', async (t) => {
-    let alone = start(t, [], { token: { ok: false, reason: 'not-connected' } })
+  it('writes nothing without a connected account, and may be asked again without a token', async (testContext) => {
+    let alone = start(testContext, [], { token: { ok: false, reason: 'not-connected' } })
     assert.deepEqual(await alone.calendar.insert(ASKED), {
       reason: 'unavailable',
       status: 'failed',
@@ -266,8 +269,8 @@ describe('createGoogleCalendar', () => {
     assert.deepEqual(alone.sent, [])
   })
 
-  it('may be asked again when Google gave no token', async (t) => {
-    let { calendar, sent } = start(t, [], { token: { ok: false, reason: 'unavailable' } })
+  it('may be asked again when Google gave no token', async (testContext) => {
+    let { calendar, sent } = start(testContext, [], { token: { ok: false, reason: 'unavailable' } })
     assert.deepEqual(await calendar.delete(REFERENCE, TOLD), {
       reason: 'refused',
       status: 'failed',
@@ -275,8 +278,8 @@ describe('createGoogleCalendar', () => {
     assert.deepEqual(sent, [])
   })
 
-  it('counts an answer it cannot read as lost, and reports it', async (t) => {
-    let { calendar, reported } = start(t, [
+  it('counts an answer it cannot read as lost, and reports it', async (testContext) => {
+    let { calendar, reported } = start(testContext, [
       () => new Response('<html>'),
       () => Response.json({ ...HELD, etag: undefined }),
     ])
@@ -286,16 +289,19 @@ describe('createGoogleCalendar', () => {
     assert.equal(reported.length, 2)
   })
 
-  it('gives a write up when Google takes too long', async (t) => {
-    let { calendar } = start(t, [
+  it('gives a write up when Google takes too long', async (testContext) => {
+    let { calendar } = start(testContext, [
       () => new Promise((resolve) => setTimeout(() => resolve(Response.json(HELD)), 80)),
     ])
     assert.deepEqual(await calendar.insert(ASKED), { status: 'lost' })
   })
 
-  it('changes only what it is handed, over the version it has read', async (t) => {
+  it('changes only what it is handed, over the version it has read', async (testContext) => {
     let held = { ...HELD, extendedProperties: { private: { schuzkyChange: 'zmena' } } }
-    let { calendar, sent } = start(t, [() => Response.json(HELD), () => Response.json(held)])
+    let { calendar, sent } = start(testContext, [
+      () => Response.json(HELD),
+      () => Response.json(held),
+    ])
     let end = Temporal.PlainDateTime.from('2026-12-11T19:30')
     let time = { end, start: Temporal.PlainDateTime.from('2026-12-11T18:00') }
     await calendar.change(REFERENCE, time, ETAG)
@@ -316,8 +322,8 @@ describe('createGoogleCalendar', () => {
     })
   })
 
-  it('tells an event changed since from one deleted before', async (t) => {
-    let { calendar, sent } = start(t, [
+  it('tells an event changed since from one deleted before', async (testContext) => {
+    let { calendar, sent } = start(testContext, [
       () => refusal(412, 'failedPrecondition'),
       () => refusal(410, 'deleted'),
       () => refusal(410, 'deleted'),
@@ -335,7 +341,7 @@ describe('createGoogleCalendar', () => {
     assert.equal(sent[3]!.url.searchParams.get('sendUpdates'), 'none')
   })
 
-  it('strips an event of its guests from outside and its description over the version it read, telling nobody', async (t) => {
+  it('strips an event of its guests from outside and its description over the version it read, telling nobody', async (testContext) => {
     let member = { email: 'jakub.novak@vednemesicnik.test', responseStatus: 'accepted' }
     let room = { email: 'c_klubovna@resource.calendar.vednemesicnik.test', resource: true }
     let held = {
@@ -344,7 +350,7 @@ describe('createGoogleCalendar', () => {
       etag: ETAG,
       status: 'confirmed',
     }
-    let { calendar, sent } = start(t, [
+    let { calendar, sent } = start(testContext, [
       () => Response.json(held),
       () => Response.json({ etag: '"2"' }),
     ])
@@ -361,8 +367,8 @@ describe('createGoogleCalendar', () => {
     assert.deepEqual(patch.body, { attendees: [member, room], description: '' })
   })
 
-  it('sends no patch to an event with nothing to take off, and lets one deleted go', async (t) => {
-    let { calendar, sent } = start(t, [
+  it('sends no patch to an event with nothing to take off, and lets one deleted go', async (testContext) => {
+    let { calendar, sent } = start(testContext, [
       () => Response.json({ attendees: [{ email: 'eva@vednemesicnik.test' }], etag: ETAG }),
       () => Response.json({ etag: ETAG, status: 'cancelled' }),
       () => refusal(410, 'deleted'),
@@ -399,15 +405,15 @@ describe('createGoogleCalendar', () => {
     },
     ...FAILURES,
   ]) {
-    it(`tells ${what} from a strip`, async (t) => {
+    it(`tells ${what} from a strip`, async (testContext) => {
       let held = { attendees: [{ email: 'host@external.test' }], etag: ETAG }
-      let { calendar } = start(t, [() => Response.json(held), answer])
+      let { calendar } = start(testContext, [() => Response.json(held), answer])
       assert.deepEqual(await calendar.strip(REFERENCE, () => false), result)
     })
   }
 
-  it('reads an event, one that has not changed and one deleted in the calendar', async (t) => {
-    let { calendar, sent } = start(t, [
+  it('reads an event, one that has not changed and one deleted in the calendar', async (testContext) => {
+    let { calendar, sent } = start(testContext, [
       () => Response.json(HELD),
       () => new Response(null, { status: 304 }),
       () => Response.json({ ...HELD, status: 'cancelled' }),
@@ -424,8 +430,8 @@ describe('createGoogleCalendar', () => {
     assert.doesNotMatch(sent[0]!.url.searchParams.get('fields') ?? '', /attendees/)
   })
 
-  it('reads a time set in another zone, and a whole day, on the Prague clock', async (t) => {
-    let { calendar } = start(t, [
+  it('reads a time set in another zone, and a whole day, on the Prague clock', async (testContext) => {
+    let { calendar } = start(testContext, [
       () =>
         Response.json({
           ...HELD,
@@ -446,8 +452,8 @@ describe('createGoogleCalendar', () => {
     ])
   })
 
-  it('looks at the calendar before it believes that an event never was', async (t) => {
-    let { calendar, sent } = start(t, [
+  it('looks at the calendar before it believes that an event never was', async (testContext) => {
+    let { calendar, sent } = start(testContext, [
       () => refusal(404, 'notFound'),
       () => Response.json({ accessRole: 'writer' }),
       () => refusal(404, 'notFound'),
@@ -463,8 +469,8 @@ describe('createGoogleCalendar', () => {
     assert.deepEqual(await calendar.read(REFERENCE, null), { status: 'unavailable' })
   })
 
-  it('never takes trouble at Google for a deleted event', async (t) => {
-    let { calendar } = start(t, [
+  it('never takes trouble at Google for a deleted event', async (testContext) => {
+    let { calendar } = start(testContext, [
       () => refusal(503, 'backendError'),
       () => refusal(403, 'forbidden'),
       () => {

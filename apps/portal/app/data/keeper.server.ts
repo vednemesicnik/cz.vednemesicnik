@@ -1,5 +1,6 @@
 import type { Database } from 'remix/data-table'
-import { sql } from 'remix/data-table'
+
+import { sections } from './schema.generated.ts'
 
 /** Who asks for a change: their address and the groups the membership service answered _member_ for. */
 export type Keeper = { email: string; groups: readonly string[] }
@@ -16,13 +17,11 @@ export async function mayKeep(
   sectionId: string | null,
 ): Promise<'not-found' | 'not-keeper' | null> {
   let groups = new Set(keeper.groups.map((group) => group.toLowerCase()))
-  let marked = await database.exec(sql`SELECT group_email FROM sections WHERE keeps_content = 1`)
-  let markedGroup = marked.rows?.[0]?.['group_email']
-  if (typeof markedGroup !== 'string' || !groups.has(markedGroup)) return 'not-keeper'
+  let marked = await database.findOne(sections, { where: { keeps_content: true } })
+  if (marked === null || !groups.has(marked.group_email)) return 'not-keeper'
   if (sectionId === null) return null
 
-  let found = await database.exec(sql`SELECT group_email FROM sections WHERE id = ${sectionId}`)
-  let group = found.rows?.[0]?.['group_email']
-  if (typeof group !== 'string') return 'not-found'
-  return groups.has(group) ? null : 'not-keeper'
+  let section = await database.find(sections, sectionId)
+  if (section === null) return 'not-found'
+  return groups.has(section.group_email) ? null : 'not-keeper'
 }

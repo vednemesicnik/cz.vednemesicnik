@@ -1,5 +1,4 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
-import { sql } from 'remix/data-table'
 import { describe, it } from 'remix/test'
 
 import { createJobRunStore } from '../../../data/job-runs.server.ts'
@@ -7,6 +6,7 @@ import { createJobRunStore } from '../../../data/job-runs.server.ts'
 import { appOrigin } from '../../../auth/environment.server.ts'
 import { createArticleStore } from '../../../data/articles.server.ts'
 import { createArtworkStore } from '../../../data/artworks.server.ts'
+import { artworkBatches } from '../../../data/schema.generated.ts'
 import { newKey } from '@vednemesicnik/server-kit/key.server.ts'
 import { batchState, batchStateDetail } from '../../../domain/artwork.ts'
 import {
@@ -232,9 +232,7 @@ describe('the reply check’s API', () => {
         Temporal.Now.instant(),
       )
       /* The first run's lease is over, as it would be ten minutes later. */
-      await app.database.exec(
-        sql`UPDATE artwork_batches SET claimed_at = NULL WHERE id = ${batch.id}`,
-      )
+      await app.database.update(artworkBatches, batch.id, { claimed_at: null })
       let second = await claim(app)
       assert.equal(second.batches[0]?.isVerified, true)
       assert.equal(await store.undoVerification(batch.id), true)

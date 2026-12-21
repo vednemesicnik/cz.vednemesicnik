@@ -98,9 +98,9 @@ describe('Portál’s question of what waits (answerPortalWaiting)', () => {
     }
   })
 
-  it('logs the caller and the outcome, never the address', async (t) => {
+  it('logs the caller and the outcome, never the address', async (testContext) => {
     let lines: string[] = []
-    t.mock.method(console, 'log', (line: unknown) => {
+    testContext.mock.method(console, 'log', (line: unknown) => {
       lines.push(String(line))
     })
     await ask(signed(MARIE)).response

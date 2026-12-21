@@ -1,9 +1,10 @@
 import type { Database } from 'remix/data-table'
-import { sql } from 'remix/data-table'
+import { and, eq, isNull, notNull, or } from 'remix/data-table'
 import { oneAtATime } from '@vednemesicnik/server-kit/database.server.ts'
 
-import { parseStamp, pragueInstant, stamp } from '../domain/time.ts'
+import { pragueInstant, stamp } from '../domain/time.ts'
 import { stateIn } from './meeting-moves.server.ts'
+import { calendarEvents, type CalendarEventsRow } from './schema.generated.ts'
 
 /**
  * The organiser's attempt to delete a confirmed meeting's event, written on the event's row before
@@ -42,42 +43,54 @@ export type EventDeleteStore = {
 }
 
 /**
- * Whether the delete of a row of `calendar_events` waits for its answer, as `isCancellationPending`
- * says it in TypeScript: for the guard of a write that must not touch such an event.
+ * Whether no delete of a row of `calendar_events` waits for its answer, as `isCancellationPending`
+ * says it of a meeting: for the guard of a write that must not touch such an event.
  */
-export const DELETE_PENDING = sql`(delete_sent_at IS NOT NULL AND delete_failed_at IS NULL)`
+export const NO_DELETE_PENDING = or(
+  isNull(calendarEvents.delete_sent_at),
+  notNull(calendarEvents.delete_failed_at),
+)
+
+/** The live event `eventId` of meeting `key`: made, and not deleted. */
+export function isLiveEvent({ eventId, key }: EventOf) {
+  return and(
+    eq(calendarEvents.meeting_key, key),
+    eq(calendarEvents.event_id, eventId),
+    eq(calendarEvents.status, 'created'),
+    isNull(calendarEvents.deleted_at),
+  )
+}
 
 /** The attempt a row of `calendar_events` carries. */
-export function cancelAttemptOf(row: Record<string, unknown>): CancelAttempt | null {
-  let sentAt = parseStamp(row['delete_sent_at'])
-  return sentAt === null ? null : { failedAt: parseStamp(row['delete_failed_at']), sentAt }
+export function cancelAttemptOf(row: CalendarEventsRow): CancelAttempt | null {
+  if (row.delete_sent_at === null) return null
+  return {
+    failedAt: row.delete_failed_at === null ? null : Temporal.Instant.from(row.delete_failed_at),
+    sentAt: Temporal.Instant.from(row.delete_sent_at),
+  }
 }
 
 export function createEventDeleteStore(database: Database): EventDeleteStore {
   return {
     begin({ at, eventId, key }) {
       return oneAtATime(database, () =>
-        database.transaction(async (db): Promise<DeleteSent | null> => {
-          if ((await stateIn(db, key, at)) !== 'confirmed') return null
-          let found = await db.exec(
-            sql`SELECT ends_at, delete_sent_at, delete_failed_at FROM calendar_events
-              WHERE meeting_key = ${key} AND event_id = ${eventId} AND status = 'created'
-                AND deleted_at IS NULL`,
-          )
-          let row = found.rows?.[0]
-          if (row === undefined) return null
-          let endsAt = Temporal.PlainDateTime.from(String(row['ends_at']))
+        database.transaction(async (transaction): Promise<DeleteSent | null> => {
+          if ((await stateIn(transaction, key, at)) !== 'confirmed') return null
+          let row = await transaction.findOne(calendarEvents, {
+            where: isLiveEvent({ eventId, key }),
+          })
+          if (row === null) return null
+          let endsAt = Temporal.PlainDateTime.from(row.ends_at)
           if (Temporal.Instant.compare(pragueInstant(endsAt), at) <= 0) return null
 
           let earlier = cancelAttemptOf(row)
           /* Compared as stored, to the millisecond. */
           let isLater = earlier === null || stamp(at) > stamp(earlier.sentAt)
           let sentAt = isLater ? at : earlier!.sentAt.add({ milliseconds: 1 })
-          await db.exec(
-            sql`UPDATE calendar_events
-              SET delete_sent_at = ${stamp(sentAt)}, delete_failed_at = NULL
-              WHERE meeting_key = ${key} AND event_id = ${eventId}`,
-          )
+          await transaction.update(calendarEvents, row.id, {
+            delete_failed_at: null,
+            delete_sent_at: stamp(sentAt),
+          })
           return { earlier, sentAt }
         }),
       )
@@ -85,20 +98,26 @@ export function createEventDeleteStore(database: Database): EventDeleteStore {
 
     forgetFailed({ eventId, key }) {
       return oneAtATime(database, async () => {
-        await database.exec(
-          sql`UPDATE calendar_events SET delete_sent_at = NULL, delete_failed_at = NULL
-            WHERE meeting_key = ${key} AND event_id = ${eventId} AND deleted_at IS NULL
-              AND delete_failed_at IS NOT NULL`,
+        await database.updateMany(
+          calendarEvents,
+          { delete_failed_at: null, delete_sent_at: null },
+          { where: and(isLiveEvent({ eventId, key }), notNull(calendarEvents.delete_failed_at)) },
         )
       })
     },
 
     markFailed({ at, eventId, key, sentAt }) {
       return oneAtATime(database, async () => {
-        await database.exec(
-          sql`UPDATE calendar_events SET delete_failed_at = ${stamp(at)}
-            WHERE meeting_key = ${key} AND event_id = ${eventId} AND deleted_at IS NULL
-              AND delete_sent_at = ${stamp(sentAt)} AND ${DELETE_PENDING}`,
+        await database.updateMany(
+          calendarEvents,
+          { delete_failed_at: stamp(at) },
+          {
+            where: and(
+              isLiveEvent({ eventId, key }),
+              eq(calendarEvents.delete_sent_at, stamp(sentAt)),
+              isNull(calendarEvents.delete_failed_at),
+            ),
+          },
         )
       })
     },
@@ -107,11 +126,15 @@ export function createEventDeleteStore(database: Database): EventDeleteStore {
       let earlierSent = earlier === null ? null : stamp(earlier.sentAt)
       let earlierFailed = earlier?.failedAt == null ? null : stamp(earlier.failedAt)
       return oneAtATime(database, async () => {
-        await database.exec(
-          sql`UPDATE calendar_events
-            SET delete_sent_at = ${earlierSent}, delete_failed_at = ${earlierFailed}
-            WHERE meeting_key = ${key} AND event_id = ${eventId} AND deleted_at IS NULL
-              AND delete_sent_at = ${stamp(sentAt)}`,
+        await database.updateMany(
+          calendarEvents,
+          { delete_failed_at: earlierFailed, delete_sent_at: earlierSent },
+          {
+            where: and(
+              isLiveEvent({ eventId, key }),
+              eq(calendarEvents.delete_sent_at, stamp(sentAt)),
+            ),
+          },
         )
       })
     },

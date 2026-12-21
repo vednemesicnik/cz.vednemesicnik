@@ -1,7 +1,7 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
-import { sql } from 'remix/data-table'
 import { afterEach, beforeEach, describe, it } from 'remix/test'
 
+import { slots } from '../../data/schema.generated.ts'
 import { MESSAGES } from '../../domain/meeting-form.ts'
 import { FULL_MESSAGE, tooManyText } from '../../domain/public/invitees.ts'
 import { routes } from '../../routes.ts'
@@ -27,6 +27,7 @@ import {
   keyOf,
   leaveEmails,
   members,
+  onDatabase,
   openEdit,
   organiser,
   RADA,
@@ -37,7 +38,6 @@ import {
   startMeetings,
   testApp,
   WEB,
-  write,
   yesterday,
 } from './meeting-steps.server.ts'
 
@@ -206,9 +206,12 @@ describe('Inviting more people while it votes (14l, 14m)', () => {
     assert.match(html, /value="karel\.cerny@vednemesicnik\.test"/)
 
     /* Every date has passed: nothing is left to extend voting to. */
-    await write(sql`UPDATE slots SET starts_at = ${yesterday()} WHERE meeting_key = ${key} AND id = (
-      SELECT id FROM slots WHERE meeting_key = ${key} ORDER BY rowid LIMIT 1)`)
-    await write(sql`DELETE FROM slots WHERE meeting_key = ${key} AND starts_at <> ${yesterday()}`)
+    await onDatabase(async (database) => {
+      await database.deleteMany(slots, {
+        where: { meeting_key: key, starts_at: `${inDays(14)}T18:00` },
+      })
+      await database.updateMany(slots, { starts_at: yesterday() }, { where: { meeting_key: key } })
+    })
     assert.equal((await invite(jakub, key, { invitee: KAREL })).status, 303)
     assertSays(await textOf(jakub.get(routes.meetings.show.href({ key }))), INVITE_TEXT.votingOver)
     assert.deepEqual(await inviteeEmails(key), [JAKUB.email, EVA.email])

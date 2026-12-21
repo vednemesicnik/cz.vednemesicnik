@@ -1,10 +1,18 @@
 import type { Database } from 'remix/data-table'
-import { sql } from 'remix/data-table'
+import { and, eq, isNull, ne, or, sql } from 'remix/data-table'
 
 import { oneAtATime } from '@vednemesicnik/server-kit/database.server.ts'
-
-import { parseStamp, stamp } from '../domain/time.ts'
 import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
+import { readTableRows } from '@vednemesicnik/server-kit/row-reader.server.ts'
+
+import { optionalInstant, stamp } from '../domain/time.ts'
+import {
+  accessAccounts,
+  type AccessAccountsRow,
+  accessGroups,
+  type AccessGroupsRow,
+  sessions,
+} from './schema.generated.ts'
 
 /**
  * The access list: named accounts and Google groups, in the app's database.
@@ -63,61 +71,53 @@ export type AccessDirectory = {
   setAdmin(actor: string, id: string, isAdmin: boolean): Promise<ChangeResult>
 }
 
-type Row = Record<string, unknown>
-
-function toAccount(row: Row): AccessAccount {
+function toAccount(row: AccessAccountsRow): AccessAccount {
   return {
-    addedAt: parseStamp(row['added_at']) ?? Temporal.Instant.fromEpochMilliseconds(0),
-    displayName: typeof row['display_name'] === 'string' ? row['display_name'] : null,
-    email: String(row['email']),
-    id: String(row['id']),
-    isAdmin: Number(row['is_admin']) === 1,
-    lastSignedInAt: parseStamp(row['last_signed_in_at']),
+    addedAt: Temporal.Instant.from(row.added_at),
+    displayName: row.display_name,
+    email: row.email,
+    id: row.id,
+    isAdmin: row.is_admin,
+    lastSignedInAt: optionalInstant(row.last_signed_in_at),
   }
 }
 
-function toGroup(row: Row): AccessGroup {
+function toGroup(row: AccessGroupsRow): AccessGroup {
   return {
-    addedAt: parseStamp(row['added_at']) ?? Temporal.Instant.fromEpochMilliseconds(0),
-    email: String(row['email']),
-    id: String(row['id']),
-    name: typeof row['name'] === 'string' ? row['name'] : null,
+    addedAt: Temporal.Instant.from(row.added_at),
+    email: row.email,
+    id: row.id,
+    name: row.name,
   }
 }
 
 const REFUSED = (reason: RefusedChange): ChangeResult => ({ ok: false, reason })
 const DONE: ChangeResult = { ok: true }
 
+async function isAdministrator(transaction: Database, email: string): Promise<boolean> {
+  let account = await transaction.findOne(accessAccounts, { where: { email } })
+  return account?.is_admin === true
+}
+
+function administratorCount(transaction: Database): Promise<number> {
+  return transaction.count(accessAccounts, { where: { is_admin: true } })
+}
+
 export function createAccessDirectory(database: Database): AccessDirectory {
-  async function isAdmin(db: Database, email: string): Promise<boolean> {
-    let result = await db.exec(sql`SELECT is_admin FROM access_accounts WHERE email = ${email}`)
-    return Number(result.rows?.[0]?.['is_admin']) === 1
-  }
-
-  async function adminCount(db: Database): Promise<number> {
-    let result = await db.exec(sql`SELECT COUNT(*) AS n FROM access_accounts WHERE is_admin = 1`)
-    return Number(result.rows?.[0]?.['n'] ?? 0)
-  }
-
-  async function accountById(db: Database, id: string): Promise<AccessAccount | null> {
-    let result = await db.exec(sql`SELECT * FROM access_accounts WHERE id = ${id}`)
-    let row = result.rows?.[0]
-    return row === undefined ? null : toAccount(row)
-  }
-
   return {
     async addAccount(actor, email, when) {
       return oneAtATime(database, () =>
-        database.transaction(async (db) => {
-          if (!(await isAdmin(db, actor))) return REFUSED('not-admin')
+        database.transaction(async (transaction) => {
+          if (!(await isAdministrator(transaction, actor))) return REFUSED('not-admin')
 
-          let existing = await db.exec(sql`SELECT 1 FROM access_accounts WHERE email = ${email}`)
-          if ((existing.rows?.length ?? 0) > 0) return REFUSED('duplicate')
+          let existing = await transaction.findOne(accessAccounts, { where: { email } })
+          if (existing !== null) return REFUSED('duplicate')
 
-          await db.exec(
-            sql`INSERT INTO access_accounts (id, email, added_at)
-              VALUES (${newRowId()}, ${email}, ${stamp(when)})`,
-          )
+          await transaction.create(accessAccounts, {
+            added_at: stamp(when),
+            email,
+            id: newRowId(),
+          })
           return DONE
         }),
       )
@@ -125,67 +125,80 @@ export function createAccessDirectory(database: Database): AccessDirectory {
 
     async addGroup(actor, email, name, when) {
       return oneAtATime(database, () =>
-        database.transaction(async (db) => {
-          if (!(await isAdmin(db, actor))) return REFUSED('not-admin')
+        database.transaction(async (transaction) => {
+          if (!(await isAdministrator(transaction, actor))) return REFUSED('not-admin')
 
-          let existing = await db.exec(sql`SELECT 1 FROM access_groups WHERE email = ${email}`)
-          if ((existing.rows?.length ?? 0) > 0) return REFUSED('duplicate')
+          let existing = await transaction.findOne(accessGroups, { where: { email } })
+          if (existing !== null) return REFUSED('duplicate')
 
-          await db.exec(
-            sql`INSERT INTO access_groups (id, email, name, added_at)
-              VALUES (${newRowId()}, ${email}, ${name}, ${stamp(when)})`,
-          )
+          await transaction.create(accessGroups, {
+            added_at: stamp(when),
+            email,
+            id: newRowId(),
+            name,
+          })
           return DONE
         }),
       )
     },
 
     async findAccount(email) {
-      let result = await database.exec(sql`SELECT * FROM access_accounts WHERE email = ${email}`)
-      let row = result.rows?.[0]
-      return row === undefined ? null : toAccount(row)
+      let row = await database.findOne(accessAccounts, { where: { email } })
+      return row === null ? null : toAccount(row)
     },
 
+    /* The lists are in SQL, because the builder has no `rowid`, which tells two of one moment apart. */
     async listAccounts() {
       let result = await database.exec(sql`SELECT * FROM access_accounts ORDER BY added_at, rowid`)
-      return (result.rows ?? []).map(toAccount)
+      return readTableRows(accessAccounts, result).map(toAccount)
     },
 
     async listGroups() {
       let result = await database.exec(sql`SELECT * FROM access_groups ORDER BY added_at, rowid`)
-      return (result.rows ?? []).map(toGroup)
+      return readTableRows(accessGroups, result).map(toGroup)
     },
 
     async recordGroupName(email, name) {
-      // `IS NOT` writes nothing when the name is unchanged, which is nearly every answer.
+      // Writes nothing when the name is unchanged, which is nearly every answer.
       await oneAtATime(database, () =>
-        database.exec(
-          sql`UPDATE access_groups SET name = ${name} WHERE email = ${email} AND name IS NOT ${name}`,
+        database.updateMany(
+          accessGroups,
+          { name },
+          {
+            where: and(
+              eq(accessGroups.email, email),
+              or(isNull(accessGroups.name), ne(accessGroups.name, name)),
+            ),
+          },
         ),
       )
     },
 
     async recordSignIn(email, displayName, when) {
       await oneAtATime(database, () =>
-        database.exec(
-          sql`UPDATE access_accounts SET display_name = ${displayName}, last_signed_in_at = ${stamp(when)} WHERE email = ${email}`,
+        database.updateMany(
+          accessAccounts,
+          { display_name: displayName, last_signed_in_at: stamp(when) },
+          { where: { email } },
         ),
       )
     },
 
     async removeAccount(actor, id) {
       return oneAtATime(database, () =>
-        database.transaction(async (db) => {
-          if (!(await isAdmin(db, actor))) return REFUSED('not-admin')
+        database.transaction(async (transaction) => {
+          if (!(await isAdministrator(transaction, actor))) return REFUSED('not-admin')
 
-          let target = await accountById(db, id)
+          let target = await transaction.find(accessAccounts, id)
           if (target === null) return REFUSED('not-found')
           if (target.email === actor) return REFUSED('self')
-          if (target.isAdmin && (await adminCount(db)) <= 1) return REFUSED('last-admin')
+          if (target.is_admin && (await administratorCount(transaction)) <= 1) {
+            return REFUSED('last-admin')
+          }
 
-          await db.exec(sql`DELETE FROM access_accounts WHERE id = ${id}`)
+          await transaction.delete(accessAccounts, id)
           // `14b` promises the account is signed out of every device at once.
-          await db.exec(sql`DELETE FROM sessions WHERE email = ${target.email}`)
+          await transaction.deleteMany(sessions, { where: { email: target.email } })
           return DONE
         }),
       )
@@ -193,25 +206,25 @@ export function createAccessDirectory(database: Database): AccessDirectory {
 
     async removeGroup(actor, id) {
       return oneAtATime(database, () =>
-        database.transaction(async (db) => {
-          if (!(await isAdmin(db, actor))) return REFUSED('not-admin')
+        database.transaction(async (transaction) => {
+          if (!(await isAdministrator(transaction, actor))) return REFUSED('not-admin')
 
-          let result = await db.exec(sql`DELETE FROM access_groups WHERE id = ${id}`)
-          return (result.affectedRows ?? 0) > 0 ? DONE : REFUSED('not-found')
+          return (await transaction.delete(accessGroups, id)) ? DONE : REFUSED('not-found')
         }),
       )
     },
 
     async seedInitialAdmin(email, when) {
       return oneAtATime(database, () =>
-        database.transaction(async (db) => {
-          let result = await db.exec(sql`SELECT COUNT(*) AS n FROM access_accounts`)
-          if (Number(result.rows?.[0]?.['n'] ?? 0) > 0) return false
+        database.transaction(async (transaction) => {
+          if ((await transaction.count(accessAccounts)) > 0) return false
 
-          await db.exec(
-            sql`INSERT INTO access_accounts (id, email, is_admin, added_at)
-              VALUES (${newRowId()}, ${email}, 1, ${stamp(when)})`,
-          )
+          await transaction.create(accessAccounts, {
+            added_at: stamp(when),
+            email,
+            id: newRowId(),
+            is_admin: true,
+          })
           return true
         }),
       )
@@ -219,19 +232,17 @@ export function createAccessDirectory(database: Database): AccessDirectory {
 
     async setAdmin(actor, id, makeAdmin) {
       return oneAtATime(database, () =>
-        database.transaction(async (db) => {
-          if (!(await isAdmin(db, actor))) return REFUSED('not-admin')
+        database.transaction(async (transaction) => {
+          if (!(await isAdministrator(transaction, actor))) return REFUSED('not-admin')
 
-          let target = await accountById(db, id)
+          let target = await transaction.find(accessAccounts, id)
           if (target === null) return REFUSED('not-found')
           if (target.email === actor) return REFUSED('self')
-          if (!makeAdmin && target.isAdmin && (await adminCount(db)) <= 1) {
+          if (!makeAdmin && target.is_admin && (await administratorCount(transaction)) <= 1) {
             return REFUSED('last-admin')
           }
 
-          await db.exec(
-            sql`UPDATE access_accounts SET is_admin = ${makeAdmin ? 1 : 0} WHERE id = ${id}`,
-          )
+          await transaction.update(accessAccounts, id, { is_admin: makeAdmin })
           return DONE
         }),
       )

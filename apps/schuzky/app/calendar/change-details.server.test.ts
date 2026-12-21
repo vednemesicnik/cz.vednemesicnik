@@ -1,5 +1,4 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
-import { sql } from 'remix/data-table'
 import { after, beforeEach, describe, it } from 'remix/test'
 
 import {
@@ -13,6 +12,7 @@ import {
   type EventDetailChangeStore,
 } from '../data/event-detail-changes.server.ts'
 import { createMeetingStore, type Meeting, type MeetingStore } from '../data/meetings.server.ts'
+import { eventDetailChanges, meetings as meetingsTable } from '../data/schema.generated.ts'
 import type { Details } from '../domain/detail-texts.ts'
 import { type DetailsForm, redrawnDetails, storedDetails } from '../domain/details-change.ts'
 import type { Calendar, ChangeResult, EventChange } from './calendar.server.ts'
@@ -582,8 +582,8 @@ describe('the texts a stored event brings with it', () => {
 
   it('are kept only while they may land, and go with the event', async () => {
     let kept = async () => {
-      let rows = await opened!.database.exec(sql`SELECT id FROM event_detail_changes`)
-      return (rows.rows ?? []).map((row) => row['id'])
+      let rows = await opened!.database.findMany(eventDetailChanges)
+      return rows.map((row) => row.id)
     }
     let sent = await begin()
     fake.setMode('refuses')
@@ -597,7 +597,7 @@ describe('the texts a stored event brings with it', () => {
     assert.equal((await found()).place, 'Klubovna')
 
     await begin()
-    await opened!.database.exec(sql`DELETE FROM meetings WHERE key = ${key}`)
+    await opened!.database.delete(meetingsTable, { key })
     assert.deepEqual(await kept(), [])
   })
 })

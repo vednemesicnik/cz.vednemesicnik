@@ -1,9 +1,8 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
-import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
-import { sql } from 'remix/data-table'
 import { after, beforeEach, describe, it } from 'remix/test'
 
 import { migrateDatabase, type OpenDatabase, openDatabase } from './database.server.ts'
+import { insertSentNotices } from './filler-rows.server.ts'
 import {
   createGuestLinkStore,
   LINK_AGAIN_PER_DAY,
@@ -15,6 +14,7 @@ import {
   type MeetingStore,
   NOTICES_PER_DAY,
 } from './meetings.server.ts'
+import { notices } from './schema.generated.ts'
 
 const AT = Temporal.Instant.from('2026-12-01T09:00:00Z')
 const JAKUB = 'jakub.novak@vednemesicnik.test'
@@ -100,10 +100,8 @@ describe('the guest links', () => {
 
     assert.deepEqual(await links.resolve(meeting, token, AT), { status: 'revoked' })
     assert.equal((await links.resolve(meeting, result.token, AT)).status, 'open')
-    let notices = await opened!.database.exec(
-      sql`SELECT kind, status FROM notices WHERE id = ${result.noticeId}`,
-    )
-    assert.deepEqual(notices.rows, [{ kind: 'link-again', status: 'pending' }])
+    let notice = await opened!.database.find(notices, result.noticeId)
+    assert.deepEqual([notice?.kind, notice?.status], ['link-again', 'pending'])
   })
 
   it('sends nothing for a domain invitee, a stranger, an ended meeting or past the organiser’s cap', async () => {
@@ -119,15 +117,13 @@ describe('the guest links', () => {
       { status: 'ended' },
     )
 
-    let guest = meeting.invitees.find((invitee) => invitee.email === GUEST)!
-    for (let index = 0; index < NOTICES_PER_DAY; index += 1) {
-      await opened!.database.exec(
-        sql`INSERT INTO notices (id, mail_key, meeting_key, invitee_id, organiser_email, kind, status,
-            created_at)
-          VALUES (${newRowId()}, ${newRowId()}, ${meeting.key}, ${guest.id}, ${JAKUB}, 'reminder', 'sent',
-            '2026-12-01T08:00:00.000Z')`,
-      )
-    }
+    await insertSentNotices(opened!.database, {
+      at: AT.subtract({ hours: 1 }),
+      count: NOTICES_PER_DAY,
+      key: meeting.key,
+      kind: 'reminder',
+      organiser: JAKUB,
+    })
     assert.deepEqual(await links.replace({ at: AT, email: GUEST, meeting }), {
       status: 'notice-cap',
     })

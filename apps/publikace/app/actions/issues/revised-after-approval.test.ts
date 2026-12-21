@@ -1,8 +1,8 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
-import { sql } from 'remix/data-table'
 import { describe, it } from 'remix/test'
 
 import { createArticleStore } from '../../data/articles.server.ts'
+import { articleAuthors, finalVersions, issues } from '../../data/schema.generated.ts'
 import { CHECK_RELOAD_COOKIE, TOAST_CLOSED_COOKIE } from '../../ui/public/detail-checks.ts'
 import { stamp } from '../../domain/time.ts'
 import {
@@ -138,10 +138,12 @@ async function approved(): Promise<{
   await connectDriveAccount(app)
   let issueId = await seedIssue(app, ISSUE)
   let { articleId, docId } = await seedArticle(app, issueId, 'Kavárna v knihovně')
-  await app.database.exec(
-    sql`INSERT INTO article_authors (article_id, position, name, email)
-        VALUES (${articleId}, 2, 'Ondřej Beneš', 'ondrej.benes@external.test')`,
-  )
+  await app.database.create(articleAuthors, {
+    article_id: articleId,
+    email: 'ondrej.benes@external.test',
+    name: 'Ondřej Beneš',
+    position: 2,
+  })
   await seedApproval(app, articleId, MARKED_AT, EXPORTED_AT)
   let editor = app.browser()
   await editor.signInAs(MARIE.email, MARIE.name)
@@ -333,9 +335,10 @@ describe('an approved article whose Doc was edited afterwards (01a, 12b, 12q)', 
   it('measures from the marking itself for a version marked without the Doc’s modifiedTime', async () => {
     let { app, articleId, docId, editor } = await approved()
     try {
-      await app.database.exec(
-        sql`UPDATE final_versions SET doc_modified_at = NULL, doc_checked_at = NULL
-            WHERE article_id = ${articleId}`,
+      await app.database.updateMany(
+        finalVersions,
+        { doc_checked_at: null, doc_modified_at: null },
+        { where: { article_id: articleId } },
       )
       /* Between the export and the marking: counted only from a baseline read before it. */
       app.drive.reviseDoc(docId, EXPORTED_AT.add({ minutes: 1 }))
@@ -510,9 +513,7 @@ describe('an approved article whose Doc was edited afterwards (01a, 12b, 12q)', 
     let { app, docId, editor, issueId } = await approved()
     try {
       app.drive.reviseDoc(docId, EDITED_AT)
-      await app.database.exec(
-        sql`UPDATE issues SET closed_at = ${stamp(EDITED_AT)} WHERE id = ${issueId}`,
-      )
+      await app.database.update(issues, issueId, { closed_at: stamp(EDITED_AT) })
       let { changed, first } = await opened(editor)
       assert.deepEqual(changed, [])
       assert.ok(!first.includes(CHECK_ISLAND), 'a closed issue mounts no check')
@@ -539,9 +540,7 @@ describe('an approved article whose Doc was edited afterwards (01a, 12b, 12q)', 
       )
       assert.equal(revisionCalls(app), calls)
 
-      await app.database.exec(
-        sql`UPDATE issues SET closed_at = ${stamp(EDITED_AT)} WHERE id = ${issueId}`,
-      )
+      await app.database.update(issues, issueId, { closed_at: stamp(EDITED_AT) })
       assert.match(textOf(await (await editor.get('/')).text()), /VDM_2026_7 .* Uzavřené 1 0 — /)
     } finally {
       await app.close()

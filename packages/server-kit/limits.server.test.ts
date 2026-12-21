@@ -5,6 +5,7 @@ import * as assert from './assert.ts'
 import { type OpenDatabase, openDatabase } from './database.server.ts'
 import { createLimitStore, type Limit, type LimitStore } from './limits.server.ts'
 import { isRowId, newRowId } from './row-id.server.ts'
+import { readRow } from './row-reader.server.ts'
 
 const AT = Temporal.Instant.from('2026-12-01T08:00:00Z')
 const THREE_AN_HOUR: Limit = { cap: 3, window: Temporal.Duration.from({ hours: 1 }) }
@@ -58,13 +59,28 @@ describe('the limits', () => {
     let left = await opened.database.exec(
       sql`SELECT count(*) AS n FROM limit_events WHERE at < ${'2026-12-01T08:15:00.000Z'}`,
     )
-    assert.equal(Number(left.rows?.[0]?.['n']), 0)
+    assert.equal(readRow('limit_events', left.rows?.[0] ?? {}).integer('n'), 0)
   })
 
   it('writes each event with the ID the app makes', async () => {
     assert.equal(await limits.reserve('form', 'local', THREE_AN_HOUR, AT), true)
     let written = await opened.database.exec(sql`SELECT id FROM limit_events WHERE key = 'local'`)
     assert.equal(written.rows?.length, 1)
-    assert.ok(isRowId(written.rows?.[0]?.['id']))
+    assert.ok(isRowId(readRow('limit_events', written.rows?.[0] ?? {}).text('id')))
+  })
+
+  it('names the time it cannot read, without its value', async () => {
+    for (let at of ['2026-12-01T09:00:00Z', '2026-12-01Tnine']) {
+      let key = `at ${at}`
+      await opened.database.exec(
+        sql`INSERT INTO limit_events (id, kind, key, at) VALUES (${newRowId()}, 'code', ${key}, ${at})`,
+      )
+      for (let count of [limits.nextFreeAt, limits.reserve]) {
+        await assert.rejects(count('code', key, THREE_AN_HOUR, AT), {
+          message: 'limit_events.at: expected a stamp, got string',
+          name: 'RowShapeError',
+        })
+      }
+    }
   })
 })

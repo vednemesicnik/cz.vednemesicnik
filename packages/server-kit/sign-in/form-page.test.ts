@@ -17,17 +17,16 @@ const PAGES = appPages(
       index: get('/settings'),
       addAccess: post('/settings/access'),
     },
-    admin: {
-      index: get('/admin'),
-      decline: get('/admin/requests/:id/decline'),
-      sendDecline: post('/admin/requests/:id/decline/send'),
+    requests: {
+      decline: get('/requests/:id/decline'),
+      sendDecline: post('/requests/:id/decline/send'),
     },
   }),
 )
 
 function sentFrom(referer: string | null): Request {
   let headers = referer === null ? undefined : { Referer: referer }
-  return new Request(`${ORIGIN}/admin/requests/12/decline`, { headers, method: 'POST' })
+  return new Request(`${ORIGIN}/requests/12/decline`, { headers, method: 'POST' })
 }
 
 describe('appPages', () => {
@@ -46,8 +45,8 @@ describe('formPagePath', () => {
       '/issues/7?tab=art',
     )
     assert.equal(
-      formPagePath(sentFrom(`${ORIGIN}/admin/requests/12/decline`), ORIGIN, PAGES, '/admin'),
-      '/admin/requests/12/decline',
+      formPagePath(sentFrom(`${ORIGIN}/requests/12/decline`), ORIGIN, PAGES),
+      '/requests/12/decline',
     )
   })
 
@@ -58,8 +57,8 @@ describe('formPagePath', () => {
       '/issues/7',
     )
     assert.equal(
-      formPagePath(sentFrom(`${ORIGIN}/admin/requests/12/decline/send`), ORIGIN, PAGES, '/admin'),
-      '/admin/requests/12/decline',
+      formPagePath(sentFrom(`${ORIGIN}/requests/12/decline/send`), ORIGIN, PAGES),
+      '/requests/12/decline',
     )
   })
 
@@ -67,19 +66,10 @@ describe('formPagePath', () => {
     assert.equal(formPagePath(sentFrom(null), ORIGIN, PAGES), null)
     assert.equal(formPagePath(sentFrom('not a url'), ORIGIN, PAGES), null)
     assert.equal(formPagePath(sentFrom(`${ORIGIN}//external.test/settings`), ORIGIN, PAGES), null)
-    assert.equal(
-      formPagePath(sentFrom('https://external.test/admin/settings'), ORIGIN, PAGES),
-      null,
-    )
+    assert.equal(formPagePath(sentFrom('https://external.test/settings'), ORIGIN, PAGES), null)
     assert.equal(
       formPagePath(sentFrom('http://app.vednemesicnik.test/issues/7'), ORIGIN, PAGES),
       null,
     )
-  })
-
-  it('gives nothing outside the part of the app the sign-in covers', () => {
-    for (let path of ['/', '/admin', '/administrators', '/admin/../request', '/admin/unknown']) {
-      assert.equal(formPagePath(sentFrom(`${ORIGIN}${path}`), ORIGIN, PAGES, '/admin'), null, path)
-    }
   })
 })

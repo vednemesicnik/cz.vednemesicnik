@@ -5,6 +5,7 @@ import { sql } from 'remix/data-table'
 import { describe, it } from 'remix/test'
 
 import { jobsDatabase } from '../fixtures/jobs-database.ts'
+import { readRow } from '../row-reader.server.ts'
 import { createJobRunStore } from './job-runs.server.ts'
 
 const AT = Temporal.Instant.from('2026-11-19T08:00:00Z')
@@ -235,7 +236,76 @@ describe('the job run store', () => {
         [AT],
       )
       let starts = await app.database.exec(sql`SELECT count(*) AS n FROM job_starts`)
-      assert.equal(Number(starts.rows?.[0]?.['n']), 0)
+      assert.equal(readRow('job_starts', starts.rows?.[0] ?? {}).integer('n'), 0)
+    } finally {
+      await app.close()
+    }
+  })
+
+  it('takes a run whose end cannot be read for one that has not finished', async () => {
+    let app = await jobsDatabase()
+    try {
+      let runs = createJobRunStore(app.database, { newId: randomUUID })
+      let job = 'artwork-replies'
+      await runs.start({ at: AT, intervalMinutes: 30, job, runKey: 'r-1' })
+      await runs.finish(job, 'r-1', { at: AT.add({ minutes: 2 }), error: null, outcome: 'ok' })
+      await app.database.exec(sql`UPDATE job_runs SET finished_at = 'at noon'`)
+
+      let latest = await runs.latest(job)
+      assert.equal(latest?.finishedAt, null)
+      assert.deepEqual(latest?.startedAt, AT)
+      assert.deepEqual(await runs.latestRuns(job, 3), [latest])
+    } finally {
+      await app.close()
+    }
+  })
+
+  it('keeps a run readable whose outcome it does not know', async () => {
+    let app = await jobsDatabase()
+    try {
+      let runs = createJobRunStore(app.database, { newId: randomUUID })
+      let job = 'artwork-replies'
+      let end = AT.add({ minutes: 2 })
+      await runs.start({ at: AT, intervalMinutes: 30, job, runKey: 'r-1' })
+      await runs.finish(job, 'r-1', { at: end, error: null, outcome: 'ok' })
+      await app.database.exec(sql`PRAGMA ignore_check_constraints = ON`)
+      await app.database.exec(sql`UPDATE job_runs SET outcome = 'skipped'`)
+
+      let latest = await runs.latest(job)
+      assert.equal(latest?.outcome, null)
+      assert.deepEqual(latest?.finishedAt, end)
+    } finally {
+      await app.close()
+    }
+  })
+
+  it('names the time it cannot read, without its value', async () => {
+    let app = await jobsDatabase()
+    try {
+      let runs = createJobRunStore(app.database, { newId: randomUUID })
+      let job = 'artwork-replies'
+      let by = { email: 'marie@vednemesicnik.test', name: 'Marie Horáková' }
+      await runs.start({ at: AT, intervalMinutes: 30, job, runKey: 'r-1' })
+      await runs.requestStart({ at: AT, by, job, pendingSince: AT, startKey: 's-1' })
+      await app.database.exec(sql`UPDATE job_runs SET started_at = '2026-11-19 at eight'`)
+      await app.database.exec(sql`UPDATE job_starts SET requested_at = '2026-11-19T08:00:00Z'`)
+
+      let since = AT.subtract({ hours: 1 })
+      for (let read of [
+        runs.latest(job),
+        runs.latestScheduled(job),
+        runs.latestRuns(job, 3),
+        runs.history(job, AT.subtract({ hours: 24 })),
+      ]) {
+        await assert.rejects(read, {
+          message: 'job_runs.started_at: expected a stamp, got string',
+          name: 'RowShapeError',
+        })
+      }
+      await assert.rejects(runs.pendingStart(job, since), {
+        message: 'job_starts.requested_at: expected a stamp, got string',
+        name: 'RowShapeError',
+      })
     } finally {
       await app.close()
     }
