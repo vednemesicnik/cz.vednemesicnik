@@ -115,6 +115,33 @@ test('an event carries neither the request body nor the query string', async () 
   expect(JSON.stringify(event)).not.toContain(EMAIL)
 }, 30_000)
 
+test.each([
+  ['/m/meeting/i/', '/m/meeting/i/…'],
+  ['/%6d/meeting/%6f/', '/%6d/meeting/%6f/…'],
+])(
+  'an event on the link %s{token} carries no token',
+  async (link, scrubbed) => {
+    const { firstEvent, port: ingestPort } = await startIngest()
+    const port = await startApplication(ingestPort)
+    const origin = `http://127.0.0.1:${port}`
+    const url = `${origin}${link}${LINK_TOKEN}`
+
+    await fetch(url, { headers: { referer: url } })
+
+    const event = await firstEvent
+
+    expect(event).toMatchObject({
+      request: {
+        headers: { referer: `${origin}${scrubbed}` },
+        url: `${origin}${scrubbed}`,
+      },
+      transaction: `GET ${scrubbed}`,
+    })
+    expect(JSON.stringify(event)).not.toContain(LINK_TOKEN)
+  },
+  30_000,
+)
+
 test("Publikace's tags take the place of the web's", async () => {
   const { firstEvent, port: ingestPort } = await startIngest()
   const port = await startApplication(ingestPort, {

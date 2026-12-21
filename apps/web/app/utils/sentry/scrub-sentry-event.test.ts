@@ -93,27 +93,89 @@ describe('scrubSentryEvent', () => {
     expect(scrubSentryEvent(event)).toEqual({ message: 'probe' })
   })
 
-  test('drops the key of a Publikace shared link from every URL', () => {
-    const link = 'https://publikace.vednemesicnik.test/l/secret-key/article'
-    const { breadcrumbs, request } = scrub({
-      breadcrumbs: [{ data: { url: link } }],
-      request: { headers: { referer: link }, url: link },
+  describe.each([
+    ["Publikace's shared link", '/l/secret-key/article', '/l/…/article'],
+    [
+      "Publikace's shared link, percent-encoded",
+      '/%6c/secret-key/article',
+      '/%6c/…/article',
+    ],
+    ["a guest's link", '/m/meeting/i/secret-token', '/m/meeting/i/…'],
+    [
+      "a guest's link, its first segment percent-encoded",
+      '/%6d/meeting/i/secret-token',
+      '/%6d/meeting/i/…',
+    ],
+    [
+      "a guest's link, its third segment percent-encoded",
+      '/m/meeting/%69/secret-token',
+      '/m/meeting/%69/…',
+    ],
+    ["a meeting's open link", '/m/meeting/o/secret-token', '/m/meeting/o/…'],
+    [
+      "a meeting's open link, percent-encoded",
+      '/m/meeting/%6F/secret-token',
+      '/m/meeting/%6F/…',
+    ],
+    [
+      'a link with dot segments',
+      '/x/../m/meeting/%2e/i/secret-token',
+      '/m/meeting/i/…',
+    ],
+    [
+      'a link with backslashes',
+      '\\m\\meeting\\i\\secret-token',
+      '/m/meeting/i/…',
+    ],
+  ])('%s', (_name, path, scrubbedPath) => {
+    const link = `https://app.vednemesicnik.test${path}`
+    const scrubbedLink = `https://app.vednemesicnik.test${scrubbedPath}`
+
+    test('loses its key in the transaction name', () => {
+      expect(scrub({ transaction: `POST ${path}` }).transaction).toBe(
+        `POST ${scrubbedPath}`,
+      )
     })
 
-    expect(request?.url).toBe(
-      'https://publikace.vednemesicnik.test/l/…/article',
-    )
-    expect(request?.headers?.referer).toBe(
-      'https://publikace.vednemesicnik.test/l/…/article',
-    )
-    expect(breadcrumbs?.[0].data?.url).toBe(
-      'https://publikace.vednemesicnik.test/l/…/article',
-    )
+    test('loses its key in the address and the referer', () => {
+      const { request } = scrub({
+        request: { headers: { Referer: `${link}?from=mail` }, url: link },
+      })
+
+      expect(request).toEqual({
+        headers: { Referer: scrubbedLink },
+        url: scrubbedLink,
+      })
+    })
+
+    test('loses its key in a breadcrumb', () => {
+      const { breadcrumbs } = scrub({
+        breadcrumbs: [{ data: { from: path, to: link, url: link } }],
+      })
+
+      expect(breadcrumbs).toEqual([
+        { data: { from: scrubbedPath, to: scrubbedLink, url: scrubbedLink } },
+      ])
+    })
   })
 
-  test('drops the key of a Publikace shared link from the transaction name', () => {
-    const { transaction } = scrub({ transaction: 'POST /l/secret-key/article' })
+  test.each([
+    'GET /',
+    'GET /m/meeting',
+    'GET /m/meeting/confirm/7',
+    'GET /administration/articles/%C4%8D/../edit',
+    'GET /%E0%A4%A/page',
+    '/articles/:slug',
+    'https://vednemesicnik.test/articles/i/o',
+    'about:blank',
+    '',
+  ])('leaves %j as it is', (address) => {
+    const { breadcrumbs, transaction } = scrub({
+      breadcrumbs: [{ data: { url: address } }],
+      transaction: address,
+    })
 
-    expect(transaction).toBe('POST /l/…/article')
+    expect(transaction).toBe(address)
+    expect(breadcrumbs?.[0].data?.url).toBe(address)
   })
 })
