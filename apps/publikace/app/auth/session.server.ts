@@ -67,7 +67,7 @@ export type StoredEditor = {
    */
   authorizedUntil: number
   /**
-   * Epoch milliseconds when that answer came. From `RECHECK_AHEAD_MS` after it until
+   * Epoch milliseconds when that answer was asked for. From `RECHECK_AHEAD_MS` after it until
    * `authorizedUntil`, a request asks again in the background; an answer kept for a minute ends
    * before that window opens. A session without it is never asked ahead.
    */
@@ -83,8 +83,8 @@ export type StoredEditor = {
 }
 
 /**
- * What the session keeps of a decision that let somebody in, dated `decidedAt`: now, or the moment
- * a re-check in the background asked, so a slow answer is trusted no longer than a quick one.
+ * What the session keeps of a decision that let somebody in, dated `decidedAt`, the moment it was
+ * asked for, so a slow answer is trusted no longer than a quick one.
  */
 export function storedPerson(
   decision: {
@@ -93,7 +93,7 @@ export function storedPerson(
     isSettled: boolean
     roles: { isEditor: boolean; isProofreader: boolean }
   },
-  decidedAt = Date.now(),
+  decidedAt: number,
 ): StoredEditor {
   return {
     authorizedUntil: decidedAt + (decision.isSettled ? AUTHORIZATION_TTL_MS : UNSETTLED_RETRY_MS),

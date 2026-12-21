@@ -100,7 +100,7 @@ export function loadAuth({ origin, rechecks }: { origin: string; rechecks: Acces
           if (current.authorizedUntil <= now || !hasRoles) {
             let decision = await ask()
             if (!decision.allowed) return refuse(decision)
-            current = storedPerson(decision)
+            current = storedPerson(decision, now)
             context.get(Session)?.set(EDITOR_SESSION_KEY, current)
           } else if (
             current.decidedAt !== undefined &&
