@@ -1,5 +1,6 @@
 import { DatabaseSync } from 'node:sqlite'
 import type { Database } from 'remix/data-table'
+import { sql } from 'remix/data-table'
 import { loadMigrations } from 'remix/data-table/migrations/node'
 import { createSqliteDatabase } from 'remix/data-table/sqlite'
 
@@ -9,6 +10,16 @@ import type { Environment } from './environment.ts'
 export type OpenDatabase = {
   close(): Promise<void>
   database: Database
+}
+
+export type OpenDatabaseOptions = {
+  /**
+   * Overwrites a deleted row in the file with zeros (`secure_delete`), for an app that promises
+   * when it deletes somebody's data. SQLite otherwise leaves the row in the file's free pages,
+   * where a copy of the file taken later still holds it. The write-ahead log keeps older pages of
+   * its own until `clearWriteAheadLog`.
+   */
+  isErasingDeleted?: boolean
 }
 
 /**
@@ -23,11 +34,12 @@ export type OpenDatabase = {
  *   - `busy_timeout`, because `node:sqlite` defaults to 0 and a write that meets a lock would
  *     fail at once instead of waiting; 5 s is the value the config-backed database uses.
  */
-export function openDatabase(path: string): OpenDatabase {
+export function openDatabase(path: string, options: OpenDatabaseOptions = {}): OpenDatabase {
   let connection = new DatabaseSync(path)
   connection.exec('PRAGMA journal_mode = WAL')
   connection.exec('PRAGMA foreign_keys = ON')
   connection.exec('PRAGMA busy_timeout = 5000')
+  if (options.isErasingDeleted === true) connection.exec('PRAGMA secure_delete = ON')
 
   let database = createSqliteDatabase(connection)
 
@@ -65,6 +77,14 @@ export function oneAtATime<T>(database: Database, run: () => Promise<T>): Promis
     current.catch(() => undefined),
   )
   return current
+}
+
+/**
+ * Empties the write-ahead log into the database's file, so nothing deleted before stays in the
+ * log's older pages. Call it inside `oneAtATime`, after the transaction that deleted.
+ */
+export async function clearWriteAheadLog(database: Database): Promise<void> {
+  await database.exec(sql`PRAGMA wal_checkpoint(TRUNCATE)`)
 }
 
 /**

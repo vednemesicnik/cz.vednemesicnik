@@ -1,11 +1,17 @@
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { type Database, type DataManipulationResult, sql } from 'remix/data-table'
 import { describe, it } from 'remix/test'
 
 import * as assert from './assert.ts'
-import { databasePath, migrateDatabase, oneAtATime, openDatabase } from './database.server.ts'
+import {
+  clearWriteAheadLog,
+  databasePath,
+  migrateDatabase,
+  oneAtATime,
+  openDatabase,
+} from './database.server.ts'
 import { readRow } from './row-reader.server.ts'
 
 describe('openDatabase', () => {
@@ -19,6 +25,33 @@ describe('openDatabase', () => {
       assert.deepEqual(busyTimeout.rows, [{ timeout: 5000 }])
     } finally {
       await close()
+    }
+  })
+
+  it('leaves nothing of a deleted row in the files of an app that erases', async () => {
+    let directory = await mkdtemp(join(tmpdir(), 'server-kit-erasing-'))
+    let { close, database } = openDatabase(join(directory, 'app.sqlite'), {
+      isErasingDeleted: true,
+    })
+    let isInFiles = async () => {
+      for (let name of await readdir(directory)) {
+        if ((await readFile(join(directory, name))).includes('Květná 12')) return true
+      }
+      return false
+    }
+
+    try {
+      await database.exec(sql`CREATE TABLE notes (id INTEGER PRIMARY KEY, text TEXT)`)
+      await database.exec(sql`INSERT INTO notes (text) VALUES ('Květná 12'), ('jiný řádek')`)
+      await clearWriteAheadLog(database)
+      assert.equal(await isInFiles(), true)
+
+      await database.exec(sql`DELETE FROM notes WHERE text = 'Květná 12'`)
+      await clearWriteAheadLog(database)
+      assert.equal(await isInFiles(), false)
+    } finally {
+      await close()
+      await rm(directory, { force: true, recursive: true })
     }
   })
 })
