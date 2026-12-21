@@ -1,13 +1,13 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
-import { sql } from 'remix/data-table'
 import { describe, it } from 'remix/test'
 
 import { createGroupStore } from '../../data/artwork-groups.server.ts'
 import { createArtworkStore, HolderRemovedError } from '../../data/artworks.server.ts'
 import { createIssueStore } from '../../data/issues.server.ts'
+import { artworkBatches, artworks, links, recordMarks } from '../../data/schema.generated.ts'
 import { newKey } from '@vednemesicnik/server-kit/key.server.ts'
 import { NBSP } from '@vednemesicnik/ui/public/typography.ts'
-import { now } from '../../domain/time.ts'
+import { now, stamp } from '../../domain/time.ts'
 import {
   connectDriveAccount,
   createTestApp,
@@ -98,10 +98,11 @@ async function groupOf(context: Context) {
 }
 
 async function linkKeyOf(context: Context): Promise<string> {
-  let links = await context.app.database.exec(
-    sql`SELECT key FROM links WHERE group_id = ${context.groupId} AND revoked_at IS NULL`,
-  )
-  return String(links.rows?.[0]?.['key'])
+  let link = await context.app.database.findOne(links, {
+    where: { group_id: context.groupId, revoked_at: null },
+  })
+  assert.ok(link !== null)
+  return link.key
 }
 
 function editPath(context: Context): string {
@@ -181,18 +182,19 @@ async function sendBatch(context: Context): Promise<string> {
   body.append('artwork-author', KLARA.name)
   body.append('artwork-source', '')
   assert.equal((await visitor.send(`/l/${key}/artworks`, body)).status, 200)
-  let batches = await context.app.database.exec(
-    sql`SELECT id FROM artwork_batches WHERE group_id = ${context.groupId} ORDER BY rowid DESC`,
-  )
-  return String(batches.rows?.[0]?.['id'])
+  let batches = await createArtworkStore(context.app.database).listByIssue(context.issueId)
+  let newest = batches.find((batch) => batch.groupId === context.groupId)
+  assert.ok(newest !== undefined)
+  return newest.id
 }
 
 async function discard(context: Context, batchId: string): Promise<void> {
-  await context.app.database.exec(
-    sql`UPDATE artwork_batches SET discarded_at = ${now().toString()} WHERE id = ${batchId}`,
-  )
-  await context.app.database.exec(
-    sql`UPDATE artworks SET removed_at = ${now().toString()} WHERE batch_id = ${batchId}`,
+  let at = stamp(now())
+  await context.app.database.update(artworkBatches, batchId, { discarded_at: at })
+  await context.app.database.updateMany(
+    artworks,
+    { removed_at: at },
+    { where: { batch_id: batchId } },
   )
 }
 
@@ -282,7 +284,7 @@ describe('editing a group (12f)', () => {
     withGroup(async (context) => {
       let group = await groupOf(context)
       let key = await linkKeyOf(context)
-      await context.app.database.exec(sql`DELETE FROM record_marks`)
+      await context.app.database.query(recordMarks).delete()
       let mailBefore = context.app.mail.length
 
       let answered = await edit(context, { name: 'Mapa obce', note: NOTE })
@@ -293,9 +295,9 @@ describe('editing a group (12f)', () => {
       assert.equal(meta['note'], NOTE)
       assert.equal((await groupOf(context)).name, 'Mapa obce')
       assert.equal(await linkKeyOf(context), key)
-      let marks = await context.app.database.exec(sql`SELECT kind, issue_id FROM record_marks`)
+      let marks = await context.app.database.findMany(recordMarks)
       assert.deepEqual(
-        (marks.rows ?? []).map((row) => [row['kind'], row['issue_id']]),
+        marks.map((mark) => [mark.kind, mark.issue_id]),
         [['evidence', context.issueId]],
       )
       assert.equal(context.app.mail.length, mailBefore)
@@ -471,7 +473,7 @@ describe('removing a group (12f)', () => {
       let before = (await (await claimReplies(context)).json()) as { batches: unknown[] }
       assert.equal(before.batches.length, 1)
 
-      await context.app.database.exec(sql`UPDATE artwork_batches SET claimed_at = NULL`)
+      await context.app.database.query(artworkBatches).update({ claimed_at: null })
       assert.equal((await remove(context)).status, 303)
       let artworks = createArtworkStore(context.app.database)
       assert.deepEqual(await artworks.reviewQueue(), [])
@@ -548,9 +550,10 @@ describe('removing a group (12f)', () => {
 
   it('refuses a batch the provider’s page starts after the removal', () =>
     withGroup(async (context) => {
-      let links = await context.app.database.exec(
-        sql`SELECT id FROM links WHERE group_id = ${context.groupId}`,
-      )
+      let link = await context.app.database.findOne(links, {
+        where: { group_id: context.groupId },
+      })
+      assert.ok(link !== null)
       assert.equal((await remove(context)).status, 303)
       await assert.rejects(
         () =>
@@ -561,7 +564,7 @@ describe('removing a group (12f)', () => {
             formKey: 'late-batch',
             groupId: context.groupId,
             issueId: context.issueId,
-            linkId: String(links.rows?.[0]?.['id']),
+            linkId: link.id,
             provider: KLARA,
           }),
         HolderRemovedError,
@@ -584,12 +587,14 @@ describe('discarding a batch whose archive failed meanwhile (12o, cz.vednemesicn
   it('goes back to the table instead of a missing page', () =>
     withGroup(async (context) => {
       let batchId = await sendBatch(context)
-      await context.app.database.exec(
-        sql`UPDATE artwork_batches SET reply_message_id = 'msg-1', reply_text = 'Souhlasím',
-              reply_received_at = ${now().toString()}, is_exact_consent = 1,
-              archive_failed_at = ${now().toString()}, archive_error = 'quota'
-            WHERE id = ${batchId}`,
-      )
+      await context.app.database.update(artworkBatches, batchId, {
+        archive_error: 'quota',
+        archive_failed_at: stamp(now()),
+        is_exact_consent: true,
+        reply_message_id: 'msg-1',
+        reply_received_at: stamp(now()),
+        reply_text: 'Souhlasím',
+      })
       let path = `${DETAIL}/artworks/batches/${batchId}/discard`
       let answered = await context.editor.post(path, { wasSent: 'true' }, DETAIL)
       assert.equal(answered.status, 303)

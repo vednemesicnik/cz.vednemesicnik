@@ -1,10 +1,10 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
-import { sql } from 'remix/data-table'
 import { describe, it } from 'remix/test'
 
 import { now } from '../domain/time.ts'
 import { createTestApp, TEST_DRIVE_ACCOUNT } from '../test-app.server.ts'
 import { createDriveAccountStore } from './drive-account.server.ts'
+import { driveAccount } from './schema.generated.ts'
 
 /** `token-stored-earlier` under the suite's key, in the form the `drive_account` table holds. */
 const STORED_TOKEN = '7ovxy7nLjY0K6+KOxqpJC9WwkSPpKi00+BHiUjH5FFJFThMLzBgj1GCoOgWH2l8d'
@@ -13,10 +13,13 @@ describe('the Drive account store', () => {
   it('reads the account and the token the table already holds', async () => {
     let app = await createTestApp()
     try {
-      await app.database.exec(
-        sql`INSERT INTO drive_account (id, email, refresh_token, connected_at, connected_by)
-          VALUES (1, ${TEST_DRIVE_ACCOUNT}, ${STORED_TOKEN}, '2026-11-18T12:00:00.000Z', 'marie@vednemesicnik.test')`,
-      )
+      await app.database.create(driveAccount, {
+        connected_at: '2026-11-18T12:00:00.000Z',
+        connected_by: 'marie@vednemesicnik.test',
+        email: TEST_DRIVE_ACCOUNT,
+        id: 1,
+        refresh_token: STORED_TOKEN,
+      })
       assert.deepEqual(await app.driveAccount.state(), {
         connectedAt: Temporal.Instant.from('2026-11-18T12:00:00Z'),
         email: TEST_DRIVE_ACCOUNT,

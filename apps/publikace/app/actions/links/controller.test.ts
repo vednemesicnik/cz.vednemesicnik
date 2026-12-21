@@ -5,6 +5,7 @@ import { createArticleStore } from '../../data/articles.server.ts'
 import { createIssueStore } from '../../data/issues.server.ts'
 import { isKey, newKey } from '@vednemesicnik/server-kit/key.server.ts'
 import { createLinkStore } from '../../data/links.server.ts'
+import { issues, links } from '../../data/schema.generated.ts'
 import { now } from '../../domain/time.ts'
 import {
   connectDriveAccount,
@@ -43,12 +44,9 @@ async function withLink(
     await editor.signInAs(MARIE, 'Marie Horáková')
     let created = await editor.post('/issues/new', { name: 'VDM_2026_5' }, '/issues/new')
     assert.equal(created.status, 303)
-    let issueId = String(
-      (await app.database.exec({ text: 'SELECT id FROM issues', values: [] } as never)).rows?.[0]?.[
-        'id'
-      ],
-    )
-    let link = await createLinkStore(app.database).articleLinkOf(issueId)
+    let issue = await app.database.findOne(issues, { where: { name: 'VDM_2026_5' } })
+    assert.ok(issue !== null)
+    let link = await createLinkStore(app.database).articleLinkOf(issue.id)
     assert.ok(link !== null)
     if (options.isConnected === false) await app.driveAccount.markDisconnected(now())
     await run({ app, editor, key: link.key, visitor: app.browser() })
@@ -187,10 +185,7 @@ describe('one page for every link that does not work (02e)', () => {
       let open = await visitor.get(`/l/${key}/article`)
       assert.equal(open.headers.get('Cache-Control'), 'no-store')
 
-      await app.database.exec({
-        text: "UPDATE issues SET closed_at = '2026-11-18T12:00:00Z'",
-        values: [],
-      } as never)
+      await app.database.query(issues).update({ closed_at: '2026-11-18T12:00:00.000Z' })
       let response = await visitor.get(`/l/${key}/article`)
       assert.equal(response.status, 410)
       assert.equal(response.headers.get('Cache-Control'), 'no-store')
@@ -415,11 +410,10 @@ describe('the link and the articles in the detail (12a, 12c, 02d)', () => {
   it('writes nothing for a dialog whose link another editor renewed meanwhile', () =>
     withLink(async ({ app, editor, key }) => {
       let validKey = async () => {
-        let result = await app.database.exec({
-          text: "SELECT key FROM links WHERE kind = 'article' AND revoked_at IS NULL",
-          values: [],
-        } as never)
-        return String(result.rows?.[0]?.['key'])
+        let link = await app.database.findOne(links, {
+          where: { kind: 'article', revoked_at: null },
+        })
+        return link?.key
       }
       let renew = () =>
         editor.post(

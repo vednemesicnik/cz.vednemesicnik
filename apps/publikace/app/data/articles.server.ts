@@ -862,11 +862,20 @@ async function withAuthors(db: Database, rows: readonly Row[]): Promise<ArticleR
   })
 }
 
+/** `answeredAtOf` for a clause read untyped. */
+function clauseAnsweredAtOf(row: Row): Temporal.Instant | null {
+  return answeredAtOf({
+    answered_at: text(row['answered_at']),
+    answered_message_id: text(row['answered_message_id']),
+    reply_message_id: text(row['reply_message_id']),
+  })
+}
+
 /** What `clauseState` reads of a clause's row. */
 function toClauseStatus(row: Row): ClauseStatus {
   let state = String(row['state'])
   return {
-    answeredAt: answeredAtOf(row),
+    answeredAt: clauseAnsweredAtOf(row),
     approvedAt: parseStamp(row['approved_at']),
     archiveFailedAt: parseStamp(row['archive_failed_at']),
     consentVerifiedAt: parseStamp(row['consent_verified_at']),
@@ -879,7 +888,7 @@ function toClauseStatus(row: Row): ClauseStatus {
 /** One clause as the open row of the issue detail reads it (`12b`). */
 function toClauseDetail(row: Row): ClauseDetail {
   return {
-    answeredAt: answeredAtOf(row),
+    answeredAt: clauseAnsweredAtOf(row),
     approvedAt: parseStamp(row['approved_at']),
     archiveError: text(row['archive_error']),
     authorEmail: String(row['author_email']),

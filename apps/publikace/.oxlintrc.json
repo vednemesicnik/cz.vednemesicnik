@@ -58,7 +58,6 @@
         "app/actions/settings/settings-page.tsx",
         "app/data/articles.server.test.ts",
         "app/data/articles.server.ts",
-        "app/data/artwork-groups.server.ts",
         "app/data/artworks.server.ts",
         "app/data/print-handoff.server.ts",
         "app/drive/artworks-setup.server.test.ts",

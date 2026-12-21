@@ -1,10 +1,11 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
-import { sql } from 'remix/data-table'
 import { describe, it } from 'remix/test'
 
 import { createTestApp, seedArticle, seedIssue, type TestApp } from '../test-app.server.ts'
+import { stamp } from '../domain/time.ts'
 import { createArtworkStore, type NewUpload } from './artworks.server.ts'
 import { createPublicMailLog } from './public-mail.server.ts'
+import { artworkBatches } from './schema.generated.ts'
 
 const AT = Temporal.Instant.from('2026-11-18T12:45:00Z')
 const ONDREJ = { email: 'ondrej.benes@external.test', name: 'Ondřej Beneš' }
@@ -167,10 +168,10 @@ describe('the artwork store', () => {
         waiting: 0,
       })
 
-      await app.database.exec(
-        sql`UPDATE artwork_batches SET approved_at = ${AT.toString()}, consent_file_id = 'c-1'
-            WHERE id = ${started.id}`,
-      )
+      await app.database.update(artworkBatches, started.id, {
+        approved_at: stamp(AT),
+        consent_file_id: 'c-1',
+      })
       assert.deepEqual((await artworks.countsByIssue()).get(issueId), {
         approved: 2,
         total: 2,
@@ -184,18 +185,18 @@ describe('the artwork store', () => {
       assert.equal(await artworks.discardBatch(started.id, AT), 'approved')
       assert.equal((await artworks.listByIssue(issueId)).length, 1)
 
-      await app.database.exec(
-        sql`UPDATE artwork_batches SET approved_at = NULL, consent_file_id = NULL,
-              consent_verified_at = ${AT.toString()},
-              consent_verified_by_email = 'marie@vednemesicnik.test'
-            WHERE id = ${started.id}`,
-      )
+      await app.database.update(artworkBatches, started.id, {
+        approved_at: null,
+        consent_file_id: null,
+        consent_verified_at: stamp(AT),
+        consent_verified_by_email: 'marie@vednemesicnik.test',
+      })
       assert.equal(await artworks.discardBatch(started.id, AT), 'verified')
 
-      await app.database.exec(
-        sql`UPDATE artwork_batches SET consent_verified_at = NULL, consent_verified_by_email = NULL
-            WHERE id = ${started.id}`,
-      )
+      await app.database.update(artworkBatches, started.id, {
+        consent_verified_at: null,
+        consent_verified_by_email: null,
+      })
       assert.equal(await artworks.discardBatch(started.id, AT), 'discarded')
       assert.deepEqual(await artworks.listByIssue(issueId), [])
       assert.equal((await artworks.findBatch(started.id))?.artworks[0]?.removedAt?.equals(AT), true)
