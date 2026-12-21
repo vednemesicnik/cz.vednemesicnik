@@ -67,3 +67,8 @@ Widely understood short forms that are clearer than their expansion stay as-is:
 `id`, `url`, `html`, `csrf`, `seo`, `pdf`. So does a lone `_` for
 an argument that is not used, and `T` for a type parameter. When in doubt, prefer the
 full word.
+
+### What the lint checks
+
+In the Remix apps and the packages they share, oxlint's `eslint/id-length` refuses a one-letter
+name; `_` and `T` are its only exceptions. Every other abbreviation is the reviewer's to catch.
