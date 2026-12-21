@@ -1,9 +1,10 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
-import { sql } from 'remix/data-table'
 import { describe, it } from 'remix/test'
 
 import { createArticleStore } from '../../data/articles.server.ts'
 import { createProofreadersStore } from '../../data/proofreaders.server.ts'
+import { issues } from '../../data/schema.generated.ts'
+import { now, stamp } from '../../domain/time.ts'
 import {
   createTestApp,
   seedAdmin,
@@ -203,9 +204,7 @@ describe('handing an article over to proofreading (12k, 12l)', () => {
   it('offers neither step in a closed issue, and refuses both', async () => {
     let { app, articleId, browser } = await newsroom()
     try {
-      await app.database.exec(
-        sql`UPDATE issues SET closed_at = ${Temporal.Now.instant().toString()}`,
-      )
+      await app.database.query(issues).update({ closed_at: stamp(now()) })
       let html = await (await browser.get(DETAIL)).text()
       assert.ok(!html.includes(`action="${handOverPath(articleId)}"`))
 

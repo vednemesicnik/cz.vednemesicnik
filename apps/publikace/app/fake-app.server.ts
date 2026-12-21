@@ -17,10 +17,15 @@ import { answeredAtOf } from './data/consent-patch.server.ts'
 import { createIssueStore } from './data/issues.server.ts'
 import { createLinkStore } from './data/links.server.ts'
 import { createProofreadersStore } from './data/proofreaders.server.ts'
-import { articleClauses } from './data/schema.generated.ts'
+import {
+  articleClauses,
+  artworkBatches,
+  jobRuns,
+  proofreaders as proofreadersTable,
+} from './data/schema.generated.ts'
 import { articleState } from './domain/article.ts'
 import { REPLY_CHECK_JOB } from './domain/reply-check.ts'
-import { now, optionalInstant, parseStamp, stamp } from './domain/time.ts'
+import { now, optionalInstant, stamp } from './domain/time.ts'
 import { FAKE_STEPS, type FakeStep } from './drive/fake-drive.server.ts'
 import { routes } from './routes.ts'
 import {
@@ -565,7 +570,7 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
     batch: { consentVerifiedAt: Temporal.Instant | null; id: string; replyText: string | null },
     kind: FormDataEntryValue | null,
   ): Promise<Response> {
-    await app.database.exec(sql`UPDATE artwork_batches SET claimed_at = NULL`)
+    await app.database.query(artworkBatches).update({ claimed_at: null })
     let claimed = await job(routes.api.artworkReplies.claim.href(), { intervalMinutes: 30 })
     if (claimed.status !== 200) return claimed
     let { batches, runKey } = (await claimed.json()) as {
@@ -607,10 +612,9 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
     id: string,
     kind: 'archive' | 'exact' | 'exact-fail' | 'other',
   ): Promise<Response> {
-    await app.database.exec(sql`UPDATE article_clauses SET claimed_at = NULL`)
-    let row = (await app.database.exec(sql`SELECT * FROM article_clauses WHERE id = ${id}`))
-      .rows?.[0]
-    if (row === undefined) return new Response('No clause', { status: 400 })
+    await app.database.query(articleClauses).update({ claimed_at: null })
+    let row = await app.database.find(articleClauses, id)
+    if (row === null) return new Response('No clause', { status: 400 })
     let claimed = await job(routes.api.approvals.claim.href(), { intervalMinutes: 30 })
     if (claimed.status !== 200) return claimed
     let { clauses, replies, runKey } = (await claimed.json()) as {
@@ -622,12 +626,12 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
       kind === 'other'
         ? 'Souhlasím, jen prosím v podpisu i třídu.'
         : kind === 'archive'
-          ? String(row['reply_text'] ?? '')
+          ? (row.reply_text ?? '')
           : 'Souhlasím'
     let reply = {
       messageId:
         kind === 'archive'
-          ? String(row['reply_message_id'] ?? 'fake-message-decided')
+          ? (row.reply_message_id ?? 'fake-message-decided')
           : `fake-message-${newKey()}`,
       receivedAt: now().toString(),
       text,
@@ -642,7 +646,7 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
     return job(routes.api.approvals.report.href(), {
       outcome: 'ok',
       replies: replies.map((item) =>
-        item.clauseKey !== row['clause_key']
+        item.clauseKey !== row.clause_key
           ? { clauseKey: item.clauseKey, state: 'no_reply' }
           : {
               archive,
@@ -661,7 +665,7 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
    * `failed` with every batch it took left as it was.
    */
   async function failReplyCheck(): Promise<Response> {
-    await app.database.exec(sql`UPDATE artwork_batches SET claimed_at = NULL`)
+    await app.database.query(artworkBatches).update({ claimed_at: null })
     let claimed = await job(routes.api.artworkReplies.claim.href(), { intervalMinutes: 30 })
     if (claimed.status !== 200) return claimed
     let { batches, runKey } = (await claimed.json()) as {
@@ -682,10 +686,7 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
    * run that ended well, since a job with no run is _Zatím se neohlásila_ instead.
    */
   async function silenceReplyCheck(): Promise<void> {
-    let result = await app.database.exec(
-      sql`SELECT id, started_at, finished_at FROM job_runs WHERE job = ${REPLY_CHECK_JOB}`,
-    )
-    let rows = result.rows ?? []
+    let rows = await app.database.findMany(jobRuns, { where: { job: REPLY_CHECK_JOB } })
     if (rows.length === 0) {
       let runs = createJobRunStore(app.database)
       let runKey = newKey()
@@ -695,14 +696,12 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
       return
     }
     for (let row of rows) {
-      let startedAt = parseStamp(row['started_at'])
-      let finishedAt = parseStamp(row['finished_at'])
-      if (startedAt === null) continue
-      await app.database.exec(
-        sql`UPDATE job_runs SET started_at = ${stamp(startedAt.subtract({ hours: 2 }))},
-              finished_at = ${finishedAt === null ? null : stamp(finishedAt.subtract({ hours: 2 }))}
-            WHERE id = ${String(row['id'])}`,
-      )
+      let startedAt = Temporal.Instant.from(row.started_at)
+      let finishedAt = optionalInstant(row.finished_at)
+      await app.database.update(jobRuns, row.id, {
+        finished_at: finishedAt === null ? null : stamp(finishedAt.subtract({ hours: 2 })),
+        started_at: stamp(startedAt.subtract({ hours: 2 })),
+      })
     }
   }
 
@@ -910,7 +909,7 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
       case '/proofreaders/clear':
         /* Nothing in the app clears the address (`14f`); only this control does, to show the
            warnings of a deployment where nobody set it yet. */
-        await app.database.exec(sql`DELETE FROM proofreaders`)
+        await app.database.query(proofreadersTable).delete()
         return backToControls()
       case '/proofreaders/set':
         await proofreaders.save(PROOFREADERS, MARIE.email, now())
