@@ -35,6 +35,23 @@ function squeezed(sql: string): string {
   )
 }
 
+/** Every `CHECK (…)` of a definition, without comments. */
+export function checksOf(sql: string): string[] {
+  let text = withoutComments(sql).replace(/\s+/g, ' ')
+  return [...text.matchAll(/\bCHECK \(|\bCHECK\(/gi)].map(({ index }) => {
+    let end = text.indexOf('(', index)
+    let depth = 0
+    /* A parenthesis inside a text closes nothing. */
+    for (let [token] of text.slice(end).matchAll(/'(?:[^']|'')*'|[()]|[^'()]+/g)) {
+      end += token.length
+      if (token === '(') depth += 1
+      if (token === ')') depth -= 1
+      if (depth === 0) break
+    }
+    return text.slice(index, end)
+  })
+}
+
 /** Whether two definitions say the same, however they are spaced, quoted and commented. */
 export function isSameSql(one: string, other: string): boolean {
   return squeezed(one) === squeezed(other)

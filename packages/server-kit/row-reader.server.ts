@@ -1,7 +1,7 @@
 import type { AnyTable, ColumnDefinition, DataManipulationResult, TableRow } from 'remix/data-table'
 import { getTableColumnDefinitions, getTableName } from 'remix/data-table'
 
-import { parseStamp } from './stamp.ts'
+import { parseStamp, stamp as stampOf } from './stamp.ts'
 
 /*
  * What a raw `` sql`…` `` returns, read with the conventions of `docs/migrations.md`. The driver
@@ -55,7 +55,10 @@ export function readRow(source: string, row: Record<string, unknown>): RowReader
   }
 
   function stamp(column: string): Temporal.Instant {
-    return parseStamp(text(column)) ?? refuse(column, 'a stamp')
+    let value = text(column)
+    let instant = parseStamp(value)
+    /* Another form of the same instant would sort wrong among the rest, which are compared as text. */
+    return instant !== null && stampOf(instant) === value ? instant : refuse(column, 'a stamp')
   }
 
   return {

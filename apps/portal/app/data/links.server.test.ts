@@ -5,6 +5,7 @@ import { createAdministratorStore } from './administrators.server.ts'
 import { migrateDatabase, type OpenDatabase, openDatabase } from './database.server.ts'
 import type { Keeper } from './keeper.server.ts'
 import { createLinkStore, type LinkDraft, type LinkStore } from './links.server.ts'
+import * as schema from './schema.generated.ts'
 import { createSectionStore, type SectionStore } from './sections.server.ts'
 
 const AT = Temporal.Instant.from('2026-12-18T10:00:00Z')
@@ -76,6 +77,24 @@ describe('the link store', () => {
 
     assert.deepEqual(await labels(redakceId), ['Publikace', 'Zadosti'])
     assert.deepEqual(await labels(null), ['Slack'])
+  })
+
+  it('counts a removed link towards the end, so one restored shares no position', async () => {
+    for (let label of ['A', 'B']) await links.add(BOTH, draft(label, spolekId), AT)
+    let removed = await idOf('B')
+    await links.remove(BOTH, removed, 1, AT)
+    await links.add(BOTH, draft('C', spolekId), AT)
+    await links.restore(BOTH, removed, AT)
+
+    let rows = await opened!.database.findMany(schema.links, { orderBy: ['label', 'asc'] })
+    assert.deepEqual(
+      rows.map(({ label, position }) => [label, position]),
+      [
+        ['A', 1],
+        ['B', 2],
+        ['C', 3],
+      ],
+    )
   })
 
   it('lets a member of the association keep only the sections of their groups', async () => {

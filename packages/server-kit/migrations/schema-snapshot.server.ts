@@ -20,9 +20,11 @@ export type SchemaColumn = {
 export type SchemaTable = {
   columns: SchemaColumn[]
   name: string
-  /** Each column that refers to another table's primary key, with that table. */
-  references: { column: string; table: string }[]
+  /** Each column that refers to another table, and whether it names that table's primary key. */
+  references: { column: string; isToKey: boolean; table: string }[]
   sql: string
+  /** The columns no two rows may share, `email` or `source, email`; a partial index is left out. */
+  uniques: string[]
 }
 
 /** An index, a trigger or a view. */
@@ -56,19 +58,34 @@ async function columnsOf(database: Database, table: string): Promise<SchemaColum
   })
 }
 
-/* A reference to a column other than the key is left out: a changed key does not change it. */
 async function referencesOf(database: Database, table: string): Promise<SchemaTable['references']> {
   let found = await database.exec(
-    sql`SELECT refers."from" AS column_name, refers."table" AS target
-      FROM pragma_foreign_key_list(${table}) AS refers
-      WHERE refers."to" IS NULL OR refers."to" IN (
-        SELECT name FROM pragma_table_info(refers."table") WHERE pk > 0
-      )
-      ORDER BY refers.id, refers.seq`,
+    sql`SELECT refers."from" AS column_name, refers."table" AS target,
+        refers."to" IS NULL OR refers."to" IN (
+          SELECT name FROM pragma_table_info(refers."table") WHERE pk > 0
+        ) AS is_to_key
+      FROM pragma_foreign_key_list(${table}) AS refers ORDER BY refers.id, refers.seq`,
   )
   return (found.rows ?? []).map((raw) => {
     let row = readRow(`pragma_foreign_key_list(${table})`, raw)
-    return { column: row.text('column_name'), table: row.text('target') }
+    return {
+      column: row.text('column_name'),
+      isToKey: row.bool('is_to_key'),
+      table: row.text('target'),
+    }
+  })
+}
+
+async function uniquesOf(database: Database, table: string): Promise<string[]> {
+  let found = await database.exec(
+    sql`SELECT (SELECT group_concat(name, ', ') FROM pragma_index_info(list.name)) AS columns
+      FROM pragma_index_list(${table}) AS list
+      WHERE list."unique" = 1 AND list.origin != 'pk' AND list.partial = 0 ORDER BY list.seq`,
+  )
+  return (found.rows ?? []).flatMap((raw) => {
+    /* `NULL` for an index on expressions alone. */
+    let columns = readRow(`pragma_index_list(${table})`, raw).optionalText('columns')
+    return columns === null ? [] : [columns]
   })
 }
 
@@ -92,6 +109,7 @@ export async function schemaSnapshot(database: Database): Promise<SchemaSnapshot
         name,
         references: await referencesOf(database, name),
         sql: text,
+        uniques: await uniquesOf(database, name),
       })
     } else {
       snapshot.objects.push({ name, sql: text, table: row.text('tbl_name'), type })

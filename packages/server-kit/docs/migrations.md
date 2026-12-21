@@ -56,8 +56,10 @@ app's folder:
 1. write `db/migrations/<id>_<name>/up.sql` as § Writing the SQL says; for a table that has to be
    rebuilt, write only its new `CREATE TABLE` and run `pnpm db:rebuild` (§ Rebuilding a table);
 2. `pnpm db:down` writes its `down.sql`;
-3. `pnpm db:types` writes `app/data/schema.generated.ts`, and `pnpm typecheck` then names every
-   query, row and test the change left behind;
+3. `pnpm db:types` writes `app/data/schema.generated.ts`, and `pnpm typecheck` then names what
+   goes through the generated tables and no longer fits them. Two things only the suite tells: a
+   column named inside SQL, and a new required column that a `create` or an `upsert` leaves out,
+   since both take a part of a row;
 4. read what was generated, answer each `-- Check:` line and take the line out;
 5. commit all of it together.
 
@@ -134,11 +136,16 @@ was made is dropped, what was dropped is made again, an added column goes with `
 table SQLite cannot change back in place is rebuilt, every row with its `rowid`. It never
 overwrites a `down.sql`; delete one to have it written again.
 
-It reads schemas, not intentions, so a rename looks to it like a column dropped and another
-added. Where the schemas leave a question, the script says so in a line starting `-- Check:`: a
-required column with nothing to copy, a column whose type changed, values that `up.sql` dropped and
-nothing can bring back. A migration that changes rows alone gets its `down.sql` by hand, since the
-schema stays as it was.
+It reads schemas, not intentions, so a renamed column looks to it like one dropped and another added,
+and a renamed table like one gone with its rows and another come back empty. Where the schemas leave
+a question, the script says so in a line starting `-- Check:`: a table that comes back empty, a
+required column with nothing to copy, a column whose type changed, values that `up.sql` dropped, and
+a `CHECK`, a `NOT NULL` or a `UNIQUE` that rows written since may break. The round-trip test runs on
+empty tables and sees none of these, so a `Check:` about rows is settled in the migration's own test.
+A migration that changes rows alone gets its `down.sql` by hand, since the schema stays as it was.
+
+The script is run on a scratch database before it is written, and one that fails or does not bring
+the schema back is refused with SQLite's reason.
 
 The runner reads the transaction mode from `up.sql` alone, for both directions. When undoing a
 migration rebuilds a table that other rows refer to, `up.sql` therefore has to be out of the
@@ -150,13 +157,15 @@ SQLite cannot drop a `NOT NULL` or change a `CHECK` or a column's type in place,
 rebuilds the table: a new table, every row copied, the old one dropped, the new one renamed, and
 its indexes and triggers made again, since they go with the old table.
 
-`pnpm db:rebuild` writes that script. Its draft is an `up.sql` with a comment saying what changes
-and the whole new `CREATE TABLE` of each table to rebuild, under its real name; an index or a
-trigger in the draft takes the place of the one of its name, and the others are made again as they
-were. The command writes the migration over the draft, maps of IDs included, and refuses an
-`up.sql` that is not such a draft. What it cannot know it asks in a `-- Check:` line. A rebuild that
-also moves values between tables is finished by hand: Publikace's `20261203120000_artwork_groups`
-rebuilds `links`, `artwork_batches` and `artworks` and is the example to read.
+`pnpm db:rebuild` writes that script. Its draft is an `up.sql` with comments saying what changes
+and the whole new `CREATE TABLE` of each table to rebuild, under its real name. An index or a trigger
+on one of those tables, written in the draft, takes the place of the one of its name; the others are
+made again as they were. The command writes the migration over the draft, maps of IDs included,
+with the draft's comments gathered at its top. It refuses an `up.sql` that holds anything else, a
+rebuild that would fail, and one that changes a table's IDs and leaves out a table that refers to
+it. What it cannot know it asks in a `-- Check:` line. A rebuild that also moves values between
+tables is finished by hand: Publikace's `20261203120000_artwork_groups` rebuilds `links`,
+`artwork_batches` and `artworks` and is the example to read.
 
 The script keeps these rules, and one finished by hand keeps them too:
 

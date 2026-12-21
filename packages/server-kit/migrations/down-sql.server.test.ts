@@ -3,7 +3,7 @@ import { describe, it } from 'remix/test'
 import * as assert from '../assert.ts'
 import { withMigrations } from '../fixtures/migrations-folder.ts'
 import { downSql } from './down-sql.server.ts'
-import { type MigrationTrial, tryMigration } from './migration-trial.server.ts'
+import { tryMigration } from './migration-trial.server.ts'
 import { roundTripDepartures } from './round-trip.server.ts'
 
 const FIRST = '20260101120000_notes'
@@ -37,10 +37,7 @@ const SEED = {
 }
 
 /** Writes the `down.sql` of `up`, takes the seeded database there and back and hands it over. */
-async function undone(
-  up: string,
-  check: (trial: MigrationTrial) => Promise<void> = async () => {},
-): Promise<string> {
+async function undone(up: string): Promise<string> {
   let first = { down: 'DROP TABLE marks;\nDROP TABLE notes;', up: SCHEMA }
   let down = await withMigrations({ [FIRST]: first, [SECOND]: { up } }, (directory) =>
     downSql(directory),
@@ -52,7 +49,6 @@ async function undone(
       await trial.down()
       await trial.holds()
       assert.deepEqual(await trial.counts(['marks', 'notes']), { marks: 1, notes: 2 })
-      await check(trial)
     })
   })
   return down
@@ -102,8 +98,11 @@ ALTER TABLE notes DROP COLUMN read_at;
   })
 
   it('makes a dropped table again, empty, with its index and trigger', async () => {
-    let first = { up: `CREATE TABLE people (email TEXT PRIMARY KEY) STRICT;` }
-    let up = 'DROP TABLE people;'
+    let up = 'DROP TABLE marks;'
+    let first = {
+      down: '-- Never run.',
+      up: `${SCHEMA}CREATE INDEX marks_note ON marks (note_id);`,
+    }
     let down = await withMigrations({ [FIRST]: first, [SECOND]: { up } }, (directory) =>
       downSql(directory),
     )
@@ -111,9 +110,59 @@ ALTER TABLE notes DROP COLUMN read_at;
       down,
       `-- Undoes \`up.sql\`.
 
--- people comes back empty.
-CREATE TABLE people (email TEXT PRIMARY KEY) STRICT;
+-- Check: marks comes back empty.
+CREATE TABLE marks (
+  id TEXT PRIMARY KEY NOT NULL,
+  note_id TEXT NOT NULL REFERENCES notes (id) ON DELETE CASCADE
+) STRICT;
+CREATE INDEX marks_note ON marks (note_id);
+
+CREATE TRIGGER count_marks AFTER INSERT ON marks
+BEGIN
+  UPDATE notes SET marks = marks + 1 WHERE id = NEW.note_id;
+END;
 `,
+    )
+  })
+
+  it('says where the rows of a renamed table are, whose index it can make again', async () => {
+    let first = {
+      up: `CREATE TABLE tags (id TEXT PRIMARY KEY NOT NULL, label TEXT) STRICT;
+        CREATE INDEX tags_label ON tags (label);`,
+    }
+    let down = await withMigrations(
+      { [FIRST]: first, [SECOND]: { up: 'ALTER TABLE tags RENAME TO labels;' } },
+      (directory) => downSql(directory),
+    )
+    assert.ok(
+      down.includes(
+        '-- Check: tags comes back empty and labels goes with its rows. If up.sql renamed it, rename it back.',
+      ),
+    )
+  })
+
+  it('asks about the rows a check or a unique index of the old table refuses', async () => {
+    let first = {
+      up: `CREATE TABLE notices (
+        id TEXT PRIMARY KEY NOT NULL, kind TEXT NOT NULL CHECK (kind IN ('a')), email TEXT UNIQUE
+      ) STRICT;`,
+    }
+    let up = `-- data-table/transaction: none
+      PRAGMA foreign_keys = OFF; BEGIN;
+      DROP TABLE notices;
+      CREATE TABLE notices (
+        id TEXT PRIMARY KEY NOT NULL, kind TEXT NOT NULL CHECK (kind IN ('a', 'b')), email TEXT
+      ) STRICT;
+      COMMIT; PRAGMA foreign_keys = ON;`
+    let down = await withMigrations({ [FIRST]: first, [SECOND]: { up } }, (directory) =>
+      downSql(directory),
+    )
+    assert.deepEqual(
+      down.split('\n').filter((line) => line.startsWith('-- Check: ')),
+      [
+        `-- Check: CHECK (kind IN ('a')) is new here, so delete or translate the rows it refuses.`,
+        '-- Check: email is unique only here, so settle the rows that share a value.',
+      ],
     )
   })
 
@@ -170,6 +219,22 @@ PRAGMA foreign_keys = ON;
     await assert.rejects(
       undone(`ALTER TABLE notes RENAME COLUMN label TO title;`),
       /undoing it rebuilds notes, which other rows refer to/,
+    )
+  })
+
+  it('refuses the same for a reference to a column other than the key', async () => {
+    let first = {
+      up: `CREATE TABLE people (id TEXT PRIMARY KEY NOT NULL, email TEXT UNIQUE, name TEXT CHECK (name != '')) STRICT;
+        CREATE TABLE seen (
+          id TEXT PRIMARY KEY NOT NULL, email TEXT REFERENCES people (email) ON DELETE CASCADE
+        ) STRICT;`,
+    }
+    await assert.rejects(
+      withMigrations(
+        { [FIRST]: first, [SECOND]: { up: 'ALTER TABLE people DROP COLUMN name;' } },
+        (directory) => downSql(directory),
+      ),
+      /undoing it rebuilds people, which other rows refer to/,
     )
   })
 

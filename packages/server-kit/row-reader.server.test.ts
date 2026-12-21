@@ -86,6 +86,12 @@ describe('readRow', () => {
       refusal(() => row.stamp('at')),
       'notes.at: expected a stamp, got string',
     )
+    for (let at of ['2026-12-21T09:00:00Z', '2026-12-21T10:00:00.000+01:00']) {
+      assert.equal(
+        refusal(() => readRow('notes', { at }).stamp('at')),
+        'notes.at: expected a stamp, got string',
+      )
+    }
   })
 })
 

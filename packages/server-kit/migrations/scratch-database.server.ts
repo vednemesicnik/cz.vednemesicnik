@@ -3,6 +3,7 @@ import type { MigrationDescriptor } from 'remix/data-table/migrations'
 import { loadMigrations } from 'remix/data-table/migrations/node'
 
 import { openDatabase } from '../database.server.ts'
+import { schemaDifferences, schemaSnapshot, type SchemaSnapshot } from './schema-snapshot.server.ts'
 
 /** An app's migrations and a database in memory none of them has run on yet. */
 export type Scratch = { database: Database; migrations: MigrationDescriptor[] }
@@ -50,4 +51,27 @@ export async function migrateToBefore(
 ): Promise<void> {
   let previous = migrations[migrations.indexOf(migration) - 1]
   if (previous !== undefined) await database.migrate(migrations, { to: previous.id })
+}
+
+/**
+ * What is wrong with a script that should make `target` of the scratch database's schema, or
+ * `null`: SQLite's reason when it fails, else what it leaves different. The database is left as it
+ * was.
+ */
+export async function scriptFault(
+  { database }: Scratch,
+  script: string,
+  target: SchemaSnapshot,
+): Promise<string | null> {
+  await database.executeScript('SAVEPOINT trial;')
+  try {
+    await database.executeScript(script)
+    let differences = schemaDifferences(await schemaSnapshot(database), target)
+    return differences.length === 0 ? null : `it leaves ${differences.join(', ')} different`
+  } catch (error) {
+    let { cause, message } = error as Error
+    return cause instanceof Error ? cause.message : message
+  } finally {
+    await database.executeScript('ROLLBACK TO trial; RELEASE trial;')
+  }
 }

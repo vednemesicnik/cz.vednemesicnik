@@ -64,6 +64,9 @@ function tableBlock(table: SchemaTable): string {
     .filter(({ primaryKey }) => primaryKey > 0)
     .toSorted((one, other) => one.primaryKey - other.primaryKey)
     .map(({ name }) => quoted(name))
+  if (keys.length === 0) {
+    throw new Error(`${table.name}: a table without a primary key cannot be described`)
+  }
   /* data-table takes `id` for the key unless it is told another. */
   let primaryKey = keys.join() === "'id'" ? '' : `\n  primaryKey: [${keys.join(', ')}],`
   return `

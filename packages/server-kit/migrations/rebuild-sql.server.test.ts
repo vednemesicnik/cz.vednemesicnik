@@ -57,11 +57,12 @@ CREATE TABLE marks (
   id TEXT PRIMARY KEY NOT NULL,
   note_id INTEGER REFERENCES notes (id) ON DELETE CASCADE,
   is_new INTEGER NOT NULL CHECK (is_new IN (0, 1))
-) STRICT;
+) STRICT; -- Read by the digest.
 `),
       `-- data-table/transaction: none
 --
 -- A mark may have no note.
+-- Read by the digest.
 
 PRAGMA foreign_keys = OFF;
 
@@ -70,6 +71,7 @@ BEGIN;
 DROP TRIGGER count_marks;
 
 -- marks
+-- Check: CHECK (is_new IN (0, 1)) is new here, so delete or translate the rows it refuses.
 CREATE TABLE marks_new (
   id TEXT PRIMARY KEY NOT NULL,
   note_id INTEGER REFERENCES notes (id) ON DELETE CASCADE,
@@ -149,6 +151,29 @@ CREATE UNIQUE INDEX notes_label ON notes (label);
     assert.ok(!up.includes('CREATE INDEX notes_label'))
   })
 
+  it('takes a draft that opens with the transaction directive', async () => {
+    let up = await rebuilt(`-- data-table/transaction: none
+CREATE TABLE notes (id INTEGER PRIMARY KEY, label TEXT, marks INTEGER NOT NULL DEFAULT 0) STRICT;
+`)
+    assert.equal(up.split('data-table/transaction').length, 2)
+  })
+
+  it('refuses to leave a reference on the old IDs', async () => {
+    await assert.rejects(
+      rebuilt(
+        'CREATE TABLE notes (id TEXT PRIMARY KEY NOT NULL, label TEXT NOT NULL, marks INTEGER NOT NULL DEFAULT 0) STRICT;',
+      ),
+      /marks\.note_id refers to notes, whose key becomes TEXT, and stays INTEGER/,
+    )
+  })
+
+  it('refuses a rebuild that would fail, with SQLite’s reason', async () => {
+    await assert.rejects(
+      rebuilt('CREATE TABLE notes (id INTEGER PRIMARY KEY, marks INTEGER NOT NULL) STRICT;'),
+      /the rebuild written from this draft fails \(.*no such column: label/,
+    )
+  })
+
   it('says what the schemas leave open', async () => {
     let up = await rebuilt(`
 CREATE TABLE marks (
@@ -170,6 +195,11 @@ CREATE TABLE marks (
       'CREATE TABLE notes (id INTEGER PRIMARY KEY, label TEXT, marks INTEGER) STRICT;',
     )
     await assert.rejects(rebuilt(written), /up\.sql is not a draft of a rebuild/)
+    await assert.rejects(
+      rebuilt(`CREATE TABLE notes (id INTEGER PRIMARY KEY, label TEXT, marks INTEGER) STRICT;
+        UPDATE notes SET label = NULL WHERE label = 'none';`),
+      /it also holds: UPDATE notes SET label = NULL/,
+    )
     await assert.rejects(
       rebuilt('CREATE TABLE tags (id TEXT PRIMARY KEY NOT NULL) STRICT;'),
       /there is no table tags to rebuild/,

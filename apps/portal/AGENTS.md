@@ -220,6 +220,10 @@ data-table's `find`, `create`, `update` and `query(…)`, and a test sets its ro
 table joined twice, `NOT EXISTS`), its rows read with `readTableRows()` or `readRow()` from the
 server kit's `row-reader.server.ts`. The file is written by `pnpm db:types`, never edited.
 
+**The typecheck reads neither SQL nor what a `create` leaves out.** After a change of the schema,
+search `sql` for the column's name, and give a new required column to every `create` and `upsert`
+of its table: they take a part of a row, so a missing one fails only when it runs.
+
 **A comparison in `where` is a call, not an object.** `where: { removed_at: { lt: … } }` passes the
 typecheck and fails when it runs; `where: lt(links.removed_at, …)` is the one that works.
 

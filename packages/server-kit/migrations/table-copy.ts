@@ -1,5 +1,5 @@
 import type { SchemaColumn, SchemaTable } from './schema-snapshot.server.ts'
-import { identifier } from './sql-text.ts'
+import { checksOf, identifier, isSameSql } from './sql-text.ts'
 
 /*
  * One table rebuilt in the shape of another (`docs/migrations.md` § Rebuilding a table): a new
@@ -46,7 +46,9 @@ export function dropIdMap({ to }: TableChange): string {
 function mapFor({ to }: TableChange, column: string, mapped: ReadonlySet<string>): string | null {
   let isKey = keyOf(to)?.name === column
   if (isKey && mapped.has(to.name)) return to.name
-  let target = to.references.find((reference) => reference.column === column)?.table
+  let target = to.references.find(
+    (reference) => reference.isToKey && reference.column === column,
+  )?.table
   return target !== undefined && mapped.has(target) ? target : null
 }
 
@@ -83,7 +85,17 @@ function openQuestions(
       ? [`${column.name} could be NULL and no longer can, so give those rows a value`]
       : []
   })
-  return [...lost, ...missing, ...changed]
+  let copied = written.filter(({ name }) => isIn(from, name)).map(({ name }) => name)
+  let narrower = checksOf(to.sql)
+    .filter((check) => !checksOf(from.sql).some((old) => isSameSql(old, check)))
+    .filter((check) => copied.some((name) => new RegExp(`\\b${name}\\b`).test(check)))
+    .map((check) => `${check} is new here, so delete or translate the rows it refuses`)
+  let unique = to.uniques
+    .filter((columns) => !from.uniques.includes(columns))
+    /* A column with nothing to copy holds `NULL`s, which are never the same. */
+    .filter((columns) => columns.split(', ').every((name) => copied.includes(name)))
+    .map((columns) => `${columns} is unique only here, so settle the rows that share a value`)
+  return [...lost, ...missing, ...changed, ...narrower, ...unique]
 }
 
 /**

@@ -81,6 +81,13 @@ export type SourceAnswersRow = TableRow<typeof sourceAnswers>
     )
   })
 
+  it('refuses a table without a primary key, which data-table cannot describe', async () => {
+    await assert.rejects(
+      moduleOf('CREATE TABLE marks (note TEXT) STRICT;'),
+      /marks: a table without/,
+    )
+  })
+
   it('refuses a type the conventions do not use, naming the column', async () => {
     await assert.rejects(
       moduleOf('CREATE TABLE files (id TEXT PRIMARY KEY NOT NULL, body BLOB) STRICT;'),
