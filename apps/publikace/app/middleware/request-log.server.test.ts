@@ -42,6 +42,15 @@ describe('logRequests', () => {
     )
   })
 
+  it('leaves the key out of a percent-encoded link and of one with characters after it', async () => {
+    let { lines, router } = loggedRouter()
+    await router.fetch(`http://localhost/%6c/${KEY}/article`)
+    await router.fetch(`http://localhost/l/${KEY}/$&`)
+    assert.match(lines[0]!, / GET \/%6c\/…\/article 200 /)
+    assert.ok(lines[1]!.includes(' GET /l/…/$& 200 '))
+    assert.equal(lines.join('\n').includes(KEY), false)
+  })
+
   it('logs every other path as it is, the query included', async () => {
     let { lines, router } = loggedRouter()
     await router.fetch('http://localhost/issues/2026-01?state=all')

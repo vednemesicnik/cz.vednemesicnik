@@ -118,8 +118,15 @@ and it is why a link is never put where it would be read by more people than it 
 - **Limits stop a mistake and an abuse.** 30 sends an hour per link, 60 uploads an hour per
   artworks link, consent requests to at most 5 addresses a day per link, and a daily cap on all
   e-mails started from link pages ([product.md](product.md#limits)).
-- **The key stays out of the log.** The request log redacts it. `/l/…` pages answer `noindex` and
-  `no-store`.
+- **The key stays out of the log and out of Sentry.** Both leave the machine. The request log
+  writes `/l/…/article` (`withoutLinkKey()` in `app/middleware/public-link.server.ts`), and the
+  host's scrubber cuts the key out of an event's address, `Referer`, transaction name and
+  breadcrumbs (`apps/web/app/utils/sentry/scrub-sentry-event.ts`). Each has its own list of links,
+  because the scrubber runs ahead of the apps, so a new link with a key in its path goes into both.
+  Sentry also keeps the process's log lines as breadcrumbs, which the scrubber does not read: a
+  line written elsewhere must not name a key.
+- **`/l/…` pages answer `noindex` and `no-store`** and set no cookie. The segment is read decoded, as
+  the router matches it, so `/%6c/…` is a shared link here, in the log and in Sentry.
 - **The form key is an idempotency key, not a defence.** The page picks it, so a retry after a
   lost answer creates nothing twice. A script can choose its own, so it does not count against
   automation.
