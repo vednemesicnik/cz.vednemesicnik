@@ -451,7 +451,7 @@ reads its own tables untyped until #1624.
 **The typecheck reads neither SQL nor what a `create` leaves out.** After a change of the schema,
 search `sql` for the column's name, and give a new required column to every `create` and `upsert`
 of its table: they take a part of a row, so a missing one fails only when it runs. A row put into a
-variable first is typed there (`let row: ArticleRow`), or a column it no longer has passes too.
+variable first is typed there (`let row: ArticlesRow`), or a column it no longer has passes too.
 
 **A table keyed by something else than `id` is read by an object**: `find(printHandoffs,
 { issue_id })`, and the same for `update` and `delete`. A bare string is for the tables whose key
@@ -461,7 +461,7 @@ is `id`.
 `assert.equal(batch.is_exact_consent, 1)` passes the typecheck and fails when it runs.
 
 **A comparison in `where` is a call, not an object.** `where: { sent_at: { lt: … } }` passes the
-typecheck and fails when it runs; `where: lt(artworkBatches.sent_at, …)` is the one that works.
+typecheck and fails when it runs; `where: lt(publicMailLog.sent_at, …)` is the one that works.
 
 **A left join's columns are typed as never `null`**, so one stays in SQL and `readRow()` reads it.
 
