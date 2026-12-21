@@ -1,9 +1,11 @@
 import type { Database } from 'remix/data-table'
-import { sql } from 'remix/data-table'
+import { and, eq, isNull, ne, or, sql } from 'remix/data-table'
 import { oneAtATime } from '@vednemesicnik/server-kit/database.server.ts'
 import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
+import { readTableRows } from '@vednemesicnik/server-kit/row-reader.server.ts'
 
-import { parseStamp, stamp } from '../domain/time.ts'
+import { stamp } from '../domain/time.ts'
+import { organiserGroups, type OrganiserGroupsRow } from './schema.generated.ts'
 import { type ChangeResult, DONE, isAdministrator, REFUSED } from './users.server.ts'
 
 /**
@@ -35,12 +37,12 @@ export type OrganiserGroupStore = {
   remove(actor: string, id: string): Promise<ChangeResult>
 }
 
-function toGroup(row: Record<string, unknown>): OrganiserGroup {
+function toGroup(row: OrganiserGroupsRow): OrganiserGroup {
   return {
-    addedAt: parseStamp(row['added_at']) ?? Temporal.Instant.fromEpochMilliseconds(0),
-    email: String(row['email']),
-    id: String(row['id']),
-    name: typeof row['name'] === 'string' ? row['name'] : null,
+    addedAt: Temporal.Instant.from(row.added_at),
+    email: row.email,
+    id: row.id,
+    name: row.name,
   }
 }
 
@@ -48,42 +50,46 @@ export function createOrganiserGroupStore(database: Database): OrganiserGroupSto
   return {
     add(actor, email, name, when) {
       return oneAtATime(database, () =>
-        database.transaction(async (db) => {
-          if (!(await isAdministrator(db, actor))) return REFUSED('not-admin')
+        database.transaction(async (transaction) => {
+          if (!(await isAdministrator(transaction, actor))) return REFUSED('not-admin')
+          if ((await transaction.findOne(organiserGroups, { where: { email } })) !== null) {
+            return REFUSED('duplicate')
+          }
 
-          let existing = await db.exec(sql`SELECT 1 FROM organiser_groups WHERE email = ${email}`)
-          if ((existing.rows?.length ?? 0) > 0) return REFUSED('duplicate')
-
-          await db.exec(
-            sql`INSERT INTO organiser_groups (id, email, name, added_at)
-              VALUES (${newRowId()}, ${email}, ${name}, ${stamp(when)})`,
-          )
+          await transaction.create(organiserGroups, {
+            added_at: stamp(when),
+            email,
+            id: newRowId(),
+            name,
+          })
           return DONE
         }),
       )
     },
 
     async list() {
+      /* In SQL, because the builder has no `rowid`, which tells two of one moment apart. */
       let result = await database.exec(sql`SELECT * FROM organiser_groups ORDER BY added_at, rowid`)
-      return (result.rows ?? []).map(toGroup)
+      return readTableRows(organiserGroups, result).map(toGroup)
     },
 
     async recordName(email, name) {
-      // `IS NOT` writes nothing when the name is unchanged, which is nearly every answer.
+      /* Writes nothing when the name is unchanged, which is nearly every answer. */
+      let isAnother = or(isNull(organiserGroups.name), ne(organiserGroups.name, name))
       await oneAtATime(database, () =>
-        database.exec(
-          sql`UPDATE organiser_groups SET name = ${name} WHERE email = ${email} AND name IS NOT ${name}`,
+        database.updateMany(
+          organiserGroups,
+          { name },
+          { where: and(eq(organiserGroups.email, email), isAnother) },
         ),
       )
     },
 
     remove(actor, id) {
       return oneAtATime(database, () =>
-        database.transaction(async (db) => {
-          if (!(await isAdministrator(db, actor))) return REFUSED('not-admin')
-
-          let result = await db.exec(sql`DELETE FROM organiser_groups WHERE id = ${id}`)
-          return (result.affectedRows ?? 0) > 0 ? DONE : REFUSED('not-found')
+        database.transaction(async (transaction) => {
+          if (!(await isAdministrator(transaction, actor))) return REFUSED('not-admin')
+          return (await transaction.delete(organiserGroups, id)) ? DONE : REFUSED('not-found')
         }),
       )
     },

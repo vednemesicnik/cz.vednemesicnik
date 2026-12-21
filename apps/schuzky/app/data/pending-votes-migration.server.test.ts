@@ -1,9 +1,12 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
+import {
+  type MigrationTrial,
+  tryMigration,
+} from '@vednemesicnik/server-kit/migrations/migration-trial.server.ts'
 import { sql } from 'remix/data-table'
-import { loadMigrations } from 'remix/data-table/migrations/node'
 import { describe, it } from 'remix/test'
 
-import { MIGRATIONS_DIRECTORY, openDatabase } from './database.server.ts'
+import { MIGRATIONS_DIRECTORY } from './database.server.ts'
 
 /**
  * `20261212120000_pending_votes` rebuilds `notices`, which `invitees` and `meetings` are referred
@@ -11,107 +14,108 @@ import { MIGRATIONS_DIRECTORY, openDatabase } from './database.server.ts'
  * reference, and a confirmation is the one notice without an invitee.
  */
 
-const BEFORE = '20261211130000_open_links'
-const PENDING = '20261212120000_pending_votes'
+const MIGRATION = '20261212120000_pending_votes'
 const AT = '2026-12-11T09:00:00.000Z'
+const ORGANISER = 'jakub.novak@vednemesicnik.test'
 
-async function seededBeforePending() {
-  let opened = openDatabase(':memory:')
-  let migrations = await loadMigrations(MIGRATIONS_DIRECTORY)
-  await opened.database.migrate(migrations, { to: BEFORE })
-  let db = opened.database
-  await db.exec(sql`INSERT INTO meetings (key, organiser_email, title, description, place,
-      duration_minutes, has_meet, are_votes_visible, deadline, state, created_at, submission_key)
-    VALUES ('m1', 'jakub.novak@vednemesicnik.test', 'Redakční rada · prosinec', '', '', 90, 0,
-      1, '2026-12-20', 'voting', ${AT}, 'form-1')`)
-  await db.exec(sql`INSERT INTO people (email, name, kind)
-    VALUES ('ondra.cerny@external.test', NULL, 'guest')`)
-  await db.exec(sql`INSERT INTO invitees (id, meeting_key, email)
-    VALUES (1, 'm1', 'ondra.cerny@external.test')`)
-  await db.exec(sql`INSERT INTO notices (id, meeting_key, invitee_id, organiser_email, kind,
-      status, created_at)
-    VALUES (1, 'm1', 1, 'jakub.novak@vednemesicnik.test', 'invitation', 'sent', ${AT})`)
-  await db.exec(sql`INSERT INTO open_links (id, meeting_key, key, created_at)
-    VALUES (1, 'm1', ${'k'.repeat(43)}, ${AT})`)
-  await db.exec(sql`INSERT INTO limit_events (kind, key, at) VALUES ('link-client', 'abc', ${AT})`)
-  return { db, migrations, opened }
+const SEED = {
+  meetings: [
+    {
+      are_votes_visible: 1,
+      created_at: AT,
+      deadline: '2026-12-20',
+      description: '',
+      duration_minutes: 90,
+      has_meet: 0,
+      key: 'm1',
+      organiser_email: ORGANISER,
+      place: '',
+      state: 'voting',
+      submission_key: 'form-1',
+      title: 'Redakční rada · prosinec',
+    },
+  ],
+  people: [{ email: 'ondra.cerny@external.test', kind: 'guest', name: null }],
+  invitees: [{ email: 'ondra.cerny@external.test', id: 1, meeting_key: 'm1' }],
+  notices: [
+    {
+      created_at: AT,
+      id: 1,
+      invitee_id: 1,
+      kind: 'invitation',
+      meeting_key: 'm1',
+      organiser_email: ORGANISER,
+      status: 'sent',
+    },
+  ],
+  open_links: [{ created_at: AT, id: 1, key: 'k'.repeat(43), meeting_key: 'm1' }],
+  limit_events: [{ at: AT, key: 'abc', kind: 'link-client' }],
 }
 
-async function count(db: Awaited<ReturnType<typeof seededBeforePending>>['db'], table: string) {
-  let result = await db.exec({ text: `SELECT count(*) AS count FROM ${table}`, values: [] })
-  return Number(result.rows?.[0]?.['count'])
+function trySeeded(run: (trial: MigrationTrial) => Promise<void>): Promise<void> {
+  return tryMigration(MIGRATIONS_DIRECTORY, MIGRATION, SEED, run)
 }
 
 describe('the pending votes migration', () => {
-  it('keeps every notice and reference through the rebuilt table', async () => {
-    let { db, migrations, opened } = await seededBeforePending()
-    try {
-      await db.migrate(migrations, { to: PENDING })
+  it('keeps every notice and reference through the rebuilt table', () =>
+    trySeeded(async (trial) => {
+      await trial.up()
 
-      let notices = await db.exec(sql`SELECT id, invitee_id, kind FROM notices`)
-      assert.deepEqual(notices.rows, [{ id: 1, invitee_id: 1, kind: 'invitation' }])
-      assert.equal(await count(db, 'limit_events'), 0)
-      let broken = await db.exec(sql`PRAGMA foreign_key_check`)
-      assert.deepEqual(broken.rows, [])
-      let integrity = await db.exec(sql`PRAGMA integrity_check`)
-      assert.deepEqual(integrity.rows, [{ integrity_check: 'ok' }])
-      let keys = await db.exec(sql`PRAGMA foreign_keys`)
-      assert.deepEqual(keys.rows, [{ foreign_keys: 1 }])
+      assert.deepEqual(await trial.rows('SELECT id, invitee_id, kind FROM notices'), [
+        { id: 1, invitee_id: 1, kind: 'invitation' },
+      ])
+      assert.deepEqual(await trial.counts(['limit_events']), { limit_events: 0 })
+      await trial.holds()
 
       /* A removed invitee still takes their notices with them. */
-      await db.exec(sql`DELETE FROM invitees WHERE id = 1`)
-      assert.equal(await count(db, 'notices'), 0)
-    } finally {
-      await opened.close()
-    }
-  })
+      await trial.database.exec(sql`DELETE FROM invitees WHERE id = 1`)
+      assert.deepEqual(await trial.counts(['notices']), { notices: 0 })
+    }))
 
-  it('takes a confirmation without an invitee, and no other kind without one', async () => {
-    let { db, migrations, opened } = await seededBeforePending()
-    try {
-      await db.migrate(migrations, { to: PENDING })
-      await db.exec(sql`INSERT INTO notices (meeting_key, organiser_email, kind, status,
+  it('takes a confirmation without an invitee, and no other kind without one', () =>
+    trySeeded(async (trial) => {
+      await trial.up()
+      await trial.database.exec(sql`INSERT INTO notices (meeting_key, organiser_email, kind, status,
           created_at)
-        VALUES ('m1', 'jakub.novak@vednemesicnik.test', 'vote-confirmation', 'pending', ${AT})`)
+        VALUES ('m1', ${ORGANISER}, 'vote-confirmation', 'pending', ${AT})`)
       await assert.rejects(
-        db.exec(sql`INSERT INTO notices (meeting_key, organiser_email, kind, status, created_at)
-          VALUES ('m1', 'jakub.novak@vednemesicnik.test', 'link-again', 'pending', ${AT})`),
+        trial.database
+          .exec(sql`INSERT INTO notices (meeting_key, organiser_email, kind, status, created_at)
+          VALUES ('m1', ${ORGANISER}, 'link-again', 'pending', ${AT})`),
       )
-      await db.exec(
+      await trial.database.exec(
         sql`INSERT INTO limit_events (kind, key, at) VALUES ('open-client', 'a', ${AT})`,
       )
-      await db.exec(sql`INSERT INTO pending_votes (open_link_id, email, name, choices, token_hash,
+      await trial.database
+        .exec(sql`INSERT INTO pending_votes (open_link_id, email, name, choices, token_hash,
           created_at)
         VALUES (1, 'klara.benesova@external.test', 'Klára', '{}', 'hash', ${AT})`)
       /* A pending vote goes with its open link. */
-      await db.exec(sql`DELETE FROM open_links WHERE id = 1`)
-      assert.equal(await count(db, 'pending_votes'), 0)
-    } finally {
-      await opened.close()
-    }
-  })
+      await trial.database.exec(sql`DELETE FROM open_links WHERE id = 1`)
+      assert.deepEqual(await trial.counts(['pending_votes']), { pending_votes: 0 })
+    }))
 
-  it('rolls back to the notices before it, dropping the confirmations and keeping the rest', async () => {
-    let { db, migrations, opened } = await seededBeforePending()
-    try {
-      await db.migrate(migrations, { to: PENDING })
-      await db.exec(sql`INSERT INTO notices (meeting_key, organiser_email, kind, status,
+  it('rolls back to the notices before it, dropping the confirmations and keeping the rest', () =>
+    trySeeded(async (trial) => {
+      await trial.up()
+      await trial.database.exec(sql`INSERT INTO notices (meeting_key, organiser_email, kind, status,
           created_at)
-        VALUES ('m1', 'jakub.novak@vednemesicnik.test', 'vote-confirmation', 'sent', ${AT})`)
+        VALUES ('m1', ${ORGANISER}, 'vote-confirmation', 'sent', ${AT})`)
 
-      await db.migrate(migrations, { direction: 'down', step: 1 })
+      await trial.down()
 
-      let notices = await db.exec(sql`SELECT id, kind FROM notices`)
-      assert.deepEqual(notices.rows, [{ id: 1, kind: 'invitation' }])
-      let broken = await db.exec(sql`PRAGMA foreign_key_check`)
-      assert.deepEqual(broken.rows, [])
-      let tables = await db.exec(sql`SELECT name FROM sqlite_master WHERE name = 'pending_votes'`)
-      assert.deepEqual(tables.rows, [])
-      await assert.rejects(
-        db.exec(sql`INSERT INTO limit_events (kind, key, at) VALUES ('open-client', 'a', ${AT})`),
+      assert.deepEqual(await trial.rows('SELECT id, kind FROM notices'), [
+        { id: 1, kind: 'invitation' },
+      ])
+      await trial.holds()
+      assert.deepEqual(
+        await trial.rows(`SELECT name FROM sqlite_schema WHERE name = 'pending_votes'`),
+        [],
       )
-    } finally {
-      await opened.close()
-    }
-  })
+      await assert.rejects(
+        trial.database.exec(
+          sql`INSERT INTO limit_events (kind, key, at) VALUES ('open-client', 'a', ${AT})`,
+        ),
+      )
+    }))
 })
