@@ -1,6 +1,6 @@
-import { mkdtemp, rm } from 'node:fs/promises'
+import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { createTestBrowser } from '@vednemesicnik/server-kit/fixtures/test-browser.ts'
 import { signFormStamp } from '@vednemesicnik/server-kit/form-stamp.server.ts'
@@ -85,7 +85,11 @@ export type DonationsApp = {
 }
 
 export async function startDonations(
-  options: { hasGroup?: boolean; membership?: FakeMembershipMode } = {},
+  options: {
+    environment?: Partial<Environment>
+    hasGroup?: boolean
+    membership?: FakeMembershipMode
+  } = {},
 ): Promise<DonationsApp> {
   let directory = await mkdtemp(join(tmpdir(), 'zadosti-donations-'))
   let databasePath = join(directory, 'zadosti.sqlite')
@@ -96,7 +100,7 @@ export async function startDonations(
   membership.setMode(options.membership ?? 'answers')
   let mailer = createFakeMailer()
   let app = await createZadosti(
-    { ...ENVIRONMENT, DATABASE_PATH: databasePath },
+    { ...ENVIRONMENT, ...options.environment, DATABASE_PATH: databasePath },
     { fakeGoogle: google, mailer: mailer.send, membership: membership.check },
   )
   let { close, database } = openDatabase(databasePath)
@@ -180,4 +184,13 @@ export async function askForConfirmation(
   assert.equal(verified.status, 303)
   assert.equal(verified.headers.get('Location'), routes.form.donation.sent.href())
   return (await browser.get(routes.form.donation.sent.href())).text()
+}
+
+/** Whether the database's file or its log still holds `text`. */
+export async function isInFiles({ databasePath }: DonationsApp, text: string): Promise<boolean> {
+  let directory = dirname(databasePath)
+  for (let name of await readdir(directory)) {
+    if ((await readFile(join(directory, name))).includes(text)) return true
+  }
+  return false
 }

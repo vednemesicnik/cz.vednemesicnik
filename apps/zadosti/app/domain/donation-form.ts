@@ -24,8 +24,6 @@ export type DonorType = (typeof DONOR_TYPES)[number]
 export const COMPANY_NAME_MAX_LENGTH = 200
 export const STREET_MAX_LENGTH = 200
 export const CITY_MAX_LENGTH = 100
-/* No date or number a donor means is longer; one that is was not typed into this form. */
-const SHORT_VALUE_MAX_LENGTH = 200
 
 /* What the form's stamp is signed for (`@vednemesicnik/server-kit/form-stamp.server.ts`), so no
    other form's stamp passes here. */
@@ -101,11 +99,20 @@ export function donationYears(at: Temporal.Instant): readonly number[] {
 }
 
 /**
+ * The years the form takes: the ones it offers and the one before them, which a form drawn before
+ * New Year still offered.
+ */
+function acceptedYears(at: Temporal.Instant): readonly number[] {
+  let years = donationYears(at)
+  return [...years, Math.min(...years) - 1]
+}
+
+/**
  * The form as it was typed, checked no further than what the page needs to draw it again; `null`
  * for a forged one.
  */
 export function readDonationForm(form: FormData, at: Temporal.Instant): DonationFormValues | null {
-  let year = donationYears(at).find((each) => String(each) === form.get('year'))
+  let year = acceptedYears(at).find((each) => String(each) === form.get('year'))
   let donorType = DONOR_TYPES.find((each) => each === form.get('donorType'))
   let accounts = form
     .getAll('account')
@@ -123,12 +130,7 @@ export function readDonationForm(form: FormData, at: Temporal.Instant): Donation
     postalCode: formText(form, 'postalCode'),
     street: formText(form, 'street'),
   }
-  let isForged =
-    accounts.length > MAX_ACCOUNTS ||
-    [...accounts, values.birthDate, values.companyNumber, values.postalCode].some(
-      (value) => value.length > SHORT_VALUE_MAX_LENGTH,
-    )
-  if (year === undefined || donorType === undefined || isForged) return null
+  if (year === undefined || donorType === undefined || accounts.length > MAX_ACCOUNTS) return null
   return { ...values, donorType, year }
 }
 

@@ -37,7 +37,7 @@ export type RequestCookieValue =
 const AWAITING_MAX_AGE = 24 * 60 * 60
 const OUTCOME_MAX_AGE = 60 * 60
 
-/** The account's form. The path is the whole app's, as before the forms had one each. */
+/** The account's form. The path stays the whole app's: a browser would keep a second one beside it. */
 export const ACCOUNT_COOKIE = { name: 'zadosti_request', path: '/' }
 
 /** The donation's form, sent to its own pages only. */

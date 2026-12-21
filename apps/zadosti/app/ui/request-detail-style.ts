@@ -1,7 +1,6 @@
 import { css } from 'remix/component'
 import { PHONE } from '@vednemesicnik/ui/public/page-column.ts'
 
-import { calendarDate, clockTime } from '../domain/time.ts'
 import { DETAIL_COLUMN } from './detail-column.ts'
 
 /** The layout of one request's page, whatever its kind (`20c`, `21b`). */
@@ -69,8 +68,3 @@ export const actionsStyle = css({
 export const endSlotStyle = css({ marginInlineStart: 'auto' })
 
 export const historyBoxStyle = css({ padding: '10px 20px' })
-
-/** `30. 11. 2026, 21:14`, the history's time (`20l`). */
-export function historyTime(instant: Temporal.Instant): string {
-  return `${calendarDate(instant)}, ${clockTime(instant)}`
-}

@@ -10,6 +10,7 @@ import {
   donationAccounts,
   donationDetails,
   type DonationDetailsRow,
+  limitEvents,
   requestOutcomes,
   requests,
 } from './schema.generated.ts'
@@ -76,6 +77,10 @@ export function createDonationStore(database: Database): DonationStore {
           /* What `/sent` would still tell the donor's browser names the address and the year. */
           await transaction.deleteMany(requestOutcomes, {
             where: { contact_email: request.contact_email, donation_year: details?.year ?? null },
+          })
+          /* The codes sent to the address, which their limit counts for an hour. */
+          await transaction.deleteMany(limitEvents, {
+            where: { key: request.contact_email, kind: 'code' },
           })
           await transaction.deleteMany(requests, { where })
           return true

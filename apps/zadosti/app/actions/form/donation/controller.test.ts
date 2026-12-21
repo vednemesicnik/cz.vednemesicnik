@@ -18,12 +18,14 @@ import {
   DONATION_GROUP,
   donationForm,
   type DonationsApp,
+  isInFiles,
   JANA,
   JANA_DATA,
   lastCodeTo,
   ORIGIN,
   startDonations,
 } from '../../../fixtures/donations.ts'
+import { sweepUnverified } from '../../../jobs/unverified-sweep.server.ts'
 import { routes } from '../../../routes.ts'
 
 const { donation } = routes.form
@@ -230,12 +232,22 @@ describe('the donor’s form', () => {
     )
   })
 
+  it('draws the year of a form open over New Year again, chosen', async () => {
+    let year = String(Number(JANA.year) - 3)
+    let answer = await zadosti
+      .donorBrowser()
+      .post(donation.create.href(), donationForm({ city: '', year }))
+    assert.equal(answer.status, 422)
+    assert.match(await textOf(answer), new RegExp(`<input(?=[^>]*value="${year}")(?=[^>]*checked)`))
+  })
+
   it('deletes an unverified donation with all it holds once its day is over', async () => {
     let browser = zadosti.donorBrowser()
     await browser.post(donation.create.href(), donationForm({ email: 'nikdy@external.test' }))
     let where = { where: { contact_email: 'nikdy@external.test' } }
     let request = await zadosti.database.findOne(requests, where)
-    await zadosti.database.deleteMany(requests, where)
+    await sweepUnverified(zadosti.database, Temporal.Now.instant().add({ hours: 25 }))
+    assert.equal(await zadosti.database.count(requests, where), 0)
     assert.equal(
       await zadosti.database.count(donationDetails, { where: { request_id: request!.id } }),
       0,
@@ -244,6 +256,15 @@ describe('the donor’s form', () => {
       sql`SELECT id FROM codes WHERE request_id = ${request!.id}`,
     )
     assert.deepEqual(left.rows, [])
+    assert.equal(await isInFiles(zadosti, 'nikdy@external.test'), false)
+  })
+
+  it('leaves no address in the file once only its limit’s counter was left to sweep', async () => {
+    let address = 'pozdeji@external.test'
+    await zadosti.donorBrowser().post(donation.create.href(), donationForm({ email: address }))
+    await zadosti.database.deleteMany(requests, { where: { contact_email: address } })
+    await sweepUnverified(zadosti.database, Temporal.Now.instant().add({ hours: 25 }))
+    assert.equal(await isInFiles(zadosti, address), false)
   })
 })
 

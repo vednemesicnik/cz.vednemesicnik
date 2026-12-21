@@ -122,13 +122,13 @@ export function DonationPage(handle: Handle<DonationPageProps>) {
       attributes: {
         autocomplete:
           | 'address-level2'
+          | 'address-line1'
           | 'bday'
           | 'email'
           | 'family-name'
           | 'given-name'
           | 'organization'
           | 'postal-code'
-          | 'street-address'
         hint?: RemixNode
         inputMode?: 'numeric'
         label: string
@@ -226,7 +226,7 @@ export function DonationPage(handle: Handle<DonationPageProps>) {
                 value={values?.companyNumber ?? ''}
               />
             </DonorFields>
-            {field('street', { autocomplete: 'street-address', label: tied`Ulice a číslo` })}
+            {field('street', { autocomplete: 'address-line1', label: tied`Ulice a číslo` })}
             <div mix={addressStyle}>
               {field('postalCode', {
                 autocomplete: 'postal-code',

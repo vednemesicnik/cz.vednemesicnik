@@ -81,10 +81,19 @@ export function oneAtATime<T>(database: Database, run: () => Promise<T>): Promis
 
 /**
  * Empties the write-ahead log into the database's file, so nothing deleted before stays in the
- * log's older pages. Call it inside `oneAtATime`, after the transaction that deleted.
+ * log's older pages, nor in the file's. Call it inside `oneAtATime`, after the transaction that
+ * deleted.
+ *
+ * SQLite does not fail when another connection is reading the file, it only answers that the log
+ * was busy; that is logged, and an app that promises the deletion calls this again on a schedule.
+ *
+ * @returns Whether the log is empty.
  */
-export async function clearWriteAheadLog(database: Database): Promise<void> {
-  await database.exec(sql`PRAGMA wal_checkpoint(TRUNCATE)`)
+export async function clearWriteAheadLog(database: Database): Promise<boolean> {
+  let result = await database.exec(sql`PRAGMA wal_checkpoint(TRUNCATE)`)
+  let isCleared = result.rows?.[0]?.['busy'] !== 1
+  if (!isCleared) console.warn('[database] the write-ahead log is in use and was not emptied')
+  return isCleared
 }
 
 /**

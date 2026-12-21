@@ -20,7 +20,7 @@ import {
   noticeAddressOf,
   type RequestKind,
 } from '../../../domain/request-kinds.ts'
-import { calendarDate, clockTime } from '../../../domain/time.ts'
+import { historyTime } from '../../../domain/time.ts'
 import type { AdminFrame } from '../../../ui/admin-frame.ts'
 import { DETAIL_COLUMN } from '../../../ui/detail-column.ts'
 import { Layout } from '../../../ui/layout/component.tsx'
@@ -192,10 +192,6 @@ function NoticeAddress(
       </SettingsRowValue>
     )
   }
-}
-
-function historyTime(instant: Temporal.Instant): string {
-  return `${calendarDate(instant)}, ${clockTime(instant)}`
 }
 
 /**

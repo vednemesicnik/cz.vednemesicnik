@@ -39,7 +39,7 @@ import {
   ACCOUNT_ROLE_LABELS,
 } from '../../../domain/request-form.ts'
 import type { RequestKind } from '../../../domain/request-kinds.ts'
-import { calendarDate, clockTime } from '../../../domain/time.ts'
+import { calendarDate, clockTime, historyTime } from '../../../domain/time.ts'
 import { routes } from '../../../routes.ts'
 import type { AdminFrame } from '../../../ui/admin-frame.ts'
 import { FAILED_MAIL_TEXT } from '../../../ui/failed-mail-text.ts'
@@ -53,7 +53,6 @@ import {
   endSlotStyle,
   factsStyle,
   historyBoxStyle,
-  historyTime,
   messageStyle,
   metaStyle,
   stepsStyle,

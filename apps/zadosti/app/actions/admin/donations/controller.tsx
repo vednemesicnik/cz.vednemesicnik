@@ -16,6 +16,7 @@ import { requireDecider } from '../../../middleware/auth.server.ts'
 import { routes } from '../../../routes.ts'
 import { listHref } from '../requests/list-href.ts'
 import type { AllowedRequest, PageContext, RequestAccess } from '../requests/request-access.tsx'
+import { createDecisionQueue } from './decision-queue.ts'
 import type { DonationPages } from './pages.tsx'
 
 export type DonationsControllerDependencies = {
@@ -26,7 +27,7 @@ export type DonationsControllerDependencies = {
   /** The mail service of `zadosti@`, for the e-mail about an ended request. */
   mailer: Mailer
   pages: DonationPages
-  requests: Pick<RequestStore, 'findVerified' | 'recordMailFailed'>
+  requests: Pick<RequestStore, 'recordMailFailed'>
 }
 
 const SENT_TOAST: PageToast = { message: tied`Žádost je smazaná.`, tone: 'neutral' }
@@ -58,6 +59,8 @@ export default function createDonationsController({
   pages,
   requests,
 }: DonationsControllerDependencies) {
+  let oneDecisionAtATime = createDecisionQueue()
+
   /** The donation request at the address; `notFound` for a request of another kind. */
   async function allowedDonation(
     context: PageContext,
@@ -95,11 +98,13 @@ export default function createDonationsController({
 
       markSent: {
         middleware: [requireDecider()],
-        async handler(context) {
-          let found = await decidedDonation(context)
-          if (found instanceof Response) return found
-          let isDeleted = await donations.deleteWaiting(found.id)
-          return backToQueue(context, isDeleted ? SENT_TOAST : ALREADY_DECIDED_TOAST)
+        handler(context) {
+          return oneDecisionAtATime(context.params.id, async () => {
+            let found = await decidedDonation(context)
+            if (found instanceof Response) return found
+            let isDeleted = await donations.deleteWaiting(found.id)
+            return backToQueue(context, isDeleted ? SENT_TOAST : ALREADY_DECIDED_TOAST)
+          })
         },
       },
 
@@ -123,41 +128,40 @@ export default function createDonationsController({
        */
       end: {
         middleware: [requireDecider()],
-        async handler(context) {
-          let found = await decidedDonation(context)
-          if (found instanceof Response) return found
-          let { id, request } = found
-          let form = parseDeclineForm(context.get(FormData) as FormData)
-          if (hasErrors(form.errors)) {
-            return pages.request(context, id, {
-              dialog: { form, isUnsent: false, kind: 'end' },
-              status: 422,
-            })
-          }
-          let donation = await donations.find(id)
-          if (donation === null) return backToQueue(context, ALREADY_DECIDED_TOAST)
-
-          let result = await mailer(
-            donationEndedEmail({
-              reason: form.values.reason,
-              replyTo: donationsMailbox(domain),
-              requestId: id,
-              to: request.contactEmail,
-              year: donation.year,
-            }),
-          )
-          if (!result.ok) {
-            await requests.recordMailFailed(id, 'ended', now())
-            if ((await requests.findVerified(id)) === null) {
-              return backToQueue(context, ALREADY_DECIDED_TOAST)
+        handler(context) {
+          return oneDecisionAtATime(context.params.id, async () => {
+            let found = await decidedDonation(context)
+            if (found instanceof Response) return found
+            let { id, request } = found
+            let form = parseDeclineForm(context.get(FormData) as FormData)
+            if (hasErrors(form.errors)) {
+              return pages.request(context, id, {
+                dialog: { form, isUnsent: false, kind: 'end' },
+                status: 422,
+              })
             }
-            return pages.request(context, id, {
-              dialog: { form, isUnsent: true, kind: 'end' },
-              status: 200,
-            })
-          }
-          let isDeleted = await donations.deleteWaiting(id)
-          return backToQueue(context, isDeleted ? ENDED_TOAST : ALREADY_DECIDED_TOAST)
+            let donation = await donations.find(id)
+            if (donation === null) return backToQueue(context, ALREADY_DECIDED_TOAST)
+
+            let result = await mailer(
+              donationEndedEmail({
+                reason: form.values.reason,
+                replyTo: donationsMailbox(domain),
+                requestId: id,
+                to: request.contactEmail,
+                year: donation.year,
+              }),
+            )
+            if (!result.ok) {
+              await requests.recordMailFailed(id, 'ended', now())
+              return pages.request(context, id, {
+                dialog: { form, isUnsent: true, kind: 'end' },
+                status: 200,
+              })
+            }
+            await donations.deleteWaiting(id)
+            return backToQueue(context, ENDED_TOAST)
+          })
         },
       },
     },

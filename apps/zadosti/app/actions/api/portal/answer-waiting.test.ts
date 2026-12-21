@@ -11,6 +11,7 @@ import { after, describe, it } from 'remix/test'
 import { type OpenDatabase, openDatabase } from '../../../data/database.server.ts'
 import { requests } from '../../../data/schema.generated.ts'
 import type { Environment } from '../../../environment.server.ts'
+import { askForConfirmation, startDonations, TOMAS } from '../../../fixtures/donations.ts'
 import { routes } from '../../../routes.ts'
 import { createZadosti, type Zadosti } from '../../../zadosti.server.ts'
 
@@ -146,6 +147,28 @@ describe('the answer to Portál (POST /api/v1/portal/waiting)', () => {
       }
     } finally {
       await app.close()
+    }
+  })
+
+  it('tells the donations’ group how many donors wait, and the administrator nothing', async () => {
+    let donations = await startDonations({ environment: { SOURCE_SECRET_PORTAL: SECRET } })
+    try {
+      await askForConfirmation(donations)
+      let [card, ...others] = await cardsOf(await ask(donations.app, TOMAS.email))
+      assert.deepEqual(others, [])
+      let { count, href, kind } = card as Record<string, unknown>
+      /* `donations` is the card's name in Portál's catalogue. */
+      assert.deepEqual(
+        { count, href, kind },
+        { count: 1, href: `${ORIGIN}/requests?kind=donation`, kind: 'donations' },
+      )
+      let administrator = await cardsOf(await ask(donations.app, MARIE))
+      assert.deepEqual(
+        administrator.map((each) => (each as { kind: string }).kind),
+        ['requests'],
+      )
+    } finally {
+      await donations.stop()
     }
   })
 

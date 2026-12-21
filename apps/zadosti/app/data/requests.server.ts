@@ -7,7 +7,7 @@ import type { Donation } from '../domain/donation-form.ts'
 import type { AccountRole } from '../domain/request-form.ts'
 import { type DecidedState, requestStateOf, type RequestState } from '../domain/request-state.ts'
 import { optionalInstant, stamp } from '../domain/time.ts'
-import { clearWriteAheadLog, oneAtATime } from '@vednemesicnik/server-kit/database.server.ts'
+import { oneAtATime } from '@vednemesicnik/server-kit/database.server.ts'
 import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 import { readRow, readTableRows } from '@vednemesicnik/server-kit/row-reader.server.ts'
 import { createDonation } from './donations.server.ts'
@@ -426,13 +426,6 @@ export function createRequestStore(database: Database): RequestStore {
     return id
   }
 
-  /** Runs a sweep's deletion and leaves nothing of its rows in the write-ahead log. */
-  async function deleteForGood(run: () => Promise<{ affectedRows: number }>): Promise<number> {
-    let { affectedRows } = await run()
-    if (affectedRows > 0) await clearWriteAheadLog(database)
-    return affectedRows
-  }
-
   return {
     addCode(requestId, codeHash, at) {
       return oneAtATime(database, () => createCode(database, requestId, codeHash, at))
@@ -716,14 +709,16 @@ export function createRequestStore(database: Database): RequestStore {
           lt(requests.done_at, stamp(before)),
           and(isNull(requests.done_at), lt(requests.declined_at, stamp(before))),
         )
-        return deleteForGood(() => database.deleteMany(requests, { where: decidedBefore }))
+        let { affectedRows } = await database.deleteMany(requests, { where: decidedBefore })
+        return affectedRows
       })
     },
 
     sweepOutcomes(before) {
       return oneAtATime(database, async () => {
         let keptBefore = lt(requestOutcomes.created_at, stamp(before))
-        return deleteForGood(() => database.deleteMany(requestOutcomes, { where: keptBefore }))
+        let { affectedRows } = await database.deleteMany(requestOutcomes, { where: keptBefore })
+        return affectedRows
       })
     },
 
@@ -733,7 +728,8 @@ export function createRequestStore(database: Database): RequestStore {
           isNull(requests.verified_at),
           lt(requests.created_at, stamp(before)),
         )
-        return deleteForGood(() => database.deleteMany(requests, { where: unverifiedBefore }))
+        let { affectedRows } = await database.deleteMany(requests, { where: unverifiedBefore })
+        return affectedRows
       })
     },
 

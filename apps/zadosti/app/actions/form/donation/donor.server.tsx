@@ -97,6 +97,12 @@ export function createDonor(dependencies: DonorDependencies) {
     },
   })
 
+  /** The years offered, with the one the donor chose before New Year took it from them. */
+  function yearsToDraw(chosen: number | undefined): readonly number[] {
+    let years = donationYears(now())
+    return chosen === undefined || years.includes(chosen) ? years : [...years, chosen]
+  }
+
   function formPage(
     context: AppContext,
     props: {
@@ -120,7 +126,7 @@ export function createDonor(dependencies: DonorDependencies) {
         formKey={props.formKey}
         refusal={props.refusal ?? null}
         values={props.values}
-        years={donationYears(now())}
+        years={yearsToDraw(props.values?.year)}
       />,
       status,
     )

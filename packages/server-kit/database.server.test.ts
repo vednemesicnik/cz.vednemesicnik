@@ -1,6 +1,7 @@
 import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { DatabaseSync } from 'node:sqlite'
 import { type Database, type DataManipulationResult, sql } from 'remix/data-table'
 import { describe, it } from 'remix/test'
 
@@ -50,6 +51,31 @@ describe('openDatabase', () => {
       await clearWriteAheadLog(database)
       assert.equal(await isInFiles(), false)
     } finally {
+      await close()
+      await rm(directory, { force: true, recursive: true })
+    }
+  })
+
+  it('says when somebody else’s read kept the write-ahead log', async (testContext) => {
+    let directory = await mkdtemp(join(tmpdir(), 'server-kit-busy-'))
+    let path = join(directory, 'app.sqlite')
+    let { close, database } = openDatabase(path, { isErasingDeleted: true })
+    let reader = new DatabaseSync(path)
+    let warnings = testContext.mock.method(console, 'warn', () => {})
+
+    try {
+      await database.exec(sql`CREATE TABLE notes (id INTEGER PRIMARY KEY, text TEXT)`)
+      reader.exec('BEGIN')
+      reader.prepare('SELECT * FROM notes').all()
+      await database.exec(sql`INSERT INTO notes (text) VALUES ('Květná 12')`)
+      await database.exec(sql`PRAGMA busy_timeout = 1`)
+      assert.equal(await clearWriteAheadLog(database), false)
+      assert.equal(warnings.mock.calls.length, 1)
+
+      reader.exec('COMMIT')
+      assert.equal(await clearWriteAheadLog(database), true)
+    } finally {
+      reader.close()
       await close()
       await rm(directory, { force: true, recursive: true })
     }

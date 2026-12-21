@@ -263,7 +263,7 @@ The wording goes through the copywriter (`/ask-copy`) once the canvas draws it.
 | ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Name                                                   | first and last name, each up to 60 characters                                                                                                      |
 | Message for the administrator, or a donor's note       | plain text, up to 1 000 characters                                                                                                                 |
-| A donation's year                                      | one of the last three that are over, by the clock in Prague                                                                                        |
+| A donation's year                                      | one of the last three that are over, by the clock in Prague; a form open over New Year may still send its oldest one                               |
 | A donation's accounts                                  | 1 to 10, each once                                                                                                                                 |
 | A donor's company name, street; town                   | up to 200 characters; up to 100                                                                                                                    |
 | Code                                                   | 8 characters, valid 15 minutes, 5 attempts; only the newest counts                                                                                 |

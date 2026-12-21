@@ -1,14 +1,12 @@
-import { readdir, readFile } from 'node:fs/promises'
-import { dirname, join } from 'node:path'
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import type { TestBrowser } from '@vednemesicnik/server-kit/fixtures/test-browser.ts'
+import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 import { afterEach, beforeEach, describe, it } from 'remix/test'
 
 import {
   codes,
   donationAccounts,
   donationDetails,
-  limitEvents,
   requestEvents,
   requestOutcomes,
   requests,
@@ -16,6 +14,7 @@ import {
 import {
   askForConfirmation,
   type DonationsApp,
+  isInFiles,
   JANA,
   MARIE,
   startDonations,
@@ -52,15 +51,6 @@ const NOTHING = {
   request_events: 0,
   request_outcomes: 0,
   requests: 0,
-}
-
-/** Whether the database's file or its log still holds `text`. */
-async function isInFiles({ databasePath }: DonationsApp, text: string): Promise<boolean> {
-  let directory = dirname(databasePath)
-  for (let name of await readdir(directory)) {
-    if ((await readFile(join(directory, name))).includes(text)) return true
-  }
-  return false
 }
 
 describe('the donations’ queue', () => {
@@ -150,8 +140,6 @@ describe('the donations’ queue', () => {
 
   it('deletes everything once the confirmation is marked as sent, from the file too', async () => {
     assert.equal(await isInFiles(zadosti, 'Novotn'), true)
-    /* The limit of codes per address holds the address for its own hour, which is over. */
-    await zadosti.database.deleteMany(limitEvents, { where: { kind: 'code' } })
     let sentBefore = zadosti.mailer.sent.length
     let dialog = await textOf(await tomas.get(askSent.href({ id })))
     assert.match(dialog, /role="dialog"|<dialog/)
@@ -216,10 +204,12 @@ describe('the donations’ queue', () => {
   })
 
   it('sends one e-mail when two people end the request at once', async () => {
+    let colleague = await zadosti.signedIn(TOMAS)
+    let _csrf = await colleague.csrfToken(QUEUE)
     let sentBefore = zadosti.mailer.sent.length
     let responses = await Promise.all([
       post(tomas, end.href({ id }), { reason: REASON }),
-      post(tomas, end.href({ id }), { reason: REASON }),
+      colleague.post(end.href({ id }), { _csrf, reason: 'Pošlete nám prosím datum platby.' }),
     ])
     assert.deepEqual(
       responses.map((response) => response.status),
@@ -227,6 +217,61 @@ describe('the donations’ queue', () => {
     )
     assert.equal(zadosti.mailer.sent.length, sentBefore + 1)
     assert.deepEqual(await requestRows(zadosti), NOTHING)
+    /* Only the one whose reason went is told so. */
+    let queues = await Promise.all(
+      [tomas.get(QUEUE), colleague.get(QUEUE)].map(async (page) => textOf(await page)),
+    )
+    let isFirstMailed = zadosti.mailer.sent.at(-1)!.htmlBody.includes(REASON)
+    assert.match(queues[isFirstMailed ? 0 : 1]!, /E-mail byl odeslán a žádost je smazaná\./)
+    assert.match(queues[isFirstMailed ? 1 : 0]!, /Žádost už je vyřízená\./)
+  })
+
+  it('holds a colleague’s decision until the e-mail of the first is through', async () => {
+    let colleague = await zadosti.signedIn(TOMAS)
+    let _csrf = await colleague.csrfToken(QUEUE)
+    zadosti.mailer.slow(true)
+    let ending = post(tomas, end.href({ id }), { reason: REASON })
+    await new Promise((resolve) => setTimeout(resolve, 200))
+    let marked = await colleague.post(markSent.href({ id }), { _csrf })
+    assert.equal(marked.status, 303)
+    assert.match(await textOf(await colleague.get(QUEUE)), /Žádost už je vyřízená\./)
+    await ending
+    assert.match(await textOf(await tomas.get(QUEUE)), /E-mail byl odeslán a žádost je smazaná\./)
+  })
+
+  it('lets the held decision through when the e-mail failed', async () => {
+    let colleague = await zadosti.signedIn(TOMAS)
+    let _csrf = await colleague.csrfToken(QUEUE)
+    zadosti.mailer.slow(true)
+    zadosti.mailer.fail(true)
+    let ending = post(tomas, end.href({ id }), { reason: REASON })
+    await new Promise((resolve) => setTimeout(resolve, 200))
+    let marked = await colleague.post(markSent.href({ id }), { _csrf })
+    assert.equal(marked.status, 303)
+    assert.match(await textOf(await colleague.get(QUEUE)), /Žádost je smazaná\./)
+    assert.equal((await ending).status, 200)
+    assert.deepEqual(await requestRows(zadosti), NOTHING)
+  })
+
+  it('leaves an account request alone, and does not say there is one', async () => {
+    let account = newRowId()
+    await zadosti.database.create(requests, {
+      account_role: 'member',
+      contact_email: 'petr.maly@external.test',
+      created_at: '2026-12-15T09:14:00.000Z',
+      first_name: 'Petr',
+      id: account,
+      kind: 'account',
+      last_name: 'Malý',
+      verified_at: '2026-12-15T09:14:00.000Z',
+    })
+    let sentBefore = zadosti.mailer.sent.length
+    for (let path of [markSent.href({ id: account }), end.href({ id: account })]) {
+      assert.equal((await post(tomas, path, { reason: REASON })).status, 303)
+      assert.match(await textOf(await tomas.get(QUEUE)), /Žádost už je vyřízená\./)
+    }
+    assert.notEqual(await zadosti.database.find(requests, account), null)
+    assert.equal(zadosti.mailer.sent.length, sentBefore)
   })
 
   it('leaves the donor’s other requests alone', async () => {

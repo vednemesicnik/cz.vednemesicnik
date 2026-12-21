@@ -156,14 +156,15 @@ the one-time key, `no-store` and the refusal of a cross-site `POST`. What is its
 - **The notice e-mail carries the year and a link only.** It goes to a group, so a copy lands in
   every member's inbox, where the app cannot delete it. It has no Reply-To.
 - **Deciding deletes.** Marking a request as sent, or ending it, deletes the request with its codes,
-  history, details and accounts, and the outcome kept for the donor's browser, in one transaction.
+  history, details and accounts, the outcome kept for the donor's browser and the count of codes sent
+  to the address, in one transaction.
   The app asks first and says that it cannot be taken back.
 - **The database file keeps no deleted row.** It is opened with `secure_delete`, which overwrites
-  one, and the write-ahead log is emptied after each such deletion. The limits' counters still hold
-  the contact address until their 24 hours pass.
+  one, and the write-ahead log is emptied after each such deletion and every hour. The one trace of
+  a donor left is the IP address among the limits' counters, tied to nothing, for its 24 hours.
 - **The uploaded backups leave the donation requests out**, because the bucket keeps a backup for
   two years: `scripts/backup-database.sh` deletes them, the outcomes and the limits' counters from
-  its copy and vacuums it. Its test reads the packed file for a donor's data. The volume's daily
+  its copy, with `secure_delete` on. Its test reads the packed file for a donor's data. The volume's daily
   snapshots on Fly are the one copy left, 5 days, and the form tells the donor so.
 - **A waiting request is not deleted by itself.** It waits until somebody decides it, and Portál's
   card and the panel's count show the group how many do.

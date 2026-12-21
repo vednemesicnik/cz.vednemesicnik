@@ -275,12 +275,14 @@ is.
 
 A donation request is deleted when it is decided, and three things make the deletion whole:
 
-- **one transaction** deletes the request, whose codes, history, details and accounts cascade, and
-  the outcome kept for the donor's browser (`app/data/donations.server.ts`);
+- **one transaction** deletes the request, whose codes, history, details and accounts cascade, the
+  outcome kept for the donor's browser and the count of codes sent to the address
+  (`app/data/donations.server.ts`);
 - **the file keeps no trace**: the database is opened with `isErasingDeleted` (SQLite's
-  `secure_delete`), so a deleted row is overwritten, and the write-ahead log is emptied after it;
+  `secure_delete`), so a deleted row is overwritten, and the write-ahead log is emptied after it
+  and by the hourly sweep, which also finishes for a deletion that found the log in use;
 - **the uploaded backups never had it**: `scripts/backup-database.sh` deletes the donation requests,
-  the outcomes and the limits' counters from the temporary copy and vacuums it before it is packed
+  the outcomes and the limits' counters from the temporary copy, with `secure_delete` on, before it is packed
   ([docs/\_manual-database-backup.md](../../../docs/_manual-database-backup.md)). A restore from the
   bucket comes back without the waiting ones, and those donors have to ask again.
 
@@ -412,9 +414,17 @@ sequenceDiagram
 ```
 
 The e-mail that ends a request goes before the deletion, the one place where mail comes first: what
-it needs is what gets deleted. Its key is the request's, so two people who end one request, or a
-lost answer, make one e-mail. An action of one kind answers 404 on another kind's request, and one
-that finds the request gone leads to the queue with _Žádost už je vyřízená_.
+it needs is what gets deleted. Decisions on one request run one after another
+(`donations/decision-queue.ts`), so a colleague who decides while the e-mail is on its way waits for
+it, and then finds the request gone or, when the e-mail failed, still waiting. The e-mail's key is the
+request's, so a lost answer makes no second e-mail. One limit comes with it: when the mail service
+took the e-mail but its answer was lost, a reason rewritten for the next attempt is not mailed, and
+the donor keeps the first one.
+
+An action of the account answers 404 on a donation request. An action of the donation leads whoever
+decides donations to the queue with _Žádost už je vyřízená_, whether the request is gone or is of
+another kind: the two must look alike, so nobody learns of a request they do not decide. Everybody
+else gets 404.
 
 ## The status API
 
@@ -557,11 +567,11 @@ too and Schůzky will ([#1168](https://github.com/vednemesicnik/cz.vednemesicnik
 
 All in the app's process:
 
-| Work                | When        | Does                                                                                                                                                                 |
-| ------------------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Unverified requests | every hour  | deletes requests not verified within 24 hours, and their codes, the limits' counters older than 24 hours, and the outcomes kept for a lost answer older than an hour |
-| Retention           | every night | deletes decided account requests 6 months after the decision (product decision 7); a decided donation request is gone already                                        |
-| Expired sessions    | every night | deletes them                                                                                                                                                         |
+| Work                | When        | Does                                                                                                                                                                                                   |
+| ------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Unverified requests | every hour  | deletes requests not verified within 24 hours, and their codes, the limits' counters older than 24 hours, and the outcomes kept for a lost answer older than an hour; then empties the write-ahead log |
+| Retention           | every night | deletes decided account requests 6 months after the decision (product decision 7); a decided donation request is gone already                                                                          |
+| Expired sessions    | every night | deletes them                                                                                                                                                                                           |
 
 No Apps Script job talks to Žádosti.
 

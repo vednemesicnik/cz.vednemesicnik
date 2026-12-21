@@ -21,9 +21,9 @@ deleted row's bytes in its file and in the write-ahead log, and the volume's sna
 - **The e-mail that ends a request goes before the deletion**, under a key of the request, since the
   deletion takes what the e-mail says. Mail that is not taken deletes nothing.
 - **The uploaded backups leave donation requests out.** `scripts/backup-database.sh` deletes them,
-  the kept outcomes and the limits' counters from its copy and vacuums it.
+  the kept outcomes and the limits' counters from its copy, with `secure_delete` on.
 - **The live file keeps no deleted row**: the server kit's `isErasingDeleted` turns on SQLite's
-  `secure_delete`, and the write-ahead log is emptied after each such deletion. The volume's daily
+  `secure_delete`, and the write-ahead log is emptied after each such deletion and every hour. The volume's daily
   snapshots, 5 days, are the only copy left, and the form tells the donor so.
 - **The form opens with its group.** Every path under `/form/donation` answers 404 until the
   administrator sets the kind's group in Settings, so the kind has no `isUnreleased()` gate.

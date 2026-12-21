@@ -122,7 +122,22 @@ describe('the donor’s form', () => {
     assert.equal(parse({ year: '2026' }).outcome, 'refused')
     assert.equal(parse({ donorType: 'foundation' }).outcome, 'refused')
     assert.equal(parse({ account: Array(11).fill('') }).outcome, 'refused')
-    assert.equal(parse({ account: ['1'.repeat(201)] }).outcome, 'refused')
+    assert.equal(parse({ year: '2021' }).outcome, 'refused')
+  })
+
+  it('takes the year a form drawn before New Year still offered', () => {
+    let parsed = parse({ year: '2022' })
+    assert.ok(parsed.outcome === 'valid')
+    assert.equal(parsed.donation.year, 2022)
+  })
+
+  it('names a text pasted into a number’s field instead of refusing the form', () => {
+    let pasted = 'Dobrý den, '.repeat(30)
+    assert.deepEqual(errorsOf({ account: [pasted], birthDate: pasted, postalCode: pasted }), {
+      accounts: new Map([[0, 'format']]),
+      birthDate: 'format',
+      postalCode: 'format',
+    })
   })
 
   it('draws a stored donation again as it can be sent', () => {

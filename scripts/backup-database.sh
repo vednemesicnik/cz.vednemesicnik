@@ -50,7 +50,8 @@ FLY_APP="${FLY_APP:-cz-vednemesicnik}"
 # Žádosti's backup leaves the donation requests out: they are deleted once decided, which a copy
 # kept for 2 years would undo, so only the volume's own snapshots (5 days) ever hold them. They go
 # from the temporary copy, never from the live file, with what else names a donor (the outcomes a
-# browser may still ask for, the addresses the limits count), and VACUUM drops their free pages.
+# browser may still ask for, the addresses the limits count), and secure_delete overwrites what the
+# deleted rows left in the pages. No VACUUM: it may renumber the rowids a restore relies on.
 # The kind is spelled by its characters, "donation", because the payload travels inside single
 # quotes and so cannot hold a quoted SQL string.
 # The EXIT trap (0, dash-portable) removes the plaintext snapshots even on failure so
@@ -64,13 +65,13 @@ PORTAL=/tmp/backup-$$-portal.db
 trap "rm -f $WEB $WEB.gz $PUBLIKACE $PUBLIKACE.gz $ZADOSTI $ZADOSTI.gz $ZADOSTI-wal $ZADOSTI-shm $SCHUZKY $SCHUZKY.gz $PORTAL $PORTAL.gz" 0
 STAMP=$(date +%F-%H%M%S)
 WITHOUT_DONATIONS="PRAGMA foreign_keys = ON;
+PRAGMA secure_delete = ON;
 DELETE FROM requests WHERE kind = char(100, 111, 110, 97, 116, 105, 111, 110);
 DELETE FROM request_outcomes;
-DELETE FROM limit_events;
-VACUUM;"
+DELETE FROM limit_events;"
 backup() {
   sqlite3 "$1" ".backup $2"
-  if [ -n "$4" ]; then sqlite3 -bail "$2" "$4"; fi
+  if [ -n "$4" ]; then sqlite3 -bail "$2" "$4" >/dev/null; fi
   gzip -f "$2"
   gzip -t "$2.gz"
   object-store put "$2.gz" "$3"

@@ -18,7 +18,7 @@ import type { Donation, Donor } from '../../../domain/donation-form.ts'
 import { DONOR_TYPE_LABELS, donorAddress, donorName } from '../../../domain/donation-words.ts'
 import { shownBankAccount } from '../../../domain/public/bank-account.ts'
 import { DONATION_KIND } from '../../../domain/request-kinds.ts'
-import { calendarDate } from '../../../domain/time.ts'
+import { calendarDate, historyTime } from '../../../domain/time.ts'
 import { routes } from '../../../routes.ts'
 import type { AdminFrame } from '../../../ui/admin-frame.ts'
 import { Fact } from '../../../ui/fact/component.tsx'
@@ -32,7 +32,6 @@ import {
   endSlotStyle,
   factsStyle,
   historyBoxStyle,
-  historyTime,
   messageStyle,
   stepsStyle,
 } from '../../../ui/request-detail-style.ts'
