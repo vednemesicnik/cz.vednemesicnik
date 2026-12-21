@@ -6,7 +6,7 @@ import { invitees, notices, type NoticesRow, people } from './schema.generated.t
 
 /* The rows a test needs in number before a limit is reached: a day of e-mails, a full meeting. */
 
-/** Writes `count` e-mails that left for the meeting `key` at `at`, to its first invitee. */
+/** Writes `count` e-mails that left for the meeting `key` at `at`, to one of its invitees. */
 export async function insertSentNotices(
   database: Database,
   sent: {

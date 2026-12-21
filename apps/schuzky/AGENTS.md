@@ -262,7 +262,8 @@ typecheck and fails when it runs; `where: lt(meetings.created_at, …)` is the o
 
 **A left join's columns are typed as never `null`**, so one stays in SQL and `readRow()` reads it.
 
-**`updateMany` and `deleteMany` refuse a `where` that holds for every row**, as `where: {}` does.
+**`updateMany` and `deleteMany` refuse an empty `where`**, as `where: {}` is, and only when they run.
+A condition that every row happens to meet is not refused.
 
 **`update` throws when the row is gone; `updateMany` changes nothing.** What may meet a row a job or
 another request has taken meanwhile uses `updateMany`.

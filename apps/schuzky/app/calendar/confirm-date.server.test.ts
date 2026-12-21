@@ -460,6 +460,17 @@ describe('confirming a date', () => {
     )
   })
 
+  it('refuses to show an event made with no time it was made at', async () => {
+    let { key, slots } = await created()
+    await confirmation.confirm({ at: AT, hasMeet: true, key, slotId: slots[0]! })
+    await opened!.database.updateMany(
+      calendarEvents,
+      { created_at: null },
+      { where: { meeting_key: key } },
+    )
+    await assert.rejects(meetings.find(key, AT), /no time it was made at/)
+  })
+
   it('chooses event ids Google takes: 32 characters of base32hex', () => {
     for (let index = 0; index < 50; index += 1) {
       assert.match(newEventId(), /^[0-9a-v]{32}$/)
