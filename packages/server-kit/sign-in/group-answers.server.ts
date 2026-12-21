@@ -119,7 +119,7 @@ export function createGroupAnswers(
     }
 
     /* A map iterates in the order of insertion, and setting a key it has keeps its place: deleted
-       first, the first key is always the oldest answer. */
+       first, the first key is always the answer that came the longest ago. */
     kept.delete(key)
     if (kept.size >= PRUNE_AT) {
       for (let [other, entry] of kept) {

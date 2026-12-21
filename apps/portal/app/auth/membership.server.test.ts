@@ -71,12 +71,12 @@ describe('the membership of whoever keeps working', () => {
 
   it('loses a section left meanwhile, after 10 minutes at the latest', async () => {
     for (let pause of [RECHECK_AHEAD, SETTLED_TTL]) {
-      let left = false
+      let hasLeft = false
       let page = groupsOver(async (_email, group) =>
-        left && group === 'web@vednemesicnik.test' ? NOT_MEMBER : MEMBER,
+        hasLeft && group === 'web@vednemesicnik.test' ? NOT_MEMBER : MEMBER,
       )
       await page.opened()
-      left = true
+      hasLeft = true
       page.later(pause)
       if (pause === RECHECK_AHEAD) {
         await page.opened()
