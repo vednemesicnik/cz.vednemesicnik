@@ -241,10 +241,8 @@ database. Nothing inside it waits on another call of it, nor on anything but the
 data-table's `find`, `create`, `update` and `query(…)`, and a test sets its rows up with
 `database.create(<table>, …)`. `sql` is for what the builder has no words for (`ORDER BY rowid`,
 `NOT EXISTS`), its rows read with `readTableRows()` or `readRow()` from the server kit's
-`row-reader.server.ts`. The file is written by `pnpm db:types`, never edited. The stores of
-the users, both lists of groups and the association's calendar do so; those of meetings, votes,
-links, notices and events follow in #1628. The server kit reads its own tables (sessions, limits,
-job runs, the app's account) untyped until #1624.
+`row-reader.server.ts`. The file is written by `pnpm db:types`, never edited. The server kit
+reads its own tables (sessions, limits, job runs, the app's account) untyped until #1624.
 
 **The typecheck reads neither SQL nor what a `create` leaves out.** After a change of the schema,
 search `sql` for the column's name, and give a new required column to every `create` and `upsert`
@@ -252,8 +250,19 @@ of its table: they take a part of a row, so a missing one fails only when it run
 variable first is typed there (`let row: AssociationCalendarRow`), or a column it no longer has
 passes too.
 
+**A table keyed by something else than `id` is read by an object**: `find(meetings, { key })`,
+`find(people, { email })`, and the same for `update` and `delete`. A bare string is for the tables
+whose key is `id`.
+
+**A test's stored boolean is `true`, not `1`.** `assert` compares values of any type, so an
+`assert.equal(event.is_moved, 1)` passes the typecheck and fails when it runs.
+
 **A comparison in `where` is a call, not an object.** `where: { created_at: { lt: … } }` passes the
 typecheck and fails when it runs; `where: lt(meetings.created_at, …)` is the one that works.
+
+**A left join's columns are typed as never `null`**, so one stays in SQL and `readRow()` reads it.
+
+**`updateMany` and `deleteMany` refuse a `where` that holds for every row**, as `where: {}` does.
 
 **`update` throws when the row is gone; `updateMany` changes nothing.** What may meet a row a job or
 another request has taken meanwhile uses `updateMany`.
