@@ -1,8 +1,9 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
-import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
+import { readTableRows } from '@vednemesicnik/server-kit/row-reader.server.ts'
 import { sql } from 'remix/data-table'
 import { after, beforeEach, describe, it } from 'remix/test'
 
+import type { MeetingState } from '../domain/meeting-state.ts'
 import { migrateDatabase, type OpenDatabase, openDatabase } from './database.server.ts'
 import {
   ARCHIVE_PAGE_SIZE,
@@ -14,6 +15,15 @@ import {
   NOTICES_PER_DAY,
 } from './meetings.server.ts'
 import { createNoticeStore } from './notices.server.ts'
+import {
+  guestLinks,
+  meetings as meetingsTable,
+  notices as noticesTable,
+  people as peopleTable,
+  slots,
+  votes,
+} from './schema.generated.ts'
+import { insertSlots } from './slots.server.ts'
 
 /* 23:30 in Prague on 1 December, half an hour before the day turns. */
 const AT = Temporal.Instant.from('2026-12-01T22:30:00Z')
@@ -54,8 +64,10 @@ function meeting(overrides: Partial<NewMeeting> = {}): NewMeeting {
   }
 }
 
-async function rows(query: ReturnType<typeof sql>): Promise<Record<string, unknown>[]> {
-  return (await opened!.database.exec(query)).rows ?? []
+/** What became of each e-mail, in the order they were written. */
+async function noticeStatuses(): Promise<string[]> {
+  let found = await opened!.database.exec(sql`SELECT * FROM notices ORDER BY rowid`)
+  return readTableRows(noticesTable, found).map((notice) => notice.status)
 }
 
 describe('the meetings', () => {
@@ -97,11 +109,7 @@ describe('the meetings', () => {
         [GUEST, true],
       ],
     )
-    let pending = await rows(sql`SELECT status FROM notices ORDER BY rowid`)
-    assert.deepEqual(
-      pending.map((row) => row['status']),
-      ['pending', 'pending'],
-    )
+    assert.deepEqual(await noticeStatuses(), ['pending', 'pending'])
   })
 
   it('keeps a guest’s token only as its SHA-256', async () => {
@@ -112,12 +120,12 @@ describe('the meetings', () => {
     let token = result.invitations.find((invitation) => invitation.isGuest)?.token
     assert.ok(token)
     assert.equal(Buffer.from(token, 'base64url').length, 32)
-    let links = await rows(sql`SELECT token_hash FROM guest_links`)
+    let links = await opened!.database.findMany(guestLinks)
     assert.deepEqual(
-      links.map((row) => row['token_hash']),
+      links.map((row) => row.token_hash),
       [hashToken(token)],
     )
-    let dump = JSON.stringify(await rows(sql`SELECT * FROM guest_links`))
+    let dump = JSON.stringify(links)
     assert.doesNotMatch(dump, new RegExp(token))
     // A domain invitee has no link: they sign in.
     assert.equal(result.invitations.find((invitation) => !invitation.isGuest)?.token, null)
@@ -129,7 +137,7 @@ describe('the meetings', () => {
     let again = await meetings.create({ ...first })
     assert.equal(created.status, 'created')
     assert.deepEqual(again, { key: (created as { key: string }).key, status: 'existing' })
-    assert.equal((await rows(sql`SELECT key FROM meetings`)).length, 1)
+    assert.equal(await opened!.database.count(meetingsTable), 1)
   })
 
   it('refuses the eleventh meeting of a Prague day and takes one after midnight', async () => {
@@ -177,11 +185,7 @@ describe('the meetings', () => {
     let [first, second] = result.invitations
     await notices.mark(first!.noticeId, 'sent')
     await notices.mark(second!.noticeId, 'failed')
-    let statuses = await rows(sql`SELECT status FROM notices ORDER BY rowid`)
-    assert.deepEqual(
-      statuses.map((row) => row['status']),
-      ['sent', 'failed'],
-    )
+    assert.deepEqual(await noticeStatuses(), ['sent', 'failed'])
     assert.ok(await meetings.find(result.key, AT))
   })
 
@@ -196,9 +200,9 @@ describe('the meetings', () => {
         ],
       }),
     )
-    let people = await rows(sql`SELECT email, name FROM people ORDER BY email`)
+    let people = await opened!.database.findMany(peopleTable, { orderBy: ['email', 'asc'] })
     assert.deepEqual(
-      people.map((row) => [row['email'], row['name']]),
+      people.map((row) => [row.email, row.name]),
       [
         [EVA, 'Eva Králová-Nová'],
         [JAKUB, 'Jakub Novák'],
@@ -308,7 +312,7 @@ describe('the votes', () => {
       'unknown-slot',
     )
 
-    await opened!.database.exec(sql`UPDATE meetings SET state = 'pick' WHERE key = ${key}`)
+    await opened!.database.update(meetingsTable, { key }, { state: 'pick' })
     assert.equal(
       await meetings.vote({
         at: AT,
@@ -318,7 +322,7 @@ describe('the votes', () => {
       }),
       'not-voting',
     )
-    assert.equal((await rows(sql`SELECT * FROM votes`)).length, 0)
+    assert.equal(await opened!.database.count(votes), 0)
   })
 
   it('lets a removed date take its votes and keeps who voted', async () => {
@@ -331,7 +335,7 @@ describe('the votes', () => {
       inviteeId: inviteeOf(EVA),
       key,
     })
-    await opened!.database.exec(sql`DELETE FROM slots WHERE id = ${slotIds[1]!}`)
+    await opened!.database.delete(slots, slotIds[1]!)
 
     let found = await meetings.find(key, AT)
     assert.deepEqual(
@@ -364,8 +368,8 @@ describe("one person's meetings", () => {
     return result.status === 'created' ? result.key : ''
   }
 
-  async function moveTo(key: string, state: string): Promise<void> {
-    await opened!.database.exec(sql`UPDATE meetings SET state = ${state} WHERE key = ${key}`)
+  async function moveTo(key: string, state: MeetingState): Promise<void> {
+    await opened!.database.update(meetingsTable, { key }, { state })
   }
 
   it('lists only the meetings that invite the address, the organiser its own included', async () => {
@@ -413,9 +417,7 @@ describe("one person's meetings", () => {
     assert.equal(before?.organiserName, 'Jakub Novák')
     assert.equal(before?.lastSlot?.toString(), '2026-12-09T18:00:00')
 
-    await opened!.database.exec(
-      sql`INSERT INTO slots (id, meeting_key, starts_at) VALUES (${newRowId()}, ${key}, '2026-12-10T18:00')`,
-    )
+    await insertSlots(opened!.database, key, [Temporal.PlainDateTime.from('2026-12-10T18:00')])
     let [after] = await meetings.current(EVA, AT)
     assert.equal(after?.votedAt?.toString(), AT.toString())
     assert.equal(after?.slotsWithoutVote, 1)

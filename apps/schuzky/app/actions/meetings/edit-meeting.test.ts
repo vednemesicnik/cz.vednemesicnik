@@ -1,5 +1,4 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
-import { sql } from 'remix/data-table'
 import { afterEach, beforeEach, describe, it } from 'remix/test'
 
 import { MESSAGES } from '../../domain/meeting-form.ts'
@@ -27,6 +26,7 @@ import {
   confirmDate,
   create,
   drawnFields,
+  endEvent,
   eventRowOf,
   GUEST,
   guestBrowser,
@@ -36,11 +36,13 @@ import {
   KAREL,
   keyOf,
   leaveEmails,
+  moveSlot,
   openEdit,
   organiser,
   plain,
   saveEdit,
   setDeadline,
+  setMeeting,
   setState,
   signedIn,
   slotIdsOf,
@@ -49,7 +51,6 @@ import {
   testApp,
   vote,
   votesOf,
-  write,
   yesterday,
 } from './meeting-steps.server.ts'
 import { sharedPathOf } from './open-link-steps.server.ts'
@@ -172,7 +173,7 @@ describe('Editing a meeting while it votes (14f–14h, 14n)', () => {
     let page = await textOf(jakub.get(routes.meetings.show.href({ key })))
     assertSays(page, changesSentText(2))
     assert.match(page, /18:00–19:30/)
-    assert.ok((await votesOf(key)).every((row) => row['starts_at'] === `${inDays(14)}T18:00`))
+    assert.ok((await votesOf(key)).every((row) => row.startsAt === `${inDays(14)}T18:00`))
 
     /* A page left open with the removed date votes on what is left, never on what is gone. */
     let csrf = await eva.csrfToken(routes.meetings.show.href({ key }))
@@ -196,10 +197,8 @@ describe('Editing a meeting while it votes (14f–14h, 14n)', () => {
   it('says which proposed date has begun, before and after the first vote', async () => {
     let jakub = await organiser()
     let key = keyOf(await create(jakub, { group: [], invitee: [EVA.email] }))
-    await write(
-      sql`UPDATE slots SET starts_at = ${yesterday()}
-        WHERE id = (SELECT id FROM slots WHERE meeting_key = ${key} ORDER BY rowid LIMIT 1)`,
-    )
+    let [first] = await slotIdsOf(jakub, key)
+    await moveSlot(first!)
     let edit = routes.meetings.edit.href({ key })
     /* The form as it is drawn, without the props its islands hydrate from. */
     let drawn = async () => {
@@ -380,10 +379,7 @@ describe('Editing a meeting while it votes (14f–14h, 14n)', () => {
     }
 
     /* Once the event is over the menu has no _Upravit schůzku_, so nothing points there. */
-    await write(
-      sql`UPDATE calendar_events SET starts_at = ${yesterday()}, ends_at = ${yesterday('19:30')}
-        WHERE meeting_key = ${key}`,
-    )
+    await endEvent(key)
     let late = await textOf(saveEdit(jakub, key, drawn, { title: 'Porada redakce' }))
     assertSays(late, confirmedMeanwhileText(false))
     assert.doesNotMatch(late, /v nabídce/)
@@ -393,11 +389,11 @@ describe('Editing a meeting while it votes (14f–14h, 14n)', () => {
     let jakub = await organiser()
     let key = keyOf(await create(jakub, { group: [], invitee: [EVA.email] }))
     for (let [index, id] of (await slotIdsOf(jakub, key)).entries()) {
-      await write(sql`UPDATE slots SET starts_at = ${yesterday(`1${index}:00`)} WHERE id = ${id}`)
+      await moveSlot(id, yesterday(`1${index}:00`))
     }
     let drawn = await openEdit(jakub, key)
     /* Another tab has renamed the meeting since: not a change of this form. */
-    await write(sql`UPDATE meetings SET title = 'Porada redakce' WHERE key = ${key}`)
+    await setMeeting(key, { title: 'Porada redakce' })
     await setDeadline(key, inDays(-1))
     let show = routes.meetings.show.href({ key })
     await jakub.get(show)

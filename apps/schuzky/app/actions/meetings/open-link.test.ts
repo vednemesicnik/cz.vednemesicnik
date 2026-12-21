@@ -1,14 +1,14 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
-import { sql } from 'remix/data-table'
 import { afterEach, beforeEach, describe, it } from 'remix/test'
 
-import { openDatabase } from '../../data/database.server.ts'
+import { openLinks } from '../../data/schema.generated.ts'
 import { routes } from '../../routes.ts'
 import { EVA, JAKUB, textOf } from '../../test-app.server.ts'
 import {
   create,
   inviteeEmails,
   keyOf,
+  onDatabase,
   organiser,
   signedIn,
   startMeetings,
@@ -20,15 +20,7 @@ import { answerDialog, sharedPathOf } from './open-link-steps.server.ts'
 import { OPEN_LINK_MESSAGES } from './open-link-text.ts'
 
 async function openLinkCount(key: string): Promise<number> {
-  let opened = openDatabase(testApp.databaseFile)
-  try {
-    let result = await opened.database.exec(
-      sql`SELECT COUNT(*) AS n FROM open_links WHERE meeting_key = ${key}`,
-    )
-    return Number(result.rows?.[0]?.['n'] ?? 0)
-  } finally {
-    await opened.close()
-  }
+  return onDatabase((database) => database.count(openLinks, { where: { meeting_key: key } }))
 }
 
 describe('The open link (17a, 17b, 17g)', () => {

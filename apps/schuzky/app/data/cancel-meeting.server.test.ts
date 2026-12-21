@@ -1,10 +1,10 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
-import { sql } from 'remix/data-table'
 import { after, beforeEach, describe, it } from 'remix/test'
 
 import { FAKE_CALENDAR } from '../calendar/fake-calendar.server.ts'
 import { createCalendarEventStore, IN_FLIGHT } from './calendar-events.server.ts'
 import { migrateDatabase, type OpenDatabase, openDatabase } from './database.server.ts'
+import { insertSentNotices } from './filler-rows.server.ts'
 import { createGuestLinkStore } from './guest-links.server.ts'
 import {
   createMeetingStore,
@@ -12,6 +12,11 @@ import {
   type MeetingStore,
   NOTICES_PER_DAY,
 } from './meetings.server.ts'
+import {
+  meetings as meetingsTable,
+  notices as noticesTable,
+  type NoticesRow,
+} from './schema.generated.ts'
 
 /* Cancelling a meeting before its date is confirmed (`14q`). */
 
@@ -66,11 +71,8 @@ function cancel(at = AT) {
   return meetings.cancel({ at, dropping: null, key })
 }
 
-async function notices(kind: string): Promise<number> {
-  let counted = await opened!.database.exec(
-    sql`SELECT COUNT(*) AS n FROM notices WHERE meeting_key = ${key} AND kind = ${kind}`,
-  )
-  return Number(counted.rows?.[0]?.['n'])
+function notices(kind: NoticesRow['kind']): Promise<number> {
+  return opened!.database.count(noticesTable, { where: { kind, meeting_key: key } })
 }
 
 beforeEach(async () => {
@@ -125,21 +127,20 @@ describe('cancelling a meeting', () => {
   })
 
   it('refuses a confirmed meeting, whose event would stay in the calendar', async () => {
-    await opened!.database.exec(sql`UPDATE meetings SET state = 'confirmed' WHERE key = ${key}`)
+    await opened!.database.update(meetingsTable, { key }, { state: 'confirmed' })
     assert.deepEqual(await cancel(), { status: 'not-open' })
     assert.equal((await found()).state, 'confirmed')
     assert.equal(await notices('cancellation'), 0)
   })
 
   it('writes past the organiser’s e-mails of the day, and counts in them', async () => {
-    await opened!.database.exec(
-      sql`WITH RECURSIVE counter(n) AS
-          (SELECT 1 UNION ALL SELECT n + 1 FROM counter WHERE n < ${NOTICES_PER_DAY})
-        INSERT INTO notices (id, mail_key, meeting_key, invitee_id, organiser_email, kind, status, created_at)
-        SELECT 'c' || substr(lower(hex(randomblob(12))), 1, 23), 'c' || substr(lower(hex(randomblob(12))), 1, 23), ${key}, (SELECT id FROM invitees WHERE meeting_key = ${key} ORDER BY rowid LIMIT 1), ${JAKUB},
-          'invitation', 'sent', ${AT.toString({ smallestUnit: 'millisecond' })}
-        FROM counter`,
-    )
+    await insertSentNotices(opened!.database, {
+      at: AT,
+      count: NOTICES_PER_DAY,
+      key,
+      kind: 'invitation',
+      organiser: JAKUB,
+    })
     let result = await cancel()
     assert.equal(result.status === 'cancelled' && result.cancellations.length, 3)
     assert.equal(await notices('cancellation'), 3)

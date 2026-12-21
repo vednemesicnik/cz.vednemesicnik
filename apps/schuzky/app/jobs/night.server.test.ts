@@ -1,6 +1,5 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
-import { sql } from 'remix/data-table'
 import { after, beforeEach, describe, it } from 'remix/test'
 
 import { createMeetingCancellation } from '../calendar/cancel-meeting.server.ts'
@@ -15,6 +14,19 @@ import { createCalendarEventStore } from '../data/calendar-events.server.ts'
 import { migrateDatabase, type OpenDatabase, openDatabase } from '../data/database.server.ts'
 import { createEventDeleteStore } from '../data/event-delete.server.ts'
 import { createMeetingStore, type MeetingStore } from '../data/meetings.server.ts'
+import {
+  calendarEvents,
+  guestLinks,
+  invitees,
+  meetings as meetingsTable,
+  type MeetingsRow,
+  notices as noticesTable,
+  openLinks,
+  pendingVotes,
+  type PendingVotesRow,
+  people,
+  slots,
+} from '../data/schema.generated.ts'
 import { stamp } from '../domain/time.ts'
 import { createFakeNotices, type FakeNotices } from '../mail/fake-notices.server.ts'
 import { createJobWork, type JobWork } from './job-work.server.ts'
@@ -82,16 +94,8 @@ async function confirm(meeting = key): Promise<string> {
   return fake.events.at(-1)?.asked.id ?? ''
 }
 
-async function execute(statement: ReturnType<typeof sql>): Promise<void> {
-  await opened!.database.exec(statement)
-}
-
-async function values(query: ReturnType<typeof sql>): Promise<unknown[]> {
-  return ((await opened!.database.exec(query)).rows ?? []).map((row) => Object.values(row)[0])
-}
-
-async function stateOf(meeting = key): Promise<unknown> {
-  return (await values(sql`SELECT state FROM meetings WHERE key = ${meeting}`))[0]
+async function stateOf(meeting = key): Promise<MeetingsRow['state'] | undefined> {
+  return (await opened!.database.find(meetingsTable, { key: meeting }))?.state
 }
 
 beforeEach(async () => {
@@ -287,8 +291,10 @@ describe('cancelling a meeting nobody confirmed', () => {
 
   it('leaves one whose dates were moved after the warning', async () => {
     await run('reminders', '2026-12-25T08:00')
-    await execute(
-      sql`UPDATE slots SET starts_at = '2026-12-12T18:00' WHERE starts_at = '2026-12-11T18:00'`,
+    await opened!.database.updateMany(
+      slots,
+      { starts_at: '2026-12-12T18:00' },
+      { where: { starts_at: '2026-12-11T18:00' } },
     )
     await run('closing', '2026-12-27T02:30')
     assert.equal(await stateOf(), 'voting')
@@ -315,15 +321,11 @@ describe('cancelling a meeting nobody confirmed', () => {
     fake.setMode('answers')
     assert.equal(await run('closing', '2026-12-27T02:30'), null)
     assert.equal(await stateOf(), 'cancelled')
-    assert.deepEqual(await values(sql`SELECT event_id FROM calendar_events`), [])
+    assert.equal(await opened!.database.count(calendarEvents), 0)
   })
 })
 
 describe('deleting after 12 months', () => {
-  const COUNTS = sql`SELECT (SELECT COUNT(*) FROM slots) || '/' || (SELECT COUNT(*) FROM invitees)
-    || '/' || (SELECT COUNT(*) FROM guest_links) || '/' || (SELECT COUNT(*) FROM notices)
-    || '/' || (SELECT COUNT(*) FROM calendar_events) || '/' || (SELECT COUNT(*) FROM open_links)`
-
   it('keeps the event without its guest from outside the domain and its description, and deletes the meeting', async () => {
     await confirm()
     await run('closing', '2026-12-11T02:30')
@@ -338,8 +340,9 @@ describe('deleting after 12 months', () => {
     assert.equal(event!.texts.description, '')
     assert.equal(event!.texts.title, 'Schůze výboru')
     assert.equal(await stateOf(), undefined)
-    assert.deepEqual(await values(COUNTS), ['0/0/0/0/0/0'])
-    assert.deepEqual(await values(sql`SELECT email FROM people`), [])
+    let { database } = opened!
+    let tables = [slots, invitees, guestLinks, noticesTable, calendarEvents, openLinks, people]
+    for (let table of tables) assert.equal(await database.count(table), 0)
   })
 
   it('lets a meeting go without a patch when its event has nothing left to take off', async () => {
@@ -370,7 +373,7 @@ describe('deleting after 12 months', () => {
       else fake.setMode(mode)
       assert.equal(await run('retention', '2027-12-10T19:30'), 'Meetings not deleted: 1')
       assert.equal(await stateOf(), 'past')
-      assert.deepEqual(await values(sql`SELECT email FROM people WHERE email = ${GUEST}`), [GUEST])
+      assert.notEqual(await opened!.database.find(people, { email: GUEST }), null)
       fake.setMode('answers')
       assert.equal(await run('retention', '2027-12-11T03:10'), null)
       assert.equal(await stateOf(), undefined)
@@ -405,8 +408,13 @@ describe('deleting after 12 months', () => {
 
   it('keeps a young meeting whose event was given a date long past', async () => {
     await confirm()
-    await execute(sql`UPDATE calendar_events SET ends_at = '2025-11-01T19:30'`)
-    await execute(sql`UPDATE meetings SET state = 'past'`)
+    let { database } = opened!
+    await database.updateMany(
+      calendarEvents,
+      { ends_at: '2025-11-01T19:30' },
+      { where: { meeting_key: key } },
+    )
+    await database.update(meetingsTable, { key }, { state: 'past' })
     await run('retention', '2026-12-11T03:10')
     assert.equal(await stateOf(), 'past')
     assert.equal(fake.events[0]!.isStripped, false)
@@ -414,8 +422,10 @@ describe('deleting after 12 months', () => {
 
   it('deletes the event of a cancelled meeting that still has one, and strips nothing', async () => {
     await confirm()
-    await execute(
-      sql`UPDATE meetings SET state = 'cancelled', cancelled_at = ${stamp(on('2026-12-09T10:00'))}`,
+    await opened!.database.update(
+      meetingsTable,
+      { key },
+      { cancelled_at: stamp(on('2026-12-09T10:00')), state: 'cancelled' },
     )
     assert.equal(await run('retention', '2027-12-09T10:00'), null)
     assert.equal(await stateOf(), undefined)
@@ -437,7 +447,11 @@ describe('deleting after 12 months', () => {
     })
     assert.equal((await cancellation.cancel(key)).status, 'cancelled')
     assert.equal(fake.events[0]!.isDeleteTold, true)
-    assert.deepEqual(await values(sql`SELECT deleted_at IS NOT NULL FROM calendar_events`), [1])
+    let written = await opened!.database.findMany(calendarEvents)
+    assert.deepEqual(
+      written.map((event) => event.deleted_at !== null),
+      [true],
+    )
     assert.equal(await run('retention', '2027-12-09T09:59'), null)
     assert.equal(await stateOf(), 'cancelled')
     assert.equal(await run('retention', '2027-12-09T10:00'), null)
@@ -456,55 +470,59 @@ describe('deleting after 12 months', () => {
 
   it('deletes a guest’s name only with the last meeting that invites them', async () => {
     let other = await created('Redakční rada')
-    await execute(sql`UPDATE people SET name = 'Ondra Černý' WHERE email = ${GUEST}`)
+    await opened!.database.update(people, { email: GUEST }, { name: 'Ondra Černý' })
     await meetings.cancel({ at: on('2026-12-02T10:00'), dropping: null, key })
     await meetings.cancel({ at: on('2026-12-05T10:00'), dropping: null, key: other })
-    let names = sql`SELECT name FROM people WHERE email = ${GUEST}`
+    let guest = () => opened!.database.find(people, { email: GUEST })
     await run('retention', '2027-12-03T03:10')
-    assert.deepEqual(await values(names), ['Ondra Černý'])
+    assert.equal((await guest())?.name, 'Ondra Černý')
     await run('retention', '2027-12-06T03:10')
-    assert.deepEqual(await values(names), [])
+    assert.equal(await guest(), null)
   })
 
   it('deletes the votes that can no longer be confirmed or whose address is not invited, and no other', async () => {
-    let links = await values(sql`SELECT id FROM open_links`)
+    let { database } = opened!
+    let link = (await database.findOne(openLinks, { where: { meeting_key: key } }))!.id
     let revoked = await created('Redakční rada')
-    await execute(sql`UPDATE open_links SET revoked_at = '2026-12-02T09:00:00.000Z'
-      WHERE meeting_key = ${revoked}`)
-    let [revokedLink] = await values(sql`SELECT id FROM open_links WHERE meeting_key = ${revoked}`)
-    let add = (
-      name: string,
-      link: unknown,
-      marks: { at?: string; confirmed?: string; email?: string; replaced?: string } = {},
-    ) =>
-      execute(
-        sql`INSERT INTO pending_votes (id, open_link_id, email, name, choices, token_hash, created_at,
-            replaced_at, confirmed_at)
-          VALUES (${newRowId()}, ${link}, ${marks.email ?? `${name}@external.test`}, ${name}, '{}', ${name},
-            ${marks.at ?? '2026-12-02T09:00:00.000Z'}, ${marks.replaced ?? null},
-            ${marks.confirmed ?? null})`,
-      )
+    let revokedLink = (await database.findOne(openLinks, { where: { meeting_key: revoked } }))!.id
+    await database.update(openLinks, revokedLink, { revoked_at: '2026-12-02T09:00:00.000Z' })
+    let add = (name: string, openLinkId: string, changes: Partial<PendingVotesRow> = {}) =>
+      database.create(pendingVotes, {
+        choices: '{}',
+        created_at: '2026-12-02T09:00:00.000Z',
+        email: `${name}@external.test`,
+        id: newRowId(),
+        name,
+        open_link_id: openLinkId,
+        token_hash: name,
+        ...changes,
+      })
     let stampText = '2026-12-02T09:30:00.000Z'
-    await add('confirmed', links[0], { confirmed: stampText, email: GUEST })
+    await add('confirmed', link, { confirmed_at: stampText, email: GUEST })
     /* Invited to the other meeting alone. */
-    await execute(sql`INSERT INTO people (email, kind)
-      VALUES ('not-invited@external.test', 'guest')`)
-    await execute(sql`INSERT INTO invitees (id, meeting_key, email)
-      VALUES (${newRowId()}, ${revoked}, 'not-invited@external.test')`)
-    await add('not-invited', links[0], { confirmed: stampText })
-    await add('replaced', links[0], { replaced: stampText })
+    let email = 'not-invited@external.test'
+    await database.create(people, { email, kind: 'guest' })
+    await database.create(invitees, { email, id: newRowId(), meeting_key: revoked })
+    await add('not-invited', link, { confirmed_at: stampText })
+    await add('replaced', link, { replaced_at: stampText })
     /* Its link still says for a week that a newer one took its place. */
-    await add('recent', links[0], { at: '2026-12-03T09:00:00.000Z', replaced: stampText })
+    await add('recent', link, {
+      created_at: '2026-12-03T09:00:00.000Z',
+      replaced_at: stampText,
+    })
     await add('revoked', revokedLink)
-    await add('waiting', links[0])
+    await add('waiting', link)
 
-    let names = sql`SELECT name FROM pending_votes ORDER BY name`
+    let names = async () => {
+      let rows = await database.findMany(pendingVotes, { orderBy: ['name', 'asc'] })
+      return rows.map((row) => row.name)
+    }
     await run('retention', '2026-12-09T03:10')
-    assert.deepEqual(await values(names), ['confirmed', 'recent', 'replaced', 'revoked', 'waiting'])
+    assert.deepEqual(await names(), ['confirmed', 'recent', 'replaced', 'revoked', 'waiting'])
     /* Voting is over since the 7th, but may still be extended for the date on the 11th. */
     await run('retention', '2026-12-10T12:00')
-    assert.deepEqual(await values(names), ['confirmed', 'waiting'])
+    assert.deepEqual(await names(), ['confirmed', 'waiting'])
     await run('retention', '2026-12-11T03:10')
-    assert.deepEqual(await values(names), ['confirmed'])
+    assert.deepEqual(await names(), ['confirmed'])
   })
 })

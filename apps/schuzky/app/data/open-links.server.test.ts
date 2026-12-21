@@ -1,12 +1,12 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
-import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
-import { sql } from 'remix/data-table'
 import { after, beforeEach, describe, it } from 'remix/test'
 
 import { MAX_INVITEES } from '../domain/public/invitees.ts'
 import { migrateDatabase, type OpenDatabase, openDatabase } from './database.server.ts'
+import { fillInvitees } from './filler-rows.server.ts'
 import { createMeetingStore, type MeetingStore, type NewMeeting } from './meetings.server.ts'
 import { createOpenLinkStore, type OpenLinkStore } from './open-links.server.ts'
+import { meetings as meetingsTable, openLinks } from './schema.generated.ts'
 
 const AT = Temporal.Instant.from('2026-12-01T10:00:00Z')
 const JAKUB = 'jakub.novak@vednemesicnik.test'
@@ -47,10 +47,6 @@ async function created(overrides: Partial<NewMeeting> = {}): Promise<string> {
   return result.status === 'created' ? result.key : ''
 }
 
-async function rows(query: ReturnType<typeof sql>): Promise<Record<string, unknown>[]> {
-  return (await opened!.database.exec(query)).rows ?? []
-}
-
 describe('the open link', () => {
   beforeEach(async () => {
     await opened?.close()
@@ -84,7 +80,7 @@ describe('the open link', () => {
     assert.equal(second.status, 'already')
     assert.equal(second.link.key, first.link.key)
     assert.equal((await meetings.find(key, AT))?.areVotesVisible, true)
-    assert.equal((await rows(sql`SELECT * FROM open_links`)).length, 1)
+    assert.equal(await opened!.database.count(openLinks), 1)
   })
 
   it('hides the votes with it when the dialog’s choice was left unchecked', async () => {
@@ -105,7 +101,7 @@ describe('the open link', () => {
     assert.equal(await links.reissue({ at: AT, meetingKey: key, replacing: old.id }), 'changed')
     assert.equal(await links.turnOff({ at: AT, meetingKey: key, replacing: old.id }), 'changed')
     assert.equal((await meetings.find(key, AT))!.openLink!.key, fresh.key)
-    assert.equal((await rows(sql`SELECT * FROM open_links`)).length, 2)
+    assert.equal(await opened!.database.count(openLinks), 2)
   })
 
   it('is turned off, after which nothing is issued nor turned off again', async () => {
@@ -141,15 +137,7 @@ describe('the open link', () => {
     assert.equal(karel?.name, 'Karel Černý')
     assert.equal(found.invitees.find((each) => each.email === EVA)?.arrivedVia, 'invitation')
 
-    for (let index = found.invitees.length; index < MAX_INVITEES; index += 1) {
-      await opened!.database.exec(
-        sql`INSERT INTO people (email, kind) VALUES (${`clen-${index}@vednemesicnik.test`}, 'domain')`,
-      )
-      await opened!.database.exec(
-        sql`INSERT INTO invitees (id, meeting_key, email)
-          VALUES (${newRowId()}, ${key}, ${`clen-${index}@vednemesicnik.test`})`,
-      )
-    }
+    await fillInvitees(opened!.database, key, MAX_INVITEES)
     assert.equal(await links.join({ ...join, email: 'posledni@vednemesicnik.test' }), 'full')
   })
 
@@ -158,9 +146,9 @@ describe('the open link', () => {
     let link = (await meetings.find(key, AT))!.openLink!
     let join = { at: AT, email: KAREL, key: link.key, meetingKey: key, name: null }
 
-    await opened!.database.exec(sql`UPDATE meetings SET state = 'pick' WHERE key = ${key}`)
+    await opened!.database.update(meetingsTable, { key }, { state: 'pick' })
     assert.equal(await links.join(join), 'closed')
-    await opened!.database.exec(sql`UPDATE meetings SET state = 'voting' WHERE key = ${key}`)
+    await opened!.database.update(meetingsTable, { key }, { state: 'voting' })
     /* The day after the deadline, read as PickDate with nothing written. */
     let dayAfter = Temporal.Instant.from('2026-12-08T09:00:00Z')
     assert.equal(await links.join({ ...join, at: dayAfter }), 'closed')
