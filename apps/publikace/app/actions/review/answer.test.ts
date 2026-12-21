@@ -1,5 +1,4 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
-import { sql } from 'remix/data-table'
 import { describe, it } from 'remix/test'
 
 import { createAnswerStore } from '../../data/answers.server.ts'
@@ -7,10 +6,20 @@ import { createArticleStore } from '../../data/articles.server.ts'
 import { createArtworkStore } from '../../data/artworks.server.ts'
 import type { BatchRow } from '../../data/artworks.server.ts'
 import { createJobRunStore } from '../../data/job-runs.server.ts'
+import {
+  articleClauses,
+  artworkBatches,
+  consentAnswers,
+  finalVersions,
+  issues,
+  publicMailLog,
+  recordMarks,
+} from '../../data/schema.generated.ts'
 import { newKey } from '@vednemesicnik/server-kit/key.server.ts'
 import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 import { APPROVAL_SEND_JOB } from '../../domain/approvals.ts'
 import { REPLY_CHECK_JOB, type ReportedArchive } from '../../domain/reply-check.ts'
+import { now, stamp } from '../../domain/time.ts'
 import {
   createTestApp,
   seedArticle,
@@ -40,7 +49,7 @@ async function replyTo(
     job: REPLY_CHECK_JOB,
     runKey,
   })
-  await app.database.exec(sql`UPDATE artwork_batches SET claimed_at = NULL`)
+  await app.database.query(artworkBatches).update({ claimed_at: null })
   await store.claimForReplyCheck(runKey, at)
   return store.recordReport(
     runKey,
@@ -305,20 +314,16 @@ describe('answering a reply from Ke kontrole', () => {
     let { app, batch, browser } = await setup()
     try {
       await replyTo(app, batch, 'Můžu se zeptat?')
-      let at = Temporal.Now.instant().toString()
+      let at = stamp(now())
       for (let index = 0; index < 300; index += 1) {
-        await app.database.exec(
-          sql`INSERT INTO public_mail_log (id, kind, sent_at)
-              VALUES (${newRowId()}, 'consent', ${at})`,
-        )
+        await app.database.create(publicMailLog, { id: newRowId(), kind: 'consent', sent_at: at })
       }
       let html = await landing(browser, await answerBatch(app, browser, batch, ANSWER))
       assert.match(html, /Zkuste odpověď odeslat později\./)
       assert.match(html, />Odeslat odpověď</)
       assert.match(html, /fotka vyjde na straně 12, zhruba na třetinu strany\./)
       assert.equal(answersMailed(app).length, 0)
-      let kept = await app.database.exec(sql`SELECT count(*) AS count FROM consent_answers`)
-      assert.equal(Number(kept.rows?.[0]?.['count']), 0)
+      assert.equal(await app.database.count(consentAnswers), 0)
     } finally {
       await app.close()
     }
@@ -347,13 +352,11 @@ describe('answering a reply from Ke kontrole', () => {
     let { app, batch, browser, issueId } = await setup()
     try {
       await replyTo(app, batch, 'Můžu se zeptat?')
-      await app.database.exec(sql`DELETE FROM record_marks`)
+      await app.database.query(recordMarks).delete()
       await answerBatch(app, browser, batch, ANSWER)
-      let marks = await app.database.exec(
-        sql`SELECT kind, issue_id FROM record_marks WHERE kind = 'evidence'`,
-      )
+      let marks = await app.database.findMany(recordMarks, { where: { kind: 'evidence' } })
       assert.deepEqual(
-        (marks.rows ?? []).map((row) => String(row['issue_id'])),
+        marks.map((mark) => mark.issue_id),
         [issueId],
       )
     } finally {
@@ -367,8 +370,7 @@ describe('answering a reply from Ke kontrole', () => {
       await replyTo(app, batch, 'Můžu se zeptat?')
       await answerBatch(app, browser, batch, ANSWER)
       await replyTo(app, batch, 'Souhlasím', { archive: { fileId: 'pdf-1' }, isExact: true })
-      let kept = await app.database.exec(sql`SELECT count(*) AS count FROM consent_answers`)
-      assert.equal(Number(kept.rows?.[0]?.['count']), 0)
+      assert.equal(await app.database.count(consentAnswers), 0)
     } finally {
       await app.close()
     }
@@ -378,9 +380,7 @@ describe('answering a reply from Ke kontrole', () => {
     let { app, batch, browser, issueId } = await setup()
     try {
       await replyTo(app, batch, 'Můžu se zeptat?')
-      await app.database.exec(
-        sql`UPDATE issues SET closed_at = ${'2026-11-19T10:00:00.000Z'} WHERE id = ${issueId}`,
-      )
+      await app.database.update(issues, issueId, { closed_at: '2026-11-19T10:00:00.000Z' })
       let html = plain(await landing(browser, await answerBatch(app, browser, batch, ANSWER)))
       assertLockedOnCard(html, 'Vydání VDM_2026_5 je mezitím uzavřené.', 'Odpověď neodešla.')
       /* The card keeps what it showed: its reply and its tag. */
@@ -548,10 +548,11 @@ describe('answering an author from Ke kontrole', () => {
     let { app, article, browser } = await setup()
     try {
       let id = await articleReply(app, article.articleId, 'Můžu ještě opravit podtitulek?')
-      await app.database.exec(
-        sql`UPDATE article_clauses SET approved_at = ${Temporal.Now.instant().toString()},
-              consent_file_id = 'pdf-clause', reply_text = NULL WHERE id = ${id}`,
-      )
+      await app.database.update(articleClauses, id, {
+        approved_at: stamp(now()),
+        consent_file_id: 'pdf-clause',
+        reply_text: null,
+      })
       let response = await browser.post(
         `/review/clauses/${id}/reply`,
         { reply: 'm-article', text: ANSWER },
@@ -576,9 +577,7 @@ describe('answering an author from Ke kontrole', () => {
     let { app, article, browser } = await setup()
     try {
       let id = await articleReply(app, article.articleId, 'Můžu ještě opravit podtitulek?')
-      await app.database.exec(
-        sql`UPDATE final_versions SET replaced_at = ${'2026-11-19T10:00:00.000Z'}`,
-      )
+      await app.database.query(finalVersions).update({ replaced_at: '2026-11-19T10:00:00.000Z' })
       await browser.post(
         `/review/clauses/${id}/reply`,
         { reply: 'm-article', text: ANSWER },

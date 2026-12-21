@@ -196,7 +196,8 @@ The script keeps these rules, and one finished by hand keeps them too:
   before, holding the rows given (their references are checked once all are in), with `up()`,
   `down()`, `counts()`, `rows()` and `holds()`, which expects `PRAGMA foreign_key_check` empty,
   `integrity_check` `ok` and the foreign keys on. The test says what the rows are afterwards, that
-  the triggers still fire, and that `down.sql` brings the rows back. Portál's `app/data/cuid-row-ids-migration.server.test.ts` does it.
+  the triggers still fire, and that `down.sql` brings the rows back. Portál's
+  `app/data/cuid-row-ids-migration.server.test.ts` does it.
 - **Out of the runner's transaction, the journal is written after the script's own `COMMIT`.**
   A process killed between the two leaves the schema changed and the migration unrecorded, and
   the next start fails on the first statement that cannot run twice. `pnpm db:status` then shows

@@ -1,10 +1,10 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
-import { sql } from 'remix/data-table'
 import { describe, it } from 'remix/test'
 
 import { createIssueStore } from '../data/issues.server.ts'
 import { newKey } from '@vednemesicnik/server-kit/key.server.ts'
 import { createLinkStore } from '../data/links.server.ts'
+import { artworkBatches } from '../data/schema.generated.ts'
 import {
   connectDriveAccount,
   createTestApp,
@@ -67,11 +67,12 @@ describe('one-letter words on the screens', () => {
         provider: { email: 'eva@external.test', name: PROVIDER },
       })
       /* A reply that is not „Souhlasím“, so the queue has a card to answer (`13d`). */
-      await app.database.exec(
-        sql`UPDATE artwork_batches SET reply_message_id = 'm-1', reply_thread_id = 't-1',
-              reply_received_at = '2026-11-14T06:12:00.000Z', reply_text = 'Kde fotka vyjde?'
-            WHERE id = ${batch.id}`,
-      )
+      await app.database.update(artworkBatches, batch.id, {
+        reply_message_id: 'm-1',
+        reply_received_at: '2026-11-14T06:12:00.000Z',
+        reply_text: 'Kde fotka vyjde?',
+        reply_thread_id: 't-1',
+      })
       let articleLink = await createLinkStore(app.database).articleLinkOf(issueId)
       assert.ok(articleLink !== null)
 

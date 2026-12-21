@@ -444,9 +444,8 @@ transaction, and a helper it calls inside never wraps again.
 data-table's `find`, `create`, `update` and `query(…)`, and a test sets its rows up with
 `database.create(<table>, …)`. `sql` is for what the builder has no words for (`ORDER BY rowid`,
 `EXISTS`, a left join), its rows read with `readTableRows()` or `readRow()` from the server kit's
-`row-reader.server.ts`. The file is written by `pnpm db:types`, never edited. The issues, links,
-artwork groups, artworks, answers and articles move to it in #1632 and #1633, and the server kit
-reads its own tables untyped until #1624.
+`row-reader.server.ts`. The file is written by `pnpm db:types`, never edited. The articles move to
+it in #1633, and the server kit reads its own tables untyped until #1624.
 
 **The typecheck reads neither SQL nor what a `create` leaves out.** After a change of the schema,
 search `sql` for the column's name, and give a new required column to every `create` and `upsert`

@@ -1,5 +1,4 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
-import { sql } from 'remix/data-table'
 import { describe, it } from 'remix/test'
 
 import { createArticleStore } from '../../data/articles.server.ts'
@@ -8,6 +7,7 @@ import { createIssueStore } from '../../data/issues.server.ts'
 import { newKey } from '@vednemesicnik/server-kit/key.server.ts'
 import { createLinkStore } from '../../data/links.server.ts'
 import { createPrintHandoffStore } from '../../data/print-handoff.server.ts'
+import { printHandoffs } from '../../data/schema.generated.ts'
 import { drainRecordQueue } from '../../drive/record-queue.server.ts'
 import { articleLinkPath } from '../../domain/link.ts'
 import { NBSP } from '@vednemesicnik/ui/public/typography.ts'
@@ -152,9 +152,10 @@ describe('removing an issue (12w)', () => {
       assert.ok(issue?.evidenceSpreadsheetId != null)
       context.app.drive.seedSpreadsheet('sheet-podklady', '_Podklady', [])
       context.app.drive.move('sheet-podklady', issue.folderIds.print ?? '')
-      await context.app.database.exec(
-        sql`INSERT INTO print_handoffs (issue_id, sheet_id) VALUES (${context.issueId}, 'sheet-podklady')`,
-      )
+      await context.app.database.create(printHandoffs, {
+        issue_id: context.issueId,
+        sheet_id: 'sheet-podklady',
+      })
       assert.equal((await remove(context)).status, 303)
       assert.ok((await issueOf(context))?.removedAt != null)
     }))

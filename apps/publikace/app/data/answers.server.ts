@@ -2,12 +2,23 @@ import type { Database } from 'remix/data-table'
 import { sql } from 'remix/data-table'
 
 import { oneAtATime } from '@vednemesicnik/server-kit/database.server.ts'
+import { readTableRows } from '@vednemesicnik/server-kit/row-reader.server.ts'
 
 import { answerIdempotencyKey, type AnswerKind, isInFlight } from '../domain/answer.ts'
 import { APPROVAL_SUBJECT_PREFIX, clauseState, type ClauseStatus } from '../domain/approvals.ts'
-import { batchState, consentSubject } from '../domain/artwork.ts'
-import { parseStamp, stamp } from '../domain/time.ts'
-import { answeredAtOf } from './consent-patch.server.ts'
+import { batchState, consentSubject, type HolderName } from '../domain/artwork.ts'
+import { optionalInstant, stamp } from '../domain/time.ts'
+import {
+  articleClauses,
+  articles,
+  artworkBatches,
+  type ArtworkBatchesRow,
+  artworkGroups,
+  consentAnswers,
+  type ConsentAnswersRow,
+  finalVersions,
+  issues,
+} from './schema.generated.ts'
 import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 
 /**
@@ -91,35 +102,35 @@ export type AnswerStore = {
   start(target: AnswerTarget, answer: NewAnswer, at: Temporal.Instant): Promise<StartAnswerOutcome>
 }
 
-type Row = Record<string, unknown>
-
-function text(value: unknown): string | null {
-  return typeof value === 'string' ? value : null
+function toAnswer(row: ConsentAnswersRow): AnswerRow {
+  return {
+    editorEmail: row.editor_email,
+    editorName: row.editor_name,
+    failedAt: optionalInstant(row.failed_at),
+    id: row.id,
+    idempotencyKey: row.idempotency_key,
+    inReplyToMessageId: row.in_reply_to_message_id,
+    refusedAt: optionalInstant(row.refused_at),
+    replyReceivedAt: Temporal.Instant.from(row.reply_received_at),
+    replyText: row.reply_text,
+    sentAt: optionalInstant(row.sent_at),
+    signatureName: row.signature_name,
+    startedAt: Temporal.Instant.from(row.started_at),
+    target: targetOf(row),
+    text: row.text,
+  }
 }
 
-const EPOCH = Temporal.Instant.fromEpochMilliseconds(0)
+/** The card of an answer; the table holds one of the two columns to be set. */
+function targetOf({ batch_id, clause_id, id }: ConsentAnswersRow): AnswerTarget {
+  if (batch_id !== null) return { id: batch_id, kind: 'artworks' }
+  if (clause_id !== null) return { id: clause_id, kind: 'articles' }
+  throw new Error(`consent_answers ${id}: neither a batch nor a clause`)
+}
 
-function toAnswer(row: Row): AnswerRow {
-  let batchId = row['batch_id']
-  let isBatch = batchId !== null && batchId !== undefined
-  return {
-    editorEmail: String(row['editor_email']),
-    editorName: String(row['editor_name']),
-    failedAt: parseStamp(row['failed_at']),
-    id: String(row['id']),
-    idempotencyKey: String(row['idempotency_key']),
-    inReplyToMessageId: String(row['in_reply_to_message_id']),
-    refusedAt: parseStamp(row['refused_at']),
-    replyReceivedAt: parseStamp(row['reply_received_at']) ?? EPOCH,
-    replyText: String(row['reply_text']),
-    sentAt: parseStamp(row['sent_at']),
-    signatureName: text(row['signature_name']),
-    startedAt: parseStamp(row['started_at']) ?? EPOCH,
-    target: isBatch
-      ? { id: String(batchId), kind: 'artworks' }
-      : { id: String(row['clause_id']), kind: 'articles' },
-    text: String(row['text']),
-  }
+/** The columns of `consent_answers` that name the card. */
+function ownerOf({ id, kind }: AnswerTarget) {
+  return kind === 'articles' ? { batch_id: null, clause_id: id } : { batch_id: id, clause_id: null }
 }
 
 /*
@@ -138,118 +149,99 @@ type Card = {
   replyText: string
 }
 
-async function batchCard(db: Database, id: string): Promise<Card | null> {
-  let result = await db.exec(
-    sql`SELECT b.*, coalesce(ar.name, g.name) AS holder_name, i.name AS issue_name,
-          i.closed_at AS issue_closed_at
-        FROM artwork_batches b
-        LEFT JOIN articles ar ON ar.id = b.article_id
-        LEFT JOIN artwork_groups g ON g.id = b.group_id
-        JOIN issues i ON i.id = b.issue_id
-        WHERE b.id = ${id} AND b.created_at IS NOT NULL
-          AND (ar.id IS NULL OR ar.removed_at IS NULL)
-          AND (g.id IS NULL OR g.removed_at IS NULL)`,
-  )
-  let row = result.rows?.[0]
-  if (row === undefined) return null
+/** The article or the group a batch belongs to, `null` once it was removed. */
+async function batchHolder(
+  database: Database,
+  batch: ArtworkBatchesRow,
+): Promise<HolderName | null> {
+  let isGroup = batch.group_id !== null
+  let holder =
+    batch.group_id === null
+      ? await database.find(articles, batch.article_id ?? '')
+      : await database.find(artworkGroups, batch.group_id)
+  if (holder === null || holder.removed_at !== null) return null
+  return { kind: isGroup ? 'group' : 'article', name: holder.name }
+}
+
+async function batchCard(database: Database, id: string): Promise<Card | null> {
+  let batch = await database.find(artworkBatches, id)
+  if (batch === null || batch.created_at === null) return null
+  let holder = await batchHolder(database, batch)
+  let issue = await database.find(issues, batch.issue_id)
+  if (holder === null || issue === null) return null
   let status = {
-    answeredAt: answeredAtOf(row),
-    approvedAt: parseStamp(row['approved_at']),
-    archiveFailedAt: parseStamp(row['archive_failed_at']),
-    consentVerifiedAt: parseStamp(row['consent_verified_at']),
-    discardedAt: parseStamp(row['discarded_at']),
-    isExactConsent: Number(row['is_exact_consent']) === 1,
-    mailRefusedAt: parseStamp(row['mail_refused_at']),
-    mailSentAt: parseStamp(row['mail_sent_at']),
-    replyMessageId: text(row['reply_message_id']),
-    replyText: text(row['reply_text']),
+    answeredAt: null,
+    approvedAt: optionalInstant(batch.approved_at),
+    archiveFailedAt: optionalInstant(batch.archive_failed_at),
+    consentVerifiedAt: optionalInstant(batch.consent_verified_at),
+    discardedAt: optionalInstant(batch.discarded_at),
+    isExactConsent: batch.is_exact_consent,
+    mailRefusedAt: optionalInstant(batch.mail_refused_at),
+    mailSentAt: optionalInstant(batch.mail_sent_at),
+    replyMessageId: batch.reply_message_id,
+    replyText: batch.reply_text,
   }
-  let issueName = String(row['issue_name'])
   return {
     isApproved:
       status.approvedAt !== null || (status.isExactConsent && status.discardedAt === null),
-    isClosed: row['issue_closed_at'] !== null,
-    isInQueue: batchState({ ...status, answeredAt: null }) === 'review',
-    issueName,
+    isClosed: issue.closed_at !== null,
+    isInQueue: batchState(status) === 'review',
+    issueName: issue.name,
     recipient: {
-      email: String(row['provider_email']),
-      issueName,
-      name: String(row['provider_name']),
-      subject: consentSubject(
-        {
-          kind: row['group_id'] == null ? 'article' : 'group',
-          name: String(row['holder_name']),
-        },
-        issueName,
-        String(row['tag']),
-      ),
+      email: batch.provider_email,
+      issueName: issue.name,
+      name: batch.provider_name,
+      subject: consentSubject(holder, issue.name, batch.tag),
     },
-    replyMessageId: status.replyMessageId,
-    replyReceivedAt: parseStamp(row['reply_received_at']),
-    replyText: status.replyText ?? '',
+    replyMessageId: batch.reply_message_id,
+    replyReceivedAt: optionalInstant(batch.reply_received_at),
+    replyText: batch.reply_text ?? '',
   }
 }
 
-async function clauseCard(db: Database, id: string): Promise<Card | null> {
-  let result = await db.exec(
-    sql`SELECT c.*, a.name AS article_name, i.name AS issue_name, i.closed_at AS issue_closed_at,
-          f.cancelled_at IS NULL AND f.replaced_at IS NULL AS is_standing
-        FROM article_clauses c
-        JOIN final_versions f ON f.id = c.final_version_id
-        JOIN articles a ON a.id = c.article_id
-        JOIN issues i ON i.id = a.issue_id
-        WHERE c.id = ${id}`,
-  )
-  let row = result.rows?.[0]
-  if (row === undefined) return null
-  let state = String(row['state'])
+async function clauseCard(database: Database, id: string): Promise<Card | null> {
+  let clause = await database.find(articleClauses, id)
+  if (clause === null) return null
+  let version = await database.find(finalVersions, clause.final_version_id)
+  let article = await database.find(articles, clause.article_id)
+  if (version === null || article === null) return null
+  let issue = await database.find(issues, article.issue_id)
+  if (issue === null) return null
   let status: ClauseStatus = {
     answeredAt: null,
-    approvedAt: parseStamp(row['approved_at']),
-    archiveFailedAt: parseStamp(row['archive_failed_at']),
-    consentVerifiedAt: parseStamp(row['consent_verified_at']),
-    isExactConsent: Number(row['is_exact_consent']) === 1,
-    replyMessageId: text(row['reply_message_id']),
-    state: state === 'failed' || state === 'sent' ? state : 'pending',
+    approvedAt: optionalInstant(clause.approved_at),
+    archiveFailedAt: optionalInstant(clause.archive_failed_at),
+    consentVerifiedAt: optionalInstant(clause.consent_verified_at),
+    isExactConsent: clause.is_exact_consent,
+    replyMessageId: clause.reply_message_id,
+    state: clause.state,
   }
-  let issueName = String(row['issue_name'])
-  let articleName = String(row['article_name'])
+  let isStanding = version.cancelled_at === null && version.replaced_at === null
   return {
     isApproved: status.approvedAt !== null || status.isExactConsent,
-    isClosed: row['issue_closed_at'] !== null,
-    isInQueue: Number(row['is_standing']) === 1 && clauseState(status) === 'review',
-    issueName,
+    isClosed: issue.closed_at !== null,
+    isInQueue: isStanding && clauseState(status) === 'review',
+    issueName: issue.name,
     recipient: {
-      email: String(row['author_email']),
-      issueName,
-      name: String(row['author_name']),
-      subject: `${APPROVAL_SUBJECT_PREFIX} „${articleName}“ – ${issueName} [${String(row['clause_key'])}]`,
+      email: clause.author_email,
+      issueName: issue.name,
+      name: clause.author_name,
+      subject: `${APPROVAL_SUBJECT_PREFIX} „${article.name}“ – ${issue.name} [${clause.clause_key}]`,
     },
-    replyMessageId: status.replyMessageId,
-    replyReceivedAt: parseStamp(row['reply_received_at']),
-    replyText: text(row['reply_text']) ?? '',
+    replyMessageId: clause.reply_message_id,
+    replyReceivedAt: optionalInstant(clause.reply_received_at),
+    replyText: clause.reply_text ?? '',
   }
 }
 
-function cardOf(db: Database, target: AnswerTarget): Promise<Card | null> {
-  return target.kind === 'articles' ? clauseCard(db, target.id) : batchCard(db, target.id)
+function cardOf(database: Database, target: AnswerTarget): Promise<Card | null> {
+  return target.kind === 'articles'
+    ? clauseCard(database, target.id)
+    : batchCard(database, target.id)
 }
 
-const OWNERS = { articles: sql`clause_id`, artworks: sql`batch_id` } as const
-const TARGETS = { articles: sql`article_clauses`, artworks: sql`artwork_batches` } as const
-
-async function answerTo(
-  db: Database,
-  target: AnswerTarget,
-  messageId: string,
-): Promise<AnswerRow | null> {
-  let result = await db.exec(
-    sql`SELECT * FROM consent_answers
-        WHERE ${OWNERS[target.kind]} = ${target.id} AND in_reply_to_message_id = ${messageId}`,
-  )
-  let row = result.rows?.[0]
-  return row === undefined ? null : toAnswer(row)
-}
+/** The column that names the card, for the one query that stays in SQL. */
+const OWNER_COLUMNS = { articles: sql`clause_id`, artworks: sql`batch_id` } as const
 
 /**
  * Why a card cannot take an answer to `messageId` now, or `null` when it can. Read in order: a
@@ -273,12 +265,13 @@ export function createAnswerStore(database: Database): AnswerStore {
     async answersOf(kind, ids) {
       let byCard = new Map<string, AnswerRow[]>()
       if (ids.length === 0) return byCard
+      /* In SQL, because the builder has no `rowid`, which tells two of one moment apart. */
       let result = await database.exec(
         sql`SELECT * FROM consent_answers
-            WHERE ${OWNERS[kind]} IN (SELECT value FROM json_each(${JSON.stringify(ids)}))
+            WHERE ${OWNER_COLUMNS[kind]} IN (SELECT value FROM json_each(${JSON.stringify(ids)}))
             ORDER BY started_at DESC, rowid DESC`,
       )
-      for (let row of result.rows ?? []) {
+      for (let row of readTableRows(consentAnswers, result)) {
         let answer = toAnswer(row)
         byCard.set(answer.target.id, [...(byCard.get(answer.target.id) ?? []), answer])
       }
@@ -287,40 +280,39 @@ export function createAnswerStore(database: Database): AnswerStore {
 
     async discard(id) {
       await oneAtATime(database, () =>
-        database.exec(
-          sql`DELETE FROM consent_answers
-            WHERE id = ${id} AND sent_at IS NULL AND failed_at IS NULL AND refused_at IS NULL`,
-        ),
+        database.deleteMany(consentAnswers, {
+          where: { failed_at: null, id, refused_at: null, sent_at: null },
+        }),
       )
     },
 
     mark(id, outcome, at) {
       return oneAtATime(database, () =>
-        database.transaction(async (db) => {
-          let result = await db.exec(sql`SELECT * FROM consent_answers WHERE id = ${id}`)
-          let row = result.rows?.[0]
-          if (row === undefined) return
-          let answer = toAnswer(row)
+        database.transaction(async (transaction) => {
+          let answer = await transaction.find(consentAnswers, id)
+          if (answer === null) return
           /* An outcome already final stays: a send that went is not undone by an attempt that
-           overlapped it and failed, nor a refusal by one that went. */
-          if (answer.sentAt !== null || answer.refusedAt !== null) return
+             overlapped it and failed, nor a refusal by one that went. */
+          if (answer.sent_at !== null || answer.refused_at !== null) return
           if (outcome === 'sent') {
-            await db.exec(
-              sql`UPDATE consent_answers SET sent_at = ${stamp(at)}, failed_at = NULL
-                WHERE id = ${id}`,
-            )
-            await db.exec(
-              sql`UPDATE ${TARGETS[answer.target.kind]}
-                SET answered_message_id = ${answer.inReplyToMessageId}, answered_at = ${stamp(at)}
-                WHERE id = ${answer.target.id}`,
-            )
+            await transaction.update(consentAnswers, id, { failed_at: null, sent_at: stamp(at) })
+            let answered = {
+              answered_at: stamp(at),
+              answered_message_id: answer.in_reply_to_message_id,
+            }
+            let target = targetOf(answer)
+            if (target.kind === 'articles') {
+              await transaction.update(articleClauses, target.id, answered)
+            } else {
+              await transaction.update(artworkBatches, target.id, answered)
+            }
           } else if (outcome === 'refused') {
-            await db.exec(
-              sql`UPDATE consent_answers SET refused_at = ${stamp(at)}, failed_at = NULL
-                WHERE id = ${id}`,
-            )
+            await transaction.update(consentAnswers, id, {
+              failed_at: null,
+              refused_at: stamp(at),
+            })
           } else {
-            await db.exec(sql`UPDATE consent_answers SET failed_at = ${stamp(at)} WHERE id = ${id}`)
+            await transaction.update(consentAnswers, id, { failed_at: stamp(at) })
           }
         }),
       )
@@ -328,15 +320,14 @@ export function createAnswerStore(database: Database): AnswerStore {
 
     resume(target, answerId, at) {
       return oneAtATime(database, () =>
-        database.transaction(async (db) => {
-          let result = await db.exec(sql`SELECT * FROM consent_answers WHERE id = ${answerId}`)
-          let row = result.rows?.[0]
-          if (row === undefined) return { kind: 'gone', recipient: null }
+        database.transaction(async (transaction) => {
+          let row = await transaction.find(consentAnswers, answerId)
+          if (row === null) return { kind: 'gone', recipient: null }
           let answer = toAnswer(row)
           if (answer.target.kind !== target.kind || answer.target.id !== target.id) {
             return { kind: 'gone', recipient: null }
           }
-          let card = await cardOf(db, target)
+          let card = await cardOf(transaction, target)
           let refusal = refusalOf(card, answer.inReplyToMessageId)
           if (refusal !== null || card === null) return refusal ?? { kind: 'gone', recipient: null }
           if (answer.sentAt !== null) return { answer, kind: 'taken', recipient: card.recipient }
@@ -350,28 +341,35 @@ export function createAnswerStore(database: Database): AnswerStore {
 
     start(target, input, at) {
       return oneAtATime(database, () =>
-        database.transaction(async (db) => {
-          let card = await cardOf(db, target)
+        database.transaction(async (transaction) => {
+          let card = await cardOf(transaction, target)
           let refusal = refusalOf(card, input.messageId)
           if (refusal !== null || card === null) return refusal ?? { kind: 'gone', recipient: null }
-          let existing = await answerTo(db, target, input.messageId)
+          let existing = await transaction.findOne(consentAnswers, {
+            where: { ...ownerOf(target), in_reply_to_message_id: input.messageId },
+          })
           if (existing !== null) {
-            let kind = existing.sentAt === null ? ('locked' as const) : ('taken' as const)
-            return { answer: existing, kind, recipient: card.recipient }
+            let kind = existing.sent_at === null ? ('locked' as const) : ('taken' as const)
+            return { answer: toAnswer(existing), kind, recipient: card.recipient }
           }
-          let receivedAt = card.replyReceivedAt ?? at
-          await db.exec(
-            sql`INSERT INTO consent_answers (id, ${OWNERS[target.kind]}, in_reply_to_message_id,
-                reply_received_at, reply_text, text, signature_name, editor_email, editor_name,
-                idempotency_key, started_at)
-              VALUES (${newRowId()}, ${target.id}, ${input.messageId}, ${stamp(receivedAt)},
-                ${card.replyText}, ${input.text}, ${input.signatureName}, ${input.editor.email},
-                ${input.editor.displayName},
-                ${answerIdempotencyKey(target.kind, target.id, input.messageId)}, ${stamp(at)})`,
+          let row = await transaction.create(
+            consentAnswers,
+            {
+              ...ownerOf(target),
+              editor_email: input.editor.email,
+              editor_name: input.editor.displayName,
+              id: newRowId(),
+              idempotency_key: answerIdempotencyKey(target.kind, target.id, input.messageId),
+              in_reply_to_message_id: input.messageId,
+              reply_received_at: stamp(card.replyReceivedAt ?? at),
+              reply_text: card.replyText,
+              signature_name: input.signatureName,
+              started_at: stamp(at),
+              text: input.text,
+            },
+            { returnRow: true },
           )
-          let answer = await answerTo(db, target, input.messageId)
-          if (answer === null) return { kind: 'gone', recipient: null }
-          return { answer, kind: 'started', recipient: card.recipient }
+          return { answer: toAnswer(row), kind: 'started', recipient: card.recipient }
         }),
       )
     },
