@@ -154,7 +154,8 @@ title, dates, invitees or votes ([architecture.md § Portál](architecture.md#po
   key from a `Referer`, and the pages' own forms keep their `Origin`, which Safari sends as
   `null` under `no-referrer`, and `csrf()` refuses (#1488).
 - **The request log** writes `/m/{key}/o/…`, and `/sign-in` and `/sign-in/google` without their
-  query, whose `redirectTo` carries the link through the sign-in.
+  query, whose `redirectTo` carries the link through the sign-in. Sentry gets the link without its
+  token too ([architecture.md](architecture.md#the-stack)).
 - **Votes are hidden by default** while the link is on (`product.md` § Votes and what stands in
   for one). When the organiser shows them, a visitor sees no guest's address, as no invitee but
   the organiser does (§ Personal data): a guest whose name the app does not know yet stands as
