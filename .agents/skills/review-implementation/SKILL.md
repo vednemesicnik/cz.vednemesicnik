@@ -44,6 +44,8 @@ the review runs on the local diff. `/ship-issue` runs the same review as its Pha
    `Artifact` `read` and its `path`, then cut the screen out by its ID with the app's screen
    cutter (§ For the workflow skills, **Design project**) — here, never in a subagent — and save
    its text and notes to a scratchpad file. The screen decides, not the issue's summary of it.
+   In a session without `Artifact`,
+   [ux-designer.md](../../../.claude/agents/ux-designer.md) § Your tools names the call to use instead.
 
 4. **Hand the review to the `implementation-reviewer` agent** (`.claude/agents/`). It reads
    every hunk in a fresh context — the session that wrote the code does not grade its own

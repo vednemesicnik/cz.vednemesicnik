@@ -123,7 +123,9 @@ You are the **planning stage** of the issue pipeline:
    tens of thousands of tokens and a plan needs one screen of it. Read it **here, in this
    session, never in a subagent**: `Artifact` `read` with its `path` saves the file without
    putting it into the conversation, and the app's screen cutter (named under **Design
-   project**) prints one screen by its ID with its decision notes. Where the design is silent
+   project**) prints one screen by its ID with its decision notes. In a session without
+   `Artifact`, [ux-designer.md](../../../.claude/agents/ux-designer.md) § Your tools
+   names the call to use instead. Where the design is silent
    or two screens disagree, say so in the plan and point at `/ask-design` rather than
    inventing the answer.
 
