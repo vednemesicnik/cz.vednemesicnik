@@ -10,15 +10,9 @@ import { createIssueStore } from './data/issues.server.ts'
 import { newKey } from '@vednemesicnik/server-kit/key.server.ts'
 import { createLinkStore } from './data/links.server.ts'
 import { createFakeApp, type FakeApp } from './fake-app.server.ts'
+import { textOf } from './plain-text.ts'
 import { seedBatch, TEST_ENVIRONMENT } from './test-app.server.ts'
 import { testRowId } from './test-row-id.ts'
-
-function textOf(html: string): string {
-  return html
-    .replace(/<[^>]+>/g, ' ')
-    .replace(/\s+/g, ' ')
-    .replace(/ ([.,;)])/g, '$1')
-}
 
 async function withFakeApp(run: (fake: FakeApp) => Promise<void>): Promise<void> {
   let fake = await createFakeApp(TEST_ENVIRONMENT)

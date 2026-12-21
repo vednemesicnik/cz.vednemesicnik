@@ -8,9 +8,9 @@ import { newKey } from '@vednemesicnik/server-kit/key.server.ts'
 import { createLinkStore } from '../../data/links.server.ts'
 import { drainRecordQueue } from '../../drive/record-queue.server.ts'
 import { articleLinkPath } from '../../domain/link.ts'
-import { NBSP } from '@vednemesicnik/ui/public/typography.ts'
 import { REGISTRY_LIST } from '../../domain/record.ts'
 import { now } from '../../domain/time.ts'
+import { visibleTextOf } from '../../plain-text.ts'
 import {
   connectDriveAccount,
   createTestApp,
@@ -29,20 +29,9 @@ const RENAMED = 'VDM_2026_6'
 const DETAIL = `/issues/${ISSUE}`
 const RENAME = `${DETAIL}/rename`
 
-function textOf(html: string): string {
-  return html
-    .replace(/<span class="vdm-sr-only">.*?<\/span>/gs, '')
-    .replace(/<[^>]+>/g, ' ')
-    .replaceAll('&nbsp;', ' ')
-    .replaceAll(NBSP, ' ')
-    .replace(/\s+/g, ' ')
-    .replace(/ ([.,;?“)])/g, '$1')
-    .replace(/„ /g, '„')
-}
-
 function statusText(html: string): string {
   let toasts = html.matchAll(/<div [^>]*data-toast=""[^>]*>(.*?)<\/div>/gs)
-  return [...toasts].map((toast) => textOf(toast[1] ?? '').trim()).join(' | ')
+  return [...toasts].map((toast) => visibleTextOf(toast[1] ?? '').trim()).join(' | ')
 }
 
 /** The Callout of the dialog as text, or `null` when it has none. */
@@ -51,7 +40,7 @@ function calloutOf(html: string): string | null {
   let found = /<div data-callout=""[^>]*>(?:<svg.*?<\/svg><div class="[^"]+">)?(.*?)<\/div>/s.exec(
     dialog,
   )
-  return found === null ? null : textOf(found[1] ?? '').trim()
+  return found === null ? null : visibleTextOf(found[1] ?? '').trim()
 }
 
 type Context = { app: TestApp; editor: TestBrowser; issueId: string }
@@ -195,7 +184,7 @@ describe('renaming an issue (12v)', () => {
   it('asks with the name in the field, the Registr sentence, and the issue’s ID in the form', () =>
     withIssue(async ({ editor, issueId }) => {
       let html = await (await editor.get(RENAME)).text()
-      let text = textOf(html)
+      let text = visibleTextOf(html)
       assert.ok(
         text.includes(
           'Přejmenuje se i složka vydání na sdíleném disku Publikace. Nový název vydání se v Registru může objevit později.',
@@ -267,11 +256,11 @@ describe('renaming an issue (12v)', () => {
       await seedIssue(context.app, 'VDM_2026_4')
       let empty = await rename(context, '  ')
       assert.equal(empty.status, 400)
-      assert.ok(textOf(await empty.text()).includes('Vyplňte název vydání.'))
+      assert.ok(visibleTextOf(await empty.text()).includes('Vyplňte název vydání.'))
       let taken = await rename(context, 'vdm_2026_4')
       assert.equal(taken.status, 400)
       assert.ok(
-        textOf(await taken.text()).includes(
+        visibleTextOf(await taken.text()).includes(
           'Zvolte jiný název — vydání VDM_2026_4 už v aplikaci existuje.',
         ),
       )

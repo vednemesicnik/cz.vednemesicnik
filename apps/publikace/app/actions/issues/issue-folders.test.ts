@@ -5,6 +5,7 @@ import { createArticleStore } from '../../data/articles.server.ts'
 import { createIssueStore } from '../../data/issues.server.ts'
 import { newKey } from '@vednemesicnik/server-kit/key.server.ts'
 import { createLinkStore } from '../../data/links.server.ts'
+import { textOf } from '../../plain-text.ts'
 import {
   connectDriveAccount,
   createTestApp,
@@ -24,13 +25,6 @@ const ARTICLES_STEP =
 const ISSUE_STEP =
   'Obnovte složku vydání VDM_2026_5 z koše, nebo ji vraťte na sdílený disk Publikace.'
 const ARTICLE_STEP = 'Obnovte složku článku z koše, nebo ji vraťte na sdílený disk Publikace.'
-
-function textOf(html: string): string {
-  return html
-    .replace(/<[^>]+>/g, ' ')
-    .replace(/\s+/g, ' ')
-    .replace(/ ([.,;)])/g, '$1')
-}
 
 type Context = {
   app: TestApp

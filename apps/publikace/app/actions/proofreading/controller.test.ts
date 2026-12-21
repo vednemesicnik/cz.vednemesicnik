@@ -5,6 +5,7 @@ import { createArticleStore } from '../../data/articles.server.ts'
 import { createProofreadersStore } from '../../data/proofreaders.server.ts'
 import { articleAuthors, articles as articlesTable, issues } from '../../data/schema.generated.ts'
 import { now, stamp } from '../../domain/time.ts'
+import { textOf } from '../../plain-text.ts'
 import {
   createTestApp,
   seedAdmin,
@@ -21,14 +22,6 @@ const PROOFREADERS = 'korektura@vednemesicnik.test'
 const ISSUE = 'VDM_2026_6'
 const PAGE = '/proofreading'
 const PROOFREADER = { isEditor: false, isProofreader: true }
-
-function textOf(html: string): string {
-  return html
-    .replace(/<[^>]+>/g, ' ')
-    .replaceAll(' ', ' ')
-    .replace(/\s+/g, ' ')
-    .replace(/ ([.,;)])/g, '$1')
-}
 
 /** The confirmations' toasts, each with its line and its action. */
 function statusText(html: string): string {

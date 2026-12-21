@@ -4,6 +4,7 @@ import { describe, it } from 'remix/test'
 import type { MembershipAnswer } from '@vednemesicnik/server-kit/sign-in/group-membership.server.ts'
 import { sessions } from '../../data/schema.generated.ts'
 import { now } from '../../domain/time.ts'
+import { textOf } from '../../plain-text.ts'
 import {
   connectDriveAccount,
   createTestApp,
@@ -24,14 +25,6 @@ async function editorialBoard(): Promise<TestApp> {
   await app.directory.recordSignIn('jakub@vednemesicnik.test', 'Jakub Novák', now())
   await app.directory.addAccount('marie@vednemesicnik.test', 'eva@vednemesicnik.test', now())
   return app
-}
-
-function textOf(html: string): string {
-  return html
-    .replace(/<wbr\s*\/?>(?:<span[^>]*>(?=@))?/g, '')
-    .replace(/<[^>]+>/g, ' ')
-    .replace(/\s+/g, ' ')
-    .replace(/ ([.,)])/g, '$1')
 }
 
 async function idOf(app: TestApp, email: string): Promise<string> {

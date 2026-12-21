@@ -7,6 +7,7 @@ import { isKey, newKey } from '@vednemesicnik/server-kit/key.server.ts'
 import { createLinkStore } from '../../data/links.server.ts'
 import { issues, links } from '../../data/schema.generated.ts'
 import { now } from '../../domain/time.ts'
+import { textOf } from '../../plain-text.ts'
 import {
   connectDriveAccount,
   createTestApp,
@@ -18,13 +19,6 @@ import {
 const MARIE = 'marie@vednemesicnik.test'
 const TEREZA = { email: 'tereza.vlkova@external.test', name: 'Tereza Vlková' }
 const ONDREJ = { email: 'ondrej.benes@external.test', name: 'Ondřej Beneš' }
-
-function textOf(html: string): string {
-  return html
-    .replace(/<[^>]+>/g, ' ')
-    .replace(/\s+/g, ' ')
-    .replace(/ ([.,;)])/g, '$1')
-}
 
 /** An app with an issue created through the dialog, its link, and an anonymous visitor. */
 async function withLink(

@@ -10,9 +10,9 @@ import { createPrintHandoffStore } from '../../data/print-handoff.server.ts'
 import { printHandoffs } from '../../data/schema.generated.ts'
 import { drainRecordQueue } from '../../drive/record-queue.server.ts'
 import { articleLinkPath } from '../../domain/link.ts'
-import { NBSP } from '@vednemesicnik/ui/public/typography.ts'
 import { REGISTRY_LIST } from '../../domain/record.ts'
 import { now } from '../../domain/time.ts'
+import { visibleTextOf } from '../../plain-text.ts'
 import {
   connectDriveAccount,
   createTestApp,
@@ -29,20 +29,9 @@ const ISSUE = 'VDM_2026_6'
 const DETAIL = `/issues/${ISSUE}`
 const REMOVE = `${DETAIL}/remove`
 
-function textOf(html: string): string {
-  return html
-    .replace(/<span class="vdm-sr-only">.*?<\/span>/gs, '')
-    .replace(/<[^>]+>/g, ' ')
-    .replaceAll('&nbsp;', ' ')
-    .replaceAll(NBSP, ' ')
-    .replace(/\s+/g, ' ')
-    .replace(/ ([.,;?“)])/g, '$1')
-    .replace(/„ /g, '„')
-}
-
 function statusText(html: string): string {
   let toasts = html.matchAll(/<div [^>]*data-toast=""[^>]*>(.*?)<\/div>/gs)
-  return [...toasts].map((toast) => textOf(toast[1] ?? '').trim()).join(' | ')
+  return [...toasts].map((toast) => visibleTextOf(toast[1] ?? '').trim()).join(' | ')
 }
 
 function calloutOf(html: string): string | null {
@@ -50,7 +39,7 @@ function calloutOf(html: string): string | null {
   let found = /<div data-callout=""[^>]*>(?:<svg.*?<\/svg><div class="[^"]+">)?(.*?)<\/div>/s.exec(
     dialog,
   )
-  return found === null ? null : textOf(found[1] ?? '').trim()
+  return found === null ? null : visibleTextOf(found[1] ?? '').trim()
 }
 
 type Context = { app: TestApp; editor: TestBrowser; issueId: string }
@@ -91,7 +80,7 @@ describe('removing an issue (12w)', () => {
   it('asks with the name in the title, red, and the Registr and the link both said', () =>
     withIssue(async ({ editor }) => {
       let html = await (await editor.get(REMOVE)).text()
-      let text = textOf(html)
+      let text = visibleTextOf(html)
       assert.ok(text.includes('Odebrat vydání VDM_2026_6?'))
       assert.ok(
         text.includes(
@@ -216,7 +205,7 @@ describe('removing an issue (12w)', () => {
       let issue = await issueOf(context)
       context.app.drive.trash(issue?.folderIds.issue ?? '')
       await createIssueStore(context.app.database).markMissing(context.issueId, ['issue'], now())
-      let asked = textOf(await (await context.editor.get(REMOVE)).text())
+      let asked = visibleTextOf(await (await context.editor.get(REMOVE)).text())
       assert.ok(asked.includes('Složka vydání už je v koši sdíleného disku Publikace.'))
       assert.equal((await remove(context)).status, 303)
       assert.ok((await issueOf(context))?.removedAt != null)

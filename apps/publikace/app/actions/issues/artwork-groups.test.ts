@@ -9,9 +9,9 @@ import { newKey } from '@vednemesicnik/server-kit/key.server.ts'
 import { createLinkStore } from '../../data/links.server.ts'
 import { artworkBatches, links } from '../../data/schema.generated.ts'
 import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
-import { NBSP } from '@vednemesicnik/ui/public/typography.ts'
 import { drainRecordQueue } from '../../drive/record-queue.server.ts'
 import { testRowId } from '../../test-row-id.ts'
+import { textOf } from '../../plain-text.ts'
 import {
   connectDriveAccount,
   createTestApp,
@@ -43,15 +43,6 @@ const NOTE = 'K textům „Proč nechodíme volit“ a „První volby“.'
 const NEW_FROM_OVERVIEW = `${NEW}?from=overview&state=open`
 /* The overview's column headers, which no other page has. */
 const OVERVIEW_HEAD = 'Vydání Stav Články Obrazová díla Čeká na vás'
-
-function textOf(html: string): string {
-  return html
-    .replace(/<[^>]+>/g, ' ')
-    .replaceAll('&nbsp;', ' ')
-    .replaceAll(NBSP, ' ')
-    .replace(/\s+/g, ' ')
-    .replace(/ ([.,;?)])/g, '$1')
-}
 
 /** The section _Skupiny obrazových děl_ as text, or `null` when the page has none. */
 function groupsSection(html: string): string | null {

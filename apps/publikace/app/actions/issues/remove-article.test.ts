@@ -7,8 +7,8 @@ import { createIssueStore } from '../../data/issues.server.ts'
 import { createLinkStore } from '../../data/links.server.ts'
 import { artworkBatches, recordMarks } from '../../data/schema.generated.ts'
 import { articleLinkPath, artworksLinkPath, type Link } from '../../domain/link.ts'
-import { NBSP } from '@vednemesicnik/ui/public/typography.ts'
 import { now, stamp } from '../../domain/time.ts'
+import { visibleTextOf } from '../../plain-text.ts'
 import {
   connectDriveAccount,
   createTestApp,
@@ -26,20 +26,9 @@ const ISSUE = 'VDM_2026_5'
 const DETAIL = `/issues/${ISSUE}`
 const NAME = 'Školní jídelna po roce'
 
-function textOf(html: string): string {
-  return html
-    .replace(/<span class="vdm-sr-only">.*?<\/span>/gs, '')
-    .replace(/<[^>]+>/g, ' ')
-    .replaceAll('&nbsp;', ' ')
-    .replaceAll(NBSP, ' ')
-    .replace(/\s+/g, ' ')
-    .replace(/ ([.,;?“)])/g, '$1')
-    .replace(/„ /g, '„')
-}
-
 function statusText(html: string): string {
   let toasts = html.matchAll(/<div [^>]*data-toast=""[^>]*>(.*?)<\/div>/gs)
-  return [...toasts].map((toast) => textOf(toast[1] ?? '').trim()).join(' | ')
+  return [...toasts].map((toast) => visibleTextOf(toast[1] ?? '').trim()).join(' | ')
 }
 
 /** The dialog's text, from its title to its buttons. */
@@ -47,7 +36,7 @@ function dialogOf(html: string): string {
   let start = html.indexOf('data-dialog=""')
   if (start === -1) return ''
   let body = html.slice(html.indexOf('>', start) + 1, html.indexOf('</form>', start))
-  return textOf(body).trim()
+  return visibleTextOf(body).trim()
 }
 
 function calloutOf(html: string): string | null {
@@ -55,7 +44,7 @@ function calloutOf(html: string): string | null {
   let found = /<div data-callout=""[^>]*>(?:<svg.*?<\/svg><div class="[^"]+">)?(.*?)<\/div>/s.exec(
     dialog,
   )
-  return found === null ? null : textOf(found[1] ?? '').trim()
+  return found === null ? null : visibleTextOf(found[1] ?? '').trim()
 }
 
 type Context = {
