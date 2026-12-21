@@ -281,7 +281,9 @@ erDiagram
 
 Every row's id is a CUID the app makes (`newRowId()`), which no row is given again, and the order
 the rows were written in is their `rowid`, never their id; the two tables of one row keep `id = 1`
-(the server kit's [docs/migrations.md](../../../packages/server-kit/docs/migrations.md)).
+(the server kit's [docs/migrations.md](../../../packages/server-kit/docs/migrations.md)). The
+migrations are the schema's one source: `app/data/schema.generated.ts` describes the tables and their
+rows to the code and is written from them, and a test fails while it differs.
 
 A user is a domain account that signed in or an administrator named in Settings, kept while they
 have a session, a meeting or the role (§ Background jobs, Session sweep). Removing an administrator
