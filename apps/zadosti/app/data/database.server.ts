@@ -17,6 +17,9 @@ export const DEFAULT_DATABASE_PATH = './db/zadosti.sqlite'
 
 export const MIGRATIONS_DIRECTORY = fileURLToPath(new URL('../../db/migrations', import.meta.url))
 
+/** The tables' descriptions, written by `pnpm db:types` from the migrations. */
+export const SCHEMA_FILE = fileURLToPath(new URL('./schema.generated.ts', import.meta.url))
+
 /**
  * Applies every pending migration in `db/migrations`. Called by `createZadosti` before the first
  * request, so no request meets an old schema. The folder may hold no migration yet.

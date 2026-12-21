@@ -4,6 +4,8 @@ import { sql } from 'remix/data-table'
 import { stamp } from '../domain/time.ts'
 import { oneAtATime } from '@vednemesicnik/server-kit/database.server.ts'
 import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
+import { readRow, readTableRows } from '@vednemesicnik/server-kit/row-reader.server.ts'
+import { groupChanges, kindGroups } from './schema.generated.ts'
 
 /**
  * The Google group that decides each kind of request, set in Settings (`20f`, `20w`), and every
@@ -38,57 +40,52 @@ export type KindGroupStore = {
   ): Promise<boolean>
 }
 
-function textOrNull(value: unknown): string | null {
-  return typeof value === 'string' && value !== '' ? value : null
-}
-
 export function createKindGroupStore(database: Database): KindGroupStore {
   return {
     async all() {
-      let result = await database.exec(sql`SELECT kind, group_email FROM kind_groups`)
-      return new Map(
-        (result.rows ?? []).map((row) => [String(row['kind']), String(row['group_email'])]),
-      )
+      let rows = await database.findMany(kindGroups)
+      return new Map(rows.map((row) => [row.kind, row.group_email]))
     },
 
     async changes() {
+      /* In SQL, because the builder has no `rowid`, which tells two changes of one moment apart. */
       let result = await database.exec(
-        sql`SELECT group_changes.id, kind, old_group, new_group, at,
-              coalesce(people.display_name, people.email) AS person
+        sql`SELECT group_changes.*, coalesce(people.display_name, people.email) AS person_name
             FROM group_changes JOIN people ON people.id = group_changes.person_id
-            ORDER BY at DESC, group_changes.rowid DESC`,
+            ORDER BY group_changes.at DESC, group_changes.rowid DESC`,
       )
-      return (result.rows ?? []).map((row) => ({
-        at: Temporal.Instant.from(String(row['at'])),
-        by: String(row['person']),
-        id: String(row['id']),
-        kind: String(row['kind']),
-        newGroup: textOrNull(row['new_group']),
-        oldGroup: textOrNull(row['old_group']),
+      let names = (result.rows ?? []).map((row) => readRow('people', row).text('person_name'))
+      return readTableRows(groupChanges, result).map((row, index) => ({
+        at: Temporal.Instant.from(row.at),
+        by: names[index]!,
+        id: row.id,
+        kind: row.kind,
+        newGroup: row.new_group,
+        oldGroup: row.old_group,
       }))
     },
 
     setGroup(kind, group, personId, at) {
       return oneAtATime(database, () =>
         database.transaction(async (transaction) => {
-          let current = await transaction.exec(
-            sql`SELECT group_email FROM kind_groups WHERE kind = ${kind}`,
-          )
-          let oldGroup = textOrNull(current.rows?.[0]?.['group_email'])
+          let current = await transaction.findOne(kindGroups, { where: { kind } })
+          let oldGroup = current?.group_email ?? null
           if (oldGroup === group) return false
           if (group === null) {
-            await transaction.exec(sql`DELETE FROM kind_groups WHERE kind = ${kind}`)
+            await transaction.deleteMany(kindGroups, { where: { kind } })
+          } else if (current === null) {
+            await transaction.create(kindGroups, { group_email: group, id: newRowId(), kind })
           } else {
-            await transaction.exec(
-              sql`INSERT INTO kind_groups (id, kind, group_email)
-                  VALUES (${newRowId()}, ${kind}, ${group})
-                  ON CONFLICT (kind) DO UPDATE SET group_email = excluded.group_email`,
-            )
+            await transaction.update(kindGroups, current.id, { group_email: group })
           }
-          await transaction.exec(
-            sql`INSERT INTO group_changes (id, kind, old_group, new_group, person_id, at)
-                VALUES (${newRowId()}, ${kind}, ${oldGroup}, ${group}, ${personId}, ${stamp(at)})`,
-          )
+          await transaction.create(groupChanges, {
+            at: stamp(at),
+            id: newRowId(),
+            kind,
+            new_group: group,
+            old_group: oldGroup,
+            person_id: personId,
+          })
           return true
         }),
       )

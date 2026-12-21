@@ -1,0 +1,152 @@
+/* Written by `pnpm db:types` from the migrations in db/migrations, never by hand. */
+import { column, table, type TableRow } from 'remix/data-table'
+
+export const administrators = table({
+  name: 'administrators',
+  columns: {
+    id: column.text(),
+    email: column.text(),
+    display_name: column.text().nullable(),
+    added_by: column.text().nullable(),
+    added_at: column.text(),
+    removed_at: column.text().nullable(),
+  },
+})
+
+export type AdministratorsRow = TableRow<typeof administrators>
+
+export const codes = table({
+  name: 'codes',
+  columns: {
+    id: column.text(),
+    request_id: column.text(),
+    code_hash: column.text(),
+    created_at: column.text(),
+    sent_at: column.text().nullable(),
+    expires_at: column.text(),
+    attempts: column.integer(),
+    used_at: column.text().nullable(),
+    send_failed_at: column.text().nullable(),
+  },
+})
+
+export type CodesRow = TableRow<typeof codes>
+
+export const groupChanges = table({
+  name: 'group_changes',
+  columns: {
+    id: column.text(),
+    kind: column.text(),
+    old_group: column.text().nullable(),
+    new_group: column.text().nullable(),
+    person_id: column.text(),
+    at: column.text(),
+  },
+})
+
+export type GroupChangesRow = TableRow<typeof groupChanges>
+
+export const kindGroups = table({
+  name: 'kind_groups',
+  columns: {
+    id: column.text(),
+    kind: column.text(),
+    group_email: column.text(),
+  },
+})
+
+export type KindGroupsRow = TableRow<typeof kindGroups>
+
+export const limitEvents = table({
+  name: 'limit_events',
+  columns: {
+    id: column.text(),
+    kind: column.enum(['form', 'code', 'public_mail'] as const),
+    key: column.text(),
+    at: column.text(),
+  },
+})
+
+export type LimitEventsRow = TableRow<typeof limitEvents>
+
+export const people = table({
+  name: 'people',
+  columns: {
+    id: column.text(),
+    email: column.text(),
+    display_name: column.text().nullable(),
+    first_seen_at: column.text(),
+  },
+})
+
+export type PeopleRow = TableRow<typeof people>
+
+export const requestEvents = table({
+  name: 'request_events',
+  columns: {
+    id: column.text(),
+    request_id: column.text(),
+    kind: column.enum(['corrected', 'done', 'declined', 'mail_failed'] as const),
+    mail: column.enum(['notice', 'done', 'declined'] as const).nullable(),
+    person_id: column.text().nullable(),
+    at: column.text(),
+  },
+})
+
+export type RequestEventsRow = TableRow<typeof requestEvents>
+
+export const requestOutcomes = table({
+  name: 'request_outcomes',
+  columns: {
+    token_hash: column.text(),
+    contact_email: column.text(),
+    outcome: column.enum(['sent', 'waiting'] as const),
+    since: column.text(),
+    source: column.text().nullable(),
+    created_at: column.text(),
+  },
+  primaryKey: ['token_hash'],
+})
+
+export type RequestOutcomesRow = TableRow<typeof requestOutcomes>
+
+export const requests = table({
+  name: 'requests',
+  columns: {
+    id: column.text(),
+    kind: column.text(),
+    first_name: column.text(),
+    last_name: column.text(),
+    contact_email: column.text(),
+    account_role: column.enum(['member', 'editor_in_chief'] as const).nullable(),
+    message: column.text().nullable(),
+    source: column.text().nullable(),
+    form_token_hash: column.text().nullable(),
+    proposed_address: column.text().nullable(),
+    created_at: column.text(),
+    verified_at: column.text().nullable(),
+    done_at: column.text().nullable(),
+    created_address: column.text().nullable(),
+    declined_at: column.text().nullable(),
+    decline_reason: column.text().nullable(),
+    decided_by: column.text().nullable(),
+    decision_mailed_at: column.text().nullable(),
+    form_key_hash: column.text().nullable(),
+  },
+})
+
+export type RequestsRow = TableRow<typeof requests>
+
+export const sessions = table({
+  name: 'sessions',
+  columns: {
+    id: column.text(),
+    email: column.text().nullable(),
+    data: column.text(),
+    created_at: column.text(),
+    expires_at: column.text(),
+    last_seen_at: column.text(),
+  },
+})
+
+export type SessionsRow = TableRow<typeof sessions>

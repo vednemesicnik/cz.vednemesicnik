@@ -1,10 +1,11 @@
 import type { Database } from 'remix/data-table'
-import { sql } from 'remix/data-table'
+import { isNull } from 'remix/data-table'
 
 import { normalizeEmail } from '../domain/email.ts'
 import { stamp } from '../domain/time.ts'
 import { oneAtATime } from '@vednemesicnik/server-kit/database.server.ts'
 import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
+import { administrators, sessions } from './schema.generated.ts'
 
 /**
  * The administrators `ADMIN_EMAIL` has named, listed at every start: the address it names now has
@@ -28,27 +29,23 @@ export function createAdministratorStore(database: Database): AdministratorStore
       let address = normalizeEmail(email)
       await oneAtATime(database, () =>
         database.transaction(async (transaction) => {
-          let listed = await transaction.exec(
-            sql`SELECT email FROM administrators WHERE removed_at IS NULL`,
-          )
           let isListed = false
-          for (let row of listed.rows ?? []) {
-            let other = String(row['email'])
+          for (let { email: other, id } of await transaction.findMany(administrators, {
+            where: isNull(administrators.removed_at),
+          })) {
             if (other === address) {
               isListed = true
               continue
             }
-            await transaction.exec(
-              sql`UPDATE administrators SET removed_at = ${stamp(when)}
-                WHERE email = ${other} AND removed_at IS NULL`,
-            )
-            await transaction.exec(sql`DELETE FROM sessions WHERE email = ${other}`)
+            await transaction.update(administrators, id, { removed_at: stamp(when) })
+            await transaction.deleteMany(sessions, { where: { email: other } })
           }
           if (address !== '' && !isListed) {
-            await transaction.exec(
-              sql`INSERT INTO administrators (id, email, added_at)
-                VALUES (${newRowId()}, ${address}, ${stamp(when)})`,
-            )
+            await transaction.create(administrators, {
+              added_at: stamp(when),
+              email: address,
+              id: newRowId(),
+            })
           }
         }),
       )

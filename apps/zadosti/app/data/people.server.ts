@@ -5,6 +5,7 @@ import { normalizeEmail } from '../domain/email.ts'
 import { stamp } from '../domain/time.ts'
 import { oneAtATime } from '@vednemesicnik/server-kit/database.server.ts'
 import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
+import { people, type PeopleRow } from './schema.generated.ts'
 
 /**
  * Everybody who signed in to the administration: the administrator and the members of the
@@ -27,40 +28,32 @@ export type PersonStore = {
   sweepUnnamed(): Promise<number>
 }
 
-type Row = Record<string, unknown>
-
-function personOf(row: Row): Person {
-  let displayName = row['display_name']
-  return {
-    displayName: typeof displayName === 'string' && displayName !== '' ? displayName : null,
-    email: String(row['email']),
-    id: String(row['id']),
-  }
+function personOf(row: PeopleRow): Person {
+  return { displayName: row.display_name || null, email: row.email, id: row.id }
 }
 
 export function createPersonStore(database: Database): PersonStore {
   return {
     async find(email) {
-      let result = await database.exec(
-        sql`SELECT id, email, display_name FROM people WHERE email = ${normalizeEmail(email)}`,
-      )
-      let row = result.rows?.[0]
-      return row === undefined ? null : personOf(row)
+      let row = await database.findOne(people, { where: { email: normalizeEmail(email) } })
+      return row === null ? null : personOf(row)
     },
 
     record(email, displayName, at) {
       let address = normalizeEmail(email)
       return oneAtATime(database, async () => {
-        let result = await database.exec(
-          sql`INSERT INTO people (id, email, display_name, first_seen_at)
-              VALUES (${newRowId()}, ${address}, ${displayName}, ${stamp(at)})
-              ON CONFLICT (email) DO UPDATE
-                SET display_name = coalesce(excluded.display_name, people.display_name)
-              RETURNING id, email, display_name`,
-        )
-        let row = result.rows?.[0]
-        if (row === undefined) throw new Error('The person was not recorded.')
-        return personOf(row)
+        let known = await database.findOne(people, { where: { email: address } })
+        if (known === null) {
+          let person = {
+            display_name: displayName,
+            email: address,
+            first_seen_at: stamp(at),
+            id: newRowId(),
+          }
+          return personOf(await database.create(people, person, { returnRow: true }))
+        }
+        if (displayName === null) return personOf(known)
+        return personOf(await database.update(people, known.id, { display_name: displayName }))
       })
     },
 
