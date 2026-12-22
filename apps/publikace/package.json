@@ -15,7 +15,6 @@
     "db:types": "node scripts/schema.ts types",
     "db:down": "node scripts/schema.ts down",
     "db:rebuild": "node scripts/schema.ts rebuild",
-    "design:screen": "node scripts/design-screen.ts",
     "typecheck": "tsc --noEmit",
     "lint": "oxlint . --max-warnings=0",
     "lint:fix": "oxlint . --fix --max-warnings=0",

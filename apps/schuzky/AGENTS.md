@@ -142,11 +142,11 @@ What the repository's workflow skills read for Schůzky. Their map is the reposi
   screenshot retaken from `pnpm app:fake` when the screen no longer looks like it. Its Czech goes
   through `/ask-copy`.
 - **Design project** — [docs/design-project.md](docs/design-project.md): the canvas
-  (_Schůzky._), the shared design system, the page map with its anchors (`13a`) and
-  `03 K rozhodnutí`. The pages follow Publikace's conventions (`.sec`, `.dec`, `.anno`), so its
-  screen cutter reads them: `pnpm publikace:design:screen "<saved file>" 13a` from the root. Where
-  the canvas drew again what Publikace or Žádosti has settled (Settings, the background jobs, the
-  app account, the e-mails), the settled answer is the starting point.
+  (_VDM_SCHUZKY_APP_), the shared design system, the page map with its anchors (`13a`) and
+  `03 K rozhodnutí`. Screen cutter, the repository's own: `pnpm -s design:screen "<saved file>" 13a`
+  from the root. Where the canvas drew again what Publikace or Žádosti has settled
+  (Settings, the background jobs, the app account, the e-mails), the settled answer is the starting
+  point.
 - **Copy context** — [docs/copy-context.md](docs/copy-context.md). Until the copywriter has
   been through a string, the Czech in the canvas and in the code is working copy.
 - **Commit scopes** — `schuzky` or `schuzky/<area>`: `meetings`, `vote`, `results`, `settings`,

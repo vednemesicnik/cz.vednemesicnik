@@ -30,10 +30,11 @@ What the repository's workflow skills (`/plan-issue`, `/implement-issue`, `/ship
   `docs/_author-roles-and-permissions.md`, `docs/_content-creation-lifecycle.md`,
   `docs/_authentication-middleware.md` and `docs/_apps-script-web-apps.md`; the decisions are
   in the repository's work log. No dated review documents.
-- **Design project** — [docs/\_design-project.md](docs/_design-project.md): the app project
-  (canvas) and the shared design system artifacts, the document map, the `questions/` index and
-  how to read and write them. Screen cutter: `pnpm -s design:screen "<saved file>" <anchor>`
-  from the root; a relative path is read from the folder the command was typed in.
+- **Design project** — [docs/\_design-project.md](docs/_design-project.md): the canvas
+  (_VDM_WEB_APP_) and the shared design system artifacts, the pages, the `questions/` index and
+  how to read and write them. Screen cutter, the repository's own:
+  `pnpm -s design:screen "<saved file>" <anchor>` from the root; a relative path is read from
+  the folder the command was typed in.
 - **Copy context** — [docs/\_copy-context.md](docs/_copy-context.md). UI strings live in the
   route modules and components under `app/`; validation messages in each form's `_schema.ts`.
 - **Commit scopes** — the area of the change, as used so far: `articles`, `administration`,
