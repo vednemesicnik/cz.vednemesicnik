@@ -135,8 +135,8 @@ describe('the roster store', () => {
 
 describe('the state on the roster', () => {
   it('keeps the day a person left on, until they come back', () =>
-    withStore(async (store) => {
-      let id = await added(store, person())
+    withStore(async (store, roleIds) => {
+      let id = await added(store, person({ roleIds }))
       let left = await store.setState({
         at: at(2),
         by: JAKUB,
@@ -144,15 +144,29 @@ describe('the state on the roster', () => {
         isInNewsroom: false,
         today: TODAY,
       })
-      assert.deepEqual(left, { formerLeftOn: null, kind: 'changed', name: 'Alžběta Černá' })
+      assert.deepEqual(left, {
+        formerLeftOn: null,
+        hasRoles: true,
+        kind: 'changed',
+        name: 'Alžběta Černá',
+      })
       assert.deepEqual((await store.find(id))?.leftOn, TODAY)
 
       let again = { at: at(3), by: MARIE, id, isInNewsroom: false, today: TODAY.add({ days: 1 }) }
-      assert.deepEqual(await store.setState(again), { kind: 'already', name: 'Alžběta Černá' })
+      assert.deepEqual(await store.setState(again), {
+        hasRoles: true,
+        kind: 'already',
+        name: 'Alžběta Černá',
+      })
       assert.deepEqual((await store.find(id))?.leftOn, TODAY)
 
       let back = await store.setState({ ...again, at: at(4), isInNewsroom: true })
-      assert.deepEqual(back, { formerLeftOn: TODAY, kind: 'changed', name: 'Alžběta Černá' })
+      assert.deepEqual(back, {
+        formerLeftOn: TODAY,
+        hasRoles: true,
+        kind: 'changed',
+        name: 'Alžběta Černá',
+      })
       let found = await store.find(id)
       assert.equal(found?.leftOn, null)
       assert.deepEqual(found?.joinedOn, Temporal.PlainDate.from('2024-02-12'))

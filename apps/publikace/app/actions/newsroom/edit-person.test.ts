@@ -10,9 +10,10 @@ import { createTestApp, type TestBrowser } from '../../test-app.server.ts'
 
 const JAKUB = { email: 'jakub@vednemesicnik.test', name: 'Jakub Novák' }
 
-/** An editor-in-chief who is no administrator, with the seeded Barbora Šimková to edit. */
+/** An editor-in-chief who is no administrator, with a seeded person to edit. */
 async function withPerson(
   run: (browser: TestBrowser, store: RosterStore, person: RosterPerson) => Promise<void>,
+  name = 'Barbora Šimková',
 ): Promise<void> {
   let app = await createTestApp()
   try {
@@ -20,7 +21,7 @@ async function withPerson(
     let browser = app.browser()
     await browser.signInAs(JAKUB.email, JAKUB.name)
     let store = createRosterStore(app.database)
-    let person = (await store.listPeople()).find((each) => each.name === 'Barbora Šimková')
+    let person = (await store.listPeople()).find((each) => each.name === name)
     if (person === undefined) throw new Error('The person was not seeded.')
     await run(browser, store, person)
   } finally {
@@ -63,8 +64,24 @@ describe('/newsroom/:id/edit', () => {
       assert.equal(saved?.joinedOn, null)
       assert.equal(saved?.isInNewsroom, false)
       assert.deepEqual(saved?.changedBy, JAKUB)
-      assert.match(await textOf(browser.get('/newsroom?state=former')), /Uloženo\./)
+      let list = await textOf(browser.get('/newsroom?state=former'))
+      assert.match(list, /Uloženo\./)
+      assert.doesNotMatch(list, /Jméno se na webu zobrazí/)
     }))
+
+  it('says that the first role puts a person in the newsroom on the web', () =>
+    withPerson(async (browser, store, person) => {
+      let path = `/newsroom/${person.id}/edit`
+      assert.match(await textOf(browser.get(path)), /Bez role se jméno na webu nezveřejňuje\./)
+
+      let fields = fieldsOf(person)
+      fields.append('role', (await store.listRoles())[0]?.id ?? '')
+      assert.equal((await browser.post(path, fields, path)).status, 303)
+      assert.match(
+        await textOf(browser.get('/newsroom')),
+        /Uloženo\. Jméno se na webu zobrazí do hodiny\./,
+      )
+    }, 'Klára Dvořáková'))
 
   it('writes nothing over what somebody changed meanwhile', () =>
     withPerson(async (browser, store, person) => {

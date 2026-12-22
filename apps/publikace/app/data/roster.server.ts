@@ -43,11 +43,17 @@ export type EditPersonOutcome =
 
 /**
  * What a change of the state came to (`16h`). `already` is a state somebody else set before, with
- * nothing written; `changed` carries the day the person had left on, for _Vrátit_.
+ * nothing written; `changed` carries the day the person had left on, for _Vrátit_. `hasRoles` tells
+ * whether the web shows the person while they are in the newsroom.
  */
 export type SetStateOutcome =
-  | { kind: 'already'; name: string }
-  | { formerLeftOn: Temporal.PlainDate | null; kind: 'changed'; name: string }
+  | { hasRoles: boolean; kind: 'already'; name: string }
+  | {
+      formerLeftOn: Temporal.PlainDate | null
+      hasRoles: boolean
+      kind: 'changed'
+      name: string
+    }
   | { kind: 'gone' }
 
 export type RestoreStateOutcome = 'changed-meanwhile' | 'gone' | 'restored'
@@ -229,13 +235,17 @@ export function createRosterStore(database: Database): RosterStore {
       return write(async (transaction) => {
         let row = await transaction.find(rosterPeople, id)
         if (row === null) return { kind: 'gone' }
-        if (row.is_in_newsroom === isInNewsroom) return { kind: 'already', name: row.name }
+        let person = {
+          hasRoles: (await transaction.count(rosterPersonRoles, { where: { person_id: id } })) > 0,
+          name: row.name,
+        }
+        if (row.is_in_newsroom === isInNewsroom) return { ...person, kind: 'already' }
         await transaction.update(rosterPeople, id, {
           ...changeColumns({ at, by }),
           is_in_newsroom: isInNewsroom,
           left_on: isInNewsroom ? null : today.toString(),
         })
-        return { formerLeftOn: optionalDay(row.left_on), kind: 'changed', name: row.name }
+        return { ...person, formerLeftOn: optionalDay(row.left_on), kind: 'changed' }
       })
     },
   }

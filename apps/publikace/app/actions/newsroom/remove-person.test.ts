@@ -33,6 +33,7 @@ describe('/newsroom/:id/remove', () => {
       let html = await textOf(browser.get(path))
       assert.match(html, /Odebrat člověka ze soupisky\?/)
       assert.match(html, /eva\.adamova@vednemesicnik\.test/)
+      assert.match(html, /Jméno ze stránky redakce na webu zmizí do hodiny\./)
       assert.notEqual(await store.find(id), null)
 
       let answer = await browser.post(path, {}, path)
@@ -40,6 +41,19 @@ describe('/newsroom/:id/remove', () => {
       assert.equal(await store.find(id), null)
       assert.equal(await store.hasRemovals(), true)
       assert.match(await textOf(browser.get('/newsroom')), /Záznam už v soupisce není\./)
+    }))
+
+  it('says nothing of the web about a person who is not on it', () =>
+    withPerson(async (app, store) => {
+      let browser = app.browser()
+      await browser.signInAs(MARIE, 'Marie Horáková')
+      let people = await store.listPeople()
+      for (let name of ['Klára Dvořáková', 'Alžběta Černá']) {
+        let id = people.find((person) => person.name === name)?.id
+        let html = await textOf(browser.get(`/newsroom/${id}/remove`))
+        assert.match(html, /Odebrat člověka ze soupisky\?/)
+        assert.doesNotMatch(html, /Jméno ze stránky redakce/)
+      }
     }))
 
   it('refuses an editor-in-chief who is no administrator', () =>

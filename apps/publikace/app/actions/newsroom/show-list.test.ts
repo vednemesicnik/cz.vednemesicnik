@@ -47,7 +47,8 @@ describe('GET /newsroom', () => {
       ])
       assert.match(html, /V redakci od/)
       assert.match(html, /1\. 9\. 2023/)
-      assert.match(html, /bez role/)
+      assert.match(html, /bez role, na webu není/)
+      assert.match(html, /href="https:\/\/vednemesicnik\.cz\/editorial-board"/)
       assert.match(html, /bez e-mailu/)
       assert.match(html, /není známo/)
     }))
@@ -62,6 +63,8 @@ describe('GET /newsroom', () => {
         'Jan Říha',
         'Barbora Šimková',
       ])
+      assert.match(html, /bez role/)
+      assert.doesNotMatch(html, /bez role, na webu není/)
       assert.match(html, /30\. 6\. 2026/)
       assert.match(html, /Vrátit do redakce/)
     }))
