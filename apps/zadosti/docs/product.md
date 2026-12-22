@@ -141,8 +141,8 @@ decide it, so the kind's group in Settings is theirs.
   Publikace's roster (`ROSTER_SOURCE_URL`, `ROSTER_SOURCE_SECRET`): without it, it is in no queue and
   not in Settings. With it, the form opens with the kind's group, as the donation's does
   (decision 15); until then every path under `/form/enrolment` answers 404.
-- **Search engines leave the form out** (`noindex`): people come to it from a link on
-  the web, which says what the newsroom is.
+- **Search engines leave the form out** (`noindex`): people will come to it from a link on
+  the web (#1689), which says what the newsroom is.
 
 Accepting, declining and the e-mails about them come with #1688. Until then the group sees who waits
 and can decide nothing, so production leaves the kind unconfigured.
