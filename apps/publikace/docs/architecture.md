@@ -430,11 +430,12 @@ Evidence, binned with its folder, is no longer written.
 
 **In the app's process**
 
-| Work                  | When                                                           | Does                                                            |
-| --------------------- | -------------------------------------------------------------- | --------------------------------------------------------------- |
-| Record queue          | every 30 s, and everything again 24 h after the last full pass | writes the Registr and each Evidence from the database          |
-| Cleanup after a crash | at startup and at the next send through the same path          | bins uncommitted article and group attempts and artwork batches |
-| Unsent uploads        | at startup and on every upload                                 | bins uploads that waited 24 hours unsent                        |
+| Work                  | When                                                           | Does                                                               |
+| --------------------- | -------------------------------------------------------------- | ------------------------------------------------------------------ |
+| Record queue          | every 30 s, and everything again 24 h after the last full pass | writes the Registr and each Evidence from the database             |
+| Cleanup after a crash | at startup and at the next send through the same path          | bins uncommitted article and group attempts and artwork batches    |
+| Unsent uploads        | at startup and on every upload                                 | bins uploads that waited 24 hours unsent                           |
+| Erased rows           | at startup, once anybody was taken off the roster              | writes the database's file anew, in case the erasure met it in use |
 
 **Apps Script jobs that talk to the app**, all as `publikace.app@` on their own triggers:
 

@@ -113,7 +113,9 @@ export async function createPublikace(
 
     /* An erasure from the roster that met the file in use is finished here (security § Personal data). */
     if (await createRosterStore(database.database).hasRemovals()) {
-      await oneAtATime(database.database, () => eraseDeletedRows(database.database))
+      let isErased = await oneAtATime(database.database, () => eraseDeletedRows(database.database))
+      if (!isErased)
+        reportError(new Error('Deleted rows may still be in the database file'), 'data')
     }
 
     /* The first administrator, only while the access list has no named account (`03`, row 26). */
