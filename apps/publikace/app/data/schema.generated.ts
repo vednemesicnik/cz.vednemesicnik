@@ -482,6 +482,7 @@ export const rosterDismissals = table({
     id: column.text(),
     email: column.text(),
     contribution: column.enum(['article', 'artworks'] as const),
+    reason: column.enum(['dismissal', 'erasure'] as const),
     dismissed_at: column.text(),
   },
 })

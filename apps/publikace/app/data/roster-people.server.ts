@@ -77,6 +77,32 @@ export async function insertDetails(
   }
 }
 
+/**
+ * Marks the person as in the newsroom, or as outside it since `today`, and says on what day they had
+ * left before, for whoever takes the change back.
+ */
+export async function changeState(
+  transaction: Database,
+  row: RosterPeopleRow,
+  { isInNewsroom, today, ...change }: Change & { isInNewsroom: boolean; today: Temporal.PlainDate },
+): Promise<Temporal.PlainDate | null> {
+  await transaction.update(rosterPeople, row.id, {
+    ...changeColumns(change),
+    is_in_newsroom: isInNewsroom,
+    left_on: isInNewsroom ? null : today.toString(),
+  })
+  return optionalDay(row.left_on)
+}
+
+/** What the toast of a changed state says of the person (`16h`). */
+export async function readStateSubject(
+  transaction: Database,
+  { id, name }: RosterPeopleRow,
+): Promise<{ hasRoles: boolean; name: string }> {
+  let count = await transaction.count(rosterPersonRoles, { where: { person_id: id } })
+  return { hasRoles: count > 0, name }
+}
+
 export function readRoles(database: Database): Promise<RosterRolesRow[]> {
   return database.findMany(rosterRoles, { orderBy: ['position', 'asc'] })
 }

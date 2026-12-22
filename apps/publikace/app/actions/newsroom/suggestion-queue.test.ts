@@ -4,18 +4,12 @@ import { describe, it } from 'remix/test'
 import { rosterPeople } from '../../data/schema.generated.ts'
 import { seedSuggestions } from '../../seed-suggestions.server.ts'
 import {
+  cardOf,
   SUGGESTED_LIST,
   suggestedPage,
   suggestionIdOf,
   withSuggestions,
 } from './suggestion-test-setting.ts'
-
-/** The card of the person, up to the next one. */
-function cardOf(html: string, name: string): string {
-  let card = html.split('id="suggestion-').find((each) => each.includes(`>${name}</`))
-  if (card === undefined) throw new Error(`No card of ${name}.`)
-  return card
-}
 
 describe('GET /newsroom?state=suggested', () => {
   it('shows a card for each address and the same count in the filter and the panel', () =>
@@ -24,7 +18,10 @@ describe('GET /newsroom?state=suggested', () => {
       let html = await suggestedPage(browser)
       assert.match(html, />Redakce<span[^>]*>5<\/span>/)
       assert.match(html, /U těchto článků a obrazových děl/)
-      assert.match(html, /Když přidáte nového člověka, jeho jméno se do hodiny zobrazí na webu\./)
+      assert.match(
+        html,
+        /Po přidání nebo návratu se jméno do hodiny zobrazí na webu jen u lidí s rolí\./,
+      )
 
       let anna = cardOf(html, 'Anna Veselá')
       assert.match(anna, /<dt[^>]*>Příspěvek<\/dt>/)

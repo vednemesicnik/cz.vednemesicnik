@@ -6,7 +6,7 @@ import {
   SUGGESTION_BACK_TOAST,
   SUGGESTION_GONE_TOAST,
 } from '../../domain/suggestion-list.ts'
-import { type ContributionKind, rosterEmail } from '../../domain/suggestions.ts'
+import { type ContributionKind, rosterEmail } from '../../domain/suggestion-rule.ts'
 import { now, parseStamp } from '../../domain/time.ts'
 import { flashToast } from '../../middleware/toasts.server.ts'
 import { routes } from '../../routes.ts'
@@ -21,7 +21,7 @@ import {
   flashSettled,
   suggestionsOf,
 } from './suggestion-context.ts'
-import { SUGGESTION_EMAIL_FIELD, SUGGESTION_KIND_FIELD } from './suggestion-queue.tsx'
+import { SUGGESTION_EMAIL_FIELD, SUGGESTION_KIND_FIELD } from './suggestion-fields.ts'
 import { undoAddress } from './undo-address.ts'
 
 const KINDS: readonly ContributionKind[] = ['article', 'artworks']

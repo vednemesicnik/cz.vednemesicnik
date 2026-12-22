@@ -9,7 +9,7 @@ import { flashToast } from '../../middleware/toasts.server.ts'
 import type { PageContext } from '../issues/render.tsx'
 import { backToList } from './page-context.ts'
 
-/** What the actions on a proposal share (`16p`–`16r`). */
+/** What the actions on a proposal share (`16p`–`16r`, `16t`). */
 
 export function suggestionsOf(context: PageContext): SuggestionStore {
   return context.get(Suggestions) as SuggestionStore

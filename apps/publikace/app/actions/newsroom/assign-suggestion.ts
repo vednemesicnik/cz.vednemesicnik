@@ -7,8 +7,8 @@ import {
   SUGGESTION_BACK_TOAST,
   SUGGESTION_GONE_TOAST,
 } from '../../domain/suggestion-list.ts'
+import { rosterEmail } from '../../domain/suggestion-rule.ts'
 import type { Suggestion } from '../../domain/suggestions.ts'
-import { rosterEmail } from '../../domain/suggestions.ts'
 import { now, parseStamp } from '../../domain/time.ts'
 import { flashToast } from '../../middleware/toasts.server.ts'
 import { routes } from '../../routes.ts'
@@ -16,27 +16,32 @@ import { editorAction } from '../issues/editor-action.ts'
 import { notFound } from '../issues/not-found.ts'
 import { formText } from '../issues/page-context.ts'
 import { type PageContext, REFUSED } from '../issues/render.tsx'
-import { ASSIGN_PERSON_FIELD, FIND_PARAM } from './assign-dialog.tsx'
+import { FIND_PARAM } from './assign-dialog.tsx'
 import { listHref, listViewOf, readQuery, withView } from './list-address.ts'
 import type { NewsroomDialog } from './newsroom-page.tsx'
 import { backToList, editorOf, rosterOf } from './page-context.ts'
 import { renderList } from './render-list.tsx'
 import { backWithoutSuggestion, contributionIdOf, suggestionsOf } from './suggestion-context.ts'
-import { SUGGESTION_EMAIL_FIELD } from './suggestion-queue.tsx'
+import {
+  isReturnSeen,
+  SUGGESTION_EMAIL_FIELD,
+  SUGGESTION_PERSON_FIELD,
+  withReturnSeen,
+} from './suggestion-fields.ts'
 import { undoAddress } from './undo-address.ts'
 
 /** How many people the dialog lists; the search narrows the rest. */
 const MAX_PEOPLE = 6
 
-/** Those the search finds in both states, the namesakes first. */
+/** Those the search finds in both states who do not have the address yet, the namesakes first. */
 function findPeople(
   people: readonly RosterPerson[],
-  { namesakes }: Suggestion,
+  { email, namesakes }: Suggestion,
   find: string,
 ): RosterPerson[] {
   let isNamesake = (person: RosterPerson) => namesakes.some(({ id }) => id === person.id)
   return people
-    .filter((person) => isFoundBy(person, find))
+    .filter((person) => !person.emails.includes(email) && isFoundBy(person, find))
     .toSorted(
       (left, right) =>
         Number(isNamesake(right)) - Number(isNamesake(left)) || byLastWord(left, right),
@@ -44,11 +49,11 @@ function findPeople(
 }
 
 /**
- * What the dialog looks for on arrival: the surname the proposal goes by, or a namesake's, when they
+ * What the dialog looks for on arrival: the surname the last contribution came with, or a namesake's, when they
  * have only another name the address came with.
  */
-function firstSearch({ name, namesakes }: Suggestion): string {
-  let surname = lastWord(name)
+function firstSearch({ namesakes, sentNames }: Suggestion): string {
+  let surname = lastWord(sentNames[0]!)
   let isFound = namesakes.some((person) => isFoundBy(person, surname))
   return isFound || namesakes.length === 0 ? surname : lastWord(namesakes[0]!.name)
 }
@@ -68,11 +73,12 @@ async function assignDialog(
   let action = new URL(withView(routes.newsroom.assign.href({ id }), view), context.url)
   action.searchParams.set(FIND_PARAM, find)
   return {
-    action: `${action.pathname}${action.search}`,
+    action: withReturnSeen(`${action.pathname}${action.search}`, suggestion),
     cancelHref: listHref(view),
     chosenId: sentFind === null && !isMissing && namesakes.length === 1 ? namesakes[0]!.id : null,
     email,
     find,
+    isAnybodyLeftOut: suggestion.formerHolders.length > 0,
     isMissing,
     kind: 'assign',
     more: Math.max(0, found.length - MAX_PEOPLE),
@@ -126,16 +132,18 @@ export const assignSuggestionAction = editorAction(routes.newsroom.assign, async
   let search = context.url.searchParams
   let undone = parseStamp(search.get('undo'))
   if (undone !== null) {
-    let personId = search.get(ASSIGN_PERSON_FIELD)
+    let personId = search.get(SUGGESTION_PERSON_FIELD)
     if (!isRowId(personId)) return notFound()
     return unassign(context, { by, contributionId, personId, undone })
   }
 
   let suggestions = suggestionsOf(context)
   let email = rosterEmail(formText(context, SUGGESTION_EMAIL_FIELD))
-  let standing = await suggestions.findByEmail(email, now())
+  let standing = await suggestions.findByEmail(email, now(), {
+    isReturnSeen: isReturnSeen(context),
+  })
   if (standing.kind !== 'waiting') return backWithoutSuggestion(context, standing, true)
-  let personId = formText(context, ASSIGN_PERSON_FIELD)
+  let personId = formText(context, SUGGESTION_PERSON_FIELD)
   if (!isRowId(personId)) {
     return renderList(
       context,
@@ -146,7 +154,13 @@ export const assignSuggestionAction = editorAction(routes.newsroom.assign, async
   }
 
   let at = now()
-  let outcome = await suggestions.assign({ at, by, email, personId })
+  let outcome = await suggestions.assign({
+    at,
+    by,
+    email,
+    isReturnSeen: isReturnSeen(context),
+    personId,
+  })
   switch (outcome.kind) {
     case 'assigned':
       flashToast(context, addressAssignedToast(outcome, email), 'neutral', {
@@ -156,7 +170,7 @@ export const assignSuggestionAction = editorAction(routes.newsroom.assign, async
             listViewOf(context),
           ),
           at,
-          { [ASSIGN_PERSON_FIELD]: personId },
+          { [SUGGESTION_PERSON_FIELD]: personId },
         ),
         label: UNDO_LABEL,
       })

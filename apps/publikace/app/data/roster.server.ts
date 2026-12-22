@@ -8,16 +8,17 @@ import type { SheetRow } from '../domain/public/roster-sheets.ts'
 import { planImport, type Reservation, sheetRoles } from '../domain/roster-import.ts'
 import type { RosterPerson, RosterRole } from '../domain/roster.ts'
 import { stamp } from '../domain/time.ts'
-import { dismissErased } from './roster-dismissals.server.ts'
+import { markErased } from './roster-dismissals.server.ts'
 import {
   type Change,
   changeColumns,
+  changeState,
   findSame,
   insertDetails,
   insertPerson,
-  optionalDay,
   readPeople,
   readRoles,
+  readStateSubject,
   toRole,
 } from './roster-people.server.ts'
 import {
@@ -84,9 +85,9 @@ export type RosterStore = {
   readWhole(): Promise<{ people: RosterPerson[]; removedIds: string[]; roles: RosterRole[] }>
   /**
    * Erases the person for good (`16i`), from the database's files too and as the one who changed
-   * others, and keeps the ID they had. An address that stands at a recent article or artworks is
-   * dismissed as well, or it would propose the erased person at once (`16l`). `false` when the roster
-   * has nobody under it any more.
+   * others, and keeps the ID they had. The addresses they sent something from lately are marked, or
+   * they would propose the erased person at once (`16r`). `false` when the roster has nobody under it
+   * any more.
    */
   remove(id: string, at: Temporal.Instant): Promise<boolean>
   /** Takes back the change of the state made at `undone`, and only that one (`16h`). */
@@ -213,7 +214,11 @@ export function createRosterStore(database: Database): RosterStore {
             )
           }
           await transaction.create(rosterRemovals, { id, removed_at: stamp(at) })
-          await dismissErased(transaction, { at, emails: emails.map(({ email }) => email) })
+          await markErased(transaction, {
+            at,
+            emails: emails.map(({ email }) => email),
+            name: person.name,
+          })
           return true
         })
         if (isRemoved) await eraseDeletedRows(database)
@@ -241,17 +246,10 @@ export function createRosterStore(database: Database): RosterStore {
       return write(async (transaction) => {
         let row = await transaction.find(rosterPeople, id)
         if (row === null) return { kind: 'gone' }
-        let person = {
-          hasRoles: (await transaction.count(rosterPersonRoles, { where: { person_id: id } })) > 0,
-          name: row.name,
-        }
-        if (row.is_in_newsroom === isInNewsroom) return { ...person, kind: 'already' }
-        await transaction.update(rosterPeople, id, {
-          ...changeColumns({ at, by }),
-          is_in_newsroom: isInNewsroom,
-          left_on: isInNewsroom ? null : today.toString(),
-        })
-        return { ...person, formerLeftOn: optionalDay(row.left_on), kind: 'changed' }
+        let subject = await readStateSubject(transaction, row)
+        if (row.is_in_newsroom === isInNewsroom) return { ...subject, kind: 'already' }
+        let formerLeftOn = await changeState(transaction, row, { at, by, isInNewsroom, today })
+        return { ...subject, formerLeftOn, kind: 'changed' }
       })
     },
   }

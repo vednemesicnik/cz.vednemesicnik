@@ -3,7 +3,8 @@ import { sql } from 'remix/data-table'
 
 import { readRow } from '@vednemesicnik/server-kit/row-reader.server.ts'
 
-import type { Contribution, Sender } from '../domain/suggestions.ts'
+import type { Sender } from '../domain/suggestion-rule.ts'
+import type { Contribution } from '../domain/suggestions.ts'
 import { stamp } from '../domain/time.ts'
 
 type Rows = Record<string, unknown>[]
@@ -43,14 +44,14 @@ export async function readSenders(database: Database, since: Temporal.Instant): 
   let articles = await readArticleRows(database, after)
   let batches = await readBatchRows(database, after)
   return [
-    ...articles.map((row): Sender => ({
-      email: readRow('article_authors', row).text('email'),
-      kind: 'article',
-    })),
-    ...batches.map((row): Sender => ({
-      email: readRow('artwork_batches', row).text('provider_email'),
-      kind: 'artworks',
-    })),
+    ...articles.map((row): Sender => {
+      let read = readRow('article_authors', row)
+      return { at: read.stamp('created_at'), email: read.text('email'), kind: 'article' }
+    }),
+    ...batches.map((row): Sender => {
+      let read = readRow('artwork_batches', row)
+      return { at: read.stamp('created_at'), email: read.text('provider_email'), kind: 'artworks' }
+    }),
   ]
 }
 

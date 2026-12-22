@@ -5,16 +5,13 @@ import { eraseDeletedRows, oneAtATime } from '@vednemesicnik/server-kit/database
 import type { CheckedPerson } from '../domain/public/roster-form.ts'
 import type { RosterPerson } from '../domain/roster.ts'
 import {
-  type Contribution,
   type ContributionKind,
   countSuggestions,
   type Dismissal,
   rosterEmail,
-  suggest,
   suggestedSince,
-  type Suggestion,
-  suggestionOf,
-} from '../domain/suggestions.ts'
+} from '../domain/suggestion-rule.ts'
+import { type Contribution, suggest, type Suggestion, suggestionOf } from '../domain/suggestions.ts'
 import { stamp } from '../domain/time.ts'
 import { readContributions, readSenders } from './contributions.server.ts'
 import {
@@ -25,22 +22,37 @@ import {
 import {
   type Change,
   changeColumns,
+  changeState,
   findSame,
   insertPerson,
   readPeople,
+  readStateSubject,
 } from './roster-people.server.ts'
-import type { AddPersonOutcome } from './roster.server.ts'
+import type { AddPersonOutcome, SetStateOutcome } from './roster.server.ts'
 import { rosterDismissals, rosterEmails, rosterPeople, rosterRoles } from './schema.generated.ts'
 
-/** Why an address is no proposal, `taken` with whose it is on the roster now (`16r`). */
+/**
+ * Why an address is no proposal, `taken` with whose it is on the roster now (`16r`). An erasure is
+ * only ever `gone`: that the person had asked for it is nobody's to know.
+ */
 export type NotWaiting = { kind: 'dismissed' } | { kind: 'gone' } | { kind: 'taken'; name: string }
 
 export type SuggestionStanding = NotWaiting | { kind: 'waiting'; suggestion: Suggestion }
 
 export type AssignOutcome =
   | NotWaiting
-  | { isInNewsroom: boolean; kind: 'assigned'; name: string }
+  /** `isReturn` when the address now proposes the person to return (`16t`). */
+  | { isInNewsroom: boolean; isReturn: boolean; kind: 'assigned'; name: string }
   | { kind: 'person-gone' }
+
+/**
+ * What the return of a person came to (`16w`), as a change of the state does: `already` is one
+ * somebody else brought back before. `changed-meanwhile` is a record that lost the address.
+ */
+export type ReturnOutcome =
+  | Exclude<SetStateOutcome, { kind: 'gone' }>
+  | NotWaiting
+  | { kind: 'changed-meanwhile' | 'person-gone' }
 
 /** `already` is a proposal somebody else dismissed before, with nothing written. */
 export type DismissOutcome =
@@ -51,12 +63,18 @@ export type DismissOutcome =
 /** The step whose card stays in the list until the next load (`16r`). */
 export type SettledStep = { at: Temporal.Instant; id: string }
 
+/**
+ * Whether the editor was told that somebody outside the newsroom has the address. When they were
+ * not and somebody has it by now, the proposal is another one than they decided about.
+ */
+type Seen = { isReturnSeen: boolean }
+
 export type SuggestionStore = {
   /** Adds the address to somebody on the roster, whose roles and state stay (`16q`). */
-  assign(input: Change & { email: string; personId: string }): Promise<AssignOutcome>
+  assign(input: Change & Seen & { email: string; personId: string }): Promise<AssignOutcome>
   /** Adds the person to the newsroom, while their address is still a proposal (`16p`). */
   confirm(
-    input: Change & { email: string; person: CheckedPerson },
+    input: Change & Seen & { email: string; person: CheckedPerson },
   ): Promise<AddPersonOutcome | NotWaiting>
   count(at: Temporal.Instant): Promise<number>
   /** Stops proposing the address for the kinds of contribution the editor saw (`16r`). */
@@ -67,7 +85,7 @@ export type SuggestionStore = {
   }): Promise<DismissOutcome>
   /** How the proposal that one of its contributions names stands. */
   find(contributionId: string, at: Temporal.Instant): Promise<SuggestionStanding>
-  findByEmail(email: string, at: Temporal.Instant): Promise<SuggestionStanding>
+  findByEmail(email: string, at: Temporal.Instant, seen?: Seen): Promise<SuggestionStanding>
   /** The proposals, and the one that `settled` dismissed, unless its address is one of them. */
   list(
     at: Temporal.Instant,
@@ -78,6 +96,13 @@ export type SuggestionStore = {
    * when there is no proposal to bring back.
    */
   restore(input: { at: Temporal.Instant; undone: Temporal.Instant }): Promise<boolean>
+  /**
+   * Brings somebody outside the newsroom back with the roles they had, while their address proposes
+   * them (`16t`).
+   */
+  returnPerson(
+    input: Change & { email: string; personId: string; today: Temporal.PlainDate },
+  ): Promise<ReturnOutcome>
   /**
    * Deletes the dismissals older than their twelve months, and leaves nothing of any deleted row in
    * the database's files, an erasure from the roster that met them in use included.
@@ -102,13 +127,31 @@ async function readFacts(database: Database, at: Temporal.Instant): Promise<Fact
   }
 }
 
+function suggestionFor(facts: Facts, email: string): Suggestion | undefined {
+  return suggest(facts).find((one) => one.email === email)
+}
+
+/** As if no editor had dismissed anything; what an erasure holds back stays held back. */
+function undismissed(facts: Facts): Facts {
+  return { ...facts, dismissals: facts.dismissals.filter(({ reason }) => reason === 'erasure') }
+}
+
 function standingOf(facts: Facts, email: string): SuggestionStanding {
-  let suggestion = suggest(facts).find((one) => one.email === email)
+  let suggestion = suggestionFor(facts, email)
   if (suggestion !== undefined) return { kind: 'waiting', suggestion }
+  if (suggestionFor(undismissed(facts), email) !== undefined) return { kind: 'dismissed' }
+  let holder = facts.people.find(
+    ({ emails, isInNewsroom }) => isInNewsroom && emails.includes(email),
+  )
+  return holder === undefined ? { kind: 'gone' } : { kind: 'taken', name: holder.name }
+}
+
+/** The proposal the editor decided about, or why it is none any more. */
+function standingSeen(facts: Facts, email: string, { isReturnSeen }: Seen): SuggestionStanding {
+  let standing = standingOf(facts, email)
+  if (isReturnSeen || standing.kind === 'dismissed' || standing.kind === 'taken') return standing
   let holder = facts.people.find(({ emails }) => emails.includes(email))
-  if (holder !== undefined) return { kind: 'taken', name: holder.name }
-  let isDismissed = facts.contributions.some((one) => rosterEmail(one.email) === email)
-  return { kind: isDismissed ? 'dismissed' : 'gone' }
+  return holder === undefined ? standing : { kind: 'taken', name: holder.name }
 }
 
 function emailOf(facts: Facts, contributionId: string): string | null {
@@ -121,27 +164,34 @@ export function createSuggestionStore(database: Database): SuggestionStore {
     oneAtATime(database, () => database.transaction(run))
 
   return {
-    assign({ at, by, email, personId }) {
+    assign({ at, by, email, isReturnSeen, personId }) {
       return write(async (transaction) => {
-        let standing = standingOf(await readFacts(transaction, at), email)
+        let standing = standingSeen(await readFacts(transaction, at), email, { isReturnSeen })
         if (standing.kind !== 'waiting') return standing
         let person = await transaction.find(rosterPeople, personId)
         if (person === null) return { kind: 'person-gone' }
         let emails = await transaction.findMany(rosterEmails, { where: { person_id: personId } })
+        if (emails.some((one) => one.email === email)) return { kind: 'taken', name: person.name }
         await transaction.create(rosterEmails, {
           email,
           person_id: personId,
           position: Math.max(0, ...emails.map(({ position }) => position)) + 1,
         })
         await transaction.update(rosterPeople, personId, changeColumns({ at, by }))
-        return { isInNewsroom: person.is_in_newsroom, kind: 'assigned', name: person.name }
+        let left = standingOf(await readFacts(transaction, at), email)
+        return {
+          isInNewsroom: person.is_in_newsroom,
+          isReturn: left.kind === 'waiting',
+          kind: 'assigned',
+          name: person.name,
+        }
       })
     },
 
-    confirm({ at, by, email, person }) {
+    confirm({ at, by, email, isReturnSeen, person }) {
       return write(async (transaction) => {
         let facts = await readFacts(transaction, at)
-        let standing = standingOf(facts, email)
+        let standing = standingSeen(facts, email, { isReturnSeen })
         if (standing.kind !== 'waiting') return standing
         /* The proposal's own address always comes along, or the person would be proposed again. */
         let emails = [email, ...person.emails.filter((other) => other !== email)]
@@ -157,7 +207,7 @@ export function createSuggestionStore(database: Database): SuggestionStore {
       let since = suggestedSince(at)
       return countSuggestions({
         dismissals: await readDismissals(database, since),
-        rosterEmails: (await database.findMany(rosterEmails)).map(({ email }) => email),
+        people: await readPeople(database),
         senders: await readSenders(database, since),
       })
     },
@@ -171,11 +221,16 @@ export function createSuggestionStore(database: Database): SuggestionStore {
           let { suggestion } = standing
           let dismissed = suggestion.kinds.filter((kind) => kinds.includes(kind))
           if (dismissed.length > 0) {
-            await writeDismissals(transaction, { at, email, kinds: dismissed })
+            await writeDismissals(transaction, {
+              at,
+              email,
+              kinds: dismissed,
+              reason: 'dismissal',
+            })
             return { kind: 'dismissed', suggestion: { ...suggestion, kinds: dismissed } }
           }
         }
-        let former = suggest({ ...facts, dismissals: [] }).find((one) => one.email === email)
+        let former = suggestionFor(undismissed(facts), email)
         if (former === undefined) return { kind: 'gone' }
         return {
           kind: 'already',
@@ -190,8 +245,8 @@ export function createSuggestionStore(database: Database): SuggestionStore {
       return email === null ? { kind: 'gone' } : standingOf(facts, email)
     },
 
-    async findByEmail(email, at) {
-      return standingOf(await readFacts(database, at), email)
+    async findByEmail(email, at, seen = { isReturnSeen: true }) {
+      return standingSeen(await readFacts(database, at), email, seen)
     },
 
     async list(at, settled = null) {
@@ -200,7 +255,10 @@ export function createSuggestionStore(database: Database): SuggestionStore {
       if (settled === null) return { settled: null, waiting }
       let before = suggest({
         ...facts,
-        dismissals: facts.dismissals.filter((one) => stamp(one.at) !== stamp(settled.at)),
+        dismissals: facts.dismissals.filter(
+          ({ at: dismissedAt, reason }) =>
+            reason === 'erasure' || stamp(dismissedAt) !== stamp(settled.at),
+        ),
       })
       let suggestion = suggestionOf(before, settled.id)
       let isWaiting = waiting.some(({ email }) => email === suggestion?.email)
@@ -210,12 +268,35 @@ export function createSuggestionStore(database: Database): SuggestionStore {
     restore({ at, undone }) {
       return write(async (transaction) => {
         let dismissal = await transaction.findOne(rosterDismissals, {
-          where: { dismissed_at: stamp(undone) },
+          where: { dismissed_at: stamp(undone), reason: 'dismissal' },
         })
         if (dismissal === null) return false
-        let { dismissed_at, email } = dismissal
-        await transaction.deleteMany(rosterDismissals, { where: { dismissed_at, email } })
+        let { dismissed_at, email, reason } = dismissal
+        await transaction.deleteMany(rosterDismissals, { where: { dismissed_at, email, reason } })
         return standingOf(await readFacts(transaction, at), email).kind === 'waiting'
+      })
+    },
+
+    returnPerson({ at, by, email, personId, today }) {
+      return write(async (transaction) => {
+        let person = await transaction.find(rosterPeople, personId)
+        if (person === null) return { kind: 'person-gone' }
+        let subject = await readStateSubject(transaction, person)
+        if (person.is_in_newsroom) return { ...subject, kind: 'already' }
+        let facts = await readFacts(transaction, at)
+        let hasEmail = facts.people.some(
+          ({ emails, id }) => id === personId && emails.includes(email),
+        )
+        if (!hasEmail) return { kind: 'changed-meanwhile' }
+        let standing = standingOf(facts, email)
+        if (standing.kind !== 'waiting') return standing
+        let formerLeftOn = await changeState(transaction, person, {
+          at,
+          by,
+          isInNewsroom: true,
+          today,
+        })
+        return { ...subject, formerLeftOn, kind: 'changed' }
       })
     },
 

@@ -2,13 +2,8 @@ import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { describe, it } from 'remix/test'
 
 import type { RosterPerson } from './roster.ts'
-import {
-  type Contribution,
-  type ContributionKind,
-  suggest,
-  suggestedSince,
-  viewSuggestions,
-} from './suggestions.ts'
+import type { ContributionKind } from './suggestion-rule.ts'
+import { type Contribution, newNames, stepsOf, suggest, viewSuggestions } from './suggestions.ts'
 
 let sentCount = 0
 
@@ -30,6 +25,10 @@ function sent(
   return kind === 'article'
     ? { ...base, articleId: 'article', kind }
     : { ...base, articleId: 'article', count: 2, groupId: null, kind, signatures: [] }
+}
+
+function day(text: string): Temporal.PlainDate {
+  return Temporal.PlainDate.from(text)
 }
 
 function person(name: string, emails: string[], isInNewsroom = true): RosterPerson {
@@ -67,16 +66,6 @@ describe('who is proposed for the roster', () => {
     assert.equal(suggestion?.id, suggestion?.contributions[0]?.id)
   })
 
-  it('leaves out whoever has the address on the roster, in the newsroom or not', () => {
-    let contributions = [sent('Anna Veselá', 'anna@external.test', 1)]
-    for (let isInNewsroom of [true, false]) {
-      let people = [
-        person('Anna Nováková', ['jina@external.test', 'anna@external.test'], isInNewsroom),
-      ]
-      assert.deepEqual(suggest({ ...nothing, contributions, people }), [])
-    }
-  })
-
   it('names the people on the roster of any of its names, whatever the diacritics', () => {
     let people = [
       person('Barbora Simkova', ['b@external.test'], false),
@@ -99,7 +88,14 @@ describe('who is proposed for the roster', () => {
 
   it('is not asked about again for the kind of contribution that was dismissed', () => {
     let at = Temporal.Instant.from('2026-12-03T09:00:00Z')
-    let dismissals = [{ at, email: 'anna@external.test', kind: 'article' as const }]
+    let dismissals = [
+      {
+        at,
+        email: 'anna@external.test',
+        kind: 'article' as const,
+        reason: 'dismissal' as const,
+      },
+    ]
     let article = sent('Anna Veselá', 'anna@external.test', 9)
     assert.deepEqual(suggest({ contributions: [article], dismissals, people: [] }), [])
     let artworks = sent('Anna Veselá', 'Anna@external.test', 10, 'artworks')
@@ -122,10 +118,67 @@ describe('who is proposed for the roster', () => {
       ['Anna Veselá', 'Ema Bílá', 'Petr Dlouhý'],
     )
   })
+})
 
-  it('counts twelve calendar months back', () => {
-    let since = suggestedSince(Temporal.Instant.from('2028-02-29T10:00:00Z'))
-    assert.equal(since.toString(), '2027-02-28T10:00:00Z')
+describe('a proposal to return', () => {
+  let shared = 'benesovi@external.test'
+  let filip = { ...person('Filip Beneš', [shared], false), leftOn: day('2025-06-30') }
+  let lucie = { ...person('Lucie Benešová', [shared], false), leftOn: day('2026-06-30') }
+
+  it('goes by the name on the roster and says under what other one they sent it', () => {
+    let people = [person('Barbora Šimková', ['barbora@external.test'], false)]
+    let [suggestion] = suggest({
+      ...nothing,
+      contributions: [sent('Bára Dvořáková', 'barbora@external.test', 2)],
+      people,
+    })
+    assert.equal(suggestion?.name, 'Barbora Šimková')
+    assert.equal(suggestion?.returning, people[0])
+    assert.deepEqual(suggestion?.otherNames, ['Bára Dvořáková'])
+    assert.deepEqual(newNames(suggestion!), ['Bára Dvořáková'])
+    assert.deepEqual(stepsOf(suggestion!), ['return', 'confirm', 'assign'])
+  })
+
+  it('finds the one of more whose name alone was sent, whatever the diacritics', () => {
+    let [suggestion] = suggest({
+      ...nothing,
+      contributions: [sent('LUCIE  Benesova', shared, 2)],
+      people: [filip, lucie],
+    })
+    assert.equal(suggestion?.returning, lucie)
+    assert.deepEqual(suggestion?.formerHolders, [lucie, filip])
+    assert.deepEqual(suggestion?.otherNames, [])
+    assert.deepEqual(suggestion?.namesakes, [])
+    assert.deepEqual(newNames(suggestion!), [])
+  })
+
+  it('leaves the choice to the editor where the names say nobody, or both', () => {
+    for (let names of [['Eva Benešová'], ['Lucie Benešová', 'Filip Beneš']]) {
+      let [suggestion] = suggest({
+        ...nothing,
+        contributions: names.map((name, index) => sent(name, shared, 9 - index)),
+        people: [lucie, filip],
+      })
+      assert.equal(suggestion?.returning, null)
+      assert.equal(suggestion?.name, names[0])
+      assert.deepEqual(suggestion?.formerHolders, [filip, lucie])
+      assert.equal(stepsOf(suggestion!)[0], 'return')
+    }
+  })
+
+  it('comes second only when the name is just somebody else’s on the roster', () => {
+    let stepsFor = (name: string, others: RosterPerson[]) =>
+      stepsOf(
+        suggest({
+          ...nothing,
+          contributions: [sent(name, shared, 2)],
+          people: [lucie, ...others],
+        })[0]!,
+      )
+    let filipElsewhere = person('Filip Beneš', ['filip@external.test'], false)
+    let lucieElsewhere = person('Lucie Benešová', ['lucie@vednemesicnik.test'])
+    assert.deepEqual(stepsFor('Filip Beneš', [filipElsewhere]), ['assign', 'return', 'confirm'])
+    assert.deepEqual(stepsFor('Lucie Benešová', [lucieElsewhere]), ['return', 'assign', 'confirm'])
   })
 })
 
@@ -151,6 +204,17 @@ describe('the proposals a search shows', () => {
     assert.deepEqual(namesOf('benes'), ['Anna Veselá'])
     assert.deepEqual(namesOf('petr@'), ['Petr Dlouhý'])
     assert.deepEqual(namesOf('nikdo'), [])
+  })
+
+  it('are found by the name on the roster too, though something else was sent', () => {
+    let returning = suggest({
+      ...nothing,
+      contributions: [sent('Bára Dvořáková', 'barbora@external.test', 2)],
+      people: [person('Barbora Šimková', ['barbora@external.test'], false)],
+    })
+    for (let query of ['simkova', 'dvorakova', 'barbora@']) {
+      assert.equal(viewSuggestions({ settled: null, waiting: returning }, query).count, 1)
+    }
   })
 
   it('keep the one just dismissed at its place and leave it out of the count', () => {

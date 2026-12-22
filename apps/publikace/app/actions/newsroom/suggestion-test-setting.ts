@@ -45,6 +45,13 @@ export async function suggestedPage(browser: TestBrowser, path = SUGGESTED_LIST)
   return (await textOf(browser.get(path))).replaceAll('\u00a0', ' ')
 }
 
+/** The card of the person, up to the next one. */
+export function cardOf(html: string, name: string): string {
+  let card = html.split('id="suggestion-').find((each) => each.includes(`>${name}</`))
+  if (card === undefined) throw new Error(`No card of ${name}.`)
+  return card
+}
+
 /** The address the page's _Vrátit_ posts to. */
 export function undoOf(html: string): string {
   let found = /action="([^"]*undo=[^"]*)"/.exec(html)

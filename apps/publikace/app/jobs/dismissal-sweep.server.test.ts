@@ -28,6 +28,7 @@ describe('the sweep of dismissed proposals', () => {
           dismissed_at: dismissedAt,
           email,
           id,
+          reason: 'dismissal',
         })
       }
       let errors: unknown[] = []
@@ -65,6 +66,7 @@ describe('the sweep of dismissed proposals', () => {
         dismissed_at: stamp(at.toZonedDateTimeISO('UTC').subtract({ months: 13 }).toInstant()),
         email: 'stara@external.test',
         id: 'cdismissedold00000000000',
+        reason: 'erasure',
       })
       await database.exec(sql`PRAGMA busy_timeout = 1`)
       reader.exec('BEGIN')

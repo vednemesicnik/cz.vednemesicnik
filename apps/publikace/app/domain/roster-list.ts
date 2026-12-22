@@ -165,7 +165,7 @@ export function emptyFilter(
   if (filter === 'suggested') {
     return {
       actions: [],
-      text: tied`Návrhy vznikají z adres autorů článků a poskytovatelů obrazových děl za posledních 12 měsíců. V soupisce tyto adresy zatím nikdo nemá.`,
+      text: tied`Návrhy vznikají z e-mailových adres autorů článků a poskytovatelů obrazových děl za posledních 12 měsíců. Podle adresy může Publikace navrhnout nového člověka nebo návrat někoho, kdo je mimo redakci.`,
       title: 'Žádný návrh nečeká',
     }
   }
