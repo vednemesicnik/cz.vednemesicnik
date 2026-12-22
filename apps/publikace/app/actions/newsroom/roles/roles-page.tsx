@@ -201,7 +201,10 @@ export function RolesPage(handle: Handle<RolesPageProps>) {
               ) : (
                 <OrderList label={ROLES_TITLE}>
                   {roles.map((role) => (
-                    <RoleRow isChanged={role.id === mark?.id} role={role} />
+                    <RoleRow
+                      isChanged={role.id === mark?.id && mark.move?.isDone !== false}
+                      role={role}
+                    />
                   ))}
                 </OrderList>
               )}

@@ -2,6 +2,7 @@ import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { textOf } from '@vednemesicnik/server-kit/fixtures/test-browser.ts'
 import { describe, it } from 'remix/test'
 
+import { rosterPeople } from '../../../data/schema.generated.ts'
 import { ROLES_PAGE, type RolesSetting, withRoles } from './roles-test-setting.ts'
 
 const ORDER_PAGE = `${ROLES_PAGE}?order=roles`
@@ -62,7 +63,7 @@ describe('/newsroom/roles/:id/move', () => {
       let [first, second, ...rest] = (await ids()) as [string, string, ...string[]]
       let answer = await move(second, { direction: 'up' })
       assert.equal(answer.status, 303)
-      assert.equal(answer.headers.get('Location'), `${ORDER_PAGE}#role-${second}`)
+      assert.equal(answer.headers.get('Location'), ORDER_PAGE)
       assert.deepEqual(await ids(), [second, first, ...rest])
 
       let html = await orderPage()
@@ -85,7 +86,8 @@ describe('/newsroom/roles/:id/move', () => {
         string,
         ...string[],
       ]
-      await move(fourth, { to: '1' })
+      let answer = await move(fourth, { to: '1' })
+      assert.equal(answer.headers.get('Location'), `${ORDER_PAGE}#role-${fourth}`)
       assert.deepEqual(await ids(), [first, fourth, second, third, ...rest])
       let html = await orderPage()
       assert.match(saidMove(html), /Pozice\s2, celkem\s8\./)
@@ -122,6 +124,20 @@ describe('/newsroom/roles/:id/move', () => {
       html = await orderPage()
       assert.match(html, /Pořadí rolí se mezitím změnilo\./)
       assert.match(html, /<a [^>]*autofocus[^>]*>Hotovo</)
+    }))
+
+  it('marks nothing as changed when one role is left and the move was refused', () =>
+    withOrder(async ({ app, ids, move, page, role, roles }) => {
+      await app.database.query(rosterPeople).delete()
+      let { id } = await role('Redaktorka/redaktor')
+      for (let other of (await ids()).filter((one) => one !== id).slice(1))
+        await roles.remove(other)
+      let seen = await ids()
+      await roles.remove(seen.find((one) => one !== id)!)
+      await move(id, { direction: 'up', seen })
+      let html = await page()
+      assert.match(html, /Pořadí rolí se mezitím změnilo\./)
+      assert.doesNotMatch(html, /data-changed=""/)
     }))
 
   it('answers a form it did not draw with 400, and moves nothing for an editor', () =>

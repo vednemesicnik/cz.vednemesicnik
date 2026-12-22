@@ -67,8 +67,8 @@ Podle soupisky ukazuje **stránka redakce na webu** (`/editorial-board`) jména 
 každou jejich rolí a nic víc: žádnou adresu ani datum. Kdo roli nemá, na webu není. Změna se tam
 projeví do hodiny.
 
-**Role** vede správce na stránce **Role redakce** (`/newsroom/roles`): přidá je, přejmenuje, změní jim
-označení na webu (nadpis, pod kterým lidé s rolí na webu stojí) a odebere roli, kterou nikdo nemá.
+**Role** vede správce na stránce **Role redakce** (`/newsroom/roles`): přidá je, přejmenuje, seřadí, změní
+jim označení na webu (nadpis, pod kterým lidé s rolí na webu stojí) a odebere roli, kterou nikdo nemá.
 Pořadí rolí v Publikaci je i jejich pořadí na webu. Přejmenovaná role lidem zůstane.
 
 **Návrhy** do soupisky vznikají samy z adres autorů článků a poskytovatelů obrazových děl za

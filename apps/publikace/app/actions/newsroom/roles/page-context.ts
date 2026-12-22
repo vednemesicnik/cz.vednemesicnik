@@ -38,8 +38,12 @@ export function backToRoles(context: PageContext, changedId: string | null): Res
   return redirect(changedId === null ? href : `${href}#${roleAnchor(changedId)}`, 303)
 }
 
-/** Back to the order mode, at the role that was to move. */
+/**
+ * Back to the order mode, at the role that was to move. After a button the address names no row: a
+ * page loaded anew would focus it and leave out the `autofocus` of the pressed button.
+ */
 export function backToOrder(context: PageContext, id: string, move: RoleMove): Response {
   flashRoleMoved(sessionOf(context), id, move)
-  return redirect(`${ORDER_ROLES_HREF}#${roleAnchor(id)}`, 303)
+  let href = ORDER_ROLES_HREF
+  return redirect(move.by === 'drag' ? `${href}#${roleAnchor(id)}` : href, 303)
 }
