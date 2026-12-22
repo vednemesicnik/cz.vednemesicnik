@@ -73,6 +73,11 @@ import { FieldGroup } from '@vednemesicnik/ui/public/field-group/component.tsx'
 import { FieldInput } from '@vednemesicnik/ui/public/field-input/component.tsx'
 import { FieldLabel } from '@vednemesicnik/ui/public/field-label/component.tsx'
 import { Field } from '@vednemesicnik/ui/public/field/component.tsx'
+import { RepeatedFieldHead } from '@vednemesicnik/ui/public/repeated-field-head/component.tsx'
+import { RepeatedFieldsCardTitle } from '@vednemesicnik/ui/public/repeated-fields-card-title/component.tsx'
+import { RepeatedFieldsCard } from '@vednemesicnik/ui/public/repeated-fields-card/component.tsx'
+import { RepeatedFieldsLimit } from '@vednemesicnik/ui/public/repeated-fields-limit/component.tsx'
+import { RepeatedFields } from '@vednemesicnik/ui/public/repeated-fields/component.tsx'
 import { RequiredLegend } from '@vednemesicnik/ui/public/required-legend/component.tsx'
 import { UploadStatusCancel } from '@vednemesicnik/ui/public/upload-status-cancel/component.tsx'
 import { UploadStatus } from '@vednemesicnik/ui/public/upload-status/component.tsx'
@@ -139,28 +144,6 @@ type Card = {
 
 const formStyle = css({ display: 'flex', flexDirection: 'column', gap: '20px' })
 const stackStyle = css({ display: 'flex', flexDirection: 'column', gap: '12px' })
-
-const cardStyle = css({
-  border: '1px solid var(--border)',
-  borderRadius: 'var(--radius-lg)',
-  display: 'flex',
-  flexDirection: 'column',
-  gap: '12px',
-  padding: '14px',
-})
-
-const cardHeadStyle = css({
-  alignItems: 'center',
-  display: 'flex',
-  justifyContent: 'space-between',
-  minHeight: '44px',
-})
-
-const cardTitleStyle = css({
-  color: 'var(--text-secondary)',
-  fontSize: '13px',
-  fontWeight: 600,
-})
 
 const fileStyle = css({
   display: 'flex',
@@ -604,13 +587,14 @@ export const ArtworksForm = clientEntry(
           {REMOVE_ARTWORK_LABEL}
         </Button>
       )
+      let title = (
+        <RepeatedFieldsCardTitle tabIndex={-1}>{artworkCardTitle(number)}</RepeatedFieldsCardTitle>
+      )
 
       if (card.state === 'unreadable') {
         return (
-          <div aria-labelledby={titleId} key={card.key} mix={cardStyle} role="group">
-            <span id={titleId} mix={cardTitleStyle} tabIndex={-1}>
-              {artworkCardTitle(number)}
-            </span>
+          <RepeatedFieldsCard key={card.key} titleId={titleId}>
+            {title}
             <span class="vdm-sr-only" role="status">
               {statusOf(card)}
             </span>
@@ -629,7 +613,7 @@ export const ArtworksForm = clientEntry(
               </Button>
               {removeButton}
             </div>
-          </div>
+          </RepeatedFieldsCard>
         )
       }
 
@@ -637,15 +621,13 @@ export const ArtworksForm = clientEntry(
         card.sourceError ??
         (uploadedNumber === null ? undefined : errorFor(`artwork-${uploadedNumber}-source`))
       return (
-        <div aria-labelledby={titleId} key={card.key} mix={cardStyle} role="group">
-          <div mix={cardHeadStyle}>
-            <span id={titleId} mix={cardTitleStyle} tabIndex={-1}>
-              {artworkCardTitle(number)}
-            </span>
+        <RepeatedFieldsCard key={card.key} titleId={titleId}>
+          <RepeatedFieldHead>
+            {title}
             {isUploaded || card.state === 'interrupted' || card.state === 'failed'
               ? removeButton
               : null}
-          </div>
+          </RepeatedFieldHead>
           <span class="vdm-sr-only" role="status">
             {statusOf(card)}
           </span>
@@ -709,7 +691,7 @@ export const ArtworksForm = clientEntry(
                 type: 'url',
                 value: card.source,
               })}
-        </div>
+        </RepeatedFieldsCard>
       )
     }
 
@@ -865,7 +847,7 @@ export const ArtworksForm = clientEntry(
             tabIndex={-1}
           >
             <FieldGroupLegend>{ARTWORKS_LEGEND}</FieldGroupLegend>
-            <div mix={stackStyle}>
+            <RepeatedFields>
               {cards.map((card, index) => {
                 let number = card.state === 'uploaded' ? ++uploadedNumber : null
                 return cardView(card, index + 1, number)
@@ -913,7 +895,7 @@ export const ArtworksForm = clientEntry(
                 </DropZone>
               )}
               {cards.length >= MAX_ARTWORKS || isTooMany ? (
-                <p mix={noteStyle}>{TOO_MANY_NOTE}</p>
+                <RepeatedFieldsLimit>{TOO_MANY_NOTE}</RepeatedFieldsLimit>
               ) : null}
               {refusals.map((refusal, index) => (
                 <p key={index} mix={refusalStyle} role="alert">
@@ -925,7 +907,7 @@ export const ArtworksForm = clientEntry(
                   {capMessage} {UPLOAD_CAP_REASON}
                 </p>
               )}
-            </div>
+            </RepeatedFields>
           </FieldGroup>
           {closed ? (
             <p mix={noteStyle}>{SENDING_CLOSED_LINE}</p>

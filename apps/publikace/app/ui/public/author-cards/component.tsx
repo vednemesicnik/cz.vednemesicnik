@@ -4,7 +4,11 @@ import { Button } from '@vednemesicnik/ui/public/button/component.tsx'
 import { FieldInput } from '@vednemesicnik/ui/public/field-input/component.tsx'
 import { FieldLabel } from '@vednemesicnik/ui/public/field-label/component.tsx'
 import { Field } from '@vednemesicnik/ui/public/field/component.tsx'
-import { fieldHintStyle } from '@vednemesicnik/ui/public/field-note-style.ts'
+import { RepeatedFieldHead } from '@vednemesicnik/ui/public/repeated-field-head/component.tsx'
+import { RepeatedFieldsCardTitle } from '@vednemesicnik/ui/public/repeated-fields-card-title/component.tsx'
+import { RepeatedFieldsCard } from '@vednemesicnik/ui/public/repeated-fields-card/component.tsx'
+import { RepeatedFieldsLimit } from '@vednemesicnik/ui/public/repeated-fields-limit/component.tsx'
+import { RepeatedFields } from '@vednemesicnik/ui/public/repeated-fields/component.tsx'
 import { StatusTag } from '@vednemesicnik/ui/public/status-tag/component.tsx'
 
 import {
@@ -47,30 +51,6 @@ export type AuthorCardView =
       name: string
       number: number
     }
-
-const cardsStyle = css({ display: 'flex', flexDirection: 'column', gap: '12px' })
-
-const cardStyle = css({
-  border: '1px solid var(--border)',
-  borderRadius: 'var(--radius-lg)',
-  display: 'flex',
-  flexDirection: 'column',
-  gap: '12px',
-  padding: '14px',
-})
-
-const cardHeadStyle = css({
-  alignItems: 'center',
-  display: 'flex',
-  justifyContent: 'space-between',
-  minHeight: '44px',
-})
-
-const cardTitleStyle = css({
-  color: 'var(--text-secondary)',
-  fontSize: '13px',
-  fontWeight: 600,
-})
 
 /* Name and e-mail side by side once the column is 520 px wide (`20a`). */
 const cardFieldsStyle = css({
@@ -162,20 +142,13 @@ export function AuthorCards(handle: Handle<AuthorCardsProps>) {
     let canRemove = (number: number) =>
       removable === 'all-of-two' ? cards.length >= 2 : removable === 'not-first' && number > 1
     return (
-      <div mix={[cardsStyle, cardsContainerStyle]}>
+      <RepeatedFields mix={cardsContainerStyle}>
         {cards.map((card) => {
           let number = card.number
           if (card.kind === 'agreed') {
             return (
-              <div
-                aria-labelledby={`author-${number}-title`}
-                key={card.key}
-                mix={cardStyle}
-                role="group"
-              >
-                <span id={`author-${number}-title`} mix={cardTitleStyle}>
-                  {authorCardTitle(number)}
-                </span>
+              <RepeatedFieldsCard key={card.key}>
+                <RepeatedFieldsCardTitle>{authorCardTitle(number)}</RepeatedFieldsCardTitle>
                 <div mix={agreedRowStyle}>
                   <span mix={agreedTextStyle}>
                     <span mix={agreedNameStyle}>{card.name}</span>
@@ -185,23 +158,16 @@ export function AuthorCards(handle: Handle<AuthorCardsProps>) {
                     {card.agreed.label}
                   </StatusTag>
                 </div>
-              </div>
+              </RepeatedFieldsCard>
             )
           }
           return (
-            <div
-              aria-labelledby={`author-${number}-title`}
-              key={card.key}
-              mix={cardStyle}
-              role="group"
-            >
+            <RepeatedFieldsCard key={card.key}>
               {card.hidden === undefined ? null : (
                 <input name={card.hidden.name} type="hidden" value={card.hidden.value} />
               )}
-              <div mix={cardHeadStyle}>
-                <span id={`author-${number}-title`} mix={cardTitleStyle}>
-                  {authorCardTitle(number)}
-                </span>
+              <RepeatedFieldHead>
+                <RepeatedFieldsCardTitle>{authorCardTitle(number)}</RepeatedFieldsCardTitle>
                 {canRemove(number) ? (
                   <Button
                     aria-label={removeAuthorName(number)}
@@ -220,7 +186,7 @@ export function AuthorCards(handle: Handle<AuthorCardsProps>) {
                     {REMOVE_AUTHOR_LABEL}
                   </Button>
                 ) : null}
-              </div>
+              </RepeatedFieldHead>
               <div mix={cardFieldsStyle}>
                 <FormField
                   autocomplete="name"
@@ -245,30 +211,29 @@ export function AuthorCards(handle: Handle<AuthorCardsProps>) {
                   value={card.email}
                 />
               </div>
-            </div>
+            </RepeatedFieldsCard>
           )
         })}
         {!canAdd ? null : cards.length >= MAX_AUTHORS ? (
-          <span mix={fieldHintStyle}>{AUTHOR_LIMIT_NOTE}</span>
+          <RepeatedFieldsLimit>{AUTHOR_LIMIT_NOTE}</RepeatedFieldsLimit>
         ) : (
-          <div>
-            <Button
-              disabled={isPending}
-              formNoValidate
-              mix={on('click', (event) => {
-                event.preventDefault()
-                onAdd()
-              })}
-              name="intent"
-              type="submit"
-              value="add-author"
-              variant="outline"
-            >
-              {ADD_AUTHOR_LABEL}
-            </Button>
-          </div>
+          <Button
+            disabled={isPending}
+            formNoValidate
+            mix={on('click', (event) => {
+              event.preventDefault()
+              onAdd()
+            })}
+            name="intent"
+            size="sm"
+            type="submit"
+            value="add-author"
+            variant="outline"
+          >
+            {ADD_AUTHOR_LABEL}
+          </Button>
         )}
-      </div>
+      </RepeatedFields>
     )
   }
 }

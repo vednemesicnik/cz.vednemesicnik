@@ -84,8 +84,8 @@ artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fo
   never in its place, and in a group after the legend and its hint; `.vdm-fieldgroup` into
   `public/field-group/`, `__legend` into
   `public/field-group-legend/`; `.vdm-repeat` and `__add` into `public/repeated-fields/`, `__head` into
-  `public/repeated-field-head/`, while `__item--card`, an item of several fields, waits for the
-  first form drawn with it; `.vdm-radiogroup--tile` into `public/radio-tile-group/`, and
+  `public/repeated-field-head/`, `__item--card`, an item of several fields, into
+  `public/repeated-fields-card/`; `.vdm-radiogroup--tile` into `public/radio-tile-group/`, and
   `.vdm-radio`, `__input`, `--tile`, the locked choice and the tones `--yes`, `--maybe` and
   `--no` into `public/radio-tile/`; `.vdm-radiogroup--row` into `public/radio-row-group/`, `.vdm-radio`, `__input`,
   `--row`, `__body` and the locked choice into `public/radio-row/`, `__tag` into
