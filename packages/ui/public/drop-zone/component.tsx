@@ -31,7 +31,6 @@ const dropZoneStyle = css({
     width: '1px',
   },
   '&:has(input:focus-visible)': { boxShadow: 'var(--focus-shadow)' },
-  '&:has(input[aria-invalid="true"])': { borderColor: 'var(--error)' },
   '&[data-over]': {
     background: 'var(--bg-accent)',
     borderColor: 'var(--border-accent)',
@@ -47,8 +46,8 @@ const dropZoneStyle = css({
 /**
  * The design system's drop zone: a `<label>` over the caller's hidden `<input type="file">`,
  * which it draws the focus ring for, so pressing anywhere on it opens the chooser and files can
- * be dropped on it. Its height is fixed, so no state moves what is under it. An
- * input marked `aria-invalid` turns its border red, a disabled one locks it.
+ * be dropped on it. Its height is fixed, so no state moves what is under it. A disabled input
+ * locks it.
  */
 export function DropZone(handle: Handle<DropZoneProps>) {
   return () => {
