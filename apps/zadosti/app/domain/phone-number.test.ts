@@ -22,13 +22,16 @@ describe('isPhoneNumber', () => {
     }
   })
 
-  it('refuses what cannot be dialled', () => {
+  it('refuses what is no whole number', () => {
     for (let typed of [
       '',
       '604 123 45',
       '604 123 4567',
       '420 604 123 456',
       '+420',
+      '+420 604 123 45',
+      '+420 604 123 4567',
+      '00420 604 123 45',
       '+0420 604 123 456',
       '604 123 456 večer',
       '604+123456',

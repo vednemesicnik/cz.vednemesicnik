@@ -17,7 +17,7 @@ export const ENROLMENT_NAME_MAX_LENGTH = 49
    other form's stamp passes here. */
 export const ENROLMENT_FORM_STAMP_PURPOSE = 'zadosti-enrolment-form-drawn:'
 
-/** The form's values, trimmed; the rest as typed, so a form drawn again shows it unchanged. */
+/** The form's values, trimmed, with a name's spaces made one; the phone stays as typed. */
 export type EnrolmentFormValues = {
   email: string
   firstName: string

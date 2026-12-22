@@ -1,9 +1,14 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
-import { HONEYPOT_FIELD } from '@vednemesicnik/ui/public/form-stamp-fields/component.tsx'
+import { signFormStamp } from '@vednemesicnik/server-kit/form-stamp.server.ts'
+import {
+  HONEYPOT_FIELD,
+  STAMP_FIELD,
+} from '@vednemesicnik/ui/public/form-stamp-fields/component.tsx'
 import { after, before, describe, it } from 'remix/test'
 
 import { enrolmentDetails, requestEvents, requests } from '../../../data/schema.generated.ts'
-import { donationForm } from '../../../fixtures/donations.ts'
+import { FORM_STAMP_PURPOSE } from '../../../domain/request-form.ts'
+import { sessionSecrets } from '../../../environment.server.ts'
 import {
   enrol,
   ENROLMENT_GROUP,
@@ -12,7 +17,13 @@ import {
   JAN_DATA,
   startEnrolments,
 } from '../../../fixtures/enrolments.ts'
-import { isInFiles, lastCodeTo, ORIGIN, type QueueApp } from '../../../fixtures/queue-app.ts'
+import {
+  ENVIRONMENT,
+  isInFiles,
+  lastCodeTo,
+  ORIGIN,
+  type QueueApp,
+} from '../../../fixtures/queue-app.ts'
 import { sweepUnverified } from '../../../jobs/unverified-sweep.server.ts'
 import { routes } from '../../../routes.ts'
 
@@ -29,9 +40,7 @@ function plain(page: string): string {
 
 /** What the page shows, without the markup, whose element ids are new each time. */
 function shown(body: string): string {
-  return body
-
-    .replaceAll(/<script[\s\S]*?<\/script>|<[^>]+>/g, ' ')
+  return body.replaceAll(/<script[\s\S]*?<\/script>|<[^>]+>/g, ' ')
 }
 
 describe('the enrolment’s form', () => {
@@ -171,13 +180,25 @@ describe('the enrolment’s form', () => {
     assert.match(body, /Psaní reportáží, občas focení\./)
   })
 
-  it('takes twenty forms an hour from one network, all kinds counted', async () => {
+  it('takes twenty forms an hour from one network, where another kind takes ten', async () => {
     let browser = zadosti.browser()
     for (let index = 0; index < 20; index += 1) {
       let email = `trida${index}@external.test`
       let sent = await browser.post(enrolment.create.href(), enrolmentForm({ email }))
       assert.equal(sent.status, 303, email)
     }
+    let account = await browser.post(routes.form.account.create.href(), {
+      email: 'petr.maly@external.test',
+      firstName: 'Petr',
+      lastName: 'Malý',
+      role: 'member',
+      [STAMP_FIELD]: signFormStamp(
+        FORM_STAMP_PURPOSE,
+        sessionSecrets(ENVIRONMENT),
+        Temporal.Now.instant().subtract({ hours: 1 }),
+      ),
+    })
+    assert.equal(account.status, 429)
     let refused = await browser.post(
       enrolment.create.href(),
       enrolmentForm({ email: 'trida20@external.test' }),
@@ -252,11 +273,9 @@ describe('the enrolment’s form while the kind is closed', () => {
     })
     try {
       await answersNotFound(zadosti)
-      /* The donations' form is the other kinds' to open. */
-      let donation = await zadosti
-        .browser()
-        .post(routes.form.donation.create.href(), donationForm())
-      assert.equal(donation.status, 404)
+      /* A missing roster closes the enrolments alone. */
+      let account = await zadosti.browser().get(routes.form.account.index.href())
+      assert.equal(account.status, 200)
     } finally {
       await zadosti.stop()
     }

@@ -141,8 +141,8 @@ decide it, so the kind's group in Settings is theirs.
   Publikace's roster (`ROSTER_SOURCE_URL`, `ROSTER_SOURCE_SECRET`): without it, it is in no queue and
   not in Settings. With it, the form opens with the kind's group, as the donation's does
   (decision 15); until then every path under `/form/enrolment` answers 404.
-- **Search engines leave the form out** (`noindex`): people come to it from the web's invitation and
-  from the leaflet, which say what the newsroom is.
+- **Search engines leave the form out** (`noindex`): people come to it from a link on
+  the web, which says what the newsroom is.
 
 Accepting, declining and the e-mails about them come with #1688. Until then the group sees who waits
 and can decide nothing, so production leaves the kind unconfigured.
@@ -298,23 +298,23 @@ The wording goes through the copywriter (`/ask-copy`) once the canvas draws it.
 
 ## Limits
 
-| What                                                                                | Limit                                                                                                                                              |
-| ----------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Name                                                                                | first and last name, each up to 60 characters                                                                                                      |
-| An enrolment's name                                                                 | first and last name, each up to 49 characters, so that the whole fits the roster's 100                                                             |
-| An enrolment's phone                                                                | 9 digits, a Czech number, or a prefix with `+` or `00` and 8 to 15 digits; spaces, dots, dashes, slashes and brackets between them                 |
-| Message for the administrator, a donor's note, or what an enrollee would like to do | plain text, up to 1 000 characters                                                                                                                 |
-| A donation's year                                                                   | one of the last three that are over, by the clock in Prague; a form open over New Year may still send its oldest one                               |
-| A donation's accounts                                                               | 1 to 10, each once                                                                                                                                 |
-| A donor's company name, street; town                                                | up to 200 characters; up to 100                                                                                                                    |
-| Code                                                                                | 8 characters, valid 15 minutes, 5 attempts; only the newest counts                                                                                 |
-| Contact address                                                                     | never on the association's domain                                                                                                                  |
-| Codes to one address                                                                | 3 in the last 60 minutes                                                                                                                           |
-| A form sent                                                                         | not sooner than 1 s after it was drawn, with a valid stamp and the hidden field empty; otherwise it is answered as sent and does nothing           |
-| Forms from one IP address                                                           | 10 in the last 60 minutes; 20 for an enrolment, since a class enrols from one school's network                                                     |
-| E-mails started from the public page                                                | `PUBLIC_MAIL_PER_DAY` in any 24 hours for the whole app, 100 unless set; the notice to the administrator, one per verified request, is not counted |
-| Reason for declining, or for ending a donation request                              | plain text, up to 1 000 characters                                                                                                                 |
-| A session (administrators)                                                          | 7 days from sign-in, fixed                                                                                                                         |
+| What                                                                                | Limit                                                                                                                                                                                             |
+| ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Name                                                                                | first and last name, each up to 60 characters                                                                                                                                                     |
+| An enrolment's name                                                                 | first and last name, each up to 49 characters, so that the whole fits the roster's 100                                                                                                            |
+| An enrolment's phone                                                                | 9 digits, a Czech number, also after `+420` or `00420`; another country's with `+` or `00` and 8 to 15 digits, the country code included; spaces, dots, dashes, slashes and brackets between them |
+| Message for the administrator, a donor's note, or what an enrollee would like to do | plain text, up to 1 000 characters                                                                                                                                                                |
+| A donation's year                                                                   | one of the last three that are over, by the clock in Prague; a form open over New Year may still send its oldest one                                                                              |
+| A donation's accounts                                                               | 1 to 10, each once                                                                                                                                                                                |
+| A donor's company name, street; town                                                | up to 200 characters; up to 100                                                                                                                                                                   |
+| Code                                                                                | 8 characters, valid 15 minutes, 5 attempts; only the newest counts                                                                                                                                |
+| Contact address                                                                     | for an account never on the association's domain                                                                                                                                                  |
+| Codes to one address                                                                | 3 in the last 60 minutes                                                                                                                                                                          |
+| A form sent                                                                         | not sooner than 1 s after it was drawn, with a valid stamp and the hidden field empty; otherwise it is answered as sent and does nothing                                                          |
+| Forms from one IP address                                                           | 10 in the last 60 minutes; 20 for an enrolment, since a class enrols from one school's network                                                                                                    |
+| E-mails started from the public page                                                | `PUBLIC_MAIL_PER_DAY` in any 24 hours for the whole app, 100 unless set; the notice to the administrator, one per verified request, is not counted                                                |
+| Reason for declining, or for ending a donation request                              | plain text, up to 1 000 characters                                                                                                                                                                |
+| A session (administrators)                                                          | 7 days from sign-in, fixed                                                                                                                                                                        |
 
 The limits on codes, forms and the daily e-mails are one count for all the forms: an enrolment
 is refused once 20 forms of any kind came from an address, the others once 10 did.
@@ -402,6 +402,6 @@ Decided on 30 Nov 2026 from the questions of the first draft; the canvas lists t
     Settings opens it, so there is no release gate, and nobody can ask before somebody can decide.
     Decided 21 Dec 2026 (#1587).
 16. **An enrolment is a request here, and an accepted one goes on Publikace's roster.** It was kept in
-    a sheet, which the roster never heard of. The form moved whole, to `/form/enrolment`; the web
-    keeps the invitation. The kind exists only where the roster can be written to, since an
+    a sheet, which the roster never heard of. The form is here whole, at
+    `/form/enrolment`; the web will keep only the invitation (#1689). The kind exists only where the roster can be written to, since an
     acceptance that ends in this app would admit nobody. Decided 22 Dec 2026 (#1592).
