@@ -13,7 +13,7 @@ const jsonResponse = (json: unknown, status = 200) => ({
   status,
 })
 
-const LEAVE = { action: 'leave' as const, email: 'tereza@local.dev' }
+const LEAVE = { action: 'leave' as const, email: 'tereza@vednemesicnik.test' }
 
 const sentPayload = (fetchMock: ReturnType<typeof vi.fn>, call: number) =>
   JSON.parse(JSON.parse(fetchMock.mock.calls[call][1].body as string).payload)

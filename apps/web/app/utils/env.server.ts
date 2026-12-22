@@ -59,8 +59,9 @@ const schema = z
     [ENV_KEYS.GAS_USERS_NOTICE_URL]: z.string().optional(),
     [ENV_KEYS.GAS_USERS_NOTICE_SECRET]: z.string().optional(),
     // Google Apps Script web app that writes to the editorial-board spreadsheet
-    // (see the SCRIPT__Editorial_Board__Membership repo). Optional locally (the client logs instead of posting), required in
-    // production (see the superRefine below).
+    // (see the SCRIPT__Editorial_Board__Membership repo). Optional locally (the
+    // client logs instead of posting), required in production (see the superRefine
+    // below).
     [ENV_KEYS.GAS_EDITORIAL_BOARD_MEMBERSHIP_URL]: z.string().optional(),
     [ENV_KEYS.GAS_EDITORIAL_BOARD_MEMBERSHIP_SECRET]: z.string().optional(),
     // Verifies the links that script signs into the re-confirmation e-mails (its

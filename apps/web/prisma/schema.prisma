@@ -179,7 +179,7 @@ model Verification {
   period    Int?
   // The valid characters for the otp; null for non-otp types (magic link)
   charSet   String?
-  // Unused: only the web's former enrolment form wrote it; a later release drops it (#1701)
+  // Nothing reads or writes it; #1701 drops it
   payload   String?
   // When it's safe to delete this verification
   expiresAt DateTime?
