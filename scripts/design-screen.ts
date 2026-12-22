@@ -17,9 +17,10 @@ import { resolve } from 'node:path'
  *   pnpm design:screen <file> 22a --html      the markup, for a grid or a style
  *
  * A screen is `<section id="22a" class="sec">` and runs to its own closing tag.
- * Its label is the section's `.ht` heading. Its notes are the paragraphs of the
- * `.dec` decision blocks and the `.anno` notes that do not print, two classes of
- * the page chrome in a canvas's `project/navrh.css`.
+ * Its label is the section's `.ht` heading, or its `.kick` line where it has no
+ * heading. Its notes are the paragraphs and list items of the `.dec` decision
+ * blocks and the `.anno` notes that do not print. The classes are the page chrome
+ * in a canvas's `project/navrh.css`.
  */
 
 export type Screen = {
@@ -29,9 +30,10 @@ export type Screen = {
 }
 
 const SCREEN = /<section\b[^>]*\bid="([^"]+)"[^>]*\bclass="sec[" ]/g
-const LABEL = /<span class="ht"[^>]*>([\s\S]*?)<\/span>/
+const HEADING = /<span class="ht"[^>]*>([\s\S]*?)<\/span>/
+const KICKER = /<span class="kick"[^>]*>([\s\S]*?)<\/span>/
 const NOTE = /<([a-z]+)\b[^>]*\bclass="(dec|anno)[" ]/g
-const PARAGRAPH = /<p\b[^>]*>([\s\S]*?)<\/p>/g
+const DECISION = /<(p|li)\b[^>]*>([\s\S]*?)<\/\1>/g
 
 /** Index just past the tag that closes the element opened at `start`. */
 const elementEnd = (
@@ -64,11 +66,12 @@ export const screensIn = (document: string): Screen[] => {
     const next = starts[index + 1]?.index ?? document.length
     const end = Math.min(next, elementEnd(document, start.index, 'section'))
     const html = document.slice(start.index, end)
+    const label = HEADING.exec(html) ?? KICKER.exec(html)
 
     return {
       html,
       id: start[1],
-      label: textOf(LABEL.exec(html)?.[1] ?? '').replace(/\s+/g, ' '),
+      label: textOf(label?.[1] ?? '').replace(/\s+/g, ' '),
     }
   })
 }
@@ -99,7 +102,7 @@ export const findScreen = (
  * Lists a screen's notes as text, in document order.
  *
  * @param screen - One of the screens {@link screensIn} returned.
- * @returns One string per paragraph of a decision block and per note.
+ * @returns One string per paragraph or list item of a decision block and per note.
  */
 export const notesOf = (screen: Screen): string[] => {
   const notes: string[] = []
@@ -114,8 +117,8 @@ export const notesOf = (screen: Screen): string[] => {
     const html = screen.html.slice(match.index, readTo)
     if (kind === 'anno') notes.push(textOf(html))
     else {
-      for (const paragraph of html.matchAll(PARAGRAPH)) {
-        notes.push(textOf(paragraph[1]))
+      for (const decision of html.matchAll(DECISION)) {
+        notes.push(textOf(decision[2]))
       }
     }
   }

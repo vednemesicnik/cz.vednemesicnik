@@ -104,8 +104,9 @@ Follow what the neighbouring screens do, and the layout the design-project docum
 
 - an anchor per screen, which never gets renumbered, and the file's row in the canvas's map of
   files where it keeps one;
-- the canvas's own page chrome — a `URL` line, the document's legend, notes that open with a
-  `<strong>` lead, decision notes — as its neighbouring screens have it;
+- the canvas's own page chrome — a `URL` line, the document's legend, decisions in a `.dec` block,
+  each opening with a `<strong>` lead, and `.anno` notes — as its neighbouring screens have it. The
+  screen cutter lists no note outside those two classes;
 - a decision written out where it applies, as `Rozhodnuto ⟨datum⟩.` with what was decided and
   why, **never a question's code or path**: the questions are retired once answered, so a note
   stands on its own. An issue may be cited as `(#n)`. The design system holds the same, in its

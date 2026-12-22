@@ -56,7 +56,8 @@ several files on one page of the canvas's menu (`22-Seznam-clanku.dc.html`,
 
 Every screen has an **anchor** (`22a`, `22b`, …) that never gets renumbered. A screen is a
 `<section id="22a" class="sec">` with its label in `.ht`, a `URL` line and a drawing; its dated
-decisions are the `.dec` paragraphs, its notes that do not print are `.anno`. That page chrome
+decisions are in `.dec` blocks, its notes that do not print are `.anno`, and `--notes` below reads
+nothing outside the two. That page chrome
 lives in `project/navrh.css`. A new file gets its row in `00a` and its `boards` entry in
 `project/canvas.json`. There is no `Flow` page — it was a dead end in the billing project.
 
@@ -67,7 +68,7 @@ exploring agents have no `Artifact` tool. `Artifact` with `action: "list"`, `sco
 the `url` lists the files; `action: "read"` with `path`, or `paths` for several in one call, saves each under
 `<scratchpad>/artifact-files/<id>/` at its published path and says where. Only a small text file
 also comes back in the result. The screen cutter, `scripts/design-screen.ts`, is the repository's
-and reads every app's canvas:
+and reads every app's canvas; run it from the root, or with `-w` in the app's folder:
 
 ```sh
 pnpm -s design:screen "<saved file>"                  # the screens it holds: anchor, notes, label

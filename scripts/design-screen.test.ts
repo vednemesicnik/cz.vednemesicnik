@@ -65,6 +65,27 @@ describe('design-screen', () => {
     ])
   })
 
+  test('reads the list items of a decision block with its paragraphs', () => {
+    const [screen] = screensIn(
+      '<section id="15e" class="sec"><div class="dec"><p>Znění chyb:</p><ul><li>Prázdné jméno</li><li><p>Špatný e-mail</p></li></ul><p>Dál.</p></div></section>',
+    )
+
+    expect(notesOf(screen)).toEqual([
+      'Znění chyb:',
+      'Prázdné jméno',
+      'Špatný e-mail',
+      'Dál.',
+    ])
+  })
+
+  test('labels a screen without a heading by its kicker line', () => {
+    const [screen] = screensIn(
+      '<section id="7e" class="sec"><span class="kick">Vzory</span></section>',
+    )
+
+    expect(screen.label).toBe('Vzory')
+  })
+
   test('finds a screen by its anchor or its label, whatever the case', () => {
     const screens = screensIn(PAGE)
 
