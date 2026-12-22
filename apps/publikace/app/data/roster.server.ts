@@ -6,7 +6,12 @@ import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 import type { CheckedPerson, SamePerson } from '../domain/public/roster-form.ts'
 import type { SheetRow } from '../domain/public/roster-sheets.ts'
 import { planImport, type Reservation, sheetRoles } from '../domain/roster-import.ts'
-import type { RosterPerson, RosterRole } from '../domain/roster.ts'
+import {
+  isSameRoleName,
+  type RosterPerson,
+  type RosterRole,
+  WRITER_ROLE_NAME,
+} from '../domain/roster.ts'
 import { stamp } from '../domain/time.ts'
 import { markErased } from './roster-dismissals.server.ts'
 import {
@@ -14,6 +19,7 @@ import {
   changeColumns,
   changeState,
   findSame,
+  hasEveryRole,
   insertDetails,
   insertPerson,
   readPeople,
@@ -34,14 +40,17 @@ import {
  * the IDs of those erased on their request.
  */
 
+/** `role-gone` when a chosen role was removed meanwhile; nothing is written then. */
 export type AddPersonOutcome =
   | { id: string; kind: 'added' }
+  | { kind: 'role-gone' }
   | { kind: 'same-person'; same: SamePerson }
 
 /** What _Upravit člověka_ came to (`16f`); everything but `saved` wrote nothing. */
 export type EditPersonOutcome =
   | { kind: 'changed-meanwhile' }
   | { kind: 'gone' }
+  | { kind: 'role-gone' }
   | { kind: 'same-person'; same: SamePerson }
   | { kind: 'saved' }
 
@@ -114,6 +123,7 @@ export function createRosterStore(database: Database): RosterStore {
       return write(async (transaction) => {
         let same = findSame(await readPeople(transaction), person)
         if (same !== null) return { kind: 'same-person', same }
+        if (!(await hasEveryRole(transaction, person.roleIds))) return { kind: 'role-gone' }
         let id = await insertPerson(transaction, { at, by, ...person, isInNewsroom: true })
         return { id, kind: 'added' }
       })
@@ -127,6 +137,7 @@ export function createRosterStore(database: Database): RosterStore {
         let others = (await readPeople(transaction)).filter((other) => other.id !== id)
         let same = findSame(others, person)
         if (same !== null) return { kind: 'same-person', same }
+        if (!(await hasEveryRole(transaction, person.roleIds))) return { kind: 'role-gone' }
 
         await transaction.update(rosterPeople, id, {
           ...changeColumns({ at, by }),
@@ -270,11 +281,26 @@ async function bringRolesUpToDate(
     let columns = { position: index + 1, web_label: role.webLabel }
     let existing = stored.find(({ name }) => name === role.name)
     if (existing === undefined) {
-      await transaction.create(rosterRoles, { ...columns, id: newRowId(), name: role.name })
+      await transaction.create(rosterRoles, {
+        ...columns,
+        id: newRowId(),
+        is_preselected_for_articles: false,
+        name: role.name,
+      })
     } else await transaction.update(rosterRoles, existing.id, columns)
   }
   for (let [index, role] of gone.entries()) {
     await transaction.update(rosterRoles, role.id, { position: sheet.length + index + 1 })
   }
+  await markArticleRole(transaction)
   return (await readRoles(transaction)).map(toRole)
+}
+
+/** Marks the writer's role as the one filled in for an article (`16p`), while no role has the mark. */
+async function markArticleRole(transaction: Database): Promise<void> {
+  let roles = await readRoles(transaction)
+  if (roles.some((role) => role.is_preselected_for_articles)) return
+  let writer = roles.find((role) => isSameRoleName(role.name, WRITER_ROLE_NAME))
+  if (writer === undefined) return
+  await transaction.update(rosterRoles, writer.id, { is_preselected_for_articles: true })
 }

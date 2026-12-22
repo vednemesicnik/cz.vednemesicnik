@@ -25,6 +25,7 @@ import {
   changeColumns,
   changeState,
   findSame,
+  hasEveryRole,
   insertPerson,
   readPeople,
   readStateSubject,
@@ -117,7 +118,7 @@ export type SuggestionStore = {
 
 type Facts = { contributions: Contribution[]; dismissals: Dismissal[]; people: RosterPerson[] }
 
-/** Without the roles of the import nobody can be added, so nobody is proposed (`16n`). */
+/** Without any role nobody can be added, so nobody is proposed (`16n`). */
 async function readFacts(database: Database, at: Temporal.Instant): Promise<Facts> {
   let since = suggestedSince(at)
   let hasRoles = (await database.count(rosterRoles)) > 0
@@ -194,6 +195,7 @@ export function createSuggestionStore(database: Database): SuggestionStore {
         let emails = [email, ...person.emails.filter((other) => other !== email)]
         let same = findSame(facts.people, { ...person, emails })
         if (same !== null) return { kind: 'same-person', same }
+        if (!(await hasEveryRole(transaction, person.roleIds))) return { kind: 'role-gone' }
         let id = await insertPerson(transaction, { ...person, at, by, emails, isInNewsroom: true })
         return { id, kind: 'added' }
       })

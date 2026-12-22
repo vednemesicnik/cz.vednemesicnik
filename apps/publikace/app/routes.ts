@@ -95,7 +95,8 @@ export const routes = route({
   },
 
   /* The newsroom roster (`16a`). Every dialog stands at its own address over the list and keeps its
-     filter and search in the query; `/newsroom/new` and `/newsroom/import` are no person's. */
+     filter and search in the query; `/newsroom/new`, `/newsroom/import` and `/newsroom/roles` are
+     no person's. */
   newsroom: {
     index: get('/newsroom'),
     new: get('/newsroom/new'),
@@ -121,6 +122,17 @@ export const routes = route({
     /* The `GET` only where more people have the address, to say who returns (`16v`). */
     askReturn: get('/newsroom/suggestions/:id/return'),
     returnPerson: post('/newsroom/suggestions/:id/return'),
+    /* _Role redakce_ (`17a`), the administrators' alone, each dialog at its own address over the
+       list (`17c`, `17d`). */
+    roles: {
+      index: get('/newsroom/roles'),
+      new: get('/newsroom/roles/new'),
+      add: post('/newsroom/roles/new'),
+      askEdit: get('/newsroom/roles/:id/edit'),
+      edit: post('/newsroom/roles/:id/edit'),
+      askRemove: get('/newsroom/roles/:id/remove'),
+      remove: post('/newsroom/roles/:id/remove'),
+    },
   },
 
   /* The pages behind a shared link, without sign-in or cookies (`02a`). `GET` draws the form,

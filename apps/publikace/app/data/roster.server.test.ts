@@ -5,6 +5,7 @@ import type { Database } from 'remix/data-table'
 import { sql } from 'remix/data-table'
 
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
+import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 import { describe, it } from 'remix/test'
 
 import type { CheckedPerson } from '../domain/public/roster-form.ts'
@@ -130,6 +131,21 @@ describe('the roster store', () => {
       let edited = await store.edit({ at: at(3), by: MARIE, id, person: changed, shownAt: at(1) })
       assert.deepEqual(edited, { kind: 'changed-meanwhile' })
       assert.equal((await store.find(id))?.name, 'Alžběta Černá')
+    }))
+
+  it('writes nobody under a role removed meanwhile', () =>
+    withStore(async (store) => {
+      let id = await added(store, person())
+      let changed = person({ name: 'Alžběta Bílá', roleIds: [newRowId()] })
+      assert.deepEqual(await store.add({ at: at(2), by: MARIE, person: changed }), {
+        kind: 'role-gone',
+      })
+      let edited = await store.edit({ at: at(2), by: MARIE, id, person: changed, shownAt: at(1) })
+      assert.deepEqual(edited, { kind: 'role-gone' })
+      assert.deepEqual(
+        (await store.listPeople()).map(({ name }) => name),
+        ['Alžběta Černá'],
+      )
     }))
 })
 

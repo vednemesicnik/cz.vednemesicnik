@@ -50,6 +50,7 @@ export const EMPTY_DATE_HINT = tied`Pokud datum neznáte, nechte pole prázdné.
 export const EMPTY_PERSON_NAME_MESSAGE = 'Vyplňte jméno.'
 export const LONG_PERSON_NAME_MESSAGE = 'Zkraťte jméno na nejvýš 100 znaků.'
 export const NO_ROLE_MESSAGE = 'Vyberte aspoň jednu roli.'
+export const ROLE_GONE_MESSAGE = tied`Zkontrolujte výběr rolí. Vybraná role už v seznamu není.`
 export const INVALID_DATE_MESSAGE = 'Zadejte platné datum.'
 export const FUTURE_DATE_MESSAGE = 'Zadejte dnešní nebo dřívější datum.'
 

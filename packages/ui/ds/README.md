@@ -4,7 +4,7 @@ These files are the design system of Vedneměsíčník, copied unchanged from th
 artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fonts/*.woff2` and
 `project/assets/og-share.jpg` of https://claude.ai/artifact/PqJtpBPrbbf3f9zEw3gMVD.
 
-**Copied from version `1797927529-b186`** on 22 December 2026.
+**Copied from version `1797970795-3f2c`** on 22 December 2026.
 
 - **One copy for every Remix app.** Publikace, Žádosti, Schůzky and Portál draw from it. A refresh is one
   PR that changes every app at once, as a token changed in the design system is meant to.
@@ -125,7 +125,11 @@ artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fo
   `public/account-list/`, `.vdm-account` into `public/account-card/`, `__head` into
   `public/account-card-head/`, `__name` and `__domain` into `public/account-card-name/`, `__text` and
   `__hint` into `public/account-card-text-style.ts`, which `public/account-card-text/` and
-  `public/account-card-hint/` draw with, `__act` into `public/account-card-action/`. A block
+  `public/account-card-hint/` draw with, `__act` into `public/account-card-action/`; `.vdm-order` into `public/order-list/`, `__row`, its
+  first and last corners and `.vdm-changed` on it into `public/order-row/`, `__text` into
+  `public/order-row-text/`, `__title` as a link into `public/order-row-title/`, `__detail` into
+  `public/order-row-detail/`, `__fact` and its 480 px container rule into
+  `public/order-row-fact/`, `__end` into `public/order-row-end/`. A block
   no component draws is ported nowhere until one does: the plain `.vdm-radio` and `.vdm-radiogroup`
   without `--tile` or `--row`, `.vdm-field--grow`, `__hint--error`,
   `__clear`, `__search` and `__search-icon`, the input's `--sm`, `--bare`, `--search` and `--focus`, `.vdm-sidebar__site`, `__account--active`, the rows' `__row + __row` and
@@ -137,4 +141,6 @@ artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fo
   (`__grid`, `__col`, `__block`, `__aside`), `.vdm-detail-row--start`, `--list`, `__list-actions`,
   `.vdm-seg__result`, `.vdm-num--amount`, `.vdm-chipinput--focus`,
   `.vdm-listbox__option--rich`, `__label`, `__note` and `__create-note`, and `.vdm-repeat--rows` with
-  `.vdm-repeat__rows`, `__columns`, `__row`, `__fact`, `__more` and `__remove`, which #1662 ports.
+  `.vdm-repeat__rows`, `__columns`, `__row`, `__fact`, `__more` and `__remove`, which #1662 ports,
+  and the ordering mode of `.vdm-order` (`__row--moves`, `__lead`, `__position`, `__grip`,
+  `__moves`, `__slot`, `__row--lifted`, `--dragging`), which #1708 ports.

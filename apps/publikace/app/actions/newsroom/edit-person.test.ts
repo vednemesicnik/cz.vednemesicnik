@@ -1,4 +1,5 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
+import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 import { describe, it } from 'remix/test'
 
 import { createRosterStore, type RosterStore } from '../../data/roster.server.ts'
@@ -82,6 +83,22 @@ describe('/newsroom/:id/edit', () => {
         /Uloženo\. Jméno se na webu zobrazí do hodiny\./,
       )
     }, 'Klára Dvořáková'))
+
+  it('says that a chosen role was removed meanwhile, on every step of the form', () =>
+    withPerson(async (browser, store, person) => {
+      let path = `/newsroom/${person.id}/edit`
+      for (let [intent, status] of [
+        ['', 400],
+        ['add-email', 200],
+      ] as const) {
+        let fields = fieldsOf(person, { intent, name: 'Barbora Nová' })
+        fields.append('role', newRowId())
+        let answer = await browser.post(path, fields, path)
+        assert.equal(answer.status, status)
+        assert.match(await textOf(answer), /Vybraná role už v seznamu není\./)
+      }
+      assert.equal((await store.find(person.id))?.name, 'Barbora Šimková')
+    }))
 
   it('writes nothing over what somebody changed meanwhile', () =>
     withPerson(async (browser, store, person) => {

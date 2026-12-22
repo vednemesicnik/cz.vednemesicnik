@@ -109,8 +109,8 @@ and it is why a link is never put where it would be read by more people than it 
 - An id in a path is looked up only within the issue named in the path, so changing it does not
   reach another issue's article or batch.
 - On `/proofreading` a proofreader acts only on their own take. An editor-in-chief acts on any.
-- The roster on `/newsroom` is for the editors-in-chief alone. The import and taking a person off it
-  are an administrator's, checked on the server as well as left out of the menu. The files of the
+- The roster on `/newsroom` is for the editors-in-chief alone. The newsroom's roles, the import and
+  taking a person off it are an administrator's, checked on the server as well as left out of the menu. The files of the
   import are read in memory and kept nowhere, and what the app does with a row it could not carry
   over is said on the page that answers, never in the log. The request log leaves out the query of
   every address under `/newsroom` and of the sign-in's pages, which carry it through the sign-in: a

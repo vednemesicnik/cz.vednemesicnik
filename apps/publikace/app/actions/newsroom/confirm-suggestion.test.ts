@@ -1,6 +1,9 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { describe, it } from 'remix/test'
 
+import { textOf } from '@vednemesicnik/server-kit/fixtures/test-browser.ts'
+import { createRosterRoleStore } from '../../data/roster-roles.server.ts'
+import { rosterPersonRoles } from '../../data/schema.generated.ts'
 import { now } from '../../domain/time.ts'
 import { seedArticle, seedBatch } from '../../test-app.server.ts'
 import {
@@ -49,6 +52,34 @@ describe('/newsroom/suggestions/:id/add', () => {
       let list = await suggestedPage(browser)
       assert.match(list, /Žádný návrh nečeká/)
       assert.match(list, /Anna Veselá Nová/)
+    }))
+
+  it('keeps the writer’s role chosen under another name, and chooses none once it is gone', () =>
+    withSuggestions(async ({ app, browser, issueId, roster, store }) => {
+      await seedArticle(app, issueId, 'Město', { at: now(), authors: [ANNA] })
+      let path = `/newsroom/suggestions/${await suggestionIdOf(store, ANNA.email)}/add`
+      let roles = createRosterRoleStore(app.database)
+      let writer = (await roster.listRoles()).find(({ name }) => name === 'Redaktorka/redaktor')!
+      let role = { name: 'Autorka/autor', webLabel: 'Autoři' }
+      await roles.edit({ id: writer.id, role, seen: writer })
+      assert.equal(checkedCount(await suggestedPage(browser, path)), 1)
+
+      await app.database.deleteMany(rosterPersonRoles, { where: { role_id: writer.id } })
+      assert.equal((await roles.remove(writer.id)).kind, 'removed')
+      assert.equal(checkedCount(await suggestedPage(browser, path)), 0)
+    }))
+
+  it('says that a chosen role was removed meanwhile, and adds nobody', () =>
+    withSuggestions(async ({ app, browser, issueId, roster, store }) => {
+      await seedArticle(app, issueId, 'Město', { at: now(), authors: [ANNA] })
+      let path = `/newsroom/suggestions/${await suggestionIdOf(store, ANNA.email)}/add`
+      let unused = (await roster.listRoles()).find(({ name }) => name === 'Poradkyně/poradce')!
+      await createRosterRoleStore(app.database).remove(unused.id)
+      let fields = { email: ANNA.email, joinedOn: '', name: ANNA.name, role: unused.id }
+      let answer = await browser.post(path, fields, path)
+      assert.equal(answer.status, 400)
+      assert.match(await textOf(answer), /Vybraná role už v seznamu není\./)
+      assert.equal(await store.count(now()), 1)
     }))
 
   it('chooses no role for artworks and says so', () =>

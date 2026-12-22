@@ -1,7 +1,7 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { describe, it } from 'remix/test'
 
-import { rosterPeople, rosterRoles } from '../../data/schema.generated.ts'
+import { rosterPeople, rosterPersonRoles, rosterRoles } from '../../data/schema.generated.ts'
 import { seedRoster } from '../../seed-roster.server.ts'
 import { createTestApp, seedAdmin, type TestApp, type TestBrowser } from '../../test-app.server.ts'
 import { textOf } from '@vednemesicnik/server-kit/fixtures/test-browser.ts'
@@ -110,20 +110,33 @@ describe('GET /newsroom', () => {
       assert.doesNotMatch(html, /Odebrat ze soupisky…/)
     }))
 
-  it('starts an administrator with the import and sends another editor to one', () =>
+  it('starts an administrator with the first role and sends another editor to one', () =>
     withRoster(async (app, browser) => {
       await app.database.query(rosterPeople).delete()
       await app.database.query(rosterRoles).delete()
       let administrators = await textOf(browser.get('/newsroom'))
-      assert.match(administrators, /V soupisce zatím nikdo není/)
-      assert.match(administrators, /href="\/newsroom\/import"/)
+      assert.match(administrators, /V soupisce nikdo není/)
+      assert.match(administrators, /href="\/newsroom\/roles\/new"/)
       assert.doesNotMatch(administrators, /Přidat člověka/)
 
       let editor = app.browser()
       await editor.signInAs(JAKUB, 'Jakub Novák')
       let html = await textOf(editor.get('/newsroom'))
-      assert.match(html, /Požádejte správce/)
-      assert.doesNotMatch(html, /href="\/newsroom\/import"/)
+      assert.match(html, /Role přidává správce\./)
+      assert.doesNotMatch(html, /href="\/newsroom\/roles/)
+    }))
+
+  it('offers nobody new and no proposals to people without any role', () =>
+    withRoster(async (app, browser) => {
+      await app.database.query(rosterPersonRoles).delete()
+      await app.database.query(rosterRoles).delete()
+      for (let path of ['/newsroom', '/newsroom?state=suggested']) {
+        let html = await textOf(browser.get(path))
+        assert.equal(namesOf(html).length, 7)
+        assert.match(html, /Spravovat role/)
+        assert.doesNotMatch(html, /Přidat člověka/)
+        assert.doesNotMatch(html, /href="[^"]*state=suggested/)
+      }
     }))
 
   it('refuses a proofreader and sends a visitor to sign in', () =>

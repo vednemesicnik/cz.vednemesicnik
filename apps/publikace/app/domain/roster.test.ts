@@ -18,7 +18,12 @@ function person(name: string, rest: Partial<RosterPerson> = {}): RosterPerson {
   }
 }
 
-const ILLUSTRATOR = { id: 'illustrator', name: 'Ilustrátorka/ilustrátor', webLabel: 'Ilustrace' }
+const ILLUSTRATOR = {
+  id: 'illustrator',
+  isPreselectedForArticles: false,
+  name: 'Ilustrátorka/ilustrátor',
+  webLabel: 'Ilustrace',
+}
 
 describe('the order of the roster', () => {
   it('goes by the last word of the name in Czech, then by the whole name', () => {

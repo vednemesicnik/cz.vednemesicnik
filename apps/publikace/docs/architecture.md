@@ -281,8 +281,20 @@ and no name. Its `reason` says for how long: an editor's dismissal holds against
 for twelve months, an erasure's mark only against what was sent before it. An address can have both, so
 undoing a dismissal leaves the mark. A proposal's path carries the ID of its last contribution,
 never the address, and each decision posts the address it was made about and checks in its own
-transaction that it is still proposed, so two editors never add one person twice. Until the import
-brings the roles nobody can be added, so nobody is proposed.
+transaction that it is still proposed, so two editors never add one person twice. Without
+any role nobody can be added, so nobody is proposed.
+
+**The role an article proposes is marked, not found by its name.** `is_preselected_for_articles` stands
+at one role at most, which a partial unique index holds, so a rename keeps the proposal and a removal
+ends it. Only a role that gets the name _Redaktorka/redaktor_, added or renamed, while none is marked
+takes the mark, so a new database needs no step of its own.
+
+**A role is edited against what its form showed.** The form carries the name and the heading it was
+drawn with, and `app/data/roster-roles.server.ts` writes only while the row still has both; a role needs
+no time of its last change for that. Its transactions also check that the name is free, compared without
+case and diacritics, and that nobody has a role about to be removed. A removal takes the role from the
+records of accepted enrolments too, so the same acceptance sent again is answered without it. A form of a
+person that names a role removed meanwhile is answered at its roles instead of failing on the foreign key.
 
 **An enrolment accepted in Žádosti is written once.** `roster_enrolments` keeps the enrolment's ID in
 Žádosti with the person it reached, how it reached them (`new`, `returned`, `member`) and the roles
@@ -316,6 +328,7 @@ erDiagram
     text name "one person's role, unique"
     text web_label "the heading on the web"
     int position "the web's order"
+    bool is_preselected_for_articles "proposed for an article, one role at most"
   }
   ROSTER_ENROLMENT {
     text id PK

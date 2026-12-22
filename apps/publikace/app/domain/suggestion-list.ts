@@ -110,9 +110,6 @@ export const CONFIRM_LEAD = {
   link: tied`stránce redakce na webu`,
 }
 
-/** The sheet's role of whoever writes, which an article speaks for. */
-export const WRITER_ROLE_NAME = 'Redaktorka/redaktor'
-
 /** What the contributions say of the roles, before the hint of every form; `null` for an article. */
 export function roleNote({ kinds }: Pick<Suggestion, 'kinds'>): string | null {
   if (!kinds.includes('artworks')) return null
