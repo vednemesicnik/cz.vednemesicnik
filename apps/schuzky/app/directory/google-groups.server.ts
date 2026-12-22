@@ -1,5 +1,7 @@
+import { isEmailShaped } from '@vednemesicnik/ui/public/email-shape.ts'
+
 import { isAppAccount } from '../domain/app-accounts.ts'
-import { isAddressShaped, isOnDomainOf, normalizeAddress } from '../domain/public/invitees.ts'
+import { isOnDomainOf, normalizeAddress } from '../domain/public/invitees.ts'
 import { recordIn, recordsIn, textIn } from '../google/google-json.ts'
 import type { ReadGoogle } from '../google/google-read.server.ts'
 
@@ -85,7 +87,7 @@ export function createGoogleGroups({
         let kind = textIn(member['type'])
         if (kind !== null && NOT_PEOPLE.has(kind)) continue
         let email = normalizeAddress(textIn(recordIn(member['preferredMemberKey'])['id']) ?? '')
-        if (!isAddressShaped(email)) return { status: 'closed' }
+        if (!isEmailShaped(email)) return { status: 'closed' }
         if (kind === 'GROUP') groups.push(email)
         // A person on the domain comes as `USER`, one outside it as `OTHER`.
         else if (kind === 'USER' || (kind === 'OTHER' && !isOnDomainOf(email, domain))) {

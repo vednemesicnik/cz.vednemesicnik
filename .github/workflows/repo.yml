@@ -46,6 +46,9 @@ jobs:
               - 'instrument.server.ts'
               - 'instrument.server.test.ts'
               - 'scripts/**/*.ts'
+              # The backup's test runs the script over Žádosti's migrated database.
+              - 'scripts/backup-database.sh'
+              - 'apps/zadosti/db/migrations/**'
               - 'tsconfig.json'
               - 'vitest.config.ts'
               - 'package.json'

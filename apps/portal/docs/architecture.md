@@ -20,7 +20,7 @@ flowchart LR
   subgraph Google["Google Workspace"]
     OAUTH["Google sign-in<br/>the portal's own Internal client"]
     GM["SCRIPT__Auth__Group_Membership"]
-    SHEETS["Sheet scripts<br/>membership, editorial board, donations"]
+    SHEETS["Sheet scripts<br/>membership, editorial board"]
   end
   PORTAL --> OAUTH
   PORTAL -- signed --> GM

@@ -58,23 +58,33 @@ odpovědi nebo návrhy úprav, ne _co_ v nich je: u každého článku má odkaz
 a odpovědi autorů článku do něj nejdou; návrhy úprav autora nemají, takže jdou všechny. Tomu
 všemu e-mail říká **připomínky**.
 
+**Soupisku redakce** vede šéfredakce na stránce **Redakce**: jméno, role, e-mailové adresy, od kdy
+je člověk v redakci a jestli v ní je, nebo už ne. Kdo skončí, zůstane v soupisce jako člověk _mimo
+redakci_ a při návratu se jen vrátí. Soupiska nikomu nedává přístup do aplikace a nic neposílá.
+Správce do ní může převést lidi z tabulky, ve které se redakce vedla dřív, a na žádost o výmaz
+z ní člověka odebrat. Převod jen přidává: koho soupiska má, toho nezmění.
+
 ## Termíny: co se nesmí přejmenovat
 
-| Termín                      | Význam                                                                                              |
-| --------------------------- | --------------------------------------------------------------------------------------------------- |
-| **vydání**                  | Připravované číslo časopisu, `VDM_2026_5`. Ne „číslo“: to je na webu hotový výtisk.                 |
-| **článek**                  | Text s autory a dokumentem Google.                                                                  |
-| **skupina obrazových děl**  | Obrázky k více textům, které nepatří k jednomu článku. Obálku ani zadní stranu časopis neilustruje. |
-| **obrazové dílo**, **dílo** | Jeden nahraný obrázek. V nadpisech „obrazová díla“, v běžné větě „dílo“.                            |
-| **poskytovatel**            | Koho formulář uvádí a kdo dává souhlas. **Autor díla** je jen jméno do podpisu.                     |
-| **souhlas**                 | Odpověď „Souhlasím“ na e-mail. Nikdy „schválení“ pro to, co dělá autor.                             |
-| **redakční doložka**        | Text v e-mailu s finální verzí, se kterým autor souhlasí. Viz níže.                                 |
-| **podklady pro tisk**       | Složka pro grafika se schválenými texty a díly. Viz níže.                                           |
-| **odkaz**                   | Adresa, která umí jednu věc: založit článek, nebo nahrát díla.                                      |
-| **šéfredakce**              | Lidé s přístupem do aplikace. Ne „administrátor“, ne „admin“.                                       |
-| **správce**                 | Šéfredaktor, který smí měnit přístup. Ne „admin“.                                                   |
-| **přístup**                 | Kdo se smí přihlásit: jmenované účty a skupiny Google. Ne „oprávnění“.                              |
-| **připojit**, **připojení** | Trvalé spojení aplikace s účtem `publikace.app@`. Ne „přihlásit“: to dělá šéfredakce.               |
+| Termín                          | Význam                                                                                                 |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| **vydání**                      | Připravované číslo časopisu, `VDM_2026_5`. Ne „číslo“: to je na webu hotový výtisk.                    |
+| **článek**                      | Text s autory a dokumentem Google.                                                                     |
+| **skupina obrazových děl**      | Obrázky k více textům, které nepatří k jednomu článku. Obálku ani zadní stranu časopis neilustruje.    |
+| **obrazové dílo**, **dílo**     | Jeden nahraný obrázek. V nadpisech „obrazová díla“, v běžné větě „dílo“.                               |
+| **poskytovatel**                | Koho formulář uvádí a kdo dává souhlas. **Autor díla** je jen jméno do podpisu.                        |
+| **souhlas**                     | Odpověď „Souhlasím“ na e-mail. Nikdy „schválení“ pro to, co dělá autor.                                |
+| **redakční doložka**            | Text v e-mailu s finální verzí, se kterým autor souhlasí. Viz níže.                                    |
+| **podklady pro tisk**           | Složka pro grafika se schválenými texty a díly. Viz níže.                                              |
+| **odkaz**                       | Adresa, která umí jednu věc: založit článek, nebo nahrát díla.                                         |
+| **šéfredakce**                  | Lidé s přístupem do aplikace. Ne „administrátor“, ne „admin“.                                          |
+| **správce**                     | Šéfredaktor, který smí měnit přístup. Ne „admin“.                                                      |
+| **přístup**                     | Kdo se smí přihlásit: jmenované účty a skupiny Google. Ne „oprávnění“.                                 |
+| **připojit**, **připojení**     | Trvalé spojení aplikace s účtem `publikace.app@`. Ne „přihlásit“: to dělá šéfredakce.                  |
+| **soupiska**                    | Seznam lidí redakce na stránce Redakce, i těch mimo ni. Ne „seznam členů“, ne „databáze“.              |
+| **v redakci**, **mimo redakci** | Dva stavy člověka v soupisce. Ne „aktivní“, ne „bývalý“.                                               |
+| **role**                        | Co člověk v redakci dělá, v obou rodech: _Redaktorka/redaktor_. Určuje je list Role v tabulce redakce. |
+| **odebrat ze soupisky**         | Trvalý výmaz záznamu, jen na žádost. Odchod z redakce se jím neřeší.                                   |
 
 **Podklady pro tisk** plní úloha na pozadí _Podklady pro tisk_, každých 6 hodin. Text o podkladech
 slibuje jen to, co jí aplikace předá: při každém běhu aktuální názvy, poznámky pro grafika a díla se souhlasem. Do složky kopíruje
@@ -146,7 +156,8 @@ výslovně mluví o tabulce. Výjimka: _Dopsáno_ se v Evidenci jmenuje stejně.
   do 15 MB — ples.tif má 22 MB._ Výjimka: když udělat nejde nic, věta řekne, co platí.
 - **Nikdy nepojmenuje stroj.** Žádná tabulka, řádek, server, token, metadata. Výjimka:
   **Registr** a **Evidence** jsou dokumenty, které šéfredakce zná jménem a v nichž dohledává
-  licence, takže se smějí jmenovat, i jako tabulky, když se o nich mluví jako o dokumentu. Popis
+  licence, takže se smějí jmenovat, i jako tabulky, když se o nich mluví jako o dokumentu. Totéž
+  platí o **tabulce redakce** s listy Kontakty a Role a o jejích řádcích, když jde o převod lidí. Popis
   vnitřního provozu (fronta, zápis, přepis) tuhle výjimku nemá. Skutečný ovládací prvek se
   jmenuje přesně, jak se jmenuje, i se zakázaným slovem.
 - **Aplikace nezná rod.** O člověku ví jen adresu a po přihlášení jméno z Googlu. Věta o něm nesmí

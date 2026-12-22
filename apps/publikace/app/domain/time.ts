@@ -11,13 +11,14 @@ import {
   formatDate,
   formatDay,
   formatDayMonth,
+  formatPlainDate,
   inPrague,
   pragueYear,
 } from '@vednemesicnik/server-kit/prague-time.ts'
 import { keepOneLetterWords } from '@vednemesicnik/ui/public/typography.ts'
 
 /* The times and dates every Remix app's screens write alike: the kit's. */
-export { atTime, clockTime, formatDate, formatDay, formatDayMonth, pragueYear }
+export { atTime, clockTime, formatDate, formatDay, formatDayMonth, formatPlainDate, pragueYear }
 
 export function now(): Temporal.Instant {
   return Temporal.Now.instant()

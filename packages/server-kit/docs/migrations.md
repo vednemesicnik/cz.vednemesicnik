@@ -119,9 +119,11 @@ primary key, a reference, a boolean); the rest hold by review.
   An ID read from an address, a form or a payload passes `isRowId()` (`rowIdParam()` for an
   address in Settings) or is answered as an ID no row has. A table of one row keeps
   `id INTEGER PRIMARY KEY CHECK (id = 1)`, which counts nothing. A CUID says nothing about when
-  its row was written: the order of writing is `ORDER BY rowid`, never by the ID. So the file is
-  never `VACUUM`ed, which may renumber the rowid of a table without an `INTEGER PRIMARY KEY`; a
-  backup with `.backup` copies the pages and keeps it.
+  its row was written: the order of writing is `ORDER BY rowid`, never by the ID. SQLite
+  promises to keep the rowid through a `VACUUM` only for an `INTEGER PRIMARY KEY`; in fact it
+  renumbers only a table with no index, which a table with a `TEXT` key never is. So a file is
+  `VACUUM`ed only where deleted data must not stay in it, by `eraseDeletedRows` and by
+  `scripts/backup-database.sh`, and a test of each holds that the rowids stay.
 - **Every other key is a CUID too**: a form key, a run key, a Drive tag or a multipart boundary
   comes from `newKey()` (`key.server.ts` here), which `newRowId()` calls, and nothing is made
   with `crypto.randomUUID()`. A form key a page sends passes `isFormKey()`.

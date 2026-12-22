@@ -32,6 +32,35 @@ export const codes = table({
 
 export type CodesRow = TableRow<typeof codes>
 
+export const donationAccounts = table({
+  name: 'donation_accounts',
+  columns: {
+    id: column.text(),
+    request_id: column.text(),
+    account: column.text(),
+  },
+})
+
+export type DonationAccountsRow = TableRow<typeof donationAccounts>
+
+export const donationDetails = table({
+  name: 'donation_details',
+  columns: {
+    id: column.text(),
+    request_id: column.text(),
+    year: column.integer(),
+    donor_type: column.enum(['person', 'sole_trader', 'company'] as const),
+    company_name: column.text().nullable(),
+    birth_date: column.text().nullable(),
+    company_number: column.text().nullable(),
+    street: column.text(),
+    postal_code: column.text(),
+    city: column.text(),
+  },
+})
+
+export type DonationDetailsRow = TableRow<typeof donationDetails>
+
 export const groupChanges = table({
   name: 'group_changes',
   columns: {
@@ -87,7 +116,7 @@ export const requestEvents = table({
     id: column.text(),
     request_id: column.text(),
     kind: column.enum(['corrected', 'done', 'declined', 'mail_failed'] as const),
-    mail: column.enum(['notice', 'done', 'declined'] as const).nullable(),
+    mail: column.enum(['notice', 'done', 'declined', 'ended'] as const).nullable(),
     person_id: column.text().nullable(),
     at: column.text(),
   },
@@ -104,6 +133,7 @@ export const requestOutcomes = table({
     since: column.text(),
     source: column.text().nullable(),
     created_at: column.text(),
+    donation_year: column.integer().nullable(),
   },
   primaryKey: ['token_hash'],
 })
@@ -115,8 +145,9 @@ export const requests = table({
   columns: {
     id: column.text(),
     kind: column.text(),
-    first_name: column.text(),
-    last_name: column.text(),
+    scope: column.text(),
+    first_name: column.text().nullable(),
+    last_name: column.text().nullable(),
     contact_email: column.text(),
     account_role: column.enum(['member', 'editor_in_chief'] as const).nullable(),
     message: column.text().nullable(),

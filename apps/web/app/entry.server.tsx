@@ -23,6 +23,7 @@ import { startAuthLogRetention } from '~/utils/auth-log.server'
 import { startEnrolmentRetention } from '~/utils/editorial-board-enrolment/start-enrolment-retention.server'
 import { getEnv, initEnv } from '~/utils/env.server'
 import { isForeignOriginCheckError } from '~/utils/is-foreign-origin-check-error.server'
+import { startRosterSync } from '~/utils/roster/start-roster-sync.server'
 
 // Reject/cancel all pending promises after 10 seconds. Kept comfortably above
 // the editorial-board GAS_TIMEOUT_MS (8s) so a streamed background refresh isn't
@@ -37,6 +38,9 @@ startAuthLogRetention()
 
 // Delete pending editorial-board enrolments past their expiry, likewise.
 startEnrolmentRetention()
+
+// Keep the authors in step with the newsroom's roster in Publikace.
+startRosterSync()
 
 // Report unhandled server errors to Sentry, keeping Fly logs as the fallback.
 export const handleError: HandleErrorFunction = (error, { request }) => {

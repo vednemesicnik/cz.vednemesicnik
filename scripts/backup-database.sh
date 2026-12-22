@@ -47,6 +47,13 @@ FLY_APP="${FLY_APP:-cz-vednemesicnik}"
 # The key carries a full timestamp (not just the date) so a second migration deploy
 # on the same day can't overwrite the morning's backup; the temp files are PID-scoped
 # ($$) so a concurrent quarterly + deploy run can't upload each other's torn file.
+# Žádosti's backup leaves the donation requests out: they are deleted once decided, which a copy
+# kept for 2 years would undo, so only the volume's own snapshots (5 days) ever hold them. They go
+# from the temporary copy, never from the live file, with what else names a donor (the outcomes a
+# browser may still ask for, the addresses the limits count), and VACUUM drops what the deleted
+# rows left in the pages. It keeps the rowids, as the test checks.
+# The kind is spelled by its characters, "donation", because the payload travels inside single
+# quotes and so cannot hold a quoted SQL string.
 # The EXIT trap (0, dash-portable) removes the plaintext snapshots even on failure so
 # no unencrypted DB copy is ever left on the machine.
 REMOTE_SCRIPT='set -e
@@ -55,10 +62,16 @@ PUBLIKACE=/tmp/backup-$$-publikace.db
 ZADOSTI=/tmp/backup-$$-zadosti.db
 SCHUZKY=/tmp/backup-$$-schuzky.db
 PORTAL=/tmp/backup-$$-portal.db
-trap "rm -f $WEB $WEB.gz $PUBLIKACE $PUBLIKACE.gz $ZADOSTI $ZADOSTI.gz $SCHUZKY $SCHUZKY.gz $PORTAL $PORTAL.gz" 0
+trap "rm -f $WEB $WEB.gz $PUBLIKACE $PUBLIKACE.gz $ZADOSTI $ZADOSTI.gz $ZADOSTI-wal $ZADOSTI-shm $SCHUZKY $SCHUZKY.gz $PORTAL $PORTAL.gz" 0
 STAMP=$(date +%F-%H%M%S)
+WITHOUT_DONATIONS="PRAGMA foreign_keys = ON;
+DELETE FROM requests WHERE kind = char(100, 111, 110, 97, 116, 105, 111, 110);
+DELETE FROM request_outcomes;
+DELETE FROM limit_events;
+VACUUM;"
 backup() {
   sqlite3 "$1" ".backup $2"
+  if [ -n "$4" ]; then sqlite3 -bail "$2" "$4"; fi
   gzip -f "$2"
   gzip -t "$2.gz"
   object-store put "$2.gz" "$3"
@@ -72,12 +85,12 @@ backup_app() {
   elif [ ! -f "$1" ]; then
     echo "WARNING: $1 does not exist ($2 never started); $2 skipped."
   else
-    backup "$1" "$3" "$4"
+    backup "$1" "$3" "$4" "$5"
   fi
 }
 backup "$DATABASE_URL" "$WEB" "db/backup-$STAMP'"$SUFFIX"'.db.gz"
 backup_app "$PUBLIKACE_DATABASE_PATH" PUBLIKACE "$PUBLIKACE" "db/publikace-backup-$STAMP'"$SUFFIX"'.db.gz"
-backup_app "$ZADOSTI_DATABASE_PATH" ZADOSTI "$ZADOSTI" "db/zadosti-backup-$STAMP'"$SUFFIX"'.db.gz"
+backup_app "$ZADOSTI_DATABASE_PATH" ZADOSTI "$ZADOSTI" "db/zadosti-backup-$STAMP'"$SUFFIX"'.db.gz" "$WITHOUT_DONATIONS"
 backup_app "$SCHUZKY_DATABASE_PATH" SCHUZKY "$SCHUZKY" "db/schuzky-backup-$STAMP'"$SUFFIX"'.db.gz"
 backup_app "$PORTAL_DATABASE_PATH" PORTAL "$PORTAL" "db/portal-backup-$STAMP'"$SUFFIX"'.db.gz"
 # Retention: drop db/ backups older than 2 years. Best-effort — never fails the

@@ -37,6 +37,7 @@ flowchart LR
   APP -- "HMAC envelope" --> MS
   JOBS -- "Google ID token, /api/v1" --> APP
   PORTAL -- "HMAC envelope, /api/v1/portal" --> APP
+  WEB -- "HMAC envelope, /api/v1/web" --> APP
   JOBS -- "signed" --> MS
   JOBS -- "signed" --> RC
   JOBS --> DRV
@@ -112,6 +113,7 @@ flowchart LR
 | `publikace@` (through the Mailer and the reply check)       | every e-mail; reading the replies                                     | — the app never holds its credentials                                    |
 | The membership service's secret                             | asking whether an account is in a listed group                        | anything else; it answers only for listed groups                         |
 | Portál's secret (`SOURCE_SECRET_PORTAL`)                    | proving to `/api/v1/portal/waiting` that a call comes from Portál     | anything else; counts, times and links, never a title, a name or a reply |
+| The web's secret (`SOURCE_SECRET_WEB`)                      | proving to `/api/v1/web/roster` that a call comes from the web        | anything else; names, roles and the state, never an address or a date    |
 
 **The decision about a signed-in person's access stays Publikace's own** (`app/auth/access.server.ts`),
 apart from the server kit's kept group answers, which here serve only what Portál asks. It covers the
@@ -262,6 +264,48 @@ A group's `_meta.json` carries its name and note as they were at the last rename
 of its issue: a note corrected alone touches no file on Drive (`12f`), and for an issue made in
 the app the note is read from the database, by the print folder's claim, never from that file.
 
+**The newsroom roster stands apart from the issues.** No article or artwork refers to it, and an
+author typed into a form is not looked up in it.
+
+```mermaid
+erDiagram
+  ROSTER_PERSON ||--o{ ROSTER_EMAIL : "reached at"
+  ROSTER_PERSON ||--o{ ROSTER_PERSON_ROLE : "has"
+  ROSTER_ROLE ||--o{ ROSTER_PERSON_ROLE : "held by"
+
+  ROSTER_PERSON {
+    text id PK "the person's identity outside the app too"
+    text name
+    bool is_in_newsroom
+    day joined_on "null where nobody knows it"
+    day left_on "the day the app marked them as outside"
+    instant changed_at "and by whom, unless they were erased"
+  }
+  ROSTER_EMAIL {
+    text person_id PK
+    int position PK
+    text email
+  }
+  ROSTER_ROLE {
+    text id PK
+    text name "one person's role, unique"
+    text web_label "the heading on the web"
+    int position "the web's order"
+  }
+  ROSTER_REMOVAL {
+    text id PK "of an erased person, and nothing about them"
+    instant removed_at
+  }
+```
+
+The state is a column here and not a timestamp, because the import knows that somebody is outside
+the newsroom and not since when. An edit carries the `changed_at` its form was drawn with, and one
+drawn before somebody else's change writes nothing (`16g`).
+
+The web keeps everybody on the roster as one of its authors, asks for them itself
+([§ Background work](#background-work)) and knows them by the person's `id`, which is therefore never
+given to anybody else.
+
 ## Flows
 
 ### An article from the newsroom link
@@ -392,11 +436,12 @@ Evidence, binned with its folder, is no longer written.
 
 **In the app's process**
 
-| Work                  | When                                                           | Does                                                            |
-| --------------------- | -------------------------------------------------------------- | --------------------------------------------------------------- |
-| Record queue          | every 30 s, and everything again 24 h after the last full pass | writes the Registr and each Evidence from the database          |
-| Cleanup after a crash | at startup and at the next send through the same path          | bins uncommitted article and group attempts and artwork batches |
-| Unsent uploads        | at startup and on every upload                                 | bins uploads that waited 24 hours unsent                        |
+| Work                  | When                                                           | Does                                                               |
+| --------------------- | -------------------------------------------------------------- | ------------------------------------------------------------------ |
+| Record queue          | every 30 s, and everything again 24 h after the last full pass | writes the Registr and each Evidence from the database             |
+| Cleanup after a crash | at startup and at the next send through the same path          | bins uncommitted article and group attempts and artwork batches    |
+| Unsent uploads        | at startup and on every upload                                 | bins uploads that waited 24 hours unsent                           |
+| Erased rows           | at startup, once anybody was taken off the roster              | writes the database's file anew, in case the erasure met it in use |
 
 **Apps Script jobs that talk to the app**, all as `publikace.app@` on their own triggers:
 
@@ -463,13 +508,25 @@ kit's group answers, one store for both roles: ten minutes, asked again in the b
 on, and a "don't know" for one. An unknown group is kept as a no, as the sign-in keeps it, so the
 service is asked no more often than for the person's own requests. A role the service cannot vouch for gives none of its cards meanwhile.
 
+**The web asks who is on the roster** (`POST /api/v1/web/roster`), about a minute after it starts
+and every 30 minutes, and keeps the people as its authors. The call carries an envelope signed with
+`SOURCE_SECRET_WEB`, as Portál's does with its own; without the secret the path answers 404. The
+answer is the whole roster, read in one transaction, since it is small and the web compares it with
+what it has:
+
+- `roles`, in the order the web shows them: the ID, the name and the web's heading;
+- `people`: the ID, the name, the IDs of their roles and whether they are in the newsroom;
+- `removedIds`, those erased on their request, so that the web tells an erasure from a person missing
+  by mistake, whom it leaves alone.
+
 ## Configuration
 
 [.env.example](../.env.example) documents every variable by name and purpose; in production each
 is set as `PUBLIKACE_<name>`. In production, `createPublikace` refuses to start when any of them is
-missing. There are two exceptions:
+missing. There are three exceptions:
 `REGISTRY_SPREADSHEET_ID` is optional until the cutover, and without it the app writes only the
-Evidence; `SOURCE_SECRET_PORTAL` is optional, and without it Portál's path answers 404.
+Evidence; `SOURCE_SECRET_PORTAL` and `SOURCE_SECRET_WEB` are optional, and without one the path of
+its caller answers 404.
 
 | Group            | Variables                                                                                                               |
 | ---------------- | ----------------------------------------------------------------------------------------------------------------------- |
@@ -479,6 +536,7 @@ Evidence; `SOURCE_SECRET_PORTAL` is optional, and without it Portál's path answ
 | Mail             | `GAS_MAIL_SEND_URL`, `GAS_MAIL_SEND_SECRET`, `PUBLIC_MAIL_PER_DAY`                                                      |
 | Jobs             | `SCRIPT_TOKEN_AUDIENCE`, `SCRIPT_JOB_ACCOUNT`; per job, optional, `GAS_<JOB>_URL`, `GAS_<JOB>_SECRET` (_Spustit teď_)   |
 | Portál           | `SOURCE_SECRET_PORTAL`, optional, at least 32 characters                                                                |
+| Web              | `SOURCE_SECRET_WEB`, optional, at least 32 characters                                                                   |
 | Storage          | `DATABASE_PATH`                                                                                                         |
 | Build            | `VERSION`, `COMMIT`, optional, set by the image from the deploy, never in `.env`                                        |
 

@@ -5,8 +5,8 @@ Tenhle text je jediná věc, kterou copywriter o aplikaci ví, aniž by se ho n�
 Portál běží od první verze `portal-v1.0.0`: umí přihlášení, Nastavení se sekcemi a jejich
 pořadím, odkazy, manuál na `/manual` a přehled se sekcemi a nad nimi kartami ostatních aplikací.
 Karty zatím posílají Publikace (rozpracované vydání a položky ke kontrole šéfredaktorům, články
-ke korektuře korektorům), Žádosti (žádosti o účet,
-které čekají, jen správci aplikace Žádosti) a Schůzky (schůzky, které čekají na hlas nebo na výběr termínu);
+ke korektuře korektorům), Žádosti (čekající žádosti o účet a žádosti o potvrzení o daru, každé těm,
+kdo o nich v aplikaci Žádosti rozhodují) a Schůzky (schůzky, které čekají na hlas nebo na výběr termínu);
 ostatní aplikace přibudou.
 Návody v Portálu nejsou: texty spolku dostanou vlastní aplikaci, Dokumenty, o které se teprve
 rozhodne, a do té doby zůstávají tam, kde jsou dnes.

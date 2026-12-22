@@ -3,6 +3,7 @@ import { z } from 'zod'
 
 import { PAGE_PARAM } from '~/components/pagination'
 import { CONTENT_QUEUES } from '~/config/content-queue-config'
+import { NEWSROOM_FILTERS } from '~/config/newsroom-filter-config'
 import {
   ORDER_PARAM,
   SEARCH_PARAM,
@@ -57,6 +58,7 @@ export const ADMIN_LIST_FILTER_SCHEMAS = {
   authors: z.object({
     // Whether a user signs in as the author (28a).
     account: z.array(z.enum(['linked', 'none'])).optional(),
+    newsroom: z.array(z.enum(NEWSROOM_FILTERS)).optional(),
     role: z.array(z.enum(AuthorRoleName)).optional(),
   }),
   podcast_episodes: stateOnly,

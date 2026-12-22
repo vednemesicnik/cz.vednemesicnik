@@ -18,22 +18,23 @@ Publikace replaces those pages with one app, `publikace.vednemesicnik.cz`. There
 - the editors-in-chief create an issue and its artwork groups, and send out their links;
 - they see every article and artwork of the issue on one screen;
 - they decide the replies that were not exactly „Souhlasím“;
-- the proofreaders take their texts.
+- the proofreaders take their texts;
+- the editors-in-chief keep the roster of the newsroom, in place of its sheet.
 
 Writing stays in the Google Doc, a consent stays an e-mail reply, and the print folder stays a
 Drive folder.
 
 ## People
 
-| Who                        | How they get in                                                                                              | What they can do                                                                                                                                                                                 |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Editor-in-chief**        | Google sign-in, an account on `AUTHORIZED_DOMAIN` named in Přístup or in a Google group listed there         | everything on `/`, `/issues/…`, `/review`, `/settings`, creating an issue's artwork groups (`12e`) included; on `/proofreading` cancel any take and mark a final version for any article (`00b`) |
-| **Administrator**          | an editor-in-chief whose named account carries the flag, never a group; the first from `INITIAL_ADMIN_EMAIL` | the above, plus change Přístup and the proofreaders' address (`14a`, `14f`, `03` rows 26 and 58)                                                                                                 |
-| **Proofreader**            | Google sign-in; the address in Nastavení › Korektura, or a member of that group                              | only `/proofreading`, across every open issue: take a text, cancel their own take, mark the final version of their own take (`15a`, `10d`)                                                       |
-| **Editorial board member** | the issue's link `/l/{key}/article`, no sign-in                                                              | create an article in that one issue (`20a`)                                                                                                                                                      |
-| **Author**                 | the welcome e-mail: the Doc's link and the article's artworks link                                           | write in the Doc (the link is the right to edit it), upload artworks to their article, consent to the final version by replying „Souhlasím“ (`20d`, `20f`)                                       |
-| **Artwork provider**       | an article's or an artwork group's link `/l/{key}/artworks`, no sign-in                                      | upload artworks to that one article or group and consent by replying „Souhlasím“ (`21a`, `21c`)                                                                                                  |
-| **Graphic designer**       | the issue's `_Podklady_pro_tisk` folder, shared by its link                                                  | take the approved texts and artworks; never uses the app (`12t`)                                                                                                                                 |
+| Who                        | How they get in                                                                                              | What they can do                                                                                                                                                                                                                                                                           |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Editor-in-chief**        | Google sign-in, an account on `AUTHORIZED_DOMAIN` named in Přístup or in a Google group listed there         | everything on `/`, `/issues/…`, `/review`, `/settings`, creating an issue's artwork groups (`12e`) included; on `/newsroom` add and edit a person and mark them as in or outside the newsroom (`16a`); on `/proofreading` cancel any take and mark a final version for any article (`00b`) |
+| **Administrator**          | an editor-in-chief whose named account carries the flag, never a group; the first from `INITIAL_ADMIN_EMAIL` | the above, plus change Přístup and the proofreaders' address (`14a`, `14f`, `03` rows 26 and 58), import people from the newsroom's sheet (`16j`) and take a person off the roster (`16i`)                                                                                                 |
+| **Proofreader**            | Google sign-in; the address in Nastavení › Korektura, or a member of that group                              | only `/proofreading`, across every open issue: take a text, cancel their own take, mark the final version of their own take (`15a`, `10d`)                                                                                                                                                 |
+| **Editorial board member** | the issue's link `/l/{key}/article`, no sign-in                                                              | create an article in that one issue (`20a`)                                                                                                                                                                                                                                                |
+| **Author**                 | the welcome e-mail: the Doc's link and the article's artworks link                                           | write in the Doc (the link is the right to edit it), upload artworks to their article, consent to the final version by replying „Souhlasím“ (`20d`, `20f`)                                                                                                                                 |
+| **Artwork provider**       | an article's or an artwork group's link `/l/{key}/artworks`, no sign-in                                      | upload artworks to that one article or group and consent by replying „Souhlasím“ (`21a`, `21c`)                                                                                                                                                                                            |
+| **Graphic designer**       | the issue's `_Podklady_pro_tisk` folder, shared by its link                                                  | take the approved texts and artworks; never uses the app (`12t`)                                                                                                                                                                                                                           |
 
 A person may be both an editor-in-chief and a proofreader, and then has both sets of rights. Only
 a proofreader takes a text: an editor-in-chief who is not one can cancel a take, not make one.
@@ -213,7 +214,20 @@ again.
   moved. It never recreates a folder somebody removed. It marks the folder missing, shows it
   (`12j`), and a link page that needs it accepts nothing once the app has found it missing, and
   never sends into it: a folder found standing is trusted for five minutes, one found missing is
-  asked about again every time, and creating an article or sending a batch always asks.
+  asked about again every time, and creating an article or sending a batch always asks. The one
+  exception is a person taken off the roster on their request (`16i`,
+  [security.md](security.md#personal-data)).
+- **Nobody leaves the roster by leaving the newsroom.** Whoever stops is marked as outside it and
+  stays, so that a return changes one state (`16h`). The roster gives nobody access to the app and
+  sends nothing: signing in is decided in Přístup alone.
+- **The web's authors follow the roster.** The web takes over the names, the roles and who is in the
+  newsroom within an hour, and nobody corrects them there. An address never goes with them.
+- **The import only adds.** It brings in the people the roster does not have, never changes one it
+  has, and names every row it could not carry over whole (`16k`). A row is somebody already there when
+  the name and an address match, or the name alone where neither has an address. One that shares only
+  the name or only an address with somebody there is left out and named, since it may be the same
+  person renamed or without an address so far. The roles follow the sheet's list `Role`
+  each time, and one missing from it stays.
 - **Any editor-in-chief can mend a mistake made in creating something.** What is written wrong is
   corrected; what should not exist is removed: binned on the shared drive, its row kept with the
   time of removal, and not brought back by restoring the folder. A sent e-mail cannot be taken
@@ -245,6 +259,8 @@ again.
 | Consent requests from one link     | 5 distinct addresses in the last 24 hours                                                   | `03` row 50  |
 | E-mails started from any link page | 300 a day for the whole app (`PUBLIC_MAIL_PER_DAY`)                                         | `03` row 50  |
 | An answer from _Ke kontrole_       | plain text, up to 5 000 characters                                                          | `13d`        |
+| A person on the roster             | a name up to 100 characters, as the web's authors have; one role at least when typed in     | `16e`        |
+| The import                         | two CSV files, 1 MB each                                                                    | `16j`        |
 | A session                          | 7 days from sign-in, roles re-checked every 10 minutes                                      | `03` row 3   |
 
 The welcome sent after _Upravit autory_ is not counted: a signed-in editor-in-chief sends it, not

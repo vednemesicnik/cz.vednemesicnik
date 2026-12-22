@@ -16,6 +16,7 @@ import { AdminDetailMain } from '~/components/admin/admin-detail-main'
 import { AdminDetailSection } from '~/components/admin/admin-detail-section'
 import { AdminDetailSectionTitle } from '~/components/admin/admin-detail-section-title'
 import { AdminPage } from '~/components/admin/admin-page'
+import { AdminParagraph } from '~/components/admin/admin-paragraph'
 import { BaseLink } from '~/components/base-link'
 import { HistoryList } from '~/components/history-list'
 import { HistoryListActor } from '~/components/history-list-actor'
@@ -23,10 +24,12 @@ import { HistoryListEntry } from '~/components/history-list-entry'
 import { HistoryListEvent } from '~/components/history-list-event'
 import { HistoryListNote } from '~/components/history-list-note'
 import { HistoryListTime } from '~/components/history-list-time'
+import { Hyperlink } from '~/components/hyperlink'
 import { Link } from '~/components/link'
 import { LinkButton } from '~/components/link-button'
 import { PageTitle } from '~/components/page-title'
 import { StatusTag } from '~/components/status-tag'
+import { NEWSROOM_ROSTER_CONFIG } from '~/config/newsroom-roster-config'
 import { useAccountEvents } from '~/hooks/use-account-events'
 import { useContentEvents } from '~/hooks/use-content-events'
 import { RETURN_TO_OPENER_STATE } from '~/utils/return-to-opener-state'
@@ -226,6 +229,36 @@ export default function RouteComponent({
               </AdminDetailItem>
             </AdminDetailList>
           </AdminDetailSection>
+
+          {/* Only for an author the newsroom's roster has (28b). */}
+          {author.newsroom !== null && (
+            <AdminDetailSection>
+              <AdminDetailSectionTitle>Redakce</AdminDetailSectionTitle>
+              <AdminDetailList>
+                <AdminDetailItem>
+                  <AdminDetailItemLabel>Stav</AdminDetailItemLabel>
+                  <AdminDetailItemValue>
+                    {author.newsroom.stateLabel}
+                  </AdminDetailItemValue>
+                </AdminDetailItem>
+                <AdminDetailItem>
+                  <AdminDetailItemLabel>Role v redakci</AdminDetailItemLabel>
+                  <AdminDetailItemValue>
+                    {author.newsroom.roleNames.length > 0
+                      ? author.newsroom.roleNames.join(', ')
+                      : '—'}
+                  </AdminDetailItemValue>
+                </AdminDetailItem>
+              </AdminDetailList>
+              <AdminParagraph className={styles.note}>
+                Jméno, stav a role v redakci mění šéfredakce v{' '}
+                <Hyperlink href={NEWSROOM_ROSTER_CONFIG.publikaceUrl}>
+                  Publikaci
+                </Hyperlink>
+                . Změny se tu projeví do hodiny.
+              </AdminParagraph>
+            </AdminDetailSection>
+          )}
 
           {/* An author older than the log, never changed, has none (as 28e). */}
           {history.length > 0 && (

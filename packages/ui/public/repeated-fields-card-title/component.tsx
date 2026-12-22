@@ -1,0 +1,33 @@
+import type { Handle, Props } from 'remix/component'
+import { css } from 'remix/component'
+
+import { RepeatedFieldsCard } from '../repeated-fields-card/component.tsx'
+
+/** Everything a `<span>` takes but a class and an id, which the card gives. */
+export type RepeatedFieldsCardTitleProps = Omit<Props<'span'>, 'class' | 'id'>
+
+/* As Publikace's canvas draws it (`20a`, `21a`): quieter than the labels of the card's fields. */
+const titleStyle = css({
+  color: 'var(--text-secondary)',
+  fontSize: '13px',
+  fontWeight: 'var(--font-weight-semibold)',
+})
+
+/**
+ * The numbered name of a `RepeatedFieldsCard` (_Autor 2_), which names the group. Its attributes
+ * reach the `<span>`: `tabIndex={-1}` where the page focuses the card.
+ */
+export function RepeatedFieldsCardTitle(handle: Handle<RepeatedFieldsCardTitleProps>) {
+  return () => {
+    let { mix, ...attributes } = handle.props
+    let { titleId } = handle.context.get(RepeatedFieldsCard)
+    return (
+      <span
+        {...attributes}
+        data-repeated-fields-card-title=""
+        id={titleId}
+        mix={[titleStyle, mix]}
+      />
+    )
+  }
+}

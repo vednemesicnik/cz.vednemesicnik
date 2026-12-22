@@ -15,13 +15,18 @@ import { RecordForm } from '~/components/record-form'
 import { RecordFormActions } from '~/components/record-form-actions'
 import { TextField } from '~/components/text-field'
 import { TextFieldControl } from '~/components/text-field-control'
+import { TextFieldHint } from '~/components/text-field-hint'
 import { TextFieldLabel } from '~/components/text-field-label'
 import { useToast } from '~/components/toast-provider'
+import { NEWSROOM_ROSTER_CONFIG } from '~/config/newsroom-roster-config'
 import { getAuthorRoleLabel } from '~/utils/role-labels'
 import { useReturnToOpener } from '~/utils/use-return-to-opener'
 import { AUTHOR_RECORD_COPY } from '../../author-record-copy'
 import { AuthorBioField } from '../../components/author-bio-field'
-import { editAuthorRecordSchema } from '../../utils/author-record-schema'
+import {
+  editAuthorRecordSchema,
+  lockedNameAuthorRecordSchema,
+} from '../../utils/author-record-schema'
 import { getAuthorRoleChangeWarning } from '../../utils/get-author-role-change-warning'
 import type { action } from './_action'
 import styles from './_styles.module.css'
@@ -37,13 +42,14 @@ export { meta } from './_meta'
  * what it takes away or gives under the choice and saves without a confirm.
  * The role keeps a version: changed meanwhile, it is not overwritten, the
  * choice shows the current role and a note above the buttons says so; name
- * and bio are saved (lj22mnbm).
+ * and bio are saved (lj22mnbm). The name of a person on the newsroom's roster
+ * can be read and copied, not changed.
  */
 export default function RouteComponent({
   loaderData,
   params,
 }: Route.ComponentProps) {
-  const { author, roles } = loaderData
+  const { author, isNameLocked, roles } = loaderData
   const navigation = useNavigation()
   const showToast = useToast()
   const fetcher = useFetcher<typeof action>()
@@ -70,7 +76,11 @@ export default function RouteComponent({
     id: 'edit-author',
     lastResult,
     onValidate: ({ formData }) =>
-      parseWithZod(formData, { schema: editAuthorRecordSchema }),
+      parseWithZod(formData, {
+        schema: isNameLocked
+          ? lockedNameAuthorRecordSchema
+          : editAuthorRecordSchema,
+      }),
     shouldRevalidate: 'onBlur',
     shouldValidate: 'onSubmit',
   })
@@ -133,10 +143,22 @@ export default function RouteComponent({
         <TextField
           errors={fields.name.errors}
           id={fields.name.id}
-          required={fields.name.required}
+          required={fields.name.required && !isNameLocked}
         >
           <TextFieldLabel>Jméno</TextFieldLabel>
-          <TextFieldControl {...getInputProps(fields.name, { type: 'text' })} />
+          {isNameLocked ? (
+            <>
+              {/* The roster's name, shown without being sent. */}
+              <TextFieldControl readOnly={true} value={author.name} />
+              <TextFieldHint>
+                {NEWSROOM_ROSTER_CONFIG.lockedNameHint}
+              </TextFieldHint>
+            </>
+          ) : (
+            <TextFieldControl
+              {...getInputProps(fields.name, { type: 'text' })}
+            />
+          )}
         </TextField>
 
         <RadioGroup>

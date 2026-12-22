@@ -22,6 +22,7 @@ export type AuthorDeleteBlock = {
   contentCounts: Record<AuthorContentType, number>
   hasApprovals: boolean
   hasHistory: boolean
+  isOnRoster: boolean
   account: AuthorAccount
 }
 
@@ -44,12 +45,14 @@ const getAuthorAccount = (
  * like an approval: the log keeps the actor as a link that a delete would
  * blank (ol7vu3mn). A deleted content's history goes with it
  * (`deleteContentLog`), so what counts is the history of content that exists.
+ * The newsroom's roster holds its people too: the next sync would only add a
+ * deleted one again.
  *
  * @param author - The author read with `AUTHOR_REFERENCES_SELECT`.
  * @param viewerUserId - The signed-in account, to tell its own author apart.
  * @returns `deletable` when nothing holds the author; otherwise the content
- *   counts, whether it gave approvals or stands in content history, and
- *   which account it has.
+ *   counts, whether it gave approvals or stands in content history, whether
+ *   the roster has it, and which account it has.
  */
 export const getAuthorDeleteBlock = (
   author: AuthorReferences,
@@ -64,14 +67,20 @@ export const getAuthorDeleteBlock = (
   )
   const hasApprovals = author._count.reviews > 0
   const hasHistory = author._count.contentLogs > 0
+  const isOnRoster = author.rosterId !== null
   const account = getAuthorAccount(author.user, viewerUserId)
 
   return {
     account,
     contentCounts,
     deletable:
-      !hasContent && !hasApprovals && !hasHistory && account === 'none',
+      !hasContent &&
+      !hasApprovals &&
+      !hasHistory &&
+      !isOnRoster &&
+      account === 'none',
     hasApprovals,
     hasHistory,
+    isOnRoster,
   }
 }

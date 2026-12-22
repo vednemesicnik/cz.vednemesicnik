@@ -5,6 +5,7 @@
  */
 
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
+import { emailShapeMessage } from './email-address.ts'
 
 export const MAX_ARTICLE_NAME_LENGTH = 200
 export const MAX_AUTHOR_NAME_LENGTH = 200
@@ -37,8 +38,6 @@ export const EMPTY_AUTHOR_NAME_MESSAGE = tied`Vyplňte jméno a příjmení.`
 /* Derived from the article name's sentence, not yet through the copywriter. */
 export const LONG_AUTHOR_NAME_MESSAGE = 'Zkraťte jméno na nejvýš 200 znaků.'
 export const EMPTY_AUTHOR_EMAIL_MESSAGE = 'Vyplňte e-mail autora.'
-export const MISSING_AT_MESSAGE = 'Doplňte do e-mailové adresy zavináč.'
-export const INVALID_EMAIL_MESSAGE = 'Zadejte e-mail ve tvaru jan.novak@external.test.'
 export const AUTHOR_LIMIT_NOTE = 'Článek může mít nejvýš 10 autorů.'
 
 export function duplicateEmailMessage(firstAuthor: number): string {
@@ -50,14 +49,8 @@ export function summaryTitle(count: number): string {
   return `Opravte ${count} ${count >= 5 || count === 0 ? 'polí' : 'pole'}`
 }
 
-/** The script's own shape check: the Mailer refuses what this lets through anyway. */
-const EMAIL_SHAPE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-
 function emailMessage(email: string): string | null {
-  if (email === '') return EMPTY_AUTHOR_EMAIL_MESSAGE
-  if (!email.includes('@')) return MISSING_AT_MESSAGE
-  if (!EMAIL_SHAPE.test(email) || email.length > 254) return INVALID_EMAIL_MESSAGE
-  return null
+  return email === '' ? EMPTY_AUTHOR_EMAIL_MESSAGE : emailShapeMessage(email)
 }
 
 /**

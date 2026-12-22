@@ -1,5 +1,4 @@
 import type { Handle } from 'remix/component'
-import { css } from 'remix/component'
 import { CsrfField } from '@vednemesicnik/ui/csrf-field/component.tsx'
 import { Button } from '@vednemesicnik/ui/public/button/component.tsx'
 import { Dialog } from '@vednemesicnik/ui/public/dialog/component.tsx'
@@ -13,14 +12,19 @@ import { FieldLabel } from '@vednemesicnik/ui/public/field-label/component.tsx'
 
 import type { RequestKind } from '../../../domain/request-kinds.ts'
 import { routes } from '../../../routes.ts'
-import { groupDialogTitle, groupHint } from './settings-words.ts'
+import { dialogFormStyle } from '../../../ui/dialog-form-style.ts'
+import { groupDialogTitle, groupHint, saveGroupLabel } from './settings-words.ts'
 
 /** The group's dialog (`20w`): what the field holds, and why it was refused. */
-export type GroupQuestion = { error?: string; kind: RequestKind; value: string }
+export type GroupQuestion = {
+  error?: string
+  /** The kind's first group, which opens its public form. */
+  isOpening: boolean
+  kind: RequestKind
+  value: string
+}
 
 export type GroupDialogProps = { domain: string; question: GroupQuestion }
-
-const formStyle = css({ display: 'flex', flexDirection: 'column', gap: '16px' })
 
 /**
  * `20w`: a kind's group, one field with no marks, as a dialog with one field is drawn. Saving asks
@@ -29,7 +33,7 @@ const formStyle = css({ display: 'flex', flexDirection: 'column', gap: '16px' })
 export function GroupDialog(handle: Handle<GroupDialogProps>) {
   return () => {
     let { domain, question } = handle.props
-    let { error, kind, value } = question
+    let { error, isOpening, kind, value } = question
 
     return (
       <Dialog maxWidth="480px">
@@ -39,13 +43,13 @@ export function GroupDialog(handle: Handle<GroupDialogProps>) {
           action={routes.admin.settings.setGroup.href({ kind: kind.id })}
           data-rmx-document
           method="post"
-          mix={formStyle}
+          mix={dialogFormStyle}
           noValidate
         >
           <CsrfField />
           <DialogTitle>{groupDialogTitle(kind)}</DialogTitle>
           <DialogBody>
-            <Field error={error} hint={groupHint(kind)}>
+            <Field error={error} hint={groupHint(kind, isOpening)}>
               <FieldLabel>Skupina Google</FieldLabel>
               <FieldInput
                 autocapitalize="none"
@@ -63,7 +67,7 @@ export function GroupDialog(handle: Handle<GroupDialogProps>) {
           <DialogActions>
             <DialogCancel href={routes.admin.settings.index.href()}>Zrušit</DialogCancel>
             <Button size="sm" type="submit">
-              Uložit skupinu
+              {saveGroupLabel(isOpening)}
             </Button>
           </DialogActions>
         </form>

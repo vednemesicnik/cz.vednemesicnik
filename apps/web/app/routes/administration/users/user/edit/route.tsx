@@ -199,7 +199,10 @@ export default function RouteComponent({
         )}
 
         <AdminParagraph>
-          Jméno a autorskou roli upravíte v detailu autora:{' '}
+          {/* The newsroom's roster owns the name of its people (28f). */}
+          {user.author.rosterId === null
+            ? 'Jméno a autorskou roli upravíte v detailu autora:'
+            : 'Autorskou roli upravíte v detailu autora:'}{' '}
           <Link
             to={href('/administration/authors/:authorId', {
               authorId: user.author.id,

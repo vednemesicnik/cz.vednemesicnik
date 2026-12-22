@@ -20,10 +20,12 @@ function newRequest(fields: Partial<NewUnverifiedRequest> = {}): NewUnverifiedRe
     contactEmail: 'petr.maly@external.test',
     firstName: 'Petr',
     formKeyHash: null,
+    kind: 'account',
     lastName: 'Malý',
     message: '',
     replacesTokenHash: null,
     role: 'member',
+    scope: '',
     source: null,
     tokenHash: hashSecret(`token-${Math.random()}`),
     ...fields,
@@ -54,7 +56,7 @@ describe('the requests', () => {
   it('finds an unverified request by its token, and replaces the browser’s earlier one', async () => {
     let first = newRequest({ tokenHash: hashSecret('first') })
     await store(first, AT)
-    let found = await requests.findUnverified(hashSecret('first'))
+    let found = await requests.findUnverified(hashSecret('first'), 'account')
     assert.equal(found?.firstName, 'Petr')
     assert.equal(found?.message, '')
 
@@ -62,8 +64,8 @@ describe('the requests', () => {
       newRequest({ replacesTokenHash: hashSecret('first'), tokenHash: hashSecret('second') }),
       AT,
     )
-    assert.equal(await requests.findUnverified(hashSecret('first')), null)
-    assert.equal((await requests.findUnverified(hashSecret('second')))?.id, requestId)
+    assert.equal(await requests.findUnverified(hashSecret('first'), 'account'), null)
+    assert.equal((await requests.findUnverified(hashSecret('second'), 'account'))?.id, requestId)
   })
 
   it('counts only the newest code, until it expires or its attempts run out', async () => {
@@ -136,7 +138,7 @@ describe('the requests', () => {
     assert.equal(await requests.takeAttempt(codeId, AT), null)
     assert.deepEqual(
       await requests.verify(
-        { contactEmail: email, id: requestId, kind: 'account' },
+        { contactEmail: email, id: requestId, kind: 'account', scope: '' },
         codeId,
         null,
         AT,
@@ -167,7 +169,7 @@ describe('the requests', () => {
     assert.equal(await requests.takeAttempt(later, AT), 1)
     assert.deepEqual(
       await requests.verify(
-        { contactEmail: email, id: requestId, kind: 'account' },
+        { contactEmail: email, id: requestId, kind: 'account', scope: '' },
         earlier,
         null,
         AT,
@@ -182,14 +184,14 @@ describe('the requests', () => {
     let { codeId, requestId } = await store(request, AT)
 
     let verification = await requests.verify(
-      { contactEmail: request.contactEmail, id: requestId, kind: 'account' },
+      { contactEmail: request.contactEmail, id: requestId, kind: 'account', scope: '' },
       codeId,
       'jana.novakova@vednemesicnik.test',
       AT,
     )
 
     assert.deepEqual(verification, { isNew: true, outcome: 'sent', verifiedAt: AT })
-    assert.equal(await requests.findUnverified(request.tokenHash), null)
+    assert.equal(await requests.findUnverified(request.tokenHash, 'account'), null)
     let row = await opened.database.find(requestsTable, requestId)
     assert.equal(row?.proposed_address, 'jana.novakova@vednemesicnik.test')
   })
@@ -199,7 +201,7 @@ describe('the requests', () => {
     let { codeId, requestId } = await store(second, AT.add({ hours: 24 }))
 
     let verification = await requests.verify(
-      { contactEmail: second.contactEmail, id: requestId, kind: 'account' },
+      { contactEmail: second.contactEmail, id: requestId, kind: 'account', scope: '' },
       codeId,
       null,
       AT.add({ hours: 24 }),
@@ -214,26 +216,42 @@ describe('the requests', () => {
     let request = newRequest({ contactEmail: email, formKeyHash: hashSecret('form-key') })
     let { codeId, requestId } = await store(request, AT)
 
-    let resumed = await requests.resumeByFormKey(hashSecret('form-key'), hashSecret('new-token'))
+    let resumed = await requests.resumeByFormKey(
+      hashSecret('form-key'),
+      hashSecret('new-token'),
+      'account',
+    )
 
     assert.equal(resumed?.id, requestId)
-    assert.equal(await requests.findUnverified(request.tokenHash), null)
-    assert.equal((await requests.findUnverified(hashSecret('new-token')))?.id, requestId)
-    assert.equal(await requests.resumeByFormKey(hashSecret('another-key'), hashSecret('t')), null)
+    assert.equal(await requests.findUnverified(request.tokenHash, 'account'), null)
+    assert.equal((await requests.findUnverified(hashSecret('new-token'), 'account'))?.id, requestId)
+    assert.equal(
+      await requests.resumeByFormKey(hashSecret('another-key'), hashSecret('t'), 'account'),
+      null,
+    )
 
-    await requests.verify({ contactEmail: email, id: requestId, kind: 'account' }, codeId, null, AT)
-    assert.equal(await requests.resumeByFormKey(hashSecret('form-key'), hashSecret('t')), null)
+    await requests.verify(
+      { contactEmail: email, id: requestId, kind: 'account', scope: '' },
+      codeId,
+      null,
+      AT,
+    )
+    assert.equal(
+      await requests.resumeByFormKey(hashSecret('form-key'), hashSecret('t'), 'account'),
+      null,
+    )
   })
 
   it('keeps what the code ended in for the browser’s token, for an hour', async () => {
     let email = 'lucie.cerna@external.test'
     let first = await store(newRequest({ contactEmail: email }), AT)
     await requests.verify(
-      { contactEmail: email, id: first.requestId, kind: 'account' },
+      { contactEmail: email, id: first.requestId, kind: 'account', scope: '' },
       first.codeId,
       null,
       AT,
       {
+        donationYear: null,
         source: 'schuzky',
         tokenHash: hashSecret('first-browser'),
       },
@@ -241,23 +259,22 @@ describe('the requests', () => {
     let later = AT.add({ minutes: 10 })
     let second = await store(newRequest({ contactEmail: email }), later)
     await requests.verify(
-      { contactEmail: email, id: second.requestId, kind: 'account' },
+      { contactEmail: email, id: second.requestId, kind: 'account', scope: '' },
       second.codeId,
       null,
       later,
-      {
-        source: null,
-        tokenHash: hashSecret('second-browser'),
-      },
+      { donationYear: null, source: null, tokenHash: hashSecret('second-browser') },
     )
 
     assert.deepEqual(await requests.findOutcome(hashSecret('first-browser'), later), {
+      donationYear: null,
       email,
       outcome: 'sent',
       since: AT,
       source: 'schuzky',
     })
     assert.deepEqual(await requests.findOutcome(hashSecret('second-browser'), later), {
+      donationYear: null,
       email,
       outcome: 'waiting',
       since: AT,
@@ -277,13 +294,13 @@ describe('the requests', () => {
 
     let outcomes = await Promise.all([
       requests.verify(
-        { contactEmail: email, id: first.requestId, kind: 'account' },
+        { contactEmail: email, id: first.requestId, kind: 'account', scope: '' },
         first.codeId,
         null,
         AT,
       ),
       requests.verify(
-        { contactEmail: email, id: second.requestId, kind: 'account' },
+        { contactEmail: email, id: second.requestId, kind: 'account', scope: '' },
         second.codeId,
         null,
         AT,
@@ -298,8 +315,18 @@ describe('the requests', () => {
     let { codeId, requestId } = await store(newRequest({ contactEmail: email }), AT)
 
     let outcomes = await Promise.all([
-      requests.verify({ contactEmail: email, id: requestId, kind: 'account' }, codeId, null, AT),
-      requests.verify({ contactEmail: email, id: requestId, kind: 'account' }, codeId, null, AT),
+      requests.verify(
+        { contactEmail: email, id: requestId, kind: 'account', scope: '' },
+        codeId,
+        null,
+        AT,
+      ),
+      requests.verify(
+        { contactEmail: email, id: requestId, kind: 'account', scope: '' },
+        codeId,
+        null,
+        AT,
+      ),
     ])
 
     assert.deepEqual(outcomes, [
@@ -326,7 +353,7 @@ describe('the requests', () => {
     await opened.database.delete(requestsTable, requestId)
 
     let verification = await requests.verify(
-      { contactEmail: email, id: requestId, kind: 'account' },
+      { contactEmail: email, id: requestId, kind: 'account', scope: '' },
       codeId,
       null,
       AT,
@@ -390,7 +417,7 @@ describe('the requests as the administrator reads them', () => {
     let request = newRequest(fields)
     let { codeId, requestId } = await store(request, at)
     await requests.verify(
-      { contactEmail: request.contactEmail, id: requestId, kind: 'account' },
+      { contactEmail: request.contactEmail, id: requestId, kind: 'account', scope: '' },
       codeId,
       'petr.maly@vednemesicnik.test',
       at,
@@ -680,7 +707,12 @@ describe('the decided requests as they age', () => {
     for (let contactEmail of ['stary@external.test', 'novy@external.test', 'ceka@external.test']) {
       let request = newRequest({ contactEmail })
       let { codeId, requestId } = await store(request, AT)
-      await requests.verify({ contactEmail, id: requestId, kind: 'account' }, codeId, null, AT)
+      await requests.verify(
+        { contactEmail, id: requestId, kind: 'account', scope: '' },
+        codeId,
+        null,
+        AT,
+      )
       ids.push(requestId)
     }
     let [old, recent, open] = ids as [string, string, string]

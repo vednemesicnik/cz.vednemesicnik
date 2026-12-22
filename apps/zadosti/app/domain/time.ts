@@ -32,3 +32,8 @@ export function calendarDate(instant: Temporal.Instant): string {
   let date = instant.toZonedDateTimeISO(TIME_ZONE)
   return `${date.day}. ${date.month}. ${date.year}`
 }
+
+/** `30. 11. 2026, 21:14`, a history's time (`20l`). */
+export function historyTime(instant: Temporal.Instant): string {
+  return `${calendarDate(instant)}, ${clockTime(instant)}`
+}

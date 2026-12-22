@@ -94,6 +94,25 @@ export const routes = route({
     removeArticle: post('/issues/:name/articles/:id/remove'),
   },
 
+  /* The newsroom roster (`16a`). Every dialog stands at its own address over the list and keeps its
+     filter and search in the query; `/newsroom/new` and `/newsroom/import` are no person's. */
+  newsroom: {
+    index: get('/newsroom'),
+    new: get('/newsroom/new'),
+    add: post('/newsroom/new'),
+    /* _Převod lidí z tabulky_ (`16j`), the administrators' alone; the result (`16k`) is the answer
+       of the `POST`, kept nowhere. */
+    askImport: get('/newsroom/import'),
+    import: post('/newsroom/import'),
+    askEdit: get('/newsroom/:id/edit'),
+    edit: post('/newsroom/:id/edit'),
+    /* _Označit jako mimo redakci_ and _Vrátit do redakce_ at once, `?to=former|newsroom`, and the
+       toast's _Vrátit_ with `?undo=` (`16h`). */
+    setState: post('/newsroom/:id/state'),
+    askRemove: get('/newsroom/:id/remove'),
+    remove: post('/newsroom/:id/remove'),
+  },
+
   /* The pages behind a shared link, without sign-in or cookies (`02a`). `GET` draws the form,
      `POST` to the same address creates the article (`20a`–`20d`). */
   links: {
@@ -152,6 +171,11 @@ export const routes = route({
        `SOURCE_SECRET_PORTAL` instead of a Google identity token. */
     portal: {
       waiting: post('/api/v1/portal/waiting'),
+    },
+    /* The web's question who is on the newsroom's roster, which it keeps as its authors: another
+       app's server too, under `SOURCE_SECRET_WEB`. */
+    web: {
+      roster: post('/api/v1/web/roster'),
     },
   },
 

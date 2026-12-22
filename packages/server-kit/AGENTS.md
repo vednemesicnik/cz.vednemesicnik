@@ -31,7 +31,9 @@ on it are [Publikace](../../apps/publikace/AGENTS.md), [Žádosti](../../apps/za
   production, else nothing; the deploy bakes both into the image as `<APP>_VERSION` and
   `<APP>_COMMIT`.
 - **`browser-target.ts`** — the asset server's `target` from an app's `.browserslistrc`.
-- **`database.server.ts`** — `openDatabase()` (WAL, foreign keys, busy timeout),
+- **`database.server.ts`** — `openDatabase()` (WAL, foreign keys, busy timeout, and with
+  `isErasingDeleted` a deleted row overwritten, of which `eraseDeletedRows(database)` then
+  leaves nothing in the files),
   `migrateDatabase(database, directory)`, `databasePath(environment, fallback)` and
   `oneAtATime(database, run)`, the queue every transaction and write of an app takes its turn in,
   one per database, so the apps the host runs side by side never wait on each other.
@@ -157,6 +159,10 @@ on it are [Publikace](../../apps/publikace/AGENTS.md), [Žádosti](../../apps/za
   administers, with `ROLE_LOST_MESSAGE`. The pages and what is changed stay in each app.
 
 - **`prague-time.ts`** — the dates and times the apps write, on the Prague clock.
+
+- **`folded.ts`** — `folded(text)`, a text without its diacritics and case, for a search among
+  people (Schůzky's invitees, Publikace's roster). What is searched and in which order the matches
+  stand stay in each app.
 
 - **`sign-in/`** — the mechanism of a Google sign-in, without its policy:
   - `environment.ts` — `sessionSecrets()`, `appOrigin(environment, developmentOrigin)`,

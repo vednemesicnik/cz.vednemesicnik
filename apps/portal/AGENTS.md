@@ -121,12 +121,11 @@ What the repository's workflow skills read for Portál. Their map is the reposit
   `static/manual/img/`. It changes in the PR that changes a screen, a step or a rule it
   describes: the text, and a screenshot retaken from `pnpm app:fake` when the screen no longer
   looks like it. Its Czech goes through `/ask-copy`.
-- **Design project** — [docs/design-project.md](docs/design-project.md): the canvas (_Portál._),
-  the shared design system, the page map with its anchors (`11a`) and `03 K rozhodnutí`. The pages
-  follow Publikace's conventions (`.sec`, `.dec`, `.anno`), so its screen cutter reads them:
-  `pnpm publikace:design:screen "<saved file>" 11a` from the root. Where the canvas drew again
-  what another app has settled (the sign-in, Settings, the panel), the settled answer is the
-  starting point.
+- **Design project** — [docs/design-project.md](docs/design-project.md): the canvas
+  (_VDM_PORTAL_APP_), the shared design system, the page map with its anchors (`11a`) and
+  `03 K rozhodnutí`. Screen cutter, the repository's own: `pnpm -s design:screen "<saved file>" 11a`
+  from the root. Where the canvas drew again what another app has settled (the sign-in,
+  Settings, the panel), the settled answer is the starting point.
 - **Copy context** — [docs/copy-context.md](docs/copy-context.md), which every thread to the
   copywriter opens with. Until the copywriter has been through a string, the Czech in the canvas
   and in the code is working copy.

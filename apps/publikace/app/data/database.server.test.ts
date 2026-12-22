@@ -5,6 +5,16 @@ import { describe, it } from 'remix/test'
 import { migrateDatabase, openDatabase } from './database.server.ts'
 
 describe('database', () => {
+  it('overwrites deleted rows in its file', async () => {
+    let { close, database } = openDatabase(':memory:')
+    try {
+      let { rows } = await database.exec(sql`PRAGMA secure_delete`)
+      assert.deepEqual(Object.values(rows?.[0] ?? {}), [1])
+    } finally {
+      await close()
+    }
+  })
+
   it('migrates into the journal remix db reads, and a second run changes nothing', async () => {
     let { close, database } = openDatabase(':memory:')
 

@@ -37,13 +37,19 @@ sqlite3 $DATABASE_URL ".restore /srv/backup.db"
    For Publikace, restore into its own file instead, from a `db/publikace-backup-…` key, and
    restart the machine after the console (step 9). Drive is not restored with it. Folders and
    Docs made after the backup stay on Drive unknown to the database, and the record queue
-   rewrites the Registr and each Evidence from the restored rows.
+   rewrites the Registr and each Evidence from the restored rows. Somebody added to the newsroom's
+   roster after the backup is missing from it; the web keeps their author and reports the gap. Add
+   the person again under the same name and the web's next sync ties the author to them.
 ```shell
 sqlite3 "$PUBLIKACE_DATABASE_PATH" ".restore /srv/backup.db"
 ```
    For Žádosti, the same from a `db/zadosti-backup-…` key into its own file, and a restart after
    the console too; a backup from before the rename (#1585) is a `db/ucty-backup-…` key. Nothing outside the database belongs to it: an e-mail sent after the
-   backup stays sent.
+   backup stays sent. The backup holds no donation request
+   ([why](_manual-database-backup.md#automated-backups)): those waiting when the database was lost
+   come back only from a Fly snapshot no older than 5 days. A snapshot can also bring back a
+   request decided since, so go through the donations' queue after restoring one and end again
+   what was already sent.
 ```shell
 sqlite3 "$ZADOSTI_DATABASE_PATH" ".restore /srv/backup.db"
 ```

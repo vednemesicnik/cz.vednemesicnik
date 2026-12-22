@@ -41,7 +41,8 @@ describe('a signed address', () => {
   })
 
   it('refuses a signed payload that is not one address, naming its caller', async () => {
-    for (let payload of ['42', '{}', 'not json', JSON.stringify({ email: 'nobody' })]) {
+    let unshaped = ['nobody', 'eva@external'].map((email) => JSON.stringify({ email }))
+    for (let payload of ['42', '{}', 'not json', ...unshaped]) {
       assert.deepEqual(
         await readSignedAddress(request(signed(payload)), [PORTAL], AT, LIMIT),
         { caller: 'portal', error: 'invalid_payload', ok: false },

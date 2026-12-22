@@ -7,7 +7,9 @@ import {
   escapeHtml,
   houseEnding,
   htmlDocument,
+  LABEL_STYLE,
   PARAGRAPH_STYLE,
+  QUOTE_STYLE,
   SENDER_NAME,
 } from './html.server.ts'
 
@@ -23,12 +25,6 @@ import {
 
 /** The request a decision e-mail is about, named by its `rowid` (`decisionIdempotencyKey`). */
 export type DecidedRequest = { contactEmail: string; decision: Decision; rowid: number }
-
-/* The reason, quoted on a ground of its own with its own text colour (`html.server.ts`). */
-const QUOTE_STYLE =
-  'margin:0 0 16px;padding:12px 16px;border-radius:8px;background:#f4f6f8;color:#121418;font-size:15px;line-height:1.55;white-space:pre-line'
-
-const LABEL_STYLE = 'margin:0 0 8px;font-size:15px;line-height:1.6'
 
 /* Both decisions go to the address the code proved, and say why (`11c`, `11d`). */
 const DECISION_REASON =

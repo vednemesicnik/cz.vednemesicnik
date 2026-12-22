@@ -216,6 +216,7 @@ makes Schůzky a possible phishing relay from the association's mailbox (review 
 
 - Title one line, max 120 characters; description plain text, max 1 000 characters, no links
   turned into anchors; both escaped in HTML.
+- An address at most 254 characters, checked before its shape.
 - At most 60 invitees per meeting, 10 meetings created and 300 app e-mails per organiser per day.
   The app counts them on the server: characters as a person counts them (code points, a line break
   sent as CRLF counted once); invitees after every group is expanded and every address

@@ -34,11 +34,9 @@ export {
   EMPTY_AUTHOR_EMAIL_MESSAGE,
   EMPTY_AUTHOR_NAME_MESSAGE,
   fieldLabel,
-  INVALID_EMAIL_MESSAGE,
   LONG_ARTICLE_NAME_MESSAGE,
   MAX_ARTICLE_NAME_LENGTH,
   MAX_AUTHORS,
-  MISSING_AT_MESSAGE,
   summaryTitle,
 } from './public/article-form.ts'
 export type {

@@ -31,6 +31,11 @@ import createPortalWaitingController from './actions/api/portal/controller.ts'
 import type { Assets } from './assets.ts'
 import { createApplicant } from './actions/form/account/applicant.server.tsx'
 import createRequestController from './actions/form/account/controller.tsx'
+import createDonationsController from './actions/admin/donations/controller.tsx'
+import { createDonationPages } from './actions/admin/donations/pages.tsx'
+import { createRequestAccess } from './actions/admin/requests/request-access.tsx'
+import createDonationFormController from './actions/form/donation/controller.tsx'
+import { createDonor } from './actions/form/donation/donor.server.tsx'
 import type { FakeGoogle } from '@vednemesicnik/server-kit/sign-in/fake-google.server.ts'
 import { createGroupAnswers } from '@vednemesicnik/server-kit/sign-in/group-answers.server.ts'
 import {
@@ -40,13 +45,18 @@ import {
 } from '@vednemesicnik/server-kit/sign-in/group-membership.server.ts'
 import type { ReportError } from '@vednemesicnik/server-kit/report.ts'
 import { createAccess } from './auth/access.server.ts'
-import { createRequestCookie } from './auth/request-cookie.server.ts'
+import {
+  ACCOUNT_COOKIE,
+  createRequestCookie,
+  DONATION_COOKIE,
+} from './auth/request-cookie.server.ts'
 import {
   createChooseAccountCookie,
   createSessionCookie,
   createSessionStorage,
   createSignedInUntilCookie,
 } from './auth/session.server.ts'
+import { createDonationStore } from './data/donations.server.ts'
 import { createKindGroupStore } from './data/kind-groups.server.ts'
 import { createLimitStore } from './data/limits.server.ts'
 import { createPersonStore } from './data/people.server.ts'
@@ -201,19 +211,32 @@ export function createAppRouter(dependencies: AppDependencies) {
   })
 
   let requests = createRequestStore(database)
-  let applicant = createApplicant({
-    adminEmail: adminEmail(environment),
-    cookie: createRequestCookie(environment),
-    domain,
+  let donations = createDonationStore(database)
+  let codeFlow = {
     environment,
     formSecrets: sessionSecrets(environment),
     limits: createLimitStore(database),
     mailer,
     mailPerDay: publicMailPerDay(environment),
-    origin,
     requests,
+  }
+  let applicant = createApplicant({
+    ...codeFlow,
+    adminEmail: adminEmail(environment),
+    cookie: createRequestCookie(environment, ACCOUNT_COOKIE),
+    domain,
+    origin,
   })
   router.map(routes.form.account, createRequestController(applicant))
+  let donor = createDonor({
+    ...codeFlow,
+    cookie: createRequestCookie(environment, DONATION_COOKIE),
+    domain,
+    donations,
+    kindGroups,
+    origin,
+  })
+  router.map(routes.form.donation, createDonationFormController(donor))
   router.map(routes.api, createStatusController({ callers: statusCallers(environment), requests }))
   router.map(
     routes.api.portal,
@@ -238,13 +261,34 @@ export function createAppRouter(dependencies: AppDependencies) {
       requests,
     }),
   )
+  let requestAccess = createRequestAccess({ kinds, requests })
+  let donationPages = createDonationPages({
+    access: requestAccess,
+    domain,
+    donations,
+    kindGroups,
+    requests,
+  })
   router.map(
     routes.admin.requests,
     createRequestsController({
+      access: requestAccess,
       adminEmail: adminEmail(environment),
       domain,
+      donationPages,
       kinds,
       mailer,
+      requests,
+    }),
+  )
+  router.map(
+    routes.admin.donations,
+    createDonationsController({
+      access: requestAccess,
+      domain,
+      donations,
+      mailer,
+      pages: donationPages,
       requests,
     }),
   )

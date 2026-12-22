@@ -60,6 +60,12 @@ describe('parseAdminListFilters', () => {
     ).toEqual({ account: ['none'], role: ['coordinator', 'creator'] })
   })
 
+  test('should parse the newsroom filter of the authors', () => {
+    expect(
+      parse('?newsroom=in&newsroom=none&newsroom=gone', 'authors'),
+    ).toEqual({ newsroom: ['in', 'none'] })
+  })
+
   test('should drop a role that is not an author role or an unknown account', () => {
     // A user role is no author role.
     expect(parse('?role=administrator&account=maybe', 'authors')).toEqual({})

@@ -102,6 +102,9 @@ ENV IMAGE_STORE_PATH="/data/images"
 ENV PDF_STORE_PATH="/data/pdfs"
 ENV HOST="0.0.0.0"
 ENV PORT="8080"
+# The web's authors follow the newsroom's roster in Publikace, asked at its public address as
+# Portál asks it (log 0170). Off until ROSTER_SOURCE_SECRET is set.
+ENV ROSTER_SOURCE_URL="https://publikace.vednemesicnik.cz"
 # Each app's configuration that is not secret, under the prefix the host strips
 # (server/app-environment.ts); their secrets are fly secrets, listed in
 # docs/_deploy-to-fly.md. Each database is a file of its own on the same volume.

@@ -11,7 +11,10 @@ import { getStatusCodeFromSubmissionStatus } from '~/utils/get-status-code-from-
 import { getUserPermissionContext } from '~/utils/permissions/user/context/get-user-permission-context.server'
 import { checkUserPermission } from '~/utils/permissions/user/guards/check-user-permission.server'
 import { publishAccountEvent } from '~/utils/sse/publish-account-event.server'
-import { editAuthorRecordSchema } from '../../utils/author-record-schema'
+import {
+  editAuthorRecordSchema,
+  lockedNameAuthorRecordSchema,
+} from '../../utils/author-record-schema'
 import type { Route } from './+types/route'
 import { updateAuthor } from './utils/update-author.server'
 
@@ -20,7 +23,12 @@ export const action = async ({ request, params }: Route.ActionArgs) => {
   const csrfFailure = await checkCSRF(formData, request)
   if (csrfFailure !== null) return csrfFailure
 
-  const submission = parseWithZod(formData, { schema: editAuthorRecordSchema })
+  // A locked name is not sent, and what is not sent stays as stored (28c).
+  const submission = parseWithZod(formData, {
+    schema: formData.has('name')
+      ? editAuthorRecordSchema
+      : lockedNameAuthorRecordSchema,
+  })
 
   if (submission.status !== 'success') {
     return data(

@@ -11,9 +11,9 @@ import { routes } from '../routes.ts'
  * The app is signed in from its root: the session, the sign-in and CSRF, whose token lives in the
  * session, run for every path but two named prefixes. The public forms (`/form/<kind>/…`, the
  * group `routes.form`) are filled in by people who never sign in, and a session middleware that
- * ran would answer them with a session cookie; their own cookie, `zadosti_request`, binds the code
- * step to its unverified request, and `cop()` refuses a POST from another site on every path. The
- * API (`/api/…`, the group `routes.api`) is called by other apps' servers, which carry no cookie
+ * ran would answer them with a session cookie; each form's own cookie (`zadosti_request`,
+ * `zadosti_donation`) binds the code step to its unverified request, and `cop()` refuses a POST
+ * from another site on every path. The API (`/api/…`, the group `routes.api`) is called by other apps' servers, which carry no cookie
  * and prove themselves by a signed envelope.
  *
  * Both are known by their first segment decoded, as the router decodes it before it matches, so

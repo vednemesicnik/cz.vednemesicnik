@@ -3,16 +3,18 @@ import { createCookie } from 'remix/cookie'
 import { sessionSecrets } from '@vednemesicnik/server-kit/sign-in/environment.ts'
 
 import { type Environment, isProduction } from '../environment.server.ts'
+import { routes } from '../routes.ts'
 
 /**
- * `zadosti_request`: where the applicant is between the form and the end (`10b`–`10d`), in their
- * own browser, since the public page has no session (security § Signing in, and who sees what).
+ * Where the applicant is between a public form and its end (`10b`–`10d`, `10m`), in their own
+ * browser, since the public page has no session (security § Signing in, and who sees what).
  *
  * While the code is awaited it holds a random token, whose SHA-256 is the request's
  * `form_token_hash`: only the browser that sent the form reaches its code step, and a reload or a
  * tab the phone discarded while the person read the e-mail comes back to it. Once the code is
  * entered it holds what `/sent` says instead, for an hour, and the token is gone. `SameSite=Lax`
- * keeps it off a POST from another site.
+ * keeps it off a POST from another site. Each form has a cookie of its own, so two requests of
+ * different kinds asked for at once do not lose each other.
  */
 
 export type RequestCookieValue =
@@ -27,16 +29,27 @@ export type RequestCookieValue =
       /** When the waiting request was sent, for `10d`. */
       since?: string
       source: string | null
+      /** The year a donation confirmation was asked for (`10m`). */
+      year?: number
     }
 
 /** As long as an unverified request lives; the code itself is valid for 15 minutes of it. */
 const AWAITING_MAX_AGE = 24 * 60 * 60
 const OUTCOME_MAX_AGE = 60 * 60
 
-export function createRequestCookie(environment: Environment) {
-  let cookie = createCookie('zadosti_request', {
+/** The account's form. The path stays the whole app's: a browser would keep a second one beside it. */
+export const ACCOUNT_COOKIE = { name: 'zadosti_request', path: '/' }
+
+/** The donation's form, sent to its own pages only. */
+export const DONATION_COOKIE = { name: 'zadosti_donation', path: routes.form.donation.index.href() }
+
+export function createRequestCookie(
+  environment: Environment,
+  { name, path }: { name: string; path: string },
+) {
+  let cookie = createCookie(name, {
     httpOnly: true,
-    path: '/',
+    path,
     sameSite: 'Lax',
     secrets: sessionSecrets(environment),
     secure: isProduction(environment),

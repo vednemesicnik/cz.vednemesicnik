@@ -19,8 +19,7 @@ import { get, post, route } from 'remix/routes'
  */
 export const routes = route({
   form: {
-    /* A kind of request's public form, one group per kind (`request-kinds.ts`); the account's is
-       the only one yet. */
+    /* A kind of request's public form, one group per kind (`request-kinds.ts`). */
     account: {
       /* The form (`10a`, `10e`), filled in again from the unverified request for _Opravit
          údaje_. */
@@ -32,6 +31,17 @@ export const routes = route({
       resend: post('/form/account/code/resend'),
       /* `10c` or `10d`, from what the cookie says once the code was entered. */
       sent: get('/form/account/sent'),
+    },
+    /* A donation confirmation (`10i`–`10m`), with the account's steps. Every page of it answers
+       404 while the kind has no group in Settings. */
+    donation: {
+      index: get('/form/donation'),
+      /* The form sent, or drawn again with an account more or less. */
+      create: post('/form/donation'),
+      code: get('/form/donation/code'),
+      verify: post('/form/donation/code'),
+      resend: post('/form/donation/code/resend'),
+      sent: get('/form/donation/sent'),
     },
   },
 
@@ -54,6 +64,14 @@ export const routes = route({
       decline: post('/requests/:id/decline'),
       /* _Poslat znovu_ (`20p`): the decision's e-mail again, with the same key. */
       resendMail: post('/requests/:id/resend'),
+    },
+    /* The two ways a donation request ends (`21c`, `21d`), each a dialog at its own address over
+       the request; either one deletes it. */
+    donations: {
+      askSent: get('/requests/:id/sent'),
+      markSent: post('/requests/:id/sent'),
+      askEnd: get('/requests/:id/end'),
+      end: post('/requests/:id/end'),
     },
     signIn: get('/sign-in'),
     /* `POST` only: a link could be followed from somebody else's page or by a browser fetching

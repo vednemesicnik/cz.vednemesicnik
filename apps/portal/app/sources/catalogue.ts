@@ -1,4 +1,5 @@
 import {
+  DONATIONS_TITLE,
   ISSUE_PROGRESS_LABEL,
   ISSUE_PROGRESS_TITLE,
   ISSUE_PROGRESS_UNIT,
@@ -76,7 +77,10 @@ export const CATALOGUE: Catalogue = [
   {
     freshFor: Temporal.Duration.from({ seconds: 30 }),
     isSlow: false,
-    kinds: { requests: { group: 'waiting', title: REQUESTS_TITLE } },
+    kinds: {
+      donations: { group: 'waiting', title: DONATIONS_TITLE },
+      requests: { group: 'waiting', title: REQUESTS_TITLE },
+    },
     label: ZADOSTI_LABEL,
     name: 'zadosti',
   },

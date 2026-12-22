@@ -44,6 +44,7 @@ describe('the catalogue of sources', () => {
 
   it('draws Žádosti’s requests in the group of what waits', () => {
     let zadosti = CATALOGUE.find((source) => source.name === 'zadosti')
+    assert.equal(zadosti?.kinds['donations']?.group, 'waiting')
     assert.equal(zadosti?.kinds['requests']?.group, 'waiting')
     assert.equal(zadosti?.isSlow, false)
   })

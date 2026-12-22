@@ -22,6 +22,8 @@ import {
   artworkBatches,
   jobRuns,
   proofreaders as proofreadersTable,
+  rosterPeople,
+  rosterRoles,
 } from './data/schema.generated.ts'
 import { articleState } from './domain/article.ts'
 import { REPLY_CHECK_JOB } from './domain/reply-check.ts'
@@ -38,6 +40,7 @@ import {
   type TestApp,
 } from './test-app.server.ts'
 import { seedApproval, seedClauseReply } from './seed-approval.server.ts'
+import { LATER_CONTACTS_CSV, ROLES_CSV, seedRoster } from './seed-roster.server.ts'
 
 /*
  * The app on the fake Drive, the fake Mailer and a `:memory:` database, for trying the pages in a
@@ -80,6 +83,15 @@ function backToControls(): Response {
   return new Response(null, { headers: { Location: CONTROLS_PATH }, status: 303 })
 }
 
+function csvFile(name: string, content: string): Response {
+  return new Response(content, {
+    headers: {
+      'Content-Disposition': `attachment; filename="${name}"`,
+      'Content-Type': 'text/csv; charset=utf-8',
+    },
+  })
+}
+
 function button(path: string, label: string, fields: Record<string, string> = {}): SafeHtml {
   let hidden = Object.entries(fields).map(
     ([name, value]) => html`<input type="hidden" name="${name}" value="${value}" />`,
@@ -90,9 +102,14 @@ function button(path: string, label: string, fields: Record<string, string> = {}
 }
 
 export async function createFakeApp(environment: Environment): Promise<FakeApp> {
-  /* Portál's fake signs its question of what waits with the same secret. */
+  /* Portál's fake signs its question of what waits with the same secret, and a local web may sign
+     its question of the roster with it. */
   let app = await createTestApp({
-    environment: { SOURCE_SECRET_PORTAL: FAKE_ENVELOPE_SECRET, ...environment },
+    environment: {
+      SOURCE_SECRET_PORTAL: FAKE_ENVELOPE_SECRET,
+      SOURCE_SECRET_WEB: FAKE_ENVELOPE_SECRET,
+      ...environment,
+    },
   })
   let issues = createIssueStore(app.database)
   let links = createLinkStore(app.database)
@@ -129,6 +146,7 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
   })
 
   await seedAdmin(app, MARIE.email)
+  await seedRoster(app)
   await connectDriveAccount(app)
   let editor = app.browser()
   await editor.signInAs(MARIE.email, MARIE.name)
@@ -386,6 +404,20 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
             ${ISSUE_NAME} stands and what waits in Ke kontrole; Marie is a member of
             <code>${PROOFREADERS}</code> too, so she also sees the articles waiting to be taken. Its
             other people see nothing.
+          </p>
+        </section>
+
+        <section>
+          <h2>Newsroom roster</h2>
+          <p>
+            <a href="${routes.newsroom.index.href()}">Redakce</a> is seeded as after an import. The
+            sheet's two lists, with two more people and four rows the import does not take whole:
+            <a href="${CONTROLS_PATH}/roster/contacts.csv">Kontakty.csv</a>,
+            <a href="${CONTROLS_PATH}/roster/roles.csv">Role.csv</a>.
+          </p>
+          <p>
+            ${button('/roster/empty', 'Empty the roster')}
+            ${button('/roster/empty', 'Empty it with the roles', { roles: 'too' })}
           </p>
         </section>
 
@@ -711,6 +743,8 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
       if (path === '') return controlsPage()
       if (path === '/article') return Response.redirect(new URL(await articlePath(), origin), 303)
       if (path === '/artworks') return Response.redirect(new URL(await artworksPath(), origin), 303)
+      if (path === '/roster/contacts.csv') return csvFile('Kontakty.csv', LATER_CONTACTS_CSV)
+      if (path === '/roster/roles.csv') return csvFile('Role.csv', ROLES_CSV)
       return new Response('Not Found', { status: 404 })
     }
     if (request.method !== 'POST') return new Response('Method Not Allowed', { status: 405 })
@@ -756,6 +790,11 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
         if (typeof fileId !== 'string') return new Response('No file', { status: 400 })
         if (path === '/doc/edit') app.drive.reviseDoc(fileId, now())
         else app.drive.touch(fileId, now())
+        return backToControls()
+      /* The people and their details go with the rows they belong to; the roles only when asked. */
+      case '/roster/empty':
+        await app.database.query(rosterPeople).delete()
+        if (form?.get('roles') === 'too') await app.database.query(rosterRoles).delete()
         return backToControls()
       case '/account/disconnect':
         await app.driveAccount.markDisconnected(now())

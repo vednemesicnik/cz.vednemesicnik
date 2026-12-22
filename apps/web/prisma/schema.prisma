@@ -270,6 +270,16 @@ model Author {
   user                       User?
   role                       AuthorRole        @relation(fields: [roleId], references: [id], onDelete: Restrict, onUpdate: Cascade)
   roleId                     String
+  // The person on the newsroom's roster in Publikace, which owns this author's
+  // name, state and newsroom roles. Null for a guest, a past author the roster
+  // does not have, and the association.
+  rosterId                   String?           @unique
+  // When the erasure of its person untied it; the sync never hands it to
+  // a namesake who had an author of their own by then.
+  rosterReleasedAt           DateTime?
+  isInNewsroom               Boolean           @default(false)
+  // What the person does in the newsroom; `role` above is a permission.
+  newsroomRoles              NewsroomRole[]
   // Authored content
   articles                   Article[]         @relation("ArticleAuthors")
   // Created content
@@ -293,6 +303,18 @@ model Author {
   submittedPodcastEpisodes   PodcastEpisode[]  @relation("PodcastEpisodeSubmissions")
   // Content history entries this author caused
   contentLogs                ContentLog[]      @relation("ContentLogActor")
+}
+
+// A role in the newsroom, copied from the roster in Publikace with its id.
+model NewsroomRole {
+  id       String   @id
+  // One person's role, in both genders
+  name     String
+  // The heading of the role's people on /editorial-board
+  webLabel String
+  // The roster's order, from 0
+  position Int
+  authors  Author[]
 }
 
 model AuthorRole {

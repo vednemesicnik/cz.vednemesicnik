@@ -38,6 +38,20 @@
   }
 }
 
+/* A value read and copied here but changed elsewhere, as the field's hint says
+   (`.vdm-field__input--locked`). */
+.control[readonly] {
+  @layer variant {
+    background-color: var(--bg-disabled);
+    color: var(--text-secondary);
+    cursor: not-allowed;
+
+    &:hover:not(:focus-visible) {
+      border-color: var(--border);
+    }
+  }
+}
+
 /* An image tile's field (`.vdm-field__input--sm`). */
 .control.sm {
   @layer variant {

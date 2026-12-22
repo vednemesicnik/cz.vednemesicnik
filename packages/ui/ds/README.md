@@ -4,7 +4,7 @@ These files are the design system of Vedneměsíčník, copied unchanged from th
 artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fonts/*.woff2` and
 `project/assets/og-share.jpg` of https://claude.ai/artifact/PqJtpBPrbbf3f9zEw3gMVD.
 
-**Copied from version `1797876347-2549`** on 21 December 2026.
+**Copied from version `1797927529-b186`** on 22 December 2026.
 
 - **One copy for every Remix app.** Publikace, Žádosti, Schůzky and Portál draw from it. A refresh is one
   PR that changes every app at once, as a token changed in the design system is meant to.
@@ -83,7 +83,9 @@ artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fo
   `__erricon` into `public/field-error/`, which stands under the control with the hint after it,
   never in its place, and in a group after the legend and its hint; `.vdm-fieldgroup` into
   `public/field-group/`, `__legend` into
-  `public/field-group-legend/`; `.vdm-radiogroup--tile` into `public/radio-tile-group/`, and
+  `public/field-group-legend/`; `.vdm-repeat` and `__add` into `public/repeated-fields/`, `__head` into
+  `public/repeated-field-head/`, `__item--card`, an item of several fields, into
+  `public/repeated-fields-card/`; `.vdm-radiogroup--tile` into `public/radio-tile-group/`, and
   `.vdm-radio`, `__input`, `--tile`, the locked choice and the tones `--yes`, `--maybe` and
   `--no` into `public/radio-tile/`; `.vdm-radiogroup--row` into `public/radio-row-group/`, `.vdm-radio`, `__input`,
   `--row`, `__body` and the locked choice into `public/radio-row/`, `__tag` into
@@ -132,4 +134,6 @@ artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fo
   `__button--focus`, `.vdm-copybutton-icon*`, `.vdm-upload--compact`, `.vdm-dropzone__thumb` and
   `__actions`, every `.vdm-imagetile` rule but `__failtext`, the layout of `.vdm-detail`
   (`__grid`, `__col`, `__block`, `__aside`), `.vdm-detail-row--start`, `--list`, `__list-actions`,
-  `.vdm-detail-list`, `.vdm-seg__result` and `.vdm-num--amount`.
+  `.vdm-detail-list`, `.vdm-seg__result`, `.vdm-num--amount`, `.vdm-chipinput--focus`,
+  `.vdm-listbox__option--rich`, `__label`, `__note` and `__create-note`, and `.vdm-repeat--rows` with
+  `.vdm-repeat__rows`, `__columns`, `__row`, `__fact`, `__more` and `__remove`, which #1662 ports.

@@ -56,7 +56,9 @@ export type SlotRowsProps = {
 
 /* Den and Začátek side by side, the estimate in what they leave and the cross at the end, every row
    on the same tracks (`12a`). Where the form is narrower than the longest estimate takes, on a phone
-   or beside the panel on a tablet, it stands under the fields (`12c`). */
+   or beside the panel on a tablet, it stands under the fields (`12c`). Not the package's
+   `RepeatedFields`, whose item has its name and its button on a line over the field: here the dates
+   and their estimates are compared down the columns. */
 const frameStyle = css({ containerType: 'inline-size' })
 
 const tableStyle = css({

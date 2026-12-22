@@ -1,0 +1,110 @@
+import * as assert from '@vednemesicnik/server-kit/assert.ts'
+import { describe, it } from 'remix/test'
+
+import {
+  checkPerson,
+  EMPTY_PERSON_NAME_MESSAGE,
+  FUTURE_DATE_MESSAGE,
+  INVALID_DATE_MESSAGE,
+  LONG_PERSON_NAME_MESSAGE,
+  NO_ROLE_MESSAGE,
+  personFieldLabel,
+  type PersonInput,
+  repeatedEmailMessage,
+  samePersonError,
+} from './roster-form.ts'
+
+const TODAY = '2026-12-21'
+const VALID: PersonInput = {
+  emails: ['barbora.simkova@external.test'],
+  joinedOn: TODAY,
+  name: 'Barbora Šimková',
+  roleIds: ['editor'],
+}
+
+function errorsOf(input: Partial<PersonInput>) {
+  let check = checkPerson({ ...VALID, ...input }, TODAY)
+  return check.ok ? [] : check.errors
+}
+
+describe('the form of a person', () => {
+  it('keeps the name in single spaces, the addresses in lower case and each role once', () => {
+    let check = checkPerson(
+      {
+        emails: ['', ' Barbora@External.test '],
+        joinedOn: '',
+        name: ' Barbora  Šimková ',
+        roleIds: ['editor', 'editor'],
+      },
+      TODAY,
+    )
+    assert.deepEqual(check, {
+      ok: true,
+      person: {
+        emails: ['barbora@external.test'],
+        joinedOn: null,
+        name: 'Barbora Šimková',
+        roleIds: ['editor'],
+      },
+    })
+  })
+
+  it('asks for a name of at most 100 characters and a role', () => {
+    assert.deepEqual(errorsOf({ name: ' ', roleIds: [] }), [
+      { key: 'name', message: EMPTY_PERSON_NAME_MESSAGE },
+      { key: 'roles', message: NO_ROLE_MESSAGE },
+    ])
+    assert.deepEqual(errorsOf({ name: 'á'.repeat(100) }), [])
+    assert.deepEqual(errorsOf({ name: 'á'.repeat(101) }), [
+      { key: 'name', message: LONG_PERSON_NAME_MESSAGE },
+    ])
+  })
+
+  it('names the field of a wrong or a repeated address by its number', () => {
+    let errors = errorsOf({
+      emails: ['one@external.test', '', 'ONE@external.test', 'two', 'three@external'],
+    })
+    assert.deepEqual(
+      errors.map(({ key }) => key),
+      ['email-3', 'email-4', 'email-5'],
+    )
+    assert.equal(errors[0]?.message, repeatedEmailMessage(1))
+  })
+
+  it('refuses a day that is not in the calendar or has not come yet', () => {
+    assert.deepEqual(errorsOf({ joinedOn: '2026-02-30' }), [
+      { key: 'joined-on', message: INVALID_DATE_MESSAGE },
+    ])
+    assert.deepEqual(errorsOf({ joinedOn: '2026-12-22' }), [
+      { key: 'joined-on', message: FUTURE_DATE_MESSAGE },
+    ])
+  })
+
+  it('numbers the only address in the summary by nothing', () => {
+    assert.equal(personFieldLabel('email-1', 1), 'E-mail')
+    assert.equal(personFieldLabel('email-1', 2), 'E-mail 1')
+  })
+})
+
+describe('a person the roster already has', () => {
+  it('is said at the address both have', () => {
+    let error = samePersonError(
+      { email: 'alzbeta@external.test', isInNewsroom: false, name: 'Alžběta Černá' },
+      ['cerna@vednemesicnik.test', ' Alzbeta@external.test'],
+    )
+    assert.equal(error.key, 'email-2')
+    assert.equal(
+      error.message.replaceAll('\u00a0', ' '),
+      'Vyhledejte v soupisce jméno Alžběta Černá. Se stejnou adresou už je pod Mimo redakci. Pokud se člověk vrací, zvolte Vrátit do redakce.',
+    )
+  })
+
+  it('is said at the first address when neither has any', () => {
+    let error = samePersonError({ email: null, isInNewsroom: true, name: 'Jan Říha' }, [''])
+    assert.equal(error.key, 'email-1')
+    assert.equal(
+      error.message.replaceAll('\u00a0', ' '),
+      'Doplňte e-mail, pokud jde o jiného člověka. Jan Říha bez e-mailu už v soupisce je pod V redakci.',
+    )
+  })
+})

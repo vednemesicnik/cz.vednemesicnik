@@ -227,6 +227,30 @@ as well:
 fly secrets set GAS_EDITORIAL_BOARD_LINK_SECRET="…" --app cz-vednemesicnik
 ```
 
+## The newsroom's roster from Publikace
+
+The web's authors follow the newsroom's roster in Publikace (#1653). `ROSTER_SOURCE_URL`
+(`https://publikace.vednemesicnik.cz`) is in the image. `ROSTER_SOURCE_SECRET` is optional: without
+it the web asks nothing. It has the same value as Publikace's `PUBLIKACE_SOURCE_SECRET_WEB`, at least
+32 characters.
+
+Set it only once the roster in production has its people, and after the names of the web's authors
+were aligned with it: the first run ties the present authors to the people by the name, and gives a
+second, empty author to each person whose name it does not find. Look for guests too: one who shares
+a name with somebody on the roster would be tied to them, so rename the guest first, and give them
+their name back only once the person's own author has a bio, content or an account
+([_author-roles-and-permissions.md](../apps/web/docs/_author-roles-and-permissions.md#the-newsrooms-roster)
+says why, and has the way back). Set both in one `fly secrets set`, since with the web's alone
+Publikace answers 404 and every run fails:
+
+```shell
+secret=$(pnpm -s secret:generate)
+fly secrets set ROSTER_SOURCE_SECRET="$secret" PUBLIKACE_SOURCE_SECRET_WEB="$secret" --app cz-vednemesicnik
+```
+
+About a minute after the machine starts, `fly logs` has a `[roster]` line with the number of authors
+changed, and the author list shows them under the filter _Soupiska redakce_.
+
 ## Client address behind Cloudflare
 
 Behind Cloudflare, `Fly-Client-IP` holds the edge's address and the client's is in

@@ -1,7 +1,7 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { describe, it } from 'remix/test'
 
-import { atTime, formatDate, formatDay, parseStamp, stamp } from './time.ts'
+import { atTime, formatDate, formatDay, formatPlainDate, parseStamp, stamp } from './time.ts'
 
 function prague(text: string): Temporal.Instant {
   return Temporal.ZonedDateTime.from(`${text}[Europe/Prague]`).toInstant()
@@ -33,5 +33,6 @@ describe('time', () => {
     assert.equal(formatDay(prague('2026-11-16T23:50'), today), 'včera')
     assert.equal(formatDay(prague('2026-11-10T12:00'), today), '10. 11. 2026')
     assert.equal(formatDate(prague('2026-11-10T00:30')), '10. 11. 2026')
+    assert.equal(formatPlainDate(Temporal.PlainDate.from('2026-11-10')), '10. 11. 2026')
   })
 })

@@ -1,10 +1,16 @@
+import { mkdtemp, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { DatabaseSync } from 'node:sqlite'
+
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
+import { sql } from 'remix/data-table'
 import { describe, it } from 'remix/test'
 import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 
 import { migrateDatabase, openDatabase } from '../data/database.server.ts'
 import { codes, limitEvents, requestOutcomes, requests } from '../data/schema.generated.ts'
-import { sweepUnverified } from './unverified-sweep.server.ts'
+import { startUnverifiedSweep, sweepUnverified } from './unverified-sweep.server.ts'
 
 describe('the hourly sweep', () => {
   it('deletes what is older than 24 hours and keeps the rest', async () => {
@@ -71,6 +77,38 @@ describe('the hourly sweep', () => {
       assert.equal(await database.count(codes), 2)
     } finally {
       await opened.close()
+    }
+  })
+
+  it('reports that what was deleted is still in the file', async (testContext) => {
+    testContext.mock.method(console, 'warn', () => {})
+    testContext.mock.method(console, 'error', () => {})
+    let directory = await mkdtemp(join(tmpdir(), 'zadosti-sweep-'))
+    let path = join(directory, 'zadosti.sqlite')
+    let { close, database } = openDatabase(path)
+    let reader = new DatabaseSync(path)
+    try {
+      await migrateDatabase(database)
+      await database.exec(sql`PRAGMA busy_timeout = 1`)
+      reader.exec('BEGIN')
+      reader.prepare('SELECT id FROM requests').all()
+      await database.create(limitEvents, {
+        at: '2026-11-30T07:00:00.000Z',
+        id: newRowId(),
+        key: 'jana.novotna@external.test',
+        kind: 'code',
+      })
+
+      let reported: unknown[] = []
+      await startUnverifiedSweep(database, {
+        reportError: (error) => reported.push(error),
+      }).stop()
+      assert.equal(reported.length, 1)
+      assert.equal(await database.count(limitEvents), 0)
+    } finally {
+      reader.close()
+      await close()
+      await rm(directory, { force: true, recursive: true })
     }
   })
 })

@@ -2,6 +2,7 @@ import type { Handle } from 'remix/component'
 import { css } from 'remix/component'
 import { PHONE } from '@vednemesicnik/ui/public/page-column.ts'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
+import { EMAIL_MAX_LENGTH } from '@vednemesicnik/ui/public/email-shape.ts'
 import { FieldGroupLegend } from '@vednemesicnik/ui/public/field-group-legend/component.tsx'
 import { FieldGroup } from '@vednemesicnik/ui/public/field-group/component.tsx'
 import { FieldInput } from '@vednemesicnik/ui/public/field-input/component.tsx'
@@ -26,19 +27,13 @@ import {
   type FieldProblem,
   MESSAGE_MAX_LENGTH,
   NAME_MAX_LENGTH,
-  EMAIL_MAX_LENGTH,
   type RequestFormValues,
 } from '../../../domain/request-form.ts'
 import { routes } from '../../../routes.ts'
 import { Document } from '../../document.tsx'
-import { RequestFrame } from './request-frame.tsx'
-
-/** Why the form came back with nothing sent, above its button (`10a`, `10b`). */
-export type FormRefusal =
-  | { kind: 'daily-cap' }
-  | { kind: 'network' }
-  /** Three codes to the address within the hour; the next one can go at `at`. */
-  | { at: string; kind: 'address' }
+import { formStyle, headStyle, namesStyle, noticeStyle } from '../form-layout.ts'
+import { type FormRefusal, refusalText } from '../form-refusal.ts'
+import { RequestFrame } from '../request-frame.tsx'
 
 export type RequestPageProps = {
   /** The association's domain, without the `@`. */
@@ -60,30 +55,8 @@ const ROLES = [
   { label: 'Šéfredaktor(ka)', value: 'editor_in_chief' },
 ] as const
 
-const formStyle = css({ display: 'flex', flexDirection: 'column', gap: '20px' })
-
-/* Two columns from 768 px, one below it (`10e`); the hint under both belongs to both. */
-const namesStyle = css({
-  display: 'grid',
-  gap: '16px',
-  gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
-  [PHONE]: { gap: '20px', gridTemplateColumns: 'minmax(0, 1fr)' },
-})
-
 /* `--vdm-cols` sets the tiles' columns: two side by side, one under the other on a phone. */
 const tilesStyle = css({ [PHONE]: { '--vdm-cols': '1' } })
-
-/* The page sets the 8 px between the title and its lead, since neither carries a margin. */
-const headStyle = css({ display: 'flex', flexDirection: 'column', gap: '8px' })
-
-/* `.notice` in `navrh.css`: who sees the data and for how long, above the button. */
-const noticeStyle = css({
-  color: 'var(--text-secondary)',
-  fontSize: '13px',
-  lineHeight: 1.55,
-  margin: 0,
-  textWrap: 'pretty',
-})
 
 function problemText(
   field: 'email' | 'firstName' | 'lastName',
@@ -100,17 +73,6 @@ function problemText(
         return tied`Napište kontaktní e-mail mimo doménu @${domain}.`
       }
       return tied`Napište platnou e-mailovou adresu.`
-  }
-}
-
-function refusalText(refusal: FormRefusal) {
-  switch (refusal.kind) {
-    case 'network':
-      return tied`Zkuste to znovu za hodinu. Z tohoto připojení už přišlo příliš mnoho žádostí.`
-    case 'daily-cap':
-      return tied`O kód zkuste požádat později.`
-    case 'address':
-      return tied`O další kód požádejte nejdřív v ${refusal.at}.`
   }
 }
 

@@ -19,7 +19,11 @@ const VIEWER_ID = 'viewer'
 const author = (
   counts: Partial<typeof NO_REFERENCES> = {},
   user: { id: string; role: { name: UserRoleName } } | null = null,
-) => ({ _count: { ...NO_REFERENCES, ...counts }, user })
+) => ({
+  _count: { ...NO_REFERENCES, ...counts },
+  rosterId: null as string | null,
+  user,
+})
 
 const account = (id: string, role: UserRoleName = 'member') => ({
   id,
@@ -41,7 +45,18 @@ describe('getAuthorDeleteBlock', () => {
       deletable: true,
       hasApprovals: false,
       hasHistory: false,
+      isOnRoster: false,
     })
+  })
+
+  it('holds an author the newsroom’s roster has', () => {
+    const block = getAuthorDeleteBlock(
+      { ...author(), rosterId: 'person-1' },
+      VIEWER_ID,
+    )
+
+    expect(block.deletable).toBe(false)
+    expect(block.isOnRoster).toBe(true)
   })
 
   it('holds an author who stands only on articles', () => {

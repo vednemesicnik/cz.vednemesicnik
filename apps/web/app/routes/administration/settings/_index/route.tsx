@@ -738,6 +738,7 @@ export default function RouteComponent({ loaderData }: Route.ComponentProps) {
           hasImage={user.hasImage}
           image={user.image.sources}
           imageAlt={user.image.altText}
+          isNameLocked={user.isNameLocked}
           name={user.authorName}
           onClose={closeDialog(openDialog)}
         />

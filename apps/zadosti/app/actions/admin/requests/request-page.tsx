@@ -1,4 +1,4 @@
-import type { Handle, RemixNode } from 'remix/component'
+import type { Handle } from 'remix/component'
 import { css } from 'remix/component'
 import { CalloutActionsForm } from '@vednemesicnik/ui/callout-actions-form/component.tsx'
 import { CsrfField } from '@vednemesicnik/ui/csrf-field/component.tsx'
@@ -9,7 +9,6 @@ import { PageTitle } from '@vednemesicnik/ui/public/page-title/component.tsx'
 import { History } from '@vednemesicnik/ui/public/history/component.tsx'
 import { HistoryItem } from '@vednemesicnik/ui/public/history-item/component.tsx'
 import { DialogTitle } from '@vednemesicnik/ui/public/dialog-title/component.tsx'
-import { PHONE } from '@vednemesicnik/ui/public/page-column.ts'
 import { ParentLink } from '@vednemesicnik/ui/public/parent-link/component.tsx'
 import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
 import { Button } from '@vednemesicnik/ui/public/button/component.tsx'
@@ -29,12 +28,7 @@ import { RequiredLegend } from '@vednemesicnik/ui/public/required-legend/compone
 import { keepOneLetterWords, tied } from '@vednemesicnik/ui/public/typography.ts'
 import type { PageToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
 
-import type {
-  Decision,
-  FailedMail,
-  RequestEvent,
-  VerifiedRequest,
-} from '../../../data/requests.server.ts'
+import type { Decision, RequestEvent, VerifiedRequest } from '../../../data/requests.server.ts'
 import { NO_PROPOSED_ADDRESS } from '../../../domain/address.ts'
 import { type DeclineForm, type ReasonProblem } from '../../../domain/decision-form.ts'
 import { entrySourceOrigin } from '../../../domain/entry-sources.ts'
@@ -45,12 +39,24 @@ import {
   ACCOUNT_ROLE_LABELS,
 } from '../../../domain/request-form.ts'
 import type { RequestKind } from '../../../domain/request-kinds.ts'
-import { calendarDate, clockTime } from '../../../domain/time.ts'
+import { calendarDate, clockTime, historyTime } from '../../../domain/time.ts'
 import { routes } from '../../../routes.ts'
 import type { AdminFrame } from '../../../ui/admin-frame.ts'
-import { DETAIL_COLUMN } from '../../../ui/detail-column.ts'
+import { FAILED_MAIL_TEXT } from '../../../ui/failed-mail-text.ts'
+import { Fact } from '../../../ui/fact/component.tsx'
 import { Layout } from '../../../ui/layout/component.tsx'
 import { MembershipUnsure } from '../../../ui/membership-unsure/component.tsx'
+import {
+  actionsStyle,
+  boxStyle,
+  columnStyle,
+  endSlotStyle,
+  factsStyle,
+  historyBoxStyle,
+  messageStyle,
+  metaStyle,
+  stepsStyle,
+} from '../../../ui/request-detail-style.ts'
 import { Document } from '../../document.tsx'
 import { listHref } from './list-href.ts'
 import { RequestStatus } from './request-status.tsx'
@@ -78,84 +84,10 @@ export type RequestPageProps = {
 /* Google's Admin console, where the administrator creates the user (decision 2). */
 const ADMIN_CONSOLE_URL = 'https://admin.google.com/ac/users'
 
-const columnStyle = css(DETAIL_COLUMN)
-
-/* `.box` in `navrh.css`. */
-const boxStyle = css({
-  background: 'var(--card-bg)',
-  border: '1px solid var(--border)',
-  borderRadius: 'var(--radius-lg)',
-  display: 'flex',
-  flexDirection: 'column',
-})
-
-/* `.facts`: the label and its value, the label over the value on a phone. */
-const factsStyle = css({
-  display: 'grid',
-  fontSize: '14px',
-  gap: '10px 20px',
-  gridTemplateColumns: '180px minmax(0, 1fr)',
-  margin: 0,
-  padding: '16px 20px',
-  '& dt': { color: 'var(--text-secondary)' },
-  '& dd': { margin: 0, minWidth: 0, overflowWrap: 'anywhere' },
-  [PHONE]: {
-    gap: '2px',
-    gridTemplateColumns: 'minmax(0, 1fr)',
-    '& dd + dt': { marginTop: '10px' },
-  },
-})
-
-const metaStyle = css({ color: 'var(--text-secondary)', fontSize: '13px' })
-
-const messageStyle = css({ whiteSpace: 'pre-wrap' })
-
 const correctStyle = css({ display: 'flex', justifyContent: 'flex-end', padding: '0 20px 14px' })
-
-/*
- * `.steps` and `.acts` of `20-Sprava.dc.html`. A word with no space (the contact address, the
- * numbered address) breaks anywhere, as in the facts and in the design system's Dialog.
- */
-const stepsStyle = css({
-  color: 'var(--text-secondary)',
-  display: 'flex',
-  flexDirection: 'column',
-  fontSize: '14px',
-  gap: '8px',
-  lineHeight: 1.55,
-  margin: 0,
-  overflowWrap: 'anywhere',
-  padding: '16px 20px 16px 40px',
-  '& b': { color: 'var(--text-primary)', fontWeight: 600 },
-})
-
-const actionsStyle = css({
-  alignItems: 'center',
-  display: 'flex',
-  flexWrap: 'wrap',
-  gap: '12px',
-  padding: '0 20px 20px',
-})
-
-/* _Zamítnout_ stands apart at the row's end (`20c`); on a phone it wraps under the others. */
-const declineSlotStyle = css({ marginInlineStart: 'auto' })
 
 /* The reason as the applicant got it, with its line breaks (`20o`). */
 const reasonStyle = css({ whiteSpace: 'pre-line' })
-
-const historyBoxStyle = css({ padding: '10px 20px' })
-
-/** `30. 11. 2026, 21:14`, the history's time (`20l`). */
-function historyTime(instant: Temporal.Instant): string {
-  return `${calendarDate(instant)}, ${clockTime(instant)}`
-}
-
-/* The e-mail a `mail_failed` row names: the notice to the administrator, or one to the applicant. */
-const MAIL_FAILED: Record<FailedMail, string> = {
-  declined: tied`Nepodařilo se odeslat e-mail o zamítnutí žádosti`,
-  done: tied`Nepodařilo se odeslat e-mail o založení účtu`,
-  notice: tied`Nepodařilo se odeslat upozornění na žádost`,
-}
 
 /* The history's row for the decision's e-mail once the mail service took it (`20n`, `20p`). */
 const DECISION_MAILED: Record<Decision['kind'], string> = {
@@ -185,7 +117,7 @@ function eventText(event: RequestEvent): string {
     case 'declined':
       return 'Žádost zamítnuta'
     case 'mail_failed':
-      return MAIL_FAILED[event.mail]
+      return FAILED_MAIL_TEXT[event.mail]
   }
 }
 
@@ -209,16 +141,6 @@ function nameProblemText(field: 'firstName' | 'lastName', problem: NameProblem):
   return field === 'firstName'
     ? tied`Zkraťte jméno na nejvýš ${NAME_MAX_LENGTH} znaků.`
     : tied`Zkraťte příjmení na nejvýš ${NAME_MAX_LENGTH} znaků.`
-}
-
-/** One fact of the request: a `<dt>` and its `<dd>`. */
-function Fact(handle: Handle<{ children?: RemixNode; label: string }>) {
-  return () => (
-    <>
-      <dt>{handle.props.label}</dt>
-      <dd>{handle.props.children}</dd>
-    </>
-  )
 }
 
 /** The two steps in the order the administrator takes them (`20c`; `20m` without an address). */
@@ -250,7 +172,7 @@ function Steps(handle: Handle<{ request: VerifiedRequest }>) {
           <ButtonLink href={routes.admin.requests.askMarkDone.href({ id })}>
             {tied`Označit jako založené`}
           </ButtonLink>
-          <span mix={declineSlotStyle}>
+          <span mix={endSlotStyle}>
             <ButtonLink
               href={routes.admin.requests.askDecline.href({ id })}
               tone="danger"

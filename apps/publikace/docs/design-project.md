@@ -4,10 +4,10 @@ The design that decides this app lives in two artifacts on claude.ai, reached th
 `Artifact` tool. `/ask-design` is the loop that puts questions to them and reads the answers
 back, and the `ux-designer` agent answers them.
 
-| What              | Artifact                                          | Holds                                                                                                                            |
-| ----------------- | ------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| **Design canvas** | https://claude.ai/artifact/SKvozjKupKyCU2wHDZE3Qg | _Publikace._ — the pages (`Main.dc.html` is `00 Úvod a mapa`, then `01`…`30`), `navrh.css`, the design-system copy, `questions/` |
-| **Design system** | https://claude.ai/artifact/PqJtpBPrbbf3f9zEw3gMVD | _cz.vednemesicnik design system_ — tokens and components, shared with the magazine and with Fakturace                            |
+| What              | Artifact                                          | Holds                                                                                                                                   |
+| ----------------- | ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| **Design canvas** | https://claude.ai/artifact/SKvozjKupKyCU2wHDZE3Qg | _VDM_PUBLIKACE_APP_ — the pages (`Main.dc.html` is `00 Úvod a mapa`, then `01`…`30`), `navrh.css`, the design-system copy, `questions/` |
+| **Design system** | https://claude.ai/artifact/PqJtpBPrbbf3f9zEw3gMVD | _cz.vednemesicnik design system_ — tokens and components, shared with the magazine and with Fakturace                                   |
 
 Each artifact keeps its content under `project/`. Paths in this document and in the skills are
 relative to that folder unless they say otherwise; the tool wants the whole path
@@ -65,6 +65,7 @@ page, the way the magazine's design project is laid out:
 | 13 Ke kontrole           | `13-Ke-kontrole.dc.html`, `13-Ke-kontrole-odpoved.dc.html`                                                                                                                                                                                                      |
 | 14 Nastavení             | `14-Nastaveni.dc.html`, `14-Nastaveni-ucet.dc.html`, `14-Nastaveni-ulohy.dc.html`                                                                                                                                                                               |
 | 15 Korektura             | `15-Korektura.dc.html`, `15-Korektura-finalni-verze.dc.html`, `15-Korektura-kroky.dc.html`                                                                                                                                                                      |
+| 16 Redakce               | `16-Redakce.dc.html`, `16-Redakce-clovek.dc.html`, `16-Redakce-prevod.dc.html`                                                                                                                                                                                  |
 | 20 Nový článek · odkaz   | `20-Novy-clanek.dc.html`, `20-Novy-clanek-emaily.dc.html`, `20-Novy-clanek-odeslani.dc.html`                                                                                                                                                                    |
 | 21 Obrazová díla · odkaz | `21-Obrazova-dila.dc.html`, `21-Obrazova-dila-odeslani.dc.html`                                                                                                                                                                                                 |
 | 30 Tmavý režim           | `30-Tmavy-rezim.dc.html`                                                                                                                                                                                                                                        |
@@ -87,7 +88,8 @@ English (`/issues/{name}`), the text of the app is Czech.
 **Read in the main session or in `ux-designer`, never in another subagent:** the reviewing and
 exploring agents have no `Artifact` tool. `Artifact` with `action: "list"`, `scope: "files"` and
 the `url` lists the files; `action: "read"` with `path`, or `paths` for several in one call, saves
-each under `<scratchpad>/artifact-files/<id>/` at its published path and says where.
+each under `<scratchpad>/artifact-files/<id>/` at its published path and says where. The screen
+cutter is the repository's (`scripts/design-screen.ts`) and runs from the root:
 
 ```sh
 pnpm -s design:screen "<saved file>"                  # the screens it holds: id, notes, label

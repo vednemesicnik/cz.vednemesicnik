@@ -6,7 +6,7 @@
     <title>Manuál · Žádosti</title>
     <meta
       name="description"
-      content="Jak požádat o účet na doméně Vedneměsíčníku a jak žádost vyřídit."
+      content="Jak požádat o účet na doméně Vedneměsíčníku a jak vyřídit žádost o účet nebo o potvrzení o daru."
     />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="icon" href="/favicon.ico" sizes="any" />
@@ -17,7 +17,7 @@
     <div class="page">
       <nav class="toc" aria-label="Obsah">
         <p><a href="#uvod">Úvod</a></p>
-        <p><a href="#zadatele">Žadatelé</a></p>
+        <p><a href="#zadatele">Žadatelé o&nbsp;účet</a></p>
         <ol>
           <li><a href="#zadost">Žádost</a></li>
           <li><a href="#kod">Kód z&nbsp;e-mailu</a></li>
@@ -33,6 +33,7 @@
           <li><a href="#zalozeni">Založení účtu</a></li>
           <li><a href="#zamitnuti">Zamítnutí</a></li>
           <li><a href="#poslat-znovu">Když e-mail neodejde</a></li>
+          <li><a href="#dary">Potvrzení o&nbsp;daru</a></li>
           <li><a href="#nastaveni">Nastavení</a></li>
           <li><a href="#emaily">E-maily, které aplikace posílá</a></li>
           <li><a href="#uchovani">Jak dlouho žádosti zůstávají</a></li>
@@ -50,14 +51,15 @@
       <main>
         <header id="uvod">
           <p class="eyebrow">Vedneměsíčník · Žádosti</p>
-          <h1>Manuál k&nbsp;žádostem o&nbsp;účet</h1>
+          <h1>Manuál k&nbsp;aplikaci Žádosti</h1>
           <p class="lead">
             Jako člen spolku nebo šéfredaktor(ka) můžete požádat o&nbsp;účet na doméně
             @vednemesicnik.cz. Vyplníte formulář a&nbsp;kódem potvrdíte kontaktní e-mail. Po
             posouzení žádosti vám aplikace pošle výsledek na kontaktní e-mail.
           </p>
           <p>
-            Přejít na část pro <a href="#zadatele"><strong>žadatele</strong></a> nebo pro
+            Přejít na část pro <a href="#zadatele"><strong>žadatele o&nbsp;účet</strong></a>
+            nebo pro
             <a href="#spravce"><strong>ty, kdo žádosti vyřizují</strong></a
             >.
           </p>
@@ -68,7 +70,7 @@
         </header>
 
         <section aria-labelledby="zadatele">
-          <h2 id="zadatele">Žadatelé</h2>
+          <h2 id="zadatele">Žadatelé o&nbsp;účet</h2>
 
           <h3 id="zadost">Žádost</h3>
           <p>
@@ -220,7 +222,12 @@
             Volbou <span class="ui">Otevřít žádost</span> přejdete přímo na žádost. Pokud na
             upozornění odpovíte, píšete přímo žadateli. Aplikace posílá upozornění jen jednou. Počet
             čekajících žádostí vidíte v&nbsp;levém panelu u&nbsp;položky
-            <span class="ui">Žádosti o&nbsp;účet</span>. Upozornění chodí jen na adresu správce.
+            <span class="ui">Žádosti o&nbsp;účet</span>. Upozornění na žádost o&nbsp;účet chodí jen
+            na adresu správce.
+          </p>
+          <p>
+            Upozornění na žádost o&nbsp;potvrzení o&nbsp;daru chodí na adresu skupiny, která tyto
+            žádosti vyřizuje. Údaje dárce v&nbsp;něm nejsou a&nbsp;neodpovídá se na něj.
           </p>
 
           <h3 id="seznam">Seznam žádostí</h3>
@@ -349,6 +356,56 @@
             o&nbsp;odeslání je vidět v&nbsp;historii žádosti dole na stránce.
           </p>
 
+          <h3 id="dary">Potvrzení o&nbsp;daru</h3>
+          <p>
+            Žádosti o&nbsp;potvrzení o&nbsp;daru vidí a&nbsp;vyřizují jen členové skupiny, kterou
+            pro ně správce nastavil. Potvrzení posíláte vy ze schránky dary@vednemesicnik.cz,
+            aplikace ho dárci neposílá.
+          </p>
+          <figure>
+            <a href="/manual/img/detail-daru.webp" title="Zobrazit v plné velikosti"
+              ><img
+                src="/manual/img/detail-daru.webp"
+                width="2560"
+                height="1428"
+                alt="Žádost Jany Novotné ve stavu Čeká. V oddílu Dar je rok, dvě čísla účtů a doplňující informace, v oddílu Údaje do potvrzení typ dárce, jméno, datum narození, adresa a kontaktní e-mail. U údajů je tlačítko Kopírovat, pod nimi začíná postup."
+            /></a>
+            <figcaption>
+              Stránka žádosti o&nbsp;potvrzení o&nbsp;daru s&nbsp;údaji od dárce.
+            </figcaption>
+          </figure>
+          <ol class="steps">
+            <li>
+              Najděte platbu v&nbsp;bance podle roku a&nbsp;čísel účtů ze žádosti. Údaje zkopírujete
+              volbou <span class="ui">Kopírovat</span>.
+            </li>
+            <li>
+              Vyplňte potvrzení a&nbsp;pošlete ho ze schránky dary@vednemesicnik.cz na kontaktní
+              e-mail ze žádosti.
+            </li>
+            <li>
+              Než budete pokračovat, ověřte, že potvrzení opravdu odešlo. Po posledním kroku
+              aplikace žádost hned smaže se všemi údaji a&nbsp;historií. Smazání nejde vrátit.
+            </li>
+            <li>
+              Vraťte se do aplikace Žádosti a&nbsp;zvolte
+              <span class="ui">Označit jako odeslané</span>.
+            </li>
+            <li>
+              Zkontrolujte rok a&nbsp;adresu a&nbsp;zvolte
+              <span class="ui">Označit a&nbsp;smazat žádost</span>.
+            </li>
+          </ol>
+          <p>
+            Pokud dar nenajdete, zvolte <span class="ui">Ukončit bez potvrzení</span>
+            a&nbsp;napište dárci důvod. Aplikace mu ho pošle a&nbsp;žádost smaže. Pokud e-mail
+            neodejde, žádost čeká dál a&nbsp;můžete to zkusit znovu.
+          </p>
+          <p>
+            Dárci píšou na dary@vednemesicnik.cz také opravy. Údaje v&nbsp;aplikaci změnit nejde,
+            opravte je rovnou v&nbsp;potvrzení.
+          </p>
+
           <h3 id="nastaveni">Nastavení</h3>
           <figure>
             <a href="/manual/img/nastaveni.webp" title="Zobrazit v plné velikosti"
@@ -356,7 +413,7 @@
                 src="/manual/img/nastaveni.webp"
                 width="2560"
                 height="1428"
-                alt="Nastavení s oddíly Kdo rozhoduje o žádostech se skupinou u žádostí o účet, Změny skupin, Správce a Upozornění na žádosti."
+                alt="Nastavení s oddíly Kdo rozhoduje o žádostech se skupinou u žádostí o účet a u potvrzení o daru, Změny skupin a Správce."
             /></a>
             <figcaption>Adresu správce tu nezměníte.</figcaption>
           </figure>
@@ -371,6 +428,13 @@
             Skupinu změníte volbou <span class="ui">Upravit</span>. Pokud tlačítko chybí, skupiny
             zatím nejde nastavit. Změna se projeví do deseti minut a&nbsp;zapíše se do části
             <span class="ui">Změny skupin</span>.
+          </p>
+          <p>
+            Formulář žádosti o&nbsp;potvrzení o&nbsp;daru je zavřený, dokud pro tyto žádosti
+            nenastavíte skupinu. Skupina musí přijímat poštu z&nbsp;adresy zadosti@vednemesicnik.cz,
+            jinak upozornění nedostane. Uložením se formulář otevře všem. Skupinu pak můžete
+            vyměnit, ne odebrat. Žádosti o&nbsp;potvrzení o&nbsp;daru jako správce neuvidíte, pokud
+            sami nejste členem té skupiny.
           </p>
           <p>
             V&nbsp;části <span class="ui">Upozornění na žádosti</span> najdete adresu správce, na
@@ -397,23 +461,33 @@
                   <span class="ui">Pokračovat</span> nebo
                   <span class="ui">Poslat nový kód</span>
                 </td>
-                <td>Žadateli posílají kód.</td>
+                <td>Žadateli posílá kód.</td>
                 <td>Na e-mail s&nbsp;kódem neodpovídejte.</td>
               </tr>
               <tr>
-                <td>Po ověření nové žádosti</td>
-                <td>Správci posílají upozornění.</td>
+                <td>Po ověření nové žádosti o&nbsp;účet</td>
+                <td>Správci posílá upozornění.</td>
                 <td>Žadateli.</td>
               </tr>
               <tr>
                 <td><span class="ui">Označit a&nbsp;poslat e-mail</span></td>
-                <td>Žadateli píšou o&nbsp;založení účtu.</td>
+                <td>Žadateli píše o&nbsp;založení účtu.</td>
                 <td>Správci.</td>
               </tr>
               <tr>
                 <td><span class="ui">Zamítnout a&nbsp;poslat e-mail</span></td>
-                <td>Žadateli posílají důvod zamítnutí.</td>
+                <td>Žadateli posílá důvod zamítnutí.</td>
                 <td>Správci.</td>
+              </tr>
+              <tr>
+                <td>Po ověření nové žádosti o&nbsp;potvrzení o&nbsp;daru</td>
+                <td>Skupině posílá upozornění.</td>
+                <td>Na upozornění neodpovídejte.</td>
+              </tr>
+              <tr>
+                <td><span class="ui">Odeslat důvod a&nbsp;smazat</span></td>
+                <td>Dárci posílá důvod.</td>
+                <td>Do schránky dary@vednemesicnik.cz.</td>
               </tr>
             </tbody>
           </table>
@@ -422,8 +496,12 @@
           <ul>
             <li>Žádost bez ověřeného kontaktního e-mailu aplikace smaže po 24 hodinách.</li>
             <li>
-              Žádosti ve stavech <strong>Založeno</strong> a&nbsp;<strong>Zamítnuto</strong> smažou
-              šest měsíců po rozhodnutí.
+              Žádosti ve stavech <strong>Založeno</strong> a&nbsp;<strong>Zamítnuto</strong>
+              aplikace smaže šest měsíců po rozhodnutí.
+            </li>
+            <li>
+              Aplikace smaže žádost o&nbsp;potvrzení o&nbsp;daru hned po vyřízení. V&nbsp;zálohách
+              její údaje zůstanou nejdéle 5 dní.
             </li>
           </ul>
         </section>

@@ -29,8 +29,10 @@ repository's guide is the root [AGENTS.md](../../AGENTS.md); Publikace, the firs
   room; each app's `Layout` and `Panel` fill them. `pairScrollPadding` there is the room of that
   toast above the server's. The islands (`public/copy-button/component.tsx`,
   `public/share-button/`) stand beside them, with `public/typography.ts` (`` tied`…` ``,
-  `keepOneLetterWords` and `atClock`, a time with its _ve_ or _v_) and `public/own-wait.ts`, the
-  threshold, the mark and the end of a write's own wait, which every app's islands share.
+  `keepOneLetterWords` and `atClock`, a time with its _ve_ or _v_), `public/email-shape.ts`
+  (`isEmailShaped`, `EMAIL_MAX_LENGTH`), the check of an address's shape for the server and the
+  browser alike, and `public/own-wait.ts`, the threshold, the mark and the end of a write's own wait,
+  which every app's islands share.
   A page change that waits or fails (log 0178) is `public/page-change.ts`, its words and rules, and
   three islands: `public/page-change-wait/` (`PageChangeWait`, first in every app's `Document`), the
   window line and its sentence for a screen reader, which goes into the phone's menu while that is
@@ -172,7 +174,12 @@ input's `data-code`), its hint and its error, `FieldError` with the design syste
 `SharedHint` for one hint under two fields (`data-shared-hint`),
 `FieldRow` (`data-field-row`, which `Field` selects as its container) for a form of one field with
 its submit beside it in `FieldRowEnd`,
-`FieldGroup` (`data-field-group`) and `FieldGroupLegend` (`data-field-group-legend`), and
+`FieldGroup` (`data-field-group`) and `FieldGroupLegend` (`data-field-group-legend`),
+`RepeatedFields` (`data-repeated-fields`), the same field several times over, with
+`RepeatedFieldHead` (`data-repeated-field-head`), an item's label with its _Odebrat_,
+`RepeatedFieldsCard` (`data-repeated-fields-card`) with its `RepeatedFieldsCardTitle`
+(`data-repeated-fields-card-title`) for an item of more fields, and
+`RepeatedFieldsLimit` (`data-repeated-fields-limit`) in place of the button that adds, and
 `RadioTileGroup` (`data-radio-tile-group`) and `RadioTile` (`data-radio-tile`, an answer's
 `data-tone`, `yes`, `maybe` or `no`, on the chosen tile), `RadioRowGroup`
 (`data-radio-row-group`) of `RadioRow`s (`data-radio-row`) with `RadioRowTag`
@@ -184,7 +191,7 @@ stands under its name, the overview's `VoteCell`
 their place and the names under the row, `TallyWho` (`data-tally-who`), and
 `SegmentedChoice` (`data-segmented-choice`) of `SegmentedChoiceOption`s
 (`data-segmented-choice-option`), `Check` (`data-check`, its hint `data-check-hint`), a checkbox
-with a hint under its label, and the chips: `Chip` (`data-chip`, `data-tone`) with `ChipNote`
+with a hint under its label, `isRow` (`data-row`) for one of a list, and the chips: `Chip` (`data-chip`, `data-tone`) with `ChipNote`
 (`data-chip-note`) and `ChipRemove` (`data-chip-remove`), and `ChipInput` (`data-chip-input`), a
 combobox of chips whose parts are `ChipInputBox`, `ChipInputText`, `ChipInputListbox`,
 `ChipInputOption` (`data-create` on the last row that invites a typed address) and
@@ -212,7 +219,7 @@ card one link, its `data-state` `zero` or `unavailable`, its item's `data-wide`)
 each after the source starting with a comma only a reader hears; `EmailAddress`, an address drawn as text, which breaks before its `@`, then before
 its ending, wherever a list, a table cell or a dialog shows one; the wait for the server, `WaitLine` (`data-wait-line`, its
 `data-place`, `edge` or `window`); the upload of a file: `DropZone` around a hidden file input
-(`data-over`, `data-wrapping`), `UploadStatus` (`data-upload-status`) with its
+(`data-over`, `data-wrapping`, `data-growing` where the text may take more than one line), `UploadStatus` (`data-upload-status`) with its
 `UploadStatusCancel`, and `ImageTileFailText`, the sentence on a tile whose file failed; and the
 queue
 of messages that wait for a decision, `Queue` (`data-queue`) of `QueueItem`s (`data-queue-item`,

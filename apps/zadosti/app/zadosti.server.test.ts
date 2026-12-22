@@ -175,6 +175,7 @@ describe('createZadosti', () => {
       'marie.horakova',
       'marie@horakova@vednemesicnik.test',
       'marie.horakova@',
+      'marie.horakova@vednemesicnik',
       'marie horakova@vednemesicnik.test',
     ]) {
       await assert.rejects(
