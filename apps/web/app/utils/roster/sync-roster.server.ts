@@ -16,12 +16,19 @@ export const syncRoster = async (
   source: Parameters<typeof fetchRoster>[0],
 ): Promise<void> => {
   try {
-    const { changes, links, missingRosterIds } = await applyRoster(
-      await fetchRoster(source),
-    )
+    const { changes, links, missingRosterIds, releasedAuthorIds } =
+      await applyRoster(await fetchRoster(source))
 
     for (const { change, entityId } of changes) {
       publishAccountEvent({ change, entity: 'author', entityId })
+      // The only trace of which author to look for in a backup.
+      if (change === 'delete') {
+        console.info(`[roster] author ${entityId} deleted`)
+      }
+    }
+
+    for (const authorId of releasedAuthorIds) {
+      console.info(`[roster] author ${authorId} untied`)
     }
 
     for (const { authorId, rosterId } of links) {

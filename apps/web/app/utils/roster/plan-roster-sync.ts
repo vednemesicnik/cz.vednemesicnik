@@ -6,6 +6,9 @@ type RosterPerson = Roster['people'][number]
 export type SyncedAuthor = {
   id: string
   name: string
+  createdAt: Date
+  /** When the erasure of the person it belonged to untied it. */
+  rosterReleasedAt: Date | null
   rosterId: string | null
   isInNewsroom: boolean
   newsroomRoleIds: string[]
@@ -25,7 +28,7 @@ export type RosterSyncPlan = {
   releasedAuthorIds: string[]
   links: { authorId: string; person: RosterPerson }[]
   updates: { authorId: string; person: RosterPerson }[]
-  /** On the web but neither on the roster nor removed from it: left alone. */
+  /** Whose authors are left alone: neither on the roster nor removed from it. */
   missingRosterIds: string[]
 }
 
@@ -51,11 +54,16 @@ const isUpToDate = (author: SyncedAuthor, person: RosterPerson) =>
 
 /**
  * What the web's authors need to follow the newsroom's roster. The roster's id
- * decides whose author is whose. An author nobody on the roster has yet is
- * matched by its name once, when the name is the only one of its kind among
- * the people and among such authors. An untouched author gives way to one
- * matched so, which is how renaming the right author mends a pair the names
- * missed.
+ * decides whose author is whose. A person without an author gets the one nobody
+ * on the roster has, by the name, when the name is the only one of its kind
+ * among the people and among such authors. The author of somebody missing from
+ * the roster counts too: after Publikace is restored from a backup, a person
+ * added again has a new id.
+ *
+ * An untouched author gives way to an untied one matched so, which is how
+ * renaming the right author mends a pair the names missed. Only to one that was
+ * free when the untouched author was made: a guest added since, or an author
+ * an erasure untied since, is somebody else's.
  *
  * @param roster - The validated answer of Publikace.
  * @param authors - Every author of the web.
@@ -72,21 +80,29 @@ export const planRosterSync = (
     (author) => author.rosterId !== null && removedIds.has(author.rosterId),
   )
   const released = erased.filter((author) => !author.isDeletable)
+  const missing = authors.filter(
+    ({ rosterId }) =>
+      rosterId !== null &&
+      !personIds.has(rosterId) &&
+      !removedIds.has(rosterId),
+  )
+  const untied = authors.filter(
+    (author) => author.rosterId === null && !author.isAssociation,
+  )
 
   const authorByRosterId = new Map(
     authors.map((author) => [author.rosterId, author]),
   )
   const peopleByName = groupByName(roster.people)
-  const untiedAuthorsByName = groupByName([
-    ...authors.filter(
-      (author) => author.rosterId === null && !author.isAssociation,
-    ),
-    ...released,
-  ])
+  const untiedByName = groupByName(untied)
+  const unclaimedByName = groupByName([...untied, ...released, ...missing])
 
-  const findNamesake = (person: RosterPerson) => {
+  const findNamesake = (
+    person: RosterPerson,
+    authorsByName: Map<string, SyncedAuthor[]>,
+  ) => {
     const name = normalizePersonName(person.name)
-    const namesakes = untiedAuthorsByName.get(name) ?? []
+    const namesakes = authorsByName.get(name) ?? []
 
     return peopleByName.get(name)?.length === 1 && namesakes.length === 1
       ? namesakes[0]
@@ -99,29 +115,41 @@ export const planRosterSync = (
       .filter((author) => author.isDeletable)
       .map((author) => author.id),
     links: [],
-    missingRosterIds: authors.flatMap(({ rosterId }) =>
-      rosterId === null || personIds.has(rosterId) || removedIds.has(rosterId)
-        ? []
-        : [rosterId],
-    ),
+    missingRosterIds: [],
     releasedAuthorIds: released.map((author) => author.id),
     updates: [],
   }
 
   for (const person of roster.people) {
     const author = authorByRosterId.get(person.id)
-    const namesake = findNamesake(person)
 
     if (author === undefined) {
+      const namesake = findNamesake(person, unclaimedByName)
+
       if (namesake === undefined) plan.creates.push(person)
       else plan.links.push({ authorId: namesake.id, person })
-    } else if (author.isUntouched && namesake !== undefined) {
+      continue
+    }
+
+    const original = author.isUntouched
+      ? findNamesake(person, untiedByName)
+      : undefined
+
+    if (
+      original !== undefined &&
+      (original.rosterReleasedAt ?? original.createdAt) < author.createdAt
+    ) {
       plan.deletedAuthorIds.push(author.id)
-      plan.links.push({ authorId: namesake.id, person })
+      plan.links.push({ authorId: original.id, person })
     } else if (!isUpToDate(author, person)) {
       plan.updates.push({ authorId: author.id, person })
     }
   }
+
+  const linkedAuthorIds = new Set(plan.links.map((link) => link.authorId))
+  plan.missingRosterIds = missing.flatMap(({ id, rosterId }) =>
+    rosterId === null || linkedAuthorIds.has(id) ? [] : [rosterId],
+  )
 
   return plan
 }

@@ -16,6 +16,7 @@ type AppliedRoster = {
   changes: Pick<AccountEvent, 'change' | 'entityId'>[]
   links: { authorId: string; rosterId: string }[]
   missingRosterIds: string[]
+  releasedAuthorIds: string[]
 }
 
 /**
@@ -27,7 +28,8 @@ type AppliedRoster = {
  *
  * @param roster - The validated answer of Publikace.
  * @returns What changed, for the open pages; which authors were tied to a
- *   person by their name; and the roster ids the answer no longer explains.
+ *   person by their name and which an erasure untied; and the roster ids the
+ *   answer no longer explains.
  */
 export const applyRoster = (roster: Roster): Promise<AppliedRoster> =>
   prisma.$transaction(
@@ -40,12 +42,14 @@ export const applyRoster = (roster: Roster): Promise<AppliedRoster> =>
         select: {
           ...AUTHOR_REFERENCES_SELECT,
           bio: true,
+          createdAt: true,
           id: true,
           isInNewsroom: true,
           name: true,
           newsroomRoles: { select: { id: true } },
           roleId: true,
           rosterId: true,
+          rosterReleasedAt: true,
         },
       })
 
@@ -60,6 +64,7 @@ export const applyRoster = (roster: Roster): Promise<AppliedRoster> =>
           ).deletable
 
           return {
+            createdAt: author.createdAt,
             id: author.id,
             isAssociation: isAssociationAuthor(author),
             isDeletable,
@@ -71,6 +76,7 @@ export const applyRoster = (roster: Roster): Promise<AppliedRoster> =>
             name: author.name,
             newsroomRoleIds: author.newsroomRoles.map((role) => role.id),
             rosterId: author.rosterId,
+            rosterReleasedAt: author.rosterReleasedAt,
           }
         }),
       )
@@ -110,6 +116,7 @@ export const applyRoster = (roster: Roster): Promise<AppliedRoster> =>
             isInNewsroom: false,
             newsroomRoles: { set: [] },
             rosterId: null,
+            rosterReleasedAt: new Date(),
           },
           where: { id: authorId },
         })
@@ -184,6 +191,7 @@ export const applyRoster = (roster: Roster): Promise<AppliedRoster> =>
           rosterId: person.id,
         })),
         missingRosterIds: plan.missingRosterIds,
+        releasedAuthorIds: plan.releasedAuthorIds,
       }
     },
     { timeout: TRANSACTION_TIMEOUT_MS },

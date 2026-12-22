@@ -26,6 +26,7 @@ const author = (
   name: string,
   rest: Partial<SyncedAuthor> = {},
 ): SyncedAuthor => ({
+  createdAt: new Date('2026-01-10'),
   id,
   isAssociation: false,
   isDeletable: false,
@@ -34,6 +35,7 @@ const author = (
   name,
   newsroomRoleIds: [],
   rosterId: null,
+  rosterReleasedAt: null,
   ...rest,
 })
 
@@ -154,13 +156,27 @@ describe('planRosterSync', () => {
             isDeletable: true,
             isUntouched: true,
           }),
-          author('original', 'Tereza Malá'),
+          author('original', 'Tereza Malá', {
+            createdAt: new Date('2025-01-10'),
+          }),
         ]),
       ).toEqual({
         ...NOTHING,
         deletedAuthorIds: ['empty'],
         links: [{ authorId: 'original', person: tereza }],
       })
+    })
+
+    test('keeps an untouched author beside a guest added after it', () => {
+      expect(
+        planRosterSync(roster([person('p1', 'Tereza Malá')]), [
+          synced('empty', 'p1', 'Tereza Malá', {
+            isDeletable: true,
+            isUntouched: true,
+          }),
+          author('guest', 'Tereza Malá', { createdAt: new Date('2026-02-10') }),
+        ]),
+      ).toEqual(NOTHING)
     })
 
     test('keeps an author with anything of its own beside a namesake', () => {
@@ -208,11 +224,62 @@ describe('planRosterSync', () => {
       })
     })
 
+    test('never gives an erased person’s author to a living namesake', () => {
+      const jan = person('p2', 'Jan Novák')
+      const empty = synced('a2', 'p2', 'Jan Novák', {
+        isDeletable: true,
+        isUntouched: true,
+      })
+      const createdAt = new Date('2025-01-10')
+
+      expect(
+        planRosterSync(roster([jan], ['p1']), [
+          synced('a1', 'p1', 'Jan Novák', { createdAt }),
+          empty,
+        ]),
+      ).toEqual({ ...NOTHING, releasedAuthorIds: ['a1'] })
+      // The next run meets it untied.
+      expect(
+        planRosterSync(roster([jan], ['p1']), [
+          author('a1', 'Jan Novák', {
+            createdAt,
+            rosterReleasedAt: new Date('2026-02-10'),
+          }),
+          empty,
+        ]),
+      ).toEqual(NOTHING)
+    })
+
     test('only names a person missing without an erasure', () => {
       expect(
         planRosterSync(roster([jakub]), [
           synced('a1', 'p1', 'Jakub Novák'),
           synced('a2', 'p2', 'Petr Dvořák', { isDeletable: true }),
+        ]),
+      ).toEqual({ ...NOTHING, missingRosterIds: ['p2'] })
+    })
+
+    test('ties the author of a missing person added again under a new id', () => {
+      const petr = person('p9', 'Petr Dvořák')
+
+      expect(
+        planRosterSync(roster([jakub, petr]), [
+          synced('a1', 'p1', 'Jakub Novák'),
+          synced('a2', 'p2', 'Petr Dvořák'),
+        ]),
+      ).toEqual({ ...NOTHING, links: [{ authorId: 'a2', person: petr }] })
+    })
+
+    test('never gives a missing person’s author to a namesake with their own', () => {
+      expect(
+        planRosterSync(roster([jakub]), [
+          synced('a1', 'p1', 'Jakub Novák', {
+            isDeletable: true,
+            isUntouched: true,
+          }),
+          synced('a2', 'p2', 'Jakub Novák', {
+            createdAt: new Date('2025-01-10'),
+          }),
         ]),
       ).toEqual({ ...NOTHING, missingRosterIds: ['p2'] })
     })

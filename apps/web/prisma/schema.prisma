@@ -274,6 +274,9 @@ model Author {
   // name, state and newsroom roles. Null for a guest, a past author the roster
   // does not have, and the association.
   rosterId                   String?           @unique
+  // When the erasure of its person untied it; the sync never hands it to
+  // a namesake who had an author of their own by then.
+  rosterReleasedAt           DateTime?
   isInNewsroom               Boolean           @default(false)
   // What the person does in the newsroom; `role` above is a permission.
   newsroomRoles              NewsroomRole[]

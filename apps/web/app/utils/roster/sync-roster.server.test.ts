@@ -46,6 +46,7 @@ describe('syncRoster', () => {
       changes: [],
       links: [],
       missingRosterIds: [],
+      releasedAuthorIds: [],
     })
   })
 
@@ -81,6 +82,7 @@ describe('syncRoster', () => {
       changes: [{ change: 'create', entityId: 'a1' }],
       links: [],
       missingRosterIds: [],
+      releasedAuthorIds: [],
     })
 
     await syncRoster(SOURCE)
@@ -92,12 +94,33 @@ describe('syncRoster', () => {
     })
   })
 
+  test('logs which authors it tied, untied and deleted', async () => {
+    fetchMock.mockResolvedValue(Response.json(ROSTER))
+    mocks.applyRoster.mockResolvedValue({
+      changes: [{ change: 'delete', entityId: 'a1' }],
+      links: [{ authorId: 'a2', rosterId: 'p1' }],
+      missingRosterIds: [],
+      releasedAuthorIds: ['a3'],
+    })
+
+    await syncRoster(SOURCE)
+
+    const lines = vi.mocked(console.info).mock.calls.map(([line]) => line)
+    expect(lines).toEqual([
+      '[roster] author a1 deleted',
+      '[roster] author a3 untied',
+      '[roster] author a2 is person p1',
+      '[roster] 1 authors changed',
+    ])
+  })
+
   test('reports the people the roster lost, by id', async () => {
     fetchMock.mockResolvedValue(Response.json(ROSTER))
     mocks.applyRoster.mockResolvedValue({
       changes: [],
       links: [],
       missingRosterIds: ['p2'],
+      releasedAuthorIds: [],
     })
 
     await syncRoster(SOURCE)

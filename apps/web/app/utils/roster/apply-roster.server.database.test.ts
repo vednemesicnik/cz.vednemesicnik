@@ -106,6 +106,7 @@ describe('applyRoster', () => {
       changes: [],
       links: [],
       missingRosterIds: [],
+      releasedAuthorIds: [],
     })
   })
 
@@ -149,6 +150,7 @@ describe('applyRoster', () => {
     await prisma().author.create({
       data: {
         bio: 'Píše o knihách.',
+        createdAt: new Date('2025-01-10'),
         id: 'original',
         name: 'Jakub Novák',
         role: { connect: { name: 'coordinator' } },

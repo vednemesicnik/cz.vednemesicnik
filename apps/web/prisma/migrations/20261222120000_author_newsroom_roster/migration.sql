@@ -4,6 +4,7 @@
 
 -- AlterTable
 ALTER TABLE "Author" ADD COLUMN "rosterId" TEXT;
+ALTER TABLE "Author" ADD COLUMN "rosterReleasedAt" DATETIME;
 ALTER TABLE "Author" ADD COLUMN "isInNewsroom" BOOLEAN NOT NULL DEFAULT false;
 
 -- CreateTable
