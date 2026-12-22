@@ -2,6 +2,7 @@ import * as assert from 'remix/assert'
 import { renderToString } from 'remix/component/server'
 import { describe, it } from 'remix/test'
 
+import { EmailAddress } from '../email-address/component.tsx'
 import { QueueItemActions } from '../queue-item-actions/component.tsx'
 import { QueueItemCompose } from '../queue-item-compose/component.tsx'
 import { QueueItemHead } from '../queue-item-head/component.tsx'
@@ -76,6 +77,16 @@ describe('QueueItem', () => {
     assert.match(html, /<span class="rmxc-[^"]+">Rozhovor<\/span>/)
     assert.doesNotMatch(html, /data-clamped/)
     assert.doesNotMatch(html, /<details[^>]* open/)
+  })
+
+  it('draws a head without a kind, its meta a node', async () => {
+    let html = await body(
+      <QueueItemHead meta={<EmailAddress email="jana@external.test" />} title="Jana Nová" />,
+    )
+    assert.match(
+      html,
+      /<div data-queue-item-head="" class="[^"]+"><div class="[^"]+"><span class="[^"]+">Jana Nová<\/span><span class="[^"]+"><span class="[^"]+">jana<wbr/,
+    )
   })
 
   it('puts the tag at the head’s end from 438 px, by the head’s attribute', async () => {

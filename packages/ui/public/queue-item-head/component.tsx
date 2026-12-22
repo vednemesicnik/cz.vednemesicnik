@@ -10,10 +10,10 @@ export type QueueItemHeadProps = Omit<Props<'div'>, 'children' | 'class' | 'titl
   aboutId?: string
   /** The message's state: a `StatusTag`, which the head stands beside the text or under it. */
   children?: RemixNode
-  /** What kind of thing it is about: _Obrazová díla · 2 díla · VDM_2026_5_. */
-  kind: string
-  /** Who sent it and when. */
-  meta: string
+  /** What kind of thing it is about, over the title: _Obrazová díla · 2 díla · VDM_2026_5_. */
+  kind?: string
+  /** Who sent it and when, or the address of the person the title names. */
+  meta: RemixNode
   /** The card's visible title, never the `<div>`'s tooltip, which the props leave out. */
   title: string
   /** Where the title leads; without it the title is text. */
@@ -89,7 +89,7 @@ export function QueueItemHead(handle: Handle<QueueItemHeadProps>) {
     return (
       <div {...attributes} data-queue-item-head="" mix={[headStyle, mix]}>
         <div id={aboutId} mix={aboutStyle}>
-          <span mix={kindStyle}>{kind}</span>
+          {kind === undefined ? null : <span mix={kindStyle}>{kind}</span>}
           {titleHref === undefined ? (
             <span mix={titleStyle}>{title}</span>
           ) : (

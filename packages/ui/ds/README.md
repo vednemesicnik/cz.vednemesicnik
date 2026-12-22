@@ -108,7 +108,8 @@ artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fo
   `public/image-tile-fail-text/`; `.vdm-detail`, as the container of a detail's rows, into
   `public/detail-rows/`, `.vdm-detail-row` and its 480 px container rules into `public/detail-row/`,
   `__label` into `public/detail-row-label/`, `__value` into `public/detail-row-value/`, `__actions`
-  into `public/detail-row-actions/`; `.vdm-seg` into `public/segmented-choice/`, `__opt` and its
+  into `public/detail-row-actions/`; `.vdm-detail-list` with its 480 px container rules into
+  `public/detail-list/`; `.vdm-seg` into `public/segmented-choice/`, `__opt` and its
   input into `public/segmented-choice-option/`; `.vdm-waitline`, `--window`, their forced-colors
   rule and the `vdm-upload-slide` keyframes, copied as `vdm-wait-line-slide`, into
   `public/wait-line/`; `.vdm-foot`, without its outer margin, into `public/block-foot/`;
@@ -134,6 +135,6 @@ artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fo
   `__button--focus`, `.vdm-copybutton-icon*`, `.vdm-upload--compact`, `.vdm-dropzone__thumb` and
   `__actions`, every `.vdm-imagetile` rule but `__failtext`, the layout of `.vdm-detail`
   (`__grid`, `__col`, `__block`, `__aside`), `.vdm-detail-row--start`, `--list`, `__list-actions`,
-  `.vdm-detail-list`, `.vdm-seg__result`, `.vdm-num--amount`, `.vdm-chipinput--focus`,
+  `.vdm-seg__result`, `.vdm-num--amount`, `.vdm-chipinput--focus`,
   `.vdm-listbox__option--rich`, `__label`, `__note` and `__create-note`, and `.vdm-repeat--rows` with
   `.vdm-repeat__rows`, `__columns`, `__row`, `__fact`, `__more` and `__remove`, which #1662 ports.
