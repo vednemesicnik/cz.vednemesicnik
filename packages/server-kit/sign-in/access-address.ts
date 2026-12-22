@@ -1,7 +1,9 @@
 import type { AccessKind } from '@vednemesicnik/ui/access-add-form/component.tsx'
+import { isEmailShaped } from '@vednemesicnik/ui/public/email-shape.ts'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
 export type { AccessKind }
+export { isEmailShaped }
 
 /**
  * The address typed into a Settings' access list, and the words every app's list gives it
@@ -12,15 +14,6 @@ export type { AccessKind }
 /** Addresses are compared lower-cased and trimmed; Google treats them that way too. */
 export function normalizeEmail(value: string): string {
   return value.trim().toLowerCase()
-}
-
-/**
- * Whether the text has the shape of an address: one `@`, something before it, a dot after it
- * and no whitespace. Deliberately loose, because Google decides what exists; this only stops a
- * typo that could never be one.
- */
-export function isEmailShaped(value: string): boolean {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)
 }
 
 /** Whether a normalised address is on the domain, `domain` given without the `@`. */

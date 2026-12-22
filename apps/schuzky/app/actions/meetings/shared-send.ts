@@ -4,6 +4,7 @@ import { clientAddress } from '@vednemesicnik/server-kit/client-address.ts'
 import { isPersonsSend } from '@vednemesicnik/server-kit/form-stamp.server.ts'
 import type { ReportError } from '@vednemesicnik/server-kit/report.ts'
 import { flashToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
+import { isEmailShaped } from '@vednemesicnik/ui/public/email-shape.ts'
 
 import type { LimitStore } from '../../data/limits.server.ts'
 import type { Meeting } from '../../data/meetings.server.ts'
@@ -14,7 +15,7 @@ import {
   type PendingVoteStore,
   type SubmitResult,
 } from '../../data/pending-votes.server.ts'
-import { isAddressShaped, normalizeAddress } from '../../domain/public/invitees.ts'
+import { normalizeAddress } from '../../domain/public/invitees.ts'
 import { now } from '../../domain/time.ts'
 import { readBallot } from '../../domain/votes.ts'
 import type { Environment, sessionSecrets } from '../../environment.server.ts'
@@ -35,9 +36,6 @@ import { type RenderVisitor, VISITOR_FORM_PURPOSE } from './render-visitor.tsx'
 import { sharedHeaders } from './shared-headers.ts'
 import { VISITOR_MESSAGES } from './visitor-text.ts'
 
-/** The longest address a mail server accepts in a path (RFC 5321). */
-const MAX_EMAIL = 254
-
 /** The visitor's address as typed (`17c`): lower-cased, or why it is refused. */
 function checkVisitorEmail(
   value: FormDataEntryValue | null,
@@ -45,9 +43,7 @@ function checkVisitorEmail(
   let email = normalizeAddress(typeof value === 'string' ? value : '')
   if (email === '') return { error: VISITOR_MESSAGES.emailMissing, ok: false }
   if (!email.includes('@')) return { error: VISITOR_MESSAGES.emailNoAt, ok: false }
-  if (!isAddressShaped(email) || email.length > MAX_EMAIL) {
-    return { error: VISITOR_MESSAGES.emailInvalid, ok: false }
-  }
+  if (!isEmailShaped(email)) return { error: VISITOR_MESSAGES.emailInvalid, ok: false }
   return { ok: true, value: email }
 }
 

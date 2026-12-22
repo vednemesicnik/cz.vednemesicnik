@@ -1,11 +1,7 @@
+import { isEmailShaped } from '@vednemesicnik/ui/public/email-shape.ts'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
-import {
-  INVITEE_FIELDS,
-  isAddressShaped,
-  MAX_INVITEES,
-  normalizeAddress,
-} from './public/invitees.ts'
+import { INVITEE_FIELDS, MAX_INVITEES, normalizeAddress } from './public/invitees.ts'
 import { happeningWallClock, longDay, pragueDate, pragueInstant } from './time.ts'
 
 /*
@@ -186,7 +182,7 @@ export function checkAsked(
     ...typedAddresses(values.invitedTyped),
   ]) {
     if (value === '' || value === organiser || people.includes(value)) continue
-    if (isAddressShaped(value)) people.push(value)
+    if (isEmailShaped(value)) people.push(value)
     else error ??= MESSAGES.invalidAddress(value)
   }
   let groups = [...new Set(values.groups.map(normalizeAddress).filter((value) => value !== ''))]
@@ -196,7 +192,7 @@ export function checkAsked(
 /** The addresses the box read become chips and the box is spent, once all of them are addresses. */
 export function withTypedAsChips<Values extends InviteeValues>(values: Values): Values {
   let typed = typedAddresses(values.invitedTyped)
-  if (!typed.every(isAddressShaped)) return values
+  if (!typed.every(isEmailShaped)) return values
   return { ...values, invitedTyped: '', invitees: [...values.invitees, ...typed] }
 }
 
