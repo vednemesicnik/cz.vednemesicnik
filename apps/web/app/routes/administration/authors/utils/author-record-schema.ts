@@ -33,3 +33,12 @@ export const authorRecordSchema = z.object({
 export const editAuthorRecordSchema = authorRecordSchema.extend({
   loadedRoleId: z.string(),
 })
+
+/**
+ * Upravit autora of a person on the newsroom's roster: the form shows the name
+ * without sending it, so a name these rules would refuse never stops the rest
+ * from being saved (design 28c).
+ */
+export const lockedNameAuthorRecordSchema = editAuthorRecordSchema.partial({
+  name: true,
+})

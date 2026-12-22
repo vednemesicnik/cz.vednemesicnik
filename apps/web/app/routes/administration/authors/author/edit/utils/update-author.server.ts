@@ -6,7 +6,7 @@ import { throwDbError } from '~/utils/throw-db-error.server'
 
 type Options = {
   authorId: string
-  name: string
+  name?: string
   bio?: string
   roleId: string
   loadedRoleId: string
@@ -33,6 +33,7 @@ type Result =
  * A name sent for a person on the newsroom's roster is left out: the roster
  * owns it, also when the author was tied to it after the form was opened.
  *
+ * @param options.name - The new name; left out, the stored one stays.
  * @param options.loadedRoleId - The role the form was loaded with.
  * @returns `saved` without a role change, `role-changed` with the roles for
  *   the audit log, or `role-conflict` with the stored role when it changed

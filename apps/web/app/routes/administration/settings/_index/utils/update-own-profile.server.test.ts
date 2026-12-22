@@ -55,4 +55,15 @@ describe('updateOwnProfile', () => {
       where: { id: 'author' },
     })
   })
+
+  test('keeps the stored name when none was sent', async () => {
+    mocks.authorFindUniqueOrThrow.mockResolvedValue({ rosterId: null })
+
+    await updateOwnProfile({ authorId: 'author', bio: 'Píše o knihách.' })
+
+    expect(mocks.authorUpdate).toHaveBeenCalledWith({
+      data: { bio: 'Píše o knihách.', name: undefined },
+      where: { id: 'author' },
+    })
+  })
 })

@@ -3,7 +3,7 @@ import { throwDbError } from '~/utils/throw-db-error.server'
 
 type Data = {
   authorId: string
-  name: string
+  name?: string
   bio?: string
 }
 
@@ -13,7 +13,8 @@ type Data = {
  * user). The role is never touched here, and neither is the name of a person
  * on the newsroom's roster, which owns it.
  *
- * @param data - The author to update and the new name and bio.
+ * @param data - The author to update and the new name and bio; a name left out
+ *   stays as stored.
  */
 export const updateOwnProfile = async ({ authorId, name, bio }: Data) => {
   try {

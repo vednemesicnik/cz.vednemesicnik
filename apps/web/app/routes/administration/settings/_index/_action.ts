@@ -12,7 +12,11 @@ import { checkUserPermission } from '~/utils/permissions/user/guards/check-user-
 import { publishAccountEvent } from '~/utils/sse/publish-account-event.server'
 import { throwDbError } from '~/utils/throw-db-error.server'
 
-import { colorSchemeSchema, profileSchema } from './_schema'
+import {
+  colorSchemeSchema,
+  lockedNameProfileSchema,
+  profileSchema,
+} from './_schema'
 import { updateOwnProfile } from './utils/update-own-profile.server'
 
 export const action = async ({ request, url }: ActionFunctionArgs) => {
@@ -100,7 +104,10 @@ export const action = async ({ request, url }: ActionFunctionArgs) => {
     'Invalid intent',
   )
 
-  const submission = parseWithZod(formData, { schema: profileSchema })
+  // A locked name is not sent, and what is not sent stays as stored (29b).
+  const submission = parseWithZod(formData, {
+    schema: formData.has('name') ? profileSchema : lockedNameProfileSchema,
+  })
 
   if (submission.status !== 'success') {
     return data(

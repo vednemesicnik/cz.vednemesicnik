@@ -23,7 +23,10 @@ import { getAuthorRoleLabel } from '~/utils/role-labels'
 import { useReturnToOpener } from '~/utils/use-return-to-opener'
 import { AUTHOR_RECORD_COPY } from '../../author-record-copy'
 import { AuthorBioField } from '../../components/author-bio-field'
-import { editAuthorRecordSchema } from '../../utils/author-record-schema'
+import {
+  editAuthorRecordSchema,
+  lockedNameAuthorRecordSchema,
+} from '../../utils/author-record-schema'
 import { getAuthorRoleChangeWarning } from '../../utils/get-author-role-change-warning'
 import type { action } from './_action'
 import styles from './_styles.module.css'
@@ -73,7 +76,11 @@ export default function RouteComponent({
     id: 'edit-author',
     lastResult,
     onValidate: ({ formData }) =>
-      parseWithZod(formData, { schema: editAuthorRecordSchema }),
+      parseWithZod(formData, {
+        schema: isNameLocked
+          ? lockedNameAuthorRecordSchema
+          : editAuthorRecordSchema,
+      }),
     shouldRevalidate: 'onBlur',
     shouldValidate: 'onSubmit',
   })
@@ -139,14 +146,18 @@ export default function RouteComponent({
           required={fields.name.required && !isNameLocked}
         >
           <TextFieldLabel>Jméno</TextFieldLabel>
-          <TextFieldControl
-            {...getInputProps(fields.name, { type: 'text' })}
-            readOnly={isNameLocked}
-          />
-          {isNameLocked && (
-            <TextFieldHint>
-              {NEWSROOM_ROSTER_CONFIG.lockedNameHint}
-            </TextFieldHint>
+          {isNameLocked ? (
+            <>
+              {/* The roster's name, shown without being sent. */}
+              <TextFieldControl readOnly={true} value={author.name} />
+              <TextFieldHint>
+                {NEWSROOM_ROSTER_CONFIG.lockedNameHint}
+              </TextFieldHint>
+            </>
+          ) : (
+            <TextFieldControl
+              {...getInputProps(fields.name, { type: 'text' })}
+            />
           )}
         </TextField>
 
