@@ -76,7 +76,10 @@ describe('/newsroom/new', () => {
       )
       assert.deepEqual(person?.changedBy, { email: JAKUB, name: 'Jakub Novák' })
 
-      assert.match(await textOf(browser.get('/newsroom')), /Alena Bílá je v soupisce\./)
+      assert.match(
+        await textOf(browser.get('/newsroom')),
+        /Alena Bílá je v soupisce\. Jméno se na webu zobrazí do hodiny\./,
+      )
       assert.doesNotMatch(await textOf(browser.get('/newsroom')), /je v soupisce\./)
     }))
 

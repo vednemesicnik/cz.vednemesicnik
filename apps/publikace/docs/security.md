@@ -281,7 +281,8 @@ person taken off the roster on their request.
    has no account.
 
 The web keeps a copy of everybody's name, roles and state, past members included, which follows the
-roster; it never gets an address or a date.
+roster; it never gets an address or a date. Its public page `/editorial-board` shows the names of
+those in the newsroom under their roles, and nobody else.
 
 The backups of both databases hold the record until they are pruned, two years after they were made
 ([docs/\_manual-database-backup.md](../../../docs/_manual-database-backup.md)). After a restore of

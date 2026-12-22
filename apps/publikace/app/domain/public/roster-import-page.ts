@@ -4,7 +4,7 @@ import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
 export const IMPORT_TITLE = tied`Převod lidí z tabulky`
 export const IMPORT_LEAD: readonly string[] = [
-  tied`Převod přidá do soupisky nové lidi. Údaje lidí, kteří už v soupisce jsou, nezmění. Při každém převodu se podle listu Role upraví seznam rolí.`,
+  tied`Převod přidá do soupisky nové lidi. Údaje lidí, kteří už v soupisce jsou, nezmění. Při každém převodu se podle listu Role upraví i názvy rolí na webu a jejich pořadí.`,
   tied`Nepřevádějí se telefonní čísla, poznámky, datum posledního potvrzení ani data nástupu a odchodu.`,
 ]
 export const ERASURE_WARNING = tied`Před převodem odstraňte z tabulky údaje lidí, kteří požádali o výmaz. Jinak je převod do soupisky znovu přidá.`

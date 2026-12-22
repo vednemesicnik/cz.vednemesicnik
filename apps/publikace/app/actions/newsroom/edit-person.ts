@@ -6,7 +6,9 @@ import {
   samePersonError,
 } from '../../domain/public/roster-form.ts'
 import {
+  FIRST_ROLE_SAVED_TOAST,
   lastChangeLine,
+  offWebNote,
   PERSON_CHANGED_TOAST,
   PERSON_GONE_TOAST,
   PERSON_GONE_UNSAVED_TOAST,
@@ -55,6 +57,7 @@ function editDialog(
       focusedEmail,
       head: {
         lastChange: lastChangeLine(person.changedAt, person.changedBy),
+        note: offWebNote(person),
         state: STATE_LABELS[stateOf(person)],
       },
       pendingLabel: 'Ukládá se…',
@@ -146,7 +149,12 @@ export const editPersonAction = editorAction(routes.newsroom.edit, async (contex
   })
   switch (outcome.kind) {
     case 'saved':
-      flashToast(context, PERSON_SAVED_TOAST)
+      flashToast(
+        context,
+        person.isInNewsroom && person.roles.length === 0
+          ? FIRST_ROLE_SAVED_TOAST
+          : PERSON_SAVED_TOAST,
+      )
       return backToList(context, id)
     case 'same-person':
       return form([samePersonError(outcome.same, input.emails)], REFUSED)

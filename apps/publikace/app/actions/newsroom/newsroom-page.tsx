@@ -1,36 +1,28 @@
 import type { Handle } from 'remix/component'
 import { css } from 'remix/component'
-import { getContext } from 'remix/middleware/async-context'
-import { getCsrfToken } from 'remix/middleware/csrf'
 
-import { ActionMenu, type ActionMenuItem } from '@vednemesicnik/ui/public/action-menu/component.tsx'
+import { ActionMenu } from '@vednemesicnik/ui/public/action-menu/component.tsx'
 import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
-import { EmailAddress } from '@vednemesicnik/ui/public/email-address/component.tsx'
 import { EmptyState } from '@vednemesicnik/ui/public/empty-state/component.tsx'
 import { EmptyStateText } from '@vednemesicnik/ui/public/empty-state-text/component.tsx'
 import { EmptyStateTitle } from '@vednemesicnik/ui/public/empty-state-title/component.tsx'
+import { Link } from '@vednemesicnik/ui/public/link/component.tsx'
 import { ListHeader } from '@vednemesicnik/ui/public/list-header/component.tsx'
 import { ListHeaderAction } from '@vednemesicnik/ui/public/list-header-action/component.tsx'
+import { NewTabMark } from '@vednemesicnik/ui/public/new-tab-mark/component.tsx'
 import { PageLead } from '@vednemesicnik/ui/public/page-lead/component.tsx'
 import { PageTitle } from '@vednemesicnik/ui/public/page-title/component.tsx'
 import { StateFilter } from '@vednemesicnik/ui/public/state-filter/component.tsx'
 import { Table } from '@vednemesicnik/ui/public/table/component.tsx'
 import { TableActionsHeader } from '@vednemesicnik/ui/public/table-actions-header/component.tsx'
 import { TableRow } from '@vednemesicnik/ui/public/table-row/component.tsx'
-import { TableRowTitle } from '@vednemesicnik/ui/public/table-row-title/component.tsx'
-import { TabularFigure } from '@vednemesicnik/ui/public/tabular-figure/component.tsx'
 import {
   ADD_PERSON_LABEL,
-  EDIT_PERSON_LABEL,
+  EDITORIAL_BOARD_URL,
   emptyFilter,
   type EmptyRoster,
   emptyRoster,
   IMPORT_PEOPLE_LABEL,
-  LEAVE_LABELS,
-  NO_EMAILS,
-  NO_ROLES,
-  personMenuLabel,
-  REMOVE_PERSON_LABEL,
   ROSTER_LEAD,
   ROSTER_MENU_LABEL,
   ROSTER_TITLE,
@@ -39,15 +31,8 @@ import {
   SINCE_LABELS,
   STATE_LABELS,
   TABLE_LABELS,
-  UNKNOWN_DAY,
 } from '../../domain/roster-list.ts'
-import {
-  type RosterPerson,
-  type RosterState,
-  type RosterView,
-  stateOf,
-} from '../../domain/roster.ts'
-import { formatPlainDate } from '../../domain/time.ts'
+import type { RosterState, RosterView } from '../../domain/roster.ts'
 import { routes } from '../../routes.ts'
 import { Layout } from '../../ui/layout/component.tsx'
 import type { PanelPerson } from '../../ui/panel/component.tsx'
@@ -61,6 +46,7 @@ import {
   RemovePersonDialog,
   type RemovePersonView,
 } from './person-dialogs.tsx'
+import { COLUMNS, PersonRow, PhoneRow } from './person-rows.tsx'
 import { SearchField } from './public/search-field.tsx'
 
 export type NewsroomDialog =
@@ -83,10 +69,6 @@ export type NewsroomPageProps = {
   view: ListView
 }
 
-/* The drawing's tracks (`16a`); with three gaps of 12 px and the row's 2 × 8 px their minimums
-   fit beside the panel in a 1024 px window. */
-const COLUMNS = 'minmax(240px, 1.4fr) minmax(200px, 1fr) 120px 44px'
-
 const PHONE = '@media (max-width: 767.98px)'
 
 /* Both on wrappers: two `css()` classes on one element rank by which the page inserted first,
@@ -105,162 +87,6 @@ const filtersStyle = css({
 
 /* `contents`, so the field and the filter share one row, though only the field is sent. */
 const searchFormStyle = css({ display: 'contents' })
-
-const quietStyle = css({ color: 'var(--text-tertiary)' })
-
-const rolesStyle = css({ minWidth: 0, overflowWrap: 'anywhere' })
-
-/* Each address on a line of its own, as far from the next as the first is from the name. */
-const emailsStyle = css({ display: 'flex', flexDirection: 'column', gap: '3px' })
-
-const phoneRowStyle = css({
-  alignItems: 'start',
-  borderBottom: '1px solid var(--border)',
-  display: 'grid',
-  fontSize: '14px',
-  gap: '12px',
-  gridTemplateColumns: 'minmax(0, 1fr) 44px',
-  lineHeight: 1.45,
-  padding: '14px 0',
-
-  '&:first-child': { borderTop: '1px solid var(--border)' },
-  '&[data-changed]': { backgroundColor: 'var(--bg-accent)' },
-})
-
-const phonePersonStyle = css({
-  display: 'flex',
-  flexDirection: 'column',
-  gap: '3px',
-  minWidth: 0,
-  overflowWrap: 'anywhere',
-})
-
-const phoneNameStyle = css({
-  color: 'var(--text-primary)',
-  fontWeight: 600,
-  textDecoration: 'none',
-})
-
-const phoneEmailsStyle = css({ color: 'var(--text-secondary)', fontSize: 'var(--font-size-xs)' })
-
-function editHref(person: RosterPerson, view: ListView): string {
-  return withView(routes.newsroom.askEdit.href({ id: person.id }), view)
-}
-
-/** The „⋯“ of a row (`16b`): the form, the other state at once, and the erasure for administrators. */
-function personItems(person: RosterPerson, view: ListView, isAdmin: boolean): ActionMenuItem[] {
-  let state = stateOf(person)
-  let ids = { id: person.id }
-  let items: ActionMenuItem[] = [
-    { href: editHref(person, view), isSameTab: true, label: EDIT_PERSON_LABEL },
-    {
-      action: withView(routes.newsroom.setState.href(ids), view),
-      csrfToken: getCsrfToken(getContext()),
-      fields: { to: state === 'newsroom' ? 'former' : 'newsroom' },
-      label: LEAVE_LABELS[state],
-    },
-  ]
-  if (!isAdmin) return items
-  return [
-    ...items,
-    { isSeparator: true },
-    {
-      href: withView(routes.newsroom.askRemove.href(ids), view),
-      isSameTab: true,
-      label: REMOVE_PERSON_LABEL,
-      tone: 'danger',
-    },
-  ]
-}
-
-function rolesText(person: RosterPerson): string | null {
-  return person.roles.length === 0 ? null : person.roles.map(({ name }) => name).join(', ')
-}
-
-function Emails(handle: Handle<{ emails: readonly string[] }>) {
-  return () => {
-    let { emails } = handle.props
-    if (emails.length === 0) return <span mix={quietStyle}>{NO_EMAILS}</span>
-    return (
-      <span mix={emailsStyle}>
-        {emails.map((email) => (
-          <EmailAddress email={email} />
-        ))}
-      </span>
-    )
-  }
-}
-
-type PersonRowProps = {
-  isAdmin: boolean
-  isChanged: boolean
-  person: RosterPerson
-  view: ListView
-}
-
-function PersonRow(handle: Handle<PersonRowProps & { isLast: boolean }>) {
-  return () => {
-    let { isAdmin, isChanged, isLast, person, view } = handle.props
-    let roles = rolesText(person)
-    let since = person.isInNewsroom ? person.joinedOn : person.leftOn
-    return (
-      <TableRow columns={COLUMNS} isChanged={isChanged} isLast={isLast}>
-        <TableRowTitle
-          href={editHref(person, view)}
-          sub={<Emails emails={person.emails} />}
-          title={person.name}
-        />
-        {roles === null ? (
-          <span mix={quietStyle} role="cell">
-            {NO_ROLES}
-          </span>
-        ) : (
-          <span mix={rolesStyle} role="cell">
-            {roles}
-          </span>
-        )}
-        {since === null ? (
-          <span mix={quietStyle} role="cell">
-            {UNKNOWN_DAY}
-          </span>
-        ) : (
-          <TabularFigure role="cell">{formatPlainDate(since)}</TabularFigure>
-        )}
-        <span role="cell">
-          <ActionMenu
-            items={personItems(person, view, isAdmin)}
-            label={personMenuLabel(person.name)}
-          />
-        </span>
-      </TableRow>
-    )
-  }
-}
-
-/** `16d`: the name, the roles and the addresses; the date is in the form. */
-function PhoneRow(handle: Handle<PersonRowProps>) {
-  return () => {
-    let { isAdmin, isChanged, person, view } = handle.props
-    let roles = rolesText(person)
-    return (
-      <div data-changed={isChanged ? '' : undefined} mix={phoneRowStyle}>
-        <div mix={phonePersonStyle}>
-          <a href={editHref(person, view)} mix={phoneNameStyle}>
-            {person.name}
-          </a>
-          {roles === null ? <span mix={quietStyle}>{NO_ROLES}</span> : <span>{roles}</span>}
-          <span mix={phoneEmailsStyle}>
-            <Emails emails={person.emails} />
-          </span>
-        </div>
-        <ActionMenu
-          items={personItems(person, view, isAdmin)}
-          label={personMenuLabel(person.name)}
-        />
-      </div>
-    )
-  }
-}
 
 function emptyHref(action: EmptyRoster['action'], view: ListView): string {
   switch (action) {
@@ -423,7 +249,16 @@ export function NewsroomPage(handle: Handle<NewsroomPageProps>) {
                 </ListHeaderAction>
               ) : null}
             </ListHeader>
-            {hasPeople ? <PageLead>{ROSTER_LEAD}</PageLead> : null}
+            {hasPeople ? (
+              <PageLead>
+                {ROSTER_LEAD.before}
+                <Link href={EDITORIAL_BOARD_URL} rel="noopener" target="_blank">
+                  {ROSTER_LEAD.link}
+                  <NewTabMark />
+                </Link>
+                {ROSTER_LEAD.after}
+              </PageLead>
+            ) : null}
           </div>
           {hasPeople ? (
             <PeopleList changedId={changedId} person={person} roster={roster} view={view} />

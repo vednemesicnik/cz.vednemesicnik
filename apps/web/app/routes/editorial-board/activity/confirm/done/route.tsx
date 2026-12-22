@@ -19,9 +19,10 @@ const EDITORIAL_OFFICE_ADDRESS = 'redakce@vednemesicnik.cz'
 
 /**
  * After the button (design 15j). Both confirmations only thank: whether the web shows
- * someone also depends on a role the page does not know. Leaving says what it does to the
- * web, which always holds, and the way back, since it may be a pause. Only the browser
- * that just answered gets here, and loading it again writes nothing.
+ * someone also depends on a role the page does not know. Leaving says that the newsroom
+ * takes the name down by hand, since the answer reaches the sheet and not the roster the
+ * web reads, and the way back, since it may be a pause. Only the browser that just answered
+ * gets here, and loading it again writes nothing.
  */
 export default function RouteComponent({ loaderData }: Route.ComponentProps) {
   const isLeave = loaderData.action === 'leave'
@@ -38,9 +39,9 @@ export default function RouteComponent({ loaderData }: Route.ComponentProps) {
         <p className={styles.lead}>
           {isLeave ? (
             <>
-              Díky za všechno, co jste pro Vedneměsíčník udělali. Na stránce
-              Redakce už nebudete. Změna se může projevit se zpožděním. Pokud se
-              budete chtít vrátit, napište na{' '}
+              Díky za všechno, co jste pro Vedneměsíčník udělali. Pokud je vaše
+              jméno na stránce Redakce, odstraníme ho ručně. Pokud se budete
+              chtít vrátit, napište na{' '}
               <MailHyperlink address={EDITORIAL_OFFICE_ADDRESS}>
                 {EDITORIAL_OFFICE_ADDRESS}
               </MailHyperlink>

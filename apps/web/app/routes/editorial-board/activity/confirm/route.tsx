@@ -52,9 +52,10 @@ const CHOICES: Record<
     headline: 'Potvrďte odchod',
     lead: (
       <>
-        Odejít můžete i na čas. Na stránce Redakce pak nebudete. Změna se může
-        projevit se zpožděním. Kontakty si ponecháme, abychom s vámi zůstali ve
-        spojení. Pokud si přejete jejich smazání, napište nám na{' '}
+        Odejít můžete i na čas. Pokud je vaše jméno na stránce Redakce,
+        odstraníme ho po potvrzení odchodu ručně. Kontakty si ponecháme, abychom
+        s vámi zůstali ve spojení. Pokud si přejete jejich smazání, napište nám
+        na{' '}
         <MailHyperlink address={PERSONAL_DATA_ADDRESS}>
           {PERSONAL_DATA_ADDRESS}
         </MailHyperlink>

@@ -2,11 +2,18 @@
 
 import { inPrague } from '@vednemesicnik/server-kit/prague-time.ts'
 import { NBSP, tied } from '@vednemesicnik/ui/public/typography.ts'
-import type { RosterState } from './roster.ts'
+import { isOnWeb, type RosterPerson, type RosterState } from './roster.ts'
 import { formatDate, now } from './time.ts'
 
 export const ROSTER_TITLE = 'Redakce'
-export const ROSTER_LEAD = tied`V soupisce najdete i lidi, kteří už v redakci nejsou.`
+/** The web's page that shows the people of the newsroom by their roles. */
+export const EDITORIAL_BOARD_URL = 'https://vednemesicnik.cz/editorial-board'
+/** The lead, whose `link` in the middle opens `EDITORIAL_BOARD_URL`. */
+export const ROSTER_LEAD = {
+  after: tied` se u každé role zobrazují jen jména lidí v redakci. Kdo nemá roli, na webu není. Změny se na webu projeví do hodiny.`,
+  before: tied`V soupisce najdete i lidi, kteří už v redakci nejsou. Na `,
+  link: tied`stránce redakce na webu`,
+}
 export const ADD_PERSON_LABEL = 'Přidat člověka'
 export const ROSTER_MENU_LABEL = tied`Další akce se soupiskou`
 export const IMPORT_PEOPLE_LABEL = tied`Převést lidi z tabulky`
@@ -33,6 +40,8 @@ export const SINCE_LABELS: Record<RosterState, string> = {
 export const NO_ROLES = 'bez role'
 export const NO_EMAILS = 'bez e-mailu'
 export const UNKNOWN_DAY = 'není známo'
+/** Under `NO_ROLES` of a person in the newsroom, the only one there whom the web leaves out. */
+export const NOT_ON_WEB = tied`na webu není`
 
 export const EDIT_PERSON_LABEL = 'Upravit…'
 export const REMOVE_PERSON_LABEL = tied`Odebrat ze soupisky…`
@@ -61,6 +70,14 @@ export function lastChangeLine(
 ): string {
   let day = `Poslední změna ${formatDate(at)}`
   return by === null ? day : `${day} · ${by.name ?? by.email}`
+}
+
+/** Why the web does not show the person, beside their state in the form (`16f`). */
+export function offWebNote(person: Pick<RosterPerson, 'isInNewsroom' | 'roles'>): string | null {
+  if (isOnWeb(person)) return null
+  return person.isInNewsroom
+    ? tied`Bez role se jméno na webu nezveřejňuje.`
+    : tied`Jména lidí mimo redakci se na webu nezveřejňují.`
 }
 
 /** What stands in place of the rows, and where its button leads. */
@@ -146,15 +163,27 @@ export function emptyFilter(
   }
 }
 
-export function stateChangedToast(name: string, state: RosterState): string {
-  return state === 'newsroom' ? tied`${name} je v redakci.` : tied`${name} je mimo redakci.`
+const SHOWN_SOON = tied`Jméno se na webu zobrazí do hodiny.`
+
+/** With what the change does on the web, where only a person with a role stands. */
+export function stateChangedToast(name: string, state: RosterState, hasRoles: boolean): string {
+  if (state === 'former') {
+    let left = tied`${name} je mimo redakci.`
+    return hasRoles ? tied`${left} Jméno z webu zmizí do hodiny.` : left
+  }
+  let back = tied`${name} je v redakci.`
+  return hasRoles
+    ? `${back} ${SHOWN_SOON}`
+    : tied`${back} Aby se jméno zobrazilo na webu, přidejte roli.`
 }
 
 export function personAddedToast(name: string): string {
-  return tied`${name} je v soupisce.`
+  return tied`${name} je v soupisce. ${SHOWN_SOON}`
 }
 
 export const PERSON_SAVED_TOAST = 'Uloženo.'
+/** The first role of a person in the newsroom, with which the web starts to show them (`16f`). */
+export const FIRST_ROLE_SAVED_TOAST = `${PERSON_SAVED_TOAST} ${SHOWN_SOON}`
 export const PERSON_CHANGED_TOAST = tied`Záznam se mezitím změnil. Vaše změny se neuložily.`
 export const PERSON_GONE_TOAST = tied`Záznam už v soupisce není.`
 export const PERSON_GONE_UNSAVED_TOAST = tied`Záznam už v soupisce není. Vaše změny se neuložily.`
@@ -166,3 +195,5 @@ export const REMOVE_PERSON_TEXT: readonly string[] = [
   tied`Pokud člověk v redakci jen končí, zvolte místo odebrání v nabídce „⋯“ u jména možnost Označit jako mimo redakci.`,
   tied`Záznam odeberte jen na žádost o výmaz údajů. Ze soupisky se trvale smažou všechny údaje o tomto člověku. Jméno u článků a děl zůstane. V zálohách údaje ještě nějakou dobu zůstanou.`,
 ]
+/** The last paragraph for a person the web shows. */
+export const REMOVE_PERSON_WEB_TEXT = tied`Jméno ze stránky redakce na webu zmizí do hodiny.`

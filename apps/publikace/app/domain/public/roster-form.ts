@@ -41,8 +41,11 @@ export const EMAILS_LEGEND = 'E-maily'
 export const JOINED_ON_LABEL = tied`V redakci od`
 export const ADD_EMAIL_LABEL = 'Přidat e-mail'
 export const REMOVE_EMAIL_LABEL = 'Odebrat'
-export const PREFILLED_DATE_HINT = 'Pokud datum neznáte, smažte ho.'
-export const EMPTY_DATE_HINT = 'Pokud datum neznáte, nechte pole prázdné.'
+/* What the web shows of the record, and what it does not. */
+export const ROLES_HINT = tied`U lidí v redakci se na webu zobrazí jen jméno, a to pod každou vybranou rolí.`
+export const EMAILS_HINT = tied`E-mailové adresy se na webu nezobrazují.`
+export const PREFILLED_DATE_HINT = tied`Pokud datum neznáte, smažte ho. Na webu se datum nezobrazuje.`
+export const EMPTY_DATE_HINT = tied`Pokud datum neznáte, nechte pole prázdné. Na webu se datum nezobrazuje.`
 
 export const EMPTY_PERSON_NAME_MESSAGE = 'Vyplňte jméno.'
 export const LONG_PERSON_NAME_MESSAGE = 'Zkraťte jméno na nejvýš 100 znaků.'

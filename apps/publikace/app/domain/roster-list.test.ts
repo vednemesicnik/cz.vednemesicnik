@@ -1,7 +1,13 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { describe, it } from 'remix/test'
 
-import { emptyFilter, emptyRoster, lastChangeLine } from './roster-list.ts'
+import {
+  emptyFilter,
+  emptyRoster,
+  lastChangeLine,
+  offWebNote,
+  stateChangedToast,
+} from './roster-list.ts'
 
 function plain(text: string | null): string | null {
   return text === null ? null : text.replaceAll('\u00a0', ' ')
@@ -46,6 +52,36 @@ describe('an empty filter', () => {
     assert.equal(plain(empty.title), 'V redakci nikdo není')
     assert.equal(plain(empty.text), 'Mimo redakci je 150 lidí.')
     assert.equal(empty.action, 'show-former')
+  })
+})
+
+describe('what the web shows of a person', () => {
+  it('is said of a change of the state by the roles', () => {
+    let toast = (state: 'former' | 'newsroom', hasRoles: boolean) =>
+      plain(stateChangedToast('Jan Říha', state, hasRoles))
+    assert.equal(toast('former', true), 'Jan Říha je mimo redakci. Jméno z webu zmizí do hodiny.')
+    assert.equal(toast('former', false), 'Jan Říha je mimo redakci.')
+    assert.equal(
+      toast('newsroom', true),
+      'Jan Říha je v redakci. Jméno se na webu zobrazí do hodiny.',
+    )
+    assert.equal(
+      toast('newsroom', false),
+      'Jan Říha je v redakci. Aby se jméno zobrazilo na webu, přidejte roli.',
+    )
+  })
+
+  it('is said in the form only of whom the web leaves out', () => {
+    let roles = [{ id: 'editor', name: 'Redaktorka/redaktor', webLabel: 'Redakce' }]
+    assert.equal(offWebNote({ isInNewsroom: true, roles }), null)
+    assert.equal(
+      plain(offWebNote({ isInNewsroom: true, roles: [] })),
+      'Bez role se jméno na webu nezveřejňuje.',
+    )
+    assert.equal(
+      plain(offWebNote({ isInNewsroom: false, roles })),
+      'Jména lidí mimo redakci se na webu nezveřejňují.',
+    )
   })
 })
 

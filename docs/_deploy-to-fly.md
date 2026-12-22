@@ -212,8 +212,7 @@ fly secrets set MEMBERSHIP_VERIFICATION_SECRET="…" --app cz-vednemesicnik
 Enrolment and the answers to the re-confirmation are written by a standalone web app, which also mails
 the enrolment link (see the `SCRIPT__Editorial_Board__Membership` repo, #388, #390). Required: the app
 fails at boot without them, so set them before the release that carries the enrolment.
-`GAS_EDITORIAL_BOARD_MEMBERSHIP_SECRET` must equal that script's `OWN_SECRET` property,
-which is not the one `SCRIPT__Editorial_Board__Contacts` holds for `GAS_EDITORIAL_BOARD_SECRET`.
+`GAS_EDITORIAL_BOARD_MEMBERSHIP_SECRET` must equal that script's `OWN_SECRET` property.
 
 ```shell
 fly secrets set GAS_EDITORIAL_BOARD_MEMBERSHIP_URL="https://script.google.com/macros/s/.../exec" GAS_EDITORIAL_BOARD_MEMBERSHIP_SECRET="…" --app cz-vednemesicnik
@@ -250,6 +249,23 @@ fly secrets set ROSTER_SOURCE_SECRET="$secret" PUBLIKACE_SOURCE_SECRET_WEB="$sec
 
 About a minute after the machine starts, `fly logs` has a `[roster]` line with the number of authors
 changed, and the author list shows them under the filter _Soupiska redakce_.
+
+`/editorial-board` shows the same people from the web's own database (#1654), so the release that
+brings it waits until all of the above has run in production and the web's own author list, filtered by
+_Soupiska redakce › V redakci_, names the same people as the live page. Somebody without a role is in
+that filter and not on the page. Publikace's `/newsroom` does not stand in for the list, since it would
+not show a sync that failed. Without a run the page says that the list could not be loaded.
+
+**Once that release is deployed**, and not before, since the version it replaces does not start
+without the two variables, retire the read it leaves behind:
+
+1. `fly secrets unset GAS_EDITORIAL_BOARD_URL GAS_EDITORIAL_BOARD_SECRET --app cz-vednemesicnik`.
+   The names with `MEMBERSHIP` or `LINK` in them stay; enrolment and the yearly question use them.
+2. Delete the last copy the old page kept on the volume:
+   `fly ssh console --app cz-vednemesicnik -C "rm /data/editorial-board-snapshot.json"`.
+3. Archive the deployment of `SCRIPT__Editorial_Board__Contacts` in Apps Script, and then its
+   repository. Until its deployment is archived, a rollback to the old version is still possible, with
+   the two secrets set again.
 
 ## Client address behind Cloudflare
 

@@ -67,7 +67,7 @@ export const setStateAction = editorAction(routes.newsroom.setState, async (cont
   if (outcome.kind === 'gone') return gone()
   if (outcome.kind === 'already') {
     /* Somebody else did it first, and _Vrátit_ would undo their step. */
-    flashToast(context, stateChangedToast(outcome.name, to))
+    flashToast(context, stateChangedToast(outcome.name, to, outcome.hasRoles))
     return backToList(context, id)
   }
   let undo = new URL(
@@ -79,7 +79,7 @@ export const setStateAction = editorAction(routes.newsroom.setState, async (cont
   if (outcome.formerLeftOn !== null) {
     undo.searchParams.set('left', outcome.formerLeftOn.toString())
   }
-  flashToast(context, stateChangedToast(outcome.name, to), 'neutral', {
+  flashToast(context, stateChangedToast(outcome.name, to, outcome.hasRoles), 'neutral', {
     action: `${undo.pathname}${undo.search}`,
     label: UNDO_LABEL,
   })

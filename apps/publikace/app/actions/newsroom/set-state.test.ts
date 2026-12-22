@@ -45,7 +45,7 @@ describe('POST /newsroom/:id/state', () => {
       assert.equal(left?.leftOn?.toString(), today().toString())
 
       let html = await textOf(browser.get('/newsroom'))
-      assert.match(html, /Eva Adamová je mimo redakci\./)
+      assert.match(html, /Eva Adamová je mimo redakci\. Jméno z webu zmizí do hodiny\./)
       await browser.post(undoOf(html), {}, '/newsroom')
       let back = await store.find(id)
       assert.equal(back?.isInNewsroom, true)
