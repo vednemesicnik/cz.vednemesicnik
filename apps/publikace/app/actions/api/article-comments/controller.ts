@@ -8,6 +8,7 @@ import type {
 } from '../../../data/article-comments.server.ts'
 import type { JobRunStore } from '../../../data/job-runs.server.ts'
 import { isRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
+import { EMAIL_MAX_LENGTH } from '@vednemesicnik/ui/public/email-shape.ts'
 import {
   ARTICLE_CLAIM_LIMIT,
   ARTICLE_COMMENTS_JOB,
@@ -68,8 +69,6 @@ export type ArticleCommentsDependencies = {
 }
 
 const MAX_ID_LENGTH = 200
-/* RFC 5321 allows an address of 254 characters at most. */
-const MAX_EMAIL_LENGTH = 254
 /* An article has a few authors; the limit only stops nonsense. */
 const MAX_UNCONFIRMED = ARTICLE_CLAIM_LIMIT * 10
 /* Far more e-mails than one run of a few issues sends. */
@@ -100,7 +99,7 @@ function readUnconfirmed(value: unknown): CommentDigestReport['unconfirmed'] | n
   for (let each of value as unknown[]) {
     if (typeof each !== 'object' || each === null) return null
     let { articleId, email } = each as Record<string, unknown>
-    if (!isRowId(articleId) || !isText(email, MAX_EMAIL_LENGTH)) return null
+    if (!isRowId(articleId) || !isText(email, EMAIL_MAX_LENGTH)) return null
     read.push({ articleId, email })
   }
   return read

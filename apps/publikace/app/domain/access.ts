@@ -5,6 +5,7 @@
  * Pure, so the field messages are tested here rather than through a page.
  */
 
+import { isEmailShaped } from '@vednemesicnik/ui/public/email-shape.ts'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
 import {
@@ -12,7 +13,6 @@ import {
   type AccessKind,
   type AddressCheck,
   INVALID_ADDRESS_MESSAGE,
-  isEmailShaped,
   isOnDomain,
   normalizeEmail,
   OFF_DOMAIN_MESSAGE,
@@ -24,7 +24,6 @@ export {
   type AddressCheck,
   checkAddress,
   duplicateMessage,
-  isEmailShaped,
   isOnDomain,
   MEMBERSHIP_UNAVAILABLE_MESSAGE,
   normalizeEmail,
