@@ -133,8 +133,9 @@ decide it, so the kind's group in Settings is theirs.
 - **The phone is required**, because the editors-in-chief talk to the person before they decide, and
   by phone or WhatsApp sooner than by e-mail. A Czech number is taken with or without its prefix, any
   other with one; it is kept as it was typed.
-- **The form says what an acceptance does**: the name, the roles and possibly the address go on the
-  newsroom's roster in Publikace and the name on the web; the phone does not.
+- **The form says what an acceptance does**, in few words: the name appears on the web, and the person
+  stays on the newsroom's roster until they ask to be deleted. The roster in Publikace takes the name,
+  the roles and possibly the address, never the phone.
 - **The person says they are at least 15** by sending the form, which asks for no date of birth.
 - **No page tells who is on the roster.** The form takes everybody, and only the right code says that
   an enrolment from the address already waits (`10p`), with the first one's data.

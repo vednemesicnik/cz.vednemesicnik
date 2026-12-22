@@ -195,9 +195,11 @@ A third public form, `/form/enrolment`, over the same code as the other two. Wha
   every member's inbox, where the app cannot delete it.
 - **Only the editors-in-chief's group sees an enrolment**, not the administrator who sets the group,
   unless a member of it.
-- **The uploaded backups leave enrolments out**, as they do donation requests: the form promises that
-  no backup holds the data longer than 5 days. A phone number typed into a form that was never
-  verified goes with its request within 24 hours and is overwritten in the file.
+- **The uploaded backups leave enrolments out**, as they do donation requests, so no backup holds the
+  data longer than 5 days after the app deletes it. The form says only that an enrolment is deleted
+  6 months after the decision, which a copy kept for two years would make untrue. A phone number
+  typed into a form that was never verified goes with its request within 24 hours and is overwritten
+  in the file.
 
 ### Accepting an enrolment
 
@@ -218,7 +220,9 @@ An acceptance leaves this app: it puts a name on the newsroom's roster, and from
   the address, so that two namesakes can be told apart. The editors-in-chief see the whole roster in
   Publikace; a member of the group who has no access there sees these few here.
 - **The WhatsApp link hands the number to WhatsApp** when it is opened, never before: it is an ordinary
-  link with `noreferrer`, and nothing of WhatsApp is loaded in the page. The form says so to the person.
+  link with `noreferrer`, and nothing of WhatsApp is loaded in the page. The form does not name the
+  service: it says that the data serves to get in touch with the person, and which service the panel
+  links to may change.
 - **The answers to the two e-mails go to `redakce@`**, the newsroom's public address, so the deciding
   group need not take mail from outside the domain. Whoever gets that address's mail sees the answer and what
   it quotes, the reason of a refusal included, and the app cannot delete it there.
@@ -374,5 +378,8 @@ tools or agents, and the repository holds only fictional data on the `.test` dom
 | Sessions                                                                                                                      | people who sign in, and the address of an account refused there | sign-in; the refused address for the sign-in page's sentence                                   | deleted after they expire (7 days)                                                                           |
 
 Each form says, above the button, who receives the data and for how long, as the estate's public
-forms do; no separate privacy page. The donation's and the enrolment's also name `udaje@`, the association's
-address for questions about personal data.
+forms do; no separate privacy page. The enrolment's keeps to what somebody needs before sending: the
+purpose, the 6 months, the name on the web and the roster's record. The 24 hours of an
+unverified one, the snapshots' 5 days and what the roster holds are left to this document. The
+donation's and the enrolment's also name `udaje@`, the association's address for questions about
+personal data.

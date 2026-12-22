@@ -74,9 +74,9 @@ ssh -p 10022 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null \
 
 Žádosti's is a third file, `$ZADOSTI_DATABASE_PATH` (`/data/zadosti.sqlite`). Its donation requests
 and enrolments to the newsroom stay out of every backup but Fly's own snapshots, since their forms
-promise that no backup keeps the data longer than 5 days after the app deletes it, so they are
-deleted from the copy before it leaves the machine (`char(…)` spells _donation_ and _enrolment_,
-since the command is already inside single quotes):
+promise a deletion that a copy kept for years would undo, so they are deleted from the copy before
+it leaves the machine (`char(…)` spells _donation_ and _enrolment_, since the command is already
+inside single quotes):
 
 ```shell
 ssh -p 10022 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null \

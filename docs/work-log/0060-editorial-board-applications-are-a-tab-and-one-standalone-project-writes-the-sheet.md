@@ -1,7 +1,7 @@
 # 0060. Editorial-board applications are a tab, one standalone project writes the sheet, and `Stav` is what the web shows
 
 - Date: 2026-11-02
-- Later: 0070
+- Later: 0070, 0188
 - Issues: #385, #386
 
 ## Context

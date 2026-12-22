@@ -62,7 +62,10 @@ describe('the enrolment’s form', () => {
     assert.match(body, /<input(?=[^>]*name="phone")(?=[^>]*type="tel")(?=[^>]*autocomplete="tel")/)
     assert.doesNotMatch(body, /maxlength/i)
     assert.match(body, /vám je alespoň 15 let/)
-    assert.match(body, /Jméno ze soupisky se zveřejní na webu/)
+    assert.match(body, /spojení s vámi a k vyřízení přihlášky/)
+    assert.match(body, /se smaže 6 měsíců po rozhodnutí/)
+    assert.match(body, /se vaše jméno objeví na webu/)
+    assert.match(body, /zůstanete i po odchodu, dokud nepožádáte o smazání/)
     assert.match(body, /udaje@vednemesicnik\.test/)
   })
 

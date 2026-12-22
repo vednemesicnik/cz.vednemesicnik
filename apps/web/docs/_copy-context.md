@@ -246,22 +246,17 @@ Týká se to i veřejného webu (rozhodnuto, zatím nepostaveno):
   Telefon je v ní nepovinný (rozhodnuto 7. 11. 2026).
 - **Přihláška do redakce** se vyplňuje v aplikaci Žádosti, ne na webu: výzva i stará adresa
   `/editorial-board/enrolment` vedou tam. Web nesmí slibovat, že se někdo ozve, ani lhůtu. O přijetí
-  rozhoduje šéfredakce. Na webu zbývá jen potvrzení přihlášky z odkazu, který odešel před přesunem
-  a platí 72 hodin. Taková přihláška leží v soukromé tabulce Redakce na listu `Přihlášky`, s hodnotami
-  `Stav` `Čeká na přijetí` · `Přijato` · `Nepřijato`, a 12 měsíců po `Ověření e-mailu` se smaže,
-  i přijatá nebo nepřijatá (rozhodnuto 2. 11. 2026). Přijatý člověk zůstává
-  na listu `Kontakty`. Tato lhůta i její počátek platí jen pro přihlášku do redakce, ne do spolku.
-  Kontakty na listu `Kontakty` zůstávají bez časového omezení i po odchodu, abychom s člověkem zůstali
-  ve spojení; na žádost přes `udaje@vednemesicnik.cz` je smažeme ručně (rozhodnuto 3. 11. 2026).
-  Nepotvrzené přihlášky mažeme nejpozději den po vypršení potvrzovacího odkazu (úklid běží jednou denně).
+  rozhoduje šéfredakce, také v Žádostech. Web o přihlášce nic neví a žádnou neukládá.
 - **Lidé v redakci** jsou v soupisce, kterou šéfredakce vede v Publikaci. Na stránce *Redakce* je jen
   ten, kdo je podle ní v redakci a zároveň má aspoň jednu roli; žádný text proto neslibuje, že
   člověka stránka ukáže. *Mimo redakci* znamená, že člověk teď není součástí redakce: odešel, přestal
   přispívat nebo má pauzu.
-- **Potvrzení účasti v redakci** se vede v téže tabulce jako přihlášky, na listu `Kontakty`. `Stav` je
+- **Potvrzení účasti v redakci** se vede v soukromé tabulce Redakce, na listu `Kontakty`. `Stav` je
   tam `V redakci`, `Mimo redakci` nebo `Vyřazení bez odpovědi` a netvrdí důvod. Prázdné `Poslední
   potvrzení` znamená bez záznamu potvrzení, ne že člověk nepotvrdil. Změna v tabulce se na stránce
-  *Redakce* neprojeví, dokud ji šéfredakce nezapíše i do soupisky.
+  *Redakce* neprojeví, dokud ji šéfredakce nezapíše i do soupisky. Kontakty na listu zůstávají bez
+  časového omezení i po odchodu, abychom s člověkem zůstali ve spojení; na žádost přes
+  `udaje@vednemesicnik.cz` je smažeme ručně (rozhodnuto 3. 11. 2026).
 - **Autoři ze soupisky redakce.** Web přebírá soupisku z Publikace každých 30 minut. Každý člověk
   v ní má na webu autora, i když nic nenapsal a nemá účet. Jméno, stav a role v redakci určuje
   soupiska a v administraci se nemění; bio, profilový obrázek a autorská role patří webu

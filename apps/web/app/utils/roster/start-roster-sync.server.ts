@@ -10,7 +10,7 @@ const SYNC_INTERVAL_MS = 30 * 60 * 1000
 
 /**
  * Starts the sync of the newsroom's roster into the authors: a minute after the
- * start, then every 30 minutes, in-process like startEnrolmentRetention. A run
+ * start, then every 30 minutes, in-process like startAuthLogRetention. A run
  * gives up long before the next one, so two never meet. Without the address or
  * the secret nothing starts. Called once from entry.server.
  */

@@ -129,16 +129,13 @@ export function EnrolmentPage(handle: Handle<EnrolmentPageProps>) {
                 {tied`Odesláním přihlášky potvrzujete, že vám je alespoň 15 let.`}
               </p>
               <p mix={noticeStyle}>
-                {tied`Spolek Vedneměsíčník, z. s., údaje použije ke spojení s vámi a k rozhodnutí o přijetí. Po ověření kontaktního e-mailu uvidí přihlášku v aplikaci jen šéfredakce. Když šéfredakce klepne na odkaz pro WhatsApp u vašeho telefonního čísla, dostane číslo i tato služba.`}
+                {tied`Spolek Vedneměsíčník, z. s., použije údaje ke spojení s vámi a k vyřízení přihlášky. Ta se smaže 6 měsíců po rozhodnutí.`}
               </p>
               <p mix={noticeStyle}>
-                {tied`Po přijetí bude v soupisce redakce vaše jméno, vaše role a případně i kontaktní e-mail. Telefon se do ní nezapisuje. Pokud už v soupisce jste, jméno se nezmění. Jméno ze soupisky se zveřejní na webu. Záznam zůstane v soupisce i po odchodu, dokud nepožádáte o smazání.`}
+                {tied`Po přijetí se vaše jméno objeví na webu. V soupisce redakce zůstanete i po odchodu, dokud nepožádáte o smazání.`}
               </p>
               <p mix={noticeStyle}>
-                {tied`Neověřená přihláška se smaže po 24 hodinách. Ověřená zůstane v aplikaci do rozhodnutí a dalších 6 měsíců. V zálohách zůstanou údaje z přihlášky ještě nejvýš 5 dní.`}
-              </p>
-              <p mix={noticeStyle}>
-                {tied`S dotazy ke zpracování údajů i žádostmi o smazání pište na `}
+                {tied`S dotazy i žádostmi o smazání pište na `}
                 <EmailAddress email={personalDataMailbox(domain)} />.
               </p>
             </div>
