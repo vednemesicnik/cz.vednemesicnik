@@ -10,6 +10,11 @@ import { DetailSection } from '@vednemesicnik/ui/public/detail-section/component
 import { DetailSectionActions } from '@vednemesicnik/ui/public/detail-section-actions/component.tsx'
 import { DetailSectionHead } from '@vednemesicnik/ui/public/detail-section-head/component.tsx'
 import { DetailSectionTitle } from '@vednemesicnik/ui/public/detail-section-title/component.tsx'
+import {
+  ORDER_DONE_LABEL,
+  ORDER_LABEL,
+  orderingTitle,
+} from '@vednemesicnik/ui/public/order-words.ts'
 import { PageTitle } from '@vednemesicnik/ui/public/page-title/component.tsx'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 import type { PageToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
@@ -19,7 +24,6 @@ import type { Section } from '../../data/sections.server.ts'
 import type { SignedInPerson } from '../../middleware/auth.server.ts'
 import { ORDER_SECTIONS_QUERY, routes } from '../../routes.ts'
 import { Layout } from '../../ui/layout/component.tsx'
-import { orderingTitle } from '../../ui/order-words.ts'
 import { Document } from '../document.tsx'
 import { AdminRow } from './admin-row.tsx'
 import { RemovalDialog, type RemovalQuestion } from './removal-dialog.tsx'
@@ -99,7 +103,7 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
     let keeper = sections.find((section) => section.keepsContent)
     let keeperName = keeper?.name ?? null
     let isLast = administrators.length <= 1
-    let seen = sections.map(({ id }) => id).join(',')
+    let seen = sections.map(({ id }) => id)
 
     return (
       <Document title="Nastavení">
@@ -135,7 +139,7 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
                       size="sm"
                       variant="outline"
                     >
-                      Hotovo
+                      {ORDER_DONE_LABEL}
                     </ButtonLink>
                   ) : (
                     <span mix={actionsStyle}>
@@ -145,7 +149,7 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
                           size="sm"
                           variant="ghost"
                         >
-                          Seřadit
+                          {ORDER_LABEL}
                         </ButtonLink>
                       ) : null}
                       <ButtonLink

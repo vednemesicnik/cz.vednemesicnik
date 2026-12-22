@@ -127,9 +127,12 @@ artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fo
   `__hint` into `public/account-card-text-style.ts`, which `public/account-card-text/` and
   `public/account-card-hint/` draw with, `__act` into `public/account-card-action/`; `.vdm-order` into `public/order-list/`, `__row`, its
   first and last corners and `.vdm-changed` on it into `public/order-row/`, `__text` into
-  `public/order-row-text/`, `__title` as a link into `public/order-row-title/`, `__detail` into
+  `public/order-row-text/`, `__title`, a link or not, into `public/order-row-title/`, `__detail` into
   `public/order-row-detail/`, `__fact` and its 480 px container rule into
-  `public/order-row-fact/`, `__end` into `public/order-row-end/`. A block
+  `public/order-row-fact/`, `__end` into `public/order-row-end/`, and of its ordering mode `__row--moves` and
+  `__row--lifted` into `public/order-row/`, `__lead`, `__grip` and `__position` into
+  `public/order-row-lead/`, `__moves` into `public/order-row-moves/` and its rules on the buttons into
+  `public/button-style.ts`, `__slot` and `--dragging` into `public/order-list/`. A block
   no component draws is ported nowhere until one does: the plain `.vdm-radio` and `.vdm-radiogroup`
   without `--tile` or `--row`, `.vdm-field--grow`, `__hint--error`,
   `__clear`, `__search` and `__search-icon`, the input's `--sm`, `--bare`, `--search` and `--focus`, `.vdm-sidebar__site`, `__account--active`, the rows' `__row + __row` and
@@ -141,6 +144,4 @@ artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fo
   (`__grid`, `__col`, `__block`, `__aside`), `.vdm-detail-row--start`, `--list`, `__list-actions`,
   `.vdm-seg__result`, `.vdm-num--amount`, `.vdm-chipinput--focus`,
   `.vdm-listbox__option--rich`, `__label`, `__note` and `__create-note`, and `.vdm-repeat--rows` with
-  `.vdm-repeat__rows`, `__columns`, `__row`, `__fact`, `__more` and `__remove`, which #1662 ports,
-  and the ordering mode of `.vdm-order` (`__row--moves`, `__lead`, `__position`, `__grip`,
-  `__moves`, `__slot`, `__row--lifted`, `--dragging`), which #1708 ports.
+  `.vdm-repeat__rows`, `__columns`, `__row`, `__fact`, `__more` and `__remove`, which #1662 ports.

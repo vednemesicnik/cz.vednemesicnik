@@ -12,14 +12,18 @@ import { LinkRowActions } from '@vednemesicnik/ui/public/link-row-actions/compon
 import { LinkRowText } from '@vednemesicnik/ui/public/link-row-text/component.tsx'
 import { ListBox } from '@vednemesicnik/ui/public/list-box/component.tsx'
 import { PageTitle } from '@vednemesicnik/ui/public/page-title/component.tsx'
+import { OrderForm } from '@vednemesicnik/ui/order-form/component.tsx'
+import {
+  ORDER_DONE_LABEL,
+  ORDER_LABEL,
+  orderingTitle,
+} from '@vednemesicnik/ui/public/order-words.ts'
 import type { PageToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
 
 import type { Link } from '../../data/links.server.ts'
 import type { SignedInPerson } from '../../middleware/auth.server.ts'
 import { routes } from '../../routes.ts'
 import { Layout } from '../../ui/layout/component.tsx'
-import { OrderForm } from '../../ui/order-form/component.tsx'
-import { orderingTitle } from '../../ui/order-words.ts'
 import { Document } from '../document.tsx'
 import { LinkDialog, type LinkQuestion } from './link-dialog.tsx'
 import { destinationOf, LINKS_TITLE, NO_LINK_YET } from './link-words.ts'
@@ -104,7 +108,9 @@ function KeptRow(handle: Handle<{ canKeep: boolean; link: Link }>) {
   }
 }
 
-function OrderedRow(handle: Handle<{ index: number; link: Link; seen: string; total: number }>) {
+function OrderedRow(
+  handle: Handle<{ index: number; link: Link; seen: readonly string[]; total: number }>,
+) {
   return () => {
     let { index, link, seen, total } = handle.props
     return (
@@ -128,7 +134,7 @@ function GroupSection(handle: Handle<{ group: LinkGroup; isOrdering: boolean }>)
   return () => {
     let { group, isOrdering } = handle.props
     let { canKeep, key, links } = group
-    let seen = links.map(({ id }) => id).join(',')
+    let seen = links.map(({ id }) => id)
 
     return (
       <DetailSection id={`section-${key}`} titleId={`section-${key}-title`}>
@@ -144,7 +150,7 @@ function GroupSection(handle: Handle<{ group: LinkGroup; isOrdering: boolean }>)
                   size="sm"
                   variant="outline"
                 >
-                  Hotovo
+                  {ORDER_DONE_LABEL}
                 </ButtonLink>
               ) : (
                 <span mix={actionsStyle}>
@@ -154,7 +160,7 @@ function GroupSection(handle: Handle<{ group: LinkGroup; isOrdering: boolean }>)
                       size="sm"
                       variant="ghost"
                     >
-                      Seřadit
+                      {ORDER_LABEL}
                     </ButtonLink>
                   ) : null}
                   <ButtonLink
