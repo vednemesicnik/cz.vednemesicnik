@@ -409,7 +409,8 @@ fly secrets set ZADOSTI_ROSTER_SOURCE_URL=https://publikace.vednemesicnik.cz ZAD
 
 The form still answers 404 after that: it opens when the administrator gives the enrolments their
 group in Žádosti's Settings. That group must be in the script's `allowedGroups` and must take mail
-from outside the domain, since the people it accepts or refuses answer to it.
+from `zadosti@`, which sends it the notices. It need not take mail from outside the domain: the people
+it accepts or refuses answer to `redakce@`.
 
 ### Before the go-live
 

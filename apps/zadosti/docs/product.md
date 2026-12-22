@@ -335,10 +335,10 @@ An enrolment's e-mails (`11i`–`11l`):
 | -------- | ------------------------------- | --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
 | Code     | the contact address             | the form is sent                              | the code, and nothing the form carried                                                                                                  |
 | Notice   | the address of the kind's group | the code is entered                           | that an enrolment waits and a link, nothing of the person and no Reply-To: the app deletes the enrolment in the end, the inboxes do not |
-| Accepted | the contact address             | _Přijmout_ or _Dokončit_, once it is recorded | the roles chosen and that the name will be on the web within the hour, Reply-To the group's address                                     |
-| Refused  | the contact address             | _Nepřijmout_                                  | the reason as it was written, Reply-To the group's address                                                                              |
+| Accepted | the contact address             | _Přijmout_ or _Dokončit_, once it is recorded | the roles chosen and that the name will be on the web within the hour, Reply-To `redakce@`                                              |
+| Refused  | the contact address             | _Nepřijmout_                                  | the reason as it was written, Reply-To `redakce@`                                                                                       |
 
-The answers go to the group, so it must take mail from outside the domain.
+The answers go to the newsroom's public address. The group only decides and gets the notice, so it can stay closed to mail from outside.
 
 The notice goes once per request and is never repeated: the panel's count of waiting requests
 stands in for a reminder. When the mail service does not take it, the request still waits, the

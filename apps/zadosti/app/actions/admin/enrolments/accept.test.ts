@@ -4,7 +4,6 @@ import { describe, it } from 'remix/test'
 import { enrolmentDetails, requests } from '../../../data/schema.generated.ts'
 import {
   enrol,
-  ENROLMENT_GROUP,
   enrolmentId,
   EVA,
   JAN,
@@ -147,7 +146,7 @@ describe('accepting an enrolment', () => {
       let [mail, ...others] = decisionMails(zadosti)
       assert.deepEqual(others, [])
       assert.equal(mail?.to, JAN.email)
-      assert.equal(mail?.replyTo, ENROLMENT_GROUP)
+      assert.equal(mail?.replyTo, 'redakce@vednemesicnik.test')
       assert.match(mail?.htmlBody ?? '', /Redaktorka\/redaktor/)
     }))
 

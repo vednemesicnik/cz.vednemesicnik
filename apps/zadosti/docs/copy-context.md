@@ -114,7 +114,7 @@ Odkazy z webu na formulář přijdou s #1689, do té doby web bere přihlášky 
   zápis, aplikace neví, jestli se zapsal; přihláška pak má značku _Přijetí není potvrzené_ a čeká,
   dokud ho někdo nedokončí. Druhý záznam tím nevznikne.
 - **Zájemce dostane e-mail v obou případech**, při nepřijetí s důvodem v původním znění. Odpověď na něj
-  jde na adresu skupiny.
+  jde na `redakce@`, veřejnou adresu redakce, ne skupině: ta jen rozhoduje a dostává upozornění.
 - **Jak dlouho údaje zůstávají**: neověřená přihláška 24 hodin, čekající do rozhodnutí, rozhodnutá
   6 měsíců, v zálohách potom nejdéle 5 dní. Záznam v soupisce zůstává i po odchodu z redakce, dokud
   o smazání člověk nepožádá; telefon v něm není.

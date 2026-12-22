@@ -219,7 +219,9 @@ An acceptance leaves this app: it puts a name on the newsroom's roster, and from
   Publikace; a member of the group who has no access there sees these few here.
 - **The WhatsApp link hands the number to WhatsApp** when it is opened, never before: it is an ordinary
   link with `noreferrer`, and nothing of WhatsApp is loaded in the page. The form says so to the person.
-- **The answers to the two e-mails go to the group**, whose members are the ones who decide.
+- **The answers to the two e-mails go to `redakce@`**, the newsroom's public address, so the deciding
+  group need not take mail from outside the domain. Whoever gets that address's mail sees the answer and what
+  it quotes, the reason of a refusal included, and the app cannot delete it there.
 
 ### Signing in, and who sees what
 

@@ -1,8 +1,8 @@
 import type { Mailer } from '@vednemesicnik/server-kit/mail/mailer.server.ts'
 
 import type { EnrolmentStore } from '../../../data/enrolments.server.ts'
-import type { KindGroupStore } from '../../../data/kind-groups.server.ts'
 import type { Decision, RequestStore, VerifiedRequest } from '../../../data/requests.server.ts'
+import { newsroomMailbox } from '../../../domain/mailboxes.ts'
 import { ENROLMENT_KIND } from '../../../domain/request-kinds.ts'
 import { now } from '../../../domain/time.ts'
 import { decisionEmail } from '../../../mail/decision-email.server.ts'
@@ -20,13 +20,13 @@ export type SendDecision = (
 export function createDecisionSender(dependencies: {
   /** Who answers a question about an account. */
   adminEmail: string
+  /** `AUTHORIZED_DOMAIN`, where the newsroom's address is. */
+  domain: string
   enrolments: Pick<EnrolmentStore, 'find'>
-  /** Who answers a question about an enrolment. */
-  kindGroups: Pick<KindGroupStore, 'all'>
   mailer: Mailer
   requests: Pick<RequestStore, 'markDecisionMailed' | 'recordMailFailed'>
 }): SendDecision {
-  let { adminEmail, enrolments, kindGroups, mailer, requests } = dependencies
+  let { adminEmail, domain, enrolments, mailer, requests } = dependencies
 
   async function messageOf(...[request, decision]: Parameters<SendDecision>) {
     let { contactEmail, id, kind, rowid } = request
@@ -34,9 +34,9 @@ export function createDecisionSender(dependencies: {
     if (kind !== ENROLMENT_KIND.id) {
       return decisionEmail({ replyTo: adminEmail, request: decided })
     }
-    let [groups, enrolment] = await Promise.all([kindGroups.all(), enrolments.find(id)])
+    let enrolment = await enrolments.find(id)
     return enrolmentDecisionEmail({
-      replyTo: groups.get(ENROLMENT_KIND.id) ?? adminEmail,
+      replyTo: newsroomMailbox(domain),
       request: decided,
       roles: enrolment?.acceptance?.roles ?? [],
     })

@@ -304,8 +304,8 @@ export function createAppRouter(dependencies: AppDependencies) {
   })
   let sendDecision = createDecisionSender({
     adminEmail: adminEmail(environment),
+    domain,
     enrolments,
-    kindGroups,
     mailer,
     requests,
   })
