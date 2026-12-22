@@ -93,7 +93,13 @@ describe('/newsroom/suggestions/:id/add', () => {
       await browser.get(path)
       let eva = (await roster.listPeople()).find(({ name }) => name === 'Eva Adamová')!
       let by = { email: 'marie@vednemesicnik.test', name: 'Marie Horáková' }
-      await store.assign({ at: now(), by, email: ANNA.email, personId: eva.id })
+      await store.assign({
+        at: now(),
+        by,
+        email: ANNA.email,
+        isReturnSeen: false,
+        personId: eva.id,
+      })
 
       let fields = { email: ANNA.email, joinedOn: '', name: ANNA.name }
       await browser.post(path, fields, SUGGESTED_LIST)
@@ -106,6 +112,50 @@ describe('/newsroom/suggestions/:id/add', () => {
 
       assert.equal((await browser.get(path)).status, 303)
       assert.match(await suggestedPage(browser), /Návrh už tu není\./)
+    }))
+
+  it('says who has the address and fills in no name of theirs', () =>
+    withSuggestions(async ({ app, browser, issueId, roster, store }) => {
+      let shared = 'alzbeta.cerna@external.test'
+      let earlier = now().subtract({ hours: 24 })
+      let jana = { email: shared, name: 'Jana Černá' }
+      let alzbeta = { email: shared, name: 'Alžběta Černá' }
+      await seedArticle(app, issueId, 'Město', { at: now(), authors: [alzbeta] })
+      let pathOf = async () =>
+        `/newsroom/suggestions/${await suggestionIdOf(store, shared)}/add?state=suggested`
+      let empty = await suggestedPage(browser, await pathOf())
+      assert.match(empty, /Stejnou adresu má v soupisce Alžběta Černá, mimo redakci\./)
+      assert.doesNotMatch(empty, /value="Alžběta Černá"/)
+      await seedArticle(app, issueId, 'Les', { at: earlier, authors: [jana] })
+      let form = await suggestedPage(browser, await pathOf())
+      assert.match(form, /value="Jana Černá"/)
+
+      let action = /action="([^"]*\/add[^"]*)"/.exec(form)?.[1]?.replaceAll('&amp;', '&') ?? ''
+      let [role] = await roster.listRoles()
+      let fields = { email: shared, joinedOn: '', name: 'Jana Černá', role: role!.id }
+      await browser.post(action, fields, SUGGESTED_LIST)
+      let people = (await roster.listPeople()).filter(({ emails }) => emails.includes(shared))
+      assert.deepEqual(people.map(({ isInNewsroom, name }) => [name, isInNewsroom]).toSorted(), [
+        ['Alžběta Černá', false],
+        ['Jana Černá', true],
+      ])
+      assert.equal(await store.count(now()), 0)
+    }))
+
+  it('adds nobody from a form that did not say somebody else has the address', () =>
+    withSuggestions(async ({ app, browser, issueId, roster, store }) => {
+      await seedArticle(app, issueId, 'Město', { at: now(), authors: [ANNA] })
+      let path = `/newsroom/suggestions/${await suggestionIdOf(store, ANNA.email)}/add?state=suggested`
+      let barbora = (await roster.listPeople()).find(({ name }) => name === 'Barbora Šimková')!
+      let by = { email: 'marie@vednemesicnik.test', name: 'Marie Horáková' }
+      let input = { by, email: ANNA.email, isReturnSeen: false, personId: barbora.id }
+      await store.assign({ ...input, at: now() })
+      let [role] = await roster.listRoles()
+      let fields = { email: ANNA.email, joinedOn: '', name: ANNA.name, role: role!.id }
+      await browser.post(path, fields, SUGGESTED_LIST)
+      let html = await suggestedPage(browser)
+      assert.match(html, /Adresu už má v soupisce Barbora Šimková\. Vaše změny se neuložily\./)
+      assert.equal(await store.count(now()), 1)
     }))
 
   it('does not exist under an address that names no contribution', () =>

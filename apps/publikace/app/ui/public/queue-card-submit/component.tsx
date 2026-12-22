@@ -10,7 +10,7 @@ export type QueueCardSubmitProps = {
   aboutId: string
   children: RemixNode
   /** `solid` for the card's main action, `ghost` for _Vrátit_ and _Vyřadit návrh_. */
-  variant: 'ghost' | 'solid'
+  variant: 'ghost' | 'outline' | 'solid'
 }
 
 /*

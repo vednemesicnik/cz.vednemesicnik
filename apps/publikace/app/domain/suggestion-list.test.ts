@@ -1,15 +1,21 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { describe, it } from 'remix/test'
 
+import type { RosterPerson } from './roster.ts'
 import {
   addressAssignedToast,
   contributionLine,
+  contributionsLabel,
   dismissedToast,
+  formerHolderLine,
+  formerHoldersNote,
   moreContributionsLabel,
   moreFoundText,
   notWaitingToast,
   otherNamesNote,
+  outsideSinceLine,
   roleNote,
+  sentNamesLabel,
   signaturesLine,
 } from './suggestion-list.ts'
 
@@ -79,14 +85,58 @@ describe('the words of a proposal', () => {
   })
 
   it('warn of another name on the address', () => {
-    assert.equal(otherNamesNote({ otherNames: [] }), null)
+    assert.equal(otherNamesNote([]), null)
+    assert.match(plain(otherNamesNote(['Filip Beneš'])) ?? '', /Filip Beneš\. Pokud/)
     assert.match(
-      plain(otherNamesNote({ otherNames: ['Filip Beneš'] })) ?? '',
-      /Filip Beneš\. Pokud/,
+      plain(otherNamesNote(['Filip Beneš', 'Ema Bílá'])) ?? '',
+      /Filip Beneš, Ema Bílá\. Pokud/,
+    )
+  })
+})
+
+describe('the words of a return', () => {
+  let person = (name: string, leftOn: string | null): RosterPerson => ({
+    changedAt: Temporal.Instant.from('2026-11-01T09:00:00Z'),
+    changedBy: null,
+    emails: [],
+    id: name,
+    isInNewsroom: false,
+    joinedOn: null,
+    leftOn: leftOn === null ? null : Temporal.PlainDate.from(leftOn),
+    name,
+    roles: [],
+  })
+  let lucie = person('Lucie Benešová', '2026-06-30')
+  let jan = person('Jan Říha', null)
+
+  it('say since when somebody is outside, or that nobody knows', () => {
+    assert.equal(plain(formerHolderLine(lucie)), 'Lucie Benešová · mimo redakci od 30. 6. 2026')
+    assert.equal(plain(formerHolderLine(jan)), 'Jan Říha · mimo redakci')
+    assert.equal(plain(outsideSinceLine(lucie)), 'Mimo redakci od 30. 6. 2026')
+    assert.equal(plain(outsideSinceLine(jan)), 'Mimo redakci, datum není známo')
+  })
+
+  it('call a contribution one after leaving only where the day is known', () => {
+    assert.equal(plain(contributionsLabel(1, true)), 'Příspěvek po odchodu')
+    assert.equal(plain(contributionsLabel(3, true)), 'Příspěvky po odchodu')
+    assert.equal(contributionsLabel(1), 'Příspěvek')
+  })
+
+  it('count the names and what they came with', () => {
+    assert.equal(plain(sentNamesLabel(1, 1)), 'Jméno u příspěvku')
+    assert.equal(plain(sentNamesLabel(1, 2)), 'Jméno u příspěvků')
+    assert.equal(plain(sentNamesLabel(2, 2)), 'Jména u příspěvků')
+  })
+
+  it('name who has the address before somebody new is added', () => {
+    assert.equal(formerHoldersNote({ formerHolders: [] }), null)
+    assert.match(
+      plain(formerHoldersNote({ formerHolders: [lucie] })) ?? '',
+      /^Stejnou adresu má v soupisce Lucie Benešová, mimo redakci\./,
     )
     assert.match(
-      plain(otherNamesNote({ otherNames: ['Filip Beneš', 'Ema Bílá'] })) ?? '',
-      /Filip Beneš, Ema Bílá\. Pokud/,
+      plain(formerHoldersNote({ formerHolders: [lucie, jan] })) ?? '',
+      /^Stejnou adresu mají v soupisce Lucie Benešová, Jan Říha, mimo redakci\./,
     )
   })
 })
@@ -100,7 +150,7 @@ describe('the words after a decision', () => {
   })
 
   it('say that whoever got the address stays outside the newsroom', () => {
-    let person = { isInNewsroom: true, name: 'Barbora Šimková' }
+    let person = { isInNewsroom: true, isReturn: false, name: 'Barbora Šimková' }
     let email = 'simkova.b@external.test'
     assert.equal(
       plain(addressAssignedToast(person, email)),
@@ -109,6 +159,10 @@ describe('the words after a decision', () => {
     assert.match(
       plain(addressAssignedToast({ ...person, isInNewsroom: false }, email)) ?? '',
       /Zůstává mimo redakci\.$/,
+    )
+    assert.match(
+      plain(addressAssignedToast({ ...person, isInNewsroom: false, isReturn: true }, email)) ?? '',
+      /Zůstává mimo redakci, návrat potvrdíte na kartě\.$/,
     )
   })
 

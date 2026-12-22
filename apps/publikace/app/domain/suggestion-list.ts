@@ -1,17 +1,24 @@
 /**
- * The words of the proposals for the roster: their cards (`16l`, `16m`), the two dialogs (`16p`,
- * `16q`) and the dismissal (`16r`).
+ * The words of the proposals for the roster: their cards (`16l`, `16m`, `16t`, `16u`), the dialogs
+ * (`16p`, `16q`, `16v`) and the dismissal (`16r`).
  */
 
 import { NBSP, tied } from '@vednemesicnik/ui/public/typography.ts'
 
 import { artworksCount } from './artwork.ts'
-import { NO_EMAILS, NO_ROLES, peopleCount } from './roster-list.ts'
+import {
+  LEAVE_LABELS,
+  NO_EMAILS,
+  NO_ROLES,
+  peopleCount,
+  STATE_LABELS,
+  UNKNOWN_DAY,
+} from './roster-list.ts'
 import type { RosterPerson, RosterRole } from './roster.ts'
 import type { Contribution, Suggestion } from './suggestions.ts'
-import { formatDate } from './time.ts'
+import { formatDate, formatPlainDate } from './time.ts'
 
-export const SUGGESTIONS_LEAD = tied`U těchto článků a obrazových děl z posledních 12 měsíců jsou uvedené adresy, které v soupisce nikdo nemá. Když přidáte nového člověka, jeho jméno se do hodiny zobrazí na webu.`
+export const SUGGESTIONS_LEAD = tied`U těchto článků a obrazových děl z posledních 12 měsíců jsou uvedené adresy, které v soupisce nemá nikdo, kdo je v redakci. Když přidáte nového člověka nebo do redakce vrátíte někoho s rolí, jeho jméno se do hodiny zobrazí na webu.`
 /** The cards' name for a screen reader. */
 export const SUGGESTIONS_LABEL = tied`Návrhy do soupisky`
 
@@ -19,12 +26,40 @@ export const CONFIRM_LABEL = 'Přidat nového člověka…'
 export const ASSIGN_LABEL = 'Přidat e-mail někomu ze soupisky…'
 export const DISMISS_LABEL = 'Vyřadit návrh'
 export const DISMISSED_LABEL = 'Vyřazeno'
+export const RETURN_LABEL = LEAVE_LABELS.former
+/** Where the editor first says who of more people returns. */
+export const CHOOSE_RETURN_LABEL = `${RETURN_LABEL}…`
+/** On the dismissed card of a return, where _Vrátit_ alone could mean the person (`16w`). */
+export const UNDO_RETURN_DISMISSAL_LABEL = 'Vrátit návrh'
 
 export const OTHER_NAMES_LABEL = tied`Další jména u stejné adresy`
 export const NAMESAKES_LABEL = tied`Stejné jméno v soupisce`
 
-export function contributionsLabel(count: number): string {
-  return count === 1 ? 'Příspěvek' : 'Příspěvky'
+export const FORMER_HOLDERS_LABEL = tied`Stejná adresa v soupisce`
+
+/** `isSinceLeaving` where one known day decided that they propose anybody (`16t`). */
+export function contributionsLabel(count: number, isSinceLeaving = false): string {
+  let label = count === 1 ? 'Příspěvek' : 'Příspěvky'
+  return isSinceLeaving ? tied`${label} po odchodu` : label
+}
+
+/** Over the names the address came with when none of them is the one on the roster (`16u`). */
+export function sentNamesLabel(names: number, contributions: number): string {
+  let label = names === 1 ? 'Jméno' : 'Jména'
+  return tied`${label} u ${contributions === 1 ? 'příspěvku' : 'příspěvků'}`
+}
+
+export function otherEmailsLabel(count: number): string {
+  return count === 1 ? 'Další e-mail' : 'Další e-maily'
+}
+
+export function leftOnText({ leftOn }: Pick<RosterPerson, 'leftOn'>): string {
+  return leftOn === null ? UNKNOWN_DAY : formatPlainDate(leftOn)
+}
+
+/** `Lucie Benešová · mimo redakci od 30. 6. 2026`. */
+export function formerHolderLine({ leftOn, name }: RosterPerson): string {
+  return `${name} · mimo redakci${leftOn === null ? '' : tied` od ${formatPlainDate(leftOn)}`}`
 }
 
 /** `Článek · VDM_2027_1 · 20. 12. 2026`, `Obrazová díla · 4 díla · VDM_2027_1 · 18. 12. 2026`. */
@@ -87,11 +122,41 @@ export function roleNote({ kinds }: Pick<Suggestion, 'kinds'>): string | null {
 }
 
 /** What to do about the other names of the address, which is proposed once only. */
-export function otherNamesNote({ otherNames }: Pick<Suggestion, 'otherNames'>): string | null {
+export function otherNamesNote(otherNames: readonly string[]): string | null {
   if (otherNames.length === 0) return null
   return otherNames.length === 1
     ? tied`U stejné adresy je i jméno ${otherNames[0]!}. Pokud adresu sdílí dva lidé, přidejte druhého zvlášť. Z této adresy už další návrh nevznikne.`
     : tied`U stejné adresy jsou i jména ${otherNames.join(', ')}. Pokud adresu sdílí víc lidí, přidejte ostatní zvlášť. Z této adresy už další návrh nevznikne.`
+}
+
+/** Who has the address already, so nobody adds a second record of the person who returns (`16v`). */
+export function formerHoldersNote({
+  formerHolders,
+}: Pick<Suggestion, 'formerHolders'>): string | null {
+  if (formerHolders.length === 0) return null
+  let have = formerHolders.length === 1 ? 'má' : 'mají'
+  let names = formerHolders.map(({ name }) => name).join(', ')
+  return tied`Stejnou adresu ${have} v soupisce ${names}, mimo redakci. Přidávejte jen někoho jiného, kdo adresu sdílí.`
+}
+
+/* `16v` */
+
+/** Around the address, and around the `link` to `EDITORIAL_BOARD_URL`. */
+export const RETURN_TEXT = {
+  after: tied` se do hodiny zobrazí jeho jméno.`,
+  afterEmail: tied` má v soupisce víc lidí mimo redakci. Vyberte, kdo se vrací, ostatní zůstanou mimo redakci. Pokud má roli, na `,
+  before: 'Adresu ',
+  link: tied`stránce redakce na webu`,
+}
+export const RETURN_PENDING_LABEL = tied`Vrací se do redakce…`
+export const RETURNING_LEGEND = 'Kdo se vrací'
+export const NOBODY_RETURNS_MESSAGE = 'Vyberte, kdo se vrací.'
+
+/** `Mimo redakci od 30. 6. 2026`, under the name of whoever may return. */
+export function outsideSinceLine({ leftOn }: Pick<RosterPerson, 'leftOn'>): string {
+  return leftOn === null
+    ? `${STATE_LABELS.former}, datum není známo`
+    : tied`${STATE_LABELS.former} od ${formatPlainDate(leftOn)}`
 }
 
 /* `16q` */
@@ -107,7 +172,12 @@ export const ASSIGN_TEXT = {
 export const FIND_LABEL = tied`Najít v soupisce`
 export const FIND_HINT = 'Jméno, e-mail nebo role'
 export const PERSON_LEGEND = tied`Člověk v soupisce`
-export const NOBODY_FOUND_TEXT = tied`Nikdo takový v soupisce není.`
+/** `isAnybodyLeftOut` when the list leaves out whoever has the address already. */
+export function nobodyFoundText(isAnybodyLeftOut: boolean): string {
+  return isAnybodyLeftOut
+    ? tied`Nikdo další takový v soupisce není.`
+    : tied`Nikdo takový v soupisce není.`
+}
 export const NO_PERSON_MESSAGE = 'Vyberte člověka, kterému adresa patří.'
 
 /** How many more people the search finds than the dialog lists. */
@@ -121,12 +191,16 @@ export function moreFoundText(count: number): string {
   return tied`Hledání ${more} ${peopleCount(count)}. Doplňte jméno nebo e-mail.`
 }
 
+/** With the card that waits for the person's return, when the address now proposes it (`16v`). */
 export function addressAssignedToast(
-  { isInNewsroom, name }: { isInNewsroom: boolean; name: string },
+  { isInNewsroom, isReturn, name }: { isInNewsroom: boolean; isReturn: boolean; name: string },
   email: string,
 ): string {
   let assigned = tied`${name} má teď v soupisce adresu ${email}.`
-  return isInNewsroom ? assigned : `${assigned} Zůstává mimo redakci.`
+  if (isInNewsroom) return assigned
+  return isReturn
+    ? tied`${assigned} Zůstává mimo redakci, návrat potvrdíte na kartě.`
+    : `${assigned} Zůstává mimo redakci.`
 }
 
 /* `16r` */

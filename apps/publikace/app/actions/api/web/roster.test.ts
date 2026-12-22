@@ -5,6 +5,7 @@ import { describe, it } from 'remix/test'
 import { appOrigin, type Environment } from '../../../auth/environment.server.ts'
 import { createRosterStore } from '../../../data/roster.server.ts'
 import { createSuggestionStore } from '../../../data/suggestions.server.ts'
+import { today } from '../../../domain/roster-list.ts'
 import { now } from '../../../domain/time.ts'
 import { seedRoster } from '../../../seed-roster.server.ts'
 import {
@@ -113,9 +114,34 @@ describe('the answer to the web (POST /api/v1/web/roster)', () => {
         at: now(),
         by: { email: 'marie@vednemesicnik.test', name: 'Marie Horáková' },
         email: anna.email,
+        isReturnSeen: false,
         person: { emails: [anna.email], joinedOn: null, name: anna.name, roleIds: [role!.id] },
       })
       assert.equal(await isOnWeb(), true)
+    })
+  })
+
+  it('has somebody who is proposed to return only once an editor-in-chief brings them back', async () => {
+    await withRoster(async (app) => {
+      let alzbeta = { email: 'alzbeta.cerna@external.test', name: 'Alžběta Černá' }
+      await seedArticle(app, await seedIssue(app), 'Město', { at: now(), authors: [alzbeta] })
+      let suggestions = createSuggestionStore(app.database)
+      assert.equal(await suggestions.count(now()), 1)
+      let find = async () => {
+        let answer = (await (await ask(app)).json()) as RosterAnswer
+        return answer.people.find(({ name }) => name === alzbeta.name)
+      }
+      let before = await find()
+      assert.equal(before?.isInNewsroom, false)
+
+      await suggestions.returnPerson({
+        at: now(),
+        by: { email: 'marie@vednemesicnik.test', name: 'Marie Horáková' },
+        email: alzbeta.email,
+        personId: before.id,
+        today: today(),
+      })
+      assert.deepEqual(await find(), { ...before, isInNewsroom: true })
     })
   })
 

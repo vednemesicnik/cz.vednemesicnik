@@ -14,19 +14,10 @@ import { notFound } from '../issues/not-found.ts'
 import { formText } from '../issues/page-context.ts'
 import { listViewOf, withView } from './list-address.ts'
 import { backToList, editorOf, personIdOf, rosterOf } from './page-context.ts'
+import { readDay } from './undo-address.ts'
 
 function readState(value: string | null): RosterState | null {
   return value === 'former' || value === 'newsroom' ? value : null
-}
-
-/** The day in the undo's address; `null` for none and for what is not a day. */
-function readDay(value: string | null): Temporal.PlainDate | null {
-  if (value === null || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null
-  try {
-    return Temporal.PlainDate.from(value, { overflow: 'reject' })
-  } catch {
-    return null
-  }
 }
 
 /*

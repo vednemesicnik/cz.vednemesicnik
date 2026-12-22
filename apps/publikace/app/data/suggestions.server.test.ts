@@ -119,6 +119,7 @@ describe('confirming a proposal', () => {
           at: now(),
           by,
           email: ANNAS_EMAIL,
+          isReturnSeen: false,
           person: writer({ emails: ['jina@external.test'] }),
         })
       let outcomes = await Promise.all([confirm(MARIE), confirm(JAKUB)])
@@ -143,9 +144,10 @@ describe('assigning the address', () => {
       let roster = createRosterStore(database)
       let before = (await roster.listPeople()).find(({ name }) => name === 'Barbora Šimková')!
       let at = now()
-      let input = { by: MARIE, email: ANNAS_EMAIL, personId: before.id }
+      let input = { by: MARIE, email: ANNAS_EMAIL, isReturnSeen: false, personId: before.id }
       assert.deepEqual(await store.assign({ ...input, at }), {
         isInNewsroom: false,
+        isReturn: true,
         kind: 'assigned',
         name: 'Barbora Šimková',
       })
@@ -167,7 +169,13 @@ describe('assigning the address', () => {
     withSuggestions(async ({ app, issueId, store }) => {
       await seedArticle(app, issueId, 'Město', { at: now(), authors: [ANNA] })
       let personId = 'cgone00000000000000000000'
-      let outcome = await store.assign({ at: now(), by: MARIE, email: ANNAS_EMAIL, personId })
+      let outcome = await store.assign({
+        at: now(),
+        by: MARIE,
+        email: ANNAS_EMAIL,
+        isReturnSeen: false,
+        personId,
+      })
       assert.equal(outcome.kind, 'person-gone')
       let undone = await store.unassign({ at: now(), by: MARIE, personId, undone: now() })
       assert.equal(undone, 'gone')
@@ -229,51 +237,18 @@ describe('dismissing a proposal', () => {
   it('answers whose the address became meanwhile', () =>
     withSuggestions(async ({ app, issueId, store }) => {
       await seedArticle(app, issueId, 'Město', { at: now(), authors: [ANNA] })
-      await store.confirm({ at: now(), by: MARIE, email: ANNAS_EMAIL, person: writer() })
+      await store.confirm({
+        at: now(),
+        by: MARIE,
+        email: ANNAS_EMAIL,
+        isReturnSeen: false,
+        person: writer(),
+      })
       assert.deepEqual(await store.dismiss({ at: now(), email: ANNAS_EMAIL, kinds: ['article'] }), {
         kind: 'taken',
         name: 'Anna Veselá',
       })
       let unknown = { at: now(), email: 'nikdo@external.test', kinds: ['article'] as const }
       assert.equal((await store.dismiss(unknown)).kind, 'gone')
-    }))
-})
-
-describe('erasing a person from the roster', () => {
-  it('does not bring them back as a proposal', () =>
-    withSuggestions(async ({ app, database, issueId, store }) => {
-      let barbora = { email: 'barbora.simkova@external.test', name: 'Barbora Šimková' }
-      await seedArticle(app, issueId, 'Město', { at: now(), authors: [barbora] })
-      let roster = createRosterStore(database)
-      let person = (await roster.listPeople()).find(({ name }) => name === barbora.name)!
-      await roster.remove(person.id, now())
-      assert.equal(await roster.find(person.id), null)
-      assert.equal(await store.count(now()), 0)
-      let dismissals = await database.findMany(rosterDismissals, {
-        where: { email: barbora.email },
-      })
-      assert.deepEqual(
-        dismissals.map(({ contribution }) => contribution),
-        ['article', 'artworks'],
-      )
-    }))
-
-  it('keeps no address that nothing recent came from, nor one somebody else has', () =>
-    withSuggestions(async ({ app, database, issueId, store }) => {
-      let roster = createRosterStore(database)
-      let shared = 'spolecna@external.test'
-      let add = async (name: string, emails: string[]) => {
-        let person = { emails, joinedOn: null, name, roleIds: [] }
-        let outcome = await roster.add({ at: now(), by: MARIE, person })
-        if (outcome.kind !== 'added') throw new Error(`${name} was not added.`)
-        return outcome.id
-      }
-      let id = await add('Petr Dlouhý', [shared, 'nic@external.test'])
-      await add('Jana Malá', [shared])
-      let author = { email: shared, name: 'Petr Dlouhý' }
-      await seedArticle(app, issueId, 'Město', { at: now(), authors: [author] })
-      await roster.remove(id, now())
-      assert.equal(await database.count(rosterDismissals), 0)
-      assert.equal(await store.count(now()), 0)
     }))
 })

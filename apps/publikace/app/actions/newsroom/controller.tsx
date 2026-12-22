@@ -10,10 +10,11 @@ import { dismissSuggestionAction } from './dismiss-suggestion.ts'
 import { askEditPersonAction, editPersonAction } from './edit-person.ts'
 import { askImportAction, importAction } from './import-people.tsx'
 import { askRemovePersonAction, removePersonAction } from './remove-person.ts'
+import { askReturnSuggestionAction, returnSuggestionAction } from './return-suggestion.ts'
 import { setStateAction } from './set-state.ts'
 import { showListAction } from './show-list.ts'
 
-/** `/newsroom/…`: the newsroom roster, the editors-in-chief's alone (`16a`–`16s`). */
+/** `/newsroom/…`: the newsroom roster, the editors-in-chief's alone (`16a`–`16x`). */
 export default function createNewsroomController(signedInUntil: SignedInUntilCookie) {
   return createController(routes.newsroom, {
     middleware: [requireEditor(signedInUntil)],
@@ -33,6 +34,8 @@ export default function createNewsroomController(signedInUntil: SignedInUntilCoo
       askAssign: askAssignSuggestionAction,
       assign: assignSuggestionAction,
       dismiss: dismissSuggestionAction,
+      askReturn: askReturnSuggestionAction,
+      returnPerson: returnSuggestionAction,
     },
   })
 }

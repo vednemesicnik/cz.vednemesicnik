@@ -1,21 +1,23 @@
 /**
- * The proposals for the newsroom roster (`16l`): who sent an article or artworks lately from an
- * address nobody on the roster has. They are worked out whenever they are read, so a corrected
- * author, a removed article or a changed roster needs nothing put right here.
+ * The proposals for the newsroom roster (`16l`, `16t`): a new person, whose address nobody on the
+ * roster has, or the return of somebody outside the newsroom who sent something since they left.
+ * They are worked out whenever they are read, so a corrected author, a removed article or a changed
+ * roster needs nothing put right here.
  */
 
 import { folded } from '@vednemesicnik/server-kit/folded.ts'
-import { inPrague } from '@vednemesicnik/server-kit/prague-time.ts'
 
 import { byLastWord, isFoundBy, type RosterPerson } from './roster.ts'
+import {
+  type ContributionKind,
+  day,
+  type Dismissal,
+  rosterEmail,
+  type Sender,
+  waitingOf,
+} from './suggestion-rule.ts'
 
-/** What somebody sent. A dismissal holds for one of the two. */
-export type ContributionKind = 'article' | 'artworks'
-
-type ContributionBase = {
-  at: Temporal.Instant
-  /** As typed into the form. */
-  email: string
+type ContributionBase = Sender & {
   /** `‹article›-‹the author's position›`, or the batch's ID. */
   id: string
   issueName: string
@@ -37,78 +39,41 @@ export type Contribution =
       signatures: string[]
     })
 
-/** What decides whether a contribution proposes its sender. */
-export type Sender = Pick<Contribution, 'email' | 'kind'>
-
-export type Dismissal = {
-  at: Temporal.Instant
-  email: string
-  kind: ContributionKind
-}
-
 export type Suggestion = {
   /** Newest first, never empty. */
   contributions: Contribution[]
   /** As the roster keeps addresses. */
   email: string
+  /**
+   * Who has the address on the roster, all of them outside the newsroom, `returning` first and then
+   * by surname; empty for a new person.
+   */
+  formerHolders: RosterPerson[]
   /** Names a proposal in an address of the app, which never carries the person's own. */
   id: string
   kinds: ContributionKind[]
-  /** By the last contribution. */
+  /** `returning`'s on the roster, or the one the last contribution came with. */
   name: string
-  /** People on the roster of one of these names, whatever the diacritics and the case. */
+  /** People on the roster of one of `sentNames` who do not have the address. */
   namesakes: RosterPerson[]
-  /** The other names the address came with. */
+  /** Those of `sentNames` that are not `name`. */
   otherNames: string[]
+  /**
+   * Who likely returns: the only one with the address, or the only one of them whose name a
+   * contribution carries. `null` when the editor has to say, and for a new person.
+   */
+  returning: RosterPerson | null
+  /** The names the address came with, the last contribution's first. */
+  sentNames: string[]
 }
 
-/** How long a contribution proposes its sender, and how long a dismissal holds. */
-const KEPT_FOR = Temporal.Duration.from({ months: 12 })
-
-/** The moment since which a contribution and a dismissal count; calendar months, in UTC. */
-export function suggestedSince(now: Temporal.Instant): Temporal.Instant {
-  return now.toZonedDateTimeISO('UTC').subtract(KEPT_FOR).toInstant()
-}
-
-/** An address as the roster keeps it. */
-export function rosterEmail(email: string): string {
-  return email.normalize('NFC').trim().toLowerCase()
-}
-
-function plainName(name: string): string {
+export function plainName(name: string): string {
   return name.normalize('NFC').replace(/\s+/g, ' ').trim()
 }
 
-function day(at: Temporal.Instant): Temporal.PlainDate {
-  return inPrague(at).toPlainDate()
-}
-
-/** Those whose address nobody on the roster has and nobody dismissed for what they sent. */
-function waitingOf<Sent extends Sender>(
-  sent: readonly Sent[],
-  dismissals: readonly Dismissal[],
-  rosterEmails: readonly string[],
-): Sent[] {
-  let known = new Set(rosterEmails)
-  let dismissed = new Set(dismissals.map(({ email, kind }) => `${kind} ${email}`))
-  return sent.filter((one) => {
-    let email = rosterEmail(one.email)
-    return !known.has(email) && !dismissed.has(`${one.kind} ${email}`)
-  })
-}
-
-/** How many proposals `suggest` would give, without what a card shows. */
-export function countSuggestions({
-  dismissals,
-  rosterEmails,
-  senders,
-}: {
-  dismissals: readonly Dismissal[]
-  rosterEmails: readonly string[]
-  senders: readonly Sender[]
-}): number {
-  let waiting = waitingOf(senders, dismissals, rosterEmails)
-  return new Set(waiting.map(({ email }) => rosterEmail(email))).size
+/** One name whatever the diacritics, the case and the spaces. */
+export function nameKey(name: string): string {
+  return folded(plainName(name))
 }
 
 /** One proposal for each address, the last contribution first and one day's by surname. */
@@ -121,8 +86,7 @@ export function suggest({
   dismissals: readonly Dismissal[]
   people: readonly RosterPerson[]
 }): Suggestion[] {
-  let rosterEmails = people.flatMap(({ emails }) => emails)
-  let waiting = waitingOf(contributions, dismissals, rosterEmails)
+  let waiting = waitingOf(contributions, dismissals, people)
   let byEmail = Map.groupBy(waiting, ({ email }) => rosterEmail(email))
   return [...byEmail]
     .map(([email, sent]) => toSuggestion(email, sent, people))
@@ -142,21 +106,57 @@ function toSuggestion(
   people: readonly RosterPerson[],
 ): Suggestion {
   let contributions = sent.toSorted((left, right) => Temporal.Instant.compare(right.at, left.at))
-  let [name, ...otherNames] = [...new Set(contributions.map((one) => plainName(one.name)))]
-  let names = new Set([name!, ...otherNames].map(folded))
+  let sentNames = [...new Set(contributions.map((one) => plainName(one.name)))]
+  let sentKeys = new Set(sentNames.map(nameKey))
+  let isSent = (person: RosterPerson) => sentKeys.has(nameKey(person.name))
+  let holders = people.filter((person) => person.emails.includes(email)).toSorted(byLastWord)
+  let named = holders.filter(isSent)
+  let returning = holders.length === 1 ? holders[0]! : named.length === 1 ? named[0]! : null
   return {
     contributions,
     email,
+    formerHolders:
+      returning === null
+        ? holders
+        : [returning, ...holders.filter((person) => person !== returning)],
     id: contributions[0]!.id,
     kinds: (['article', 'artworks'] as const).filter((kind) =>
       contributions.some((one) => one.kind === kind),
     ),
-    name: name!,
+    name: returning?.name ?? sentNames[0]!,
     namesakes: people
-      .filter((person) => names.has(folded(plainName(person.name))))
+      .filter((person) => isSent(person) && !person.emails.includes(email))
       .toSorted(byLastWord),
-    otherNames,
+    otherNames:
+      returning === null
+        ? sentNames.slice(1)
+        : sentNames.filter((name) => nameKey(name) !== nameKey(returning.name)),
+    returning,
+    sentNames,
   }
+}
+
+/** The names a contribution came with that nobody with the address has: a new person's (`16v`). */
+export function newNames({ formerHolders, sentNames }: Suggestion): string[] {
+  let held = new Set(formerHolders.map((person) => nameKey(person.name)))
+  return sentNames.filter((name) => !held.has(nameKey(name)))
+}
+
+export type SuggestionStep = 'assign' | 'confirm' | 'return'
+
+/**
+ * The steps of the card, the one for whom the contribution most likely names first (`16u`). The
+ * address says more than the name, so a return leads, unless the name is only somebody else's on
+ * the roster.
+ */
+export function stepsOf({ formerHolders, namesakes, sentNames }: Suggestion): SuggestionStep[] {
+  let rest: SuggestionStep[] = namesakes.length > 0 ? ['assign', 'confirm'] : ['confirm', 'assign']
+  if (formerHolders.length === 0) return rest
+  let sentKeys = new Set(sentNames.map(nameKey))
+  let isHolderNamed = formerHolders.some((person) => sentKeys.has(nameKey(person.name)))
+  return isHolderNamed || namesakes.length === 0
+    ? ['return', ...rest]
+    : ['assign', 'return', 'confirm']
 }
 
 /** The proposal the contribution belongs to, whichever of its contributions names it. */
@@ -171,9 +171,13 @@ export function suggestionOf(
   )
 }
 
-/** Whether the query finds the proposal by one of its names or by its address (`16n`). */
-function isSuggestionFoundBy({ email, name, otherNames }: Suggestion, query: string): boolean {
-  return isFoundBy({ emails: [email], name: [name, ...otherNames].join(' '), roles: [] }, query)
+/** Whether the query finds the proposal by one of its names or by its address (`16n`, `16t`). */
+function isSuggestionFoundBy(
+  { email, formerHolders, sentNames }: Suggestion,
+  query: string,
+): boolean {
+  let names = [...formerHolders.map(({ name }) => name), ...sentNames]
+  return isFoundBy({ emails: [email], name: names.join(' '), roles: [] }, query)
 }
 
 export type SuggestionsView = {

@@ -34,15 +34,14 @@ import {
   moreFoundText,
   NO_EMAILS,
   NO_PERSON_MESSAGE,
-  NOBODY_FOUND_TEXT,
+  nobodyFoundText,
   PERSON_LEGEND,
   rolesLine,
 } from '../../domain/suggestion-list.ts'
 import type { ListView } from './list-address.ts'
 import { SearchField } from './public/search-field.tsx'
-import { SUGGESTION_EMAIL_FIELD } from './suggestion-queue.tsx'
+import { SUGGESTION_EMAIL_FIELD, SUGGESTION_PERSON_FIELD } from './suggestion-fields.ts'
 
-export const ASSIGN_PERSON_FIELD = 'person'
 /** The dialog's own search; `q` is the list's, which stays under it. */
 export const FIND_PARAM = 'find'
 
@@ -53,6 +52,8 @@ export type AssignDialogView = {
   chosenId: string | null
   email: string
   find: string
+  /** Whether somebody has the address already, whom the list leaves out. */
+  isAnybodyLeftOut: boolean
   isMissing: boolean
   /** How many more people the search finds. */
   more: number
@@ -88,6 +89,7 @@ export function AssignDialog(handle: Handle<{ view: AssignDialogView }>) {
       chosenId,
       email,
       find,
+      isAnybodyLeftOut,
       isMissing,
       more,
       people,
@@ -135,7 +137,7 @@ export function AssignDialog(handle: Handle<{ view: AssignDialogView }>) {
             >
               <FieldGroupLegend>{PERSON_LEGEND}</FieldGroupLegend>
               {people.length === 0 ? (
-                <p mix={noteStyle}>{NOBODY_FOUND_TEXT}</p>
+                <p mix={noteStyle}>{nobodyFoundText(isAnybodyLeftOut)}</p>
               ) : (
                 <RadioRowGroup>
                   {people.map((person) => (
@@ -143,7 +145,7 @@ export function AssignDialog(handle: Handle<{ view: AssignDialogView }>) {
                       defaultChecked={person.id === chosenId}
                       form={FORM_ID}
                       key={person.id}
-                      name={ASSIGN_PERSON_FIELD}
+                      name={SUGGESTION_PERSON_FIELD}
                       value={person.id}
                     >
                       <span>{person.name}</span>

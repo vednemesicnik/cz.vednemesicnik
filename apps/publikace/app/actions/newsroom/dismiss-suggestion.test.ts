@@ -47,7 +47,7 @@ describe('POST /newsroom/suggestions/:id/dismiss', () => {
 
       let by = { email: 'marie@vednemesicnik.test', name: 'Marie Horáková' }
       let person = { emails: [ANNA.email], joinedOn: null, name: ANNA.name, roleIds: [] }
-      await store.confirm({ at: now(), by, email: ANNA.email, person })
+      await store.confirm({ at: now(), by, email: ANNA.email, isReturnSeen: false, person })
       await browser.post(undo, {}, SUGGESTED_LIST)
       let gone = await suggestedPage(browser)
       assert.match(gone, /Návrh už tu není\./)
@@ -79,7 +79,7 @@ describe('POST /newsroom/suggestions/:id/dismiss', () => {
       let proofreader = app.browser()
       let access = { isEditor: false, isProofreader: true }
       await proofreader.signInAs('lenka.svobodova@vednemesicnik.test', 'Lenka', undefined, access)
-      for (let step of ['add', 'assign', 'dismiss']) {
+      for (let step of ['add', 'assign', 'dismiss', 'return']) {
         let path = `/newsroom/suggestions/${id}/${step}`
         assert.equal((await proofreader.post(path, FIELDS, '/proofreading')).status, 403)
       }

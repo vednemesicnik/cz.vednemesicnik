@@ -52,12 +52,14 @@ import {
 } from './person-dialogs.tsx'
 import { COLUMNS, PersonRow, PhoneRow } from './person-rows.tsx'
 import { SearchField } from './public/search-field.tsx'
+import { ReturnDialog, type ReturnDialogView } from './return-dialog.tsx'
 import { SuggestionQueue } from './suggestion-queue.tsx'
 
 export type NewsroomDialog =
   | ({ kind: 'assign' } & AssignDialogView)
   | ({ kind: 'form' } & PersonDialogView)
   | ({ kind: 'remove' } & RemovePersonView)
+  | ({ kind: 'return' } & ReturnDialogView)
 
 export type NewsroomPageProps = {
   /** The person just changed, on the tint of a change until the next load. */
@@ -337,6 +339,8 @@ export function NewsroomPage(handle: Handle<NewsroomPageProps>) {
           <PersonFormDialog view={dialog} />
         ) : dialog.kind === 'assign' ? (
           <AssignDialog view={dialog} />
+        ) : dialog.kind === 'return' ? (
+          <ReturnDialog view={dialog} />
         ) : (
           <RemovePersonDialog view={dialog} />
         )}

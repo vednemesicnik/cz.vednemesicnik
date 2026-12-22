@@ -8,10 +8,12 @@ import {
   type Dismissal,
   rosterEmail,
   suggestedSince,
-} from '../domain/suggestions.ts'
+} from '../domain/suggestion-rule.ts'
+import { nameKey } from '../domain/suggestions.ts'
 import { stamp } from '../domain/time.ts'
 import { readContributions } from './contributions.server.ts'
-import { rosterDismissals, rosterEmails } from './schema.generated.ts'
+import { readPeople } from './roster-people.server.ts'
+import { rosterDismissals } from './schema.generated.ts'
 
 /** The addresses not to propose for the roster, read and written inside the caller's transaction. */
 
@@ -27,40 +29,65 @@ export async function readDismissals(
     at: Temporal.Instant.from(row.dismissed_at),
     email: row.email,
     kind: row.contribution,
+    reason: row.reason,
   }))
 }
 
-/** Holds from `at` on, over an older one of the same address and kind. */
+/** Holds from `at` on, over an older one of the same address, kind and reason. */
 export async function writeDismissals(
   transaction: Database,
-  { at, email, kinds }: { at: Temporal.Instant; email: string; kinds: readonly ContributionKind[] },
+  {
+    at,
+    email,
+    kinds,
+    reason,
+  }: { email: string; kinds: readonly ContributionKind[] } & Pick<Dismissal, 'at' | 'reason'>,
 ): Promise<void> {
   for (let contribution of kinds) {
-    await transaction.deleteMany(rosterDismissals, { where: { contribution, email } })
+    await transaction.deleteMany(rosterDismissals, { where: { contribution, email, reason } })
     await transaction.create(rosterDismissals, {
       contribution,
       dismissed_at: stamp(at),
       email,
       id: newRowId(),
+      reason,
     })
   }
 }
 
 /**
- * Dismisses the addresses of somebody just erased from the roster, whichever of them stands at
- * something sent lately, for every kind of contribution: they asked to be off it. An address
- * somebody else on the roster has is no proposal, and gets no row.
+ * Keeps what somebody just erased from the roster sent before from proposing them again, of every
+ * kind: from an address of their record, and from another one it came from under their name. The
+ * second only while nobody on the roster has the address, nor anybody else the name, whose it may
+ * be. Nothing is kept of an address nothing came from lately.
  */
-export async function dismissErased(
+export async function markErased(
   transaction: Database,
-  { at, emails }: { at: Temporal.Instant; emails: readonly string[] },
+  { at, emails, name }: { at: Temporal.Instant; emails: readonly string[]; name: string },
 ): Promise<void> {
-  if (emails.length === 0) return
+  let people = await readPeople(transaction)
   let contributions = await readContributions(transaction, suggestedSince(at))
+  let isTheirName = (other: { name: string }) => nameKey(other.name) === nameKey(name)
+  let held = new Set(people.flatMap((person) => person.emails))
+  let sent = new Set(contributions.map(({ email }) => rosterEmail(email)))
+  let own = emails.filter((email) => sent.has(email))
+  let others = people.some(isTheirName)
+    ? []
+    : contributions
+        .filter(isTheirName)
+        .map(({ email }) => rosterEmail(email))
+        .filter((email) => !held.has(email))
+  /* What an editor decided about the person's own address goes with their record. */
   for (let email of emails) {
-    if ((await transaction.count(rosterEmails, { where: { email } })) > 0) continue
-    if (!contributions.some((one) => rosterEmail(one.email) === email)) continue
-    await writeDismissals(transaction, { at, email, kinds: ['article', 'artworks'] })
+    await transaction.deleteMany(rosterDismissals, { where: { email } })
+  }
+  for (let email of new Set([...own, ...others])) {
+    await writeDismissals(transaction, {
+      at,
+      email,
+      kinds: ['article', 'artworks'],
+      reason: 'erasure',
+    })
   }
 }
 

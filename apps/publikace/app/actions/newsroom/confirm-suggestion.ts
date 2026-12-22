@@ -13,12 +13,13 @@ import {
   CONFIRM_PENDING_LABEL,
   CONFIRM_SUBMIT_LABEL,
   CONFIRM_TITLE,
+  formerHoldersNote,
   otherNamesNote,
   roleNote,
   WRITER_ROLE_NAME,
 } from '../../domain/suggestion-list.ts'
-import type { Suggestion } from '../../domain/suggestions.ts'
-import { rosterEmail } from '../../domain/suggestions.ts'
+import { rosterEmail } from '../../domain/suggestion-rule.ts'
+import { newNames, type Suggestion } from '../../domain/suggestions.ts'
 import { now } from '../../domain/time.ts'
 import { flashToast } from '../../middleware/toasts.server.ts'
 import { routes } from '../../routes.ts'
@@ -31,6 +32,7 @@ import { backToList, editorOf, rosterOf } from './page-context.ts'
 import { readSentPerson } from './person-input.ts'
 import { renderList } from './render-list.tsx'
 import { backWithoutSuggestion, contributionIdOf, suggestionsOf } from './suggestion-context.ts'
+import { isReturnSeen, withReturnSeen } from './suggestion-fields.ts'
 
 function confirmDialog(
   context: PageContext,
@@ -45,7 +47,10 @@ function confirmDialog(
   let view = listViewOf(context)
   return {
     form: {
-      action: withView(routes.newsroom.confirm.href({ id: suggestion.id }), view),
+      action: withReturnSeen(
+        withView(routes.newsroom.confirm.href({ id: suggestion.id }), view),
+        suggestion,
+      ),
       cancelHref: listHref(view),
       confirmLabel: CONFIRM_SUBMIT_LABEL,
       dateHint: values.joinedOn === '' ? EMPTY_DATE_HINT : PREFILLED_DATE_HINT,
@@ -58,7 +63,10 @@ function confirmDialog(
       suggestion: {
         email: suggestion.email,
         lead: { ...CONFIRM_LEAD, linkHref: EDITORIAL_BOARD_URL },
-        nameHint: otherNamesNote(suggestion),
+        nameHint:
+          [formerHoldersNote(suggestion), otherNamesNote(newNames(suggestion).slice(1))]
+            .filter((note) => note !== null)
+            .join(' ') || null,
         roleNote: roleNote(suggestion),
       },
       today: today().toString(),
@@ -70,7 +78,9 @@ function confirmDialog(
 }
 
 /* `16p`: the form of a new person, filled in from what they sent. An article speaks for the
-   writer's role; artworks for none, since an illustrator, a photographer and an artist send alike. */
+   writer's role; artworks for none, since an illustrator, a photographer and an artist send alike.
+   The name of somebody who has the address is not filled in: that would be them a second time
+   (`16v`). */
 export const askConfirmSuggestionAction = editorAction(
   routes.newsroom.askConfirm,
   async (context) => {
@@ -92,7 +102,7 @@ export const askConfirmSuggestionAction = editorAction(
         values: {
           emails: [suggestion.email],
           joinedOn: today().toString(),
-          name: suggestion.name,
+          name: newNames(suggestion)[0] ?? '',
           roleIds: writer.map((role) => role.id),
         },
       }),
@@ -133,6 +143,7 @@ export const confirmSuggestionAction = editorAction(routes.newsroom.confirm, asy
     at: now(),
     by: editorOf(editor),
     email,
+    isReturnSeen: isReturnSeen(context),
     person: checked.person,
   })
   switch (outcome.kind) {
