@@ -20,6 +20,7 @@ import {
   writeDismissals,
 } from './roster-dismissals.server.ts'
 import {
+  addEmail,
   type Change,
   changeColumns,
   changeState,
@@ -170,13 +171,9 @@ export function createSuggestionStore(database: Database): SuggestionStore {
         if (standing.kind !== 'waiting') return standing
         let person = await transaction.find(rosterPeople, personId)
         if (person === null) return { kind: 'person-gone' }
-        let emails = await transaction.findMany(rosterEmails, { where: { person_id: personId } })
-        if (emails.some((one) => one.email === email)) return { kind: 'taken', name: person.name }
-        await transaction.create(rosterEmails, {
-          email,
-          person_id: personId,
-          position: Math.max(0, ...emails.map(({ position }) => position)) + 1,
-        })
+        if (!(await addEmail(transaction, { email, personId }))) {
+          return { kind: 'taken', name: person.name }
+        }
         await transaction.update(rosterPeople, personId, changeColumns({ at, by }))
         let left = standingOf(await readFacts(transaction, at), email)
         return {
