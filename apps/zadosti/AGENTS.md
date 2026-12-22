@@ -263,8 +263,8 @@ database is opened with `isErasingDeleted`, and the uploaded backups leave the k
 (`scripts/backup-database.sh`). A new table or column that holds a donor's data goes with the
 request (`ON DELETE CASCADE`) or into both deletions, and never into the notice e-mail or a log
 ([docs/security.md § The donors' data](docs/security.md#the-donors-data)). An enrolment's phone and
-name are held to the same, but for the deletion at the decision: the form promises that no backup
-keeps them longer than 5 days, so its tables cascade and its kind stays out of the uploaded ones.
+name are held to the same, but for the deletion at the decision: the form promises that an enrolment
+is deleted 6 months after it, so its tables cascade and its kind stays out of the uploaded backups.
 
 **An e-mail goes only after the commit**, with an idempotency key; the one that ends a donation
 request goes before it, since the commit deletes what it says. A mail failure keeps the
