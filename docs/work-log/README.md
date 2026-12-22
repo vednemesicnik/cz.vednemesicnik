@@ -214,3 +214,4 @@ Code comments cite an entry by its number (`log 0022`).
 | [0180](0180-deciding-a-donation-request-deletes-it-and-the-uploaded-backups-never-hold-one.md) | Deciding a donation request deletes it, and the uploaded backups never hold one | 2026-12-21 |  |
 | [0181](0181-the-newsroom-roster-lives-in-publikace-and-its-import-only-adds.md) | The newsroom roster lives in Publikace, and its import only adds | 2026-12-21 |  |
 | [0182](0182-every-app-draws-in-one-canvas-format-named-vdm-app-and-one-cutter-reads-them-all.md) | Every app draws in one canvas format, named VDM_…_APP, and one cutter reads them all | 2026-12-22 |  |
+| [0183](0183-the-webs-authors-follow-the-roster-by-its-id-and-meet-it-by-name-once.md) | The web's authors follow the roster by its ID, and meet it by name once | 2026-12-22 |  |
