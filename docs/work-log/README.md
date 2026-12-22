@@ -216,3 +216,4 @@ Code comments cite an entry by its number (`log 0022`).
 | [0182](0182-every-app-draws-in-one-canvas-format-named-vdm-app-and-one-cutter-reads-them-all.md) | Every app draws in one canvas format, named VDM_…_APP, and one cutter reads them all | 2026-12-22 |  |
 | [0183](0183-the-webs-authors-follow-the-roster-by-its-id-and-meet-it-by-name-once.md) | The web's authors follow the roster by its ID, and meet it by name once | 2026-12-22 |  |
 | [0184](0184-a-proposal-for-the-roster-is-worked-out-and-only-its-dismissal-is-kept.md) | A proposal for the roster is worked out, and only its dismissal is kept | 2026-12-22 |  |
+| [0185](0185-a-query-of-the-web-waits-for-an-open-transaction-in-the-adapter-until-prisma-does-it.md) | A query of the web waits for an open transaction, in the adapter, until Prisma does it | 2026-12-22 |  |
