@@ -126,6 +126,17 @@ describe('an enrolment in the queue', () => {
       }
     }))
 
+  it('says why one is gone, with the way back to the queue', () =>
+    withEnrolment(async (zadosti, id) => {
+      let browser = await zadosti.signedIn(EVA)
+      await zadosti.database.delete(requests, id)
+      let gone = await browser.get(pages.show.href({ id }))
+      assert.equal(gone.status, 404)
+      let page = await gone.text()
+      assert.match(page, /href="\/requests\?kind=enrolment/)
+      assert.match(await wordsOf(new Response(page)), /Přihláška tu není/)
+    }))
+
   it('is hidden from the administrator, who sets its group in Settings', () =>
     withEnrolment(async (zadosti, id) => {
       let browser = await zadosti.signedIn(MARIE)

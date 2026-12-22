@@ -400,7 +400,16 @@ be in the script's `allowedGroups`.
 `ZADOSTI_ROSTER_SOURCE_URL` (`https://publikace.vednemesicnik.cz`) and
 `ZADOSTI_ROSTER_SOURCE_SECRET` are optional and set together: they make Žádosti take enrolments to
 the newsroom, and the secret is the same value as Publikace's `PUBLIKACE_SOURCE_SECRET_ZADOSTI`, at
-least 32 characters. Leave them unset until enrolments can be decided there (#1688).
+least 32 characters. Both apps get it in one command, so that neither refuses the other's signature:
+
+```bash
+secret=$(pnpm -s secret:generate)
+fly secrets set ZADOSTI_ROSTER_SOURCE_URL=https://publikace.vednemesicnik.cz ZADOSTI_ROSTER_SOURCE_SECRET="$secret" PUBLIKACE_SOURCE_SECRET_ZADOSTI="$secret" --app cz-vednemesicnik
+```
+
+The form still answers 404 after that: it opens when the administrator gives the enrolments their
+group in Žádosti's Settings. That group must be in the script's `allowedGroups` and must take mail
+from outside the domain, since the people it accepts or refuses answer to it.
 
 ### Before the go-live
 

@@ -37,6 +37,7 @@ flowchart LR
   HOST --> WEB
   APP --> OAUTH
   APP -- "HMAC envelope" --> MS
+  APP -- "HMAC envelope,<br/>/api/v1/zadosti/enrolment/…" --> PUB
   SCH -- "link ?from=schuzky" --> AP
   SCH -- "HMAC envelope,<br/>/api/v1/requests/status" --> HOST
   POR -- "HMAC envelope,<br/>/api/v1/portal/waiting" --> HOST
@@ -122,6 +123,7 @@ erDiagram
   REQUEST ||--o| DONATION_DETAIL : "a donation's"
   REQUEST ||--o{ DONATION_ACCOUNT : "a donation's"
   REQUEST ||--o| ENROLMENT_DETAIL : "an enrolment's"
+  REQUEST ||--o{ ENROLMENT_ROLE : "an accepted enrolment's"
   PERSON ||--o{ REQUEST_EVENT : "acted"
   PERSON ||--o{ REQUEST : "decided"
   PERSON ||--o{ GROUP_CHANGE : "changed"
@@ -168,6 +170,14 @@ erDiagram
     text id PK "a CUID"
     text request_id FK "unique, deleted with the request"
     text phone "as typed"
+    instant attempted_at "the last acceptance that may have been written to the roster"
+    text outcome "new, returned or member: what the acceptance did there"
+    text roster_name "the person's name there, set with the outcome"
+  }
+  ENROLMENT_ROLE {
+    text id PK "a CUID"
+    text request_id FK "deleted with the request"
+    text name "a role chosen at the acceptance, as the roster called it then"
   }
   CODE {
     text id PK "a CUID"
@@ -191,9 +201,10 @@ erDiagram
   REQUEST_EVENT {
     text id PK "a CUID"
     text request_id FK
-    text kind "corrected, done, declined, mail_failed"
+    text kind "corrected, done, declined, mail_failed, unconfirmed"
     text mail "notice, done, declined or ended: only on mail_failed"
     text person_id FK "empty on mail_failed"
+    text previous_name "on an enrolment's corrected only"
     instant at
   }
   PERSON {
@@ -239,7 +250,8 @@ an accepted one to (`rosterSource`, § Configuration): `requestKinds` leaves it 
 queue, its row in Settings and its form with it. A kind's code is its own: its form in `app/actions/form/<kind>/` over the flow
 they all share (`app/actions/form/code-flow.server.tsx`: the honeypot, the limits, the code, the
 outcome), and its screens and actions in `app/actions/admin/`. The queue and a request's page have
-one address for every kind and hand a donation to `app/actions/admin/donations/`.
+one address for every kind and hand a donation to `app/actions/admin/donations/`, an enrolment to
+`app/actions/admin/enrolments/`.
 
 **Each kind's group is a row of `kind_groups`**, set in Settings by the administrator, and every
 change is a row of `group_changes`, kept for good: who could see a queue when is its record.
@@ -442,11 +454,50 @@ The form is the account's flow with a form, a cookie (`zadosti_enrolment`, `Path
 stamp purpose and a limit of forms from one IP address of its own (20 an hour over the one shared
 count). Every path under `/form/enrolment` answers 404 while the kind is not configured or has no
 group. The right code sends the group a notice with a link and nothing of the person, and the
-enrolment waits in the group's queue. The request's page shows it without an account's steps, and
-every action of an account answers 404 on it; its own page, its decision and the call that writes an
-accepted person to Publikace's roster
-([Publikace's product document](../../publikace/docs/product.md)) come with #1688, and so does its
-card for Portál: until then the kind has none (`portalCard: null`).
+enrolment waits in the group's queue. An account's decisions answer 404 on it, and its own two are
+`/requests/:id/accept` and `/requests/:id/refuse`, whose `GET` is the dialog over the request's page.
+
+```mermaid
+sequenceDiagram
+  actor E as Editor-in-chief
+  participant A as Žádosti
+  participant P as Publikace
+  participant M as Mail service
+  E->>A: Přijmout do redakce
+  A->>P: lookup: request id, name, address
+  P-->>A: the roles, who matches, an acceptance it already wrote
+  E->>A: whom, which roles
+  A->>P: lookup again: do the same people match?
+  A->>A: attempted_at
+  A->>P: accept: the choice, everybody the dialog showed
+  alt written now, or by an earlier call with the same request id
+    A->>A: done_at, outcome, roster_name, roles, event
+    A->>M: přijali jsme vás
+  else the roster changed, or refused
+    A->>A: attempted_at as it was before
+    A-->>E: the dialog, with what it says now
+  else no answer, a 5xx or one that cannot be read
+    A->>A: event unconfirmed, the enrolment waits on
+    A-->>E: Přijetí není potvrzené, Dokončit přijetí
+  end
+```
+
+- **The client tells four things apart** (`app/roster/roster.server.ts`): accepted, changed, refused and
+  _unanswered_, which is everything that does not say whether the write happened. A 4xx says only that
+  this call wrote nothing, so it never clears a mark an earlier call left.
+- **`attempted_at` is written before the call**, so an app that dies while it waits leaves the mark. It
+  holds the last acceptance that may have been written; a call answered as not written puts back what
+  was there before it.
+- **_Dokončit přijetí_ asks first.** When Publikace wrote the acceptance, the dialog shows what holds and
+  the decision is recorded from it, with no second write. When it did not, the choice is made again.
+  A person erased from the roster since cannot be accepted by the same enrolment, only refused.
+- **_Nepřijmout_ asks only while the mark is there.** The refusal goes through once the lookup says that
+  nothing was written and the acceptance can no longer land: Publikace takes a signed call for 5
+  minutes, and one more is for the clocks.
+- **Decisions on one enrolment run one after another** (`requests/decision-queue.ts`), the calls to
+  Publikace included, so two editors make one acceptance.
+
+The uploaded backups leave enrolments out as they do donation requests, by the same script.
 
 The uploaded backups leave enrolments out as they do donation requests, by the same script.
 
@@ -509,7 +560,8 @@ which Publikace answers with too. What Žádosti decides is whom it tells:
 - **a person who decides a kind** gets one card per kind they decide, in the code's order, read
   from the access rule (§ Data model): the administrator always gets the account card without
   Google being asked, a group member gets the card of each kind whose group answers yes. The
-  account kind's card is `kind: "requests"`, the donations' `kind: "donations"`; an enrolment has none yet:
+  account kind's card is `kind: "requests"`, the donations' `kind: "donations"`, the
+  enrolments' `kind: "enrolments"`:
 
   ```json
   {
@@ -594,7 +646,7 @@ All in the app's process:
 | Work                | When        | Does                                                                                                                                                                                                             |
 | ------------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Unverified requests | every hour  | deletes requests not verified within 24 hours, and their codes, the limits' counters older than 24 hours, and the outcomes kept for a lost answer older than an hour; then erases the deleted rows from the file |
-| Retention           | every night | deletes decided account requests 6 months after the decision (product decision 7); a decided donation request is gone already                                                                                    |
+| Retention           | every night | deletes decided account requests and enrolments 6 months after the decision (product decisions 7, 17); a decided donation request is gone already                                                                |
 | Expired sessions    | every night | deletes them                                                                                                                                                                                                     |
 
 No Apps Script job talks to Žádosti.
@@ -627,6 +679,9 @@ the secret the fakes share (`FAKE_ENVELOPE_SECRET`), so a running Portál fake c
 membership script knows the group `ucty-spravci@vednemesicnik.test` with Jana Nováková in it and
 `dary-vyrizeni@vednemesicnik.test` with Tomáš Dvořák and
 `sefredakce@vednemesicnik.test` with Eva Králová, and
-`/_fake` switches it to answer, to fail or to know no group; the suite adds a test-only
+`/_fake` switches it to answer, to fail or to know no group. The fake roster
+(`app/roster/fake-roster.server.ts`) is in memory too, switched to each of the client's answers and to
+both ways an answer is lost, or to ask a fake Publikace running beside it, so the two apps can be
+tried against each other. The suite adds a test-only
 kind through `createZadosti`'s host options, which production refuses, to prove that no queue
 leaks to another kind's group.

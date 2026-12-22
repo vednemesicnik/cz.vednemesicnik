@@ -32,7 +32,8 @@ home, on `zadosti.vednemesicnik.cz`. There:
 - a donor asks for a confirmation of a donation for their taxes, the second kind
   ([The donation confirmation](#the-donation-confirmation));
 - somebody asks to join the newsroom, the third kind
-  ([The enrolment to the newsroom](#the-enrolment-to-the-newsroom)); its decision comes with #1688;
+  ([The enrolment to the newsroom](#the-enrolment-to-the-newsroom)); the editors-in-chief decide, and
+  whoever they accept is written to the newsroom's roster in Publikace;
 - an administrator, or a member of the account group, checks who asks, creates the account in
   Google's Admin console and marks the request done, or declines it;
 - the applicant hears how it ended;
@@ -144,8 +145,29 @@ decide it, so the kind's group in Settings is theirs.
 - **Search engines leave the form out** (`noindex`): people will come to it from a link on
   the web (#1689), which says what the newsroom is.
 
-Accepting, declining and the e-mails about them come with #1688. Until then the group sees who waits
-and can decide nothing, so production leaves the kind unconfigured.
+**The editors-in-chief talk to the person first, then accept or refuse** (`22a`–`22h`). The page has the
+phone, the address and a link that opens WhatsApp with the number; who called whom and how it went is
+not recorded.
+
+- **Accepting puts the person on the roster at once**, with the roles chosen in the dialog. The app asks
+  Publikace who shares the name or the address, and whoever decides says whom they accept: a new
+  person, somebody coming back, or somebody already in the newsroom. Nobody is chosen for them, but
+  for a single person with both the same name and the same address, who is the only one it can be.
+- **At least one role is chosen**, except for somebody in the newsroom who already has one. An
+  acceptance adds roles and an address; it takes nothing away and never renames anybody.
+- **A decision cannot be taken back here.** A mistake is put right on the roster, in Publikace.
+- **A name can be corrected while the enrolment waits**, and the history keeps the one before. Nothing
+  else can: a wrong phone or address is a new enrolment after this one is refused.
+
+**When Publikace does not answer**, nobody guesses (`22i`–`22m`):
+
+- to the question who is on the roster: accepting waits, refusing does not;
+- to the acceptance: nobody knows whether the person is there. The enrolment stays _Čeká_ with
+  _Přijetí není potvrzené_ in the queue and on its page, no e-mail goes, and _Dokončit přijetí_ asks
+  what happened. What was written then is what holds, and nobody gets on the roster twice;
+- such an enrolment is refused only once Publikace says it did not write it. When it did, _Nepřijmout_
+  leads to finishing the acceptance: the person is on the roster, and an e-mail that says otherwise
+  would be false. Somebody unwanted is then moved _Mimo redakci_ in Publikace.
 
 ## States
 
@@ -153,7 +175,8 @@ Each kind of request owns its states and its actions (decision 13).
 
 ### An account request
 
-`done_at` and `declined_at`, _Založeno_ and _Zamítnuto_, are this kind's alone.
+_Založeno_ and _Zamítnuto_ are this kind's words for `done_at` and `declined_at`; an enrolment has
+its own for the same two.
 
 The state is derived from timestamps, as in Publikace, and never stored as an enum.
 
@@ -211,8 +234,32 @@ stateDiagram-v2
 
 ### An enrolment
 
-_Neověřená_ and _Čeká_, as an account request, with the same deletion of one whose code was not
-entered within 24 hours. The states of its decision come with #1688.
+```mermaid
+stateDiagram-v2
+  state "Neověřená" as unverified
+  state "Čeká" as waiting
+  state "Čeká, Přijetí není potvrzené" as unconfirmed
+  state "Přijato" as accepted
+  state "Nepřijato" as refused
+
+  [*] --> unverified: form sent, code mailed
+  unverified --> waiting: the right code within 15 minutes
+  unverified --> [*]: no code within 24 hours, deleted
+  waiting --> accepted: Přijmout do redakce, Publikace wrote it
+  waiting --> unconfirmed: Přijmout do redakce, Publikace did not answer
+  unconfirmed --> accepted: Dokončit přijetí
+  unconfirmed --> refused: Nepřijmout, Publikace had not written it
+  waiting --> refused: Nepřijmout, with a reason
+  accepted --> [*]: deleted after the retention period
+  refused --> [*]: deleted after the retention period
+```
+
+- **Přijato** keeps who accepted, what the roster did (a new record, a return, somebody already
+  there), the roles chosen and the name the person has there. The roster itself is Publikace's and
+  may have changed since.
+- **Nepřijato** keeps the reason, which goes to the person word for word.
+- **An unconfirmed acceptance is a mark, not a state**: the enrolment still waits and still counts, and
+  its name cannot be corrected, since Publikace may have written it.
 
 ## The address
 
@@ -278,12 +325,16 @@ A donation request's e-mails (`11f`–`11h`):
 
 The confirmation itself is no e-mail of the app.
 
-An enrolment's e-mails (`11i`, `11j`):
+An enrolment's e-mails (`11i`–`11l`):
 
-| E-mail | To                              | When                | Carries                                                                                                                                 |
-| ------ | ------------------------------- | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| Code   | the contact address             | the form is sent    | the code, and nothing the form carried                                                                                                  |
-| Notice | the address of the kind's group | the code is entered | that an enrolment waits and a link, nothing of the person and no Reply-To: the app deletes the enrolment in the end, the inboxes do not |
+| E-mail   | To                              | When                                          | Carries                                                                                                                                 |
+| -------- | ------------------------------- | --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| Code     | the contact address             | the form is sent                              | the code, and nothing the form carried                                                                                                  |
+| Notice   | the address of the kind's group | the code is entered                           | that an enrolment waits and a link, nothing of the person and no Reply-To: the app deletes the enrolment in the end, the inboxes do not |
+| Accepted | the contact address             | _Přijmout_ or _Dokončit_, once it is recorded | the roles chosen and that the name will be on the web within the hour, Reply-To the group's address                                     |
+| Refused  | the contact address             | _Nepřijmout_                                  | the reason as it was written, Reply-To the group's address                                                                              |
+
+The answers go to the group, so it must take mail from outside the domain.
 
 The notice goes once per request and is never repeated: the panel's count of waiting requests
 stands in for a reminder. When the mail service does not take it, the request still waits, the
@@ -387,9 +438,10 @@ Decided on 30 Nov 2026 from the questions of the first draft; the canvas lists t
     `/sent`) answer 404: the form had not been used, so no old link had to keep working. Decided
     20 Dec 2026 (#1586).
 13. **Each kind owns its states, its actions and its notice.** The account's _Založeno_ and
-    _Zamítnuto_ (`done_at`, `declined_at`), _Označit jako založené_ and _Zamítnout_ are the
-    account's alone; another kind gets its own in its own issue (the donation confirmation's are
-    decision 14, the admission's come in #1594). A new request's
+    _Zamítnuto_, _Označit jako založené_ and _Zamítnout_ are the account's alone; another kind gets
+    its own in its own issue (the donation confirmation's are decision 14, the enrolment's decision
+    17, the admission's come in #1594). The two columns of a decision, `done_at` and `declined_at`,
+    are shared, and each kind says them in its own words. A new request's
     notice goes to its kind's group address; the account kind keeps `ADMIN_EMAIL`. Decided
     20 Dec 2026 (#1586).
 14. **Deciding a donation request deletes it.** The confirmation is sent from `dary@` by a person,
@@ -405,3 +457,9 @@ Decided on 30 Nov 2026 from the questions of the first draft; the canvas lists t
     a sheet, which the roster never heard of. The form is here whole, at
     `/form/enrolment`; the web will keep only the invitation (#1689). The kind exists only where the roster can be written to, since an
     acceptance that ends in this app would admit nobody. Decided 22 Dec 2026 (#1592).
+17. **Publikace writes an acceptance first, then this app, then the e-mail goes.** The other way round
+    would tell somebody they are in the newsroom while the roster has never heard of them. When
+    Publikace does not answer, the enrolment waits with a mark until a person finishes it, and the app
+    never finishes it by itself: least of all from _Nepřijmout_, where the e-mail would welcome
+    somebody the editors-in-chief had just turned down. A decided enrolment is kept 6 months, as an
+    account request is (decision 7), not the 12 of the sheet. Decided 22 Dec 2026 (#1688, log 0187).

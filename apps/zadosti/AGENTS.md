@@ -31,8 +31,9 @@ which queue is decided in one place, `app/auth/access.server.ts`. The second kin
 every form shares (`app/actions/form/code-flow.server.tsx`), and its queue and actions in
 `app/actions/admin/donations/`; deciding such a request deletes it. The third, `enrolment`
 (#1687), is a form at `/form/enrolment` for whoever wants to join the newsroom; the kind exists only
-where `ROSTER_SOURCE_URL` and `ROSTER_SOURCE_SECRET` name Publikace's roster, and its decision comes
-with #1688, so production leaves them unset until then. The host serves it on
+where `ROSTER_SOURCE_URL` and `ROSTER_SOURCE_SECRET` name Publikace's roster, and accepting one (#1688,
+`app/actions/admin/enrolments/`) writes the person there through `app/roster/` before it is recorded
+here. The host serves it on
 `zadosti.vednemesicnik.cz` with its `ZADOSTI_` variables; the release gate that hid it is gone.
 
 ## Commands
@@ -139,7 +140,12 @@ What the repository's workflow skills read for Žádosti. Their map is the repos
   somebody who would join the newsroom, once the kind's group is set;
   `/form/account?from=schuzky` opens the form as a guest from Schůzky reaches it, and the controls ask the
   status API as Schůzky would, signed with the fake app's own secret, and show the answer. A
-  fake membership script answers, fails or knows no group by its switch on `/_fake`. A
+  fake membership script answers, fails or knows no group by its switch on `/_fake`. The fake roster an
+  accepted enrolment is written to is in memory: the first seeded enrolment meets nobody there, the
+  second somebody who left, the third two people to choose from. Its switch makes it say the roster
+  has changed, refuse, or lose an answer before or after the write, and _Asks the running fake
+  Publikace_ sends the calls to a `pnpm publikace:app:fake` beside it, where the accepted person then
+  shows up in _Redakce_. A
   running `pnpm portal:app:fake` started with `SOURCE_URL_ZADOSTI=http://127.0.0.1:44210` asks this
   fake for its card, and Marie Horáková is the administrator in both. `pnpm app:dev` signs in
   with the real Google, which an agent cannot drive: say so and hand that check to the user.
@@ -233,7 +239,8 @@ As Publikace's ([apps/publikace/AGENTS.md § House style](../publikace/AGENTS.md
 - An issue title is a plain English sentence about the problem; `type(scope):` belongs to commits
   and PR titles.
 - The terms are fixed: _žádost_, _účet_, _správce_ (the administrator), _člen spolku_,
-  _šéfredaktor(ka)_, and the states _Neověřená_, _Čeká_, _Založeno_, _Zamítnuto_.
+  _šéfredaktor(ka)_, and the states _Neověřená_, _Čeká_, _Založeno_, _Zamítnuto_; for an enrolment
+  _přihláška_, _zájemce_, _šéfredakce_, _soupiska_, _Přijato_, _Nepřijato_.
 
 ## Things that will bite you
 
@@ -264,6 +271,11 @@ request goes before it, since the commit deletes what it says. A mail failure ke
 request or the decision, writes `mail_failed` into the history and never rolls anything back.
 Only an e-mail to the applicant after a decision offers _Poslat znovu_; the notice to the
 administrator goes once and is never repeated.
+
+**An acceptance is Publikace's first.** The roster is written before `done_at` and before the e-mail, and
+an answer that did not come is _unanswered_, never a refusal: the enrolment keeps its mark until
+Publikace says what happened, and only a person finishes it (log 0187). A 4xx says that this call
+wrote nothing, not that an earlier one did not.
 
 **The status API is a contract.** Schůzky calls it; it is versioned, a field is never renamed in
 place, and a change to what it takes or returns is a change in the caller too. One secret per

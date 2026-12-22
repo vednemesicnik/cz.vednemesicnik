@@ -96,8 +96,7 @@ z webu časopisu (výzva _Přidejte se k redakci_ pod článkem a na stránce Re
 letáku a vyplňuje na telefonu. Redakce není spolek: členem spolku se přijetím nestává a účet na
 doméně tím nedostane.
 
-Formulář je hotový; rozhodování, zápis do soupisky a e-maily o výsledku přijdou s #1688, odkazy z webu
-s #1689.
+Odkazy z webu na formulář přijdou s #1689, do té doby web bere přihlášky ještě sám.
 
 - **Zájemce** se nepřihlašuje. Vyplní jméno, příjmení, kontaktní e-mail, telefon a případně, čemu by
   se chtěl věnovat. E-mail potvrdí kódem, jako u ostatních druhů. Telefon je povinný: šéfredakce se
