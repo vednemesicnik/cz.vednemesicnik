@@ -30,4 +30,11 @@ describe('CopyButton', () => {
     assert.match(html, /<span data-code="" data-copy-button="" class="rmxc-[^"]+">/)
     assert.match(html, /<style data-rmx-style[^>]*>[^<]*\[data-code\] > & \{[^}]*ui-monospace/)
   })
+
+  it('links the value that leads somewhere', async () => {
+    let html = await renderToString(
+      <CopyButton href="tel:+420604123456" shown="604 123 456" value="604 123 456" />,
+    )
+    assert.match(html, /<a href="tel:\+420604123456"[^>]*>604 123 456<\/a><\/span><button/)
+  })
 })

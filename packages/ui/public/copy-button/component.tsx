@@ -3,9 +3,12 @@ import { clientEntry, css, on, ref } from 'remix/component'
 import { buttonAttributes, buttonStyle } from '../button-style.ts'
 import { IconCheck } from '../icon-check/component.tsx'
 import { IconCopy } from '../icon-copy/component.tsx'
+import { Link } from '../link/component.tsx'
 import { tied } from '../typography.ts'
 
 export type CopyButtonProps = {
+  /** Where the value leads when it is a link too: `tel:` for a number, `mailto:` for an address. */
+  href?: string
   /** A link or a code, shown in a monospace face that breaks anywhere (`12c`). */
   isCode?: boolean
   /** Focused on arrival: the link of a fresh issue or a renewed one (`12c`, `02d`). */
@@ -88,7 +91,8 @@ const failedStyle = css({
 })
 
 /**
- * The design system's `CopyButton` with its value (4c4ynjih): the value as plain text and an
+ * The design system's `CopyButton` with its value (4c4ynjih): the value as plain text, or as a link
+ * where it leads somewhere, and an
  * outline button beside it, in a row that wraps. After a copy a check and _Zkopírováno_ for 2 s,
  * both states in one cell each, so the width never changes. When the clipboard refuses, the value
  * is selected and a sentence under the row says how to copy it by hand.
@@ -140,7 +144,7 @@ export const CopyButton = clientEntry(
     }
 
     return () => {
-      let { isCode = false, isFocused = false, shown, value } = handle.props
+      let { href, isCode = false, isFocused = false, shown, value } = handle.props
       let isCopied = status === 'copied'
       let isFailed = status === 'fine' || status === 'touch'
 
@@ -155,7 +159,7 @@ export const CopyButton = clientEntry(
                 }),
               ]}
             >
-              {shown}
+              {href === undefined ? shown : <Link href={href}>{shown}</Link>}
             </span>
             <button
               autofocus={isFocused ? true : undefined}
