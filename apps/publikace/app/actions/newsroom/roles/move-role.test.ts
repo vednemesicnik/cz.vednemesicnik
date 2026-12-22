@@ -138,6 +138,7 @@ describe('/newsroom/roles/:id/move', () => {
       let html = await page()
       assert.match(html, /Pořadí rolí se mezitím změnilo\./)
       assert.doesNotMatch(html, /data-changed=""/)
+      assert.match(html, new RegExp(`<li autofocus[^>]*id="role-${id}"`))
     }))
 
   it('answers a form it did not draw with 400, and moves nothing for an editor', () =>

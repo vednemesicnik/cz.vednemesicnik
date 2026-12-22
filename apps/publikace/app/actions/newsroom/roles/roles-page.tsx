@@ -107,12 +107,12 @@ function roleItems(id: string): ActionMenuItem[] {
   ]
 }
 
-function RoleRow(handle: Handle<{ isChanged: boolean; role: HeldRole }>) {
+function RoleRow(handle: Handle<{ isChanged: boolean; isFocused: boolean; role: HeldRole }>) {
   return () => {
-    let { isChanged, role } = handle.props
+    let { isChanged, isFocused, role } = handle.props
     let { holders, id, name } = role
     return (
-      <OrderRow id={roleAnchor(id)} isChanged={isChanged} isFocused={isChanged}>
+      <OrderRow id={roleAnchor(id)} isChanged={isChanged} isFocused={isFocused}>
         <OrderRowText>
           <OrderRowTitle href={routes.newsroom.roles.askEdit.href({ id })}>{name}</OrderRowTitle>
           <OrderRowDetail>{webLabelLine(role)}</OrderRowDetail>
@@ -203,6 +203,7 @@ export function RolesPage(handle: Handle<RolesPageProps>) {
                   {roles.map((role) => (
                     <RoleRow
                       isChanged={role.id === mark?.id && mark.move?.isDone !== false}
+                      isFocused={role.id === mark?.id}
                       role={role}
                     />
                   ))}
