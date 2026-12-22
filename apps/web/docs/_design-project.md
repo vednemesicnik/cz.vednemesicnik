@@ -20,10 +20,7 @@ relative to that folder unless they say otherwise; the tool wants the whole path
 The canvas loads the design system from its own copy under
 `project/ds/vednemsnkdesignsystem-4b4840/`. Components live in the design system, not in the
 canvas's pages (decided 27 Sep 2026). A component a screen needs before the system has it is drawn
-in the screen as a *candidate* and moves into the system later. **The copy is ahead of the system
-in two components:** `ChipInput` (`focus`, `createNote`, suggestions with a description) and
-`Pagination` (`noun-forms`). A refresh of the copy keeps those two blocks until the system has
-them.
+in the screen as a *candidate* and moves into the system later.
 
 ## The designer
 

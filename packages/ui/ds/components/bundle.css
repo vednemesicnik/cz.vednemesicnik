@@ -512,14 +512,20 @@
 .vdm-chipinput-wrap { position: relative; }
 .vdm-chipinput { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px; background: var(--bg-primary); border: 1px solid var(--border); border-radius: var(--radius-md); transition: border-color var(--transition-fast), box-shadow var(--transition-fast); }
 .vdm-chipinput:hover { border-color: var(--border-hover); }
-.vdm-chipinput:focus-within { border-color: var(--border-accent); box-shadow: var(--focus-shadow); }
+.vdm-chipinput:focus-within, .vdm-chipinput--focus { border-color: var(--border-accent); box-shadow: var(--focus-shadow); }
 .vdm-chipinput__input { flex: 1 1 120px; min-width: 120px; border: 0; outline: 0; background: transparent; padding: 3px 4px; font-family: inherit; font-size: var(--font-size-sm); color: var(--text-primary); }
 .vdm-chipinput__input::placeholder { color: var(--text-tertiary); }
 .vdm-listbox { list-style: none; margin: 4px 0 0; padding: 6px; background: var(--card-bg); border: 1px solid var(--border); border-radius: 10px; box-shadow: var(--shadow-lg); font-family: var(--font-family); font-size: var(--font-size-sm); display: flex; flex-direction: column; }
 .vdm-listbox__option { padding: 9px 12px; border-radius: var(--radius-md); color: var(--text-primary); cursor: pointer; }
 .vdm-listbox__option:hover, .vdm-listbox__option--active { background: var(--bg-tertiary); }
 .vdm-listbox__option--create { color: var(--link-strong); }
+/* Second line of the create option: what happens after save */
+.vdm-listbox__create-note { display: block; margin-top: 2px; font-size: var(--font-size-xs); line-height: 1.4; color: var(--text-secondary); }
 .vdm-listbox__empty { padding: 9px 12px; color: var(--text-tertiary); }
+/* Option with an avatar and a note, e.g. an author and the role */
+.vdm-listbox__option--rich { display: flex; align-items: center; gap: 10px; padding-top: 7px; padding-bottom: 7px; }
+.vdm-listbox__label { flex: 1; min-width: 0; }
+.vdm-listbox__note { font-size: var(--font-size-xs); color: var(--text-secondary); }
 
 /* ---------- Action menu "⋯" ---------- */
 .vdm-actionmenu { position: relative; display: inline-flex; vertical-align: middle; }
@@ -1813,18 +1819,45 @@ a.vdm-dashcard:focus-visible { outline: none; box-shadow: var(--focus-shadow); }
 
 /* ---------- Repeated fields ----------
    A list of the same fields a person adds to and takes from in an unsent
-   form: account numbers, authors, dates. An item is a .vdm-field, or a
-   __item--card when it holds more fields. __head carries the item's
-   numbered name at the start and Odebrat (Button ghost sm, neutral: nothing
-   saved is lost) at the end, so the input keeps the whole width, 350px on a
-   390px phone; with the only item that must stay there is no Odebrat. __add
-   (Button outline sm) stands under the last item, and at the limit a
-   .vdm-field__hint with the limit stands in its place. Focus after adding
-   goes to the new item's first field, after removing to the item that took
-   its place, else to the last one. Rozhodnuto 21. 12. 2026. */
+   form, in one of three forms. One field an item (account numbers): a
+   .vdm-field. More fields, each item read on its own (authors): an
+   __item--card. More values, compared between the items down a column
+   (proposed dates and who is free): --rows, below.
+   __head carries the item's numbered name at the start and Odebrat (Button
+   ghost sm, neutral: nothing saved is lost) at the end, so the input keeps
+   the whole width, 350px on a 390px phone. The only item that must stay has
+   no Odebrat, in every form. __add (Button outline sm) stands under the last
+   item, and at the limit a .vdm-field__hint with the limit stands in its
+   place. Focus after adding goes to the new item's first field, after
+   removing to the item that took its place, else to the last one.
+   Rozhodnuto 21. 12. 2026, --rows 22. 12. 2026. */
 .vdm-repeat { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 .vdm-repeat__item--card { display: flex; flex-direction: column; gap: 12px; min-width: 0; padding: 14px; border: 1px solid var(--border); border-radius: var(--radius-lg); }
 .vdm-repeat__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 32px; }
 .vdm-repeat__head > :first-child { min-width: 0; overflow-wrap: anywhere; }
 .vdm-repeat__head > .vdm-btn { flex: none; }
 .vdm-repeat__add { align-self: flex-start; }
+/* --rows: every item on the same tracks, their names once above them in
+   __columns, a hairline over each row. The list sets its tracks in
+   --vdm-repeat-columns and --vdm-repeat-columns-narrow; the last track, 44px
+   for the cross (__remove, IconX 16px, the item in its aria-label), is always
+   there, so the fields stand still when the only row has no cross. __fact is
+   what the page says of the row beside its fields, __more a line under the
+   whole row. Under 635px of the list's own width, where the longest __fact
+   (263px) no longer fits beside the fields, it goes under them. */
+.vdm-repeat--rows { container: vdm-repeat / inline-size; gap: 12px; }
+.vdm-repeat__rows { display: grid; grid-template-columns: var(--vdm-repeat-columns) 44px; column-gap: 8px; min-width: 0; }
+.vdm-repeat__columns, .vdm-repeat__row { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: start; }
+.vdm-repeat__columns { padding-bottom: 6px; font-family: var(--font-family); font-size: var(--font-size-xs); font-weight: var(--font-weight-medium); color: var(--text-secondary); }
+.vdm-repeat__row { row-gap: 8px; padding-block: 6px; border-top: 1px solid var(--border); }
+.vdm-repeat__row > * { min-width: 0; }
+.vdm-repeat__row .vdm-field__input { box-sizing: border-box; width: 100%; min-width: 0; height: 44px; }
+.vdm-repeat__row > .vdm-repeat__fact { display: grid; align-items: center; min-height: 44px; }
+.vdm-repeat__more { grid-column: 1 / -1; }
+.vdm-btn.vdm-repeat__remove { grid-column: -2 / -1; grid-row: 1; box-sizing: border-box; width: 44px; height: 44px; padding: 0; }
+@container vdm-repeat (width < 635px) {
+  .vdm-repeat__rows { grid-template-columns: var(--vdm-repeat-columns-narrow) 44px; }
+  .vdm-repeat__row { padding-block: 14px; }
+  .vdm-repeat__row > .vdm-repeat__fact { grid-column: 1 / -1; min-height: 32px; }
+  .vdm-repeat__columns > .vdm-repeat__fact { display: none; }
+}
