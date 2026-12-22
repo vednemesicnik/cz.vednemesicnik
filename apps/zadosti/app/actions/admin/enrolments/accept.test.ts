@@ -345,20 +345,21 @@ describe('an acceptance Publikace did not confirm', () => {
 })
 
 describe('two decisions at once', () => {
-  it('accepts once, and tells whoever came second that it is decided', () =>
-    meeting(
+  it('accepts once, and tells whoever came second that it is decided', () => {
+    let asked = Promise.withResolvers<void>()
+    return meeting(
       [],
       async ({ browser, fake, id, zadosti }) => {
         let page = await (await browser.get(enrolments.askAccept.href({ id }))).text()
         let _csrf = await browser.csrfToken(enrolments.askAccept.href({ id }))
         let fields = { ...formOf(page), _csrf, role: roleId(page, EDITOR) }
-        let answers = await Promise.all([
-          browser.post(enrolments.accept.href({ id }), fields),
-          browser.post(enrolments.refuse.href({ id }), {
-            _csrf,
-            reason: 'Je nás dost.',
-          }),
-        ])
+        let acceptance = browser.post(enrolments.accept.href({ id }), fields)
+        await asked.promise
+        let refusal = browser.post(enrolments.refuse.href({ id }), {
+          _csrf,
+          reason: 'Je nás dost.',
+        })
+        let answers = await Promise.all([acceptance, refusal])
         assert.deepEqual(
           answers.map(({ status }) => status),
           [303, 303],
@@ -373,9 +374,11 @@ describe('two decisions at once', () => {
       (roster) => ({
         ...roster,
         async accept(question) {
+          asked.resolve()
           await new Promise((resolve) => setTimeout(resolve, 100))
           return roster.accept(question)
         },
       }),
-    ))
+    )
+  })
 })
