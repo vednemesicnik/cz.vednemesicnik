@@ -41,6 +41,7 @@ import {
 } from './test-app.server.ts'
 import { seedApproval, seedClauseReply } from './seed-approval.server.ts'
 import { LATER_CONTACTS_CSV, ROLES_CSV, seedRoster } from './seed-roster.server.ts'
+import { seedSuggestions } from './seed-suggestions.server.ts'
 
 /*
  * The app on the fake Drive, the fake Mailer and a `:memory:` database, for trying the pages in a
@@ -416,6 +417,7 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
             <a href="${CONTROLS_PATH}/roster/roles.csv">Role.csv</a>.
           </p>
           <p>
+            ${button('/roster/suggest', 'Send from unknown addresses')}
             ${button('/roster/empty', 'Empty the roster')}
             ${button('/roster/empty', 'Empty it with the roles', { roles: 'too' })}
           </p>
@@ -790,6 +792,9 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
         if (typeof fileId !== 'string') return new Response('No file', { status: 400 })
         if (path === '/doc/edit') app.drive.reviseDoc(fileId, now())
         else app.drive.touch(fileId, now())
+        return backToControls()
+      case '/roster/suggest':
+        await seedSuggestions(app, issueId)
         return backToControls()
       /* The people and their details go with the rows they belong to; the roles only when asked. */
       case '/roster/empty':

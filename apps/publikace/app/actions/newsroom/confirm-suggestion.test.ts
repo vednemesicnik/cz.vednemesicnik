@@ -1,0 +1,100 @@
+import * as assert from '@vednemesicnik/server-kit/assert.ts'
+import { describe, it } from 'remix/test'
+
+import { now } from '../../domain/time.ts'
+import { seedArticle, seedBatch } from '../../test-app.server.ts'
+import {
+  suggestedPage,
+  SUGGESTED_LIST,
+  suggestionIdOf,
+  withSuggestions,
+} from './suggestion-test-setting.ts'
+
+const ANNA = { email: 'anna.vesela@external.test', name: 'Anna Veselá' }
+
+/** The names of the roles the form has checked. */
+function checkedCount(html: string): number {
+  return (html.match(/<input[^>]*>/g) ?? []).filter(
+    (input) => input.includes('name="role"') && /\schecked\b/.test(input),
+  ).length
+}
+
+describe('/newsroom/suggestions/:id/add', () => {
+  it('proposes the writer’s role for an article and adds the person as the form was sent', () =>
+    withSuggestions(async ({ app, browser, issueId, roster, store }) => {
+      await seedArticle(app, issueId, 'Město', { at: now(), authors: [ANNA] })
+      let path = `/newsroom/suggestions/${await suggestionIdOf(store, ANNA.email)}/add?state=suggested`
+      let form = await suggestedPage(browser, path)
+      assert.match(form, /value="Anna Veselá"/)
+      assert.match(form, /Zařazením jméno zveřejníte\./)
+      assert.match(form, /<input[^>]*name="email"[^>]*type="hidden"/)
+      assert.equal(checkedCount(form), 1)
+      let roles = await roster.listRoles()
+      let writer = roles.find(({ name }) => name === 'Redaktorka/redaktor')!
+      let editor = roles.find(({ name }) => name === 'Korektorka/korektor')!
+      let checked = (form.match(/<input[^>]*>/g) ?? []).find((input) => /\schecked\b/.test(input))
+      assert.match(checked ?? '', new RegExp(writer.id))
+
+      let fields = new URLSearchParams({ joinedOn: '', name: 'Anna Veselá Nová', role: editor.id })
+      fields.append('email', ANNA.email)
+      let answer = await browser.post(path, fields, path)
+      assert.equal(answer.headers.get('Location'), SUGGESTED_LIST)
+      let person = (await roster.listPeople()).find(({ emails }) => emails.includes(ANNA.email))
+      assert.equal(person?.name, 'Anna Veselá Nová')
+      assert.equal(person?.isInNewsroom, true)
+      assert.deepEqual(
+        person?.roles.map(({ name }) => name),
+        ['Korektorka/korektor'],
+      )
+      let list = await suggestedPage(browser)
+      assert.match(list, /Žádný návrh nečeká/)
+      assert.match(list, /Anna Veselá Nová/)
+    }))
+
+  it('chooses no role for artworks and says so', () =>
+    withSuggestions(async ({ app, browser, issueId, store }) => {
+      let article = await seedArticle(app, issueId, 'Město', { at: now() })
+      await seedBatch(app, article, issueId, { at: now(), provider: ANNA })
+      let id = await suggestionIdOf(store, ANNA.email)
+      let form = await suggestedPage(browser, `/newsroom/suggestions/${id}/add`)
+      assert.equal(checkedCount(form), 0)
+      assert.match(form, /Podle obrazových děl se role nepozná, vyberte ji\./)
+    }))
+
+  it('answers a wrong field in the form', () =>
+    withSuggestions(async ({ app, browser, issueId, store }) => {
+      await seedArticle(app, issueId, 'Město', { at: now(), authors: [ANNA] })
+      let path = `/newsroom/suggestions/${await suggestionIdOf(store, ANNA.email)}/add`
+      let answer = await browser.post(path, { email: ANNA.email, joinedOn: '', name: '' }, path)
+      assert.equal(answer.status, 400)
+      assert.match(await answer.text(), /Opravte/)
+      assert.equal(await store.count(now()), 1)
+    }))
+
+  it('says whose the address is when another editor was first, and adds nobody', () =>
+    withSuggestions(async ({ app, browser, issueId, roster, store }) => {
+      await seedArticle(app, issueId, 'Město', { at: now(), authors: [ANNA] })
+      let path = `/newsroom/suggestions/${await suggestionIdOf(store, ANNA.email)}/add?state=suggested`
+      await browser.get(path)
+      let eva = (await roster.listPeople()).find(({ name }) => name === 'Eva Adamová')!
+      let by = { email: 'marie@vednemesicnik.test', name: 'Marie Horáková' }
+      await store.assign({ at: now(), by, email: ANNA.email, personId: eva.id })
+
+      let fields = { email: ANNA.email, joinedOn: '', name: ANNA.name }
+      await browser.post(path, fields, SUGGESTED_LIST)
+      let html = await suggestedPage(browser)
+      assert.match(html, /Adresa už v soupisce je, má ji Eva Adamová\. Vaše změny se neuložily\./)
+      assert.equal(
+        (await roster.listPeople()).some(({ name }) => name === ANNA.name),
+        false,
+      )
+
+      assert.equal((await browser.get(path)).status, 303)
+      assert.match(await suggestedPage(browser), /Návrh už tu není\./)
+    }))
+
+  it('does not exist under an address that names no contribution', () =>
+    withSuggestions(async ({ browser }) => {
+      assert.equal((await browser.get('/newsroom/suggestions/anna/add')).status, 404)
+    }))
+})

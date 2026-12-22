@@ -1442,7 +1442,7 @@ function GroupRow(handle: Handle<{ group: GroupRowView }>) {
       items.push(...(items.length > 0 ? [{ isSeparator: true as const }] : []), ...block)
     }
     return (
-      <ChangeTint isChanged={group.isChanged}>
+      <ChangeTint id={`group-${group.id}`} isChanged={group.isChanged}>
         <div mix={linkRowStyle}>
           <div mix={linkBodyStyle}>
             <span mix={linkLabelStyle}>

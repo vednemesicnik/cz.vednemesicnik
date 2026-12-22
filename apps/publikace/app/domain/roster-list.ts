@@ -2,7 +2,7 @@
 
 import { inPrague } from '@vednemesicnik/server-kit/prague-time.ts'
 import { NBSP, tied } from '@vednemesicnik/ui/public/typography.ts'
-import { isOnWeb, type RosterPerson, type RosterState } from './roster.ts'
+import { isOnWeb, type RosterFilter, type RosterPerson, type RosterState } from './roster.ts'
 import { formatDate, now } from './time.ts'
 
 export const ROSTER_TITLE = 'Redakce'
@@ -80,37 +80,66 @@ export function offWebNote(person: Pick<RosterPerson, 'isInNewsroom' | 'roles'>)
     : tied`Jména lidí mimo redakci se na webu nezveřejňují.`
 }
 
-/** What stands in place of the rows, and where its button leads. */
-export type EmptyRoster = {
-  action: 'add' | 'clear-search' | 'import' | 'settings' | 'show-former' | 'show-newsroom'
+/** The three filters in their order, and what each is called. */
+export const FILTERS: readonly RosterFilter[] = ['newsroom', 'former', 'suggested']
+export const FILTER_LABELS: Record<RosterFilter, string> = { ...STATE_LABELS, suggested: 'Návrhy' }
+
+export type EmptyRosterAction = {
+  action:
+    | 'add'
+    | 'clear-search'
+    | 'import'
+    | 'settings'
+    | 'show-former'
+    | 'show-newsroom'
+    | 'show-suggested'
   label: string
+}
+
+/** What stands in place of the rows, and where its buttons lead. */
+export type EmptyRoster = {
+  actions: readonly EmptyRosterAction[]
   text: string | null
   title: string
 }
 
 /** `1 člověk`, `2 lidé`, `5 lidí`. */
-function peopleCount(count: number): string {
+export function peopleCount(count: number): string {
   if (count === 1) return `1${NBSP}člověk`
   return `${count}${NBSP}${count < 5 ? 'lidé' : 'lidí'}`
 }
 
-const SHOW: Record<RosterState, Pick<EmptyRoster, 'action' | 'label'>> = {
+/** `1 návrh`, `2 návrhy`, `5 návrhů`. */
+function suggestionCount(count: number): string {
+  if (count === 1) return `1${NBSP}návrh`
+  return `${count}${NBSP}${count < 5 ? 'návrhy' : 'návrhů'}`
+}
+
+const SHOW: Record<RosterFilter, EmptyRosterAction> = {
   former: { action: 'show-former', label: 'Zobrazit mimo redakci' },
   newsroom: { action: 'show-newsroom', label: tied`Zobrazit v redakci` },
+  suggested: { action: 'show-suggested', label: 'Zobrazit návrhy' },
 }
+
+/** Each filter as a sentence opens with it. */
+const AMONG: Record<RosterFilter, string> = { ...STATE_LABELS, suggested: 'Mezi návrhy' }
 
 /** Nobody on the roster at all: the import comes first, since it brings the roles too (`16c`). */
 export function emptyRoster({
   hasRoles,
+  hasSuggestions,
   isAdmin,
 }: {
   hasRoles: boolean
+  hasSuggestions: boolean
   isAdmin: boolean
 }): EmptyRoster {
   if (hasRoles) {
     return {
-      action: 'add',
-      label: ADD_PERSON_LABEL,
+      actions: [
+        { action: 'add', label: ADD_PERSON_LABEL },
+        ...(hasSuggestions ? [SHOW.suggested] : []),
+      ],
       text: null,
       title: tied`V soupisce nikdo není`,
     }
@@ -118,49 +147,72 @@ export function emptyRoster({
   let title = tied`V soupisce zatím nikdo není`
   return isAdmin
     ? {
-        action: 'import',
-        label: IMPORT_PEOPLE_LABEL,
+        actions: [{ action: 'import', label: IMPORT_PEOPLE_LABEL }],
         text: tied`Převeďte lidi z tabulky redakce. Převodem získáte i seznam rolí, který potřebujete k přidání člověka.`,
         title,
       }
     : {
-        action: 'settings',
-        label: 'Zobrazit správce',
+        actions: [{ action: 'settings', label: 'Zobrazit správce' }],
         text: tied`Požádejte správce o převod lidí z tabulky redakce. Pak tu budete moct lidi přidávat a upravovat.`,
         title,
       }
 }
 
-/** A filter with nobody to show, with or without a search, though the roster has people (`16c`). */
+/** A filter with nobody to show, with or without a search (`16c`, `16n`). */
 export function emptyFilter(
-  state: RosterState,
+  filter: RosterFilter,
   query: string,
-  counts: Record<RosterState, number>,
+  counts: Record<RosterFilter, number>,
 ): EmptyRoster {
-  let other: RosterState = state === 'newsroom' ? 'former' : 'newsroom'
-  let count = counts[other]
-  if (query !== '' && count === 0) {
+  if (query !== '') return emptySearch(filter, query, counts)
+  if (filter === 'suggested') {
     return {
-      action: 'clear-search',
-      label: 'Zrušit hledání',
+      actions: [],
+      text: tied`Objeví se tu každý, kdo pošle článek nebo obrazová díla a jeho adresa v soupisce není.`,
+      title: 'Žádný návrh nečeká',
+    }
+  }
+  let other: RosterState = filter === 'newsroom' ? 'former' : 'newsroom'
+  let count = counts[other]
+  let verb = isFew(count) ? 'jsou' : 'je'
+  return {
+    actions: [SHOW[other]],
+    text: filter === 'newsroom' ? tied`Mimo redakci ${verb} ${peopleCount(count)}.` : null,
+    title: `${STATE_LABELS[filter]} nikdo není`,
+  }
+}
+
+/** Whom the search finds elsewhere, a sentence and a button for each filter that has somebody. */
+function emptySearch(
+  filter: RosterFilter,
+  query: string,
+  counts: Record<RosterFilter, number>,
+): EmptyRoster {
+  let others = FILTERS.filter((other) => other !== filter && counts[other] > 0)
+  if (others.length === 0) {
+    return {
+      actions: [{ action: 'clear-search', label: 'Zrušit hledání' }],
       text: tied`Hledání „${query}“ neodpovídá žádné jméno, e-mail ani role.`,
       title: tied`Nikdo takový v soupisce není`,
     }
   }
-  if (query !== '') {
-    let verb = count >= 2 && count <= 4 ? 'odpovídají' : 'odpovídá'
-    return {
-      ...SHOW[other],
-      text: tied`${STATE_LABELS[other]} ${verb} hledání „${query}“ ${peopleCount(count)}.`,
-      title: `${STATE_LABELS[state]} nikdo takový není`,
-    }
-  }
-  let verb = count >= 2 && count <= 4 ? 'jsou' : 'je'
+  let sentences = others.map((other, index) => {
+    let count = counts[other]
+    let verb = isFew(count) ? 'odpovídají' : 'odpovídá'
+    let counted = other === 'suggested' ? suggestionCount(count) : peopleCount(count)
+    return index === 0
+      ? tied`${AMONG[other]} ${verb} hledání „${query}“ ${counted}.`
+      : `${AMONG[other]} ${verb} ${counted}.`
+  })
   return {
-    ...SHOW[other],
-    text: state === 'newsroom' ? tied`Mimo redakci ${verb} ${peopleCount(count)}.` : null,
-    title: `${STATE_LABELS[state]} nikdo není`,
+    actions: others.map((other) => SHOW[other]),
+    text: sentences.join(' '),
+    title: `${AMONG[filter]} nikdo takový není`,
   }
+}
+
+function isFew(count: number): boolean {
+  return count >= 2 && count <= 4
 }
 
 const SHOWN_SOON = tied`Jméno se na webu zobrazí do hodiny.`

@@ -31,7 +31,8 @@ export type RosterPerson = {
 
 const CZECH = new Intl.Collator('cs')
 
-function lastWord(name: string): string {
+/** The surname, by which the list is in order. */
+export function lastWord(name: string): string {
   return name.slice(name.lastIndexOf(' ') + 1)
 }
 
@@ -79,8 +80,11 @@ export function sharedEmail(
   return one.emails.find((email) => other.emails.includes(email)) ?? null
 }
 
-/** The two filters of the list, `?state=former` for the second. */
+/** A person's state: the list's filter, `?state=former` for the second. */
 export type RosterState = 'former' | 'newsroom'
+
+/** What the list can show: the people in one state, or the proposals (`16l`). */
+export type RosterFilter = RosterState | 'suggested'
 
 export function stateOf(person: Pick<RosterPerson, 'isInNewsroom'>): RosterState {
   return person.isInNewsroom ? 'newsroom' : 'former'
@@ -97,10 +101,10 @@ export type RosterView = {
   shown: RosterPerson[]
 }
 
-/** The list as one filter and one search show it. */
+/** The list as one filter and one search show it, with nobody for the proposals. */
 export function viewRoster(
   people: readonly RosterPerson[],
-  { query, state }: { query: string; state: RosterState },
+  { query, state }: { query: string; state: RosterFilter },
 ): RosterView {
   let found = people.filter((person) => isFoundBy(person, query))
   let shown = found.filter((person) => stateOf(person) === state).toSorted(byLastWord)

@@ -4,9 +4,16 @@ import { describe, it } from 'remix/test'
 
 import { appOrigin, type Environment } from '../../../auth/environment.server.ts'
 import { createRosterStore } from '../../../data/roster.server.ts'
+import { createSuggestionStore } from '../../../data/suggestions.server.ts'
 import { now } from '../../../domain/time.ts'
 import { seedRoster } from '../../../seed-roster.server.ts'
-import { createTestApp, TEST_ENVIRONMENT, type TestApp } from '../../../test-app.server.ts'
+import {
+  createTestApp,
+  seedArticle,
+  seedIssue,
+  TEST_ENVIRONMENT,
+  type TestApp,
+} from '../../../test-app.server.ts'
 import { ROSTER_ANSWERS_PER_HOUR, ROSTER_BODY_LIMIT, type RosterAnswer } from './roster.ts'
 
 const SECRET = 'web-secret-of-at-least-thirty-two-characters'
@@ -86,6 +93,29 @@ describe('the answer to the web (POST /api/v1/web/roster)', () => {
       }
       assert.equal(text.includes('@'), false)
       assert.equal(/\d{4}-\d{2}-\d{2}/.test(text), false)
+    })
+  })
+
+  it('has nobody who is only proposed until an editor-in-chief confirms them', async () => {
+    await withRoster(async (app) => {
+      let anna = { email: 'anna.vesela@external.test', name: 'Anna Veselá' }
+      await seedArticle(app, await seedIssue(app), 'Město', { at: now(), authors: [anna] })
+      let suggestions = createSuggestionStore(app.database)
+      assert.equal(await suggestions.count(now()), 1)
+      let isOnWeb = async () => {
+        let answer = (await (await ask(app)).json()) as RosterAnswer
+        return answer.people.some(({ name }) => name === anna.name)
+      }
+      assert.equal(await isOnWeb(), false)
+
+      let [role] = await createRosterStore(app.database).listRoles()
+      await suggestions.confirm({
+        at: now(),
+        by: { email: 'marie@vednemesicnik.test', name: 'Marie Horáková' },
+        email: anna.email,
+        person: { emails: [anna.email], joinedOn: null, name: anna.name, roleIds: [role!.id] },
+      })
+      assert.equal(await isOnWeb(), true)
     })
   })
 

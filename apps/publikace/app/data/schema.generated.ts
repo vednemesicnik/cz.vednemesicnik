@@ -476,6 +476,18 @@ export const recordRewrites = table({
 
 export type RecordRewritesRow = TableRow<typeof recordRewrites>
 
+export const rosterDismissals = table({
+  name: 'roster_dismissals',
+  columns: {
+    id: column.text(),
+    email: column.text(),
+    contribution: column.enum(['article', 'artworks'] as const),
+    dismissed_at: column.text(),
+  },
+})
+
+export type RosterDismissalsRow = TableRow<typeof rosterDismissals>
+
 export const rosterEmails = table({
   name: 'roster_emails',
   columns: {

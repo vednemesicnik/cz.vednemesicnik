@@ -3,6 +3,7 @@ import { describe, it } from 'remix/test'
 
 import {
   emptyFilter,
+  type EmptyRoster,
   emptyRoster,
   lastChangeLine,
   offWebNote,
@@ -13,21 +14,30 @@ function plain(text: string | null): string | null {
   return text === null ? null : text.replaceAll('\u00a0', ' ')
 }
 
+function actionsOf({ actions }: EmptyRoster): string[] {
+  return actions.map(({ action }) => action)
+}
+
 describe('an empty roster', () => {
   it('leads an administrator to the import, others to the administrators', () => {
-    assert.equal(emptyRoster({ hasRoles: false, isAdmin: true }).action, 'import')
-    assert.equal(emptyRoster({ hasRoles: false, isAdmin: false }).action, 'settings')
+    let actions = (isAdmin: boolean) =>
+      actionsOf(emptyRoster({ hasRoles: false, hasSuggestions: false, isAdmin }))
+    assert.deepEqual(actions(true), ['import'])
+    assert.deepEqual(actions(false), ['settings'])
   })
 
-  it('leads everybody to the form once the roles are there', () => {
-    assert.equal(emptyRoster({ hasRoles: true, isAdmin: false }).action, 'add')
+  it('leads everybody to the form once the roles are there, and to whoever is proposed', () => {
+    let actions = (hasSuggestions: boolean) =>
+      actionsOf(emptyRoster({ hasRoles: true, hasSuggestions, isAdmin: false }))
+    assert.deepEqual(actions(false), ['add'])
+    assert.deepEqual(actions(true), ['add', 'show-suggested'])
   })
 })
 
 describe('an empty filter', () => {
   it('says how many the search finds in the other one', () => {
     let texts = [1, 2, 4, 5].map((former) =>
-      plain(emptyFilter('newsroom', 'černá', { former, newsroom: 0 }).text),
+      plain(emptyFilter('newsroom', 'černá', { former, newsroom: 0, suggested: 0 }).text),
     )
     assert.deepEqual(texts, [
       'Mimo redakci odpovídá hledání „černá“ 1 člověk.',
@@ -36,22 +46,44 @@ describe('an empty filter', () => {
       'Mimo redakci odpovídá hledání „černá“ 5 lidí.',
     ])
     assert.equal(
-      plain(emptyFilter('former', 'eva', { former: 0, newsroom: 1 }).text),
+      plain(emptyFilter('former', 'eva', { former: 0, newsroom: 1, suggested: 0 }).text),
       'V redakci odpovídá hledání „eva“ 1 člověk.',
     )
   })
 
+  it('says of every other filter the search has somebody in, in their order', () => {
+    let empty = emptyFilter('former', 'nová', { former: 0, newsroom: 1, suggested: 3 })
+    assert.equal(plain(empty.title), 'Mimo redakci nikdo takový není')
+    assert.equal(
+      plain(empty.text),
+      'V redakci odpovídá hledání „nová“ 1 člověk. Mezi návrhy odpovídají 3 návrhy.',
+    )
+    assert.deepEqual(actionsOf(empty), ['show-newsroom', 'show-suggested'])
+
+    let alone = emptyFilter('newsroom', 'nová', { former: 0, newsroom: 0, suggested: 5 })
+    assert.equal(plain(alone.text), 'Mezi návrhy odpovídá hledání „nová“ 5 návrhů.')
+    let suggested = emptyFilter('suggested', 'nová', { former: 2, newsroom: 0, suggested: 0 })
+    assert.equal(plain(suggested.title), 'Mezi návrhy nikdo takový není')
+    assert.deepEqual(actionsOf(suggested), ['show-former'])
+  })
+
+  it('says who will be proposed when nobody is', () => {
+    let empty = emptyFilter('suggested', '', { former: 4, newsroom: 7, suggested: 0 })
+    assert.equal(empty.title, 'Žádný návrh nečeká')
+    assert.deepEqual(empty.actions, [])
+  })
+
   it('offers to drop a search that finds nobody', () => {
-    let empty = emptyFilter('former', 'xyz', { former: 0, newsroom: 0 })
-    assert.equal(empty.action, 'clear-search')
+    let empty = emptyFilter('former', 'xyz', { former: 0, newsroom: 0, suggested: 0 })
+    assert.deepEqual(actionsOf(empty), ['clear-search'])
     assert.equal(plain(empty.title), 'Nikdo takový v soupisce není')
   })
 
   it('leads to the other one without a search', () => {
-    let empty = emptyFilter('newsroom', '', { former: 150, newsroom: 0 })
+    let empty = emptyFilter('newsroom', '', { former: 150, newsroom: 0, suggested: 3 })
     assert.equal(plain(empty.title), 'V redakci nikdo není')
     assert.equal(plain(empty.text), 'Mimo redakci je 150 lidí.')
-    assert.equal(empty.action, 'show-former')
+    assert.deepEqual(actionsOf(empty), ['show-former'])
   })
 })
 

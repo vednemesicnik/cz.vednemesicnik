@@ -37,6 +37,7 @@ import { cleanUpAbandonedArtworks } from './drive/artworks-setup.server.ts'
 import { cleanUpAbandonedGroups, groupSetupOf } from './drive/group-setup.server.ts'
 import { startRecordQueue } from './drive/record-queue.server.ts'
 import { errorWay } from './error-way.ts'
+import { startDismissalSweep } from './jobs/dismissal-sweep.server.ts'
 import { settleBeforeClosing } from '@vednemesicnik/server-kit/closing.server.ts'
 import { eraseDeletedRows, oneAtATime } from '@vednemesicnik/server-kit/database.server.ts'
 import { answerWithErrorPages } from '@vednemesicnik/server-kit/error-pages.server.tsx'
@@ -159,6 +160,7 @@ export async function createPublikace(
      * that keeps nothing alive and holds no request: a sheet that does not answer only delays them.
      */
     let recordQueue = startRecordQueue(createRecordQueue(setup))
+    let dismissalSweep = startDismissalSweep(base)
 
     let openAssets = assets
     let closing: Promise<void> | null = null
@@ -167,6 +169,7 @@ export async function createPublikace(
       close() {
         closing ??= Promise.all([
           recordQueue.stop(),
+          dismissalSweep.stop(),
           settleBeforeClosing([accessRechecks.idle(), portalAnswers.idle()]),
         ]).then(async () => {
           await Promise.allSettled([openAssets.close(), database.close()])

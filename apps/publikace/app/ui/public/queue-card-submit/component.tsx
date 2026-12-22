@@ -6,10 +6,10 @@ import { OWN_WAIT_MARK, WAIT_DELAY_MS, watchOwnWaitEnd } from '@vednemesicnik/ui
 import { WaitLine } from '@vednemesicnik/ui/public/wait-line/component.tsx'
 
 export type QueueCardSubmitProps = {
-  /** The card's anchor: the button is described by `reply-{anchor}-about`, which says which reply. */
-  anchor: string
+  /** The id of what the card is about, its `QueueItemHead`'s, which describes the button. */
+  aboutId: string
   children: RemixNode
-  /** `solid` for _Je to souhlas_, `ghost` for _Vrátit_. */
+  /** `solid` for the card's main action, `ghost` for _Vrátit_ and _Nezařazovat_. */
   variant: 'ghost' | 'solid'
 }
 
@@ -26,11 +26,12 @@ const WAITLINE_CLIP = {
 } as const
 
 /**
- * The submit of a decision on a card of _Ke kontrole_, _Je to souhlas_ or _Vrátit_ (`13b`). Only
- * the card changes, so after a moment its form waits with the system's line along the card's top
- * edge, and the window line stays away (`32d`). It ends at `reloadComplete`, or as soon as another
- * page change replaces the write. The button stays as it is: a second click on it is dropped by the
- * page change's wait (`32b`).
+ * The submit of a decision on a card of a queue, _Je to souhlas_ or _Vrátit_ in _Ke kontrole_
+ * (`13b`), _Nezařazovat_ among the proposals for the roster (`16r`). Only the card changes, so
+ * after a moment its form waits with the system's line along the card's top edge, and the window
+ * line stays away (`32d`). It ends at `reloadComplete`, or as soon as another page change replaces
+ * the write. The button stays as it is: a second click on it is dropped by the page change's wait
+ * (`32b`).
  *
  * Without the browser runtime it is an ordinary submit.
  */
@@ -53,7 +54,7 @@ export const QueueCardSubmit = clientEntry(
     })
 
     return () => {
-      let { anchor, children, variant } = handle.props
+      let { aboutId, children, variant } = handle.props
 
       /* The line's containing block is the card itself, `QueueItem`, positioned; nothing between
          it and this button is. */
@@ -65,7 +66,7 @@ export const QueueCardSubmit = clientEntry(
             </span>
           ) : null}
           <Button
-            aria-describedby={`reply-${anchor}-about`}
+            aria-describedby={aboutId}
             mix={ref((node, signal) => {
               form = (node as HTMLButtonElement).form
               form?.addEventListener(

@@ -1,0 +1,74 @@
+import * as assert from '@vednemesicnik/server-kit/assert.ts'
+import { describe, it } from 'remix/test'
+
+import { now } from '../../domain/time.ts'
+import { seedArticle } from '../../test-app.server.ts'
+import {
+  SUGGESTED_LIST,
+  suggestedPage,
+  suggestionIdOf,
+  undoOf,
+  withSuggestions,
+} from './suggestion-test-setting.ts'
+
+const ANNA = { email: 'anna.vesela@external.test', name: 'Anna Veselá' }
+const FIELDS = { email: ANNA.email, kind: 'article' }
+
+describe('POST /newsroom/suggestions/:id/dismiss', () => {
+  it('keeps the card for one load, counts it no more and does not ask again', () =>
+    withSuggestions(async ({ app, browser, issueId, store }) => {
+      await seedArticle(app, issueId, 'Město', { at: now(), authors: [ANNA] })
+      let path = `/newsroom/suggestions/${await suggestionIdOf(store, ANNA.email)}/dismiss?state=suggested`
+      let answer = await browser.post(path, FIELDS, SUGGESTED_LIST)
+      assert.equal(answer.headers.get('Location'), SUGGESTED_LIST)
+
+      let html = await suggestedPage(browser)
+      assert.match(html, /Nezařazeno/)
+      assert.match(html, /Anna Veselá zůstane mimo soupisku\. Další článek/)
+      assert.doesNotMatch(html, />Redakce<span/)
+      assert.doesNotMatch(html, /Nezařazovat/)
+
+      await seedArticle(app, issueId, 'Druhý článek', { at: now(), authors: [ANNA] })
+      assert.match(await suggestedPage(browser), /Žádný návrh nečeká/)
+    }))
+
+  it('takes the dismissal back, and says when there is nothing to bring back', () =>
+    withSuggestions(async ({ app, browser, issueId, store }) => {
+      await seedArticle(app, issueId, 'Město', { at: now(), authors: [ANNA] })
+      let path = `/newsroom/suggestions/${await suggestionIdOf(store, ANNA.email)}/dismiss?state=suggested`
+      await browser.post(path, FIELDS, SUGGESTED_LIST)
+      let undo = undoOf(await suggestedPage(browser))
+      await browser.post(undo, {}, SUGGESTED_LIST)
+      let html = await suggestedPage(browser)
+      assert.match(html, /Návrh je zpátky\./)
+      assert.match(html, /Nezařazovat/)
+
+      let by = { email: 'marie@vednemesicnik.test', name: 'Marie Horáková' }
+      let person = { emails: [ANNA.email], joinedOn: null, name: ANNA.name, roleIds: [] }
+      await store.confirm({ at: now(), by, email: ANNA.email, person })
+      await browser.post(undo, {}, SUGGESTED_LIST)
+      assert.match(await suggestedPage(browser), /Návrh už tu není\./)
+    }))
+
+  it('offers no undo of what somebody else dismissed first', () =>
+    withSuggestions(async ({ app, browser, issueId, store }) => {
+      await seedArticle(app, issueId, 'Město', { at: now(), authors: [ANNA] })
+      let path = `/newsroom/suggestions/${await suggestionIdOf(store, ANNA.email)}/dismiss?state=suggested`
+      await browser.get(SUGGESTED_LIST)
+      await store.dismiss({ at: now(), email: ANNA.email, kinds: ['article'] })
+      await browser.post(path, FIELDS, SUGGESTED_LIST)
+      let html = await suggestedPage(browser)
+      assert.match(html, /Anna Veselá zůstane mimo soupisku\./)
+      assert.doesNotMatch(html, /undo=/)
+    }))
+
+  it('is an editor-in-chief’s only', () =>
+    withSuggestions(async ({ app, issueId, store }) => {
+      await seedArticle(app, issueId, 'Město', { at: now(), authors: [ANNA] })
+      let id = await suggestionIdOf(store, ANNA.email)
+      let stranger = app.browser()
+      let answer = await stranger.get(`/newsroom/suggestions/${id}/add`)
+      assert.equal(answer.status, 303)
+      assert.match(answer.headers.get('Location') ?? '', /sign-in/)
+    }))
+})

@@ -1,0 +1,107 @@
+import * as assert from '@vednemesicnik/server-kit/assert.ts'
+import { describe, it } from 'remix/test'
+
+import { now } from '../../domain/time.ts'
+import { seedArticle } from '../../test-app.server.ts'
+import {
+  SUGGESTED_LIST,
+  suggestedPage,
+  suggestionIdOf,
+  undoOf,
+  withSuggestions,
+} from './suggestion-test-setting.ts'
+
+const BARBORA = { email: 'simkova.b@external.test', name: 'Barbora Šimková' }
+const ANNA = { email: 'anna.vesela@external.test', name: 'Anna Veselá' }
+
+/** The radio inputs of the listed people. */
+function choicesOf(html: string): string[] {
+  return (html.match(/<input[^>]*>/g) ?? []).filter((input) => input.includes('name="person"'))
+}
+
+describe('/newsroom/suggestions/:id/assign', () => {
+  it('checks the only namesake, adds the address and takes it back', () =>
+    withSuggestions(async ({ app, browser, issueId, roster, store }) => {
+      await seedArticle(app, issueId, 'Město', { at: now(), authors: [BARBORA] })
+      let id = await suggestionIdOf(store, BARBORA.email)
+      let path = `/newsroom/suggestions/${id}/assign?state=suggested`
+      let choices = choicesOf(await suggestedPage(browser, path))
+      let person = (await roster.listPeople()).find(({ name }) => name === BARBORA.name)!
+      assert.equal(choices.length, 1)
+      assert.match(choices[0] ?? '', /\schecked\b/)
+      assert.match(choices[0] ?? '', /form="assign-form"/)
+
+      let answer = await browser.post(path, { email: BARBORA.email, person: person.id }, path)
+      assert.equal(answer.headers.get('Location'), SUGGESTED_LIST)
+      assert.deepEqual((await roster.find(person.id))?.emails, [...person.emails, BARBORA.email])
+      let html = await suggestedPage(browser)
+      assert.match(
+        html,
+        /Barbora Šimková má v soupisce i adresu simkova\.b@external\.test\. Zůstává mimo redakci\./,
+      )
+
+      await browser.post(undoOf(html), {}, SUGGESTED_LIST)
+      assert.deepEqual((await roster.find(person.id))?.emails, person.emails)
+      assert.match(await suggestedPage(browser), /Návrh je zpátky\./)
+    }))
+
+  it('looks for the surname first and then for what was typed, under the list’s own search', () =>
+    withSuggestions(async ({ app, browser, issueId, store }) => {
+      await seedArticle(app, issueId, 'Město', { at: now(), authors: [ANNA] })
+      let path = `/newsroom/suggestions/${await suggestionIdOf(store, ANNA.email)}/assign`
+      let nobody = await suggestedPage(browser, `${path}?state=suggested&q=anna`)
+      assert.match(nobody, /Nikdo takový v soupisce není\./)
+      assert.match(nobody, /value="Veselá"/)
+      assert.match(nobody, /<input name="q" type="hidden" value="anna"/)
+
+      let all = await suggestedPage(browser, `${path}?find=`)
+      assert.equal(choicesOf(all).length, 6)
+      assert.match(all, /Hledání odpovídá dalších 5 lidí\. Doplňte jméno nebo e-mail\./)
+      assert.equal(
+        choicesOf(all).some((input) => /\schecked\b/.test(input)),
+        false,
+      )
+    }))
+
+  it('asks for a person when none was chosen and keeps the search', () =>
+    withSuggestions(async ({ app, browser, issueId, store }) => {
+      await seedArticle(app, issueId, 'Město', { at: now(), authors: [ANNA] })
+      let path = `/newsroom/suggestions/${await suggestionIdOf(store, ANNA.email)}/assign?find=eva`
+      let answer = await browser.post(path, { email: ANNA.email }, path)
+      assert.equal(answer.status, 400)
+      let html = await answer.text()
+      assert.match(html, /Vyberte člověka, kterému adresa patří\./)
+      assert.equal(choicesOf(html).length, 1)
+    }))
+
+  it('does not take back what another change came after', () =>
+    withSuggestions(async ({ app, browser, issueId, roster, store }) => {
+      await seedArticle(app, issueId, 'Město', { at: now(), authors: [ANNA] })
+      let path = `/newsroom/suggestions/${await suggestionIdOf(store, ANNA.email)}/assign`
+      let eva = (await roster.listPeople()).find(({ name }) => name === 'Eva Adamová')!
+      await browser.post(path, { email: ANNA.email, person: eva.id }, path)
+      let undo = undoOf(await suggestedPage(browser, '/newsroom'))
+      await roster.setState({
+        at: now().add({ seconds: 1 }),
+        by: { email: 'marie@vednemesicnik.test', name: 'Marie Horáková' },
+        id: eva.id,
+        isInNewsroom: false,
+        today: Temporal.PlainDate.from('2026-12-22'),
+      })
+      await browser.post(undo, {}, '/newsroom')
+      assert.ok((await roster.find(eva.id))?.emails.includes(ANNA.email))
+      assert.match(await suggestedPage(browser, '/newsroom'), /Záznam se mezitím změnil\./)
+    }))
+
+  it('says that the chosen person is gone and keeps the proposal', () =>
+    withSuggestions(async ({ app, browser, issueId, roster, store }) => {
+      await seedArticle(app, issueId, 'Město', { at: now(), authors: [ANNA] })
+      let path = `/newsroom/suggestions/${await suggestionIdOf(store, ANNA.email)}/assign`
+      let eva = (await roster.listPeople()).find(({ name }) => name === 'Eva Adamová')!
+      await browser.get(path)
+      await roster.remove(eva.id, now())
+      await browser.post(path, { email: ANNA.email, person: eva.id }, path)
+      assert.match(await suggestedPage(browser, '/newsroom'), /Vaše změny se neuložily\./)
+      assert.equal(await store.count(now()), 1)
+    }))
+})
