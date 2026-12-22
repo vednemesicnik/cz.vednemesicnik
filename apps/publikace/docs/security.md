@@ -193,6 +193,8 @@ that needs a session belongs behind a guard instead.
   whoever enrols may have been in the newsroom before, and a second record would be the mistake; the
   editor-in-chief in Žádosti says which of the two it is. The lookup answers only those who have the
   name or the address asked about, with their addresses and days, by which the editor tells them apart.
+  Of an enrolment written before, both calls say when its person was erased since, or Žádosti would
+  finish the acceptance of somebody who asked to be forgotten.
   Publikace takes Žádosti's word for who accepted (`acceptedBy`), as it does for the decision. A holder
   of the secret could put a made-up name on the web's page of the newsroom, which an editor-in-chief
   sees in _Redakce_ and takes back there; the log names the outcome only.

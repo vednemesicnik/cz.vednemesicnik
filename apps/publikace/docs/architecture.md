@@ -295,7 +295,7 @@ erDiagram
   ROSTER_PERSON ||--o{ ROSTER_EMAIL : "reached at"
   ROSTER_PERSON ||--o{ ROSTER_PERSON_ROLE : "has"
   ROSTER_ROLE ||--o{ ROSTER_PERSON_ROLE : "held by"
-  ROSTER_PERSON ||--o{ ROSTER_ENROLMENT : "reached by"
+  ROSTER_PERSON |o--o{ ROSTER_ENROLMENT : "reached by"
   ROSTER_ENROLMENT }o--o{ ROSTER_ROLE : "accepted with"
 
   ROSTER_PERSON {

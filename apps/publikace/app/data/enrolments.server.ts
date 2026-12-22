@@ -197,8 +197,8 @@ export function createEnrolmentStore(database: Database): EnrolmentStore {
       })
     },
 
-    /* In the queue of the writes, so that an acceptance already on its way is not answered as
-       missing. */
+    /* In the queue of the writes, so that an acceptance received before the question is not
+       answered as missing. */
     lookUp({ email, name, requestId }) {
       return write(async (transaction) => {
         let roles = (await readRoles(transaction)).map(toRole)
