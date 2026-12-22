@@ -22,10 +22,10 @@ const UNUSABLE_ERRORS = new Set<EditorialBoardMembershipError>([
 ])
 
 /**
- * Writes the answer the link carries. No CSRF token, as on the enrolment confirmation:
- * the signed link is the authority, a foreign page does not know it, and a CSRF cookie
- * would only fail a link opened in another browser. The token is checked again here,
- * because the form can be posted without the page.
+ * Writes the answer the link carries. No CSRF token: the signed link is the authority,
+ * a foreign page does not know it, and a CSRF cookie would only fail a link opened in
+ * another browser. The token is checked again here, because the form can be posted
+ * without the page.
  */
 export const action = async ({ request }: Route.ActionArgs) => {
   const formData = await request.formData()

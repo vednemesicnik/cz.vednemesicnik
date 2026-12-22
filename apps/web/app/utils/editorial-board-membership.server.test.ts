@@ -13,15 +13,7 @@ const jsonResponse = (json: unknown, status = 200) => ({
   status,
 })
 
-const ENROLMENT = {
-  action: 'enrol' as const,
-  email: 'tereza@local.dev',
-  formSubmittedAt: '2026-11-02T10:00:00.000Z',
-  name: 'Tereza Malá',
-  phone: '+420 600 000 000',
-}
-
-const LEAVE = { action: 'leave' as const, email: 'tereza@local.dev' }
+const LEAVE = { action: 'leave' as const, email: 'tereza@vednemesicnik.test' }
 
 const sentPayload = (fetchMock: ReturnType<typeof vi.fn>, call: number) =>
   JSON.parse(JSON.parse(fetchMock.mock.calls[call][1].body as string).payload)
@@ -63,13 +55,14 @@ describe('postEditorialBoardMembershipWrite', () => {
   test('sends the write with a key of its own and reports success', async () => {
     const fetchMock = stubFetch(jsonResponse({ ok: true }))
 
-    await expect(postEditorialBoardMembershipWrite(ENROLMENT)).resolves.toEqual(
-      { idempotent: false, ok: true },
-    )
+    await expect(postEditorialBoardMembershipWrite(LEAVE)).resolves.toEqual({
+      idempotent: false,
+      ok: true,
+    })
 
     expect(fetchMock).toHaveBeenCalledTimes(1)
     expect(sentPayload(fetchMock, 0)).toEqual({
-      ...ENROLMENT,
+      ...LEAVE,
       idempotencyKey: expect.stringMatching(/^[A-Za-z0-9-]{16,64}$/),
     })
   })

@@ -20,7 +20,6 @@ import {
 } from 'react-router'
 
 import { startAuthLogRetention } from '~/utils/auth-log.server'
-import { startEnrolmentRetention } from '~/utils/editorial-board-enrolment/start-enrolment-retention.server'
 import { getEnv, initEnv } from '~/utils/env.server'
 import { isForeignOriginCheckError } from '~/utils/is-foreign-origin-check-error.server'
 import { startRosterSync } from '~/utils/roster/start-roster-sync.server'
@@ -33,9 +32,6 @@ global.ENV = getEnv()
 
 // Prune auth events past the retention window, once at startup and daily after.
 startAuthLogRetention()
-
-// Delete pending editorial-board enrolments past their expiry, likewise.
-startEnrolmentRetention()
 
 // Keep the authors in step with the newsroom's roster in Publikace.
 startRosterSync()

@@ -31,10 +31,13 @@ const buildSubmission = (cookie: string | null, bodyToken?: string) => {
 
   return {
     formData,
-    request: new Request('http://localhost/editorial-board/enrolment', {
-      headers: cookie === null ? {} : { Cookie: cookie },
-      method: 'POST',
-    }),
+    request: new Request(
+      'http://localhost/organization/membership/application',
+      {
+        headers: cookie === null ? {} : { Cookie: cookie },
+        method: 'POST',
+      },
+    ),
   }
 }
 

@@ -209,9 +209,8 @@ fly secrets set MEMBERSHIP_VERIFICATION_SECRET="…" --app cz-vednemesicnik
 
 ## Writes to the editorial-board spreadsheet (Google Apps Script)
 
-The answers to the re-confirmation, and the enrolments confirmed through a link the web mailed before
-Žádosti took them over, are written by a standalone web app (see the
-`SCRIPT__Editorial_Board__Membership` repo, #388, #390). Required: the app fails at boot without them.
+The answers to the re-confirmation are written by a standalone web app (see the
+`SCRIPT__Editorial_Board__Membership` repo, #388). Required: the app fails at boot without them.
 `GAS_EDITORIAL_BOARD_MEMBERSHIP_SECRET` must equal that script's `OWN_SECRET` property.
 
 ```shell
@@ -260,7 +259,7 @@ not show a sync that failed. Without a run the page says that the list could not
 without the two variables, retire the read it leaves behind:
 
 1. `fly secrets unset GAS_EDITORIAL_BOARD_URL GAS_EDITORIAL_BOARD_SECRET --app cz-vednemesicnik`.
-   The names with `MEMBERSHIP` or `LINK` in them stay; enrolment and the yearly question use them.
+   The names with `MEMBERSHIP` or `LINK` in them stay; the yearly question uses them.
 2. Delete the last copy the old page kept on the volume:
    `fly ssh console --app cz-vednemesicnik -C "rm /data/editorial-board-snapshot.json"`.
 3. Archive the deployment of `SCRIPT__Editorial_Board__Contacts` in Apps Script, and then its
