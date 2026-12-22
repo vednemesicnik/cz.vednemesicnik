@@ -6,9 +6,19 @@ import {
   everyoneChosen,
   groupChipText,
   type InviteeChoice,
+  isAddressShaped,
   previewText,
   tooManyText,
 } from './invitees.ts'
+
+describe('the shape of an address', () => {
+  it('takes one of 254 characters and refuses a longer one', () => {
+    let ending = '@external.test'
+    assert.equal(isAddressShaped('e'.repeat(254 - ending.length) + ending), true)
+    assert.equal(isAddressShaped('e'.repeat(255 - ending.length) + ending), false)
+    assert.equal(isAddressShaped('e'.repeat(1_000_000) + ending), false)
+  })
+})
 
 describe('the words of inviting more people (14l, 14m)', () => {
   let preview = (

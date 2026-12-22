@@ -35,9 +35,6 @@ import { type RenderVisitor, VISITOR_FORM_PURPOSE } from './render-visitor.tsx'
 import { sharedHeaders } from './shared-headers.ts'
 import { VISITOR_MESSAGES } from './visitor-text.ts'
 
-/** The longest address a mail server accepts in a path (RFC 5321). */
-const MAX_EMAIL = 254
-
 /** The visitor's address as typed (`17c`): lower-cased, or why it is refused. */
 function checkVisitorEmail(
   value: FormDataEntryValue | null,
@@ -45,9 +42,7 @@ function checkVisitorEmail(
   let email = normalizeAddress(typeof value === 'string' ? value : '')
   if (email === '') return { error: VISITOR_MESSAGES.emailMissing, ok: false }
   if (!email.includes('@')) return { error: VISITOR_MESSAGES.emailNoAt, ok: false }
-  if (!isAddressShaped(email) || email.length > MAX_EMAIL) {
-    return { error: VISITOR_MESSAGES.emailInvalid, ok: false }
-  }
+  if (!isAddressShaped(email)) return { error: VISITOR_MESSAGES.emailInvalid, ok: false }
   return { ok: true, value: email }
 }
 

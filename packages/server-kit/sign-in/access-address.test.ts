@@ -1,7 +1,21 @@
 import { describe, it } from 'remix/test'
 
 import * as assert from '../assert.ts'
-import { addedGroupMessage, checkAddress, duplicateMessage } from './access-address.ts'
+import {
+  addedGroupMessage,
+  checkAddress,
+  duplicateMessage,
+  isEmailShaped,
+} from './access-address.ts'
+
+describe('the shape of an address', () => {
+  it('takes one of 254 characters and refuses a longer one', () => {
+    let ending = '@external.test'
+    assert.equal(isEmailShaped('e'.repeat(254 - ending.length) + ending), true)
+    assert.equal(isEmailShaped('e'.repeat(255 - ending.length) + ending), false)
+    assert.equal(isEmailShaped('e'.repeat(1_000_000) + ending), false)
+  })
+})
 
 describe('checkAddress', () => {
   it('normalises an address on the domain', () => {

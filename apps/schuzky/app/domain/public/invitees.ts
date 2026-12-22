@@ -35,12 +35,16 @@ export function normalizeAddress(value: string): string {
   return value.trim().toLowerCase()
 }
 
+/** The longest address a mail server accepts in a path (RFC 5321). */
+const MAX_ADDRESS_LENGTH = 254
+
 /**
- * Whether the text has the shape of an address: one `@`, something before it, a dot after it and
- * no whitespace. Loose on purpose; the kit's `isEmailShaped` is the same test on the server.
+ * Whether the text has the shape of an address: one `@`, something before it, a dot after it, no
+ * whitespace and at most 254 characters. Loose on purpose; the kit's `isEmailShaped` is the same
+ * test on the server. The length is checked first, so that the pattern only ever reads a short text.
  */
 export function isAddressShaped(value: string): boolean {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)
+  return value.length <= MAX_ADDRESS_LENGTH && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)
 }
 
 /** Whether a lower-cased address is on the domain, given without the `@`. */

@@ -14,13 +14,17 @@ export function normalizeEmail(value: string): string {
   return value.trim().toLowerCase()
 }
 
+/** The longest address a mail server accepts in a path (RFC 5321). */
+const MAX_EMAIL_LENGTH = 254
+
 /**
- * Whether the text has the shape of an address: one `@`, something before it, a dot after it
- * and no whitespace. Deliberately loose, because Google decides what exists; this only stops a
- * typo that could never be one.
+ * Whether the text has the shape of an address: one `@`, something before it, a dot after it, no
+ * whitespace and at most 254 characters. Deliberately loose, because Google decides what exists;
+ * this only stops a typo that could never be one. The length is checked first, so that the pattern
+ * only ever reads a short text.
  */
 export function isEmailShaped(value: string): boolean {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)
+  return value.length <= MAX_EMAIL_LENGTH && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)
 }
 
 /** Whether a normalised address is on the domain, `domain` given without the `@`. */
