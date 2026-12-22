@@ -252,7 +252,8 @@ export const OrderDrag = clientEntry(
       document.addEventListener(
         'pointerdown',
         (event) => {
-          if (event.button !== 0 || !event.isPrimary || form !== null) return
+          /* With Ctrl a Mac opens the context menu. */
+          if (event.button !== 0 || event.ctrlKey || !event.isPrimary || form !== null) return
           let grip = (event.target as Element | null)?.closest(`[${ORDER_GRIP_ATTRIBUTE}]`)
           let row = grip?.closest('li')
           let list = row?.parentElement
@@ -273,7 +274,10 @@ export const OrderDrag = clientEntry(
         'pointermove',
         (event) => {
           if (!follows(event)) return
-          if (drag !== null) {
+          if (event.buttons === 0) {
+            /* It was let go where the page does not hear of it. */
+            release()
+          } else if (drag !== null) {
             drag.pointerY = event.clientY
           } else if (
             press !== null &&
