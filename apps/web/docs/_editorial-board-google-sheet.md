@@ -14,9 +14,8 @@ yearly question until it moves off the sheet (#1591).
 follow the newsroom's roster in Publikace
 ([_author-roles-and-permissions.md](_author-roles-and-permissions.md#the-newsrooms-roster)). Nothing
 carries a change from the sheet to the roster by itself, so the chief editors make it in Publikace
-too: they bring back who returns, add a new role, and mark whoever leaves as outside the newsroom. An
-administrator may import the sheet's lists again instead, but that only adds people the roster does not
-have.
+too: they bring back who returns, add a new role, and mark whoever leaves as outside the newsroom. The
+roles are kept there as well, so the sheet's list `Role` decides nothing on the web.
 
 One standalone Apps Script project works with the spreadsheet,
 [`SCRIPT__Editorial_Board__Membership`](https://github.com/vednemesicnik/SCRIPT__Editorial_Board__Membership),
@@ -56,7 +55,7 @@ rule — and the script never applies that rule again, which would drop them:
 
 ## 3. Reference: sheet design
 
-Column headers are in Czech — the editors are the audience — and both the script and Publikace's import locate columns
+Column headers are in Czech — the editors are the audience — and the script locates columns
 **by header label**, so they may be reordered (within each sheet) without breaking anything. The
 labels, values and notes went through the copywriter; they live in the project's `config.gs`.
 
@@ -65,8 +64,8 @@ labels, values and notes went through the copywriter; they live in the project's
 | Column | Header             | Example                     | Notes                                  |
 | ------ | ------------------ | --------------------------- | -------------------------------------- |
 | A      | `Role`             | název role v jednotném čísle | value shown in the `Kontakty` dropdown |
-| B      | `Označení na webu` | název role v množném čísle    | the web's heading, through the import into Publikace |
-| C      | `Pořadí`           | 1                           | the web's order, through the same import |
+| B      | `Označení na webu` | název role v množném čísle    | the web's heading before the roles were kept in Publikace |
+| C      | `Pořadí`           | 1                           | the web's order before that |
 
 **`Kontakty` sheet**:
 

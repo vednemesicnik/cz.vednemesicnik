@@ -22,6 +22,7 @@ import {
   artworkBatches,
   jobRuns,
   proofreaders as proofreadersTable,
+  rosterEnrolmentRoles,
   rosterPeople,
   rosterRoles,
 } from './data/schema.generated.ts'
@@ -41,7 +42,7 @@ import {
 } from './test-app.server.ts'
 import { seedApproval, seedClauseReply } from './seed-approval.server.ts'
 import { seedReturns } from './seed-returns.server.ts'
-import { LATER_CONTACTS_CSV, ROLES_CSV, seedRoster } from './seed-roster.server.ts'
+import { seedRoster } from './seed-roster.server.ts'
 import { seedSuggestions } from './seed-suggestions.server.ts'
 
 /*
@@ -83,15 +84,6 @@ function isFakeStep(value: unknown): value is FakeStep {
 
 function backToControls(): Response {
   return new Response(null, { headers: { Location: CONTROLS_PATH }, status: 303 })
-}
-
-function csvFile(name: string, content: string): Response {
-  return new Response(content, {
-    headers: {
-      'Content-Disposition': `attachment; filename="${name}"`,
-      'Content-Type': 'text/csv; charset=utf-8',
-    },
-  })
 }
 
 function button(path: string, label: string, fields: Record<string, string> = {}): SafeHtml {
@@ -413,10 +405,8 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
         <section>
           <h2>Newsroom roster</h2>
           <p>
-            <a href="${routes.newsroom.index.href()}">Redakce</a> is seeded as after an import. The
-            sheet's two lists, with two more people and four rows the import does not take whole:
-            <a href="${CONTROLS_PATH}/roster/contacts.csv">Kontakty.csv</a>,
-            <a href="${CONTROLS_PATH}/roster/roles.csv">Role.csv</a>.
+            <a href="${routes.newsroom.index.href()}">Redakce</a> is seeded with people in and
+            outside the newsroom and with its roles.
           </p>
           <p>
             ${button('/roster/suggest', 'Send what proposes people')}
@@ -747,8 +737,6 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
       if (path === '') return controlsPage()
       if (path === '/article') return Response.redirect(new URL(await articlePath(), origin), 303)
       if (path === '/artworks') return Response.redirect(new URL(await artworksPath(), origin), 303)
-      if (path === '/roster/contacts.csv') return csvFile('Kontakty.csv', LATER_CONTACTS_CSV)
-      if (path === '/roster/roles.csv') return csvFile('Role.csv', ROLES_CSV)
       return new Response('Not Found', { status: 404 })
     }
     if (request.method !== 'POST') return new Response('Method Not Allowed', { status: 405 })
@@ -802,7 +790,10 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
       /* The people and their details go with the rows they belong to; the roles only when asked. */
       case '/roster/empty':
         await app.database.query(rosterPeople).delete()
-        if (form?.get('roles') === 'too') await app.database.query(rosterRoles).delete()
+        if (form?.get('roles') === 'too') {
+          await app.database.query(rosterEnrolmentRoles).delete()
+          await app.database.query(rosterRoles).delete()
+        }
         return backToControls()
       case '/account/disconnect':
         await app.driveAccount.markDisconnected(now())

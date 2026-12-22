@@ -1,74 +1,125 @@
-import { createRosterStore } from './data/roster.server.ts'
+import { insertPerson } from './data/roster-people.server.ts'
+import { createRosterRoleStore } from './data/roster-roles.server.ts'
 import { rosterPeople } from './data/schema.generated.ts'
-import { readSheet, type SheetKind, type SheetRow } from './domain/public/roster-sheets.ts'
-import { stamp } from './domain/time.ts'
 import { SEEDED_AT, type TestApp } from './test-app.server.ts'
 
-/** The newsroom's sheet as Google downloads its two lists, with fictional people only. */
-export const ROLES_CSV = `Role,Označení na webu,Pořadí
-Šéfredaktorka/šéfredaktor,Šéfredakce,1
-Redaktorka/redaktor,Redakce,2
-Korektorka/korektor,Korektura,3
-Grafička/grafik,Grafika a sazba,4
-Ilustrátorka/ilustrátor,Ilustrace,5
-Fotografka/fotograf,Fotografie,6
-Správkyně/správce sociálních sítí,Sociální sítě,7
-Poradkyně/poradce,Radí nám,8
-`
-
-export const CONTACTS_CSV = `Jméno,Role,E-mail,Telefon,Poznámka,Stav
-Eva Adamová,"Redaktorka/redaktor, Korektorka/korektor",eva.adamova@vednemesicnik.test,,,V redakci
-Ondřej Beneš,"Redaktorka/redaktor, Ilustrátorka/ilustrátor, Fotografka/fotograf, Správkyně/správce sociálních sítí","ondrej.benes@vednemesicnik.test, benes.kresli@external.test",,,V redakci
-Klára Dvořáková,,klara.dvorakova@vednemesicnik.test,,,V redakci
-Marie Horáková,"Šéfredaktorka/šéfredaktor, Redaktorka/redaktor",marie@vednemesicnik.test,,,V redakci
-Matyáš Kučera,Fotografka/fotograf,,,,V redakci
-Tereza Malá,Grafička/grafik,tereza.mala@external.test,,,V redakci
-Jakub Novák,"Korektorka/korektor, Správkyně/správce sociálních sítí",jakub@vednemesicnik.test,,,V redakci
-Alžběta Černá,Redaktorka/redaktor,alzbeta.cerna@external.test,,,Mimo redakci
-Vojtěch Holub,"Grafička/grafik, Ilustrátorka/ilustrátor",vojtech.holub@external.test,,,Mimo redakci
-Jan Říha,,,,,Vyřazení bez odpovědi
-Barbora Šimková,Redaktorka/redaktor,barbora.simkova@external.test,,,Mimo redakci
-`
-
-/** The same list later: two more people, and rows the import leaves to a person (`16k`). */
-export const LATER_CONTACTS_CSV = `${CONTACTS_CSV}Adam Zeman,Fotografka/fotograf,adam.zeman@external.test,,,V redakci
-Nela Kolářová,"Redaktorka/redaktor, Zvukařka/zvukař",nela.kolarova@external.test,,,
-Eva Adamová,Redaktorka/redaktor,eva.adamova@external.test,,,V redakci
-Vojta Holub,Grafička/grafik,vojtech.holub@external.test,,,V redakci
-,Redaktorka/redaktor,beze.jmena@external.test,,,V redakci
-`
-
-/** The days an editor would have filled in, since the import brings none. */
-const DAYS: Record<string, { joined?: string; left?: string }> = {
-  'Alžběta Černá': { joined: '2022-09-01', left: '2026-06-30' },
-  'Barbora Šimková': { joined: '2024-02-12', left: '2026-06-30' },
-  'Eva Adamová': { joined: '2023-09-01' },
-  'Jakub Novák': { joined: '2022-09-01' },
-  'Klára Dvořáková': { joined: '2025-10-03' },
-  'Marie Horáková': { joined: '2021-09-01' },
-  'Matyáš Kučera': { joined: '2026-03-15' },
-  'Ondřej Beneš': { joined: '2022-02-12' },
+/** The newsroom's roles in the web's order, each with its heading there. */
+const ROLES = {
+  'Šéfredaktorka/šéfredaktor': 'Šéfredakce',
+  'Redaktorka/redaktor': 'Redakce',
+  'Korektorka/korektor': 'Korektura',
+  'Grafička/grafik': 'Grafika a sazba',
+  'Ilustrátorka/ilustrátor': 'Ilustrace',
+  'Fotografka/fotograf': 'Fotografie',
+  'Správkyně/správce sociálních sítí': 'Sociální sítě',
+  'Poradkyně/poradce': 'Radí nám',
 }
 
-function rowsOf(kind: SheetKind, csv: string): SheetRow[] {
-  let sheet = readSheet(kind, new TextEncoder().encode(csv))
-  if (!sheet.ok) throw new Error(sheet.message)
-  return sheet.rows
+type SeededPerson = {
+  emails: string[]
+  isInNewsroom: boolean
+  joinedOn?: string
+  leftOn?: string
+  name: string
+  roles: (keyof typeof ROLES)[]
 }
 
-/** The roster as after the import, with the days filled in: seven people in the newsroom, four outside. */
+/** Fictional people only: seven in the newsroom, four outside it, some with a day nobody knows. */
+const PEOPLE: SeededPerson[] = [
+  {
+    emails: ['eva.adamova@vednemesicnik.test'],
+    isInNewsroom: true,
+    joinedOn: '2023-09-01',
+    name: 'Eva Adamová',
+    roles: ['Redaktorka/redaktor', 'Korektorka/korektor'],
+  },
+  {
+    emails: ['ondrej.benes@vednemesicnik.test', 'benes.kresli@external.test'],
+    isInNewsroom: true,
+    joinedOn: '2022-02-12',
+    name: 'Ondřej Beneš',
+    roles: [
+      'Redaktorka/redaktor',
+      'Ilustrátorka/ilustrátor',
+      'Fotografka/fotograf',
+      'Správkyně/správce sociálních sítí',
+    ],
+  },
+  {
+    emails: ['klara.dvorakova@vednemesicnik.test'],
+    isInNewsroom: true,
+    joinedOn: '2025-10-03',
+    name: 'Klára Dvořáková',
+    roles: [],
+  },
+  {
+    emails: ['marie@vednemesicnik.test'],
+    isInNewsroom: true,
+    joinedOn: '2021-09-01',
+    name: 'Marie Horáková',
+    roles: ['Šéfredaktorka/šéfredaktor', 'Redaktorka/redaktor'],
+  },
+  {
+    emails: [],
+    isInNewsroom: true,
+    joinedOn: '2026-03-15',
+    name: 'Matyáš Kučera',
+    roles: ['Fotografka/fotograf'],
+  },
+  {
+    emails: ['tereza.mala@external.test'],
+    isInNewsroom: true,
+    name: 'Tereza Malá',
+    roles: ['Grafička/grafik'],
+  },
+  {
+    emails: ['jakub@vednemesicnik.test'],
+    isInNewsroom: true,
+    joinedOn: '2022-09-01',
+    name: 'Jakub Novák',
+    roles: ['Korektorka/korektor', 'Správkyně/správce sociálních sítí'],
+  },
+  {
+    emails: ['alzbeta.cerna@external.test'],
+    isInNewsroom: false,
+    joinedOn: '2022-09-01',
+    leftOn: '2026-06-30',
+    name: 'Alžběta Černá',
+    roles: ['Redaktorka/redaktor'],
+  },
+  {
+    emails: ['vojtech.holub@external.test'],
+    isInNewsroom: false,
+    name: 'Vojtěch Holub',
+    roles: ['Grafička/grafik', 'Ilustrátorka/ilustrátor'],
+  },
+  { emails: [], isInNewsroom: false, name: 'Jan Říha', roles: [] },
+  {
+    emails: ['barbora.simkova@external.test'],
+    isInNewsroom: false,
+    joinedOn: '2024-02-12',
+    leftOn: '2026-06-30',
+    name: 'Barbora Šimková',
+    roles: ['Redaktorka/redaktor'],
+  },
+]
+
+/** The roster of a newsroom that has kept it for a while. */
 export async function seedRoster(app: TestApp): Promise<void> {
-  await createRosterStore(app.database).importSheets({
-    at: SEEDED_AT,
-    by: { email: 'marie@vednemesicnik.test', name: 'Marie Horáková' },
-    contacts: rowsOf('contacts', CONTACTS_CSV),
-    roles: rowsOf('roles', ROLES_CSV),
-  })
-  for (let [name, { joined, left }] of Object.entries(DAYS)) {
-    await app.database.updateMany(
-      rosterPeople,
-      { changed_at: stamp(SEEDED_AT), joined_on: joined ?? null, left_on: left ?? null },
-      { where: { name } },
-    )
+  let store = createRosterRoleStore(app.database)
+  let roleIds = new Map<string, string>()
+  for (let [name, webLabel] of Object.entries(ROLES)) {
+    let outcome = await store.add({ name, webLabel })
+    if (outcome.kind === 'added') roleIds.set(name, outcome.id)
+  }
+  for (let { joinedOn = null, leftOn = null, roles, ...person } of PEOPLE) {
+    let id = await insertPerson(app.database, {
+      ...person,
+      at: SEEDED_AT,
+      by: { email: 'marie@vednemesicnik.test', name: 'Marie Horáková' },
+      joinedOn,
+      roleIds: roles.flatMap((name) => roleIds.get(name) ?? []),
+    })
+    if (leftOn !== null) await app.database.update(rosterPeople, id, { left_on: leftOn })
   }
 }

@@ -18,7 +18,6 @@ export const ADD_PERSON_LABEL = 'Přidat člověka'
 /** The way to the first role, on the empty roster and on the page of the roles (`16c`, `17a`). */
 export const ADD_ROLE_LABEL = tied`Přidat roli`
 export const ROSTER_MENU_LABEL = tied`Další akce se soupiskou`
-export const IMPORT_PEOPLE_LABEL = tied`Převést lidi z tabulky`
 export const SEARCH_LABEL = tied`Hledat v soupisce`
 export const SEARCH_PLACEHOLDER = 'Jméno, e-mail nebo role'
 
