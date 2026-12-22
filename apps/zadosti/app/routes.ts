@@ -43,6 +43,16 @@ export const routes = route({
       resend: post('/form/donation/code/resend'),
       sent: get('/form/donation/sent'),
     },
+    /* An enrolment to the newsroom (`10n`–`10p`), with the account's steps. Every page of it
+       answers 404 while the deployment has no roster to write to, or the kind no group. */
+    enrolment: {
+      index: get('/form/enrolment'),
+      create: post('/form/enrolment'),
+      code: get('/form/enrolment/code'),
+      verify: post('/form/enrolment/code'),
+      resend: post('/form/enrolment/code/resend'),
+      sent: get('/form/enrolment/sent'),
+    },
   },
 
   admin: {

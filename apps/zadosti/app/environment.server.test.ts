@@ -5,6 +5,7 @@ import {
   DEFAULT_PUBLIC_MAIL_PER_DAY,
   membershipEndpoint,
   publicMailPerDay,
+  rosterSource,
   statusCallers,
 } from './environment.server.ts'
 
@@ -65,5 +66,27 @@ describe('GAS_GROUP_MEMBERSHIP_URL and _SECRET', () => {
   it('refuse one without the other', () => {
     assert.throws(() => membershipEndpoint({ GAS_GROUP_MEMBERSHIP_URL: url }), /obě/)
     assert.throws(() => membershipEndpoint({ GAS_GROUP_MEMBERSHIP_SECRET: 'secret' }), /obě/)
+  })
+})
+
+describe('ROSTER_SOURCE_URL and _SECRET', () => {
+  let secret = 'roster-secret-of-at-least-32-characters'
+  let url = 'https://publikace.vednemesicnik.test'
+
+  it('are optional in production too, and set together', () => {
+    assert.equal(rosterSource({ NODE_ENV: 'production' }), null)
+    assert.deepEqual(
+      rosterSource({
+        NODE_ENV: 'production',
+        ROSTER_SOURCE_SECRET: secret,
+        ROSTER_SOURCE_URL: `${url}/`,
+      }),
+      { origin: url, secret, url },
+    )
+  })
+
+  it('refuse one without the other', () => {
+    assert.throws(() => rosterSource({ ROSTER_SOURCE_URL: url }), /nastavují obě/)
+    assert.throws(() => rosterSource({ ROSTER_SOURCE_SECRET: secret }), /nastavují obě/)
   })
 })

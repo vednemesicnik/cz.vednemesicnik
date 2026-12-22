@@ -6,6 +6,8 @@ import { requestAssets } from '../assets.ts'
 
 export type DocumentProps = {
   children?: RemixNode
+  /** Search engines leave the page out (`robots`). */
+  isUnlisted?: boolean
   /** The page's own name; the app's name follows it. */
   title?: string
 }
@@ -16,7 +18,12 @@ export type DocumentProps = {
  */
 export function Document(handle: Handle<DocumentProps>) {
   return () => (
-    <SharedDocument appName="Žádosti" assets={requestAssets()} title={handle.props.title}>
+    <SharedDocument
+      appName="Žádosti"
+      assets={requestAssets()}
+      head={handle.props.isUnlisted ? <meta content="noindex" name="robots" /> : undefined}
+      title={handle.props.title}
+    >
       <PageChangeWait />
       {handle.props.children}
     </SharedDocument>

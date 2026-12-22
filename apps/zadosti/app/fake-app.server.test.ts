@@ -10,7 +10,7 @@ import { FORM_STAMP_PURPOSE } from './domain/request-form.ts'
 import { type Environment, sessionSecrets } from './environment.server.ts'
 import { createFakeApp, type FakeApp } from './fake-app.server.ts'
 import { CONTROLS_PATH } from './fake-controls-page.ts'
-import { FAKE_ACCOUNTS, FAKE_DONATION_GROUP } from './fake-people.ts'
+import { FAKE_ACCOUNTS, FAKE_DONATION_GROUP, FAKE_ENROLMENT_GROUP } from './fake-people.ts'
 import { routes } from './routes.ts'
 
 const ENVIRONMENT: Environment = {
@@ -150,27 +150,34 @@ describe('the fake app', () => {
     assert.match(await (await fetchPath(CONTROLS_PATH)).text(), /&quot;pending&quot;:true/)
   })
 
-  it('seeds a donation request once Settings gave the kind its group', async () => {
-    let seed = async () => {
-      await fakeApp.fetch(
-        new Request(`http://127.0.0.1:44210${CONTROLS_PATH}/donation`, { method: 'POST' }),
-      )
-      return (await fetchPath(CONTROLS_PATH)).text()
-    }
-    assert.match(await seed(), /has the kind no group/)
+  for (let [kind, group, seeded] of [
+    ['donation', FAKE_DONATION_GROUP, 'papirna@external.test'],
+    ['enrolment', FAKE_ENROLMENT_GROUP, '@external.test'],
+  ] as const) {
+    it(`seeds a waiting request of the kind ${kind} once Settings gave it a group`, async () => {
+      let seed = async () => {
+        await fakeApp.fetch(
+          new Request(`http://127.0.0.1:44210${CONTROLS_PATH}/${kind}`, { method: 'POST' }),
+        )
+        return (await fetchPath(CONTROLS_PATH)).text()
+      }
+      assert.match(await seed(), /has the kind no group/)
 
-    let marie = createTestBrowser({
-      fetch: (request) => fakeApp.fetch(request),
-      origin: 'http://127.0.0.1:44210',
+      let marie = createTestBrowser({
+        fetch: (request) => fakeApp.fetch(request),
+        origin: 'http://127.0.0.1:44210',
+      })
+      await marie.follow(routes.admin.google.start.href())
+      let { settings } = routes.admin
+      await marie.post(settings.setGroup.href({ kind }), {
+        _csrf: await marie.csrfToken(settings.index.href()),
+        group,
+      })
+      let controls = await seed()
+      assert.match(controls, /The request from \S+ waits\./)
+      assert.ok(controls.includes(`${seeded} waits.`))
     })
-    await marie.follow(routes.admin.google.start.href())
-    let { settings } = routes.admin
-    await marie.post(settings.setGroup.href({ kind: 'donation' }), {
-      _csrf: await marie.csrfToken(settings.index.href()),
-      group: FAKE_DONATION_GROUP,
-    })
-    assert.match(await seed(), /The request from papirna@external\.test waits\./)
-  })
+  }
 
   it('opens the applicant’s page from Schůzky with no way back', async () => {
     let body = await (await fetchPath('/form/account?from=schuzky')).text()

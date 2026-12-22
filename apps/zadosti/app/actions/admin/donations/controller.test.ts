@@ -309,12 +309,12 @@ describe('the donations’ group in Settings', () => {
         /Uložit a otevřít formulář/,
       )
       let form = routes.form.donation.index.href()
-      assert.equal((await zadosti.donorBrowser().get(form)).status, 404)
+      assert.equal((await zadosti.browser().get(form)).status, 404)
 
       let save = (group: string) =>
         marie.post(setGroup.href({ kind: 'donation' }), { _csrf: token, group })
       assert.equal((await save('dary-vyrizeni@vednemesicnik.test')).status, 303)
-      assert.equal((await zadosti.donorBrowser().get(form)).status, 200)
+      assert.equal((await zadosti.browser().get(form)).status, 200)
       let opened = await textOf(await marie.get(routes.admin.settings.index.href()))
       assert.match(opened, /Skupina je uložená a formulář je otevřený\./)
       assert.match(opened, /Odpovědi dárců chodí na /)
@@ -324,7 +324,7 @@ describe('the donations’ group in Settings', () => {
       )
 
       assert.match(await textOf(await save('')), /Zadejte adresu skupiny\./)
-      assert.equal((await zadosti.donorBrowser().get(form)).status, 200)
+      assert.equal((await zadosti.browser().get(form)).status, 200)
     } finally {
       await zadosti.stop()
     }

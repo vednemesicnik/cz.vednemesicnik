@@ -30,7 +30,7 @@ flowchart LR
     MS["SCRIPT__Mail__Send<br/>zadosti@"]
     CONSOLE["Admin console"]
   end
-  AP -- "/form/account?from=…, /form/donation, code, /manual" --> HOST
+  AP -- "/form/account?from=…, /form/donation, /form/enrolment, code, /manual" --> HOST
   AD -- "session cookie" --> HOST
   HOST --> APP
   HOST --> PUB
@@ -69,7 +69,8 @@ administrator's right ([product.md](product.md#purpose)).
     tagged `app: zadosti`; `app/host-contract.test.ts` holds `createZadosti` to the shape the host
     loads;
   - its database is `/data/zadosti.sqlite`, beside the others, and the host's backup copies it too,
-    without the donation requests ([The donors' data](#the-donors-data));
+    without the donation requests and the enrolments ([The donors' data](#the-donors-data),
+    [An enrolment](#an-enrolment));
   - its DNS record is not proxied by Cloudflare, like Publikace's, so that the other apps' servers
     and the Apps Script fetches reach it;
   - it gets a version of its own in `scripts/release-version.ts` (semver, `zadosti-v1.0.0`);
@@ -120,6 +121,7 @@ erDiagram
   REQUEST ||--o{ REQUEST_EVENT : "history"
   REQUEST ||--o| DONATION_DETAIL : "a donation's"
   REQUEST ||--o{ DONATION_ACCOUNT : "a donation's"
+  REQUEST ||--o| ENROLMENT_DETAIL : "an enrolment's"
   PERSON ||--o{ REQUEST_EVENT : "acted"
   PERSON ||--o{ REQUEST : "decided"
   PERSON ||--o{ GROUP_CHANGE : "changed"
@@ -131,8 +133,8 @@ erDiagram
     text first_name "null for a company, as last_name"
     text last_name
     text contact_email "lower case, unique among a kind's and scope's waiting requests"
-    text kind "the kind of request, from the code: account or donation"
-    text scope "empty for an account; a donation's year and donor"
+    text kind "the kind of request, from the code: account, donation or enrolment"
+    text scope "empty for an account and an enrolment; a donation's year and donor"
     text account_role "member or editor_in_chief; set exactly on an account request"
     text message "plain text, optional"
     text source "from=…, only listed values"
@@ -161,6 +163,11 @@ erDiagram
     text id PK "a CUID"
     text request_id FK "deleted with the request"
     text account "a Czech number with its bank's code, or an IBAN, without spaces"
+  }
+  ENROLMENT_DETAIL {
+    text id PK "a CUID"
+    text request_id FK "unique, deleted with the request"
+    text phone "as typed"
   }
   CODE {
     text id PK "a CUID"
@@ -225,10 +232,12 @@ process, and so is every transaction: the app's one SQLite connection runs one a
 
 **The kinds of request are the code's** (`app/domain/request-kinds.ts`): an ID, the queue's
 words, whether the administrator always decides it, and the card Portál gets. The column holds
-the ID with no `CHECK`, so a kind is added without rebuilding the table. There are two,
+the ID with no `CHECK`, so a kind is added without rebuilding the table. Two are always there,
 `account` and `donation`; the suite adds another through `createZadosti`'s host options, which
-production refuses. A kind's code is its own: its form in `app/actions/form/<kind>/` over the flow
-both share (`app/actions/form/code-flow.server.tsx`: the honeypot, the limits, the code, the
+production refuses. The third, `enrolment`, is there only when the deployment names a roster to write
+an accepted one to (`rosterSource`, § Configuration): `requestKinds` leaves it out otherwise, and its
+queue, its row in Settings and its form with it. A kind's code is its own: its form in `app/actions/form/<kind>/` over the flow
+they all share (`app/actions/form/code-flow.server.tsx`: the honeypot, the limits, the code, the
 outcome), and its screens and actions in `app/actions/admin/`. The queue and a request's page have
 one address for every kind and hand a donation to `app/actions/admin/donations/`.
 
@@ -427,6 +436,20 @@ decides donations to the queue with _Žádost už je vyřízená_, whether the r
 another kind: the two must look alike, so nobody learns of a request they do not decide. Everybody
 else gets 404.
 
+### An enrolment
+
+The form is the account's flow with a form, a cookie (`zadosti_enrolment`, `Path=/form/enrolment`), a
+stamp purpose and a limit of forms from one IP address of its own (20 an hour over the one shared
+count). Every path under `/form/enrolment` answers 404 while the kind is not configured or has no
+group. The right code sends the group a notice with a link and nothing of the person, and the
+enrolment waits in the group's queue. The request's page shows it without an account's steps, and
+every action of an account answers 404 on it; its own page, its decision and the call that writes an
+accepted person to Publikace's roster
+([Publikace's product document](../../publikace/docs/product.md)) come with #1688, and so does its
+card for Portál: until then the kind has none (`portalCard: null`).
+
+The uploaded backups leave enrolments out as they do donation requests, by the same script.
+
 ## The status API
 
 What Schůzky asked for (`15e` in its canvas), open to any app of the estate that gets a secret.
@@ -486,7 +509,7 @@ which Publikace answers with too. What Žádosti decides is whom it tells:
 - **a person who decides a kind** gets one card per kind they decide, in the code's order, read
   from the access rule (§ Data model): the administrator always gets the account card without
   Google being asked, a group member gets the card of each kind whose group answers yes. The
-  account kind's card is `kind: "requests"`, the donations' `kind: "donations"`:
+  account kind's card is `kind: "requests"`, the donations' `kind: "donations"`; an enrolment has none yet:
 
   ```json
   {
@@ -580,15 +603,16 @@ No Apps Script job talks to Žádosti.
 
 Each is `ZADOSTI_<name>` in production; `createZadosti` refuses to start without the required ones.
 
-| Group      | Variables                                                                                                                                                                                                                                           |
-| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Sign-in    | `APP_ORIGIN`, `AUTHORIZED_DOMAIN`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `SESSION_SECRET`, `ADMIN_EMAIL`                                                                                                                                      |
-| Mail       | `GAS_MAIL_SEND_URL`, `GAS_MAIL_SEND_SECRET` (the mail service of `zadosti@`), `PUBLIC_MAIL_PER_DAY` (100 unless set); the notice address is `ADMIN_EMAIL`                                                                                           |
-| Membership | `GAS_GROUP_MEMBERSHIP_URL`, `GAS_GROUP_MEMBERSHIP_SECRET` (`SCRIPT__Auth__Group_Membership`), optional, both or neither; without them no group can be set, so the donation form stays closed and the account requests are the administrator's alone |
-| Status API | `STATUS_SECRET_<CALLER>`, one per caller, optional; `<CALLER>` names the app in the log (`STATUS_SECRET_SCHUZKY` → `schuzky`), and a value shorter than 32 characters refuses the deployment                                                        |
-| Portál     | `SOURCE_SECRET_PORTAL`, optional; without it `/api/v1/portal/waiting` answers 404, and a value shorter than 32 characters refuses the deployment                                                                                                    |
-| Storage    | `DATABASE_PATH`                                                                                                                                                                                                                                     |
-| Build      | `VERSION`, `COMMIT`, set by the image                                                                                                                                                                                                               |
+| Group      | Variables                                                                                                                                                                                                                                                                                                                                |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Sign-in    | `APP_ORIGIN`, `AUTHORIZED_DOMAIN`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `SESSION_SECRET`, `ADMIN_EMAIL`                                                                                                                                                                                                                           |
+| Mail       | `GAS_MAIL_SEND_URL`, `GAS_MAIL_SEND_SECRET` (the mail service of `zadosti@`), `PUBLIC_MAIL_PER_DAY` (100 unless set); the notice address is `ADMIN_EMAIL`                                                                                                                                                                                |
+| Membership | `GAS_GROUP_MEMBERSHIP_URL`, `GAS_GROUP_MEMBERSHIP_SECRET` (`SCRIPT__Auth__Group_Membership`), optional, both or neither; without them no group can be set, so the donation's and the enrolment's forms stay closed and the account requests are the administrator's alone                                                                |
+| Status API | `STATUS_SECRET_<CALLER>`, one per caller, optional; `<CALLER>` names the app in the log (`STATUS_SECRET_SCHUZKY` → `schuzky`), and a value shorter than 32 characters refuses the deployment                                                                                                                                             |
+| Portál     | `SOURCE_SECRET_PORTAL`, optional; without it `/api/v1/portal/waiting` answers 404, and a value shorter than 32 characters refuses the deployment                                                                                                                                                                                         |
+| Roster     | `ROSTER_SOURCE_URL`, `ROSTER_SOURCE_SECRET`, optional, both or neither: Publikace's address and the secret it holds as `SOURCE_SECRET_ZADOSTI`; without them the app takes no enrolments; a secret shorter than 32 characters, one variable without the other, or an address that is not `https://` in production refuses the deployment |
+| Storage    | `DATABASE_PATH`                                                                                                                                                                                                                                                                                                                          |
+| Build      | `VERSION`, `COMMIT`, set by the image                                                                                                                                                                                                                                                                                                    |
 
 The Google OAuth client is Žádosti's own Internal client, not Publikace's with one more redirect
 URI, so a leak of one app's secret does not touch the other.
@@ -601,7 +625,8 @@ requests with `signEnvelope` in the tests, and the fake app's controls ask the s
 Schůzky would, under the fake deployment's own secret. The fake answers Portál's question under
 the secret the fakes share (`FAKE_ENVELOPE_SECRET`), so a running Portál fake can ask it. The fake
 membership script knows the group `ucty-spravci@vednemesicnik.test` with Jana Nováková in it and
-`dary-vyrizeni@vednemesicnik.test` with Tomáš Dvořák, and
+`dary-vyrizeni@vednemesicnik.test` with Tomáš Dvořák and
+`sefredakce@vednemesicnik.test` with Eva Králová, and
 `/_fake` switches it to answer, to fail or to know no group; the suite adds a test-only
 kind through `createZadosti`'s host options, which production refuses, to prove that no queue
 leaks to another kind's group.

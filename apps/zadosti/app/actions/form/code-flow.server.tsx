@@ -27,14 +27,14 @@ import { calendarDate, clockTime, now } from '../../domain/time.ts'
 import type { Environment } from '../../environment.server.ts'
 import { codeEmail, type CodeEmailWords } from '../../mail/code-email.server.ts'
 import type { AppContext } from '../../router.ts'
-import { type CodePaths, type CodeState, CodePage } from './code-page.tsx'
+import { type CodePaths, type CodeState, type CodeSubmitWords, CodePage } from './code-page.tsx'
 import type { FormRefusal } from './form-refusal.ts'
 import { badRequest, privatePage, seeOther, sentForm } from './private-answer.ts'
 
 const HOUR = Temporal.Duration.from({ hours: 1 })
 
 /** Product § Limits: forms from one IP address, codes to one address. */
-const FORM_LIMIT: Limit = { cap: 10, window: HOUR }
+const FORMS_PER_HOUR = 10
 const CODE_LIMIT: Limit = { cap: 3, window: HOUR }
 
 /** The shape `newFormToken()` gives: 32 bytes, base64url. Anything else is no key. */
@@ -57,6 +57,11 @@ export type CodeFlowKind = {
   /** The browser's place in this form, a cookie of its own. */
   cookie: RequestCookie
   emailWords: CodeEmailWords
+  /**
+   * The most forms one IP address may send in an hour, `FORMS_PER_HOUR` unless given. The forms
+   * of every kind are one count, which each kind holds against its own number.
+   */
+  formsPerHour?: number
   kind: RequestKind
   /** Tells the deciders that a request waits, once the right code was entered. */
   notify(request: UnverifiedRequest, verifiedAt: Temporal.Instant): Promise<void>
@@ -65,6 +70,8 @@ export type CodeFlowKind = {
   proposedAddress?(request: UnverifiedRequest): string | null
   /** What the form's stamp is signed for, so no other form's stamp passes. */
   stampPurpose: string
+  /** The code step's button, _Odeslat žádost_ unless given. */
+  submitWords?: CodeSubmitWords
   /** The year a donation confirmation is asked for, which the last page names. */
   yearOf?(request: UnverifiedRequest): Promise<number | null>
 }
@@ -89,7 +96,8 @@ export function createCodeFlow(
   { environment, formSecrets, limits, mailer, mailPerDay, requests }: CodeFlowDependencies,
   form: CodeFlowKind,
 ) {
-  let { cookie, kind, paths } = form
+  let { cookie, kind, paths, submitWords } = form
+  let formLimit: Limit = { cap: form.formsPerHour ?? FORMS_PER_HOUR, window: HOUR }
   let mailCap: Limit = { cap: mailPerDay, window: Temporal.Duration.from({ hours: 24 }) }
 
   /** The unverified request the cookie's token is bound to, with the cookie's value. */
@@ -210,7 +218,7 @@ export function createCodeFlow(
     ): Promise<FormRefusal | Response> {
       let at = now()
       let address = clientAddress(context.request, environment)
-      if (!(await limits.reserve('form', address, FORM_LIMIT, at))) return { kind: 'network' }
+      if (!(await limits.reserve('form', address, formLimit, at))) return { kind: 'network' }
       let refusal = await reserveCode(request.contactEmail, at)
       if (refusal !== null) return refusal
 
@@ -269,6 +277,7 @@ export function createCodeFlow(
           paths={paths}
           resendRefusal={null}
           state={{ kind: state }}
+          submitWords={submitWords}
         />,
         200,
         setCookie,
@@ -296,6 +305,7 @@ export function createCodeFlow(
             paths={paths}
             resendRefusal={null}
             state={state}
+            submitWords={submitWords}
           />,
           422,
         )
@@ -361,6 +371,7 @@ export function createCodeFlow(
             paths={paths}
             resendRefusal={refusal}
             state={{ kind: state }}
+            submitWords={submitWords}
           />,
           429,
         )

@@ -11,6 +11,7 @@ import {
 } from '@vednemesicnik/server-kit/sign-in/fake-google.server.ts'
 import { createFakeMembership } from '@vednemesicnik/server-kit/sign-in/fake-group-membership.server.ts'
 import { DONATION_FORM_STAMP_PURPOSE } from './domain/donation-form.ts'
+import { ENROLMENT_FORM_STAMP_PURPOSE } from './domain/enrolment-form.ts'
 import { FORM_STAMP_PURPOSE } from './domain/request-form.ts'
 import { type Environment, sessionSecrets } from './environment.server.ts'
 import {
@@ -22,7 +23,7 @@ import {
   type StatusCall,
 } from './fake-controls-page.ts'
 import { FAKE_DONORS } from './fake-donors.ts'
-import { APPLICANTS, FAKE_ACCOUNTS, FAKE_DOMAIN, FAKE_GROUPS } from './fake-people.ts'
+import { APPLICANTS, ENROLLEES, FAKE_ACCOUNTS, FAKE_DOMAIN, FAKE_GROUPS } from './fake-people.ts'
 import { routes } from './routes.ts'
 import { createZadosti, type Zadosti } from './zadosti.server.ts'
 
@@ -39,6 +40,9 @@ import { createZadosti, type Zadosti } from './zadosti.server.ts'
  * controls sign with it to ask as Schůzky would.
  */
 export const FAKE_STATUS_SECRET = 'fake-schuzky-status-secret-not-for-production'
+
+/* Where Publikace's fake listens, whose roster an accepted enrolment is written to. */
+const FAKE_ROSTER_URL = 'http://127.0.0.1:44110'
 
 export type FakeApp = {
   /** The controls and the app's first pages, as absolute addresses. */
@@ -74,6 +78,8 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
       ADMIN_EMAIL: FAKE_ACCOUNTS.administrator.email,
       ...environment,
       DATABASE_PATH: ':memory:',
+      ROSTER_SOURCE_SECRET: FAKE_ENVELOPE_SECRET,
+      ROSTER_SOURCE_URL: FAKE_ROSTER_URL,
       /* Portál's fake signs its question of what waits with the fakes' shared secret, so a
          running Portál fake can ask this one. */
       SOURCE_SECRET_PORTAL: FAKE_ENVELOPE_SECRET,
@@ -103,13 +109,18 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
     })
   }
 
+  function seedEnrolment(): Promise<string> {
+    let { email, ...fields } = ENROLLEES[seeds % ENROLLEES.length] ?? ENROLLEES[0]!
+    return seed(routes.form.enrolment, ENROLMENT_FORM_STAMP_PURPOSE, email, fields)
+  }
+
   /**
    * Sends a form and the code it mailed, as its visitor's browser does; says how it ended.
    *
    * @param name What the address is before its `@`; past the first few it takes a number.
    */
   async function seed(
-    form: typeof routes.form.account | typeof routes.form.donation,
+    form: (typeof routes.form)[keyof typeof routes.form],
     stampPurpose: string,
     name: string,
     fields: Record<string, string | readonly string[]>,
@@ -195,6 +206,10 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
       }
       if (pathname === `${CONTROLS_PATH}/donation` && request.method === 'POST') {
         lastSeed = await seedDonation()
+        return new Response(null, { headers: { Location: CONTROLS_PATH }, status: 303 })
+      }
+      if (pathname === `${CONTROLS_PATH}/enrolment` && request.method === 'POST') {
+        lastSeed = await seedEnrolment()
         return new Response(null, { headers: { Location: CONTROLS_PATH }, status: 303 })
       }
       if (pathname === `${CONTROLS_PATH}/status` && request.method === 'POST') {

@@ -104,6 +104,8 @@ on it are [Publikace](../../apps/publikace/AGENTS.md), [Žádosti](../../apps/za
 - **`envelope-secret.ts`** — `envelopeSecret(environment, name)`, the secret of such a call read
   from the variable the app names: `null` when unset, a deployment refused under
   `ENVELOPE_SECRET_MIN_LENGTH` (32) characters. Which variables there are stays in each app.
+- **`app-address.ts`** — `appAddress(environment, name)`, where such a call goes, read the same way:
+  `null` when unset, a deployment refused for what is not an address, or not `https:` in production.
 - **`mail/`** — a mailbox's Mailer (`SCRIPT__Mail__Send`), without the e-mails themselves:
   - `mailer.server.ts` — `createMailer(endpoint)`, which sends one message in a signed envelope
     and never throws, `isPermanentRefusal()` and `mailerUnavailable`;

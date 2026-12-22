@@ -28,12 +28,19 @@ export const FAKE_ACCOUNTS = {
     hostedDomain: FAKE_DOMAIN,
     name: 'Tomáš Dvořák',
   },
+  /** Decides the enrolments, once Settings give them `FAKE_ENROLMENT_GROUP`. */
+  enrolmentDecider: {
+    email: 'eva.kralova@vednemesicnik.test',
+    hostedDomain: FAKE_DOMAIN,
+    name: 'Eva Králová',
+  },
   personal: { email: 'petr.maly@external.test', hostedDomain: null, name: 'Petr Malý' },
 } satisfies Record<string, FakeAccount>
 
 /** The groups a kind's queue can be given in Settings, which the fake membership script knows. */
 export const FAKE_ACCOUNT_GROUP = 'ucty-spravci@vednemesicnik.test'
 export const FAKE_DONATION_GROUP = 'dary-vyrizeni@vednemesicnik.test'
+export const FAKE_ENROLMENT_GROUP = 'sefredakce@vednemesicnik.test'
 
 /** The groups the fake membership script knows, and who is in each. */
 export const FAKE_GROUPS = {
@@ -42,6 +49,10 @@ export const FAKE_GROUPS = {
     members: [FAKE_ACCOUNTS.donationDecider.email],
     name: 'Vyřizování darů',
   },
+  [FAKE_ENROLMENT_GROUP]: {
+    members: [FAKE_ACCOUNTS.enrolmentDecider.email],
+    name: 'Šéfredakce',
+  },
 }
 
 /** Who the seeded requests come from, in turn; past the last, the addresses take a number. */
@@ -49,4 +60,35 @@ export const APPLICANTS: readonly { email: string; firstName: string; lastName: 
   { email: 'tereza.vlkova', firstName: 'Tereza', lastName: 'Vlková' },
   { email: 'ondrej.benes', firstName: 'Ondřej', lastName: 'Beneš' },
   { email: 'klara.dvorakova', firstName: 'Klára', lastName: 'Dvořáková' },
+]
+
+/** Who the seeded enrolments come from, in turn: with an interest, with none, from abroad. */
+export const ENROLLEES: readonly {
+  email: string
+  firstName: string
+  interest: string
+  lastName: string
+  phone: string
+}[] = [
+  {
+    email: 'jan.kovar',
+    firstName: 'Jan',
+    interest: 'Psaní reportáží a rozhovorů, občas focení.',
+    lastName: 'Kovář',
+    phone: '604 123 456',
+  },
+  {
+    email: 'lucie.pokorna',
+    firstName: 'Lucie',
+    interest: '',
+    lastName: 'Pokorná',
+    phone: '+420 777 123 456',
+  },
+  {
+    email: 'marie-magdalena.novakova-dvorakova',
+    firstName: 'Marie Magdaléna',
+    interest: 'Korektury.\nMůžu i v angličtině.',
+    lastName: 'Nováková-Dvořáková',
+    phone: '+421 905 123 456',
+  },
 ]

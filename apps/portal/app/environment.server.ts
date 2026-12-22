@@ -1,8 +1,5 @@
-import {
-  type Environment,
-  isProduction,
-  optionalVariable,
-} from '@vednemesicnik/server-kit/environment.ts'
+import { appAddress } from '@vednemesicnik/server-kit/app-address.ts'
+import type { Environment } from '@vednemesicnik/server-kit/environment.ts'
 import { envelopeSecret } from '@vednemesicnik/server-kit/envelope-secret.ts'
 import { checkAddress, normalizeEmail } from '@vednemesicnik/server-kit/sign-in/access-address.ts'
 import {
@@ -79,21 +76,11 @@ export function sourceEndpoints(environment: Environment, catalogue: Catalogue):
     let suffix = source.name.toUpperCase()
     let secret = envelopeSecret(environment, `SOURCE_SECRET_${suffix}`)
     if (secret === null) return []
-    let address = optionalVariable(environment, `SOURCE_URL_${suffix}`)
-    if (address === '') {
+    let address = appAddress(environment, `SOURCE_URL_${suffix}`)
+    if (address === null) {
       throw new Error(`Chybí SOURCE_URL_${suffix} ke zdroji se SOURCE_SECRET_${suffix}.`)
     }
-    let url: URL
-    try {
-      url = new URL(address)
-    } catch {
-      throw new Error(`SOURCE_URL_${suffix} není adresa.`)
-    }
-    let isSecure = url.protocol === 'https:'
-    if ((!isSecure && url.protocol !== 'http:') || (!isSecure && isProduction(environment))) {
-      throw new Error(`SOURCE_URL_${suffix} musí začínat https://.`)
-    }
-    return [{ origin: url.origin, secret, source, url: address.replace(/\/+$/, '') }]
+    return [{ ...address, secret, source }]
   })
 }
 

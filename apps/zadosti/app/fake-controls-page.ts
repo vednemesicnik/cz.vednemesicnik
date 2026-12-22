@@ -8,6 +8,7 @@ import {
   FAKE_ACCOUNT_GROUP,
   FAKE_ACCOUNTS,
   FAKE_DONATION_GROUP,
+  FAKE_ENROLMENT_GROUP,
   FAKE_GROUPS,
 } from './fake-people.ts'
 import { routes } from './routes.ts'
@@ -33,6 +34,10 @@ export const ANSWERS: readonly { key: AnswerKey; label: string }[] = [
   {
     key: 'donationDecider',
     label: `${FAKE_ACCOUNTS.donationDecider.email} (in ${FAKE_DONATION_GROUP}, not an administrator)`,
+  },
+  {
+    key: 'enrolmentDecider',
+    label: `${FAKE_ACCOUNTS.enrolmentDecider.email} (in ${FAKE_ENROLMENT_GROUP}, not an administrator)`,
   },
   { key: 'member', label: `${FAKE_ACCOUNTS.member.email} (on the domain, in no group)` },
   { key: 'personal', label: `${FAKE_ACCOUNTS.personal.email} (not on the domain)` },
@@ -144,13 +149,18 @@ export function controlsPage(
           <code>${routes.form.account.index.href()}</code>, then the code from the e-mail. Each
           comes from another applicant and another IP address, so no limit stops the next one. The
           donors' are a person, a sole trader and a company in turn, at
-          <code>${routes.form.donation.index.href()}</code>.
+          <code>${routes.form.donation.index.href()}</code>; an enrolment to the newsroom is sent at
+          <code>${routes.form.enrolment.index.href()}</code>. Those two forms answer 404 until
+          Settings give their kind a group.
         </p>
         <form method="post" action="${CONTROLS_PATH}/request">
           <button type="submit">Seed a waiting request</button>
         </form>
         <form method="post" action="${CONTROLS_PATH}/donation">
           <button type="submit">Seed a waiting donation request</button>
+        </form>
+        <form method="post" action="${CONTROLS_PATH}/enrolment">
+          <button type="submit">Seed a waiting enrolment</button>
         </form>
         ${lastSeed === null ? html`` : html`<p>${lastSeed}</p>`}
       </section>
@@ -215,7 +225,8 @@ export function controlsPage(
           <a href="${routes.form.account.index.href()}?from=schuzky"
             >The applicant's page from Schůzky</a
           >
-          · <a href="${routes.form.donation.index.href()}">The donor's page</a>
+          · <a href="${routes.form.donation.index.href()}">The donor's page</a> ·
+          <a href="${routes.form.enrolment.index.href()}">The enrolment's page</a>
         </p>
       </section>
     `,

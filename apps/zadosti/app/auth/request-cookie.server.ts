@@ -43,6 +43,12 @@ export const ACCOUNT_COOKIE = { name: 'zadosti_request', path: '/' }
 /** The donation's form, sent to its own pages only. */
 export const DONATION_COOKIE = { name: 'zadosti_donation', path: routes.form.donation.index.href() }
 
+/** The enrolment's form, sent to its own pages only. */
+export const ENROLMENT_COOKIE = {
+  name: 'zadosti_enrolment',
+  path: routes.form.enrolment.index.href(),
+}
+
 export function createRequestCookie(
   environment: Environment,
   { name, path }: { name: string; path: string },

@@ -58,7 +58,7 @@ describe('the donor’s form', () => {
   after(() => zadosti.stop())
 
   it('draws the last three years, the donor types and one account, kept by nobody', async () => {
-    let response = await zadosti.donorBrowser().get(donation.index.href())
+    let response = await zadosti.browser().get(donation.index.href())
     let body = await textOf(response)
 
     assert.equal(response.status, 200)
@@ -119,7 +119,7 @@ describe('the donor’s form', () => {
 
   it('names every field to mend and keeps what was typed', async () => {
     let sent = zadosti.mailer.sent.length
-    let response = await zadosti.donorBrowser().post(
+    let response = await zadosti.browser().post(
       donation.create.href(),
       donationForm({
         account: ['1234567898/0800', '19000107/0300', '19000107/0300'],
@@ -141,7 +141,7 @@ describe('the donor’s form', () => {
   })
 
   it('adds and removes an account without script, counting and storing nothing', async () => {
-    let browser = zadosti.donorBrowser()
+    let browser = zadosti.browser()
     let drawn = await textOf(await browser.get(donation.index.href()))
     let counted = await zadosti.database.count(limitEvents)
     let stored = await zadosti.database.count(requests)
@@ -175,7 +175,7 @@ describe('the donor’s form', () => {
   })
 
   it('refuses a forged form, and answers a bot as a donor while doing nothing', async () => {
-    let browser = zadosti.donorBrowser()
+    let browser = zadosti.browser()
     let forged = await browser.post(donation.create.href(), donationForm({ year: '1999' }))
     assert.equal(forged.status, 400)
 
@@ -191,7 +191,7 @@ describe('the donor’s form', () => {
   })
 
   it('fills the form in again from an unverified request, for a donor who mends it', async () => {
-    let browser = zadosti.donorBrowser()
+    let browser = zadosti.browser()
     await browser.post(donation.create.href(), donationForm({ email: 'oprava@external.test' }))
     let body = await textOf(await browser.get(donation.index.href()))
     assert.match(body, /value="14\. 5\. 1990"/)
@@ -200,7 +200,7 @@ describe('the donor’s form', () => {
   })
 
   it('never opens the account’s request with the donation’s cookie, nor the other way', async () => {
-    let browser = zadosti.donorBrowser()
+    let browser = zadosti.browser()
     await browser.post(donation.create.href(), donationForm({ email: 'cookie@external.test' }))
     let token = browser.cookie('zadosti_donation')
     assert.notEqual(token, undefined)
@@ -210,7 +210,7 @@ describe('the donor’s form', () => {
   })
 
   it('keeps the request when the notice fails, and writes it into the history', async () => {
-    let browser = zadosti.donorBrowser()
+    let browser = zadosti.browser()
     let email = 'bez.upozorneni@external.test'
     await browser.post(donation.create.href(), donationForm({ email }))
     zadosti.mailer.fail(true)
@@ -235,14 +235,14 @@ describe('the donor’s form', () => {
   it('draws the year of a form open over New Year again, chosen', async () => {
     let year = String(Number(JANA.year) - 3)
     let answer = await zadosti
-      .donorBrowser()
+      .browser()
       .post(donation.create.href(), donationForm({ city: '', year }))
     assert.equal(answer.status, 422)
     assert.match(await textOf(answer), new RegExp(`<input(?=[^>]*value="${year}")(?=[^>]*checked)`))
   })
 
   it('deletes an unverified donation with all it holds once its day is over', async () => {
-    let browser = zadosti.donorBrowser()
+    let browser = zadosti.browser()
     await browser.post(donation.create.href(), donationForm({ email: 'nikdy@external.test' }))
     let where = { where: { contact_email: 'nikdy@external.test' } }
     let request = await zadosti.database.findOne(requests, where)
@@ -261,7 +261,7 @@ describe('the donor’s form', () => {
 
   it('leaves no address in the file once only its limit’s counter was left to sweep', async () => {
     let address = 'pozdeji@external.test'
-    await zadosti.donorBrowser().post(donation.create.href(), donationForm({ email: address }))
+    await zadosti.browser().post(donation.create.href(), donationForm({ email: address }))
     await zadosti.database.deleteMany(requests, { where: { contact_email: address } })
     await sweepUnverified(zadosti.database, Temporal.Now.instant().add({ hours: 25 }))
     assert.equal(await isInFiles(zadosti, address), false)
@@ -272,7 +272,7 @@ describe('the donor’s form without a group', () => {
   it('answers 404 on every address and stores nothing', async () => {
     let zadosti = await startDonations({ hasGroup: false })
     try {
-      let browser = zadosti.donorBrowser()
+      let browser = zadosti.browser()
       for (let path of [donation.index.href(), donation.code.href(), donation.sent.href()]) {
         assert.equal((await browser.get(path)).status, 404, path)
       }

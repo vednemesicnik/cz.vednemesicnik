@@ -36,6 +36,8 @@ import { createDonationPages } from './actions/admin/donations/pages.tsx'
 import { createRequestAccess } from './actions/admin/requests/request-access.tsx'
 import createDonationFormController from './actions/form/donation/controller.tsx'
 import { createDonor } from './actions/form/donation/donor.server.tsx'
+import createEnrolmentFormController from './actions/form/enrolment/controller.tsx'
+import { createEnrollee } from './actions/form/enrolment/enrollee.server.tsx'
 import type { FakeGoogle } from '@vednemesicnik/server-kit/sign-in/fake-google.server.ts'
 import { createGroupAnswers } from '@vednemesicnik/server-kit/sign-in/group-answers.server.ts'
 import {
@@ -49,6 +51,7 @@ import {
   ACCOUNT_COOKIE,
   createRequestCookie,
   DONATION_COOKIE,
+  ENROLMENT_COOKIE,
 } from './auth/request-cookie.server.ts'
 import {
   createChooseAccountCookie,
@@ -57,11 +60,12 @@ import {
   createSignedInUntilCookie,
 } from './auth/session.server.ts'
 import { createDonationStore } from './data/donations.server.ts'
+import { createEnrolmentStore } from './data/enrolments.server.ts'
 import { createKindGroupStore } from './data/kind-groups.server.ts'
 import { createLimitStore } from './data/limits.server.ts'
 import { createPersonStore } from './data/people.server.ts'
 import { createRequestStore } from './data/requests.server.ts'
-import { REQUEST_KINDS, type RequestKind } from './domain/request-kinds.ts'
+import { ENROLMENT_KIND, type RequestKind, requestKinds } from './domain/request-kinds.ts'
 import { now } from './domain/time.ts'
 import {
   adminEmail,
@@ -73,6 +77,7 @@ import {
   membershipEndpoint,
   portalCallers,
   publicMailPerDay,
+  rosterSource,
   sessionSecrets,
   statusCallers,
 } from './environment.server.ts'
@@ -114,7 +119,7 @@ export type AppDependencies = {
   environment: Environment
   /** The suite's and the fake app's Google, in place of Google itself. */
   fakeGoogle?: FakeGoogle
-  /** The suite's and the fake app's kinds of request, in place of `REQUEST_KINDS`. */
+  /** The suite's and the fake app's kinds of request, in place of what `requestKinds` lists. */
   kinds?: readonly RequestKind[]
   /** The suite's and the fake app's mail service, in place of `zadosti@`'s. */
   mailer?: Mailer
@@ -133,7 +138,7 @@ export function createAppRouter(dependencies: AppDependencies) {
   let endpoint = mailSendEndpoint(environment)
   let mailer =
     dependencies.mailer ?? (endpoint === null ? mailerUnavailable : createMailer(endpoint))
-  let kinds = dependencies.kinds ?? REQUEST_KINDS
+  let kinds = dependencies.kinds ?? requestKinds({ hasRoster: rosterSource(environment) !== null })
   let people = createPersonStore(database)
   let kindGroups = createKindGroupStore(database)
   let script = membershipEndpoint(environment)
@@ -237,6 +242,16 @@ export function createAppRouter(dependencies: AppDependencies) {
     origin,
   })
   router.map(routes.form.donation, createDonationFormController(donor))
+  let enrollee = createEnrollee({
+    ...codeFlow,
+    cookie: createRequestCookie(environment, ENROLMENT_COOKIE),
+    domain,
+    enrolments: createEnrolmentStore(database),
+    isTaken: kinds.includes(ENROLMENT_KIND),
+    kindGroups,
+    origin,
+  })
+  router.map(routes.form.enrolment, createEnrolmentFormController(enrollee))
   router.map(routes.api, createStatusController({ callers: statusCallers(environment), requests }))
   router.map(
     routes.api.portal,

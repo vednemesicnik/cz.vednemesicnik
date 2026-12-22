@@ -38,7 +38,7 @@ import {
   type NameProblem,
   ACCOUNT_ROLE_LABELS,
 } from '../../../domain/request-form.ts'
-import type { RequestKind } from '../../../domain/request-kinds.ts'
+import { ENROLMENT_KIND, type RequestKind } from '../../../domain/request-kinds.ts'
 import { calendarDate, clockTime, historyTime } from '../../../domain/time.ts'
 import { routes } from '../../../routes.ts'
 import type { AdminFrame } from '../../../ui/admin-frame.ts'
@@ -410,6 +410,8 @@ export function RequestPage(handle: Handle<RequestPageProps>) {
     let isWaiting = request.state === 'waiting'
     let since = request.decision?.at ?? request.verifiedAt
     let origin = entrySourceOrigin(request.source)
+    /* An enrolment ends in no account: no address to propose, no name to correct for it, no steps. */
+    let isEnrolment = kind.id === ENROLMENT_KIND.id
 
     return (
       <Document title={name}>
@@ -450,7 +452,7 @@ export function RequestPage(handle: Handle<RequestPageProps>) {
                     <span mix={messageStyle}>{request.message}</span>
                   </Fact>
                 )}
-                {decision === null ? (
+                {decision === null && !isEnrolment ? (
                   <Fact label="Navržená adresa">
                     {request.proposedAddress === null ? (
                       <span mix={metaStyle}>{keepOneLetterWords(NO_PROPOSED_ADDRESS)}</span>
@@ -460,7 +462,7 @@ export function RequestPage(handle: Handle<RequestPageProps>) {
                   </Fact>
                 ) : null}
               </dl>
-              {isWaiting ? (
+              {isWaiting && !isEnrolment ? (
                 <div mix={correctStyle}>
                   <ButtonLink
                     href={routes.admin.requests.askCorrectName.href({ id })}
@@ -472,11 +474,8 @@ export function RequestPage(handle: Handle<RequestPageProps>) {
                 </div>
               ) : null}
             </section>
-            {decision === null ? (
-              <Steps request={request} />
-            ) : (
-              <DecisionFacts decision={decision} />
-            )}
+            {decision === null && !isEnrolment ? <Steps request={request} /> : null}
+            {decision === null ? null : <DecisionFacts decision={decision} />}
             <div mix={boxStyle}>
               <div mix={historyBoxStyle}>
                 <History label="Historie žádosti">
