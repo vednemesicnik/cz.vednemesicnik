@@ -64,6 +64,10 @@ redakci_ a při návratu se jen vrátí. Soupiska nikomu nedává přístup do a
 Správce do ní může převést lidi z tabulky, ve které se redakce vedla dřív, a na žádost o výmaz
 z ní člověka odebrat. Převod jen přidává: koho soupiska má, toho nezmění.
 
+Podle soupisky ukazuje **stránka redakce na webu** (`/editorial-board`) jména lidí v redakci, pod
+každou jejich rolí a nic víc: žádnou adresu ani datum. Kdo roli nemá, na webu není. Změna se tam
+projeví do hodiny, a pod kterým nadpisem a v jakém pořadí role stojí, určuje list Role v tabulce.
+
 ## Termíny: co se nesmí přejmenovat
 
 | Termín                          | Význam                                                                                                 |
