@@ -14,6 +14,8 @@ export type FakeMailer = {
   /** Whether the next sends take `SLOW_MAIL_MS` before they answer. */
   slow(isSlow: boolean): void
   readonly isSlow: boolean
+  /** How many sends were asked for, the ones still waiting and the failed included. */
+  readonly asked: number
   send: Mailer
 }
 
@@ -24,8 +26,12 @@ export function createFakeMailer(): FakeMailer {
   let sent: MailMessage[] = []
   let isFailing = false
   let isSlow = false
+  let asked = 0
 
   return {
+    get asked() {
+      return asked
+    },
     get isFailing() {
       return isFailing
     },
@@ -40,6 +46,7 @@ export function createFakeMailer(): FakeMailer {
       isSlow = value
     },
     async send(message) {
+      asked += 1
       if (isSlow) await new Promise((resolve) => setTimeout(resolve, SLOW_MAIL_MS))
       if (isFailing) return { error: 'server_error', ok: false }
       // As the real one: a key it has seen answers ok and mails nobody.

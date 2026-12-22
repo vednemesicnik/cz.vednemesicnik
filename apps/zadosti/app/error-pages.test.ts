@@ -68,6 +68,19 @@ describe('the error pages of Žádosti', () => {
     assert.deepEqual(page.links, [{ href: FORM, label: 'Na formulář žádosti' }])
   })
 
+  it('sends a donor nowhere while nobody handles donations, and to their form once somebody does', async () => {
+    let form = routes.form.donation.index.href()
+    let closed = await readErrorPage(browser.get(form, PAGE_REQUEST))
+    assert.equal(closed.status, 404)
+    assert.deepEqual(closed.links, [])
+    let refused = errorWay({
+      isWrite: true,
+      status: 403,
+      url: new URL(routes.form.donation.verify.href(), ORIGIN),
+    })
+    assert.equal(refused.link?.href, form)
+  })
+
   it('draws a request that is not there, and a form that was refused', async () => {
     await browser.signIn(MARIE)
     let missing = routes.admin.requests.show.href({ id: newRowId() })

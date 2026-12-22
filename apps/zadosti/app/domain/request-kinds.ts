@@ -33,12 +33,39 @@ export const ACCOUNT_KIND: RequestKind = {
   queueObject: 'účet',
 }
 
+/**
+ * Requests for a donation confirmation (#1587): only their group decides them, since they hold a
+ * donor's identification and accounts.
+ */
+export const DONATION_KIND: RequestKind = {
+  id: 'donation',
+  isDecidedByAdministrator: false,
+  portalCard: 'donations',
+  queueLabel: keepOneLetterWords('Potvrzení o daru'),
+  queueObject: 'potvrzení o daru',
+}
+
 /** Every kind, in the order of the panel and Settings. */
-export const REQUEST_KINDS: readonly RequestKind[] = [ACCOUNT_KIND]
+export const REQUEST_KINDS: readonly RequestKind[] = [ACCOUNT_KIND, DONATION_KIND]
 
 /** A kind with no group is decided by nobody, unless the administrator decides it. */
 export function canHaveNoGroup(kind: RequestKind): boolean {
   return kind.isDecidedByAdministrator
+}
+
+/**
+ * Where a kind's new requests are announced: to the administrator for a kind they decide, else to
+ * the kind's group. `null` for a kind nobody would see: its form answers 404 until Settings give
+ * it a group.
+ *
+ * @param group The kind's group, or `undefined` for none.
+ */
+export function noticeAddressOf(
+  kind: RequestKind,
+  group: string | undefined,
+  adminEmail: string,
+): string | null {
+  return kind.isDecidedByAdministrator ? adminEmail : (group ?? null)
 }
 
 export function kindById(kinds: readonly RequestKind[], id: string | null): RequestKind | null {

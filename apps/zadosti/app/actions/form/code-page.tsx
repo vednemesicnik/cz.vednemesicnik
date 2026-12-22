@@ -19,11 +19,10 @@ import { tied } from '@vednemesicnik/ui/public/typography.ts'
 import { SoloCard } from '@vednemesicnik/ui/public/solo-card/component.tsx'
 import { SoloCardText } from '@vednemesicnik/ui/public/solo-card-text/component.tsx'
 
-import { CODE_LENGTH } from '../../../domain/code.ts'
-import { routes } from '../../../routes.ts'
-import { TALLEST_TOAST } from '../../../ui/tallest-toast.ts'
-import { Document } from '../../document.tsx'
-import type { FormRefusal } from './request-page.tsx'
+import { CODE_LENGTH } from '../../domain/code.ts'
+import { TALLEST_TOAST } from '../../ui/tallest-toast.ts'
+import { Document } from '../document.tsx'
+import { type FormRefusal, refusalText } from './form-refusal.ts'
 
 export type CodeState =
   | { kind: 'ready' }
@@ -32,10 +31,14 @@ export type CodeState =
   /** Expired, or the fifth wrong code: only a new one helps. */
   | { kind: 'spent' }
 
+/** Where the step's forms and _Opravit údaje_ lead, by the kind's own routes. */
+export type CodePaths = { code: string; index: string; resend: string; verify: string }
+
 export type CodePageProps = {
   email: string
   /** What happened to the last e-mail: a new code went out, or the mail service refused it. */
   notice: 'resent' | 'unsent' | null
+  paths: CodePaths
   /** Why _Poslat nový kód_ sent nothing. */
   resendRefusal: FormRefusal | null
   state: CodeState
@@ -67,17 +70,6 @@ function attemptsLeft(remaining: number) {
     : tied`Zkontrolujte kód. Zbývají ${remaining} pokusy.`
 }
 
-function resendRefusalText(refusal: FormRefusal) {
-  switch (refusal.kind) {
-    case 'address':
-      return tied`O další kód požádejte nejdřív v ${refusal.at}.`
-    case 'daily-cap':
-      return tied`O kód zkuste požádat později.`
-    case 'network':
-      return tied`Zkuste to znovu za hodinu. Z tohoto připojení už přišlo příliš mnoho žádostí.`
-  }
-}
-
 /**
  * `10b`: the code from the e-mail. It looks the same whether a request from the address is
  * already waiting or not; only the right code tells (`10d`). _Opravit údaje_ goes back to the form
@@ -85,12 +77,12 @@ function resendRefusalText(refusal: FormRefusal) {
  */
 export function CodePage(handle: Handle<CodePageProps>) {
   return () => {
-    let { email, notice, resendRefusal, state } = handle.props
+    let { email, notice, paths, resendRefusal, state } = handle.props
     let isSpent = state.kind === 'spent'
     let error = state.kind === 'wrong' ? attemptsLeft(state.remaining) : null
 
     let resend = (
-      <form action={routes.form.account.resend.href()} method="post">
+      <form action={paths.resend} method="post">
         <PendingSubmit
           label="Poslat nový kód"
           pendingLabel={SENDING_CODE}
@@ -108,11 +100,11 @@ export function CodePage(handle: Handle<CodePageProps>) {
               <NoAnswerMessage
                 messages={[
                   {
-                    action: routes.form.account.verify.href(),
+                    action: paths.verify,
                     text: tied`Zkuste žádost odeslat znovu. Pokud už čeká na vyřízení, druhá žádost nevznikne.`,
                   },
                   {
-                    action: routes.form.account.resend.href(),
+                    action: paths.resend,
                     text: tied`Počkejte na e-mail s novým kódem. Dřívější kód už nemusí platit. Pokud e-mail nepřijde, požádejte o další kód.`,
                   },
                 ]}
@@ -136,7 +128,7 @@ export function CodePage(handle: Handle<CodePageProps>) {
               ) : null}
               {resendRefusal === null ? null : (
                 <Earlier>
-                  <Callout tone="error">{resendRefusalText(resendRefusal)}</Callout>
+                  <Callout tone="error">{refusalText(resendRefusal)}</Callout>
                 </Earlier>
               )}
               {/* Unless the mail service refused it, the code went as far as the applicant can tell. */}
@@ -146,7 +138,7 @@ export function CodePage(handle: Handle<CodePageProps>) {
               {isSpent ? (
                 resend
               ) : (
-                <form action={routes.form.account.verify.href()} method="post" mix={formStyle}>
+                <form action={paths.verify} method="post" mix={formStyle}>
                   <Field error={error ?? undefined} isErrorReplacedByNoAnswer>
                     <FieldLabel>Kód</FieldLabel>
                     <FieldInput
@@ -168,11 +160,7 @@ export function CodePage(handle: Handle<CodePageProps>) {
                 </form>
               )}
               <div mix={linksStyle}>
-                <Link
-                  {...PENDING_LOCK_MARK}
-                  href={routes.form.account.index.href()}
-                  mix={pendingLockStyle}
-                >
+                <Link {...PENDING_LOCK_MARK} href={paths.index} mix={pendingLockStyle}>
                   Opravit údaje
                 </Link>
                 {isSpent ? null : resend}

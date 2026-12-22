@@ -25,7 +25,7 @@ describe('the manual', () => {
         assert.equal(response.status, 200, path)
         assert.match(response.headers.get('Content-Type') ?? '', /^text\/html/, path)
         assert.equal(response.headers.get('Set-Cookie'), null, path)
-        assert.match(await response.text(), /Manuál k&nbsp;žádostem o&nbsp;účet/, path)
+        assert.match(await response.text(), /Manuál k&nbsp;aplikaci Žádosti/, path)
       }
       let stylesheet = await fetch('/manual/ui/manual/manual.css')
       assert.equal(stylesheet.status, 200)

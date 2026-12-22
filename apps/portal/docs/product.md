@@ -12,8 +12,8 @@ document and the data model on 17 Dec 2026 ([security.md](security.md)), decisio
 ## Purpose
 
 The association and its newsroom work in several places: Publikace for the issues, Žádosti for the
-accounts, Schůzky for the meetings, Google Sheets for the membership applications, the donation
-requests and the editorial board, a GitBook site for the guides, Slack for the talk. Each of them
+accounts and the donation confirmations, Schůzky for the meetings, Google Sheets for the membership
+applications and the editorial board, a GitBook site for the guides, Slack for the talk. Each of them
 works, and each tells its own people by e-mail what waits for them. What nothing does is show a
 person **everything that concerns them, in one place**:
 
@@ -49,7 +49,7 @@ their own, Dokumenty (#1546), and stay on GitBook until it exists. It grows by a
 | **Member of the association** | in `vsichni@`                                                                                | the association's section: their tasks in Úkoly, what waits for them (a vote, later); keeps the links                   |
 | **Editor-in-chief**           | in `sefredaktorstvo@`                                                                        | the newsroom's section: the issue in progress and what waits in _Ke kontrole_, recruitment, partnerships, events, links |
 | **Proofreader**               | Publikace decides: the address in its Nastavení › Korektura (`korektura@`) or a member of it | the articles waiting to be taken for proofreading in Publikace                                                          |
-| **Back-office handler**       | the source decides (an administrator of Žádosti, the address of a queue)                     | the queues that wait for them: account requests, membership applications, donation confirmations                        |
+| **Back-office handler**       | the source decides (whoever decides a kind of request in Žádosti, the address of a queue)    | the queues that wait for them: account requests, membership applications, donation confirmations                        |
 | **Administrator**             | a named account in Settings, the first from `INITIAL_ADMIN_EMAIL`                            | Settings: which group opens which section, and the administrators (decision 8)                                          |
 
 A person in several groups sees several sections on one dashboard. Technical accounts on the
@@ -71,20 +71,20 @@ A dashboard is made of sections, one per group, and a section of cards. A card i
 ### Sources
 
 **The source decides what a person may see.** The portal asks a source what waits for the
-signed-in address, and the source answers by its own rules: Žádosti counts requests only for one of
-its administrators, Schůzky counts the meetings waiting for that person's vote or, for an
+signed-in address, and the source answers by its own rules: Žádosti counts each kind of request only for
+those who decide it, Schůzky counts the meetings waiting for that person's vote or, for an
 organiser, a date to pick. The portal never reads another app's database or sheet (decided 1 Dec
 2026).
 
-| Source                         | Owner                                     | Answers                                                                                                                  | Who sees it                               | Exists today                             |
-| ------------------------------ | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------- | ---------------------------------------- |
-| Publikace                      | `apps/publikace`                          | the issue in progress, its articles done; what waits in _Ke kontrole_; the articles waiting to be taken for proofreading | editors-in-chief; proofreaders (the last) | the app, live; answers (#1505, #1573)    |
-| Editorial-board applications   | the editorial-board sheet's script (#385) | applications waiting for a decision                                                                                      | editors-in-chief                          | the sheet; the query is new              |
-| Account requests               | `apps/zadosti`                            | requests waiting                                                                                                         | Žádosti's administrators                  | the app, live; answers (#1567)           |
-| Membership applications        | the membership sheet's script             | applications not yet decided                                                                                             | who decides them                          | the sheet, live; the query is new        |
-| Donation-confirmation requests | the donation requests' sheet (#1058)      | requests not yet confirmed                                                                                               | who handles them                          | rows arrive; the workflow waits on #1058 |
-| Meeting votes                  | `apps/schuzky`                            | meetings waiting for a vote or a date to pick                                                                            | anybody Schůzky knows                     | the app, live; answers (#1568)           |
-| Tasks                          | `apps/ukoly`                              | tasks they solve, free tasks on their boards                                                                             | members of a board                        | designed, not built                      |
+| Source                         | Owner                                     | Answers                                                                                                                  | Who sees it                                | Exists today                                   |
+| ------------------------------ | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------ | ---------------------------------------------- |
+| Publikace                      | `apps/publikace`                          | the issue in progress, its articles done; what waits in _Ke kontrole_; the articles waiting to be taken for proofreading | editors-in-chief; proofreaders (the last)  | the app, live; answers (#1505, #1573)          |
+| Editorial-board applications   | the editorial-board sheet's script (#385) | applications waiting for a decision                                                                                      | editors-in-chief                           | the sheet; the query is new                    |
+| Account requests               | `apps/zadosti`                            | requests waiting                                                                                                         | Žádosti's administrators                   | the app, live; answers (#1567)                 |
+| Membership applications        | the membership sheet's script             | applications not yet decided                                                                                             | who decides them                           | the sheet, live; the query is new              |
+| Donation-confirmation requests | `apps/zadosti`                            | requests waiting                                                                                                         | the donations' Google group set in Žádosti | the app; answers once the group is set (#1587) |
+| Meeting votes                  | `apps/schuzky`                            | meetings waiting for a vote or a date to pick                                                                            | anybody Schůzky knows                      | the app, live; answers (#1568)                 |
+| Tasks                          | `apps/ukoly`                              | tasks they solve, free tasks on their boards                                                                             | members of a board                         | designed, not built                            |
 
 Each source is its own issue, in the app or the script that owns it, and joins the dashboard when
 it can answer.

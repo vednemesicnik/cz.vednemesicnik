@@ -1,11 +1,11 @@
-import type { Handle } from 'remix/component'
+import type { Handle, RemixNode } from 'remix/component'
 import { css } from 'remix/component'
 
 import { tied } from '../typography.ts'
 
 export type TableRowTitleProps = {
   /** The second line under the title: _založeno 3. 11. 2026_. */
-  sub?: string
+  sub?: RemixNode
   title: string
 } & (
   | {

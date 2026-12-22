@@ -10,7 +10,7 @@ import {
 } from './html.server.ts'
 
 /**
- * The code e-mail (`11a`), after _Pokračovat_ and after _Poslat nový kód_.
+ * The code e-mail (`11a`, `11f`), after _Pokračovat_ and after _Poslat nový kód_.
  *
  * It carries the code and the association's ending, and nothing the form carried: no name, no
  * link and no Reply-To, so that a form filled in with a stranger's address puts nothing of the
@@ -30,15 +30,44 @@ export function codeIdempotencyKey(codeId: string): string {
   return `zadosti-code:${codeId}`
 }
 
-export function codeEmail(details: { code: string; codeId: string; to: string }): MailMessage {
+/** What the e-mail says the code is for, by the kind of the request. */
+export type CodeEmailWords = {
+  /** Who should delete the e-mail, after how long the code is valid. */
+  otherwise: string
+  /** Why the e-mail came to the address. */
+  reason: string
+  /** What the code belongs to, before the code. */
+  title: string
+}
+
+export const ACCOUNT_CODE_WORDS: CodeEmailWords = {
+  otherwise: 'Pokud jste o účet nežádali, e-mail smažte.',
+  reason:
+    'Tento e-mail jsme vám poslali, protože někdo uvedl tuto adresu jako kontaktní e-mail v žádosti o účet.',
+  title: 'Váš kód pro žádost o účet na doméně spolku:',
+}
+
+export const DONATION_CODE_WORDS: CodeEmailWords = {
+  otherwise: 'Pokud jste o potvrzení nežádali, e-mail smažte.',
+  reason:
+    'Tento e-mail jsme vám poslali, protože někdo uvedl tuto adresu jako kontaktní e-mail v žádosti o potvrzení o daru.',
+  title: 'Váš kód pro žádost o potvrzení o daru:',
+}
+
+export function codeEmail(details: {
+  code: string
+  codeId: string
+  to: string
+  words: CodeEmailWords
+}): MailMessage {
+  let { words } = details
   let subject = `Kód ${details.code}`
   let body = [
-    `<p style="${PARAGRAPH_STYLE}">${escapeHtml(keepOneLetterWords('Váš kód pro žádost o účet na doméně spolku:'))}</p>`,
+    `<p style="${PARAGRAPH_STYLE}">${escapeHtml(keepOneLetterWords(words.title))}</p>`,
     `<p style="${CODE_STYLE}">${escapeHtml(details.code)}</p>`,
-    `<p style="${PARAGRAPH_STYLE}">${escapeHtml(keepOneLetterWords('Platí 15 minut. Pokud jste o účet nežádali, e-mail smažte.'))}</p>`,
+    `<p style="${PARAGRAPH_STYLE}">${escapeHtml(keepOneLetterWords(`Platí 15 minut. ${words.otherwise}`))}</p>`,
     houseEnding({
-      reason:
-        'Tento e-mail jsme vám poslali, protože někdo uvedl tuto adresu jako kontaktní e-mail v žádosti o účet.',
+      reason: words.reason,
       signOff: 'S pozdravem',
     }),
   ].join('')

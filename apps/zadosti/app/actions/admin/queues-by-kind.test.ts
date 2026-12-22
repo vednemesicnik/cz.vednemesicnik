@@ -188,7 +188,7 @@ async function rowOf(database: Database, id: string): Promise<string> {
 
 /** Every page and action of one request, as `[method, path, fields]`. */
 function everyPathOf(id: string): [string, string, Record<string, string>][] {
-  let { requests } = routes.admin
+  let { donations, requests } = routes.admin
   return [
     ['GET', requests.show.href({ id }), {}],
     ['GET', requests.askCorrectName.href({ id }), {}],
@@ -198,6 +198,10 @@ function everyPathOf(id: string): [string, string, Record<string, string>][] {
     ['POST', requests.markDone.href({ id }), {}],
     ['POST', requests.decline.href({ id }), { reason: 'Neznáme.' }],
     ['POST', requests.resendMail.href({ id }), {}],
+    ['GET', donations.askSent.href({ id }), {}],
+    ['GET', donations.askEnd.href({ id }), {}],
+    ['POST', donations.markSent.href({ id }), {}],
+    ['POST', donations.end.href({ id }), { reason: 'Nenašli jsme ho.' }],
   ]
 }
 

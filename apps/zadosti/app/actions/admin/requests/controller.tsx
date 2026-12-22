@@ -2,7 +2,6 @@ import { redirect } from 'remix/response/redirect'
 import { createController } from 'remix/router'
 import type { Mailer } from '@vednemesicnik/server-kit/mail/mailer.server.ts'
 import { flashToast, takeToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
-import { isRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
 import type {
@@ -12,26 +11,33 @@ import type {
   VerifiedRequest,
 } from '../../../data/requests.server.ts'
 import { proposeAddress } from '../../../domain/address.ts'
-import { ACCOUNT_KIND, kindById, type RequestKind } from '../../../domain/request-kinds.ts'
+import {
+  ACCOUNT_KIND,
+  DONATION_KIND,
+  kindById,
+  type RequestKind,
+} from '../../../domain/request-kinds.ts'
 import { parseDeclineForm } from '../../../domain/decision-form.ts'
 import { hasErrors, parseNameForm } from '../../../domain/request-form.ts'
 import { listedStateOf } from '../../../domain/request-state.ts'
 import { now } from '../../../domain/time.ts'
 import { decisionEmail } from '../../../mail/decision-email.server.ts'
-import { requireDecider, type SignedInPerson } from '../../../middleware/auth.server.ts'
-import type { AppContext } from '../../../router.ts'
+import { requireDecider } from '../../../middleware/auth.server.ts'
 import { routes } from '../../../routes.ts'
-import { retryHref } from '../../../ui/retry-href.ts'
-import { adminFrame } from '../admin-frame.ts'
+import type { DonationPages } from '../donations/pages.tsx'
 import { UnsurePage } from '../unsure-page.tsx'
 import { ListPage } from './list-page.tsx'
+import type { AllowedRequest, PageContext, RequestAccess } from './request-access.tsx'
 import { type RequestDialog, RequestPage } from './request-page.tsx'
 
 export type RequestsControllerDependencies = {
+  access: RequestAccess
   /** The administrator and the notice address, from the deployment. */
   adminEmail: string
   /** Without the `@`. */
   domain: string
+  /** The donations' queue and request, which the list and the detail draw for their kind. */
+  donationPages: DonationPages
   kinds: readonly RequestKind[]
   /** The mail service of `zadosti@`, for the e-mail about a decision. */
   mailer: Mailer
@@ -60,21 +66,6 @@ const RESEND_FAILED_TOAST = tied`Zkuste e-mail poslat později. Ani tentokrát s
 /* Another window decided the request first: nothing was written (`20d`, `20e`, `20k`). */
 const ALREADY_DECIDED_TOAST = tied`Žádost už je vyřízená.`
 
-const NOT_FOUND = () => new Response('Not Found', { status: 404 })
-
-/** The id in the address, when it is one a request could have. */
-function requestIdOf(value: string | undefined): string | null {
-  return isRowId(value) ? value : null
-}
-
-/** What a page of a signed-in person draws with, whatever its route's params. */
-type PageContext = Pick<AppContext, 'get' | 'render' | 'url'> & {
-  auth: { identity: SignedInPerson }
-}
-
-/** A request the person decides, with its kind. */
-type AllowedRequest = { id: string; kind: RequestKind; request: VerifiedRequest }
-
 function backToRequest(id: string): Response {
   return redirect(routes.admin.requests.show.href({ id }), 303)
 }
@@ -84,51 +75,28 @@ function backToRequest(id: string): Response {
  * (`20k`), its decision (`20d`, `20e`) and _Poslat znovu_ (`20p`). Each reads the person's access
  * first (`app/auth/access.server.ts`): a kind they do not decide answers 404 on every page and
  * action, one whose group could not be asked shows only the strip of `20y`, and neither writes
- * anything.
+ * anything. A donation request has a page and actions of its own (`../donations/`): its list and
+ * detail are drawn here, at the addresses every kind shares, and the actions here answer 404.
  */
 export default function createRequestsController({
+  access,
   adminEmail,
   domain,
+  donationPages,
   kinds,
   mailer,
   requests,
 }: RequestsControllerDependencies) {
-  function frameOf(context: PageContext) {
-    return adminFrame(context, { kinds, requests })
-  }
+  let { allowedRequest, frameOf, notFound } = access
 
-  /**
-   * The request at the address when the person decides its kind. Answers a response instead: 404
-   * for no request and for a kind they do not decide, and the strip of `20y`, with nothing of the
-   * request, for a kind whose group could not be asked.
-   */
-  async function allowedRequest(
+  /** The request at the address of an action donations do not have. */
+  async function decidableRequest(
     context: PageContext,
     param: string | undefined,
   ): Promise<AllowedRequest | Response> {
-    let id = requestIdOf(param)
-    let request = id === null ? null : await requests.findVerified(id)
-    if (id === null || request === null) return NOT_FOUND()
-    let kind = kindById(kinds, request.kind)
-    let standing = kind === null ? 'not' : context.auth.identity.access.kinds.get(kind.id)
-    if (kind !== null && standing === 'unknown') {
-      /* An action answers with this page too, and only the request's page is there to open again. */
-      let pageHref = routes.admin.requests.show.href({ id })
-      return context.render(
-        <UnsurePage
-          about="request"
-          active="none"
-          frame={{
-            ...(await frameOf(context)),
-            retryHref: retryHref(new URL(pageHref, context.url)),
-          }}
-          pageHref={pageHref}
-          title="Žádost"
-        />,
-      )
-    }
-    if (kind === null || standing !== 'decides') return NOT_FOUND()
-    return { id, kind, request }
+    let found = await allowedRequest(context, param)
+    if (found instanceof Response || found.kind.id !== DONATION_KIND.id) return found
+    return notFound(context)
   }
 
   /** One request's page, with a dialog over it when one stands at its address. */
@@ -139,7 +107,7 @@ export default function createRequestsController({
   ) {
     /* Read again: a correction or a decision may have just changed it. */
     let request = await requests.findVerified(id)
-    if (request === null) return NOT_FOUND()
+    if (request === null) return notFound(context)
     let [history, frame] = await Promise.all([requests.history(id), frameOf(context)])
     return context.render(
       <RequestPage
@@ -159,13 +127,13 @@ export default function createRequestsController({
 
   /**
    * The request a dialog of `20d`, `20e` or `20k` stands over, while it waits. Answers a response
-   * instead: as `allowedRequest`, and the request's page once it was decided.
+   * instead: as `decidableRequest`, and the request's page once it was decided.
    */
   async function waitingRequest(
     context: PageContext,
     param: string | undefined,
   ): Promise<AllowedRequest | Response> {
-    let found = await allowedRequest(context, param)
+    let found = await decidableRequest(context, param)
     if (found instanceof Response) return found
     if (found.request.state !== 'waiting') return backToRequest(found.id)
     return found
@@ -216,7 +184,7 @@ export default function createRequestsController({
     let person = context.auth.identity
     let at = now()
     let record = await requests.decide(request.id, input, person.id, at)
-    if (record.outcome === 'gone') return NOT_FOUND()
+    if (record.outcome === 'gone') return notFound(context)
     if (record.outcome === 'decided') {
       flashToast(context, { message: ALREADY_DECIDED_TOAST, tone: 'neutral' })
       return backToRequest(request.id)
@@ -247,13 +215,13 @@ export default function createRequestsController({
       index: {
         middleware: [requireDecider()],
         async handler(context) {
-          let { access } = context.auth.identity
+          let standings = context.auth.identity.access.kinds
           let param = context.url.searchParams.get('kind')
           let kind =
             param === null
-              ? (kinds.find((each) => access.kinds.get(each.id) === 'decides') ?? null)
+              ? (kinds.find((each) => standings.get(each.id) === 'decides') ?? null)
               : kindById(kinds, param)
-          let standing = kind === null ? null : access.kinds.get(kind.id)
+          let standing = kind === null ? null : standings.get(kind.id)
           if (standing === 'unknown' || (param === null && kind === null)) {
             return context.render(
               <UnsurePage
@@ -264,7 +232,10 @@ export default function createRequestsController({
               />,
             )
           }
-          if (kind === null || standing !== 'decides') return NOT_FOUND()
+          if (kind === null || standing !== 'decides') {
+            return new Response('Not Found', { status: 404 })
+          }
+          if (kind.id === DONATION_KIND.id) return donationPages.list(context)
 
           let state = listedStateOf(context.url.searchParams.get('state'))
           let [counts, listed, frame] = await Promise.all([
@@ -289,7 +260,10 @@ export default function createRequestsController({
         middleware: [requireDecider()],
         async handler(context) {
           let found = await allowedRequest(context, context.params.id)
-          return found instanceof Response ? found : requestPage(context, found)
+          if (found instanceof Response) return found
+          return found.kind.id === DONATION_KIND.id
+            ? donationPages.request(context, found.id)
+            : requestPage(context, found)
         },
       },
 
@@ -311,7 +285,7 @@ export default function createRequestsController({
       correctName: {
         middleware: [requireDecider()],
         async handler(context) {
-          let found = await allowedRequest(context, context.params.id)
+          let found = await decidableRequest(context, context.params.id)
           if (found instanceof Response) return found
           let { id } = found
           let form = parseNameForm(context.get(FormData) as FormData)
@@ -331,7 +305,7 @@ export default function createRequestsController({
             context.auth.identity.id,
             now(),
           )
-          if (correction.outcome === 'gone') return NOT_FOUND()
+          if (correction.outcome === 'gone') return notFound(context)
           if (correction.outcome === 'corrected') {
             flashToast(context, { message: 'Jméno je opravené.', tone: 'neutral' })
           }
@@ -394,7 +368,7 @@ export default function createRequestsController({
       resendMail: {
         middleware: [requireDecider()],
         async handler(context) {
-          let found = await allowedRequest(context, context.params.id)
+          let found = await decidableRequest(context, context.params.id)
           if (found instanceof Response) return found
           let { id, request } = found
           let { decision } = request

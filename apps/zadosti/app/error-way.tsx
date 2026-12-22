@@ -10,13 +10,17 @@ import { routes } from './routes.ts'
  * account, so they stay among the public forms; elsewhere the requests are for the deciders and
  * the note for somebody who came to ask for an account.
  */
-export function errorWay({ url }: PageFailure): WayOn {
+export function errorWay({ status, url }: PageFailure): WayOn {
   let form = routes.form.account.index.href()
   if (firstSegmentOf(url.pathname) === 'form') {
+    let { account, donation } = routes.form
+    let isDonation = `${url.pathname}/`.startsWith(`${donation.index.href()}/`)
+    /* The donation's form is not found itself while nobody handles the requests. */
+    if (isDonation && status === 404) return {}
     return {
       /* A code asked for again would go out a second time, unlike the other forms sent again. */
-      isResendable: url.pathname !== routes.form.account.resend.href(),
-      link: { href: form, label: tied`Na formulář žádosti` },
+      isResendable: ![account.resend.href(), donation.resend.href()].includes(url.pathname),
+      link: { href: isDonation ? donation.index.href() : form, label: tied`Na formulář žádosti` },
     }
   }
   return {
