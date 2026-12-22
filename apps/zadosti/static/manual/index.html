@@ -6,7 +6,7 @@
     <title>Manuál · Žádosti</title>
     <meta
       name="description"
-      content="Jak požádat o účet na doméně Vedneměsíčníku a jak vyřídit žádost o účet nebo o potvrzení o daru."
+      content="Jak požádat o účet na doméně Vedneměsíčníku a jak vyřídit žádost o účet, o potvrzení o daru nebo přihlášku do redakce."
     />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="icon" href="/favicon.ico" sizes="any" />
@@ -34,6 +34,7 @@
           <li><a href="#zamitnuti">Zamítnutí</a></li>
           <li><a href="#poslat-znovu">Když e-mail neodejde</a></li>
           <li><a href="#dary">Potvrzení o&nbsp;daru</a></li>
+          <li><a href="#prihlasky">Přihlášky do redakce</a></li>
           <li><a href="#nastaveni">Nastavení</a></li>
           <li><a href="#emaily">E-maily, které aplikace posílá</a></li>
           <li><a href="#uchovani">Jak dlouho žádosti zůstávají</a></li>
@@ -229,6 +230,10 @@
             Upozornění na žádost o&nbsp;potvrzení o&nbsp;daru chodí na adresu skupiny, která tyto
             žádosti vyřizuje. Údaje dárce v&nbsp;něm nejsou a&nbsp;neodpovídá se na něj.
           </p>
+          <p>
+            Upozornění na přihlášku do redakce chodí na adresu skupiny šéfredakce. Údaje zájemce
+            v&nbsp;něm nejsou a&nbsp;neodpovídá se na něj.
+          </p>
 
           <h3 id="seznam">Seznam žádostí</h3>
           <figure>
@@ -406,14 +411,97 @@
             opravte je rovnou v&nbsp;potvrzení.
           </p>
 
+          <h3 id="prihlasky">Přihlášky do redakce</h3>
+          <p>
+            Přihlášky vidí a&nbsp;vyřizuje jen šéfredakce, tedy členové skupiny, kterou pro ně
+            správce nastavil.
+          </p>
+          <figure>
+            <a href="/manual/img/detail-prihlasky.webp" title="Zobrazit v plné velikosti"
+              ><img
+                src="/manual/img/detail-prihlasky.webp"
+                width="2560"
+                height="1428"
+                alt="Přihláška Jana Kováře ve stavu Čeká: telefon s tlačítky Kopírovat a Napsat přes WhatsApp, kontaktní e-mail s tlačítkem Kopírovat, oblast zájmu a tlačítko Opravit jméno. Pod údaji jsou tlačítka Přijmout do redakce a Nepřijmout."
+            /></a>
+            <figcaption>Stránka přihlášky s&nbsp;údaji od zájemce.</figcaption>
+          </figure>
+          <p>
+            Spojte se se zájemcem. Telefonní číslo i&nbsp;kontaktní e-mail zkopírujete volbou
+            <span class="ui">Kopírovat</span>. Volbou
+            <span class="ui">Napsat přes WhatsApp</span> otevřete WhatsApp a&nbsp;předáte mu
+            telefonní číslo zájemce.
+          </p>
+          <p>
+            Pokud se rozhodnete zájemce nepřijmout, zvolte <span class="ui">Nepřijmout</span>
+            a&nbsp;napište mu důvod. Aplikace mu ho pošle e-mailem přesně tak, jak ho napíšete.
+          </p>
+
+          <h4>Jak zájemce přijmout</h4>
+          <ol class="steps">
+            <li>
+              Pokud je ve jméně chyba, zvolte <span class="ui">Opravit jméno</span>. U&nbsp;nového
+              člověka se opravené jméno zapíše do soupisky a&nbsp;zveřejní na webu. U&nbsp;člověka,
+              který už v&nbsp;soupisce je, zůstane jméno ze soupisky.
+            </li>
+            <li>
+              Zvolte <span class="ui">Přijmout do redakce</span>. Pokud se v&nbsp;soupisce shoduje
+              jméno nebo e-mail, vyberte, koho přijímáte. Když se u&nbsp;jediného člověka shoduje
+              obojí, aplikace vám ho rovnou ukáže.
+            </li>
+            <li>
+              Vyberte aspoň jednu roli. Pokud už zájemce v&nbsp;redakci je a&nbsp;má roli, další
+              vybírat nemusíte. Zvolte <span class="ui">Přijmout a&nbsp;poslat e-mail</span>.
+            </li>
+          </ol>
+          <figure>
+            <a href="/manual/img/prijmout.webp" title="Zobrazit v plné velikosti"
+              ><img
+                src="/manual/img/prijmout.webp"
+                width="2560"
+                height="1428"
+                alt="Dialog Přijmout do redakce: v soupisce není nikdo se stejným jménem ani e-mailem, vznikne nový záznam. Z rolí je vybraná Redaktorka/redaktor. Dole jsou tlačítka Zrušit a Přijmout a poslat e-mail."
+            /></a>
+            <figcaption>Role vybíráte při přijetí.</figcaption>
+          </figure>
+          <p>
+            Aplikace zájemce hned zapíše do soupisky redakce v&nbsp;Publikaci a&nbsp;potom mu pošle
+            e-mail. Do hodiny se jeho jméno objeví na webu pod každou jeho rolí.
+          </p>
+          <p>
+            Rozhodnutí o&nbsp;přihlášce v&nbsp;aplikaci Žádosti nezměníte. Po přijetí upravíte role
+            jen v&nbsp;Publikaci na stránce <span class="ui">Redakce</span>.
+          </p>
+
+          <h4>Když Publikace neodpoví</h4>
+          <p>
+            Pokud Publikace neodpoví při hledání v&nbsp;soupisce, přihláška čeká dál. Přijetí zkuste
+            za chvíli znovu. Dokud nikdo přijetí neodeslal, můžete zvolit i&nbsp;<span class="ui"
+              >Nepřijmout</span
+            >.
+          </p>
+          <p>
+            Vidíte u&nbsp;přihlášky <span class="ui">Přijetí není potvrzené</span>? Publikace
+            nepotvrdila zápis do soupisky. E-mail zatím neodešel. Zvolte
+            <span class="ui">Dokončit přijetí</span>. Aplikace ověří, jestli se přijetí zapsalo.
+            Pokud ano, dokončí ho a&nbsp;pošle zájemci e-mail o&nbsp;přijetí. Jinak vám nabídne nový
+            výběr. Druhý záznam v&nbsp;soupisce nevznikne.
+          </p>
+          <p>
+            Co když už zájemce přijmout nechcete? Pokud se přijetí zapsalo,
+            <span class="ui">Nepřijmout</span> už použít nejde. I&nbsp;v&nbsp;tomto případě přijetí
+            dokončete. Zájemci odejde e-mail o&nbsp;přijetí. Pak ho v&nbsp;Publikaci přesuňte mimo
+            redakci.
+          </p>
+
           <h3 id="nastaveni">Nastavení</h3>
           <figure>
             <a href="/manual/img/nastaveni.webp" title="Zobrazit v plné velikosti"
               ><img
                 src="/manual/img/nastaveni.webp"
                 width="2560"
-                height="1428"
-                alt="Nastavení s oddíly Kdo rozhoduje o žádostech se skupinou u žádostí o účet a u potvrzení o daru, Změny skupin a Správce."
+                height="1700"
+                alt="Nastavení s oddíly Kdo rozhoduje o žádostech se skupinou u žádostí o účet, u potvrzení o daru a u přihlášek do redakce, Změny skupin a Správce."
             /></a>
             <figcaption>Adresu správce tu nezměníte.</figcaption>
           </figure>
@@ -435,6 +523,11 @@
             jinak upozornění nedostane. Uložením se formulář otevře všem. Skupinu pak můžete
             vyměnit, ne odebrat. Žádosti o&nbsp;potvrzení o&nbsp;daru jako správce neuvidíte, pokud
             sami nejste členem té skupiny.
+          </p>
+          <p>
+            Formulář přihlášky do redakce se otevře, až nastavíte skupinu šéfredakce. Pak ji můžete
+            jen vyměnit. Skupina musí přijímat i&nbsp;poštu z&nbsp;adres mimo doménu, aby na její
+            adresu mohli zájemci odpovídat.
           </p>
           <p>
             V&nbsp;části <span class="ui">Upozornění na žádosti</span> najdete adresu správce, na
@@ -489,6 +582,21 @@
                 <td>Dárci posílá důvod.</td>
                 <td>Do schránky dary@vednemesicnik.cz.</td>
               </tr>
+              <tr>
+                <td>Po ověření nové přihlášky do redakce</td>
+                <td>Skupině posílá upozornění.</td>
+                <td>Na upozornění neodpovídejte.</td>
+              </tr>
+              <tr>
+                <td>Po dokončení přijetí do redakce</td>
+                <td>Zájemci píše o&nbsp;přijetí a&nbsp;rolích.</td>
+                <td>Skupině.</td>
+              </tr>
+              <tr>
+                <td><span class="ui">Nepřijmout a&nbsp;poslat e-mail</span></td>
+                <td>Zájemci posílá důvod.</td>
+                <td>Skupině.</td>
+              </tr>
             </tbody>
           </table>
 
@@ -498,6 +606,12 @@
             <li>
               Žádosti ve stavech <strong>Založeno</strong> a&nbsp;<strong>Zamítnuto</strong>
               aplikace smaže šest měsíců po rozhodnutí.
+            </li>
+            <li>
+              Přihlášky do redakce ve stavech <strong>Přijato</strong> a&nbsp;<strong
+                >Nepřijato</strong
+              >
+              aplikace smaže šest měsíců po rozhodnutí. Záznam v&nbsp;soupisce zůstane.
             </li>
             <li>
               Aplikace smaže žádost o&nbsp;potvrzení o&nbsp;daru hned po vyřízení. V&nbsp;zálohách
