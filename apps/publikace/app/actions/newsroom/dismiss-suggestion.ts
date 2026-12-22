@@ -41,7 +41,7 @@ export const dismissSuggestionAction = editorAction(routes.newsroom.dismiss, asy
 
   let undone = parseStamp(context.url.searchParams.get('undo'))
   if (undone !== null) {
-    let isBack = await suggestions.restore({ at, contributionId: id, undone })
+    let isBack = await suggestions.restore({ at, undone })
     if (isBack) flashToast(context, SUGGESTION_BACK_TOAST)
     else flashToast(context, SUGGESTION_GONE_TOAST, 'error')
     return back()

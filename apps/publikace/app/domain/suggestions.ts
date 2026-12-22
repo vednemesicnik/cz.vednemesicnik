@@ -37,6 +37,9 @@ export type Contribution =
       signatures: string[]
     })
 
+/** What decides whether a contribution proposes its sender. */
+export type Sender = Pick<Contribution, 'email' | 'kind'>
+
 export type Dismissal = {
   at: Temporal.Instant
   email: string
@@ -80,6 +83,34 @@ function day(at: Temporal.Instant): Temporal.PlainDate {
   return inPrague(at).toPlainDate()
 }
 
+/** Those whose address nobody on the roster has and nobody dismissed for what they sent. */
+function waitingOf<Sent extends Sender>(
+  sent: readonly Sent[],
+  dismissals: readonly Dismissal[],
+  rosterEmails: readonly string[],
+): Sent[] {
+  let known = new Set(rosterEmails)
+  let dismissed = new Set(dismissals.map(({ email, kind }) => `${kind} ${email}`))
+  return sent.filter((one) => {
+    let email = rosterEmail(one.email)
+    return !known.has(email) && !dismissed.has(`${one.kind} ${email}`)
+  })
+}
+
+/** How many proposals `suggest` would give, without what a card shows. */
+export function countSuggestions({
+  dismissals,
+  rosterEmails,
+  senders,
+}: {
+  dismissals: readonly Dismissal[]
+  rosterEmails: readonly string[]
+  senders: readonly Sender[]
+}): number {
+  let waiting = waitingOf(senders, dismissals, rosterEmails)
+  return new Set(waiting.map(({ email }) => rosterEmail(email))).size
+}
+
 /** One proposal for each address, the last contribution first and one day's by surname. */
 export function suggest({
   contributions,
@@ -90,12 +121,8 @@ export function suggest({
   dismissals: readonly Dismissal[]
   people: readonly RosterPerson[]
 }): Suggestion[] {
-  let known = new Set(people.flatMap(({ emails }) => emails))
-  let dismissed = new Set(dismissals.map(({ email, kind }) => `${kind} ${email}`))
-  let waiting = contributions.filter((contribution) => {
-    let email = rosterEmail(contribution.email)
-    return !known.has(email) && !dismissed.has(`${contribution.kind} ${email}`)
-  })
+  let rosterEmails = people.flatMap(({ emails }) => emails)
+  let waiting = waitingOf(contributions, dismissals, rosterEmails)
   let byEmail = Map.groupBy(waiting, ({ email }) => rosterEmail(email))
   return [...byEmail]
     .map(([email, sent]) => toSuggestion(email, sent, people))

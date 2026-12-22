@@ -3,7 +3,12 @@ import { describe, it } from 'remix/test'
 
 import { rosterPeople } from '../../data/schema.generated.ts'
 import { seedSuggestions } from '../../seed-suggestions.server.ts'
-import { suggestedPage, withSuggestions } from './suggestion-test-setting.ts'
+import {
+  SUGGESTED_LIST,
+  suggestedPage,
+  suggestionIdOf,
+  withSuggestions,
+} from './suggestion-test-setting.ts'
 
 /** The card of the person, up to the next one. */
 function cardOf(html: string, name: string): string {
@@ -18,6 +23,7 @@ describe('GET /newsroom?state=suggested', () => {
       await seedSuggestions(app, issueId)
       let html = await suggestedPage(browser)
       assert.match(html, />Redakce<span[^>]*>5<\/span>/)
+      assert.match(html, /U těchto článků a obrazových děl/)
       assert.match(html, /Když přidáte nového člověka, jeho jméno se do hodiny zobrazí na webu\./)
 
       let anna = cardOf(html, 'Anna Veselá')
@@ -46,12 +52,32 @@ describe('GET /newsroom?state=suggested', () => {
       assert.match(ema, /Jména v podpisu děl: Ema Krátká, Jan Kolář, Zuzana Bílá a další 1/)
     }))
 
-  it('keeps the person’s address out of every address of the app', () =>
-    withSuggestions(async ({ app, browser, issueId }) => {
+  it('keys each card and its step, so the runtime moves neither focus nor what is open', () =>
+    withSuggestions(async ({ app, browser, issueId, store }) => {
       await seedSuggestions(app, issueId)
-      let html = await suggestedPage(browser, '/newsroom?state=suggested&q=anna')
-      for (let [, address] of html.matchAll(/(?:href|action)="(\/(?:newsroom|issues)[^"]*)"/g)) {
-        assert.doesNotMatch(address ?? '', /external|%40|@/)
+      let id = await suggestionIdOf(store, 'anna.vesela@external.test')
+      let html = await suggestedPage(browser)
+      assert.ok(html.includes(`<li data-rmx-key="suggestion-${id}" id="suggestion-${id}"`))
+      assert.match(cardOf(html, 'Anna Veselá'), /<form [^>]*data-rmx-key="dismissal"/)
+    }))
+
+  it('keeps the person’s address out of every address of the app', () =>
+    withSuggestions(async ({ app, browser, issueId, store }) => {
+      await seedSuggestions(app, issueId)
+      let id = await suggestionIdOf(store, 'anna.vesela@external.test')
+      let pages = [
+        await suggestedPage(browser, '/newsroom?state=suggested&q=anna'),
+        await suggestedPage(browser, `/newsroom/suggestions/${id}/add`),
+        await suggestedPage(browser, `/newsroom/suggestions/${id}/assign`),
+      ]
+      let fields = { email: 'anna.vesela@external.test', kind: 'article' }
+      await browser.post(`/newsroom/suggestions/${id}/dismiss`, fields, SUGGESTED_LIST)
+      pages.push(await suggestedPage(browser))
+      assert.match(pages.at(-1) ?? '', /undo=/)
+      for (let html of pages) {
+        for (let [, address] of html.matchAll(/(?:href|action)="(\/(?:newsroom|issues)[^"]*)"/g)) {
+          assert.doesNotMatch(address ?? '', /external|%40|@/)
+        }
       }
     }))
 
@@ -74,7 +100,7 @@ describe('GET /newsroom?state=suggested', () => {
     withSuggestions(async ({ browser }) => {
       let html = await suggestedPage(browser)
       assert.match(html, /Žádný návrh nečeká/)
-      assert.doesNotMatch(html, /Po zařazení se jméno do hodiny/)
+      assert.doesNotMatch(html, /U těchto článků a obrazových děl/)
       assert.doesNotMatch(html, />Redakce<span/)
     }))
 

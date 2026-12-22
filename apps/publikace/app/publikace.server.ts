@@ -28,7 +28,6 @@ import {
   type OpenDatabase,
   openDatabase,
 } from './data/database.server.ts'
-import { createRosterStore } from './data/roster.server.ts'
 import { normalizeEmail } from './domain/access.ts'
 import { DEFAULT_PUBLIC_MAIL_PER_DAY } from './domain/artwork.ts'
 import { now } from './domain/time.ts'
@@ -39,7 +38,6 @@ import { startRecordQueue } from './drive/record-queue.server.ts'
 import { errorWay } from './error-way.ts'
 import { startDismissalSweep } from './jobs/dismissal-sweep.server.ts'
 import { settleBeforeClosing } from '@vednemesicnik/server-kit/closing.server.ts'
-import { eraseDeletedRows, oneAtATime } from '@vednemesicnik/server-kit/database.server.ts'
 import { answerWithErrorPages } from '@vednemesicnik/server-kit/error-pages.server.tsx'
 import { ignoreErrors, type ReportError } from '@vednemesicnik/server-kit/report.ts'
 import {
@@ -113,13 +111,6 @@ export async function createPublikace(
      * the whole deployment, which is what makes migrating at startup safe.
      */
     await migrateDatabase(database.database)
-
-    /* An erasure from the roster that met the file in use is finished here (security § Personal data). */
-    if (await createRosterStore(database.database).hasRemovals()) {
-      let isErased = await oneAtATime(database.database, () => eraseDeletedRows(database.database))
-      if (!isErased)
-        reportError(new Error('Deleted rows may still be in the database file'), 'data')
-    }
 
     /* The first administrator, only while the access list has no named account (`03`, row 26). */
     let initialAdmin = normalizeEmail(initialAdminEmail(environment))

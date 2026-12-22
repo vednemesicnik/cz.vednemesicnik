@@ -21,9 +21,9 @@ export type SearchFieldProps = {
 }
 
 /**
- * The search over a list (`16a`) or over the people of a dialog (`16q`), sent by Enter. An island only so that the field follows the
- * address: the runtime updates the page in place and leaves what was typed in an input it reuses,
- * so a cleared search would keep its old words.
+ * The search over a list (`16a`) or over the people of a dialog (`16q`), sent by Enter. An island
+ * only so that the field follows the address: the runtime updates the page in place and leaves what
+ * was typed in an input it reuses, so a cleared search would keep its old words.
  */
 export const SearchField = clientEntry(
   import.meta.url,

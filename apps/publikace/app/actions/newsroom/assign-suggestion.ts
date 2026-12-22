@@ -43,15 +43,25 @@ function findPeople(
     )
 }
 
+/**
+ * What the dialog looks for on arrival: the surname the proposal goes by, or a namesake's, when they
+ * have only another name the address came with.
+ */
+function firstSearch({ name, namesakes }: Suggestion): string {
+  let surname = lastWord(name)
+  let isFound = namesakes.some((person) => isFoundBy(person, surname))
+  return isFound || namesakes.length === 0 ? surname : lastWord(namesakes[0]!.name)
+}
+
 async function assignDialog(
   context: PageContext,
   suggestion: Suggestion,
   isMissing: boolean,
 ): Promise<NewsroomDialog> {
   let view = listViewOf(context)
-  let { email, id, name, namesakes } = suggestion
-  /* A search the editor emptied lists everybody; only the first opening looks for the surname. */
-  let find = readQuery(context.url.searchParams.get(FIND_PARAM) ?? lastWord(name))
+  let { email, id, namesakes } = suggestion
+  /* A search the editor emptied lists everybody; only the first opening looks for a surname. */
+  let find = readQuery(context.url.searchParams.get(FIND_PARAM) ?? firstSearch(suggestion))
   let found = findPeople(await rosterOf(context).listPeople(), suggestion, find)
   let action = new URL(withView(routes.newsroom.assign.href({ id }), view), context.url)
   action.searchParams.set(FIND_PARAM, find)

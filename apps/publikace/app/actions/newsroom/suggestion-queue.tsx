@@ -78,6 +78,16 @@ const factStyle = css({ color: 'var(--text-secondary)' })
 
 const moreStyle = css({ marginTop: '8px' })
 
+/*
+ * On both forms: one key, so the button pressed becomes the other step, and the page change leaves
+ * its focus and the queue's scroll where they are.
+ */
+const DISMISSAL_FORM = {
+  'data-rmx-key': 'dismissal',
+  'data-rmx-reset-focus': 'false',
+  'data-rmx-reset-scroll': 'false',
+} as const
+
 const summaryStyle = css({
   color: 'var(--text-secondary)',
   cursor: 'pointer',
@@ -221,19 +231,19 @@ function SuggestionCard(handle: Handle<SuggestionCardProps>) {
             <>
               {hasNamesakes ? assign : confirm}
               {hasNamesakes ? confirm : assign}
-              <form action={dismissHref} method="post">
+              <form action={dismissHref} method="post" {...DISMISSAL_FORM}>
                 <CsrfField />
+                <QueueCardSubmit aboutId={aboutId} variant="ghost">
+                  {DISMISS_LABEL}
+                </QueueCardSubmit>
                 <input name={SUGGESTION_EMAIL_FIELD} type="hidden" value={email} />
                 {kinds.map((kind) => (
                   <input name={SUGGESTION_KIND_FIELD} type="hidden" value={kind} />
                 ))}
-                <QueueCardSubmit aboutId={aboutId} variant="ghost">
-                  {DISMISS_LABEL}
-                </QueueCardSubmit>
               </form>
             </>
           ) : (
-            <form action={undoAddress(dismissHref, settledAt)} method="post">
+            <form action={undoAddress(dismissHref, settledAt)} method="post" {...DISMISSAL_FORM}>
               <CsrfField />
               <QueueCardSubmit aboutId={aboutId} variant="ghost">
                 {UNDO_LABEL}

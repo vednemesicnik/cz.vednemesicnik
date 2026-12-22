@@ -3,18 +3,13 @@ import { sql } from 'remix/data-table'
 
 import { readRow } from '@vednemesicnik/server-kit/row-reader.server.ts'
 
-import type { Contribution } from '../domain/suggestions.ts'
+import type { Contribution, Sender } from '../domain/suggestions.ts'
 import { stamp } from '../domain/time.ts'
 
-/**
- * What came to the issues since `since`: a created article for each of its authors, and each
- * artwork batch from its provider. What was removed or discarded meanwhile is not there.
- */
-export async function readContributions(
-  database: Database,
-  since: Temporal.Instant,
-): Promise<Contribution[]> {
-  let after = stamp(since)
+type Rows = Record<string, unknown>[]
+
+/** The created articles that were not removed, one row for each author. */
+async function readArticleRows(database: Database, after: string): Promise<Rows> {
   let articles = await database.exec(sql`
     SELECT aa.article_id, aa.position, aa.name, aa.email, ar.created_at,
       ar.name AS title, i.name AS issue_name
@@ -23,6 +18,11 @@ export async function readContributions(
     JOIN issues i ON i.id = ar.issue_id
     WHERE ar.created_at > ${after} AND ar.removed_at IS NULL
     ORDER BY ar.rowid, aa.position`)
+  return articles.rows ?? []
+}
+
+/** The created batches that were not discarded, of an article or a group that was not removed. */
+async function readBatchRows(database: Database, after: string): Promise<Rows> {
   let batches = await database.exec(sql`
     SELECT b.id, b.article_id, b.group_id, b.provider_name, b.provider_email, b.created_at,
       COALESCE(ar.name, g.name) AS title, i.name AS issue_name
@@ -34,6 +34,37 @@ export async function readContributions(
       AND (ar.id IS NULL OR ar.removed_at IS NULL)
       AND (g.id IS NULL OR g.removed_at IS NULL)
     ORDER BY b.rowid`)
+  return batches.rows ?? []
+}
+
+/** Who sent what since `since`, for the count alone: `readContributions` without the artworks. */
+export async function readSenders(database: Database, since: Temporal.Instant): Promise<Sender[]> {
+  let after = stamp(since)
+  let articles = await readArticleRows(database, after)
+  let batches = await readBatchRows(database, after)
+  return [
+    ...articles.map((row): Sender => ({
+      email: readRow('article_authors', row).text('email'),
+      kind: 'article',
+    })),
+    ...batches.map((row): Sender => ({
+      email: readRow('artwork_batches', row).text('provider_email'),
+      kind: 'artworks',
+    })),
+  ]
+}
+
+/**
+ * What came to the issues since `since`: a created article for each of its authors, and each
+ * artwork batch from its provider. What was removed or discarded meanwhile is not there.
+ */
+export async function readContributions(
+  database: Database,
+  since: Temporal.Instant,
+): Promise<Contribution[]> {
+  let after = stamp(since)
+  let articles = await readArticleRows(database, after)
+  let batches = await readBatchRows(database, after)
   let artworks = Map.groupBy(
     (
       (
@@ -52,7 +83,7 @@ export async function readContributions(
   )
 
   return [
-    ...(articles.rows ?? []).map((row): Contribution => {
+    ...articles.map((row): Contribution => {
       let read = readRow('article_authors', row)
       let articleId = read.text('article_id')
       return {
@@ -66,7 +97,7 @@ export async function readContributions(
         title: read.text('title'),
       }
     }),
-    ...(batches.rows ?? []).map((row): Contribution => {
+    ...batches.map((row): Contribution => {
       let read = readRow('artwork_batches', row)
       let id = read.text('id')
       let sent = artworks.get(id) ?? []

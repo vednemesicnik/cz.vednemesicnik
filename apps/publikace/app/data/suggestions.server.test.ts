@@ -6,7 +6,7 @@ import { describe, it } from 'remix/test'
 import type { Suggestion } from '../domain/suggestions.ts'
 import { now } from '../domain/time.ts'
 import { seedRoster } from '../seed-roster.server.ts'
-import { seedGroup } from '../seed-suggestions.server.ts'
+import { seedGroup, seedSuggestions } from '../seed-suggestions.server.ts'
 import {
   createTestApp,
   seedArticle,
@@ -84,6 +84,18 @@ describe('the proposals for the roster', () => {
       let signed = contributions.find((one) => one.kind === 'artworks' && one.count === 3)
       assert.deepEqual(signed?.kind === 'artworks' ? signed.signatures : null, ['Ema', 'Ota'])
       assert.equal(await store.count(now()), 1)
+    }))
+
+  it('are counted as they are listed', () =>
+    withSuggestions(async ({ app, issueId, store }) => {
+      await seedSuggestions(app, issueId)
+      let { waiting } = await store.list(now())
+      assert.equal(await store.count(now()), waiting.length)
+      let { email, kinds } = waiting.find((one) => one.kinds.length === 1)!
+      await store.dismiss({ at: now(), email, kinds })
+      let left = (await store.list(now())).waiting.length
+      assert.equal(left, waiting.length - 1)
+      assert.equal(await store.count(now()), left)
     }))
 
   it('go after twelve months, and are none before the import brought the roles', () =>
@@ -197,11 +209,21 @@ describe('dismissing a proposal', () => {
       assert.deepEqual(list.waiting, [])
       assert.equal((await store.find(id, now())).kind, 'dismissed')
 
-      assert.equal(await store.restore({ at: now(), contributionId: id, undone: at }), true)
+      assert.equal(await store.restore({ at: now(), undone: at }), true)
       assert.equal((await store.find(id, now())).kind, 'waiting')
       assert.equal((await store.list(now(), { at, id })).settled, null)
-      let unknown = { at: now(), contributionId: `${articleId}-9`, undone: at }
-      assert.equal(await store.restore(unknown), false)
+      assert.equal(await store.restore({ at: now(), undone: at }), false)
+    }))
+
+  it('comes back after the article that named it was removed', () =>
+    withSuggestions(async ({ app, database, issueId, store }) => {
+      await seedArticle(app, issueId, 'Město', { at: now(), authors: [ANNA] })
+      let { articleId } = await seedArticle(app, issueId, 'Novější', { at: now(), authors: [ANNA] })
+      let at = now()
+      await store.dismiss({ at, email: ANNAS_EMAIL, kinds: ['article'] })
+      await createArticleStore(database).markRemoved(articleId, now())
+      assert.equal(await store.restore({ at: now(), undone: at }), true)
+      assert.equal(await store.count(now()), 1)
     }))
 
   it('answers whose the address became meanwhile', () =>
@@ -234,5 +256,24 @@ describe('erasing a person from the roster', () => {
         dismissals.map(({ contribution }) => contribution),
         ['article', 'artworks'],
       )
+    }))
+
+  it('keeps no address that nothing recent came from, nor one somebody else has', () =>
+    withSuggestions(async ({ app, database, issueId, store }) => {
+      let roster = createRosterStore(database)
+      let shared = 'spolecna@external.test'
+      let add = async (name: string, emails: string[]) => {
+        let person = { emails, joinedOn: null, name, roleIds: [] }
+        let outcome = await roster.add({ at: now(), by: MARIE, person })
+        if (outcome.kind !== 'added') throw new Error(`${name} was not added.`)
+        return outcome.id
+      }
+      let id = await add('Petr Dlouhý', [shared, 'nic@external.test'])
+      await add('Jana Malá', [shared])
+      let author = { email: shared, name: 'Petr Dlouhý' }
+      await seedArticle(app, issueId, 'Město', { at: now(), authors: [author] })
+      await roster.remove(id, now())
+      assert.equal(await database.count(rosterDismissals), 0)
+      assert.equal(await store.count(now()), 0)
     }))
 })

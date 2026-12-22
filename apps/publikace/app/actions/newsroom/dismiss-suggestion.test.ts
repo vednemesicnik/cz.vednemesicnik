@@ -70,5 +70,14 @@ describe('POST /newsroom/suggestions/:id/dismiss', () => {
       let answer = await stranger.get(`/newsroom/suggestions/${id}/add`)
       assert.equal(answer.status, 303)
       assert.match(answer.headers.get('Location') ?? '', /sign-in/)
+
+      let proofreader = app.browser()
+      let access = { isEditor: false, isProofreader: true }
+      await proofreader.signInAs('lenka.svobodova@vednemesicnik.test', 'Lenka', undefined, access)
+      for (let step of ['add', 'assign', 'dismiss']) {
+        let path = `/newsroom/suggestions/${id}/${step}`
+        assert.equal((await proofreader.post(path, FIELDS, '/proofreading')).status, 403)
+      }
+      assert.equal(await store.count(now()), 1)
     }))
 })

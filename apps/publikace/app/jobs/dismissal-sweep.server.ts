@@ -12,7 +12,8 @@ import { now } from '../domain/time.ts'
 const SWEEP_INTERVAL_MS = 24 * 60 * 60 * 1000
 
 /**
- * Deletes the dismissed proposals for the roster whose twelve months are over (architecture
+ * Deletes the dismissed proposals for the roster whose twelve months are over, and
+ * finishes an erasure from the roster that met the database's file in use (architecture
  * § Background work): once at the start and then every day.
  */
 export function startDismissalSweep({
@@ -24,7 +25,7 @@ export function startDismissalSweep({
 }): PeriodicJob {
   let suggestions = createSuggestionStore(database)
   return startPeriodicJob(() => suggestions.sweep(now()), {
-    failure: 'Expired dismissals were not deleted',
+    failure: 'Expired dismissals or erased people may still be in the database',
     intervalMs: SWEEP_INTERVAL_MS,
     reportError,
   })

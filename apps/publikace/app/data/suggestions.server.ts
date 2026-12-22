@@ -7,6 +7,7 @@ import type { RosterPerson } from '../domain/roster.ts'
 import {
   type Contribution,
   type ContributionKind,
+  countSuggestions,
   type Dismissal,
   rosterEmail,
   suggest,
@@ -15,7 +16,7 @@ import {
   suggestionOf,
 } from '../domain/suggestions.ts'
 import { stamp } from '../domain/time.ts'
-import { readContributions } from './contributions.server.ts'
+import { readContributions, readSenders } from './contributions.server.ts'
 import {
   deleteExpiredDismissals,
   readDismissals,
@@ -72,13 +73,15 @@ export type SuggestionStore = {
     at: Temporal.Instant,
     settled?: SettledStep | null,
   ): Promise<{ settled: Suggestion | null; waiting: Suggestion[] }>
-  /** Takes back the dismissal made at `undone`; `false` when there is no proposal to bring back. */
-  restore(input: {
-    at: Temporal.Instant
-    contributionId: string
-    undone: Temporal.Instant
-  }): Promise<boolean>
-  /** Deletes the dismissals older than their twelve months, from the database's files too. */
+  /**
+   * Takes back the dismissal made at `undone`, whatever became of the contributions since; `false`
+   * when there is no proposal to bring back.
+   */
+  restore(input: { at: Temporal.Instant; undone: Temporal.Instant }): Promise<boolean>
+  /**
+   * Deletes the dismissals older than their twelve months, and leaves nothing of any deleted row in
+   * the database's files, an erasure from the roster that met them in use included.
+   */
   sweep(at: Temporal.Instant): Promise<number>
   /** Takes the address back from the person it was assigned to at `undone`. */
   unassign(
@@ -150,7 +153,13 @@ export function createSuggestionStore(database: Database): SuggestionStore {
     },
 
     async count(at) {
-      return suggest(await readFacts(database, at)).length
+      if ((await database.count(rosterRoles)) === 0) return 0
+      let since = suggestedSince(at)
+      return countSuggestions({
+        dismissals: await readDismissals(database, since),
+        rosterEmails: (await database.findMany(rosterEmails)).map(({ email }) => email),
+        senders: await readSenders(database, since),
+      })
     },
 
     dismiss({ at, email, kinds }) {
@@ -198,13 +207,14 @@ export function createSuggestionStore(database: Database): SuggestionStore {
       return { settled: isWaiting ? null : suggestion, waiting }
     },
 
-    restore({ at, contributionId, undone }) {
+    restore({ at, undone }) {
       return write(async (transaction) => {
-        let email = emailOf(await readFacts(transaction, at), contributionId)
-        if (email === null) return false
-        await transaction.deleteMany(rosterDismissals, {
-          where: { dismissed_at: stamp(undone), email },
+        let dismissal = await transaction.findOne(rosterDismissals, {
+          where: { dismissed_at: stamp(undone) },
         })
+        if (dismissal === null) return false
+        let { dismissed_at, email } = dismissal
+        await transaction.deleteMany(rosterDismissals, { where: { dismissed_at, email } })
         return standingOf(await readFacts(transaction, at), email).kind === 'waiting'
       })
     },
@@ -212,8 +222,8 @@ export function createSuggestionStore(database: Database): SuggestionStore {
     sweep(at) {
       return oneAtATime(database, async () => {
         let deleted = await deleteExpiredDismissals(database, suggestedSince(at))
-        if (deleted > 0 && !(await eraseDeletedRows(database))) {
-          throw new Error('Expired dismissals may still be in the database file')
+        if (!(await eraseDeletedRows(database))) {
+          throw new Error('Deleted rows may still be in the database file')
         }
         return deleted
       })

@@ -117,7 +117,22 @@ const headStyle = css({
 /* The note goes under the tag where the dialog has no room for it beside. */
 const stateStyle = css({ alignItems: 'center', display: 'flex', flexWrap: 'wrap', gap: '8px' })
 
-const givenEmailStyle = css({ fontSize: '15px', lineHeight: 1.45 })
+const givenEmailStyle = css({
+  borderRadius: 'var(--radius-sm)',
+  display: 'flex',
+  flexDirection: 'column',
+  fontSize: '15px',
+  gap: '6px',
+  lineHeight: 1.45,
+
+  '&:focus-visible': { boxShadow: 'var(--focus-shadow)', outline: 'none' },
+})
+
+const givenEmailLabelStyle = css({
+  color: 'var(--text-primary)',
+  fontSize: 'var(--font-size-sm)',
+  fontWeight: 'var(--font-weight-medium)',
+})
 
 /* In the web's order, one under another: two columns of the dialog would wrap the longest name,
    and its two lines would read as two roles. On a phone the rows' own height parts them. */
@@ -324,12 +339,24 @@ export const PersonForm = clientEntry(
                   let number = index + 1
                   let key: PersonFieldKey = `email-${number}`
                   /* The proposal belongs to this address: typed over, the person would be proposed
-                     again at once. */
+                     again at once. It takes focus as a field would, and its number once there are
+                     more, which the message about a repeated one names. */
                   if (index === 0 && props.suggestion !== null) {
                     return (
-                      <div key={email.key}>
+                      <div
+                        autofocus={props.focusedEmail === number ? true : undefined}
+                        id={fieldId(key)}
+                        key={email.key}
+                        mix={givenEmailStyle}
+                        tabIndex={-1}
+                      >
                         <input name={PERSON_EMAIL_FIELD} type="hidden" value={email.value} />
-                        <EmailAddress email={email.value} mix={givenEmailStyle} />
+                        {emails.length < 2 ? null : (
+                          <span mix={givenEmailLabelStyle}>
+                            {emailLabel(number, emails.length)}
+                          </span>
+                        )}
+                        <EmailAddress email={email.value} />
                       </div>
                     )
                   }

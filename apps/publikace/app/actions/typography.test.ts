@@ -138,18 +138,24 @@ describe('one-letter words on the screens', () => {
       pages['proofreading'] = await (await proofreader.get('/proofreading')).text()
       pages['editors only'] = await (await proofreader.get('/review')).text()
 
-      /* Every kind of card, and both dialogs of one that says all the two can (`16l`–`16q`). */
+      /* Every kind of card, and both dialogs: of an address with more names, and of one with an
+         article and artworks (`16l`–`16q`). */
       await seedRoster(app)
       await seedSuggestions(app, issueId)
       let { waiting } = await createSuggestionStore(app.database).list(now())
       let titles = waiting.flatMap(({ contributions }) => contributions.map(({ title }) => title))
       let typed = [...TYPED, ...titles]
-      let id = waiting.find(({ otherNames }) => otherNames.length > 0)?.id ?? ''
+      let ids = [
+        waiting.find(({ otherNames }) => otherNames.length > 0)?.id ?? '',
+        waiting.find(({ kinds }) => kinds.length > 1)?.id ?? '',
+      ]
       for (let path of [
         '/newsroom?state=suggested',
         '/newsroom?state=suggested&q=eva',
-        `/newsroom/suggestions/${id}/add`,
-        `/newsroom/suggestions/${id}/assign`,
+        ...ids.flatMap((id) => [
+          `/newsroom/suggestions/${id}/add`,
+          `/newsroom/suggestions/${id}/assign`,
+        ]),
       ]) {
         pages[path] = await (await editor.get(path)).text()
       }

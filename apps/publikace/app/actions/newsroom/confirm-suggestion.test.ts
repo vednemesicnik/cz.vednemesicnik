@@ -61,6 +61,21 @@ describe('/newsroom/suggestions/:id/add', () => {
       assert.match(form, /Vyberte roli podle toho, co člověk v redakci dělá\./)
     }))
 
+  it('names the given address among more and gives it focus once it is the only one', () =>
+    withSuggestions(async ({ app, browser, issueId, store }) => {
+      await seedArticle(app, issueId, 'Město', { at: now(), authors: [ANNA] })
+      let path = `/newsroom/suggestions/${await suggestionIdOf(store, ANNA.email)}/add`
+      let post = async (intent: string, emails: string[]) => {
+        let fields = new URLSearchParams({ intent, joinedOn: '', name: ANNA.name })
+        for (let email of emails) fields.append('email', email)
+        return (await (await browser.post(path, fields, path)).text()).replaceAll('\u00a0', ' ')
+      }
+      assert.match(await post('add-email', [ANNA.email]), />E-mail 1<\/span>/)
+      let one = await post('remove-email-2', [ANNA.email, 'jina@external.test'])
+      assert.match(one, /<div autofocus[^>]* id="person-email-1"/)
+      assert.doesNotMatch(one, />E-mail 1<\/span>/)
+    }))
+
   it('answers a wrong field in the form', () =>
     withSuggestions(async ({ app, browser, issueId, store }) => {
       await seedArticle(app, issueId, 'Město', { at: now(), authors: [ANNA] })

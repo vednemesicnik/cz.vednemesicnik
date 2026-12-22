@@ -63,6 +63,32 @@ describe('/newsroom/suggestions/:id/assign', () => {
       )
     }))
 
+  it('finds the namesake the address came with only as another name', () =>
+    withSuggestions(async ({ app, browser, issueId, store }) => {
+      let eva = { email: ANNA.email, name: 'Eva Adamová' }
+      let earlier = now().subtract({ hours: 48 })
+      await seedArticle(app, issueId, 'Starší', { at: earlier, authors: [eva] })
+      await seedArticle(app, issueId, 'Město', { at: now(), authors: [ANNA] })
+      let path = `/newsroom/suggestions/${await suggestionIdOf(store, ANNA.email)}/assign`
+      let html = await suggestedPage(browser, path)
+      assert.match(html, /value="Adamová"/)
+      assert.equal(choicesOf(html).length, 1)
+      assert.match(choicesOf(html)[0] ?? '', /\schecked\b/)
+    }))
+
+  it('keys each person, so a choice never passes to whoever a search puts in the place', () =>
+    withSuggestions(async ({ app, browser, issueId, roster, store }) => {
+      await seedArticle(app, issueId, 'Město', { at: now(), authors: [BARBORA] })
+      let path = `/newsroom/suggestions/${await suggestionIdOf(store, BARBORA.email)}/assign`
+      let eva = (await roster.listPeople()).find(({ name }) => name === 'Eva Adamová')!
+      let html = await suggestedPage(browser, `${path}?find=eva`)
+      assert.ok(html.includes(`<label data-radio-row="" data-rmx-key="${eva.id}"`))
+      assert.equal(
+        choicesOf(html).some((input) => /\schecked\b/.test(input)),
+        false,
+      )
+    }))
+
   it('asks for a person when none was chosen and keeps the search', () =>
     withSuggestions(async ({ app, browser, issueId, store }) => {
       await seedArticle(app, issueId, 'Město', { at: now(), authors: [ANNA] })
