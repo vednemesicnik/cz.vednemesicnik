@@ -11,16 +11,16 @@ import type { RosterPerson, RosterRole } from './roster.ts'
 import type { Contribution, Suggestion } from './suggestions.ts'
 import { formatDate } from './time.ts'
 
-export const SUGGESTIONS_LEAD = tied`Poslali článek nebo obrazová díla a jejich adresa u nikoho v soupisce není. Po zařazení se jméno do hodiny zobrazí na webu.`
+export const SUGGESTIONS_LEAD = tied`U těchto článků a obrazových děl z posledních 12 měsíců jsou uvedené adresy, které v soupisce nikdo nemá. Když přidáte nového člověka, jeho jméno se do hodiny zobrazí na webu.`
 /** The cards' name for a screen reader. */
-export const SUGGESTIONS_LABEL = tied`Návrhy k zařazení`
+export const SUGGESTIONS_LABEL = tied`Návrhy do soupisky`
 
-export const CONFIRM_LABEL = tied`Zařadit do soupisky…`
-export const ASSIGN_LABEL = 'Připsat adresu…'
-export const DISMISS_LABEL = 'Nezařazovat'
-export const DISMISSED_LABEL = 'Nezařazeno'
+export const CONFIRM_LABEL = 'Přidat nového člověka…'
+export const ASSIGN_LABEL = 'Přidat e-mail někomu ze soupisky…'
+export const DISMISS_LABEL = 'Vyřadit návrh'
+export const DISMISSED_LABEL = 'Vyřazeno'
 
-export const OTHER_NAMES_LABEL = tied`Další jména z adresy`
+export const OTHER_NAMES_LABEL = tied`Další jména u stejné adresy`
 export const NAMESAKES_LABEL = tied`Stejné jméno v soupisce`
 
 export function contributionsLabel(count: number): string {
@@ -40,10 +40,10 @@ const SHOWN_SIGNATURES = 3
 
 /** Whom the artworks are signed by: another name than the sender's may be the artist. */
 export function signaturesLine(signatures: readonly string[]): string {
-  if (signatures.length === 0) return 'Podpis děl: neuvedený'
+  if (signatures.length === 0) return tied`Jména v podpisu děl: neuvedena`
   let shown = signatures.slice(0, SHOWN_SIGNATURES).join(', ')
   let rest = signatures.length - SHOWN_SIGNATURES
-  return `Podpis děl: ${shown}${rest > 0 ? tied` a další${NBSP}${rest}` : ''}`
+  return tied`Jména v podpisu děl: ${shown}${rest > 0 ? tied` a další${NBSP}${rest}` : ''}`
 }
 
 /** The line over the older contributions; there are always two of them at least (`16m`). */
@@ -65,13 +65,13 @@ export { NO_EMAILS }
 
 /* `16p` */
 
-export const CONFIRM_TITLE = tied`Zařadit do soupisky`
-export const CONFIRM_SUBMIT_LABEL = tied`Zařadit a zveřejnit jméno`
-export const CONFIRM_PENDING_LABEL = 'Zařazuje se…'
+export const CONFIRM_TITLE = 'Přidat nového člověka'
+export const CONFIRM_SUBMIT_LABEL = tied`Přidat a zveřejnit jméno`
+export const CONFIRM_PENDING_LABEL = 'Přidává se člověk…'
 /** What the confirmation does on the web, its `link` opening `EDITORIAL_BOARD_URL`. */
 export const CONFIRM_LEAD = {
   after: '.',
-  before: tied`Zařazením jméno zveřejníte. Do hodiny se zobrazí na `,
+  before: tied`Přidáním člověka do redakce zveřejníte jeho jméno. Do hodiny se zobrazí na `,
   link: tied`stránce redakce na webu`,
 }
 
@@ -82,27 +82,27 @@ export const WRITER_ROLE_NAME = 'Redaktorka/redaktor'
 export function roleNote({ kinds }: Pick<Suggestion, 'kinds'>): string | null {
   if (!kinds.includes('artworks')) return null
   return kinds.includes('article')
-    ? tied`Přišla i obrazová díla. Pokud je tento člověk tvoří, vyberte i další roli.`
-    : tied`Podle obrazových děl se role nepozná, vyberte ji.`
+    ? tied`U této adresy jsou i obrazová díla. Pokud je tento člověk vytváří, vyberte i odpovídající roli.`
+    : tied`Vyberte roli podle toho, co člověk v redakci dělá. Díla může poskytovat i někdo, kdo je nevytvořil.`
 }
 
 /** What to do about the other names of the address, which is proposed once only. */
 export function otherNamesNote({ otherNames }: Pick<Suggestion, 'otherNames'>): string | null {
   if (otherNames.length === 0) return null
   return otherNames.length === 1
-    ? tied`Z téže adresy přišel příspěvek i pod jménem ${otherNames[0]!}. Pokud jde o dva lidi, druhého potom přidejte sami, Publikace ho už nenavrhne.`
-    : tied`Z téže adresy přišly příspěvky i pod jmény ${otherNames.join(', ')}. Pokud jde o víc lidí, další potom přidejte sami, Publikace je už nenavrhne.`
+    ? tied`U stejné adresy je i jméno ${otherNames[0]!}. Pokud adresu sdílí dva lidé, přidejte druhého zvlášť. Z této adresy už další návrh nevznikne.`
+    : tied`U stejné adresy jsou i jména ${otherNames.join(', ')}. Pokud adresu sdílí víc lidí, přidejte ostatní zvlášť. Z této adresy už další návrh nevznikne.`
 }
 
 /* `16q` */
 
-export const ASSIGN_TITLE = 'Připsat adresu'
-export const ASSIGN_SUBMIT_LABEL = 'Připsat adresu'
-export const ASSIGN_PENDING_LABEL = 'Připisuje se…'
+export const ASSIGN_TITLE = 'Přidat e-mail někomu ze soupisky'
+export const ASSIGN_SUBMIT_LABEL = 'Přidat e-mail'
+export const ASSIGN_PENDING_LABEL = 'Přidává se e-mail…'
 /** Around the address. */
 export const ASSIGN_TEXT = {
-  after: tied` přibude k člověku, kterého vyberete. Role ani stav se mu nezmění.`,
-  before: 'Adresa ',
+  after: tied`. Role ani stav se nezmění.`,
+  before: tied`Vyberte, komu v soupisce přidat adresu `,
 }
 export const FIND_LABEL = tied`Najít v soupisce`
 export const FIND_HINT = 'Jméno, e-mail nebo role'
@@ -125,23 +125,16 @@ export function addressAssignedToast(
   { isInNewsroom, name }: { isInNewsroom: boolean; name: string },
   email: string,
 ): string {
-  let assigned = tied`${name} má v soupisce i adresu ${email}.`
+  let assigned = tied`${name} má teď v soupisce adresu ${email}.`
   return isInNewsroom ? assigned : `${assigned} Zůstává mimo redakci.`
 }
 
 /* `16r` */
 
 /** What a dismissal holds for, and how long: nothing else in the app says it. */
-export function dismissedToast({
-  kinds,
-  name,
-  namesakes,
-}: Pick<Suggestion, 'kinds' | 'name' | 'namesakes'>): string {
+export function dismissedToast({ kinds }: Pick<Suggestion, 'kinds'>): string {
   let next = kinds.length > 1 ? 'Další příspěvek' : KIND_NEXT[kinds[0] ?? 'article']
-  /* Whoever has a namesake on the roster may well be that person, and stay on it. */
-  return namesakes.length > 0
-    ? tied`Návrh je vyřazený. ${next} ho 12 měsíců neobnoví.`
-    : tied`${name} zůstane mimo soupisku. ${next} tento návrh 12 měsíců neobnoví.`
+  return tied`Návrh je vyřazený. ${next} z této adresy ho 12 měsíců neobnoví.`
 }
 
 const KIND_NEXT = { article: 'Další článek', artworks: 'Další obrazová díla' }
@@ -158,7 +151,7 @@ export function notWaitingToast(
   if (!isSaving) return SUGGESTION_GONE_TOAST
   switch (standing.kind) {
     case 'taken':
-      return tied`Adresa už v soupisce je, má ji ${standing.name}. ${NOT_SAVED}`
+      return tied`Adresu už má v soupisce ${standing.name}. ${NOT_SAVED}`
     case 'dismissed':
       return tied`Návrh mezitím někdo vyřadil. ${NOT_SAVED}`
     case 'gone':

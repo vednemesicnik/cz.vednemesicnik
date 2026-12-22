@@ -56,14 +56,14 @@ describe('an empty filter', () => {
     assert.equal(plain(empty.title), 'Mimo redakci nikdo takový není')
     assert.equal(
       plain(empty.text),
-      'V redakci odpovídá hledání „nová“ 1 člověk. Mezi návrhy odpovídají 3 návrhy.',
+      'V redakci odpovídá hledání „nová“ 1 člověk. Hledání odpovídají i 3 návrhy.',
     )
     assert.deepEqual(actionsOf(empty), ['show-newsroom', 'show-suggested'])
 
     let alone = emptyFilter('newsroom', 'nová', { former: 0, newsroom: 0, suggested: 5 })
-    assert.equal(plain(alone.text), 'Mezi návrhy odpovídá hledání „nová“ 5 návrhů.')
+    assert.equal(plain(alone.text), 'Hledání „nová“ odpovídá 5 návrhů.')
     let suggested = emptyFilter('suggested', 'nová', { former: 2, newsroom: 0, suggested: 0 })
-    assert.equal(plain(suggested.title), 'Mezi návrhy nikdo takový není')
+    assert.equal(plain(suggested.title), 'Žádný návrh neodpovídá hledání')
     assert.deepEqual(actionsOf(suggested), ['show-former'])
   })
 

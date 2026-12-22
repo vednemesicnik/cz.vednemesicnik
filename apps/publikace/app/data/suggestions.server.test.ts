@@ -227,9 +227,12 @@ describe('erasing a person from the roster', () => {
       await roster.remove(person.id, now())
       assert.equal(await roster.find(person.id), null)
       assert.equal(await store.count(now()), 0)
-      let [dismissal] = await database.findMany(rosterDismissals, {
+      let dismissals = await database.findMany(rosterDismissals, {
         where: { email: barbora.email },
       })
-      assert.equal(dismissal?.contribution, 'article')
+      assert.deepEqual(
+        dismissals.map(({ contribution }) => contribution),
+        ['article', 'artworks'],
+      )
     }))
 })

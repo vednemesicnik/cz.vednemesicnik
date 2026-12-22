@@ -23,10 +23,10 @@ describe('POST /newsroom/suggestions/:id/dismiss', () => {
       assert.equal(answer.headers.get('Location'), SUGGESTED_LIST)
 
       let html = await suggestedPage(browser)
-      assert.match(html, /Nezařazeno/)
-      assert.match(html, /Anna Veselá zůstane mimo soupisku\. Další článek/)
+      assert.match(html, /Vyřazeno/)
+      assert.match(html, /Návrh je vyřazený\. Další článek z této adresy/)
       assert.doesNotMatch(html, />Redakce<span/)
-      assert.doesNotMatch(html, /Nezařazovat/)
+      assert.doesNotMatch(html, /Vyřadit návrh/)
 
       await seedArticle(app, issueId, 'Druhý článek', { at: now(), authors: [ANNA] })
       assert.match(await suggestedPage(browser), /Žádný návrh nečeká/)
@@ -41,7 +41,7 @@ describe('POST /newsroom/suggestions/:id/dismiss', () => {
       await browser.post(undo, {}, SUGGESTED_LIST)
       let html = await suggestedPage(browser)
       assert.match(html, /Návrh je zpátky\./)
-      assert.match(html, /Nezařazovat/)
+      assert.match(html, /Vyřadit návrh/)
 
       let by = { email: 'marie@vednemesicnik.test', name: 'Marie Horáková' }
       let person = { emails: [ANNA.email], joinedOn: null, name: ANNA.name, roleIds: [] }
@@ -58,7 +58,7 @@ describe('POST /newsroom/suggestions/:id/dismiss', () => {
       await store.dismiss({ at: now(), email: ANNA.email, kinds: ['article'] })
       await browser.post(path, FIELDS, SUGGESTED_LIST)
       let html = await suggestedPage(browser)
-      assert.match(html, /Anna Veselá zůstane mimo soupisku\./)
+      assert.match(html, /Návrh je vyřazený\./)
       assert.doesNotMatch(html, /undo=/)
     }))
 

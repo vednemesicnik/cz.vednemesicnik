@@ -47,9 +47,12 @@ describe('the words of a proposal', () => {
   })
 
   it('name at most three of those the artworks are signed by', () => {
-    assert.equal(plain(signaturesLine([])), 'Podpis děl: neuvedený')
-    assert.equal(plain(signaturesLine(['A', 'B', 'C'])), 'Podpis děl: A, B, C')
-    assert.equal(plain(signaturesLine(['A', 'B', 'C', 'D', 'E'])), 'Podpis děl: A, B, C a další 2')
+    assert.equal(plain(signaturesLine([])), 'Jména v podpisu děl: neuvedena')
+    assert.equal(plain(signaturesLine(['A', 'B', 'C'])), 'Jména v podpisu děl: A, B, C')
+    assert.equal(
+      plain(signaturesLine(['A', 'B', 'C', 'D', 'E'])),
+      'Jména v podpisu děl: A, B, C a další 2',
+    )
   })
 
   it('count what is folded and what the search has more of', () => {
@@ -71,8 +74,8 @@ describe('the words of a proposal', () => {
 
   it('say of the roles only what the artworks leave open', () => {
     assert.equal(roleNote({ kinds: ['article'] }), null)
-    assert.match(plain(roleNote({ kinds: ['artworks'] })) ?? '', /^Podle obrazových děl/)
-    assert.match(plain(roleNote({ kinds: ['article', 'artworks'] })) ?? '', /^Přišla i/)
+    assert.match(plain(roleNote({ kinds: ['artworks'] })) ?? '', /^Vyberte roli podle/)
+    assert.match(plain(roleNote({ kinds: ['article', 'artworks'] })) ?? '', /^U této adresy jsou i/)
   })
 
   it('warn of another name on the address', () => {
@@ -89,10 +92,9 @@ describe('the words of a proposal', () => {
 })
 
 describe('the words after a decision', () => {
-  it('say what a dismissal holds for, and nothing of the roster about a namesake', () => {
-    let toast = (kinds: ('article' | 'artworks')[]) =>
-      plain(dismissedToast({ kinds, name: 'Anna Veselá', namesakes: [] }))
-    assert.match(toast(['article']) ?? '', /^Anna Veselá zůstane mimo soupisku\. Další článek /)
+  it('say what a dismissal holds for', () => {
+    let toast = (kinds: ('article' | 'artworks')[]) => plain(dismissedToast({ kinds }))
+    assert.match(toast(['article']) ?? '', /^Návrh je vyřazený\. Další článek z této adresy /)
     assert.match(toast(['artworks']) ?? '', /Další obrazová díla /)
     assert.match(toast(['article', 'artworks']) ?? '', /Další příspěvek /)
   })
@@ -102,7 +104,7 @@ describe('the words after a decision', () => {
     let email = 'simkova.b@external.test'
     assert.equal(
       plain(addressAssignedToast(person, email)),
-      'Barbora Šimková má v soupisce i adresu simkova.b@external.test.',
+      'Barbora Šimková má teď v soupisce adresu simkova.b@external.test.',
     )
     assert.match(
       plain(addressAssignedToast({ ...person, isInNewsroom: false }, email)) ?? '',
@@ -114,7 +116,7 @@ describe('the words after a decision', () => {
     let taken = { kind: 'taken' as const, name: 'Eva Adamová' }
     assert.equal(
       plain(notWaitingToast(taken, true)),
-      'Adresa už v soupisce je, má ji Eva Adamová. Vaše změny se neuložily.',
+      'Adresu už má v soupisce Eva Adamová. Vaše změny se neuložily.',
     )
     assert.equal(plain(notWaitingToast(taken, false)), 'Návrh už tu není.')
     assert.equal(

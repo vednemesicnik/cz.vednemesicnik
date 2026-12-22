@@ -70,7 +70,7 @@ const noteStyle = css({
 })
 
 /**
- * _Připsat adresu_ (`16q`): to whom on the roster the proposal's address belongs. The search and
+ * _Přidat e-mail někomu ze soupisky_ (`16q`): to whom on the roster the proposal's address belongs. The search and
  * the choice are two forms, so Enter in the search never assigns; the choices belong to the form of
  * the dialog's buttons by its id.
  */

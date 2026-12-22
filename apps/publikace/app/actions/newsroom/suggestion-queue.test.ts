@@ -18,27 +18,32 @@ describe('GET /newsroom?state=suggested', () => {
       await seedSuggestions(app, issueId)
       let html = await suggestedPage(browser)
       assert.match(html, />Redakce<span[^>]*>5<\/span>/)
-      assert.match(html, /Po zařazení se jméno do hodiny zobrazí na webu\./)
+      assert.match(html, /Když přidáte nového člověka, jeho jméno se do hodiny zobrazí na webu\./)
 
       let anna = cardOf(html, 'Anna Veselá')
       assert.match(anna, /<dt[^>]*>Příspěvek<\/dt>/)
       assert.match(anna, /href="\/issues\/VDM_2026_6\?[^"]*#article-/)
-      assert.ok(anna.indexOf('Zařadit do soupisky…') < anna.indexOf('Připsat adresu…'))
+      assert.ok(
+        anna.indexOf('Přidat nového člověka…') < anna.indexOf('Přidat e-mail někomu ze soupisky…'),
+      )
 
       let barbora = cardOf(html, 'Barbora Šimková')
       assert.match(barbora, /Obrazová díla · 4 díla · VDM_2026_6/)
-      assert.match(barbora, /Podpis děl: Barbora Šimková/)
+      assert.match(barbora, /Jména v podpisu děl: Barbora Šimková/)
       assert.match(barbora, /Barbora Šimková · mimo redakci/)
-      assert.ok(barbora.indexOf('Připsat adresu…') < barbora.indexOf('Zařadit do soupisky…'))
+      assert.ok(
+        barbora.indexOf('Přidat e-mail někomu ze soupisky…') <
+          barbora.indexOf('Přidat nového člověka…'),
+      )
 
       assert.match(
         cardOf(html, 'Klára Benešová'),
-        /Další jména z adresy<\/dt><dd[^>]*>Filip Beneš</,
+        /Další jména u stejné adresy<\/dt><dd[^>]*>Filip Beneš</,
       )
       assert.match(cardOf(html, 'Petr Dlouhý'), /<summary[^>]*>Dalších 9 příspěvků</)
       let ema = cardOf(html, 'Ema Krátká')
       assert.match(ema, /#group-/)
-      assert.match(ema, /Podpis děl: Ema Krátká, Jan Kolář, Zuzana Bílá a další 1/)
+      assert.match(ema, /Jména v podpisu děl: Ema Krátká, Jan Kolář, Zuzana Bílá a další 1/)
     }))
 
   it('keeps the person’s address out of every address of the app', () =>
@@ -61,7 +66,7 @@ describe('GET /newsroom?state=suggested', () => {
 
       let elsewhere = await suggestedPage(browser, '/newsroom?q=simkova')
       assert.match(elsewhere, /Mimo redakci odpovídá hledání „simkova“ 1 člověk\./)
-      assert.match(elsewhere, /Mezi návrhy odpovídá 1 návrh\./)
+      assert.match(elsewhere, /Hledání odpovídá i 1 návrh\./)
       assert.match(elsewhere, /href="\/newsroom\?state=suggested(&amp;|&)q=simkova"/)
     }))
 

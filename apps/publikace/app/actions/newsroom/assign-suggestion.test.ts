@@ -37,7 +37,7 @@ describe('/newsroom/suggestions/:id/assign', () => {
       let html = await suggestedPage(browser)
       assert.match(
         html,
-        /Barbora Šimková má v soupisce i adresu simkova\.b@external\.test\. Zůstává mimo redakci\./,
+        /Barbora Šimková má teď v soupisce adresu simkova\.b@external\.test\. Zůstává mimo redakci\./,
       )
 
       await browser.post(undoOf(html), {}, SUGGESTED_LIST)

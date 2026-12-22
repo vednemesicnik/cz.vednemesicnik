@@ -26,7 +26,7 @@ describe('/newsroom/suggestions/:id/add', () => {
       let path = `/newsroom/suggestions/${await suggestionIdOf(store, ANNA.email)}/add?state=suggested`
       let form = await suggestedPage(browser, path)
       assert.match(form, /value="Anna Veselá"/)
-      assert.match(form, /Zařazením jméno zveřejníte\./)
+      assert.match(form, /Přidáním člověka do redakce zveřejníte jeho jméno\./)
       assert.match(form, /<input[^>]*name="email"[^>]*type="hidden"/)
       assert.equal(checkedCount(form), 1)
       let roles = await roster.listRoles()
@@ -58,7 +58,7 @@ describe('/newsroom/suggestions/:id/add', () => {
       let id = await suggestionIdOf(store, ANNA.email)
       let form = await suggestedPage(browser, `/newsroom/suggestions/${id}/add`)
       assert.equal(checkedCount(form), 0)
-      assert.match(form, /Podle obrazových děl se role nepozná, vyberte ji\./)
+      assert.match(form, /Vyberte roli podle toho, co člověk v redakci dělá\./)
     }))
 
   it('answers a wrong field in the form', () =>
@@ -83,7 +83,7 @@ describe('/newsroom/suggestions/:id/add', () => {
       let fields = { email: ANNA.email, joinedOn: '', name: ANNA.name }
       await browser.post(path, fields, SUGGESTED_LIST)
       let html = await suggestedPage(browser)
-      assert.match(html, /Adresa už v soupisce je, má ji Eva Adamová\. Vaše změny se neuložily\./)
+      assert.match(html, /Adresu už má v soupisce Eva Adamová\. Vaše změny se neuložily\./)
       assert.equal(
         (await roster.listPeople()).some(({ name }) => name === ANNA.name),
         false,

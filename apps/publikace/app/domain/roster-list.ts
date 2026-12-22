@@ -121,9 +121,6 @@ const SHOW: Record<RosterFilter, EmptyRosterAction> = {
   suggested: { action: 'show-suggested', label: 'Zobrazit návrhy' },
 }
 
-/** Each filter as a sentence opens with it. */
-const AMONG: Record<RosterFilter, string> = { ...STATE_LABELS, suggested: 'Mezi návrhy' }
-
 /** Nobody on the roster at all: the import comes first, since it brings the roles too (`16c`). */
 export function emptyRoster({
   hasRoles,
@@ -168,7 +165,7 @@ export function emptyFilter(
   if (filter === 'suggested') {
     return {
       actions: [],
-      text: tied`Objeví se tu každý, kdo pošle článek nebo obrazová díla a jeho adresa v soupisce není.`,
+      text: tied`Návrhy vznikají z adres autorů článků a poskytovatelů obrazových děl za posledních 12 měsíců. V soupisce tyto adresy zatím nikdo nemá.`,
       title: 'Žádný návrh nečeká',
     }
   }
@@ -199,15 +196,22 @@ function emptySearch(
   let sentences = others.map((other, index) => {
     let count = counts[other]
     let verb = isFew(count) ? 'odpovídají' : 'odpovídá'
-    let counted = other === 'suggested' ? suggestionCount(count) : peopleCount(count)
+    if (other === 'suggested') {
+      return index === 0
+        ? tied`Hledání „${query}“ ${verb} ${suggestionCount(count)}.`
+        : tied`Hledání ${verb} i ${suggestionCount(count)}.`
+    }
     return index === 0
-      ? tied`${AMONG[other]} ${verb} hledání „${query}“ ${counted}.`
-      : `${AMONG[other]} ${verb} ${counted}.`
+      ? tied`${STATE_LABELS[other]} ${verb} hledání „${query}“ ${peopleCount(count)}.`
+      : `${STATE_LABELS[other]} ${verb} ${peopleCount(count)}.`
   })
   return {
     actions: others.map((other) => SHOW[other]),
     text: sentences.join(' '),
-    title: `${AMONG[filter]} nikdo takový není`,
+    title:
+      filter === 'suggested'
+        ? 'Žádný návrh neodpovídá hledání'
+        : `${STATE_LABELS[filter]} nikdo takový není`,
   }
 }
 

@@ -47,8 +47,9 @@ export async function writeDismissals(
 }
 
 /**
- * Dismisses the addresses of somebody just erased from the roster for what they sent lately. An
- * address somebody else on the roster has is no proposal, and gets no row.
+ * Dismisses the addresses of somebody just erased from the roster, whichever of them stands at
+ * something sent lately, for every kind of contribution: they asked to be off it. An address
+ * somebody else on the roster has is no proposal, and gets no row.
  */
 export async function dismissErased(
   transaction: Database,
@@ -58,10 +59,8 @@ export async function dismissErased(
   let contributions = await readContributions(transaction, suggestedSince(at))
   for (let email of emails) {
     if ((await transaction.count(rosterEmails, { where: { email } })) > 0) continue
-    let kinds = new Set(
-      contributions.filter((one) => rosterEmail(one.email) === email).map(({ kind }) => kind),
-    )
-    await writeDismissals(transaction, { at, email, kinds: [...kinds] })
+    if (!contributions.some((one) => rosterEmail(one.email) === email)) continue
+    await writeDismissals(transaction, { at, email, kinds: ['article', 'artworks'] })
   }
 }
 
