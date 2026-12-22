@@ -277,8 +277,12 @@ person taken off the roster on their request.
    and artworks here, an editor's name on their steps and in Přístup, and the person's account on the
    web. Their author on the web goes with the web's next sync when nothing refers to it; one that stands
    under an article, in an approval or in a history, or has an account, stays, only no longer tied to
-   the roster, and can then be renamed or deleted there.
+   the roster. It can then be renamed there; the web deletes it only once nothing refers to it and it
+   has no account.
 
-The backups of the database hold the record until they are pruned, two years after they were made
-([docs/\_manual-database-backup.md](../../../docs/_manual-database-backup.md)). After a restore from
-one, the erasure is carried out again.
+The web keeps a copy of everybody's name, roles and state, past members included, which follows the
+roster; it never gets an address or a date.
+
+The backups of both databases hold the record until they are pruned, two years after they were made
+([docs/\_manual-database-backup.md](../../../docs/_manual-database-backup.md)). After a restore of
+Publikace's from one, the erasure is carried out again.

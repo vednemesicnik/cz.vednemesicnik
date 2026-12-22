@@ -21,22 +21,24 @@ everybody who has ever written.
 - **The rule by name stays on, it is not a one-off.** Whom the names missed is mended by renaming the
   right author on the web: the next run ties it, and the empty author made meanwhile gives way. No
   screen for matching is needed.
+- **The empty author gives way only to one that was free when it was made.** Otherwise a guest added
+  later under the name of somebody in the newsroom would become them, and so would the author left
+  after an erased namesake. `Author.rosterReleasedAt` says when an erasure freed an author.
 - **Missing is not erased.** Publikace names the erased IDs. Whoever is gone from the answer without
   being named is left alone and reported, so an older database restored behind Publikace deletes
-  nobody.
+  nobody. Added to the roster again, such a person has a new ID and gets their author back by the name.
 - **An answer without people is refused**, as a malformed one is.
 
 ## What follows
 
-- A namesake who never was in the newsroom, a guest with the same name, would be tied by mistake. It
-  gives nobody any right, but the newsroom would show with a stranger's bio. The log names every tie by
-  its IDs.
+- A guest who has the name of somebody in the newsroom before that person has an author is tied by
+  mistake. It gives nobody any right, but the newsroom would show with a stranger's bio. The log names
+  every tie by its IDs, and the way back is in
+  [_author-roles-and-permissions.md](../../apps/web/docs/_author-roles-and-permissions.md#the-newsrooms-roster).
 - An author on the roster cannot be renamed or deleted on the web; a change there would last until the
   next run.
 - The API's answer is a contract of two applications released together. A new field may be added; one
   is never renamed in place.
-- What the web does with an author is in
-  [_author-roles-and-permissions.md](../../apps/web/docs/_author-roles-and-permissions.md#the-newsrooms-roster).
 
 ## Turned down
 

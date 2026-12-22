@@ -37,7 +37,9 @@ sqlite3 $DATABASE_URL ".restore /srv/backup.db"
    For Publikace, restore into its own file instead, from a `db/publikace-backup-…` key, and
    restart the machine after the console (step 9). Drive is not restored with it. Folders and
    Docs made after the backup stay on Drive unknown to the database, and the record queue
-   rewrites the Registr and each Evidence from the restored rows.
+   rewrites the Registr and each Evidence from the restored rows. Somebody added to the newsroom's
+   roster after the backup is missing from it; the web keeps their author and reports the gap. Add
+   the person again under the same name and the web's next sync ties the author to them.
 ```shell
 sqlite3 "$PUBLIKACE_DATABASE_PATH" ".restore /srv/backup.db"
 ```

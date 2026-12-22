@@ -80,13 +80,20 @@ Each field of such an author has one owner:
   It is empty for a guest, for a past author the roster does not have and for the association.
 - **An author without the ID is tied to a person by the name**, when exactly one such author and one
   person have it. When the names differ, the person gets a second, empty author; renaming the first
-  one here to match ties it at the next run, and the empty one goes.
+  one here to match ties it at the next run, and the empty one goes. It goes only while it has no
+  bio, content, history or account and is still a Contributor, and only for an author that was free
+  when it was made, so a guest added later under the same name stays a guest.
+- **A guest tied to a namesake by mistake** is locked here, so the way back leads through Publikace:
+  an administrator takes the person off the roster for good, after the next run the guest is an
+  ordinary author again (deleted, when nothing refers to it), the guest is renamed here so that the
+  names differ, and only then is the person added to the roster anew.
 - **A new author is a Contributor without an account**, so the roster gives nobody any right.
 - **An author on the roster cannot be deleted**, in the newsroom or outside it (design 28g); the next
   run would bring it back. A person erased from the roster takes along an author nothing refers to;
   another one stays and is an ordinary author again.
 - **A failed run changes nothing** and is reported to Sentry, and so is a person who is gone from the
-  answer without having been erased, whose author is left alone.
+  answer without having been erased, whose author is left alone. Added to the roster again, the person
+  gets that author back by the name.
 
 ## Permissions Overview
 
