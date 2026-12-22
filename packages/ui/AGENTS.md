@@ -174,7 +174,9 @@ input's `data-code`), its hint and its error, `FieldError` with the design syste
 its submit beside it in `FieldRowEnd`,
 `FieldGroup` (`data-field-group`) and `FieldGroupLegend` (`data-field-group-legend`),
 `RepeatedFields` (`data-repeated-fields`), the same field several times over, with
-`RepeatedFieldHead` (`data-repeated-field-head`), an item's label with its _Odebrat_, and
+`RepeatedFieldHead` (`data-repeated-field-head`), an item's label with its _Odebrat_,
+`RepeatedFieldsCard` (`data-repeated-fields-card`) with its `RepeatedFieldsCardTitle`
+(`data-repeated-fields-card-title`) for an item of more fields, and
 `RepeatedFieldsLimit` (`data-repeated-fields-limit`) in place of the button that adds, and
 `RadioTileGroup` (`data-radio-tile-group`) and `RadioTile` (`data-radio-tile`, an answer's
 `data-tone`, `yes`, `maybe` or `no`, on the chosen tile), `RadioRowGroup`

@@ -14,8 +14,9 @@ const listStyle = css({
 
 /**
  * The same field several times over in a form not sent yet: account numbers, authors. Each item
- * is a `Field` whose `FieldLabel` stands in a `RepeatedFieldHead`; the last child is the `Button`
- * that adds one, or `RepeatedFieldsLimit` once there can be no more.
+ * is a `Field` whose `FieldLabel` stands in a `RepeatedFieldHead`, or a `RepeatedFieldsCard` when
+ * it holds more fields; the last child is the `Button` that adds one, or `RepeatedFieldsLimit`
+ * once there can be no more.
  *
  * Whoever adds and removes moves the focus: into the new item, and after a removal into the item
  * that took its place, else into the last one.
