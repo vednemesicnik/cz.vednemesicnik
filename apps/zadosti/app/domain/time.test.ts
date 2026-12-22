@@ -1,7 +1,15 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { describe, it } from 'remix/test'
 
-import { atTime, calendarDate, clockTime, parseStamp, pragueDate, stamp } from './time.ts'
+import {
+  atTime,
+  calendarDate,
+  calendarMoment,
+  clockTime,
+  parseStamp,
+  pragueDate,
+  stamp,
+} from './time.ts'
 
 describe('times on a screen', () => {
   it('are written on the association’s clock', () => {
@@ -20,6 +28,15 @@ describe('a time with its preposition', () => {
     // 18:59 UTC is 19:59 (v) and 19:00 UTC is 20:00 (ve).
     assert.equal(atTime(Temporal.Instant.from('2026-12-05T18:59:00Z')), 'v\u00a019:59')
     assert.equal(atTime(Temporal.Instant.from('2026-12-05T19:00:00Z')), 've 20:00')
+  })
+})
+
+describe('a moment within a sentence', () => {
+  it('is the day and the time with its preposition', () => {
+    assert.equal(
+      calendarMoment(Temporal.Instant.from('2026-12-22T13:05:00Z')),
+      '22. 12. 2026 ve 14:05',
+    )
   })
 })
 

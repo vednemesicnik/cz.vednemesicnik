@@ -1,13 +1,12 @@
 import type { MailMessage } from '@vednemesicnik/server-kit/mail/mailer.server.ts'
-import { keepOneLetterWords } from '@vednemesicnik/ui/public/typography.ts'
 
 import {
   escapeHtml,
   houseEnding,
   htmlDocument,
   LABEL_STYLE,
-  PARAGRAPH_STYLE,
   QUOTE_STYLE,
+  paragraph,
   SENDER_NAME,
 } from './html.server.ts'
 
@@ -57,8 +56,4 @@ export function donationEndedEmail(details: {
     subject,
     to,
   }
-}
-
-function paragraph(text: string, style: string = PARAGRAPH_STYLE): string {
-  return `<p style="${style}">${escapeHtml(keepOneLetterWords(text))}</p>`
 }

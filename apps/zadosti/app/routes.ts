@@ -83,6 +83,14 @@ export const routes = route({
       askEnd: get('/requests/:id/end'),
       end: post('/requests/:id/end'),
     },
+    /* The two ways an enrolment is decided (`22d`, `22f`), each a dialog at its own address over
+       it. Opening one asks Publikace's roster and writes nothing. */
+    enrolments: {
+      askAccept: get('/requests/:id/accept'),
+      accept: post('/requests/:id/accept'),
+      askRefuse: get('/requests/:id/refuse'),
+      refuse: post('/requests/:id/refuse'),
+    },
     signIn: get('/sign-in'),
     /* `POST` only: a link could be followed from somebody else's page or by a browser fetching
        ahead. */

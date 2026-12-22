@@ -14,9 +14,9 @@ import { now } from '../../../domain/time.ts'
 import { donationEndedEmail } from '../../../mail/donation-ended-email.server.ts'
 import { requireDecider } from '../../../middleware/auth.server.ts'
 import { routes } from '../../../routes.ts'
+import { createDecisionQueue } from '../requests/decision-queue.ts'
 import { listHref } from '../requests/list-href.ts'
 import type { AllowedRequest, PageContext, RequestAccess } from '../requests/request-access.tsx'
-import { createDecisionQueue } from './decision-queue.ts'
 import type { DonationPages } from './pages.tsx'
 
 export type DonationsControllerDependencies = {

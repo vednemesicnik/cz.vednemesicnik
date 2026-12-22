@@ -1,16 +1,9 @@
-import { redirect } from 'remix/response/redirect'
 import { createController } from 'remix/router'
-import type { Mailer } from '@vednemesicnik/server-kit/mail/mailer.server.ts'
 import { flashToast, takeToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
-import type {
-  Decision,
-  DecisionInput,
-  RequestStore,
-  VerifiedRequest,
-} from '../../../data/requests.server.ts'
-import { proposeAddress } from '../../../domain/address.ts'
+import type { EnrolmentStore } from '../../../data/enrolments.server.ts'
+import type { RequestStore } from '../../../data/requests.server.ts'
 import {
   ACCOUNT_KIND,
   DONATION_KIND,
@@ -19,14 +12,19 @@ import {
   type RequestKind,
 } from '../../../domain/request-kinds.ts'
 import { parseDeclineForm } from '../../../domain/decision-form.ts'
-import { hasErrors, parseNameForm } from '../../../domain/request-form.ts'
+import { hasErrors } from '../../../domain/request-form.ts'
 import { listedStateOf } from '../../../domain/request-state.ts'
-import { now } from '../../../domain/time.ts'
-import { decisionEmail } from '../../../mail/decision-email.server.ts'
 import { requireDecider } from '../../../middleware/auth.server.ts'
 import { routes } from '../../../routes.ts'
 import type { DonationPages } from '../donations/pages.tsx'
+import type { EnrolmentPages } from '../enrolments/pages.tsx'
 import { UnsurePage } from '../unsure-page.tsx'
+import { backToRequest } from './back-to-request.ts'
+import { askCorrectName, correctName } from './correct-name.ts'
+import type { DecideRequest } from './decide-request.ts'
+import type { DecisionQueue } from './decision-queue.ts'
+import type { SendDecision } from './decision-sender.ts'
+import { alreadyDecidedToast, decisionWords } from './decision-words.ts'
 import { ListPage } from './list-page.tsx'
 import type { AllowedRequest, PageContext, RequestAccess } from './request-access.tsx'
 import { type RequestDialog, RequestPage } from './request-page.tsx'
@@ -35,71 +33,63 @@ export type RequestsControllerDependencies = {
   access: RequestAccess
   /** The administrator and the notice address, from the deployment. */
   adminEmail: string
+  decide: DecideRequest
   /** Without the `@`. */
   domain: string
   /** The donations' queue and request, which the list and the detail draw for their kind. */
   donationPages: DonationPages
+  /** The enrolments', the same way. */
+  enrolmentPages: EnrolmentPages
+  enrolments: Pick<EnrolmentStore, 'find'>
   kinds: readonly RequestKind[]
-  /** The mail service of `zadosti@`, for the e-mail about a decision. */
-  mailer: Mailer
+  /** The enrolments' decisions, which a correction of a name waits for as they do for each other. */
+  oneDecisionAtATime: DecisionQueue
   requests: RequestStore
-}
-
-/* What a decision or _Poslat znovu_ reports, by the e-mail it is about (`20n`, `20o`, `20p`). */
-const DECIDED_TOASTS: Record<Decision['kind'], { failed: string; sent: string }> = {
-  declined: {
-    failed: tied`Žádost je zamítnutá, ale e-mail se nepodařilo odeslat.`,
-    sent: tied`Žádost je zamítnutá a e-mail byl odeslán.`,
-  },
-  done: {
-    failed: tied`Žádost je označená jako založená, ale e-mail se nepodařilo odeslat.`,
-    sent: tied`Žádost je označená jako založená a e-mail byl odeslán.`,
-  },
-}
-
-const RESENT_TOASTS: Record<Decision['kind'], string> = {
-  declined: tied`E-mail o zamítnutí žádosti byl odeslán.`,
-  done: tied`E-mail o založení účtu byl odeslán.`,
+  sendDecision: SendDecision
 }
 
 const RESEND_FAILED_TOAST = tied`Zkuste e-mail poslat později. Ani tentokrát se ho nepodařilo odeslat.`
-
-/* Another window decided the request first: nothing was written (`20d`, `20e`, `20k`). */
-const ALREADY_DECIDED_TOAST = tied`Žádost už je vyřízená.`
-
-function backToRequest(id: string): Response {
-  return redirect(routes.admin.requests.show.href({ id }), 303)
-}
 
 /**
  * The queues: one kind's list (`20b`, `20x`), one request (`20c`), the correction of its name
  * (`20k`), its decision (`20d`, `20e`) and _Poslat znovu_ (`20p`). Each reads the person's access
  * first (`app/auth/access.server.ts`): a kind they do not decide answers 404 on every page and
  * action, one whose group could not be asked shows only the strip of `20y`, and neither writes
- * anything. A donation request has a page and actions of its own (`../donations/`): its list and
- * detail are drawn here, at the addresses every kind shares, and the actions here answer 404. So
- * they do for an enrolment, whose page only shows it.
+ * anything. A donation request and an enrolment have pages and decisions of their own
+ * (`../donations/`, `../enrolments/`): their list and detail are drawn here, at the addresses every
+ * kind shares, and _Založeno_ and _Zamítnuto_ answer 404 for them. An enrolment's name is corrected
+ * and its e-mail sent again here too; a donation request has neither.
  */
 export default function createRequestsController({
   access,
   adminEmail,
+  decide,
   domain,
   donationPages,
+  enrolmentPages,
+  enrolments,
   kinds,
-  mailer,
+  oneDecisionAtATime,
   requests,
+  sendDecision,
 }: RequestsControllerDependencies) {
   let { allowedRequest, frameOf, notFound } = access
 
-  /** The request at the address of an action donations and enrolments do not have. */
+  /**
+   * The request at the address of an action donations do not have.
+   *
+   * @param options.hasEnrolments Whether enrolments have it.
+   */
   async function decidableRequest(
     context: PageContext,
     param: string | undefined,
+    { hasEnrolments }: { hasEnrolments: boolean },
   ): Promise<AllowedRequest | Response> {
     let found = await allowedRequest(context, param)
     if (found instanceof Response) return found
-    let isDecidedElsewhere = [DONATION_KIND.id, ENROLMENT_KIND.id].includes(found.kind.id)
-    return isDecidedElsewhere ? notFound(context) : found
+    let isMissing =
+      found.kind.id === DONATION_KIND.id || (found.kind.id === ENROLMENT_KIND.id && !hasEnrolments)
+    return isMissing ? notFound(context) : found
   }
 
   /** One request's page, with a dialog over it when one stands at its address. */
@@ -129,14 +119,14 @@ export default function createRequestsController({
   }
 
   /**
-   * The request a dialog of `20d`, `20e` or `20k` stands over, while it waits. Answers a response
+   * The request a dialog of `20d` or `20e` stands over, while it waits. Answers a response
    * instead: as `decidableRequest`, and the request's page once it was decided.
    */
   async function waitingRequest(
     context: PageContext,
     param: string | undefined,
   ): Promise<AllowedRequest | Response> {
-    let found = await decidableRequest(context, param)
+    let found = await decidableRequest(context, param, { hasEnrolments: false })
     if (found instanceof Response) return found
     if (found.request.state !== 'waiting') return backToRequest(found.id)
     return found
@@ -151,61 +141,21 @@ export default function createRequestsController({
   ): Promise<AllowedRequest | Response> {
     let found = await waitingRequest(context, context.params.id)
     if (found instanceof Response && found.status === 303) {
-      flashToast(context, { message: ALREADY_DECIDED_TOAST, tone: 'neutral' })
+      flashToast(context, { message: alreadyDecidedToast(ACCOUNT_KIND.id), tone: 'neutral' })
     }
     return found
   }
 
-  /**
-   * Sends the e-mail about the decision and records how it went: when the mail service took it,
-   * or a `mail_failed` row. Answers whether it went.
-   */
-  async function sendDecision(
-    request: Pick<VerifiedRequest, 'contactEmail' | 'id' | 'rowid'>,
-    decision: Decision,
-  ): Promise<boolean> {
-    let result = await mailer(
-      decisionEmail({
-        replyTo: adminEmail,
-        request: { contactEmail: request.contactEmail, decision, rowid: request.rowid },
-      }),
-    )
-    if (result.ok) await requests.markDecisionMailed(request.id, now())
-    else await requests.recordMailFailed(request.id, decision.kind, now())
-    return result.ok
-  }
-
-  /**
-   * Writes the decision and only then sends the e-mail, so a failed e-mail never undoes it. A
-   * request another window decided first keeps that decision, and the page says so.
-   */
-  async function decide(
-    context: PageContext,
-    request: VerifiedRequest,
-    input: DecisionInput,
-  ): Promise<Response> {
-    let person = context.auth.identity
-    let at = now()
-    let record = await requests.decide(request.id, input, person.id, at)
-    if (record.outcome === 'gone') return notFound(context)
-    if (record.outcome === 'decided') {
-      flashToast(context, { message: ALREADY_DECIDED_TOAST, tone: 'neutral' })
-      return backToRequest(request.id)
-    }
-    let isSent = await sendDecision(request, {
-      ...input,
-      at,
-      by: person.displayName,
-      mailedAt: null,
-    })
-    let toasts = DECIDED_TOASTS[input.kind]
-    flashToast(
-      context,
-      isSent
-        ? { message: toasts.sent, tone: 'neutral' }
-        : { message: toasts.failed, tone: 'error' },
-    )
-    return backToRequest(request.id)
+  let nameDependencies = {
+    correctable: (context: PageContext, param: string | undefined) =>
+      decidableRequest(context, param, { hasEnrolments: true }),
+    domain,
+    enrolmentPages,
+    enrolments,
+    notFound,
+    oneDecisionAtATime,
+    requestPage,
+    requests,
   }
 
   return createController(routes.admin.requests, {
@@ -239,6 +189,7 @@ export default function createRequestsController({
             return new Response('Not Found', { status: 404 })
           }
           if (kind.id === DONATION_KIND.id) return donationPages.list(context)
+          if (kind.id === ENROLMENT_KIND.id) return enrolmentPages.list(context)
 
           let state = listedStateOf(context.url.searchParams.get('state'))
           let [counts, listed, frame] = await Promise.all([
@@ -264,60 +215,14 @@ export default function createRequestsController({
         async handler(context) {
           let found = await allowedRequest(context, context.params.id)
           if (found instanceof Response) return found
-          return found.kind.id === DONATION_KIND.id
-            ? donationPages.request(context, found.id)
-            : requestPage(context, found)
+          if (found.kind.id === DONATION_KIND.id) return donationPages.request(context, found.id)
+          if (found.kind.id === ENROLMENT_KIND.id) return enrolmentPages.request(context, found.id)
+          return requestPage(context, found)
         },
       },
 
-      /* `20k` at its own address; a request that no longer waits has no name to correct. */
-      askCorrectName: {
-        middleware: [requireDecider()],
-        async handler(context) {
-          let found = await waitingRequest(context, context.params.id)
-          if (found instanceof Response) return found
-          let { firstName, lastName } = found.request
-          return requestPage(context, found, {
-            form: { errors: {}, values: { firstName, lastName } },
-            kind: 'name',
-          })
-        },
-      },
-
-      /* A name saved as it stood writes nothing and leaves no toast, like _Zrušit_ (`20k`). */
-      correctName: {
-        middleware: [requireDecider()],
-        async handler(context) {
-          let found = await decidableRequest(context, context.params.id)
-          if (found instanceof Response) return found
-          let { id } = found
-          let form = parseNameForm(context.get(FormData) as FormData)
-          if (hasErrors(form.errors)) {
-            /* A request that stopped waiting meanwhile gets no dialog back, as on `GET` (`20k`). */
-            if (found.request.state !== 'waiting') {
-              flashToast(context, { message: ALREADY_DECIDED_TOAST, tone: 'neutral' })
-              return backToRequest(id)
-            }
-            return requestPage(context, found, { form, kind: 'name' })
-          }
-
-          let { firstName, lastName } = form.values
-          let correction = await requests.correctName(
-            id,
-            { firstName, lastName, proposedAddress: proposeAddress(firstName, lastName, domain) },
-            context.auth.identity.id,
-            now(),
-          )
-          if (correction.outcome === 'gone') return notFound(context)
-          if (correction.outcome === 'corrected') {
-            flashToast(context, { message: 'Jméno je opravené.', tone: 'neutral' })
-          }
-          if (correction.outcome === 'decided') {
-            flashToast(context, { message: ALREADY_DECIDED_TOAST, tone: 'neutral' })
-          }
-          return backToRequest(id)
-        },
-      },
+      askCorrectName: askCorrectName(nameDependencies),
+      correctName: correctName(nameDependencies),
 
       /* `20d`, a confirmation with no field: the app does not ask for the created address. */
       askMarkDone: {
@@ -371,20 +276,26 @@ export default function createRequestsController({
       resendMail: {
         middleware: [requireDecider()],
         async handler(context) {
-          let found = await decidableRequest(context, context.params.id)
+          let found = await decidableRequest(context, context.params.id, { hasEnrolments: true })
           if (found instanceof Response) return found
           let { id, request } = found
           let { decision } = request
           if (decision === null) return backToRequest(id)
           if (decision.mailedAt !== null) {
-            flashToast(context, { message: RESENT_TOASTS[decision.kind], tone: 'neutral' })
+            flashToast(context, {
+              message: decisionWords(found.kind.id, decision.kind).resentToast,
+              tone: 'neutral',
+            })
             return backToRequest(id)
           }
           let isSent = await sendDecision(request, decision)
           flashToast(
             context,
             isSent
-              ? { message: RESENT_TOASTS[decision.kind], tone: 'neutral' }
+              ? {
+                  message: decisionWords(found.kind.id, decision.kind).resentToast,
+                  tone: 'neutral',
+                }
               : { message: RESEND_FAILED_TOAST, tone: 'error' },
           )
           return backToRequest(id)

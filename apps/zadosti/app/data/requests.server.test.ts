@@ -534,7 +534,15 @@ describe('the requests as the administrator reads them', () => {
     assert.equal((await requests.findVerified(id))?.lastName, 'Malý')
     assert.deepEqual(
       (await requests.history(id)).map((event) => ({ ...event, id: '' })),
-      [{ administrator: 'Marie Horáková', at: AT.add({ hours: 1 }), id: '', kind: 'corrected' }],
+      [
+        {
+          administrator: 'Marie Horáková',
+          at: AT.add({ hours: 1 }),
+          id: '',
+          kind: 'corrected',
+          previousName: null,
+        },
+      ],
     )
   })
 

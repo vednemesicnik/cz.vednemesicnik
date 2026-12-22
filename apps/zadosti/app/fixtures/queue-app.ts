@@ -21,6 +21,7 @@ import type { Database } from 'remix/data-table'
 import { openDatabase } from '../data/database.server.ts'
 import { kindGroups } from '../data/schema.generated.ts'
 import type { Environment } from '../environment.server.ts'
+import type { Roster } from '../roster/roster.server.ts'
 import { routes } from '../routes.ts'
 import { createZadosti, type Zadosti } from '../zadosti.server.ts'
 
@@ -61,6 +62,7 @@ export type QueueAppOptions = {
   environment?: Partial<Environment>
   hasGroup?: boolean
   membership?: FakeMembershipMode
+  roster?: Roster
 }
 
 /** Starts the app with `group` set for `kind`, and `decider` in it. */
@@ -78,7 +80,12 @@ export async function startQueueApp(
   let mailer = createFakeMailer()
   let app = await createZadosti(
     { ...ENVIRONMENT, ...options.environment, DATABASE_PATH: databasePath },
-    { fakeGoogle: google, mailer: mailer.send, membership: membership.check },
+    {
+      fakeGoogle: google,
+      mailer: mailer.send,
+      membership: membership.check,
+      roster: options.roster,
+    },
   )
   let { close, database } = openDatabase(databasePath)
   if (options.hasGroup !== false) {

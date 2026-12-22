@@ -1,9 +1,7 @@
 import type { Handle } from 'remix/component'
 import { css } from 'remix/component'
-import { CalloutActionsForm } from '@vednemesicnik/ui/callout-actions-form/component.tsx'
 import { CsrfField } from '@vednemesicnik/ui/csrf-field/component.tsx'
 import { DetailHeader } from '@vednemesicnik/ui/public/detail-header/component.tsx'
-import { DialogCancel } from '@vednemesicnik/ui/public/dialog-cancel/component.tsx'
 import { Dialog } from '@vednemesicnik/ui/public/dialog/component.tsx'
 import { PageTitle } from '@vednemesicnik/ui/public/page-title/component.tsx'
 import { History } from '@vednemesicnik/ui/public/history/component.tsx'
@@ -11,20 +9,15 @@ import { HistoryItem } from '@vednemesicnik/ui/public/history-item/component.tsx
 import { DialogTitle } from '@vednemesicnik/ui/public/dialog-title/component.tsx'
 import { ParentLink } from '@vednemesicnik/ui/public/parent-link/component.tsx'
 import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
-import { Button } from '@vednemesicnik/ui/public/button/component.tsx'
-import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
-import { CalloutTitle } from '@vednemesicnik/ui/public/callout-title/component.tsx'
 import { CopyButton } from '@vednemesicnik/ui/public/copy-button/component.tsx'
 import { DialogActions } from '@vednemesicnik/ui/public/dialog-actions/component.tsx'
 import { DialogBody } from '@vednemesicnik/ui/public/dialog-body/component.tsx'
 import { DialogText } from '@vednemesicnik/ui/public/dialog-text/component.tsx'
-import { FieldInput } from '@vednemesicnik/ui/public/field-input/component.tsx'
 import { FieldLabel } from '@vednemesicnik/ui/public/field-label/component.tsx'
 import { FieldTextarea } from '@vednemesicnik/ui/public/field-textarea/component.tsx'
 import { Field } from '@vednemesicnik/ui/public/field/component.tsx'
 import { NewTabMark } from '@vednemesicnik/ui/public/new-tab-mark/component.tsx'
 import { PendingSubmit } from '@vednemesicnik/ui/public/pending-submit/component.tsx'
-import { RequiredLegend } from '@vednemesicnik/ui/public/required-legend/component.tsx'
 import { keepOneLetterWords, tied } from '@vednemesicnik/ui/public/typography.ts'
 import type { PageToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
 
@@ -35,13 +28,13 @@ import { entrySourceOrigin } from '../../../domain/entry-sources.ts'
 import {
   NAME_MAX_LENGTH,
   type NameForm,
-  type NameProblem,
   ACCOUNT_ROLE_LABELS,
 } from '../../../domain/request-form.ts'
-import { ENROLMENT_KIND, type RequestKind } from '../../../domain/request-kinds.ts'
-import { calendarDate, clockTime, historyTime } from '../../../domain/time.ts'
+import type { RequestKind } from '../../../domain/request-kinds.ts'
+import { calendarDate, historyTime } from '../../../domain/time.ts'
 import { routes } from '../../../routes.ts'
 import type { AdminFrame } from '../../../ui/admin-frame.ts'
+import { decidedText } from '../../../ui/decided-text.ts'
 import { FAILED_MAIL_TEXT } from '../../../ui/failed-mail-text.ts'
 import { Fact } from '../../../ui/fact/component.tsx'
 import { Layout } from '../../../ui/layout/component.tsx'
@@ -58,8 +51,11 @@ import {
   stepsStyle,
 } from '../../../ui/request-detail-style.ts'
 import { Document } from '../../document.tsx'
+import { decisionWords, SENDING_MAIL } from './decision-words.ts'
 import { listHref } from './list-href.ts'
+import { NameDialog } from './name-dialog.tsx'
 import { RequestStatus } from './request-status.tsx'
+import { UnsentCallout } from './unsent-callout.tsx'
 
 /** A dialog standing over the page at its own address, with what was typed and what is wrong. */
 export type RequestDialog =
@@ -89,26 +85,7 @@ const correctStyle = css({ display: 'flex', justifyContent: 'flex-end', padding:
 /* The reason as the applicant got it, with its line breaks (`20o`). */
 const reasonStyle = css({ whiteSpace: 'pre-line' })
 
-/* The history's row for the decision's e-mail once the mail service took it (`20n`, `20p`). */
-const DECISION_MAILED: Record<Decision['kind'], string> = {
-  declined: tied`E-mail o zamítnutí žádosti odeslán`,
-  done: tied`E-mail o založení účtu odeslán`,
-}
-
-/*
- * What _Označit a poslat e-mail_, _Zamítnout a poslat e-mail_ and _Poslat znovu_ say while their
- * form waits: each waits on the mail service alone, since the decision is written first (09150jo4,
- * through the copywriter in `sk926xvr`).
- */
-const SENDING_MAIL = tied`Odesílá se e-mail…`
-
-/* The title of the callout while the decision's e-mail has not gone (`20p`). */
-const DECISION_UNSENT: Record<Decision['kind'], string> = {
-  declined: tied`E-mail o zamítnutí žádosti se nepodařilo odeslat`,
-  done: tied`E-mail o založení účtu se nepodařilo odeslat`,
-}
-
-function eventText(event: RequestEvent): string {
+function eventText(event: RequestEvent): string | null {
   switch (event.kind) {
     case 'corrected':
       return 'Opraveno jméno'
@@ -118,29 +95,16 @@ function eventText(event: RequestEvent): string {
       return 'Žádost zamítnuta'
     case 'mail_failed':
       return FAILED_MAIL_TEXT[event.mail]
+    case 'unconfirmed':
+      /* An enrolment's alone, which has a page of its own. */
+      return null
   }
-}
-
-/** When and by whom the request was decided, the value of _Vyřízeno_ (`20n`, `20o`). */
-function decidedText(decision: Decision): string {
-  let { at, by } = decision
-  return by === null
-    ? tied`${calendarDate(at)} v ${clockTime(at)}`
-    : tied`${calendarDate(at)} v ${clockTime(at)} · ${by}`
 }
 
 function reasonProblemText(problem: ReasonProblem): string {
   return problem === 'missing'
     ? tied`Napište důvod pro žadatele.`
     : tied`Zkraťte důvod na nejvýš 1\u00a0000 znaků.`
-}
-
-function nameProblemText(field: 'firstName' | 'lastName', problem: NameProblem): string {
-  if (problem === 'missing')
-    return field === 'firstName' ? tied`Napište jméno.` : tied`Napište příjmení.`
-  return field === 'firstName'
-    ? tied`Zkraťte jméno na nejvýš ${NAME_MAX_LENGTH} znaků.`
-    : tied`Zkraťte příjmení na nejvýš ${NAME_MAX_LENGTH} znaků.`
 }
 
 /** The two steps in the order the administrator takes them (`20c`; `20m` without an address). */
@@ -183,63 +147,6 @@ function Steps(handle: Handle<{ request: VerifiedRequest }>) {
           </span>
         </div>
       </section>
-    )
-  }
-}
-
-/** `20k`: the name and the surname over the request, each with its own error. */
-function NameDialog(handle: Handle<{ form: NameForm; requestId: string }>) {
-  return () => {
-    let { form, requestId } = handle.props
-    let firstError = (['firstName', 'lastName'] as const).find((field) => form.errors[field])
-
-    function field(name: 'firstName' | 'lastName', label: string) {
-      let problem = form.errors[name]
-      return (
-        <Field
-          error={problem === undefined ? undefined : nameProblemText(name, problem)}
-          isRequired
-        >
-          <FieldLabel>{label}</FieldLabel>
-          <FieldInput
-            autocomplete="off"
-            autofocus={(firstError ?? 'firstName') === name ? true : undefined}
-            name={name}
-            value={form.values[name]}
-          />
-        </Field>
-      )
-    }
-
-    return (
-      <Dialog maxWidth="480px">
-        <DialogTitle>Opravit jméno</DialogTitle>
-        {/* A whole page loads (`data-rmx-document`), so that after an error page the browser's step
-            back returns to this dialog. The name is typed again: a browser does not restore a field
-            with `autocomplete="off"`. */}
-        <form
-          action={routes.admin.requests.correctName.href({ id: requestId })}
-          data-rmx-document
-          method="post"
-          noValidate
-        >
-          <CsrfField />
-          <DialogBody>
-            <DialogText>{tied`Oprava jména může změnit i navrženou adresu.`}</DialogText>
-            <RequiredLegend />
-            {field('firstName', 'Jméno')}
-            {field('lastName', 'Příjmení')}
-          </DialogBody>
-          <DialogActions>
-            <DialogCancel href={routes.admin.requests.show.href({ id: requestId })}>
-              Zrušit
-            </DialogCancel>
-            <Button size="sm" type="submit">
-              Uložit jméno
-            </Button>
-          </DialogActions>
-        </form>
-      </Dialog>
     )
   }
 }
@@ -376,26 +283,6 @@ function DecisionFacts(handle: Handle<{ decision: Decision }>) {
 }
 
 /**
- * `20p`: the decision stands, its e-mail has not gone. It stays on every visit until the mail
- * service takes it; _Poslat znovu_ sends the same e-mail with the same key, and waits as the
- * dialogs' submits do.
- */
-function UnsentCallout(handle: Handle<{ kind: Decision['kind']; requestId: string }>) {
-  return () => {
-    let { kind, requestId } = handle.props
-    return (
-      <Callout tone="error">
-        <CalloutTitle>{DECISION_UNSENT[kind]}</CalloutTitle>
-        <span>{tied`Rozhodnutí platí.`}</span>
-        <CalloutActionsForm action={routes.admin.requests.resendMail.href({ id: requestId })}>
-          <PendingSubmit label="Poslat znovu" pendingLabel={SENDING_MAIL} variant="outline" />
-        </CalloutActionsForm>
-      </Callout>
-    )
-  }
-}
-
-/**
  * `20c`: everything the administrator needs to decide on one page: who asks, why, the proposed
  * address to copy and the two steps, with the request's history last. A decided request shows
  * how it ended in place of the steps (`20n`, `20o`), and the callout of `20p` while its e-mail
@@ -410,8 +297,6 @@ export function RequestPage(handle: Handle<RequestPageProps>) {
     let isWaiting = request.state === 'waiting'
     let since = request.decision?.at ?? request.verifiedAt
     let origin = entrySourceOrigin(request.source)
-    /* An enrolment ends in no account: no address to propose, no name to correct for it, no steps. */
-    let isEnrolment = kind.id === ENROLMENT_KIND.id
 
     return (
       <Document title={name}>
@@ -436,7 +321,7 @@ export function RequestPage(handle: Handle<RequestPageProps>) {
               <MembershipUnsure about="queues" retryHref={frame.retryHref} />
             ) : null}
             {decision !== null && decision.mailedAt === null ? (
-              <UnsentCallout kind={decision.kind} requestId={id} />
+              <UnsentCallout requestId={id} title={decisionWords(kind.id, decision.kind).unsent} />
             ) : null}
             <section aria-label="Údaje žádosti" mix={boxStyle}>
               <dl mix={factsStyle}>
@@ -452,7 +337,7 @@ export function RequestPage(handle: Handle<RequestPageProps>) {
                     <span mix={messageStyle}>{request.message}</span>
                   </Fact>
                 )}
-                {decision === null && !isEnrolment ? (
+                {decision === null ? (
                   <Fact label="Navržená adresa">
                     {request.proposedAddress === null ? (
                       <span mix={metaStyle}>{keepOneLetterWords(NO_PROPOSED_ADDRESS)}</span>
@@ -462,7 +347,7 @@ export function RequestPage(handle: Handle<RequestPageProps>) {
                   </Fact>
                 ) : null}
               </dl>
-              {isWaiting && !isEnrolment ? (
+              {isWaiting ? (
                 <div mix={correctStyle}>
                   <ButtonLink
                     href={routes.admin.requests.askCorrectName.href({ id })}
@@ -474,14 +359,14 @@ export function RequestPage(handle: Handle<RequestPageProps>) {
                 </div>
               ) : null}
             </section>
-            {decision === null && !isEnrolment ? <Steps request={request} /> : null}
+            {decision === null ? <Steps request={request} /> : null}
             {decision === null ? null : <DecisionFacts decision={decision} />}
             <div mix={boxStyle}>
               <div mix={historyBoxStyle}>
                 <History label="Historie žádosti">
                   {decision?.mailedAt == null ? null : (
                     <HistoryItem time={historyTime(decision.mailedAt)}>
-                      {DECISION_MAILED[decision.kind]}
+                      {decisionWords(kind.id, decision.kind).mailed}
                     </HistoryItem>
                   )}
                   {history.map((event) => (
@@ -505,7 +390,14 @@ export function RequestPage(handle: Handle<RequestPageProps>) {
             </div>
           </div>
         </Layout>
-        {dialog?.kind === 'name' ? <NameDialog form={dialog.form} requestId={id} /> : null}
+        {dialog?.kind === 'name' ? (
+          <NameDialog
+            form={dialog.form}
+            maxLength={NAME_MAX_LENGTH}
+            requestId={id}
+            text={tied`Oprava jména může změnit i navrženou adresu.`}
+          />
+        ) : null}
         {dialog?.kind === 'done' ? (
           <DoneDialog contactEmail={request.contactEmail} requestId={id} />
         ) : null}

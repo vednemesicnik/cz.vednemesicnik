@@ -9,3 +9,11 @@ export const FAILED_MAIL_TEXT: Record<FailedMail, string> = {
   ended: tied`Nepodařilo se odeslat e-mail o ukončení žádosti`,
   notice: tied`Nepodařilo se odeslat upozornění na žádost`,
 }
+
+/** The same rows of an enrolment (`22b`, `22h`). */
+export const ENROLMENT_FAILED_MAIL_TEXT: Record<FailedMail, string> = {
+  ...FAILED_MAIL_TEXT,
+  declined: tied`Nepodařilo se odeslat e-mail o nepřijetí do redakce`,
+  done: tied`Nepodařilo se odeslat e-mail o přijetí do redakce`,
+  notice: tied`Nepodařilo se odeslat upozornění na přihlášku`,
+}

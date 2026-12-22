@@ -1,12 +1,13 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { describe, it } from 'remix/test'
 
+import { createEnrolmentStore } from '../../data/enrolments.server.ts'
 import { requestEvents, requests } from '../../data/schema.generated.ts'
-import { enrol, EVA, JAN, startEnrolments } from '../../fixtures/enrolments.ts'
+import { enrol, EVA, JAN, startEnrolments, wordsOf } from '../../fixtures/enrolments.ts'
 import { MARIE, type QueueApp } from '../../fixtures/queue-app.ts'
 import { routes } from '../../routes.ts'
 
-const { requests: pages, settings } = routes.admin
+const { enrolments, requests: pages, settings } = routes.admin
 
 async function withEnrolment(
   test: (zadosti: QueueApp, id: string) => Promise<void>,
@@ -22,31 +23,47 @@ async function withEnrolment(
 }
 
 describe('an enrolment in the queue', () => {
-  it('is shown to its group, with nothing of an account’s steps', () =>
+  it('is shown to its group with every way to reach the applicant', () =>
     withEnrolment(async (zadosti, id) => {
       let browser = await zadosti.signedIn(EVA)
-      let list = await (await browser.get(pages.index.href())).text()
-      assert.match(list, /Přihlášky do redakce/)
-      assert.match(list, /Jan Kovář/)
+      let list = await wordsOf(await browser.get('/requests?kind=enrolment'))
+      assert.match(list, /ZájemceČeká od Jan Kovář jan\.kovar@external\.test/)
+      assert.match(list, /dnes/)
 
-      let page = await (await browser.get(pages.show.href({ id }))).text()
-      assert.match(page, /Psaní reportáží/)
-      assert.doesNotMatch(page, /Navržená adresa|Admin konzol|Opravit jméno|Zamítnout/)
+      let response = await browser.get(pages.show.href({ id }))
+      let page = await response.text()
+      assert.match(page, /href="tel:\+420604123456"/)
+      assert.match(page, /href="mailto:jan\.kovar@external\.test"/)
+      assert.match(
+        page,
+        /<a (?=[^>]*href="https:\/\/wa\.me\/420604123456")(?=[^>]*rel="noopener noreferrer")/,
+      )
+      let words = await wordsOf(new Response(page))
+      assert.match(words, /Oblast zájmu Psaní reportáží, občas focení\./)
+      assert.match(words, /Před rozhodnutím se se zájemcem spojte\./)
+      assert.doesNotMatch(words, /Navržená adresa|Admin konzol|Zamítnout|žádost/)
     }))
 
-  it('takes none of the account’s actions', () =>
+  it('says what each empty filter is for', () =>
+    withEnrolment(async (zadosti) => {
+      let browser = await zadosti.signedIn(EVA)
+      let accepted = await wordsOf(await browser.get('/requests?kind=enrolment&state=done'))
+      assert.match(accepted, /Žádné rozhodnutí o přijetí/)
+      let refused = await wordsOf(await browser.get('/requests?kind=enrolment&state=declined'))
+      assert.match(refused, /Žádné rozhodnutí o nepřijetí Vyřízené přihlášky tu zůstávají/)
+    }))
+
+  it('takes neither of the account’s decisions', () =>
     withEnrolment(async (zadosti, id) => {
       let browser = await zadosti.signedIn(EVA)
       let _csrf = await browser.csrfToken(pages.index.href())
       let mailed = zadosti.mailer.sent.length
-      for (let path of [pages.askCorrectName, pages.askMarkDone, pages.askDecline]) {
+      for (let path of [pages.askMarkDone, pages.askDecline]) {
         assert.equal((await browser.get(path.href({ id }))).status, 404, path.href({ id }))
       }
       let posts: [string, Record<string, string>][] = [
-        [pages.correctName.href({ id }), { firstName: 'Jiné', lastName: 'Jméno' }],
         [pages.markDone.href({ id }), {}],
         [pages.decline.href({ id }), { reason: 'Nehledáme.' }],
-        [pages.resendMail.href({ id }), {}],
       ]
       for (let [path, fields] of posts) {
         let answer = await browser.post(path, { _csrf, ...fields })
@@ -55,9 +72,58 @@ describe('an enrolment in the queue', () => {
       let request = await zadosti.database.find(requests, id)
       assert.equal(request?.done_at, null)
       assert.equal(request?.declined_at, null)
-      assert.equal(request?.last_name, JAN.lastName)
       assert.equal(await zadosti.database.count(requestEvents), 0)
       assert.equal(zadosti.mailer.sent.length, mailed)
+    }))
+
+  it('has its name corrected, as one line and no longer than the roster takes', () =>
+    withEnrolment(async (zadosti, id) => {
+      let browser = await zadosti.signedIn(EVA)
+      let dialog = await browser.get(pages.askCorrectName.href({ id }))
+      assert.match(await wordsOf(dialog), /U lidí, kteří už v soupisce jsou, se zveřejní jméno/)
+      let _csrf = await browser.csrfToken(pages.index.href())
+      let send = (firstName: string) =>
+        browser.post(pages.correctName.href({ id }), { _csrf, firstName, lastName: 'Kovář' })
+
+      let long = await send('J'.repeat(50))
+      assert.equal(long.status, 422)
+      assert.match(await wordsOf(long), /49/)
+
+      assert.equal((await send('Jan   Matěj')).status, 303)
+      let words = await wordsOf(await browser.get(pages.show.href({ id })))
+      assert.match(words, /Jméno je opravené\./)
+      assert.match(words, /Opraveno jméno z Jan Kovář/)
+      let request = await zadosti.database.find(requests, id)
+      assert.equal(request?.first_name, 'Jan Matěj')
+      assert.equal(request?.proposed_address, null)
+    }))
+
+  it('keeps its name while an acceptance is unconfirmed', () =>
+    withEnrolment(async (zadosti, id) => {
+      await createEnrolmentStore(zadosti.database).noteAttempt(id, Temporal.Now.instant())
+      let browser = await zadosti.signedIn(EVA)
+      let asked = await browser.get(pages.askCorrectName.href({ id }))
+      assert.equal(asked.headers.get('Location'), pages.show.href({ id }))
+      let _csrf = await browser.csrfToken(pages.index.href())
+      let sent = await browser.post(pages.correctName.href({ id }), {
+        _csrf,
+        firstName: 'Jiné',
+        lastName: 'Jméno',
+      })
+      assert.equal(sent.status, 303)
+      assert.equal((await zadosti.database.find(requests, id))?.first_name, JAN.firstName)
+    }))
+
+  it('keeps its decisions from whoever does not decide enrolments', () =>
+    withEnrolment(async (zadosti, id) => {
+      let browser = await zadosti.signedIn(MARIE)
+      let _csrf = await browser.csrfToken(settings.index.href())
+      for (let path of [enrolments.askAccept, enrolments.askRefuse]) {
+        assert.equal((await browser.get(path.href({ id }))).status, 404)
+      }
+      for (let path of [enrolments.accept, enrolments.refuse]) {
+        assert.equal((await browser.post(path.href({ id }), { _csrf })).status, 404)
+      }
     }))
 
   it('is hidden from the administrator, who sets its group in Settings', () =>

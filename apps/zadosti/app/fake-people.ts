@@ -1,5 +1,7 @@
 import type { FakeAccount } from '@vednemesicnik/server-kit/sign-in/fake-google.server.ts'
 
+import type { FakeRosterPerson } from './roster/fake-roster.server.ts'
+
 /* The people and groups of the fake deployment (`pnpm app:fake`), all of them made up. */
 
 /** The domain of the fake deployment, and its administrator. */
@@ -90,5 +92,36 @@ export const ENROLLEES: readonly {
     interest: 'Korektury.\nMůžu i v angličtině.',
     lastName: 'Nováková-Dvořáková',
     phone: '+421 905 123 456',
+  },
+]
+
+/**
+ * Who is on the fake roster: nobody like the first of `ENROLLEES`, the second who left, and for the
+ * third somebody with the address and a namesake.
+ */
+export const FAKE_ROSTER: readonly FakeRosterPerson[] = [
+  {
+    emails: ['lucie.pokorna@external.test'],
+    isInNewsroom: false,
+    joinedOn: Temporal.PlainDate.from('2023-09-01'),
+    leftOn: Temporal.PlainDate.from('2026-06-30'),
+    name: 'Lucie Pokorná',
+    roles: ['Redaktorka/redaktor'],
+  },
+  {
+    emails: ['marie-magdalena.novakova-dvorakova@external.test', 'marie.novakova@external.test'],
+    isInNewsroom: true,
+    joinedOn: Temporal.PlainDate.from('2025-09-01'),
+    leftOn: null,
+    name: 'Marie Nováková',
+    roles: ['Korektorka/korektor'],
+  },
+  {
+    emails: ['magdalena@external.test'],
+    isInNewsroom: false,
+    joinedOn: null,
+    leftOn: null,
+    name: 'Marie Magdaléna Nováková-Dvořáková',
+    roles: [],
   },
 ]
