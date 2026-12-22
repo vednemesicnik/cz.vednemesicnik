@@ -113,7 +113,7 @@ describe('the words of a return', () => {
     assert.equal(plain(formerHolderLine(lucie)), 'Lucie Benešová · mimo redakci od 30. 6. 2026')
     assert.equal(plain(formerHolderLine(jan)), 'Jan Říha · mimo redakci')
     assert.equal(plain(outsideSinceLine(lucie)), 'Mimo redakci od 30. 6. 2026')
-    assert.equal(plain(outsideSinceLine(jan)), 'Mimo redakci, datum není známo')
+    assert.equal(plain(outsideSinceLine(jan)), 'Mimo redakci (datum odchodu není známo)')
   })
 
   it('call a contribution one after leaving only where the day is known', () => {
@@ -132,11 +132,11 @@ describe('the words of a return', () => {
     assert.equal(formerHoldersNote({ formerHolders: [] }), null)
     assert.match(
       plain(formerHoldersNote({ formerHolders: [lucie] })) ?? '',
-      /^Stejnou adresu má v soupisce Lucie Benešová, mimo redakci\./,
+      /^Stejnou adresu už má v soupisce Lucie Benešová \(mimo redakci\)\./,
     )
     assert.match(
-      plain(formerHoldersNote({ formerHolders: [lucie, jan] })) ?? '',
-      /^Stejnou adresu mají v soupisce Lucie Benešová, Jan Říha, mimo redakci\./,
+      plain(formerHoldersNote({ formerHolders: [lucie, lucie, jan] })) ?? '',
+      /^Stejnou adresu už mají v soupisce Lucie Benešová, Lucie Benešová a Jan Říha\. Všichni jsou /,
     )
   })
 })
@@ -162,7 +162,7 @@ describe('the words after a decision', () => {
     )
     assert.match(
       plain(addressAssignedToast({ ...person, isInNewsroom: false, isReturn: true }, email)) ?? '',
-      /Zůstává mimo redakci, návrat potvrdíte na kartě\.$/,
+      /Zůstává mimo redakci\. Návrat můžete potvrdit na kartě\.$/,
     )
   })
 

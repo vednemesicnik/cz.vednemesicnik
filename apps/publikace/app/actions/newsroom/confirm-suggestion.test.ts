@@ -124,7 +124,7 @@ describe('/newsroom/suggestions/:id/add', () => {
       let pathOf = async () =>
         `/newsroom/suggestions/${await suggestionIdOf(store, shared)}/add?state=suggested`
       let empty = await suggestedPage(browser, await pathOf())
-      assert.match(empty, /Stejnou adresu má v soupisce Alžběta Černá, mimo redakci\./)
+      assert.match(empty, /Stejnou adresu už má v soupisce Alžběta Černá \(mimo redakci\)\./)
       assert.doesNotMatch(empty, /value="Alžběta Černá"/)
       await seedArticle(app, issueId, 'Les', { at: earlier, authors: [jana] })
       let form = await suggestedPage(browser, await pathOf())

@@ -18,7 +18,7 @@ import type { RosterPerson, RosterRole } from './roster.ts'
 import type { Contribution, Suggestion } from './suggestions.ts'
 import { formatDate, formatPlainDate } from './time.ts'
 
-export const SUGGESTIONS_LEAD = tied`U těchto článků a obrazových děl z posledních 12 měsíců jsou uvedené adresy, které v soupisce nemá nikdo, kdo je v redakci. Když přidáte nového člověka nebo do redakce vrátíte někoho s rolí, jeho jméno se do hodiny zobrazí na webu.`
+export const SUGGESTIONS_LEAD = tied`U těchto článků a obrazových děl z posledních 12 měsíců jsou adresy, které nemá v soupisce nikdo z redakce. Po přidání nebo návratu se jméno do hodiny zobrazí na webu jen u lidí s rolí.`
 /** The cards' name for a screen reader. */
 export const SUGGESTIONS_LABEL = tied`Návrhy do soupisky`
 
@@ -133,18 +133,22 @@ export function otherNamesNote(otherNames: readonly string[]): string | null {
 export function formerHoldersNote({
   formerHolders,
 }: Pick<Suggestion, 'formerHolders'>): string | null {
-  if (formerHolders.length === 0) return null
-  let have = formerHolders.length === 1 ? 'má' : 'mají'
-  let names = formerHolders.map(({ name }) => name).join(', ')
-  return tied`Stejnou adresu ${have} v soupisce ${names}, mimo redakci. Přidávejte jen někoho jiného, kdo adresu sdílí.`
+  let names = formerHolders.map(({ name }) => name)
+  let last = names.pop()
+  if (last === undefined) return null
+  let who =
+    names.length === 0
+      ? tied`Stejnou adresu už má v soupisce ${last} (mimo redakci).`
+      : tied`Stejnou adresu už mají v soupisce ${names.join(', ')} a ${last}. Všichni jsou mimo redakci.`
+  return tied`${who} Přidejte jen někoho jiného, kdo tuto adresu sdílí.`
 }
 
 /* `16v` */
 
 /** Around the address, and around the `link` to `EDITORIAL_BOARD_URL`. */
 export const RETURN_TEXT = {
-  after: tied` se do hodiny zobrazí jeho jméno.`,
-  afterEmail: tied` má v soupisce víc lidí mimo redakci. Vyberte, kdo se vrací, ostatní zůstanou mimo redakci. Pokud má roli, na `,
+  after: '.',
+  afterEmail: tied` má v soupisce víc lidí mimo redakci. Vyberte, koho chcete vrátit. Ostatní zůstanou mimo redakci. Pokud má vybraný člověk roli, jeho jméno se do hodiny zobrazí na `,
   before: 'Adresu ',
   link: tied`stránce redakce na webu`,
 }
@@ -155,7 +159,7 @@ export const NOBODY_RETURNS_MESSAGE = 'Vyberte, kdo se vrací.'
 /** `Mimo redakci od 30. 6. 2026`, under the name of whoever may return. */
 export function outsideSinceLine({ leftOn }: Pick<RosterPerson, 'leftOn'>): string {
   return leftOn === null
-    ? `${STATE_LABELS.former}, datum není známo`
+    ? `${STATE_LABELS.former} (datum odchodu není známo)`
     : tied`${STATE_LABELS.former} od ${formatPlainDate(leftOn)}`
 }
 
@@ -198,9 +202,8 @@ export function addressAssignedToast(
 ): string {
   let assigned = tied`${name} má teď v soupisce adresu ${email}.`
   if (isInNewsroom) return assigned
-  return isReturn
-    ? tied`${assigned} Zůstává mimo redakci, návrat potvrdíte na kartě.`
-    : `${assigned} Zůstává mimo redakci.`
+  let outside = `${assigned} Zůstává mimo redakci.`
+  return isReturn ? tied`${outside} Návrat můžete potvrdit na kartě.` : outside
 }
 
 /* `16r` */

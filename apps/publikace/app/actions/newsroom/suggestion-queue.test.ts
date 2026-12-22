@@ -20,7 +20,7 @@ describe('GET /newsroom?state=suggested', () => {
       assert.match(html, /U těchto článků a obrazových děl/)
       assert.match(
         html,
-        /nového člověka nebo do redakce vrátíte někoho s rolí, jeho jméno se do hodiny zobrazí/,
+        /Po přidání nebo návratu se jméno do hodiny zobrazí na webu jen u lidí s rolí\./,
       )
 
       let anna = cardOf(html, 'Anna Veselá')
