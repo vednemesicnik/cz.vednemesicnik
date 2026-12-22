@@ -29,8 +29,10 @@ repository's guide is the root [AGENTS.md](../../AGENTS.md); Publikace, the firs
   room; each app's `Layout` and `Panel` fill them. `pairScrollPadding` there is the room of that
   toast above the server's. The islands (`public/copy-button/component.tsx`,
   `public/share-button/`) stand beside them, with `public/typography.ts` (`` tied`…` ``,
-  `keepOneLetterWords` and `atClock`, a time with its _ve_ or _v_) and `public/own-wait.ts`, the
-  threshold, the mark and the end of a write's own wait, which every app's islands share.
+  `keepOneLetterWords` and `atClock`, a time with its _ve_ or _v_), `public/email-shape.ts`
+  (`isEmailShaped`, `EMAIL_MAX_LENGTH`), the check of an address's shape for the server and the
+  browser alike, and `public/own-wait.ts`, the threshold, the mark and the end of a write's own wait,
+  which every app's islands share.
   A page change that waits or fails (log 0178) is `public/page-change.ts`, its words and rules, and
   three islands: `public/page-change-wait/` (`PageChangeWait`, first in every app's `Document`), the
   window line and its sentence for a screen reader, which goes into the phone's menu while that is

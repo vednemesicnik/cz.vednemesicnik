@@ -1,7 +1,9 @@
 import type { AccessKind } from '@vednemesicnik/ui/access-add-form/component.tsx'
+import { isEmailShaped } from '@vednemesicnik/ui/public/email-shape.ts'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
 export type { AccessKind }
+export { isEmailShaped }
 
 /**
  * The address typed into a Settings' access list, and the words every app's list gives it
@@ -12,19 +14,6 @@ export type { AccessKind }
 /** Addresses are compared lower-cased and trimmed; Google treats them that way too. */
 export function normalizeEmail(value: string): string {
   return value.trim().toLowerCase()
-}
-
-/** The longest address a mail server accepts in a path (RFC 5321). */
-const MAX_EMAIL_LENGTH = 254
-
-/**
- * Whether the text has the shape of an address: one `@`, something before it, a dot after it, no
- * whitespace and at most 254 characters. Deliberately loose, because Google decides what exists;
- * this only stops a typo that could never be one. The length is checked first, so that the pattern
- * only ever reads a short text.
- */
-export function isEmailShaped(value: string): boolean {
-  return value.length <= MAX_EMAIL_LENGTH && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)
 }
 
 /** Whether a normalised address is on the domain, `domain` given without the `@`. */

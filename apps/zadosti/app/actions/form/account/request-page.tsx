@@ -2,6 +2,7 @@ import type { Handle } from 'remix/component'
 import { css } from 'remix/component'
 import { PHONE } from '@vednemesicnik/ui/public/page-column.ts'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
+import { EMAIL_MAX_LENGTH } from '@vednemesicnik/ui/public/email-shape.ts'
 import { FieldGroupLegend } from '@vednemesicnik/ui/public/field-group-legend/component.tsx'
 import { FieldGroup } from '@vednemesicnik/ui/public/field-group/component.tsx'
 import { FieldInput } from '@vednemesicnik/ui/public/field-input/component.tsx'
@@ -20,7 +21,6 @@ import { SharedHint } from '@vednemesicnik/ui/public/shared-hint/component.tsx'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 import { FormStampFields } from '@vednemesicnik/ui/public/form-stamp-fields/component.tsx'
 
-import { EMAIL_MAX_LENGTH } from '../../../domain/email.ts'
 import type { EntrySource } from '../../../domain/entry-sources.ts'
 import {
   type FieldErrors,

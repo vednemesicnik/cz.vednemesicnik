@@ -1,6 +1,8 @@
+import { isEmailShaped } from '@vednemesicnik/ui/public/email-shape.ts'
+
 import { type BirthDateProblem, readBirthDate, shownBirthDate } from './birth-date.ts'
 import { shownPostalCode } from './donation-words.ts'
-import { EMAIL_MAX_LENGTH, isEmailAddress, normalizeEmail } from './email.ts'
+import { normalizeEmail } from './email.ts'
 import { formText } from './form-text.ts'
 import { shownBankAccount } from './public/bank-account.ts'
 import { type CompanyNumberProblem, readCompanyNumber } from './public/company-number.ts'
@@ -148,9 +150,7 @@ export function parseDonationForm(form: FormData, at: Temporal.Instant): ParsedD
   if (!/^\d{5}$/.test(postalCode)) errors.postalCode = 'format'
   checkText(errors, 'street', values.street, STREET_MAX_LENGTH)
   checkText(errors, 'city', values.city, CITY_MAX_LENGTH)
-  if (values.email.length > EMAIL_MAX_LENGTH || !isEmailAddress(values.email)) {
-    errors.email = 'format'
-  }
+  if (!isEmailShaped(values.email)) errors.email = 'format'
   if (values.message.length > MESSAGE_MAX_LENGTH) errors.message = 'long'
   let read = readDonationAccounts(values.accounts)
   if (read.problems.size > 0) errors.accounts = read.problems

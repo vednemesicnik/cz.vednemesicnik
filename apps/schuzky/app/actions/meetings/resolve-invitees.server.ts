@@ -1,3 +1,5 @@
+import { isEmailShaped } from '@vednemesicnik/ui/public/email-shape.ts'
+
 import type { InvitableGroupStore } from '../../data/invitable-groups.server.ts'
 import type { NewInvitee } from '../../data/meetings.server.ts'
 import type { UserStore } from '../../data/users.server.ts'
@@ -7,7 +9,6 @@ import {
   everyoneChosen,
   type InvitedPerson,
   type InviteeChoice,
-  isAddressShaped,
   isOnDomainOf,
   MAX_INVITEES,
   normalizeAddress,
@@ -78,10 +79,10 @@ export function createInviteeResolver({
 }): InviteeResolver {
   return {
     async choicesOf(asked, listed) {
-      let people = [...new Set(asked.invitees.map(normalizeAddress))].filter(isAddressShaped)
+      let people = [...new Set(asked.invitees.map(normalizeAddress))].filter(isEmailShaped)
       let onDomain = people.filter((email) => isOnDomainOf(email, domain))
       let names = (await directory.lookup(onDomain.slice(0, MAX_INVITEES))) ?? new Map()
-      let groups = [...new Set(asked.groups.map(normalizeAddress))].filter(isAddressShaped)
+      let groups = [...new Set(asked.groups.map(normalizeAddress))].filter(isEmailShaped)
       let allowed = await invitableGroups.emails()
       let deadline = AbortSignal.timeout(CHOICES_TIMEOUT_MS)
       let groupChoices: InviteeChoice[] = []

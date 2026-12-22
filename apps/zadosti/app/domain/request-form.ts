@@ -1,4 +1,6 @@
-import { EMAIL_MAX_LENGTH, emailDomain, isEmailAddress, normalizeEmail } from './email.ts'
+import { EMAIL_MAX_LENGTH, isEmailShaped } from '@vednemesicnik/ui/public/email-shape.ts'
+
+import { emailDomain, normalizeEmail } from './email.ts'
 import { formText } from './form-text.ts'
 
 /**
@@ -67,7 +69,7 @@ export function parseRequestForm(form: FormData, domain: string): ParsedRequestF
   if (firstName === '') errors.firstName = 'missing'
   if (lastName === '') errors.lastName = 'missing'
   if (email === '') errors.email = 'missing'
-  else if (!isEmailAddress(email)) errors.email = 'format'
+  else if (!isEmailShaped(email)) errors.email = 'format'
   else if (domain !== '' && emailDomain(email) === domain) errors.email = 'association'
 
   return { errors, refused: false, values: { email, firstName, lastName, message, role } }

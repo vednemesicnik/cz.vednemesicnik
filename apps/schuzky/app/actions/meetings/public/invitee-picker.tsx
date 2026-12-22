@@ -13,6 +13,7 @@ import { ChipInputText } from '@vednemesicnik/ui/public/chip-input-text/componen
 import { ChipNote } from '@vednemesicnik/ui/public/chip-note/component.tsx'
 import { ChipRemove } from '@vednemesicnik/ui/public/chip-remove/component.tsx'
 import { EmailAddress } from '@vednemesicnik/ui/public/email-address/component.tsx'
+import { isEmailShaped } from '@vednemesicnik/ui/public/email-shape.ts'
 import { Field } from '@vednemesicnik/ui/public/field/component.tsx'
 import { FieldLabel } from '@vednemesicnik/ui/public/field-label/component.tsx'
 import { FieldOptional } from '@vednemesicnik/ui/public/field-optional/component.tsx'
@@ -30,7 +31,6 @@ import {
   type InvitedPerson,
   type InviteeChoice,
   invitedCountText,
-  isAddressShaped,
   isOnDomainOf,
   INVITEE_FIELDS,
   type MembersAnswer,
@@ -195,7 +195,7 @@ export const InviteePicker = clientEntry(
       }
       let typed = normalizeAddress(text)
       let isFound = list.some((option) => option.kind !== 'create' && emailOf(option) === typed)
-      if (isAddressShaped(typed) && !isChosen(typed) && !isFound) {
+      if (isEmailShaped(typed) && !isChosen(typed) && !isFound) {
         let person = invitedAt(typed)
         list.push(
           person === undefined ? { email: typed, kind: 'create' } : { kind: 'person', person },
@@ -314,7 +314,7 @@ export const InviteePicker = clientEntry(
       for (let part of parts) {
         let typed = normalizeAddress(part)
         if (typed === '') continue
-        if (!isAddressShaped(typed)) kept.push(part)
+        if (!isEmailShaped(typed)) kept.push(part)
         else if (!isChosen(typed)) choices = [...choices, typedPerson(typed)]
       }
       return [...kept, unfinished].join(' ')
@@ -348,7 +348,7 @@ export const InviteePicker = clientEntry(
         if (isOpen && active !== undefined) {
           event.preventDefault()
           choose(active)
-        } else if (isAddressShaped(typed)) {
+        } else if (isEmailShaped(typed)) {
           event.preventDefault()
           if (isChosen(typed)) {
             text = ''

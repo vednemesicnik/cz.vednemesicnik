@@ -3,11 +3,12 @@ import { createAction } from 'remix/router'
 import { Session } from 'remix/session'
 import { clientAddress } from '@vednemesicnik/server-kit/client-address.ts'
 import type { ReportError } from '@vednemesicnik/server-kit/report.ts'
+import { isEmailShaped } from '@vednemesicnik/ui/public/email-shape.ts'
 
 import type { GuestLinkStore } from '../../data/guest-links.server.ts'
 import type { Limit, LimitStore } from '../../data/limits.server.ts'
 import type { NoticeStore } from '../../data/notices.server.ts'
-import { isAddressShaped, normalizeAddress } from '../../domain/public/invitees.ts'
+import { normalizeAddress } from '../../domain/public/invitees.ts'
 import { now } from '../../domain/time.ts'
 import type { Environment } from '../../environment.server.ts'
 import type { LinkAgain, SendNotice } from '../../mail/send-notice.server.ts'
@@ -69,7 +70,7 @@ export function createRequestLinkAction({
           { status: 400 },
         )
       }
-      if (!isAddressShaped(email)) {
+      if (!isEmailShaped(email)) {
         return renderChoice(
           context,
           meeting.key,
