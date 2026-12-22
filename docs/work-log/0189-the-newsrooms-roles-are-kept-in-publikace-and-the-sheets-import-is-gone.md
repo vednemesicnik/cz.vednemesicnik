@@ -15,9 +15,9 @@ the roster, and people come through Žádosti (0187), the proposals (0184) and b
 - **An administrator keeps the roles in Publikace**: their names, their headings on the web and their
   order. The sheet's list `Role` decides nothing any more.
 - **The import is removed whole**, the part for people with the part for roles.
-- **A role is its row's ID, so a rename keeps its people.** Nothing finds a role by its name: the one
-  filled in for whoever sent an article carries a mark, `is_preselected_for_articles`, which a rename
-  keeps and a removal ends.
+- **A role is its row's ID, so a rename keeps its people.** The one filled in for
+  whoever sent an article carries a mark, `is_preselected_for_articles`, which a rename keeps and a
+  removal ends. While no role has it, the next one named _Redaktorka/redaktor_ takes it.
 - **A role somebody has is never removed**, in the newsroom or outside it. The page names the people,
   and an editor-in-chief gives them another role first.
 - **A removed role leaves the record of accepted enrolments too.** An acceptance sent again is answered

@@ -110,7 +110,8 @@ export async function seedRoster(app: TestApp): Promise<void> {
   let roleIds = new Map<string, string>()
   for (let [name, webLabel] of Object.entries(ROLES)) {
     let outcome = await store.add({ name, webLabel })
-    if (outcome.kind === 'added') roleIds.set(name, outcome.id)
+    if (outcome.kind !== 'added') throw new Error(`The roster has a role named ${name} already.`)
+    roleIds.set(name, outcome.id)
   }
   for (let { joinedOn = null, leftOn = null, roles, ...person } of PEOPLE) {
     let id = await insertPerson(app.database, {

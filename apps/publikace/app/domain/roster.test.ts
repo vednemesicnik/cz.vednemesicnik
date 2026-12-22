@@ -1,7 +1,7 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { describe, it } from 'remix/test'
 
-import { byLastWord, isFoundBy, type RosterPerson, viewRoster } from './roster.ts'
+import { byLastWord, isFoundBy, isSame, type RosterPerson, viewRoster } from './roster.ts'
 
 function person(name: string, rest: Partial<RosterPerson> = {}): RosterPerson {
   return {
@@ -24,6 +24,25 @@ const ILLUSTRATOR = {
   name: 'Ilustrátorka/ilustrátor',
   webLabel: 'Ilustrace',
 }
+
+describe('whether two people are the same one', () => {
+  let named = (name: string, ...emails: string[]) => ({ emails, name })
+
+  it('takes one name with a shared address, or with none on either side', () => {
+    assert.ok(
+      isSame(
+        named('Jan Říha', 'a@external.test', 'b@external.test'),
+        named('Jan Říha', 'b@external.test'),
+      ),
+    )
+    assert.ok(isSame(named('Jan Říha'), named('Jan Říha')))
+  })
+
+  it('takes a namesake for somebody else where only one has an address', () => {
+    assert.ok(!isSame(named('Jan Říha', 'a@external.test'), named('Jan Říha')))
+    assert.ok(!isSame(named('Jan Říha', 'a@external.test'), named('Eva Říha', 'a@external.test')))
+  })
+})
 
 describe('the order of the roster', () => {
   it('goes by the last word of the name in Czech, then by the whole name', () => {

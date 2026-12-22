@@ -1,7 +1,7 @@
 import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import type { Database } from 'remix/data-table'
+import { type Database, sql } from 'remix/data-table'
 
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
@@ -123,6 +123,22 @@ describe('the roster store', () => {
       let edited = await store.edit({ at: at(3), by: MARIE, id, person: changed, shownAt: at(1) })
       assert.deepEqual(edited, { kind: 'changed-meanwhile' })
       assert.equal((await store.find(id))?.name, 'Alžběta Černá')
+    }))
+
+  it('leaves the person as they were when an edit fails midway', () =>
+    withStore(async (store, roleIds, database) => {
+      let id = await added(store, person({ roleIds }))
+      let before = await store.find(id)
+      await database.exec(sql`
+        CREATE TRIGGER refuse_eva BEFORE INSERT ON roster_emails
+        WHEN NEW.email = 'eva@external.test'
+        BEGIN SELECT RAISE(ABORT, 'refused'); END
+      `)
+      let changed = person({ emails: ['eva@external.test'], name: 'Eva Černá' })
+      await assert.rejects(() =>
+        store.edit({ at: at(2), by: JAKUB, id, person: changed, shownAt: at(1) }),
+      )
+      assert.deepEqual(await store.find(id), before)
     }))
 
   it('writes nobody under a role removed meanwhile', () =>
