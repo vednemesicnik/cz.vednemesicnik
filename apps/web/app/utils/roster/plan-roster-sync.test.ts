@@ -1,0 +1,220 @@
+import { describe, expect, test } from 'vitest'
+
+import { planRosterSync, type SyncedAuthor } from './plan-roster-sync'
+import type { Roster } from './roster-schema'
+
+const person = (
+  id: string,
+  name: string,
+  rest: Partial<Roster['people'][number]> = {},
+) => ({ id, isInNewsroom: true, name, roleIds: ['editor'], ...rest })
+
+const roster = (
+  people: Roster['people'],
+  removedIds: string[] = [],
+): Roster => ({
+  people,
+  removedIds,
+  roles: [
+    { id: 'editor', name: 'Redaktorka/redaktor', webLabel: 'Redakce' },
+    { id: 'photographer', name: 'Fotografka/fotograf', webLabel: 'Fotografie' },
+  ],
+})
+
+const author = (
+  id: string,
+  name: string,
+  rest: Partial<SyncedAuthor> = {},
+): SyncedAuthor => ({
+  id,
+  isAssociation: false,
+  isDeletable: false,
+  isInNewsroom: false,
+  isUntouched: false,
+  name,
+  newsroomRoleIds: [],
+  rosterId: null,
+  ...rest,
+})
+
+const synced = (
+  id: string,
+  rosterId: string,
+  name: string,
+  rest: Partial<SyncedAuthor> = {},
+) =>
+  author(id, name, {
+    isInNewsroom: true,
+    newsroomRoleIds: ['editor'],
+    rosterId,
+    ...rest,
+  })
+
+const NOTHING = {
+  creates: [],
+  deletedAuthorIds: [],
+  links: [],
+  missingRosterIds: [],
+  releasedAuthorIds: [],
+  updates: [],
+}
+
+describe('planRosterSync', () => {
+  test('changes nothing on authors that follow the roster', () => {
+    expect(
+      planRosterSync(roster([person('p1', 'Jakub Novák')]), [
+        synced('a1', 'p1', 'Jakub Novák'),
+        author('guest', 'Pavel Říha'),
+      ]),
+    ).toEqual(NOTHING)
+  })
+
+  test('creates an author for a new person', () => {
+    const jakub = person('p1', 'Jakub Novák')
+
+    expect(planRosterSync(roster([jakub]), [])).toEqual({
+      ...NOTHING,
+      creates: [jakub],
+    })
+  })
+
+  test.each([
+    ['name', { name: 'Klára Malá' }],
+    ['state', { isInNewsroom: false }],
+    ['roles', { roleIds: ['editor', 'photographer'] }],
+  ])('updates an author whose %s changed on the roster', (_field, change) => {
+    const klara = person('p1', 'Klára Veselá', change)
+
+    expect(
+      planRosterSync(roster([klara]), [synced('a1', 'p1', 'Klára Veselá')]),
+    ).toEqual({ ...NOTHING, updates: [{ authorId: 'a1', person: klara }] })
+  })
+
+  test('takes the same roles in another order as the same', () => {
+    expect(
+      planRosterSync(
+        roster([
+          person('p1', 'Klára Veselá', { roleIds: ['photographer', 'editor'] }),
+        ]),
+        [
+          synced('a1', 'p1', 'Klára Veselá', {
+            newsroomRoleIds: ['editor', 'photographer'],
+          }),
+        ],
+      ),
+    ).toEqual(NOTHING)
+  })
+
+  describe('by the name', () => {
+    test('ties the one untied author of the name, however it is written', () => {
+      const klara = person('p1', 'Klára Veselá')
+
+      expect(
+        planRosterSync(roster([klara]), [
+          author('a1', `${'Klára'.normalize('NFD')}  Veselá`),
+        ]),
+      ).toEqual({ ...NOTHING, links: [{ authorId: 'a1', person: klara }] })
+    })
+
+    test('creates an author when two untied authors have the name', () => {
+      const jan = person('p1', 'Jan Novák')
+
+      expect(
+        planRosterSync(roster([jan]), [
+          author('a1', 'Jan Novák'),
+          author('a2', 'Jan Novák'),
+        ]),
+      ).toEqual({ ...NOTHING, creates: [jan] })
+    })
+
+    test('creates authors when two people have the name', () => {
+      const people = [person('p1', 'Jan Novák'), person('p2', 'Jan Novák')]
+
+      expect(
+        planRosterSync(roster(people), [author('a1', 'Jan Novák')]),
+      ).toEqual({ ...NOTHING, creates: people })
+    })
+
+    test('never ties the association', () => {
+      const namesake = person('p1', 'Vedneměsíčník, z. s.')
+
+      expect(
+        planRosterSync(roster([namesake]), [
+          author('a1', 'Vedneměsíčník, z. s.', { isAssociation: true }),
+        ]),
+      ).toEqual({ ...NOTHING, creates: [namesake] })
+    })
+
+    test('lets an untouched author give way to the one renamed to match', () => {
+      const tereza = person('p1', 'Tereza Malá')
+
+      expect(
+        planRosterSync(roster([tereza]), [
+          synced('empty', 'p1', 'Tereza Malá', {
+            isDeletable: true,
+            isUntouched: true,
+          }),
+          author('original', 'Tereza Malá'),
+        ]),
+      ).toEqual({
+        ...NOTHING,
+        deletedAuthorIds: ['empty'],
+        links: [{ authorId: 'original', person: tereza }],
+      })
+    })
+
+    test('keeps an author with anything of its own beside a namesake', () => {
+      expect(
+        planRosterSync(roster([person('p1', 'Tereza Malá')]), [
+          synced('a1', 'p1', 'Tereza Malá', { isDeletable: true }),
+          author('guest', 'Tereza Malá'),
+        ]),
+      ).toEqual(NOTHING)
+    })
+  })
+
+  describe('somebody gone from the roster', () => {
+    const jakub = person('p1', 'Jakub Novák')
+
+    test('deletes the author of an erased person when nothing holds it', () => {
+      expect(
+        planRosterSync(roster([jakub], ['p2']), [
+          synced('a1', 'p1', 'Jakub Novák'),
+          synced('a2', 'p2', 'Petr Dvořák', { isDeletable: true }),
+        ]),
+      ).toEqual({ ...NOTHING, deletedAuthorIds: ['a2'] })
+    })
+
+    test('unties the author of an erased person when something holds it', () => {
+      expect(
+        planRosterSync(roster([jakub], ['p2']), [
+          synced('a1', 'p1', 'Jakub Novák'),
+          synced('a2', 'p2', 'Petr Dvořák'),
+        ]),
+      ).toEqual({ ...NOTHING, releasedAuthorIds: ['a2'] })
+    })
+
+    test('ties the kept author again to a person who came back', () => {
+      const petr = person('p3', 'Petr Dvořák')
+
+      expect(
+        planRosterSync(roster([petr], ['p2']), [
+          synced('a2', 'p2', 'Petr Dvořák'),
+        ]),
+      ).toEqual({
+        ...NOTHING,
+        links: [{ authorId: 'a2', person: petr }],
+        releasedAuthorIds: ['a2'],
+      })
+    })
+
+    test('only names a person missing without an erasure', () => {
+      expect(
+        planRosterSync(roster([jakub]), [
+          synced('a1', 'p1', 'Jakub Novák'),
+          synced('a2', 'p2', 'Petr Dvořák', { isDeletable: true }),
+        ]),
+      ).toEqual({ ...NOTHING, missingRosterIds: ['p2'] })
+    })
+  })
+})
