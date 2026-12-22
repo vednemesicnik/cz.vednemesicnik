@@ -277,7 +277,7 @@ erDiagram
     bool is_in_newsroom
     day joined_on "null where nobody knows it"
     day left_on "the day the app marked them as outside"
-    instant changed_at "and by whom"
+    instant changed_at "and by whom, unless they were erased"
   }
   ROSTER_EMAIL {
     text person_id PK

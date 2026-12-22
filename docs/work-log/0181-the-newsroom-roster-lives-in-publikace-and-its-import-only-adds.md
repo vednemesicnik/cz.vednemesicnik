@@ -1,4 +1,4 @@
-# 0180. The newsroom roster lives in Publikace, and its import only adds
+# 0181. The newsroom roster lives in Publikace, and its import only adds
 
 - Date: 2026-12-21
 - Issues: #1652, #1589, #1588
@@ -21,14 +21,21 @@ person that a name or an address is not: people share names, change addresses an
 - **An administrator uploads the sheet's two lists as CSV.** Everything is written in one
   transaction. The import adds and never changes a person it finds, so the roster is the truth from
   the first import on, and running it again is safe.
-- **A row that matches somebody by the name or the address alone is left out and named.** It may be
-  the same person renamed, and the editors-in-chief can tell.
+- **A row that matches somebody by the name or the address alone is left out and named**, a namesake
+  without an address among them. It may be the same person renamed, and the editors-in-chief can
+  tell.
 - **Erasure on request is the first deletion for good in Publikace.** Only an administrator does it,
   and `roster_removals` keeps the bare ID, so that whoever reads the roster can tell an erasure from
-  a row lost by accident.
+  a row lost by accident. The database overwrites deleted rows since, as Žádosti's does (0180).
 
 ## What follows
 
+- **A repeated import carries no change of a person already there**: not a return, not a role added
+  in the sheet, not a leaving. Until the enrolments (#1592) and the yearly question (#1591) write
+  into the roster, the editors-in-chief make those changes by hand.
+- **Until the web's page reads the database (#1654), a change belongs in both**, the roster and the
+  sheet, which the page still reads.
+- The telephone numbers, the notes and the last confirmation stay in the sheet alone.
 - The roles are edited nowhere in the app: the sheet's list `Role` stays their source until somebody
   needs them after the sheet is gone.
 - What the web takes over and how it pairs its present authors is #1653, and the page that shows

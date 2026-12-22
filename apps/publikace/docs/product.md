@@ -221,9 +221,10 @@ again.
   stays, so that a return changes one state (`16h`). The roster gives nobody access to the app and
   sends nothing: signing in is decided in Přístup alone.
 - **The import only adds.** It brings in the people the roster does not have, never changes one it
-  has, and names every row it could not carry over whole (`16k`). Two rows are one person when the
-  name and an address match, or the name alone where neither has an address; a row that shares only one of them with somebody already there is left
-  out and named, since it may be the same person renamed. The roles follow the sheet's list `Role`
+  has, and names every row it could not carry over whole (`16k`). A row is somebody already there when
+  the name and an address match, or the name alone where neither has an address. One that shares only
+  the name or only an address with somebody there is left out and named, since it may be the same
+  person renamed or without an address so far. The roles follow the sheet's list `Role`
   each time, and one missing from it stays.
 - **Any editor-in-chief can mend a mistake made in creating something.** What is written wrong is
   corrected; what should not exist is removed: binned on the shared drive, its row kept with the

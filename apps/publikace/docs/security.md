@@ -107,7 +107,9 @@ and it is why a link is never put where it would be read by more people than it 
 - The roster on `/newsroom` is for the editors-in-chief alone. The import and taking a person off it
   are an administrator's, checked on the server as well as left out of the menu. The files of the
   import are read in memory and kept nowhere, and what the app does with a row it could not carry
-  over is said on the page that answers, never in the log.
+  over is said on the page that answers, never in the log. The request log leaves out the query of
+  every address under `/newsroom` and of the sign-in's pages, which carry it through the sign-in: a
+  search is a name or an address (`app/middleware/request-log.server.ts`).
 - `/manual` is open to anybody: a static page with screenshots of fictional data, served above the
   session, so it sets no cookie and reads nothing from the database.
 
@@ -253,10 +255,15 @@ person taken off the roster on their request.
 1. Delete the person's row in the newsroom's sheet, for as long as the sheet is kept. The next import would
    bring them back.
 2. _Odebrat ze soupisky…_ in the person's „⋯“ on `/newsroom` (`16i`). It deletes the record with its
-   addresses and roles at once. `roster_removals` keeps only the ID the record had and when it went, so
-   that an erasure can be told from a row lost by accident.
+   addresses and roles at once, and empties the name and address of who changed a record last wherever
+   it was this person. `roster_removals` keeps only the ID the record had and when it went, so
+   that an erasure can be told from a row lost by accident. The database is opened with
+   `isErasingDeleted`, so the deleted rows are overwritten in its file, which is then written anew
+   (`eraseDeletedRows`). When another process holds the file, a `[database]` line in the log says that
+   copies SQLite moved between pages may stay until the next erasure.
 3. Decide about what stands elsewhere, since the roster does not reach it: the names under articles
-   and artworks here, and the person's author and account on the web.
+   and artworks here, an editor's name on their steps and in Přístup, and the person's author and
+   account on the web.
 
 The backups of the database hold the record until they are pruned, two years after they were made
 ([docs/\_manual-database-backup.md](../../../docs/_manual-database-backup.md)). After a restore from

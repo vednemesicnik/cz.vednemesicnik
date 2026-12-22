@@ -58,7 +58,8 @@ which rename its folder and `_meta.json` or save a note alone, or bin a group wi
 the articles of the open issues with their authors and how far each was told of, and reports the
 e-mails the Mailer confirmed, which _Připomínky ke článkům_ in `/settings/jobs` shows (cz.vednemesicnik.publikace#170), and
 the job itself, which reads each Doc's new comments, replies and suggestions and mails each author
-one digest (cz.vednemesicnik.publikace#186).
+one digest (cz.vednemesicnik.publikace#186); and the newsroom's roster at `/newsroom`, which the
+editors-in-chief keep and an administrator fills from the sheet's two lists (#1652).
 The app runs on `publikace.vednemesicnik.cz`, and the background jobs still read the sheets,
 except the artwork reply check, the article approvals, the print folder, the comment digest and the proofreaders' digest, which go
 through the app's API and whose runs
@@ -134,9 +135,9 @@ repository's; Publikace's versions are its tags `publikace-vX.Y.Z`. See
   `./.agents/skills/remix/SKILL.md` (the `remix` skill) once the root's `pnpm claude:skills:link` has copied
   it.
 - **The app's SQLite database is the source of truth** for issues, articles, editorial clauses,
-  artworks and their groups, consent states, shared links and job runs. The editors-in-chief only
-  ever looked at the sheets, and the one thing done in them by hand, verifying a consent the
-  scripts could not read, is the app's _Ke kontrole_.
+  artworks and their groups, consent states, shared links, job runs and the newsroom's roster. The
+  editors-in-chief only ever looked at the scripts' sheets, and the one thing done in them by hand,
+  verifying a consent the scripts could not read, is the app's _Ke kontrole_.
 - **The Registr and each issue's Evidence stay, as a record the app writes and never reads.**
   They are where a licence is looked up, in the same columns for every issue, old or new. The
   app's Registr is a spreadsheet of its own, `Registr` in the root of the shared drive
@@ -157,10 +158,10 @@ repository's; Publikace's versions are its tags `publikace-vX.Y.Z`. See
   folder itself, the row is removed in the same request: nothing exists, and the issue can be
   created again under any name. Every other action is all or nothing (`11c`): when Drive fails
   midway, what that one attempt created goes to the shared drive's bin, found by the IDs it
-  stored and the attempt's key on each file, never by a name. The app deletes nothing for good,
-  never touches what a person made or moved, and never recreates a folder somebody removed: it
-  marks it missing, shows it to the editors-in-chief, and a link page that needs it accepts
-  nothing until it is back. An e-mail goes only after the action is committed, because a sent one
+  stored and the attempt's key on each file, never by a name. The app deletes nothing for good but a
+  person taken off the newsroom's roster on their request (`16i`), never touches what a person made
+  or moved, and never recreates a folder somebody removed: it marks it missing, shows it to the
+  editors-in-chief, and a link page that needs it accepts nothing until it is back. An e-mail goes only after the action is committed, because a sent one
   cannot be taken back.
 - **Two accounts, as `web.app@` in `cz.vednemesicnik`.** `publikace@vednemesicnik.cz` is a mailbox
   and nothing else: it runs the deployments of `SCRIPT__Mail__Send` and `SCRIPT__Mail__Reply_Check`.
