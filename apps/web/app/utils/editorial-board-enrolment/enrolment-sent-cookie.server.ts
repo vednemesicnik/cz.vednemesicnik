@@ -2,8 +2,7 @@ import { createCookie } from 'react-router'
 
 /**
  * Carries the address to the sent page, since it does not belong in a URL. Its path
- * is the form's, which covers `…/sent` and that page's `.data` request; the form's
- * own `.data` request does not read it.
+ * covers `…/sent` and that page's `.data` request.
  */
 export const enrolmentSentCookie = createCookie('vdm_enrolment_sent', {
   httpOnly: true,

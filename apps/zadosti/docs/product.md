@@ -142,8 +142,8 @@ decide it, so the kind's group in Settings is theirs.
   Publikace's roster (`ROSTER_SOURCE_URL`, `ROSTER_SOURCE_SECRET`): without it, it is in no queue and
   not in Settings. With it, the form opens with the kind's group, as the donation's does
   (decision 15); until then every path under `/form/enrolment` answers 404.
-- **Search engines leave the form out** (`noindex`): people will come to it from a link on
-  the web (#1689), which says what the newsroom is.
+- **Search engines leave the form out** (`noindex`): people come to it from the web, which says what the
+  newsroom is, or from the leaflet's QR code, whose address on the web redirects here (#1689).
 
 **The editors-in-chief talk to the person first, then accept or refuse** (`22a`–`22h`). The page has the
 phone, the address and a link that opens WhatsApp with the number; who called whom and how it went is
@@ -459,7 +459,7 @@ Decided on 30 Nov 2026 from the questions of the first draft; the canvas lists t
     Decided 21 Dec 2026 (#1587).
 16. **An enrolment is a request here, and an accepted one goes on Publikace's roster.** It was kept in
     a sheet, which the roster never heard of. The form is here whole, at
-    `/form/enrolment`; the web will keep only the invitation (#1689). The kind exists only where the roster can be written to, since an
+    `/form/enrolment`; the web keeps only the invitation (#1689). The kind exists only where the roster can be written to, since an
     acceptance that ends in this app would admit nobody. Decided 22 Dec 2026 (#1592).
 17. **Publikace writes an acceptance first, then this app, then the e-mail goes.** The other way round
     would tell somebody they are in the newsroom while the roster has never heard of them. When

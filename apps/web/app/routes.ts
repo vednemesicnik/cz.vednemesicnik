@@ -74,18 +74,14 @@ export default [
       route(':fileName', 'routes/archive/issue-pdf/route.tsx'),
     ]),
 
-    // Editorial Board routes; the layout gives the application its ‹ Redakce.
-    layout('routes/editorial-board/__layout/route.tsx', [
-      route('editorial-board', 'routes/editorial-board/route.tsx'),
+    // Editorial Board routes
+    route('editorial-board', 'routes/editorial-board/route.tsx'),
 
-      // The editorial-board application (design 15e), reached from the end of
-      // every article, from the editorial-board page and from the leaflet's QR
-      // code. Not indexed, and not in robots.txt either.
-      route(
-        'editorial-board/enrolment',
-        'routes/editorial-board/enrolment/route.tsx',
-      ),
-    ]),
+    // The enrolment's form is in Žádosti; the leaflet's QR code leads here.
+    route(
+      'editorial-board/enrolment',
+      'routes/editorial-board/enrolment/route.ts',
+    ),
     route(
       'editorial-board/enrolment/sent',
       'routes/editorial-board/enrolment/sent/route.tsx',

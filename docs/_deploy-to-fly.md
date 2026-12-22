@@ -209,9 +209,9 @@ fly secrets set MEMBERSHIP_VERIFICATION_SECRET="…" --app cz-vednemesicnik
 
 ## Writes to the editorial-board spreadsheet (Google Apps Script)
 
-Enrolment and the answers to the re-confirmation are written by a standalone web app, which also mails
-the enrolment link (see the `SCRIPT__Editorial_Board__Membership` repo, #388, #390). Required: the app
-fails at boot without them, so set them before the release that carries the enrolment.
+The answers to the re-confirmation, and the enrolments confirmed through a link the web mailed before
+Žádosti took them over, are written by a standalone web app (see the
+`SCRIPT__Editorial_Board__Membership` repo, #388, #390). Required: the app fails at boot without them.
 `GAS_EDITORIAL_BOARD_MEMBERSHIP_SECRET` must equal that script's `OWN_SECRET` property.
 
 ```shell
