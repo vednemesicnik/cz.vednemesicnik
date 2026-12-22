@@ -25,10 +25,12 @@ function addDialog(
   {
     dateHint,
     errors,
+    focusedEmail,
     values,
   }: {
     dateHint: string
     errors: readonly PersonFieldError[]
+    focusedEmail: number | null
     values: PersonInput
   },
 ): NewsroomDialog {
@@ -40,6 +42,7 @@ function addDialog(
       confirmLabel: 'Přidat',
       dateHint,
       errors,
+      focusedEmail,
       head: null,
       pendingLabel: 'Přidává se…',
       roles: roles.map(({ id, name }) => ({ id, name })),
@@ -61,14 +64,19 @@ export const newPersonAction = editorAction(routes.newsroom.new, async (context)
   return renderList(
     context,
     context.auth.identity,
-    addDialog(context, roles, { dateHint: PREFILLED_DATE_HINT, errors: [], values }),
+    addDialog(context, roles, {
+      dateHint: PREFILLED_DATE_HINT,
+      errors: [],
+      focusedEmail: null,
+      values,
+    }),
   )
 })
 
 export const addPersonAction = editorAction(routes.newsroom.add, async (context) => {
   let editor = context.auth.identity
   let roles = await rosterOf(context).listRoles()
-  let { input, isFieldsChange } = readSentPerson(
+  let { focusedEmail, input } = readSentPerson(
     context.get(FormData),
     roles.map(({ id }) => id),
   )
@@ -79,11 +87,12 @@ export const addPersonAction = editorAction(routes.newsroom.add, async (context)
       addDialog(context, roles, {
         dateHint: input.joinedOn === '' ? EMPTY_DATE_HINT : PREFILLED_DATE_HINT,
         errors,
+        focusedEmail,
         values: input,
       }),
       { status },
     )
-  if (isFieldsChange) return form([], 200)
+  if (focusedEmail !== null) return form([], 200)
 
   let checked = checkPerson(input, today().toString())
   if (!checked.ok) return form(checked.errors, REFUSED)

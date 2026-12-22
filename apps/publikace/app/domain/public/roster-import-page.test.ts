@@ -1,4 +1,4 @@
-import { assert } from '@vednemesicnik/server-kit/assert.ts'
+import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { describe, it } from 'remix/test'
 
 import { formatSheetSize } from './roster-import-page.ts'

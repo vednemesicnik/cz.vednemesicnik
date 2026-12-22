@@ -24,6 +24,7 @@ import {
   CHOOSE_SHEET_HINT,
   CHOOSE_SHEET_LABEL,
   formatSheetSize,
+  IMPORT_INSTRUCTION,
   IMPORT_LABEL,
   IMPORT_PENDING_LABEL,
 } from '../../../domain/public/roster-import-page.ts'
@@ -51,12 +52,7 @@ const SUMMARY_ID = 'import-summary'
 
 const formStyle = css({ display: 'flex', flexDirection: 'column', gap: '20px' })
 
-/* As tall as the hint beside its button on a phone, and taller only for a long file name. */
-const zoneStyle = css({
-  height: 'auto',
-  minHeight: '80px',
-  '&:has(input[aria-invalid="true"])': { borderColor: 'var(--error)' },
-})
+const instructionStyle = css({ color: 'var(--text-secondary)', fontSize: '14px', margin: 0 })
 
 const textStyle = css({ flex: '1 1 160px', minWidth: 0, overflowWrap: 'anywhere' })
 
@@ -70,9 +66,15 @@ function fieldId(kind: SheetKind): string {
   return `sheet-${kind}`
 }
 
+function refusedKinds(errors: SheetErrors): SheetKind[] {
+  return KINDS.filter((kind) => errors[kind] !== undefined)
+}
+
 /**
  * The two files of the import (`16j`). In the browser each is checked as soon as it is chosen, by
- * the server's own rules, so the other one stays chosen; without the runtime the server checks
+ * the server's own rules, so the other one stays chosen; what is wrong with it stands at its field
+ * and is read out. The summary on top belongs to a submit and stays until the next one, so that
+ * choosing a file never moves the fields under the pointer. Without the runtime the server checks
  * both.
  */
 export const ImportForm = clientEntry(
@@ -80,7 +82,11 @@ export const ImportForm = clientEntry(
   function ImportForm(handle: Handle<ImportFormProps>) {
     let chosen: Partial<Record<SheetKind, { name: string; size: number }>> = {}
     let errors: SheetErrors = { ...handle.props.errors }
-    let isRefused = Object.keys(handle.props.errors).length > 0
+    /** The fields the summary names, those the last submit was refused for. */
+    let summed = refusedKinds(handle.props.errors)
+    let isRefusedByServer = summed.length > 0
+    /** What is wrong with the file just chosen, for a screen reader. */
+    let announcement = ''
     let shownErrors = handle.props.errors
     let over: SheetKind | null = null
     let isPending = false
@@ -90,7 +96,8 @@ export const ImportForm = clientEntry(
     /** The file now in the field: its name at once, what is wrong with it once it is read. */
     async function onChosen(kind: SheetKind): Promise<void> {
       let file = inputs[kind]?.files?.[0]
-      isRefused = false
+      delete errors[kind]
+      announcement = ''
       if (file === undefined) {
         delete chosen[kind]
         handle.update()
@@ -98,15 +105,18 @@ export const ImportForm = clientEntry(
       }
       chosen[kind] = { name: file.name, size: file.size }
       let refusal = checkSheetFile(kind, file)
-      delete errors[kind]
-      if (refusal !== null) errors[kind] = refusal
+      if (refusal !== null) return refuse(kind, refusal)
       handle.update()
-      if (refusal !== null) return
 
       let check = readSheet(kind, new Uint8Array(await file.arrayBuffer()))
       /* Another file may have been chosen while this one was read. */
       if (check.ok || inputs[kind]?.files?.[0] !== file) return
-      errors[kind] = check.message
+      refuse(kind, check.message)
+    }
+
+    function refuse(kind: SheetKind, message: string): void {
+      errors[kind] = message
+      announcement = `${sheetLabel(kind)}: ${message}`
       handle.update()
     }
 
@@ -135,12 +145,13 @@ export const ImportForm = clientEntry(
 
     function onSubmit(event: Event): void {
       for (let kind of KINDS) {
-        if (chosen[kind] === undefined) errors[kind] = missingSheetMessage(kind)
+        if (inputs[kind]?.files?.length === 0) errors[kind] = missingSheetMessage(kind)
       }
-      isRefused = false
-      let hasErrors = KINDS.some((kind) => errors[kind] !== undefined)
+      summed = refusedKinds(errors)
+      isRefusedByServer = false
+      announcement = ''
       handle.update()
-      if (!hasErrors) return
+      if (summed.length === 0) return
       event.preventDefault()
       handle.queueTask(() => summary?.focus())
     }
@@ -151,10 +162,10 @@ export const ImportForm = clientEntry(
         <Field error={errors[kind]} id={fieldId(kind)} isRequired key={kind}>
           <FieldLabel>{sheetLabel(kind)}</FieldLabel>
           <DropZone
+            isGrowing
             isOver={over === kind}
             isWrapping
             mix={[
-              zoneStyle,
               on<HTMLLabelElement, 'dragenter'>('dragenter', (event) => onDrag(kind, event, true)),
               on<HTMLLabelElement, 'dragover'>('dragover', (event) => onDrag(kind, event, true)),
               on<HTMLLabelElement, 'dragleave'>('dragleave', (event) => onDrag(kind, event, false)),
@@ -171,7 +182,10 @@ export const ImportForm = clientEntry(
               mix={[
                 on<HTMLInputElement, 'change'>('change', () => void onChosen(kind)),
                 ref((node) => {
-                  inputs[kind] = node as HTMLInputElement
+                  let input = node as HTMLInputElement
+                  inputs[kind] = input
+                  /* Chosen before the runtime came, or kept by the browser on the way back. */
+                  if (input.files?.length === 1) handle.queueTask(() => void onChosen(kind))
                 }),
               ]}
               name={kind}
@@ -199,7 +213,9 @@ export const ImportForm = clientEntry(
       if (props.errors !== shownErrors) {
         shownErrors = props.errors
         errors = { ...props.errors }
-        isRefused = Object.keys(errors).length > 0
+        summed = refusedKinds(errors)
+        isRefusedByServer = summed.length > 0
+        announcement = ''
         /* The runtime keeps the input it reuses with its files, which a browser that loaded the
            page anew would have dropped: both answers ask for both files again. */
         chosen = {}
@@ -208,10 +224,9 @@ export const ImportForm = clientEntry(
             let input = inputs[kind]
             if (input !== undefined) input.value = ''
           }
-          if (isRefused) summary?.focus()
+          if (isRefusedByServer) summary?.focus()
         })
       }
-      let refused = KINDS.filter((kind) => errors[kind] !== undefined)
 
       return (
         <form
@@ -236,7 +251,7 @@ export const ImportForm = clientEntry(
           noValidate
         >
           <input name="_csrf" type="hidden" value={props.csrfToken} />
-          {refused.length === 0 ? null : (
+          {summed.length === 0 ? null : (
             <div
               autofocus={Object.keys(props.errors).length > 0 ? true : undefined}
               id={SUMMARY_ID}
@@ -246,18 +261,22 @@ export const ImportForm = clientEntry(
               tabIndex={-1}
             >
               <Callout tone="error">
-                <CalloutTitle>{summaryTitle(refused.length)}</CalloutTitle>
+                <CalloutTitle>{summaryTitle(summed.length)}</CalloutTitle>
                 <CalloutList>
-                  {refused.map((kind) => (
+                  {summed.map((kind) => (
                     <li key={kind}>
                       <a href={`#${fieldId(kind)}`}>{sheetLabel(kind)}</a>
                     </li>
                   ))}
                 </CalloutList>
-                {isRefused ? <p mix={againStyle}>{CHOOSE_BOTH_AGAIN}</p> : null}
+                {isRefusedByServer ? <p mix={againStyle}>{CHOOSE_BOTH_AGAIN}</p> : null}
               </Callout>
             </div>
           )}
+          <p mix={instructionStyle}>{IMPORT_INSTRUCTION}</p>
+          <div class="vdm-sr-only" role="alert">
+            {announcement}
+          </div>
           <RequiredLegend />
           {KINDS.map(sheetField)}
           <div mix={actionsStyle}>

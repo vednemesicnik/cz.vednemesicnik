@@ -20,7 +20,6 @@ import {
   ADDED_COUNT_LABEL,
   ERASURE_WARNING,
   IMPORT_DONE_TITLE,
-  IMPORT_INSTRUCTION,
   IMPORT_LEAD,
   IMPORT_NOBODY_TITLE,
   IMPORT_OTHER_LABEL,
@@ -222,7 +221,6 @@ export function ImportPage(handle: Handle<ImportPageProps>) {
                   <p mix={plainStyle}>{ERASURE_WARNING}</p>
                 </Callout>
               ) : null}
-              <p mix={noteStyle}>{IMPORT_INSTRUCTION}</p>
               <ImportForm
                 action={routes.newsroom.import.href()}
                 cancelHref={routes.newsroom.index.href()}

@@ -47,6 +47,12 @@ async function fieldsOf(
   return fields
 }
 
+/** The value of the input the page puts focus into, `null` when it is none. */
+function focusedValue(html: string): string | null {
+  let input = (html.match(/<input[^>]*>/g) ?? []).find((each) => /\sautofocus\b/.test(each))
+  return input === undefined ? null : (/\svalue="([^"]*)"/.exec(input)?.[1] ?? '')
+}
+
 describe('/newsroom/new', () => {
   it('adds a person to the newsroom and marks their row on the list', () =>
     withEditor(async (browser, store) => {
@@ -130,6 +136,7 @@ describe('/newsroom/new', () => {
       let html = await textOf(answer)
       assert.match(html, /E-mail 2/)
       assert.doesNotMatch(html, /Vyberte aspoň/)
+      assert.equal(focusedValue(html), '')
 
       let fewer = new URLSearchParams([
         ['email', 'a@external.test'],
@@ -138,7 +145,7 @@ describe('/newsroom/new', () => {
       ])
       html = await textOf(browser.post(FORM, fewer, FORM))
       assert.doesNotMatch(html, /value="a@external\.test"/)
-      assert.match(html, /value="b@external\.test"/)
+      assert.equal(focusedValue(html), 'b@external.test')
       assert.equal((await store.listPeople()).length, 11)
     }))
 })

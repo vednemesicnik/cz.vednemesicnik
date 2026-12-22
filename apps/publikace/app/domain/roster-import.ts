@@ -4,7 +4,8 @@
  */
 
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
-import { MAX_PERSON_NAME_LENGTH, rosterEmailMessage } from './public/roster-form.ts'
+import { emailShapeMessage } from './public/email-address.ts'
+import { MAX_PERSON_NAME_LENGTH } from './public/roster-form.ts'
 import type { SheetRow } from './public/roster-sheets.ts'
 import { isSame, type RosterPerson, sharedEmail } from './roster.ts'
 
@@ -47,13 +48,39 @@ export function sheetRoles(rows: readonly SheetRow[]): SheetRole[] {
 
 type Known = Pick<RosterPerson, 'emails' | 'isInNewsroom' | 'name'>
 
+/** People found by a name or an address without going through all of them for every row. */
+type PeopleIndex<Person> = {
+  add(person: Person): void
+  /** The first one with the address. */
+  withEmail(email: string): Person | undefined
+  withName(name: string): readonly Person[]
+}
+
+function indexPeople<Person extends Pick<Known, 'emails' | 'name'>>(
+  people: readonly Person[],
+): PeopleIndex<Person> {
+  let byEmail = new Map<string, Person>()
+  let byName = new Map<string, Person[]>()
+  let index: PeopleIndex<Person> = {
+    add(person) {
+      byName.set(person.name, [...index.withName(person.name), person])
+      for (let email of person.emails) if (!byEmail.has(email)) byEmail.set(email, person)
+    },
+    withEmail: (email) => byEmail.get(email),
+    withName: (name) => byName.get(name) ?? [],
+  }
+  for (let person of people) index.add(person)
+  return index
+}
+
 /**
  * Goes through the sheet's rows against the people on the roster before this import.
  *
- * A row is somebody the roster has when the names are the same and so is an address, or when the
- * names are the same and one of the two has no address. When only the name or only an address is
- * the same, nobody can tell from the sheet, so the row is left to a person: a renamed one would
- * otherwise be added twice. Two people of the sheet may share an address.
+ * A row is somebody the roster has when the names are the same and so is an address, or neither has
+ * one (`isSame`). When only the name or only an address is the same, nobody can tell from the
+ * sheet, so the row is left to a person: a renamed one would otherwise be added twice. Among
+ * themselves, the sheet's rows are only held to that same rule: it lists people, so two of them may
+ * share an address, or a name with another address or with none.
  *
  * @param roleNames - Every role a person can have, those of the sheet and those kept from before.
  */
@@ -63,7 +90,8 @@ export function planImport(
   roleNames: ReadonlySet<string>,
 ): ImportPlan {
   let plan: ImportPlan = { known: 0, people: [], reservations: [] }
-  let added: { person: ImportedPerson; row: number }[] = []
+  let onRoster = indexPeople(roster)
+  let taken = indexPeople<ImportedPerson & { row: number }>([])
 
   for (let { cells, row } of rows) {
     let name = cells['Jméno'] ?? ''
@@ -78,22 +106,19 @@ export function planImport(
     }
 
     let { person, notes } = readPerson(cells, name, roleNames)
-    let known = knownAs(person, roster)
+    let twin = taken.withName(name).find((other) => isSame(other, person))
+    if (twin !== undefined) {
+      reserve(repeatedRowMessage(sharedEmail(twin, person), twin.row))
+      continue
+    }
+    let known = knownAs(person, onRoster)
     if (known.kind === 'doubtful') {
       reserve(known.message)
       continue
     }
-    let twin =
-      known.kind === 'new' ? added.find((other) => isSame(other.person, person)) : undefined
-    if (twin !== undefined) {
-      reserve(repeatedRowMessage(sharedEmail(twin.person, person), twin.row))
-      continue
-    }
-
-    if (known.kind === 'new') {
-      plan.people.push(person)
-      added.push({ person, row })
-    } else plan.known += 1
+    taken.add({ ...person, row })
+    if (known.kind === 'new') plan.people.push(person)
+    else plan.known += 1
 
     let said = notes.filter((note) => !note.isAboutState || !known.isInNewsroom)
     if (said.length > 0) reserve(said.map((note) => note.message).join(' '))
@@ -116,7 +141,7 @@ function readPerson(
   if (unknown.length > 0) note(unknownRolesMessage(unknown))
 
   let emails = partsOf((cells['E-mail'] ?? '').toLowerCase(), /[,;\s]/)
-  let isKept = (email: string) => rosterEmailMessage(email) === null
+  let isKept = (email: string) => emailShapeMessage(email) === null
   for (let email of emails.filter((address) => !isKept(address))) note(invalidEmailMessage(email))
 
   let state = cells.Stav ?? ''
@@ -142,27 +167,31 @@ type Standing =
   | { isInNewsroom: false; kind: 'new' }
   | { kind: 'doubtful'; message: string }
 
-function knownAs(person: ImportedPerson, roster: readonly Known[]): Standing {
-  let namesakes = roster.filter((other) => other.name === person.name)
-  let same = namesakes.find(
-    (other) =>
-      other.emails.length === 0 ||
-      person.emails.length === 0 ||
-      sharedEmail(other, person) !== null,
-  )
+function knownAs(person: ImportedPerson, roster: PeopleIndex<Known>): Standing {
+  let namesakes = roster.withName(person.name)
+  let same = namesakes.find((other) => isSame(other, person))
   if (same !== undefined) return { isInNewsroom: same.isInNewsroom, kind: 'known' }
-  if (namesakes.length > 0) return { kind: 'doubtful', message: SAME_NAME_MESSAGE }
+  if (namesakes.length > 0) {
+    let hasOtherAddress =
+      person.emails.length > 0 && namesakes.some((other) => other.emails.length > 0)
+    let message = hasOtherAddress ? SAME_NAME_OTHER_EMAIL_MESSAGE : SAME_NAME_MESSAGE
+    return { kind: 'doubtful', message }
+  }
 
-  for (let other of roster) {
-    let email = sharedEmail(other, person)
-    if (email !== null) return { kind: 'doubtful', message: sameEmailMessage(email, other.name) }
+  for (let email of person.emails) {
+    let other = roster.withEmail(email)
+    if (other !== undefined) {
+      return { kind: 'doubtful', message: sameEmailMessage(email, other.name) }
+    }
   }
   return { isInNewsroom: false, kind: 'new' }
 }
 
 const NO_NAME_MESSAGE = 'Nepřevedeno. Chybí jméno.'
 const LONG_NAME_MESSAGE = 'Nepřevedeno. Jméno má víc než 100 znaků.'
-const SAME_NAME_MESSAGE = tied`Nepřevedeno. V soupisce je stejné jméno s jinou e-mailovou adresou. Ověřte, jestli jde o stejného člověka.`
+/* One of the two has no address to tell them by. */
+const SAME_NAME_MESSAGE = tied`Nepřevedeno. V soupisce je stejné jméno. Ověřte, jestli jde o stejného člověka.`
+const SAME_NAME_OTHER_EMAIL_MESSAGE = tied`Nepřevedeno. V soupisce je stejné jméno s jinou e-mailovou adresou. Ověřte, jestli jde o stejného člověka.`
 
 function unknownRolesMessage(roles: readonly string[]): string {
   let quoted = roles.map((role) => `„${role}“`)

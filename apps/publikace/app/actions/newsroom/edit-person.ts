@@ -3,7 +3,6 @@ import {
   EMPTY_DATE_HINT,
   type PersonFieldError,
   type PersonInput,
-  PREFILLED_DATE_HINT,
   samePersonError,
 } from '../../domain/public/roster-form.ts'
 import {
@@ -35,10 +34,12 @@ function editDialog(
   person: RosterPerson,
   {
     errors,
+    focusedEmail,
     shownAt,
     values,
   }: {
     errors: readonly PersonFieldError[]
+    focusedEmail: number | null
     shownAt: string
     values: PersonInput
   },
@@ -49,10 +50,10 @@ function editDialog(
       action: withView(routes.newsroom.edit.href({ id: person.id }), view),
       cancelHref: listHref(view),
       confirmLabel: 'Uložit',
-      dateHint: values.joinedOn === '' ? EMPTY_DATE_HINT : PREFILLED_DATE_HINT,
+      dateHint: EMPTY_DATE_HINT,
       errors,
+      focusedEmail,
       head: {
-        isInNewsroom: person.isInNewsroom,
         lastChange: lastChangeLine(person.changedAt, person.changedBy),
         state: STATE_LABELS[stateOf(person)],
       },
@@ -81,6 +82,7 @@ export const askEditPersonAction = editorAction(routes.newsroom.askEdit, async (
     context.auth.identity,
     editDialog(context, await rosterOf(context).listRoles(), person, {
       errors: [],
+      focusedEmail: null,
       shownAt: stamp(person.changedAt),
       values: {
         emails: person.emails.length === 0 ? [''] : person.emails,
@@ -115,7 +117,7 @@ export const editPersonAction = editorAction(routes.newsroom.edit, async (contex
   if (shownAt === null || stamp(shownAt) !== stamp(person.changedAt)) return changedMeanwhile()
 
   let roles = await store.listRoles()
-  let { input, isFieldsChange } = readSentPerson(
+  let { focusedEmail, input } = readSentPerson(
     context.get(FormData),
     roles.map((role) => role.id),
   )
@@ -123,10 +125,15 @@ export const editPersonAction = editorAction(routes.newsroom.edit, async (contex
     renderList(
       context,
       context.auth.identity,
-      editDialog(context, roles, person, { errors, shownAt: stamp(shownAt), values: input }),
+      editDialog(context, roles, person, {
+        errors,
+        focusedEmail,
+        shownAt: stamp(shownAt),
+        values: input,
+      }),
       { status },
     )
-  if (isFieldsChange) return form([], 200)
+  if (focusedEmail !== null) return form([], 200)
 
   let checked = checkPerson(input, today().toString())
   if (!checked.ok) return form(checked.errors, REFUSED)

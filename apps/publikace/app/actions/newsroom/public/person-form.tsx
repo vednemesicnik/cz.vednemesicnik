@@ -12,14 +12,14 @@ import { FieldGroupLegend } from '@vednemesicnik/ui/public/field-group-legend/co
 import { FieldGroup } from '@vednemesicnik/ui/public/field-group/component.tsx'
 import { FieldInput } from '@vednemesicnik/ui/public/field-input/component.tsx'
 import { FieldLabel } from '@vednemesicnik/ui/public/field-label/component.tsx'
-import { FieldRowEnd } from '@vednemesicnik/ui/public/field-row-end/component.tsx'
-import { FieldRow } from '@vednemesicnik/ui/public/field-row/component.tsx'
 import { Field } from '@vednemesicnik/ui/public/field/component.tsx'
 import { returnMark } from '@vednemesicnik/ui/public/page-change-failures.ts'
 import {
   PENDING_WAIT_EVENT,
   PendingSubmit,
 } from '@vednemesicnik/ui/public/pending-submit/component.tsx'
+import { RepeatedFieldHead } from '@vednemesicnik/ui/public/repeated-field-head/component.tsx'
+import { RepeatedFields } from '@vednemesicnik/ui/public/repeated-fields/component.tsx'
 import { RequiredLegend } from '@vednemesicnik/ui/public/required-legend/component.tsx'
 import { StatusTag } from '@vednemesicnik/ui/public/status-tag/component.tsx'
 import { summaryTitle } from '../../../domain/public/article-form.ts'
@@ -28,6 +28,7 @@ import {
   checkPerson,
   emailLabel,
   EMAILS_LEGEND,
+  INVALID_DATE_MESSAGE,
   JOINED_ON_LABEL,
   NAME_LABEL,
   type PersonFieldError,
@@ -52,8 +53,10 @@ export type PersonFormProps = {
   csrfToken: string
   dateHint: string
   errors: readonly PersonFieldError[]
+  /** The number of the address the server's answer starts on, after it added or took one away. */
+  focusedEmail: number | null
   /** The state and the last change of the person edited (`16f`); `null` for a new one. */
-  head: { isInNewsroom: boolean; lastChange: string; state: string } | null
+  head: { lastChange: string; state: string } | null
   pendingLabel: string
   roles: readonly { id: string; name: string }[]
   /** When the record the form shows was last changed, which the answer checks. */
@@ -68,6 +71,15 @@ function fieldId(key: PersonFieldKey): string {
   return `person-${key}`
 }
 
+/**
+ * Whether the date is typed only in part or does not exist, as 31. 2. The browser sends such a
+ * field as empty, which would clear the stored day without a word.
+ */
+function hasUnfinishedDate(form: HTMLFormElement): boolean {
+  let field = form.elements.namedItem(PERSON_JOINED_ON_FIELD)
+  return field instanceof HTMLInputElement && field.validity.badInput
+}
+
 const SUMMARY_ID = 'person-summary'
 
 const formStyle = css({ display: 'contents' })
@@ -75,37 +87,23 @@ const formStyle = css({ display: 'contents' })
 const defaultSubmitStyle = css({ display: 'none' })
 
 const headStyle = css({
-  alignItems: 'center',
+  alignItems: 'flex-start',
   color: 'var(--text-secondary)',
   display: 'flex',
-  flexWrap: 'wrap',
+  flexDirection: 'column',
   fontSize: 'var(--font-size-sm)',
-  gap: '6px 10px',
+  gap: '6px',
 })
 
 /* In the web's order, one under another: two columns of the dialog would wrap the longest name,
-   and its two lines would read as two roles. On a phone each row is tall enough for a finger. */
+   and its two lines would read as two roles. On a phone the rows' own height parts them. */
 const rolesStyle = css({
   display: 'flex',
   flexDirection: 'column',
   gap: '10px',
 
-  '@media (max-width: 767.98px)': {
-    gap: 0,
-    '& > [data-check]': {
-      alignItems: 'center',
-      boxSizing: 'border-box',
-      minHeight: '44px',
-      width: '100%',
-    },
-    '& > [data-check] > input': { margin: 0 },
-  },
+  '@media (max-width: 767.98px)': { gap: 0 },
 })
-
-const emailsStyle = css({ display: 'flex', flexDirection: 'column', gap: '12px' })
-
-/* As tall as the button beside a field, whose middle stands on the input's. */
-const removeStyle = css({ marginBottom: '4px' })
 
 /**
  * The form of a person on the roster (`16e`, `16f`), with its errors (`16g`).
@@ -158,8 +156,11 @@ export const PersonForm = clientEntry(
         handle.props.today,
       )
       errors = check.ok ? [] : check.errors
+      if (hasUnfinishedDate(form)) {
+        errors = [...errors, { key: 'joined-on', message: INVALID_DATE_MESSAGE }]
+      }
       handle.update()
-      if (check.ok) return
+      if (errors.length === 0) return
       event.preventDefault()
       handle.queueTask(() => summary?.focus())
     }
@@ -235,9 +236,7 @@ export const PersonForm = clientEntry(
             )}
             {props.head === null ? null : (
               <div mix={headStyle}>
-                <StatusTag tone={props.head.isInNewsroom ? 'done' : 'neutral'}>
-                  {props.head.state}
-                </StatusTag>
+                <StatusTag tone="neutral">{props.head.state}</StatusTag>
                 <span>{props.head.lastChange}</span>
               </div>
             )}
@@ -246,7 +245,9 @@ export const PersonForm = clientEntry(
               <FieldLabel>{NAME_LABEL}</FieldLabel>
               <FieldInput
                 autocomplete="off"
-                autofocus={props.errors.length === 0 ? true : undefined}
+                autofocus={
+                  props.errors.length === 0 && props.focusedEmail === null ? true : undefined
+                }
                 defaultValue={props.values.name}
                 name={PERSON_NAME_FIELD}
               />
@@ -257,6 +258,7 @@ export const PersonForm = clientEntry(
                 {props.roles.map((role) => (
                   <Check
                     defaultChecked={props.values.roleIds.includes(role.id)}
+                    isRow
                     key={role.id}
                     name={PERSON_ROLE_FIELD}
                     value={role.id}
@@ -268,23 +270,15 @@ export const PersonForm = clientEntry(
             </FieldGroup>
             <FieldGroup isOptional>
               <FieldGroupLegend>{EMAILS_LEGEND}</FieldGroupLegend>
-              <div mix={emailsStyle}>
+              <RepeatedFields>
                 {emails.map((email, index) => {
                   let number = index + 1
                   let key: PersonFieldKey = `email-${number}`
                   return (
-                    <FieldRow key={email.key}>
-                      <Field error={errorFor(key)} id={fieldId(key)}>
+                    <Field error={errorFor(key)} id={fieldId(key)} key={email.key}>
+                      <RepeatedFieldHead>
                         <FieldLabel>{emailLabel(number, emails.length)}</FieldLabel>
-                        <FieldInput
-                          autocomplete="off"
-                          defaultValue={email.value}
-                          name={PERSON_EMAIL_FIELD}
-                          type="email"
-                        />
-                      </Field>
-                      {emails.length < 2 ? null : (
-                        <FieldRowEnd mix={removeStyle}>
+                        {emails.length < 2 ? null : (
                           <Button
                             aria-label={removeEmailName(number)}
                             disabled={isPending}
@@ -301,29 +295,34 @@ export const PersonForm = clientEntry(
                           >
                             {REMOVE_EMAIL_LABEL}
                           </Button>
-                        </FieldRowEnd>
-                      )}
-                    </FieldRow>
+                        )}
+                      </RepeatedFieldHead>
+                      <FieldInput
+                        autocomplete="off"
+                        autofocus={props.focusedEmail === number ? true : undefined}
+                        defaultValue={email.value}
+                        name={PERSON_EMAIL_FIELD}
+                        type="email"
+                      />
+                    </Field>
                   )
                 })}
-                <div>
-                  <Button
-                    disabled={isPending}
-                    formNoValidate
-                    mix={on('click', (event) => {
-                      event.preventDefault()
-                      addEmail()
-                    })}
-                    name="intent"
-                    size="sm"
-                    type="submit"
-                    value="add-email"
-                    variant="outline"
-                  >
-                    {ADD_EMAIL_LABEL}
-                  </Button>
-                </div>
-              </div>
+                <Button
+                  disabled={isPending}
+                  formNoValidate
+                  mix={on('click', (event) => {
+                    event.preventDefault()
+                    addEmail()
+                  })}
+                  name="intent"
+                  size="sm"
+                  type="submit"
+                  value="add-email"
+                  variant="outline"
+                >
+                  {ADD_EMAIL_LABEL}
+                </Button>
+              </RepeatedFields>
             </FieldGroup>
             <Field
               error={errorFor('joined-on')}

@@ -153,13 +153,31 @@ describe('an import into a roster with people', () => {
     ])
   })
 
-  it('takes a namesake for the same person when either has no address', () => {
+  it('leaves a namesake to a person when only one of the two has an address', () => {
     let roster = [known('Eva Adamová', []), known('Jan Říha', ['r@external.test'])]
     let rows = [
       contact(2, { emails: 'eva@external.test', name: 'Eva Adamová' }),
       contact(3, { name: 'Jan Říha' }),
     ]
-    assert.equal(planImport(rows, roster, ROLES).known, 2)
+    let message = 'Nepřevedeno. V soupisce je stejné jméno. Ověřte, jestli jde o stejného člověka.'
+    assert.deepEqual(messages(rows, roster), [`2: ${message}`, `3: ${message}`])
+    assert.equal(planImport(rows, roster, ROLES).known, 0)
+  })
+
+  it('reports the second row of one person again, and counts the person once', () => {
+    let rows = [
+      contact(2, { emails: 'novak@external.test', name: 'Jakub Novák' }),
+      contact(3, { emails: 'novak@external.test, j@external.test', name: 'Jakub Novák' }),
+      contact(4, { name: 'Jakub Novák' }),
+    ]
+    let first = planImport(rows, [], ROLES)
+    assert.equal(first.people.length, 2)
+    let second = planImport(rows, first.people, ROLES)
+    assert.equal(second.known, 2)
+    assert.deepEqual(second.reservations, first.reservations)
+    assert.deepEqual(messages(rows, first.people), [
+      '3: Nepřevedeno. Stejné jméno a adresu novak@external.test má i řádek 2.',
+    ])
   })
 
   it('says again what it left out of somebody it knows, but not a state put right since', () => {
