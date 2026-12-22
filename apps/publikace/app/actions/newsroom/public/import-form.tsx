@@ -185,7 +185,7 @@ export const ImportForm = clientEntry(
                   let input = node as HTMLInputElement
                   inputs[kind] = input
                   /* Chosen before the runtime came, or kept by the browser on the way back. */
-                  if (input.files?.length === 1) handle.queueTask(() => void onChosen(kind))
+                  if (input.files?.length === 1) void onChosen(kind)
                 }),
               ]}
               name={kind}
