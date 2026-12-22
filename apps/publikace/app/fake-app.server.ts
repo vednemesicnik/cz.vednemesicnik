@@ -418,7 +418,7 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
             <a href="${CONTROLS_PATH}/roster/roles.csv">Role.csv</a>.
           </p>
           <p>
-            ${button('/roster/suggest', 'Send from unknown addresses')}
+            ${button('/roster/suggest', 'Send what proposes people')}
             ${button('/roster/empty', 'Empty the roster')}
             ${button('/roster/empty', 'Empty it with the roles', { roles: 'too' })}
           </p>

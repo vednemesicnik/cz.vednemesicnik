@@ -139,7 +139,9 @@ export const assignSuggestionAction = editorAction(routes.newsroom.assign, async
 
   let suggestions = suggestionsOf(context)
   let email = rosterEmail(formText(context, SUGGESTION_EMAIL_FIELD))
-  let standing = await suggestions.findByEmail(email, now())
+  let standing = await suggestions.findByEmail(email, now(), {
+    isReturnSeen: isReturnSeen(context),
+  })
   if (standing.kind !== 'waiting') return backWithoutSuggestion(context, standing, true)
   let personId = formText(context, SUGGESTION_PERSON_FIELD)
   if (!isRowId(personId)) {

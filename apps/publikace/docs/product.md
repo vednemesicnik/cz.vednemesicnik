@@ -249,7 +249,11 @@ again.
   somebody else on the roster has that name or that other address. What they send later proposes them
   as a new person, since coming back is their own decision, and no screen says that they were once
   erased. An older contribution from another address under another name, or under one that somebody
-  else on the roster has, still proposes them and is dismissed by hand.
+  else on the roster has, still proposes them and is dismissed by hand, and so does an older article
+  whose author's address is corrected after the erasure. An address somebody else outside the
+  newsroom has too is held back for both, so the other one's return waits for their next
+  contribution. What an editor-in-chief had dismissed of an address the erased person alone had is
+  forgotten with the record; a dismissal of any other address holds on.
 - **One address is one proposal.** Two people who send from one address are one card with both names.
   Once somebody in the newsroom has the address it proposes nobody, so the second is added by hand
   (`16p` says so).

@@ -113,4 +113,19 @@ describe('erasing a person from the roster', () => {
       assert.equal((await marksOf(app)).length, 4)
       assert.equal(await app.database.count(rosterDismissals), 4)
     }))
+
+  it('keeps what editors dismissed of an address somebody else has too', () =>
+    withSuggestions(async ({ app, issueId, roster, store }) => {
+      let shared = 'spolecna@external.test'
+      let id = await former(app, 'Petr Dlouhý', [shared])
+      await former(app, 'Jana Malá', [shared, 'jana@external.test'])
+      let authors = [{ email: shared, name: 'Jana Malá' }]
+      await seedArticle(app, issueId, 'Město', { at: now(), authors })
+      await store.dismiss({ at: now(), email: shared, kinds: ['article'] })
+      let erasedAt = now()
+      await roster.remove(id, erasedAt)
+      let later = erasedAt.add({ seconds: 1 })
+      await seedArticle(app, issueId, 'Les', { at: later, authors })
+      assert.equal(await store.count(later), 0)
+    }))
 })

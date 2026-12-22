@@ -71,7 +71,7 @@ describe('the card of a return', () => {
       )
       assert.match(card, /Další e-mail: /)
       assert.match(card, /Vrátit do redakce…/)
-      assert.doesNotMatch(card, /po odchodu/)
+      assert.match(card, />Příspěvek po odchodu</)
     }))
 
   it('offers to bring the proposal back, not the person, once it is dismissed', () =>

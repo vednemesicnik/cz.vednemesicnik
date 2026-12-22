@@ -172,7 +172,7 @@ export function SuggestionFacts(handle: Handle<{ suggestion: Suggestion }>) {
     let shown = contributions.length < MANY ? contributions : contributions.slice(0, SHOWN_OF_MANY)
     let rest = contributions.slice(shown.length)
     let holder = formerHolders.length === 1 ? formerHolders[0]! : null
-    let isSinceLeaving = holder !== null && holder.leftOn !== null
+    let isSinceLeaving = formerHolders.some(({ leftOn }) => leftOn !== null)
     /* Then the card's title is no name of what was sent. */
     let isNamedOtherwise = returning !== null && otherNames.length === sentNames.length
     return (

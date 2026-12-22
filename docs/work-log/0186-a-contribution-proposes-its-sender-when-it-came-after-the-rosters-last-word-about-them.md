@@ -37,7 +37,8 @@ article from an address the record did not have.
 - No screen says that a proposed person was once erased. A race with an erasure is answered as a proposal
   that is gone.
 - By hand an editor dismisses only an older contribution of an erased person that came from another
-  address, under another name or under one somebody else on the roster has.
+  address, under another name or under one somebody else on the roster has, and an older article whose
+  author's address was corrected after the erasure.
 
 ## Turned down
 

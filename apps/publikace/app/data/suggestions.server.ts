@@ -85,7 +85,7 @@ export type SuggestionStore = {
   }): Promise<DismissOutcome>
   /** How the proposal that one of its contributions names stands. */
   find(contributionId: string, at: Temporal.Instant): Promise<SuggestionStanding>
-  findByEmail(email: string, at: Temporal.Instant): Promise<SuggestionStanding>
+  findByEmail(email: string, at: Temporal.Instant, seen?: Seen): Promise<SuggestionStanding>
   /** The proposals, and the one that `settled` dismissed, unless its address is one of them. */
   list(
     at: Temporal.Instant,
@@ -140,16 +140,17 @@ function standingOf(facts: Facts, email: string): SuggestionStanding {
   let suggestion = suggestionFor(facts, email)
   if (suggestion !== undefined) return { kind: 'waiting', suggestion }
   if (suggestionFor(undismissed(facts), email) !== undefined) return { kind: 'dismissed' }
-  let holders = facts.people.filter(({ emails }) => emails.includes(email))
-  let holder = holders.find(({ isInNewsroom }) => isInNewsroom) ?? holders[0]
+  let holder = facts.people.find(
+    ({ emails, isInNewsroom }) => isInNewsroom && emails.includes(email),
+  )
   return holder === undefined ? { kind: 'gone' } : { kind: 'taken', name: holder.name }
 }
 
 /** The proposal the editor decided about, or why it is none any more. */
 function standingSeen(facts: Facts, email: string, { isReturnSeen }: Seen): SuggestionStanding {
   let standing = standingOf(facts, email)
-  if (standing.kind !== 'waiting' || isReturnSeen) return standing
-  let [holder] = standing.suggestion.formerHolders
+  if (isReturnSeen || standing.kind === 'dismissed' || standing.kind === 'taken') return standing
+  let holder = facts.people.find(({ emails }) => emails.includes(email))
   return holder === undefined ? standing : { kind: 'taken', name: holder.name }
 }
 
@@ -244,8 +245,8 @@ export function createSuggestionStore(database: Database): SuggestionStore {
       return email === null ? { kind: 'gone' } : standingOf(facts, email)
     },
 
-    async findByEmail(email, at) {
-      return standingOf(await readFacts(database, at), email)
+    async findByEmail(email, at, seen = { isReturnSeen: true }) {
+      return standingSeen(await readFacts(database, at), email, seen)
     },
 
     async list(at, settled = null) {

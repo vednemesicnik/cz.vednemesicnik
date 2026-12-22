@@ -124,7 +124,9 @@ export const confirmSuggestionAction = editorAction(routes.newsroom.confirm, asy
     roles.map(({ id }) => id),
   )
   let email = rosterEmail(input.emails[0] ?? '')
-  let standing = await suggestionsOf(context).findByEmail(email, now())
+  let standing = await suggestionsOf(context).findByEmail(email, now(), {
+    isReturnSeen: isReturnSeen(context),
+  })
   if (standing.kind !== 'waiting') return backWithoutSuggestion(context, standing, true)
   let { suggestion } = standing
 

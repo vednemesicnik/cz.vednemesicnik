@@ -263,8 +263,8 @@ that needs a session belongs behind a guard instead.
 | An address held back as a proposal for the roster, for what, and whether by an editor or an erasure | outside the newsroom, or erased from the roster, an address their record did not have included | not to propose a dismissed address again, nor an erased person for what they sent before           | 12 months from the dismissal or the erasure                  |
 | Sessions                                                                                            | the newsroom                                                                                   | sign-in                                                                                            | deleted after they expire                                    |
 
-Until a retention period is decided, nothing personal is deleted except expired sessions, dismissed
-addresses after their twelve months, and a person taken off the roster on their request.
+Until a retention period is decided, nothing personal is deleted except expired sessions, the
+addresses held back as proposals after their twelve months, and a person taken off the roster on their request.
 
 **A request for erasure from the roster** is carried out by an administrator, in this order:
 
@@ -283,7 +283,8 @@ addresses after their twelve months, and a person taken off the roster on their 
    erasure. No screen tells an editor that a proposed person was once erased, though the database
    does tell a mark from an editor's dismissal. What the app cannot recognise is an older
    contribution from another address under another name, or under a name somebody else on the roster
-   has: when _Návrhy_ shows one, dismiss it. The database is opened with
+   has, and an older article whose author's address an editor corrects after the erasure: when
+   _Návrhy_ shows one, dismiss it. The database is opened with
    `isErasingDeleted`, so the deleted rows are overwritten in its file, which is then written anew
    (`eraseDeletedRows`). When another process holds the file, a `[database]` line in the log says that
    copies SQLite moved between pages may stay until the daily sweep, or the app's next start, writes

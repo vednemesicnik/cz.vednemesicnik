@@ -32,14 +32,14 @@ export async function seedFormer(
 /**
  * What the returns of `16t` and `16u` are drawn from, over the seeded roster: somebody who left with
  * a role, somebody without a day and a role, somebody whose article carries another name, and two
- * people of one address, one of whom the article names.
+ * people of one address, one of whom the article names. Once, and not over an emptied roster.
  */
 export async function seedReturns(app: TestApp, issueId: string): Promise<void> {
   let ago = (days: number) => now().subtract({ hours: 24 * days })
   let jan = { email: 'jan.riha@external.test', name: 'Jan Říha' }
   let people = await createRosterStore(app.database).listPeople()
   let row = people.find(({ name }) => name === jan.name)
-  if (row === undefined) throw new Error('The roster was not seeded.')
+  if (row === undefined || row.emails.length > 0) return
   await app.database.create(rosterEmails, { email: jan.email, person_id: row.id, position: 1 })
   await seedFormer(app, {
     emails: [SHARED_EMAIL, 'lucie.benesova@external.test'],

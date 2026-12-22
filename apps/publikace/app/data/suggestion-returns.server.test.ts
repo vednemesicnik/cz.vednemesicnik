@@ -3,11 +3,12 @@ import { describe, it } from 'remix/test'
 
 import { withSuggestions } from '../actions/newsroom/suggestion-test-setting.ts'
 import { today } from '../domain/roster-list.ts'
-import { now } from '../domain/time.ts'
+import { now, stamp } from '../domain/time.ts'
 import { seedFormer, seedReturns, SHARED_EMAIL } from '../seed-returns.server.ts'
 import { seedSuggestions } from '../seed-suggestions.server.ts'
 import { seedArticle } from '../test-app.server.ts'
 import type { RosterStore } from './roster.server.ts'
+import { articles } from './schema.generated.ts'
 
 const MARIE = { email: 'marie@vednemesicnik.test', name: 'Marie Horáková' }
 const ALZBETA = { email: 'alzbeta.cerna@external.test', name: 'Alžběta Černá' }
@@ -24,7 +25,7 @@ describe('somebody outside the newsroom who sends something again', () => {
       let before = Temporal.Instant.from('2026-06-30T10:00:00Z')
       await seedArticle(app, issueId, 'Před odchodem', { at: before, authors: [ALZBETA] })
       assert.equal(await store.count(now()), 0)
-      assert.equal((await store.findByEmail(ALZBETA.email, now())).kind, 'taken')
+      assert.equal((await store.findByEmail(ALZBETA.email, now())).kind, 'gone')
       await seedArticle(app, issueId, 'Po odchodu', { at: now(), authors: [ALZBETA] })
       let { waiting } = await store.list(now())
       assert.equal(waiting.length, 1)
@@ -101,6 +102,23 @@ describe('somebody outside the newsroom who sends something again', () => {
       for (let id of [alzbeta.id, lucie.id]) {
         assert.equal((await roster.find(id))?.isInNewsroom, false)
       }
+    }))
+
+  it('is no proposal, not somebody else’s address, once what they sent is removed', () =>
+    withSuggestions(async ({ app, issueId, roster, store }) => {
+      let { articleId } = await seedArticle(app, issueId, 'Po odchodu', {
+        at: now(),
+        authors: [ALZBETA],
+      })
+      let { id: personId } = await personOf(roster, ALZBETA.name)
+      await app.database.update(articles, articleId, { removed_at: stamp(now()) })
+      let input = { at: now(), by: MARIE, email: ALZBETA.email }
+      let gone = { kind: 'gone' }
+      assert.deepEqual(await store.returnPerson({ ...input, personId, today: today() }), gone)
+      let person = { emails: [ALZBETA.email], joinedOn: null, name: 'Jana Černá', roleIds: [] }
+      assert.deepEqual(await store.confirm({ ...input, isReturnSeen: true, person }), gone)
+      let unseen = await store.confirm({ ...input, isReturnSeen: false, person })
+      assert.deepEqual(unseen, { kind: 'taken', name: ALZBETA.name })
     }))
 
   it('holds a dismissal for the same kind of contribution, and its undo brings the card back', () =>
