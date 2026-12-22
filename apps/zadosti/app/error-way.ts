@@ -7,8 +7,8 @@ import { routes } from './routes.ts'
 
 /**
  * Where Žádosti's error page sends the person (Portál's `31f`). Under `/form` they have no account,
- * so they go back to the form they were in, or nowhere: the app has no list of its forms, and
- * another form than theirs would be a guess. Elsewhere the requests are for the deciders.
+ * so they go back to the form they were in, or nowhere: another kind's form would be a guess, and
+ * the app has no page that lists them all. Elsewhere the requests are for the deciders.
  */
 export function errorWay({ status, url }: PageFailure): WayOn {
   let [, area, kindId = ''] = segmentsOf(url.pathname)
@@ -18,7 +18,8 @@ export function errorWay({ status, url }: PageFailure): WayOn {
 
   let form = Object.values(routes.form).find((each) => each.index.href() === `/form/${kindId}`)
   if (form === undefined) return {}
-  /* A form is not found itself while nobody handles its requests. */
+  /* A form is not found itself while nobody handles its requests. Every kind is looked through: one
+     the deployment does not take is closed as well. */
   let kind = kindById(requestKinds({ hasRoster: true }), kindId)
   let isNeverClosed = kind !== null && canHaveNoGroup(kind)
   if (status === 404 && !isNeverClosed) return {}
