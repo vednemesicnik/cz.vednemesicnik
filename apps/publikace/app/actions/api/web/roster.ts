@@ -42,8 +42,8 @@ function refuse(status: number, error: string): Response {
 /**
  * `POST /api/v1/web/roster`, the web's question who is on the newsroom's roster, which it keeps as
  * its authors. Names what it answers field by field, so an address or a date of a person never
- * leaves with it (security § What the API answers). The limit is counted in the process, since a
- * restart loses nothing by starting it again.
+ * leaves with it (docs/security.md § The API). The limit is counted in the process, since a restart
+ * loses nothing by starting it again.
  */
 export function createAnswerRosterAction({ callers, now, roster }: WebRosterDependencies) {
   let hasRoom = countRecent(ROSTER_ANSWERS_PER_HOUR, Temporal.Duration.from({ hours: 1 }))
