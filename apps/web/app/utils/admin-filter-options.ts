@@ -26,11 +26,11 @@ export const ACCOUNT_OPTIONS = [
 ]
 
 /**
- * Options for the Redakce filter on the authors list: where the newsroom's
- * roster has the author, if at all (28a).
+ * Options for the Soupiska redakce filter on the authors list: where the
+ * newsroom's roster has the author, if at all (28a).
  */
 export const NEWSROOM_OPTIONS: { label: string; value: NewsroomFilter }[] = [
   { label: 'V redakci', value: 'in' },
-  { label: 'Mimo redakci', value: 'outside' },
-  { label: 'Není v soupisce', value: 'unlisted' },
+  { label: 'Mimo redakci', value: 'out' },
+  { label: 'Není v soupisce', value: 'none' },
 ]

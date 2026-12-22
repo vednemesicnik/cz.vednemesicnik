@@ -10,7 +10,7 @@ describe('getNewsroomWhere', () => {
   })
 
   test('tells people outside it from authors the roster does not have', () => {
-    expect(getNewsroomWhere(['outside', 'unlisted'])).toEqual({
+    expect(getNewsroomWhere(['out', 'none'])).toEqual({
       OR: [
         { isInNewsroom: false, rosterId: { not: null } },
         { rosterId: null },

@@ -62,8 +62,8 @@ describe('parseAdminListFilters', () => {
 
   test('should parse the newsroom filter of the authors', () => {
     expect(
-      parse('?newsroom=in&newsroom=unlisted&newsroom=gone', 'authors'),
-    ).toEqual({ newsroom: ['in', 'unlisted'] })
+      parse('?newsroom=in&newsroom=none&newsroom=gone', 'authors'),
+    ).toEqual({ newsroom: ['in', 'none'] })
   })
 
   test('should drop a role that is not an author role or an unknown account', () => {
