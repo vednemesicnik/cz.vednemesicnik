@@ -3,7 +3,8 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 import { PrismaClient } from '@generated/prisma/client'
-import { PrismaBetterSqlite3 } from '@prisma/adapter-better-sqlite3'
+
+import { createDatabaseAdapter } from '~/utils/create-database-adapter.server'
 
 const MIGRATIONS_DIRECTORY = join(process.cwd(), 'prisma', 'migrations')
 
@@ -28,9 +29,7 @@ const readStatements = (migration: string) =>
 export const createTestDatabase = async () => {
   const directory = mkdtempSync(join(tmpdir(), 'vdm-test-database-'))
   const prisma = new PrismaClient({
-    adapter: new PrismaBetterSqlite3({
-      url: `file:${join(directory, 'test.db')}`,
-    }),
+    adapter: createDatabaseAdapter(`file:${join(directory, 'test.db')}`),
   })
 
   const migrations = readdirSync(MIGRATIONS_DIRECTORY, { withFileTypes: true })
