@@ -1,6 +1,6 @@
 import type { Database } from 'remix/data-table'
 import { sql } from 'remix/data-table'
-import { clearWriteAheadLog, oneAtATime } from '@vednemesicnik/server-kit/database.server.ts'
+import { eraseDeletedRows, oneAtATime } from '@vednemesicnik/server-kit/database.server.ts'
 import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 import { readRow, readTableRows } from '@vednemesicnik/server-kit/row-reader.server.ts'
 
@@ -85,7 +85,7 @@ export function createDonationStore(database: Database): DonationStore {
           await transaction.deleteMany(requests, { where })
           return true
         })
-        if (isDeleted) await clearWriteAheadLog(database)
+        if (isDeleted) await eraseDeletedRows(database)
         return isDeleted
       })
     },

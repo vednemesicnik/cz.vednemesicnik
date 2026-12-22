@@ -1,6 +1,6 @@
 import type { Database } from 'remix/data-table'
 
-import { clearWriteAheadLog, oneAtATime } from '@vednemesicnik/server-kit/database.server.ts'
+import { eraseDeletedRows, oneAtATime } from '@vednemesicnik/server-kit/database.server.ts'
 import type { ReportError } from '@vednemesicnik/server-kit/report.ts'
 
 import { createLimitStore } from '../data/limits.server.ts'
@@ -21,8 +21,8 @@ const KEPT_FOR = Temporal.Duration.from({ hours: 24 })
  * counters older than 24 hours and the outcomes kept for a lost answer older than an hour.
  * Answers how many of each went.
  *
- * It empties the write-ahead log every time, whatever it deleted: that is what takes the rows out
- * of the file, for this sweep, the nightly one and a decision that found the log in use.
+ * It erases what was deleted from the file every time, whatever this run deleted: the nightly
+ * deletion leaves that to it, and so does a decision that found the file in use.
  */
 export async function sweepUnverified(
   database: Database,
@@ -35,7 +35,7 @@ export async function sweepUnverified(
     outcomes: await requests.sweepOutcomes(at.subtract(OUTCOME_KEPT_FOR)),
     requests: await requests.sweepUnverified(before),
   }
-  await oneAtATime(database, () => clearWriteAheadLog(database))
+  await oneAtATime(database, () => eraseDeletedRows(database))
   return deleted
 }
 

@@ -81,7 +81,7 @@ single quotes):
 ```shell
 ssh -p 10022 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null \
   root@localhost \
-  "sh -c 'sqlite3 \"\$ZADOSTI_DATABASE_PATH\" \".backup /tmp/backup.db\" && sqlite3 -bail /tmp/backup.db \"PRAGMA foreign_keys = ON; PRAGMA secure_delete = ON; DELETE FROM requests WHERE kind = char(100, 111, 110, 97, 116, 105, 111, 110); DELETE FROM request_outcomes; DELETE FROM limit_events;\" >/dev/null && gzip -c /tmp/backup.db && rm -f /tmp/backup.db'" \
+  "sh -c 'sqlite3 \"\$ZADOSTI_DATABASE_PATH\" \".backup /tmp/backup.db\" && sqlite3 -bail /tmp/backup.db \"PRAGMA foreign_keys = ON; DELETE FROM requests WHERE kind = char(100, 111, 110, 97, 116, 105, 111, 110); DELETE FROM request_outcomes; DELETE FROM limit_events; VACUUM;\" && gzip -c /tmp/backup.db && rm -f /tmp/backup.db'" \
   > zadosti-backup-$(date +%Y-%m-%d).db.gz
 ```
 
@@ -197,8 +197,8 @@ command above produces. Publikace's, Žádosti's, Schůzky's and Portál's sit b
 same run.
 
 **Donation requests are not in Žádosti's backups.** The script deletes them from the temporary
-copy (never from the live file) with everything else that names a donor, with
-`secure_delete` on, so what they held does not travel in its pages either; `scripts/backup-database.test.ts` holds it. Only Fly's
+copy (never from the live file) with everything else that names a donor, and runs `VACUUM`, so
+what they held does not travel in its pages either; `scripts/backup-database.test.ts` holds it. Only Fly's
 daily snapshots hold them, for 5 days
 ([Žádosti's security document](../apps/zadosti/docs/security.md)). The price is that a loss older
 than the snapshots brings back every account request but no waiting donation request: those donors

@@ -17,7 +17,7 @@ export type OpenDatabaseOptions = {
    * Overwrites a deleted row in the file with zeros (`secure_delete`), for an app that promises
    * when it deletes somebody's data. SQLite otherwise leaves the row in the file's free pages,
    * where a copy of the file taken later still holds it. The write-ahead log keeps older pages of
-   * its own until `clearWriteAheadLog`.
+   * its own until `eraseDeletedRows`.
    */
   isErasingDeleted?: boolean
 }
@@ -80,20 +80,28 @@ export function oneAtATime<T>(database: Database, run: () => Promise<T>): Promis
 }
 
 /**
- * Empties the write-ahead log into the database's file, so nothing deleted before stays in the
- * log's older pages, nor in the file's. Call it inside `oneAtATime`, after the transaction that
- * deleted.
+ * Leaves nothing of the rows deleted before in the database's files. Call it inside `oneAtATime`,
+ * after the transaction that deleted.
  *
- * SQLite does not fail when another connection is reading the file, it only answers that the log
- * was busy; that is logged, and an app that promises the deletion calls this again on a schedule.
+ * `secure_delete` overwrites a deleted row, but not the copies SQLite leaves behind when it moves
+ * rows between pages, so the file is written anew and the write-ahead log emptied into it. The
+ * rowids stay as they were, since every table has a key of its own (`docs/migrations.md`).
  *
- * @returns Whether the log is empty.
+ * The rows are deleted already, so a file in use is logged rather than thrown, and an app that
+ * promises the deletion calls this again on a schedule.
+ *
+ * @returns Whether nothing is left.
  */
-export async function clearWriteAheadLog(database: Database): Promise<boolean> {
-  let result = await database.exec(sql`PRAGMA wal_checkpoint(TRUNCATE)`)
-  let isCleared = result.rows?.[0]?.['busy'] !== 1
-  if (!isCleared) console.warn('[database] the write-ahead log is in use and was not emptied')
-  return isCleared
+export async function eraseDeletedRows(database: Database): Promise<boolean> {
+  try {
+    await database.exec(sql`VACUUM`)
+    let result = await database.exec(sql`PRAGMA wal_checkpoint(TRUNCATE)`)
+    if (result.rows?.[0]?.['busy'] !== 1) return true
+    console.warn('[database] deleted rows are not erased yet: the write-ahead log is in use')
+  } catch (error) {
+    console.warn('[database] deleted rows are not erased yet:', error)
+  }
+  return false
 }
 
 /**

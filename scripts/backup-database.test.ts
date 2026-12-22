@@ -122,6 +122,10 @@ describe('backup-database.sh', () => {
         VALUES ('hash', 'jana.novotna@external.test', 'sent', '${AT}', '${AT}', 2025);
       INSERT INTO limit_events (id, kind, key, at)
         VALUES ('limit', 'code', 'jana.novotna@external.test', '${AT}');
+      INSERT INTO requests (id, kind, first_name, last_name, contact_email, account_role,
+          created_at, verified_at)
+        VALUES ('later', 'account', 'Eva', 'Bílá', 'eva.bila@external.test', 'member', '${AT}',
+          '${AT}');
     `)
 
     const { output, status, uploaded } = backUp(directory, {
@@ -135,8 +139,12 @@ describe('backup-database.sh', () => {
     const restored = join(directory, 'restored.sqlite')
     writeFileSync(restored, copy ?? '')
     const read = new DatabaseSync(restored)
-    expect(read.prepare('SELECT id FROM requests').all()).toEqual([
-      { id: 'account' },
+    // The rowids stay, though a row between them went.
+    expect(
+      read.prepare('SELECT rowid, id FROM requests ORDER BY rowid').all(),
+    ).toEqual([
+      { id: 'account', rowid: 1 },
+      { id: 'later', rowid: 3 },
     ])
     expect(read.prepare('SELECT id FROM donation_accounts').all()).toEqual([])
     read.close()
@@ -152,7 +160,7 @@ describe('backup-database.sh', () => {
 
     expect(
       database.prepare('SELECT id FROM requests ORDER BY id').all(),
-    ).toEqual([{ id: 'account' }, { id: 'donation' }])
+    ).toEqual([{ id: 'account' }, { id: 'donation' }, { id: 'later' }])
     database.close()
   })
 

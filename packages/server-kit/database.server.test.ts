@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -7,7 +8,7 @@ import { describe, it } from 'remix/test'
 
 import * as assert from './assert.ts'
 import {
-  clearWriteAheadLog,
+  eraseDeletedRows,
   databasePath,
   migrateDatabase,
   oneAtATime,
@@ -44,12 +45,38 @@ describe('openDatabase', () => {
     try {
       await database.exec(sql`CREATE TABLE notes (id INTEGER PRIMARY KEY, text TEXT)`)
       await database.exec(sql`INSERT INTO notes (text) VALUES ('Květná 12'), ('jiný řádek')`)
-      await clearWriteAheadLog(database)
+      await eraseDeletedRows(database)
       assert.equal(await isInFiles(), true)
 
       await database.exec(sql`DELETE FROM notes WHERE text = 'Květná 12'`)
-      await clearWriteAheadLog(database)
+      await eraseDeletedRows(database)
       assert.equal(await isInFiles(), false)
+    } finally {
+      await close()
+      await rm(directory, { force: true, recursive: true })
+    }
+  })
+
+  it('leaves nothing of rows its pages have moved, and keeps the others’ rowids', async () => {
+    let directory = await mkdtemp(join(tmpdir(), 'server-kit-moved-'))
+    let path = join(directory, 'app.sqlite')
+    let { close, database } = openDatabase(path, { isErasingDeleted: true })
+    let rowids = async () =>
+      (await database.exec(sql`SELECT rowid, id FROM notes ORDER BY rowid`)).rows
+
+    try {
+      await database.exec(sql`CREATE TABLE notes (id TEXT PRIMARY KEY NOT NULL, text TEXT)`)
+      await database.exec(sql`CREATE INDEX notes_text ON notes (text)`)
+      for (let index = 0; index < 600; index += 1) {
+        let id = createHash('sha256').update(String(index)).digest('hex')
+        let text = `${id.slice(0, 4 + (index % 30))} ${index % 5 === 0 ? 'zůstává' : 'Květná 12'}`
+        await database.exec(sql`INSERT INTO notes (id, text) VALUES (${id}, ${text})`)
+      }
+      await database.exec(sql`DELETE FROM notes WHERE text LIKE '%Květná 12'`)
+      let before = await rowids()
+      assert.equal(await eraseDeletedRows(database), true)
+      assert.equal((await readFile(path)).includes('Květná 12'), false)
+      assert.deepEqual(await rowids(), before)
     } finally {
       await close()
       await rm(directory, { force: true, recursive: true })
@@ -69,11 +96,11 @@ describe('openDatabase', () => {
       reader.prepare('SELECT * FROM notes').all()
       await database.exec(sql`INSERT INTO notes (text) VALUES ('Květná 12')`)
       await database.exec(sql`PRAGMA busy_timeout = 1`)
-      assert.equal(await clearWriteAheadLog(database), false)
+      assert.equal(await eraseDeletedRows(database), false)
       assert.equal(warnings.mock.calls.length, 1)
 
       reader.exec('COMMIT')
-      assert.equal(await clearWriteAheadLog(database), true)
+      assert.equal(await eraseDeletedRows(database), true)
     } finally {
       reader.close()
       await close()

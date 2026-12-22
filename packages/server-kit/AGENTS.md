@@ -32,8 +32,8 @@ on it are [Publikace](../../apps/publikace/AGENTS.md), [Žádosti](../../apps/za
   `<APP>_COMMIT`.
 - **`browser-target.ts`** — the asset server's `target` from an app's `.browserslistrc`.
 - **`database.server.ts`** — `openDatabase()` (WAL, foreign keys, busy timeout, and with
-  `isErasingDeleted` a deleted row's bytes gone from the file, whose log
-  `clearWriteAheadLog(database)` then empties),
+  `isErasingDeleted` a deleted row overwritten, of which `eraseDeletedRows(database)` then
+  leaves nothing in the files),
   `migrateDatabase(database, directory)`, `databasePath(environment, fallback)` and
   `oneAtATime(database, run)`, the queue every transaction and write of an app takes its turn in,
   one per database, so the apps the host runs side by side never wait on each other.

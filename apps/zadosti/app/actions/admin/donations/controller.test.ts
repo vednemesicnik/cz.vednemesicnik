@@ -1,5 +1,6 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import type { TestBrowser } from '@vednemesicnik/server-kit/fixtures/test-browser.ts'
+import type { FakeMailer } from '@vednemesicnik/server-kit/mail/fake-mailer.server.ts'
 import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 import { afterEach, beforeEach, describe, it } from 'remix/test'
 
@@ -51,6 +52,12 @@ const NOTHING = {
   request_events: 0,
   request_outcomes: 0,
   requests: 0,
+}
+
+/** Settles once the mailer is asked for one more e-mail, whether it has answered or not. */
+async function nextSend(mailer: FakeMailer): Promise<void> {
+  let askedBefore = mailer.asked
+  while (mailer.asked === askedBefore) await new Promise((resolve) => setTimeout(resolve, 5))
 }
 
 describe('the donations’ queue', () => {
@@ -230,8 +237,9 @@ describe('the donations’ queue', () => {
     let colleague = await zadosti.signedIn(TOMAS)
     let _csrf = await colleague.csrfToken(QUEUE)
     zadosti.mailer.slow(true)
+    let isAsked = nextSend(zadosti.mailer)
     let ending = post(tomas, end.href({ id }), { reason: REASON })
-    await new Promise((resolve) => setTimeout(resolve, 200))
+    await isAsked
     let marked = await colleague.post(markSent.href({ id }), { _csrf })
     assert.equal(marked.status, 303)
     assert.match(await textOf(await colleague.get(QUEUE)), /Žádost už je vyřízená\./)
@@ -244,8 +252,9 @@ describe('the donations’ queue', () => {
     let _csrf = await colleague.csrfToken(QUEUE)
     zadosti.mailer.slow(true)
     zadosti.mailer.fail(true)
+    let isAsked = nextSend(zadosti.mailer)
     let ending = post(tomas, end.href({ id }), { reason: REASON })
-    await new Promise((resolve) => setTimeout(resolve, 200))
+    await isAsked
     let marked = await colleague.post(markSent.href({ id }), { _csrf })
     assert.equal(marked.status, 303)
     assert.match(await textOf(await colleague.get(QUEUE)), /Žádost je smazaná\./)

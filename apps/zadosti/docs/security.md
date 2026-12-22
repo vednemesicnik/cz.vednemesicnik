@@ -147,7 +147,8 @@ the one-time key, `no-store` and the refusal of a cross-site `POST`. What is its
   The person who decides finds the payment first, and the confirmation says only what was paid; it
   goes to the contact address, so whoever decides compares it with what they know of the donor.
 - **A field the donor type does not have is not read**, and a year, a donor type or a count of
-  accounts the form does not offer is refused as forged.
+  accounts the form does not offer is refused as forged, except the year before the oldest offered,
+  which a form open over New Year may still send.
 
 ### The donors' data
 
@@ -160,11 +161,13 @@ the one-time key, `no-store` and the refusal of a cross-site `POST`. What is its
   to the address, in one transaction.
   The app asks first and says that it cannot be taken back.
 - **The database file keeps no deleted row.** It is opened with `secure_delete`, which overwrites
-  one, and the write-ahead log is emptied after each such deletion and every hour. The one trace of
-  a donor left is the IP address among the limits' counters, tied to nothing, for its 24 hours.
+  one, and after each such deletion and every hour the file is written anew and its write-ahead log
+  emptied, since SQLite leaves copies of rows it moved between pages. What may be left of a donor for
+  24 hours is the IP address among the limits' counters, tied to nothing, and another form of theirs
+  whose code was never entered.
 - **The uploaded backups leave the donation requests out**, because the bucket keeps a backup for
   two years: `scripts/backup-database.sh` deletes them, the outcomes and the limits' counters from
-  its copy, with `secure_delete` on. Its test reads the packed file for a donor's data. The volume's daily
+  its copy and vacuums it. Its test reads the packed file for a donor's data. The volume's daily
   snapshots on Fly are the one copy left, 5 days, and the form tells the donor so.
 - **A waiting request is not deleted by itself.** It waits until somebody decides it, and Portál's
   card and the panel's count show the group how many do.

@@ -279,10 +279,11 @@ A donation request is deleted when it is decided, and three things make the dele
   outcome kept for the donor's browser and the count of codes sent to the address
   (`app/data/donations.server.ts`);
 - **the file keeps no trace**: the database is opened with `isErasingDeleted` (SQLite's
-  `secure_delete`), so a deleted row is overwritten, and the write-ahead log is emptied after it
-  and by the hourly sweep, which also finishes for a deletion that found the log in use;
+  `secure_delete`), so a deleted row is overwritten, and the file is written anew after it (`eraseDeletedRows`),
+  since SQLite leaves copies of rows it moved between pages,
+  and by the hourly sweep, which also finishes for a deletion that found the file in use;
 - **the uploaded backups never had it**: `scripts/backup-database.sh` deletes the donation requests,
-  the outcomes and the limits' counters from the temporary copy, with `secure_delete` on, before it is packed
+  the outcomes and the limits' counters from the temporary copy and vacuums it before it is packed
   ([docs/\_manual-database-backup.md](../../../docs/_manual-database-backup.md)). A restore from the
   bucket comes back without the waiting ones, and those donors have to ask again.
 
@@ -567,11 +568,11 @@ too and Schůzky will ([#1168](https://github.com/vednemesicnik/cz.vednemesicnik
 
 All in the app's process:
 
-| Work                | When        | Does                                                                                                                                                                                                   |
-| ------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Unverified requests | every hour  | deletes requests not verified within 24 hours, and their codes, the limits' counters older than 24 hours, and the outcomes kept for a lost answer older than an hour; then empties the write-ahead log |
-| Retention           | every night | deletes decided account requests 6 months after the decision (product decision 7); a decided donation request is gone already                                                                          |
-| Expired sessions    | every night | deletes them                                                                                                                                                                                           |
+| Work                | When        | Does                                                                                                                                                                                                             |
+| ------------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Unverified requests | every hour  | deletes requests not verified within 24 hours, and their codes, the limits' counters older than 24 hours, and the outcomes kept for a lost answer older than an hour; then erases the deleted rows from the file |
+| Retention           | every night | deletes decided account requests 6 months after the decision (product decision 7); a decided donation request is gone already                                                                                    |
+| Expired sessions    | every night | deletes them                                                                                                                                                                                                     |
 
 No Apps Script job talks to Žádosti.
 
