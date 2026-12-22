@@ -33,8 +33,11 @@ const options = {
   name: 'Jakub Novák',
 }
 
-const storeRole = (id: string, name: string) =>
-  mocks.authorFindUniqueOrThrow.mockResolvedValueOnce({ role: { id, name } })
+const storeRole = (id: string, name: string, rosterId: string | null = null) =>
+  mocks.authorFindUniqueOrThrow.mockResolvedValueOnce({
+    role: { id, name },
+    rosterId,
+  })
 
 describe('updateAuthor', () => {
   beforeEach(() => {
@@ -56,6 +59,38 @@ describe('updateAuthor', () => {
       where: { id: 'author' },
     })
     expect(mocks.authorUpdateMany).not.toHaveBeenCalled()
+  })
+
+  test('leaves out the name of a person on the newsroom’s roster', async () => {
+    storeRole('creator-id', 'creator', 'person-1')
+
+    const result = await updateAuthor({
+      ...options,
+      loadedRoleId: 'creator-id',
+      roleId: 'creator-id',
+    })
+
+    expect(result).toEqual({ status: 'saved' })
+    expect(mocks.authorUpdate).toHaveBeenCalledWith({
+      data: { bio: options.bio },
+      where: { id: 'author' },
+    })
+  })
+
+  test('keeps the stored name when none was sent', async () => {
+    storeRole('creator-id', 'creator')
+
+    await updateAuthor({
+      authorId: options.authorId,
+      bio: options.bio,
+      loadedRoleId: 'creator-id',
+      roleId: 'creator-id',
+    })
+
+    expect(mocks.authorUpdate).toHaveBeenCalledWith({
+      data: { bio: options.bio, name: undefined },
+      where: { id: 'author' },
+    })
   })
 
   test('writes a new role while the stored one is the loaded one', async () => {

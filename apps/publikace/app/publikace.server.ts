@@ -19,6 +19,7 @@ import {
   scriptJobAccount,
   scriptTokenAudiences,
   sessionSecrets,
+  webCallers,
 } from './auth/environment.server.ts'
 import { createAccessDirectory } from './data/access.server.ts'
 import {
@@ -80,6 +81,7 @@ function checkConfiguration(environment: Environment): void {
   scriptTokenAudiences(environment)
   scriptJobAccount(environment)
   portalCallers(environment)
+  webCallers(environment)
 }
 
 /**

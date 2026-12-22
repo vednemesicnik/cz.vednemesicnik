@@ -172,6 +172,11 @@ export const routes = route({
     portal: {
       waiting: post('/api/v1/portal/waiting'),
     },
+    /* The web's question who is on the newsroom's roster, which it keeps as its authors: another
+       app's server too, under `SOURCE_SECRET_WEB`. */
+    web: {
+      roster: post('/api/v1/web/roster'),
+    },
   },
 
   /* _Korektura_ (`15a`–`15e`), the one page a proofreader has, and its steps, at once and with no

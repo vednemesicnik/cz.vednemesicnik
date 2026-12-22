@@ -29,6 +29,7 @@ export const loader = async ({ request, url }: LoaderFunctionArgs) => {
               bio: true,
               name: true,
               role: { select: { name: true } },
+              rosterId: true,
             },
           },
           createdAt: true,
@@ -159,6 +160,8 @@ export const loader = async ({ request, url }: LoaderFunctionArgs) => {
         sources: createImageSources('user-image', user.image),
       },
       isGoogleLinked: signInMethodSummary.isGoogleLinked,
+      // The newsroom's roster owns the name of its people (29b).
+      isNameLocked: user.author.rosterId !== null,
       userRoleName: user.role.name,
     },
   }

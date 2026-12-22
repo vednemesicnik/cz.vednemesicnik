@@ -61,6 +61,10 @@ When assigning roles, users can only assign roles with a level greater than or e
 |                   | update     | any        | Owners can update any author profile.                    |
 |                   | delete     | any        | Owners can delete any author profile.                    |
 
+An author on the newsroom's roster is an exception for every role: nobody changes its name here, not
+even their own, and nobody deletes it
+([_author-roles-and-permissions.md](./_author-roles-and-permissions.md#the-newsrooms-roster)).
+
 ---
 
 ## Legend

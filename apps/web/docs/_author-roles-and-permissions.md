@@ -59,6 +59,45 @@ themselves too. Only the Coordinator adds the association, *Vedneměsíčník, z
 author); one already on the article stays on anyone's save (design 24j, log
 [0026](../../../docs/work-log/0026-the-association-is-the-owners-author-and-only-the-coordinator-adds-it.md)).
 
+## The newsroom's roster
+
+Who is in the newsroom, and in which roles, is kept on the roster in Publikace
+([product.md](../../publikace/docs/product.md)). The web follows it (`app/utils/roster/`, log
+[0183](../../../docs/work-log/0183-the-webs-authors-follow-the-roster-by-its-id-and-meet-it-by-name-once.md)):
+it asks Publikace a minute after the start and every 30 minutes, and everybody on the roster is an
+author here, also without an article or an account. Without `ROSTER_SOURCE_SECRET` it asks nothing
+and the authors stay as they are.
+
+Each field of such an author has one owner:
+
+| Field | Owner |
+|-------|-------|
+| the name, `isInNewsroom`, `newsroomRoles` | the roster; read-only here, in Upravit autora and in one's own profile (design 28c, 29b) |
+| the bio, the account with its photo | the web |
+| `role`, the author role of this document | the web; a permission, apart from what the person does in the newsroom |
+
+- `Author.rosterId` is the person's ID in Publikace and the only thing that says whose author it is.
+  It is empty for a guest, for a past author the roster does not have and for the association.
+- **An author without the ID is tied to a person by the name**, when exactly one such author and one
+  person have it. When the names differ, the person gets a second, empty author; renaming the first
+  one here to match ties it at the next run, and the empty one goes. It goes only while it has no
+  bio, content, history or account and is still a Contributor, and only for an author that was free
+  when it was made or has come with an account since. A guest added later under the same name stays a
+  guest.
+- **A guest tied to a namesake by mistake** is locked here, so the way back leads through Publikace:
+  an administrator takes the person off the roster for good, after the next run the guest is an
+  ordinary author again (deleted, when nothing refers to it), the guest is renamed here so that the
+  names differ, and only then is the person added to the roster anew. The guest gets their name back
+  only once the person's own author has a bio, content or an account; an empty one would give way to
+  the guest again.
+- **A new author is a Contributor without an account**, so the roster gives nobody any right.
+- **An author on the roster cannot be deleted**, in the newsroom or outside it (design 28g); the next
+  run would bring it back. A person erased from the roster takes along an author nothing refers to;
+  another one stays and is an ordinary author again.
+- **A failed run changes nothing** and is reported to Sentry, and so is a person who is gone from the
+  answer without having been erased, whose author is left alone. Added to the roster again, the person
+  gets that author back by the name.
+
 ## Permissions Overview
 
 | **Role**        | **Action** | **Access** | **State**                  | 📝 Article | 📂 Article Category | 🏷️ Article Tag | 🎙️ Podcast | 📻 Podcast Episode | 🗞 Issue |

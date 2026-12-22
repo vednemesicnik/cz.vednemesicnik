@@ -20,6 +20,7 @@ export const loader = async ({ request, params }: Route.LoaderArgs) => {
         select: {
           id: true,
           name: true,
+          rosterId: true,
         },
       },
       email: true,

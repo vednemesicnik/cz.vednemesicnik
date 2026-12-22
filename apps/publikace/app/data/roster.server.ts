@@ -71,6 +71,8 @@ export type RosterStore = {
   listPeople(): Promise<RosterPerson[]>
   /** In the web's order. */
   listRoles(): Promise<RosterRole[]>
+  /** The people, the roles and the IDs of those erased, as they stood at one moment. */
+  readWhole(): Promise<{ people: RosterPerson[]; removedIds: string[]; roles: RosterRole[] }>
   /**
    * Erases the person for good (`16i`), from the database's files too and as the one who changed
    * others, and keeps only the ID they had. `false` when the roster has nobody under it any more.
@@ -165,6 +167,17 @@ export function createRosterStore(database: Database): RosterStore {
 
     async listRoles() {
       return (await readRoles(database)).map(toRole)
+    },
+
+    readWhole() {
+      return write(async (transaction) => {
+        let removals = await transaction.findMany(rosterRemovals, { orderBy: ['id', 'asc'] })
+        return {
+          people: await readPeople(transaction),
+          removedIds: removals.map(({ id }) => id),
+          roles: (await readRoles(transaction)).map(toRole),
+        }
+      })
     },
 
     remove(id, at) {

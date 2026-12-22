@@ -20,6 +20,7 @@ The findings of the review that are not fixed yet are in
 | The mail budget                                                                                                    | the Gmail quota of `publikace@`, which the jobs and the answers need too                                    | `public_mail_log`, `PUBLIC_MAIL_PER_DAY`                                                                                                         |
 | `GAS_<JOB>_SECRET`, one per job                                                                                    | start that job once, as `publikace.app@` (_Spustit teď_)                                                    | `.env` and `fly secrets` as above; the same value in that project's Script Properties                                                            |
 | `SOURCE_SECRET_PORTAL`                                                                                             | ask whether an address is an editor-in-chief or a proofreader and what waits for them                       | `.env` and `fly secrets` as above; the same value as Portál's `SOURCE_SECRET_PUBLIKACE`                                                          |
+| `SOURCE_SECRET_WEB`                                                                                                | read who is on the roster, in which roles and who is outside the newsroom, without an address               | `.env` and `fly secrets` as above; the same value as the web's `ROSTER_SOURCE_SECRET`                                                            |
 
 ## Trust boundaries
 
@@ -50,6 +51,7 @@ flowchart TB
   USER -- "session cookie, CSRF" --> HOST
   JOBS -- "Google ID token" --> HOST
   PORTAL -- "HMAC envelope<br/>SOURCE_SECRET_PORTAL" --> HOST
+  WEB -- "HMAC envelope<br/>SOURCE_SECRET_WEB" --> HOST
   HOST -- "publikace.vednemesicnik.cz" --> APP
   HOST --> WEB
   HOST -. "errors, scrubbed" .-> SENTRY
@@ -142,7 +144,7 @@ and it is why a link is never put where it would be read by more people than it 
 
 The `csrf` middleware checks `Origin` against `APP_ORIGIN` and a token kept in the session. For
 `/l/…` and `/api/…`, `skipWithoutSession()` removes the session, the sign-in and CSRF together. A
-page there is protected by its key, by the job's token, or by Portál's signed envelope, instead. A page under `/l/` or `/api/`
+page there is protected by its key, by the job's token, or by the signed envelope of Portál or the web, instead. A page under `/l/` or `/api/`
 that needs a session belongs behind a guard instead.
 
 ### The API
@@ -158,7 +160,7 @@ that needs a session belongs behind a guard instead.
 - **A job claims before it acts and reports with the run's key.** What a claim returns is leased
   for 10 minutes. A report for an unknown or closed run gets 409. A sent clause is never turned
   back into a failed one.
-- **Portál's call is the one without a token.** `/api/v1/portal/waiting` is proved by an envelope:
+- **Portál and the web call without a token.** `/api/v1/portal/waiting` is proved by an envelope:
   HMAC-SHA256 under `SOURCE_SECRET_PORTAL` over the timestamp and the payload, refused more than
   five minutes off, and a body over 4 KiB is refused unread, a form's included: the form parser
   never runs on `/api/`, nor on `/%61pi/`, which the router reads as the same path. Without the secret the path answers 404. It answers counts, times and links only, never a title, a name or a reply, and the log
@@ -169,6 +171,12 @@ that needs a session belongs behind a guard instead.
   minute, and the process keeps at most 2,000 answers
   (the kit's `sign-in/group-answers.server.ts`), so the memory has a ceiling; a leaked secret
   asking about ever new addresses would still spend the service's quota, and is replaced.
+- **The web is told of the roster without an address or a date.** `/api/v1/web/roster` is proved by the
+  same envelope under `SOURCE_SECRET_WEB`, with the same limit on the body, answers `no-store` at most 60
+  times an hour and is 404 without the secret. The answer is put together field by field, and a test
+  holds that no address is in it; the log names counts only. A holder of the secret learns the names,
+  the roles, the IDs and who is outside the newsroom, the last of which the web shows to its
+  administration alone.
 
 ### Outbound calls
 
@@ -203,7 +211,8 @@ that needs a session belongs behind a guard instead.
 - **Production never falls back.** `createPublikace` refuses to start without the domain, the
   origin, the OAuth client, the secrets, the Drive account, the folders, the Mailer, the
   membership service and the job account. It also refuses to start when nobody could ever change
-  the access list, or when `SOURCE_SECRET_PORTAL` is set shorter than 32 characters.
+  the access list, or when `SOURCE_SECRET_PORTAL` or `SOURCE_SECRET_WEB` is set shorter than 32
+  characters.
 - **The host never starts it outside production on Fly.** It hands Publikace its own `NODE_ENV`,
   never a `PUBLIKACE_NODE_ENV`, and refuses to start it when the machine is on Fly and that value
   is not `production` (`server/app-environment.ts`). Any other host that forgets it gets
@@ -265,9 +274,15 @@ person taken off the roster on their request.
    copies SQLite moved between pages may stay until the app starts next, which writes the file anew
    again.
 3. Decide about what stands elsewhere, since the roster does not reach it: the names under articles
-   and artworks here, an editor's name on their steps and in Přístup, and the person's author and
-   account on the web.
+   and artworks here, an editor's name on their steps and in Přístup, and the person's account on the
+   web. Their author on the web goes with the web's next sync when nothing refers to it; one that stands
+   under an article, in an approval or in a history, or has an account, stays, only no longer tied to
+   the roster. It can then be renamed there; the web deletes it only once nothing refers to it and it
+   has no account.
 
-The backups of the database hold the record until they are pruned, two years after they were made
-([docs/\_manual-database-backup.md](../../../docs/_manual-database-backup.md)). After a restore from
-one, the erasure is carried out again.
+The web keeps a copy of everybody's name, roles and state, past members included, which follows the
+roster; it never gets an address or a date.
+
+The backups of both databases hold the record until they are pruned, two years after they were made
+([docs/\_manual-database-backup.md](../../../docs/_manual-database-backup.md)). After a restore of
+Publikace's from one, the erasure is carried out again.

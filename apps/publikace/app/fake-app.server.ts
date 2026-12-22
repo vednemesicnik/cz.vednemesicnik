@@ -102,9 +102,14 @@ function button(path: string, label: string, fields: Record<string, string> = {}
 }
 
 export async function createFakeApp(environment: Environment): Promise<FakeApp> {
-  /* Portál's fake signs its question of what waits with the same secret. */
+  /* Portál's fake signs its question of what waits with the same secret, and a local web may sign
+     its question of the roster with it. */
   let app = await createTestApp({
-    environment: { SOURCE_SECRET_PORTAL: FAKE_ENVELOPE_SECRET, ...environment },
+    environment: {
+      SOURCE_SECRET_PORTAL: FAKE_ENVELOPE_SECRET,
+      SOURCE_SECRET_WEB: FAKE_ENVELOPE_SECRET,
+      ...environment,
+    },
   })
   let issues = createIssueStore(app.database)
   let links = createLinkStore(app.database)

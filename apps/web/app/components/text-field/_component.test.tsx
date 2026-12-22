@@ -140,4 +140,23 @@ describe('TextField', () => {
       screen.getByRole('textbox', { description: 'Bez roku.' }),
     ).toBeTruthy()
   })
+
+  test('a read-only input keeps its label and hint and is not required', () => {
+    render(
+      <TextField id={'name'}>
+        <TextFieldLabel>Jméno</TextFieldLabel>
+        <TextFieldControl readOnly value={'Jana Nová'} />
+        <TextFieldHint>Mění se jinde.</TextFieldHint>
+      </TextField>,
+    )
+
+    const input = screen.getByRole('textbox', {
+      description: 'Mění se jinde.',
+      name: 'Jméno',
+    })
+
+    expect(input.hasAttribute('readonly')).toBe(true)
+    expect(input.hasAttribute('disabled')).toBe(false)
+    expect(input.hasAttribute('required')).toBe(false)
+  })
 })

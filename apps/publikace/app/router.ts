@@ -22,6 +22,7 @@ import createPrintHandoffController from './actions/api/print-handoff/controller
 import createArtworkRepliesController from './actions/api/artwork-replies/controller.ts'
 import createPortalWaitingController from './actions/api/portal/controller.ts'
 import createProofreadingDigestController from './actions/api/proofreading-digest/controller.ts'
+import createWebController from './actions/api/web/controller.ts'
 import createArtworksController from './actions/links/artworks/controller.tsx'
 import createLinksController from './actions/links/controller.tsx'
 import createReviewController from './actions/review/controller.tsx'
@@ -49,6 +50,7 @@ import {
   registrySpreadsheetId,
   scriptJobAccount,
   scriptTokenAudiences,
+  webCallers,
 } from './auth/environment.server.ts'
 import { firstSegments, outsideSegments } from '@vednemesicnik/server-kit/middleware/path-scope.ts'
 import type { GroupAnswers } from '@vednemesicnik/server-kit/sign-in/group-answers.server.ts'
@@ -612,6 +614,14 @@ export function createAppRouter(dependencies: AppDependencies) {
       issues: issueStore,
       now,
       origin: articleSetup.origin,
+    }),
+  )
+  router.map(
+    routes.api.web,
+    createWebController({
+      callers: webCallers(dependencies.environment),
+      now,
+      roster: createRosterStore(dependencies.database),
     }),
   )
   router.map(

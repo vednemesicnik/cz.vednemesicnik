@@ -8,6 +8,35 @@
   }
 }
 
+.lines {
+  @layer route {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-inline-size: 0;
+  }
+}
+
+.nameLine {
+  @layer route {
+    display: flex;
+    gap: 10px;
+    min-inline-size: 0;
+  }
+}
+
+/* The place in the newsroom under the name: it wraps, never shortened (28a). */
+.newsroom {
+  @layer route {
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-regular);
+    line-height: 1.4;
+    color: var(--text-secondary);
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+
 .link {
   @layer route {
     min-inline-size: 0;

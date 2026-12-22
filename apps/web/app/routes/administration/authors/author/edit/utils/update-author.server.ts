@@ -6,7 +6,7 @@ import { throwDbError } from '~/utils/throw-db-error.server'
 
 type Options = {
   authorId: string
-  name: string
+  name?: string
   bio?: string
   roleId: string
   loadedRoleId: string
@@ -30,7 +30,10 @@ type Result =
  * role only while the stored one is still the role the form was loaded with
  * (lj22mnbm, log 0041). The loaded role is a version, never a permission
  * target: the caller has checked the permission against the stored author.
+ * A name sent for a person on the newsroom's roster is left out: the roster
+ * owns it, also when the author was tied to it after the form was opened.
  *
+ * @param options.name - The new name; left out, the stored one stays.
  * @param options.loadedRoleId - The role the form was loaded with.
  * @returns `saved` without a role change, `role-changed` with the roles for
  *   the audit log, or `role-conflict` with the stored role when it changed
@@ -47,12 +50,15 @@ export const updateAuthor = async ({
   try {
     return await prisma.$transaction(async (transaction) => {
       const stored = await transaction.author.findUniqueOrThrow({
-        select: { role: { select: { id: true, name: true } } },
+        select: {
+          role: { select: { id: true, name: true } },
+          rosterId: true,
+        },
         where: { id: authorId },
       })
 
       await transaction.author.update({
-        data: { bio: bio ?? null, name },
+        data: { bio: bio ?? null, ...(stored.rosterId === null && { name }) },
         where: { id: authorId },
       })
 

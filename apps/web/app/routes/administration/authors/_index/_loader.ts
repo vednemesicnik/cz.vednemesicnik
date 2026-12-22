@@ -3,6 +3,7 @@ import { data, redirect } from 'react-router'
 import {
   ACCOUNT_OPTIONS,
   AUTHOR_ROLE_OPTIONS,
+  NEWSROOM_OPTIONS,
 } from '~/utils/admin-filter-options'
 import {
   buildStaleFilterRedirect,
@@ -25,6 +26,9 @@ import { nameCollator } from '~/utils/name-collator'
 import { getUserPermissionContext } from '~/utils/permissions/user/context/get-user-permission-context.server'
 import { resolveDefaultFilter } from '~/utils/resolve-default-filter.server'
 
+import { AUTHOR_NEWSROOM_SELECT } from '../utils/author-newsroom-select'
+import { getAuthorNewsroom } from '../utils/get-author-newsroom'
+import { getNewsroomWhere } from '../utils/get-newsroom-where'
 import type { Route } from './+types/route'
 import { SORT_KEYS, type SortKey } from './sort'
 
@@ -111,6 +115,7 @@ export const loader = async ({ request, url }: Route.LoaderArgs) => {
   // equal filters give equal URLs (22d).
   const staleFilterRedirect = buildStaleFilterRedirect(url, {
     account: ACCOUNT_OPTIONS,
+    newsroom: NEWSROOM_OPTIONS,
     role: AUTHOR_ROLE_OPTIONS,
   })
 
@@ -134,6 +139,9 @@ export const loader = async ({ request, url }: Route.LoaderArgs) => {
       ...(filters.role === undefined
         ? []
         : [{ role: { name: { in: filters.role } } }]),
+      ...(filters.newsroom === undefined
+        ? []
+        : [getNewsroomWhere(filters.newsroom)]),
       // Both values together are everyone, as no value is (28a).
       ...(filters.account?.length === 1
         ? [
@@ -185,6 +193,7 @@ export const loader = async ({ request, url }: Route.LoaderArgs) => {
     prisma.author.findMany({
       select: {
         ...AUTHOR_REFERENCES_SELECT,
+        ...AUTHOR_NEWSROOM_SELECT,
         id: true,
         name: true,
         role: {
@@ -243,9 +252,10 @@ export const loader = async ({ request, url }: Route.LoaderArgs) => {
 
   // Compute permissions for each author
   // targetUserId is the user who owns this author profile (or undefined for external authors)
-  const authors = rawAuthors.map(({ _count, user, ...author }) => {
+  const authors = rawAuthors.map((author) => {
+    const { user } = author
     const targetUserId = user?.id
-    const deleteBlock = getAuthorDeleteBlock({ _count, user }, context.userId)
+    const deleteBlock = getAuthorDeleteBlock(author, context.userId)
     const mayDelete = context.can({
       action: 'delete',
       entity: 'author',
@@ -253,7 +263,6 @@ export const loader = async ({ request, url }: Route.LoaderArgs) => {
     }).hasPermission
 
     return {
-      ...author,
       canCreateUser: user === null && canCreateUser,
       // Smazat… confirms a deletable author and explains a blocked one (28g);
       // only a deletable author can be selected for the bulk delete (28a).
@@ -268,12 +277,16 @@ export const loader = async ({ request, url }: Route.LoaderArgs) => {
       }).hasPermission,
       deleteBlock,
       email: user?.email ?? null,
+      id: author.id,
       image: createImageSources('user-image', user?.image),
-      isAssociation: isAssociationAuthor({ user }),
+      isAssociation: isAssociationAuthor(author),
       // The signed-in person's own author, marked „vy“ (28a).
       isOwn: user?.id === context.userId,
       mayDelete,
+      name: author.name,
+      newsroom: getAuthorNewsroom(author)?.summary ?? null,
       publishedCount: publishedCountById.get(author.id) ?? 0,
+      role: author.role,
     }
   })
 

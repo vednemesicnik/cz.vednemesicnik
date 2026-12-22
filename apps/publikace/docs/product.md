@@ -220,6 +220,8 @@ again.
 - **Nobody leaves the roster by leaving the newsroom.** Whoever stops is marked as outside it and
   stays, so that a return changes one state (`16h`). The roster gives nobody access to the app and
   sends nothing: signing in is decided in Přístup alone.
+- **The web's authors follow the roster.** The web takes over the names, the roles and who is in the
+  newsroom within an hour, and nobody corrects them there. An address never goes with them.
 - **The import only adds.** It brings in the people the roster does not have, never changes one it
   has, and names every row it could not carry over whole (`16k`). A row is somebody already there when
   the name and an address match, or the name alone where neither has an address. One that shares only

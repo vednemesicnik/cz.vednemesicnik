@@ -93,6 +93,11 @@ const schema = z
     // believed (log 0058). Optional locally, required in production (see the
     // superRefine below).
     [ENV_KEYS.CLOUDFLARE_ORIGIN_SECRET]: z.string().optional(),
+    // Publikace, whose newsroom roster the authors follow: its base URL and the
+    // secret it knows the web by. Optional everywhere — absent → no sync, and the
+    // authors stay as they are.
+    [ENV_KEYS.ROSTER_SOURCE_URL]: z.string().optional(),
+    [ENV_KEYS.ROSTER_SOURCE_SECRET]: z.string().optional(),
     // Sentry ingest DSN (public key). Optional — absent → SDK stays inert. Read on
     // the server by instrument.server.ts and exposed to the client via getEnv below.
     [ENV_KEYS.SENTRY_DSN]: z.string().optional(),

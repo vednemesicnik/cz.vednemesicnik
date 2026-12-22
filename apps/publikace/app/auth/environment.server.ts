@@ -5,6 +5,8 @@ import {
   requiredVariable as required,
 } from '@vednemesicnik/server-kit/environment.ts'
 import { accountEmail, accountTokenKey } from '@vednemesicnik/server-kit/app-account/environment.ts'
+import { envelopeSecret } from '@vednemesicnik/server-kit/envelope-secret.ts'
+import type { EnvelopeCaller } from '@vednemesicnik/server-kit/signed-envelope.server.ts'
 import { appOrigin as signInOrigin } from '@vednemesicnik/server-kit/sign-in/environment.ts'
 
 import type { TokenAudiences } from './identity-token.server.ts'
@@ -36,6 +38,15 @@ export {
  */
 
 export { type Environment, isProduction }
+
+/**
+ * The magazine's web, the one app that may read the roster, by `SOURCE_SECRET_WEB`; none while it
+ * is unset, which turns the path off. A secret shorter than 32 characters refuses the deployment.
+ */
+export function webCallers(environment: Environment): EnvelopeCaller[] {
+  let secret = envelopeSecret(environment, 'SOURCE_SECRET_WEB')
+  return secret === null ? [] : [{ name: 'web', secret }]
+}
 
 /** Where the app is reached; `http://localhost:44100` outside production without `APP_ORIGIN`. */
 export function appOrigin(environment: Environment): string {

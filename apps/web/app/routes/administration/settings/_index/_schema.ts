@@ -25,6 +25,13 @@ export const profileSchema = z.object({
     }),
 })
 
+/**
+ * The profile of a person on the newsroom's roster: the form shows the name
+ * without sending it, so a name these rules would refuse never stops the bio
+ * from being saved (design 29b).
+ */
+export const lockedNameProfileSchema = profileSchema.partial({ name: true })
+
 export const colorSchemeSchema = z.object({
   [COLOR_SCHEME_CONFIG.fieldName]: z.enum(ColorScheme),
 })
