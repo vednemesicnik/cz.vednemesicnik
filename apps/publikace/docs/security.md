@@ -237,15 +237,16 @@ that needs a session belongs behind a guard instead.
 
 ## Personal data
 
-| Data                                                                       | Whose                               | Why it is kept                                                               | Kept until                                                 |
-| -------------------------------------------------------------------------- | ----------------------------------- | ---------------------------------------------------------------------------- | ---------------------------------------------------------- |
-| Names and addresses of authors                                             | outside the newsroom                | the welcome e-mail, the clauses, the record of who agreed                    | not decided (`S-10`)                                       |
-| Names and addresses of providers, author and source of each artwork        | outside the newsroom                | the licence and its consent                                                  | not decided (`S-10`)                                       |
-| Reply texts and answers                                                    | both sides of the conversation      | the decision in _Ke kontrole_                                                | not decided; the proof itself is the archived conversation |
-| Editors' names on steps                                                    | the newsroom                        | who verified a consent, took or marked a text                                | not decided                                                |
-| Name and address of who started a job by hand (`job_starts`)               | the newsroom                        | _Spustit teď_: the history names who started a run                           | not decided                                                |
-| The roster: name, addresses, roles, since when, in or outside the newsroom | the newsroom, past members included | who works with the newsroom, in what role, and a return without a new record | the person asks for erasure                                |
-| Sessions                                                                   | the newsroom                        | sign-in                                                                      | deleted after they expire                                  |
+| Data                                                                       | Whose                               | Why it is kept                                                               | Kept until                                                   |
+| -------------------------------------------------------------------------- | ----------------------------------- | ---------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| Names and addresses of authors                                             | outside the newsroom                | the welcome e-mail, the clauses, the record of who agreed                    | not decided (`S-10`)                                         |
+| Names and addresses of providers, author and source of each artwork        | outside the newsroom                | the licence and its consent                                                  | not decided (`S-10`)                                         |
+| Reply texts and answers                                                    | both sides of the conversation      | the decision in _Ke kontrole_                                                | not decided; the proof itself is the archived conversation   |
+| Editors' names on steps                                                    | the newsroom                        | who verified a consent, took or marked a text                                | not decided                                                  |
+| Name and address of who changed a person on the roster last                | the newsroom                        | _Poslední změna_ in the person's dialog                                      | the next change, or the editor's own erasure from the roster |
+| Name and address of who started a job by hand (`job_starts`)               | the newsroom                        | _Spustit teď_: the history names who started a run                           | not decided                                                  |
+| The roster: name, addresses, roles, since when, in or outside the newsroom | the newsroom, past members included | who works with the newsroom, in what role, and a return without a new record | the person asks for erasure                                  |
+| Sessions                                                                   | the newsroom                        | sign-in                                                                      | deleted after they expire                                    |
 
 Until a retention period is decided, nothing personal is deleted except expired sessions and a
 person taken off the roster on their request.
@@ -256,11 +257,13 @@ person taken off the roster on their request.
    bring them back.
 2. _Odebrat ze soupisky…_ in the person's „⋯“ on `/newsroom` (`16i`). It deletes the record with its
    addresses and roles at once, and empties the name and address of who changed a record last wherever
-   it was this person. `roster_removals` keeps only the ID the record had and when it went, so
+   the name is this person's or the address one of theirs. An account with another name and address
+   than the roster has is not recognised. `roster_removals` keeps only the ID the record had and when it went, so
    that an erasure can be told from a row lost by accident. The database is opened with
    `isErasingDeleted`, so the deleted rows are overwritten in its file, which is then written anew
    (`eraseDeletedRows`). When another process holds the file, a `[database]` line in the log says that
-   copies SQLite moved between pages may stay until the next erasure.
+   copies SQLite moved between pages may stay until the app starts next, which writes the file anew
+   again.
 3. Decide about what stands elsewhere, since the roster does not reach it: the names under articles
    and artworks here, an editor's name on their steps and in Přístup, and the person's author and
    account on the web.

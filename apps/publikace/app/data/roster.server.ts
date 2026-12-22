@@ -170,16 +170,22 @@ export function createRosterStore(database: Database): RosterStore {
     remove(id, at) {
       return oneAtATime(database, async () => {
         let isRemoved = await database.transaction(async (transaction) => {
+          let person = await transaction.find(rosterPeople, id)
+          if (person === null) return false
           let emails = await transaction.findMany(rosterEmails, { where: { person_id: id } })
           /* The addresses and the roles go with the row, by the tables' own `ON DELETE CASCADE`. */
-          let { affectedRows } = await transaction.deleteMany(rosterPeople, { where: { id } })
-          if (affectedRows === 0) return false
-          /* An editor who is erased is not kept as the last one who changed somebody else either. */
-          for (let { email } of emails) {
+          await transaction.deleteMany(rosterPeople, { where: { id } })
+          /* An editor who is erased is not kept as the last one who changed somebody else either.
+             The account they signed in with need not be on the roster, so the name counts too. */
+          let marks = [
+            { changed_by_name: person.name },
+            ...emails.map(({ email }) => ({ changed_by_email: email })),
+          ]
+          for (let where of marks) {
             await transaction.updateMany(
               rosterPeople,
               { changed_by_email: null, changed_by_name: null },
-              { where: { changed_by_email: email } },
+              { where },
             )
           }
           await transaction.create(rosterRemovals, { id, removed_at: stamp(at) })

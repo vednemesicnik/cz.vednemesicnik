@@ -1,3 +1,6 @@
+import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import type { Database } from 'remix/data-table'
 import { sql } from 'remix/data-table'
 
@@ -7,6 +10,7 @@ import { describe, it } from 'remix/test'
 import type { CheckedPerson } from '../domain/public/roster-form.ts'
 import type { SheetRow } from '../domain/public/roster-sheets.ts'
 import { createTestApp } from '../test-app.server.ts'
+import { migrateDatabase, openDatabase } from './database.server.ts'
 import { createRosterStore, type RosterStore } from './roster.server.ts'
 import { rosterEmails, rosterPersonRoles, rosterRemovals } from './schema.generated.ts'
 
@@ -203,6 +207,36 @@ describe('an erased person', () => {
       assert.equal((await store.find(byEditor.id))?.changedBy, null)
       assert.deepEqual((await store.find(byOther))?.changedBy, MARIE)
     }))
+
+  it('is recognised by the name when they signed in with an address the roster has not', () =>
+    withStore(async (store) => {
+      let changed = await added(store, person())
+      let editor = await added(
+        store,
+        person({ emails: ['m@external.test'], name: 'Marie Horáková' }),
+      )
+      await store.remove(editor, at(3))
+      assert.equal((await store.find(changed))?.changedBy, null)
+    }))
+
+  it('is gone from the database file', async () => {
+    let directory = await mkdtemp(join(tmpdir(), 'publikace-roster-'))
+    let path = join(directory, 'publikace.sqlite')
+    let { close, database } = openDatabase(path)
+    try {
+      await migrateDatabase(database)
+      let store = createRosterStore(database)
+      let id = await added(store, person({ emails: ['smazana@external.test'] }))
+      await store.remove(id, at(2))
+      for (let file of await readdir(directory)) {
+        let bytes = await readFile(join(directory, file))
+        assert.equal(bytes.includes('smazana@external.test'), false, file)
+      }
+    } finally {
+      await close()
+      await rm(directory, { recursive: true })
+    }
+  })
 })
 
 describe('an import of the sheet', () => {
