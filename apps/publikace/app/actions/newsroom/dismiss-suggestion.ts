@@ -14,7 +14,7 @@ import { editorAction } from '../issues/editor-action.ts'
 import { notFound } from '../issues/not-found.ts'
 import { formText } from '../issues/page-context.ts'
 import { listHref, listViewOf, withView } from './list-address.ts'
-import { sessionOf } from './page-context.ts'
+import { backToList, sessionOf } from './page-context.ts'
 import {
   backWithoutSuggestion,
   contributionIdOf,
@@ -41,10 +41,12 @@ export const dismissSuggestionAction = editorAction(routes.newsroom.dismiss, asy
 
   let undone = parseStamp(context.url.searchParams.get('undo'))
   if (undone !== null) {
-    let isBack = await suggestions.restore({ at, undone })
-    if (isBack) flashToast(context, SUGGESTION_BACK_TOAST)
-    else flashToast(context, SUGGESTION_GONE_TOAST, 'error')
-    return back()
+    if (await suggestions.restore({ at, undone })) {
+      flashToast(context, SUGGESTION_BACK_TOAST)
+      return back()
+    }
+    flashToast(context, SUGGESTION_GONE_TOAST, 'error')
+    return backToList(context, null)
   }
 
   let sentKinds = context.get(FormData).getAll(SUGGESTION_KIND_FIELD)
@@ -60,7 +62,7 @@ export const dismissSuggestionAction = editorAction(routes.newsroom.dismiss, asy
   if (outcome.kind === 'already') {
     /* Somebody else did it first, and _Vrátit_ would undo their step. */
     flashToast(context, toast)
-    return back()
+    return backToList(context, null)
   }
   let contributionId = outcome.suggestion.id
   flashSettled(sessionOf(context), { at, id: contributionId })

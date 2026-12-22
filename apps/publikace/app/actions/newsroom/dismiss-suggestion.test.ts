@@ -12,6 +12,8 @@ import {
 } from './suggestion-test-setting.ts'
 
 const ANNA = { email: 'anna.vesela@external.test', name: 'Anna Veselá' }
+/** Where the focus goes when no card stays to hold it. */
+const FOCUSED_HEADING = /<h1 [^>]*autofocus/
 const FIELDS = { email: ANNA.email, kind: 'article' }
 
 describe('POST /newsroom/suggestions/:id/dismiss', () => {
@@ -47,7 +49,9 @@ describe('POST /newsroom/suggestions/:id/dismiss', () => {
       let person = { emails: [ANNA.email], joinedOn: null, name: ANNA.name, roleIds: [] }
       await store.confirm({ at: now(), by, email: ANNA.email, person })
       await browser.post(undo, {}, SUGGESTED_LIST)
-      assert.match(await suggestedPage(browser), /Návrh už tu není\./)
+      let gone = await suggestedPage(browser)
+      assert.match(gone, /Návrh už tu není\./)
+      assert.match(gone, FOCUSED_HEADING)
     }))
 
   it('offers no undo of what somebody else dismissed first', () =>
@@ -60,6 +64,7 @@ describe('POST /newsroom/suggestions/:id/dismiss', () => {
       let html = await suggestedPage(browser)
       assert.match(html, /Návrh je vyřazený\./)
       assert.doesNotMatch(html, /undo=/)
+      assert.match(html, FOCUSED_HEADING)
     }))
 
   it('is an editor-in-chief’s only', () =>

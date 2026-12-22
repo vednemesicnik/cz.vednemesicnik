@@ -26,6 +26,16 @@ const WAITLINE_CLIP = {
 } as const
 
 /**
+ * For a card that went with the button just pressed: a form that keeps its focus over the page
+ * change (`data-rmx-reset-focus`) turns `autofocus` off with it, so what the page marked is focused
+ * here.
+ */
+function focusWhatThePageMarked(): void {
+  if (document.activeElement !== document.body) return
+  document.querySelector<HTMLElement>('[autofocus]')?.focus()
+}
+
+/**
  * The submit of a decision on a card of a queue, _Je to souhlas_ or _Vrátit_ in _Ke kontrole_
  * (`13b`), _Vyřadit návrh_ among the proposals for the roster (`16r`). Only the card changes, so
  * after a moment its form waits with the system's line along the card's top edge, and the window
@@ -38,14 +48,23 @@ const WAITLINE_CLIP = {
 export const QueueCardSubmit = clientEntry(
   import.meta.url,
   function QueueCardSubmit(handle: Handle<QueueCardSubmitProps>) {
+    let isSent = false
     let isWaiting = false
     let timer: ReturnType<typeof setTimeout> | undefined
     let form: HTMLFormElement | null = null
-    handle.signal.addEventListener('abort', () => clearTimeout(timer), { once: true })
+    handle.signal.addEventListener(
+      'abort',
+      () => {
+        clearTimeout(timer)
+        if (isSent) queueMicrotask(focusWhatThePageMarked)
+      },
+      { once: true },
+    )
 
     watchOwnWaitEnd(handle, {
       end: () => {
         clearTimeout(timer)
+        isSent = false
         if (!isWaiting) return
         isWaiting = false
         handle.update()
@@ -75,6 +94,7 @@ export const QueueCardSubmit = clientEntry(
                   /* A repeated click the page change's wait dropped: the count runs from the
                      first one (`32a`). */
                   if (event.defaultPrevented) return
+                  isSent = true
                   clearTimeout(timer)
                   timer = setTimeout(() => {
                     isWaiting = true

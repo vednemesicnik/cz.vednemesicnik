@@ -60,15 +60,17 @@ async function assignDialog(
 ): Promise<NewsroomDialog> {
   let view = listViewOf(context)
   let { email, id, namesakes } = suggestion
-  /* A search the editor emptied lists everybody; only the first opening looks for a surname. */
-  let find = readQuery(context.url.searchParams.get(FIND_PARAM) ?? firstSearch(suggestion))
+  /* Only the first opening looks for a surname and chooses the only namesake: a search the editor
+     emptied lists everybody, and a later one leaves the choice to them. */
+  let sentFind = context.url.searchParams.get(FIND_PARAM)
+  let find = readQuery(sentFind ?? firstSearch(suggestion))
   let found = findPeople(await rosterOf(context).listPeople(), suggestion, find)
   let action = new URL(withView(routes.newsroom.assign.href({ id }), view), context.url)
   action.searchParams.set(FIND_PARAM, find)
   return {
     action: `${action.pathname}${action.search}`,
     cancelHref: listHref(view),
-    chosenId: !isMissing && namesakes.length === 1 ? namesakes[0]!.id : null,
+    chosenId: sentFind === null && !isMissing && namesakes.length === 1 ? namesakes[0]!.id : null,
     email,
     find,
     isMissing,

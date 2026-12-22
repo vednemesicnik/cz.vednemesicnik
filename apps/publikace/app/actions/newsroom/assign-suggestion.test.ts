@@ -83,10 +83,12 @@ describe('/newsroom/suggestions/:id/assign', () => {
       let eva = (await roster.listPeople()).find(({ name }) => name === 'Eva Adamová')!
       let html = await suggestedPage(browser, `${path}?find=eva`)
       assert.ok(html.includes(`<label data-radio-row="" data-rmx-key="${eva.id}"`))
-      assert.equal(
-        choicesOf(html).some((input) => /\schecked\b/.test(input)),
-        false,
-      )
+      for (let listed of [html, await suggestedPage(browser, `${path}?find=`)]) {
+        assert.equal(
+          choicesOf(listed).some((input) => /\schecked\b/.test(input)),
+          false,
+        )
+      }
     }))
 
   it('asks for a person when none was chosen and keeps the search', () =>
