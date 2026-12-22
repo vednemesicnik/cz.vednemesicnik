@@ -16,13 +16,12 @@ import {
   EMPTY_ARTICLE_NAME_MESSAGE,
   EMPTY_AUTHOR_EMAIL_MESSAGE,
   EMPTY_AUTHOR_NAME_MESSAGE,
-  INVALID_EMAIL_MESSAGE,
   joinNames,
   lacksConsent,
   LONG_ARTICLE_NAME_MESSAGE,
-  MISSING_AT_MESSAGE,
   summaryTitle,
 } from './article.ts'
+import { INVALID_EMAIL_MESSAGE, MISSING_AT_MESSAGE } from './public/email-address.ts'
 
 /** Clauses of one final version, by state; the rest are none. */
 function clauses(counts: Partial<Record<ClauseState, number>>): ClauseCounts {

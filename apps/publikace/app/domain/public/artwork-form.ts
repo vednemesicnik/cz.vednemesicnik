@@ -8,6 +8,7 @@
  */
 
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
+import { emailShapeMessage } from './email-address.ts'
 
 export const MAX_ARTWORKS = 20
 export const MAX_FILE_MEGABYTES = 15
@@ -132,20 +133,12 @@ export const EMPTY_PROVIDER_NAME_MESSAGE = tied`Vyplňte jméno a příjmení.`
 export const LONG_PROVIDER_NAME_MESSAGE = 'Zkraťte jméno na nejvýš 200 znaků.'
 /* Not yet through the copywriter: the article's sentence names the author. */
 export const EMPTY_PROVIDER_EMAIL_MESSAGE = 'Vyplňte e-mail.'
-export const MISSING_AT_MESSAGE = 'Doplňte do e-mailové adresy zavináč.'
-export const INVALID_EMAIL_MESSAGE = 'Zadejte e-mail ve tvaru jan.novak@external.test.'
 /* A request without a single uploaded artwork cannot come from the page, which keeps _Odeslat
    díla_ until one has uploaded; not yet through the copywriter. */
 export const NO_ARTWORKS_MESSAGE = 'Vyberte aspoň jedno dílo.'
 
-/** The script's own shape check: the Mailer refuses what this lets through anyway. */
-const EMAIL_SHAPE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-
 function emailMessage(email: string): string | null {
-  if (email === '') return EMPTY_PROVIDER_EMAIL_MESSAGE
-  if (!email.includes('@')) return MISSING_AT_MESSAGE
-  if (!EMAIL_SHAPE.test(email) || email.length > 254) return INVALID_EMAIL_MESSAGE
-  return null
+  return email === '' ? EMPTY_PROVIDER_EMAIL_MESSAGE : emailShapeMessage(email)
 }
 
 /** One card as the form sent it: the uploaded file's ID and its two optional fields. */

@@ -5,7 +5,7 @@
  */
 
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
-import { INVALID_EMAIL_MESSAGE, MISSING_AT_MESSAGE } from './article-form.ts'
+import { emailShapeMessage } from './email-address.ts'
 
 /** The web keeps an author's name to the same length. */
 export const MAX_PERSON_NAME_LENGTH = 100
@@ -71,15 +71,6 @@ export function personFieldLabel(key: PersonFieldKey, emailCount: number): strin
   return emailLabel(Number(key.slice('email-'.length)), emailCount)
 }
 
-const EMAIL_SHAPE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-
-/** The message of an address that cannot be kept, `null` for one that can. */
-export function rosterEmailMessage(email: string): string | null {
-  if (!email.includes('@')) return MISSING_AT_MESSAGE
-  if (!EMAIL_SHAPE.test(email) || email.length > 254) return INVALID_EMAIL_MESSAGE
-  return null
-}
-
 /* `Date` rather than `Temporal`, which the browsers the app supports do not all have. */
 function isDay(value: string): boolean {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false
@@ -112,7 +103,7 @@ export function checkPerson(input: PersonInput, today: string): PersonCheck {
     let number = index + 1
     let first = numbers.get(email)
     let message =
-      rosterEmailMessage(email) ?? (first === undefined ? null : repeatedEmailMessage(first))
+      emailShapeMessage(email) ?? (first === undefined ? null : repeatedEmailMessage(first))
     if (message !== null) errors.push({ key: `email-${number}`, message })
     else numbers.set(email, number)
   })
