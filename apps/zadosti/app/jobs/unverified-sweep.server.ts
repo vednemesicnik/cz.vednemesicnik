@@ -22,7 +22,8 @@ const KEPT_FOR = Temporal.Duration.from({ hours: 24 })
  * Answers how many of each went.
  *
  * It erases what was deleted from the file every time, whatever this run deleted: the nightly
- * deletion leaves that to it, and so does a decision that found the file in use.
+ * deletion leaves that to it, and so does a decision that found the file in use. When it cannot, it
+ * throws, so the job reports it.
  */
 export async function sweepUnverified(
   database: Database,
@@ -35,7 +36,8 @@ export async function sweepUnverified(
     outcomes: await requests.sweepOutcomes(at.subtract(OUTCOME_KEPT_FOR)),
     requests: await requests.sweepUnverified(before),
   }
-  await oneAtATime(database, () => eraseDeletedRows(database))
+  let isErased = await oneAtATime(database, () => eraseDeletedRows(database))
+  if (!isErased) throw new Error('Deleted rows may still be in the database file')
   return deleted
 }
 

@@ -87,21 +87,30 @@ export function oneAtATime<T>(database: Database, run: () => Promise<T>): Promis
  * rows between pages, so the file is written anew and the write-ahead log emptied into it. The
  * rowids stay as they were, since every table has a key of its own (`docs/migrations.md`).
  *
- * The rows are deleted already, so a file in use is logged rather than thrown, and an app that
- * promises the deletion calls this again on a schedule.
+ * The rows are deleted already, so a failure is logged rather than thrown. An app that promises the
+ * deletion calls this again on a schedule, and reports there that something is still left.
  *
  * @returns Whether nothing is left.
  */
 export async function eraseDeletedRows(database: Database): Promise<boolean> {
+  let isErased = true
   try {
     await database.exec(sql`VACUUM`)
-    let result = await database.exec(sql`PRAGMA wal_checkpoint(TRUNCATE)`)
-    if (result.rows?.[0]?.['busy'] !== 1) return true
-    console.warn('[database] deleted rows are not erased yet: the write-ahead log is in use')
   } catch (error) {
-    console.warn('[database] deleted rows are not erased yet:', error)
+    console.warn('[database] the file could not be written anew:', error)
+    isErased = false
   }
-  return false
+  try {
+    let result = await database.exec(sql`PRAGMA wal_checkpoint(TRUNCATE)`)
+    if (result.rows?.[0]?.['busy'] === 1) {
+      console.warn('[database] the write-ahead log is in use and was not emptied')
+      isErased = false
+    }
+  } catch (error) {
+    console.warn('[database] the write-ahead log was not emptied:', error)
+    isErased = false
+  }
+  return isErased
 }
 
 /**
