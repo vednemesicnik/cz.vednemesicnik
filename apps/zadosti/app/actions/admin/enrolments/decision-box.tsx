@@ -25,7 +25,7 @@ const stackedStyle = css({ [PHONE]: { alignItems: 'flex-start', flexDirection: '
 /**
  * What a waiting enrolment is decided by (`22b`), or finished once its acceptance is unconfirmed
  * (`22k`). A dialog that asks the roster first is opened by a form of its own rather than a link,
- * so its button can say what the ten seconds are for; it only reads, so it is a `GET`.
+ * so its button can say what the ten seconds are for; it decides nothing, so it is a `GET`.
  */
 export function DecisionBox(handle: Handle<{ isUnconfirmed: boolean; requestId: string }>) {
   return () => {

@@ -126,6 +126,17 @@ describe('the enrolments', () => {
     assert.deepEqual(await enrolments.listByState('declined'), [])
   })
 
+  it('clears only the attempt it was asked about, never a newer one', async () => {
+    let id = await waiting('Kovar')
+    let isUnconfirmed = async () => (await enrolments.listByState('waiting'))[0]?.isUnconfirmed
+    let newer = AT.add({ hours: 1 })
+    await enrolments.noteAttempt(id, newer)
+    await enrolments.clearAttempt(id, AT)
+    assert.equal(await isUnconfirmed(), true)
+    await enrolments.clearAttempt(id, newer)
+    assert.equal(await isUnconfirmed(), false)
+  })
+
   it('lets no name change while the acceptance is unconfirmed, and keeps the one before', async () => {
     let id = await waiting('Kovar')
     let name = { firstName: 'Jan', lastName: 'Kovář', proposedAddress: null }
