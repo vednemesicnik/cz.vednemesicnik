@@ -5,12 +5,20 @@ import { CODE_ATTEMPTS, CODE_LIFETIME } from '../domain/code.ts'
 import { normalizeEmail } from '../domain/email.ts'
 import type { Donation } from '../domain/donation-form.ts'
 import type { AccountRole } from '../domain/request-form.ts'
+import { ENROLMENT_KIND } from '../domain/request-kinds.ts'
 import { type DecidedState, requestStateOf, type RequestState } from '../domain/request-state.ts'
+import type { Acceptance } from '../domain/roster.ts'
 import { optionalInstant, stamp } from '../domain/time.ts'
 import { oneAtATime } from '@vednemesicnik/server-kit/database.server.ts'
 import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 import { readRow, readTableRows } from '@vednemesicnik/server-kit/row-reader.server.ts'
 import { createDonation } from './donations.server.ts'
+import {
+  createEnrolment,
+  type Enrolment,
+  hasUnconfirmedAttempt,
+  storeAcceptance,
+} from './enrolments.server.ts'
 import {
   codes,
   type CodesRow,
@@ -63,6 +71,8 @@ export type NewUnverifiedRequest = {
   contactEmail: string
   /** What a request of the kind `donation` holds beside the common fields. */
   donation?: Donation
+  /** What a request of the kind `enrolment` holds beside the common fields. */
+  enrolment?: Enrolment
   /** `null` with `lastName` for a request that names no person. */
   firstName: string | null
   /** The hash of the form's one-time key, `null` for a form sent without one. */
@@ -118,16 +128,19 @@ export type Verification =
   | { outcome: 'stale' }
 
 /**
- * What an administrator decides about a waiting request (`20d`, `20e`). Marking done carries no
- * address: the app does not know the one created in the Admin console (#1222).
+ * What is decided about a waiting request (`20d`, `20e`, `22d`–`22f`). An account marked done
+ * carries no address: the app does not know the one created in the Admin console (#1222). An
+ * enrolment marked done is accepted, with what the roster answered.
  */
-export type DecisionInput = { kind: 'done' } | { kind: 'declined'; reason: string }
+export type DecisionInput =
+  | { acceptance?: Acceptance; kind: 'done' }
+  | { kind: 'declined'; reason: string }
 
 /**
  * How a request ended (`20n`, `20o`): what the applicant was told, by whom and when, and when
  * the mail service took the e-mail saying so (`null` until it did, `20p`).
  */
-export type Decision = DecisionInput & {
+export type Decision = ({ kind: 'done' } | { kind: 'declined'; reason: string }) & {
   at: Temporal.Instant
   by: string | null
   mailedAt: Temporal.Instant | null
@@ -178,7 +191,15 @@ export type RequestEvent =
       administrator: string | null
       at: Temporal.Instant
       id: string
-      kind: 'corrected' | DecidedState
+      kind: 'unconfirmed' | DecidedState
+    }
+  | {
+      administrator: string | null
+      at: Temporal.Instant
+      id: string
+      kind: 'corrected'
+      /** The name an enrolment had before; `null` for another kind. */
+      previousName: string | null
     }
   | { at: Temporal.Instant; id: string; kind: 'mail_failed'; mail: FailedMail }
 
@@ -188,6 +209,8 @@ export type NameCorrection =
   | { outcome: 'unchanged' }
   /** The request was done or declined in the meantime: the name stays. */
   | { outcome: 'decided' }
+  /** The roster may already have the person under this name (`22k`): the name stays. */
+  | { outcome: 'unconfirmed' }
   /** No verified request has the id. */
   | { outcome: 'gone' }
 
@@ -212,7 +235,8 @@ export type RequestStore = {
   ): Promise<{ codeId: string; requestId: string } | null>
   /**
    * Corrects an applicant's typo in the name while the request waits, with its proposed address
-   * computed again, and writes who did it into the history, in one transaction.
+   * computed again, and writes who did it into the history, for an enrolment with the name it had,
+   * in one transaction.
    */
   correctName(
     id: string,
@@ -224,8 +248,8 @@ export type RequestStore = {
   countByState(kind: string): Promise<Record<Exclude<RequestState, 'unverified'>, number>>
   currentCode(requestId: string): Promise<CurrentCode | null>
   /**
-   * Marks a waiting request done, or declined with the reason, and writes who did it into the
-   * history, in one transaction. A decision is never changed.
+   * Marks a waiting request done, or declined with the reason, stores an enrolment's acceptance
+   * and writes who did it into the history, in one transaction. A decision is never changed.
    */
   decide(
     id: string,
@@ -360,8 +384,9 @@ function eventOf(row: RequestEventsRow, administrator: string | null): RequestEv
   let { id, kind } = row
   let at = Temporal.Instant.from(row.at)
   /* The table's `CHECK` gives every `mail_failed`, and nothing else, its `mail`. */
-  return kind === 'mail_failed'
-    ? { at, id, kind, mail: row.mail! }
+  if (kind === 'mail_failed') return { at, id, kind, mail: row.mail! }
+  return kind === 'corrected'
+    ? { administrator, at, id, kind, previousName: row.previous_name }
     : { administrator, at, id, kind }
 }
 
@@ -461,6 +486,9 @@ export function createRequestStore(database: Database): RequestStore {
           if (request.donation !== undefined) {
             await createDonation(transaction, requestId, request.donation)
           }
+          if (request.enrolment !== undefined) {
+            await createEnrolment(transaction, requestId, request.enrolment)
+          }
           let codeId = await createCode(transaction, requestId, request.codeHash, at)
           return { codeId, requestId }
         }),
@@ -479,6 +507,7 @@ export function createRequestStore(database: Database): RequestStore {
           if (row.first_name === name.firstName && row.last_name === name.lastName) {
             return { outcome: 'unchanged' }
           }
+          if (await hasUnconfirmedAttempt(transaction, id)) return { outcome: 'unconfirmed' }
           await transaction.update(requests, id, {
             first_name: name.firstName,
             last_name: name.lastName,
@@ -489,6 +518,8 @@ export function createRequestStore(database: Database): RequestStore {
             id: newRowId(),
             kind: 'corrected',
             person_id: personId,
+            previous_name:
+              row.kind === ENROLMENT_KIND.id ? `${row.first_name} ${row.last_name}` : null,
             request_id: id,
           })
           return { outcome: 'corrected' }
@@ -574,6 +605,9 @@ export function createRequestStore(database: Database): RequestStore {
           if (affectedRows === 0) {
             let row = await transaction.find(requests, id)
             return { outcome: row === null || row.verified_at === null ? 'gone' : 'decided' }
+          }
+          if (decision.kind === 'done' && decision.acceptance !== undefined) {
+            await storeAcceptance(transaction, id, decision.acceptance)
           }
           await transaction.create(requestEvents, {
             at: stamp(at),

@@ -1,5 +1,5 @@
 import { ignoreErrors, type ReportError } from '@vednemesicnik/server-kit/report.ts'
-import { signEnvelope } from '@vednemesicnik/server-kit/signed-envelope.server.ts'
+import { callSigned } from '@vednemesicnik/server-kit/signed-call.server.ts'
 
 /*
  * Whether a request for an account waits in Žádosti (`architecture.md` § Žádosti, the account app): its
@@ -18,6 +18,9 @@ export type AskRequestStatus = (email: string) => Promise<RequestStatus>
 
 /** How long a page waits for Žádosti before it is drawn without the answer. */
 export const STATUS_TIMEOUT_MS = 500
+
+/* The longest answer read; the contract's own is under a hundred bytes. */
+const ANSWER_BYTE_LIMIT = 4096
 
 /** How long nobody asks after a failure, so a dead Žádosti does not slow every page. */
 export const STATUS_PAUSE = Temporal.Duration.from({ seconds: 60 })
@@ -84,33 +87,31 @@ export function createRequestStatus({
   return async (email) => {
     if (isPaused()) return { kind: 'unavailable' }
 
-    let timestamp = Math.floor(now().epochMilliseconds / 1000)
-    let response: Response
-    let text: string
-    try {
-      response = await send(`${origin}/api/v1/requests/status`, {
-        body: JSON.stringify(signEnvelope(secret, JSON.stringify({ email }), timestamp)),
-        headers: { 'Content-Type': 'application/json' },
-        method: 'POST',
-        redirect: 'error',
-        signal: AbortSignal.timeout(timeoutMs),
-      })
-      text = await response.text()
-    } catch {
+    let outcome = await callSigned({
+      answerByteLimit: ANSWER_BYTE_LIMIT,
+      at: now(),
+      fetch: send,
+      payload: { email },
+      secret,
+      timeoutMs,
+      url: `${origin}/api/v1/requests/status`,
+    })
+    if (outcome.kind === 'unanswered') {
       return failed('Žádosti did not answer the request status', false)
     }
-    if (!response.ok) {
+    if (outcome.kind === 'refused') {
       return failed(
-        `Žádosti answered the request status with HTTP ${response.status}`,
-        response.status < 500,
+        `Žádosti answered the request status with HTTP ${outcome.status}`,
+        outcome.status < 500,
       )
     }
 
     let body: unknown = null
     try {
-      body = JSON.parse(text)
+      if (outcome.kind === 'answered') body = JSON.parse(outcome.text)
     } catch {
-      /* Not JSON is outside the contract like any other body `readAnswer` does not know. */
+      /* Not JSON is outside the contract, as too long an answer or any other body `readAnswer`
+         does not know. */
     }
     return (
       readAnswer(body) ?? failed('Žádosti answered the request status outside its contract', true)

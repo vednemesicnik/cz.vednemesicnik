@@ -8,8 +8,10 @@ import {
   FAKE_ACCOUNT_GROUP,
   FAKE_ACCOUNTS,
   FAKE_DONATION_GROUP,
+  FAKE_ENROLMENT_GROUP,
   FAKE_GROUPS,
 } from './fake-people.ts'
+import type { FakeRoster, FakeRosterMode } from './roster/fake-roster.server.ts'
 import { routes } from './routes.ts'
 
 /* The page of controls the fake app has under `/_fake`: a switch for each fake the app calls. */
@@ -20,6 +22,19 @@ export const MODES: readonly { key: FakeMembershipMode; label: string }[] = [
   { key: 'answers', label: 'Answers as its groups say' },
   { key: 'unavailable', label: 'Does not answer (unavailable)' },
   { key: 'unknown-group', label: 'Knows no group (none in allowedGroups)' },
+]
+
+/** The fake roster's modes, and Publikace's own fake asked over HTTP. */
+export type RosterKey = FakeRosterMode | 'publikace'
+
+export const ROSTER_MODES: readonly { key: RosterKey; label: string }[] = [
+  { key: 'answers', label: 'Answers and writes' },
+  { key: 'changed', label: 'Says the roster has changed' },
+  { key: 'refused', label: 'Refuses an acceptance' },
+  { key: 'silent', label: 'Answers nothing' },
+  { key: 'silent-before-write', label: 'Loses an acceptance before writing it' },
+  { key: 'silent-after-write', label: 'Writes an acceptance and loses the answer' },
+  { key: 'publikace', label: 'Asks the running fake Publikace' },
 ]
 
 export type AnswerKey = keyof typeof FAKE_ACCOUNTS | 'fail'
@@ -34,6 +49,10 @@ export const ANSWERS: readonly { key: AnswerKey; label: string }[] = [
     key: 'donationDecider',
     label: `${FAKE_ACCOUNTS.donationDecider.email} (in ${FAKE_DONATION_GROUP}, not an administrator)`,
   },
+  {
+    key: 'enrolmentDecider',
+    label: `${FAKE_ACCOUNTS.enrolmentDecider.email} (in ${FAKE_ENROLMENT_GROUP}, not an administrator)`,
+  },
   { key: 'member', label: `${FAKE_ACCOUNTS.member.email} (on the domain, in no group)` },
   { key: 'personal', label: `${FAKE_ACCOUNTS.personal.email} (not on the domain)` },
   { key: 'fail', label: 'Google fails (the return does not finish)' },
@@ -46,6 +65,8 @@ export function controlsPage(
   current: AnswerKey,
   googleSession: (typeof FAKE_GOOGLE_SESSIONS)[number]['key'],
   mode: FakeMembershipMode,
+  rosterKey: RosterKey,
+  roster: FakeRoster,
   mailer: FakeMailer,
   lastStatus: StatusCall | null,
   lastSeed: string | null,
@@ -82,6 +103,23 @@ export function controlsPage(
           <button type="submit" ${key === googleSession ? html`disabled` : ''}>${label}</button>
           ${key === googleSession ? html`<strong>← now</strong>` : ''}
         </form>
+      </li>`,
+  )
+  let rosterModes = ROSTER_MODES.map(
+    ({ key, label }) =>
+      html`<li>
+        <form method="post" action="${CONTROLS_PATH}/roster">
+          <input type="hidden" name="mode" value="${key}" />
+          <button type="submit" ${key === rosterKey ? html`disabled` : ''}>${label}</button>
+          ${key === rosterKey ? html`<strong>← now</strong>` : ''}
+        </form>
+      </li>`,
+  )
+  let onRoster = roster.people.map(
+    ({ emails, isInNewsroom, name, roles }) =>
+      html`<li>
+        ${name} (${isInNewsroom ? 'in the newsroom' : 'outside'}; ${roles.join(', ') || 'no role'}):
+        <code>${emails.join(', ')}</code>
       </li>`,
   )
   let sent = mailer.sent
@@ -144,7 +182,9 @@ export function controlsPage(
           <code>${routes.form.account.index.href()}</code>, then the code from the e-mail. Each
           comes from another applicant and another IP address, so no limit stops the next one. The
           donors' are a person, a sole trader and a company in turn, at
-          <code>${routes.form.donation.index.href()}</code>.
+          <code>${routes.form.donation.index.href()}</code>; an enrolment to the newsroom is sent at
+          <code>${routes.form.enrolment.index.href()}</code>. Those two forms answer 404 until
+          Settings give their kind a group.
         </p>
         <form method="post" action="${CONTROLS_PATH}/request">
           <button type="submit">Seed a waiting request</button>
@@ -152,7 +192,26 @@ export function controlsPage(
         <form method="post" action="${CONTROLS_PATH}/donation">
           <button type="submit">Seed a waiting donation request</button>
         </form>
+        <form method="post" action="${CONTROLS_PATH}/enrolment">
+          <button type="submit">Seed a waiting enrolment</button>
+        </form>
         ${lastSeed === null ? html`` : html`<p>${lastSeed}</p>`}
+      </section>
+      <section>
+        <h2>The newsroom's roster</h2>
+        <p>
+          Publikace's roster an accepted enrolment is written to. The first seeded enrolment meets
+          nobody there, the second somebody who left and the third two people to choose from.
+        </p>
+        <ul>
+          ${rosterModes}
+        </ul>
+        <form method="post" action="${CONTROLS_PATH}/roster/erase">
+          <button type="submit">Erase everybody accepted</button>
+        </form>
+        <ul>
+          ${onRoster}
+        </ul>
       </section>
       <section>
         <h2>Mail service</h2>
@@ -215,7 +274,8 @@ export function controlsPage(
           <a href="${routes.form.account.index.href()}?from=schuzky"
             >The applicant's page from Schůzky</a
           >
-          · <a href="${routes.form.donation.index.href()}">The donor's page</a>
+          · <a href="${routes.form.donation.index.href()}">The donor's page</a> ·
+          <a href="${routes.form.enrolment.index.href()}">The enrolment's page</a>
         </p>
       </section>
     `,

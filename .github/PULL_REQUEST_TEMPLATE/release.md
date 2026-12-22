@@ -25,10 +25,11 @@
 
 ## Deploy expectation
 
-<!-- Does this release include a Prisma migration (apps/web/prisma/migrations/**)?
+<!-- Does this release include a migration of any application's database
+     (apps/web/prisma/migrations/** or apps/<app>/db/migrations/**)?
      - No migration  → the `Pre-migration database backup` step is SKIPPED.
      - Has migration → the backup step RUNS; call it out here. -->
-No Prisma migration in this release, so the `Pre-migration database backup` step
+No database migration in this release, so the `Pre-migration database backup` step
 should be **skipped**.
 
 ## Merge method

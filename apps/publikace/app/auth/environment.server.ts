@@ -40,12 +40,22 @@ export {
 export { type Environment, isProduction }
 
 /**
- * The magazine's web, the one app that may read the roster, by `SOURCE_SECRET_WEB`; none while it
+ * The magazine's web, the one app that may read the whole roster, by `SOURCE_SECRET_WEB`; none while it
  * is unset, which turns the path off. A secret shorter than 32 characters refuses the deployment.
  */
 export function webCallers(environment: Environment): EnvelopeCaller[] {
   let secret = envelopeSecret(environment, 'SOURCE_SECRET_WEB')
   return secret === null ? [] : [{ name: 'web', secret }]
+}
+
+/**
+ * Žádosti, the one app that may write to the roster, an accepted enrolment and nothing else, by
+ * `SOURCE_SECRET_ZADOSTI`; none while it is unset, which turns the paths off. A secret shorter than
+ * 32 characters refuses the deployment.
+ */
+export function zadostiCallers(environment: Environment): EnvelopeCaller[] {
+  let secret = envelopeSecret(environment, 'SOURCE_SECRET_ZADOSTI')
+  return secret === null ? [] : [{ name: 'zadosti', secret }]
 }
 
 /** Where the app is reached; `http://localhost:44100` outside production without `APP_ORIGIN`. */

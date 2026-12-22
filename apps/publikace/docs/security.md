@@ -6,21 +6,22 @@ The findings of the review that are not fixed yet are in
 
 ## What is worth protecting
 
-| Asset                                                                                                              | Why it matters                                                                                              | Where it lives                                                                                                                                   |
-| ------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Refresh token of `publikace.app@`                                                                                  | full `drive` scope: it reads, writes and bins everything on _Publikace_ and in the account's own _Můj disk_ | `drive_account`, AES-256-GCM under `DRIVE_TOKEN_KEY`; the access token made from it is kept in memory only, until five minutes before it expires |
-| `DRIVE_TOKEN_KEY`, `SESSION_SECRET`, `GOOGLE_CLIENT_SECRET`, `GAS_MAIL_SEND_SECRET`, `GAS_GROUP_MEMBERSHIP_SECRET` | decrypt the token, forge a session, send mail as `publikace@`, ask about group membership                   | `.env` locally, `fly secrets` as `PUBLIKACE_<name>` in production; never in the repository                                                       |
-| Sessions                                                                                                           | each one is a signed-in editor-in-chief or proofreader                                                      | `sessions` table; cookie with a signed id                                                                                                        |
-| The access list and the proofreaders' address                                                                      | decide who signs in and who is an administrator                                                             | `access_accounts`, `access_groups`, `proofreaders`                                                                                               |
-| Link keys                                                                                                          | each one creates articles, uploads files and starts e-mails from `publikace@`                               | `links.key`                                                                                                                                      |
-| Personal data: names and addresses of authors and providers, reply texts, editors' names                           | people outside the newsroom, under GDPR                                                                     | the database, every Evidence, the licence PDFs, Gmail                                                                                            |
-| The newsroom roster: names, addresses, roles and who is outside the newsroom                                       | people of the newsroom, past ones included, under GDPR                                                      | `roster_people`, `roster_emails`, `roster_person_roles`, `roster_dismissals`                                                                     |
-| Proof of consent                                                                                                   | the legal record of a licence                                                                               | the archived Gmail conversation in `Licence`; the licence PDF and its SHA-256 quoted in the request                                              |
-| The API                                                                                                            | its claims return authors' addresses, its reports set consent states                                        | `/api/v1/*`                                                                                                                                      |
-| The mail budget                                                                                                    | the Gmail quota of `publikace@`, which the jobs and the answers need too                                    | `public_mail_log`, `PUBLIC_MAIL_PER_DAY`                                                                                                         |
-| `GAS_<JOB>_SECRET`, one per job                                                                                    | start that job once, as `publikace.app@` (_Spustit teď_)                                                    | `.env` and `fly secrets` as above; the same value in that project's Script Properties                                                            |
-| `SOURCE_SECRET_PORTAL`                                                                                             | ask whether an address is an editor-in-chief or a proofreader and what waits for them                       | `.env` and `fly secrets` as above; the same value as Portál's `SOURCE_SECRET_PUBLIKACE`                                                          |
-| `SOURCE_SECRET_WEB`                                                                                                | read who is on the roster, in which roles and who is outside the newsroom, without an address               | `.env` and `fly secrets` as above; the same value as the web's `ROSTER_SOURCE_SECRET`                                                            |
+| Asset                                                                                                              | Why it matters                                                                                                                                                                                  | Where it lives                                                                                                                                   |
+| ------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Refresh token of `publikace.app@`                                                                                  | full `drive` scope: it reads, writes and bins everything on _Publikace_ and in the account's own _Můj disk_                                                                                     | `drive_account`, AES-256-GCM under `DRIVE_TOKEN_KEY`; the access token made from it is kept in memory only, until five minutes before it expires |
+| `DRIVE_TOKEN_KEY`, `SESSION_SECRET`, `GOOGLE_CLIENT_SECRET`, `GAS_MAIL_SEND_SECRET`, `GAS_GROUP_MEMBERSHIP_SECRET` | decrypt the token, forge a session, send mail as `publikace@`, ask about group membership                                                                                                       | `.env` locally, `fly secrets` as `PUBLIKACE_<name>` in production; never in the repository                                                       |
+| Sessions                                                                                                           | each one is a signed-in editor-in-chief or proofreader                                                                                                                                          | `sessions` table; cookie with a signed id                                                                                                        |
+| The access list and the proofreaders' address                                                                      | decide who signs in and who is an administrator                                                                                                                                                 | `access_accounts`, `access_groups`, `proofreaders`                                                                                               |
+| Link keys                                                                                                          | each one creates articles, uploads files and starts e-mails from `publikace@`                                                                                                                   | `links.key`                                                                                                                                      |
+| Personal data: names and addresses of authors and providers, reply texts, editors' names                           | people outside the newsroom, under GDPR                                                                                                                                                         | the database, every Evidence, the licence PDFs, Gmail                                                                                            |
+| The newsroom roster: names, addresses, roles and who is outside the newsroom                                       | people of the newsroom, past ones included, under GDPR                                                                                                                                          | `roster_people`, `roster_emails`, `roster_person_roles`, `roster_enrolments`, `roster_dismissals`                                                |
+| Proof of consent                                                                                                   | the legal record of a licence                                                                                                                                                                   | the archived Gmail conversation in `Licence`; the licence PDF and its SHA-256 quoted in the request                                              |
+| The API                                                                                                            | its claims return authors' addresses, its reports set consent states                                                                                                                            | `/api/v1/*`                                                                                                                                      |
+| The mail budget                                                                                                    | the Gmail quota of `publikace@`, which the jobs and the answers need too                                                                                                                        | `public_mail_log`, `PUBLIC_MAIL_PER_DAY`                                                                                                         |
+| `GAS_<JOB>_SECRET`, one per job                                                                                    | start that job once, as `publikace.app@` (_Spustit teď_)                                                                                                                                        | `.env` and `fly secrets` as above; the same value in that project's Script Properties                                                            |
+| `SOURCE_SECRET_PORTAL`                                                                                             | ask whether an address is an editor-in-chief or a proofreader and what waits for them                                                                                                           | `.env` and `fly secrets` as above; the same value as Portál's `SOURCE_SECRET_PUBLIKACE`                                                          |
+| `SOURCE_SECRET_WEB`                                                                                                | read who is on the roster, in which roles and who is outside the newsroom, without an address                                                                                                   | `.env` and `fly secrets` as above; the same value as the web's `ROSTER_SOURCE_SECRET`                                                            |
+| `SOURCE_SECRET_ZADOSTI`                                                                                            | add a person, a role or an address to the roster and return somebody to the newsroom, which puts the name on the web; read the record of anybody whose name or address the caller already knows | `.env` and `fly secrets` as above; the same value as Žádosti's `ROSTER_SOURCE_SECRET`                                                            |
 
 ## Trust boundaries
 
@@ -36,6 +37,7 @@ flowchart TB
     APP["Publikace<br/>createPublikace(environment)"]
     WEB["The magazine's web"]
     PORTAL["Portál"]
+    ZADOSTI["Žádosti"]
     DB[("SQLite<br/>on the volume")]
   end
   SENTRY["Sentry"]
@@ -52,6 +54,7 @@ flowchart TB
   JOBS -- "Google ID token" --> HOST
   PORTAL -- "HMAC envelope<br/>SOURCE_SECRET_PORTAL" --> HOST
   WEB -- "HMAC envelope<br/>SOURCE_SECRET_WEB" --> HOST
+  ZADOSTI -- "HMAC envelope<br/>SOURCE_SECRET_ZADOSTI" --> HOST
   HOST -- "publikace.vednemesicnik.cz" --> APP
   HOST --> WEB
   HOST -. "errors, scrubbed" .-> SENTRY
@@ -149,7 +152,7 @@ and it is why a link is never put where it would be read by more people than it 
 
 The `csrf` middleware checks `Origin` against `APP_ORIGIN` and a token kept in the session. For
 `/l/…` and `/api/…`, `skipWithoutSession()` removes the session, the sign-in and CSRF together. A
-page there is protected by its key, by the job's token, or by the signed envelope of Portál or the web, instead. A page under `/l/` or `/api/`
+page there is protected by its key, by the job's token, or by the signed envelope of Portál, the web or Žádosti, instead. A page under `/l/` or `/api/`
 that needs a session belongs behind a guard instead.
 
 ### The API
@@ -165,7 +168,7 @@ that needs a session belongs behind a guard instead.
 - **A job claims before it acts and reports with the run's key.** What a claim returns is leased
   for 10 minutes. A report for an unknown or closed run gets 409. A sent clause is never turned
   back into a failed one.
-- **Portál and the web call without a token.** `/api/v1/portal/waiting` is proved by an envelope:
+- **Portál, the web and Žádosti call without a token.** `/api/v1/portal/waiting` is proved by an envelope:
   HMAC-SHA256 under `SOURCE_SECRET_PORTAL` over the timestamp and the payload, refused more than
   five minutes off, and a body over 4 KiB is refused unread, a form's included: the form parser
   never runs on `/api/`, nor on `/%61pi/`, which the router reads as the same path. Without the secret the path answers 404. It answers counts, times and links only, never a title, a name or a reply, and the log
@@ -182,6 +185,19 @@ that needs a session belongs behind a guard instead.
   holds that no address is in it; the log names counts only. A holder of the secret learns the names,
   the roles, the IDs and who is outside the newsroom, the last of which the web shows to its
   administration alone.
+- **Žádosti writes to the roster, and only ever adds.** `/api/v1/zadosti/enrolment/…` is proved by the
+  same envelope under `SOURCE_SECRET_ZADOSTI`, reads a body of at most 16 KiB, answers `no-store` at most
+  240 times an hour for both calls together and is 404 without the secret. An acceptance adds a person,
+  a role or an address, or returns somebody to the newsroom. It never takes anything from anybody,
+  never renames them, and is written once for each enrolment. It does more than add a new entry, because
+  whoever enrols may have been in the newsroom before, and a second record would be the mistake; the
+  editor-in-chief in Žádosti says which of the two it is. The lookup answers only those who have the
+  name or the address asked about, with their addresses and days, by which the editor tells them apart.
+  Of an enrolment written before, both calls say when its person was erased since, or Žádosti would
+  finish the acceptance of somebody who asked to be forgotten.
+  Publikace takes Žádosti's word for who accepted (`acceptedBy`), as it does for the decision. A holder
+  of the secret could put a made-up name on the web's page of the newsroom, which an editor-in-chief
+  sees in _Redakce_ and takes back there; the log names the outcome only.
 
 ### Outbound calls
 
@@ -216,8 +232,8 @@ that needs a session belongs behind a guard instead.
 - **Production never falls back.** `createPublikace` refuses to start without the domain, the
   origin, the OAuth client, the secrets, the Drive account, the folders, the Mailer, the
   membership service and the job account. It also refuses to start when nobody could ever change
-  the access list, or when `SOURCE_SECRET_PORTAL` or `SOURCE_SECRET_WEB` is set shorter than 32
-  characters.
+  the access list, or when `SOURCE_SECRET_PORTAL`, `SOURCE_SECRET_WEB` or
+  `SOURCE_SECRET_ZADOSTI` is set shorter than 32 characters.
 - **The host never starts it outside production on Fly.** It hands Publikace its own `NODE_ENV`,
   never a `PUBLIKACE_NODE_ENV`, and refuses to start it when the machine is on Fly and that value
   is not `production` (`server/app-environment.ts`). Any other host that forgets it gets
@@ -274,7 +290,9 @@ addresses held back as proposals after their twelve months, and a person taken o
    addresses and roles at once, and empties the name and address of who changed a record last wherever
    the name is this person's or the address one of theirs. An account with another name and address
    than the roster has is not recognised. `roster_removals` keeps only the ID the record had and when it went, so
-   that an erasure can be told from a row lost by accident. An address of theirs that stands at
+   that an erasure can be told from a row lost by accident. What an enrolment accepted in Žádosti wrote
+   (`roster_enrolments`) stays without the person, only the enrolment's ID, the time, the outcome and
+   the roles, so that the acceptance sent again does not bring them back. An address of theirs that stands at
    an article or artworks of the last twelve months is marked in `roster_dismissals`, or the app
    would propose the erased person at once. So is another address that such a contribution carries
    under the same name, whatever the case and the diacritics, unless somebody else on the roster has

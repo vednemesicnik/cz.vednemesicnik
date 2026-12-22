@@ -34,6 +34,9 @@ export type CodeState =
 /** Where the step's forms and _Opravit údaje_ lead, by the kind's own routes. */
 export type CodePaths = { code: string; index: string; resend: string; verify: string }
 
+/** What the button that sends the code says, and while it waits. */
+export type CodeSubmitWords = { label: string; pendingLabel: string }
+
 export type CodePageProps = {
   email: string
   /** What happened to the last e-mail: a new code went out, or the mail service refused it. */
@@ -42,6 +45,7 @@ export type CodePageProps = {
   /** Why _Poslat nový kód_ sent nothing. */
   resendRefusal: FormRefusal | null
   state: CodeState
+  submitWords?: CodeSubmitWords
 }
 
 const linksStyle = css({
@@ -56,6 +60,11 @@ const formStyle = css({ display: 'flex', flexDirection: 'column', gap: '16px' })
 
 /* The card waits as one (`10g`): its two forms and _Opravit údaje_. The scope draws no box. */
 const scopeStyle = css({ display: 'contents' })
+
+const REQUEST_WORDS: CodeSubmitWords = {
+  label: 'Odeslat žádost',
+  pendingLabel: tied`Odesílá se žádost…`,
+}
 
 const SENDING_CODE = tied`Odesílá se kód…`
 
@@ -77,7 +86,7 @@ function attemptsLeft(remaining: number) {
  */
 export function CodePage(handle: Handle<CodePageProps>) {
   return () => {
-    let { email, notice, paths, resendRefusal, state } = handle.props
+    let { email, notice, paths, resendRefusal, state, submitWords = REQUEST_WORDS } = handle.props
     let isSpent = state.kind === 'spent'
     let error = state.kind === 'wrong' ? attemptsLeft(state.remaining) : null
 
@@ -153,8 +162,8 @@ export function CodePage(handle: Handle<CodePageProps>) {
                     />
                   </Field>
                   <PendingSubmit
-                    label="Odeslat žádost"
-                    pendingLabel={tied`Odesílá se žádost…`}
+                    label={submitWords.label}
+                    pendingLabel={submitWords.pendingLabel}
                     size="full-width"
                   />
                 </form>

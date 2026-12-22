@@ -11,6 +11,7 @@ import {
 } from '@vednemesicnik/server-kit/sign-in/fake-google.server.ts'
 import { createFakeMembership } from '@vednemesicnik/server-kit/sign-in/fake-group-membership.server.ts'
 import { DONATION_FORM_STAMP_PURPOSE } from './domain/donation-form.ts'
+import { ENROLMENT_FORM_STAMP_PURPOSE } from './domain/enrolment-form.ts'
 import { FORM_STAMP_PURPOSE } from './domain/request-form.ts'
 import { type Environment, sessionSecrets } from './environment.server.ts'
 import {
@@ -19,10 +20,22 @@ import {
   CONTROLS_PATH,
   controlsPage,
   MODES,
+  ROSTER_MODES,
+  type RosterKey,
   type StatusCall,
 } from './fake-controls-page.ts'
 import { FAKE_DONORS } from './fake-donors.ts'
-import { APPLICANTS, FAKE_ACCOUNTS, FAKE_DOMAIN, FAKE_GROUPS } from './fake-people.ts'
+import {
+  APPLICANTS,
+  ENROLLEES,
+  FAKE_ACCOUNTS,
+  FAKE_DOMAIN,
+  FAKE_GROUPS,
+  FAKE_ROSTER,
+} from './fake-people.ts'
+import { now } from './domain/time.ts'
+import { createFakeRoster } from './roster/fake-roster.server.ts'
+import { createRoster } from './roster/roster.server.ts'
 import { routes } from './routes.ts'
 import { createZadosti, type Zadosti } from './zadosti.server.ts'
 
@@ -30,7 +43,8 @@ import { createZadosti, type Zadosti } from './zadosti.server.ts'
  * The app on a `:memory:` database, for trying the pages in a browser (`pnpm app:fake`), with a
  * page of controls under `/_fake` that exists only here: `createAppRouter()` knows nothing of it,
  * and nothing in this file is reachable from `createZadosti`. Each fake of what the app calls has its
- * switches on this page: the Google sign-in and the mail service. A fake caller of the status API
+ * switches on this page: the Google sign-in, the membership script, the mail service and the
+ * newsroom's roster. A fake caller of the status API
  * asks it as Schůzky would.
  */
 
@@ -39,6 +53,9 @@ import { createZadosti, type Zadosti } from './zadosti.server.ts'
  * controls sign with it to ask as Schůzky would.
  */
 export const FAKE_STATUS_SECRET = 'fake-schuzky-status-secret-not-for-production'
+
+/* Where Publikace's fake listens, whose roster an accepted enrolment is written to. */
+const FAKE_ROSTER_URL = 'http://127.0.0.1:44110'
 
 export type FakeApp = {
   /** The controls and the app's first pages, as absolute addresses. */
@@ -68,18 +85,35 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
   let google = createFakeGoogle(answerOf(current))
   let mailer = createFakeMailer()
   let membership = createFakeMembership(FAKE_GROUPS)
+  let fakeRoster = createFakeRoster(FAKE_ROSTER)
+  let publikace = createRoster({
+    now,
+    source: { origin: FAKE_ROSTER_URL, secret: FAKE_ENVELOPE_SECRET, url: FAKE_ROSTER_URL },
+  })
+  let rosterKey: RosterKey = 'answers'
+  let asked = () => (rosterKey === 'publikace' ? publikace : fakeRoster.roster)
   let app: Zadosti = await createZadosti(
     {
       AUTHORIZED_DOMAIN: FAKE_DOMAIN,
       ADMIN_EMAIL: FAKE_ACCOUNTS.administrator.email,
       ...environment,
       DATABASE_PATH: ':memory:',
+      ROSTER_SOURCE_SECRET: FAKE_ENVELOPE_SECRET,
+      ROSTER_SOURCE_URL: FAKE_ROSTER_URL,
       /* Portál's fake signs its question of what waits with the fakes' shared secret, so a
          running Portál fake can ask this one. */
       SOURCE_SECRET_PORTAL: FAKE_ENVELOPE_SECRET,
       STATUS_SECRET_SCHUZKY: FAKE_STATUS_SECRET,
     },
-    { fakeGoogle: google, mailer: mailer.send, membership: membership.check },
+    {
+      fakeGoogle: google,
+      mailer: mailer.send,
+      membership: membership.check,
+      roster: {
+        accept: (question) => asked().accept(question),
+        lookUp: (question) => asked().lookUp(question),
+      },
+    },
   )
   let origin = environment.APP_ORIGIN ?? 'http://127.0.0.1'
   let seeds = 0
@@ -103,13 +137,18 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
     })
   }
 
+  function seedEnrolment(): Promise<string> {
+    let { email, ...fields } = ENROLLEES[seeds % ENROLLEES.length] ?? ENROLLEES[0]!
+    return seed(routes.form.enrolment, ENROLMENT_FORM_STAMP_PURPOSE, email, fields)
+  }
+
   /**
    * Sends a form and the code it mailed, as its visitor's browser does; says how it ended.
    *
    * @param name What the address is before its `@`; past the first few it takes a number.
    */
   async function seed(
-    form: typeof routes.form.account | typeof routes.form.donation,
+    form: (typeof routes.form)[keyof typeof routes.form],
     stampPurpose: string,
     name: string,
     fields: Record<string, string | readonly string[]>,
@@ -177,6 +216,8 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
           current,
           googleSession instanceof Error ? 'login_required' : googleSession,
           membership.mode,
+          rosterKey,
+          fakeRoster,
           mailer,
           lastStatus,
           lastSeed,
@@ -189,12 +230,28 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
         membership.setMode(found.key)
         return new Response(null, { headers: { Location: CONTROLS_PATH }, status: 303 })
       }
+      if (pathname === `${CONTROLS_PATH}/roster` && request.method === 'POST') {
+        let chosen = (await request.formData()).get('mode')
+        let found = ROSTER_MODES.find((each) => each.key === chosen)
+        if (found === undefined) return new Response('Unknown mode', { status: 400 })
+        rosterKey = found.key
+        if (found.key !== 'publikace') fakeRoster.setMode(found.key)
+        return new Response(null, { headers: { Location: CONTROLS_PATH }, status: 303 })
+      }
+      if (pathname === `${CONTROLS_PATH}/roster/erase` && request.method === 'POST') {
+        fakeRoster.eraseAccepted()
+        return new Response(null, { headers: { Location: CONTROLS_PATH }, status: 303 })
+      }
       if (pathname === `${CONTROLS_PATH}/request` && request.method === 'POST') {
         lastSeed = await seedRequest()
         return new Response(null, { headers: { Location: CONTROLS_PATH }, status: 303 })
       }
       if (pathname === `${CONTROLS_PATH}/donation` && request.method === 'POST') {
         lastSeed = await seedDonation()
+        return new Response(null, { headers: { Location: CONTROLS_PATH }, status: 303 })
+      }
+      if (pathname === `${CONTROLS_PATH}/enrolment` && request.method === 'POST') {
+        lastSeed = await seedEnrolment()
         return new Response(null, { headers: { Location: CONTROLS_PATH }, status: 303 })
       }
       if (pathname === `${CONTROLS_PATH}/status` && request.method === 'POST') {

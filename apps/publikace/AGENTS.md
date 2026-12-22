@@ -61,7 +61,8 @@ the job itself, which reads each Doc's new comments, replies and suggestions and
 one digest (cz.vednemesicnik.publikace#186); and the newsroom's roster at `/newsroom`, which the
 editors-in-chief keep and an administrator fills from the sheet's two lists (#1652), and which
 proposes whoever sent an article or artworks and is not on it (#1590), or is outside the newsroom
-and sent something after they left (#1680).
+and sent something after they left (#1680), and which takes the enrolments accepted in Žádosti
+through `/api/v1/zadosti/enrolment/…` (#1686).
 The app runs on `publikace.vednemesicnik.cz`, and the background jobs still read the sheets,
 except the artwork reply check, the article approvals, the print folder, the comment digest and the proofreaders' digest, which go
 through the app's API and whose runs
@@ -514,9 +515,10 @@ and `expect(…).toEqual(…)` and an object given to `throws` or `rejects` stay
 
 **The API is public, so every call proves who made it.** A call from a script carries a Google
 ID token, checked for its signature, its audience and the e-mail of `publikace.app@`; Portál's
-question of what waits (`/api/v1/portal/waiting`) and the web's of who is on the roster
-(`/api/v1/web/roster`) carry an envelope signed with `SOURCE_SECRET_PORTAL` and `SOURCE_SECRET_WEB`
-instead. A call from the app to a script's `doPost` or to the Mailer is signed
+question of what waits (`/api/v1/portal/waiting`), the web's of who is on the roster
+(`/api/v1/web/roster`) and Žádosti's enrolments (`/api/v1/zadosti/enrolment/…`, which write to the
+roster) carry an envelope signed with `SOURCE_SECRET_PORTAL`, `SOURCE_SECRET_WEB` and
+`SOURCE_SECRET_ZADOSTI` instead. A call from the app to a script's `doPost` or to the Mailer is signed
 with a secret that lives only in the Script Properties of a standalone project.
 
 ## Data rules

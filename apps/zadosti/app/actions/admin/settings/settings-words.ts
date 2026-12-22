@@ -1,6 +1,6 @@
 import { keepOneLetterWords, tied } from '@vednemesicnik/ui/public/typography.ts'
 
-import { canHaveNoGroup, type RequestKind } from '../../../domain/request-kinds.ts'
+import { canHaveNoGroup, ENROLMENT_KIND, type RequestKind } from '../../../domain/request-kinds.ts'
 
 /** `20f`: who decides what, said before the list of kinds. */
 export const KINDS_LEAD = tied`Přístup ke každému druhu žádostí mají jen členové příslušné skupiny Google. Výjimkou jsou žádosti o účet, ke kterým má vždy přístup i správce.`
@@ -34,6 +34,7 @@ export function unknownGroupNote(kind: RequestKind, group: string): string {
 
 /** `20w`: the dialog's title. */
 export function groupDialogTitle(kind: RequestKind): string {
+  if (kind.id === ENROLMENT_KIND.id) return tied`Skupina pro přihlášky do redakce`
   return tied`Skupina pro žádosti o ${kind.queueObject}`
 }
 

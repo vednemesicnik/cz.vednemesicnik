@@ -29,8 +29,17 @@ export function pragueDate(instant: Temporal.Instant): string {
 
 /** `23. 11. 2026`, as the screens write a date; a month is never a word (copy-context § Formáty). */
 export function calendarDate(instant: Temporal.Instant): string {
-  let date = instant.toZonedDateTimeISO(TIME_ZONE)
-  return `${date.day}. ${date.month}. ${date.year}`
+  return calendarDay(instant.toZonedDateTimeISO(TIME_ZONE).toPlainDate())
+}
+
+/** The same for a day that came as one, such as the roster's. */
+export function calendarDay({ day, month, year }: Temporal.PlainDate): string {
+  return `${day}. ${month}. ${year}`
+}
+
+/** `22. 12. 2026 ve 14:05`, a moment within a sentence. */
+export function calendarMoment(instant: Temporal.Instant): string {
+  return `${calendarDate(instant)} ${atTime(instant)}`
 }
 
 /** `30. 11. 2026, 21:14`, a history's time (`20l`). */

@@ -88,7 +88,12 @@ on it are [Publikace](../../apps/publikace/AGENTS.md), [Žádosti](../../apps/za
 - **`signed-envelope.server.ts`** — `signEnvelope()`, how an app signs a call to an Apps Script
   web app or another app's server: HMAC-SHA256 over `${timestamp}.${payload}`, which
   `Toolkit.readSignedRequest` checks in a script and `verifyEnvelope(body, callers, at)` on an
-  app's server (Žádosti's status API, a source Portál asks), five minutes either way.
+  app's server (Žádosti's status API, a source Portál asks), five minutes either way
+  (`ENVELOPE_WINDOW`).
+- **`signed-call.server.ts`** — `callSigned()`, one app's server calling another's in that envelope:
+  one attempt in a time limit, no redirect followed, the answer capped. It tells an answer, a
+  refusal by its status, too long an answer and no answer apart; pausing, reporting and reading the
+  answer stay in the app (Portál's sources, Schůzky's question about a request, Žádosti's roster).
 - **`signed-address.server.ts`** — `readSignedAddress(request, callers, at, limit)`, another
   app's server asking about one address: the body capped, the envelope verified, the signed
   `{ "email" }` normalized, or a refusal (`too_large`, `invalid_signature`, `invalid_payload`) with
@@ -104,6 +109,8 @@ on it are [Publikace](../../apps/publikace/AGENTS.md), [Žádosti](../../apps/za
 - **`envelope-secret.ts`** — `envelopeSecret(environment, name)`, the secret of such a call read
   from the variable the app names: `null` when unset, a deployment refused under
   `ENVELOPE_SECRET_MIN_LENGTH` (32) characters. Which variables there are stays in each app.
+- **`app-address.ts`** — `appAddress(environment, name)`, where such a call goes, read the same way:
+  `null` when unset, a deployment refused for what is not an address, or not `https:` in production.
 - **`mail/`** — a mailbox's Mailer (`SCRIPT__Mail__Send`), without the e-mails themselves:
   - `mailer.server.ts` — `createMailer(endpoint)`, which sends one message in a signed envelope
     and never throws, `isPermanentRefusal()` and `mailerUnavailable`;
@@ -308,6 +315,8 @@ on it are [Publikace](../../apps/publikace/AGENTS.md), [Žádosti](../../apps/za
 
   Each app keeps its port, its entry and the lines it prints.
 
+- **`never-answer.ts`** — `neverAnswer(signal)`, another app that stays silent until its caller gives
+  up, for the fakes and the suites (Schůzky's question about a request, Žádosti's roster).
 - **`fake-envelope-secret.ts`** — `FAKE_ENVELOPE_SECRET`, the secret Portál's fake shares with
   Publikace's, Žádosti's and Schůzky's, so a running Portál fake can ask a running source app's fake.
 

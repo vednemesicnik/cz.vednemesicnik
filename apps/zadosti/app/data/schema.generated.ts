@@ -61,6 +61,31 @@ export const donationDetails = table({
 
 export type DonationDetailsRow = TableRow<typeof donationDetails>
 
+export const enrolmentDetails = table({
+  name: 'enrolment_details',
+  columns: {
+    id: column.text(),
+    request_id: column.text(),
+    phone: column.text(),
+    attempted_at: column.text().nullable(),
+    outcome: column.enum(['new', 'returned', 'member'] as const).nullable(),
+    roster_name: column.text().nullable(),
+  },
+})
+
+export type EnrolmentDetailsRow = TableRow<typeof enrolmentDetails>
+
+export const enrolmentRoles = table({
+  name: 'enrolment_roles',
+  columns: {
+    id: column.text(),
+    request_id: column.text(),
+    name: column.text(),
+  },
+})
+
+export type EnrolmentRolesRow = TableRow<typeof enrolmentRoles>
+
 export const groupChanges = table({
   name: 'group_changes',
   columns: {
@@ -115,10 +140,11 @@ export const requestEvents = table({
   columns: {
     id: column.text(),
     request_id: column.text(),
-    kind: column.enum(['corrected', 'done', 'declined', 'mail_failed'] as const),
+    kind: column.enum(['corrected', 'done', 'declined', 'mail_failed', 'unconfirmed'] as const),
     mail: column.enum(['notice', 'done', 'declined', 'ended'] as const).nullable(),
     person_id: column.text().nullable(),
     at: column.text(),
+    previous_name: column.text().nullable(),
   },
 })
 

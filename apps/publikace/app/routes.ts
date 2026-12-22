@@ -187,6 +187,12 @@ export const routes = route({
     web: {
       roster: post('/api/v1/web/roster'),
     },
+    /* Žádosti's questions about an enrolment to the newsroom, under `SOURCE_SECRET_ZADOSTI`: whom on
+       the roster the applicant may already be, and the write of an accepted one (#1686). */
+    zadosti: {
+      accept: post('/api/v1/zadosti/enrolment/accept'),
+      lookUp: post('/api/v1/zadosti/enrolment/lookup'),
+    },
   },
 
   /* _Korektura_ (`15a`–`15e`), the one page a proofreader has, and its steps, at once and with no

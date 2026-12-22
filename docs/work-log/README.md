@@ -218,3 +218,4 @@ Code comments cite an entry by its number (`log 0022`).
 | [0184](0184-a-proposal-for-the-roster-is-worked-out-and-only-its-dismissal-is-kept.md) | A proposal for the roster is worked out, and only its dismissal is kept | 2026-12-22 | [0186](0186-a-contribution-proposes-its-sender-when-it-came-after-the-rosters-last-word-about-them.md) |
 | [0185](0185-a-query-of-the-web-waits-for-an-open-transaction-in-the-adapter-until-prisma-does-it.md) | A query of the web waits for an open transaction, in the adapter, until Prisma does it | 2026-12-22 |  |
 | [0186](0186-a-contribution-proposes-its-sender-when-it-came-after-the-rosters-last-word-about-them.md) | A contribution proposes its sender when it came after the roster's last word about them | 2026-12-22 |  |
+| [0187](0187-an-acceptance-is-written-to-the-roster-first-and-an-unconfirmed-one-waits-for-a-person.md) | An acceptance is written to the roster first, and an unconfirmed one waits for a person | 2026-12-22 |  |

@@ -105,15 +105,16 @@ flowchart LR
 
 ## Identities
 
-| Identity                                                    | Used for                                                              | Never used for                                                           |
-| ----------------------------------------------------------- | --------------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| The signed-in editor or proofreader                         | proving who they are at sign-in (OAuth code flow, userinfo)           | any Drive or Gmail call                                                  |
-| `publikace.app@` (stored refresh token, full `drive` scope) | folders, Docs, PDFs, uploads, the bin, the Registr and every Evidence | mail; any drive other than _Publikace_ and its own _Můj disk_            |
-| `publikace.app@` (as the jobs' Google ID token)             | proving to `/api/v1` that a call comes from a job                     | —                                                                        |
-| `publikace@` (through the Mailer and the reply check)       | every e-mail; reading the replies                                     | — the app never holds its credentials                                    |
-| The membership service's secret                             | asking whether an account is in a listed group                        | anything else; it answers only for listed groups                         |
-| Portál's secret (`SOURCE_SECRET_PORTAL`)                    | proving to `/api/v1/portal/waiting` that a call comes from Portál     | anything else; counts, times and links, never a title, a name or a reply |
-| The web's secret (`SOURCE_SECRET_WEB`)                      | proving to `/api/v1/web/roster` that a call comes from the web        | anything else; names, roles and the state, never an address or a date    |
+| Identity                                                    | Used for                                                                | Never used for                                                           |
+| ----------------------------------------------------------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| The signed-in editor or proofreader                         | proving who they are at sign-in (OAuth code flow, userinfo)             | any Drive or Gmail call                                                  |
+| `publikace.app@` (stored refresh token, full `drive` scope) | folders, Docs, PDFs, uploads, the bin, the Registr and every Evidence   | mail; any drive other than _Publikace_ and its own _Můj disk_            |
+| `publikace.app@` (as the jobs' Google ID token)             | proving to `/api/v1` that a call comes from a job                       | —                                                                        |
+| `publikace@` (through the Mailer and the reply check)       | every e-mail; reading the replies                                       | — the app never holds its credentials                                    |
+| The membership service's secret                             | asking whether an account is in a listed group                          | anything else; it answers only for listed groups                         |
+| Portál's secret (`SOURCE_SECRET_PORTAL`)                    | proving to `/api/v1/portal/waiting` that a call comes from Portál       | anything else; counts, times and links, never a title, a name or a reply |
+| The web's secret (`SOURCE_SECRET_WEB`)                      | proving to `/api/v1/web/roster` that a call comes from the web          | anything else; names, roles and the state, never an address or a date    |
+| Žádosti's secret (`SOURCE_SECRET_ZADOSTI`)                  | proving to `/api/v1/zadosti/enrolment/…` that a call comes from Žádosti | anything else; it adds to the roster and never takes from it             |
 
 **The decision about a signed-in person's access stays Publikace's own** (`app/auth/access.server.ts`),
 apart from the server kit's kept group answers, which here serve only what Portál asks. It covers the
@@ -283,11 +284,19 @@ never the address, and each decision posts the address it was made about and che
 transaction that it is still proposed, so two editors never add one person twice. Until the import
 brings the roles nobody can be added, so nobody is proposed.
 
+**An enrolment accepted in Žádosti is written once.** `roster_enrolments` keeps the enrolment's ID in
+Žádosti with the person it reached, how it reached them (`new`, `returned`, `member`) and the roles
+chosen then, so the same acceptance sent again after a lost answer writes nothing and is answered by
+what the first one wrote, with the name the person has by then. When the person is erased the row stays
+without them, so the acceptance sent again does not bring them back.
+
 ```mermaid
 erDiagram
   ROSTER_PERSON ||--o{ ROSTER_EMAIL : "reached at"
   ROSTER_PERSON ||--o{ ROSTER_PERSON_ROLE : "has"
   ROSTER_ROLE ||--o{ ROSTER_PERSON_ROLE : "held by"
+  ROSTER_PERSON |o--o{ ROSTER_ENROLMENT : "reached by"
+  ROSTER_ENROLMENT }o--o{ ROSTER_ROLE : "accepted with"
 
   ROSTER_PERSON {
     text id PK "the person's identity outside the app too"
@@ -307,6 +316,13 @@ erDiagram
     text name "one person's role, unique"
     text web_label "the heading on the web"
     int position "the web's order"
+  }
+  ROSTER_ENROLMENT {
+    text id PK
+    text request_id "the enrolment's ID in Žádosti, unique"
+    text person_id "null once the person is erased"
+    text outcome "new, returned or member"
+    instant accepted_at
   }
   ROSTER_REMOVAL {
     text id PK "of an erased person, and nothing about them"
@@ -543,14 +559,37 @@ what it has:
 - `removedIds`, those erased on their request, so that the web tells an erasure from a person missing
   by mistake, whom it leaves alone.
 
+**Žádosti asks about an enrolment and writes an accepted one** (`POST
+/api/v1/zadosti/enrolment/lookup` and `…/accept`), in an envelope signed with `SOURCE_SECRET_ZADOSTI`;
+without the secret both paths answer 404.
+
+- `lookup` takes `requestId`, `name` and `email` and answers the roles in the web's order, `people`,
+  only those who have the name or the address, with what matches (`both`, `email`, `name`), their state,
+  days, roles and addresses, and `earlier`, what this enrolment wrote before (`accepted`, or `erased`
+  when the person was erased since), or `null`. A name is the same whatever its case, diacritics and
+  spaces.
+- `accept` takes those three with the person chosen (`personId`, `null` for a new one), whom the editor
+  chose among (`seenPersonIds`), the roles (`roleIds`) and who accepted (`acceptedBy`, whom
+  _Poslední změna_ names). A new person joins the newsroom that day; one outside it comes back with the
+  day they first joined; anybody chosen gets the roles and the address they do not have, an address only when no
+  namesake of theirs has it. It answers `accepted` with the name on the roster, the outcome and the
+  roles; `erased` when an earlier call wrote it and the person was erased since; or `changed` with
+  nothing written: somebody else matches by now, a role is gone, the person would be left without a
+  role, or a new one would have the name and the address of somebody there. The last two a caller
+  rules out before it sends.
+- A 4xx answer means that this call wrote nothing. It says nothing of an earlier one whose answer was
+  lost: only a 200 of either call settles that. Both go through the one queue of the writes, so
+  neither overtakes an acceptance Publikace has received; one still on its way there can come after a
+  lookup, for the five minutes its envelope is valid.
+
 ## Configuration
 
 [.env.example](../.env.example) documents every variable by name and purpose; in production each
 is set as `PUBLIKACE_<name>`. In production, `createPublikace` refuses to start when any of them is
-missing. There are three exceptions:
+missing. There are four exceptions:
 `REGISTRY_SPREADSHEET_ID` is optional until the cutover, and without it the app writes only the
-Evidence; `SOURCE_SECRET_PORTAL` and `SOURCE_SECRET_WEB` are optional, and without one the path of
-its caller answers 404.
+Evidence; `SOURCE_SECRET_PORTAL`, `SOURCE_SECRET_WEB` and `SOURCE_SECRET_ZADOSTI` are optional, and
+without one the paths of its caller answer 404.
 
 | Group            | Variables                                                                                                               |
 | ---------------- | ----------------------------------------------------------------------------------------------------------------------- |
@@ -561,6 +600,7 @@ its caller answers 404.
 | Jobs             | `SCRIPT_TOKEN_AUDIENCE`, `SCRIPT_JOB_ACCOUNT`; per job, optional, `GAS_<JOB>_URL`, `GAS_<JOB>_SECRET` (_Spustit teď_)   |
 | Portál           | `SOURCE_SECRET_PORTAL`, optional, at least 32 characters                                                                |
 | Web              | `SOURCE_SECRET_WEB`, optional, at least 32 characters                                                                   |
+| Žádosti          | `SOURCE_SECRET_ZADOSTI`, optional, at least 32 characters                                                               |
 | Storage          | `DATABASE_PATH`                                                                                                         |
 | Build            | `VERSION`, `COMMIT`, optional, set by the image from the deploy, never in `.env`                                        |
 

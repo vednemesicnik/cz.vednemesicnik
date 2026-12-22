@@ -1,6 +1,5 @@
-import { readCappedText } from '@vednemesicnik/server-kit/capped-body.server.ts'
 import { ignoreErrors, type ReportError } from '@vednemesicnik/server-kit/report.ts'
-import { signEnvelope } from '@vednemesicnik/server-kit/signed-envelope.server.ts'
+import { callSigned } from '@vednemesicnik/server-kit/signed-call.server.ts'
 
 import type { SourceEndpoint } from '../environment.server.ts'
 import { ANSWER_BYTE_LIMIT, readAnswer, type SourceCard } from './answer.ts'
@@ -75,37 +74,32 @@ export function createAskSource({
   }
 
   return async (email) => {
-    let timestamp = Math.floor(now().epochMilliseconds / 1000)
-    let response: Response
-    let text: string | null
-    try {
-      response = await send(`${endpoint.url}${WAITING_PATH}`, {
-        body: JSON.stringify(signEnvelope(endpoint.secret, JSON.stringify({ email }), timestamp)),
-        headers: { 'Content-Type': 'application/json' },
-        method: 'POST',
-        redirect: 'manual',
-        signal: AbortSignal.timeout(timeoutMs),
-      })
-      text = response.ok ? await readCappedText(response, ANSWER_BYTE_LIMIT) : null
-    } catch {
+    let outcome = await callSigned({
+      answerByteLimit: ANSWER_BYTE_LIMIT,
+      at: now(),
+      fetch: send,
+      payload: { email },
+      secret: endpoint.secret,
+      timeoutMs,
+      url: `${endpoint.url}${WAITING_PATH}`,
+    })
+    if (outcome.kind === 'unanswered') {
       return failed(`${source.name} did not answer`, { isOurs: false, isTransport: true })
     }
-    if (!response.ok) {
-      await response.body?.cancel().catch(() => {})
-      let isRefusal = response.status < 500
-      return failed(`${source.name} answered with HTTP ${response.status}`, {
-        isOurs: isRefusal,
+    if (outcome.kind === 'refused') {
+      return failed(`${source.name} answered with HTTP ${outcome.status}`, {
+        isOurs: outcome.status < 500,
         isTransport: true,
       })
     }
-    if (text === null) {
+    if (outcome.kind === 'too_long') {
       return failed(`${source.name} answered more than ${ANSWER_BYTE_LIMIT} bytes`, {
         isOurs: true,
         isTransport: false,
       })
     }
 
-    let answer = readAnswer(text, source, endpoint.origin)
+    let answer = readAnswer(outcome.text, source, endpoint.origin)
     if (!answer.ok) {
       return failed(`${source.name} answered outside the contract: ${answer.reason}`, {
         isOurs: true,

@@ -89,6 +89,7 @@ function cardsOf(name: string, work: string, at: Temporal.Instant): Record<strin
       return [
         { count: 2, href: work, kind: 'requests', oldestAt: ago(4) },
         { count: 1, href: work, kind: 'donations', oldestAt: ago(2) },
+        { count: 3, href: work, kind: 'enrolments', oldestAt: ago(14) },
       ]
     case 'schuzky':
       return [{ count: 2, dueOn: inDays(2), href: work, kind: 'meetings' }]

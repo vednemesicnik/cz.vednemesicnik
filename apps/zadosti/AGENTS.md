@@ -1,7 +1,7 @@
 # AGENTS.md — Žádosti
 
-The association's app where people ask it for something, an account on `@vednemesicnik.cz` or a
-confirmation of a donation, on `zadosti.vednemesicnik.cz`: `apps/zadosti` in the `cz.vednemesicnik`
+The association's app where people ask it for something, an account on `@vednemesicnik.cz`, a
+confirmation of a donation or a place in the newsroom, on `zadosti.vednemesicnik.cz`: `apps/zadosti` in the `cz.vednemesicnik`
 workspace. It was Účty until #1585 (epic #1584, every request of the association in one app). The repository's own
 guide — the layout, the host, CI, branching, releases, the workflow skills and the shared rules —
 is the root [AGENTS.md](../../AGENTS.md); this file is what holds for Žádosti alone, and paths below
@@ -28,8 +28,12 @@ znovu_, the nightly deletion of requests decided six months ago, the status API 
 Google group set in Settings, the administrator always decides the account queue, and who sees
 which queue is decided in one place, `app/auth/access.server.ts`. The second kind, `donation`
 (#1587), is a donor's form at `/form/donation`, open only while the kind has a group, over the flow
-both forms share (`app/actions/form/code-flow.server.tsx`), and its queue and actions in
-`app/actions/admin/donations/`; deciding such a request deletes it. The host serves it on
+every form shares (`app/actions/form/code-flow.server.tsx`), and its queue and actions in
+`app/actions/admin/donations/`; deciding such a request deletes it. The third, `enrolment`
+(#1687), is a form at `/form/enrolment` for whoever wants to join the newsroom; the kind exists only
+where `ROSTER_SOURCE_URL` and `ROSTER_SOURCE_SECRET` name Publikace's roster, and accepting one (#1688,
+`app/actions/admin/enrolments/`) writes the person there through `app/roster/` before it is recorded
+here. The host serves it on
 `zadosti.vednemesicnik.cz` with its `ZADOSTI_` variables; the release gate that hid it is gone.
 
 ## Commands
@@ -97,7 +101,7 @@ suite's `app/data/schema-conventions.server.test.ts` holds the migrated schema t
   service deployed under it (`GAS_MAIL_SEND_URL`), and it asks the membership script
   (`GAS_GROUP_MEMBERSHIP_URL`) about groups, both in the estate's signed envelope.
 - **Two kinds of visitor, and other apps.** An applicant uses a public form (`/form/account`,
-  `/form/donation`) with no sign-in and proves the contact address by a code. A decider signs in with Google on
+  `/form/donation`, `/form/enrolment`) with no sign-in and proves the contact address by a code. A decider signs in with Google on
   `AUTHORIZED_DOMAIN` and must decide at least one kind: the administrator `ADMIN_EMAIL` names,
   which the app lists at every start, or a member of a kind's group, asked of the membership
   script (`GAS_GROUP_MEMBERSHIP_URL`, optional) through the server kit. Only the administrator
@@ -106,7 +110,7 @@ suite's `app/data/schema-conventions.server.test.ts` holds the migrated schema t
   `/manual` (`static/manual/`) is a static page anybody reads, with no session.
 - **States come from timestamps**, never an enum: _Neověřená_, _Čeká_, _Založeno_, _Zamítnuto_
   ([docs/product.md § States](docs/product.md#states)). A donation request is _Neověřená_ or
-  _Čeká_, and gone once decided.
+  _Čeká_, and gone once decided; an enrolment ends _Přijato_ or _Nepřijato_.
 
 ## For the workflow skills
 
@@ -122,7 +126,8 @@ What the repository's workflow skills read for Žádosti. Their map is the repos
   The fake Google answers _Přihlásit se přes Google_ as the administrator `ADMIN_EMAIL` names
   (`marie.horakova@vednemesicnik.test`), Jana Nováková in the account group
   `ucty-spravci@vednemesicnik.test`, Tomáš Dvořák in the donations' group
-  `dary-vyrizeni@vednemesicnik.test` (Marie sets each in Settings first), a member on the domain who
+  `dary-vyrizeni@vednemesicnik.test`, Eva Králová in the enrolments' group
+  `sefredakce@vednemesicnik.test` (Marie sets each in Settings first), a member on the domain who
   is in no group, an account off the
   domain, or a return that fails, and a silent sign-in meets that account alone or an answer that
   asks for a choice; the suite signs in through the same fake. The fake mail service
@@ -131,10 +136,16 @@ What the repository's workflow skills read for Žádosti. Their map is the repos
   switched to fail as the real one does, or to answer after 2 s, so a wait can be seen; _Seed a
   waiting request_ sends the form and its code as an applicant does, so a request waits for the
   administrator without the steps by hand, and _Seed a waiting donation request_ does the same for a
-  person, a sole trader and a company with ten accounts in turn, once the group is set;
+  person, a sole trader and a company with ten accounts in turn, and _Seed a waiting enrolment_ for
+  somebody who would join the newsroom, once the kind's group is set;
   `/form/account?from=schuzky` opens the form as a guest from Schůzky reaches it, and the controls ask the
   status API as Schůzky would, signed with the fake app's own secret, and show the answer. A
-  fake membership script answers, fails or knows no group by its switch on `/_fake`. A
+  fake membership script answers, fails or knows no group by its switch on `/_fake`. The fake roster an
+  accepted enrolment is written to is in memory: the first seeded enrolment meets nobody there, the
+  second somebody who left, the third two people to choose from. Its switch makes it say the roster
+  has changed, refuse, or lose an answer before or after the write, and _Asks the running fake
+  Publikace_ sends the calls to a `pnpm publikace:app:fake` beside it, where the accepted person then
+  shows up in _Redakce_. A
   running `pnpm portal:app:fake` started with `SOURCE_URL_ZADOSTI=http://127.0.0.1:44210` asks this
   fake for its card, and Marie Horáková is the administrator in both. `pnpm app:dev` signs in
   with the real Google, which an agent cannot drive: say so and hand that check to the user.
@@ -228,7 +239,8 @@ As Publikace's ([apps/publikace/AGENTS.md § House style](../publikace/AGENTS.md
 - An issue title is a plain English sentence about the problem; `type(scope):` belongs to commits
   and PR titles.
 - The terms are fixed: _žádost_, _účet_, _správce_ (the administrator), _člen spolku_,
-  _šéfredaktor(ka)_, and the states _Neověřená_, _Čeká_, _Založeno_, _Zamítnuto_.
+  _šéfredaktor(ka)_, and the states _Neověřená_, _Čeká_, _Založeno_, _Zamítnuto_; for an enrolment
+  _přihláška_, _zájemce_, _šéfredakce_, _soupiska_, _Přijato_, _Nepřijato_.
 
 ## Things that will bite you
 
@@ -250,13 +262,20 @@ so that a forged form puts nothing of the forger's into a stranger's inbox.
 database is opened with `isErasingDeleted`, and the uploaded backups leave the kind out
 (`scripts/backup-database.sh`). A new table or column that holds a donor's data goes with the
 request (`ON DELETE CASCADE`) or into both deletions, and never into the notice e-mail or a log
-([docs/security.md § The donors' data](docs/security.md#the-donors-data)).
+([docs/security.md § The donors' data](docs/security.md#the-donors-data)). An enrolment's phone and
+name are held to the same, but for the deletion at the decision: the form promises that no backup
+keeps them longer than 5 days, so its tables cascade and its kind stays out of the uploaded ones.
 
 **An e-mail goes only after the commit**, with an idempotency key; the one that ends a donation
 request goes before it, since the commit deletes what it says. A mail failure keeps the
 request or the decision, writes `mail_failed` into the history and never rolls anything back.
 Only an e-mail to the applicant after a decision offers _Poslat znovu_; the notice to the
 administrator goes once and is never repeated.
+
+**An acceptance is Publikace's first.** The roster is written before `done_at` and before the e-mail, and
+an answer that did not come is _unanswered_, never a refusal: the enrolment keeps its mark until
+Publikace says what happened, and only a person finishes it (log 0187). A 4xx says that this call
+wrote nothing, not that an earlier one did not.
 
 **The status API is a contract.** Schůzky calls it; it is versioned, a field is never renamed in
 place, and a change to what it takes or returns is a change in the caller too. One secret per

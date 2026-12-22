@@ -17,6 +17,9 @@ export const namesStyle = css({
   [PHONE]: { gap: '20px', gridTemplateColumns: 'minmax(0, 1fr)' },
 })
 
+/* The notices' paragraphs, closer to each other than the fields are. */
+export const noticesStyle = css({ display: 'flex', flexDirection: 'column', gap: '8px' })
+
 /* `.notice` in `navrh.css`: who sees the data and for how long, above the button. */
 export const noticeStyle = css({
   color: 'var(--text-secondary)',

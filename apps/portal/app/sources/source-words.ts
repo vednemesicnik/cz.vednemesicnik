@@ -39,6 +39,9 @@ export const REQUESTS_TITLE = 'Žádosti o účet'
 /** What Žádosti's card for the donations' group counts: the donors who wait for a confirmation. */
 export const DONATIONS_TITLE = tied`Žádosti o potvrzení o daru`
 
+/** What Žádosti's card for the editors-in-chief counts: who waits to be let into the newsroom. */
+export const ENROLMENTS_TITLE = tied`Přihlášky do redakce`
+
 /** Schůzky's card: the source (copy thread `xpisjmu7`). */
 export const SCHUZKY_LABEL = 'Schůzky'
 

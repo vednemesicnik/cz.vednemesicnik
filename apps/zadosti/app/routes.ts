@@ -43,6 +43,16 @@ export const routes = route({
       resend: post('/form/donation/code/resend'),
       sent: get('/form/donation/sent'),
     },
+    /* An enrolment to the newsroom (`10n`–`10p`), with the account's steps. Every page of it
+       answers 404 while the deployment has no roster to write to, or the kind no group. */
+    enrolment: {
+      index: get('/form/enrolment'),
+      create: post('/form/enrolment'),
+      code: get('/form/enrolment/code'),
+      verify: post('/form/enrolment/code'),
+      resend: post('/form/enrolment/code/resend'),
+      sent: get('/form/enrolment/sent'),
+    },
   },
 
   admin: {
@@ -72,6 +82,15 @@ export const routes = route({
       markSent: post('/requests/:id/sent'),
       askEnd: get('/requests/:id/end'),
       end: post('/requests/:id/end'),
+    },
+    /* The two ways an enrolment is decided (`22d`, `22f`), each a dialog at its own address over
+       it. Opening one asks Publikace's roster and decides nothing: it only takes the mark off an
+       acceptance the roster says was never written. */
+    enrolments: {
+      askAccept: get('/requests/:id/accept'),
+      accept: post('/requests/:id/accept'),
+      askRefuse: get('/requests/:id/refuse'),
+      refuse: post('/requests/:id/refuse'),
     },
     signIn: get('/sign-in'),
     /* `POST` only: a link could be followed from somebody else's page or by a browser fetching

@@ -32,10 +32,18 @@ import type { Assets } from './assets.ts'
 import { createApplicant } from './actions/form/account/applicant.server.tsx'
 import createRequestController from './actions/form/account/controller.tsx'
 import createDonationsController from './actions/admin/donations/controller.tsx'
+import createEnrolmentsController from './actions/admin/enrolments/controller.ts'
+import { createEnrolmentPages } from './actions/admin/enrolments/pages.tsx'
+import { createFindWaitingEnrolment } from './actions/admin/enrolments/waiting-enrolment.ts'
+import { createDecideRequest } from './actions/admin/requests/decide-request.ts'
+import { createDecisionQueue } from './actions/admin/requests/decision-queue.ts'
+import { createDecisionSender } from './actions/admin/requests/decision-sender.ts'
 import { createDonationPages } from './actions/admin/donations/pages.tsx'
 import { createRequestAccess } from './actions/admin/requests/request-access.tsx'
 import createDonationFormController from './actions/form/donation/controller.tsx'
 import { createDonor } from './actions/form/donation/donor.server.tsx'
+import createEnrolmentFormController from './actions/form/enrolment/controller.tsx'
+import { createEnrollee } from './actions/form/enrolment/enrollee.server.tsx'
 import type { FakeGoogle } from '@vednemesicnik/server-kit/sign-in/fake-google.server.ts'
 import { createGroupAnswers } from '@vednemesicnik/server-kit/sign-in/group-answers.server.ts'
 import {
@@ -49,6 +57,7 @@ import {
   ACCOUNT_COOKIE,
   createRequestCookie,
   DONATION_COOKIE,
+  ENROLMENT_COOKIE,
 } from './auth/request-cookie.server.ts'
 import {
   createChooseAccountCookie,
@@ -57,11 +66,12 @@ import {
   createSignedInUntilCookie,
 } from './auth/session.server.ts'
 import { createDonationStore } from './data/donations.server.ts'
+import { createEnrolmentStore } from './data/enrolments.server.ts'
 import { createKindGroupStore } from './data/kind-groups.server.ts'
 import { createLimitStore } from './data/limits.server.ts'
 import { createPersonStore } from './data/people.server.ts'
 import { createRequestStore } from './data/requests.server.ts'
-import { REQUEST_KINDS, type RequestKind } from './domain/request-kinds.ts'
+import { ENROLMENT_KIND, type RequestKind, requestKinds } from './domain/request-kinds.ts'
 import { now } from './domain/time.ts'
 import {
   adminEmail,
@@ -73,6 +83,7 @@ import {
   membershipEndpoint,
   portalCallers,
   publicMailPerDay,
+  rosterSource,
   sessionSecrets,
   statusCallers,
 } from './environment.server.ts'
@@ -80,6 +91,7 @@ import { outsideApi } from './middleware/outside-api.server.ts'
 import { withSession } from './middleware/sessionless.server.ts'
 import { loadPerson, signInRedirect } from './middleware/auth.server.ts'
 import { logRequests } from './middleware/request-log.server.ts'
+import { createRoster, type Roster, rosterUnavailable } from './roster/roster.server.ts'
 import { routes } from './routes.ts'
 
 /* The app's `static/` folder, whichever directory the process was started in: the manual's. */
@@ -114,13 +126,15 @@ export type AppDependencies = {
   environment: Environment
   /** The suite's and the fake app's Google, in place of Google itself. */
   fakeGoogle?: FakeGoogle
-  /** The suite's and the fake app's kinds of request, in place of `REQUEST_KINDS`. */
+  /** The suite's and the fake app's kinds of request, in place of what `requestKinds` lists. */
   kinds?: readonly RequestKind[]
   /** The suite's and the fake app's mail service, in place of `zadosti@`'s. */
   mailer?: Mailer
   /** The suite's and the fake app's membership script, in place of the deployed one. */
   membership?: MembershipCheck
   reportError?: ReportError
+  /** The suite's and the fake app's roster, in place of Publikace's. */
+  roster?: Roster
 }
 
 /** The app's router, on the assets, the database and the configuration `createZadosti` hands it. */
@@ -133,7 +147,8 @@ export function createAppRouter(dependencies: AppDependencies) {
   let endpoint = mailSendEndpoint(environment)
   let mailer =
     dependencies.mailer ?? (endpoint === null ? mailerUnavailable : createMailer(endpoint))
-  let kinds = dependencies.kinds ?? REQUEST_KINDS
+  let source = rosterSource(environment)
+  let kinds = dependencies.kinds ?? requestKinds({ hasRoster: source !== null })
   let people = createPersonStore(database)
   let kindGroups = createKindGroupStore(database)
   let script = membershipEndpoint(environment)
@@ -212,6 +227,7 @@ export function createAppRouter(dependencies: AppDependencies) {
 
   let requests = createRequestStore(database)
   let donations = createDonationStore(database)
+  let enrolments = createEnrolmentStore(database)
   let codeFlow = {
     environment,
     formSecrets: sessionSecrets(environment),
@@ -237,6 +253,16 @@ export function createAppRouter(dependencies: AppDependencies) {
     origin,
   })
   router.map(routes.form.donation, createDonationFormController(donor))
+  let enrollee = createEnrollee({
+    ...codeFlow,
+    cookie: createRequestCookie(environment, ENROLMENT_COOKIE),
+    domain,
+    enrolments,
+    isTaken: kinds.includes(ENROLMENT_KIND),
+    kindGroups,
+    origin,
+  })
+  router.map(routes.form.enrolment, createEnrolmentFormController(enrollee))
   router.map(routes.api, createStatusController({ callers: statusCallers(environment), requests }))
   router.map(
     routes.api.portal,
@@ -269,16 +295,51 @@ export function createAppRouter(dependencies: AppDependencies) {
     kindGroups,
     requests,
   })
+  let enrolmentPages = createEnrolmentPages({
+    access: requestAccess,
+    enrolments,
+    kindGroups,
+    requests,
+    rosterHref: source === null ? null : `${source.origin}/newsroom`,
+  })
+  let sendDecision = createDecisionSender({
+    adminEmail: adminEmail(environment),
+    enrolments,
+    kindGroups,
+    mailer,
+    requests,
+  })
+  let decide = createDecideRequest({ access: requestAccess, requests, sendDecision })
+  let oneEnrolmentDecisionAtATime = createDecisionQueue()
   router.map(
     routes.admin.requests,
     createRequestsController({
       access: requestAccess,
       adminEmail: adminEmail(environment),
+      decide,
       domain,
       donationPages,
+      enrolmentPages,
+      enrolments,
       kinds,
-      mailer,
+      oneDecisionAtATime: oneEnrolmentDecisionAtATime,
       requests,
+      sendDecision,
+    }),
+  )
+  router.map(
+    routes.admin.enrolments,
+    createEnrolmentsController({
+      decide,
+      enrolments,
+      findWaiting: createFindWaitingEnrolment({ access: requestAccess, enrolments }),
+      oneDecisionAtATime: oneEnrolmentDecisionAtATime,
+      pages: enrolmentPages,
+      roster:
+        dependencies.roster ??
+        (source === null
+          ? rosterUnavailable
+          : createRoster({ now, reportError: dependencies.reportError, source })),
     }),
   )
   router.map(

@@ -1,5 +1,4 @@
 import type { MailMessage } from '@vednemesicnik/server-kit/mail/mailer.server.ts'
-import { keepOneLetterWords } from '@vednemesicnik/ui/public/typography.ts'
 
 import type { Decision } from '../data/requests.server.ts'
 import { stamp } from '../domain/time.ts'
@@ -8,8 +7,8 @@ import {
   houseEnding,
   htmlDocument,
   LABEL_STYLE,
-  PARAGRAPH_STYLE,
   QUOTE_STYLE,
+  paragraph,
   SENDER_NAME,
 } from './html.server.ts'
 
@@ -47,10 +46,6 @@ export function decisionIdempotencyKey(
   request: Pick<DecidedRequest, 'decision' | 'rowid'>,
 ): string {
   return `zadosti-${request.decision.kind}:${request.rowid}:${stamp(request.decision.at)}`
-}
-
-function paragraph(text: string, style: string = PARAGRAPH_STYLE): string {
-  return `<p style="${style}">${escapeHtml(keepOneLetterWords(text))}</p>`
 }
 
 export function decisionEmail(details: {
