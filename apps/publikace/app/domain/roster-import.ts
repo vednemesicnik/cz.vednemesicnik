@@ -105,13 +105,13 @@ export function planImport(
       continue
     }
 
-    let { person, notes } = readPerson(cells, name, roleNames)
+    let { hasEmailCell, notes, person } = readPerson(cells, name, roleNames)
     let twin = taken.withName(name).find((other) => isSame(other, person))
     if (twin !== undefined) {
       reserve(repeatedRowMessage(sharedEmail(twin, person), twin.row))
       continue
     }
-    let known = knownAs(person, onRoster)
+    let known = knownAs(person, hasEmailCell, onRoster)
     if (known.kind === 'doubtful') {
       reserve(known.message)
       continue
@@ -132,7 +132,7 @@ function readPerson(
   cells: Record<string, string>,
   name: string,
   roleNames: ReadonlySet<string>,
-): { notes: Note[]; person: ImportedPerson } {
+): { hasEmailCell: boolean; notes: Note[]; person: ImportedPerson } {
   let notes: Note[] = []
   let note = (message: string, isAboutState = false) => notes.push({ isAboutState, message })
 
@@ -148,6 +148,7 @@ function readPerson(
   if (state !== IN_NEWSROOM && !OUTSIDE.includes(state)) note(unknownStateMessage(state), true)
 
   return {
+    hasEmailCell: emails.length > 0,
     notes,
     person: {
       emails: emails.filter(isKept),
@@ -167,15 +168,17 @@ type Standing =
   | { isInNewsroom: false; kind: 'new' }
   | { kind: 'doubtful'; message: string }
 
-function knownAs(person: ImportedPerson, roster: PeopleIndex<Known>): Standing {
+/** @param hasEmailCell - Whether the sheet gave any address, a refused one too. */
+function knownAs(
+  person: ImportedPerson,
+  hasEmailCell: boolean,
+  roster: PeopleIndex<Known>,
+): Standing {
   let namesakes = roster.withName(person.name)
   let same = namesakes.find((other) => isSame(other, person))
   if (same !== undefined) return { isInNewsroom: same.isInNewsroom, kind: 'known' }
   if (namesakes.length > 0) {
-    let hasOtherAddress =
-      person.emails.length > 0 && namesakes.some((other) => other.emails.length > 0)
-    let message = hasOtherAddress ? SAME_NAME_OTHER_EMAIL_MESSAGE : SAME_NAME_MESSAGE
-    return { kind: 'doubtful', message }
+    return { kind: 'doubtful', message: sameNameMessage(person, hasEmailCell, namesakes) }
   }
 
   for (let email of person.emails) {
@@ -189,9 +192,22 @@ function knownAs(person: ImportedPerson, roster: PeopleIndex<Known>): Standing {
 
 const NO_NAME_MESSAGE = 'Nepřevedeno. Chybí jméno.'
 const LONG_NAME_MESSAGE = 'Nepřevedeno. Jméno má víc než 100 znaků.'
-/* One of the two has no address to tell them by. */
-const SAME_NAME_MESSAGE = tied`Nepřevedeno. V soupisce je stejné jméno. Ověřte, jestli jde o stejného člověka.`
-const SAME_NAME_OTHER_EMAIL_MESSAGE = tied`Nepřevedeno. V soupisce je stejné jméno s jinou e-mailovou adresou. Ověřte, jestli jde o stejného člověka.`
+
+/** Why a namesake is not taken for the same person: what of the addresses differs or is missing. */
+function sameNameMessage(
+  person: ImportedPerson,
+  hasEmailCell: boolean,
+  namesakes: readonly Known[],
+): string {
+  if (person.emails.length > 0) {
+    return namesakes.some((other) => other.emails.length > 0)
+      ? tied`Nepřevedeno. V soupisce je stejné jméno s jinou e-mailovou adresou. Ověřte, jestli jde o stejného člověka.`
+      : tied`Nepřevedeno. V soupisce je stejné jméno bez e-mailové adresy. Ověřte, jestli jde o stejného člověka.`
+  }
+  return hasEmailCell
+    ? tied`Nepřevedeno. V soupisce je stejné jméno. Ověřte, jestli jde o stejného člověka.`
+    : tied`Nepřevedeno. V soupisce je stejné jméno, ale v tabulce chybí e-mailová adresa. Ověřte, jestli jde o stejného člověka.`
+}
 
 function unknownRolesMessage(roles: readonly string[]): string {
   let quoted = roles.map((role) => `„${role}“`)

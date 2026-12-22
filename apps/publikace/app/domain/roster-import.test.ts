@@ -158,9 +158,13 @@ describe('an import into a roster with people', () => {
     let rows = [
       contact(2, { emails: 'eva@external.test', name: 'Eva Adamová' }),
       contact(3, { name: 'Jan Říha' }),
+      contact(4, { emails: 'riha@', name: 'Jan Říha' }),
     ]
-    let message = 'Nepřevedeno. V soupisce je stejné jméno. Ověřte, jestli jde o stejného člověka.'
-    assert.deepEqual(messages(rows, roster), [`2: ${message}`, `3: ${message}`])
+    assert.deepEqual(messages(rows, roster), [
+      '2: Nepřevedeno. V soupisce je stejné jméno bez e-mailové adresy. Ověřte, jestli jde o stejného člověka.',
+      '3: Nepřevedeno. V soupisce je stejné jméno, ale v tabulce chybí e-mailová adresa. Ověřte, jestli jde o stejného člověka.',
+      '4: Nepřevedeno. V soupisce je stejné jméno. Ověřte, jestli jde o stejného člověka.',
+    ])
     assert.equal(planImport(rows, roster, ROLES).known, 0)
   })
 
