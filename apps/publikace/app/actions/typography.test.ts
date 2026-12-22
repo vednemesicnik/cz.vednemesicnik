@@ -4,7 +4,11 @@ import { describe, it } from 'remix/test'
 import { createIssueStore } from '../data/issues.server.ts'
 import { newKey } from '@vednemesicnik/server-kit/key.server.ts'
 import { createLinkStore } from '../data/links.server.ts'
+import { createSuggestionStore } from '../data/suggestions.server.ts'
 import { artworkBatches } from '../data/schema.generated.ts'
+import { now } from '../domain/time.ts'
+import { seedRoster } from '../seed-roster.server.ts'
+import { seedSuggestions } from '../seed-suggestions.server.ts'
 import {
   connectDriveAccount,
   createTestApp,
@@ -44,9 +48,9 @@ function readableText(html: string): string {
 }
 
 /** The app's own words left untied on the page, after each typed value it shows is taken out. */
-function untiedWords(html: string): string[] {
+function untiedWords(html: string, typed: readonly string[]): string[] {
   let text = readableText(html)
-  for (let value of TYPED) text = text.replaceAll(value, '\n')
+  for (let value of typed) text = text.replaceAll(value, '\n')
   return [...text.matchAll(UNTIED)].map(([match]) => match)
 }
 
@@ -134,6 +138,28 @@ describe('one-letter words on the screens', () => {
       pages['proofreading'] = await (await proofreader.get('/proofreading')).text()
       pages['editors only'] = await (await proofreader.get('/review')).text()
 
+      /* Every kind of card, and both dialogs: of an address with more names, and of one with an
+         article and artworks (`16l`–`16q`). */
+      await seedRoster(app)
+      await seedSuggestions(app, issueId)
+      let { waiting } = await createSuggestionStore(app.database).list(now())
+      let titles = waiting.flatMap(({ contributions }) => contributions.map(({ title }) => title))
+      let typed = [...TYPED, ...titles]
+      let ids = [
+        waiting.find(({ otherNames }) => otherNames.length > 0)?.id ?? '',
+        waiting.find(({ kinds }) => kinds.length > 1)?.id ?? '',
+      ]
+      for (let path of [
+        '/newsroom?state=suggested',
+        '/newsroom?state=suggested&q=eva',
+        ...ids.flatMap((id) => [
+          `/newsroom/suggestions/${id}/add`,
+          `/newsroom/suggestions/${id}/assign`,
+        ]),
+      ]) {
+        pages[path] = await (await editor.get(path)).text()
+      }
+
       /* Closed last, so the pages above see the issue open: the read-only detail with its
          Callout and the dialog that reopens it (`12h`). */
       await editor.post(`/issues/${ISSUE}/close`, { returnTo: 'detail' }, `/issues/${ISSUE}/close`)
@@ -147,7 +173,7 @@ describe('one-letter words on the screens', () => {
       assert.ok(readableText(pages['article created'] ?? '').includes(CREATED_ARTICLE))
       assert.ok(readableText(pages[`/issues/${ISSUE}?artworks=all`] ?? '').includes(PROVIDER))
       let untied = Object.entries(pages)
-        .map(([page, html]) => [page, untiedWords(html)] as const)
+        .map(([page, html]) => [page, untiedWords(html, typed)] as const)
         .filter(([, words]) => words.length > 0)
       assert.equal(JSON.stringify(Object.fromEntries(untied), null, 1), `{}`)
     } finally {

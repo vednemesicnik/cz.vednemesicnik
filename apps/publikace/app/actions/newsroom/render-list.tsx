@@ -1,4 +1,6 @@
 import { viewRoster } from '../../domain/roster.ts'
+import { viewSuggestions } from '../../domain/suggestions.ts'
+import { now } from '../../domain/time.ts'
 import type { Person } from '../../middleware/auth.server.ts'
 import { Toasts } from '../../middleware/toasts.server.ts'
 import type { ToastMessage } from '../../ui/toast/component.tsx'
@@ -7,6 +9,7 @@ import { listViewOf } from './list-address.ts'
 import { type NewsroomDialog, NewsroomPage } from './newsroom-page.tsx'
 import { rosterOf, sessionOf } from './page-context.ts'
 import { takePersonChanged } from './person-mark.ts'
+import { suggestionsOf, takeSettled } from './suggestion-context.ts'
 
 /** The list as the address says (`16a`), with a dialog over it where one was asked for. */
 export async function renderList(
@@ -16,9 +19,11 @@ export async function renderList(
   init?: ResponseInit,
 ): Promise<Response> {
   let view = listViewOf(context)
-  let [people, roles, driveAccount] = await Promise.all([
+  let settled = takeSettled(sessionOf(context))
+  let [people, roles, suggestions, driveAccount] = await Promise.all([
     rosterOf(context).listPeople(),
     rosterOf(context).listRoles(),
+    suggestionsOf(context).list(now(), settled),
     driveView(context),
   ])
   let mark = takePersonChanged(sessionOf(context))
@@ -30,9 +35,12 @@ export async function renderList(
       driveAccount={driveAccount}
       hasPeople={people.length > 0}
       hasRoles={roles.length > 0}
+      hasSuggestions={suggestions.waiting.length > 0 || suggestions.settled !== null}
       isHeadingFocused={mark !== null}
       person={editor}
       roster={viewRoster(people, view)}
+      settledAt={settled?.at ?? null}
+      suggestions={viewSuggestions(suggestions, view.query)}
       toasts={context.get(Toasts) as readonly ToastMessage[]}
       view={view}
     />,

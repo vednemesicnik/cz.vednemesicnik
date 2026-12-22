@@ -225,7 +225,7 @@ describe('a new artwork group (12e)', () => {
       let groupsHtml =
         /<section aria-labelledby="groups-title"[^>]*>(.*?)<\/section>/s.exec(html)?.[1] ?? ''
       let changed =
-        /<div data-changed="" class="[^"]+">(.*?)<\/div>\s*<\/div>\s*<\/div>/s.exec(
+        /<div (?=[^>]*data-changed="")[^>]*>(.*?)<\/div>\s*<\/div>\s*<\/div>/s.exec(
           groupsHtml,
         )?.[1] ?? ''
       assert.ok(changed.includes('Ilustrace k textům o volbách'))

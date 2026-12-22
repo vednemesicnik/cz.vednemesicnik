@@ -140,7 +140,8 @@ system's `.vdm-prose`, which styles the elements a rendered Markdown writes) wit
 `PreviewFrame` (`data-preview-frame`, the dashed line of `.vdm-preview` around what is not saved
 yet), the detail's rows: `DetailRows` (`data-detail-rows`, the
 container their 480 px break reads) of `DetailRow`s (`data-detail-row`) with `DetailRowLabel`,
-`DetailRowValue` and `DetailRowActions`, `BlockFoot` (`data-block-foot`), the quiet line under a
+`DetailRowValue` and `DetailRowActions`, the facts inside a card, `DetailList` (`data-detail-list`)
+of bare `<dt>`s and `<dd>`s, `BlockFoot` (`data-block-foot`), the quiet line under a
 block, `ChangeTint` (`data-changed`), a block that just changed,
 the background jobs' screens, `jobs-table/` (`JobsTable`) and `job-detail/` (`JobDetail`) at the
 top, since their _Spustit teď_ carries the token, with `JobsBanner`, `JobsSummary` and their words
@@ -168,7 +169,7 @@ presses through the island `DialogDismiss` the dialog draws first in its backdro
 `data-tone`), `Badge` (`data-tone`, `outline` for a property such as _Sdílený_), `CopyButton` (`data-copy-button`, `data-code`, a cell's `data-off`),
 `RequiredLegend` and the field: `Field` (`data-field`) with its parts `FieldLabel`
 (`data-field-label`), `FieldInput` and `FieldTextarea` (`data-invalid`, `data-locked`, the
-input's `data-code`), its hint and its error, `FieldError` with the design system's icon
+input's `data-code`; the lock is `public/field-lock.ts`, which a redraw during a wait keeps), its hint and its error, `FieldError` with the design system's icon
 (`data-field-hint`, `data-field-error`, `data-replaced-by-no-answer`) and its marks
 (`data-field-required`, `data-field-optional`),
 `SharedHint` for one hint under two fields (`data-shared-hint`),

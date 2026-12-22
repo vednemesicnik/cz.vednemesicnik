@@ -37,13 +37,16 @@ const queueItemStyle = css({
  * The design system's queue item: one message that waits for a person's decision. Its parts go
  * into the children in this order: `QueueItemHead`, `QueueItemQuote` and `QueueItemMore`,
  * `QueueItemSent`, then `QueueItemActions` or `QueueItemCompose` in their place. Its attributes
- * reach the `<li>` as they are, the card's anchor `id` among them.
+ * reach the `<li>` as they are, the card's anchor `id` among them. The `id` keys the card too: the
+ * runtime, updating a page in place, pairs cards by it, so one that moves keeps its own focus and
+ * what was opened in it.
  */
 export function QueueItem(handle: Handle<QueueItemProps>) {
   return () => {
     let { isSettled, mix, ...attributes } = handle.props
     return (
       <li
+        data-rmx-key={attributes.id}
         {...attributes}
         data-queue-item=""
         data-settled={isSettled === true ? '' : undefined}

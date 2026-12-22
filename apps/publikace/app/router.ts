@@ -77,6 +77,7 @@ import { createLinkStore } from './data/links.server.ts'
 import { createArticleCommentsStore } from './data/article-comments.server.ts'
 import { createPrintHandoffStore } from './data/print-handoff.server.ts'
 import { createRosterStore } from './data/roster.server.ts'
+import { createSuggestionStore } from './data/suggestions.server.ts'
 import { createProofreadersStore } from './data/proofreaders.server.ts'
 import { createRecordStore } from './data/record.server.ts'
 import { createPublicMailLog } from './data/public-mail.server.ts'
@@ -116,6 +117,7 @@ import { publicLinkHeaders, skipWithoutSession } from './middleware/public-link.
 import { render } from '@vednemesicnik/server-kit/middleware/render.ts'
 import { logRequests } from './middleware/request-log.server.ts'
 import { loadRoster } from './middleware/roster.server.ts'
+import { loadSuggestionCount, loadSuggestions } from './middleware/suggestions.server.ts'
 import { provideRunningVersion } from '@vednemesicnik/server-kit/middleware/running-version.ts'
 import { runningVersion } from '@vednemesicnik/server-kit/running-version.ts'
 import { takeToasts } from './middleware/toasts.server.ts'
@@ -144,8 +146,10 @@ export type AppContext = MiddlewareContext<
     ReturnType<typeof loadIssues>,
     ReturnType<typeof loadArticles>,
     ReturnType<typeof loadRoster>,
+    ReturnType<typeof loadSuggestions>,
     ReturnType<typeof loadAuth>,
     ReturnType<typeof loadReviewCount>,
+    ReturnType<typeof loadSuggestionCount>,
     ReturnType<typeof loadFailingJobs>,
     ReturnType<typeof takeToasts>,
   ]
@@ -400,6 +404,7 @@ export function createAppRouter(dependencies: AppDependencies) {
   }
   let checkMembership = createRecordingCheck(dependencies)
   let jobRuns = createJobRunStore(dependencies.database)
+  let suggestions = createSuggestionStore(dependencies.database)
   let printHandoffs = createPrintHandoffStore(dependencies.database)
   let articleComments = createArticleCommentsStore(dependencies.database)
   let proofreaders = createProofreadersStore(dependencies.database)
@@ -429,10 +434,10 @@ export function createAppRouter(dependencies: AppDependencies) {
      *     reads the person out of it,
      *   - `loadAccess()` before `loadAuth()`, whose ten-minute check asks the access list, and
      *     `loadDriveAccount()` beside it, for the banner every editor screen draws, and
-     *     `loadIssues()`, `loadArticles()` and `loadRoster()` beside that,
+     *     `loadIssues()`, `loadArticles()`, `loadRoster()` and `loadSuggestions()` beside that,
      *   - `loadAuth()` before `csrf()`, so a refused form can tell an expired sign-in apart, and
-     *     `loadReviewCount()` and `loadProofreadingCount()` after it, for the numbers beside _Ke
-     *     kontrole_ and _Korektura_ in the panel, and
+     *     `loadReviewCount()`, `loadProofreadingCount()` and `loadSuggestionCount()` after it, for
+     *     the numbers beside _Ke kontrole_, _Korektura_ and _Redakce_ in the panel, and
      *     `loadFailingJobs()` beside that, for the banner of a job that fails or went quiet,
      *   - `takeToasts()` last, so the message is cleared while the session can still be saved.
      *
@@ -477,6 +482,7 @@ export function createAppRouter(dependencies: AppDependencies) {
         setup: articleSetup,
       }),
       loadRoster(createRosterStore(dependencies.database)),
+      loadSuggestions(suggestions),
       skipWithoutSession(
         loadAuth({
           origin: articleSetup.origin,
@@ -485,6 +491,7 @@ export function createAppRouter(dependencies: AppDependencies) {
       ),
       skipWithoutSession(loadReviewCount(artworksSetup.artworks, articleSetup.articles)),
       skipWithoutSession(loadProofreadingCount(articleSetup.articles)),
+      skipWithoutSession(loadSuggestionCount(suggestions)),
       skipWithoutSession(loadFailingJobs(jobRuns, now)),
       skipWithoutSession(
         csrf({

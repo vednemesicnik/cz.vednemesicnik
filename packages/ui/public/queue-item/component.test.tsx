@@ -2,6 +2,7 @@ import * as assert from 'remix/assert'
 import { renderToString } from 'remix/component/server'
 import { describe, it } from 'remix/test'
 
+import { EmailAddress } from '../email-address/component.tsx'
 import { QueueItemActions } from '../queue-item-actions/component.tsx'
 import { QueueItemCompose } from '../queue-item-compose/component.tsx'
 import { QueueItemHead } from '../queue-item-head/component.tsx'
@@ -49,7 +50,10 @@ function card(isSettled: boolean) {
 describe('QueueItem', () => {
   it('draws the card and its parts by data attributes, with no class of the design system', async () => {
     let html = await body(card(false))
-    assert.match(html, /<ol data-queue="" class="rmxc-[^"]+"><li id="reply-7" data-queue-item=""/)
+    assert.match(
+      html,
+      /<ol data-queue="" class="rmxc-[^"]+"><li data-rmx-key="reply-7" id="reply-7" data-queue-item=""/,
+    )
     assert.match(html, /<div data-queue-item-head="" class="rmxc-[^"]+"><div id="reply-7-about"/)
     assert.match(html, /<a href="\/issues\/VDM_2026_4" class="rmxc-[^"]+">Fotky z dne/)
     assert.match(html, /<blockquote id="reply-7-quote" data-clamped="" data-queue-item-quote=""/)
@@ -76,6 +80,16 @@ describe('QueueItem', () => {
     assert.match(html, /<span class="rmxc-[^"]+">Rozhovor<\/span>/)
     assert.doesNotMatch(html, /data-clamped/)
     assert.doesNotMatch(html, /<details[^>]* open/)
+  })
+
+  it('draws a head without a kind, its meta a node', async () => {
+    let html = await body(
+      <QueueItemHead meta={<EmailAddress email="jana@external.test" />} title="Jana Nová" />,
+    )
+    assert.match(
+      html,
+      /<div data-queue-item-head="" class="[^"]+"><div class="[^"]+"><span class="[^"]+">Jana Nová<\/span><span class="[^"]+"><span class="[^"]+">jana<wbr/,
+    )
   })
 
   it('puts the tag at the head’s end from 438 px, by the head’s attribute', async () => {

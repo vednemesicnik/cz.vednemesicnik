@@ -47,6 +47,7 @@ function addDialog(
       pendingLabel: 'Přidává se…',
       roles: roles.map(({ id, name }) => ({ id, name })),
       shownAt: null,
+      suggestion: null,
       today: today().toString(),
       values,
     },

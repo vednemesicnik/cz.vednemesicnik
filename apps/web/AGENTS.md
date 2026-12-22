@@ -67,7 +67,11 @@ What the repository's workflow skills (`/plan-issue`, `/implement-issue`, `/ship
   after an `nvm` switch lefthook can die with `env: node` (reinstall the hooks);
   `prisma migrate dev` and `reset` are consent-guarded for agents, so the user runs them;
   an applied migration is never edited; `pnpm generate:static-images` re-encodes every public
-  JPEG; the dev server and Prisma read `apps/web/.env`.
+  JPEG; the dev server and Prisma read `apps/web/.env`; every query waits while a transaction
+  is open (`app/utils/create-database-adapter.server.ts`, log 0185), so a `$transaction`
+  callback, with the helpers it calls, uses only the client it is handed and waits on nothing
+  but the database: when it waits on a query of the outer `prisma`, the transaction fails at its
+  timeout, that query then runs on its own, and the whole web waits until then.
 
 ## Development Commands
 

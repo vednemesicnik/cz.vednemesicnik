@@ -3,6 +3,7 @@ import { getContext } from 'remix/middleware/async-context'
 
 import { ProofreadingCount } from '../../middleware/proofreading-count.server.ts'
 import { ReviewCount } from '../../middleware/review-count.server.ts'
+import { SuggestionCount } from '../../middleware/suggestions.server.ts'
 import { RunningVersionKey } from '@vednemesicnik/server-kit/middleware/running-version.ts'
 import { routes } from '../../routes.ts'
 import { Panel as SharedPanel } from '@vednemesicnik/ui/public/panel/component.tsx'
@@ -46,7 +47,7 @@ export type PanelProps = {
  *
  * A proofreader who is not an editor-in-chief has one section, _Korektura_, and none of the others,
  * not even greyed out: they never open them (`10d`). An editor-in-chief has _Korektura_ after _Ke
- * kontrole_, then _Redakce_, which counts nothing, since nobody on the roster waits (`16a`).
+ * kontrole_, then _Redakce_, whose number is the proposals for the roster (`16l`).
  *
  * The parts are the shared panel's (`@vednemesicnik/ui/public/panel`); _Odhlásit se_ posts to
  * `/sign-out` (`03`, rozhodnuto 17. 11. 2026). _Ke kontrole_
@@ -59,6 +60,7 @@ export function Panel(handle: Handle<PanelProps>) {
     let { active, isMenu = false, person } = handle.props
     let reviewCount = getContext().get(ReviewCount)
     let proofreadingCount = getContext().get(ProofreadingCount)
+    let suggestionCount = getContext().get(SuggestionCount)
     let proofreading = (
       <PanelItem
         count={person.isProofreader ? proofreadingCount : 0}
@@ -86,7 +88,11 @@ export function Panel(handle: Handle<PanelProps>) {
                 Ke kontrole
               </PanelItem>
               {proofreading}
-              <PanelItem href={routes.newsroom.index.href()} isActive={active === 'newsroom'}>
+              <PanelItem
+                count={suggestionCount}
+                href={routes.newsroom.index.href()}
+                isActive={active === 'newsroom'}
+              >
                 Redakce
               </PanelItem>
               <PanelSeparator />

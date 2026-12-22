@@ -59,7 +59,9 @@ the articles of the open issues with their authors and how far each was told of,
 e-mails the Mailer confirmed, which _Připomínky ke článkům_ in `/settings/jobs` shows (cz.vednemesicnik.publikace#170), and
 the job itself, which reads each Doc's new comments, replies and suggestions and mails each author
 one digest (cz.vednemesicnik.publikace#186); and the newsroom's roster at `/newsroom`, which the
-editors-in-chief keep and an administrator fills from the sheet's two lists (#1652).
+editors-in-chief keep and an administrator fills from the sheet's two lists (#1652), and which
+proposes whoever sent an article or artworks and is not on it (#1590), or is outside the newsroom
+and sent something after they left (#1680).
 The app runs on `publikace.vednemesicnik.cz`, and the background jobs still read the sheets,
 except the artwork reply check, the article approvals, the print folder, the comment digest and the proofreaders' digest, which go
 through the app's API and whose runs
@@ -158,7 +160,7 @@ repository's; Publikace's versions are its tags `publikace-vX.Y.Z`. See
   created again under any name. Every other action is all or nothing (`11c`): when Drive fails
   midway, what that one attempt created goes to the shared drive's bin, found by the IDs it
   stored and the attempt's key on each file, never by a name. The app deletes nothing for good but a
-  person taken off the newsroom's roster on their request (`16i`), never touches what a person made
+  person taken off the newsroom's roster on their request (`16i`) and its own expired records, never touches what a person made
   or moved, and never recreates a folder somebody removed: it marks it missing, shows it to the
   editors-in-chief, and a link page that needs it accepts nothing until it is back. An e-mail goes only after the action is committed, because a sent one
   cannot be taken back.

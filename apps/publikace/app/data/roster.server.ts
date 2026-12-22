@@ -1,34 +1,38 @@
 import type { Database } from 'remix/data-table'
-import { sql } from 'remix/data-table'
 
 import { eraseDeletedRows, oneAtATime } from '@vednemesicnik/server-kit/database.server.ts'
 import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
-import { readTableRows } from '@vednemesicnik/server-kit/row-reader.server.ts'
 
 import type { CheckedPerson, SamePerson } from '../domain/public/roster-form.ts'
 import type { SheetRow } from '../domain/public/roster-sheets.ts'
 import { planImport, type Reservation, sheetRoles } from '../domain/roster-import.ts'
-import { isSame, type RosterPerson, type RosterRole, sharedEmail } from '../domain/roster.ts'
+import type { RosterPerson, RosterRole } from '../domain/roster.ts'
 import { stamp } from '../domain/time.ts'
+import { markErased } from './roster-dismissals.server.ts'
+import {
+  type Change,
+  changeColumns,
+  changeState,
+  findSame,
+  insertDetails,
+  insertPerson,
+  readPeople,
+  readRoles,
+  readStateSubject,
+  toRole,
+} from './roster-people.server.ts'
 import {
   rosterEmails,
   rosterPeople,
-  type RosterPeopleRow,
   rosterPersonRoles,
   rosterRemovals,
   rosterRoles,
-  type RosterRolesRow,
 } from './schema.generated.ts'
 
 /**
  * The newsroom roster in the app's database (`16a`): its people, their addresses and roles, and
  * the IDs of those erased on their request.
  */
-
-export type RosterEditor = { email: string; name: string | null }
-
-/** The last sign of who changed a person and when, written with every change. */
-type Change = { at: Temporal.Instant; by: RosterEditor }
 
 export type AddPersonOutcome =
   | { id: string; kind: 'added' }
@@ -81,7 +85,9 @@ export type RosterStore = {
   readWhole(): Promise<{ people: RosterPerson[]; removedIds: string[]; roles: RosterRole[] }>
   /**
    * Erases the person for good (`16i`), from the database's files too and as the one who changed
-   * others, and keeps only the ID they had. `false` when the roster has nobody under it any more.
+   * others, and keeps the ID they had. The addresses they sent something from lately are marked, or
+   * they would propose the erased person at once (`16r`). `false` when the roster has nobody under it
+   * any more.
    */
   remove(id: string, at: Temporal.Instant): Promise<boolean>
   /** Takes back the change of the state made at `undone`, and only that one (`16h`). */
@@ -208,6 +214,11 @@ export function createRosterStore(database: Database): RosterStore {
             )
           }
           await transaction.create(rosterRemovals, { id, removed_at: stamp(at) })
+          await markErased(transaction, {
+            at,
+            emails: emails.map(({ email }) => email),
+            name: person.name,
+          })
           return true
         })
         if (isRemoved) await eraseDeletedRows(database)
@@ -235,70 +246,12 @@ export function createRosterStore(database: Database): RosterStore {
       return write(async (transaction) => {
         let row = await transaction.find(rosterPeople, id)
         if (row === null) return { kind: 'gone' }
-        let person = {
-          hasRoles: (await transaction.count(rosterPersonRoles, { where: { person_id: id } })) > 0,
-          name: row.name,
-        }
-        if (row.is_in_newsroom === isInNewsroom) return { ...person, kind: 'already' }
-        await transaction.update(rosterPeople, id, {
-          ...changeColumns({ at, by }),
-          is_in_newsroom: isInNewsroom,
-          left_on: isInNewsroom ? null : today.toString(),
-        })
-        return { ...person, formerLeftOn: optionalDay(row.left_on), kind: 'changed' }
+        let subject = await readStateSubject(transaction, row)
+        if (row.is_in_newsroom === isInNewsroom) return { ...subject, kind: 'already' }
+        let formerLeftOn = await changeState(transaction, row, { at, by, isInNewsroom, today })
+        return { ...subject, formerLeftOn, kind: 'changed' }
       })
     },
-  }
-}
-
-function changeColumns({ at, by }: Change) {
-  return { changed_at: stamp(at), changed_by_email: by.email, changed_by_name: by.name }
-}
-
-function optionalDay(value: string | null): Temporal.PlainDate | null {
-  return value === null ? null : Temporal.PlainDate.from(value)
-}
-
-function findSame(
-  people: readonly RosterPerson[],
-  person: Pick<CheckedPerson, 'emails' | 'name'>,
-): SamePerson | null {
-  let same = people.find((other) => isSame(other, person))
-  if (same === undefined) return null
-  return {
-    email: sharedEmail(person, same),
-    isInNewsroom: same.isInNewsroom,
-    name: same.name,
-  }
-}
-
-async function insertPerson(
-  transaction: Database,
-  { at, by, isInNewsroom, ...person }: Change & CheckedPerson & { isInNewsroom: boolean },
-): Promise<string> {
-  let id = newRowId()
-  await transaction.create(rosterPeople, {
-    ...changeColumns({ at, by }),
-    id,
-    is_in_newsroom: isInNewsroom,
-    joined_on: person.joinedOn,
-    left_on: null,
-    name: person.name,
-  })
-  await insertDetails(transaction, id, person)
-  return id
-}
-
-async function insertDetails(
-  transaction: Database,
-  id: string,
-  { emails, roleIds }: Pick<CheckedPerson, 'emails' | 'roleIds'>,
-): Promise<void> {
-  for (let [index, email] of emails.entries()) {
-    await transaction.create(rosterEmails, { email, person_id: id, position: index + 1 })
-  }
-  for (let roleId of roleIds) {
-    await transaction.create(rosterPersonRoles, { person_id: id, role_id: roleId })
   }
 }
 
@@ -324,50 +277,4 @@ async function bringRolesUpToDate(
     await transaction.update(rosterRoles, role.id, { position: sheet.length + index + 1 })
   }
   return (await readRoles(transaction)).map(toRole)
-}
-
-function readRoles(database: Database): Promise<RosterRolesRow[]> {
-  return database.findMany(rosterRoles, { orderBy: ['position', 'asc'] })
-}
-
-function toRole(row: RosterRolesRow): RosterRole {
-  return { id: row.id, name: row.name, webLabel: row.web_label }
-}
-
-/** Everybody on the roster, in the order written. */
-async function readPeople(database: Database): Promise<RosterPerson[]> {
-  /* In SQL, because the builder has no `rowid`, the order the people were written in. */
-  let result = await database.exec(sql`SELECT * FROM roster_people ORDER BY rowid`)
-  let emails = Map.groupBy(
-    await database.findMany(rosterEmails, { orderBy: ['position', 'asc'] }),
-    (row) => row.person_id,
-  )
-  let assigned = new Set(
-    (await database.findMany(rosterPersonRoles)).map((row) => `${row.person_id} ${row.role_id}`),
-  )
-  let roles = (await readRoles(database)).map(toRole)
-  return readTableRows(rosterPeople, result).map((row) =>
-    toPerson(
-      row,
-      (emails.get(row.id) ?? []).map(({ email }) => email),
-      roles.filter((role) => assigned.has(`${row.id} ${role.id}`)),
-    ),
-  )
-}
-
-function toPerson(row: RosterPeopleRow, emails: string[], roles: RosterRole[]): RosterPerson {
-  return {
-    changedAt: Temporal.Instant.from(row.changed_at),
-    changedBy:
-      row.changed_by_email === null
-        ? null
-        : { email: row.changed_by_email, name: row.changed_by_name },
-    emails,
-    id: row.id,
-    isInNewsroom: row.is_in_newsroom,
-    joinedOn: optionalDay(row.joined_on),
-    leftOn: optionalDay(row.left_on),
-    name: row.name,
-    roles,
-  }
 }
