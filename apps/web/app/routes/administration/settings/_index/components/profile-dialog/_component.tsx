@@ -26,6 +26,7 @@ import { TextareaFieldHint } from '~/components/textarea-field-hint'
 import { TextareaFieldLabel } from '~/components/textarea-field-label'
 import { UploadStatus } from '~/components/upload-status'
 import { FORM_CONFIG } from '~/config/form-config'
+import { NEWSROOM_ROSTER_CONFIG } from '~/config/newsroom-roster-config'
 import type { ImageSources } from '~/utils/image-store/create-image-sources'
 import { useModalDialog } from '~/utils/use-modal-dialog'
 import type { action as settingsAction } from '../../_action'
@@ -49,6 +50,8 @@ const toPreviewSources = (previewUrl: string): ImageSources => ({
 
 type Props = {
   name: string
+  /** The newsroom's roster owns the name, so only the bio can be changed. */
+  isNameLocked: boolean
   bio: string
   image: ImageSources
   imageAlt: string
@@ -69,6 +72,7 @@ type Confirm = 'close' | 'save'
  */
 export const ProfileDialog = ({
   name,
+  isNameLocked,
   bio,
   image,
   imageAlt,
@@ -272,10 +276,14 @@ export const ProfileDialog = ({
     photo.lastOutcome === 'failed'
       ? 'Obrázek se nepodařilo nahrát.'
       : 'Nahrávání je dokončeno.'
-  const discardSentence = 'Změny jména a bia se neuloží.'
+  const discardSentence = isNameLocked
+    ? 'Změny bia se neuloží.'
+    : 'Změny jména a bia se neuloží.'
+  const savedFields = isNameLocked ? 'bio' : 'jméno a bio'
   // Against the stored values; the form's own `dirty` counts its hidden inputs.
   const isProfileChanged =
-    (fields.name.value ?? '') !== name || (fields.bio.value ?? '') !== bio
+    (!isNameLocked && (fields.name.value ?? '') !== name) ||
+    (fields.bio.value ?? '') !== bio
 
   return (
     <>
@@ -383,15 +391,18 @@ export const ProfileDialog = ({
             <TextField
               errors={fields.name.errors}
               id={fields.name.id}
-              required={fields.name.required}
+              required={fields.name.required && !isNameLocked}
             >
               <TextFieldLabel>Jméno</TextFieldLabel>
               <TextFieldControl
                 {...getInputProps(fields.name, { type: 'text' })}
                 disabled={isSubmitting}
+                readOnly={isNameLocked}
               />
               <TextFieldHint>
-                Zobrazuje se u článků na webu a v panelu administrace.
+                {isNameLocked
+                  ? NEWSROOM_ROSTER_CONFIG.lockedNameHint
+                  : 'Zobrazuje se u článků na webu a v panelu administrace.'}
               </TextFieldHint>
             </TextField>
             <TextareaField field={fields.bio}>
@@ -490,8 +501,8 @@ export const ProfileDialog = ({
           <DialogBody>
             <AdminModalDescription>
               {photo.isUploading
-                ? 'Obrázek se ještě nahrává. Po potvrzení se nahrávání zruší, jméno a bio se uloží a profil se zavře.'
-                : `${outcomeSentence} Po potvrzení se jméno a bio uloží a profil se zavře.`}
+                ? `Obrázek se ještě nahrává. Po potvrzení se nahrávání zruší, ${savedFields} se uloží a profil se zavře.`
+                : `${outcomeSentence} Po potvrzení se ${savedFields} uloží a profil se zavře.`}
             </AdminModalDescription>
           </DialogBody>
           <AdminModalActions>

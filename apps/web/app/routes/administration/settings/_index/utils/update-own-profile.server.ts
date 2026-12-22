@@ -10,15 +10,23 @@ type Data = {
 /**
  * Saves what the signed-in person may change about themselves: the name and
  * bio of their author (design 29b — the name belongs to the author, not to the
- * user). The role is never touched here.
+ * user). The role is never touched here, and neither is the name of a person
+ * on the newsroom's roster, which owns it.
  *
  * @param data - The author to update and the new name and bio.
  */
 export const updateOwnProfile = async ({ authorId, name, bio }: Data) => {
   try {
-    await prisma.author.update({
-      data: { bio: bio ?? null, name },
-      where: { id: authorId },
+    await prisma.$transaction(async (transaction) => {
+      const { rosterId } = await transaction.author.findUniqueOrThrow({
+        select: { rosterId: true },
+        where: { id: authorId },
+      })
+
+      await transaction.author.update({
+        data: { bio: bio ?? null, ...(rosterId === null && { name }) },
+        where: { id: authorId },
+      })
     })
   } catch (error) {
     throwDbError(error, 'Unable to update the profile.')

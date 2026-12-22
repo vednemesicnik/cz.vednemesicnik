@@ -52,8 +52,12 @@ export const applyRoster = (roster: Roster): Promise<AppliedRoster> =>
       const plan = planRosterSync(
         roster,
         authors.map((author) => {
-          // Nobody is signed in here, so no account is the viewer's own.
-          const isDeletable = getAuthorDeleteBlock(author, '').deletable
+          // What else than the roster holds it. Nobody is signed in here, so no
+          // account is the viewer's own.
+          const isDeletable = getAuthorDeleteBlock(
+            { ...author, rosterId: null },
+            '',
+          ).deletable
 
           return {
             id: author.id,

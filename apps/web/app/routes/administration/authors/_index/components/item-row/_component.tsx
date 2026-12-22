@@ -31,6 +31,8 @@ import styles from './_styles.module.css'
 type Props = {
   id: string
   name: string
+  /** The newsroom state and roles, `null` for an author not on the roster. */
+  newsroom: string | null
   image: ImageSources
   isAssociation: boolean
   isOwn: boolean
@@ -49,15 +51,17 @@ type Props = {
 
 /**
  * A row of the author list (design 28a): the avatar and the name opening the
- * detail, the author role, the account or „bez účtu“, the published count
- * leading to the detail, and every action in „⋯“ — an author has no state
- * waiting on a step, so the row has no primary action. Below 768 px it folds
- * into the avatar beside the name, the role, the published count in words
- * and the account, each on a line of its own (32e, myx395rj).
+ * detail with the place in the newsroom under it, the author role, the
+ * account or „bez účtu“, the published count leading to the detail, and every
+ * action in „⋯“ — an author has no state waiting on a step, so the row has no
+ * primary action. Below 768 px it folds into the avatar beside the name and
+ * the newsroom line, the role, the published count in words and the account,
+ * each on a line of its own (32e, myx395rj).
  */
 export const ItemRow = ({
   id,
   name,
+  newsroom,
   image,
   isAssociation,
   isOwn,
@@ -116,14 +120,21 @@ export const ItemRow = ({
               size={28}
             />
           </span>
-          {canView ? (
-            <TableRowLink className={styles.link} to={detailHref}>
-              {name}
-            </TableRowLink>
-          ) : (
-            name
-          )}
-          {isOwn && <span className={styles.own}>vy</span>}
+          <span className={styles.lines}>
+            <span className={styles.nameLine}>
+              {canView ? (
+                <TableRowLink className={styles.link} to={detailHref}>
+                  {name}
+                </TableRowLink>
+              ) : (
+                name
+              )}
+              {isOwn && <span className={styles.own}>vy</span>}
+            </span>
+            {newsroom !== null && (
+              <span className={styles.newsroom}>{newsroom}</span>
+            )}
+          </span>
         </span>
       </TableNameCell>
       <TableCell>{roleName}</TableCell>

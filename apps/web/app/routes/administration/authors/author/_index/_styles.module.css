@@ -113,6 +113,16 @@
   }
 }
 
+/* Where the newsroom's data come from, under them (28b). */
+.note {
+  @layer route {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--text-secondary);
+  }
+}
+
 .empty {
   @layer route {
     margin: 0;

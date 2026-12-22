@@ -28,7 +28,9 @@ type Props = {
  * from one `block` rather than from the caller. The counts are text; the way
  * on is *Zobrazit obsah*, only when content holds the author: approvals and
  * content history can't be changed, so for them there is only *Zavřít*
- * (fzqkfmeg, ol7vu3mn). Opens as it mounts.
+ * (fzqkfmeg, ol7vu3mn). The newsroom's roster holds an author whatever else
+ * does, so it is the only reason named then, with *Zavřít* alone. Opens as it
+ * mounts.
  */
 export const AuthorDeleteBlockedDialog = ({
   name,
@@ -45,38 +47,47 @@ export const AuthorDeleteBlockedDialog = ({
     <AdminDialog ref={ref}>
       <AdminModalContent>
         <AdminModalTitle>{`Autor ${name} nejde smazat`}</AdminModalTitle>
-        <DialogBody>
-          {contentCounts !== '' && (
+        {block.isOnRoster ? (
+          <DialogBody>
             <AdminModalDescription>
-              {`Autor je uveden u ${contentCounts}. Smazat ho lze, pokud není uveden u žádného obsahu, schválení ani v historii obsahu.`}
+              Autor je v soupisce redakce, kterou vede šéfredakce v Publikaci.
+              Dokud v ní je, smazat ho nelze.
             </AdminModalDescription>
-          )}
-          {/* Only approvals or history hold it: neither can be changed or removed (fzqkfmeg, ol7vu3mn). */}
-          {contentCounts === '' && hasRecords && (
-            <AdminModalDescription>
-              Autor je uveden u schválení nebo v historii obsahu. Záznamy
-              schválení a historie nelze v administraci upravit ani odebrat.
-            </AdminModalDescription>
-          )}
-          {/* An account that can be deleted first, or one that never can (copy zq7c99v0). */}
-          {block.account === 'deletable' && (
-            <AdminModalDescription>
-              {contentCounts === '' && !hasRecords
-                ? 'Před smazáním autora je nutné smazat jeho účet.'
-                : 'Před smazáním autora je nutné smazat také jeho účet.'}
-            </AdminModalDescription>
-          )}
-          {block.account === 'owner' && (
-            <AdminModalDescription>
-              Autor je propojen s účtem Vlastníka, který nelze smazat.
-            </AdminModalDescription>
-          )}
-          {block.account === 'own' && (
-            <AdminModalDescription>
-              Autor je propojen s vaším účtem. Vlastní účet nelze smazat.
-            </AdminModalDescription>
-          )}
-        </DialogBody>
+          </DialogBody>
+        ) : (
+          <DialogBody>
+            {contentCounts !== '' && (
+              <AdminModalDescription>
+                {`Autor je uveden u ${contentCounts}. Smazat ho lze, pokud není uveden u žádného obsahu, schválení ani v historii obsahu.`}
+              </AdminModalDescription>
+            )}
+            {/* Only approvals or history hold it: neither can be changed or removed (fzqkfmeg, ol7vu3mn). */}
+            {contentCounts === '' && hasRecords && (
+              <AdminModalDescription>
+                Autor je uveden u schválení nebo v historii obsahu. Záznamy
+                schválení a historie nelze v administraci upravit ani odebrat.
+              </AdminModalDescription>
+            )}
+            {/* An account that can be deleted first, or one that never can (copy zq7c99v0). */}
+            {block.account === 'deletable' && (
+              <AdminModalDescription>
+                {contentCounts === '' && !hasRecords
+                  ? 'Před smazáním autora je nutné smazat jeho účet.'
+                  : 'Před smazáním autora je nutné smazat také jeho účet.'}
+              </AdminModalDescription>
+            )}
+            {block.account === 'owner' && (
+              <AdminModalDescription>
+                Autor je propojen s účtem Vlastníka, který nelze smazat.
+              </AdminModalDescription>
+            )}
+            {block.account === 'own' && (
+              <AdminModalDescription>
+                Autor je propojen s vaším účtem. Vlastní účet nelze smazat.
+              </AdminModalDescription>
+            )}
+          </DialogBody>
+        )}
         <AdminModalActions>
           <Button
             onClick={() => ref.current?.close()}
@@ -86,11 +97,13 @@ export const AuthorDeleteBlockedDialog = ({
           >
             Zavřít
           </Button>
-          {contentHref !== undefined && contentCounts !== '' && (
-            <LinkButton size={'sm'} to={contentHref} variant={'outline'}>
-              Zobrazit obsah
-            </LinkButton>
-          )}
+          {contentHref !== undefined &&
+            contentCounts !== '' &&
+            !block.isOnRoster && (
+              <LinkButton size={'sm'} to={contentHref} variant={'outline'}>
+                Zobrazit obsah
+              </LinkButton>
+            )}
         </AdminModalActions>
       </AdminModalContent>
     </AdminDialog>

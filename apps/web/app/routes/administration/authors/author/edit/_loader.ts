@@ -22,6 +22,7 @@ export const loader = async ({ request, params }: Route.LoaderArgs) => {
       id: true,
       name: true,
       role: { select: { id: true, name: true } },
+      rosterId: true,
     },
     where: { id: params.authorId },
   })
@@ -30,5 +31,12 @@ export const loader = async ({ request, params }: Route.LoaderArgs) => {
     throw data(null, { status: 404 })
   }
 
-  return { author, roles: await getAllAuthorRoles() }
+  const { rosterId, ...editedAuthor } = author
+
+  return {
+    author: editedAuthor,
+    // The newsroom's roster owns the name of its people (28c).
+    isNameLocked: rosterId !== null,
+    roles: await getAllAuthorRoles(),
+  }
 }

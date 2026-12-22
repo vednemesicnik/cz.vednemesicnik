@@ -38,6 +38,7 @@ import { useContentEvents } from '~/hooks/use-content-events'
 import {
   ACCOUNT_OPTIONS,
   AUTHOR_ROLE_OPTIONS,
+  NEWSROOM_OPTIONS,
 } from '~/utils/admin-filter-options'
 import { useBulkActionResult } from '~/utils/bulk-action/use-bulk-action-result'
 import { getOptionLabels } from '~/utils/get-option-labels'
@@ -101,7 +102,10 @@ export default function RouteComponent({ loaderData }: Route.ComponentProps) {
   const hasSelection = selectedAuthors.length > 0
 
   const isDefault =
-    query === '' && filters.role === undefined && filters.account === undefined
+    query === '' &&
+    filters.newsroom === undefined &&
+    filters.role === undefined &&
+    filters.account === undefined
 
   const matchingFilterName = [...ownFilters, ...sharedFilters].find(
     (filter) => filter.id === matchingFilterId,
@@ -109,6 +113,10 @@ export default function RouteComponent({ loaderData }: Route.ComponentProps) {
 
   const summaryLines = getSavedFilterSummary({
     filters: [
+      {
+        label: 'Redakce',
+        valueLabels: getOptionLabels(NEWSROOM_OPTIONS, filters.newsroom),
+      },
       {
         label: 'Autorská role',
         valueLabels: getOptionLabels(AUTHOR_ROLE_OPTIONS, filters.role),
@@ -162,6 +170,13 @@ export default function RouteComponent({ loaderData }: Route.ComponentProps) {
           <FilterBarGroup>
             <FilterBarSearch defaultValue={query} placeholder={'Jméno'} />
             <FilterBarFilters>
+              <FilterMenu
+                clearLabel={'Vše'}
+                label={'Redakce'}
+                name={'newsroom'}
+                options={NEWSROOM_OPTIONS}
+                selectedValues={filters.newsroom ?? []}
+              />
               <FilterMenu
                 clearLabel={'Všechny'}
                 label={'Autorská role'}
@@ -270,6 +285,7 @@ export default function RouteComponent({ loaderData }: Route.ComponentProps) {
                 key={author.id}
                 mayDelete={author.mayDelete}
                 name={author.name}
+                newsroom={author.newsroom}
                 onSelect={() => selection.toggle(author.id)}
                 publishedCount={author.publishedCount}
                 roleName={getAuthorRoleLabel(author.role.name)}

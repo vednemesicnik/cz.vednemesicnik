@@ -49,7 +49,7 @@ const NO_REFERENCES = {
 const storedAuthor = (
   counts: Partial<typeof NO_REFERENCES> = {},
   user: { id: string; role: { name: string } } | null = null,
-) => ({ _count: { ...NO_REFERENCES, ...counts }, user })
+) => ({ _count: { ...NO_REFERENCES, ...counts }, rosterId: null, user })
 
 const remove = () =>
   deleteAuthor(new Request('https://test.local/administration/authors/a1'), {
@@ -79,6 +79,7 @@ describe('deleteAuthor', () => {
     ['referenced by a category', storedAuthor({ articleCategories: 1 })],
     ['referenced only by an approval', storedAuthor({ reviews: 1 })],
     ['standing only in content history', storedAuthor({ contentLogs: 1 })],
+    ['on the newsroom’s roster', { ...storedAuthor(), rosterId: 'person-1' }],
     [
       'with an account',
       storedAuthor({}, { id: 'user-1', role: { name: 'member' as const } }),

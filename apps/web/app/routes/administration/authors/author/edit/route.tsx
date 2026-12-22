@@ -15,8 +15,10 @@ import { RecordForm } from '~/components/record-form'
 import { RecordFormActions } from '~/components/record-form-actions'
 import { TextField } from '~/components/text-field'
 import { TextFieldControl } from '~/components/text-field-control'
+import { TextFieldHint } from '~/components/text-field-hint'
 import { TextFieldLabel } from '~/components/text-field-label'
 import { useToast } from '~/components/toast-provider'
+import { NEWSROOM_ROSTER_CONFIG } from '~/config/newsroom-roster-config'
 import { getAuthorRoleLabel } from '~/utils/role-labels'
 import { useReturnToOpener } from '~/utils/use-return-to-opener'
 import { AUTHOR_RECORD_COPY } from '../../author-record-copy'
@@ -37,13 +39,14 @@ export { meta } from './_meta'
  * what it takes away or gives under the choice and saves without a confirm.
  * The role keeps a version: changed meanwhile, it is not overwritten, the
  * choice shows the current role and a note above the buttons says so; name
- * and bio are saved (lj22mnbm).
+ * and bio are saved (lj22mnbm). The name of a person on the newsroom's roster
+ * can be read and copied, not changed.
  */
 export default function RouteComponent({
   loaderData,
   params,
 }: Route.ComponentProps) {
-  const { author, roles } = loaderData
+  const { author, isNameLocked, roles } = loaderData
   const navigation = useNavigation()
   const showToast = useToast()
   const fetcher = useFetcher<typeof action>()
@@ -133,10 +136,18 @@ export default function RouteComponent({
         <TextField
           errors={fields.name.errors}
           id={fields.name.id}
-          required={fields.name.required}
+          required={fields.name.required && !isNameLocked}
         >
           <TextFieldLabel>Jméno</TextFieldLabel>
-          <TextFieldControl {...getInputProps(fields.name, { type: 'text' })} />
+          <TextFieldControl
+            {...getInputProps(fields.name, { type: 'text' })}
+            readOnly={isNameLocked}
+          />
+          {isNameLocked && (
+            <TextFieldHint>
+              {NEWSROOM_ROSTER_CONFIG.lockedNameHint}
+            </TextFieldHint>
+          )}
         </TextField>
 
         <RadioGroup>

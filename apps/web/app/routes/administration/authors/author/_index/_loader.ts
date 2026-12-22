@@ -14,6 +14,8 @@ import { isAssociationAuthor } from '~/utils/is-association-author'
 import { getAuthorPermissionContext } from '~/utils/permissions/author/context/get-author-permission-context.server'
 import { getUserPermissionContext } from '~/utils/permissions/user/context/get-user-permission-context.server'
 
+import { AUTHOR_NEWSROOM_SELECT } from '../../utils/author-newsroom-select'
+import { getAuthorNewsroom } from '../../utils/get-author-newsroom'
 import { getRecentAuthorContent } from '../../utils/get-recent-author-content.server'
 import type { Route } from './+types/route'
 
@@ -28,6 +30,7 @@ export const loader = async ({ request, params }: Route.LoaderArgs) => {
   const author = await prisma.author.findUniqueOrThrow({
     select: {
       ...AUTHOR_REFERENCES_SELECT,
+      ...AUTHOR_NEWSROOM_SELECT,
       bio: true,
       createdAt: true,
       id: true,
@@ -98,6 +101,7 @@ export const loader = async ({ request, params }: Route.LoaderArgs) => {
       image: createImageSources('user-image', author.user?.image),
       isAssociation: isAssociationAuthor(author),
       name: author.name,
+      newsroom: getAuthorNewsroom(author),
       role: author.role,
       user: author.user && { email: author.user.email, id: author.user.id },
     },
