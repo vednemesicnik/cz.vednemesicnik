@@ -29,9 +29,9 @@ export type PageFailure = {
 }
 
 /**
- * Where an app sends the person from a failed address. A reader who may have no account never gets
- * only a link that ends at the sign-in: the link stays in the app's public part, or a sentence
- * says what to do.
+ * Where an app sends the person from a failed address. A reader who may have no account should not
+ * get only a link that ends at the sign-in: the link stays in the app's public part, or a sentence
+ * says what to do, where the app knows what the reader came for.
  */
 export type WayOn = {
   /** Whether the form at the address may be sent again from the page it was sent from (`31e`). */
