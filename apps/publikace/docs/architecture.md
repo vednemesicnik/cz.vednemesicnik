@@ -264,8 +264,19 @@ A group's `_meta.json` carries its name and note as they were at the last rename
 of its issue: a note corrected alone touches no file on Drive (`12f`), and for an issue made in
 the app the note is read from the database, by the print folder's claim, never from that file.
 
-**The newsroom roster stands apart from the issues.** No article or artwork refers to it, and an
-author typed into a form is not looked up in it.
+**The newsroom roster stands apart from the issues.** No article or artwork refers to it, and no
+form looks an author up in it. The two meet when the proposals are read (`16l`) and when somebody is
+erased from the roster (`16i`).
+
+**A proposal is worked out, never stored.** `app/domain/suggestions.ts` takes the authors and the
+providers of the last twelve months, of articles and batches that were created and neither removed
+nor discarded, leaves out every address the roster has and every dismissed one, and groups the rest
+by address. A corrected author, a removed article, an import or an erasure therefore changes the
+proposals by itself. Only a dismissal is a row, `roster_dismissals`, with the address, the kind of
+contribution and the time, and no name. A proposal's path carries the ID of its last contribution,
+never the address, and each decision posts the address it was made about and checks in its own
+transaction that it is still proposed, so two editors never add one person twice. Until the import
+brings the roles nobody can be added, so nobody is proposed.
 
 ```mermaid
 erDiagram
@@ -295,6 +306,12 @@ erDiagram
   ROSTER_REMOVAL {
     text id PK "of an erased person, and nothing about them"
     instant removed_at
+  }
+  ROSTER_DISMISSAL {
+    text id PK
+    text email "one row for each kind"
+    text contribution "article or artworks"
+    instant dismissed_at "holds for twelve months"
   }
 ```
 
@@ -437,12 +454,12 @@ Evidence, binned with its folder, is no longer written.
 
 **In the app's process**
 
-| Work                  | When                                                           | Does                                                               |
-| --------------------- | -------------------------------------------------------------- | ------------------------------------------------------------------ |
-| Record queue          | every 30 s, and everything again 24 h after the last full pass | writes the Registr and each Evidence from the database             |
-| Cleanup after a crash | at startup and at the next send through the same path          | bins uncommitted article and group attempts and artwork batches    |
-| Unsent uploads        | at startup and on every upload                                 | bins uploads that waited 24 hours unsent                           |
-| Erased rows           | at startup, once anybody was taken off the roster              | writes the database's file anew, in case the erasure met it in use |
+| Work                  | When                                                           | Does                                                                                                                                              |
+| --------------------- | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Record queue          | every 30 s, and everything again 24 h after the last full pass | writes the Registr and each Evidence from the database                                                                                            |
+| Cleanup after a crash | at startup and at the next send through the same path          | bins uncommitted article and group attempts and artwork batches                                                                                   |
+| Unsent uploads        | at startup and on every upload                                 | bins uploads that waited 24 hours unsent                                                                                                          |
+| Deleted for good      | at startup and every 24 h                                      | deletes the dismissals older than twelve months and writes the database's file anew, so an erasure from the roster that met it in use is finished |
 
 **Apps Script jobs that talk to the app**, all as `publikace.app@` on their own triggers:
 

@@ -63,6 +63,7 @@ function editDialog(
       pendingLabel: 'Ukládá se…',
       roles: roles.map(({ id, name }) => ({ id, name })),
       shownAt,
+      suggestion: null,
       today: today().toString(),
       values,
     },

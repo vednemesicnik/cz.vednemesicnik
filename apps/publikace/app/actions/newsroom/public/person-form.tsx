@@ -8,11 +8,15 @@ import { CalloutTitle } from '@vednemesicnik/ui/public/callout-title/component.t
 import { Check } from '@vednemesicnik/ui/public/check/component.tsx'
 import { DialogActions } from '@vednemesicnik/ui/public/dialog-actions/component.tsx'
 import { DialogBody } from '@vednemesicnik/ui/public/dialog-body/component.tsx'
+import { DialogText } from '@vednemesicnik/ui/public/dialog-text/component.tsx'
+import { EmailAddress } from '@vednemesicnik/ui/public/email-address/component.tsx'
 import { FieldGroupLegend } from '@vednemesicnik/ui/public/field-group-legend/component.tsx'
 import { FieldGroup } from '@vednemesicnik/ui/public/field-group/component.tsx'
 import { FieldInput } from '@vednemesicnik/ui/public/field-input/component.tsx'
 import { FieldLabel } from '@vednemesicnik/ui/public/field-label/component.tsx'
 import { Field } from '@vednemesicnik/ui/public/field/component.tsx'
+import { Link } from '@vednemesicnik/ui/public/link/component.tsx'
+import { NewTabMark } from '@vednemesicnik/ui/public/new-tab-mark/component.tsx'
 import { returnMark } from '@vednemesicnik/ui/public/page-change-failures.ts'
 import {
   PENDING_WAIT_EVENT,
@@ -55,6 +59,16 @@ export type PersonFormProps = {
   csrfToken: string
   dateHint: string
   errors: readonly PersonFieldError[]
+  /** The proposal the form came from, whose address is said and not typed (`16p`); `null` without one. */
+  suggestion: {
+    /** The first of `values.emails`. */
+    email: string
+    /** What the confirmation does, its `link` opening the web's page at `linkHref`. */
+    lead: { after: string; before: string; link: string; linkHref: string }
+    nameHint: string | null
+    /** What the contributions say of the roles, before the hint. */
+    roleNote: string | null
+  } | null
   /** The number of the address the server's answer starts on, after it added or took one away. */
   focusedEmail: number | null
   /**
@@ -103,6 +117,23 @@ const headStyle = css({
 /* The note goes under the tag where the dialog has no room for it beside. */
 const stateStyle = css({ alignItems: 'center', display: 'flex', flexWrap: 'wrap', gap: '8px' })
 
+const givenEmailStyle = css({
+  borderRadius: 'var(--radius-sm)',
+  display: 'flex',
+  flexDirection: 'column',
+  fontSize: '15px',
+  gap: '6px',
+  lineHeight: 1.45,
+
+  '&:focus-visible': { boxShadow: 'var(--focus-shadow)', outline: 'none' },
+})
+
+const givenEmailLabelStyle = css({
+  color: 'var(--text-primary)',
+  fontSize: 'var(--font-size-sm)',
+  fontWeight: 'var(--font-weight-medium)',
+})
+
 /* In the web's order, one under another: two columns of the dialog would wrap the longest name,
    and its two lines would read as two roles. On a phone the rows' own height parts them. */
 const rolesStyle = css({
@@ -114,7 +145,8 @@ const rolesStyle = css({
 })
 
 /**
- * The form of a person on the roster (`16e`, `16f`), with its errors (`16g`).
+ * The form of a person on the roster (`16e`, `16f`) or proposed for it (`16p`), with its errors
+ * (`16g`).
  *
  * In the browser it checks the fields by the server's own rules before anything is sent, keeps the
  * summary on top and adds and removes addresses without a round trip. Without the runtime it is an
@@ -251,8 +283,23 @@ export const PersonForm = clientEntry(
                 <span>{props.head.lastChange}</span>
               </div>
             )}
+            {props.suggestion === null ? null : (
+              <DialogText>
+                {props.suggestion.lead.before}
+                <Link href={props.suggestion.lead.linkHref} rel="noopener" target="_blank">
+                  {props.suggestion.lead.link}
+                  <NewTabMark />
+                </Link>
+                {props.suggestion.lead.after}
+              </DialogText>
+            )}
             <RequiredLegend />
-            <Field error={errorFor('name')} id={fieldId('name')} isRequired>
+            <Field
+              error={errorFor('name')}
+              hint={props.suggestion?.nameHint ?? undefined}
+              id={fieldId('name')}
+              isRequired
+            >
               <FieldLabel>{NAME_LABEL}</FieldLabel>
               <FieldInput
                 autocomplete="off"
@@ -265,7 +312,7 @@ export const PersonForm = clientEntry(
             </Field>
             <FieldGroup
               error={errorFor('roles')}
-              hint={ROLES_HINT}
+              hint={[props.suggestion?.roleNote, ROLES_HINT].filter(Boolean).join(' ')}
               id={fieldId('roles')}
               isRequired
               tabIndex={-1}
@@ -291,6 +338,28 @@ export const PersonForm = clientEntry(
                 {emails.map((email, index) => {
                   let number = index + 1
                   let key: PersonFieldKey = `email-${number}`
+                  /* The proposal belongs to this address: typed over, the person would be proposed
+                     again at once. It takes focus as a field would, and its number once there are
+                     more, which the message about a repeated one names. */
+                  if (index === 0 && props.suggestion !== null) {
+                    return (
+                      <div
+                        autofocus={props.focusedEmail === number ? true : undefined}
+                        id={fieldId(key)}
+                        key={email.key}
+                        mix={givenEmailStyle}
+                        tabIndex={-1}
+                      >
+                        <input name={PERSON_EMAIL_FIELD} type="hidden" value={email.value} />
+                        {emails.length < 2 ? null : (
+                          <span mix={givenEmailLabelStyle}>
+                            {emailLabel(number, emails.length)}
+                          </span>
+                        )}
+                        <EmailAddress email={email.value} />
+                      </div>
+                    )
+                  }
                   return (
                     <Field error={errorFor(key)} id={fieldId(key)} key={email.key}>
                       <RepeatedFieldHead>

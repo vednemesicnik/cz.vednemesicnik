@@ -93,12 +93,15 @@ const bodyStyle = css({
 /**
  * One choice of a `RadioRowGroup`, for people who choose by what stands under its name. Its
  * attributes reach the `<input>`: `name`, `value`, `checked`.
+ *
+ * Its `value` keys the row: the runtime, updating a page in place, leaves a radio it reuses as it
+ * was chosen, so rows paired by their order would hand the choice to whoever took the place.
  */
 export function RadioRow(handle: Handle<RadioRowProps>) {
   return () => {
     let { children, mix, ...attributes } = handle.props
     return (
-      <label data-radio-row="" mix={rowStyle}>
+      <label data-radio-row="" data-rmx-key={attributes.value} mix={rowStyle}>
         <input {...attributes} mix={[inputStyle, mix]} type="radio" />
         <span mix={bodyStyle}>{children}</span>
       </label>

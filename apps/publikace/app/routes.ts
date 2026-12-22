@@ -111,6 +111,13 @@ export const routes = route({
     setState: post('/newsroom/:id/state'),
     askRemove: get('/newsroom/:id/remove'),
     remove: post('/newsroom/:id/remove'),
+    /* The three answers to a proposal (`16p`–`16r`), whose `:id` is one of its contributions and
+       never the person's address. The toasts' _Vrátit_ posts to the same address with `?undo=`. */
+    askConfirm: get('/newsroom/suggestions/:id/add'),
+    confirm: post('/newsroom/suggestions/:id/add'),
+    askAssign: get('/newsroom/suggestions/:id/assign'),
+    assign: post('/newsroom/suggestions/:id/assign'),
+    dismiss: post('/newsroom/suggestions/:id/dismiss'),
   },
 
   /* The pages behind a shared link, without sign-in or cookies (`02a`). `GET` draws the form,

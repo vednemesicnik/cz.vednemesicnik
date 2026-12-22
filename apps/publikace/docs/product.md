@@ -19,22 +19,23 @@ Publikace replaces those pages with one app, `publikace.vednemesicnik.cz`. There
 - they see every article and artwork of the issue on one screen;
 - they decide the replies that were not exactly „Souhlasím“;
 - the proofreaders take their texts;
-- the editors-in-chief keep the roster of the newsroom, in place of its sheet.
+- the editors-in-chief keep the roster of the newsroom, in place of its sheet, and decide who of
+  those that sent something joins it.
 
 Writing stays in the Google Doc, a consent stays an e-mail reply, and the print folder stays a
 Drive folder.
 
 ## People
 
-| Who                        | How they get in                                                                                              | What they can do                                                                                                                                                                                                                                                                           |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Editor-in-chief**        | Google sign-in, an account on `AUTHORIZED_DOMAIN` named in Přístup or in a Google group listed there         | everything on `/`, `/issues/…`, `/review`, `/settings`, creating an issue's artwork groups (`12e`) included; on `/newsroom` add and edit a person and mark them as in or outside the newsroom (`16a`); on `/proofreading` cancel any take and mark a final version for any article (`00b`) |
-| **Administrator**          | an editor-in-chief whose named account carries the flag, never a group; the first from `INITIAL_ADMIN_EMAIL` | the above, plus change Přístup and the proofreaders' address (`14a`, `14f`, `03` rows 26 and 58), import people from the newsroom's sheet (`16j`) and take a person off the roster (`16i`)                                                                                                 |
-| **Proofreader**            | Google sign-in; the address in Nastavení › Korektura, or a member of that group                              | only `/proofreading`, across every open issue: take a text, cancel their own take, mark the final version of their own take (`15a`, `10d`)                                                                                                                                                 |
-| **Editorial board member** | the issue's link `/l/{key}/article`, no sign-in                                                              | create an article in that one issue (`20a`)                                                                                                                                                                                                                                                |
-| **Author**                 | the welcome e-mail: the Doc's link and the article's artworks link                                           | write in the Doc (the link is the right to edit it), upload artworks to their article, consent to the final version by replying „Souhlasím“ (`20d`, `20f`)                                                                                                                                 |
-| **Artwork provider**       | an article's or an artwork group's link `/l/{key}/artworks`, no sign-in                                      | upload artworks to that one article or group and consent by replying „Souhlasím“ (`21a`, `21c`)                                                                                                                                                                                            |
-| **Graphic designer**       | the issue's `_Podklady_pro_tisk` folder, shared by its link                                                  | take the approved texts and artworks; never uses the app (`12t`)                                                                                                                                                                                                                           |
+| Who                        | How they get in                                                                                              | What they can do                                                                                                                                                                                                                                                                                                         |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Editor-in-chief**        | Google sign-in, an account on `AUTHORIZED_DOMAIN` named in Přístup or in a Google group listed there         | everything on `/`, `/issues/…`, `/review`, `/settings`, creating an issue's artwork groups (`12e`) included; on `/newsroom` add and edit a person, mark them as in or outside the newsroom (`16a`) and decide the proposals (`16l`); on `/proofreading` cancel any take and mark a final version for any article (`00b`) |
+| **Administrator**          | an editor-in-chief whose named account carries the flag, never a group; the first from `INITIAL_ADMIN_EMAIL` | the above, plus change Přístup and the proofreaders' address (`14a`, `14f`, `03` rows 26 and 58), import people from the newsroom's sheet (`16j`) and take a person off the roster (`16i`)                                                                                                                               |
+| **Proofreader**            | Google sign-in; the address in Nastavení › Korektura, or a member of that group                              | only `/proofreading`, across every open issue: take a text, cancel their own take, mark the final version of their own take (`15a`, `10d`)                                                                                                                                                                               |
+| **Editorial board member** | the issue's link `/l/{key}/article`, no sign-in                                                              | create an article in that one issue (`20a`)                                                                                                                                                                                                                                                                              |
+| **Author**                 | the welcome e-mail: the Doc's link and the article's artworks link                                           | write in the Doc (the link is the right to edit it), upload artworks to their article, consent to the final version by replying „Souhlasím“ (`20d`, `20f`)                                                                                                                                                               |
+| **Artwork provider**       | an article's or an artwork group's link `/l/{key}/artworks`, no sign-in                                      | upload artworks to that one article or group and consent by replying „Souhlasím“ (`21a`, `21c`)                                                                                                                                                                                                                          |
+| **Graphic designer**       | the issue's `_Podklady_pro_tisk` folder, shared by its link                                                  | take the approved texts and artworks; never uses the app (`12t`)                                                                                                                                                                                                                                                         |
 
 A person may be both an editor-in-chief and a proofreader, and then has both sets of rights. Only
 a proofreader takes a text: an editor-in-chief who is not one can cancel a take, not make one.
@@ -225,6 +226,23 @@ again.
   page of the newsroom, `/editorial-board`, shows from it the names of those in the newsroom under
   each of their roles, so whoever has no role is not on it, and the roster's screens say so where it
   matters (`16a`, `16e`–`16i`).
+- **Whoever sends something and is not on the roster is proposed, never added.** An address of an
+  article's author or an artwork provider that nobody on the roster has, in the newsroom or outside
+  it, is one proposal on `/newsroom` for twelve months from what came (`16l`), and the panel counts
+  the proposals beside _Redakce_. An article proposes the role _Redaktorka/redaktor_; artworks propose
+  none, since an upload cannot tell an illustrator from a photographer or from somebody who only sends
+  them. An editor-in-chief adds a new person, which puts the name on the web (`16p`), adds the address
+  to somebody already on the roster, which changes nothing else (`16q`), or dismisses the proposal
+  (`16r`). Without that decision nobody gets on the roster or on the web, and nobody is told of a
+  proposal, the person proposed included.
+- **A dismissal holds for a year and for what it was made about.** Dismissed for an article, the
+  address is not proposed for another article for twelve months, but artworks propose it again.
+  Whoever is taken off the roster on their request is not proposed from an address of their record that
+  stands at a contribution of the last twelve months, for either kind and for as long, unless
+  somebody else on the roster has it too. Another address of theirs still proposes them, and is
+  dismissed by hand.
+- **One address is one proposal.** Two people who send from one address are one card with both names.
+  Once the address is on the roster it proposes nobody, so the second is added by hand (`16p` says so).
 - **The import only adds.** It brings in the people the roster does not have, never changes one it
   has, and names every row it could not carry over whole (`16k`). A row is somebody already there when
   the name and an address match, or the name alone where neither has an address. One that shares only
@@ -263,6 +281,7 @@ again.
 | E-mails started from any link page | 300 a day for the whole app (`PUBLIC_MAIL_PER_DAY`)                                         | `03` row 50  |
 | An answer from _Ke kontrole_       | plain text, up to 5 000 characters                                                          | `13d`        |
 | A person on the roster             | a name up to 100 characters, as the web's authors have; one role at least when typed in     | `16e`        |
+| A proposal, and its dismissal      | 12 months from the contribution, 12 months from the dismissal                               | `16l`, `16r` |
 | The import                         | two CSV files, 1 MB each                                                                    | `16j`        |
 | A session                          | 7 days from sign-in, roles re-checked every 10 minutes                                      | `03` row 3   |
 

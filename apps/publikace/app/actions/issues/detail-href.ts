@@ -7,7 +7,11 @@ import type { PageContext } from './render.tsx'
  * The address of the detail with the artworks' filter, as `12a` keeps it, and the article whose
  * row is open (`12b`), scrolled to.
  */
-export function detailHref(issue: Issue, filter: ArtworkFilter, openArticle?: string): string {
+export function detailHref(
+  issue: Pick<Issue, 'name'>,
+  filter: ArtworkFilter,
+  openArticle?: string,
+): string {
   let query = new URLSearchParams()
   if (filter !== 'all') query.set('artworks', filter)
   if (openArticle !== undefined) query.set('article', String(openArticle))

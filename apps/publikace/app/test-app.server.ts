@@ -16,7 +16,7 @@ import {
 } from './auth/session.server.ts'
 import { type AccessDirectory, createAccessDirectory } from './data/access.server.ts'
 import { createArticleStore } from './data/articles.server.ts'
-import { type BatchRow, createArtworkStore } from './data/artworks.server.ts'
+import { type BatchRow, createArtworkStore, type HolderRef } from './data/artworks.server.ts'
 import { createDriveAccountStore, type DriveAccountStore } from './data/drive-account.server.ts'
 import { createIssueStore } from './data/issues.server.ts'
 import { newKey } from '@vednemesicnik/server-kit/key.server.ts'
@@ -431,6 +431,10 @@ export async function seedArticle(
   app: TestApp,
   issueId: string,
   name = 'Školní jídelna po roce',
+  {
+    at = SEEDED_AT,
+    authors = [{ email: 'tereza.vlkova@external.test', name: 'Tereza Vlková' }],
+  }: { at?: Temporal.Instant; authors?: { email: string; name: string }[] } = {},
 ): Promise<{
   articleId: string
   artworksFolderId: string
@@ -446,8 +450,8 @@ export async function seedArticle(
   let issue = await createIssueStore(app.database).findById(issueId)
   let { attempt } = started(
     await articles.startAttempt({
-      at: SEEDED_AT,
-      authors: [{ email: 'tereza.vlkova@external.test', name: 'Tereza Vlková' }],
+      at,
+      authors,
       formKey: `seeded-${issueId}-${newKey()}`,
       issueId,
       linkId: articleLink.id,
@@ -467,7 +471,7 @@ export async function seedArticle(
   app.drive.seedDoc(docId, name, folderId)
   await articles.setDriveId(attempt.id, 'doc', docId)
   await articles.setDriveId(attempt.id, 'meta', `m-article-${attempt.id}`)
-  await articles.commit(attempt.id, SEEDED_AT)
+  await articles.commit(attempt.id, at)
   let link = (await links.artworksLinksOf(issueId)).get(attempt.id)
   if (link === undefined) throw new Error('The article has no link for artworks.')
   return { articleId: attempt.id, artworksFolderId, docId, folderId, licencesFolderId, link }
@@ -477,32 +481,39 @@ export async function seedArticle(
 export const JOB_TOKEN = fakeIdentityToken({ email: TEST_DRIVE_ACCOUNT, name: null })
 
 /**
- * A committed batch of the article whose request the Mailer accepted, with as many artworks as
+ * A committed batch of the article, or of the group, whose request the Mailer accepted, with as many artworks as
  * asked, as the artworks page leaves it.
  */
 export async function seedBatch(
   app: TestApp,
-  article: { articleId: string; link: Link },
+  holder: HolderRef & { link: Link },
   issueId: string,
   options: {
     at?: Temporal.Instant
     count?: number
     isSent?: boolean
     provider?: { email: string; name: string }
+    /** Whom each artwork is signed by, in their order. */
+    signatures?: readonly string[]
   } = {},
 ): Promise<BatchRow> {
+  let { link } = holder
+  let holderRef: HolderRef =
+    holder.articleId === null
+      ? { articleId: null, groupId: holder.groupId }
+      : { articleId: holder.articleId }
   let artworks = createArtworkStore(app.database)
   let at = options.at ?? SEEDED_AT
   let formKey = `seeded-batch-${newKey()}`
   let ids: string[] = []
   for (let index = 0; index < (options.count ?? 2); index += 1) {
     let upload = await artworks.addUpload({
-      articleId: article.articleId,
+      ...holderRef,
       at,
       driveFileId: `img-${formKey}-${index}`,
       formKey,
       isReadable: true,
-      linkId: article.link.id,
+      linkId: link.id,
       mimeType: 'image/jpeg',
       originalName: `ilustrace-${index + 1}.jpg`,
       size: 1000,
@@ -512,12 +523,16 @@ export async function seedBatch(
     ids.push(upload.id)
   }
   let { batch } = await artworks.startBatch({
-    articleId: article.articleId,
-    artworks: ids.map((id) => ({ author: '', id, source: '' })),
+    ...holderRef,
+    artworks: ids.map((id, index) => ({
+      author: options.signatures?.[index] ?? '',
+      id,
+      source: '',
+    })),
     at,
     formKey,
     issueId,
-    linkId: article.link.id,
+    linkId: link.id,
     provider: options.provider ?? { email: 'klara.simkova@external.test', name: 'Klára Šimková' },
   })
   await artworks.commitBatch(batch.id, at)

@@ -22,7 +22,7 @@ import { QueueItemQuote } from '@vednemesicnik/ui/public/queue-item-quote/compon
 import { QueueItemReply } from '@vednemesicnik/ui/public/queue-item-reply/component.tsx'
 import { QueueItemSent } from '@vednemesicnik/ui/public/queue-item-sent/component.tsx'
 import { QueueItem } from '@vednemesicnik/ui/public/queue-item/component.tsx'
-import { QueueCardSubmit } from './public/queue-card-submit.tsx'
+import { QueueCardSubmit } from '../../ui/public/queue-card-submit/component.tsx'
 
 /** _Odpovědět_ and the form it opens (`13d`); the token is the page's, added as it is drawn. */
 export type QueueCardAnswer = Omit<AnswerComposeProps, 'csrfToken'> & {
@@ -128,7 +128,7 @@ export function QueueCard(handle: Handle<{ card: QueueCardView }>) {
                 <form action={card.consentAction} method="post">
                   <CsrfField />
                   <input name="reply" type="hidden" value={card.consentReplyId ?? ''} />
-                  <QueueCardSubmit anchor={card.id} variant="solid">
+                  <QueueCardSubmit aboutId={aboutId} variant="solid">
                     {CONSENT_LABEL}
                   </QueueCardSubmit>
                 </form>
@@ -147,7 +147,7 @@ export function QueueCard(handle: Handle<{ card: QueueCardView }>) {
               {card.undoAction === null ? null : (
                 <form action={card.undoAction} method="post">
                   <CsrfField />
-                  <QueueCardSubmit anchor={card.id} variant="ghost">
+                  <QueueCardSubmit aboutId={aboutId} variant="ghost">
                     {UNDO_LABEL}
                   </QueueCardSubmit>
                 </form>

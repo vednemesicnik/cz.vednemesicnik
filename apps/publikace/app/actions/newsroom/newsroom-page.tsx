@@ -21,7 +21,10 @@ import {
   EDITORIAL_BOARD_URL,
   emptyFilter,
   type EmptyRoster,
+  type EmptyRosterAction,
   emptyRoster,
+  FILTER_LABELS,
+  FILTERS,
   IMPORT_PEOPLE_LABEL,
   ROSTER_LEAD,
   ROSTER_MENU_LABEL,
@@ -29,16 +32,17 @@ import {
   SEARCH_LABEL,
   SEARCH_PLACEHOLDER,
   SINCE_LABELS,
-  STATE_LABELS,
   TABLE_LABELS,
 } from '../../domain/roster-list.ts'
 import type { RosterState, RosterView } from '../../domain/roster.ts'
+import type { SuggestionsView } from '../../domain/suggestions.ts'
 import { routes } from '../../routes.ts'
 import { Layout } from '../../ui/layout/component.tsx'
 import type { PanelPerson } from '../../ui/panel/component.tsx'
 import type { ToastMessage } from '../../ui/toast/component.tsx'
 import { Document } from '../document.tsx'
 import type { DriveStatus } from '../issues/overview-page.tsx'
+import { AssignDialog, type AssignDialogView } from './assign-dialog.tsx'
 import { listHref, type ListView, withView } from './list-address.ts'
 import {
   type PersonDialogView,
@@ -48,8 +52,10 @@ import {
 } from './person-dialogs.tsx'
 import { COLUMNS, PersonRow, PhoneRow } from './person-rows.tsx'
 import { SearchField } from './public/search-field.tsx'
+import { SuggestionQueue } from './suggestion-queue.tsx'
 
 export type NewsroomDialog =
+  | ({ kind: 'assign' } & AssignDialogView)
   | ({ kind: 'form' } & PersonDialogView)
   | ({ kind: 'remove' } & RemovePersonView)
 
@@ -62,9 +68,14 @@ export type NewsroomPageProps = {
   hasPeople: boolean
   /** Whether the import brought the roles, without which nobody can be added. */
   hasRoles: boolean
+  /** Whether anybody is proposed, whatever the search shows. */
+  hasSuggestions: boolean
   isHeadingFocused: boolean
   person: PanelPerson & { isAdmin: boolean }
   roster: RosterView
+  /** When the proposal still shown was dismissed, for its _Vrátit_ (`16r`). */
+  settledAt: Temporal.Instant | null
+  suggestions: SuggestionsView
   toasts: readonly ToastMessage[]
   view: ListView
 }
@@ -88,7 +99,7 @@ const filtersStyle = css({
 /* `contents`, so the field and the filter share one row, though only the field is sent. */
 const searchFormStyle = css({ display: 'contents' })
 
-function emptyHref(action: EmptyRoster['action'], view: ListView): string {
+function emptyHref(action: EmptyRosterAction['action'], view: ListView): string {
   switch (action) {
     case 'add':
       return withView(routes.newsroom.new.href(), view)
@@ -102,8 +113,12 @@ function emptyHref(action: EmptyRoster['action'], view: ListView): string {
       return listHref({ ...view, state: 'former' })
     case 'show-newsroom':
       return listHref({ ...view, state: 'newsroom' })
+    case 'show-suggested':
+      return listHref({ ...view, state: 'suggested' })
   }
 }
+
+const emptyActionsStyle = css({ display: 'flex', flexWrap: 'wrap', gap: '8px' })
 
 function Empty(handle: Handle<{ empty: EmptyRoster; view: ListView }>) {
   return () => {
@@ -112,80 +127,118 @@ function Empty(handle: Handle<{ empty: EmptyRoster; view: ListView }>) {
       <EmptyState>
         <EmptyStateTitle>{empty.title}</EmptyStateTitle>
         {empty.text === null ? null : <EmptyStateText>{empty.text}</EmptyStateText>}
-        <ButtonLink href={emptyHref(empty.action, view)} size="sm" variant="outline">
-          {empty.label}
-        </ButtonLink>
+        {empty.actions.length === 0 ? null : (
+          <div mix={emptyActionsStyle}>
+            {empty.actions.map(({ action, label }) => (
+              <ButtonLink href={emptyHref(action, view)} size="sm" variant="outline">
+                {label}
+              </ButtonLink>
+            ))}
+          </div>
+        )}
       </EmptyState>
     )
   }
 }
 
-const STATES: readonly RosterState[] = ['newsroom', 'former']
-
-function PeopleList(
+function PeopleTable(
   handle: Handle<Pick<NewsroomPageProps, 'changedId' | 'person' | 'roster' | 'view'>>,
 ) {
   return () => {
     let {
       changedId,
       person: { isAdmin },
-      roster: { counts, shown },
+      roster: { shown },
       view,
     } = handle.props
+    let state: RosterState = view.state === 'former' ? 'former' : 'newsroom'
+    return (
+      <>
+        <div mix={desktopOnlyStyle}>
+          <Table label={TABLE_LABELS[state]}>
+            <TableRow columns={COLUMNS} isHead>
+              <span role="columnheader">Jméno</span>
+              <span role="columnheader">Role</span>
+              <span role="columnheader">{SINCE_LABELS[state]}</span>
+              <TableActionsHeader />
+            </TableRow>
+            {shown.map((person, index) => (
+              <PersonRow
+                isAdmin={isAdmin}
+                isChanged={person.id === changedId}
+                isLast={index === shown.length - 1}
+                person={person}
+                view={view}
+              />
+            ))}
+          </Table>
+        </div>
+        <div mix={phoneOnlyStyle}>
+          {shown.map((person) => (
+            <PhoneRow
+              isAdmin={isAdmin}
+              isChanged={person.id === changedId}
+              person={person}
+              view={view}
+            />
+          ))}
+        </div>
+      </>
+    )
+  }
+}
+
+type RosterListProps = Pick<
+  NewsroomPageProps,
+  'changedId' | 'hasPeople' | 'person' | 'roster' | 'settledAt' | 'suggestions' | 'view'
+>
+
+/** The search, the filter and what they show: the people of a state (`16a`), or the proposals (`16l`). */
+function RosterList(handle: Handle<RosterListProps>) {
+  return () => {
+    let { changedId, hasPeople, person, roster, settledAt, suggestions, view } = handle.props
     let { query, state } = view
+    let counts = { ...roster.counts, suggested: suggestions.count }
+    let shownCount = state === 'suggested' ? suggestions.shown.length : roster.shown.length
     return (
       <>
         <div mix={filtersStyle}>
           <form action={routes.newsroom.index.href()} method="get" mix={searchFormStyle}>
-            {state === 'former' ? <input name="state" type="hidden" value={state} /> : null}
-            <SearchField label={SEARCH_LABEL} placeholder={SEARCH_PLACEHOLDER} query={query} />
+            {state === 'newsroom' ? null : <input name="state" type="hidden" value={state} />}
+            <SearchField
+              label={SEARCH_LABEL}
+              name="q"
+              placeholder={SEARCH_PLACEHOLDER}
+              query={query}
+            />
           </form>
           <div>
             <StateFilter
-              items={STATES.map((item) => ({
+              items={FILTERS.map((item) => ({
                 count: counts[item],
                 href: listHref({ query, state: item }),
                 isActive: item === state,
-                label: STATE_LABELS[item],
+                isWaiting: item === 'suggested',
+                label: FILTER_LABELS[item],
               }))}
               label="Stav"
             />
           </div>
         </div>
-        {shown.length === 0 ? (
-          <Empty empty={emptyFilter(state, query, counts)} view={view} />
+        {shownCount === 0 ? (
+          <Empty
+            empty={
+              /* A roster without people, whose filters stand only for the proposals (`16n`). */
+              hasPeople || state === 'suggested' || query !== ''
+                ? emptyFilter(state, query, counts)
+                : emptyRoster({ hasRoles: true, hasSuggestions: true, isAdmin: person.isAdmin })
+            }
+            view={view}
+          />
+        ) : state === 'suggested' ? (
+          <SuggestionQueue settledAt={settledAt} shown={suggestions.shown} view={view} />
         ) : (
-          <>
-            <div mix={desktopOnlyStyle}>
-              <Table label={TABLE_LABELS[state]}>
-                <TableRow columns={COLUMNS} isHead>
-                  <span role="columnheader">Jméno</span>
-                  <span role="columnheader">Role</span>
-                  <span role="columnheader">{SINCE_LABELS[state]}</span>
-                  <TableActionsHeader />
-                </TableRow>
-                {shown.map((person, index) => (
-                  <PersonRow
-                    isAdmin={isAdmin}
-                    isChanged={person.id === changedId}
-                    isLast={index === shown.length - 1}
-                    person={person}
-                    view={view}
-                  />
-                ))}
-              </Table>
-            </div>
-            <div mix={phoneOnlyStyle}>
-              {shown.map((person) => (
-                <PhoneRow
-                  isAdmin={isAdmin}
-                  isChanged={person.id === changedId}
-                  person={person}
-                  view={view}
-                />
-              ))}
-            </div>
-          </>
+          <PeopleTable changedId={changedId} person={person} roster={roster} view={view} />
         )}
       </>
     )
@@ -194,8 +247,8 @@ function PeopleList(
 
 /**
  * `/newsroom`: the people of the newsroom and those outside it (`16a`, `16b`), an empty roster and
- * a search that finds nobody (`16c`), the phone (`16d`), and the dialogs over it at addresses of
- * their own. Everybody on one page: an editor goes through the whole newsroom at once.
+ * a search that finds nobody (`16c`), the proposals (`16l`), the phone (`16d`), and the dialogs over
+ * it at addresses of their own. Everybody on one page: an editor goes through the whole newsroom at once.
  */
 export function NewsroomPage(handle: Handle<NewsroomPageProps>) {
   return () => {
@@ -205,9 +258,12 @@ export function NewsroomPage(handle: Handle<NewsroomPageProps>) {
       driveAccount,
       hasPeople,
       hasRoles,
+      hasSuggestions,
       isHeadingFocused,
       person,
       roster,
+      settledAt,
+      suggestions,
       toasts,
       view,
     } = handle.props
@@ -260,14 +316,27 @@ export function NewsroomPage(handle: Handle<NewsroomPageProps>) {
               </PageLead>
             ) : null}
           </div>
-          {hasPeople ? (
-            <PeopleList changedId={changedId} person={person} roster={roster} view={view} />
+          {hasPeople || hasSuggestions ? (
+            <RosterList
+              changedId={changedId}
+              hasPeople={hasPeople}
+              person={person}
+              roster={roster}
+              settledAt={settledAt}
+              suggestions={suggestions}
+              view={view}
+            />
           ) : (
-            <Empty empty={emptyRoster({ hasRoles, isAdmin: person.isAdmin })} view={view} />
+            <Empty
+              empty={emptyRoster({ hasRoles, hasSuggestions: false, isAdmin: person.isAdmin })}
+              view={view}
+            />
           )}
         </Layout>
         {dialog === undefined ? null : dialog.kind === 'form' ? (
           <PersonFormDialog view={dialog} />
+        ) : dialog.kind === 'assign' ? (
+          <AssignDialog view={dialog} />
         ) : (
           <RemovePersonDialog view={dialog} />
         )}

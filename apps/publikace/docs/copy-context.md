@@ -68,27 +68,37 @@ Podle soupisky ukazuje **stránka redakce na webu** (`/editorial-board`) jména 
 každou jejich rolí a nic víc: žádnou adresu ani datum. Kdo roli nemá, na webu není. Změna se tam
 projeví do hodiny, a pod kterým nadpisem a v jakém pořadí role stojí, určuje list Role v tabulce.
 
+**Návrhy** do soupisky vznikají samy: kdo je za posledních 12 měsíců uvedený jako autor článku
+nebo poskytovatel obrazových děl a jeho adresu nemá v soupisce nikdo, toho stránka
+Redakce ukáže pod filtrem _Návrhy_, jednou za každou adresu. Šéfredakce u návrhu buď založí nového
+člověka v redakci (až tím se jeho jméno dostane na web), nebo adresu přidá k někomu, kdo v soupisce
+už je, nebo návrh vyřadí. Vyřazení platí 12 měsíců pro stejný druh příspěvku: kdo byl vyřazený
+s článkem, toho další článek znovu nenavrhne, obrazová díla ano. Kroky se jmenují _Přidat nového
+člověka…_, _Přidat e-mail někomu ze soupisky…_ a _Vyřadit návrh_. Návrh nikomu nic neposílá a dotyčný
+o něm neví.
+
 ## Termíny: co se nesmí přejmenovat
 
-| Termín                          | Význam                                                                                                 |
-| ------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| **vydání**                      | Připravované číslo časopisu, `VDM_2026_5`. Ne „číslo“: to je na webu hotový výtisk.                    |
-| **článek**                      | Text s autory a dokumentem Google.                                                                     |
-| **skupina obrazových děl**      | Obrázky k více textům, které nepatří k jednomu článku. Obálku ani zadní stranu časopis neilustruje.    |
-| **obrazové dílo**, **dílo**     | Jeden nahraný obrázek. V nadpisech „obrazová díla“, v běžné větě „dílo“.                               |
-| **poskytovatel**                | Koho formulář uvádí a kdo dává souhlas. **Autor díla** je jen jméno do podpisu.                        |
-| **souhlas**                     | Odpověď „Souhlasím“ na e-mail. Nikdy „schválení“ pro to, co dělá autor.                                |
-| **redakční doložka**            | Text v e-mailu s finální verzí, se kterým autor souhlasí. Viz níže.                                    |
-| **podklady pro tisk**           | Složka pro grafika se schválenými texty a díly. Viz níže.                                              |
-| **odkaz**                       | Adresa, která umí jednu věc: založit článek, nebo nahrát díla.                                         |
-| **šéfredakce**                  | Lidé s přístupem do aplikace. Ne „administrátor“, ne „admin“.                                          |
-| **správce**                     | Šéfredaktor, který smí měnit přístup. Ne „admin“.                                                      |
-| **přístup**                     | Kdo se smí přihlásit: jmenované účty a skupiny Google. Ne „oprávnění“.                                 |
-| **připojit**, **připojení**     | Trvalé spojení aplikace s účtem `publikace.app@`. Ne „přihlásit“: to dělá šéfredakce.                  |
-| **soupiska**                    | Seznam lidí redakce na stránce Redakce, i těch mimo ni. Ne „seznam členů“, ne „databáze“.              |
-| **v redakci**, **mimo redakci** | Dva stavy člověka v soupisce. Ne „aktivní“, ne „bývalý“.                                               |
-| **role**                        | Co člověk v redakci dělá, v obou rodech: _Redaktorka/redaktor_. Určuje je list Role v tabulce redakce. |
-| **odebrat ze soupisky**         | Trvalý výmaz záznamu, jen na žádost. Odchod z redakce se jím neřeší.                                   |
+| Termín                          | Význam                                                                                                                                                        |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **vydání**                      | Připravované číslo časopisu, `VDM_2026_5`. Ne „číslo“: to je na webu hotový výtisk.                                                                           |
+| **článek**                      | Text s autory a dokumentem Google.                                                                                                                            |
+| **skupina obrazových děl**      | Obrázky k více textům, které nepatří k jednomu článku. Obálku ani zadní stranu časopis neilustruje.                                                           |
+| **obrazové dílo**, **dílo**     | Jeden nahraný obrázek. V nadpisech „obrazová díla“, v běžné větě „dílo“.                                                                                      |
+| **poskytovatel**                | Koho formulář uvádí a kdo dává souhlas. **Autor díla** je jen jméno do podpisu.                                                                               |
+| **souhlas**                     | Odpověď „Souhlasím“ na e-mail. Nikdy „schválení“ pro to, co dělá autor.                                                                                       |
+| **redakční doložka**            | Text v e-mailu s finální verzí, se kterým autor souhlasí. Viz níže.                                                                                           |
+| **podklady pro tisk**           | Složka pro grafika se schválenými texty a díly. Viz níže.                                                                                                     |
+| **odkaz**                       | Adresa, která umí jednu věc: založit článek, nebo nahrát díla.                                                                                                |
+| **šéfredakce**                  | Lidé s přístupem do aplikace. Ne „administrátor“, ne „admin“.                                                                                                 |
+| **správce**                     | Šéfredaktor, který smí měnit přístup. Ne „admin“.                                                                                                             |
+| **přístup**                     | Kdo se smí přihlásit: jmenované účty a skupiny Google. Ne „oprávnění“.                                                                                        |
+| **připojit**, **připojení**     | Trvalé spojení aplikace s účtem `publikace.app@`. Ne „přihlásit“: to dělá šéfredakce.                                                                         |
+| **soupiska**                    | Seznam lidí redakce na stránce Redakce, i těch mimo ni. Ne „seznam členů“, ne „databáze“.                                                                     |
+| **v redakci**, **mimo redakci** | Dva stavy člověka v soupisce. Ne „aktivní“, ne „bývalý“.                                                                                                      |
+| **role**                        | Co člověk v redakci dělá, v obou rodech: _Redaktorka/redaktor_. Určuje je list Role v tabulce redakce.                                                        |
+| **návrh**                       | Adresa, ze které něco přišlo a kterou v soupisce nikdo nemá. Dotyčný o nic nežádal.                                                                           |
+| **odebrat ze soupisky**         | Trvalý výmaz záznamu, jen na žádost. Odchod z redakce se jím neřeší. Adresa od nedávného příspěvku se drží ještě 12 měsíců, aby ji Publikace znovu nenavrhla. |
 
 **Podklady pro tisk** plní úloha na pozadí _Podklady pro tisk_, každých 6 hodin. Text o podkladech
 slibuje jen to, co jí aplikace předá: při každém běhu aktuální názvy, poznámky pro grafika a díla se souhlasem. Do složky kopíruje
