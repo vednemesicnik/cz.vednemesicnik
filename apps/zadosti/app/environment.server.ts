@@ -20,6 +20,7 @@ import type { GroupMembershipEndpoint } from '@vednemesicnik/server-kit/sign-in/
 import { envelopeSecret } from '@vednemesicnik/server-kit/envelope-secret.ts'
 import { portalCallers } from '@vednemesicnik/server-kit/portal-waiting.server.ts'
 import type { EnvelopeCaller } from '@vednemesicnik/server-kit/signed-envelope.server.ts'
+import { isEmailShaped } from '@vednemesicnik/ui/public/email-shape.ts'
 import { databasePath } from './data/database.server.ts'
 import { emailDomain, normalizeEmail } from './domain/email.ts'
 
@@ -63,7 +64,7 @@ export function adminEmail(environment: Environment): string {
   if (value === '' && isProduction(environment)) {
     throw new Error('Chybí povinná proměnná prostředí ADMIN_EMAIL.')
   }
-  if (value !== '' && !/^[^@\s]+@[^@\s]+$/.test(value)) {
+  if (value !== '' && !isEmailShaped(value)) {
     throw new Error('ADMIN_EMAIL musí být jedna e-mailová adresa.')
   }
   return value

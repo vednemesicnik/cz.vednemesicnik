@@ -3,7 +3,6 @@ import { isEmailShaped } from '@vednemesicnik/ui/public/email-shape.ts'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
 export type { AccessKind }
-export { isEmailShaped }
 
 /**
  * The address typed into a Settings' access list, and the words every app's list gives it

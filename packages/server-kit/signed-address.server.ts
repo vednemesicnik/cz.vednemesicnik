@@ -1,3 +1,5 @@
+import { isEmailShaped } from '@vednemesicnik/ui/public/email-shape.ts'
+
 import { readCappedText } from './capped-body.server.ts'
 import { normalizeEmail } from './sign-in/access-address.ts'
 import { type EnvelopeCaller, verifyEnvelope } from './signed-envelope.server.ts'
@@ -28,7 +30,7 @@ function askedAddress(payload: string): string | null {
   let email = (parsed as Record<string, unknown> | null)?.['email']
   if (typeof email !== 'string') return null
   let address = normalizeEmail(email)
-  return /^[^@\s]+@[^@\s]+$/.test(address) ? address : null
+  return isEmailShaped(address) ? address : null
 }
 
 /**
