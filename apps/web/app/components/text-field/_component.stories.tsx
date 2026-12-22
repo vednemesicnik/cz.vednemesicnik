@@ -158,9 +158,25 @@ export const Disabled: Story = {
     <TextField {...args}>
       <TextFieldLabel>E-mail</TextFieldLabel>
       <TextFieldControl
-        defaultValue={'jakub.novak@vednemesicnik.cz'}
+        defaultValue={'jakub.novak@vednemesicnik.test'}
         disabled
       />
+    </TextField>
+  ),
+}
+
+/** A value changed elsewhere (28c): read and copied here, the hint says where. */
+export const ReadOnly: Story = {
+  args: {
+    id: 'roster-name',
+  },
+  render: (args) => (
+    <TextField {...args}>
+      <TextFieldLabel>Jméno</TextFieldLabel>
+      <TextFieldControl readOnly value={'Veronika Pokorná'} />
+      <TextFieldHint>
+        Jméno mění šéfredakce v Publikaci. Změna se tu projeví do hodiny.
+      </TextFieldHint>
     </TextField>
   ),
 }

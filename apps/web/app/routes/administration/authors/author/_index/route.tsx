@@ -16,6 +16,7 @@ import { AdminDetailMain } from '~/components/admin/admin-detail-main'
 import { AdminDetailSection } from '~/components/admin/admin-detail-section'
 import { AdminDetailSectionTitle } from '~/components/admin/admin-detail-section-title'
 import { AdminPage } from '~/components/admin/admin-page'
+import { AdminParagraph } from '~/components/admin/admin-paragraph'
 import { BaseLink } from '~/components/base-link'
 import { HistoryList } from '~/components/history-list'
 import { HistoryListActor } from '~/components/history-list-actor'
@@ -23,6 +24,7 @@ import { HistoryListEntry } from '~/components/history-list-entry'
 import { HistoryListEvent } from '~/components/history-list-event'
 import { HistoryListNote } from '~/components/history-list-note'
 import { HistoryListTime } from '~/components/history-list-time'
+import { Hyperlink } from '~/components/hyperlink'
 import { Link } from '~/components/link'
 import { LinkButton } from '~/components/link-button'
 import { PageTitle } from '~/components/page-title'
@@ -248,11 +250,13 @@ export default function RouteComponent({
                   </AdminDetailItemValue>
                 </AdminDetailItem>
               </AdminDetailList>
-              <p className={styles.note}>
+              <AdminParagraph className={styles.note}>
                 Jméno, stav a role v redakci mění šéfredakce v{' '}
-                <Link to={NEWSROOM_ROSTER_CONFIG.publikaceUrl}>Publikaci</Link>.
-                Změny se tu projeví do hodiny.
-              </p>
+                <Hyperlink href={NEWSROOM_ROSTER_CONFIG.publikaceUrl}>
+                  Publikaci
+                </Hyperlink>
+                . Změny se tu projeví do hodiny.
+              </AdminParagraph>
             </AdminDetailSection>
           )}
 

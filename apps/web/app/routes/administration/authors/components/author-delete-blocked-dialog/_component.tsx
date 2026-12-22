@@ -50,7 +50,7 @@ export const AuthorDeleteBlockedDialog = ({
         {block.isOnRoster ? (
           <DialogBody>
             <AdminModalDescription>
-              Autor je v soupisce redakce, kterou vede šéfredakce v Publikaci.{' '}
+              Autor je v soupisce redakce, kterou vede šéfredakce v Publikaci.
             </AdminModalDescription>
           </DialogBody>
         ) : (
