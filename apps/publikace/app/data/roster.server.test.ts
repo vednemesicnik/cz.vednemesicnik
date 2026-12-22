@@ -1,4 +1,5 @@
 import type { Database } from 'remix/data-table'
+import { sql } from 'remix/data-table'
 
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { describe, it } from 'remix/test'
@@ -97,6 +98,17 @@ describe('the roster store', () => {
       assert.deepEqual((await store.find(id))?.emails, ['jina@external.test'])
     }))
 
+  it('adds one of two same people sent at once', () =>
+    withStore(async (store) => {
+      let input = { at: at(1), by: MARIE, person: person() }
+      let outcomes = await Promise.all([store.add(input), store.add(input)])
+      assert.deepEqual(
+        outcomes.map(({ kind }) => kind),
+        ['added', 'same-person'],
+      )
+      assert.equal((await store.listPeople()).length, 1)
+    }))
+
   it('lets two people share an address, and one save under their own name', () =>
     withStore(async (store) => {
       let id = await added(store, person())
@@ -175,6 +187,22 @@ describe('an erased person', () => {
       let state = { at: at(4), by: MARIE, id, isInNewsroom: false, today: TODAY }
       assert.deepEqual(await store.setState(state), { kind: 'gone' })
     }))
+
+  it('is no longer named as the one who changed others', () =>
+    withStore(async (store) => {
+      let editor = await added(store, person({ emails: ['jiny@external.test', JAKUB.email] }))
+      let byEditor = await store.add({
+        at: at(2),
+        by: JAKUB,
+        person: person({ name: 'Eva Adamová' }),
+      })
+      let byOther = await added(store, person({ name: 'Jan Říha' }))
+      if (byEditor.kind !== 'added') throw new Error('The person was not added.')
+
+      await store.remove(editor, at(3))
+      assert.equal((await store.find(byEditor.id))?.changedBy, null)
+      assert.deepEqual((await store.find(byOther))?.changedBy, MARIE)
+    }))
 })
 
 describe('an import of the sheet', () => {
@@ -196,6 +224,28 @@ describe('an import of the sheet', () => {
       let second = await store.importSheets({ ...sheet, at: at(3) })
       assert.deepEqual(second, { added: 0, known: 2, reservations: [] })
       assert.equal((await store.listPeople()).length, 2)
+    }))
+
+  it('writes nothing when it fails midway', () =>
+    withStore(async (store, _roleIds, database) => {
+      /* The second person's address stops the write once the role and the first one are in. */
+      await database.exec(sql`
+        CREATE TRIGGER refuse_eva BEFORE INSERT ON roster_emails
+        WHEN NEW.email = 'eva@external.test'
+        BEGIN SELECT RAISE(ABORT, 'refused'); END
+      `)
+      let sheet = {
+        at: at(2),
+        by: JAKUB,
+        contacts: [
+          contact(2, 'Jan Říha', 'r@external.test'),
+          contact(3, 'Eva Adamová', 'eva@external.test'),
+        ],
+        roles: [...ROLE_ROWS, { cells: { Role: 'Ilustrátorka/ilustrátor' }, row: 4 }],
+      }
+      await assert.rejects(() => store.importSheets(sheet))
+      assert.equal((await store.listPeople()).length, 0)
+      assert.equal((await store.listRoles()).length, 2)
     }))
 
   it('brings the roles up to date and keeps the one the sheet dropped, after the others', () =>

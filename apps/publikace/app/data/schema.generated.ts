@@ -497,7 +497,7 @@ export const rosterPeople = table({
     joined_on: column.text().nullable(),
     left_on: column.text().nullable(),
     changed_at: column.text(),
-    changed_by_email: column.text(),
+    changed_by_email: column.text().nullable(),
     changed_by_name: column.text().nullable(),
   },
 })

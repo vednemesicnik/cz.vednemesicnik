@@ -57,6 +57,20 @@ describe('logRequests', () => {
     assert.match(lines[0]!, / GET \/issues\/2026-01\?state=all 200 /)
   })
 
+  it('logs the roster without whom somebody searched for, on the way through the sign-in too', async () => {
+    let { lines, router } = loggedRouter()
+    let returnTo = encodeURIComponent('/newsroom?q=novak')
+    await router.fetch('http://localhost/newsroom?state=former&q=novak')
+    await router.fetch('http://localhost/%6eewsroom/new?q=novak')
+    await router.fetch(`http://localhost/sign-in?redirectTo=${returnTo}`)
+    await router.fetch(`http://localhost/sign-in/google?silent=1&redirectTo=${returnTo}`)
+    assert.match(lines[0]!, / GET \/newsroom 200 /)
+    assert.match(lines[1]!, / GET \/%6eewsroom\/new 200 /)
+    assert.match(lines[2]!, / GET \/sign-in 200 /)
+    assert.match(lines[3]!, / GET \/sign-in\/google 200 /)
+    assert.equal(lines.join('\n').includes('novak'), false)
+  })
+
   it('logs the sign-in callback without its code and state', async () => {
     let { lines, router } = loggedRouter()
     await router.fetch(`http://localhost/sign-in/google/callback?state=${STATE}&code=${CODE}`)

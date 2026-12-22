@@ -1,7 +1,7 @@
 import type { Database } from 'remix/data-table'
 import { sql } from 'remix/data-table'
 
-import { oneAtATime } from '@vednemesicnik/server-kit/database.server.ts'
+import { eraseDeletedRows, oneAtATime } from '@vednemesicnik/server-kit/database.server.ts'
 import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 import { readTableRows } from '@vednemesicnik/server-kit/row-reader.server.ts'
 
@@ -72,8 +72,8 @@ export type RosterStore = {
   /** In the web's order. */
   listRoles(): Promise<RosterRole[]>
   /**
-   * Erases the person for good (`16i`), and keeps only the ID they had. `false` when the roster
-   * has nobody under it any more.
+   * Erases the person for good (`16i`), from the database's files too and as the one who changed
+   * others, and keeps only the ID they had. `false` when the roster has nobody under it any more.
    */
   remove(id: string, at: Temporal.Instant): Promise<boolean>
   /** Takes back the change of the state made at `undone`, and only that one (`16h`). */
@@ -168,12 +168,25 @@ export function createRosterStore(database: Database): RosterStore {
     },
 
     remove(id, at) {
-      return write(async (transaction) => {
-        /* The addresses and the roles go with the row, by the tables' own `ON DELETE CASCADE`. */
-        let { affectedRows } = await transaction.deleteMany(rosterPeople, { where: { id } })
-        if (affectedRows === 0) return false
-        await transaction.create(rosterRemovals, { id, removed_at: stamp(at) })
-        return true
+      return oneAtATime(database, async () => {
+        let isRemoved = await database.transaction(async (transaction) => {
+          let emails = await transaction.findMany(rosterEmails, { where: { person_id: id } })
+          /* The addresses and the roles go with the row, by the tables' own `ON DELETE CASCADE`. */
+          let { affectedRows } = await transaction.deleteMany(rosterPeople, { where: { id } })
+          if (affectedRows === 0) return false
+          /* An editor who is erased is not kept as the last one who changed somebody else either. */
+          for (let { email } of emails) {
+            await transaction.updateMany(
+              rosterPeople,
+              { changed_by_email: null, changed_by_name: null },
+              { where: { changed_by_email: email } },
+            )
+          }
+          await transaction.create(rosterRemovals, { id, removed_at: stamp(at) })
+          return true
+        })
+        if (isRemoved) await eraseDeletedRows(database)
+        return isRemoved
       })
     },
 
@@ -316,7 +329,10 @@ async function readPeople(database: Database): Promise<RosterPerson[]> {
 function toPerson(row: RosterPeopleRow, emails: string[], roles: RosterRole[]): RosterPerson {
   return {
     changedAt: Temporal.Instant.from(row.changed_at),
-    changedBy: { email: row.changed_by_email, name: row.changed_by_name },
+    changedBy:
+      row.changed_by_email === null
+        ? null
+        : { email: row.changed_by_email, name: row.changed_by_name },
     emails,
     id: row.id,
     isInNewsroom: row.is_in_newsroom,

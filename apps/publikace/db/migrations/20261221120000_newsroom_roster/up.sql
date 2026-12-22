@@ -6,7 +6,8 @@
 -- `joined_on` and `left_on` are days (`2026-12-21`). `joined_on` is typed in and missing where
 -- nobody knows it; `left_on` is the day the app marked the person as outside, cleared once they
 -- come back, and missing for whoever the import brought in as outside. `changed_at` tells an edit
--- that somebody else changed the row meanwhile.
+-- that somebody else changed the row meanwhile. `changed_by_email` and `changed_by_name` are emptied
+-- when that person is erased.
 CREATE TABLE roster_people (
   id TEXT PRIMARY KEY NOT NULL,
   name TEXT NOT NULL,
@@ -14,9 +15,10 @@ CREATE TABLE roster_people (
   joined_on TEXT,
   left_on TEXT,
   changed_at TEXT NOT NULL,
-  changed_by_email TEXT NOT NULL,
+  changed_by_email TEXT,
   changed_by_name TEXT,
-  CHECK (is_in_newsroom = 0 OR left_on IS NULL)
+  CHECK (is_in_newsroom = 0 OR left_on IS NULL),
+  CHECK (changed_by_email IS NOT NULL OR changed_by_name IS NULL)
 ) STRICT;
 
 -- A person's addresses, lower-cased, in the order typed. Two people may share one.
