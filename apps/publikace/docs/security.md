@@ -109,7 +109,7 @@ and it is why a link is never put where it would be read by more people than it 
 - An id in a path is looked up only within the issue named in the path, so changing it does not
   reach another issue's article or batch.
 - On `/proofreading` a proofreader acts only on their own take. An editor-in-chief acts on any.
-- The roster on `/newsroom` is for the editors-in-chief alone. The newsroom's roles and
+- The roster on `/newsroom` is for the editors-in-chief alone. The newsroom's roles, their order and
   taking a person off it are an administrator's, checked on the server as well as left out of the menu. The request log leaves out the query of
   every address under `/newsroom` and of the sign-in's pages, which carry it through the sign-in: a
   search is a name or an address (`app/middleware/request-log.server.ts`).

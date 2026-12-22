@@ -95,6 +95,9 @@ export function roleChangedToast(
     : tied`Role se mezitím přejmenovala na „${present.name}“. Vaše změny se neuložily.`
 }
 
+/** The order mode shows the roles as they are now (`17b`). */
+export const ORDER_CHANGED_TOAST = tied`Pořadí rolí se mezitím změnilo. Přesun se neuložil. V seznamu je teď nové pořadí.`
+
 export const ROLE_GONE_TOAST = tied`Role už v seznamu není.`
 export const ROLE_GONE_UNSAVED_TOAST = tied`Role už v seznamu není. Vaše změny se neuložily.`
 

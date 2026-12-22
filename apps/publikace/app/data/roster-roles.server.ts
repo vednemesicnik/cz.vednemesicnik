@@ -1,6 +1,7 @@
 import type { Database } from 'remix/data-table'
 
 import { oneAtATime } from '@vednemesicnik/server-kit/database.server.ts'
+import { type MoveTarget, moveTo } from '@vednemesicnik/server-kit/order.server.ts'
 import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 
 import type { CheckedRole } from '../domain/public/role-form.ts'
@@ -31,6 +32,12 @@ export type EditRoleOutcome =
   | { kind: 'changed-meanwhile'; role: CheckedRole }
   | (Written & { kind: 'saved' })
 
+/**
+ * What a move came to (`17b`): `stayed` at the end of the list it led to, `changed-meanwhile` when
+ * the order is no longer the one the page showed. Only `moved` wrote anything.
+ */
+export type MoveRoleOutcome = { kind: 'changed-meanwhile' | 'moved' | 'stayed' }
+
 /** What _Odebrat roli_ came to (`17d`); `held` when somebody has the role, in the newsroom or not. */
 export type RemoveRoleOutcome =
   | { kind: 'gone' }
@@ -42,6 +49,12 @@ export type RosterRoleStore = {
   add(role: CheckedRole): Promise<AddRoleOutcome>
   /** The role as the form sent it, while it is still as the form showed it. */
   edit(input: { id: string; role: CheckedRole; seen: CheckedRole }): Promise<EditRoleOutcome>
+  /**
+   * Puts the role elsewhere in the order.
+   *
+   * @param input.seen The ids of the roles in the order the page showed.
+   */
+  move(input: { id: string; seen: readonly string[]; to: MoveTarget }): Promise<MoveRoleOutcome>
   /**
    * Removes a role nobody has. An enrolment that chose it once loses it too: sent again, it is
    * answered without the role.
@@ -94,6 +107,19 @@ export function createRosterRoleStore(database: Database): RosterRoleStore {
           kind: 'saved',
           sharedWith: webLabel === row.web_label ? null : sharingLabel(others, webLabel),
         }
+      })
+    },
+
+    move({ id, seen, to }) {
+      return write(async (transaction) => {
+        let present = (await readRoles(transaction)).map((role) => role.id)
+        let order = moveTo(present, seen, id, to)
+        if (order === null) return { kind: 'changed-meanwhile' }
+        if (order.indexOf(id) === present.indexOf(id)) return { kind: 'stayed' }
+        for (let [index, roleId] of order.entries()) {
+          await transaction.update(rosterRoles, roleId, { position: index + 1 })
+        }
+        return { kind: 'moved' }
       })
     },
 

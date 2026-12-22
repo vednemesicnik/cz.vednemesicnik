@@ -125,6 +125,8 @@ export const routes = route({
       add: post('/newsroom/roles/new'),
       askEdit: get('/newsroom/roles/:id/edit'),
       edit: post('/newsroom/roles/:id/edit'),
+      /* From the order mode, `/newsroom/roles?order=roles` (`17b`). */
+      move: post('/newsroom/roles/:id/move'),
       askRemove: get('/newsroom/roles/:id/remove'),
       remove: post('/newsroom/roles/:id/remove'),
     },

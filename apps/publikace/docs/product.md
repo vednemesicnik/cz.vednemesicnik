@@ -264,8 +264,11 @@ again.
   (`16p` says so).
 - **The newsroom's roles are kept in Publikace.** An administrator adds a role, renames it, changes its
   heading on the web and removes it on `/newsroom/roles` (`17a`–`17d`). The order there is the order
-  in which the web's page and every choice of roles show them, and a new one goes last. A renamed role
-  stays with its people. A role somebody has, in the newsroom or outside it, is not removed: the page
+  in which the web's page and every choice of roles show them, and a new one goes last. _Seřadit_ opens
+  the order mode (`17b`), where a role moves by _Výš_ and _Níž_, from the keyboard and without script
+  too, or is dragged by its grip, and each move is saved at once. A move from an order somebody has
+  changed meanwhile is not saved, and the page shows the present one. A renamed role stays with its
+  people. A role somebody has, in the newsroom or outside it, is not removed: the page
   names them, so that they get another one first. The web shows a heading only while somebody in the
   newsroom has the role, and more roles may share one. Once the writer's role is removed, an article
   proposes none. Without any role nobody can be added, so nobody is proposed either (`16c`, `16n`).

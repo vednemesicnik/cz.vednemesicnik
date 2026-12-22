@@ -5,6 +5,7 @@ import { requireEditor } from '../../../middleware/auth.server.ts'
 import { routes } from '../../../routes.ts'
 import { addRoleAction, newRoleAction } from './add-role.ts'
 import { askEditRoleAction, editRoleAction } from './edit-role.ts'
+import { moveRoleAction } from './move-role.ts'
 import { askRemoveRoleAction, removeRoleAction } from './remove-role.ts'
 import { showRolesAction } from './show-roles.ts'
 
@@ -18,6 +19,7 @@ export default function createRolesController(signedInUntil: SignedInUntilCookie
       add: addRoleAction,
       askEdit: askEditRoleAction,
       edit: editRoleAction,
+      move: moveRoleAction,
       askRemove: askRemoveRoleAction,
       remove: removeRoleAction,
     },

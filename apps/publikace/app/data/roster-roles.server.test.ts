@@ -203,6 +203,46 @@ describe('removing a role', () => {
     }))
 })
 
+describe('moving a role', () => {
+  it('puts it one place on or where a drag ended, keeping every other in its order', () =>
+    withRoles(async ({ roles, roster }) => {
+      let order = async () => (await roster.listRoles()).map(({ id }) => id)
+      let start = await order()
+      let [first, second, third, ...rest] = start as [string, string, string, ...string[]]
+
+      assert.equal((await roles.move({ id: second, seen: start, to: 'up' })).kind, 'moved')
+      assert.deepEqual(await order(), [second, first, third, ...rest])
+      let seen = await order()
+      assert.equal((await roles.move({ id: second, seen, to: 2 })).kind, 'moved')
+      assert.deepEqual(await order(), [first, third, second, ...rest])
+
+      seen = await order()
+      assert.equal((await roles.move({ id: first, seen, to: 'up' })).kind, 'stayed')
+      assert.equal((await roles.move({ id: second, seen, to: 2 })).kind, 'stayed')
+      assert.deepEqual(await order(), seen)
+
+      await roles.add({ name: 'Zvukařka/zvukař', webLabel: 'Zvuk' })
+      assert.deepEqual((await order()).slice(0, -1), seen)
+    }))
+
+  it('moves nothing from an order that is no longer there', () =>
+    withRoles(async ({ role, roles, roster }) => {
+      let order = async () => (await roster.listRoles()).map(({ id }) => id)
+      let seen = await order()
+      await roles.move({ id: seen[0]!, seen, to: 'down' })
+      let moved = await order()
+      assert.equal((await roles.move({ id: seen[3]!, seen, to: 0 })).kind, 'changed-meanwhile')
+      assert.deepEqual(await order(), moved)
+
+      let { id } = await role('Poradkyně/poradce')
+      await roles.remove(id)
+      assert.equal((await roles.move({ id, seen: moved, to: 'up' })).kind, 'changed-meanwhile')
+      let present = await order()
+      assert.equal((await roles.move({ id, seen: present, to: 'up' })).kind, 'changed-meanwhile')
+      assert.deepEqual(await order(), present)
+    }))
+})
+
 describe('the role filled in for whoever sent an article', () => {
   it('is none once its role is removed, until another gets the writer’s name', () =>
     withRoles(async ({ database, role, roles, roster }) => {
