@@ -251,9 +251,10 @@ About a minute after the machine starts, `fly logs` has a `[roster]` line with t
 changed, and the author list shows them under the filter _Soupiska redakce_.
 
 `/editorial-board` shows the same people from the web's own database (#1654), so the release that
-brings it waits until all of the above has run in production and the filter _V redakci_ on Publikace's
-`/newsroom` names the same people as the live page. Without a run the page says that the list could
-not be loaded.
+brings it waits until all of the above has run in production and the web's own author list, filtered by
+_Soupiska redakce › V redakci_, names the same people as the live page. Somebody without a role is in
+that filter and not on the page. Publikace's `/newsroom` does not stand in for the list, since it would
+not show a sync that failed. Without a run the page says that the list could not be loaded.
 
 **Once that release is deployed**, and not before, since the version it replaces does not start
 without the two variables, retire the read it leaves behind:

@@ -7,9 +7,10 @@ the administration.
 **It does not decide what `/editorial-board` shows.** The page reads the web's own authors, which
 follow the newsroom's roster in Publikace
 ([_author-roles-and-permissions.md](_author-roles-and-permissions.md#the-newsrooms-roster)). Nothing
-carries a change from the sheet to the roster by itself: whom the chief editors accept here they
-also add in Publikace, or an administrator imports the sheet's lists there again, and whoever leaves
-here is marked as outside the newsroom in Publikace by hand.
+carries a change from the sheet to the roster by itself, so the chief editors make it in Publikace
+too: they add whom they accept here, bring back who returns, add a new role, and mark whoever leaves as
+outside the newsroom. An administrator may import the sheet's lists again instead, but that only adds
+people the roster does not have.
 
 One standalone Apps Script project works with the spreadsheet,
 [`SCRIPT__Editorial_Board__Membership`](https://github.com/vednemesicnik/SCRIPT__Editorial_Board__Membership),
