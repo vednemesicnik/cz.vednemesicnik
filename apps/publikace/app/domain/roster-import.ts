@@ -177,7 +177,7 @@ function invalidEmailMessage(email: string): string {
 
 function unknownStateMessage(state: string): string {
   return state === ''
-    ? tied`Převedeno se stavem Mimo redakci. Stav chybí.`
+    ? tied`Převedeno se stavem Mimo redakci. V souboru stav chybí.`
     : tied`Převedeno se stavem Mimo redakci. Stav „${state}“ se nepodařilo rozpoznat.`
 }
 

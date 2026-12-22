@@ -97,7 +97,7 @@ describe('an import into an empty roster', () => {
     ]
     assert.deepEqual(messages(rows), [
       '2: Převedeno bez rolí „Kameramanka/kameraman“ a „Zvukařka/zvukař“. V listu Role chybějí. Převedeno bez adresy eva. Adresa nemá platný tvar. Převedeno se stavem Mimo redakci. Stav „Pauza“ se nepodařilo rozpoznat.',
-      '3: Převedeno bez role „Kameramanka/kameraman“. V listu Role chybí. Převedeno se stavem Mimo redakci. Stav chybí.',
+      '3: Převedeno bez role „Kameramanka/kameraman“. V listu Role chybí. Převedeno se stavem Mimo redakci. V souboru stav chybí.',
     ])
     assert.deepEqual(planImport(rows, [], ROLES).people[0], {
       emails: ['eva@external.test'],

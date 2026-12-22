@@ -40,7 +40,7 @@ export const UNREADABLE_SHEET_MESSAGE =
 function wrongExtensionMessage(name: string): string {
   let extension = /\.([^.\s]+)$/.exec(name)?.[1]
   return extension === undefined
-    ? 'Vyberte soubor CSV.'
+    ? 'Vyberte soubor CSV. Tento soubor nemá příponu.'
     : tied`Vyberte soubor CSV. Tento má příponu ${extension}.`
 }
 

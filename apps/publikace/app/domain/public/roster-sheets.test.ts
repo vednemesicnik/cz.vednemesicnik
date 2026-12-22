@@ -31,7 +31,10 @@ describe('a chosen file', () => {
       plain(checkSheetFile('contacts', { name: 'Redakce.xlsx', size: 10 })),
       'Vyberte soubor CSV. Tento má příponu xlsx.',
     )
-    assert.equal(checkSheetFile('roles', { name: 'Redakce', size: 10 }), 'Vyberte soubor CSV.')
+    assert.equal(
+      checkSheetFile('roles', { name: 'Redakce', size: 10 }),
+      'Vyberte soubor CSV. Tento soubor nemá příponu.',
+    )
     assert.equal(
       plain(checkSheetFile('roles', { name: 'role.csv', size: MAX_SHEET_SIZE + 1 })),
       'Vyberte soubor s listem Role o velikosti nejvýš 1 MB.',
