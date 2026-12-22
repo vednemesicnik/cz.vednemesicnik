@@ -52,8 +52,7 @@ export function appOrigin(environment: Environment): string {
 /**
  * The one administrator of Žádosti, and the address their notices go to and the applicants answer
  * (product decisions 1 and 6), trimmed and lower-cased. Required in production; elsewhere empty
- * lists nobody. A value that is not one address, with something on each side of a single `@`,
- * is refused.
+ * lists nobody. A value without the shape of one address (`isEmailShaped`) is refused.
  */
 export function adminEmail(environment: Environment): string {
   let value = normalizeEmail(
