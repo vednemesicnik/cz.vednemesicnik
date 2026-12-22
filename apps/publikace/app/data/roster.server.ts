@@ -9,11 +9,13 @@ import { planImport, type Reservation, sheetRoles } from '../domain/roster-impor
 import type { RosterPerson, RosterRole } from '../domain/roster.ts'
 import { stamp } from '../domain/time.ts'
 import { markErased } from './roster-dismissals.server.ts'
+import { markArticleRole } from './roster-roles.server.ts'
 import {
   type Change,
   changeColumns,
   changeState,
   findSame,
+  hasEveryRole,
   insertDetails,
   insertPerson,
   readPeople,
@@ -34,14 +36,17 @@ import {
  * the IDs of those erased on their request.
  */
 
+/** `role-gone` when a chosen role was removed meanwhile; nothing is written then. */
 export type AddPersonOutcome =
   | { id: string; kind: 'added' }
+  | { kind: 'role-gone' }
   | { kind: 'same-person'; same: SamePerson }
 
 /** What _Upravit člověka_ came to (`16f`); everything but `saved` wrote nothing. */
 export type EditPersonOutcome =
   | { kind: 'changed-meanwhile' }
   | { kind: 'gone' }
+  | { kind: 'role-gone' }
   | { kind: 'same-person'; same: SamePerson }
   | { kind: 'saved' }
 
@@ -114,6 +119,7 @@ export function createRosterStore(database: Database): RosterStore {
       return write(async (transaction) => {
         let same = findSame(await readPeople(transaction), person)
         if (same !== null) return { kind: 'same-person', same }
+        if (!(await hasEveryRole(transaction, person.roleIds))) return { kind: 'role-gone' }
         let id = await insertPerson(transaction, { at, by, ...person, isInNewsroom: true })
         return { id, kind: 'added' }
       })
@@ -127,6 +133,7 @@ export function createRosterStore(database: Database): RosterStore {
         let others = (await readPeople(transaction)).filter((other) => other.id !== id)
         let same = findSame(others, person)
         if (same !== null) return { kind: 'same-person', same }
+        if (!(await hasEveryRole(transaction, person.roleIds))) return { kind: 'role-gone' }
 
         await transaction.update(rosterPeople, id, {
           ...changeColumns({ at, by }),
@@ -270,11 +277,17 @@ async function bringRolesUpToDate(
     let columns = { position: index + 1, web_label: role.webLabel }
     let existing = stored.find(({ name }) => name === role.name)
     if (existing === undefined) {
-      await transaction.create(rosterRoles, { ...columns, id: newRowId(), name: role.name })
+      await transaction.create(rosterRoles, {
+        ...columns,
+        id: newRowId(),
+        is_preselected_for_articles: false,
+        name: role.name,
+      })
     } else await transaction.update(rosterRoles, existing.id, columns)
   }
   for (let [index, role] of gone.entries()) {
     await transaction.update(rosterRoles, role.id, { position: sheet.length + index + 1 })
   }
+  await markArticleRole(transaction)
   return (await readRoles(transaction)).map(toRole)
 }

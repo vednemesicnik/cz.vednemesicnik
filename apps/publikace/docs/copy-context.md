@@ -66,7 +66,11 @@ z ní člověka odebrat. Převod jen přidává: koho soupiska má, toho nezměn
 
 Podle soupisky ukazuje **stránka redakce na webu** (`/editorial-board`) jména lidí v redakci, pod
 každou jejich rolí a nic víc: žádnou adresu ani datum. Kdo roli nemá, na webu není. Změna se tam
-projeví do hodiny, a pod kterým nadpisem a v jakém pořadí role stojí, určuje list Role v tabulce.
+projeví do hodiny.
+
+**Role** vede správce na stránce **Role redakce** (`/newsroom/roles`): přidá je, přejmenuje, změní jim
+označení na webu (nadpis, pod kterým lidé s rolí na webu stojí) a odebere roli, kterou nikdo nemá.
+Pořadí rolí v Publikaci je i jejich pořadí na webu. Přejmenovaná role lidem zůstane.
 
 **Návrhy** do soupisky vznikají samy z adres autorů článků a poskytovatelů obrazových děl za
 posledních 12 měsíců. Stránka Redakce je ukáže pod filtrem _Návrhy_, jednou za každou adresu.
@@ -102,7 +106,8 @@ nenavrhne, obrazová díla ano. Návrh nikomu nic neposílá a dotyčný o něm 
 | **připojit**, **připojení**     | Trvalé spojení aplikace s účtem `publikace.app@`. Ne „přihlásit“: to dělá šéfredakce.                                                                                                                                                   |
 | **soupiska**                    | Seznam lidí redakce na stránce Redakce, i těch mimo ni. Ne „seznam členů“, ne „databáze“.                                                                                                                                               |
 | **v redakci**, **mimo redakci** | Dva stavy člověka v soupisce. Ne „aktivní“, ne „bývalý“.                                                                                                                                                                                |
-| **role**                        | Co člověk v redakci dělá, v obou rodech: _Redaktorka/redaktor_. Určuje je list Role v tabulce redakce.                                                                                                                                  |
+| **role**                        | Co člověk v redakci dělá, v obou rodech: _Redaktorka/redaktor_. Seznam rolí vede správce.                                                                                                                                               |
+| **označení na webu**            | Nadpis oddílu na stránce redakce na webu, pod kterým stojí lidé s danou rolí: _Redakce_. Víc rolí smí mít stejné.                                                                                                                       |
 | **návrh**                       | Adresa, ze které něco přišlo a kterou v soupisce nemá nikdo, kdo je v redakci: nový člověk, nebo návrat. Dotyčný o nic nežádal.                                                                                                         |
 | **odebrat ze soupisky**         | Trvalý výmaz záznamu, jen na žádost. Odchod z redakce se jím neřeší. Adresa od nedávného příspěvku se drží ještě 12 měsíců, aby Publikace člověka nenavrhla kvůli tomu, co poslal před výmazem. Co pošle potom, ho navrhne jako nového. |
 

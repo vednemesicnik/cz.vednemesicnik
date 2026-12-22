@@ -15,6 +15,8 @@ export const ROSTER_LEAD = {
   link: tied`stránce redakce na webu`,
 }
 export const ADD_PERSON_LABEL = 'Přidat člověka'
+/** The way to the first role, on the empty roster and on the page of the roles (`16c`, `17a`). */
+export const ADD_ROLE_LABEL = tied`Přidat roli`
 export const ROSTER_MENU_LABEL = tied`Další akce se soupiskou`
 export const IMPORT_PEOPLE_LABEL = tied`Převést lidi z tabulky`
 export const SEARCH_LABEL = tied`Hledat v soupisce`
@@ -87,8 +89,8 @@ export const FILTER_LABELS: Record<RosterFilter, string> = { ...STATE_LABELS, su
 export type EmptyRosterAction = {
   action:
     | 'add'
+    | 'add-role'
     | 'clear-search'
-    | 'import'
     | 'settings'
     | 'show-former'
     | 'show-newsroom'
@@ -121,7 +123,7 @@ const SHOW: Record<RosterFilter, EmptyRosterAction> = {
   suggested: { action: 'show-suggested', label: 'Zobrazit návrhy' },
 }
 
-/** Nobody on the roster at all: the import comes first, since it brings the roles too (`16c`). */
+/** Nobody on the roster at all: without a role, the first one has to come before anybody (`16c`). */
 export function emptyRoster({
   hasRoles,
   hasSuggestions,
@@ -131,6 +133,7 @@ export function emptyRoster({
   hasSuggestions: boolean
   isAdmin: boolean
 }): EmptyRoster {
+  let title = tied`V soupisce nikdo není`
   if (hasRoles) {
     return {
       actions: [
@@ -138,19 +141,18 @@ export function emptyRoster({
         ...(hasSuggestions ? [SHOW.suggested] : []),
       ],
       text: null,
-      title: tied`V soupisce nikdo není`,
+      title,
     }
   }
-  let title = tied`V soupisce zatím nikdo není`
   return isAdmin
     ? {
-        actions: [{ action: 'import', label: IMPORT_PEOPLE_LABEL }],
-        text: tied`Převeďte lidi z tabulky redakce. Převodem získáte i seznam rolí, který potřebujete k přidání člověka.`,
+        actions: [{ action: 'add-role', label: ADD_ROLE_LABEL }],
+        text: tied`K přidání člověka je potřeba aspoň jedna role.`,
         title,
       }
     : {
         actions: [{ action: 'settings', label: 'Zobrazit správce' }],
-        text: tied`Požádejte správce o převod lidí z tabulky redakce. Pak tu budete moct lidi přidávat a upravovat.`,
+        text: tied`Člověka půjde přidat, až bude v Publikaci aspoň jedna role. Role přidává správce.`,
         title,
       }
 }

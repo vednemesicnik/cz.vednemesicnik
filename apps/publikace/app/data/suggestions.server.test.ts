@@ -98,7 +98,7 @@ describe('the proposals for the roster', () => {
       assert.equal(await store.count(now()), left)
     }))
 
-  it('go after twelve months, and are none before the import brought the roles', () =>
+  it('go after twelve months, and are none while there is no role', () =>
     withSuggestions(async ({ app, database, issueId, store }) => {
       await seedArticle(app, issueId, 'Město', { at: now(), authors: [ANNA] })
       let later = now().toZonedDateTimeISO('UTC').add({ months: 12, days: 1 }).toInstant()

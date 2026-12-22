@@ -30,7 +30,7 @@ Drive folder.
 | Who                        | How they get in                                                                                              | What they can do                                                                                                                                                                                                                                                                                                         |
 | -------------------------- | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | **Editor-in-chief**        | Google sign-in, an account on `AUTHORIZED_DOMAIN` named in Přístup or in a Google group listed there         | everything on `/`, `/issues/…`, `/review`, `/settings`, creating an issue's artwork groups (`12e`) included; on `/newsroom` add and edit a person, mark them as in or outside the newsroom (`16a`) and decide the proposals (`16l`); on `/proofreading` cancel any take and mark a final version for any article (`00b`) |
-| **Administrator**          | an editor-in-chief whose named account carries the flag, never a group; the first from `INITIAL_ADMIN_EMAIL` | the above, plus change Přístup and the proofreaders' address (`14a`, `14f`, `03` rows 26 and 58), import people from the newsroom's sheet (`16j`) and take a person off the roster (`16i`)                                                                                                                               |
+| **Administrator**          | an editor-in-chief whose named account carries the flag, never a group; the first from `INITIAL_ADMIN_EMAIL` | the above, plus change Přístup and the proofreaders' address (`14a`, `14f`, `03` rows 26 and 58), manage the newsroom's roles (`17a`), import people from the newsroom's sheet (`16j`) and take a person off the roster (`16i`)                                                                                          |
 | **Proofreader**            | Google sign-in; the address in Nastavení › Korektura, or a member of that group                              | only `/proofreading`, across every open issue: take a text, cancel their own take, mark the final version of their own take (`15a`, `10d`)                                                                                                                                                                               |
 | **Editorial board member** | the issue's link `/l/{key}/article`, no sign-in                                                              | create an article in that one issue (`20a`)                                                                                                                                                                                                                                                                              |
 | **Author**                 | the welcome e-mail: the Doc's link and the article's artworks link                                           | write in the Doc (the link is the right to edit it), upload artworks to their article, consent to the final version by replying „Souhlasím“ (`20d`, `20f`)                                                                                                                                                               |
@@ -233,8 +233,8 @@ again.
   outside the newsroom have it, a contribution from after the day they left proposes their return
   (`16t`): the last known day decides where they are more, and any contribution of the twelve months
   where none is known. What they sent before leaving proposes nobody, and neither does an address
-  somebody in the newsroom has. An article proposes the role _Redaktorka/redaktor_; artworks propose
-  none, since an upload cannot tell an illustrator from a photographer or from somebody who only sends
+  somebody in the newsroom has. An article proposes the writer's role, _Redaktorka/redaktor_ until an administrator
+  renames it; artworks propose none, since an upload cannot tell an illustrator from a photographer or from somebody who only sends
   them. An editor-in-chief puts whoever returns back in the newsroom with the roles they had (`16t`,
   or `16v` where more people have the address), adds a new person, which puts the name on the web
   (`16p`), adds the address
@@ -262,12 +262,19 @@ again.
 - **One address is one proposal.** Two people who send from one address are one card with both names.
   Once somebody in the newsroom has the address it proposes nobody, so the second is added by hand
   (`16p` says so).
+- **The newsroom's roles are kept in Publikace.** An administrator adds a role, renames it, changes its
+  heading on the web and removes it on `/newsroom/roles` (`17a`–`17d`). The order there is the order
+  in which the web's page and every choice of roles show them, and a new one goes last. A renamed role
+  stays with its people. A role somebody has, in the newsroom or outside it, is not removed: the page
+  names them, so that they get another one first. The web shows a heading only while somebody in the
+  newsroom has the role, and more roles may share one. Once the writer's role is removed, an article
+  proposes none. Without any role nobody can be added, so nobody is proposed either (`16c`, `16n`).
 - **The import only adds.** It brings in the people the roster does not have, never changes one it
   has, and names every row it could not carry over whole (`16k`). A row is somebody already there when
   the name and an address match, or the name alone where neither has an address. One that shares only
   the name or only an address with somebody there is left out and named, since it may be the same
-  person renamed or without an address so far. The roles follow the sheet's list `Role`
-  each time, and one missing from it stays.
+  person renamed or without an address so far. A role of the same name takes its
+  heading and its place from the sheet's list `Role` each time, and one missing from it stays.
 - **Any editor-in-chief can mend a mistake made in creating something.** What is written wrong is
   corrected; what should not exist is removed: binned on the shared drive, its row kept with the
   time of removal, and not brought back by restoring the folder. A sent e-mail cannot be taken
@@ -289,20 +296,21 @@ again.
 
 ## Limits
 
-| What                               | Limit                                                                                       | Where        |
-| ---------------------------------- | ------------------------------------------------------------------------------------------- | ------------ |
-| Issue name                         | 100 characters, unique regardless of case among issues not removed, never `.` or `..` alone | `11d`        |
-| Article                            | name up to 200 characters, 1–10 authors with distinct addresses                             | `20a`        |
-| One newsroom or artworks link      | 30 sends in the last 60 minutes                                                             | `02a`        |
-| Uploads through one artworks link  | 60 files in the last 60 minutes, 15 MB each                                                 | `02a`, `21a` |
-| One batch                          | 20 artworks; the request's attachments up to 25 MB                                          | `21c`        |
-| Consent requests from one link     | 5 distinct addresses in the last 24 hours                                                   | `03` row 50  |
-| E-mails started from any link page | 300 a day for the whole app (`PUBLIC_MAIL_PER_DAY`)                                         | `03` row 50  |
-| An answer from _Ke kontrole_       | plain text, up to 5 000 characters                                                          | `13d`        |
-| A person on the roster             | a name up to 100 characters, as the web's authors have; one role at least when typed in     | `16e`        |
-| A proposal, and its dismissal      | 12 months from the contribution, 12 months from the dismissal                               | `16l`, `16r` |
-| The import                         | two CSV files, 1 MB each                                                                    | `16j`        |
-| A session                          | 7 days from sign-in, roles re-checked every 10 minutes                                      | `03` row 3   |
+| What                               | Limit                                                                                            | Where        |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------ | ------------ |
+| Issue name                         | 100 characters, unique regardless of case among issues not removed, never `.` or `..` alone      | `11d`        |
+| Article                            | name up to 200 characters, 1–10 authors with distinct addresses                                  | `20a`        |
+| One newsroom or artworks link      | 30 sends in the last 60 minutes                                                                  | `02a`        |
+| Uploads through one artworks link  | 60 files in the last 60 minutes, 15 MB each                                                      | `02a`, `21a` |
+| One batch                          | 20 artworks; the request's attachments up to 25 MB                                               | `21c`        |
+| Consent requests from one link     | 5 distinct addresses in the last 24 hours                                                        | `03` row 50  |
+| E-mails started from any link page | 300 a day for the whole app (`PUBLIC_MAIL_PER_DAY`)                                              | `03` row 50  |
+| An answer from _Ke kontrole_       | plain text, up to 5 000 characters                                                               | `13d`        |
+| A person on the roster             | a name up to 100 characters, as the web's authors have; one role at least when typed in          | `16e`        |
+| A role                             | a name and a heading up to 100 characters each, the name unique whatever its case and diacritics | `17c`        |
+| A proposal, and its dismissal      | 12 months from the contribution, 12 months from the dismissal                                    | `16l`, `16r` |
+| The import                         | two CSV files, 1 MB each                                                                         | `16j`        |
+| A session                          | 7 days from sign-in, roles re-checked every 10 minutes                                           | `03` row 3   |
 
 The welcome sent after _Upravit autory_ is not counted: a signed-in editor-in-chief sends it, not
 a link page (`12y`).

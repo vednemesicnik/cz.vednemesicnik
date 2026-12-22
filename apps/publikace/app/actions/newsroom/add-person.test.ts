@@ -127,7 +127,9 @@ describe('/newsroom/new', () => {
       let fields = new URLSearchParams({ joinedOn: '', name: 'Alena Bílá', role: 'nothing' })
       let answer = await browser.post(FORM, fields, FORM)
       assert.equal(answer.status, 400)
-      assert.match(await textOf(answer), /Vyberte aspoň jednu roli\./)
+      let html = await textOf(answer)
+      assert.match(html, /Zkontrolujte výběr rolí\. Vybraná role už v seznamu není\./)
+      assert.doesNotMatch(html, /Vyberte aspoň jednu roli\./)
       assert.equal((await store.listPeople()).length, 11)
     }))
 

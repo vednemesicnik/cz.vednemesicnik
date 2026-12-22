@@ -19,10 +19,10 @@ function actionsOf({ actions }: EmptyRoster): string[] {
 }
 
 describe('an empty roster', () => {
-  it('leads an administrator to the import, others to the administrators', () => {
+  it('leads an administrator to the first role, others to the administrators', () => {
     let actions = (isAdmin: boolean) =>
       actionsOf(emptyRoster({ hasRoles: false, hasSuggestions: false, isAdmin }))
-    assert.deepEqual(actions(true), ['import'])
+    assert.deepEqual(actions(true), ['add-role'])
     assert.deepEqual(actions(false), ['settings'])
   })
 
@@ -104,7 +104,14 @@ describe('what the web shows of a person', () => {
   })
 
   it('is said in the form only of whom the web leaves out', () => {
-    let roles = [{ id: 'editor', name: 'Redaktorka/redaktor', webLabel: 'Redakce' }]
+    let roles = [
+      {
+        id: 'editor',
+        isPreselectedForArticles: true,
+        name: 'Redaktorka/redaktor',
+        webLabel: 'Redakce',
+      },
+    ]
     assert.equal(offWebNote({ isInNewsroom: true, roles }), null)
     assert.equal(
       plain(offWebNote({ isInNewsroom: true, roles: [] })),

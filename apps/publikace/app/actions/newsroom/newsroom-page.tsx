@@ -16,6 +16,7 @@ import { StateFilter } from '@vednemesicnik/ui/public/state-filter/component.tsx
 import { Table } from '@vednemesicnik/ui/public/table/component.tsx'
 import { TableActionsHeader } from '@vednemesicnik/ui/public/table-actions-header/component.tsx'
 import { TableRow } from '@vednemesicnik/ui/public/table-row/component.tsx'
+import { MANAGE_ROLES_LABEL } from '../../domain/role-list.ts'
 import {
   ADD_PERSON_LABEL,
   EDITORIAL_BOARD_URL,
@@ -68,7 +69,7 @@ export type NewsroomPageProps = {
   driveAccount: { expectedEmail: string; status: DriveStatus }
   /** Whether the roster has anybody at all, whatever the filter and the search show. */
   hasPeople: boolean
-  /** Whether the import brought the roles, without which nobody can be added. */
+  /** Whether there is any role, without which nobody can be added or is proposed. */
   hasRoles: boolean
   /** Whether anybody is proposed, whatever the search shows. */
   hasSuggestions: boolean
@@ -105,10 +106,10 @@ function emptyHref(action: EmptyRosterAction['action'], view: ListView): string 
   switch (action) {
     case 'add':
       return withView(routes.newsroom.new.href(), view)
+    case 'add-role':
+      return routes.newsroom.roles.new.href()
     case 'clear-search':
       return listHref({ ...view, query: '' })
-    case 'import':
-      return routes.newsroom.askImport.href()
     case 'settings':
       return routes.settings.index.href()
     case 'show-former':
@@ -192,13 +193,21 @@ function PeopleTable(
 
 type RosterListProps = Pick<
   NewsroomPageProps,
-  'changedId' | 'hasPeople' | 'person' | 'roster' | 'settledAt' | 'suggestions' | 'view'
+  | 'changedId'
+  | 'hasPeople'
+  | 'hasRoles'
+  | 'person'
+  | 'roster'
+  | 'settledAt'
+  | 'suggestions'
+  | 'view'
 >
 
 /** The search, the filter and what they show: the people of a state (`16a`), or the proposals (`16l`). */
 function RosterList(handle: Handle<RosterListProps>) {
   return () => {
-    let { changedId, hasPeople, person, roster, settledAt, suggestions, view } = handle.props
+    let { changedId, hasPeople, hasRoles, person, roster, settledAt, suggestions, view } =
+      handle.props
     let { query, state } = view
     let counts = { ...roster.counts, suggested: suggestions.count }
     let shownCount = state === 'suggested' ? suggestions.shown.length : roster.shown.length
@@ -216,7 +225,7 @@ function RosterList(handle: Handle<RosterListProps>) {
           </form>
           <div>
             <StateFilter
-              items={FILTERS.map((item) => ({
+              items={FILTERS.filter((item) => hasRoles || item !== 'suggested').map((item) => ({
                 count: counts[item],
                 href: listHref({ query, state: item }),
                 isActive: item === state,
@@ -269,6 +278,10 @@ export function NewsroomPage(handle: Handle<NewsroomPageProps>) {
       toasts,
       view,
     } = handle.props
+    /* Over an empty roster the empty state offers the next step: the first role, without which the
+       form of a person could not be saved, then the first person. */
+    let canAdd = hasPeople && hasRoles
+    let hasMenu = person.isAdmin && (hasPeople || hasRoles)
 
     return (
       <Document title={ROSTER_TITLE}>
@@ -283,18 +296,21 @@ export function NewsroomPage(handle: Handle<NewsroomPageProps>) {
           <div mix={headStyle}>
             <ListHeader>
               <PageTitle isFocused={isHeadingFocused}>{ROSTER_TITLE}</PageTitle>
-              {/* Over an empty roster the empty state offers the next step: the import until there are
-                  roles, without which the form could not be saved, then the first person. */}
-              {hasRoles && (hasPeople || person.isAdmin) ? (
+              {canAdd || hasMenu ? (
                 <ListHeaderAction>
-                  {hasPeople ? (
+                  {canAdd ? (
                     <ButtonLink href={withView(routes.newsroom.new.href(), view)}>
                       {ADD_PERSON_LABEL}
                     </ButtonLink>
                   ) : null}
-                  {person.isAdmin ? (
+                  {hasMenu ? (
                     <ActionMenu
                       items={[
+                        {
+                          href: routes.newsroom.roles.index.href(),
+                          isSameTab: true,
+                          label: MANAGE_ROLES_LABEL,
+                        },
                         {
                           href: routes.newsroom.askImport.href(),
                           isSameTab: true,
@@ -322,6 +338,7 @@ export function NewsroomPage(handle: Handle<NewsroomPageProps>) {
             <RosterList
               changedId={changedId}
               hasPeople={hasPeople}
+              hasRoles={hasRoles}
               person={person}
               roster={roster}
               settledAt={settledAt}
