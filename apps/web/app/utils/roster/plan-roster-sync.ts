@@ -12,6 +12,8 @@ export type SyncedAuthor = {
   rosterId: string | null
   isInNewsroom: boolean
   newsroomRoleIds: string[]
+  /** Only addresses on the association's domain have one, so it is no guest. */
+  hasAccount: boolean
   /** Never tied to a person: it signs for the association. */
   isAssociation: boolean
   /** Nothing refers to it and it has no account. */
@@ -53,6 +55,16 @@ const isUpToDate = (author: SyncedAuthor, person: RosterPerson) =>
   hasSameRoles(author.newsroomRoleIds, person.roleIds)
 
 /**
+ * Whether an untied author is the person's own rather than a namesake's: it
+ * was free when the sync made the empty one, or it came with an account since.
+ * An erasure and a return in one run give both the same time.
+ */
+const canReplace = (original: SyncedAuthor, untouched: SyncedAuthor) =>
+  original.rosterReleasedAt === null
+    ? original.hasAccount || original.createdAt <= untouched.createdAt
+    : original.rosterReleasedAt <= untouched.createdAt
+
+/**
  * What the web's authors need to follow the newsroom's roster. The roster's id
  * decides whose author is whose. A person without an author gets the one nobody
  * on the roster has, by the name, when the name is the only one of its kind
@@ -61,9 +73,8 @@ const isUpToDate = (author: SyncedAuthor, person: RosterPerson) =>
  * added again has a new id.
  *
  * An untouched author gives way to an untied one matched so, which is how
- * renaming the right author mends a pair the names missed. Only to one that was
- * free when the untouched author was made: a guest added since, or an author
- * an erasure untied since, is somebody else's.
+ * renaming the right author mends a pair the names missed. A guest added since,
+ * or an author an erasure untied since, is somebody else's.
  *
  * @param roster - The validated answer of Publikace.
  * @param authors - Every author of the web.
@@ -135,10 +146,7 @@ export const planRosterSync = (
       ? findNamesake(person, untiedByName)
       : undefined
 
-    if (
-      original !== undefined &&
-      (original.rosterReleasedAt ?? original.createdAt) < author.createdAt
-    ) {
+    if (original !== undefined && canReplace(original, author)) {
       plan.deletedAuthorIds.push(author.id)
       plan.links.push({ authorId: original.id, person })
     } else if (!isUpToDate(author, person)) {

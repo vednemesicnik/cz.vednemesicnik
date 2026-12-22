@@ -77,6 +77,22 @@ describe('updateAuthor', () => {
     })
   })
 
+  test('keeps the stored name when none was sent', async () => {
+    storeRole('creator-id', 'creator')
+
+    await updateAuthor({
+      authorId: options.authorId,
+      bio: options.bio,
+      loadedRoleId: 'creator-id',
+      roleId: 'creator-id',
+    })
+
+    expect(mocks.authorUpdate).toHaveBeenCalledWith({
+      data: { bio: options.bio, name: undefined },
+      where: { id: 'author' },
+    })
+  })
+
   test('writes a new role while the stored one is the loaded one', async () => {
     storeRole('creator-id', 'creator')
     mocks.authorRoleFindUnique.mockResolvedValue({ name: 'coordinator' })

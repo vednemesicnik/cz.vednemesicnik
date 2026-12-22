@@ -27,6 +27,7 @@ const author = (
   rest: Partial<SyncedAuthor> = {},
 ): SyncedAuthor => ({
   createdAt: new Date('2026-01-10'),
+  hasAccount: false,
   id,
   isAssociation: false,
   isDeletable: false,
@@ -167,6 +168,27 @@ describe('planRosterSync', () => {
       })
     })
 
+    test('lets an untouched author give way to the one made later with an account', () => {
+      const tereza = person('p1', 'Tereza Malá')
+
+      expect(
+        planRosterSync(roster([tereza]), [
+          synced('empty', 'p1', 'Tereza Malá', {
+            isDeletable: true,
+            isUntouched: true,
+          }),
+          author('member', 'Tereza Malá', {
+            createdAt: new Date('2026-02-10'),
+            hasAccount: true,
+          }),
+        ]),
+      ).toEqual({
+        ...NOTHING,
+        deletedAuthorIds: ['empty'],
+        links: [{ authorId: 'member', person: tereza }],
+      })
+    })
+
     test('keeps an untouched author beside a guest added after it', () => {
       expect(
         planRosterSync(roster([person('p1', 'Tereza Malá')]), [
@@ -243,11 +265,32 @@ describe('planRosterSync', () => {
         planRosterSync(roster([jan], ['p1']), [
           author('a1', 'Jan Novák', {
             createdAt,
+            hasAccount: true,
             rosterReleasedAt: new Date('2026-02-10'),
           }),
           empty,
         ]),
       ).toEqual(NOTHING)
+    })
+
+    test('ties the kept author once renamed, freed as the empty one was made', () => {
+      const petr = person('p3', 'Petr Dvořák')
+      const madeAt = new Date('2026-02-10')
+
+      expect(
+        planRosterSync(roster([petr], ['p2']), [
+          author('a2', 'Petr Dvořák', { rosterReleasedAt: madeAt }),
+          synced('empty', 'p3', 'Petr Dvořák', {
+            createdAt: madeAt,
+            isDeletable: true,
+            isUntouched: true,
+          }),
+        ]),
+      ).toEqual({
+        ...NOTHING,
+        deletedAuthorIds: ['empty'],
+        links: [{ authorId: 'a2', person: petr }],
+      })
     })
 
     test('only names a person missing without an erasure', () => {

@@ -237,10 +237,11 @@ it the web asks nothing. It has the same value as Publikace's `PUBLIKACE_SOURCE_
 Set it only once the roster in production has its people, and after the names of the web's authors
 were aligned with it: the first run ties the present authors to the people by the name, and gives a
 second, empty author to each person whose name it does not find. Look for guests too: one who shares
-a name with somebody on the roster would be tied to them, so rename the guest first
+a name with somebody on the roster would be tied to them, so rename the guest first, and give them
+their name back only once the person's own author has a bio, content or an account
 ([_author-roles-and-permissions.md](../apps/web/docs/_author-roles-and-permissions.md#the-newsrooms-roster)
-has the way back). Set both in one `fly secrets set`,
-since with the web's alone Publikace answers 404 and every run fails:
+says why, and has the way back). Set both in one `fly secrets set`, since with the web's alone
+Publikace answers 404 and every run fails:
 
 ```shell
 secret=$(pnpm -s secret:generate)

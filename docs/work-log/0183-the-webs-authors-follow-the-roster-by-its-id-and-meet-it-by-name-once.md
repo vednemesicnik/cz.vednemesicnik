@@ -21,9 +21,11 @@ everybody who has ever written.
 - **The rule by name stays on, it is not a one-off.** Whom the names missed is mended by renaming the
   right author on the web: the next run ties it, and the empty author made meanwhile gives way. No
   screen for matching is needed.
-- **The empty author gives way only to one that was free when it was made.** Otherwise a guest added
-  later under the name of somebody in the newsroom would become them, and so would the author left
-  after an erased namesake. `Author.rosterReleasedAt` says when an erasure freed an author.
+- **The empty author gives way only to one that was free when it was made, or came with an account
+  since.** Otherwise a guest added later under the name of somebody in the newsroom would become them,
+  and so would the author left after an erased namesake. An account is only for an address on the
+  association's domain, so whoever has one is no guest. `Author.rosterReleasedAt` says when an erasure
+  freed an author.
 - **Missing is not erased.** Publikace names the erased IDs. Whoever is gone from the answer without
   being named is left alone and reported, so an older database restored behind Publikace deletes
   nobody. Added to the roster again, such a person has a new ID and gets their author back by the name.

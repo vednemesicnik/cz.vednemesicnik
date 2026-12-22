@@ -65,6 +65,7 @@ export const applyRoster = (roster: Roster): Promise<AppliedRoster> =>
 
           return {
             createdAt: author.createdAt,
+            hasAccount: author.user !== null,
             id: author.id,
             isAssociation: isAssociationAuthor(author),
             isDeletable,
