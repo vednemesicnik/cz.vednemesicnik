@@ -220,7 +220,9 @@ An acceptance leaves this app: it puts a name on the newsroom's roster, and from
   the address, so that two namesakes can be told apart. The editors-in-chief see the whole roster in
   Publikace; a member of the group who has no access there sees these few here.
 - **The WhatsApp link hands the number to WhatsApp** when it is opened, never before: it is an ordinary
-  link with `noreferrer`, and nothing of WhatsApp is loaded in the page. The form says so to the person.
+  link with `noreferrer`, and nothing of WhatsApp is loaded in the page. The form does not name the
+  service: it says that the data serves to get in touch with the person, and which service the panel
+  links to may change.
 - **The answers to the two e-mails go to `redakce@`**, the newsroom's public address, so the deciding
   group need not take mail from outside the domain. Whoever gets that address's mail sees the answer and what
   it quotes, the reason of a refusal included, and the app cannot delete it there.
@@ -377,7 +379,7 @@ tools or agents, and the repository holds only fictional data on the `.test` dom
 
 Each form says, above the button, who receives the data and for how long, as the estate's public
 forms do; no separate privacy page. The enrolment's keeps to what somebody needs before sending: the
-purpose, WhatsApp, the 6 months, the name on the web and the roster's record. The 24 hours of an
+purpose, the 6 months, the name on the web and the roster's record. The 24 hours of an
 unverified one, the snapshots' 5 days and what the roster holds are left to this document. The
 donation's and the enrolment's also name `udaje@`, the association's address for questions about
 personal data.

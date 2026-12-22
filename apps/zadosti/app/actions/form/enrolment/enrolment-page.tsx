@@ -129,7 +129,7 @@ export function EnrolmentPage(handle: Handle<EnrolmentPageProps>) {
                 {tied`Odesláním přihlášky potvrzujete, že vám je alespoň 15 let.`}
               </p>
               <p mix={noticeStyle}>
-                {tied`Spolek Vedneměsíčník, z. s., použije údaje k vyřízení přihlášky. Šéfredakce vás může kontaktovat i přes WhatsApp, který tím získá vaše číslo. Přihláška se smaže 6 měsíců po rozhodnutí.`}
+                {tied`Spolek Vedneměsíčník, z. s., použije údaje ke spojení s vámi a k vyřízení přihlášky. Ta se smaže 6 měsíců po rozhodnutí.`}
               </p>
               <p mix={noticeStyle}>
                 {tied`Po přijetí se vaše jméno objeví na webu. V soupisce redakce zůstanete i po odchodu, dokud nepožádáte o smazání.`}
