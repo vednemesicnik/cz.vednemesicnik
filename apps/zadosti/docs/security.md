@@ -195,9 +195,11 @@ A third public form, `/form/enrolment`, over the same code as the other two. Wha
   every member's inbox, where the app cannot delete it.
 - **Only the editors-in-chief's group sees an enrolment**, not the administrator who sets the group,
   unless a member of it.
-- **The uploaded backups leave enrolments out**, as they do donation requests: the form promises that
-  no backup holds the data longer than 5 days. A phone number typed into a form that was never
-  verified goes with its request within 24 hours and is overwritten in the file.
+- **The uploaded backups leave enrolments out**, as they do donation requests, so no backup holds the
+  data longer than 5 days after the app deletes it. The form says only that an enrolment is deleted
+  6 months after the decision, which a copy kept for two years would make untrue. A phone number
+  typed into a form that was never verified goes with its request within 24 hours and is overwritten
+  in the file.
 
 ### Accepting an enrolment
 
@@ -374,5 +376,8 @@ tools or agents, and the repository holds only fictional data on the `.test` dom
 | Sessions                                                                                                                      | people who sign in, and the address of an account refused there | sign-in; the refused address for the sign-in page's sentence                                   | deleted after they expire (7 days)                                                                           |
 
 Each form says, above the button, who receives the data and for how long, as the estate's public
-forms do; no separate privacy page. The donation's and the enrolment's also name `udaje@`, the association's
-address for questions about personal data.
+forms do; no separate privacy page. The enrolment's keeps to what somebody needs before sending: the
+purpose, WhatsApp, the 6 months, the name on the web and the roster's record. The 24 hours of an
+unverified one, the snapshots' 5 days and what the roster holds are left to this document. The
+donation's and the enrolment's also name `udaje@`, the association's address for questions about
+personal data.
