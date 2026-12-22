@@ -17,7 +17,7 @@ import { PanelUser } from '@vednemesicnik/ui/public/panel-user/component.tsx'
 import { PanelVersion } from '@vednemesicnik/ui/public/panel-version/component.tsx'
 
 /** `null` on a page that belongs to no section: the refusal of `10d`. */
-export type PanelSection = 'issues' | 'proofreading' | 'review' | 'settings' | null
+export type PanelSection = 'issues' | 'newsroom' | 'proofreading' | 'review' | 'settings' | null
 
 export type PanelPerson = {
   displayName: string
@@ -46,7 +46,7 @@ export type PanelProps = {
  *
  * A proofreader who is not an editor-in-chief has one section, _Korektura_, and none of the others,
  * not even greyed out: they never open them (`10d`). An editor-in-chief has _Korektura_ after _Ke
- * kontrole_.
+ * kontrole_, then _Redakce_, which counts nothing, since nobody on the roster waits (`16a`).
  *
  * The parts are the shared panel's (`@vednemesicnik/ui/public/panel`); _Odhlásit se_ posts to
  * `/sign-out` (`03`, rozhodnuto 17. 11. 2026). _Ke kontrole_
@@ -86,6 +86,9 @@ export function Panel(handle: Handle<PanelProps>) {
                 Ke kontrole
               </PanelItem>
               {proofreading}
+              <PanelItem href={routes.newsroom.index.href()} isActive={active === 'newsroom'}>
+                Redakce
+              </PanelItem>
               <PanelSeparator />
               <PanelItem href={routes.settings.index.href()} isActive={active === 'settings'}>
                 Nastavení

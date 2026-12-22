@@ -2,12 +2,14 @@ import { fileURLToPath } from 'node:url'
 import {
   databasePath as databasePathOr,
   migrateDatabase as migrateFrom,
+  type OpenDatabase,
+  openDatabase as openDatabaseAt,
 } from '@vednemesicnik/server-kit/database.server.ts'
 import type { Database } from 'remix/data-table'
 
 import type { Environment } from '../auth/environment.server.ts'
 
-export { type OpenDatabase, openDatabase } from '@vednemesicnik/server-kit/database.server.ts'
+export type { OpenDatabase } from '@vednemesicnik/server-kit/database.server.ts'
 
 /**
  * The same default `remix.json` gives `remix db`, so `pnpm db:status` and the running app
@@ -19,6 +21,14 @@ export const MIGRATIONS_DIRECTORY = fileURLToPath(new URL('../../db/migrations',
 
 /** The tables' descriptions, written by `pnpm db:types` from the migrations. */
 export const SCHEMA_FILE = fileURLToPath(new URL('./schema.generated.ts', import.meta.url))
+
+/**
+ * Opens the app's database with deleted rows overwritten in its file, since a person erased from
+ * the roster on their request has to be gone from it (security § Personal data).
+ */
+export function openDatabase(path: string): OpenDatabase {
+  return openDatabaseAt(path, { isErasingDeleted: true })
+}
 
 /**
  * Applies every pending migration in `db/migrations`. Called by `createPublikace` before the

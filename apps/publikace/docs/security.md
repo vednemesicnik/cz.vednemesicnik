@@ -14,6 +14,7 @@ The findings of the review that are not fixed yet are in
 | The access list and the proofreaders' address                                                                      | decide who signs in and who is an administrator                                                             | `access_accounts`, `access_groups`, `proofreaders`                                                                                               |
 | Link keys                                                                                                          | each one creates articles, uploads files and starts e-mails from `publikace@`                               | `links.key`                                                                                                                                      |
 | Personal data: names and addresses of authors and providers, reply texts, editors' names                           | people outside the newsroom, under GDPR                                                                     | the database, every Evidence, the licence PDFs, Gmail                                                                                            |
+| The newsroom roster: names, addresses, roles and who is outside the newsroom                                       | people of the newsroom, past ones included, under GDPR                                                      | `roster_people`, `roster_emails`, `roster_person_roles`                                                                                          |
 | Proof of consent                                                                                                   | the legal record of a licence                                                                               | the archived Gmail conversation in `Licence`; the licence PDF and its SHA-256 quoted in the request                                              |
 | The API                                                                                                            | its claims return authors' addresses, its reports set consent states                                        | `/api/v1/*`                                                                                                                                      |
 | The mail budget                                                                                                    | the Gmail quota of `publikace@`, which the jobs and the answers need too                                    | `public_mail_log`, `PUBLIC_MAIL_PER_DAY`                                                                                                         |
@@ -103,6 +104,12 @@ and it is why a link is never put where it would be read by more people than it 
 - An id in a path is looked up only within the issue named in the path, so changing it does not
   reach another issue's article or batch.
 - On `/proofreading` a proofreader acts only on their own take. An editor-in-chief acts on any.
+- The roster on `/newsroom` is for the editors-in-chief alone. The import and taking a person off it
+  are an administrator's, checked on the server as well as left out of the menu. The files of the
+  import are read in memory and kept nowhere, and what the app does with a row it could not carry
+  over is said on the page that answers, never in the log. The request log leaves out the query of
+  every address under `/newsroom` and of the sign-in's pages, which carry it through the sign-in: a
+  search is a name or an address (`app/middleware/request-log.server.ts`).
 - `/manual` is open to anybody: a static page with screenshots of fictional data, served above the
   session, so it sets no cookie and reads nothing from the database.
 
@@ -230,13 +237,37 @@ that needs a session belongs behind a guard instead.
 
 ## Personal data
 
-| Data                                                                | Whose                          | Why it is kept                                            | Kept until                                                 |
-| ------------------------------------------------------------------- | ------------------------------ | --------------------------------------------------------- | ---------------------------------------------------------- |
-| Names and addresses of authors                                      | outside the newsroom           | the welcome e-mail, the clauses, the record of who agreed | not decided (`S-10`)                                       |
-| Names and addresses of providers, author and source of each artwork | outside the newsroom           | the licence and its consent                               | not decided (`S-10`)                                       |
-| Reply texts and answers                                             | both sides of the conversation | the decision in _Ke kontrole_                             | not decided; the proof itself is the archived conversation |
-| Editors' names on steps                                             | the newsroom                   | who verified a consent, took or marked a text             | not decided                                                |
-| Name and address of who started a job by hand (`job_starts`)        | the newsroom                   | _Spustit teď_: the history names who started a run        | not decided                                                |
-| Sessions                                                            | the newsroom                   | sign-in                                                   | deleted after they expire                                  |
+| Data                                                                       | Whose                               | Why it is kept                                                               | Kept until                                                   |
+| -------------------------------------------------------------------------- | ----------------------------------- | ---------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| Names and addresses of authors                                             | outside the newsroom                | the welcome e-mail, the clauses, the record of who agreed                    | not decided (`S-10`)                                         |
+| Names and addresses of providers, author and source of each artwork        | outside the newsroom                | the licence and its consent                                                  | not decided (`S-10`)                                         |
+| Reply texts and answers                                                    | both sides of the conversation      | the decision in _Ke kontrole_                                                | not decided; the proof itself is the archived conversation   |
+| Editors' names on steps                                                    | the newsroom                        | who verified a consent, took or marked a text                                | not decided                                                  |
+| Name and address of who changed a person on the roster last                | the newsroom                        | _Poslední změna_ in the person's dialog                                      | the next change, or the editor's own erasure from the roster |
+| Name and address of who started a job by hand (`job_starts`)               | the newsroom                        | _Spustit teď_: the history names who started a run                           | not decided                                                  |
+| The roster: name, addresses, roles, since when, in or outside the newsroom | the newsroom, past members included | who works with the newsroom, in what role, and a return without a new record | the person asks for erasure                                  |
+| Sessions                                                                   | the newsroom                        | sign-in                                                                      | deleted after they expire                                    |
 
-Until a retention period is decided, nothing personal is deleted except expired sessions.
+Until a retention period is decided, nothing personal is deleted except expired sessions and a
+person taken off the roster on their request.
+
+**A request for erasure from the roster** is carried out by an administrator, in this order:
+
+1. Delete the person's row in the newsroom's sheet, for as long as the sheet is kept. The next import would
+   bring them back.
+2. _Odebrat ze soupisky…_ in the person's „⋯“ on `/newsroom` (`16i`). It deletes the record with its
+   addresses and roles at once, and empties the name and address of who changed a record last wherever
+   the name is this person's or the address one of theirs. An account with another name and address
+   than the roster has is not recognised. `roster_removals` keeps only the ID the record had and when it went, so
+   that an erasure can be told from a row lost by accident. The database is opened with
+   `isErasingDeleted`, so the deleted rows are overwritten in its file, which is then written anew
+   (`eraseDeletedRows`). When another process holds the file, a `[database]` line in the log says that
+   copies SQLite moved between pages may stay until the app starts next, which writes the file anew
+   again.
+3. Decide about what stands elsewhere, since the roster does not reach it: the names under articles
+   and artworks here, an editor's name on their steps and in Přístup, and the person's author and
+   account on the web.
+
+The backups of the database hold the record until they are pruned, two years after they were made
+([docs/\_manual-database-backup.md](../../../docs/_manual-database-backup.md)). After a restore from
+one, the erasure is carried out again.

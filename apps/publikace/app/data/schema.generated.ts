@@ -476,6 +476,67 @@ export const recordRewrites = table({
 
 export type RecordRewritesRow = TableRow<typeof recordRewrites>
 
+export const rosterEmails = table({
+  name: 'roster_emails',
+  columns: {
+    person_id: column.text(),
+    position: column.integer(),
+    email: column.text(),
+  },
+  primaryKey: ['person_id', 'position'],
+})
+
+export type RosterEmailsRow = TableRow<typeof rosterEmails>
+
+export const rosterPeople = table({
+  name: 'roster_people',
+  columns: {
+    id: column.text(),
+    name: column.text(),
+    is_in_newsroom: column.boolean(),
+    joined_on: column.text().nullable(),
+    left_on: column.text().nullable(),
+    changed_at: column.text(),
+    changed_by_email: column.text().nullable(),
+    changed_by_name: column.text().nullable(),
+  },
+})
+
+export type RosterPeopleRow = TableRow<typeof rosterPeople>
+
+export const rosterPersonRoles = table({
+  name: 'roster_person_roles',
+  columns: {
+    person_id: column.text(),
+    role_id: column.text(),
+  },
+  primaryKey: ['person_id', 'role_id'],
+})
+
+export type RosterPersonRolesRow = TableRow<typeof rosterPersonRoles>
+
+export const rosterRemovals = table({
+  name: 'roster_removals',
+  columns: {
+    id: column.text(),
+    removed_at: column.text(),
+  },
+})
+
+export type RosterRemovalsRow = TableRow<typeof rosterRemovals>
+
+export const rosterRoles = table({
+  name: 'roster_roles',
+  columns: {
+    id: column.text(),
+    name: column.text(),
+    web_label: column.text(),
+    position: column.integer(),
+  },
+})
+
+export type RosterRolesRow = TableRow<typeof rosterRoles>
+
 export const sessions = table({
   name: 'sessions',
   columns: {

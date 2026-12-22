@@ -1,0 +1,115 @@
+import * as assert from '@vednemesicnik/server-kit/assert.ts'
+import { describe, it } from 'remix/test'
+
+import { createRosterStore, type RosterStore } from '../../data/roster.server.ts'
+import { now, stamp } from '../../domain/time.ts'
+import type { RosterPerson } from '../../domain/roster.ts'
+import { textOf } from '@vednemesicnik/server-kit/fixtures/test-browser.ts'
+import { seedRoster } from '../../seed-roster.server.ts'
+import { createTestApp, type TestBrowser } from '../../test-app.server.ts'
+
+const JAKUB = { email: 'jakub@vednemesicnik.test', name: 'Jakub Novák' }
+
+/** An editor-in-chief who is no administrator, with the seeded Barbora Šimková to edit. */
+async function withPerson(
+  run: (browser: TestBrowser, store: RosterStore, person: RosterPerson) => Promise<void>,
+): Promise<void> {
+  let app = await createTestApp()
+  try {
+    await seedRoster(app)
+    let browser = app.browser()
+    await browser.signInAs(JAKUB.email, JAKUB.name)
+    let store = createRosterStore(app.database)
+    let person = (await store.listPeople()).find((each) => each.name === 'Barbora Šimková')
+    if (person === undefined) throw new Error('The person was not seeded.')
+    await run(browser, store, person)
+  } finally {
+    await app.close()
+  }
+}
+
+function fieldsOf(person: RosterPerson, changes: Record<string, string> = {}): URLSearchParams {
+  let fields = new URLSearchParams({
+    joinedOn: person.joinedOn?.toString() ?? '',
+    name: person.name,
+    shownAt: stamp(person.changedAt),
+    ...changes,
+  })
+  for (let role of person.roles) fields.append('role', role.id)
+  for (let email of person.emails) fields.append('email', email)
+  return fields
+}
+
+describe('/newsroom/:id/edit', () => {
+  it('shows the record with its state and last change', () =>
+    withPerson(async (browser, _store, person) => {
+      let html = await textOf(browser.get(`/newsroom/${person.id}/edit`))
+      assert.match(html, /value="Barbora Šimková"/)
+      assert.match(html, /value="barbora\.simkova@external\.test"/)
+      assert.match(html, /value="2024-02-12"/)
+      assert.match(html, /Poslední změna 18\. 11\. 2026 · Marie Horáková/)
+    }))
+
+  it('saves the change under who made it, and goes back to the list as it was', () =>
+    withPerson(async (browser, store, person) => {
+      let path = `/newsroom/${person.id}/edit?state=former&q=barbora`
+      let fields = fieldsOf(person, { joinedOn: '', name: 'Barbora Nová' })
+      let answer = await browser.post(path, fields, path)
+      assert.equal(answer.status, 303)
+      assert.equal(answer.headers.get('Location'), '/newsroom?state=former&q=barbora')
+
+      let saved = await store.find(person.id)
+      assert.equal(saved?.name, 'Barbora Nová')
+      assert.equal(saved?.joinedOn, null)
+      assert.equal(saved?.isInNewsroom, false)
+      assert.deepEqual(saved?.changedBy, JAKUB)
+      assert.match(await textOf(browser.get('/newsroom?state=former')), /Uloženo\./)
+    }))
+
+  it('writes nothing over what somebody changed meanwhile', () =>
+    withPerson(async (browser, store, person) => {
+      let path = `/newsroom/${person.id}/edit`
+      await store.setState({
+        at: now(),
+        by: { email: 'marie@vednemesicnik.test', name: 'Marie Horáková' },
+        id: person.id,
+        isInNewsroom: true,
+        today: Temporal.PlainDate.from('2026-12-21'),
+      })
+      let answer = await browser.post(path, fieldsOf(person, { name: '' }), path)
+      assert.equal(answer.status, 303)
+      assert.equal((await store.find(person.id))?.name, 'Barbora Šimková')
+      assert.match(
+        await textOf(browser.get('/newsroom')),
+        /Záznam se mezitím změnil\. Vaše změny se neuložily\./,
+      )
+    }))
+
+  it('says that the person is gone, and of a save that nothing was saved', () =>
+    withPerson(async (browser, store, person) => {
+      let path = `/newsroom/${person.id}/edit`
+      await store.remove(person.id, now())
+      assert.equal((await browser.get(path)).status, 303)
+      let opened = await textOf(browser.get('/newsroom'))
+      assert.match(opened, /Záznam už v soupisce není\./)
+      assert.doesNotMatch(opened, /Vaše změny se neuložily/)
+
+      assert.equal((await browser.post(path, fieldsOf(person), '/newsroom')).status, 303)
+      assert.match(await textOf(browser.get('/newsroom')), /není\. Vaše změny se neuložily\./)
+    }))
+
+  it('refuses the name and address of somebody else on the roster', () =>
+    withPerson(async (browser, _store, person) => {
+      let path = `/newsroom/${person.id}/edit`
+      let fields = fieldsOf(person, { name: 'Eva Adamová' })
+      fields.set('email', 'eva.adamova@vednemesicnik.test')
+      let answer = await browser.post(path, fields, path)
+      assert.equal(answer.status, 400)
+      assert.match(await textOf(answer), /Se stejnou adresou už je pod V redakci\./)
+    }))
+
+  it('answers 404 to an address that is no ID', () =>
+    withPerson(async (browser) => {
+      assert.equal((await browser.get('/newsroom/nobody/edit')).status, 404)
+    }))
+})

@@ -262,6 +262,44 @@ A group's `_meta.json` carries its name and note as they were at the last rename
 of its issue: a note corrected alone touches no file on Drive (`12f`), and for an issue made in
 the app the note is read from the database, by the print folder's claim, never from that file.
 
+**The newsroom roster stands apart from the issues.** No article or artwork refers to it, and an
+author typed into a form is not looked up in it.
+
+```mermaid
+erDiagram
+  ROSTER_PERSON ||--o{ ROSTER_EMAIL : "reached at"
+  ROSTER_PERSON ||--o{ ROSTER_PERSON_ROLE : "has"
+  ROSTER_ROLE ||--o{ ROSTER_PERSON_ROLE : "held by"
+
+  ROSTER_PERSON {
+    text id PK "the person's identity outside the app too"
+    text name
+    bool is_in_newsroom
+    day joined_on "null where nobody knows it"
+    day left_on "the day the app marked them as outside"
+    instant changed_at "and by whom, unless they were erased"
+  }
+  ROSTER_EMAIL {
+    text person_id PK
+    int position PK
+    text email
+  }
+  ROSTER_ROLE {
+    text id PK
+    text name "one person's role, unique"
+    text web_label "the heading on the web"
+    int position "the web's order"
+  }
+  ROSTER_REMOVAL {
+    text id PK "of an erased person, and nothing about them"
+    instant removed_at
+  }
+```
+
+The state is a column here and not a timestamp, because the import knows that somebody is outside
+the newsroom and not since when. An edit carries the `changed_at` its form was drawn with, and one
+drawn before somebody else's change writes nothing (`16g`).
+
 ## Flows
 
 ### An article from the newsroom link
@@ -392,11 +430,12 @@ Evidence, binned with its folder, is no longer written.
 
 **In the app's process**
 
-| Work                  | When                                                           | Does                                                            |
-| --------------------- | -------------------------------------------------------------- | --------------------------------------------------------------- |
-| Record queue          | every 30 s, and everything again 24 h after the last full pass | writes the Registr and each Evidence from the database          |
-| Cleanup after a crash | at startup and at the next send through the same path          | bins uncommitted article and group attempts and artwork batches |
-| Unsent uploads        | at startup and on every upload                                 | bins uploads that waited 24 hours unsent                        |
+| Work                  | When                                                           | Does                                                               |
+| --------------------- | -------------------------------------------------------------- | ------------------------------------------------------------------ |
+| Record queue          | every 30 s, and everything again 24 h after the last full pass | writes the Registr and each Evidence from the database             |
+| Cleanup after a crash | at startup and at the next send through the same path          | bins uncommitted article and group attempts and artwork batches    |
+| Unsent uploads        | at startup and on every upload                                 | bins uploads that waited 24 hours unsent                           |
+| Erased rows           | at startup, once anybody was taken off the roster              | writes the database's file anew, in case the erasure met it in use |
 
 **Apps Script jobs that talk to the app**, all as `publikace.app@` on their own triggers:
 
