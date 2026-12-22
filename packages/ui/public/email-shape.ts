@@ -1,6 +1,6 @@
 /*
- * The shape of an e-mail address, as every app's forms check it. Here rather than in the server
- * kit, since a picker checks it in the browser too.
+ * The shape of an e-mail address, for the server and the browser alike: a form checks it on the
+ * server, a picker already while somebody types.
  */
 
 /** The longest address a mail server accepts in a path (RFC 5321). */

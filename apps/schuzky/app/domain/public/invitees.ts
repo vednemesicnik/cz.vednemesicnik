@@ -1,7 +1,7 @@
 /*
  * What the new meeting's invitee picker (`12a`, `12b`) and the server both say about the invitees:
- * the limit, an address's shape and the counts in words. In `public/`, since the picker draws the
- * same sentences in the browser as the server does before it hydrates.
+ * the limit, how addresses are compared and the counts in words. In `public/`, since the picker
+ * draws the same sentences in the browser as the server does before it hydrates.
  */
 
 import { counted, emailsText, peopleDative } from './counts.ts'
