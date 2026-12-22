@@ -187,7 +187,7 @@ stands under its name, the overview's `VoteCell`
 their place and the names under the row, `TallyWho` (`data-tally-who`), and
 `SegmentedChoice` (`data-segmented-choice`) of `SegmentedChoiceOption`s
 (`data-segmented-choice-option`), `Check` (`data-check`, its hint `data-check-hint`), a checkbox
-with a hint under its label, and the chips: `Chip` (`data-chip`, `data-tone`) with `ChipNote`
+with a hint under its label, `isRow` (`data-row`) for one of a list, and the chips: `Chip` (`data-chip`, `data-tone`) with `ChipNote`
 (`data-chip-note`) and `ChipRemove` (`data-chip-remove`), and `ChipInput` (`data-chip-input`), a
 combobox of chips whose parts are `ChipInputBox`, `ChipInputText`, `ChipInputListbox`,
 `ChipInputOption` (`data-create` on the last row that invites a typed address) and
@@ -215,7 +215,7 @@ card one link, its `data-state` `zero` or `unavailable`, its item's `data-wide`)
 each after the source starting with a comma only a reader hears; `EmailAddress`, an address drawn as text, which breaks before its `@`, then before
 its ending, wherever a list, a table cell or a dialog shows one; the wait for the server, `WaitLine` (`data-wait-line`, its
 `data-place`, `edge` or `window`); the upload of a file: `DropZone` around a hidden file input
-(`data-over`, `data-wrapping`), `UploadStatus` (`data-upload-status`) with its
+(`data-over`, `data-wrapping`, `data-growing` where the text may take more than one line), `UploadStatus` (`data-upload-status`) with its
 `UploadStatusCancel`, and `ImageTileFailText`, the sentence on a tile whose file failed; and the
 queue
 of messages that wait for a decision, `Queue` (`data-queue`) of `QueueItem`s (`data-queue-item`,

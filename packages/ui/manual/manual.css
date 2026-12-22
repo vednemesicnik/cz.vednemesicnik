@@ -96,6 +96,13 @@ h3 {
   line-height: var(--line-height-lg);
 }
 
+h4 {
+  margin: 1.5rem 0 0.5rem;
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-md);
+}
+
 .lead {
   color: var(--text-secondary);
   font-size: var(--subheadline-font-size);

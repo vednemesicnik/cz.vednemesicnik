@@ -26,5 +26,15 @@ describe('Check', () => {
   it('has no description without a hint', async () => {
     let html = await renderToString(<Check name="meet">Google Meet</Check>)
     assert.doesNotMatch(html, /aria-describedby/)
+    assert.doesNotMatch(html, /<label [^>]*data-row/)
+  })
+
+  it('marks one of a list of boxes', async () => {
+    let html = await renderToString(
+      <Check isRow name="role">
+        Redaktorka/redaktor
+      </Check>,
+    )
+    assert.match(html, /<label data-check="" data-row="" /)
   })
 })

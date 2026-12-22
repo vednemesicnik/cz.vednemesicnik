@@ -9,6 +9,8 @@ export type CheckProps = Omit<
   children?: RemixNode
   /** The quieter line under the words, which describes the box. */
   hint?: RemixNode
+  /** One of a list of boxes: on a phone a row as wide as the list and tall enough for a finger. */
+  isRow?: boolean
 }
 
 /* The design system's `.vdm-check`: the box beside its words, aligned to their first line. */
@@ -26,6 +28,15 @@ const checkStyle = css({
 
   '&:has(:disabled)': { color: 'var(--text-tertiary)', cursor: 'not-allowed' },
   '&:has([aria-disabled="true"])': { color: 'var(--text-secondary)', cursor: 'not-allowed' },
+
+  '@media (max-width: 767.98px)': {
+    '&[data-row]': {
+      alignItems: 'center',
+      boxSizing: 'border-box',
+      minHeight: '44px',
+      width: '100%',
+    },
+  },
 })
 
 /* `.vdm-check__input`. */
@@ -43,6 +54,8 @@ const inputStyle = css({
     outline: 'none',
   },
   '&:disabled': { cursor: 'not-allowed' },
+
+  '@media (max-width: 767.98px)': { '[data-row] > &': { margin: 0 } },
 })
 
 /* `.vdm-check__text`. */
@@ -64,9 +77,9 @@ export function Check(handle: Handle<CheckProps>) {
   let hintId = `check-${handle.id}-hint`
 
   return () => {
-    let { children, hint, mix, ...attributes } = handle.props
+    let { children, hint, isRow = false, mix, ...attributes } = handle.props
     return (
-      <label data-check="" mix={checkStyle}>
+      <label data-check="" data-row={isRow ? '' : undefined} mix={checkStyle}>
         <input
           {...attributes}
           aria-describedby={hint === undefined ? undefined : hintId}
