@@ -91,7 +91,6 @@ pnpm db:rebuild       # write a table's rebuild from a draft of its new CREATE T
 pnpm lint             # oxlint
 pnpm format           # oxfmt --write
 pnpm format:check
-pnpm design:screen    # one screen out of a saved design file — docs/design-project.md
 ```
 
 **Node 26 or newer is required**, as in billing: the app uses `Temporal`, `node:sqlite` and
@@ -250,10 +249,10 @@ Their map is the repository's [docs/\_workflow-skills.md](../../docs/_workflow-s
   from `pnpm app:fake` when the screen no longer looks like it. Its Czech goes through
   `/ask-copy`.
 - **Design project** — [docs/design-project.md](docs/design-project.md): the canvas
-  (_Publikace._) and the shared design system artifacts, the page map, the source of truth of
-  the states (`01 Stavy a souhlasy`) and the `questions/` index. Screen cutter:
-  `pnpm -s design:screen "<saved file>" <id>` here, or `pnpm publikace:design:screen` from the
-  root, where a relative path is read from the folder it was typed in; it parses Publikace's canvas, not the web's.
+  (_VDM_PUBLIKACE_APP_) and the shared design system artifacts, the page map, the source of truth
+  of the states (`01 Stavy a souhlasy`) and the `questions/` index. Screen cutter, the
+  repository's own: `pnpm -s design:screen "<saved file>" <id>` from the root, or with `-w` here;
+  a relative path is read from the folder it was typed in.
 - **Copy context** — [docs/copy-context.md](docs/copy-context.md). Every Czech string on a
   screen is written through `` tied`…` `` (§ House style); the screens are under
   `app/actions/` and `app/ui/`, and the generic components' few words in `packages/ui/`.

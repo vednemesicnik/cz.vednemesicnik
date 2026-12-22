@@ -24,9 +24,9 @@ Where they do not exist (the CLI, a cloud session), skip this.
 
 **First decide which app asks**, by the screens or files the question concerns, and read that
 app's `AGENTS.md` § For the workflow skills → **Design project**: its design-project document,
-its canvas and its screen cutter command (each app has its own parser; below it is
-`<screen cutter>`). The document has the links, what each artifact holds, how to read a screen
-cheaply, how to write, and what `questions/_index.json` holds. Read it first.
+its canvas and the screen cutter command, one for every canvas (below it is `<screen cutter>`).
+The document has the links, what each artifact holds, how to read a screen cheaply, how to write,
+and what `questions/_index.json` holds. Read it first.
 It names the calls of the `Artifact` tool; in a session that has `mcp__claude-artifacts__*` instead,
 [ux-designer.md](../../../.claude/agents/ux-designer.md) § Your tools says which call is which.
 
@@ -178,7 +178,7 @@ thing to anchor on:
 App:            <app>
 Canvas:         <the canvas's artifact URL>
 Design project: <the app's design-project document, path from the repository root>
-Screen cutter:  pnpm -s <the app's screen cutter script>
+Screen cutter:  pnpm -s design:screen
 Brief:          project/questions/<code>-question.md   (or -reply.md)
 ```
 

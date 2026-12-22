@@ -29,14 +29,12 @@ where it keeps its copy of the design system, and how to read and write. Read it
 - the brief, and the documents it names;
 - `artifact-type/reference/format.md` in the canvas, the `.dc.html` rules;
 - what the design-project document names as the canvas's ground — its map of files and anchors,
-  its source of truth for states, its open decisions — and `project/CLAUDE.md`, the project's
-  notes on how documents are split, where the canvas has one;
+  its source of truth for states, its open decisions;
 - the screens next to the one you will draw, for their conventions;
 - the design system artifact's `project/README.md`, for tokens and components;
 - **how the other canvases solve the same thing.** Every app's design-project document
   (`apps/*/docs/*design-project.md`) names its canvas; together they are the list of canvases.
-  Publikace's screen cutter reads the canvases that follow its page conventions, as their
-  documents say, and the web's cutter reads the web's. Save their pages and search them for the
+  They share their page conventions and one screen cutter. Save their pages and search them for the
   pattern you will draw (its `vdm-*` class, the component's name, the kind of value), then cut
   only the screens that hit. Don't read whole canvases. A canvas that already met the edge case
   you face (the longest value, a phone, an error) has the answer, or the mistake not to repeat.
@@ -121,7 +119,7 @@ Follow what the neighbouring screens do, and the layout the design-project docum
 `.dc.html` stopped drawing in Claude Design and showed its source; nobody has tried that on an
 artifact yet, and the projects still keep to it. Split by what the screens are about, keep every
 anchor's code, and update whatever the canvas finds its files by — its map of files, its boards,
-`project/CLAUDE.md`, the links between documents — as the design-project document names them.
+the links between documents — as the design-project document names them.
 
 ## How to write
 

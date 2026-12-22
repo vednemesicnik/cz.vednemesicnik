@@ -73,7 +73,6 @@
     "app:routes:generate": "react-router typegen",
     "app:typecheck": "react-router typegen && tsc",
     "build-storybook": "storybook build",
-    "design:screen": "tsx ./scripts/design-screen.ts",
     "gas:schema:fetch": "tsx ./scripts/fetch-gas-schema.ts",
     "gas:types:generate": "tsx ./scripts/generate-gas-types.ts",
     "generate:static-images": "tsx ./scripts/generate-static-images.ts",
