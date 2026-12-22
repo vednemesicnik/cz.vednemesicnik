@@ -46,22 +46,21 @@ export function personMenuLabel(name: string): string {
   return tied`Další akce ${name}`
 }
 
-/** `21. 12. 2026`, as every date of the app. */
-export function formatPlainDate(day: Temporal.PlainDate): string {
-  return `${day.day}. ${day.month}. ${day.year}`
-}
-
 /** The day in Prague now. */
 export function today(): Temporal.PlainDate {
   return inPrague(now()).toPlainDate()
 }
 
-/** `Poslední změna 3. 12. 2026 · Marie Horáková`, the address where no name is known (`16f`). */
+/**
+ * `Poslední změna 3. 12. 2026 · Marie Horáková`, the address where no name is known (`16f`), and
+ * the day alone once whoever made the change was erased.
+ */
 export function lastChangeLine(
   at: Temporal.Instant,
-  by: { email: string; name: string | null },
+  by: { email: string; name: string | null } | null,
 ): string {
-  return `Poslední změna ${formatDate(at)} · ${by.name ?? by.email}`
+  let day = `Poslední změna ${formatDate(at)}`
+  return by === null ? day : `${day} · ${by.name ?? by.email}`
 }
 
 /** What stands in place of the rows, and where its button leads. */

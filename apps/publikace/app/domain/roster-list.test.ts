@@ -59,4 +59,9 @@ describe('the last change', () => {
     )
     assert.equal(lastChangeLine(at, { email, name: null }), `Poslední změna 3. 12. 2026 · ${email}`)
   })
+
+  it('says the day alone once whoever made it was erased', () => {
+    let at = Temporal.Instant.from('2026-12-03T10:00:00Z')
+    assert.equal(lastChangeLine(at, null), 'Poslední změna 3. 12. 2026')
+  })
 })

@@ -20,10 +20,14 @@ export function atTime(instant: Temporal.Instant): string {
   return atClock(inPrague(instant).hour, clockTime(instant))
 }
 
-/** `17. 11. 2026`. */
-export function formatDate(instant: Temporal.Instant): string {
-  let date = inPrague(instant)
+/** `17. 11. 2026`: a day kept without a time. */
+export function formatPlainDate(date: Temporal.PlainDate): string {
   return `${date.day}. ${date.month}. ${date.year}`
+}
+
+/** `17. 11. 2026`: the day the instant falls on in Prague. */
+export function formatDate(instant: Temporal.Instant): string {
+  return formatPlainDate(inPrague(instant).toPlainDate())
 }
 
 /** `14. 9.`: the date without its year, where a short line has no room for it. */

@@ -15,7 +15,8 @@ export type RosterRole = {
 
 export type RosterPerson = {
   changedAt: Temporal.Instant
-  changedBy: { email: string; name: string | null }
+  /** `null` once whoever changed the person last was erased from the roster. */
+  changedBy: { email: string; name: string | null } | null
   /** In the order typed, the first one first. */
   emails: string[]
   id: string

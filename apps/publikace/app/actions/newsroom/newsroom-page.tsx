@@ -25,7 +25,6 @@ import {
   emptyFilter,
   type EmptyRoster,
   emptyRoster,
-  formatPlainDate,
   IMPORT_PEOPLE_LABEL,
   LEAVE_LABELS,
   NO_EMAILS,
@@ -48,6 +47,7 @@ import {
   type RosterView,
   stateOf,
 } from '../../domain/roster.ts'
+import { formatPlainDate } from '../../domain/time.ts'
 import { routes } from '../../routes.ts'
 import { Layout } from '../../ui/layout/component.tsx'
 import type { PanelPerson } from '../../ui/panel/component.tsx'
