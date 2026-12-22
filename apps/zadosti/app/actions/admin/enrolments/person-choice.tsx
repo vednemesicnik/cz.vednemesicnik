@@ -56,7 +56,6 @@ export function PersonChoice(handle: Handle<PersonChoiceProps>) {
         error={isMissing ? tied`Vyberte, koho přijímáte.` : undefined}
         hint={tied`Člověku ze soupisky přibydou vybrané role, které ještě nemá. E-mail z přihlášky se přidá, pokud ho ještě nemá tento člověk ani nikdo stejného jména. Jméno v soupisce se nezmění a do hodiny bude na webu.`}
         id="accepted-person"
-        isRequired
       >
         <FieldGroupLegend>{tied`Koho přijímáte`}</FieldGroupLegend>
         <RadioRowGroup>

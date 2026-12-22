@@ -84,7 +84,8 @@ export const routes = route({
       end: post('/requests/:id/end'),
     },
     /* The two ways an enrolment is decided (`22d`, `22f`), each a dialog at its own address over
-       it. Opening one asks Publikace's roster and writes nothing. */
+       it. Opening one asks Publikace's roster and decides nothing: it only takes the mark off an
+       acceptance the roster says was never written. */
     enrolments: {
       askAccept: get('/requests/:id/accept'),
       accept: post('/requests/:id/accept'),

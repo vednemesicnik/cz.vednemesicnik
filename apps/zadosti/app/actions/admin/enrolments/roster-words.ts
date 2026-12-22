@@ -61,5 +61,13 @@ export function earlierAcceptance(at: Temporal.Instant | null): string {
   return at === null ? 'přijetí' : tied`přijetí z ${calendarMoment(at)}`
 }
 
+/**
+ * Why an enrolment with an unconfirmed acceptance cannot be refused yet (`22m`): Publikace did not
+ * answer, or it has no acceptance but the one sent may still land until then.
+ */
+export type RefusalObstacle = 'unanswered' | { landsUntil: Temporal.Instant }
+
+export const REFUSAL_OBSTRUCTED = tied`Nepřijmout teď nejde`
+
 /** What a submit says while the roster is asked about an earlier acceptance (`22k`, `22m`). */
 export const CHECKING_ACCEPTANCE = tied`Ověřuje se přijetí…`

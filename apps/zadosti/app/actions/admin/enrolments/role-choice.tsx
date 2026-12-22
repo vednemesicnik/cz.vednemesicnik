@@ -56,7 +56,6 @@ export function RoleChoice(handle: Handle<RoleChoiceProps>) {
         hint={hintFor(person)}
         id="accepted-roles"
         isOptional={!isRequired}
-        isRequired={isRequired}
       >
         <FieldGroupLegend>{isRequired ? 'Role' : tied`Nové role`}</FieldGroupLegend>
         <div mix={rolesStyle}>

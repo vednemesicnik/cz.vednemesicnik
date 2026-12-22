@@ -1,5 +1,6 @@
 import { createAction } from 'remix/router'
 import { flashToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
+import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
 import type { EnrolmentStore } from '../../../data/enrolments.server.ts'
 import type { RequestStore } from '../../../data/requests.server.ts'
@@ -102,6 +103,12 @@ export function correctName(dependencies: CorrectNameDependencies) {
     }
     if (correction.outcome === 'decided') {
       flashToast(context, { message: alreadyDecidedToast(kind.id), tone: 'neutral' })
+    }
+    if (correction.outcome === 'unconfirmed') {
+      flashToast(context, {
+        message: tied`Jméno se nezměnilo. Přijetí zatím není potvrzené.`,
+        tone: 'error',
+      })
     }
     return backToRequest(id)
   }

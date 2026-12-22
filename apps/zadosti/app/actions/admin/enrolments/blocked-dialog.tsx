@@ -9,8 +9,9 @@ import { DialogCancel } from '@vednemesicnik/ui/public/dialog-cancel/component.t
 import { DialogTitle } from '@vednemesicnik/ui/public/dialog-title/component.tsx'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
+import { clockTime } from '../../../domain/time.ts'
 import { routes } from '../../../routes.ts'
-import { earlierAcceptance } from './roster-words.ts'
+import { earlierAcceptance, REFUSAL_OBSTRUCTED, type RefusalObstacle } from './roster-words.ts'
 
 /** Why the decision cannot be made now, with no form to send. */
 export type Block =
@@ -20,8 +21,8 @@ export type Block =
   | { attemptedAt: Temporal.Instant | null; kind: 'erased' }
   /** The roster gave no answer about an acceptance nobody confirmed (`22l`). */
   | { kind: 'finish' }
-  /** The same, and until it does the enrolment cannot be refused either (`22m`). */
-  | { kind: 'refuse' }
+  /** Until it is known what became of that acceptance, the enrolment cannot be refused (`22m`). */
+  | { kind: 'refuse'; obstacle: RefusalObstacle }
 
 function wordsOf(block: Block): { text: string; title: string; warning: string } {
   switch (block.kind) {
@@ -45,9 +46,12 @@ function wordsOf(block: Block): { text: string; title: string; warning: string }
       }
     case 'refuse':
       return {
-        text: tied`Publikace neodpověděla. Není jasné, zda se dřívější přijetí zapsalo. Přihláška čeká dál.`,
+        text:
+          block.obstacle === 'unanswered'
+            ? tied`Publikace neodpověděla. Není jasné, zda se dřívější přijetí zapsalo. Přihláška čeká dál.`
+            : tied`Zkuste to po ${clockTime(block.obstacle.landsUntil)}. V Publikaci zatím přijetí není zapsané, ale ještě se může zapsat. Přihláška čeká dál.`,
         title: tied`Nepřijmout do redakce`,
-        warning: tied`Nepřijmout teď nejde`,
+        warning: REFUSAL_OBSTRUCTED,
       }
   }
 }

@@ -100,7 +100,7 @@ function RowSub(handle: Handle<{ enrolment: ListedEnrolment; state: ListedState 
         ) : (
           <EmailAddress email={contactEmail} />
         )}
-        {isUnconfirmed ? <StatusTag tone="problem">{UNCONFIRMED_LABEL}</StatusTag> : null}
+        {isUnconfirmed ? <StatusTag tone="waiting">{UNCONFIRMED_LABEL}</StatusTag> : null}
       </span>
     )
   }

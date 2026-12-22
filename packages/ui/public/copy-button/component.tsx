@@ -92,10 +92,10 @@ const failedStyle = css({
 
 /**
  * The design system's `CopyButton` with its value (4c4ynjih): the value as plain text, or as a link
- * where it leads somewhere, and an
- * outline button beside it, in a row that wraps. After a copy a check and _Zkopírováno_ for 2 s,
- * both states in one cell each, so the width never changes. When the clipboard refuses, the value
- * is selected and a sentence under the row says how to copy it by hand.
+ * where it leads somewhere, and an outline button beside it, in a row that wraps. After a copy a
+ * check and _Zkopírováno_ for 2 s, both states in one cell each, so the width never changes. When
+ * the clipboard refuses, the value is selected and a sentence under the row says how to copy it by
+ * hand.
  */
 export const CopyButton = clientEntry(
   import.meta.url,

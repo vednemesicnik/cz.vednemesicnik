@@ -110,7 +110,7 @@ suite's `app/data/schema-conventions.server.test.ts` holds the migrated schema t
   `/manual` (`static/manual/`) is a static page anybody reads, with no session.
 - **States come from timestamps**, never an enum: _Neověřená_, _Čeká_, _Založeno_, _Zamítnuto_
   ([docs/product.md § States](docs/product.md#states)). A donation request is _Neověřená_ or
-  _Čeká_, and gone once decided.
+  _Čeká_, and gone once decided; an enrolment ends _Přijato_ or _Nepřijato_.
 
 ## For the workflow skills
 

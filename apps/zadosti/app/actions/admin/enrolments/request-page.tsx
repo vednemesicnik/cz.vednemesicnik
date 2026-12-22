@@ -44,7 +44,7 @@ import { DecisionBox } from './decision-box.tsx'
 import { EnrolmentStatus } from './enrolment-status.tsx'
 import { FinishDialog } from './finish-dialog.tsx'
 import { RefuseDialog } from './refuse-dialog.tsx'
-import { UNCONFIRMED_LABEL } from './roster-words.ts'
+import { type RefusalObstacle, UNCONFIRMED_LABEL } from './roster-words.ts'
 
 /** A dialog standing over the page at its own address. */
 export type EnrolmentDialog =
@@ -57,7 +57,7 @@ export type EnrolmentDialog =
   /** _Opravit jméno_ (`22c`). */
   | { form: NameForm; kind: 'name' }
   /** _Nepřijmout do redakce_. */
-  | { form: DeclineForm; isUnsettled: boolean; kind: 'refuse' }
+  | { form: DeclineForm; kind: 'refuse'; obstacle: RefusalObstacle | null }
 
 export type EnrolmentRequestPageProps = {
   dialog?: EnrolmentDialog
@@ -113,7 +113,7 @@ function dialogOver(
         <AcceptDialog
           applicant={{ email: contactEmail, name: `${request.firstName} ${request.lastName}` }}
           form={dialog.form}
-          isFinishing={isUnconfirmed}
+          isFinishing={isUnconfirmed || dialog.notice === 'not-written'}
           lookup={dialog.lookup}
           notice={dialog.notice}
           requestId={id}
@@ -146,7 +146,7 @@ function dialogOver(
           contactEmail={contactEmail}
           form={dialog.form}
           isUnconfirmed={isUnconfirmed}
-          isUnsettled={dialog.isUnsettled}
+          obstacle={dialog.obstacle}
           requestId={id}
         />
       )

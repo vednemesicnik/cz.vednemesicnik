@@ -15,18 +15,19 @@ import { PendingSubmit } from '@vednemesicnik/ui/public/pending-submit/component
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
 import type { DeclineForm } from '../../../domain/decision-form.ts'
+import { clockTime } from '../../../domain/time.ts'
 import { routes } from '../../../routes.ts'
 import { dialogFormStyle } from '../../../ui/dialog-form-style.ts'
 import { SENDING_MAIL } from '../requests/decision-words.ts'
-import { CHECKING_ACCEPTANCE } from './roster-words.ts'
+import { CHECKING_ACCEPTANCE, REFUSAL_OBSTRUCTED, type RefusalObstacle } from './roster-words.ts'
 
 export type RefuseDialogProps = {
   contactEmail: string
   form: DeclineForm
   /** An acceptance nobody confirmed is asked about before the refusal is written (`22m`). */
   isUnconfirmed: boolean
-  /** The roster gave no answer about that acceptance: nothing was written, the reason stands. */
-  isUnsettled: boolean
+  /** What kept the refusal that was sent from being written; the reason stands. */
+  obstacle: RefusalObstacle | null
   requestId: string
 }
 
@@ -38,7 +39,7 @@ const PROBLEMS = {
 /** _Nepřijmout_ (`22f`): the reason, sent to the applicant word for word once it is stored. */
 export function RefuseDialog(handle: Handle<RefuseDialogProps>) {
   return () => {
-    let { contactEmail, form, isUnconfirmed, isUnsettled, requestId } = handle.props
+    let { contactEmail, form, isUnconfirmed, obstacle, requestId } = handle.props
     let problem = form.errors.reason
 
     return (
@@ -55,14 +56,16 @@ export function RefuseDialog(handle: Handle<RefuseDialogProps>) {
         >
           <CsrfField />
           <DialogBody>
-            {isUnsettled ? (
+            {obstacle === null ? null : (
               <div autofocus role="alert" tabIndex={-1}>
                 <Callout tone="error">
-                  <CalloutTitle>{tied`Nepřijmout teď nejde`}</CalloutTitle>
-                  {tied`Zkuste to později. Publikace neodpověděla. Není jasné, zda se dřívější přijetí zapsalo. Nepřijetí se nezapsalo a e-mail neodešel. Důvod zůstal vyplněný.`}
+                  <CalloutTitle>{REFUSAL_OBSTRUCTED}</CalloutTitle>
+                  {obstacle === 'unanswered'
+                    ? tied`Zkuste to později. Publikace neodpověděla. Není jasné, zda se dřívější přijetí zapsalo. Nepřijetí se nezapsalo a e-mail neodešel. Důvod zůstal vyplněný.`
+                    : tied`Zkuste to po ${clockTime(obstacle.landsUntil)}. V Publikaci zatím přijetí není zapsané, ale ještě se může zapsat. Nepřijetí se nezapsalo a e-mail neodešel. Důvod zůstal vyplněný.`}
                 </Callout>
               </div>
-            ) : null}
+            )}
             <DialogText>{tied`Rozhodnutí ani důvod nejde později změnit.`}</DialogText>
             <Field
               error={problem === undefined ? undefined : PROBLEMS[problem]}
@@ -76,7 +79,7 @@ export function RefuseDialog(handle: Handle<RefuseDialogProps>) {
             >
               <FieldLabel>{tied`Důvod pro zájemce`}</FieldLabel>
               <FieldTextarea
-                autofocus={isUnsettled ? undefined : true}
+                autofocus={obstacle === null ? true : undefined}
                 defaultValue={form.values.reason}
                 name="reason"
                 rows={5}

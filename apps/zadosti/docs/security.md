@@ -203,8 +203,8 @@ A third public form, `/form/enrolment`, over the same code as the other two. Wha
 
 An acceptance leaves this app: it puts a name on the newsroom's roster, and from there on the web.
 
-- **Only a member of the group accepts**, asked again before every action, and the roster keeps their
-  name and address as the author of the change.
+- **Only a member of the group accepts**: every action reads the access rule, whose answer about a group
+  is at most 10 minutes old, and the roster keeps their name and address as the author of the change.
 - **The calls are signed**, with a secret of this pair of apps alone (`ROSTER_SOURCE_SECRET`), over
   `https://` in production, with a time limit and a cap on the answer; a redirect is refused. An answer
   the app cannot read counts as no answer. What the secret may do, and why it cannot remove or rename

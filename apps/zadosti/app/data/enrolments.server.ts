@@ -56,6 +56,8 @@ export type EnrolmentStore = {
    *   before it.
    */
   noteAttempt(requestId: string, at: Temporal.Instant | null): Promise<void>
+  /** Takes the mark of the attempt sent at `attemptedAt` off; one sent since keeps its own. */
+  clearAttempt(requestId: string, attemptedAt: Temporal.Instant): Promise<void>
   /** Writes into the history that Publikace did not confirm the acceptance somebody sent. */
   recordUnconfirmed(requestId: string, personId: string, at: Temporal.Instant): Promise<void>
 }
@@ -172,6 +174,16 @@ export function createEnrolmentStore(database: Database): EnrolmentStore {
           enrolmentDetails,
           { attempted_at: at === null ? null : stamp(at) },
           { where: { request_id: requestId } },
+        )
+      })
+    },
+
+    clearAttempt(requestId, attemptedAt) {
+      return oneAtATime(database, async () => {
+        await database.updateMany(
+          enrolmentDetails,
+          { attempted_at: null },
+          { where: { attempted_at: stamp(attemptedAt), request_id: requestId } },
         )
       })
     },

@@ -21,7 +21,8 @@ through.
   answer, a 5xx and one that cannot be read leave the enrolment waiting with the mark _Přijetí není
   potvrzené_. A 4xx says only that this call wrote nothing, so it does not clear a mark from before.
 - **A person finishes it.** _Dokončit přijetí_ asks Publikace and records what it finds, or offers the
-  choice again when nothing was written.
+  choice again when nothing was written. Once the lost call can no longer arrive either, that answer
+  takes the mark off.
 - **A refusal never ends in an acceptance.** While the mark is there _Nepřijmout_ asks Publikace first.
   When the person is on the roster by it, the refusal stops and leads to finishing the acceptance; when
   not, it goes through once the lost call can no longer arrive, 6 minutes after it was sent.

@@ -93,8 +93,11 @@ export function AcceptDialog(handle: Handle<AcceptDialogProps>) {
         <DialogTitle>
           {isFinishing ? tied`Dokončit přijetí` : tied`Přijmout do redakce`}
         </DialogTitle>
+        {/* A whole page loads (`data-rmx-document`): drawn within the page, the dialog that asks again
+            would keep the person chosen before, whom the server no longer has chosen. */}
         <form
           action={routes.admin.enrolments.accept.href({ id: requestId })}
+          data-rmx-document
           method="post"
           mix={dialogFormStyle}
           noValidate

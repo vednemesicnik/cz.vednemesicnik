@@ -113,7 +113,10 @@ describe('refusing an enrolment', () => {
     meeting(async ({ attempt, browser, id, refuse, zadosti }) => {
       await attempt({ minutes: 3 }, false)
       let asked = await wordsOf(await browser.get(enrolments.askRefuse.href({ id })))
-      assert.match(asked, /Nepřijmout teď nejde/)
+      assert.match(
+        asked,
+        /Nepřijmout teď nejde Zkuste to po \d+:\d\d\. V Publikaci zatím přijetí není zapsané, ale ještě se může zapsat\. Přihláška čeká dál\./,
+      )
       let answer = await refuse()
       assert.equal(answer.status, 200)
       let words = await wordsOf(answer)
@@ -124,6 +127,23 @@ describe('refusing an enrolment', () => {
       await attempt({ minutes: 7 }, false)
       assert.equal((await refuse()).status, 303)
       assert.notEqual((await zadosti.database.find(requests, id))?.declined_at, null)
+    }))
+
+  it('is an ordinary one again once an acceptance was never written', () =>
+    meeting(async ({ attempt, browser, fake, id, refuse }) => {
+      let page = async () => wordsOf(await browser.get(pages.show.href({ id })))
+      for (let ask of [enrolments.askAccept, enrolments.askRefuse]) {
+        await attempt({ minutes: 3 }, false)
+        await browser.get(ask.href({ id }))
+        assert.match(await page(), /Přijetí není potvrzené/)
+
+        await attempt({ minutes: 7 }, false)
+        await browser.get(ask.href({ id }))
+        assert.doesNotMatch(await page(), /Přijetí není potvrzené/)
+        assert.match(await page(), /Opravit jméno/)
+      }
+      fake.setMode('silent')
+      assert.equal((await refuse()).status, 303)
     }))
 
   it('waits while the roster does not say what became of the acceptance', () =>

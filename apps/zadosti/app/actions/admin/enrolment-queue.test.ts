@@ -111,6 +111,10 @@ describe('an enrolment in the queue', () => {
         lastName: 'Jméno',
       })
       assert.equal(sent.status, 303)
+      assert.match(
+        await wordsOf(await browser.get(pages.show.href({ id }))),
+        /Jméno se nezměnilo\. Přijetí zatím není potvrzené\./,
+      )
       assert.equal((await zadosti.database.find(requests, id))?.first_name, JAN.firstName)
     }))
 

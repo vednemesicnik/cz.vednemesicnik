@@ -22,11 +22,12 @@ import type { PageContext } from '../requests/request-access.tsx'
 import type { EnrolmentPages } from './pages.tsx'
 import type { EnrolmentDialog } from './request-page.tsx'
 import { earlierAcceptance } from './roster-words.ts'
+import { settleAttempt } from './settle-attempt.ts'
 import type { FindWaitingEnrolment, WaitingEnrolment } from './waiting-enrolment.ts'
 
 export type AcceptDependencies = {
   decide: DecideRequest
-  enrolments: Pick<EnrolmentStore, 'noteAttempt' | 'recordUnconfirmed'>
+  enrolments: Pick<EnrolmentStore, 'clearAttempt' | 'noteAttempt' | 'recordUnconfirmed'>
   findWaiting: FindWaitingEnrolment
   oneDecisionAtATime: DecisionQueue
   pages: EnrolmentPages
@@ -44,11 +45,9 @@ export function finishInsteadOfRefusingHref(id: string): string {
   )
 }
 
-function unanswered({ enrolment }: WaitingEnrolment): EnrolmentDialog {
-  return {
-    block: { kind: enrolment.attemptedAt === null ? 'accept' : 'finish' },
-    kind: 'blocked',
-  }
+/** @param attemptedAt When an acceptance nobody confirmed was sent, if one was. */
+function unanswered(attemptedAt: Temporal.Instant | null): EnrolmentDialog {
+  return { block: { kind: attemptedAt === null ? 'accept' : 'finish' }, kind: 'blocked' }
 }
 
 function erased({ enrolment }: WaitingEnrolment): EnrolmentDialog {
@@ -56,7 +55,7 @@ function erased({ enrolment }: WaitingEnrolment): EnrolmentDialog {
 }
 
 /** The dialog over the enrolment, whichever of its forms the roster's answer gives (`22d`–`22l`). */
-export function askAccept({ findWaiting, pages, roster }: AcceptDependencies) {
+export function askAccept({ enrolments, findWaiting, pages, roster }: AcceptDependencies) {
   return createAction(routes.admin.enrolments.askAccept, {
     middleware: [requireDecider()],
     async handler(context) {
@@ -66,7 +65,7 @@ export function askAccept({ findWaiting, pages, roster }: AcceptDependencies) {
         pages.request(context, found.id, { dialog, status: 200 })
 
       let outcome = await roster.lookUp(found.question)
-      if (outcome.kind === 'unanswered') return show(unanswered(found))
+      if (outcome.kind === 'unanswered') return show(unanswered(found.enrolment.attemptedAt))
       let { lookup } = outcome
       if (lookup.earlier?.kind === 'erased') return show(erased(found))
       if (lookup.earlier?.kind === 'accepted') {
@@ -76,6 +75,7 @@ export function askAccept({ findWaiting, pages, roster }: AcceptDependencies) {
           kind: 'finish',
         })
       }
+      await settleAttempt(enrolments, found)
       return show({
         form: EMPTY_ACCEPT_FORM,
         kind: 'accept',
@@ -125,12 +125,13 @@ export function accept(dependencies: AcceptDependencies) {
     let sent = context.get(FormData) as FormData
     let isFinishing = sent.has(ACCEPT_FIELDS.finish)
     let outcome = await roster.lookUp(question)
-    if (outcome.kind === 'unanswered') return show(unanswered(found))
+    if (outcome.kind === 'unanswered') return show(unanswered(enrolment.attemptedAt))
     let { lookup } = outcome
     if (lookup.earlier?.kind === 'erased') return show(erased(found))
     if (lookup.earlier?.kind === 'accepted') {
       return finish(context, found, lookup.earlier.acceptance, !isFinishing)
     }
+    let isEarlierOnItsWay = (await settleAttempt(enrolments, found)) !== null
     if (isFinishing) {
       return show({ form: EMPTY_ACCEPT_FORM, kind: 'accept', lookup, notice: 'not-written' })
     }
@@ -143,6 +144,7 @@ export function accept(dependencies: AcceptDependencies) {
 
     let person = context.auth.identity
     let at = now()
+    let earlierAttempt = isEarlierOnItsWay ? enrolment.attemptedAt : null
     await enrolments.noteAttempt(id, at)
     let answer = await roster.accept({
       ...question,
@@ -163,15 +165,15 @@ export function accept(dependencies: AcceptDependencies) {
         return backToRequest(id)
       /* This attempt wrote nothing; an earlier unconfirmed one stays unconfirmed. */
       case 'refused':
-        await enrolments.noteAttempt(id, enrolment.attemptedAt)
+        await enrolments.noteAttempt(id, earlierAttempt)
         return show({ form, kind: 'accept', lookup, notice: 'refused' })
       case 'erased':
-        await enrolments.noteAttempt(id, enrolment.attemptedAt)
+        await enrolments.noteAttempt(id, earlierAttempt)
         return show(erased(found))
       case 'changed': {
-        await enrolments.noteAttempt(id, enrolment.attemptedAt)
+        await enrolments.noteAttempt(id, earlierAttempt)
         let again = await roster.lookUp(question)
-        if (again.kind === 'unanswered') return show(unanswered(found))
+        if (again.kind === 'unanswered') return show(unanswered(earlierAttempt))
         return show({
           form: { errors: {}, values: { choice: null, roleIds: form.values.roleIds } },
           kind: 'accept',

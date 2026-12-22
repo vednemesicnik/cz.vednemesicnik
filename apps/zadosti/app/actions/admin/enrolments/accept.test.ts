@@ -155,7 +155,7 @@ describe('accepting an enrolment', () => {
     meeting([], async ({ fake, id, send, zadosti }) => {
       let refused = await send()
       assert.equal(refused.status, 422)
-      assert.match(await wordsOf(refused), /Role \* Vyberte aspoň jednu roli\./)
+      assert.match(await wordsOf(refused), /Role Vyberte aspoň jednu roli\./)
       assert.deepEqual(fake.accepted, [])
       assert.equal((await stateOf(zadosti, id))?.done_at, null)
     }))

@@ -493,11 +493,12 @@ sequenceDiagram
   A person erased from the roster since cannot be accepted by the same enrolment, only refused.
 - **_Nepřijmout_ asks only while the mark is there.** The refusal goes through once the lookup says that
   nothing was written and the acceptance can no longer land: Publikace takes a signed call for 5
-  minutes, and one more is for the clocks.
+  minutes, and one more is for the clocks. Until then the dialog says from what time to try.
+- **The mark goes once nothing can come of it** (`enrolments/settle-attempt.ts`): the same answer after
+  those 6 minutes, to either dialog, clears `attempted_at` if it still holds that attempt. The enrolment
+  is an ordinary waiting one again, and its name can be corrected.
 - **Decisions on one enrolment run one after another** (`requests/decision-queue.ts`), the calls to
   Publikace included, so two editors make one acceptance.
-
-The uploaded backups leave enrolments out as they do donation requests, by the same script.
 
 The uploaded backups leave enrolments out as they do donation requests, by the same script.
 

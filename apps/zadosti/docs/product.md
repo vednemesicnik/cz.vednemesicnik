@@ -165,7 +165,9 @@ not recorded.
 - to the acceptance: nobody knows whether the person is there. The enrolment stays _Čeká_ with
   _Přijetí není potvrzené_ in the queue and on its page, no e-mail goes, and _Dokončit přijetí_ asks
   what happened. What was written then is what holds, and nobody gets on the roster twice;
-- such an enrolment is refused only once Publikace says it did not write it. When it did, _Nepřijmout_
+- such an enrolment is refused only once Publikace says it did not write it, and not sooner than 6
+  minutes after it was sent, since until then it may still be written; the dialog says from when to
+  try. After that the mark goes and the enrolment waits as before. When Publikace did write it, _Nepřijmout_
   leads to finishing the acceptance: the person is on the roster, and an e-mail that says otherwise
   would be false. Somebody unwanted is then moved _Mimo redakci_ in Publikace.
 
@@ -248,6 +250,7 @@ stateDiagram-v2
   waiting --> accepted: Přijmout do redakce, Publikace wrote it
   waiting --> unconfirmed: Přijmout do redakce, Publikace did not answer
   unconfirmed --> accepted: Dokončit přijetí
+  unconfirmed --> waiting: Publikace says it was not written, 6 minutes after it was sent
   unconfirmed --> refused: Nepřijmout, Publikace had not written it
   waiting --> refused: Nepřijmout, with a reason
   accepted --> [*]: deleted after the retention period
@@ -259,7 +262,8 @@ stateDiagram-v2
   may have changed since.
 - **Nepřijato** keeps the reason, which goes to the person word for word.
 - **An unconfirmed acceptance is a mark, not a state**: the enrolment still waits and still counts, and
-  its name cannot be corrected, since Publikace may have written it.
+  its name cannot be corrected, since Publikace may have written it. The mark goes once Publikace says
+  that it did not and no longer can.
 
 ## The address
 

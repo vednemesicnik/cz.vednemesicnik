@@ -23,7 +23,7 @@ const WORDS = {
   },
   [ENROLMENT_KIND.id]: {
     back: tied`Na přihlášky`,
-    text: tied`Zkontrolujte adresu. Vyřízené přihlášky se po 6 měsících mažou.`,
+    text: tied`Zkontrolujte adresu. Přihlášky se mažou šest měsíců po rozhodnutí.`,
     title: 'Přihláška tu není',
   },
 } satisfies Record<string, GoneWords>
