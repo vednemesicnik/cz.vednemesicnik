@@ -53,7 +53,7 @@ export const DONATION_KIND: RequestKind = {
 export const ENROLMENT_KIND: RequestKind = {
   id: 'enrolment',
   isDecidedByAdministrator: false,
-  portalCard: null,
+  portalCard: 'enrolments',
   queueLabel: keepOneLetterWords('Přihlášky do redakce'),
   queueObject: 'přijetí do redakce',
 }

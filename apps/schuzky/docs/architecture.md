@@ -1044,7 +1044,7 @@ guest with the meeting cookie and nobody signed in, until the meeting is cancell
 answer is kept. Žádosti has 500 ms; after a timeout, a network error, a status other than 200 or an
 answer outside the contract the page is drawn with the nudge, unless it was put away, and for 60
 seconds the process asks nobody, so a dead Žádosti slows only the pages opened in the same half second,
-once a minute. A refusal (4xx) and an answer outside the contract are reported as errors, since they
+once a minute. A refusal (4xx, or a redirect, never followed) and an answer outside the contract are reported as errors, since they
 do not pass by themselves; the rest is only logged. Without `ZADOSTI_STATUS_SECRET` the app never asks.
 
 _Teď ne_ is an island (`AccountNudge`): it hides the nudge and posts `/m/{key}/account-prompt` in the

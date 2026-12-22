@@ -1,7 +1,7 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { describe, it } from 'remix/test'
 
-import { isPhoneNumber } from './phone-number.ts'
+import { dialledNumber, isPhoneNumber } from './phone-number.ts'
 
 describe('isPhoneNumber', () => {
   it('takes a Czech number however it is spaced', () => {
@@ -38,6 +38,21 @@ describe('isPhoneNumber', () => {
       `604123456${' '.repeat(40)}`,
     ]) {
       assert.equal(isPhoneNumber(typed), false, typed)
+    }
+  })
+})
+
+describe('dialledNumber', () => {
+  it('writes every shape the form takes as another app dials it', () => {
+    let numbers = {
+      '+421 905 123 456': '+421905123456',
+      '+44 (0)20 7946 0958': '+442079460958',
+      '00420 604 123 456': '+420604123456',
+      '604 123 456': '+420604123456',
+      '604-123-456': '+420604123456',
+    }
+    for (let [typed, dialled] of Object.entries(numbers)) {
+      assert.equal(dialledNumber(typed), dialled, typed)
     }
   })
 })

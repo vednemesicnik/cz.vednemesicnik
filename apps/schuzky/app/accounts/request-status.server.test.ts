@@ -1,8 +1,8 @@
 import { createHmac } from 'node:crypto'
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
+import { neverAnswer } from '@vednemesicnik/server-kit/never-answer.ts'
 import { describe, it, type TestContext } from 'remix/test'
 
-import { neverAnswer } from './fake-request-status.server.ts'
 import { createRequestStatus, STATUS_PAUSE, type RequestStatus } from './request-status.server.ts'
 
 const EMAIL = 'ondra.cerny@external.test'
@@ -63,7 +63,7 @@ describe('createRequestStatus', () => {
     let [{ init, url } = { init: {} as RequestInit, url: '' }] = client.sent
     assert.equal(url, `${ORIGIN}/api/v1/requests/status`)
     assert.equal(init.method, 'POST')
-    assert.equal(init.redirect, 'error')
+    assert.equal(init.redirect, 'manual')
     assert.equal(new Headers(init.headers).get('Content-Type'), 'application/json')
 
     let envelope = JSON.parse(String(init.body)) as Record<string, unknown>
@@ -103,9 +103,11 @@ describe('createRequestStatus', () => {
   let reported: Record<string, Answer> = {
     'a day that does not exist': json({ ok: true, pending: true, since: '2026-02-30' }),
     'a moment in place of a day': json({ ok: true, pending: true, since: '2026-11-23T10:00:00Z' }),
+    'a redirect': async () => new Response(null, { headers: { Location: ORIGIN }, status: 302 }),
     'a refused payload': json({ error: 'invalid_payload', ok: false }, 400),
     'a refused signature': json({ error: 'invalid_signature', ok: false }, 401),
     'no day': json({ ok: true, pending: true }),
+    'more than it reads': async () => new Response(' '.repeat(5000)),
     'not JSON': async () => new Response(`<p>${EMAIL}</p>`),
     'ok missing': json({ pending: false }),
   }

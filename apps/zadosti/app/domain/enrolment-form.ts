@@ -2,7 +2,7 @@ import { isEmailShaped } from '@vednemesicnik/ui/public/email-shape.ts'
 
 import { formText } from './form-text.ts'
 import { isPhoneNumber } from './phone-number.ts'
-import { MESSAGE_MAX_LENGTH } from './request-form.ts'
+import { MESSAGE_MAX_LENGTH, type NameForm } from './request-form.ts'
 
 /**
  * The enrolment's form (`10n`) as the app reads it: what was typed, checked against the limits of
@@ -39,23 +39,35 @@ export type EnrolmentFormErrors = {
 export type EnrolmentForm = { errors: EnrolmentFormErrors; values: EnrolmentFormValues }
 
 /**
- * Reads the form. Every field over its limit is one to mend, never a forged form: the fields have
- * no `maxlength`, so a pasted text is never cut short unseen.
+ * Reads the name alone, as the form gives it and as _Opravit jméno_ corrects it (`22c`): on the
+ * roster and on the magazine's web it is one line, so its spaces are made one.
  */
-export function parseEnrolmentForm(form: FormData): EnrolmentForm {
+export function parseEnrolmentName(form: FormData): NameForm {
   let values = {
-    email: formText(form, 'email'),
-    /* On the roster and on the magazine's web a name is one line. */
     firstName: formText(form, 'firstName').replace(/\s+/g, ' '),
-    interest: formText(form, 'interest').replaceAll('\r\n', '\n'),
     lastName: formText(form, 'lastName').replace(/\s+/g, ' '),
-    phone: formText(form, 'phone'),
   }
-  let errors: EnrolmentFormErrors = {}
+  let errors: NameForm['errors'] = {}
   for (let field of ['firstName', 'lastName'] as const) {
     if (values[field] === '') errors[field] = 'missing'
     else if (values[field].length > ENROLMENT_NAME_MAX_LENGTH) errors[field] = 'long'
   }
+  return { errors, values }
+}
+
+/**
+ * Reads the form. Every field over its limit is one to mend, never a forged form: the fields have
+ * no `maxlength`, so a pasted text is never cut short unseen.
+ */
+export function parseEnrolmentForm(form: FormData): EnrolmentForm {
+  let name = parseEnrolmentName(form)
+  let values = {
+    ...name.values,
+    email: formText(form, 'email'),
+    interest: formText(form, 'interest').replaceAll('\r\n', '\n'),
+    phone: formText(form, 'phone'),
+  }
+  let errors: EnrolmentFormErrors = { ...name.errors }
   if (!isEmailShaped(values.email)) errors.email = 'format'
   if (values.phone === '') errors.phone = 'missing'
   else if (!isPhoneNumber(values.phone)) errors.phone = 'format'

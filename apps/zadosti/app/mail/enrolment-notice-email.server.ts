@@ -1,15 +1,7 @@
 import type { MailMessage } from '@vednemesicnik/server-kit/mail/mailer.server.ts'
-import { keepOneLetterWords } from '@vednemesicnik/ui/public/typography.ts'
 
 import { noticeIdempotencyKey } from './notice-email.server.ts'
-import {
-  emailButton,
-  escapeHtml,
-  houseEnding,
-  htmlDocument,
-  PARAGRAPH_STYLE,
-  SENDER_NAME,
-} from './html.server.ts'
+import { emailButton, houseEnding, htmlDocument, paragraph, SENDER_NAME } from './html.server.ts'
 
 /**
  * The notice to the editors-in-chief's group (`11j`), once the right code was entered. One per
@@ -47,8 +39,4 @@ export function enrolmentNoticeEmail(details: {
     subject,
     to,
   }
-}
-
-function paragraph(text: string): string {
-  return `<p style="${PARAGRAPH_STYLE}">${escapeHtml(keepOneLetterWords(text))}</p>`
 }

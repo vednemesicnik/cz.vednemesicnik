@@ -1,15 +1,15 @@
 import { isRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 
 import type { RequestStore, VerifiedRequest } from '../../../data/requests.server.ts'
-import { DONATION_KIND, kindById, type RequestKind } from '../../../domain/request-kinds.ts'
+import { kindById, type RequestKind } from '../../../domain/request-kinds.ts'
 import type { SignedInPerson } from '../../../middleware/auth.server.ts'
 import type { AppContext } from '../../../router.ts'
 import { routes } from '../../../routes.ts'
 import type { AdminFrame } from '../../../ui/admin-frame.ts'
 import { retryHref } from '../../../ui/retry-href.ts'
 import { adminFrame } from '../admin-frame.ts'
-import { GonePage } from '../donations/gone-page.tsx'
 import { UnsurePage } from '../unsure-page.tsx'
+import { GONE_KINDS, GonePage } from './gone-page.tsx'
 
 /** What a page of a signed-in person draws with, whatever its route's params. */
 export type PageContext = Pick<AppContext, 'get' | 'render' | 'url'> & {
@@ -31,9 +31,9 @@ export type RequestAccess = {
   ): Promise<AllowedRequest | Response>
   frameOf(context: PageContext): Promise<AdminFrame>
   /**
-   * 404 for a request's address. Whoever decides donations gets the page of `21e`, since a
-   * colleague may have deleted the request the notice led to; it is the same for a request of
-   * another kind, so it does not tell that there is one.
+   * 404 for a request's address. Whoever decides donations or enrolments gets the page of `21e`,
+   * since the request a notice led to may have been deleted; it is the same for a request of a
+   * kind they do not decide, so it does not tell that there is one.
    */
   notFound(context: PageContext): Promise<Response> | Response
 }
@@ -50,9 +50,11 @@ export function createRequestAccess(dependencies: {
   }
 
   function notFound(context: PageContext): Promise<Response> | Response {
-    return context.auth.identity.access.kinds.get(DONATION_KIND.id) === 'decides'
-      ? context.render(<GonePage />, { status: 404 })
-      : new Response('Not Found', { status: 404 })
+    let { access } = context.auth.identity
+    let kindId = GONE_KINDS.find((id) => access.kinds.get(id) === 'decides')
+    return kindId === undefined
+      ? new Response('Not Found', { status: 404 })
+      : context.render(<GonePage kindId={kindId} />, { status: 404 })
   }
 
   return {

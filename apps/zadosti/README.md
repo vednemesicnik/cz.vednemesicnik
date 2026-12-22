@@ -25,13 +25,13 @@ association in one app.
 
 ## How it will work
 
-| Who               | How they get in                                        | What they do                                                                                                                  |
-| ----------------- | ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
-| **Applicant**     | the public page, no sign-in; a code proves the address | ask for an account, see that a request is already waiting                                                                     |
-| **Donor**         | the public page, no sign-in; a code proves the address | ask for a confirmation of a donation for one year                                                                             |
-| **Enrollee**      | the public page, no sign-in; a code proves the address | ask to join the newsroom (its decision comes with #1688)                                                                      |
-| **Administrator** | Google sign-in as the account the deployment names     | see the account requests, create the account in Google's Admin console, mark it done or decline it; set who decides each kind |
-| **Decider**       | Google sign-in, a member of a kind's Google group      | decide that kind's requests: for a donation, find the payment, send the confirmation from `dary@`, mark it as sent            |
+| Who               | How they get in                                        | What they do                                                                                                                                                                                         |
+| ----------------- | ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Applicant**     | the public page, no sign-in; a code proves the address | ask for an account, see that a request is already waiting                                                                                                                                            |
+| **Donor**         | the public page, no sign-in; a code proves the address | ask for a confirmation of a donation for one year                                                                                                                                                    |
+| **Enrollee**      | the public page, no sign-in; a code proves the address | ask to join the newsroom                                                                                                                                                                             |
+| **Administrator** | Google sign-in as the account the deployment names     | see the account requests, create the account in Google's Admin console, mark it done or decline it; set who decides each kind                                                                        |
+| **Decider**       | Google sign-in, a member of a kind's Google group      | decide that kind's requests: for a donation, find the payment, send the confirmation from `dary@`, mark it as sent; for an enrolment, talk to the person and accept them with their roles, or refuse |
 
 - **Remix 3 on Fly.io**: Node 26 and SQLite, one more host behind the front server, like
   Publikace.
@@ -39,6 +39,8 @@ association in one app.
   estate gives no app that right. The app collects a verified request, proposes the address and
   tells the applicant how it ended.
 - **A donation request is deleted once it is decided**, with everything the app holds of the donor.
+- **An accepted enrolment is written to the newsroom's roster in Publikace** by a signed call, before
+  the app records the decision and mails the person.
 - **The address is not the applicant's choice**: `jmeno.prijmeni@vednemesicnik.cz`, with a
   sequence number only when the name is taken.
 - **Schůzky only links here** (`?from=schuzky`), with no personal data in the link, and asks, by a

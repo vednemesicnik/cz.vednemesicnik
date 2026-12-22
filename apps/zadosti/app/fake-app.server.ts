@@ -20,10 +20,22 @@ import {
   CONTROLS_PATH,
   controlsPage,
   MODES,
+  ROSTER_MODES,
+  type RosterKey,
   type StatusCall,
 } from './fake-controls-page.ts'
 import { FAKE_DONORS } from './fake-donors.ts'
-import { APPLICANTS, ENROLLEES, FAKE_ACCOUNTS, FAKE_DOMAIN, FAKE_GROUPS } from './fake-people.ts'
+import {
+  APPLICANTS,
+  ENROLLEES,
+  FAKE_ACCOUNTS,
+  FAKE_DOMAIN,
+  FAKE_GROUPS,
+  FAKE_ROSTER,
+} from './fake-people.ts'
+import { now } from './domain/time.ts'
+import { createFakeRoster } from './roster/fake-roster.server.ts'
+import { createRoster } from './roster/roster.server.ts'
 import { routes } from './routes.ts'
 import { createZadosti, type Zadosti } from './zadosti.server.ts'
 
@@ -31,7 +43,8 @@ import { createZadosti, type Zadosti } from './zadosti.server.ts'
  * The app on a `:memory:` database, for trying the pages in a browser (`pnpm app:fake`), with a
  * page of controls under `/_fake` that exists only here: `createAppRouter()` knows nothing of it,
  * and nothing in this file is reachable from `createZadosti`. Each fake of what the app calls has its
- * switches on this page: the Google sign-in and the mail service. A fake caller of the status API
+ * switches on this page: the Google sign-in, the membership script, the mail service and the
+ * newsroom's roster. A fake caller of the status API
  * asks it as Schůzky would.
  */
 
@@ -72,6 +85,13 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
   let google = createFakeGoogle(answerOf(current))
   let mailer = createFakeMailer()
   let membership = createFakeMembership(FAKE_GROUPS)
+  let fakeRoster = createFakeRoster(FAKE_ROSTER)
+  let publikace = createRoster({
+    now,
+    source: { origin: FAKE_ROSTER_URL, secret: FAKE_ENVELOPE_SECRET, url: FAKE_ROSTER_URL },
+  })
+  let rosterKey: RosterKey = 'answers'
+  let asked = () => (rosterKey === 'publikace' ? publikace : fakeRoster.roster)
   let app: Zadosti = await createZadosti(
     {
       AUTHORIZED_DOMAIN: FAKE_DOMAIN,
@@ -85,7 +105,15 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
       SOURCE_SECRET_PORTAL: FAKE_ENVELOPE_SECRET,
       STATUS_SECRET_SCHUZKY: FAKE_STATUS_SECRET,
     },
-    { fakeGoogle: google, mailer: mailer.send, membership: membership.check },
+    {
+      fakeGoogle: google,
+      mailer: mailer.send,
+      membership: membership.check,
+      roster: {
+        accept: (question) => asked().accept(question),
+        lookUp: (question) => asked().lookUp(question),
+      },
+    },
   )
   let origin = environment.APP_ORIGIN ?? 'http://127.0.0.1'
   let seeds = 0
@@ -188,6 +216,8 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
           current,
           googleSession instanceof Error ? 'login_required' : googleSession,
           membership.mode,
+          rosterKey,
+          fakeRoster,
           mailer,
           lastStatus,
           lastSeed,
@@ -198,6 +228,18 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
         let found = MODES.find((each) => each.key === chosen)
         if (found === undefined) return new Response('Unknown mode', { status: 400 })
         membership.setMode(found.key)
+        return new Response(null, { headers: { Location: CONTROLS_PATH }, status: 303 })
+      }
+      if (pathname === `${CONTROLS_PATH}/roster` && request.method === 'POST') {
+        let chosen = (await request.formData()).get('mode')
+        let found = ROSTER_MODES.find((each) => each.key === chosen)
+        if (found === undefined) return new Response('Unknown mode', { status: 400 })
+        rosterKey = found.key
+        if (found.key !== 'publikace') fakeRoster.setMode(found.key)
+        return new Response(null, { headers: { Location: CONTROLS_PATH }, status: 303 })
+      }
+      if (pathname === `${CONTROLS_PATH}/roster/erase` && request.method === 'POST') {
+        fakeRoster.eraseAccepted()
         return new Response(null, { headers: { Location: CONTROLS_PATH }, status: 303 })
       }
       if (pathname === `${CONTROLS_PATH}/request` && request.method === 'POST') {

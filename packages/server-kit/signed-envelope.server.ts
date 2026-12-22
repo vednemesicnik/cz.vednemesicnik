@@ -24,8 +24,11 @@ export type VerifiedEnvelope =
   /* Why is never told apart: an unreadable envelope, a stale one and a wrong key look alike. */
   | { ok: false }
 
-/* How far a call's own clock may be from the receiver's, either way. */
-const WINDOW_SECONDS = 300
+/**
+ * How far a call's own clock may be from the receiver's, either way; so also how long after its
+ * signing a call still on its way may be acted on.
+ */
+export const ENVELOPE_WINDOW = Temporal.Duration.from({ minutes: 5 })
 
 /**
  * The other half of `signEnvelope`, on the server another app calls: finds the caller whose
@@ -52,7 +55,9 @@ export function verifyEnvelope(
   let { payload, signature, timestamp } = envelope as Record<string, unknown>
   if (!Number.isSafeInteger(timestamp) || typeof payload !== 'string') return { ok: false }
   if (typeof signature !== 'string') return { ok: false }
-  if (Math.abs(at.epochMilliseconds / 1000 - (timestamp as number)) > WINDOW_SECONDS) {
+  if (
+    Math.abs(at.epochMilliseconds / 1000 - (timestamp as number)) > ENVELOPE_WINDOW.total('seconds')
+  ) {
     return { ok: false }
   }
 

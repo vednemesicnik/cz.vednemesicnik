@@ -1,3 +1,5 @@
+import { neverAnswer } from '@vednemesicnik/server-kit/never-answer.ts'
+
 import { now } from '../domain/time.ts'
 import { type AskRequestStatus, createRequestStatus } from './request-status.server.ts'
 
@@ -6,20 +8,6 @@ export type FakeRequestStatusMode = 'none' | 'pending' | 'silent'
 
 /** No deployment's secret: the fake reads no signature. */
 const FAKE_SECRET = 'fake-status-secret-of-no-deployment'
-
-/**
- * A response that comes only as the caller giving up. The timer stands for the open connection: the
- * limit of `AbortSignal.timeout` alone would not keep the process running.
- */
-export function neverAnswer(signal?: AbortSignal | null): Promise<never> {
-  return new Promise((_resolve, reject) => {
-    let connection = setInterval(() => {}, 1000)
-    signal?.addEventListener('abort', () => {
-      clearInterval(connection)
-      reject(signal.reason)
-    })
-  })
-}
 
 /**
  * Žádosti for the suite and the fake app: the app's own client over a transport that answers as the

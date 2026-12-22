@@ -3,6 +3,7 @@ import { signFormStamp } from '@vednemesicnik/server-kit/form-stamp.server.ts'
 import type { FakeAccount } from '@vednemesicnik/server-kit/sign-in/fake-google.server.ts'
 import { STAMP_FIELD } from '@vednemesicnik/ui/public/form-stamp-fields/component.tsx'
 
+import { requests } from '../data/schema.generated.ts'
 import { ENROLMENT_FORM_STAMP_PURPOSE } from '../domain/enrolment-form.ts'
 import { type Environment, sessionSecrets } from '../environment.server.ts'
 import { routes } from '../routes.ts'
@@ -45,6 +46,7 @@ export const JAN = {
 /** What of `JAN` must be nowhere but in the app. */
 export const JAN_DATA = /Kovář|jan\.kovar|604 ?123|reportáž/
 
+/** @param options.roster The roster in place of one nobody answers for. */
 export function startEnrolments(options: QueueAppOptions = {}): Promise<QueueApp> {
   return startQueueApp(
     { decider: EVA, group: ENROLMENT_GROUP, kind: 'enrolment' },
@@ -80,4 +82,22 @@ export async function enrol(
   assert.equal(verified.status, 303)
   assert.equal(verified.headers.get('Location'), routes.form.enrolment.sent.href())
   return (await browser.get(routes.form.enrolment.sent.href())).text()
+}
+
+/** The id of the enrolment from an address, `JAN`'s unless said otherwise. */
+export async function enrolmentId({ database }: QueueApp, email = JAN.email): Promise<string> {
+  let request = await database.findOne(requests, { where: { contact_email: email } })
+  assert.ok(request !== null)
+  return request.id
+}
+
+/** A page's words as a person reads them: without its head and tags, every space a plain one. */
+export async function wordsOf(response: Response): Promise<string> {
+  let page = await response.text()
+  return page
+    .slice(page.indexOf('<body'))
+    .replace(/<(script|style)\b.*?<\/\1>/gs, '')
+    .replace(/<\/?(b|span|strong|wbr)\b[^>]*>/g, '')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/\s+/g, ' ')
 }

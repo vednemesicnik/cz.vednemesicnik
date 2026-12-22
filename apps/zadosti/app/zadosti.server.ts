@@ -13,6 +13,7 @@ import type { FakeGoogle } from '@vednemesicnik/server-kit/sign-in/fake-google.s
 import type { MembershipCheck } from '@vednemesicnik/server-kit/sign-in/group-membership.server.ts'
 import { createAdministratorStore } from './data/administrators.server.ts'
 import type { RequestKind } from './domain/request-kinds.ts'
+import type { Roster } from './roster/roster.server.ts'
 import { now } from './domain/time.ts'
 import {
   adminEmail,
@@ -56,6 +57,8 @@ export type Zadosti = {
  *   none.
  * @param host.reportError The host's error tracking, handed a 500 beside its log line. Without it
  *   the log line is all there is.
+ * @param host.roster The newsroom's roster for the suite and the fake app; a host never passes it,
+ *   and the app asks Publikace (`ROSTER_SOURCE_URL`).
  */
 export async function createZadosti(
   environment: Environment,
@@ -65,6 +68,7 @@ export async function createZadosti(
     mailer?: Mailer
     membership?: MembershipCheck
     reportError?: ReportError
+    roster?: Roster
   } = {},
 ): Promise<Zadosti> {
   let reportError = host.reportError ?? ignoreErrors
@@ -81,6 +85,9 @@ export async function createZadosti(
   }
   if (host.kinds !== undefined && isProduction(environment)) {
     throw new Error('Jiné druhy žádostí než ty v kódu nikdy neběží jako produkce.')
+  }
+  if (host.roster !== undefined && isProduction(environment)) {
+    throw new Error('Falešná soupiska nikdy neběží jako produkce.')
   }
 
   let database: OpenDatabase = openDatabase(databasePath(environment))
@@ -111,6 +118,7 @@ export async function createZadosti(
       mailer: host.mailer,
       membership: host.membership,
       reportError,
+      roster: host.roster,
     })
     jobs = [
       startRetention(database.database, { reportError }),

@@ -11,6 +11,7 @@ import {
   FAKE_ENROLMENT_GROUP,
   FAKE_GROUPS,
 } from './fake-people.ts'
+import type { FakeRoster, FakeRosterMode } from './roster/fake-roster.server.ts'
 import { routes } from './routes.ts'
 
 /* The page of controls the fake app has under `/_fake`: a switch for each fake the app calls. */
@@ -21,6 +22,19 @@ export const MODES: readonly { key: FakeMembershipMode; label: string }[] = [
   { key: 'answers', label: 'Answers as its groups say' },
   { key: 'unavailable', label: 'Does not answer (unavailable)' },
   { key: 'unknown-group', label: 'Knows no group (none in allowedGroups)' },
+]
+
+/** The fake roster's modes, and Publikace's own fake asked over HTTP. */
+export type RosterKey = FakeRosterMode | 'publikace'
+
+export const ROSTER_MODES: readonly { key: RosterKey; label: string }[] = [
+  { key: 'answers', label: 'Answers and writes' },
+  { key: 'changed', label: 'Says the roster has changed' },
+  { key: 'refused', label: 'Refuses an acceptance' },
+  { key: 'silent', label: 'Answers nothing' },
+  { key: 'silent-before-write', label: 'Loses an acceptance before writing it' },
+  { key: 'silent-after-write', label: 'Writes an acceptance and loses the answer' },
+  { key: 'publikace', label: 'Asks the running fake Publikace' },
 ]
 
 export type AnswerKey = keyof typeof FAKE_ACCOUNTS | 'fail'
@@ -51,6 +65,8 @@ export function controlsPage(
   current: AnswerKey,
   googleSession: (typeof FAKE_GOOGLE_SESSIONS)[number]['key'],
   mode: FakeMembershipMode,
+  rosterKey: RosterKey,
+  roster: FakeRoster,
   mailer: FakeMailer,
   lastStatus: StatusCall | null,
   lastSeed: string | null,
@@ -87,6 +103,23 @@ export function controlsPage(
           <button type="submit" ${key === googleSession ? html`disabled` : ''}>${label}</button>
           ${key === googleSession ? html`<strong>← now</strong>` : ''}
         </form>
+      </li>`,
+  )
+  let rosterModes = ROSTER_MODES.map(
+    ({ key, label }) =>
+      html`<li>
+        <form method="post" action="${CONTROLS_PATH}/roster">
+          <input type="hidden" name="mode" value="${key}" />
+          <button type="submit" ${key === rosterKey ? html`disabled` : ''}>${label}</button>
+          ${key === rosterKey ? html`<strong>← now</strong>` : ''}
+        </form>
+      </li>`,
+  )
+  let onRoster = roster.people.map(
+    ({ emails, isInNewsroom, name, roles }) =>
+      html`<li>
+        ${name} (${isInNewsroom ? 'in the newsroom' : 'outside'}; ${roles.join(', ') || 'no role'}):
+        <code>${emails.join(', ')}</code>
       </li>`,
   )
   let sent = mailer.sent
@@ -163,6 +196,22 @@ export function controlsPage(
           <button type="submit">Seed a waiting enrolment</button>
         </form>
         ${lastSeed === null ? html`` : html`<p>${lastSeed}</p>`}
+      </section>
+      <section>
+        <h2>The newsroom's roster</h2>
+        <p>
+          Publikace's roster an accepted enrolment is written to. The first seeded enrolment meets
+          nobody there, the second somebody who left and the third two people to choose from.
+        </p>
+        <ul>
+          ${rosterModes}
+        </ul>
+        <form method="post" action="${CONTROLS_PATH}/roster/erase">
+          <button type="submit">Erase everybody accepted</button>
+        </form>
+        <ul>
+          ${onRoster}
+        </ul>
       </section>
       <section>
         <h2>Mail service</h2>
