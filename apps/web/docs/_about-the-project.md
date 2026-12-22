@@ -18,7 +18,8 @@ The project leverages modern web technologies for scalability and maintainabilit
 - **NPM**: Manages dependencies and scripts efficiently.
 
 The authors follow the newsroom's roster, which is kept in the Publikace app: the web asks it every
-30 minutes through a signed API and keeps its own copy, so no page waits for it
+30 minutes through a signed API and keeps its own copy, so no page waits for it, `/editorial-board`
+included
 ([_author-roles-and-permissions.md](./_author-roles-and-permissions.md#the-newsrooms-roster)).
 
 ## Libraries Overview
