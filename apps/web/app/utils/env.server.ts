@@ -59,8 +59,7 @@ const schema = z
     [ENV_KEYS.GAS_USERS_NOTICE_URL]: z.string().optional(),
     [ENV_KEYS.GAS_USERS_NOTICE_SECRET]: z.string().optional(),
     // Google Apps Script web app that writes to the editorial-board spreadsheet
-    // and mails the enrolment link (see the SCRIPT__Editorial_Board__Membership
-    // repo). Optional locally (the client logs instead of posting), required in
+    // (see the SCRIPT__Editorial_Board__Membership repo). Optional locally (the client logs instead of posting), required in
     // production (see the superRefine below).
     [ENV_KEYS.GAS_EDITORIAL_BOARD_MEMBERSHIP_URL]: z.string().optional(),
     [ENV_KEYS.GAS_EDITORIAL_BOARD_MEMBERSHIP_SECRET]: z.string().optional(),
@@ -133,7 +132,7 @@ const schema = z
           // Account notices — the invitation (Google Apps Script)
           ENV_KEYS.GAS_USERS_NOTICE_URL,
           ENV_KEYS.GAS_USERS_NOTICE_SECRET,
-          // Editorial-board enrolment (Google Apps Script)
+          // Answers to the yearly question (Google Apps Script)
           ENV_KEYS.GAS_EDITORIAL_BOARD_MEMBERSHIP_URL,
           ENV_KEYS.GAS_EDITORIAL_BOARD_MEMBERSHIP_SECRET,
           ENV_KEYS.GAS_EDITORIAL_BOARD_LINK_SECRET,

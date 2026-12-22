@@ -1,10 +1,10 @@
 /**
  * Writes to the editorial-board spreadsheet through the Google Apps Script web app
- * (see the SCRIPT__Editorial_Board__Membership repo): an application on enrolment,
- * and someone's confirmation, departure or return after a removal without an answer.
+ * (see the SCRIPT__Editorial_Board__Membership repo): someone's confirmation, departure
+ * or return after a removal without an answer.
  *
  * The caller has to know whether the write happened, because a lost write is an
- * enrolment nobody ever learns about. It never throws; failures are logged and
+ * answer nobody ever learns about. It never throws; failures are logged and
  * reported to Sentry.
  *
  * The idempotency key is one per call, so the transport's retry is one write, and a new
@@ -20,7 +20,6 @@ import { randomUUID } from 'node:crypto'
 import type {
   ConfirmActiveRequest,
   EditorialBoardMembershipResponse,
-  EnrolRequest,
   LeaveRequest,
   ReactivateRequest,
 } from '@generated/editorial-board-membership/response'
@@ -33,11 +32,7 @@ import { postSignedGasRequest } from './post-signed-gas-request.server'
 // attempts stay under Cloudflare's 100 s.
 const WRITE_TIMEOUT_MILLISECONDS = 30_000
 
-type ContractRequest =
-  | ConfirmActiveRequest
-  | EnrolRequest
-  | LeaveRequest
-  | ReactivateRequest
+type ContractRequest = ConfirmActiveRequest | LeaveRequest | ReactivateRequest
 
 type ContractSuccessResponse = Extract<
   EditorialBoardMembershipResponse,
@@ -51,7 +46,6 @@ type ContractErrorCode = Extract<
 
 export type EditorialBoardMembershipWrite =
   | Omit<ConfirmActiveRequest, 'idempotencyKey'>
-  | Omit<EnrolRequest, 'idempotencyKey'>
   | Omit<LeaveRequest, 'idempotencyKey'>
   | Omit<ReactivateRequest, 'idempotencyKey'>
 
@@ -82,8 +76,6 @@ const KNOWN_GAS_ERROR_CODES: Record<ContractErrorCode, true> = {
   ambiguous: true,
   busy: true,
   invalid_request: true,
-  link_not_allowed: true,
-  mail_send_failed: true,
   missing_fields: true,
   not_active: true,
   not_found: true,

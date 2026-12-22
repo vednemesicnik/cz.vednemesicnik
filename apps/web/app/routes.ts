@@ -82,18 +82,6 @@ export default [
       'editorial-board/enrolment',
       'routes/editorial-board/enrolment/route.ts',
     ),
-    route(
-      'editorial-board/enrolment/sent',
-      'routes/editorial-board/enrolment/sent/route.tsx',
-    ),
-    route(
-      'editorial-board/enrolment/confirm',
-      'routes/editorial-board/enrolment/confirm/route.tsx',
-    ),
-    route(
-      'editorial-board/enrolment/confirm/done',
-      'routes/editorial-board/enrolment/confirm/done/route.tsx',
-    ),
 
     // Where the re-confirmation e-mails lead (design 15j). Hidden: only the
     // e-mails link to it. The script builds the address

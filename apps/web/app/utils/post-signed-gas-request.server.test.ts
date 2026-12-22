@@ -13,7 +13,7 @@ const ENDPOINT = {
   url: 'https://example.test/exec',
 } as const
 
-const REQUEST = { idempotencyKey: 'enrol:abc', name: 'Jana' }
+const REQUEST = { idempotencyKey: 'leave:abc', name: 'Jana' }
 
 type TestRequest = typeof REQUEST
 type TestSuccess = { value?: number }
@@ -125,7 +125,7 @@ describe('postSignedGasRequest', () => {
     expect(second.timestamp).toBeGreaterThan(first.timestamp)
     expect(second.signature).not.toBe(first.signature)
     expect(second.payload).toBe(first.payload)
-    expect(JSON.parse(second.payload).idempotencyKey).toBe('enrol:abc')
+    expect(JSON.parse(second.payload).idempotencyKey).toBe('leave:abc')
   })
 
   test.each([
