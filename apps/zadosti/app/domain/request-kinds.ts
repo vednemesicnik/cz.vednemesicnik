@@ -45,8 +45,28 @@ export const DONATION_KIND: RequestKind = {
   queueObject: 'potvrzení o daru',
 }
 
-/** Every kind, in the order of the panel and Settings. */
-export const REQUEST_KINDS: readonly RequestKind[] = [ACCOUNT_KIND, DONATION_KIND]
+/**
+ * Enrolments to the newsroom (#1592): only the editors-in-chief's group decides them. In a
+ * sentence with the other kinds they are _žádosti o přijetí do redakce_, everywhere else
+ * _přihlášky do redakce_.
+ */
+export const ENROLMENT_KIND: RequestKind = {
+  id: 'enrolment',
+  isDecidedByAdministrator: false,
+  portalCard: null,
+  queueLabel: keepOneLetterWords('Přihlášky do redakce'),
+  queueObject: 'přijetí do redakce',
+}
+
+/**
+ * Every kind a deployment takes, in the order of the panel and Settings. An enrolment ends on
+ * Publikace's roster, so without a roster to write to the kind is nowhere: no form, no queue, no
+ * row in Settings.
+ */
+export function requestKinds(options: { hasRoster: boolean }): readonly RequestKind[] {
+  let kinds = [ACCOUNT_KIND, DONATION_KIND]
+  return options.hasRoster ? [...kinds, ENROLMENT_KIND] : kinds
+}
 
 /** A kind with no group is decided by nobody, unless the administrator decides it. */
 export function canHaveNoGroup(kind: RequestKind): boolean {

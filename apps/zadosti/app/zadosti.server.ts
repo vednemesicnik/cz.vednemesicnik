@@ -47,7 +47,7 @@ export type Zadosti = {
  * `server.ts` is the host for working on Žádosti alone.
  *
  * @param host.fakeGoogle Google's answers for the suite and the fake app; a host never passes it.
- * @param host.kinds The kinds of request in place of `REQUEST_KINDS`, so the suite can prove one
+ * @param host.kinds The kinds of request in place of the deployment's (`requestKinds`), so the suite can prove one
  *   kind's group sees nothing of another's; a host never passes it.
  * @param host.mailer The mail service for the suite and the fake app; a host never passes it, and
  *   the app calls `zadosti@`'s (`GAS_MAIL_SEND_URL`) or, outside production without it, none.

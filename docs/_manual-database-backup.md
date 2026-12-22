@@ -73,15 +73,15 @@ ssh -p 10022 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null \
 ```
 
 Žádosti's is a third file, `$ZADOSTI_DATABASE_PATH` (`/data/zadosti.sqlite`). Its donation requests
-stay out of every backup but Fly's own snapshots, since the form promises donors that nothing
-keeps their data longer than 5 days after the request is decided, so they are deleted from the
-copy before it leaves the machine (`char(…)` spells _donation_, since the command is already inside
-single quotes):
+and enrolments to the newsroom stay out of every backup but Fly's own snapshots, since their forms
+promise that no backup keeps the data longer than 5 days after the app deletes it, so they are
+deleted from the copy before it leaves the machine (`char(…)` spells _donation_ and _enrolment_,
+since the command is already inside single quotes):
 
 ```shell
 ssh -p 10022 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null \
   root@localhost \
-  "sh -c 'sqlite3 \"\$ZADOSTI_DATABASE_PATH\" \".backup /tmp/backup.db\" && sqlite3 -bail /tmp/backup.db \"PRAGMA foreign_keys = ON; DELETE FROM requests WHERE kind = char(100, 111, 110, 97, 116, 105, 111, 110); DELETE FROM request_outcomes; DELETE FROM limit_events; VACUUM;\" && gzip -c /tmp/backup.db && rm -f /tmp/backup.db'" \
+  "sh -c 'sqlite3 \"\$ZADOSTI_DATABASE_PATH\" \".backup /tmp/backup.db\" && sqlite3 -bail /tmp/backup.db \"PRAGMA foreign_keys = ON; DELETE FROM requests WHERE kind IN (char(100, 111, 110, 97, 116, 105, 111, 110), char(101, 110, 114, 111, 108, 109, 101, 110, 116)); DELETE FROM request_outcomes; DELETE FROM limit_events; VACUUM;\" && gzip -c /tmp/backup.db && rm -f /tmp/backup.db'" \
   > zadosti-backup-$(date +%Y-%m-%d).db.gz
 ```
 
@@ -196,13 +196,13 @@ command above produces. Publikace's, Žádosti's, Schůzky's and Portál's sit b
 `db/portal-backup-<YYYY-MM-DD-HHMMSS>.db.gz`, with the same timestamp as the web's from the
 same run.
 
-**Donation requests are not in Žádosti's backups.** The script deletes them from the temporary
-copy (never from the live file) with everything else that names a donor, and runs `VACUUM`, so
+**Donation requests and enrolments are not in Žádosti's backups.** The script deletes them from the temporary
+copy (never from the live file) with everything else that names the person, and runs `VACUUM`, so
 what they held does not travel in its pages either; `scripts/backup-database.test.ts` holds it. Only Fly's
 daily snapshots hold them, for 5 days
 ([Žádosti's security document](../apps/zadosti/docs/security.md)). The price is that a loss older
-than the snapshots brings back every account request but no waiting donation request: those donors
-have to ask again.
+than the snapshots brings back every account request but no waiting donation request and no
+enrolment: those people have to ask again.
 
 **Retention:** the script prunes `db/` backups older than **2 years** after each
 successful upload — a handful of objects at a time, so everything within the window is

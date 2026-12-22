@@ -61,6 +61,17 @@ export const donationDetails = table({
 
 export type DonationDetailsRow = TableRow<typeof donationDetails>
 
+export const enrolmentDetails = table({
+  name: 'enrolment_details',
+  columns: {
+    id: column.text(),
+    request_id: column.text(),
+    phone: column.text(),
+  },
+})
+
+export type EnrolmentDetailsRow = TableRow<typeof enrolmentDetails>
+
 export const groupChanges = table({
   name: 'group_changes',
   columns: {

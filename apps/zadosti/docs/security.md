@@ -8,17 +8,18 @@ named here.
 
 ## What is worth protecting
 
-| Asset                                                                                                                                             | Why it matters                                                                                                    | Where it lives                                                                                                                 |
-| ------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| A waiting request                                                                                                                                 | an administrator creates a working identity of the association from it: a forged one is an account for a stranger | `requests`                                                                                                                     |
-| Personal data of applicants: name, contact address, role, message                                                                                 | people who may never get an account, under GDPR                                                                   | the database, the notice e-mails, the sending mailbox's Sent folder                                                            |
-| Donors' data: name, date of birth or company number, address, contact address, bank accounts                                                      | enough to pose as the donor or to profile them, and the most sensitive data the app takes from the public         | the database until the request is decided, the volume's snapshots 5 days more; never the notice e-mail or the uploaded backups |
-| Codes                                                                                                                                             | each one proves an address                                                                                        | `codes`, as SHA-256 only                                                                                                       |
-| Sessions, the administrator and each kind's group                                                                                                 | decide who sees which queue of requests and decides them                                                          | `sessions`, `administrators`, `kind_groups`, the membership script                                                             |
-| `SESSION_SECRET`, `GOOGLE_CLIENT_SECRET`, `GAS_MAIL_SEND_SECRET`, `GAS_GROUP_MEMBERSHIP_SECRET`, `STATUS_SECRET_<CALLER>`, `SOURCE_SECRET_PORTAL` | forge a session, send mail as the sending mailbox, ask about any address or group                                 | `.env` locally, `fly secrets` as `ZADOSTI_<name>` in production                                                                |
-| The mail budget                                                                                                                                   | the sending mailbox's Gmail quota, which the administrator's e-mails need too                                     | the limit counters, `PUBLIC_MAIL_PER_DAY`                                                                                      |
-| The status API                                                                                                                                    | answers whether an address has asked for an account                                                               | `/api/v1/requests/status`                                                                                                      |
-| Portál's question                                                                                                                                 | answers a person how many requests wait in each queue they decide                                                 | `/api/v1/portal/waiting`                                                                                                       |
+| Asset                                                                                                                                                                     | Why it matters                                                                                                                                              | Where it lives                                                                                                                 |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| A waiting request                                                                                                                                                         | an administrator creates a working identity of the association from it: a forged one is an account for a stranger                                           | `requests`                                                                                                                     |
+| Personal data of applicants for an account: name, contact address, role, message                                                                                          | people who may never get an account, under GDPR                                                                                                             | the database, the notice e-mails, the sending mailbox's Sent folder                                                            |
+| Donors' data: name, date of birth or company number, address, contact address, bank accounts                                                                              | enough to pose as the donor or to profile them, and the most sensitive data the app takes from the public                                                   | the database until the request is decided, the volume's snapshots 5 days more; never the notice e-mail or the uploaded backups |
+| Enrolments: name, contact address, phone, what the person would like to do                                                                                                | people who want to join the newsroom, many of them minors, and a number that reaches them                                                                   | the database, the volume's snapshots 5 days more; never the notice e-mail or the uploaded backups                              |
+| Codes                                                                                                                                                                     | each one proves an address                                                                                                                                  | `codes`, as SHA-256 only                                                                                                       |
+| Sessions, the administrator and each kind's group                                                                                                                         | decide who sees which queue of requests and decides them                                                                                                    | `sessions`, `administrators`, `kind_groups`, the membership script                                                             |
+| `SESSION_SECRET`, `GOOGLE_CLIENT_SECRET`, `GAS_MAIL_SEND_SECRET`, `GAS_GROUP_MEMBERSHIP_SECRET`, `STATUS_SECRET_<CALLER>`, `SOURCE_SECRET_PORTAL`, `ROSTER_SOURCE_SECRET` | forge a session, send mail as the sending mailbox, ask about any address or group; the last puts people on the newsroom's roster, whose names the web shows | `.env` locally, `fly secrets` as `ZADOSTI_<name>` in production                                                                |
+| The mail budget                                                                                                                                                           | the sending mailbox's Gmail quota, which the administrator's e-mails need too                                                                               | the limit counters, `PUBLIC_MAIL_PER_DAY`                                                                                      |
+| The status API                                                                                                                                                            | answers whether an address has asked for an account                                                                                                         | `/api/v1/requests/status`                                                                                                      |
+| Portál's question                                                                                                                                                         | answers a person how many requests wait in each queue they decide                                                                                           | `/api/v1/portal/waiting`                                                                                                       |
 
 What the app does **not** hold is part of the design: no password, no administrator's right in
 Workspace, no Google token of any account.
@@ -100,8 +101,10 @@ The dotted line is the one step the app leaves to a person: creating the account
   cap: each one follows a code e-mail the cap counted, at most one per request, and a full cap
   would otherwise drop the notice of a request already stored.
 - A form or a code with a field over its limit is refused before anything is stored.
-- A contact address on `AUTHORIZED_DOMAIN` is refused: whoever has one already has an account,
-  and a code is never sent into the association's own mailboxes.
+- The account's form refuses a contact address on `AUTHORIZED_DOMAIN`: whoever has one already has
+  an account. The donation's and the enrolment's take one, since a colleague may donate or join the
+  newsroom, so a stranger can have a code sent into the association's mailboxes, 3 an hour to one
+  address and under the daily cap; the e-mail carries nothing the stranger wrote.
 - The IP address the limit counts is `Fly-Client-IP`, which Fly sets and a client cannot; Žádosti's
   DNS record is not proxied by Cloudflare, so it is the applicant's.
 - The form carries a one-time key: 32 random bytes, of which only the SHA-256 is stored, on the
@@ -137,8 +140,9 @@ the one-time key, `no-store` and the refusal of a cross-site `POST`. What is its
 
 - **It is closed until somebody can decide.** Every path under it answers 404 while the kind has no
   group, so no donor's data is stored that nobody may see.
-- **The limits are shared with the account's form**, one count for both, so a second form opens no
-  second budget: 10 forms an hour from one IP address, 3 codes an hour to one address, the app's
+- **The limits are shared**, one count for all the forms, so another form opens no
+  budget of its own: 10 forms an hour from one IP address
+  ([20 for an enrolment](#the-enrolment-form)), 3 codes an hour to one address, the app's
   daily cap. The form sent only to add or remove an account field (`intent`) stores, counts and mails
   nothing, and keeps the stamp it came with.
 - **Its cookie is its own**, `zadosti_donation` with `Path=/form/donation`, and so is the purpose its
@@ -171,6 +175,29 @@ the one-time key, `no-store` and the refusal of a cross-site `POST`. What is its
   snapshots on Fly are the one copy left, 5 days, and the form tells the donor so.
 - **A waiting request is not deleted by itself.** It waits until somebody decides it, and Portál's
   card and the panel's count show the group how many do.
+
+### The enrolment form
+
+A third public form, `/form/enrolment`, over the same code as the other two. What is its own:
+
+- **It is closed until an acceptance has somewhere to go and somebody to make it**: every path under
+  it answers 404 without `ROSTER_SOURCE_URL` and `ROSTER_SOURCE_SECRET`, or while the kind has no group.
+- **It tells nobody who is on the newsroom's roster.** No page of the form asks Publikace, so its
+  answers cannot differ. That an enrolment from the address waits is said only after the right code.
+- **20 forms an hour from one IP address instead of 10**, over the count all forms share, since a class
+  enrols from one network. The two limits that protect somebody else's mailbox stay: 3 codes an hour
+  to one address and the daily cap.
+- **Its cookie is its own**, `zadosti_enrolment` with `Path=/form/enrolment`, and so is the purpose its
+  stamp is signed for.
+- **The phone is not proven.** The code proves the mailbox, so a stranger's number can be written into
+  the form; whoever decides talks to the person first.
+- **The notice carries a link only**, no name, address or phone, and no Reply-To: a copy lands in
+  every member's inbox, where the app cannot delete it.
+- **Only the editors-in-chief's group sees an enrolment**, not the administrator who sets the group,
+  unless a member of it.
+- **The uploaded backups leave enrolments out**, as they do donation requests: the form promises that
+  no backup holds the data longer than 5 days. A phone number typed into a form that was never
+  verified goes with its request within 24 hours and is overwritten in the file.
 
 ### Signing in, and who sees what
 
@@ -295,31 +322,33 @@ tools or agents, and the repository holds only fictional data on the `.test` dom
 - **The notice e-mail copies personal data into the administrator's inbox**, where the app's
   retention does not reach. It carries what a decision needs and a link; the message is the only
   free text in it. Its Reply-To is the contact address, which the code proved, so an answer
-  reaches the person who asked and nobody a forged form named. A donation's notice copies nothing.
+  reaches the person who asked and nobody a forged form named. A donation's notice and an enrolment's
+  copy nothing.
 - **What a person sends stays in mailboxes.** The confirmation in `dary@`, and the e-mail that ends a
   donation request in the Sent folder of `zadosti@`, with the contact address, the year and the
   reason, outlive the request. The first is the association's record of what it issued; the second
   is the price of sending from a mailbox, and it carries no name, account or date of birth unless
   the person writes one into the reason.
-- **A restore older than the last snapshot loses the waiting donation requests**, since the uploaded
-  backups have none. The donors ask again.
+- **A restore older than the last snapshot loses the waiting donation requests and enrolments**, since
+  the uploaded backups have none. The people ask again.
 
 ## Personal data
 
-| Data                                                                                                      | Whose                                                           | Why it is kept                                               | Kept until                                                                 |
-| --------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- | ------------------------------------------------------------ | -------------------------------------------------------------------------- |
-| Unverified request and its code hash                                                                      | anyone who filled the form                                      | to confirm the code                                          | 24 hours                                                                   |
-| Waiting request: name, address, role, message                                                             | applicants                                                      | the administrator's decision                                 | until decided                                                              |
-| Decided request, the reason                                                                               | applicants                                                      | a later question _did I ask?_; the record of who decided     | 6 months after the decision (product decision 7)                           |
-| Waiting donation request: name, date of birth or company number, address, contact address, accounts, note | donors                                                          | to find the payment and fill the confirmation in             | until decided, then deleted at once; 5 days more in the volume's snapshots |
-| Administrators: address, when listed                                                                      | administrators                                                  | the history of `ADMIN_EMAIL`                                 | for good: the deployment's account, one row per change                     |
-| People: address, name from Google, first seen                                                             | everybody who signed in                                         | who decided, who acted, who changed a group                  | while a request, an event, a group change or a session names them          |
-| Group changes: kind, old and new group, who, when                                                         | the association                                                 | who could decide a kind when                                 | for good                                                                   |
-| Outcome after the right code: address, waiting since, a donation's year                                   | applicants, donors                                              | to answer a send whose answer was lost                       | 1 hour; a donation's goes with its request if that is sooner               |
-| Limit counters (IP address, contact address)                                                              | anyone who filled the form                                      | the limits                                                   | 24 hours                                                                   |
-| The `zadosti_request` and `zadosti_donation` cookies, in the applicant's browser                          | the applicant                                                   | the token of the code step; then the address and the outcome | 24 hours with the token; 1 hour with the outcome                           |
-| Sessions                                                                                                  | people who sign in, and the address of an account refused there | sign-in; the refused address for the sign-in page's sentence | deleted after they expire (7 days)                                         |
+| Data                                                                                                      | Whose                                                           | Why it is kept                                                     | Kept until                                                                                     |
+| --------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- | ------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------- |
+| Unverified request and its code hash                                                                      | anyone who filled the form                                      | to confirm the code                                                | 24 hours                                                                                       |
+| Waiting request: name, address, role, message                                                             | applicants                                                      | the administrator's decision                                       | until decided                                                                                  |
+| Decided request, the reason                                                                               | applicants                                                      | a later question _did I ask?_; the record of who decided           | 6 months after the decision (product decision 7)                                               |
+| Waiting donation request: name, date of birth or company number, address, contact address, accounts, note | donors                                                          | to find the payment and fill the confirmation in                   | until decided, then deleted at once; 5 days more in the volume's snapshots                     |
+| Waiting enrolment: name, address, phone, what they would like to do                                       | people who want to join the newsroom                            | the editors-in-chief's decision, and to reach the person before it | until decided, and 6 months more once it can be (#1688); 5 days more in the volume's snapshots |
+| Administrators: address, when listed                                                                      | administrators                                                  | the history of `ADMIN_EMAIL`                                       | for good: the deployment's account, one row per change                                         |
+| People: address, name from Google, first seen                                                             | everybody who signed in                                         | who decided, who acted, who changed a group                        | while a request, an event, a group change or a session names them                              |
+| Group changes: kind, old and new group, who, when                                                         | the association                                                 | who could decide a kind when                                       | for good                                                                                       |
+| Outcome after the right code: address, waiting since, a donation's year                                   | applicants, donors                                              | to answer a send whose answer was lost                             | 1 hour; a donation's goes with its request if that is sooner                                   |
+| Limit counters (IP address, contact address)                                                              | anyone who filled the form                                      | the limits                                                         | 24 hours                                                                                       |
+| The `zadosti_request`, `zadosti_donation` and `zadosti_enrolment` cookies, in the applicant's browser     | the applicant                                                   | the token of the code step; then the address and the outcome       | 24 hours with the token; 1 hour with the outcome                                               |
+| Sessions                                                                                                  | people who sign in, and the address of an account refused there | sign-in; the refused address for the sign-in page's sentence       | deleted after they expire (7 days)                                                             |
 
 Each form says, above the button, who receives the data and for how long, as the estate's public
-forms do; no separate privacy page. The donation form also names `udaje@`, the association's
+forms do; no separate privacy page. The donation's and the enrolment's also name `udaje@`, the association's
 address for questions about personal data.

@@ -397,6 +397,10 @@ together: the membership script's `/exec` URL and its shared secret, as Publikac
 are. Without them the account requests are decided by `ZADOSTI_ADMIN_EMAIL` alone and Settings
 sets no group; with them a kind's group decides its requests, and every group Settings sets must
 be in the script's `allowedGroups`.
+`ZADOSTI_ROSTER_SOURCE_URL` (`https://publikace.vednemesicnik.cz`) and
+`ZADOSTI_ROSTER_SOURCE_SECRET` are optional and set together: they make Žádosti take enrolments to
+the newsroom, and the secret is the same value as Publikace's `PUBLIKACE_SOURCE_SECRET_ZADOSTI`, at
+least 32 characters. Leave them unset until enrolments can be decided there (#1688).
 
 ### Before the go-live
 

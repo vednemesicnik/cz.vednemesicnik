@@ -29,7 +29,7 @@ import { DONOR_TYPE_LABELS } from '../../../domain/donation-words.ts'
 import { personalDataMailbox } from '../../../domain/mailboxes.ts'
 import { routes } from '../../../routes.ts'
 import { Document } from '../../document.tsx'
-import { formStyle, headStyle, namesStyle, noticeStyle } from '../form-layout.ts'
+import { formStyle, headStyle, namesStyle, noticesStyle, noticeStyle } from '../form-layout.ts'
 import { type FormRefusal, refusalText } from '../form-refusal.ts'
 import { RequestFrame } from '../request-frame.tsx'
 import { donationProblemText, type ServerCheckedField } from './problem-text.ts'
@@ -89,8 +89,6 @@ const addressStyle = css({
   gap: '16px',
   gridTemplateColumns: '110px minmax(0, 1fr)',
 })
-
-const noticesStyle = css({ display: 'flex', flexDirection: 'column', gap: '8px' })
 
 /* The form's default button for Enter in a field, which would otherwise press _Odebrat_ or
    _Přidat účet_, the first submit in the form. */

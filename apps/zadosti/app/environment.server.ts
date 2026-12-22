@@ -16,6 +16,7 @@ import {
   publicMailPerDay as publicMailPerDayOr,
 } from '@vednemesicnik/server-kit/mail/environment.ts'
 
+import { type AppAddress, appAddress } from '@vednemesicnik/server-kit/app-address.ts'
 import type { GroupMembershipEndpoint } from '@vednemesicnik/server-kit/sign-in/environment.ts'
 import { envelopeSecret } from '@vednemesicnik/server-kit/envelope-secret.ts'
 import { portalCallers } from '@vednemesicnik/server-kit/portal-waiting.server.ts'
@@ -116,6 +117,24 @@ export function statusCallers(environment: Environment): EnvelopeCaller[] {
     })
 }
 
+/** Publikace's roster: where it is asked and the secret the calls are signed with. */
+export type RosterSource = AppAddress & { secret: string }
+
+/**
+ * The newsroom's roster in Publikace (`ROSTER_SOURCE_URL`, `ROSTER_SOURCE_SECRET`), which an
+ * accepted enrolment is written to, or `null` while neither is set: the app then takes no
+ * enrolments. One set without the other refuses the deployment, as does a short secret.
+ */
+export function rosterSource(environment: Environment): RosterSource | null {
+  let address = appAddress(environment, 'ROSTER_SOURCE_URL')
+  let secret = envelopeSecret(environment, 'ROSTER_SOURCE_SECRET')
+  if (address === null && secret === null) return null
+  if (address === null || secret === null) {
+    throw new Error('ROSTER_SOURCE_URL a ROSTER_SOURCE_SECRET se nastavují obě, nebo ani jedna.')
+  }
+  return { ...address, secret }
+}
+
 /**
  * Every read that refuses a deployment, before anything is opened, so a host that started the
  * app keeps nothing of it. A variable production requires is read here as well as where it is
@@ -131,6 +150,7 @@ export function checkConfiguration(environment: Environment): void {
   statusCallers(environment)
   portalCallers(environment)
   membershipEndpoint(environment)
+  rosterSource(environment)
 
   /* An administrator off the domain could never sign in, and the app would list them at every
      start. */

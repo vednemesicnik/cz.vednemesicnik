@@ -14,6 +14,7 @@ import { proposeAddress } from '../../../domain/address.ts'
 import {
   ACCOUNT_KIND,
   DONATION_KIND,
+  ENROLMENT_KIND,
   kindById,
   type RequestKind,
 } from '../../../domain/request-kinds.ts'
@@ -76,7 +77,8 @@ function backToRequest(id: string): Response {
  * first (`app/auth/access.server.ts`): a kind they do not decide answers 404 on every page and
  * action, one whose group could not be asked shows only the strip of `20y`, and neither writes
  * anything. A donation request has a page and actions of its own (`../donations/`): its list and
- * detail are drawn here, at the addresses every kind shares, and the actions here answer 404.
+ * detail are drawn here, at the addresses every kind shares, and the actions here answer 404. So
+ * they do for an enrolment, whose page only shows it.
  */
 export default function createRequestsController({
   access,
@@ -89,14 +91,15 @@ export default function createRequestsController({
 }: RequestsControllerDependencies) {
   let { allowedRequest, frameOf, notFound } = access
 
-  /** The request at the address of an action donations do not have. */
+  /** The request at the address of an action donations and enrolments do not have. */
   async function decidableRequest(
     context: PageContext,
     param: string | undefined,
   ): Promise<AllowedRequest | Response> {
     let found = await allowedRequest(context, param)
-    if (found instanceof Response || found.kind.id !== DONATION_KIND.id) return found
-    return notFound(context)
+    if (found instanceof Response) return found
+    let isDecidedElsewhere = [DONATION_KIND.id, ENROLMENT_KIND.id].includes(found.kind.id)
+    return isDecidedElsewhere ? notFound(context) : found
   }
 
   /** One request's page, with a dialog over it when one stands at its address. */

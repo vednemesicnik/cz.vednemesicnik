@@ -31,6 +31,8 @@ home, on `zadosti.vednemesicnik.cz`. There:
   it works with no group at all;
 - a donor asks for a confirmation of a donation for their taxes, the second kind
   ([The donation confirmation](#the-donation-confirmation));
+- somebody asks to join the newsroom, the third kind
+  ([The enrolment to the newsroom](#the-enrolment-to-the-newsroom)); its decision comes with #1688;
 - an administrator, or a member of the account group, checks who asks, creates the account in
   Google's Admin console and marks the request done, or declines it;
 - the applicant hears how it ended;
@@ -46,6 +48,7 @@ The account itself is created by a person in Google's Admin console, never by th
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
 | **Applicant**     | the public form `/form/account`, no sign-in; a code sent to the contact address proves it                                       | send a request, see that one from the same address is already waiting                                         |
 | **Donor**         | the public form `/form/donation`, no sign-in; a code sent to the contact address proves it                                      | ask for a confirmation of a donation, see that one for the same year is already waiting                       |
+| **Enrollee**      | the public form `/form/enrolment`, no sign-in; a code sent to the contact address proves it                                     | ask to join the newsroom, see that their enrolment is already waiting                                         |
 | **Administrator** | Google sign-in, the account on `AUTHORIZED_DOMAIN` that `ADMIN_EMAIL` names                                                     | always decide the account requests; set each kind's group in Settings, which only they see                    |
 | **Decider**       | Google sign-in, an account on `AUTHORIZED_DOMAIN` in a kind's group                                                             | see and decide that kind's requests, and no other's                                                           |
 | **Another app**   | a link to `/form/account?from=<app>`; a signed call to `/api/v1/requests/status` (Schůzky) or `/api/v1/portal/waiting` (Portál) | send a person here; ask whether an account request from an address is waiting; ask how many wait for a person |
@@ -120,6 +123,30 @@ under `/form/donation` answers 404; the first save opens it with no deploy, and 
 be changed, never taken away. Corrections and questions go to `dary@`, questions about personal data
 to `udaje@`.
 
+## The enrolment to the newsroom
+
+Whoever wants to make the magazine asks at `/form/enrolment` (`10n`–`10p`): first name and surname,
+the contact address, a phone number, and optionally what they would like to do. The editors-in-chief
+decide it, so the kind's group in Settings is theirs.
+
+- **The phone is required**, because the editors-in-chief talk to the person before they decide, and
+  by phone or WhatsApp sooner than by e-mail. A Czech number is taken with or without its prefix, any
+  other with one; it is kept as it was typed.
+- **The form says what an acceptance does**: the name, the roles and possibly the address go on the
+  newsroom's roster in Publikace and the name on the web; the phone does not.
+- **The person says they are at least 15** by sending the form, which asks for no date of birth.
+- **No page tells who is on the roster.** The form takes everybody, and only the right code says that
+  an enrolment from the address already waits (`10p`), with the first one's data.
+- **It is open only where an acceptance can be written.** The kind exists once the deployment names
+  Publikace's roster (`ROSTER_SOURCE_URL`, `ROSTER_SOURCE_SECRET`): without it, it is in no queue and
+  not in Settings. With it, the form opens with the kind's group, as the donation's does
+  (decision 15); until then every path under `/form/enrolment` answers 404.
+- **Search engines leave the form out** (`noindex`): people will come to it from a link on
+  the web (#1689), which says what the newsroom is.
+
+Accepting, declining and the e-mails about them come with #1688. Until then the group sees who waits
+and can decide nothing, so production leaves the kind unconfigured.
+
 ## States
 
 Each kind of request owns its states and its actions (decision 13).
@@ -181,6 +208,11 @@ stateDiagram-v2
 - Whoever comes second gets the queue with _Žádost už je vyřízená_, and the link of a notice whose
   request is gone says that decided requests are deleted (`21e`).
 - **A waiting request is never deleted by itself**, however old: the donor waits for an answer.
+
+### An enrolment
+
+_Neověřená_ and _Čeká_, as an account request, with the same deletion of one whose code was not
+entered within 24 hours. The states of its decision come with #1688.
 
 ## The address
 
@@ -246,6 +278,13 @@ A donation request's e-mails (`11f`–`11h`):
 
 The confirmation itself is no e-mail of the app.
 
+An enrolment's e-mails (`11i`, `11j`):
+
+| E-mail | To                              | When                | Carries                                                                                                                                 |
+| ------ | ------------------------------- | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| Code   | the contact address             | the form is sent    | the code, and nothing the form carried                                                                                                  |
+| Notice | the address of the kind's group | the code is entered | that an enrolment waits and a link, nothing of the person and no Reply-To: the app deletes the enrolment in the end, the inboxes do not |
+
 The notice goes once per request and is never repeated: the panel's count of waiting requests
 stands in for a reminder. When the mail service does not take it, the request still waits, the
 applicant still sees it sent, and its history says _Nepodařilo se odeslat upozornění na žádost_.
@@ -259,23 +298,26 @@ The wording goes through the copywriter (`/ask-copy`) once the canvas draws it.
 
 ## Limits
 
-| What                                                   | Limit                                                                                                                                              |
-| ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Name                                                   | first and last name, each up to 60 characters                                                                                                      |
-| Message for the administrator, or a donor's note       | plain text, up to 1 000 characters                                                                                                                 |
-| A donation's year                                      | one of the last three that are over, by the clock in Prague; a form open over New Year may still send its oldest one                               |
-| A donation's accounts                                  | 1 to 10, each once                                                                                                                                 |
-| A donor's company name, street; town                   | up to 200 characters; up to 100                                                                                                                    |
-| Code                                                   | 8 characters, valid 15 minutes, 5 attempts; only the newest counts                                                                                 |
-| Contact address                                        | never on the association's domain                                                                                                                  |
-| Codes to one address                                   | 3 in the last 60 minutes                                                                                                                           |
-| A form sent                                            | not sooner than 1 s after it was drawn, with a valid stamp and the hidden field empty; otherwise it is answered as sent and does nothing           |
-| Forms from one IP address                              | 10 in the last 60 minutes                                                                                                                          |
-| E-mails started from the public page                   | `PUBLIC_MAIL_PER_DAY` in any 24 hours for the whole app, 100 unless set; the notice to the administrator, one per verified request, is not counted |
-| Reason for declining, or for ending a donation request | plain text, up to 1 000 characters                                                                                                                 |
-| A session (administrators)                             | 7 days from sign-in, fixed                                                                                                                         |
+| What                                                                                | Limit                                                                                                                                                                                             |
+| ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Name                                                                                | first and last name, each up to 60 characters                                                                                                                                                     |
+| An enrolment's name                                                                 | first and last name, each up to 49 characters, so that the whole fits the roster's 100                                                                                                            |
+| An enrolment's phone                                                                | 9 digits, a Czech number, also after `+420` or `00420`; another country's with `+` or `00` and 8 to 15 digits, the country code included; spaces, dots, dashes, slashes and brackets between them |
+| Message for the administrator, a donor's note, or what an enrollee would like to do | plain text, up to 1 000 characters                                                                                                                                                                |
+| A donation's year                                                                   | one of the last three that are over, by the clock in Prague; a form open over New Year may still send its oldest one                                                                              |
+| A donation's accounts                                                               | 1 to 10, each once                                                                                                                                                                                |
+| A donor's company name, street; town                                                | up to 200 characters; up to 100                                                                                                                                                                   |
+| Code                                                                                | 8 characters, valid 15 minutes, 5 attempts; only the newest counts                                                                                                                                |
+| Contact address                                                                     | for an account never on the association's domain                                                                                                                                                  |
+| Codes to one address                                                                | 3 in the last 60 minutes                                                                                                                                                                          |
+| A form sent                                                                         | not sooner than 1 s after it was drawn, with a valid stamp and the hidden field empty; otherwise it is answered as sent and does nothing                                                          |
+| Forms from one IP address                                                           | 10 in the last 60 minutes; 20 for an enrolment, since a class enrols from one school's network                                                                                                    |
+| E-mails started from the public page                                                | `PUBLIC_MAIL_PER_DAY` in any 24 hours for the whole app, 100 unless set; the notice to the administrator, one per verified request, is not counted                                                |
+| Reason for declining, or for ending a donation request                              | plain text, up to 1 000 characters                                                                                                                                                                |
+| A session (administrators)                                                          | 7 days from sign-in, fixed                                                                                                                                                                        |
 
-The limits on codes, forms and the daily e-mails are one count for both forms.
+The limits on codes, forms and the daily e-mails are one count for all the forms: an enrolment
+is refused once 20 forms of any kind came from an address, the others once 10 did.
 
 ## Decisions
 
@@ -338,7 +380,7 @@ Decided on 30 Nov 2026 from the questions of the first draft; the canvas lists t
     administration stands at the top: `/` leads to the first queue or to the sign-in, then
     `/requests`, `/settings`, `/sign-in`. The public forms are under `/form/<kind>`, the account's
     at `/form/account` with its code step and its result beneath it; the later kinds take
-    `/form/donation`, `/form/membership` and `/form/enrolment`, each added with its kind. Only
+    `/form/donation`, `/form/enrolment` and `/form/membership`, each added with its kind. Only
     `/form/…` and `/api/…` run without a session, as only Publikace's shared links and its API do.
     `/` offers no choice of form: the membership form must stay hidden until it is opened (#1593),
     and every form is reached by a link that names it. The paths from before (`/admin/…`, `/code`,
@@ -359,3 +401,7 @@ Decided on 30 Nov 2026 from the questions of the first draft; the canvas lists t
 15. **A donation form opens with its group, not with a release.** Setting the kind's group in
     Settings opens it, so there is no release gate, and nobody can ask before somebody can decide.
     Decided 21 Dec 2026 (#1587).
+16. **An enrolment is a request here, and an accepted one goes on Publikace's roster.** It was kept in
+    a sheet, which the roster never heard of. The form is here whole, at
+    `/form/enrolment`; the web will keep only the invitation (#1689). The kind exists only where the roster can be written to, since an
+    acceptance that ends in this app would admit nobody. Decided 22 Dec 2026 (#1592).

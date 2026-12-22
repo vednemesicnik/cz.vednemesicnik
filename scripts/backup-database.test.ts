@@ -100,7 +100,7 @@ const zadostiDatabase = (path: string, last = '9') => {
 }
 
 describe('backup-database.sh', () => {
-  it('leaves donation requests out of the backup and in the live file', () => {
+  it('leaves donation requests and enrolments out of the backup and in the live file', () => {
     const directory = temporaryDirectory()
     const web = join(directory, 'web.db')
     new DatabaseSync(web).exec('CREATE TABLE articles (id TEXT)')
@@ -117,6 +117,12 @@ describe('backup-database.sh', () => {
           'České Budějovice');
       INSERT INTO donation_accounts (id, request_id, account)
         VALUES ('bank', 'donation', '1234567899/0800');
+      INSERT INTO requests (id, kind, first_name, last_name, contact_email, message, created_at,
+          verified_at)
+        VALUES ('enrolment', 'enrolment', 'Jan', 'Kovář', 'jan.kovar@external.test',
+          'Korektury.', '${AT}', '${AT}');
+      INSERT INTO enrolment_details (id, request_id, phone)
+        VALUES ('phone', 'enrolment', '604 123 456');
       INSERT INTO request_outcomes (token_hash, contact_email, outcome, since, created_at,
           donation_year)
         VALUES ('hash', 'jana.novotna@external.test', 'sent', '${AT}', '${AT}', 2025);
@@ -139,14 +145,15 @@ describe('backup-database.sh', () => {
     const restored = join(directory, 'restored.sqlite')
     writeFileSync(restored, copy ?? '')
     const read = new DatabaseSync(restored)
-    // The rowids stay, though a row between them went.
+    // The rowids stay, though the rows between them went.
     expect(
       read.prepare('SELECT rowid, id FROM requests ORDER BY rowid').all(),
     ).toEqual([
       { id: 'account', rowid: 1 },
-      { id: 'later', rowid: 3 },
+      { id: 'later', rowid: 4 },
     ])
     expect(read.prepare('SELECT id FROM donation_accounts').all()).toEqual([])
+    expect(read.prepare('SELECT id FROM enrolment_details').all()).toEqual([])
     read.close()
     for (const text of [
       'Novotn',
@@ -154,13 +161,21 @@ describe('backup-database.sh', () => {
       '1990-05-14',
       'Květná',
       '1234567899',
+      'Kovář',
+      'jan.kovar',
+      '604 123 456',
     ]) {
       expect(copy?.includes(text), text).toBe(false)
     }
 
     expect(
       database.prepare('SELECT id FROM requests ORDER BY id').all(),
-    ).toEqual([{ id: 'account' }, { id: 'donation' }, { id: 'later' }])
+    ).toEqual([
+      { id: 'account' },
+      { id: 'donation' },
+      { id: 'enrolment' },
+      { id: 'later' },
+    ])
     database.close()
   })
 

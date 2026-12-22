@@ -11,6 +11,7 @@ import { oneAtATime } from '@vednemesicnik/server-kit/database.server.ts'
 import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 import { readRow, readTableRows } from '@vednemesicnik/server-kit/row-reader.server.ts'
 import { createDonation } from './donations.server.ts'
+import { createEnrolment, type Enrolment } from './enrolments.server.ts'
 import {
   codes,
   type CodesRow,
@@ -63,6 +64,8 @@ export type NewUnverifiedRequest = {
   contactEmail: string
   /** What a request of the kind `donation` holds beside the common fields. */
   donation?: Donation
+  /** What a request of the kind `enrolment` holds beside the common fields. */
+  enrolment?: Enrolment
   /** `null` with `lastName` for a request that names no person. */
   firstName: string | null
   /** The hash of the form's one-time key, `null` for a form sent without one. */
@@ -460,6 +463,9 @@ export function createRequestStore(database: Database): RequestStore {
           })
           if (request.donation !== undefined) {
             await createDonation(transaction, requestId, request.donation)
+          }
+          if (request.enrolment !== undefined) {
+            await createEnrolment(transaction, requestId, request.enrolment)
           }
           let codeId = await createCode(transaction, requestId, request.codeHash, at)
           return { codeId, requestId }
