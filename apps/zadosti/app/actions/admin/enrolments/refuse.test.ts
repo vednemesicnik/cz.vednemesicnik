@@ -5,7 +5,6 @@ import { createEnrolmentStore } from '../../../data/enrolments.server.ts'
 import { requests } from '../../../data/schema.generated.ts'
 import {
   enrol,
-  ENROLMENT_GROUP,
   enrolmentId,
   EVA,
   JAN,
@@ -82,7 +81,7 @@ describe('refusing an enrolment', () => {
       assert.match(page, /Nepřijato/)
       assert.match(page, /Důvod nepřijetí Teď nikoho nepřibíráme\. Ozvěte se v září\./)
       let [mail] = decisionMails(zadosti)
-      assert.equal(mail?.replyTo, ENROLMENT_GROUP)
+      assert.equal(mail?.replyTo, 'redakce@vednemesicnik.test')
       assert.match(mail?.htmlBody ?? '', /Teď nikoho nepřibíráme\.\nOzvěte se v září\./)
     }))
 

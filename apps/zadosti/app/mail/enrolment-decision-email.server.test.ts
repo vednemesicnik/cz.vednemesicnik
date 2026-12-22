@@ -5,7 +5,7 @@ import { enrolmentDecisionEmail } from './enrolment-decision-email.server.ts'
 
 const AT = Temporal.Instant.from('2026-12-22T13:05:00Z')
 const BASE = { at: AT, by: 'Eva Králová', mailedAt: null }
-const REPLY_TO = 'sefredakce@vednemesicnik.test'
+const REPLY_TO = 'redakce@vednemesicnik.test'
 
 function accepted(roles: string[]) {
   return enrolmentDecisionEmail({
