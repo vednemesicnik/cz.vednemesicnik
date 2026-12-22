@@ -86,7 +86,30 @@ describe('createDatabaseAdapter', () => {
     expect(await readName()).toBe('stored')
   })
 
-  it('lets the others on after a transaction that could not start', async () => {
+  it('ends a transaction whose commit fails, so the next writes stand on their own', async () => {
+    const transaction = prisma.$transaction(async (transaction) => {
+      // Moves the check of the missing role from the statement to the COMMIT.
+      await transaction.$executeRawUnsafe('PRAGMA defer_foreign_keys = ON')
+      await transaction.author.create({
+        data: { name: 'Nobody', roleId: 'missing' },
+      })
+    })
+
+    await expect(transaction).rejects.toThrow()
+    expect(await prisma.author.count()).toBe(0)
+
+    await rename('saved')
+    const refused = prisma.$transaction(async () => {
+      throw new Error('refused')
+    })
+    await expect(refused).rejects.toThrow('refused')
+    await prisma.$transaction(async (transaction) => {
+      await transaction.newsroomRole.findMany()
+    })
+    expect(await readName()).toBe('saved')
+  })
+
+  it('lets the others on after a transaction the adapter refuses', async () => {
     const transaction = prisma.$transaction(async () => {}, {
       // SQLite has no other level, so the adapter refuses it.
       isolationLevel: 'ReadCommitted' as 'Serializable',

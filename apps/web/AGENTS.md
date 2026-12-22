@@ -70,8 +70,8 @@ What the repository's workflow skills (`/plan-issue`, `/implement-issue`, `/ship
   JPEG; the dev server and Prisma read `apps/web/.env`; every query waits while a transaction
   is open (`app/utils/create-database-adapter.server.ts`, log 0185), so a `$transaction`
   callback, with the helpers it calls, uses only the client it is handed and waits on nothing
-  but the database: a query of the outer `prisma` in it fails at the timeout, and the whole
-  web waits until then.
+  but the database: when it waits on a query of the outer `prisma`, the transaction fails at its
+  timeout, that query then runs on its own, and the whole web waits until then.
 
 ## Development Commands
 

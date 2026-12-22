@@ -7,6 +7,8 @@ type AdapterFactory = Pick<
   'adapterName' | 'connect' | 'provider'
 >
 
+const ROLLBACK = { args: [], argTypes: [], sql: 'ROLLBACK' }
+
 /** Hands out turns in the order they were asked for. */
 const createQueue = () => {
   let lastTurn: Promise<void> = Promise.resolve()
@@ -42,10 +44,12 @@ const createQueue = () => {
  * see what is not committed (log 0185).
  *
  * A `$transaction` callback that waits on a query of the outer client waits on
- * itself: it fails at its timeout, and until then every other query waits.
+ * itself: the transaction fails at its timeout, and until then every other
+ * query waits.
  *
- * `@prisma/adapter-better-sqlite3` 7.11 does the same by itself
- * (prisma/orm#30701); with it, use `PrismaBetterSqlite3` directly.
+ * Once `@prisma/adapter-better-sqlite3` does both by itself, the waiting
+ * (prisma/orm#30701, in 7.11) and the rollback after a failed COMMIT
+ * (prisma/orm#29955), use `PrismaBetterSqlite3` directly.
  *
  * @param url - The database file, as in `DATABASE_URL`.
  */
@@ -72,10 +76,19 @@ export const createDatabaseAdapter = (url: string): AdapterFactory => {
           const rollback = transaction.rollback.bind(transaction)
 
           // Prisma sends COMMIT or ROLLBACK as a query of the transaction and
-          // calls one of these after it, also when that query failed.
+          // calls one of these after it.
           return Object.assign(transaction, {
             commit: () => commit().finally(endTurn),
-            rollback: () => rollback().finally(endTurn),
+            rollback: async () => {
+              try {
+                // After a COMMIT that failed, Prisma sends no ROLLBACK, and the
+                // next queries would run in the transaction left open.
+                await transaction.executeRaw(ROLLBACK)
+              } catch {
+                // Rolled back already.
+              }
+              await rollback().finally(endTurn)
+            },
           })
         } catch (error) {
           endTurn()
