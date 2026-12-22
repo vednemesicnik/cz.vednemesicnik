@@ -85,8 +85,8 @@ export type RosterStore = {
   /**
    * Erases the person for good (`16i`), from the database's files too and as the one who changed
    * others, and keeps the ID they had. An address that stands at a recent article or artworks is
-   * dismissed as well, so nothing they sent or send proposes the erased person (`16l`). `false` when the
-   * roster has nobody under it any more.
+   * dismissed as well, or it would propose the erased person at once (`16l`). `false` when the roster
+   * has nobody under it any more.
    */
   remove(id: string, at: Temporal.Instant): Promise<boolean>
   /** Takes back the change of the state made at `undone`, and only that one (`16h`). */

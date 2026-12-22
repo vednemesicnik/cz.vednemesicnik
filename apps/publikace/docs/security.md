@@ -114,8 +114,9 @@ and it is why a link is never put where it would be read by more people than it 
   search is a name or an address (`app/middleware/request-log.server.ts`).
 - The proposals for the roster show the editors-in-chief the names and addresses of authors and
   providers, which they see in the issues already. A proposal's address in the path is the ID of a
-  contribution; the e-mail address travels in the form's body only, and a dismissal keeps no e-mail
-  address in the session. The panel's count is left out for a proofreader.
+  contribution; the e-mail address travels in the form's body only. A dismissal keeps no
+  e-mail address in the session; adding the address to somebody keeps it there for the toast, until
+  the next page. The panel's count is left out for a proofreader.
 - `/manual` is open to anybody: a static page with screenshots of fictional data, served above the
   session, so it sets no cookie and reads nothing from the database.
 
@@ -275,12 +276,13 @@ addresses after their twelve months, and a person taken off the roster on their 
    than the roster has is not recognised. `roster_removals` keeps only the ID the record had and when it went, so
    that an erasure can be told from a row lost by accident. An address of theirs that stands at an
    article or artworks of the last twelve months is dismissed as a proposal (`roster_dismissals`), or
-   the app would propose the erased person at once; that row is the one thing kept of them, for twelve
-   months, and the manual says so. The database is opened with
+   the app would propose the erased person at once; those rows, one for each kind of
+   contribution, are kept for twelve months, and the manual says so. The app cannot tell which other addresses are theirs, so then look under _Návrhy_ for the
+   same name and dismiss it. The database is opened with
    `isErasingDeleted`, so the deleted rows are overwritten in its file, which is then written anew
    (`eraseDeletedRows`). When another process holds the file, a `[database]` line in the log says that
-   copies SQLite moved between pages may stay until the app starts next, which writes the file anew
-   again.
+   copies SQLite moved between pages may stay until the daily sweep, or the app's next start, writes
+   the file anew.
 3. Decide about what stands elsewhere, since the roster does not reach it: the names under articles
    and artworks here, an editor's name on their steps and in Přístup, and the person's account on the
    web. Their author on the web goes with the web's next sync when nothing refers to it; one that stands

@@ -15,8 +15,9 @@ that they be proposed with a role and that an editor-in-chief decide.
   authors and providers whose address nobody on the roster has. One address is one proposal.
 - **Only a dismissal is a row**: the address, the kind of contribution and when, without a name or who
   decided. It holds for twelve months and is then deleted. Another kind proposes the address again.
-- **An erasure from the roster dismisses the person's addresses for both kinds**, or the app would
-  propose the erased person the next moment. That address is what the app keeps of them.
+- **An erasure from the roster dismisses the record's addresses that stand at a recent contribution, for
+  both kinds**, or the app would propose the erased person the next moment. Another address of theirs
+  is dismissed by hand, since a shared name may be somebody else's.
 - **There is a third decision beside adding and dismissing**: the address is added to somebody already on
   the roster. Without it, whoever writes from a second address would stand on the web twice.
 - **Every decision checks in its own transaction that the proposal still stands**, by the address the

@@ -237,7 +237,9 @@ again.
   proposal, the person proposed included.
 - **A dismissal holds for a year and for what it was made about.** Dismissed for an article, the
   address is not proposed for another article for twelve months, but artworks propose it again.
-  Whoever was taken off the roster on their request is proposed for neither.
+  Whoever is taken off the roster on their request is not proposed from an address of their record that
+  stands at a contribution of the last twelve months, for either kind and for as long. Another address
+  of theirs still proposes them, and is dismissed by hand.
 - **One address is one proposal.** Two people who send from one address are one card with both names.
   Once the address is on the roster it proposes nobody, so the second is added by hand (`16p` says so).
 - **The import only adds.** It brings in the people the roster does not have, never changes one it

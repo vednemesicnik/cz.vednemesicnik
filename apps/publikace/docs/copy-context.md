@@ -68,8 +68,8 @@ Podle soupisky ukazuje **stránka redakce na webu** (`/editorial-board`) jména 
 každou jejich rolí a nic víc: žádnou adresu ani datum. Kdo roli nemá, na webu není. Změna se tam
 projeví do hodiny, a pod kterým nadpisem a v jakém pořadí role stojí, určuje list Role v tabulce.
 
-**Návrhy** do soupisky vznikají samy: kdo za posledních 12 měsíců založil článek jako jeho autor nebo
-poslal obrazová díla jako jejich poskytovatel a jeho adresu nemá v soupisce nikdo, toho stránka
+**Návrhy** do soupisky vznikají samy: kdo je za posledních 12 měsíců uvedený jako autor článku
+nebo poskytovatel obrazových děl a jeho adresu nemá v soupisce nikdo, toho stránka
 Redakce ukáže pod filtrem _Návrhy_, jednou za každou adresu. Šéfredakce u návrhu buď založí nového
 člověka v redakci (až tím se jeho jméno dostane na web), nebo adresu přidá k někomu, kdo v soupisce
 už je, nebo návrh vyřadí. Vyřazení platí 12 měsíců pro stejný druh příspěvku: kdo byl vyřazený
