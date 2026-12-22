@@ -17,7 +17,7 @@ describe('/newsroom/roles/new', () => {
 
       let html = await page()
       assert.match(html, /Role Zvukařka\/zvukař je na konci seznamu\./)
-      assert.match(html, new RegExp(`<li[^>]*data-changed[^>]*id="role-${added?.id}"`))
+      assert.match(html, new RegExp(`<li autofocus[^>]*data-changed[^>]*id="role-${added?.id}"`))
       assert.doesNotMatch(await page(), /<li[^>]*data-changed/)
     }))
 

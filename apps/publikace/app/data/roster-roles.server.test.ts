@@ -204,7 +204,7 @@ describe('removing a role', () => {
 })
 
 describe('the role filled in for whoever sent an article', () => {
-  it('is none once its role is removed, until the writer is added again', () =>
+  it('is none once its role is removed, until another gets the writer’s name', () =>
     withRoles(async ({ database, role, roles, roster }) => {
       let writer = await role(WRITER)
       let renamed = { name: 'Autorka/autor', webLabel: 'Texty' }
@@ -216,7 +216,14 @@ describe('the role filled in for whoever sent an article', () => {
       await roles.remove(writer.id)
       assert.deepEqual(await preselected(roster), [])
       let second = await role(WRITER)
-      await roles.edit({ id: second.id, role: { ...second, webLabel: 'Texty' }, seen: second })
+      let relabelled = { name: WRITER, webLabel: 'Texty' }
+      await roles.edit({ id: second.id, role: relabelled, seen: second })
+      await roles.add({ name: 'Zvukařka/zvukař', webLabel: 'Zvuk' })
+      assert.deepEqual(await preselected(roster), [])
+
+      let other = { name: 'Autorka/autor', webLabel: 'Texty' }
+      await roles.edit({ id: second.id, role: other, seen: relabelled })
+      await roles.edit({ id: second.id, role: relabelled, seen: other })
       assert.deepEqual(await preselected(roster), [WRITER])
     }))
 

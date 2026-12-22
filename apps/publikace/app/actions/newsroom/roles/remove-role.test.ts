@@ -2,6 +2,7 @@ import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { textOf } from '@vednemesicnik/server-kit/fixtures/test-browser.ts'
 import { describe, it } from 'remix/test'
 
+import { rosterPeople } from '../../../data/schema.generated.ts'
 import { now } from '../../../domain/time.ts'
 import { ROLES_PAGE, withRoles } from './roles-test-setting.ts'
 
@@ -20,11 +21,26 @@ describe('/newsroom/roles/:id/remove', () => {
 
       let answer = await browser.post(path, {}, path)
       assert.equal(answer.headers.get('Location'), ROLES_PAGE)
-      assert.match(await page(), /Role Poradkyně\/poradce byla odebrána\./)
+      html = await page()
+      assert.match(html, /Role Poradkyně\/poradce byla odebrána\./)
+      assert.match(html, /<h2 [^>]*autofocus/)
       assert.equal((await roster.listRoles()).length, 7)
 
       assert.equal((await browser.post(path, {}, ROLES_PAGE)).status, 303)
       assert.match(await page(), /Role už v seznamu není\./)
+    }))
+
+  it('says what the last role takes with it, and leaves focus on the page’s heading', () =>
+    withRoles(async ({ app, browser, page, role, roles, roster }) => {
+      await app.database.query(rosterPeople).delete()
+      let { id } = await role('Redaktorka/redaktor')
+      for (let other of await roster.listRoles()) if (other.id !== id) await roles.remove(other.id)
+      let path = `${ROLES_PAGE}/${id}/remove`
+      let html = await textOf(browser.get(path))
+      assert.match(html, /nebude předem vybraná žádná role\./)
+      assert.match(html, /Je to poslední role\./)
+      await browser.post(path, {}, path)
+      assert.match(await page(), /<h1 [^>]*autofocus/)
     }))
 
   it('says who has the role, in and outside the newsroom, and offers no removal', () =>

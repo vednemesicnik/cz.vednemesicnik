@@ -286,8 +286,8 @@ any role nobody can be added, so nobody is proposed.
 
 **The role an article proposes is marked, not found by its name.** `is_preselected_for_articles` stands
 at one role at most, which a partial unique index holds, so a rename keeps the proposal and a removal
-ends it. A role added or renamed to _Redaktorka/redaktor_ while none is marked gets the mark, so a new
-database needs no step of its own.
+ends it. Only a role that gets the name _Redaktorka/redaktor_, added or renamed, while none is marked
+takes the mark, so a new database needs no step of its own.
 
 **A role is edited against what its form showed.** The form carries the name and the heading it was
 drawn with, and `app/data/roster-roles.server.ts` writes only while the row still has both; a role needs

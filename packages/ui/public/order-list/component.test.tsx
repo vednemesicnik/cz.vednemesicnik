@@ -14,7 +14,7 @@ describe('OrderList', () => {
   it('is a named list of rows keyed by their ids', async () => {
     let html = await renderToString(
       <OrderList label="Role redakce">
-        <OrderRow id="role-3" isChanged>
+        <OrderRow id="role-3" isChanged isFocused>
           <OrderRowText>
             <OrderRowTitle href="/roles/3/edit">Korektorka/korektor</OrderRowTitle>
             <OrderRowDetail>Na webu: Korektura</OrderRowDetail>
@@ -34,7 +34,10 @@ describe('OrderList', () => {
       </OrderList>,
     )
     assert.match(html, /<ol aria-label="Role redakce"/)
-    assert.match(html, /<li data-changed="" data-rmx-key="role-3" id="role-3"/)
+    assert.match(
+      html,
+      /<li autofocus data-changed="" data-rmx-key="role-3" id="role-3" tabindex="-1"/,
+    )
     assert.match(html, /<li data-rmx-key="role-4" id="role-4"/)
     assert.match(html, /<span data-order-row-fact=""[^>]*><a href="\/people">4 v redakci/)
     assert.doesNotMatch(html, /class="[^"]*vdm-/)

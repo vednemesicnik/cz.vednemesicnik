@@ -22,6 +22,13 @@ export type SentPerson = { focusedEmail: number | null; hasRoleGone: boolean; in
 /** The error at the roles when one of those chosen was removed meanwhile. */
 export const ROLE_GONE_ERROR: PersonFieldError = { key: 'roles', message: ROLE_GONE_MESSAGE }
 
+/** What a form redrawn with an address field added or gone says: only that a chosen role is gone. */
+export function redrawnErrors({
+  hasRoleGone,
+}: Pick<SentPerson, 'hasRoleGone'>): PersonFieldError[] {
+  return hasRoleGone ? [ROLE_GONE_ERROR] : []
+}
+
 /** The form's rules over what was sent, and that every chosen role still stands. */
 export function checkSentPerson(
   { hasRoleGone, input }: Pick<SentPerson, 'hasRoleGone' | 'input'>,

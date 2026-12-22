@@ -62,12 +62,11 @@ export function createRosterRoleStore(database: Database): RosterRoleStore {
         let id = newRowId()
         await transaction.create(rosterRoles, {
           id,
-          is_preselected_for_articles: false,
+          is_preselected_for_articles: becomesArticleRole(roles, name),
           name,
           position: Math.max(0, ...roles.map(({ position }) => position)) + 1,
           web_label: webLabel,
         })
-        await markArticleRole(transaction)
         return { id, kind: 'added', sharedWith: sharingLabel(roles, webLabel) }
       })
     },
@@ -84,8 +83,13 @@ export function createRosterRoleStore(database: Database): RosterRoleStore {
         let same = others.find((role) => isSameRoleName(role.name, name))
         /* Two names that count as one now may both be stored, and each can still be saved as it is. */
         if (same !== undefined && name !== row.name) return { kind: 'same-name', name: same.name }
-        await transaction.update(rosterRoles, id, { name, web_label: webLabel })
-        await markArticleRole(transaction)
+        let isPreselected =
+          row.is_preselected_for_articles || (name !== row.name && becomesArticleRole(others, name))
+        await transaction.update(rosterRoles, id, {
+          is_preselected_for_articles: isPreselected,
+          name,
+          web_label: webLabel,
+        })
         return {
           kind: 'saved',
           sharedWith: webLabel === row.web_label ? null : sharingLabel(others, webLabel),
@@ -112,14 +116,12 @@ function sharingLabel(roles: readonly RosterRolesRow[], webLabel: string): strin
 }
 
 /**
- * Marks the writer's role as the one filled in for whoever sent an article, while no role has the
- * mark (`16p`): in a database that starts without roles, or once the marked one was removed. A role
- * that has it keeps it under any name.
+ * Whether a role that gets the name is filled in for whoever sent an article from now on (`16p`): it
+ * is the writer's, and no other role has the mark. The marked role keeps it under any name.
  */
-export async function markArticleRole(transaction: Database): Promise<void> {
-  let roles = await readRoles(transaction)
-  if (roles.some((role) => role.is_preselected_for_articles)) return
-  let writer = roles.find((role) => isSameRoleName(role.name, WRITER_ROLE_NAME))
-  if (writer === undefined) return
-  await transaction.update(rosterRoles, writer.id, { is_preselected_for_articles: true })
+function becomesArticleRole(others: readonly RosterRolesRow[], name: string): boolean {
+  return (
+    isSameRoleName(name, WRITER_ROLE_NAME) &&
+    !others.some((role) => role.is_preselected_for_articles)
+  )
 }

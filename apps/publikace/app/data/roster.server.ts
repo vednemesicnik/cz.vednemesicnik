@@ -6,10 +6,14 @@ import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 import type { CheckedPerson, SamePerson } from '../domain/public/roster-form.ts'
 import type { SheetRow } from '../domain/public/roster-sheets.ts'
 import { planImport, type Reservation, sheetRoles } from '../domain/roster-import.ts'
-import type { RosterPerson, RosterRole } from '../domain/roster.ts'
+import {
+  isSameRoleName,
+  type RosterPerson,
+  type RosterRole,
+  WRITER_ROLE_NAME,
+} from '../domain/roster.ts'
 import { stamp } from '../domain/time.ts'
 import { markErased } from './roster-dismissals.server.ts'
-import { markArticleRole } from './roster-roles.server.ts'
 import {
   type Change,
   changeColumns,
@@ -290,4 +294,13 @@ async function bringRolesUpToDate(
   }
   await markArticleRole(transaction)
   return (await readRoles(transaction)).map(toRole)
+}
+
+/** Marks the writer's role as the one filled in for an article (`16p`), while no role has the mark. */
+async function markArticleRole(transaction: Database): Promise<void> {
+  let roles = await readRoles(transaction)
+  if (roles.some((role) => role.is_preselected_for_articles)) return
+  let writer = roles.find((role) => isSameRoleName(role.name, WRITER_ROLE_NAME))
+  if (writer === undefined) return
+  await transaction.update(rosterRoles, writer.id, { is_preselected_for_articles: true })
 }

@@ -15,7 +15,7 @@ import { type PageContext, REFUSED } from '../issues/render.tsx'
 import { listHref, listViewOf, withView } from './list-address.ts'
 import type { NewsroomDialog } from './newsroom-page.tsx'
 import { backToList, editorOf, rosterOf } from './page-context.ts'
-import { checkSentPerson, readSentPerson, ROLE_GONE_ERROR } from './person-input.ts'
+import { checkSentPerson, readSentPerson, redrawnErrors, ROLE_GONE_ERROR } from './person-input.ts'
 import { renderList } from './render-list.tsx'
 
 function addDialog(
@@ -92,7 +92,7 @@ export const addPersonAction = editorAction(routes.newsroom.add, async (context)
       }),
       { status },
     )
-  if (focusedEmail !== null) return form([], 200)
+  if (focusedEmail !== null) return form(redrawnErrors({ hasRoleGone }), 200)
 
   let checked = checkSentPerson({ hasRoleGone, input }, today().toString())
   if (!checked.ok) return form(checked.errors, REFUSED)

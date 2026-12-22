@@ -49,7 +49,7 @@ describe('GET /newsroom/roles', () => {
 
   it('is an administrator’s, on every address', () =>
     withRoles(async ({ browser, editor, role, roster }) => {
-      let { id } = await role('Poradkyně/poradce')
+      let { id, name, webLabel } = await role('Poradkyně/poradce')
       assert.match(await textOf(browser.get('/newsroom')), /Spravovat role/)
       assert.doesNotMatch(await textOf(editor.get('/newsroom')), /Spravovat role/)
 
@@ -59,8 +59,12 @@ describe('GET /newsroom/roles', () => {
       }
       let before = await roster.listRoles()
       for (let path of dialogs) {
-        let fields = { name: 'Zvukařka/zvukař', webLabel: 'Zvuk' }
-        assert.equal((await editor.post(path, fields, '/newsroom')).status, 303)
+        let answer = await editor.post(
+          path,
+          { name: 'Zvukařka/zvukař', seenName: name, seenWebLabel: webLabel, webLabel: 'Zvuk' },
+          '/newsroom',
+        )
+        assert.equal(answer.headers.get('Location'), '/newsroom')
       }
       assert.deepEqual(await roster.listRoles(), before)
     }))
