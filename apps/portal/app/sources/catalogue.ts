@@ -1,5 +1,6 @@
 import {
   DONATIONS_TITLE,
+  ENROLMENTS_TITLE,
   ISSUE_PROGRESS_LABEL,
   ISSUE_PROGRESS_TITLE,
   ISSUE_PROGRESS_UNIT,
@@ -79,6 +80,7 @@ export const CATALOGUE: Catalogue = [
     isSlow: false,
     kinds: {
       donations: { group: 'waiting', title: DONATIONS_TITLE },
+      enrolments: { group: 'waiting', title: ENROLMENTS_TITLE },
       requests: { group: 'waiting', title: REQUESTS_TITLE },
     },
     label: ZADOSTI_LABEL,
