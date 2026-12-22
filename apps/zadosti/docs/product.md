@@ -142,8 +142,8 @@ decide it, so the kind's group in Settings is theirs.
   Publikace's roster (`ROSTER_SOURCE_URL`, `ROSTER_SOURCE_SECRET`): without it, it is in no queue and
   not in Settings. With it, the form opens with the kind's group, as the donation's does
   (decision 15); until then every path under `/form/enrolment` answers 404.
-- **Search engines leave the form out** (`noindex`): people will come to it from a link on
-  the web (#1689), which says what the newsroom is.
+- **Search engines leave the form out** (`noindex`): people come to it from the web, which says what the
+  newsroom is, or from the leaflet's QR code, whose address on the web redirects here (#1689).
 
 **The editors-in-chief talk to the person first, then accept or refuse** (`22a`–`22h`). The page has the
 phone, the address and a link that opens WhatsApp with the number; who called whom and how it went is
@@ -335,10 +335,10 @@ An enrolment's e-mails (`11i`–`11l`):
 | -------- | ------------------------------- | --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
 | Code     | the contact address             | the form is sent                              | the code, and nothing the form carried                                                                                                  |
 | Notice   | the address of the kind's group | the code is entered                           | that an enrolment waits and a link, nothing of the person and no Reply-To: the app deletes the enrolment in the end, the inboxes do not |
-| Accepted | the contact address             | _Přijmout_ or _Dokončit_, once it is recorded | the roles chosen and that the name will be on the web within the hour, Reply-To the group's address                                     |
-| Refused  | the contact address             | _Nepřijmout_                                  | the reason as it was written, Reply-To the group's address                                                                              |
+| Accepted | the contact address             | _Přijmout_ or _Dokončit_, once it is recorded | the roles chosen and that the name will be on the web within the hour, Reply-To `redakce@`                                              |
+| Refused  | the contact address             | _Nepřijmout_                                  | the reason as it was written, Reply-To `redakce@`                                                                                       |
 
-The answers go to the group, so it must take mail from outside the domain.
+The answers go to the newsroom's public address. The group only decides and gets the notice, so it can stay closed to mail from outside.
 
 The notice goes once per request and is never repeated: the panel's count of waiting requests
 stands in for a reminder. When the mail service does not take it, the request still waits, the
@@ -459,7 +459,7 @@ Decided on 30 Nov 2026 from the questions of the first draft; the canvas lists t
     Decided 21 Dec 2026 (#1587).
 16. **An enrolment is a request here, and an accepted one goes on Publikace's roster.** It was kept in
     a sheet, which the roster never heard of. The form is here whole, at
-    `/form/enrolment`; the web will keep only the invitation (#1689). The kind exists only where the roster can be written to, since an
+    `/form/enrolment`; the web keeps only the invitation (#1689). The kind exists only where the roster can be written to, since an
     acceptance that ends in this app would admit nobody. Decided 22 Dec 2026 (#1592).
 17. **Publikace writes an acceptance first, then this app, then the e-mail goes.** The other way round
     would tell somebody they are in the newsroom while the roster has never heard of them. When

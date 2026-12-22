@@ -96,8 +96,6 @@ z webu časopisu (výzva _Přidejte se k redakci_ pod článkem a na stránce Re
 letáku a vyplňuje na telefonu. Redakce není spolek: členem spolku se přijetím nestává a účet na
 doméně tím nedostane.
 
-Odkazy z webu na formulář přijdou s #1689, do té doby web bere přihlášky ještě sám.
-
 - **Zájemce** se nepřihlašuje. Vyplní jméno, příjmení, kontaktní e-mail, telefon a případně, čemu by
   se chtěl věnovat. E-mail potvrdí kódem, jako u ostatních druhů. Telefon je povinný: šéfredakce se
   se zájemcem spojuje sama, jak jí to vyhovuje.
@@ -114,7 +112,7 @@ Odkazy z webu na formulář přijdou s #1689, do té doby web bere přihlášky 
   zápis, aplikace neví, jestli se zapsal; přihláška pak má značku _Přijetí není potvrzené_ a čeká,
   dokud ho někdo nedokončí. Druhý záznam tím nevznikne.
 - **Zájemce dostane e-mail v obou případech**, při nepřijetí s důvodem v původním znění. Odpověď na něj
-  jde na adresu skupiny.
+  jde na `redakce@`, veřejnou adresu redakce, ne skupině: ta jen rozhoduje a dostává upozornění.
 - **Jak dlouho údaje zůstávají**: neověřená přihláška 24 hodin, čekající do rozhodnutí, rozhodnutá
   6 měsíců, v zálohách potom nejdéle 5 dní. Záznam v soupisce zůstává i po odchodu z redakce, dokud
   o smazání člověk nepožádá; telefon v něm není.

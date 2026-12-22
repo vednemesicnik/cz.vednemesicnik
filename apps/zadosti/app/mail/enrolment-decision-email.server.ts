@@ -20,7 +20,7 @@ const SUBJECT = 'Vaše přihláška do redakce'
  * one. It goes only after the decision is stored, and _Poslat znovu_ sends it with the same key.
  */
 export function enrolmentDecisionEmail(details: {
-  /** The editors-in-chief's group, which answers the applicant's questions. */
+  /** The newsroom's public address, where the applicant's questions are answered. */
   replyTo: string
   request: DecidedRequest
   /** The roles chosen when the enrolment was accepted; with none, the web shows nothing new. */

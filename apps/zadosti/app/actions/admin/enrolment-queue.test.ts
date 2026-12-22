@@ -150,6 +150,7 @@ describe('an enrolment in the queue', () => {
       let page = (await (await browser.get(settings.index.href())).text()).replaceAll('\u00a0', ' ')
       assert.match(page, /Přihlášky do redakce/)
       assert.match(page, /nové ověřené žádosti o přijetí do redakce\./)
+      assert.match(page, /Odpovědi zájemců chodí na /)
       let dialog = await (await browser.get(settings.askGroup.href({ kind: 'enrolment' }))).text()
       assert.match(dialog.replaceAll('\u00a0', ' '), /Skupina pro přihlášky do redakce/)
     }))

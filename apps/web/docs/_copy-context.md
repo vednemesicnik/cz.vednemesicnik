@@ -243,16 +243,17 @@ Týká se to i veřejného webu (rozhodnuto, zatím nepostaveno):
   student nebo absolvent českobudějovické střední školy; kdo v den podání není zletilý, tomu
   přihlášku podepíše i zákonný zástupce. Přihláška bez zapsaného přijetí se 12 měsíců od podání
   smaže, i když ještě nebyla projednaná; přijatá zůstává (rozhodnuto 31. 10. 2026).
-- **Přihláška do redakce**: nic nesmí slibovat, že se někdo ozve, ani lhůtu. O přijetí
-  rozhoduje šéfredakce. Telefon je v ní povinný, v přihlášce do spolku ne (rozhodnuto
-  7. 11. 2026). Přihláška leží v soukromé tabulce Redakce na listu `Přihlášky`, s hodnotami
+  Telefon je v ní nepovinný (rozhodnuto 7. 11. 2026).
+- **Přihláška do redakce** se vyplňuje v aplikaci Žádosti, ne na webu: výzva i stará adresa
+  `/editorial-board/enrolment` vedou tam. Web nesmí slibovat, že se někdo ozve, ani lhůtu. O přijetí
+  rozhoduje šéfredakce. Na webu zbývá jen potvrzení přihlášky z odkazu, který odešel před přesunem
+  a platí 72 hodin. Taková přihláška leží v soukromé tabulce Redakce na listu `Přihlášky`, s hodnotami
   `Stav` `Čeká na přijetí` · `Přijato` · `Nepřijato`, a 12 měsíců po `Ověření e-mailu` se smaže,
   i přijatá nebo nepřijatá (rozhodnuto 2. 11. 2026). Přijatý člověk zůstává
   na listu `Kontakty`. Tato lhůta i její počátek platí jen pro přihlášku do redakce, ne do spolku.
   Kontakty na listu `Kontakty` zůstávají bez časového omezení i po odchodu, abychom s člověkem zůstali
   ve spojení; na žádost přes `udaje@vednemesicnik.cz` je smažeme ručně (rozhodnuto 3. 11. 2026).
-  Nepotvrzené přihlášky mažeme nejpozději den po vypršení potvrzovacího odkazu, který platí 72 hodin
-  (úklid běží jednou denně).
+  Nepotvrzené přihlášky mažeme nejpozději den po vypršení potvrzovacího odkazu (úklid běží jednou denně).
 - **Lidé v redakci** jsou v soupisce, kterou šéfredakce vede v Publikaci. Na stránce *Redakce* je jen
   ten, kdo je podle ní v redakci a zároveň má aspoň jednu roli; žádný text proto neslibuje, že
   člověka stránka ukáže. *Mimo redakci* znamená, že člověk teď není součástí redakce: odešel, přestal
@@ -268,9 +269,9 @@ Týká se to i veřejného webu (rozhodnuto, zatím nepostaveno):
   uveden. Autoři, které soupiska nezná, jsou hlavně hosté časopisu.
 - **Přihláška do redakce je odkázaná, přihláška do spolku skrytá.** Na konci každého článku
   a stránky *Redakce* stojí výzva *Přidejte se k redakci* s větou *Chcete s námi psát, fotit
-  nebo se zapojit jinak?* a tlačítkem *Vyplnit přihlášku*; tutéž přihlášku otevírá QR kód
-  z letáku (rozhodnuto 17. 12. 2026). Přihlášku do spolku web nikde neodkazuje, vede na ni
-  odkaz od vedení. Kdo by chtěl do spolku, napíše na `clenstvi@vednemesicnik.cz` (rozhodnuto
+  nebo se zapojit jinak?* a tlačítkem *Vyplnit přihlášku*, které otevře formulář v Žádostech; tutéž
+  přihlášku otevírá QR kód z letáku (rozhodnuto 17. 12. 2026). Přihlášku do spolku web nikde
+  neodkazuje, vede na ni odkaz od vedení. Kdo by chtěl do spolku, napíše na `clenstvi@vednemesicnik.cz` (rozhodnuto
   2. 10. 2026); věta, která na webu zve k vyplnění přihlášky do spolku, je nepravda.
   Vyhledávače neindexují ani jednu.
 - **Značky povinnosti.** Povinné pole má za popiskem hvězdičku, nepovinné `(nepovinné)`; popisek

@@ -13,9 +13,10 @@ import { tied } from '@vednemesicnik/ui/public/typography.ts'
 import type { PageToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
 
 import type { GroupChange } from '../../../data/kind-groups.server.ts'
-import { donationsMailbox } from '../../../domain/mailboxes.ts'
+import { donationsMailbox, newsroomMailbox } from '../../../domain/mailboxes.ts'
 import {
   DONATION_KIND,
+  ENROLMENT_KIND,
   kindById,
   noticeAddressOf,
   type RequestKind,
@@ -150,8 +151,8 @@ function SettingsRowNote(handle: Handle<{ children?: RemixNode }>) {
 }
 
 /**
- * Where a kind's notices go and where the answers to its e-mails come: the administrator's address
- * or the group's, or nowhere while the kind's form is closed.
+ * Where a kind's notices go, the administrator's address or the group's, or nowhere while the kind's
+ * form is closed; and where the answers to its e-mails go, for a group's kind an address of their own.
  */
 function NoticeAddress(
   handle: Handle<{ address: string | null; domain: string; kind: RequestKind }>,
@@ -182,12 +183,18 @@ function NoticeAddress(
                 <EmailAddress email={donationsMailbox(domain)} />.
               </>
             ) : null}
+            {kind.id === ENROLMENT_KIND.id ? (
+              <>
+                {tied` Odpovědi zájemců chodí na `}
+                <EmailAddress email={newsroomMailbox(domain)} />.
+              </>
+            ) : null}
           </SettingsRowNote>
         )}
         <SettingsRowNote>
           {kind.isDecidedByAdministrator
             ? tied`Vždy se používá adresa správce.`
-            : tied`Vždy se používá adresa skupiny.`}
+            : tied`Pro upozornění se vždy používá adresa skupiny.`}
         </SettingsRowNote>
       </SettingsRowValue>
     )

@@ -11,7 +11,7 @@ flowchart LR
     signIn["Sign-in by link<br/>Identity check in Settings"]
     users["Administration: users<br/>Invitation, e-mail change"]
     application["/organization/membership/application"]
-    enrolment["/editorial-board/enrolment"]
+    enrolment["/editorial-board/enrolment/confirm"]
   end
 
   subgraph scripts["Under web.app@"]
@@ -49,7 +49,7 @@ Schema, which `pnpm gas:schema:fetch <name>` saves under `schemas/<name>/`.
 | -------- | ------ | ----------- | ------------ |
 | `magic-link` | `SCRIPT__Auth__Magic_Link` | `app/utils/send-magic-link-email.server.ts`: sign-in by link, the identity check in Settings | signed request, `GAS_MAGIC_LINK_SECRET` |
 | `users-notice` | `SCRIPT__Users__Notice_Send` | `app/utils/users-notice/send-users-notice.server.ts`: the invitation, the e-mail change notice | signed request, `GAS_USERS_NOTICE_SECRET` |
-| `editorial-board-membership` | `SCRIPT__Editorial_Board__Membership` | `app/utils/editorial-board-enrolment/send-enrolment-email.server.ts`: the enrolment form. `app/utils/editorial-board-membership.server.ts`: its confirmation, and the answers from the re-confirmation e-mails | signed request, `GAS_EDITORIAL_BOARD_MEMBERSHIP_SECRET`; the e-mails' links are signed the other way, by the script with `LINK_SECRET` and checked against `GAS_EDITORIAL_BOARD_LINK_SECRET` |
+| `editorial-board-membership` | `SCRIPT__Editorial_Board__Membership` | `app/utils/editorial-board-membership.server.ts`: the confirmation of an enrolment sent before Žádosti took them over (#1690), and the answers from the re-confirmation e-mails | signed request, `GAS_EDITORIAL_BOARD_MEMBERSHIP_SECRET`; the e-mails' links are signed the other way, by the script with `LINK_SECRET` and checked against `GAS_EDITORIAL_BOARD_LINK_SECRET` |
 | `membership` | `SCRIPT__Membership__Applications` | `app/utils/membership-application/send-verification-code-email.server.ts`: the code that confirms the applicant's address. `app/utils/membership-application/submit-membership-application.server.ts`: the membership application | signed request, `GAS_MEMBERSHIP_SECRET`; the code is made and checked by the app alone, with `MEMBERSHIP_VERIFICATION_SECRET` |
 
 The web never sends e-mail itself and holds no mail service secret: a script behind it renders the

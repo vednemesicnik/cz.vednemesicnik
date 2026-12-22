@@ -49,7 +49,9 @@ export const Playground: Story = {
         <NextStepAreaText>
           Chcete s námi psát, fotit nebo se zapojit jinak?
         </NextStepAreaText>
-        <NextStepAreaLink to={'/editorial-board/enrolment'}>
+        <NextStepAreaLink
+          to={'https://zadosti.vednemesicnik.cz/form/enrolment'}
+        >
           Vyplnit přihlášku
         </NextStepAreaLink>
       </>

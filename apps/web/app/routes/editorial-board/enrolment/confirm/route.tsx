@@ -1,6 +1,6 @@
 // noinspection JSUnusedGlobalSymbols
 
-import { Form, href, useNavigation } from 'react-router'
+import { Form, useNavigation } from 'react-router'
 
 import { Button } from '~/components/button'
 import { Callout } from '~/components/callout'
@@ -10,6 +10,7 @@ import { HoneypotInputs } from '~/components/honeypot-inputs'
 import { HoneypotProvider } from '~/components/honeypot-provider'
 import { LinkButton } from '~/components/link-button'
 import { Page } from '~/components/page'
+import { EDITORIAL_BOARD_ENROLMENT_URL } from '~/config/editorial-board-enrolment-config'
 
 import styles from './_styles.module.css'
 import type { Route } from './+types/route'
@@ -47,7 +48,7 @@ export default function RouteComponent({
 
           <LinkButton
             className={styles.action}
-            to={href('/editorial-board/enrolment')}
+            to={EDITORIAL_BOARD_ENROLMENT_URL}
             variant={'outline'}
           >
             Vyplnit přihlášku
