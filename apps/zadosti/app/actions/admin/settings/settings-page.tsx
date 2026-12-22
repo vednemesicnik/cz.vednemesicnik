@@ -151,8 +151,8 @@ function SettingsRowNote(handle: Handle<{ children?: RemixNode }>) {
 }
 
 /**
- * Where a kind's notices go and where the answers to its e-mails come: the administrator's address
- * or the group's, or nowhere while the kind's form is closed.
+ * Where a kind's notices go, the administrator's address or the group's, or nowhere while the kind's
+ * form is closed; and where the answers to its e-mails go, for a group's kind an address of their own.
  */
 function NoticeAddress(
   handle: Handle<{ address: string | null; domain: string; kind: RequestKind }>,
