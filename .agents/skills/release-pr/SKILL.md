@@ -58,9 +58,10 @@ gh pr create --base main --head dev --template release.md \
   what production will show and what stays hidden
   ([docs/\_branching-model.md](../../../docs/_branching-model.md) § Unreleased work behind a
   gate).
-- **Deploy expectation** — does the release include a migration of a served application's
-  database (the web's `apps/web/prisma/migrations/**`)? No migration → the `Pre-migration
-  database backup` step is **skipped**. Has migration → the backup step **runs**; call it out.
+- **Deploy expectation** — does the release include a migration of any application's database,
+  the web's or a Remix app's (`git diff --name-only origin/main..origin/dev | grep migrations/`)?
+  No migration → the `Pre-migration database backup` step is **skipped**. Has migration → the
+  backup step **runs** and backs up every application's database; call it out.
   One release ships every application in the repository, so name each one it changes.
 
 ## Merge method — critical
@@ -80,7 +81,7 @@ question or a soft "probably fine" is not one.
 
 1. **Watch the deploy** (`deploy.yml`): every check workflow runs again, then the backup step
    when migrations ship, `flyctl deploy` and the smoke tests on the Fly origin: the web's `/health`, Publikace's
-   `/sign-in`, Žádosti's `/admin/sign-in`, Schůzky's `/sign-in` and Portál's `/sign-in` and
+   `/sign-in`, Žádosti's `/sign-in`, Schůzky's `/sign-in` and Portál's `/sign-in` and
    `/manual`. Never
    start a manual backup over `fly ssh`; the pipeline takes it.
 2. **Check production lightly**: the pages, sign-in, images and PDFs from the stores, the
