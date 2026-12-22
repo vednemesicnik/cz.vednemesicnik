@@ -153,8 +153,8 @@ describe('the enrolments the roster takes', () => {
       assert.deepEqual(second, { ...first, isRepeated: true })
       assert.deepEqual(await roster.listPeople(), people)
       assert.equal(await database.count(rosterEnrolments), 1)
-      let { acceptance } = await enrolments.lookUp({ ...JAN, requestId })
-      assert.deepEqual(acceptance, first.acceptance)
+      let { earlier } = await enrolments.lookUp({ ...JAN, requestId })
+      assert.deepEqual(earlier, { acceptance: first.acceptance, kind: 'accepted' })
     }))
 
   it('writes an enrolment sent twice at one moment once', () =>
@@ -203,10 +203,10 @@ describe('the enrolments the roster takes', () => {
       assert.equal(namesake.acceptance.outcome, 'new')
     }))
 
-  it('leaves an address with the namesake who has it', () =>
+  it('leaves an address with the namesake who has it, however they write the name', () =>
     withRoster(async ({ accept, person, roster }) => {
       let tereza = await person('Tereza Malá')
-      await accept({ email: 'jina.mala@external.test', name: tereza.name })
+      await accept({ email: 'jina.mala@external.test', name: 'Tereza Mala' })
       let outcome = await accept(
         { email: 'jina.mala@external.test', name: tereza.name },
         { personId: tereza.id },
@@ -215,12 +215,15 @@ describe('the enrolments the roster takes', () => {
       assert.deepEqual((await roster.find(tereza.id))?.emails, tereza.emails)
     }))
 
-  it('forgets the enrolment with the person erased from the roster', () =>
-    withRoster(async ({ accept, database, enrolments, person, roster }) => {
+  it('does not bring back a person erased since the enrolment was written', () =>
+    withRoster(async ({ accept, enrolments, person, roster }) => {
       let requestId = newRowId()
       await accept({ ...JAN, requestId })
       await roster.remove((await person(JAN.name)).id, AT)
-      assert.equal(await database.count(rosterEnrolments), 0)
-      assert.equal((await enrolments.lookUp({ ...JAN, requestId })).acceptance, null)
+      let people = await roster.listPeople()
+      assert.deepEqual(await accept({ ...JAN, requestId }), { kind: 'erased' })
+      assert.deepEqual(await roster.listPeople(), people)
+      let { earlier } = await enrolments.lookUp({ ...JAN, requestId })
+      assert.deepEqual(earlier, { kind: 'erased' })
     }))
 })

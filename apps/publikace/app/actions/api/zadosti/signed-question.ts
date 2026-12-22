@@ -23,8 +23,8 @@ function refuse(status: number, error: string): Response {
 
 /**
  * Answers one of Žádosti's signed questions: 404 without a caller, so the path does not exist until
- * the secret is set; otherwise a refusal, or what `answer` says. A refusal with a 4xx promises that
- * nothing was written.
+ * the secret is set; otherwise a refusal, or what `answer` says. A refused call wrote nothing; whether
+ * an earlier one did, a refusal does not say.
  *
  * @param options.parse The signed payload as the question, `null` when it is none.
  * @param options.answer The body of the answer, and what the log says of it, never whom it is about.

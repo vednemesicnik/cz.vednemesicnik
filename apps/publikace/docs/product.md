@@ -257,8 +257,8 @@ again.
 - **An enrolment accepted in Žádosti lands on the roster.** The editors-in-chief decide it there and
   say whether it is somebody new, somebody who comes back or somebody in the newsroom already, and with
   which roles; Publikace writes it and nobody confirms it a second time. The person gets the roles and
-  the address they do not have, and nothing is taken from them. Accepted twice by mistake, it is written
-  once.
+  the address they do not have, unless a namesake has that address already, and nothing is taken from
+  them. Accepted twice by mistake, it is written once.
 - **One address is one proposal.** Two people who send from one address are one card with both names.
   Once somebody in the newsroom has the address it proposes nobody, so the second is added by hand
   (`16p` says so).

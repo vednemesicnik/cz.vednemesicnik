@@ -24,9 +24,9 @@ export function acceptEnrolment({
       async answer({ acceptedBy, ...enrolment }, at) {
         let body: AcceptAnswer = await enrolments.accept({ ...enrolment, at, by: acceptedBy })
         let outcome =
-          body.kind === 'changed'
-            ? 'the roster changed'
-            : `${body.acceptance.outcome}${body.isRepeated ? ', repeated' : ''}`
+          body.kind === 'accepted'
+            ? `${body.acceptance.outcome}${body.isRepeated ? ', repeated' : ''}`
+            : body.kind
         return { body, outcome: `accept: ${outcome}` }
       },
       parse: parseAcceptQuestion,

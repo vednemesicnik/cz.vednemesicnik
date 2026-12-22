@@ -67,24 +67,81 @@ describe('the enrolments of Žádosti (POST /api/v1/zadosti/enrolment/…)', () 
     }
   })
 
-  it('refuse another app’s secret, a body too large and a question that is none', () =>
+  it('refuse another app’s secret and a body too large', () =>
     withRoster(async (app) => {
       let question = { ...JAN, requestId: newRowId() }
       for (let call of ['lookup', 'accept'] as const) {
         assert.equal((await ask(app, call, question, WEB_SECRET)).status, 401)
         assert.equal((await post(app, call, 'x'.repeat(ENROLMENT_BODY_LIMIT + 1))).status, 413)
-        assert.equal((await ask(app, call, { ...question, requestId: '12' })).status, 400)
-        assert.equal((await ask(app, call, { ...question, email: 'jan' })).status, 400)
-        assert.equal((await ask(app, call, { ...question, name: ' ' })).status, 400)
-        assert.equal((await ask(app, call, { ...question, name: 'a'.repeat(101) })).status, 400)
-        assert.equal((await ask(app, call, [])).status, 400)
+      }
+    }))
+
+  it('refuse a question with any field out of shape, and write nothing', () =>
+    withRoster(async (app) => {
+      let { roles } = await lookUp(app)
+      let roster = createRosterStore(app.database)
+      let people = await roster.listPeople()
+      let enrolment = { ...JAN, requestId: newRowId() }
+      let acceptance = {
+        ...enrolment,
+        acceptedBy: HANA,
+        personId: null,
+        roleIds: [roles[1]!.id],
+        seenPersonIds: [],
+      }
+      let wrongApplicants = [
+        { requestId: '12' },
+        { email: 'jan' },
+        { name: ' ' },
+        { name: 'a'.repeat(101) },
+      ]
+      let wrongDecisions = [
+        { acceptedBy: undefined },
+        { acceptedBy: { email: 'hana', name: null } },
+        { acceptedBy: { email: HANA.email } },
+        { personId: undefined },
+        { personId: '12' },
+        { roleIds: 'all' },
+        { roleIds: ['12'] },
+        { seenPersonIds: [12] },
+      ]
+      for (let wrong of wrongApplicants) {
+        assert.equal((await ask(app, 'lookup', { ...enrolment, ...wrong })).status, 400)
+      }
+      for (let wrong of [...wrongApplicants, ...wrongDecisions]) {
+        assert.equal((await ask(app, 'accept', { ...acceptance, ...wrong })).status, 400)
+      }
+      assert.equal((await ask(app, 'accept', [])).status, 400)
+      assert.deepEqual(await roster.listPeople(), people)
+      assert.equal((await ask(app, 'accept', acceptance)).status, 200)
+    }))
+
+  it('log what came of a call, never whom it was about', (testContext) =>
+    withRoster(async (app) => {
+      let lines: string[] = []
+      testContext.mock.method(console, 'log', (line: unknown) => {
+        lines.push(String(line))
+      })
+      let requestId = newRowId()
+      let { roles } = await lookUp(app, JAN, requestId)
+      let decision = { personId: null, roleIds: [roles[1]!.id], seenPersonIds: [] }
+      await ask(app, 'accept', { ...JAN, ...decision, acceptedBy: HANA, requestId })
+      await ask(app, 'accept', { ...JAN, acceptedBy: HANA, requestId })
+      let own = lines.filter((line) => line.startsWith('[zadosti]'))
+      assert.deepEqual(own, [
+        '[zadosti] lookup: 0 match, not written',
+        '[zadosti] accept: new',
+        '[zadosti] refused: invalid_request',
+      ])
+      for (let part of ['Kovář', 'jan.kovar', 'Šimková', 'hana.simkova', requestId]) {
+        assert.equal(lines.join('\n').includes(part), false)
       }
     }))
 
   it('tell the roles and only those who have the name or the address', () =>
     withRoster(async (app) => {
       let answer = await lookUp(app, { email: 'Alzbeta.Cerna@external.test', name: 'Jakub Novák' })
-      assert.equal(answer.accepted, null)
+      assert.equal(answer.earlier, null)
       assert.deepEqual(answer.roles[0]?.name, 'Šéfredaktorka/šéfredaktor')
       let [alzbeta, jakub, ...others] = answer.people
       assert.deepEqual(others, [])
@@ -123,7 +180,10 @@ describe('the enrolments of Žádosti (POST /api/v1/zadosti/enrolment/…)', () 
       let acceptance = { name: JAN.name, outcome: 'new', roles: [roles[1]!.name] }
       assert.deepEqual(await accept(), { acceptance, isRepeated: false, kind: 'accepted' })
       assert.deepEqual(await accept(), { acceptance, isRepeated: true, kind: 'accepted' })
-      assert.deepEqual((await lookUp(app, JAN, requestId)).accepted, acceptance)
+      assert.deepEqual((await lookUp(app, JAN, requestId)).earlier, {
+        acceptance,
+        kind: 'accepted',
+      })
       let jan = (await createRosterStore(app.database).listPeople()).filter(
         ({ name }) => name === JAN.name,
       )

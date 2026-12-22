@@ -517,7 +517,7 @@ export const rosterEnrolments = table({
   columns: {
     id: column.text(),
     request_id: column.text(),
-    person_id: column.text(),
+    person_id: column.text().nullable(),
     outcome: column.enum(['new', 'returned', 'member'] as const),
     accepted_at: column.text(),
   },

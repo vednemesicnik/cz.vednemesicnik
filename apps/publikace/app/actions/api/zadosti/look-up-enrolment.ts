@@ -1,6 +1,6 @@
 import { createAction } from 'remix/router'
 
-import type { Acceptance, EnrolmentStore } from '../../../data/enrolments.server.ts'
+import type { EarlierWrite, EnrolmentStore } from '../../../data/enrolments.server.ts'
 import type { EnrolmentMatch } from '../../../domain/enrolment.ts'
 import { routes } from '../../../routes.ts'
 import { parseLookupQuestion } from './enrolment-question.ts'
@@ -9,7 +9,7 @@ import { answerZadosti, type ZadostiCall } from './signed-question.ts'
 /** What Žádosti is told before an editor-in-chief decides about an enrolment. */
 export type LookupAnswer = {
   /** What the enrolment wrote to the roster, `null` while it wrote nothing. */
-  accepted: Acceptance | null
+  earlier: EarlierWrite | null
   /** Only those who have the applicant's name or address, the strongest match first. */
   people: {
     emails: string[]
@@ -40,9 +40,9 @@ export function lookUpEnrolment({
   return createAction(routes.api.zadosti.lookUp, ({ request }) =>
     answerZadosti(request, call, {
       async answer(enrolment) {
-        let { acceptance, candidates, roles } = await enrolments.lookUp(enrolment)
+        let { candidates, earlier, roles } = await enrolments.lookUp(enrolment)
         let body: LookupAnswer = {
-          accepted: acceptance,
+          earlier,
           people: candidates.map(({ match, person }) => ({
             emails: person.emails,
             id: person.id,
@@ -55,7 +55,7 @@ export function lookUpEnrolment({
           })),
           roles: roles.map(({ id, name }) => ({ id, name })),
         }
-        let state = acceptance === null ? 'not accepted' : 'accepted before'
+        let state = earlier === null ? 'not written' : `${earlier.kind} before`
         return { body, outcome: `lookup: ${candidates.length} match, ${state}` }
       },
       parse: parseLookupQuestion,

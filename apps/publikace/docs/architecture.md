@@ -287,7 +287,8 @@ brings the roles nobody can be added, so nobody is proposed.
 **An enrolment accepted in Žádosti is written once.** `roster_enrolments` keeps the enrolment's ID in
 Žádosti with the person it reached, how it reached them (`new`, `returned`, `member`) and the roles
 chosen then, so the same acceptance sent again after a lost answer writes nothing and is answered by
-what the first one wrote. The row goes with the person.
+what the first one wrote, with the name the person has by then. When the person is erased the row stays
+without them, so the acceptance sent again does not bring them back.
 
 ```mermaid
 erDiagram
@@ -319,7 +320,7 @@ erDiagram
   ROSTER_ENROLMENT {
     text id PK
     text request_id "the enrolment's ID in Žádosti, unique"
-    text person_id
+    text person_id "null once the person is erased"
     text outcome "new, returned or member"
     instant accepted_at
   }
@@ -564,18 +565,22 @@ without the secret both paths answer 404.
 
 - `lookup` takes `requestId`, `name` and `email` and answers the roles in the web's order, `people`,
   only those who have the name or the address, with what matches (`both`, `email`, `name`), their state,
-  days, roles and addresses, and `accepted`, what this enrolment wrote before, or `null`. A name is the
-  same whatever its case, diacritics and spaces.
+  days, roles and addresses, and `earlier`, what this enrolment wrote before (`accepted`, or `erased`
+  when the person was erased since), or `null`. A name is the same whatever its case, diacritics and
+  spaces.
 - `accept` takes those three with the person chosen (`personId`, `null` for a new one), whom the editor
   chose among (`seenPersonIds`), the roles (`roleIds`) and who accepted (`acceptedBy`, whom
   _Poslední změna_ names). A new person joins the newsroom that day; one outside it comes back with the
-  day they first joined; anybody chosen gets the roles and the address they do not have. It answers
-  `accepted` with the name on the roster, the outcome and the roles, or `changed` with nothing
-  written: somebody else matches by now, a role is gone, the person would be left without a role, or a
-  new one would have the name and the address of somebody there.
-- Any 4xx answer means that nothing was written. No answer or a 5xx leaves the caller not knowing, and
-  either call then tells: both go through the one queue of the writes, so neither overtakes an
-  acceptance on its way.
+  day they first joined; anybody chosen gets the roles and the address they do not have, an address only when no
+  namesake of theirs has it. It answers `accepted` with the name on the roster, the outcome and the
+  roles; `erased` when an earlier call wrote it and the person was erased since; or `changed` with
+  nothing written: somebody else matches by now, a role is gone, the person would be left without a
+  role, or a new one would have the name and the address of somebody there. The last two a caller
+  rules out before it sends.
+- A 4xx answer means that this call wrote nothing. It says nothing of an earlier one whose answer was
+  lost: only a 200 of either call settles that. Both go through the one queue of the writes, so
+  neither overtakes an acceptance Publikace has received; one still on its way there can come after a
+  lookup, for the five minutes its envelope is valid.
 
 ## Configuration
 

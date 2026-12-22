@@ -4,11 +4,12 @@
 --
 -- `request_id` is the enrolment's ID in Žádosti, which says nothing of the person. `outcome` is
 -- whether the person was `new` on the roster, `returned` to the newsroom or was a `member` already.
--- The row goes with the person.
+-- The row stays without the person once they are erased from the roster, so that the enrolment sent
+-- again does not bring them back.
 CREATE TABLE roster_enrolments (
   id TEXT PRIMARY KEY NOT NULL,
   request_id TEXT NOT NULL UNIQUE,
-  person_id TEXT NOT NULL REFERENCES roster_people (id) ON DELETE CASCADE,
+  person_id TEXT REFERENCES roster_people (id) ON DELETE SET NULL,
   outcome TEXT NOT NULL CHECK (outcome IN ('new', 'returned', 'member')),
   accepted_at TEXT NOT NULL
 ) STRICT;

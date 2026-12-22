@@ -4,7 +4,7 @@ import { oneAtATime } from '@vednemesicnik/server-kit/database.server.ts'
 import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 
 import { type Applicant, type EnrolmentCandidate, findCandidates } from '../domain/enrolment.ts'
-import { isSame, type RosterPerson, type RosterRole } from '../domain/roster.ts'
+import type { RosterPerson, RosterRole } from '../domain/roster.ts'
 import { day } from '../domain/suggestion-rule.ts'
 import { stamp } from '../domain/time.ts'
 import {
@@ -27,15 +27,20 @@ import {
 
 /** What an acceptance wrote: whom it reached, how, and the roles chosen then. */
 export type Acceptance = {
-  /** The person's name on the roster, which need not be the applicant's. */
+  /** The person's name on the roster now, which need not be the applicant's. */
   name: string
   outcome: RosterEnrolmentsRow['outcome']
   roles: string[]
 }
 
+/** What the enrolment wrote before; `erased` when the person was erased from the roster since. */
+export type EarlierWrite = { acceptance: Acceptance; kind: 'accepted' } | { kind: 'erased' }
+
 export type AcceptOutcome =
   /** `isRepeated` when an earlier call wrote it, whatever this one chose. */
   | { acceptance: Acceptance; isRepeated: boolean; kind: 'accepted' }
+  /** An earlier call wrote it, the person was erased since, and this one brought nobody back. */
+  | { kind: 'erased' }
   /** The roster is not as the editor saw it, and nothing was written. */
   | { kind: 'changed' }
 
@@ -56,28 +61,32 @@ export type EnrolmentStore = {
   ): Promise<AcceptOutcome>
   /** The roles, whom the applicant may already be, and what the enrolment wrote if it was accepted. */
   lookUp(enrolment: Enrolment): Promise<{
-    acceptance: Acceptance | null
     candidates: EnrolmentCandidate[]
+    earlier: EarlierWrite | null
     roles: RosterRole[]
   }>
 }
 
-async function findAcceptance(
+async function findEarlier(
   transaction: Database,
   requestId: string,
   roles: readonly RosterRole[],
-): Promise<Acceptance | null> {
+): Promise<EarlierWrite | null> {
   let enrolment = await transaction.findOne(rosterEnrolments, { where: { request_id: requestId } })
   if (enrolment === null) return null
+  if (enrolment.person_id === null) return { kind: 'erased' }
   let person = await transaction.find(rosterPeople, enrolment.person_id)
   let chosen = await transaction.findMany(rosterEnrolmentRoles, {
     where: { enrolment_id: enrolment.id },
   })
   let chosenIds = new Set(chosen.map((row) => row.role_id))
   return {
-    name: person!.name,
-    outcome: enrolment.outcome,
-    roles: roles.filter(({ id }) => chosenIds.has(id)).map(({ name }) => name),
+    acceptance: {
+      name: person!.name,
+      outcome: enrolment.outcome,
+      roles: roles.filter(({ id }) => chosenIds.has(id)).map(({ name }) => name),
+    },
+    kind: 'accepted',
   }
 }
 
@@ -106,8 +115,8 @@ async function extendPerson(
     await transaction.create(rosterPersonRoles, { person_id: person.id, role_id: roleId })
   }
   /* The roster keeps one name with one address once, so an address a namesake has stays theirs. */
-  let isNamesakes = people.some(
-    (other) => other.id !== person.id && isSame(other, { emails: [email], name: person.name }),
+  let isNamesakes = findCandidates(people, { email, name: person.name }).some(
+    (other) => other.match === 'both' && other.person.id !== person.id,
   )
   let isEmailAdded = !isNamesakes && (await addEmail(transaction, { email, personId: person.id }))
 
@@ -131,8 +140,9 @@ export function createEnrolmentStore(database: Database): EnrolmentStore {
     accept({ at, by, email, name, personId, requestId, roleIds, seenPersonIds }) {
       return write(async (transaction) => {
         let roles = (await readRoles(transaction)).map(toRole)
-        let earlier = await findAcceptance(transaction, requestId, roles)
-        if (earlier !== null) return { acceptance: earlier, isRepeated: true, kind: 'accepted' }
+        let earlier = await findEarlier(transaction, requestId, roles)
+        if (earlier?.kind === 'erased') return earlier
+        if (earlier !== null) return { ...earlier, isRepeated: true }
 
         let people = await readPeople(transaction)
         let candidates = findCandidates(people, { email, name })
@@ -175,8 +185,15 @@ export function createEnrolmentStore(database: Database): EnrolmentStore {
         for (let roleId of roleIds) {
           await transaction.create(rosterEnrolmentRoles, { enrolment_id: id, role_id: roleId })
         }
-        let acceptance = await findAcceptance(transaction, requestId, roles)
-        return { acceptance: acceptance!, isRepeated: false, kind: 'accepted' }
+        return {
+          acceptance: {
+            name: chosen?.name ?? name,
+            outcome,
+            roles: roles.filter((role) => roleIds.includes(role.id)).map((role) => role.name),
+          },
+          isRepeated: false,
+          kind: 'accepted',
+        }
       })
     },
 
@@ -186,8 +203,8 @@ export function createEnrolmentStore(database: Database): EnrolmentStore {
       return write(async (transaction) => {
         let roles = (await readRoles(transaction)).map(toRole)
         return {
-          acceptance: await findAcceptance(transaction, requestId, roles),
           candidates: findCandidates(await readPeople(transaction), { email, name }),
+          earlier: await findEarlier(transaction, requestId, roles),
           roles,
         }
       })

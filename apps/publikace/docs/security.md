@@ -152,7 +152,7 @@ and it is why a link is never put where it would be read by more people than it 
 
 The `csrf` middleware checks `Origin` against `APP_ORIGIN` and a token kept in the session. For
 `/l/…` and `/api/…`, `skipWithoutSession()` removes the session, the sign-in and CSRF together. A
-page there is protected by its key, by the job's token, or by the signed envelope of Portál or the web, instead. A page under `/l/` or `/api/`
+page there is protected by its key, by the job's token, or by the signed envelope of Portál, the web or Žádosti, instead. A page under `/l/` or `/api/`
 that needs a session belongs behind a guard instead.
 
 ### The API
@@ -168,7 +168,7 @@ that needs a session belongs behind a guard instead.
 - **A job claims before it acts and reports with the run's key.** What a claim returns is leased
   for 10 minutes. A report for an unknown or closed run gets 409. A sent clause is never turned
   back into a failed one.
-- **Portál and the web call without a token.** `/api/v1/portal/waiting` is proved by an envelope:
+- **Portál, the web and Žádosti call without a token.** `/api/v1/portal/waiting` is proved by an envelope:
   HMAC-SHA256 under `SOURCE_SECRET_PORTAL` over the timestamp and the payload, refused more than
   five minutes off, and a body over 4 KiB is refused unread, a form's included: the form parser
   never runs on `/api/`, nor on `/%61pi/`, which the router reads as the same path. Without the secret the path answers 404. It answers counts, times and links only, never a title, a name or a reply, and the log
@@ -289,7 +289,8 @@ addresses held back as proposals after their twelve months, and a person taken o
    the name is this person's or the address one of theirs. An account with another name and address
    than the roster has is not recognised. `roster_removals` keeps only the ID the record had and when it went, so
    that an erasure can be told from a row lost by accident. What an enrolment accepted in Žádosti wrote
-   (`roster_enrolments`) goes with the person. An address of theirs that stands at
+   (`roster_enrolments`) stays without the person, only the enrolment's ID, the time, the outcome and
+   the roles, so that the acceptance sent again does not bring them back. An address of theirs that stands at
    an article or artworks of the last twelve months is marked in `roster_dismissals`, or the app
    would propose the erased person at once. So is another address that such a contribution carries
    under the same name, whatever the case and the diacritics, unless somebody else on the roster has
