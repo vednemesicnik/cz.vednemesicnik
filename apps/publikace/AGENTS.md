@@ -60,7 +60,8 @@ e-mails the Mailer confirmed, which _Připomínky ke článkům_ in `/settings/j
 the job itself, which reads each Doc's new comments, replies and suggestions and mails each author
 one digest (cz.vednemesicnik.publikace#186); and the newsroom's roster at `/newsroom`, which the
 editors-in-chief keep and an administrator fills from the sheet's two lists (#1652), and which
-proposes whoever sent an article or artworks and is not on it (#1590).
+proposes whoever sent an article or artworks and is not on it (#1590), or is outside the newsroom
+and sent something after they left (#1680).
 The app runs on `publikace.vednemesicnik.cz`, and the background jobs still read the sheets,
 except the artwork reply check, the article approvals, the print folder, the comment digest and the proofreaders' digest, which go
 through the app's API and whose runs

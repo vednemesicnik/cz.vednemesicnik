@@ -1,6 +1,7 @@
 # 0184. A proposal for the roster is worked out, and only its dismissal is kept
 
 - Date: 2026-12-22
+- Later: 0186
 - Issues: #1590, #1588
 
 ## Context

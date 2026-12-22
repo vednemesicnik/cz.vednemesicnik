@@ -268,12 +268,17 @@ the app the note is read from the database, by the print folder's claim, never f
 form looks an author up in it. The two meet when the proposals are read (`16l`) and when somebody is
 erased from the roster (`16i`).
 
-**A proposal is worked out, never stored.** `app/domain/suggestions.ts` takes the authors and the
+**A proposal is worked out, never stored.** `app/domain/suggestion-rule.ts` takes the authors and the
 providers of the last twelve months, of articles and batches that were created and neither removed
-nor discarded, leaves out every address the roster has and every dismissed one, and groups the rest
-by address. A corrected author, a removed article, an import or an erasure therefore changes the
-proposals by itself. Only a dismissal is a row, `roster_dismissals`, with the address, the kind of
-contribution and the time, and no name. A proposal's path carries the ID of its last contribution,
+nor discarded, and keeps a contribution that came after the roster's last word about its sender. An
+address somebody in the newsroom has keeps none; one that only people outside it have keeps those from
+after the last known day any of them left. The list and the panel's count both go through that one
+function, and `app/domain/suggestions.ts` groups what it keeps by address. A corrected author, a removed
+article, an import, a departure or an erasure therefore changes the proposals by itself. Only what holds
+a proposal back is a row, `roster_dismissals`, with the address, the kind of contribution and the time,
+and no name. Its `reason` says for how long: an editor's dismissal holds against everything of that kind
+for twelve months, an erasure's mark only against what was sent before it. An address can have both, so
+undoing a dismissal leaves the mark. A proposal's path carries the ID of its last contribution,
 never the address, and each decision posts the address it was made about and checks in its own
 transaction that it is still proposed, so two editors never add one person twice. Until the import
 brings the roles nobody can be added, so nobody is proposed.
@@ -309,9 +314,10 @@ erDiagram
   }
   ROSTER_DISMISSAL {
     text id PK
-    text email "one row for each kind"
+    text email "one row for each kind and reason"
     text contribution "article or artworks"
-    instant dismissed_at "holds for twelve months"
+    text reason "dismissal or erasure"
+    instant dismissed_at "an erasure holds only for what came before"
   }
 ```
 

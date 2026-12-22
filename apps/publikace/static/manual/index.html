@@ -586,17 +586,26 @@
                 loading="lazy"
                 src="/manual/img/redakce-navrhy.webp"
                 width="2560"
-                height="2360"
-                alt="Na stránce Redakce je vybraný filtr Návrhy. Každá karta ukazuje jméno, adresu a příspěvky a má tlačítka Přidat nového člověka, Přidat e-mail někomu ze soupisky a Vyřadit návrh. U návrhu, jehož jméno už v soupisce je, stojí přidání e-mailu první."
+                height="2184"
+                alt="Na stránce Redakce je vybraný filtr Návrhy. Na každé kartě je jméno, e-mailová adresa a přehled příspěvků. U lidí mimo redakci jsou navíc údaje o odchodu a rolích a jako první tlačítko Vrátit do redakce. Na všech kartách jsou tlačítka Přidat nového člověka…, Přidat e-mail někomu ze soupisky… a Vyřadit návrh."
             /></a>
           </figure>
           <p>
             Pod filtrem <span class="ui">Návrhy</span> najdete e-mailové adresy, které
-            v&nbsp;soupisce zatím nikdo nemá. Publikace je přebírá z&nbsp;údajů o&nbsp;autorech
-            článků a&nbsp;poskytovatelích obrazových děl za posledních 12&nbsp;měsíců. Samotný návrh
-            se na webu nezobrazí a&nbsp;nikomu o&nbsp;něm nepřijde zpráva.
+            v&nbsp;soupisce nemá nikdo z&nbsp;lidí v&nbsp;redakci. Publikace je přebírá z&nbsp;údajů
+            o&nbsp;autorech článků a&nbsp;poskytovatelích obrazových děl za posledních
+            12&nbsp;měsíců. Pokud adresu v&nbsp;soupisce nikdo nemá, může Publikace navrhnout nového
+            člověka. Pokud ji má jen někdo mimo redakci, může navrhnout návrat. Počítají se přitom
+            jen příspěvky z&nbsp;doby po dni odchodu. Když den odchodu v&nbsp;soupisce chybí,
+            počítají se příspěvky za celých 12&nbsp;měsíců. Samotný návrh se na webu nezobrazí
+            a&nbsp;nikomu o&nbsp;něm nepřijde zpráva.
           </p>
           <ul>
+            <li>
+              <span class="ui">Vrátit do redakce</span> vrátí člověka hned i&nbsp;s&nbsp;rolemi,
+              které měl. Když má stejnou adresu víc lidí mimo redakci, nejdřív vyberete, koho chcete
+              vrátit. Pokud má vybraný člověk roli, jeho jméno se do hodiny zobrazí na webu.
+            </li>
             <li>
               <span class="ui">Přidat nového člověka…</span> otevře vyplněný formulář. U&nbsp;článku
               je předem vybraná role Redaktorka/redaktor. U&nbsp;samotných obrazových děl vyberte
@@ -605,7 +614,9 @@
             </li>
             <li>
               <span class="ui">Přidat e-mail někomu ze soupisky…</span> použijte, když už člověk
-              v&nbsp;soupisce je. Vyberte, komu adresa patří. Role ani stav se nezmění.
+              v&nbsp;soupisce je s&nbsp;jinou adresou. Vyberte, komu adresa patří. Role ani stav se
+              nezmění. Pokud je člověk mimo redakci a&nbsp;příspěvek přišel po dni odchodu, na kartě
+              se nově nabídne i&nbsp;<span class="ui">Vrátit do redakce</span>.
             </li>
             <li>
               <span class="ui">Vyřadit návrh</span> použijte, když adresu do soupisky přidat
@@ -628,6 +639,11 @@
             kdy stav změníte. Při návratu se toto datum smaže. Datum
             <span class="ui">V&nbsp;redakci od</span> zůstane stejné.
           </p>
+          <p>
+            Pokud je po dni odchodu jeho e-mailová adresa znovu uvedená u&nbsp;článku nebo
+            obrazového díla, můžete pod filtrem <span class="ui">Návrhy</span> najít tlačítko
+            <span class="ui">Vrátit do redakce</span>.
+          </p>
 
           <h4>Když někdo požádá o&nbsp;výmaz svých údajů</h4>
           <p>
@@ -640,7 +656,15 @@
           <p>
             Pokud byla adresa v&nbsp;posledních 12&nbsp;měsících uvedená u&nbsp;autora článku nebo
             poskytovatele obrazových děl, Publikace si ji ponechá ještě 12&nbsp;měsíců od výmazu ze
-            soupisky. Po tuto dobu z&nbsp;ní nevznikne nový návrh.
+            soupisky. Totéž platí pro další adresy uvedené u&nbsp;stejného jména, pokud toto jméno
+            nemá v&nbsp;soupisce ještě někdo jiný. Z&nbsp;těchto adres tak nevznikne návrh kvůli
+            příspěvku z&nbsp;doby před výmazem. Podle nového příspěvku může Publikace navrhnout
+            člověka jako nového.
+          </p>
+          <p>
+            Pokud se přesto objeví návrh kvůli staršímu příspěvku, vyřaďte ho ručně. Může se to
+            stát, když u&nbsp;příspěvku byla jiná adresa než v&nbsp;soupisce a&nbsp;zároveň se
+            lišilo i&nbsp;jméno nebo stejné jméno má v&nbsp;soupisce ještě někdo jiný.
           </p>
 
           <h4>Převod z&nbsp;tabulky redakce</h4>
