@@ -168,7 +168,7 @@ presses through the island `DialogDismiss` the dialog draws first in its backdro
 `data-tone`), `Badge` (`data-tone`, `outline` for a property such as _Sdílený_), `CopyButton` (`data-copy-button`, `data-code`, a cell's `data-off`),
 `RequiredLegend` and the field: `Field` (`data-field`) with its parts `FieldLabel`
 (`data-field-label`), `FieldInput` and `FieldTextarea` (`data-invalid`, `data-locked`, the
-input's `data-code`), its hint and its error, `FieldError` with the design system's icon
+input's `data-code`; the lock is `public/field-lock.ts`, which a redraw during a wait keeps), its hint and its error, `FieldError` with the design system's icon
 (`data-field-hint`, `data-field-error`, `data-replaced-by-no-answer`) and its marks
 (`data-field-required`, `data-field-optional`),
 `SharedHint` for one hint under two fields (`data-shared-hint`),

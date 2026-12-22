@@ -1,9 +1,10 @@
 import * as assert from 'remix/assert'
+import type { Handle } from 'remix/component'
 import { renderToString } from 'remix/component/server'
 import { describe, it } from 'remix/test'
 
 import { Field } from '../field/component.tsx'
-import { FieldInput } from './component.tsx'
+import { FieldInput, type FieldInputProps } from './component.tsx'
 
 describe('FieldInput', () => {
   it('draws a text input with its own style and the field’s id', async () => {
@@ -44,7 +45,7 @@ describe('FieldInput', () => {
         <FieldInput isLocked name="answer" />
       </Field>,
     )
-    assert.match(html, /data-locked="" id="answer" readonly/)
+    assert.match(html, /data-locked="" readonly id="answer"/)
     assert.match(html, /<style data-rmx-style[^>]*>[^<]*&\[data-locked\][^<]*cursor: not-allowed/)
   })
 
@@ -59,5 +60,13 @@ describe('FieldInput', () => {
       html,
       /<style data-rmx-style[^>]*>[^<]*&\[data-code\][^<]*font-family: ui-monospace/,
     )
+  })
+
+  it('names no lock it does not hold, so a redraw keeps the one its form’s wait put there', () => {
+    let field = { controlId: 'answer', isInvalid: false, isRequired: false }
+    let handle = { context: { get: () => field }, props: { name: 'answer' } }
+    let { props } = FieldInput(handle as unknown as Handle<FieldInputProps>)()
+    assert.equal('data-locked' in props, false)
+    assert.equal('readOnly' in props, false)
   })
 })

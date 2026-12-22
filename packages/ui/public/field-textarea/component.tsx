@@ -1,6 +1,7 @@
 import type { Handle, Props } from 'remix/component'
 
 import { textareaStyle } from '../field-control-style.ts'
+import { fieldLock } from '../field-lock.ts'
 import { Field } from '../field/component.tsx'
 
 export type FieldTextareaProps = Omit<
@@ -25,10 +26,9 @@ export function FieldTextarea(handle: Handle<FieldTextareaProps>) {
         aria-describedby={describedBy}
         aria-invalid={isInvalid ? 'true' : undefined}
         data-invalid={isInvalid ? '' : undefined}
-        data-locked={isLocked === true ? '' : undefined}
+        {...fieldLock(isLocked, readOnly)}
         id={controlId}
         mix={[textareaStyle, mix]}
-        readOnly={isLocked === true || readOnly}
         required={isRequired || required === true || undefined}
       />
     )
