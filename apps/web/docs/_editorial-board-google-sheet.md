@@ -1,14 +1,22 @@
 # The editorial board's Google Sheet
 
-A **private Google Sheet** takes the enrolments into the editorial board (redakce) and the yearly
-question whether people are still in it. The chief editors edit it directly, without a sign-in to
-the administration.
+A **private Google Sheet** keeps the yearly question whether people are still in the editorial board
+(redakce), and the enrolments that have not been decided in it yet. The chief editors edit it directly,
+without a sign-in to the administration.
+
+**A new enrolment goes to Žádosti, not here.** `/editorial-board/enrolment`, the address on the printed
+leaflet, redirects for good to `zadosti.vednemesicnik.cz/form/enrolment`, and the invitation under the
+articles and on `/editorial-board` links there. Whoever is accepted there is written to the newsroom's
+roster in Publikace, and never to this sheet
+([Žádosti's product document](../../zadosti/docs/product.md)). Only a confirmation link the web mailed
+before the redirect still adds a row to `Přihlášky`; it is valid for 72 hours. Its pages and the
+script's half go with #1690.
 
 **It does not decide what `/editorial-board` shows.** The page reads the web's own authors, which
 follow the newsroom's roster in Publikace
 ([_author-roles-and-permissions.md](_author-roles-and-permissions.md#the-newsrooms-roster)). Nothing
 carries a change from the sheet to the roster by itself, so the chief editors make it in Publikace
-too: they add whom they accept here, bring back who returns, add a new role, and mark whoever leaves as
+too: they add whom they accept on `Přihlášky`, bring back who returns, add a new role, and mark whoever leaves as
 outside the newsroom. An administrator may import the sheet's lists again instead, but that only adds
 people the roster does not have.
 

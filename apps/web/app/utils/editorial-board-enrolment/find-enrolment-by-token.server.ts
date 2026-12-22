@@ -1,3 +1,4 @@
+import type { EnrolRequest } from '@generated/editorial-board-membership/response'
 import * as Sentry from '@sentry/react-router'
 import { z } from 'zod'
 
@@ -5,7 +6,11 @@ import { ENROLMENT_VERIFICATION_TYPE } from '~/config/editorial-board-enrolment-
 import { prisma } from '~/utils/db.server'
 import { getContentHash } from '~/utils/hash.server'
 
-import type { EnrolmentPayload } from './create-enrolment-token.server'
+/** What the confirmation step sends to the sheet, besides the address in `target`. */
+type EnrolmentPayload = Pick<
+  EnrolRequest,
+  'formSubmittedAt' | 'interest' | 'name' | 'phone'
+>
 
 const payloadSchema = z.object({
   formSubmittedAt: z.string(),
