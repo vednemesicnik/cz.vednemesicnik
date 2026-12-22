@@ -1,6 +1,7 @@
 import type { Handle, Props } from 'remix/component'
 
 import { inputStyle } from '../field-control-style.ts'
+import { fieldLock } from '../field-lock.ts'
 import { Field } from '../field/component.tsx'
 
 export type FieldInputProps = Omit<
@@ -37,10 +38,9 @@ export function FieldInput(handle: Handle<FieldInputProps>) {
         aria-invalid={isInvalid ? 'true' : undefined}
         data-code={isCode === true ? '' : undefined}
         data-invalid={isInvalid ? '' : undefined}
-        data-locked={isLocked === true ? '' : undefined}
+        {...fieldLock(isLocked, readOnly)}
         id={controlId}
         mix={[inputStyle, mix]}
-        readOnly={isLocked === true || readOnly}
         required={isRequired || required === true || undefined}
         // No role is given, so any of these kinds is valid; the input's typing pairs a role with
         // one kind at a time and cannot take the union as it is.
