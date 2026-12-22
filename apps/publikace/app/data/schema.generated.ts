@@ -501,6 +501,30 @@ export const rosterEmails = table({
 
 export type RosterEmailsRow = TableRow<typeof rosterEmails>
 
+export const rosterEnrolmentRoles = table({
+  name: 'roster_enrolment_roles',
+  columns: {
+    enrolment_id: column.text(),
+    role_id: column.text(),
+  },
+  primaryKey: ['enrolment_id', 'role_id'],
+})
+
+export type RosterEnrolmentRolesRow = TableRow<typeof rosterEnrolmentRoles>
+
+export const rosterEnrolments = table({
+  name: 'roster_enrolments',
+  columns: {
+    id: column.text(),
+    request_id: column.text(),
+    person_id: column.text(),
+    outcome: column.enum(['new', 'returned', 'member'] as const),
+    accepted_at: column.text(),
+  },
+})
+
+export type RosterEnrolmentsRow = TableRow<typeof rosterEnrolments>
+
 export const rosterPeople = table({
   name: 'roster_people',
   columns: {

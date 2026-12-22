@@ -77,6 +77,21 @@ export async function insertDetails(
   }
 }
 
+/** Adds the address after those the person has; `false` when they have it already. */
+export async function addEmail(
+  transaction: Database,
+  { email, personId }: { email: string; personId: string },
+): Promise<boolean> {
+  let emails = await transaction.findMany(rosterEmails, { where: { person_id: personId } })
+  if (emails.some((one) => one.email === email)) return false
+  await transaction.create(rosterEmails, {
+    email,
+    person_id: personId,
+    position: Math.max(0, ...emails.map(({ position }) => position)) + 1,
+  })
+  return true
+}
+
 /**
  * Marks the person as in the newsroom, or as outside it since `today`, and says on what day they had
  * left before, for whoever takes the change back.

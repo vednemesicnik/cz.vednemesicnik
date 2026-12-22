@@ -23,6 +23,7 @@ import createArtworkRepliesController from './actions/api/artwork-replies/contro
 import createPortalWaitingController from './actions/api/portal/controller.ts'
 import createProofreadingDigestController from './actions/api/proofreading-digest/controller.ts'
 import createWebController from './actions/api/web/controller.ts'
+import createZadostiController from './actions/api/zadosti/controller.ts'
 import createArtworksController from './actions/links/artworks/controller.tsx'
 import createLinksController from './actions/links/controller.tsx'
 import createReviewController from './actions/review/controller.tsx'
@@ -51,6 +52,7 @@ import {
   scriptJobAccount,
   scriptTokenAudiences,
   webCallers,
+  zadostiCallers,
 } from './auth/environment.server.ts'
 import { firstSegments, outsideSegments } from '@vednemesicnik/server-kit/middleware/path-scope.ts'
 import type { GroupAnswers } from '@vednemesicnik/server-kit/sign-in/group-answers.server.ts'
@@ -76,6 +78,7 @@ import { createJobRunStore } from './data/job-runs.server.ts'
 import { createLinkStore } from './data/links.server.ts'
 import { createArticleCommentsStore } from './data/article-comments.server.ts'
 import { createPrintHandoffStore } from './data/print-handoff.server.ts'
+import { createEnrolmentStore } from './data/enrolments.server.ts'
 import { createRosterStore } from './data/roster.server.ts'
 import { createSuggestionStore } from './data/suggestions.server.ts'
 import { createProofreadersStore } from './data/proofreaders.server.ts'
@@ -629,6 +632,14 @@ export function createAppRouter(dependencies: AppDependencies) {
       callers: webCallers(dependencies.environment),
       now,
       roster: createRosterStore(dependencies.database),
+    }),
+  )
+  router.map(
+    routes.api.zadosti,
+    createZadostiController({
+      callers: zadostiCallers(dependencies.environment),
+      enrolments: createEnrolmentStore(dependencies.database),
+      now,
     }),
   )
   router.map(

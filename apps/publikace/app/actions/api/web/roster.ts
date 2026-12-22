@@ -7,7 +7,7 @@ import { createAction } from 'remix/router'
 
 import type { RosterStore } from '../../../data/roster.server.ts'
 import { routes } from '../../../routes.ts'
-import { countRecent } from './count-recent.ts'
+import { countRecent } from '../count-recent.ts'
 
 /** The largest body read; the signed question itself carries nothing. */
 export const ROSTER_BODY_LIMIT = 4096
