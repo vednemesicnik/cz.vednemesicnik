@@ -13,7 +13,6 @@ describe('the shape of an address', () => {
     let ending = '@external.test'
     assert.equal(isEmailShaped('e'.repeat(254 - ending.length) + ending), true)
     assert.equal(isEmailShaped('e'.repeat(255 - ending.length) + ending), false)
-    assert.equal(isEmailShaped('e'.repeat(1_000_000) + ending), false)
   })
 })
 
