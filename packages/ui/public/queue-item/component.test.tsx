@@ -50,7 +50,10 @@ function card(isSettled: boolean) {
 describe('QueueItem', () => {
   it('draws the card and its parts by data attributes, with no class of the design system', async () => {
     let html = await body(card(false))
-    assert.match(html, /<ol data-queue="" class="rmxc-[^"]+"><li id="reply-7" data-queue-item=""/)
+    assert.match(
+      html,
+      /<ol data-queue="" class="rmxc-[^"]+"><li data-rmx-key="reply-7" id="reply-7" data-queue-item=""/,
+    )
     assert.match(html, /<div data-queue-item-head="" class="rmxc-[^"]+"><div id="reply-7-about"/)
     assert.match(html, /<a href="\/issues\/VDM_2026_4" class="rmxc-[^"]+">Fotky z dne/)
     assert.match(html, /<blockquote id="reply-7-quote" data-clamped="" data-queue-item-quote=""/)

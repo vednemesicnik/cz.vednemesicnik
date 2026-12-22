@@ -17,7 +17,7 @@ describe('RadioRow', () => {
     )
     assert.match(
       html,
-      /<label data-radio-row="" class="rmxc-[^" ]+"><input checked name="date" value="3" type="radio" class="rmxc-[^" ]+" \/><span class="rmxc-[^" ]+">čtvrtek 3\. prosince<span data-radio-row-tag="" class="rmxc-[^" ]+">Nejvíc Můžu<\/span><span data-radio-row-detail="" class="rmxc-[^" ]+">4 Můžu<\/span><\/span><\/label>$/,
+      /<label data-radio-row="" data-rmx-key="3" class="rmxc-[^" ]+"><input checked name="date" value="3" type="radio" class="rmxc-[^" ]+" \/><span class="rmxc-[^" ]+">čtvrtek 3\. prosince<span data-radio-row-tag="" class="rmxc-[^" ]+">Nejvíc Můžu<\/span><span data-radio-row-detail="" class="rmxc-[^" ]+">4 Můžu<\/span><\/span><\/label>$/,
     )
     assert.doesNotMatch(html, /class="[^"]*vdm-/)
   })
