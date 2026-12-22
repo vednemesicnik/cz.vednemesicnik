@@ -95,16 +95,11 @@ export const routes = route({
   },
 
   /* The newsroom roster (`16a`). Every dialog stands at its own address over the list and keeps its
-     filter and search in the query; `/newsroom/new`, `/newsroom/import` and `/newsroom/roles` are
-     no person's. */
+     filter and search in the query; `/newsroom/new` and `/newsroom/roles` are no person's. */
   newsroom: {
     index: get('/newsroom'),
     new: get('/newsroom/new'),
     add: post('/newsroom/new'),
-    /* _Převod lidí z tabulky_ (`16j`), the administrators' alone; the result (`16k`) is the answer
-       of the `POST`, kept nowhere. */
-    askImport: get('/newsroom/import'),
-    import: post('/newsroom/import'),
     askEdit: get('/newsroom/:id/edit'),
     edit: post('/newsroom/:id/edit'),
     /* _Označit jako mimo redakci_ and _Vrátit do redakce_ at once, `?to=former|newsroom`, and the

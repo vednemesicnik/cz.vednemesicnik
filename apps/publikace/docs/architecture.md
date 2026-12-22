@@ -275,7 +275,7 @@ nor discarded, and keeps a contribution that came after the roster's last word a
 address somebody in the newsroom has keeps none; one that only people outside it have keeps those from
 after the last known day any of them left. The list and the panel's count both go through that one
 function, and `app/domain/suggestions.ts` groups what it keeps by address. A corrected author, a removed
-article, an import, a departure or an erasure therefore changes the proposals by itself. Only what holds
+article, a departure or an erasure therefore changes the proposals by itself. Only what holds
 a proposal back is a row, `roster_dismissals`, with the address, the kind of contribution and the time,
 and no name. Its `reason` says for how long: an editor's dismissal holds against everything of that kind
 for twelve months, an erasure's mark only against what was sent before it. An address can have both, so
@@ -350,8 +350,8 @@ erDiagram
   }
 ```
 
-The state is a column here and not a timestamp, because the import knows that somebody is outside
-the newsroom and not since when. An edit carries the `changed_at` its form was drawn with, and one
+The state is a column here and not a timestamp, because somebody may be outside the newsroom
+without anybody knowing since when. An edit carries the `changed_at` its form was drawn with, and one
 drawn before somebody else's change writes nothing (`16g`).
 
 The web keeps everybody on the roster as one of its authors, asks for them itself

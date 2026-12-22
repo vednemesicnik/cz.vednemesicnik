@@ -1,6 +1,7 @@
 # 0181. The newsroom roster lives in Publikace, and its import only adds
 
 - Date: 2026-12-21
+- Later: 0189
 - Issues: #1652, #1589, #1588
 
 ## Context

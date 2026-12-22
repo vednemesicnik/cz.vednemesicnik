@@ -26,7 +26,6 @@ import {
   emptyRoster,
   FILTER_LABELS,
   FILTERS,
-  IMPORT_PEOPLE_LABEL,
   ROSTER_LEAD,
   ROSTER_MENU_LABEL,
   ROSTER_TITLE,
@@ -310,11 +309,6 @@ export function NewsroomPage(handle: Handle<NewsroomPageProps>) {
                           href: routes.newsroom.roles.index.href(),
                           isSameTab: true,
                           label: MANAGE_ROLES_LABEL,
-                        },
-                        {
-                          href: routes.newsroom.askImport.href(),
-                          isSameTab: true,
-                          label: IMPORT_PEOPLE_LABEL,
                         },
                       ]}
                       label={ROSTER_MENU_LABEL}

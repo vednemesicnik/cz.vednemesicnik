@@ -8,7 +8,6 @@ import { askAssignSuggestionAction, assignSuggestionAction } from './assign-sugg
 import { askConfirmSuggestionAction, confirmSuggestionAction } from './confirm-suggestion.ts'
 import { dismissSuggestionAction } from './dismiss-suggestion.ts'
 import { askEditPersonAction, editPersonAction } from './edit-person.ts'
-import { askImportAction, importAction } from './import-people.tsx'
 import { askRemovePersonAction, removePersonAction } from './remove-person.ts'
 import { askReturnSuggestionAction, returnSuggestionAction } from './return-suggestion.ts'
 import { setStateAction } from './set-state.ts'
@@ -22,8 +21,6 @@ export default function createNewsroomController(signedInUntil: SignedInUntilCoo
       index: showListAction,
       new: newPersonAction,
       add: addPersonAction,
-      askImport: askImportAction,
-      import: importAction,
       askEdit: askEditPersonAction,
       edit: editPersonAction,
       setState: setStateAction,
