@@ -32,8 +32,9 @@ export type Screen = {
 const SCREEN = /<section\b[^>]*\bid="([^"]+)"[^>]*\bclass="sec[" ]/g
 const HEADING = /<span class="ht"[^>]*>([\s\S]*?)<\/span>/
 const KICKER = /<span class="kick"[^>]*>([\s\S]*?)<\/span>/
-const NOTE = /<([a-z]+)\b[^>]*\bclass="(dec|anno)[" ]/g
-const DECISION = /<(p|li)\b[^>]*>([\s\S]*?)<\/\1>/g
+const DECISION_BLOCK = /^<[a-z]+\b[^>]*\bclass="dec[" ]/
+const DECISION_BLOCK_OR_NOTE = /<([a-z]+)\b[^>]*\bclass="(?:dec|anno)[" ]/g
+const DECISION_OR_NOTE = /<(p\b|li\b|[a-z]+\b(?=[^>]*\bclass="anno[" ]))/g
 
 /** Index just past the tag that closes the element opened at `start`. */
 const elementEnd = (
@@ -50,6 +51,23 @@ const elementEnd = (
     if (depth === 0) return tags.lastIndex
   }
   return document.length
+}
+
+/**
+ * The outermost elements whose opening tag matches, in document order; one
+ * inside another is read with it. The pattern's first group is the tag's name.
+ */
+const elementsIn = (html: string, opening: RegExp): string[] => {
+  const elements: string[] = []
+  let readTo = 0
+
+  for (const match of html.matchAll(opening)) {
+    if (match.index < readTo) continue
+
+    readTo = elementEnd(html, match.index, match[1])
+    elements.push(html.slice(match.index, readTo))
+  }
+  return elements
 }
 
 /**
@@ -104,26 +122,13 @@ export const findScreen = (
  * @param screen - One of the screens {@link screensIn} returned.
  * @returns One string per paragraph or list item of a decision block and per note.
  */
-export const notesOf = (screen: Screen): string[] => {
-  const notes: string[] = []
-  let readTo = 0
-
-  for (const match of screen.html.matchAll(NOTE)) {
-    const [, tagName, kind] = match
-    // A note inside a decision block is already read with its paragraph.
-    if (match.index < readTo) continue
-
-    readTo = elementEnd(screen.html, match.index, tagName)
-    const html = screen.html.slice(match.index, readTo)
-    if (kind === 'anno') notes.push(textOf(html))
-    else {
-      for (const decision of html.matchAll(DECISION)) {
-        notes.push(textOf(decision[2]))
-      }
-    }
-  }
-  return notes.filter((note) => note !== '')
-}
+export const notesOf = (screen: Screen): string[] =>
+  elementsIn(screen.html, DECISION_BLOCK_OR_NOTE)
+    .flatMap((html) =>
+      DECISION_BLOCK.test(html) ? elementsIn(html, DECISION_OR_NOTE) : [html],
+    )
+    .map(textOf)
+    .filter((note) => note !== '')
 
 /**
  * Turns markup into reading text: blocks become lines, tags go, and the

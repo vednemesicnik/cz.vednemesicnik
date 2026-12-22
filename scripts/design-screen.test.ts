@@ -78,6 +78,14 @@ describe('design-screen', () => {
     ])
   })
 
+  test('reads a note that stands in a decision block beside its paragraphs', () => {
+    const [screen] = screensIn(
+      '<section id="22g" class="sec"><div class="dec"><p>Panel dole.</p><div><span class="anno">pod tlačítkem</span></div></div></section>',
+    )
+
+    expect(notesOf(screen)).toEqual(['Panel dole.', 'pod tlačítkem'])
+  })
+
   test('labels a screen without a heading by its kicker line', () => {
     const [screen] = screensIn(
       '<section id="7e" class="sec"><span class="kick">Vzory</span></section>',

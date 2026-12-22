@@ -51,10 +51,10 @@ What the system already defines is half the answer, and quoting it keeps the que
 re-litigated later.
 
 **Then look at how the other apps solve it.** Every app's design-project document
-(`apps/*/docs/*design-project.md`) names its canvas: search their saved pages for the same pattern (a `vdm-*` class, a component, the kind of value) and cut the screens
-that hit. Do the same in their code, `apps/*/app` and `packages/`. A pattern another app already
-drew or built, with the edge cases it met, goes into the brief as a fact, under _Co už design
-říká_ or _Dnes_. What to do with it is the designer's call, by its own rules.
+(`apps/*/docs/*design-project.md`) names its canvas: search their saved pages for the
+same pattern (a `vdm-*` class, a component, the kind of value) and cut the screens that hit. Do the
+same in their code, `apps/*/app` and `packages/`. A pattern another app already drew or built, with
+the edge cases it met, goes into the brief as a fact, under _Co už design říká_ or _Dnes_. What to do with it is the designer's call, by its own rules.
 
 Two rules about what comes back:
 
