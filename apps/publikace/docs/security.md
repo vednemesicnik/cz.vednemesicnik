@@ -274,11 +274,12 @@ addresses after their twelve months, and a person taken off the roster on their 
    addresses and roles at once, and empties the name and address of who changed a record last wherever
    the name is this person's or the address one of theirs. An account with another name and address
    than the roster has is not recognised. `roster_removals` keeps only the ID the record had and when it went, so
-   that an erasure can be told from a row lost by accident. An address of theirs that stands at an
-   article or artworks of the last twelve months is dismissed as a proposal (`roster_dismissals`), or
-   the app would propose the erased person at once; those rows, one for each kind of
-   contribution, are kept for twelve months, and the manual says so. The app cannot tell which other addresses are theirs, so then look under _Návrhy_ for the
-   same name and dismiss it. The database is opened with
+   that an erasure can be told from a row lost by accident. An address of theirs that stands at
+   an article or artworks of the last twelve months, and that nobody else on the roster has, is
+   dismissed as a proposal (`roster_dismissals`), or the app would propose the erased person at
+   once; those rows, one for each kind of contribution, are kept for twelve months, and the
+   manual says so. The app cannot tell which other addresses are theirs, so then look under
+   _Návrhy_ for the same name and dismiss it. The database is opened with
    `isErasingDeleted`, so the deleted rows are overwritten in its file, which is then written anew
    (`eraseDeletedRows`). When another process holds the file, a `[database]` line in the log says that
    copies SQLite moved between pages may stay until the daily sweep, or the app's next start, writes
