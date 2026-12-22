@@ -7,7 +7,8 @@
 
 An enrolment to the newsroom was a form on the web, confirmed by a link from an e-mail and written to
 the sheet's `Přihlášky` tab, where the chief editors accepted it (0060, 0065, 0066, 0068). Since the
-roster moved to Publikace (0181), an acceptance in the sheet no longer put anybody in the newsroom.
+web shows the newsroom from the roster in Publikace (0181, 0183, #1654), an acceptance in the sheet
+alone put nobody on _Redakce_.
 
 ## Outcome
 
