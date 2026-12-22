@@ -69,6 +69,11 @@ rozpojí.
   ne. V dialogu *Upravit profil* zkráceně *obrázek*. Ne *fotka*: nahrát jde jakýkoli obrázek,
   i kresba nebo logo (rozhodnuto 29. 10. 2026).
 - **redakce** — lidé, kteří časopis dělají (stránka *Redakce* na webu).
+- **soupiska redakce** — seznam lidí redakce, i těch, kdo v ní už nejsou. Vede ho šéfredakce
+  v **Publikaci**, samostatné aplikaci redakce, a web si ho sám přebírá. Člověk v ní je
+  *v redakci*, nebo *mimo redakci*. Ne „seznam členů“, ne „aktivní“ ani „bývalý“.
+- **role v redakci** — co člověk v redakci dělá, v obou rodech: *Redaktorka/redaktor*. Člověk jich
+  může mít víc i žádnou. Nesouvisí s *autorskou rolí*, která je oprávněním v administraci.
 - **spolek** — Vedneměsíčník, z. s., právnická osoba za časopisem. Spolek **nejsou studenti**:
   jsou to lidé, kteří studenty jsou nebo byli a studenty podporují. Časopis tvoří **nezávislá
   studentská redakce**, do obsahu spolek redakčně nezasahuje a předem ho nekontroluje.
@@ -253,6 +258,11 @@ Týká se to i veřejného webu (rozhodnuto, zatím nepostaveno):
   ukáže. `Mimo redakci` znamená, že člověk teď není součástí redakce: odešel, přestal
   přispívat nebo má pauzu. Třetí hodnota je `Vyřazení bez odpovědi`. Hodnoty netvrdí důvod. Prázdné
   `Poslední potvrzení` znamená bez záznamu potvrzení, ne že člověk nepotvrdil.
+- **Autoři ze soupisky redakce.** Web přebírá soupisku z Publikace každých 30 minut. Každý člověk
+  v ní má na webu autora, i když nic nenapsal a nemá účet. Jméno, stav a role v redakci určuje
+  soupiska a v administraci se nemění; bio, profilový obrázek a autorská role patří webu
+  a soupiska na ně nesahá. Takového autora nelze v administraci smazat, ani když u ničeho není
+  uveden. Autoři, které soupiska nezná, jsou hlavně hosté časopisu.
 - **Přihláška do redakce je odkázaná, přihláška do spolku skrytá.** Na konci každého článku
   a stránky *Redakce* stojí výzva *Přidejte se k redakci* s větou *Chcete s námi psát, fotit
   nebo se zapojit jinak?* a tlačítkem *Vyplnit přihlášku*; tutéž přihlášku otevírá QR kód
@@ -317,7 +327,7 @@ V obou:
 ## Co v otázce nikdy nebude
 
 Žádná skutečná data. Jména, e‑maily a tituly článků v příkladech jsou vymyšlené, e‑maily končí na
-`priklad.cz`. Výjimka jsou účty administrace: pozvat jde jen adresu `@vednemesicnik.cz`, takže
+`vednemesicnik.test` (redakce) nebo `external.test` (všichni ostatní). Výjimka jsou účty administrace: pozvat jde jen adresu `@vednemesicnik.cz`, takže
 ukázka účtu stojí na této doméně, s vymyšleným jménem. Skutečné jsou jen veřejné kontakty spolku,
 které web ukazuje nebo ukazovat bude: `podpora@`, `redakce@`, `dary@`, `udaje@` a `clenstvi@vednemesicnik.cz`. Jmenují
 schránky podle tématu, česky a bez diakritiky. Skutečná je i `oznameni@vednemesicnik.cz`:

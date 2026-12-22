@@ -249,10 +249,9 @@ export default function RouteComponent({
                 </AdminDetailItem>
               </AdminDetailList>
               <p className={styles.note}>
-                Jméno, stav a role v redakci jsou ze soupisky redakce. Mění je
-                šéfredakce v{' '}
-                <Link to={NEWSROOM_ROSTER_CONFIG.publikaceUrl}>Publikaci</Link>{' '}
-                a tady se změna projeví do hodiny.
+                Jméno, stav a role v redakci mění šéfredakce v{' '}
+                <Link to={NEWSROOM_ROSTER_CONFIG.publikaceUrl}>Publikaci</Link>.
+                Změny se tu projeví do hodiny.
               </p>
             </AdminDetailSection>
           )}

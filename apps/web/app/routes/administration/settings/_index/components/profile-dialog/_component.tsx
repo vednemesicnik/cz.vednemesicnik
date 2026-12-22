@@ -401,7 +401,7 @@ export const ProfileDialog = ({
               />
               <TextFieldHint>
                 {isNameLocked
-                  ? NEWSROOM_ROSTER_CONFIG.lockedNameHint
+                  ? NEWSROOM_ROSTER_CONFIG.ownLockedNameHint
                   : 'Zobrazuje se u článků na webu a v panelu administrace.'}
               </TextFieldHint>
             </TextField>

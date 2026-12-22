@@ -114,7 +114,7 @@ export default function RouteComponent({ loaderData }: Route.ComponentProps) {
   const summaryLines = getSavedFilterSummary({
     filters: [
       {
-        label: 'Redakce',
+        label: 'Soupiska redakce',
         valueLabels: getOptionLabels(NEWSROOM_OPTIONS, filters.newsroom),
       },
       {
@@ -172,7 +172,7 @@ export default function RouteComponent({ loaderData }: Route.ComponentProps) {
             <FilterBarFilters>
               <FilterMenu
                 clearLabel={'Vše'}
-                label={'Redakce'}
+                label={'Soupiska redakce'}
                 name={'newsroom'}
                 options={NEWSROOM_OPTIONS}
                 selectedValues={filters.newsroom ?? []}
