@@ -253,11 +253,14 @@ Týká se to i veřejného webu (rozhodnuto, zatím nepostaveno):
   ve spojení; na žádost přes `udaje@vednemesicnik.cz` je smažeme ručně (rozhodnuto 3. 11. 2026).
   Nepotvrzené přihlášky mažeme nejpozději den po vypršení potvrzovacího odkazu, který platí 72 hodin
   (úklid běží jednou denně).
-- **Lidé v redakci** jsou v téže tabulce na listu `Kontakty`. Na stránce *Redakce* je jen ten, kdo má
-  `Stav` `V redakci` a zároveň roli z listu `Role`; žádný text proto neslibuje, že člověka stránka
-  ukáže. `Mimo redakci` znamená, že člověk teď není součástí redakce: odešel, přestal
-  přispívat nebo má pauzu. Třetí hodnota je `Vyřazení bez odpovědi`. Hodnoty netvrdí důvod. Prázdné
-  `Poslední potvrzení` znamená bez záznamu potvrzení, ne že člověk nepotvrdil.
+- **Lidé v redakci** jsou v soupisce, kterou šéfredakce vede v Publikaci. Na stránce *Redakce* je jen
+  ten, kdo je podle ní v redakci a zároveň má aspoň jednu roli; žádný text proto neslibuje, že
+  člověka stránka ukáže. *Mimo redakci* znamená, že člověk teď není součástí redakce: odešel, přestal
+  přispívat nebo má pauzu.
+- **Potvrzení účasti v redakci** se vede v téže tabulce jako přihlášky, na listu `Kontakty`. `Stav` je
+  tam `V redakci`, `Mimo redakci` nebo `Vyřazení bez odpovědi` a netvrdí důvod. Prázdné `Poslední
+  potvrzení` znamená bez záznamu potvrzení, ne že člověk nepotvrdil. Změna v tabulce se na stránce
+  *Redakce* neprojeví, dokud ji šéfredakce nezapíše i do soupisky.
 - **Autoři ze soupisky redakce.** Web přebírá soupisku z Publikace každých 30 minut. Každý člověk
   v ní má na webu autora, i když nic nenapsal a nemá účet. Jméno, stav a role v redakci určuje
   soupiska a v administraci se nemění; bio, profilový obrázek a autorská role patří webu

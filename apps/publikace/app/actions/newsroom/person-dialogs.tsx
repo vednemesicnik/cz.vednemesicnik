@@ -16,6 +16,7 @@ import {
   REMOVE_PERSON_CONFIRM_LABEL,
   REMOVE_PERSON_TEXT,
   REMOVE_PERSON_TITLE,
+  REMOVE_PERSON_WEB_TEXT,
 } from '../../domain/roster-list.ts'
 import { PersonForm, type PersonFormProps } from './public/person-form.tsx'
 
@@ -26,6 +27,8 @@ export type RemovePersonView = {
   action: string
   cancelHref: string
   emails: readonly string[]
+  /** Whether the web's page of the newsroom shows the person, and so will lose them. */
+  isOnWeb: boolean
   name: string
 }
 
@@ -55,7 +58,7 @@ const personStyle = css({
  */
 export function RemovePersonDialog(handle: Handle<{ view: RemovePersonView }>) {
   return () => {
-    let { action, cancelHref, emails, name } = handle.props.view
+    let { action, cancelHref, emails, isOnWeb, name } = handle.props.view
     return (
       <Dialog maxWidth="480px">
         <DialogTitle>{REMOVE_PERSON_TITLE}</DialogTitle>
@@ -71,6 +74,7 @@ export function RemovePersonDialog(handle: Handle<{ view: RemovePersonView }>) {
           {REMOVE_PERSON_TEXT.map((paragraph) => (
             <DialogText>{paragraph}</DialogText>
           ))}
+          {isOnWeb ? <DialogText>{REMOVE_PERSON_WEB_TEXT}</DialogText> : null}
         </DialogBody>
         <DialogActionsForm action={action} {...returnMark(cancelHref)}>
           <DialogCancel autofocus href={cancelHref}>

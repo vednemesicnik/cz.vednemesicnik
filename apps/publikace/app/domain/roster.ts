@@ -86,6 +86,11 @@ export function stateOf(person: Pick<RosterPerson, 'isInNewsroom'>): RosterState
   return person.isInNewsroom ? 'newsroom' : 'former'
 }
 
+/** Whether the web's page of the newsroom shows the person: in it, under each of their roles. */
+export function isOnWeb(person: Pick<RosterPerson, 'isInNewsroom' | 'roles'>): boolean {
+  return person.isInNewsroom && person.roles.length > 0
+}
+
 export type RosterView = {
   /** Whom the query finds in each filter, everybody without one. */
   counts: Record<RosterState, number>

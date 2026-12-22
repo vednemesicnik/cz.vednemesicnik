@@ -1,6 +1,6 @@
 /**
  * Minimal typed JSON POST helper for the Google Apps Script web apps
- * (magic-link, editorial-board, …). Centralizes the POST, fail-fast timeout,
+ * (magic-link, membership, …). Centralizes the POST, fail-fast timeout,
  * and body parsing so callers get a typed result without an inline cast.
  *
  * `/exec` answers a POST with a 302 to `script.googleusercontent.com`, where the

@@ -68,6 +68,9 @@ it asks Publikace a minute after the start and every 30 minutes, and everybody o
 author here, also without an article or an account. Without `ROSTER_SOURCE_SECRET` it asks nothing
 and the authors stay as they are.
 
+`/editorial-board` reads these authors: who is in the newsroom, under each of their roles, in the
+roster's order. Whoever has no role is not on it, and neither is anybody outside the newsroom.
+
 Each field of such an author has one owner:
 
 | Field | Owner |

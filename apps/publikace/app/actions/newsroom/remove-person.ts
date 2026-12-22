@@ -1,4 +1,5 @@
 import { PERSON_GONE_TOAST } from '../../domain/roster-list.ts'
+import { isOnWeb } from '../../domain/roster.ts'
 import { now } from '../../domain/time.ts'
 import { flashToast } from '../../middleware/toasts.server.ts'
 import { routes } from '../../routes.ts'
@@ -24,6 +25,7 @@ export const askRemovePersonAction = editorAction(routes.newsroom.askRemove, asy
     action: withView(routes.newsroom.remove.href({ id }), view),
     cancelHref: listHref(view),
     emails: person.emails,
+    isOnWeb: isOnWeb(person),
     kind: 'remove',
     name: person.name,
   })

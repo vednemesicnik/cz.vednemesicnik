@@ -8,9 +8,7 @@
  * never leaves either end.
  *
  * Verified on the far side by `Toolkit.verifySignature` (the SCRIPT__Toolkit
- * library). Not every Apps Script endpoint reads this shape yet — `editorial-board`
- * still compares a bare secret — so signing is applied at the call sites that have
- * moved rather than inside the shared `postGasRequest`.
+ * library).
  */
 
 import { createHmac } from 'node:crypto'

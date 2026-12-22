@@ -27,6 +27,7 @@ import {
   ADD_EMAIL_LABEL,
   checkPerson,
   emailLabel,
+  EMAILS_HINT,
   EMAILS_LEGEND,
   INVALID_DATE_MESSAGE,
   JOINED_ON_LABEL,
@@ -37,6 +38,7 @@ import {
   type PersonInput,
   REMOVE_EMAIL_LABEL,
   removeEmailName,
+  ROLES_HINT,
   ROLES_LEGEND,
 } from '../../../domain/public/roster-form.ts'
 
@@ -55,8 +57,11 @@ export type PersonFormProps = {
   errors: readonly PersonFieldError[]
   /** The number of the address the server's answer starts on, after it added or took one away. */
   focusedEmail: number | null
-  /** The state and the last change of the person edited (`16f`); `null` for a new one. */
-  head: { lastChange: string; state: string } | null
+  /**
+   * The state of the person edited, with why the web does not show them, if it does not, and the
+   * last change (`16f`); `null` for a new one.
+   */
+  head: { lastChange: string; note: string | null; state: string } | null
   pendingLabel: string
   roles: readonly { id: string; name: string }[]
   /** When the record the form shows was last changed, which the answer checks. */
@@ -94,6 +99,9 @@ const headStyle = css({
   fontSize: 'var(--font-size-sm)',
   gap: '6px',
 })
+
+/* The note goes under the tag where the dialog has no room for it beside. */
+const stateStyle = css({ alignItems: 'center', display: 'flex', flexWrap: 'wrap', gap: '8px' })
 
 /* In the web's order, one under another: two columns of the dialog would wrap the longest name,
    and its two lines would read as two roles. On a phone the rows' own height parts them. */
@@ -236,7 +244,10 @@ export const PersonForm = clientEntry(
             )}
             {props.head === null ? null : (
               <div mix={headStyle}>
-                <StatusTag tone="neutral">{props.head.state}</StatusTag>
+                <div mix={stateStyle}>
+                  <StatusTag tone="neutral">{props.head.state}</StatusTag>
+                  {props.head.note === null ? null : <span>{props.head.note}</span>}
+                </div>
                 <span>{props.head.lastChange}</span>
               </div>
             )}
@@ -252,7 +263,13 @@ export const PersonForm = clientEntry(
                 name={PERSON_NAME_FIELD}
               />
             </Field>
-            <FieldGroup error={errorFor('roles')} id={fieldId('roles')} isRequired tabIndex={-1}>
+            <FieldGroup
+              error={errorFor('roles')}
+              hint={ROLES_HINT}
+              id={fieldId('roles')}
+              isRequired
+              tabIndex={-1}
+            >
               <FieldGroupLegend>{ROLES_LEGEND}</FieldGroupLegend>
               <div mix={rolesStyle}>
                 {props.roles.map((role) => (
@@ -268,7 +285,7 @@ export const PersonForm = clientEntry(
                 ))}
               </div>
             </FieldGroup>
-            <FieldGroup isOptional>
+            <FieldGroup hint={EMAILS_HINT} isOptional>
               <FieldGroupLegend>{EMAILS_LEGEND}</FieldGroupLegend>
               <RepeatedFields>
                 {emails.map((email, index) => {

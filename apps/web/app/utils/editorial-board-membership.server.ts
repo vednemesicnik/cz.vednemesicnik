@@ -3,9 +3,9 @@
  * (see the SCRIPT__Editorial_Board__Membership repo): an application on enrolment,
  * and someone's confirmation, departure or return after a removal without an answer.
  *
- * Unlike the read in `editorial-board.server.ts` this is not best-effort: the caller
- * has to know whether the write happened, because a lost write is an enrolment nobody
- * ever learns about. It never throws; failures are logged and reported to Sentry.
+ * The caller has to know whether the write happened, because a lost write is an
+ * enrolment nobody ever learns about. It never throws; failures are logged and
+ * reported to Sentry.
  *
  * The idempotency key is one per call, so the transport's retry is one write, and a new
  * press of a button is a new key that the state of the sheet decides. A key derived

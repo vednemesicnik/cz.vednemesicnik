@@ -304,7 +304,8 @@ drawn before somebody else's change writes nothing (`16g`).
 
 The web keeps everybody on the roster as one of its authors, asks for them itself
 ([§ Background work](#background-work)) and knows them by the person's `id`, which is therefore never
-given to anybody else.
+given to anybody else. Its page `/editorial-board` reads that copy, never this app: a role's
+`web_label` is the heading there and `position` its place.
 
 ## Flows
 
