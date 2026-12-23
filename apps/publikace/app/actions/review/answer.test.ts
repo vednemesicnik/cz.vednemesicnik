@@ -329,7 +329,6 @@ describe('answering a reply from Ke kontrole', () => {
         'Vaše odpověď neodešla.',
       )
       assert.match(html, /Schváleno/)
-      assert.match(html, /konverzace v Licencích/)
       /* The app keeps no text of the message answered, so the card quotes none. */
       assert.doesNotMatch(html, /Můžu se zeptat\?/)
       assert.match(html, /href="\/review"[^>]*>Vše<span[^>]*>0<\/span>/)

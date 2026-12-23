@@ -262,7 +262,6 @@ describe('the state of an article (01a)', () => {
     let approved = withClauses({ approved: 2 })
     assert.equal(articleState(approved), 'approved')
     assert.deepEqual(articleStateTag(approved), {
-      detail: 'konverzace v\u00a0Licencích',
       label: 'Schváleno',
       tone: 'done',
     })

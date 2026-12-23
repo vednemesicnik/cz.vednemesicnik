@@ -233,15 +233,14 @@ describe('Ke kontrole', () => {
     }
   })
 
-  it('keeps an approved batch out of the queue, with its conversation in Licence', async () => {
+  it('keeps an approved batch out of the queue, and says nothing more of it in the issue', async () => {
     let { app, batch, browser } = await setup()
     try {
       await replyTo(app, batch, 'Souhlasím', { archive: { fileId: 'pdf-1' }, isExact: true })
       assert.match(await (await browser.get('/review')).text(), /Nic ke kontrole/)
-      assert.match(
-        await (await browser.get('/issues/VDM_2026_5')).text(),
-        /konverzace v\u00a0Licencích/,
-      )
+      let detail = await (await browser.get('/issues/VDM_2026_5')).text()
+      assert.match(detail, /Schváleno/)
+      assert.doesNotMatch(detail, /konverzace/)
     } finally {
       await app.close()
     }

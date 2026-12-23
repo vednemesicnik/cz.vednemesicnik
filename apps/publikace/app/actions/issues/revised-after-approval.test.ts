@@ -148,7 +148,7 @@ describe('an approved article whose Doc was edited afterwards (01a, 12b, 12q)', 
     let { app, docId, editor } = await approved()
     try {
       let detail = await opened(editor)
-      assert.ok(textOf(detail.html).includes('Schváleno konverzace v Licencích'))
+      assert.ok(textOf(detail.html).includes('Schváleno'))
       assert.deepEqual(detail.changed, [])
       assert.equal(revisionCalls(app), 0, 'a Doc that did not move is not listed')
 
@@ -156,7 +156,7 @@ describe('an approved article whose Doc was edited afterwards (01a, 12b, 12q)', 
       app.drive.reviseDoc(docId, EXPORTED_AT.subtract({ minutes: 1 }))
       app.drive.touch(docId, EDITED_AT)
       detail = await opened(editor)
-      assert.ok(textOf(detail.html).includes('Schváleno konverzace v Licencích'))
+      assert.ok(textOf(detail.html).includes('Schváleno'))
       assert.deepEqual(detail.changed, [], 'nothing to reload')
       assert.equal(revisionCalls(app), 1)
 

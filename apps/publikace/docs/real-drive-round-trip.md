@@ -252,8 +252,8 @@ the person who runs this. It asks the real mailbox, so every request goes to a m
    with _odpověď „ok, souhlas“_. Nothing new is in `Licence`.
 3. _Je to souhlas_: the toast names the job's next time, :10 or :40. Run the job. `Licence` holds one PDF named
    `‹poskytovatel› - obrazová díla ‹sha256›.pdf`, with the whole conversation and the note
-   _Odpověď poskytovatele byla ručně posouzena jako souhlas._ The issue's page shows _Schváleno_
-   with _konverzace v Licencích_, and the temporary Doc `_tmp_‹id›` is in the bin.
+   _Odpověď poskytovatele byla ručně posouzena jako souhlas._ The issue's page shows _Schváleno_,
+   and the temporary Doc `_tmp_‹id›` is in the bin.
 4. On a second batch, archive the thread in `publikace@`'s mailbox first, then answer exactly
    _Souhlasím_, and run the job. The reply is found though the thread is not in the inbox. The
    batch goes straight to _Schváleno_, and its PDF carries no note.
@@ -305,8 +305,7 @@ this. The e-mails are real, so every author has a mailbox you can read.
    `/review` shows the second reply as _Finální verze článku · ‹vydání›_ beside any artwork's, the
    panel counts it, and the issue's page shows _Ke kontrole · Jiná odpověď · ‹autor›_.
 4. _Je to souhlas_, then run the job. `Licence` holds the second PDF with the note _Odpověď autora
-   byla ručně posouzena jako souhlas._, and the issue's page shows _Schváleno · konverzace
-   v Licencích_.
+   byla ručně posouzena jako souhlas._, and the issue's page shows _Schváleno_.
 5. On another article, stop the app as the run opens, with the shell loop of step 6 of the replies
    about artworks. Start it again, wait the ten minutes and run the job: each author has one e-mail, not two,
    because the Mailer's key is made of the clause's `sendKey`.

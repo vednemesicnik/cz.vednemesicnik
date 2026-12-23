@@ -146,7 +146,7 @@ describe('batchState', () => {
   it('is approved once the conversation is in Licence', () => {
     let approved = { ...replied, approvedAt: at, replyText: null }
     assert.equal(batchState(approved), 'approved')
-    assert.equal(batchStateDetail(approved), 'konverzace v\u00a0Licencích')
+    assert.equal(batchStateDetail(approved), undefined)
   })
 
   it('awaits a consent from the request on, until the conversation is in Licence', () => {
