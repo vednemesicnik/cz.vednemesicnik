@@ -123,19 +123,25 @@ function settle(left: DialogTrail = trail()): void {
   target.focus({ focusVisible: closing.isKeyboard, preventScroll: true })
   if (opener !== null && control !== null) {
     window.scrollTo({ behavior: 'instant', top: opener.windowTop })
-  } else if (closing.isBack === true) {
-    /* The browser has put the window where it stood, which the heading would take to the top. */
+  } else if (closing.isBack === true || location.hash !== '') {
+    /* The browser has put the window where it stood, or at the place the address names, which the
+       heading would take to the top. */
     return
   }
   showWhole(target)
 }
 
+/** Whether a page without a dialog was reached from one by a step no link or form of it made. */
+function isBackFromDialog(): boolean {
+  let { isLedOn, opener } = trail()
+  return opener !== null && !isLedOn
+}
+
 /** The same on a page loaded whole, where nothing else tells that Back led here from a dialog. */
 function settleLoaded(): void {
-  let left = trail()
   let [entry] = performance.getEntriesByType('navigation') as PerformanceNavigationTiming[]
-  let isBack = entry?.type === 'back_forward' && left.opener !== null && !left.isLedOn
-  settle(isBack ? { ...left, closing: { isBack: true } } : left)
+  let isBack = entry?.type === 'back_forward' && isBackFromDialog()
+  settle(isBack ? { ...trail(), closing: { isBack: true } } : trail())
 }
 
 /**
@@ -167,8 +173,10 @@ export const DialogReturn = clientEntry(import.meta.url, function DialogReturn(h
         if (event.frameTarget !== undefined || event.finished === latest) return
         let finished = event.finished
         latest = finished
-        /* The browser's Back closes a dialog too. */
-        if (event.navigationType === 'traverse' && document.querySelector(DIALOG) !== null) {
+        /* The browser's Back closes a dialog too, also one loaded whole: Safari then brings this
+           page back from its cache and reports the change here. */
+        let isFromDialog = document.querySelector(DIALOG) !== null || isBackFromDialog()
+        if (event.navigationType === 'traverse' && isFromDialog) {
           keep({ closing: { isBack: true } })
         }
         /* `finished` comes after the browser's own move of the focus, and in Safari after the
