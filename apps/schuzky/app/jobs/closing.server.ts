@@ -1,3 +1,4 @@
+import type { JobReport } from '@vednemesicnik/server-kit/jobs/scheduled-job.ts'
 import type { ReportError } from '@vednemesicnik/server-kit/report.ts'
 
 import type { DateConfirmation } from '../calendar/confirm-date.server.ts'
@@ -7,7 +8,6 @@ import type { MeetingClosingStore } from '../data/meeting-closing.server.ts'
 import type { MeetingStore } from '../data/meetings.server.ts'
 import { isCancellationPending } from '../domain/cancellation.ts'
 import { countUnmanaged } from './each-meeting.server.ts'
-import type { JobReport } from './job-work.server.ts'
 
 /**
  * _Uzavírání a rušení schůzek_: a confirmed meeting moves to _Proběhlo_ after its event, one

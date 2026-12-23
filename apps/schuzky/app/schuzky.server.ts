@@ -3,6 +3,7 @@ import { settleBeforeClosing } from '@vednemesicnik/server-kit/closing.server.ts
 import { answerWithErrorPages } from '@vednemesicnik/server-kit/error-pages.server.tsx'
 import { ignoreErrors, type ReportError } from '@vednemesicnik/server-kit/report.ts'
 import { createMailer, mailerUnavailable } from '@vednemesicnik/server-kit/mail/mailer.server.ts'
+import { createJobRunner } from '@vednemesicnik/server-kit/jobs/job-runner.server.ts'
 import { startPeriodicJob } from '@vednemesicnik/server-kit/jobs/periodic.server.ts'
 import type { FakeGoogle } from '@vednemesicnik/server-kit/sign-in/fake-google.server.ts'
 import { createGroupAnswers } from '@vednemesicnik/server-kit/sign-in/group-answers.server.ts'
@@ -61,7 +62,6 @@ import {
   zadostiOrigin,
   zadostiStatusSecret,
 } from './environment.server.ts'
-import { createJobRunner } from './jobs/job-runner.server.ts'
 import { createJobWork, type JobWork } from './jobs/job-work.server.ts'
 import { type JobKey, JOBS } from './jobs/jobs.ts'
 import { createNoticeLine } from './mail/notice-line.server.ts'

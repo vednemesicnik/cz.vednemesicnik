@@ -1,7 +1,8 @@
+import type { JobRunner } from '@vednemesicnik/server-kit/jobs/job-runner.server.ts'
 import { createController } from 'remix/router'
 
 import type { JobRunStore } from '../../../data/job-runs.server.ts'
-import type { JobRunner } from '../../../jobs/job-runner.server.ts'
+import type { JobKey } from '../../../jobs/jobs.ts'
 import { routes } from '../../../routes.ts'
 import { createShowJobAction } from './show-job.tsx'
 import { createShowJobsAction } from './show-jobs.tsx'
@@ -12,7 +13,7 @@ export default function createJobsController({
   runner,
   runs,
 }: {
-  runner: JobRunner
+  runner: JobRunner<JobKey>
   runs: JobRunStore
 }) {
   return createController(routes.settings.jobs, {

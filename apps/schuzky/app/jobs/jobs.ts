@@ -4,8 +4,7 @@
  * here and its function in `job-work.server.ts`.
  */
 
-import type { Job } from '@vednemesicnik/server-kit/jobs/job.ts'
-import type { ExactTimes } from '@vednemesicnik/server-kit/jobs/job-schedule.ts'
+import type { ScheduledJob } from '@vednemesicnik/server-kit/jobs/scheduled-job.ts'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
 import { NOTICE_SETTLES_AFTER } from '../data/timed-notices.server.ts'
@@ -19,19 +18,9 @@ export type JobKey =
   | 'retention'
   | 'session-sweep'
 
-export type ScheduledJob = Job & {
-  key: JobKey
-  /**
-   * How long after its start a scheduled run the process died in is taken up again. Only a job that
-   * can run twice without doing anything twice has it; the others wait for their next time.
-   */
-  resumesAfter?: Temporal.Duration
-  schedule: ExactTimes
-}
-
 const REMINDERS_FAILED = tied`Úloha skončila s chybou. Některé připomínky nemusely odejít.`
 
-export const JOBS: readonly ScheduledJob[] = [
+export const JOBS: readonly ScheduledJob<JobKey>[] = [
   {
     failedCallout: REMINDERS_FAILED,
     /* Its own sentence stands for the general one; when the job runs next follows either. */
@@ -97,6 +86,6 @@ export const JOBS: readonly ScheduledJob[] = [
   },
 ]
 
-export function jobByKey(key: string | undefined): ScheduledJob | null {
+export function jobByKey(key: string | undefined): ScheduledJob<JobKey> | null {
   return JOBS.find((job) => job.key === key) ?? null
 }

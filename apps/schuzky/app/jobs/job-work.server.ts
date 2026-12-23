@@ -1,3 +1,4 @@
+import type { JobWork as WorkOfJobs } from '@vednemesicnik/server-kit/jobs/scheduled-job.ts'
 import type { ReportError } from '@vednemesicnik/server-kit/report.ts'
 import type { Database } from 'remix/data-table'
 
@@ -17,18 +18,8 @@ import { createReminders } from './reminders.server.ts'
 import { createRetention } from './retention.server.ts'
 import { sweepSessions } from './session-sweep.server.ts'
 
-/** What a run that did not throw says of itself, for its record. */
-export type JobReport = {
-  /** Why the run counts as failed although it went through; `null` when it did not fail. */
-  error: string | null
-  /** What the job's own words on the page are made of (`job_runs.summary`). */
-  summary: string | null
-}
-
-/** What each job does in one run, handed the moment it started; a throw is a failed run. */
-export type JobWork = Readonly<
-  Record<JobKey, (at: Temporal.Instant) => Promise<JobReport | undefined>>
->
+/** What each of Schůzky's jobs does in one run. */
+export type JobWork = WorkOfJobs<JobKey>
 
 export function createJobWork({
   associationCalendar,

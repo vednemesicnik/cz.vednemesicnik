@@ -1,19 +1,38 @@
-import * as assert from '@vednemesicnik/server-kit/assert.ts'
+import * as assert from '../assert.ts'
 import { afterEach, beforeEach, describe, it } from 'remix/test'
 
-import { migrateDatabase, type OpenDatabase, openDatabase } from '../data/database.server.ts'
-import { createJobRunStore, type JobRunStore } from '../data/job-runs.server.ts'
+import type { OpenDatabase } from '../database.server.ts'
+import { jobsDatabase } from '../fixtures/jobs-database.ts'
+import { newRowId } from '../row-id.server.ts'
 import { createJobRunner, type JobRunner } from './job-runner.server.ts'
-import type { JobReport } from './job-work.server.ts'
-import { type JobKey, JOBS } from './jobs.ts'
+import { createJobRunStore, type JobRunStore } from './job-runs.server.ts'
+import type { JobReport, ScheduledJob } from './scheduled-job.ts'
 
 const MARIE = { email: 'marie.horakova@vednemesicnik.test', name: 'Marie Horáková' }
 
 /* 10:20 on 14 December in Prague. */
 const START = Temporal.Instant.from('2026-12-14T09:20:00Z')
 
-/* An hourly job, a nightly one and the one that is taken up again. */
-const KEYS: readonly JobKey[] = ['limit-sweep', 'reminders', 'session-sweep']
+type JobKey = 'hourly' | 'nightly' | 'reminders'
+
+const WORDS = {
+  failedCallout: 'Úloha skončila s chybou.',
+  failedEvent: 'Skončila s chybou',
+  failingBanner: 'Úloha teď neběží.',
+  name: 'Úloha',
+  summary: 'dělá svou práci',
+}
+
+const JOBS: readonly ScheduledJob<JobKey>[] = [
+  {
+    ...WORDS,
+    key: 'reminders',
+    resumesAfter: Temporal.Duration.from({ minutes: 15 }),
+    schedule: { hour: 8, minute: 0 },
+  },
+  { ...WORDS, key: 'nightly', schedule: { hour: 3, minute: 0 } },
+  { ...WORDS, key: 'hourly', schedule: { minute: 0 } },
+]
 
 let opened: OpenDatabase
 let runs: JobRunStore
@@ -24,14 +43,14 @@ let errors: unknown[]
 let open: number
 let work: (job: JobKey, at: Temporal.Instant) => Promise<JobReport | undefined>
 
-function runnerNow(): JobRunner {
+function runnerNow(): JobRunner<JobKey> {
   let store = runs
   let recorded = (job: JobKey) => (at: Temporal.Instant) => {
     worked.push(job)
     return work(job, at)
   }
   return createJobRunner({
-    jobs: JOBS.filter(({ key }) => KEYS.includes(key)),
+    jobs: JOBS,
     now: () => clock,
     reportError: (error) => errors.push(error),
     runs: {
@@ -52,18 +71,15 @@ function runnerNow(): JobRunner {
       },
     },
     work: {
-      closing: recorded('closing'),
-      'event-check': recorded('event-check'),
-      'limit-sweep': recorded('limit-sweep'),
+      hourly: recorded('hourly'),
+      nightly: recorded('nightly'),
       reminders: recorded('reminders'),
-      retention: recorded('retention'),
-      'session-sweep': recorded('session-sweep'),
     },
   })
 }
 
 /** Looks at the clock at that moment, as the app does every minute, and lets the jobs finish. */
-async function tickAt(runner: JobRunner, at: string): Promise<readonly JobKey[]> {
+async function tickAt(runner: JobRunner<JobKey>, at: string): Promise<readonly JobKey[]> {
   clock = Temporal.Instant.from(at)
   worked = []
   await runner.runDue()
@@ -75,9 +91,8 @@ async function tickAt(runner: JobRunner, at: string): Promise<readonly JobKey[]>
 
 describe('the runner of the background jobs', () => {
   beforeEach(async () => {
-    opened = openDatabase(':memory:')
-    await migrateDatabase(opened.database)
-    runs = createJobRunStore(opened.database)
+    opened = await jobsDatabase()
+    runs = createJobRunStore(opened.database, { newId: newRowId })
     clock = START
     worked = []
     errors = []
@@ -98,23 +113,23 @@ describe('the runner of the background jobs', () => {
       start: (run) => (isBroken ? Promise.reject(new Error('disk full')) : store.start(run)),
     }
     let runner = runnerNow()
-    await runner.runNow('limit-sweep', MARIE)
+    await runner.runNow('hourly', MARIE)
     await runner.stop()
     assert.equal(errors.length, 1)
     isBroken = false
     let next = runnerNow()
-    await next.runNow('limit-sweep', MARIE)
+    await next.runNow('hourly', MARIE)
     await next.stop()
-    assert.deepEqual(worked, ['limit-sweep'])
+    assert.deepEqual(worked, ['hourly'])
   })
 
   it('waits for the first time of a job that never ran, then runs it once', async () => {
     let runner = runnerNow()
     assert.deepEqual(await tickAt(runner, '2026-12-14T09:59:59Z'), [])
-    assert.deepEqual(await tickAt(runner, '2026-12-14T10:00:10Z'), ['limit-sweep'])
+    assert.deepEqual(await tickAt(runner, '2026-12-14T10:00:10Z'), ['hourly'])
     assert.deepEqual(await tickAt(runner, '2026-12-14T10:01:10Z'), [])
     /* 3:00 in Prague. */
-    assert.deepEqual(await tickAt(runner, '2026-12-15T02:00:10Z'), ['session-sweep', 'limit-sweep'])
+    assert.deepEqual(await tickAt(runner, '2026-12-15T02:00:10Z'), ['nightly', 'hourly'])
     assert.deepEqual(await tickAt(runner, '2026-12-15T02:01:10Z'), [])
   })
 
@@ -125,7 +140,7 @@ describe('the runner of the background jobs', () => {
 
     clock = Temporal.Instant.from('2026-12-18T07:30:00Z')
     let after = runnerNow()
-    assert.deepEqual(await tickAt(after, '2026-12-18T07:30:00Z'), ['session-sweep', 'limit-sweep'])
+    assert.deepEqual(await tickAt(after, '2026-12-18T07:30:00Z'), ['nightly', 'hourly'])
     assert.deepEqual(await tickAt(after, '2026-12-18T07:31:00Z'), [])
   })
 
@@ -133,9 +148,9 @@ describe('the runner of the background jobs', () => {
     let at = Temporal.Instant.from('2026-12-15T07:00:10Z')
     let died = { at, intervalMinutes: 1440, startKey: undefined }
     await runs.start({ ...died, job: 'reminders', runKey: 'reminders-died' })
-    await runs.start({ ...died, job: 'session-sweep', runKey: 'session-sweep-died' })
+    await runs.start({ ...died, job: 'nightly', runKey: 'nightly-died' })
     let runner = runnerNow()
-    assert.deepEqual(await tickAt(runner, '2026-12-15T07:15:00Z'), ['limit-sweep'])
+    assert.deepEqual(await tickAt(runner, '2026-12-15T07:15:00Z'), ['hourly'])
     assert.deepEqual(await tickAt(runner, '2026-12-15T07:15:10Z'), ['reminders'])
     assert.deepEqual(await tickAt(runner, '2026-12-15T07:31:00Z'), [])
   })
@@ -143,8 +158,8 @@ describe('the runner of the background jobs', () => {
   it('records how a run ended, and a throw as a failure that is reported', async (testContext) => {
     testContext.mock.method(console, 'error', () => {})
     let runner = runnerNow()
-    await runner.runScheduled('session-sweep')
-    let good = await runs.latest('session-sweep')
+    await runner.runScheduled('nightly')
+    let good = await runs.latest('nightly')
     assert.equal(good?.outcome, 'ok')
     assert.equal(good?.intervalMinutes, 1440)
     assert.equal(good?.startedBy, null)
@@ -153,8 +168,8 @@ describe('the runner of the background jobs', () => {
       throw new Error('disk I/O error')
     }
     clock = clock.add({ minutes: 1 })
-    await runner.runScheduled('session-sweep')
-    let failed = await runs.latest('session-sweep')
+    await runner.runScheduled('nightly')
+    let failed = await runs.latest('nightly')
     assert.equal(failed?.outcome, 'failed')
     assert.equal(failed?.error, 'disk I/O error')
     assert.equal(errors.length, 1)
@@ -185,11 +200,11 @@ describe('the runner of the background jobs', () => {
 
   it('names who started a run by hand, and still runs the job at its time', async () => {
     let runner = runnerNow()
-    await runner.runNow('limit-sweep', MARIE)
+    await runner.runNow('hourly', MARIE)
     await tickAt(runner, '2026-12-14T09:59:00Z')
-    assert.deepEqual((await runs.latest('limit-sweep'))?.startedBy, MARIE)
-    assert.equal(await runs.latestScheduled('limit-sweep'), null)
-    assert.deepEqual(await tickAt(runner, '2026-12-14T10:00:10Z'), ['limit-sweep'])
+    assert.deepEqual((await runs.latest('hourly'))?.startedBy, MARIE)
+    assert.equal(await runs.latestScheduled('hourly'), null)
+    assert.deepEqual(await tickAt(runner, '2026-12-14T10:00:10Z'), ['hourly'])
   })
 
   it('never runs a job twice at once, and waits for it before it stops', async () => {
@@ -199,12 +214,12 @@ describe('the runner of the background jobs', () => {
         finish = () => resolve(undefined)
       })
     let runner = runnerNow()
-    await runner.runNow('limit-sweep', MARIE)
+    await runner.runNow('hourly', MARIE)
     while (worked.length === 0) await new Promise((resolve) => setTimeout(resolve, 1))
-    await runner.runNow('limit-sweep', MARIE)
+    await runner.runNow('hourly', MARIE)
     clock = Temporal.Instant.from('2026-12-14T10:00:10Z')
     await runner.runDue()
-    assert.deepEqual(worked, ['limit-sweep'])
+    assert.deepEqual(worked, ['hourly'])
 
     let isStopped = false
     let stopping = runner.stop().then(() => {
@@ -214,21 +229,21 @@ describe('the runner of the background jobs', () => {
     assert.equal(isStopped, false)
     finish()
     await stopping
-    assert.equal((await runs.latest('limit-sweep'))?.outcome, 'ok')
+    assert.equal((await runs.latest('hourly'))?.outcome, 'ok')
 
-    await runner.runNow('session-sweep', MARIE)
+    await runner.runNow('nightly', MARIE)
     await runner.runDue()
-    assert.deepEqual(worked, ['limit-sweep'])
+    assert.deepEqual(worked, ['hourly'])
   })
 
   it('forgets the runs older than the history shows', async () => {
     let runner = runnerNow()
-    await runner.runNow('session-sweep', MARIE)
-    await runner.runScheduled('limit-sweep')
+    await runner.runNow('nightly', MARIE)
+    await runner.runScheduled('hourly')
     await tickAt(runner, '2026-12-14T09:30:00Z')
     clock = START.add({ hours: 24 * 31 })
-    await runner.runScheduled('session-sweep')
-    let kept = await runs.history('session-sweep', START.subtract({ hours: 1 }))
+    await runner.runScheduled('nightly')
+    let kept = await runs.history('nightly', START.subtract({ hours: 1 }))
     assert.deepEqual(
       kept.map((run) => run.startedBy),
       [null],
