@@ -12,7 +12,7 @@ const ROUNDS_BEGIN = [
 ]
 
 /** The first round the app asks in; the one before it was the sheet's. */
-const FIRST_ROUND = Temporal.PlainDate.from('2027-09-01')
+export const FIRST_ROUND = Temporal.PlainDate.from('2027-09-01')
 
 /** The first day of the round that `today` falls into. */
 export function roundBegunBy(today: Temporal.PlainDate): Temporal.PlainDate {

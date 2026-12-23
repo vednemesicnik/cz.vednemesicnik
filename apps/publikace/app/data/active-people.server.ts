@@ -1,7 +1,7 @@
 import type { Database } from 'remix/data-table'
 import { and, inList, isNull, notNull } from 'remix/data-table'
 
-import { activePeople } from '../domain/activity.ts'
+import { activePeople, type ActivityReason } from '../domain/activity.ts'
 import { contributionsSince, roundBefore } from '../domain/activity-round.ts'
 import { optionalInstant } from '../domain/time.ts'
 import { readContributions } from './contributions.server.ts'
@@ -32,13 +32,13 @@ export async function readContributionsSince(
 }
 
 /**
- * The IDs of those in the newsroom whom the round that begins on `beginsOn` neither asks, nor reminds,
- * nor drops, as things stand now.
+ * Those in the newsroom whom the round that begins on `beginsOn` neither asks, nor reminds, nor drops,
+ * as things stand now, by their ID and with why.
  */
 export async function readActivePeople(
   database: Database,
   beginsOn: Temporal.PlainDate,
-): Promise<Set<string>> {
+): Promise<Map<string, ActivityReason>> {
   let since = await readContributionsSince(database, beginsOn)
   let answered = await database.findMany(activityRounds, {
     where: and(
