@@ -244,7 +244,7 @@ that needs a session belongs behind a guard instead.
   `development` or `test`; unset or any other value is production (`isProduction()`).
 - **Production never falls back.** `createPublikace` refuses to start without the domain, the
   origin, the OAuth client, the secrets, the Drive account, the folders, the Mailer, the
-  membership service and the job account. It also refuses to start when nobody could ever change
+  membership service, the job account and the key of the activity question's links. It also refuses to start when nobody could ever change
   the access list, or when `SOURCE_SECRET_PORTAL`, `SOURCE_SECRET_WEB`,
   `SOURCE_SECRET_ZADOSTI`, or `ACTIVITY_LINK_SECRET`, is set shorter than 32 characters.
 - **The host never starts it outside production on Fly.** It hands Publikace its own `NODE_ENV`,

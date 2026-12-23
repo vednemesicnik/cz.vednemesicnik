@@ -76,7 +76,7 @@ zůstane v soupisce i s adresami. Kdo neodpoví, tomu Publikace pošle připomí
 dnech **poslední upozornění**, že ho přestane počítat do týmu. Bez odpovědi ho 84. den vyřadí a pošle mu oznámení
 s odkazem, kterým se do 30 dní vrátí sám. Nikoho nevyřadí, dokud poslední upozornění neodešlo aspoň 7 dní předem.
 Po delším výpadku pošle jen ten e-mail z řady, který je zrovna na řadě, takže některý předchozí mohl chybět. Rozesílá
-je úloha na pozadí každý den v 9:00. Stránka zatím není zapnutá a e-maily zatím neodcházejí. **Tázanému neříkáme, že je
+je úloha na pozadí každý den v 9:00. **Tázanému neříkáme, že je
 nebo není „v redakci“:** korektorka, grafik nebo ilustrátorka se tak vidět nemusí. _V redakci_ a _mimo
 redakci_ jsou stavy, které vidí šéfredakce; tázanému říkáme, že je, nebo není součástí **týmu
 Vedneměsíčníku**, kam patří i lidé bez role.
