@@ -106,8 +106,10 @@ describe('the line under Podklady pro tisk', () => {
     assert.equal(lineText(alone), 'První úplná aktualizace zatím neproběhla.')
   })
 
-  it('never breaks inside a part', () => {
+  it('breaks inside no part but the time’s, and there only before the day', () => {
     let line = printLine(summary, { kind: 'ok', lastStartedAt: FILLED, next: NEXT }, TODAY)
-    for (let part of [...line.lead, line.job?.text ?? '']) assert.ok(!part.includes(' '), part)
+    let [contents, time] = line.lead
+    for (let part of [contents, line.job?.text]) assert.ok(!part?.includes(' '), part)
+    assert.deepEqual(time?.split(' ').map(plain), ['poslední úplná aktualizace', 'dnes v 6:00'])
   })
 })

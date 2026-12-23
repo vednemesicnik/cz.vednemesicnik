@@ -131,7 +131,8 @@ export function contentsText(texts: number, artworks: number): string {
 /**
  * _poslední úplná aktualizace dnes v 6:00_, _13. 11. v 6:00_ on another day, with the year in
  * another year. _Úplná_ because a run that did not get through the whole issue does not move it, though it
- * may have changed a part of the folder (`kfqnbaxe`).
+ * may have changed a part of the folder (`kfqnbaxe`). The one plain space, before the day, is where
+ * the part breaks when a line of a narrow phone cannot hold it.
  */
 export function lastFullUpdateText(filledAt: Temporal.Instant, today: Temporal.Instant): string {
   let day =
@@ -140,7 +141,7 @@ export function lastFullUpdateText(filledAt: Temporal.Instant, today: Temporal.I
       : pragueYear(filledAt) === pragueYear(today)
         ? formatDayMonth(filledAt)
         : formatDate(filledAt)
-  return `poslední úplná aktualizace ${day} ${atTime(filledAt)}`
+  return `${unbroken('poslední úplná aktualizace')} ${unbroken(`${day} ${atTime(filledAt)}`)}`
 }
 
 /** The last part of the line: what the job does now. Its links lead to the job's history (14e). */
@@ -188,7 +189,7 @@ export function printLine(
     job,
     lead: [
       unbroken(contentsText(summary.texts, summary.artworks)),
-      unbroken(lastFullUpdateText(summary.filledAt, today)),
+      lastFullUpdateText(summary.filledAt, today),
     ],
   }
 }
