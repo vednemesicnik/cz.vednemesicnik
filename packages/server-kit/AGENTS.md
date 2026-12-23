@@ -33,7 +33,7 @@ on it are [Publikace](../../apps/publikace/AGENTS.md), [Žádosti](../../apps/za
 - **`browser-target.ts`** — the asset server's `target` from an app's `.browserslistrc`.
 - **`database.server.ts`** — `openDatabase()` (WAL, foreign keys, busy timeout, and with
   `isErasingDeleted` a deleted row overwritten, of which `eraseDeletedRows(database)` then
-  leaves nothing in the files),
+  leaves nothing in the files), `observeWrites()`, which tells how long each write waited for its turn,
   `migrateDatabase(database, directory)`, `databasePath(environment, fallback)` and
   `oneAtATime(database, run)`, the queue every transaction and write of an app takes its turn in,
   one per database, so the apps the host runs side by side never wait on each other.
@@ -140,7 +140,14 @@ on it are [Publikace](../../apps/publikace/AGENTS.md), [Žádosti](../../apps/za
     hand in the app's `job_runs` and `job_starts` tables; `prune()` forgets the old ones;
   - `job-run.ts` — a job's state and whether it failed twice in a row or stopped;
   - `job-schedule.ts` — when a job runs: the windows in which Apps Script fires (Publikace) or the
-    exact Prague times of an app that runs its own (Schůzky);
+    exact Prague times of a job an app runs itself (Schůzky, Publikace's digest), with how late a missed
+    one is made up for;
+  - `scheduled-job.ts` — `ScheduledJob`, a job an app runs itself: when, and after how long a run cut
+    off is taken up again;
+  - `job-runner.server.ts` — `createJobRunner()` starts the jobs whose time came, makes up for a missed
+    one once, starts one by hand and records every run;
+  - `run-meter.server.ts` — `createRunMeter()`, which the runner takes when an app wants to know what a
+    run costs the process: the event loop's delay and the wait of others' writes, against a quiet window;
   - `job.ts`, `job-tag.ts`, `job-callout.ts`, `job-history.ts`, `jobs-summary.ts`,
     `schedule-text.ts` — the type `Job`, which an app's list of jobs fills, and the sentences said
     of one;

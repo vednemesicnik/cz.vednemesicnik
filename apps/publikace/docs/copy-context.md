@@ -25,8 +25,8 @@ Provází jedno vydání od založení po podklady pro tisk:
   stejně jako šéfredakce a vidí jen stránku **Korektura** přes všechna otevřená vydání: vezmou si
   korekturu článku, mohou ji zrušit a hotovou korekturu zakončí označením finální verze. Ostatní
   obrazovky aplikace je odmítnou. Od aplikace
-  dostávají kvůli korektuře jediný e-mail, **ranní přehled**: jednou denně mezi 7:00
-  a 8:00, a jen v den, kdy přibylo nové předání nebo šéfredakce zrušila předání, o kterém už
+  dostávají kvůli korektuře jediný e-mail, **ranní přehled**: jednou denně
+  v 7:00, a jen v den, kdy přibylo nové předání nebo šéfredakce zrušila předání, o kterém už
   korektoři z přehledu věděli. Přehled pak nese i články, které stále čekají na korekturu.
   Adresu korektorů nastavuje a mění jen správce v Nastavení › Korektura. Ta adresa určuje i to,
   kdo se jako korektor přihlásí. Dokud chybí, předání se zapíše, jen přehled neodejde a žádný
@@ -201,8 +201,10 @@ výslovně mluví o tabulce. Výjimka: _Dopsáno_ se v Evidenci jmenuje stejně.
 - **Aplikace nezná rod.** O člověku ví jen adresu a po přihlášení jméno z Googlu. Věta o něm nesmí
   rod ani pád jména odhadovat: _poslední přihlášení včera_, _účet přidán 10. 11. 2026_, ne
   _přihlásila se_, ne _Odebrat Jakuba?_
-- **Čas dalšího běhu úlohy aplikace jen odhaduje.** Úlohy na pozadí spouští Google v intervalu,
-  ale minutu si volí sám, takže věta smí slíbit jen přibližný čas. U úlohy, která se neozývá,
+- **Čas dalšího běhu úlohy aplikace většinou jen odhaduje.** Úlohy na pozadí spouští Google
+  v intervalu, ale minutu si volí sám, takže věta smí slíbit jen přibližný čas. Výjimka je ranní
+  přehled: ten spouští sama aplikace v 7:00. Když v tu chvíli neběží, pošle ho po startu, nejpozději
+  do 12:00, jinak až další ráno. U úlohy, která se neozývá,
   aplikace žádný další běh neslibuje: ví jen, že hlášení nepřichází, ne jestli úloha běží.
 - Kratší vyhrává, ale nikdy za cenu tvrzení, které není pravda.
 
