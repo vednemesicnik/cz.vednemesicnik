@@ -80,6 +80,7 @@ const DETAIL: ClauseDetail = {
   authorName: 'Ondřej Beneš',
   error: null,
   id: testRowId(7),
+  isTaken: true,
   position: 1,
   replyReceivedAt: null,
   replyText: null,

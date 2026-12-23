@@ -171,6 +171,8 @@ export type ClauseDetail = {
   authorName: string
   error: string | null
   id: string
+  /** Whether a run ever took it to send, so an e-mail of it may have gone. */
+  isTaken: boolean
   /** The author's place in the article, which the clause was made for. */
   position: number
   replyReceivedAt: Temporal.Instant | null

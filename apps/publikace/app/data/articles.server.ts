@@ -830,6 +830,7 @@ function toClauseDetail(row: ArticleClausesRow): ClauseDetail {
     authorName: row.author_name,
     error: row.error,
     id: row.id,
+    isTaken: row.first_claimed_at !== null,
     position: row.position,
     replyReceivedAt: optionalInstant(row.reply_received_at),
     replyText: row.reply_text,

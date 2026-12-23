@@ -352,4 +352,20 @@ describe('a new final version before every author agreed (12r, 12s)', () => {
       await app.close()
     }
   })
+
+  it('never says of an e-mail a run took that it did not go', async () => {
+    let { app, articleId, editor } = await sentToOne()
+    try {
+      let taken = await createArticleApprovalsStore(app.database).takeToSend(
+        MARKED_AT.add({ minutes: 50 }),
+      )
+      assert.equal(taken.length, 1)
+      await replace(editor, articleId)
+      let row = textOf(await (await editor.get(`${DETAIL}?article=${articleId}`)).text())
+      assert.ok(row.includes('Bez potvrzení odeslání'), row)
+      assert.ok(!row.includes('Neodesláno'))
+    } finally {
+      await app.close()
+    }
+  })
 })
