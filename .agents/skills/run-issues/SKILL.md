@@ -2,7 +2,7 @@
 name: run-issues
 description: Run an epic, or several independent issues, from one top session that only directs — read where every issue stands, pick what can run side by side, check it against the limits, start a session for each on the user's yes, and take the next step when one reports. Use when an epic is to be worked through, when several issues should run at once, or when a top session needs to know what to start next.
 argument-hint: [epic-number | issue-number issue-number …]
-allowed-tools: Bash(gh issue view:*), Bash(gh issue list:*), Bash(gh pr view:*), Bash(gh pr list:*), Bash(gh api repos/{owner}/{repo}/issues/*), Bash(git worktree list:*), Bash(git branch:*), Bash(git status:*), Bash(git fetch:*), Bash(git diff --name-only:*), Bash(git merge-base:*), Bash(git log:*), Bash(git -C * status:*), Bash(git -C * rev-parse:*), Bash(ls:*)
+allowed-tools: Bash(gh issue view:*), Bash(gh issue list:*), Bash(gh pr view:*), Bash(gh pr list:*), Bash(gh api repos/{owner}/{repo}/issues/*), Bash(git worktree list:*), Bash(git branch:*), Bash(git status:*), Bash(git fetch:*), Bash(git diff --name-only:*), Bash(git merge-base:*), Bash(git log:*), Bash(git -C * status *), Bash(git -C * rev-parse *), Bash(ls:*)
 ---
 
 ## The epic, or the issues
@@ -177,6 +177,12 @@ left, and a clean-up that runs after the start then deletes it under the running
    line: high for data, sign-in, concurrency, e-mails or a migration; medium for an ordinary
    screen on existing parts; a cheaper model for mechanical work a check proves.
 
+**Starting a stacked one, tell the session of the branch below** (`SendMessage`) which branch now
+stands on it, since it cannot see one without a PR. From then on it does not rebase, and before its
+merge it retargets the PRs above to `dev`, as
+[docs/\_branching-model.md](../../../docs/_branching-model.md) § Stacked PRs says. The rebase it
+leaves to their sessions: a branch checked out in another worktree cannot be rebased from its own.
+
 **The brief** says what the issue does not, and nothing the skills already say:
 
 - the issue, its epic, and the skills to run: `/plan-issue <n>`, `/implement-issue <n>`,
@@ -191,7 +197,8 @@ left, and a clean-up that runs after the start then deletes it under the running
 - what has to land before it. Until that has, its merge question recommends holding, and a stacked
   PR is never merged into the branch below it;
 - the port for its fake when another session runs the same app's;
-- what its last report holds: the PR, merged or what it waits on, and what was not verified.
+- what its last report holds: the PR, merged or what it waits on, what was not verified, and that
+  the aftermath of `/next-issue` is done, its `.remember/` handoff moved to the main checkout.
 
 ### Phase 4 — When a session reports
 
@@ -202,16 +209,20 @@ says was not verified, or what contradicts something you know.
 
 - **Waiting for the user** → name the session with its link and what it asks. Do not answer for
   the user, and do not do its work here.
-- **About to merge, with a branch standing on it** → tell its session (`SendMessage`) which
-  branches those are, those without a PR too, which it cannot see. It retargets their PRs to `dev`
-  before it merges, as [docs/\_branching-model.md](../../../docs/_branching-model.md) § Stacked PRs
-  says, and leaves the rebase to them: a branch checked out in another worktree cannot be rebased
-  from its own.
+- **A green PR waiting for its merge, with a branch standing on it** → remind its session of what
+  it was told when that branch started (Phase 3).
 - **Merged** → check that the issue closed and is ticked in the epic. Then tell every session
-  building **or in review** whose files the merge touched to rebase. One whose branch stood on it
-  gets the exact command, `git rebase --onto origin/dev <parent-tip>`, with the tip read from
-  `gh pr view <merged-pr> --json headRefOid --jq .headRefOid`. The force-push is asked for in that
-  session. Then go back to Phase 1.
+  building **or in review** whose files the merge touched to take the new `dev` in, once its own
+  work is committed and never through `git stash`, which every worktree shares:
+  - nothing stands on its branch → `git rebase origin/dev`, the force-push asked for there;
+  - **another branch stands on it → `git merge origin/dev`**, which keeps its commits, and the
+    squash hides the merge. A rebase would rewrite them under the branch above, which then looks
+    independent and replays the old ones later;
+  - its branch stood on the merged one → `git rebase --onto origin/dev <parent-tip>`, with the tip
+    from `gh pr view <merged-pr> --json headRefOid --jq .headRefOid`. A branch standing on this one
+    in turn moves right after it, `git rebase --onto <this-branch> <its tip before the rebase>`.
+
+  Then go back to Phase 1.
 - **Stopped or failed** → say why in a sentence and what it needs. A second session for the same
   issue starts only when the first one is closed.
 
