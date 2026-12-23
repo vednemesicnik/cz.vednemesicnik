@@ -11,6 +11,7 @@ import {
   type HourlyWindows,
   isExact,
   isHourly,
+  isPastMakingUp,
   type JobSchedule,
   nextHourlyWindow,
   nextTime,
@@ -128,12 +129,14 @@ function hourlyHealth(latest: JobRun, now: Temporal.Instant, windows: HourlyWind
 
 /**
  * A job with exact times is _Neběží_ once the second of them after its last run has passed without
- * a run: after the first, the app still makes up for the one it missed.
+ * a run: after the first, the app still makes up for the one it missed. A job that is made up for
+ * only within a limit is _Neběží_ once that has passed, since nothing happens until its next time.
  */
 function exactHealth(latest: JobRun, now: Temporal.Instant, times: ExactTimes): JobHealth {
   let next = nextTime(times, latest.startedAt)
   let second = nextTime(times, next)
-  if (Temporal.Instant.compare(now, second.add({ minutes: GRACE_MINUTES })) > 0) {
+  let graced = now.subtract({ minutes: GRACE_MINUTES })
+  if (Temporal.Instant.compare(graced, second) > 0 || isPastMakingUp(times, next, graced)) {
     return { kind: 'stopped', lastStartedAt: latest.startedAt }
   }
   return {

@@ -62,6 +62,35 @@ export function openDatabase(path: string, options: OpenDatabaseOptions = {}): O
  */
 const queues = new WeakMap<Database, Promise<unknown>>()
 
+/** Told how long a write waited for its turn, in the async context of whoever asked for the write. */
+export type WriteObserver = (waitedMilliseconds: number) => void
+
+const observers = new WeakMap<Database, Set<WriteObserver>>()
+
+/**
+ * Tells `observer` of every write on `database` from now on, as its turn comes.
+ *
+ * @returns Stops telling it.
+ */
+export function observeWrites(database: Database, observer: WriteObserver): () => void {
+  let watching = observers.get(database) ?? new Set()
+  observers.set(database, watching)
+  watching.add(observer)
+  return () => watching.delete(observer)
+}
+
+/** `run`, telling the observers first how long it waited; `run` itself while there are none. */
+function observed<T>(database: Database, run: () => Promise<T>): () => Promise<T> {
+  let watching = observers.get(database)
+  if (watching === undefined || watching.size === 0) return run
+  let askedAt = performance.now()
+  return () => {
+    let waited = performance.now() - askedAt
+    for (let observer of watching) observer(waited)
+    return run()
+  }
+}
+
 /**
  * Runs `run` once every write queued on `database` before it has settled.
  *
@@ -71,7 +100,8 @@ const queues = new WeakMap<Database, Promise<unknown>>()
  * first case forever.
  */
 export function oneAtATime<T>(database: Database, run: () => Promise<T>): Promise<T> {
-  let current = (queues.get(database) ?? Promise.resolve()).then(run, run)
+  let turn = observed(database, run)
+  let current = (queues.get(database) ?? Promise.resolve()).then(turn, turn)
   queues.set(
     database,
     current.catch(() => undefined),

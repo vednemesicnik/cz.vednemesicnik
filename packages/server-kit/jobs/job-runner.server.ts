@@ -4,7 +4,8 @@ import { newKey } from '../key.server.ts'
 import type { ReportError } from '../report.ts'
 import { RUN_LIMIT_MINUTES, type StartedBy } from './job-run.ts'
 import type { JobRunStore } from './job-runs.server.ts'
-import { latestTime } from './job-schedule.ts'
+import { isPastMakingUp, latestTime } from './job-schedule.ts'
+import type { Reading, RunMeter } from './run-meter.server.ts'
 import type { JobReport, JobWork, ScheduledJob } from './scheduled-job.ts'
 
 /**
@@ -16,7 +17,8 @@ export type JobRunner<Key extends string = string> = {
    * Starts every job whose time has come since its last scheduled run and answers once they are
    * started, not done. A time missed while the process was down is made up for here, once however
    * many were missed; a job that never ran waits for its first time after the process started. A
-   * scheduled run the process died in is started again after the job's `resumesAfter`.
+   * scheduled run the process died in is started again after the job's `resumesAfter`. Neither
+   * happens past the schedule's `madeUpWithin`.
    */
   runDue(): Promise<void>
   /** _Spustit teď_: starts the job once and records who asked. Nothing when it already runs. */
@@ -39,12 +41,18 @@ function errorText(error: unknown): string {
 
 export function createJobRunner<Key extends string>({
   jobs,
+  meter,
   now,
   reportError,
   runs,
   work,
 }: {
   jobs: readonly ScheduledJob<Key>[]
+  /**
+   * Measures what each run costs the process, for an app whose `job_runs` keep it. A run then starts
+   * after the meter's quiet window.
+   */
+  meter?: RunMeter
   now: () => Temporal.Instant
   reportError: ReportError
   runs: JobRunStore
@@ -53,6 +61,7 @@ export function createJobRunner<Key extends string>({
   let createdAt = now()
   let running = new Map<Key, Promise<void>>()
   let isStopped = false
+  let stopping = new AbortController()
 
   function reportFailure(message: string, error: unknown): void {
     console.error(`[jobs] ${message}`, error)
@@ -69,11 +78,29 @@ export function createJobRunner<Key extends string>({
     }
   }
 
+  async function measuredBy(
+    job: Key,
+    quiet: Reading | null,
+    work: () => Promise<JobReport>,
+  ): Promise<{ measurement?: string; report: JobReport }> {
+    if (meter === undefined) return { report: await work() }
+    return meter.measure(job, quiet, work)
+  }
+
   async function perform(
     { key, schedule }: ScheduledJob<Key>,
     { startKey, workAt }: RunStart,
   ): Promise<void> {
     let runKey = newKey()
+    let quiet: Reading | null = null
+    if (meter !== undefined) {
+      quiet = await meter.watchQuiet(key, stopping.signal)
+      /* The app stops: the schedule makes up for the run, and a start by hand waits for none. */
+      if (isStopped) {
+        if (startKey !== undefined) await giveUpStart(startKey)
+        return
+      }
+    }
     let at = now()
     let isOpened = false
     try {
@@ -85,10 +112,12 @@ export function createJobRunner<Key extends string>({
         startKey,
       })
       if (!isOpened) return
-      let { error, summary } = await attempt(key, workAt ?? at)
+      let measured = await measuredBy(key, quiet, () => attempt(key, workAt ?? at))
+      let { error, summary } = measured.report
       await runs.finish(key, runKey, {
         at: now(),
         error,
+        measurement: measured.measurement,
         outcome: error === null ? 'ok' : 'failed',
         summary,
       })
@@ -131,6 +160,7 @@ export function createJobRunner<Key extends string>({
   async function isDue(job: ScheduledJob<Key>): Promise<boolean> {
     let last = await runs.latestScheduled(job.key)
     let time = latestTime(job.schedule, now())
+    if (isPastMakingUp(job.schedule, time, now())) return false
     if (last === null) return Temporal.Instant.compare(time, createdAt) >= 0
     if (Temporal.Instant.compare(last.startedAt, time) < 0) return true
     return (
@@ -172,6 +202,7 @@ export function createJobRunner<Key extends string>({
 
     async stop() {
       isStopped = true
+      stopping.abort()
       await Promise.all(running.values())
     },
   }

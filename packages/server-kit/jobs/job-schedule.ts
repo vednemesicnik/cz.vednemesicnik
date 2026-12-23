@@ -17,8 +17,11 @@ export type HourlyWindows = { everyHours: number; fromHour: number }
 /**
  * A job the app itself starts, at a minute it keeps: every day at `hour`, or every hour when there
  * is none. The times are Prague's wall clock.
+ *
+ * `madeUpWithin` is how long after its time a missed or interrupted run is still worth making up
+ * for; past it the job waits for its next time. Without it a run is made up for however late.
  */
-export type ExactTimes = { hour?: number; minute: number }
+export type ExactTimes = { hour?: number; madeUpWithin?: Temporal.Duration; minute: number }
 
 /** How a job's schedule is known when not from its reported interval. */
 export type JobSchedule = DailyWindow | ExactTimes | HourlyWindows
@@ -86,6 +89,15 @@ export function latestTime(times: ExactTimes, now: Temporal.Instant): Temporal.I
   return Temporal.Instant.compare(time, now) <= 0
     ? time
     : dailyTimeOn(day.subtract({ days: 1 }), hour, minute)
+}
+
+/** Whether a run the job missed at `time` is no longer made up for. */
+export function isPastMakingUp(
+  { madeUpWithin }: ExactTimes,
+  time: Temporal.Instant,
+  now: Temporal.Instant,
+): boolean {
+  return madeUpWithin !== undefined && Temporal.Instant.compare(now, time.add(madeUpWithin)) > 0
 }
 
 /** The first of the job's times after the moment. */

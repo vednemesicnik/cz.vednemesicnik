@@ -41,6 +41,8 @@ import {
  *     run_key TEXT UNIQUE
  *   ) STRICT;
  *   CREATE INDEX job_starts_by_job ON job_starts (job, requested_at);
+ *
+ * `job_runs` of an app that measures its runs (`run-meter.server.ts`) also has `measurement TEXT`.
  */
 export type JobRunStore = {
   /**
@@ -83,6 +85,8 @@ export type JobRunStore = {
     result: {
       at: Temporal.Instant
       error: string | null
+      /** What the run cost the process, as JSON; only where the app's table has the column. */
+      measurement?: string
       outcome: 'failed' | 'ok'
       summary?: string | null
     },
@@ -218,11 +222,13 @@ export function createJobRunStore(
     },
 
     async finish(job, runKey, result) {
+      let measurement =
+        result.measurement === undefined ? sql`` : sql`, measurement = ${result.measurement}`
       let updated = await oneAtATime(database, () =>
         database.exec(
           sql`UPDATE job_runs SET finished_at = ${stamp(result.at)}, outcome = ${result.outcome},
               error_text = ${result.error === null ? null : result.error.slice(0, 2000)},
-              summary = ${result.summary ?? null}
+              summary = ${result.summary ?? null}${measurement}
             WHERE job = ${job} AND run_key = ${runKey} AND finished_at IS NULL`,
         ),
       )
