@@ -60,7 +60,7 @@ const TITLES = [
 
 /**
  * What the proposals of `16l` and `16m` are drawn from, from addresses not on the seeded roster:
- * one article, a namesake of somebody outside the newsroom, two people of one address, twelve
+ * one article, a namesake of somebody outside the newsroom, two names at one address, twelve
  * articles of one author, and artworks sent to a group.
  */
 export async function seedSuggestions(app: TestApp, issueId: string): Promise<void> {

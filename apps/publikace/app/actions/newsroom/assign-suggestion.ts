@@ -21,27 +21,27 @@ import { listHref, listViewOf, readQuery, withView } from './list-address.ts'
 import type { NewsroomDialog } from './newsroom-page.tsx'
 import { backToList, editorOf, rosterOf } from './page-context.ts'
 import { renderList } from './render-list.tsx'
-import { backWithoutSuggestion, contributionIdOf, suggestionsOf } from './suggestion-context.ts'
 import {
-  isReturnSeen,
-  SUGGESTION_EMAIL_FIELD,
-  SUGGESTION_PERSON_FIELD,
-  withReturnSeen,
-} from './suggestion-fields.ts'
+  backToReturn,
+  backWithoutSuggestion,
+  contributionIdOf,
+  suggestionsOf,
+} from './suggestion-context.ts'
+import { SUGGESTION_EMAIL_FIELD, SUGGESTION_PERSON_FIELD } from './suggestion-fields.ts'
 import { undoAddress } from './undo-address.ts'
 
 /** How many people the dialog lists; the search narrows the rest. */
 const MAX_PEOPLE = 6
 
-/** Those the search finds in both states who do not have the address yet, the namesakes first. */
+/** Those the search finds in both states, the namesakes first. */
 function findPeople(
   people: readonly RosterPerson[],
-  { email, namesakes }: Suggestion,
+  { namesakes }: Suggestion,
   find: string,
 ): RosterPerson[] {
   let isNamesake = (person: RosterPerson) => namesakes.some(({ id }) => id === person.id)
   return people
-    .filter((person) => !person.emails.includes(email) && isFoundBy(person, find))
+    .filter((person) => isFoundBy(person, find))
     .toSorted(
       (left, right) =>
         Number(isNamesake(right)) - Number(isNamesake(left)) || byLastWord(left, right),
@@ -73,12 +73,11 @@ async function assignDialog(
   let action = new URL(withView(routes.newsroom.assign.href({ id }), view), context.url)
   action.searchParams.set(FIND_PARAM, find)
   return {
-    action: withReturnSeen(`${action.pathname}${action.search}`, suggestion),
+    action: `${action.pathname}${action.search}`,
     cancelHref: listHref(view),
     chosenId: sentFind === null && !isMissing && namesakes.length === 1 ? namesakes[0]!.id : null,
     email,
     find,
-    isAnybodyLeftOut: suggestion.formerHolders.length > 0,
     isMissing,
     kind: 'assign',
     more: Math.max(0, found.length - MAX_PEOPLE),
@@ -88,7 +87,8 @@ async function assignDialog(
   }
 }
 
-/* `16q`: whose address it is, with the people of the same surname listed on arrival. */
+/* `16q`: whose address it is, with the people of the same surname listed on arrival. Whoever has it
+   already can only return, which their card does. */
 export const askAssignSuggestionAction = editorAction(
   routes.newsroom.askAssign,
   async (context) => {
@@ -96,6 +96,8 @@ export const askAssignSuggestionAction = editorAction(
     if (id === null) return notFound()
     let standing = await suggestionsOf(context).find(id, now())
     if (standing.kind !== 'waiting') return backWithoutSuggestion(context, standing, false)
+    let { returning } = standing.suggestion
+    if (returning !== null) return backToReturn(context, returning)
     return renderList(
       context,
       context.auth.identity,
@@ -139,9 +141,7 @@ export const assignSuggestionAction = editorAction(routes.newsroom.assign, async
 
   let suggestions = suggestionsOf(context)
   let email = rosterEmail(formText(context, SUGGESTION_EMAIL_FIELD))
-  let standing = await suggestions.findByEmail(email, now(), {
-    isReturnSeen: isReturnSeen(context),
-  })
+  let standing = await suggestions.findNew(email, now())
   if (standing.kind !== 'waiting') return backWithoutSuggestion(context, standing, true)
   let personId = formText(context, SUGGESTION_PERSON_FIELD)
   if (!isRowId(personId)) {
@@ -154,13 +154,7 @@ export const assignSuggestionAction = editorAction(routes.newsroom.assign, async
   }
 
   let at = now()
-  let outcome = await suggestions.assign({
-    at,
-    by,
-    email,
-    isReturnSeen: isReturnSeen(context),
-    personId,
-  })
+  let outcome = await suggestions.assign({ at, by, email, personId })
   switch (outcome.kind) {
     case 'assigned':
       flashToast(context, addressAssignedToast(outcome, email), 'neutral', {

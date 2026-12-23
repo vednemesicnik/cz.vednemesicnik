@@ -54,11 +54,6 @@ describe('whether a contribution proposes its sender', () => {
     assert.equal(waitingOf(typed, [], [IN_NEWSROOM]).length, 0)
   })
 
-  it('does not while anybody in the newsroom has it, whoever left with it', () => {
-    let people = [outside('2026-06-30'), IN_NEWSROOM, outside(null)]
-    assert.deepEqual(proposes(['2026-12-01T09:00:00Z'], { people }), [false])
-  })
-
   it('does from the day after the one they left on, by the clock in Prague', () => {
     let moments = ['2026-06-29T10:00:00Z', '2026-06-30T21:59:59Z', '2026-06-30T22:00:00Z']
     assert.deepEqual(proposes(moments, { people: [outside('2026-06-30')] }), [false, false, true])
@@ -66,12 +61,6 @@ describe('whether a contribution proposes its sender', () => {
 
   it('does whenever it came where nobody knows the day they left on', () => {
     assert.deepEqual(proposes(['2026-01-01T09:00:00Z'], { people: [outside(null)] }), [true])
-  })
-
-  it('goes by the last known day where more people left with the address', () => {
-    let people = [outside('2026-06-30'), outside(null), outside('2025-06-30')]
-    let moments = ['2026-01-01T09:00:00Z', '2026-07-02T09:00:00Z']
-    assert.deepEqual(proposes(moments, { people }), [false, true])
   })
 
   it('does not once an editor dismissed that kind, whatever comes later', () => {

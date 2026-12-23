@@ -5,7 +5,7 @@ export type FieldGroupProps = Omit<Props<'fieldset'>, 'aria-describedby' | 'chil
   /** `FieldGroupLegend` first, then the fields or the choices. */
   children?: RemixNode
   /** Why the group was refused, under the hint. */
-  error?: string
+  error?: RemixNode
   /** The line under the legend. */
   hint?: RemixNode
   /** `(nepovinné)` after the legend. */
@@ -15,7 +15,7 @@ export type FieldGroupProps = Omit<Props<'fieldset'>, 'aria-describedby' | 'chil
 }
 
 export type FieldGroupContext = {
-  error: string | undefined
+  error: RemixNode
   errorId: string
   hint: RemixNode | undefined
   hintId: string

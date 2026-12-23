@@ -1,19 +1,12 @@
 /**
  * The words of the proposals for the roster: their cards (`16l`, `16m`, `16t`, `16u`), the dialogs
- * (`16p`, `16q`, `16v`) and the dismissal (`16r`).
+ * (`16p`, `16q`) and the dismissal (`16r`).
  */
 
 import { NBSP, tied } from '@vednemesicnik/ui/public/typography.ts'
 
 import { artworksCount } from './artwork.ts'
-import {
-  LEAVE_LABELS,
-  NO_EMAILS,
-  NO_ROLES,
-  peopleCount,
-  STATE_LABELS,
-  UNKNOWN_DAY,
-} from './roster-list.ts'
+import { LEAVE_LABELS, NO_EMAILS, NO_ROLES, peopleCount, UNKNOWN_DAY } from './roster-list.ts'
 import type { RosterPerson, RosterRole } from './roster.ts'
 import type { Contribution, Suggestion } from './suggestions.ts'
 import { formatDate, formatPlainDate } from './time.ts'
@@ -27,17 +20,13 @@ export const ASSIGN_LABEL = 'Přidat e-mail někomu ze soupisky…'
 export const DISMISS_LABEL = 'Vyřadit návrh'
 export const DISMISSED_LABEL = 'Vyřazeno'
 export const RETURN_LABEL = LEAVE_LABELS.former
-/** Where the editor first says who of more people returns. */
-export const CHOOSE_RETURN_LABEL = `${RETURN_LABEL}…`
 /** On the dismissed card of a return, where _Vrátit_ alone could mean the person (`16w`). */
 export const UNDO_RETURN_DISMISSAL_LABEL = 'Vrátit návrh'
 
 export const OTHER_NAMES_LABEL = tied`Další jména u stejné adresy`
 export const NAMESAKES_LABEL = tied`Stejné jméno v soupisce`
 
-export const FORMER_HOLDERS_LABEL = tied`Stejná adresa v soupisce`
-
-/** `isSinceLeaving` where one known day decided that they propose anybody (`16t`). */
+/** `isSinceLeaving` where they came after the known day the person left on (`16t`). */
 export function contributionsLabel(count: number, isSinceLeaving = false): string {
   let label = count === 1 ? 'Příspěvek' : 'Příspěvky'
   return isSinceLeaving ? tied`${label} po odchodu` : label
@@ -49,17 +38,31 @@ export function sentNamesLabel(names: number, contributions: number): string {
   return tied`${label} u ${contributions === 1 ? 'příspěvku' : 'příspěvků'}`
 }
 
+/** Under the other names where one contribution came with the person's own (`16u`). */
+export const OTHER_PERSON_NOTE = tied`Pokud do soupisky patří ještě někdo další, přidejte ho zvlášť s jeho vlastní adresou, protože z téhle adresy ho Publikace nenavrhne.`
+
+export const EDIT_LABEL = 'Upravit člověka…'
+
+/** Before the return of somebody none of the contributions names (`16u`). */
+export function otherNameWarning(
+  name: string,
+  { contributions, names }: { contributions: number; names: number },
+): { text: string; title: string } {
+  let title = tied`U příspěvků jsou jiná jména`
+  if (names === 1) title = tied`U všech příspěvků je jiné jméno`
+  if (contributions === 1) title = tied`U příspěvku je jiné jméno`
+  return {
+    text: tied`Do redakce se vrátí ${name}. Pokud jde o téhož člověka a jméno v soupisce už neplatí, nejdřív ho opravte. Pokud jde o někoho jiného, odeberte tuhle adresu ze záznamu a objeví se návrh nového člověka.`,
+    title,
+  }
+}
+
 export function otherEmailsLabel(count: number): string {
   return count === 1 ? 'Další e-mail' : 'Další e-maily'
 }
 
 export function leftOnText({ leftOn }: Pick<RosterPerson, 'leftOn'>): string {
   return leftOn === null ? UNKNOWN_DAY : formatPlainDate(leftOn)
-}
-
-/** `Lucie Benešová · mimo redakci od 30. 6. 2026`. */
-export function formerHolderLine({ leftOn, name }: RosterPerson): string {
-  return `${name} · mimo redakci${leftOn === null ? '' : tied` od ${formatPlainDate(leftOn)}`}`
 }
 
 /** `Článek · VDM_2027_1 · 20. 12. 2026`, `Obrazová díla · 4 díla · VDM_2027_1 · 18. 12. 2026`. */
@@ -122,42 +125,8 @@ export function roleNote({ kinds }: Pick<Suggestion, 'kinds'>): string | null {
 export function otherNamesNote(otherNames: readonly string[]): string | null {
   if (otherNames.length === 0) return null
   return otherNames.length === 1
-    ? tied`U stejné adresy je i jméno ${otherNames[0]!}. Pokud adresu sdílí dva lidé, přidejte druhého zvlášť. Z této adresy už další návrh nevznikne.`
-    : tied`U stejné adresy jsou i jména ${otherNames.join(', ')}. Pokud adresu sdílí víc lidí, přidejte ostatní zvlášť. Z této adresy už další návrh nevznikne.`
-}
-
-/** Who has the address already, so nobody adds a second record of the person who returns (`16v`). */
-export function formerHoldersNote({
-  formerHolders,
-}: Pick<Suggestion, 'formerHolders'>): string | null {
-  let names = formerHolders.map(({ name }) => name)
-  let last = names.pop()
-  if (last === undefined) return null
-  let who =
-    names.length === 0
-      ? tied`Stejnou adresu už má v soupisce ${last} (mimo redakci).`
-      : tied`Stejnou adresu už mají v soupisce ${names.join(', ')} a ${last}. Všichni jsou mimo redakci.`
-  return tied`${who} Přidejte jen někoho jiného, kdo tuto adresu sdílí.`
-}
-
-/* `16v` */
-
-/** Around the address, and around the `link` to `EDITORIAL_BOARD_URL`. */
-export const RETURN_TEXT = {
-  after: '.',
-  afterEmail: tied` má v soupisce víc lidí mimo redakci. Vyberte, koho chcete vrátit. Ostatní zůstanou mimo redakci. Pokud má vybraný člověk roli, jeho jméno se do hodiny zobrazí na `,
-  before: 'Adresu ',
-  link: tied`stránce redakce na webu`,
-}
-export const RETURN_PENDING_LABEL = tied`Vrací se do redakce…`
-export const RETURNING_LEGEND = 'Kdo se vrací'
-export const NOBODY_RETURNS_MESSAGE = 'Vyberte, kdo se vrací.'
-
-/** `Mimo redakci od 30. 6. 2026`, under the name of whoever may return. */
-export function outsideSinceLine({ leftOn }: Pick<RosterPerson, 'leftOn'>): string {
-  return leftOn === null
-    ? `${STATE_LABELS.former} (datum odchodu není známo)`
-    : tied`${STATE_LABELS.former} od ${formatPlainDate(leftOn)}`
+    ? tied`U téže adresy je i jméno ${otherNames[0]!}. Adresu bude mít jen ten, koho teď přidáte. Nikoho dalšího z ní Publikace nenavrhne. Pokud jde o dva lidi, přidejte druhého s vlastní adresou.`
+    : tied`U téže adresy jsou i jména ${otherNames.join(', ')}. Adresu bude mít jen ten, koho teď přidáte. Nikoho dalšího z ní Publikace nenavrhne. Pokud jde o víc lidí, přidejte každého dalšího s vlastní adresou.`
 }
 
 /* `16q` */
@@ -173,12 +142,7 @@ export const ASSIGN_TEXT = {
 export const FIND_LABEL = tied`Najít v soupisce`
 export const FIND_HINT = 'Jméno, e-mail nebo role'
 export const PERSON_LEGEND = tied`Člověk v soupisce`
-/** `isAnybodyLeftOut` when the list leaves out whoever has the address already. */
-export function nobodyFoundText(isAnybodyLeftOut: boolean): string {
-  return isAnybodyLeftOut
-    ? tied`Nikdo další takový v soupisce není.`
-    : tied`Nikdo takový v soupisce není.`
-}
+export const NOBODY_FOUND_TEXT = tied`Nikdo takový v soupisce není.`
 export const NO_PERSON_MESSAGE = 'Vyberte člověka, kterému adresa patří.'
 
 /** How many more people the search finds than the dialog lists. */
@@ -192,7 +156,7 @@ export function moreFoundText(count: number): string {
   return tied`Hledání ${more} ${peopleCount(count)}. Doplňte jméno nebo e-mail.`
 }
 
-/** With the card that waits for the person's return, when the address now proposes it (`16v`). */
+/** With the card that waits for the person's return, when the address now proposes it (`16t`). */
 export function addressAssignedToast(
   { isInNewsroom, isReturn, name }: { isInNewsroom: boolean; isReturn: boolean; name: string },
   email: string,
@@ -217,6 +181,11 @@ export const SUGGESTION_BACK_TOAST = tied`Návrh je zpátky.`
 export const SUGGESTION_GONE_TOAST = tied`Návrh už tu není.`
 const NOT_SAVED = tied`Vaše změny se neuložily.`
 
+/** Whose the address is by now, when the proposal turned into their return (`16t`). */
+export function addressTakenToast(name: string): string {
+  return tied`Adresu už má v soupisce ${name}.`
+}
+
 /** Why a dialog closed with nothing written, or could not open at all when `isSaving` is not. */
 export function notWaitingToast(
   standing: { kind: 'dismissed' | 'gone' } | { kind: 'taken'; name: string },
@@ -225,7 +194,7 @@ export function notWaitingToast(
   if (!isSaving) return SUGGESTION_GONE_TOAST
   switch (standing.kind) {
     case 'taken':
-      return tied`Adresu už má v soupisce ${standing.name}. ${NOT_SAVED}`
+      return `${addressTakenToast(standing.name)} ${NOT_SAVED}`
     case 'dismissed':
       return tied`Návrh mezitím někdo vyřadil. ${NOT_SAVED}`
     case 'gone':

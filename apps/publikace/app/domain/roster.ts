@@ -90,20 +90,21 @@ export function isSameName(one: string, other: string): boolean {
   return visible(one) === visible(other)
 }
 
-/** The roster's own rule: one name with one address, or one name with none, stands once. */
-export function isSame(
-  one: { emails: readonly string[]; name: string },
-  other: { emails: readonly string[]; name: string },
-): boolean {
-  if (!isSameName(one.name, other.name)) return false
-  return sharedEmail(one, other) !== null || (one.emails.length === 0 && other.emails.length === 0)
+/** Whose address it is; the roster gives one to nobody else. */
+export function holderOf<Holder extends { emails: readonly string[] }>(
+  people: readonly Holder[],
+  email: string,
+): Holder | null {
+  return people.find(({ emails }) => emails.includes(email)) ?? null
 }
 
-export function sharedEmail(
-  one: { emails: readonly string[] },
-  other: { emails: readonly string[] },
-): string | null {
-  return one.emails.find((email) => other.emails.includes(email)) ?? null
+/** Everybody by each of their addresses. */
+export function holdersByEmail<Holder extends { emails: readonly string[] }>(
+  people: readonly Holder[],
+): Map<string, Holder> {
+  return new Map(
+    people.flatMap((person) => person.emails.map((email): [string, Holder] => [email, person])),
+  )
 }
 
 /** A person's state: the list's filter, `?state=former` for the second. */

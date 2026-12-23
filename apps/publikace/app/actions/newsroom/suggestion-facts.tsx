@@ -8,20 +8,19 @@ import type { RosterPerson } from '../../domain/roster.ts'
 import {
   contributionLine,
   contributionsLabel,
-  FORMER_HOLDERS_LABEL,
-  formerHolderLine,
   leftOnText,
   moreContributionsLabel,
   namesakeLine,
   NAMESAKES_LABEL,
   NO_EMAILS,
   OTHER_NAMES_LABEL,
+  OTHER_PERSON_NOTE,
   otherEmailsLabel,
   rolesLine,
   sentNamesLabel,
   signaturesLine,
 } from '../../domain/suggestion-list.ts'
-import type { Contribution, Suggestion } from '../../domain/suggestions.ts'
+import { type Contribution, isNamedOtherwise, type Suggestion } from '../../domain/suggestions.ts'
 import { detailHref } from '../issues/detail-href.ts'
 import { EmailList } from './email-list.tsx'
 
@@ -49,6 +48,8 @@ const factsStyle = css({
 })
 
 const factStyle = css({ color: 'var(--text-secondary)' })
+
+const noteStyle = css({ color: 'var(--text-secondary)', display: 'block' })
 
 const moreStyle = css({ marginTop: '8px' })
 
@@ -131,54 +132,22 @@ function Holder(handle: Handle<{ email: string; person: RosterPerson }>) {
   }
 }
 
-/** More people with the address, told apart by when they left and by what else they have. */
-function Holders(handle: Handle<{ email: string; people: readonly RosterPerson[] }>) {
-  return () => {
-    let { email, people } = handle.props
-    return (
-      <>
-        <dt>{FORMER_HOLDERS_LABEL}</dt>
-        <dd>
-          <ul mix={factsStyle}>
-            {people.map((person) => {
-              let otherEmails = person.emails.filter((other) => other !== email)
-              return (
-                <li>
-                  <span>{formerHolderLine(person)}</span>
-                  <span mix={factStyle}>{rolesLine(person.roles)}</span>
-                  {otherEmails.length === 0 ? null : (
-                    <span mix={factStyle}>
-                      {otherEmailsLabel(otherEmails.length)}: <EmailList emails={otherEmails} />
-                    </span>
-                  )}
-                </li>
-              )
-            })}
-          </ul>
-        </dd>
-      </>
-    )
-  }
-}
-
 /**
  * What the editor decides by: whoever outside the newsroom has the address, what came from it and
  * under what names, and who else on the roster is called so (`16m`, `16u`).
  */
 export function SuggestionFacts(handle: Handle<{ suggestion: Suggestion }>) {
   return () => {
-    let { contributions, email, formerHolders, namesakes, otherNames, returning, sentNames } =
-      handle.props.suggestion
+    let { suggestion } = handle.props
+    let { contributions, email, namesakes, otherNames, returning } = suggestion
     let shown = contributions.length < MANY ? contributions : contributions.slice(0, SHOWN_OF_MANY)
     let rest = contributions.slice(shown.length)
-    let holder = formerHolders.length === 1 ? formerHolders[0]! : null
-    let isSinceLeaving = formerHolders.some(({ leftOn }) => leftOn !== null)
+    let isSinceLeaving = returning !== null && returning.leftOn !== null
     /* Then the card's title is no name of what was sent. */
-    let isNamedOtherwise = returning !== null && otherNames.length === sentNames.length
+    let isOtherwise = isNamedOtherwise(suggestion)
     return (
       <DetailList>
-        {holder === null ? null : <Holder email={email} person={holder} />}
-        {formerHolders.length < 2 ? null : <Holders email={email} people={formerHolders} />}
+        {returning === null ? null : <Holder email={email} person={returning} />}
         <dt>{contributionsLabel(contributions.length, isSinceLeaving)}</dt>
         <dd>
           <Contributions contributions={shown} />
@@ -192,11 +161,16 @@ export function SuggestionFacts(handle: Handle<{ suggestion: Suggestion }>) {
         {otherNames.length === 0 ? null : (
           <>
             <dt>
-              {isNamedOtherwise
+              {isOtherwise
                 ? sentNamesLabel(otherNames.length, contributions.length)
                 : OTHER_NAMES_LABEL}
             </dt>
-            <dd>{otherNames.join(', ')}</dd>
+            <dd>
+              {otherNames.join(', ')}
+              {returning === null || isOtherwise ? null : (
+                <span mix={noteStyle}>{OTHER_PERSON_NOTE}</span>
+              )}
+            </dd>
           </>
         )}
         {namesakes.length === 0 ? null : (

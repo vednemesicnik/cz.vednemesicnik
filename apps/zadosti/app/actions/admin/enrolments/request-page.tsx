@@ -103,7 +103,11 @@ function UnconfirmedCallout(handle: Handle<{ attemptedAt: Temporal.Instant }>) {
 
 function dialogOver(
   dialog: EnrolmentDialog,
-  { enrolment, request }: { enrolment: StoredEnrolment; request: VerifiedRequest },
+  {
+    enrolment,
+    request,
+    rosterHref,
+  }: { enrolment: StoredEnrolment; request: VerifiedRequest; rosterHref: string | null },
 ): RemixNode {
   let { contactEmail, id } = request
   let isUnconfirmed = enrolment.attemptedAt !== null
@@ -117,6 +121,7 @@ function dialogOver(
           lookup={dialog.lookup}
           notice={dialog.notice}
           requestId={id}
+          rosterHref={rosterHref}
         />
       )
     case 'blocked':
@@ -252,7 +257,7 @@ export function EnrolmentRequestPage(handle: Handle<EnrolmentRequestPageProps>) 
             </div>
           </div>
         </Layout>
-        {dialog === undefined ? null : dialogOver(dialog, { enrolment, request })}
+        {dialog === undefined ? null : dialogOver(dialog, { enrolment, request, rosterHref })}
       </Document>
     )
   }

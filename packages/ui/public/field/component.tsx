@@ -11,7 +11,7 @@ export type FieldProps = Omit<Props<'div'>, 'children' | 'class' | 'id'> & {
   /** The id of something else on the page that describes the control too, read after its hint. */
   describedBy?: string
   /** Why the value was refused, under the control and before the hint. */
-  error?: string
+  error?: RemixNode
   /** The line under the control, after the error; it stays with an error. */
   hint?: RemixNode
   /**

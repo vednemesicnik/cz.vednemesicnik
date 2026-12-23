@@ -38,6 +38,9 @@ const NAMESAKE: FakeRosterPerson = {
   leftOn: null,
 }
 
+/** Whoever has the applicant's address, under another name. */
+const OTHER_NAME: FakeRosterPerson = { ...SAME_PERSON, name: 'Honza Kovářů' }
+
 type Meeting = {
   browser: Awaited<ReturnType<QueueApp['signedIn']>>
   fake: FakeRoster
@@ -182,6 +185,55 @@ describe('accepting an enrolment', () => {
       assert.equal(fake.people[0]?.isInNewsroom, true)
       let page = await wordsOf(await browser.get(pages.show.href({ id })))
       assert.match(page, /V soupisce návrat do redakce/)
+    }))
+
+  it('warns that the address is somebody’s of another name, and accepts them', () =>
+    meeting([{ ...NAMESAKE, isInNewsroom: false }, OTHER_NAME], async (met) => {
+      let { browser, fake, id, send } = met
+      let html = await (await browser.get(enrolments.askAccept.href({ id }))).text()
+      let dialog = await wordsOf(new Response(html))
+      assert.match(dialog, /Stejný e-mail, jiné jméno/)
+      assert.match(dialog, /Jméno v přihlášce Jan Kovář Jméno v soupisce Honza Kovářů/)
+      assert.match(
+        dialog,
+        /Stejné jméno jako v přihlášce, bez tohoto e-mailu Jan Kovář Mimo redakci/,
+      )
+      /* Of the one who is accepted, never of the namesake. */
+      assert.equal(dialog.match(/Přijetím se vrátí/g)?.length, 1)
+      assert.match(dialog, /Otevřít soupisku v Publikaci/)
+      assert.match(html, /<div autofocus[^>]*tabindex="-1"/i)
+      assert.doesNotMatch(dialog, /Koho přijímáte|Nový člověk/)
+
+      let refused = await (await send()).text()
+      assert.match(refused, /<input[^>]*autofocus[^>]*name="role"|name="role"[^>]*autofocus/)
+      assert.doesNotMatch(refused, /<div autofocus/)
+
+      await send({ roles: ['Korektorka/korektor'] })
+      assert.deepEqual(
+        fake.people.map(({ isInNewsroom, name }) => [name, isInNewsroom]),
+        [
+          ['Jan Kovář', false],
+          ['Honza Kovářů', true],
+        ],
+      )
+      let page = await wordsOf(await browser.get(pages.show.href({ id })))
+      assert.match(page, /V soupisce návrat do redakce/)
+      assert.match(page, /Jméno v soupisce Honza Kovářů/)
+    }))
+
+  it('accepts nobody from a dialog whose address got another owner meanwhile', () =>
+    meeting([NAMESAKE, OTHER_NAME], async ({ browser, fake, id }) => {
+      let page = await (await browser.get(enrolments.askAccept.href({ id }))).text()
+      let owner = fake.people.find(({ name }) => name === OTHER_NAME.name)!
+      owner.emails = ['honza@external.test']
+      let answer = await browser.post(enrolments.accept.href({ id }), {
+        ...formOf(page),
+        role: roleId(page, EDITOR),
+      })
+      let words = await wordsOf(answer)
+      assert.match(words, /Soupiska se mezitím změnila/)
+      assert.match(words, /Koho přijímáte/)
+      assert.deepEqual(fake.accepted, [])
     }))
 
   it('asks which person it is, and takes a member with no new role', () =>

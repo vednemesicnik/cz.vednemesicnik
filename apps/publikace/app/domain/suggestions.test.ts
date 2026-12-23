@@ -3,7 +3,7 @@ import { describe, it } from 'remix/test'
 
 import type { RosterPerson } from './roster.ts'
 import type { ContributionKind } from './suggestion-rule.ts'
-import { type Contribution, newNames, stepsOf, suggest, viewSuggestions } from './suggestions.ts'
+import { type Contribution, stepsOf, suggest, viewSuggestions } from './suggestions.ts'
 
 let sentCount = 0
 
@@ -25,10 +25,6 @@ function sent(
   return kind === 'article'
     ? { ...base, articleId: 'article', kind }
     : { ...base, articleId: 'article', count: 2, groupId: null, kind, signatures: [] }
-}
-
-function day(text: string): Temporal.PlainDate {
-  return Temporal.PlainDate.from(text)
 }
 
 function person(name: string, emails: string[], isInNewsroom = true): RosterPerson {
@@ -135,10 +131,6 @@ describe('who is proposed for the roster', () => {
 })
 
 describe('a proposal to return', () => {
-  let shared = 'benesovi@external.test'
-  let filip = { ...person('Filip Beneš', [shared], false), leftOn: day('2025-06-30') }
-  let lucie = { ...person('Lucie Benešová', [shared], false), leftOn: day('2026-06-30') }
-
   it('goes by the name on the roster and says under what other one they sent it', () => {
     let people = [person('Barbora Šimková', ['barbora@external.test'], false)]
     let [suggestion] = suggest({
@@ -149,50 +141,20 @@ describe('a proposal to return', () => {
     assert.equal(suggestion?.name, 'Barbora Šimková')
     assert.equal(suggestion?.returning, people[0])
     assert.deepEqual(suggestion?.otherNames, ['Bára Dvořáková'])
-    assert.deepEqual(newNames(suggestion!), ['Bára Dvořáková'])
-    assert.deepEqual(stepsOf(suggestion!), ['return', 'confirm', 'assign'])
+    assert.deepEqual(stepsOf(suggestion!), ['return'])
   })
 
-  it('finds the one of more whose name alone was sent, whatever the diacritics', () => {
+  it('has the return as its only step, though the name is somebody else’s on the roster', () => {
+    let lucie = person('Lucie Benešová', ['lucie@external.test'], false)
+    let filip = person('Filip Beneš', ['filip@external.test'], false)
     let [suggestion] = suggest({
       ...nothing,
-      contributions: [sent('LUCIE  Benesova', shared, 2)],
+      contributions: [sent('Filip Beneš', 'lucie@external.test', 2)],
       people: [filip, lucie],
     })
     assert.equal(suggestion?.returning, lucie)
-    assert.deepEqual(suggestion?.formerHolders, [lucie, filip])
-    assert.deepEqual(suggestion?.otherNames, [])
-    assert.deepEqual(suggestion?.namesakes, [])
-    assert.deepEqual(newNames(suggestion!), [])
-  })
-
-  it('leaves the choice to the editor where the names say nobody, or both', () => {
-    for (let names of [['Eva Benešová'], ['Lucie Benešová', 'Filip Beneš']]) {
-      let [suggestion] = suggest({
-        ...nothing,
-        contributions: names.map((name, index) => sent(name, shared, 9 - index)),
-        people: [lucie, filip],
-      })
-      assert.equal(suggestion?.returning, null)
-      assert.equal(suggestion?.name, names[0])
-      assert.deepEqual(suggestion?.formerHolders, [filip, lucie])
-      assert.equal(stepsOf(suggestion!)[0], 'return')
-    }
-  })
-
-  it('comes second only when the name is just somebody else’s on the roster', () => {
-    let stepsFor = (name: string, others: RosterPerson[]) =>
-      stepsOf(
-        suggest({
-          ...nothing,
-          contributions: [sent(name, shared, 2)],
-          people: [lucie, ...others],
-        })[0]!,
-      )
-    let filipElsewhere = person('Filip Beneš', ['filip@external.test'], false)
-    let lucieElsewhere = person('Lucie Benešová', ['lucie@vednemesicnik.test'])
-    assert.deepEqual(stepsFor('Filip Beneš', [filipElsewhere]), ['assign', 'return', 'confirm'])
-    assert.deepEqual(stepsFor('Lucie Benešová', [lucieElsewhere]), ['return', 'assign', 'confirm'])
+    assert.deepEqual(suggestion?.namesakes, [filip])
+    assert.deepEqual(stepsOf(suggestion!), ['return'])
   })
 })
 

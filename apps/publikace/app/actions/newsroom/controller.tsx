@@ -9,7 +9,7 @@ import { askConfirmSuggestionAction, confirmSuggestionAction } from './confirm-s
 import { dismissSuggestionAction } from './dismiss-suggestion.ts'
 import { askEditPersonAction, editPersonAction } from './edit-person.ts'
 import { askRemovePersonAction, removePersonAction } from './remove-person.ts'
-import { askReturnSuggestionAction, returnSuggestionAction } from './return-suggestion.ts'
+import { returnSuggestionAction } from './return-suggestion.ts'
 import { setStateAction } from './set-state.ts'
 import { showListAction } from './show-list.ts'
 
@@ -31,7 +31,6 @@ export default function createNewsroomController(signedInUntil: SignedInUntilCoo
       askAssign: askAssignSuggestionAction,
       assign: assignSuggestionAction,
       dismiss: dismissSuggestionAction,
-      askReturn: askReturnSuggestionAction,
       returnPerson: returnSuggestionAction,
     },
   })

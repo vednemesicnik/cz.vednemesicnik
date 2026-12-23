@@ -6,7 +6,7 @@
 
 import { inPrague } from '@vednemesicnik/server-kit/prague-time.ts'
 
-import type { RosterPerson } from './roster.ts'
+import { holdersByEmail, type RosterPerson } from './roster.ts'
 
 /** What somebody sent. A dismissal holds for one of the two. */
 export type ContributionKind = 'article' | 'artworks'
@@ -30,7 +30,7 @@ export type Dismissal = {
   reason: 'dismissal' | 'erasure'
 }
 
-/** Whoever has the addresses on the roster, and since when they are outside the newsroom. */
+/** Whoever has an address on the roster, and since when they are outside the newsroom. */
 export type Holder = Pick<RosterPerson, 'emails' | 'isInNewsroom' | 'leftOn'>
 
 /** How long a contribution proposes its sender, and how long a dismissal holds. */
@@ -51,36 +51,19 @@ export function day(at: Temporal.Instant): Temporal.PlainDate {
   return inPrague(at).toPlainDate()
 }
 
-/**
- * The last day somebody in the newsroom had the address, when nobody in it has it now; `null` where
- * no such day is known.
- */
-function lastLeftOn(holders: readonly Holder[]): Temporal.PlainDate | null {
-  return holders
-    .flatMap(({ leftOn }) => (leftOn === null ? [] : [leftOn]))
-    .reduce<Temporal.PlainDate | null>(
-      (last, leftOn) =>
-        last === null || Temporal.PlainDate.compare(leftOn, last) > 0 ? leftOn : last,
-      null,
-    )
-}
-
 /** Those who are proposed for the roster by what they sent. */
 export function waitingOf<Sent extends Sender>(
   sent: readonly Sent[],
   dismissals: readonly Dismissal[],
   people: readonly Holder[],
 ): Sent[] {
-  let holders = Map.groupBy(
-    people.flatMap((person) => person.emails.map((email) => ({ email, person }))),
-    ({ email }) => email,
-  )
+  let holders = holdersByEmail(people)
   let dismissed = Map.groupBy(dismissals, ({ email, kind }) => `${kind} ${email}`)
   return sent.filter((one) => {
     let email = rosterEmail(one.email)
-    let known = (holders.get(email) ?? []).map(({ person }) => person)
-    if (known.some(({ isInNewsroom }) => isInNewsroom)) return false
-    let leftOn = lastLeftOn(known)
+    let holder = holders.get(email)
+    if (holder?.isInNewsroom) return false
+    let leftOn = holder?.leftOn ?? null
     let isSinceLeaving = (at: Temporal.Instant) =>
       leftOn === null || Temporal.PlainDate.compare(day(at), leftOn) > 0
     if (!isSinceLeaving(one.at)) return false

@@ -114,8 +114,6 @@ export const routes = route({
     askAssign: get('/newsroom/suggestions/:id/assign'),
     assign: post('/newsroom/suggestions/:id/assign'),
     dismiss: post('/newsroom/suggestions/:id/dismiss'),
-    /* The `GET` only where more people have the address, to say who returns (`16v`). */
-    askReturn: get('/newsroom/suggestions/:id/return'),
     returnPerson: post('/newsroom/suggestions/:id/return'),
     /* _Role redakce_ (`17a`), the administrators' alone, each dialog at its own address over the
        list (`17c`, `17d`). */

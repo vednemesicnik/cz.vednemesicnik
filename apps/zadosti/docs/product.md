@@ -152,8 +152,10 @@ not recorded.
 
 - **Accepting puts the person on the roster at once**, with the roles chosen in the dialog. The app asks
   Publikace who shares the name or the address, and whoever decides says whom they accept: a new
-  person, somebody coming back, or somebody already in the newsroom. Nobody is chosen for them, but
-  for a single person with both the same name and the same address, who is the only one it can be.
+  person, somebody coming back, or somebody already in the newsroom. An address on the roster belongs to
+  one person only, so whoever has the applicant's is the only one it can be, and the dialog names them
+  instead of asking. When their name is another one, it warns, shows both names and says what to do when
+  the applicant is somebody else: take the address off that record in Publikace first (`22n`).
 - **At least one role is chosen**, except for somebody in the newsroom who already has one. An
   acceptance adds roles and an address; it takes nothing away and never renames anybody.
 - **A decision cannot be taken back here.** A mistake is put right on the roster, in Publikace.

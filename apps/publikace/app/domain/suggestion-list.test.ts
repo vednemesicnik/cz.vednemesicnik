@@ -1,19 +1,16 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { describe, it } from 'remix/test'
 
-import type { RosterPerson } from './roster.ts'
 import {
   addressAssignedToast,
   contributionLine,
   contributionsLabel,
   dismissedToast,
-  formerHolderLine,
-  formerHoldersNote,
   moreContributionsLabel,
   moreFoundText,
   notWaitingToast,
   otherNamesNote,
-  outsideSinceLine,
+  otherNameWarning,
   roleNote,
   sentNamesLabel,
   signaturesLine,
@@ -86,37 +83,18 @@ describe('the words of a proposal', () => {
 
   it('warn of another name on the address', () => {
     assert.equal(otherNamesNote([]), null)
-    assert.match(plain(otherNamesNote(['Filip Beneš'])) ?? '', /Filip Beneš\. Pokud/)
+    assert.match(
+      plain(otherNamesNote(['Filip Beneš'])) ?? '',
+      /Filip Beneš\. Adresu bude mít jen ten/,
+    )
     assert.match(
       plain(otherNamesNote(['Filip Beneš', 'Ema Bílá'])) ?? '',
-      /Filip Beneš, Ema Bílá\. Pokud/,
+      /Filip Beneš, Ema Bílá\. .* přidejte každého dalšího/,
     )
   })
 })
 
 describe('the words of a return', () => {
-  let person = (name: string, leftOn: string | null): RosterPerson => ({
-    changedAt: Temporal.Instant.from('2026-11-01T09:00:00Z'),
-    changedBy: null,
-    cameOn: null,
-    emails: [],
-    id: name,
-    isInNewsroom: false,
-    joinedOn: null,
-    leftOn: leftOn === null ? null : Temporal.PlainDate.from(leftOn),
-    name,
-    roles: [],
-  })
-  let lucie = person('Lucie Benešová', '2026-06-30')
-  let jan = person('Jan Říha', null)
-
-  it('say since when somebody is outside, or that nobody knows', () => {
-    assert.equal(plain(formerHolderLine(lucie)), 'Lucie Benešová · mimo redakci od 30. 6. 2026')
-    assert.equal(plain(formerHolderLine(jan)), 'Jan Říha · mimo redakci')
-    assert.equal(plain(outsideSinceLine(lucie)), 'Mimo redakci od 30. 6. 2026')
-    assert.equal(plain(outsideSinceLine(jan)), 'Mimo redakci (datum odchodu není známo)')
-  })
-
   it('call a contribution one after leaving only where the day is known', () => {
     assert.equal(plain(contributionsLabel(1, true)), 'Příspěvek po odchodu')
     assert.equal(plain(contributionsLabel(3, true)), 'Příspěvky po odchodu')
@@ -129,16 +107,14 @@ describe('the words of a return', () => {
     assert.equal(plain(sentNamesLabel(2, 2)), 'Jména u příspěvků')
   })
 
-  it('name who has the address before somebody new is added', () => {
-    assert.equal(formerHoldersNote({ formerHolders: [] }), null)
-    assert.match(
-      plain(formerHoldersNote({ formerHolders: [lucie] })) ?? '',
-      /^Stejnou adresu už má v soupisce Lucie Benešová \(mimo redakci\)\./,
-    )
-    assert.match(
-      plain(formerHoldersNote({ formerHolders: [lucie, lucie, jan] })) ?? '',
-      /^Stejnou adresu už mají v soupisce Lucie Benešová, Lucie Benešová a Jan Říha\. Všichni jsou /,
-    )
+  it('warn whom the return is of when they came under another name', () => {
+    let titleOf = (contributions: number, names: number) =>
+      plain(otherNameWarning('Barbora Šimková', { contributions, names }).title)
+    assert.equal(titleOf(1, 1), 'U příspěvku je jiné jméno')
+    assert.equal(titleOf(2, 1), 'U všech příspěvků je jiné jméno')
+    assert.equal(titleOf(2, 2), 'U příspěvků jsou jiná jména')
+    let { text } = otherNameWarning('Barbora Šimková', { contributions: 1, names: 1 })
+    assert.match(plain(text) ?? '', /^Do redakce se vrátí Barbora Šimková\. /)
   })
 })
 

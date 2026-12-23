@@ -11,7 +11,6 @@ import {
   personFieldLabel,
   type PersonInput,
   repeatedEmailMessage,
-  samePersonError,
 } from './roster-form.ts'
 
 const TODAY = '2026-12-21'
@@ -92,28 +91,5 @@ describe('the form of a person', () => {
   it('numbers the only address in the summary by nothing', () => {
     assert.equal(personFieldLabel('email-1', 1), 'E-mail')
     assert.equal(personFieldLabel('email-1', 2), 'E-mail 1')
-  })
-})
-
-describe('a person the roster already has', () => {
-  it('is said at the address both have', () => {
-    let error = samePersonError(
-      { email: 'alzbeta@external.test', isInNewsroom: false, name: 'Alžběta Černá' },
-      ['cerna@vednemesicnik.test', ' Alzbeta@external.test'],
-    )
-    assert.equal(error.key, 'email-2')
-    assert.equal(
-      error.message.replaceAll('\u00a0', ' '),
-      'Vyhledejte v soupisce jméno Alžběta Černá. Se stejnou adresou už je pod Mimo redakci. Pokud se člověk vrací, zvolte Vrátit do redakce.',
-    )
-  })
-
-  it('is said at the first address when neither has any', () => {
-    let error = samePersonError({ email: null, isInNewsroom: true, name: 'Jan Říha' }, [''])
-    assert.equal(error.key, 'email-1')
-    assert.equal(
-      error.message.replaceAll('\u00a0', ' '),
-      'Doplňte e-mail, pokud jde o jiného člověka. Jan Říha bez e-mailu už v soupisce je pod V redakci.',
-    )
   })
 })

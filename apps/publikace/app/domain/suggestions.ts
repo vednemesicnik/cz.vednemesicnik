@@ -8,7 +8,7 @@
 import { folded } from '@vednemesicnik/server-kit/folded.ts'
 
 import { plainLine } from './public/plain-line.ts'
-import { byLastWord, isFoundBy, type RosterPerson } from './roster.ts'
+import { byLastWord, holderOf, isFoundBy, type RosterPerson } from './roster.ts'
 import {
   type ContributionKind,
   day,
@@ -45,11 +45,6 @@ export type Suggestion = {
   contributions: Contribution[]
   /** As the roster keeps addresses. */
   email: string
-  /**
-   * Who has the address on the roster, all of them outside the newsroom, `returning` first and then
-   * by surname; empty for a new person.
-   */
-  formerHolders: RosterPerson[]
   /** Names a proposal in an address of the app, which never carries the person's own. */
   id: string
   kinds: ContributionKind[]
@@ -59,10 +54,7 @@ export type Suggestion = {
   namesakes: RosterPerson[]
   /** Those of `sentNames` that are not `name`. */
   otherNames: string[]
-  /**
-   * Who likely returns: the only one with the address, or the only one of them whose name a
-   * contribution carries. `null` when the editor has to say, and for a new person.
-   */
+  /** Whoever outside the newsroom has the address; `null` for a new person. */
   returning: RosterPerson | null
   /** The names the address came with, the last contribution's first. */
   sentNames: string[]
@@ -106,16 +98,10 @@ function toSuggestion(
   let sentNames = [...new Set(contributions.map((one) => plainLine(one.name)))]
   let sentKeys = new Set(sentNames.map(nameKey))
   let isSent = (person: RosterPerson) => sentKeys.has(nameKey(person.name))
-  let holders = people.filter((person) => person.emails.includes(email)).toSorted(byLastWord)
-  let named = holders.filter(isSent)
-  let returning = holders.length === 1 ? holders[0]! : named.length === 1 ? named[0]! : null
+  let returning = holderOf(people, email)
   return {
     contributions,
     email,
-    formerHolders:
-      returning === null
-        ? holders
-        : [returning, ...holders.filter((person) => person !== returning)],
     id: contributions[0]!.id,
     kinds: (['article', 'artworks'] as const).filter((kind) =>
       contributions.some((one) => one.kind === kind),
@@ -133,27 +119,20 @@ function toSuggestion(
   }
 }
 
-/** The names a contribution came with that nobody with the address has: a new person's (`16v`). */
-export function newNames({ formerHolders, sentNames }: Suggestion): string[] {
-  let held = new Set(formerHolders.map((person) => nameKey(person.name)))
-  return sentNames.filter((name) => !held.has(nameKey(name)))
-}
-
 export type SuggestionStep = 'assign' | 'confirm' | 'return'
 
 /**
- * The steps of the card, the one for whom the contribution most likely names first (`16u`). The
- * address says more than the name, so a return leads, unless the name is only somebody else's on
- * the roster.
+ * The steps of the card, the one for whom the contribution most likely names first (`16m`). An
+ * address somebody has can only bring them back, since nobody else can get it.
  */
-export function stepsOf({ formerHolders, namesakes, sentNames }: Suggestion): SuggestionStep[] {
-  let rest: SuggestionStep[] = namesakes.length > 0 ? ['assign', 'confirm'] : ['confirm', 'assign']
-  if (formerHolders.length === 0) return rest
-  let sentKeys = new Set(sentNames.map(nameKey))
-  let isHolderNamed = formerHolders.some((person) => sentKeys.has(nameKey(person.name)))
-  return isHolderNamed || namesakes.length === 0
-    ? ['return', ...rest]
-    : ['assign', 'return', 'confirm']
+export function stepsOf({ namesakes, returning }: Suggestion): SuggestionStep[] {
+  if (returning !== null) return ['return']
+  return namesakes.length > 0 ? ['assign', 'confirm'] : ['confirm', 'assign']
+}
+
+/** Whether the address came only with other names than its owner's has on the roster (`16u`). */
+export function isNamedOtherwise({ otherNames, returning, sentNames }: Suggestion): boolean {
+  return returning !== null && otherNames.length === sentNames.length
 }
 
 /** The proposal the contribution belongs to, whichever of its contributions names it. */
@@ -169,11 +148,8 @@ export function suggestionOf(
 }
 
 /** Whether the query finds the proposal by one of its names or by its address (`16n`, `16t`). */
-function isSuggestionFoundBy(
-  { email, formerHolders, sentNames }: Suggestion,
-  query: string,
-): boolean {
-  let names = [...formerHolders.map(({ name }) => name), ...sentNames]
+function isSuggestionFoundBy({ email, returning, sentNames }: Suggestion, query: string): boolean {
+  let names = [...(returning === null ? [] : [returning.name]), ...sentNames]
   return isFoundBy({ emails: [email], name: names.join(' '), roles: [] }, query)
 }
 

@@ -2,6 +2,9 @@ import type { Handle } from 'remix/component'
 
 import { CsrfField } from '@vednemesicnik/ui/csrf-field/component.tsx'
 import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
+import { CalloutActions } from '@vednemesicnik/ui/public/callout-actions/component.tsx'
+import { CalloutTitle } from '@vednemesicnik/ui/public/callout-title/component.tsx'
+import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
 import { EmailAddress } from '@vednemesicnik/ui/public/email-address/component.tsx'
 import { QueueItemActions } from '@vednemesicnik/ui/public/queue-item-actions/component.tsx'
 import { QueueItemHead } from '@vednemesicnik/ui/public/queue-item-head/component.tsx'
@@ -11,14 +14,21 @@ import { UNDO_LABEL } from '../../domain/review.ts'
 import { STATE_LABELS } from '../../domain/roster-list.ts'
 import {
   ASSIGN_LABEL,
-  CHOOSE_RETURN_LABEL,
   CONFIRM_LABEL,
   DISMISS_LABEL,
   DISMISSED_LABEL,
+  EDIT_LABEL,
+  otherNameWarning,
   RETURN_LABEL,
   UNDO_RETURN_DISMISSAL_LABEL,
 } from '../../domain/suggestion-list.ts'
-import { stepsOf, type Suggestion, type SuggestionStep } from '../../domain/suggestions.ts'
+import type { RosterPerson } from '../../domain/roster.ts'
+import {
+  isNamedOtherwise,
+  stepsOf,
+  type Suggestion,
+  type SuggestionStep,
+} from '../../domain/suggestions.ts'
 import { routes } from '../../routes.ts'
 import { QueueCardSubmit } from '../../ui/public/queue-card-submit/component.tsx'
 import { type ListView, withView } from './list-address.ts'
@@ -49,13 +59,13 @@ type StepProps = {
   view: ListView
 }
 
-/** A step that opens a dialog, or the return of the only person it can be, at once (`16t`). */
+/** A step that opens a dialog, or the return of whoever has the address, at once (`16t`). */
 function Step(handle: Handle<StepProps>) {
   return () => {
     let { aboutId, isMain, step, suggestion, view } = handle.props
-    let { email, formerHolders, id } = suggestion
+    let { email, id, returning } = suggestion
     let variant = isMain ? ('solid' as const) : ('outline' as const)
-    if (step === 'return' && formerHolders.length === 1) {
+    if (returning !== null) {
       return (
         <form
           action={withView(routes.newsroom.returnPerson.href({ id }), view)}
@@ -67,15 +77,14 @@ function Step(handle: Handle<StepProps>) {
             {RETURN_LABEL}
           </QueueCardSubmit>
           <input name={SUGGESTION_EMAIL_FIELD} type="hidden" value={email} />
-          <input name={SUGGESTION_PERSON_FIELD} type="hidden" value={formerHolders[0]!.id} />
+          <input name={SUGGESTION_PERSON_FIELD} type="hidden" value={returning.id} />
         </form>
       )
     }
-    let [route, label] = {
-      assign: [routes.newsroom.askAssign, ASSIGN_LABEL] as const,
-      confirm: [routes.newsroom.askConfirm, CONFIRM_LABEL] as const,
-      return: [routes.newsroom.askReturn, CHOOSE_RETURN_LABEL] as const,
-    }[step]
+    let [route, label] =
+      step === 'assign'
+        ? [routes.newsroom.askAssign, ASSIGN_LABEL]
+        : [routes.newsroom.askConfirm, CONFIRM_LABEL]
     return (
       <ButtonLink
         aria-describedby={aboutId}
@@ -89,6 +98,35 @@ function Step(handle: Handle<StepProps>) {
   }
 }
 
+/** Over the return of somebody the contributions name otherwise, with the way to mend it (`16u`). */
+function OtherName(
+  handle: Handle<{ aboutId: string; person: RosterPerson; suggestion: Suggestion; view: ListView }>,
+) {
+  return () => {
+    let { aboutId, person, suggestion, view } = handle.props
+    let { text, title } = otherNameWarning(person.name, {
+      contributions: suggestion.contributions.length,
+      names: suggestion.otherNames.length,
+    })
+    return (
+      <Callout tone="warning">
+        <CalloutTitle>{title}</CalloutTitle>
+        {text}
+        <CalloutActions>
+          <ButtonLink
+            aria-describedby={aboutId}
+            href={withView(routes.newsroom.askEdit.href({ id: person.id }), view)}
+            size="sm"
+            variant="outline"
+          >
+            {EDIT_LABEL}
+          </ButtonLink>
+        </CalloutActions>
+      </Callout>
+    )
+  }
+}
+
 export type SuggestionCardProps = {
   /** When it was dismissed, on the card that stays until the next load; `null` while it waits. */
   settledAt: Temporal.Instant | null
@@ -98,12 +136,15 @@ export type SuggestionCardProps = {
 
 /**
  * One address and what came from it (`16l`, `16m`), under the name of whoever on the roster returns
- * (`16t`, `16u`). The main action is the first one, for whom the contributions most likely name.
+ * (`16t`, `16u`). The main action is the first one, for whom the contributions most likely name, and
+ * none when they name somebody else on the roster than the one who would return.
  */
 export function SuggestionCard(handle: Handle<SuggestionCardProps>) {
   return () => {
     let { settledAt, suggestion, view } = handle.props
-    let { email, formerHolders, id, kinds, name, returning } = suggestion
+    let { email, id, kinds, name, returning } = suggestion
+    let isOtherwise = isNamedOtherwise(suggestion)
+    let isSomebodyElse = isOtherwise && suggestion.namesakes.length > 0
     let aboutId = `suggestion-${id}-about`
     let dismissHref = withView(routes.newsroom.dismiss.href({ id }), view)
     let tag =
@@ -119,13 +160,16 @@ export function SuggestionCard(handle: Handle<SuggestionCardProps>) {
           )}
         </QueueItemHead>
         <SuggestionFacts suggestion={suggestion} />
+        {settledAt === null && returning !== null && isOtherwise ? (
+          <OtherName aboutId={aboutId} person={returning} suggestion={suggestion} view={view} />
+        ) : null}
         <QueueItemActions>
           {settledAt === null ? (
             <>
               {stepsOf(suggestion).map((step, index) => (
                 <Step
                   aboutId={aboutId}
-                  isMain={index === 0}
+                  isMain={index === 0 && !isSomebodyElse}
                   step={step}
                   suggestion={suggestion}
                   view={view}
@@ -146,7 +190,7 @@ export function SuggestionCard(handle: Handle<SuggestionCardProps>) {
             <form action={undoAddress(dismissHref, settledAt)} method="post" {...DISMISSAL_FORM}>
               <CsrfField />
               <QueueCardSubmit aboutId={aboutId} variant="ghost">
-                {formerHolders.length === 0 ? UNDO_LABEL : UNDO_RETURN_DISMISSAL_LABEL}
+                {returning === null ? UNDO_LABEL : UNDO_RETURN_DISMISSAL_LABEL}
               </QueueCardSubmit>
             </form>
           )}

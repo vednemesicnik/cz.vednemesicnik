@@ -4,6 +4,7 @@
  * and free of anything it could not.
  */
 
+import type { CalloutPart } from '@vednemesicnik/ui/public/callout-parts/component.tsx'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 import { emailShapeMessage } from './email-address.ts'
 import { plainLine } from './plain-line.ts'
@@ -30,7 +31,8 @@ export type CheckedPerson = {
 /** Where an error belongs; an address by its field's number from 1. */
 export type PersonFieldKey = 'joined-on' | 'name' | 'roles' | `email-${number}`
 
-export type PersonFieldError = { key: PersonFieldKey; message: string }
+/** A message is a sentence, or the parts of one with a link to somebody on the roster. */
+export type PersonFieldError = { key: PersonFieldKey; message: string | CalloutPart[] }
 
 export type PersonCheck =
   | { ok: true; person: CheckedPerson }
@@ -83,6 +85,11 @@ function isDay(value: string): boolean {
   return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(value)
 }
 
+/** A typed address as the roster keeps it. */
+export function typedEmail(value: string): string {
+  return value.normalize('NFC').trim().toLowerCase()
+}
+
 /**
  * The form's rules (`16g`). An empty address field is left out without an error, and the others
  * keep their fields' numbers.
@@ -103,7 +110,7 @@ export function checkPerson(input: PersonInput, today: string): PersonCheck {
 
   let numbers = new Map<string, number>()
   input.emails.forEach((value, index) => {
-    let email = value.normalize('NFC').trim().toLowerCase()
+    let email = typedEmail(value)
     if (email === '') return
     let number = index + 1
     let first = numbers.get(email)
@@ -129,25 +136,4 @@ export function checkPerson(input: PersonInput, today: string): PersonCheck {
       roleIds,
     },
   }
-}
-
-/** Somebody of the same name already on the roster: with the same address, or neither has any. */
-export type SamePerson = { email: string | null; isInNewsroom: boolean; name: string }
-
-/**
- * The error of a person the roster already has (`16g`), at the address both have, or at the first
- * one when neither has any.
- */
-export function samePersonError(same: SamePerson, emails: readonly string[]): PersonFieldError {
-  let index = emails.findIndex((value) => value.trim().toLowerCase() === same.email)
-  return { key: `email-${Math.max(index, 0) + 1}`, message: samePersonMessage(same) }
-}
-
-function samePersonMessage({ email, isInNewsroom, name }: SamePerson): string {
-  let place = isInNewsroom
-    ? tied`pod V redakci.`
-    : tied`pod Mimo redakci. Pokud se člověk vrací, zvolte Vrátit do redakce.`
-  return email === null
-    ? tied`Doplňte e-mail, pokud jde o jiného člověka. ${name} bez e-mailu už v soupisce je ${place}`
-    : tied`Vyhledejte v soupisce jméno ${name}. Se stejnou adresou už je ${place}`
 }
