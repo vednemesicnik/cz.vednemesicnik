@@ -29,11 +29,13 @@ export type FakeFile = FakeFolder & {
  * One kind of call, for failing it on purpose: `upload` is a small multipart file, `store` a
  * resumable one (an artwork, a licence PDF), `import` a Doc made from HTML, `sheets` every call to
  * the Sheets API and the creation of a spreadsheet, `rename` a file's new name, `rewrite` a text
- * file's content written over, `replaceDoc` a Doc's whole content, `tag` a file's new tag, `comments` and `suggestions` what the comment digest reads of a Doc.
+ * file's content written over, `replaceDoc` a Doc's whole content, `tag` a file's new tag, `download` a file's
+ * own bytes, `comments` and `suggestions` what the comment digest reads of a Doc.
  */
 export const FAKE_STEPS = [
   'comments',
   'copy',
+  'download',
   'export',
   'folder',
   'import',
@@ -162,6 +164,7 @@ export type FakeDrive = {
   /** An uploaded picture, as an artwork's file is. */
   seedImage(id: string, name: string, parentId: string): void
   /** A file to copy from, as the article template is on the shared drive. */
+  seedPdf(id: string, name: string, parentId: string, bytes: Uint8Array<ArrayBuffer>): void
   seedTemplate(id: string, name: string): void
   /** A spreadsheet that exists already, as the Registr does, with its lists and their cells. */
   seedSpreadsheet(
@@ -271,11 +274,14 @@ export function createFakeDrive(now = () => Temporal.Now.instant()): FakeDrive {
     }
   }
 
-  function seed(id: string, file: Pick<FakeFile, 'mimeType' | 'name' | 'parentId'>): void {
+  function seed(
+    id: string,
+    file: Pick<FakeFile, 'mimeType' | 'name' | 'parentId'> & Partial<Pick<FakeFile, 'bytes'>>,
+  ): void {
     files.set(id, {
+      bytes: null,
       ...file,
       appProperties: {},
-      bytes: null,
       content: null,
       copiedFrom: null,
       id,
@@ -814,6 +820,7 @@ export function createFakeDrive(now = () => Temporal.Now.instant()): FakeDrive {
       let file = files.get(decodeURIComponent(match[1] ?? ''))
       if (file === undefined || !isOnSharedDrives) return failure('File not found', 404)
       if (url.searchParams.get('alt') === 'media') {
+        if (failingSteps.has('download')) return failure('download failed')
         return new Response(file.bytes ?? new TextEncoder().encode(file.content ?? ''))
       }
       return Response.json(described(file))
@@ -879,6 +886,8 @@ export function createFakeDrive(now = () => Temporal.Now.instant()): FakeDrive {
     seedFolder: (id, name, parentId) => seed(id, { mimeType: FOLDER_TYPE, name, parentId }),
     seedDoc: (id, name, parentId) => seed(id, { mimeType: DOC_TYPE, name, parentId }),
     seedImage: (id, name, parentId) => seed(id, { mimeType: 'image/jpeg', name, parentId }),
+    seedPdf: (id, name, parentId, bytes) =>
+      seed(id, { bytes, mimeType: 'application/pdf', name, parentId }),
     seedTemplate: (id, name) => seed(id, { mimeType: DOC_TYPE, name, parentId: 'fake-templates' }),
     seedSpreadsheet(id, name, lists) {
       owners.set(id, FAKE_SPREADSHEET_OWNER)
