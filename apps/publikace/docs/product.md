@@ -307,11 +307,11 @@ again.
   - The page tells what is true now: whoever has contributed, left or returned since looks so at once, though the
     job writes the end of the round only the next morning.
   - It shows the round that runs, from its first day, whoever still waits from an earlier one, and whoever
-    an earlier one dropped while the link takes them back. There is no history of rounds. Before the first round it says when that is.
+    an earlier one dropped while the link takes them back or its notice has not left. There is no history of rounds. Before the first round it says when that is.
   - _Zapsat, že pokračuje_ ends the person's round as their own _Chci pokračovat_ would, at once and without a
     dialog: no more e-mails go and the next round does not ask them. The toast's _Vrátit_ opens the
-    round again, unless their round or state has changed since. An answer of their own in the meantime
-    changes neither, since the round is answered already. Leaving and returning stay on the roster.
+    round again, unless their round or state has changed since. Their own _Chci pokračovat_ in the
+    meantime changes neither, since the round is answered already. Leaving and returning stay on the roster.
   - From the first final warning confirmed until nobody warned is left waiting, a warning stands over
     the roster in every filter and search (`18f`): how many people, who when they are at most three, and
     the nearest day.

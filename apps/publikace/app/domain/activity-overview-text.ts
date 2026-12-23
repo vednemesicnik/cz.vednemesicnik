@@ -163,18 +163,14 @@ function outsideFacts({ state }: OverviewEntry, today: Temporal.PlainDate): Acti
   }
   let { isTold, outsideSince, returnsUntil } = state
   let isOver = Temporal.PlainDate.compare(returnsUntil, today) < 0
-  return [
-    { value: tied`Bez odpovědi` },
-    dayFact(outsideSince),
-    isOver
-      ? { value: ONLY_ON_ROSTER }
-      : isTold
-        ? dayFact(returnsUntil)
-        : {
-            note: tied`odeslání e-\u2060mailu s odkazem se nepotvrdilo`,
-            value: ONLY_ON_ROSTER,
-          },
-  ]
+  let returning: ActivityFact = isOver ? { value: ONLY_ON_ROSTER } : dayFact(returnsUntil)
+  if (!isTold) {
+    returning = {
+      note: tied`odeslání e-\u2060mailu s odkazem se nepotvrdilo`,
+      value: ONLY_ON_ROSTER,
+    }
+  }
+  return [{ value: tied`Bez odpovědi` }, dayFact(outsideSince), returning]
 }
 
 function notAskedFact({ state }: OverviewEntry, current: Temporal.PlainDate): ActivityFact {

@@ -1,7 +1,8 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { describe, it } from 'remix/test'
 
-import { activityWarning, roundsLine } from './activity-overview-text.ts'
+import { activityFacts, activityWarning, roundsLine } from './activity-overview-text.ts'
+import type { RosterPerson } from './roster.ts'
 
 const date = (value: string) => Temporal.PlainDate.from(value)
 const plain = (text: string) => text.replaceAll('\u00a0', ' ')
@@ -46,5 +47,43 @@ describe('roundsLine', () => {
       plain(roundsLine(date('2027-09-01'))),
       'Aktuální dotaz: 1. 9. 2027 · Další dotaz: 1. 3. 2028',
     )
+  })
+})
+
+describe('activityFacts', () => {
+  /* The job tries such a notice every day, so its thirty days have not begun. */
+  it('says that the notice of a drop has not left, however long ago the drop was', () => {
+    let person: RosterPerson = {
+      cameOn: null,
+      changedAt: Temporal.Instant.from('2027-11-24T08:00:00Z'),
+      changedBy: null,
+      emails: ['eva@external.test'],
+      id: 'eva',
+      isInNewsroom: false,
+      joinedOn: null,
+      leftOn: date('2027-11-23'),
+      name: 'Eva Adamová',
+      roles: [],
+    }
+    let lastFactOn = (today: string, isTold: boolean) =>
+      activityFacts(
+        {
+          begunOn: null,
+          person,
+          roundId: null,
+          state: {
+            isTold,
+            kind: 'dropped',
+            outsideSince: date('2027-11-24'),
+            returnsUntil: date('2027-12-24'),
+          },
+        },
+        { current: date('2027-09-01'), filter: 'outside', today: date(today) },
+      ).at(-1)
+    for (let today of ['2027-11-28', '2028-02-01']) {
+      assert.match(lastFactOn(today, false)?.note ?? '', /se nepotvrdilo$/)
+    }
+    assert.equal(plain(lastFactOn('2027-12-24', true)?.value ?? ''), '24. 12. 2027')
+    assert.equal(plain(lastFactOn('2027-12-25', true)?.value ?? ''), 'jen v soupisce')
   })
 })
