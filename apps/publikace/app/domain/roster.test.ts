@@ -105,6 +105,7 @@ describe('the view of the roster', () => {
       newsroom: 1,
     })
   })
+
   it('shows a page at a time under the counts of the whole list', () => {
     let many = Array.from({ length: ROSTER_PAGE_SIZE + 1 }, (_, index) =>
       person(`Eva ${String.fromCharCode(65 + index)}`),

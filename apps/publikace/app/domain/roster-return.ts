@@ -1,6 +1,6 @@
 /** Where the list opens after a change of a person (`16y`). */
 
-import { byLastWord, ROSTER_PAGE_SIZE, type RosterPerson } from './roster.ts'
+import { byPlace, ROSTER_PAGE_SIZE, type RosterPerson } from './roster.ts'
 
 /** A person on the list and the page they stand on. */
 export type ListPlace = { id: string; page: number }
@@ -21,10 +21,13 @@ export function placeOfPerson(listed: readonly RosterPerson[], id: string): List
 }
 
 /**
- * Who took the place of somebody of this name who left `listed`: the next one in its order, the
- * last one when they stood at its end, `null` when nobody is left.
+ * Who took the place of somebody who left `listed`, where they stood under `name`: the next one in
+ * its order, the last one when they stood at its end, `null` when nobody is left.
  */
-export function placeOfSuccessor(listed: readonly RosterPerson[], name: string): ListPlace | null {
-  let next = listed.findIndex((person) => byLastWord(person, { name }) >= 0)
+export function placeOfSuccessor(
+  listed: readonly RosterPerson[],
+  left: Pick<RosterPerson, 'id' | 'name'>,
+): ListPlace | null {
+  let next = listed.findIndex((person) => byPlace(person, left) >= 0)
   return placeAt(listed, next === -1 ? listed.length - 1 : next)
 }

@@ -134,19 +134,23 @@ export async function seedMorePeople(
   { count, isInNewsroom }: { count: number; isInNewsroom: boolean },
 ): Promise<void> {
   let roles = await app.database.query(rosterRoles).all()
-  let present = await app.database.count(rosterPeople, { where: { is_in_newsroom: isInNewsroom } })
-  let missing = count - present
-  for (let number = 0; number < missing; number += 1) {
+  let people = await app.database.query(rosterPeople).all()
+  let names = new Set(people.map((person) => person.name))
+  let missing = count - people.filter((person) => person.is_in_newsroom === isInNewsroom).length
+  for (let number = 0; missing > 0 && number < FIRST_NAMES.length * SURNAMES.length; number += 1) {
     let surname = SURNAMES[number % SURNAMES.length]
     let first = FIRST_NAMES[(Math.floor(number / SURNAMES.length) + number) % FIRST_NAMES.length]
+    /* The two states share no name. */
+    let name = isInNewsroom ? `${first} ${surname}` : `${first} Pavel ${surname}`
+    if (names.has(name)) continue
+    missing -= 1
     await insertPerson(app.database, {
       at: SEEDED_AT,
       by: { email: 'marie@vednemesicnik.test', name: 'Marie Horáková' },
       emails: [`${isInNewsroom ? 'v-redakci' : 'mimo'}-${number + 1}@external.test`],
       isInNewsroom,
       joinedOn: '2024-09-01',
-      /* The two states share no name. */
-      name: isInNewsroom ? `${first} ${surname}` : `${first} Pavel ${surname}`,
+      name,
       roleIds: roles.length === 0 ? [] : [roles[number % roles.length].id],
     })
   }

@@ -26,6 +26,10 @@ function nameAt(index: number): string {
   return `Eva Nová${String.fromCharCode(97 + Math.floor(index / 26), 97 + (index % 26))}`
 }
 
+function personAt(index: number): Pick<RosterPerson, 'id' | 'name'> {
+  return { id: nameAt(index), name: nameAt(index) }
+}
+
 function without(count: number, index: number): RosterPerson[] {
   return people(count).filter((_, place) => place !== index)
 }
@@ -45,24 +49,35 @@ describe('placeOfPerson', () => {
 
 describe('placeOfSuccessor', () => {
   it('is the next one, also when they moved over from the next page', () => {
-    assert.deepEqual(placeOfSuccessor(without(45, 5), nameAt(5)), { id: nameAt(6), page: 1 })
+    assert.deepEqual(placeOfSuccessor(without(45, 5), personAt(5)), { id: nameAt(6), page: 1 })
     let last = ROSTER_PAGE_SIZE - 1
-    assert.deepEqual(placeOfSuccessor(without(45, last), nameAt(last)), {
+    assert.deepEqual(placeOfSuccessor(without(45, last), personAt(last)), {
       id: nameAt(last + 1),
       page: 1,
     })
   })
 
   it('is the one above at the end of the list, on the page before when theirs is gone', () => {
-    assert.deepEqual(placeOfSuccessor(without(45, 44), nameAt(44)), { id: nameAt(43), page: 3 })
+    assert.deepEqual(placeOfSuccessor(without(45, 44), personAt(44)), { id: nameAt(43), page: 3 })
     let alone = 2 * ROSTER_PAGE_SIZE
-    assert.deepEqual(placeOfSuccessor(without(alone + 1, alone), nameAt(alone)), {
+    assert.deepEqual(placeOfSuccessor(without(alone + 1, alone), personAt(alone)), {
       id: nameAt(alone - 1),
       page: 2,
     })
   })
 
+  it('is not a namesake who stood before them', () => {
+    let listed = people(3).map((person, index) => ({
+      ...person,
+      id: String(index),
+      name: index < 2 ? 'Eva Nová' : 'Eva Nováková',
+    }))
+    let [first, second, next] = listed
+    assert.deepEqual(placeOfSuccessor([first, next], second), { id: '2', page: 1 })
+    assert.deepEqual(placeOfSuccessor([second, next], first), { id: '1', page: 1 })
+  })
+
   it('is nobody on an empty list', () => {
-    assert.equal(placeOfSuccessor([], nameAt(0)), null)
+    assert.equal(placeOfSuccessor([], personAt(0)), null)
   })
 })

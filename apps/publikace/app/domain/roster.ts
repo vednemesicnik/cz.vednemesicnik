@@ -119,6 +119,14 @@ export type RosterView = {
   shown: RosterPerson[]
 }
 
+/** The list's own order, in which two namesakes keep their places whatever changes around them. */
+export function byPlace(
+  left: Pick<RosterPerson, 'id' | 'name'>,
+  right: Pick<RosterPerson, 'id' | 'name'>,
+): number {
+  return byLastWord(left, right) || (left.id < right.id ? -1 : Number(left.id > right.id))
+}
+
 /** Everybody one filter and one search show, on whichever page, with nobody for the proposals. */
 export function listedPeople(
   people: readonly RosterPerson[],
@@ -126,7 +134,7 @@ export function listedPeople(
 ): RosterPerson[] {
   return people
     .filter((person) => stateOf(person) === state && isFoundBy(person, query))
-    .toSorted(byLastWord)
+    .toSorted(byPlace)
 }
 
 /** One page of the list as one filter and one search show it. */

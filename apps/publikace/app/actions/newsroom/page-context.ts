@@ -52,7 +52,7 @@ export async function backToPerson(
   let listed = await listedOf(context)
   let place = placeOfPerson(listed, id)
   return place === null
-    ? backToPlace(context, placeOfSuccessor(listed, name), null)
+    ? backToPlace(context, placeOfSuccessor(listed, { id, name }), null)
     : backToPlace(context, place, id)
 }
 
