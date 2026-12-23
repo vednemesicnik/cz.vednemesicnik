@@ -327,8 +327,11 @@ erased person's links lead nowhere. Nothing writes the notices yet (#1733).
 - **`confirmed_on` is the last day the person was known to be in the newsroom**, written wherever
   somebody is added, returned or accepted, whatever the gate. It is null where the app recorded no such
   day. Staying writes it without `changed_at`, so an editor's open form still saves.
-- **One rule says who is active** (`app/domain/activity.ts`): a sign since 1 June of the year. #1733
-  reads it before the question and before every later step.
+- **One rule says who is active** (`app/domain/activity.ts`): a sign since the day the preparation of the
+  issue closed last before September began, within two bounds ([product.md](product.md)). #1733 reads it
+  before the question and before every later step. Reopening an issue clears `closed_at`, so the day
+  could not be worked out again later: each round keeps it in `active_since`, and
+  `readActivitySince()` takes it from the year's first round once there is one.
 
 ```mermaid
 erDiagram
@@ -372,6 +375,7 @@ erDiagram
     text id PK "the link carries it"
     text person_id
     int year "one round of a person a year"
+    day active_since "the first day whose sign of activity counts"
     day asked_on "the day the question left"
     instant ended_at "null while it runs"
     text outcome "confirmed, active, left, dropped or returned"

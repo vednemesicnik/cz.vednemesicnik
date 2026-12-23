@@ -276,8 +276,14 @@ again.
   - Whoever leaves is outside the newsroom at once and stays on the roster with the addresses. The page
     speaks of the name on the web only to somebody with a role, since nobody else is there.
 - **The day somebody was last known to be in the newsroom is kept.** It is the day they were added,
-  returned, accepted in Žádosti or answered that they are still there. The yearly question reads it:
-  nobody who gave a sign since 1 June, an article or artworks sent included, is asked.
+  returned, accepted in Žádosti or answered that they are still there. The yearly question reads it
+  among the signs of activity, beside an article or artworks sent and the day of joining: nobody with a
+  sign since the first day that counts is asked.
+- **The first day that counts follows the last closed issue.** It is the day the preparation of the issue
+  closed last before September began, so whoever contributed to it or to anything later is active. It is
+  never later than 1 June, also while no issue is closed, since few people send anything over the
+  summer, and never earlier than 1 September of the year before. It holds for the whole round, whatever
+  is closed, reopened or removed meanwhile.
 - **One address is one proposal.** Two people who send from one address are one card with both names.
   Once somebody in the newsroom has the address it proposes nobody, so the second is added by hand
   (`16p` says so).

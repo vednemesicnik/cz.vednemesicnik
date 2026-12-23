@@ -61,11 +61,13 @@ describe('the migration for the yearly question (#1732)', () => {
     tryMigration(MIGRATIONS_DIRECTORY, MIGRATION, SEED, async ({ counts, database, up }) => {
       await up()
       let run = (statement: string) => database.exec(rawSql(statement))
-      await run(`INSERT INTO activity_rounds (id, person_id, year) VALUES ('one', 'added', 2027)`)
+      await run(`INSERT INTO activity_rounds (id, person_id, year, active_since)
+        VALUES ('one', 'added', 2027, '2027-02-01')`)
       await run(`INSERT INTO activity_notices (id, round_id, step, email, written_at)
         VALUES ('mail', 'one', 'question', 'a@external.test', '2027-09-01T07:00:00.000Z')`)
       await assert.rejects(() =>
-        run(`INSERT INTO activity_rounds (id, person_id, year) VALUES ('two', 'added', 2027)`),
+        run(`INSERT INTO activity_rounds (id, person_id, year, active_since)
+          VALUES ('two', 'added', 2027, '2027-02-01')`),
       )
       await assert.rejects(() => run(`UPDATE activity_rounds SET outcome = 'left'`))
       await assert.rejects(() =>

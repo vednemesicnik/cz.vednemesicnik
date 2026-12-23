@@ -3,13 +3,33 @@
  * still in it, reminded or dropped (#1591).
  */
 
+import type { Issue } from './issue.ts'
 import type { RosterPerson } from './roster.ts'
 import { day, rosterEmail } from './suggestion-rule.ts'
 import { type Contribution, nameKey } from './suggestions.ts'
 
-/** The first day whose sign of activity counts in a year's round, three months before September. */
-export function activitySince(year: number): Temporal.PlainDate {
-  return Temporal.PlainDate.from({ day: 1, month: 6, year })
+/**
+ * The first day whose sign of activity counts in a year's round: the day the preparation of the issue
+ * closed last before September began, so whoever contributed to that issue or later is not asked. Few
+ * send anything over the summer, hence never later than 1 June; an issue prepared for long, or closed
+ * long ago, never takes it before September of the year before.
+ */
+export function activitySince(
+  year: number,
+  issues: readonly Pick<Issue, 'closedAt' | 'startedAt'>[],
+): Temporal.PlainDate {
+  let september = Temporal.PlainDate.from({ day: 1, month: 9, year })
+  let latest = september.subtract({ months: 3 })
+  let earliest = september.subtract({ years: 1 })
+  let lastClosed = issues
+    .flatMap(({ closedAt, startedAt }) => (closedAt === null ? [] : [{ closedAt, startedAt }]))
+    .filter(({ closedAt }) => Temporal.PlainDate.compare(day(closedAt), september) < 0)
+    .toSorted((one, other) => Temporal.Instant.compare(one.closedAt, other.closedAt))
+    .at(-1)
+  if (lastClosed === undefined) return latest
+  let began = day(lastClosed.startedAt)
+  if (Temporal.PlainDate.compare(began, latest) > 0) return latest
+  return Temporal.PlainDate.compare(began, earliest) < 0 ? earliest : began
 }
 
 type Candidate = Pick<

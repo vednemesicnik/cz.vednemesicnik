@@ -21,9 +21,13 @@ into the log.
 - **Opening writes nothing.** Mail filters open links by themselves; only the button's `POST` changes the state.
 - **`roster_people.confirmed_on` is one day for every sign the roster itself gives**: an adding, a return, an
   acceptance, an answer. It is written from the first release, before the page is turned on, so that September
-  2027 does not ask those who came back in the summer.
-- **One rule says who is active**: a sign since 1 June of the year, an article or artworks sent included. It is
-  read before the question and again before every later step.
+  2027 does not ask those who came back before it.
+- **One rule says who is active**: a sign since the day the preparation of the last closed issue began, an article
+  or artworks sent included. The issue is the one closed last before September, and the day is never later than
+  1 June nor earlier than 1 September of the year before. It is read before the question and again before every
+  later step.
+- **The round keeps that day** (`active_since`), because reopening an issue clears when it was closed. An issue
+  closed, reopened or removed during the autumn moves it for nobody.
 - **An answer has no editor.** `changed_by` is empty after a person's own answer, as it is once the editor who
   changed a record was erased. Staying leaves `changed_at` alone, so an editor's open form still saves.
 
@@ -40,6 +44,9 @@ into the log.
 
 ## Turned down
 
+- **A fixed 1 June.** Few people send anything over the summer, so September would ask those who wrote for the
+  spring issue.
+- **The day the last issue was closed.** Whoever wrote for that very issue would count as inactive.
 - **The web's page asking Publikace.** Another signed path and another shared secret for one write.
 - **A random key kept in the database**, as the newsroom's links have. Whoever read a backup could answer for
   everybody asked.

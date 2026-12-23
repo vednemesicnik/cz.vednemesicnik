@@ -15,6 +15,9 @@ UPDATE roster_people SET confirmed_on = (
 
 -- One person's question of one year, with everything that came of it.
 --
+-- `active_since` is the first day whose sign of activity counts, worked out when the round began and
+-- kept, so an issue closed, reopened or removed later does not move it.
+--
 -- `asked_on` is the day in Prague the question left, once the mail service confirmed it. `ended_at`
 -- and `outcome` say how the round ended, and are missing while it runs: `confirmed` when the person
 -- answered that they are still in the newsroom or an editor said so, `active` when they showed
@@ -25,6 +28,7 @@ CREATE TABLE activity_rounds (
   id TEXT PRIMARY KEY NOT NULL,
   person_id TEXT NOT NULL REFERENCES roster_people (id) ON DELETE CASCADE,
   year INTEGER NOT NULL,
+  active_since TEXT NOT NULL,
   asked_on TEXT,
   ended_at TEXT,
   outcome TEXT CHECK (outcome IN ('confirmed', 'active', 'left', 'dropped', 'returned')),

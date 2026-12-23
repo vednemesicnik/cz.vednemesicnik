@@ -53,6 +53,7 @@ export const activityRounds = table({
     id: column.text(),
     person_id: column.text(),
     year: column.integer(),
+    active_since: column.text(),
     asked_on: column.text().nullable(),
     ended_at: column.text().nullable(),
     outcome: column

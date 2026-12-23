@@ -1,6 +1,7 @@
 import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 
 import { signActivityLink } from './auth/activity-link.server.ts'
+import { readActivitySince } from './data/activity-since.server.ts'
 import { activityNotices, activityRounds, rosterPeople } from './data/schema.generated.ts'
 import { type ActivityAnswer, type ActivityOutcome, droppedOn } from './domain/activity-answer.ts'
 import { day } from './domain/suggestion-rule.ts'
@@ -33,7 +34,9 @@ export async function seedRound(
   let id = newRowId()
   let asked = day(askedAt)
   let ended = endedAt ?? askedAt
+  let since = await readActivitySince(database, asked.year)
   await database.create(activityRounds, {
+    active_since: since.toString(),
     asked_on: asked.toString(),
     ended_at: outcome === undefined ? null : stamp(ended),
     id,
