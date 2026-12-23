@@ -2,8 +2,15 @@ import type { Handle } from 'remix/component'
 import { clientEntry, ref } from 'remix/component'
 
 import { DIALOG_CANCEL_ATTRIBUTE } from '../dialog-cancel-mark.ts'
-import type { DialogTrail, ReturnCandidate } from '../dialog-opener.ts'
-import { DIALOG_TRAIL_KEY, isFollowedHere, readTrail, returnTarget } from '../dialog-opener.ts'
+import type { DialogOpener, DialogTrail, ReturnCandidate } from '../dialog-opener.ts'
+import {
+  DIALOG_TRAIL_KEY,
+  isAnotherPage,
+  isFollowedHere,
+  openerOf,
+  readTrail,
+  returnTarget,
+} from '../dialog-opener.ts'
 import { MARKED, showWhole } from '../marked-block.ts'
 
 const DIALOG = '[data-dialog]'
@@ -24,30 +31,34 @@ function rememberLink(event: MouseEvent): void {
     target: link.target,
   })
   if (!isHere) return
-  if (link.closest(DIALOG) === null) {
-    remember(link, link.href)
-  } else if (link.hasAttribute(DIALOG_CANCEL_ATTRIBUTE)) {
+  let isInDialog = link.closest(DIALOG) !== null
+  if (isInDialog && link.hasAttribute(DIALOG_CANCEL_ATTRIBUTE)) {
     /* A click with no pointer behind it, Enter or the Esc of `DialogDismiss`. */
     keep({ closing: { isKeyboard: event.detail === 0 } })
+  } else if (isAnotherPage(link.href, location.href)) {
+    leadOn(isInDialog ? {} : { opener: openerFrom(link, link.href) })
   }
 }
 
 function rememberForm(event: SubmitEvent): void {
   let form = event.target as HTMLFormElement
+  if (event.defaultPrevented) return
   let address = addressOfForm(form)
-  if (event.defaultPrevented || address === null || form.closest(DIALOG) !== null) return
-  remember(form, address)
+  let isInDialog = form.closest(DIALOG) !== null
+  leadOn(isInDialog ? {} : { opener: address === null ? null : openerFrom(form, address) })
 }
 
-function remember(control: Element, address: string): void {
-  keep({
-    closing: null,
-    opener: {
-      address,
-      isInMenu: control.closest('details') !== null,
-      windowTop: window.scrollY,
-    },
-  })
+/** A step to the next page that closes no dialog, also while _Zrušit_ still waits for its page. */
+function leadOn(changes: Partial<DialogTrail>): void {
+  keep({ closing: null, isLedOn: true, ...changes })
+}
+
+function openerFrom(control: Element, address: string): DialogOpener {
+  return {
+    address,
+    isInMenu: control.closest('details') !== null,
+    windowTop: window.scrollY,
+  }
 }
 
 /** Where a form that only asks for a page leads, without its fields; `null` for a write. */
@@ -95,23 +106,36 @@ function hasOwnFocus(): boolean {
   return (focused !== null && focused !== document.body) || document.querySelector(MARKED) !== null
 }
 
-/** The page stands: after a closed dialog it gets the focus back, and the trail ends with it. */
-function settle(): void {
-  let { closing, opener } = trail()
-  if (document.querySelector(DIALOG) !== null) {
-    if (closing !== null) keep({ closing: null })
-    return
-  }
-  sessionStorage.removeItem(DIALOG_TRAIL_KEY)
-  if (closing === null || hasOwnFocus()) return
+/** A page stands, a new one or the old one after a failure: only a dialog leaves a trail. */
+function rest(): void {
+  if (document.querySelector(DIALOG) === null) sessionStorage.removeItem(DIALOG_TRAIL_KEY)
+  else keep({ closing: null, isLedOn: false, opener: openerOf(trail(), location.href) })
+}
+
+/** A page stands: after a closed dialog it gets the focus back. */
+function settle(left: DialogTrail = trail()): void {
+  let { closing, opener } = left
+  rest()
+  if (closing === null || document.querySelector(DIALOG) !== null || hasOwnFocus()) return
   let control = opener === null ? null : returnTarget(opener, controlsTo(opener.address))
   let target = control ?? focusableHeading()
   if (target === null) return
   target.focus({ focusVisible: closing.isKeyboard, preventScroll: true })
   if (opener !== null && control !== null) {
     window.scrollTo({ behavior: 'instant', top: opener.windowTop })
+  } else if (closing.isBack === true) {
+    /* The browser has put the window where it stood, which the heading would take to the top. */
+    return
   }
   showWhole(target)
+}
+
+/** The same on a page loaded whole, where nothing else tells that Back led here from a dialog. */
+function settleLoaded(): void {
+  let left = trail()
+  let [entry] = performance.getEntriesByType('navigation') as PerformanceNavigationTiming[]
+  let isBack = entry?.type === 'back_forward' && left.opener !== null && !left.isLedOn
+  settle(isBack ? { ...left, closing: { isBack: true } } : left)
 }
 
 /**
@@ -145,18 +169,20 @@ export const DialogReturn = clientEntry(import.meta.url, function DialogReturn(h
         latest = finished
         /* The browser's Back closes a dialog too. */
         if (event.navigationType === 'traverse' && document.querySelector(DIALOG) !== null) {
-          keep({ closing: {} })
+          keep({ closing: { isBack: true } })
         }
         /* `finished` comes after the browser's own move of the focus, and in Safari after the
            runtime has done with the window's position. */
         finished.then(
           (stopped) => {
-            if (latest !== finished || signal.aborted) return
-            if (stopped.aborted) keep({ closing: null })
-            else settle()
+            /* A change is stopped by the next one, which has already said what it is. */
+            if (latest !== finished || stopped.aborted) return
+            if (!signal.aborted) settle()
+            /* The new page has no shell, so no dialog closes on it. */
+            else if (trail().closing !== null) keep({ closing: null })
           },
           () => {
-            if (latest === finished) keep({ closing: null })
+            if (latest === finished) rest()
           },
         )
       },
@@ -165,5 +191,5 @@ export const DialogReturn = clientEntry(import.meta.url, function DialogReturn(h
   }
 
   /* A page loaded whole stands once the island runs. */
-  return () => <span hidden mix={ref(() => settle())} />
+  return () => <span hidden mix={ref(() => settleLoaded())} />
 })

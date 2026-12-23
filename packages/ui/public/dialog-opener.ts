@@ -8,11 +8,17 @@ export type DialogOpener = {
   windowTop: number
 }
 
-/** The way out of the dialog that was taken: `isKeyboard` is left out where nobody can tell. */
-export type DialogClosing = { isKeyboard?: boolean }
+/** The way out of the dialog that was taken: its _Zrušit_, or the browser's Back (`isBack`), where
+    nobody can tell whether from the keyboard. */
+export type DialogClosing = { isBack?: boolean; isKeyboard?: boolean }
 
 /** What the tab remembers from one page to the next. */
-export type DialogTrail = { closing: DialogClosing | null; opener: DialogOpener | null }
+export type DialogTrail = {
+  closing: DialogClosing | null
+  /** A link or a form of the page is leading to the next one, rather than the address bar or Back. */
+  isLedOn: boolean
+  opener: DialogOpener | null
+}
 
 /** The key of the trail in `sessionStorage`. */
 export const DIALOG_TRAIL_KEY = 'dialog-trail'
@@ -40,13 +46,34 @@ export function isFollowedHere(
   )
 }
 
+/** Whether `address` is another page of the app than the one at `here`, not a place on it. */
+export function isAnotherPage(address: string, here: string): boolean {
+  let to = new URL(address, here)
+  let from = new URL(here)
+  return to.origin === from.origin && (to.pathname !== from.pathname || to.search !== from.search)
+}
+
+/**
+ * The opener of the dialog that stands at `here`: the one remembered, while the dialog is still its
+ * page or was reached by a step from it, such as a refused form. A dialog opened by its address over
+ * another one has none.
+ */
+export function openerOf({ isLedOn, opener }: DialogTrail, here: string): DialogOpener | null {
+  if (opener === null || isLedOn) return opener
+  return new URL(opener.address).pathname === new URL(here).pathname ? opener : null
+}
+
 /** The trail as `sessionStorage` holds it; an empty one for a missing or a foreign value. */
 export function readTrail(stored: string | null): DialogTrail {
-  let empty: DialogTrail = { closing: null, opener: null }
+  let empty: DialogTrail = { closing: null, isLedOn: false, opener: null }
   if (stored === null) return empty
   try {
     let trail = JSON.parse(stored) as Partial<DialogTrail> | null
-    return { closing: trail?.closing ?? null, opener: trail?.opener ?? null }
+    return {
+      closing: trail?.closing ?? null,
+      isLedOn: trail?.isLedOn ?? false,
+      opener: trail?.opener ?? null,
+    }
   } catch {
     return empty
   }

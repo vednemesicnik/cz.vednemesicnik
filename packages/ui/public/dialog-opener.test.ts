@@ -2,7 +2,13 @@ import * as assert from 'remix/assert'
 import { describe, it } from 'remix/test'
 
 import type { DialogOpener, LinkClick } from './dialog-opener.ts'
-import { isFollowedHere, readTrail, returnTarget } from './dialog-opener.ts'
+import {
+  isAnotherPage,
+  isFollowedHere,
+  openerOf,
+  readTrail,
+  returnTarget,
+} from './dialog-opener.ts'
 
 const LINK = { hasDownload: false, target: '' }
 
@@ -45,14 +51,53 @@ describe('isFollowedHere', () => {
 
 describe('readTrail', () => {
   it('reads what was stored', () => {
-    let trail = { closing: { isKeyboard: true }, opener: opener(true) }
+    let trail = { closing: { isKeyboard: true }, isLedOn: true, opener: opener(true) }
     assert.deepEqual(readTrail(JSON.stringify(trail)), trail)
   })
 
   it('takes a missing or a foreign value for no trail', () => {
     for (let stored of [null, '', 'null', '{', '{}']) {
-      assert.deepEqual(readTrail(stored), { closing: null, opener: null }, String(stored))
+      assert.deepEqual(
+        readTrail(stored),
+        { closing: null, isLedOn: false, opener: null },
+        String(stored),
+      )
     }
+  })
+})
+
+describe('isAnotherPage', () => {
+  let here = 'https://app.vednemesicnik.test/newsroom?page=2'
+
+  it('counts another path and another query', () => {
+    assert.equal(isAnotherPage('/newsroom/1/edit?page=2', here), true)
+    assert.equal(isAnotherPage('/newsroom?page=3', here), true)
+  })
+
+  it('leaves out a place on the page, another site and an address of no page', () => {
+    for (let address of [
+      '#main',
+      '/newsroom?page=2',
+      'https://external.test/',
+      'mailto:a@external.test',
+    ]) {
+      assert.equal(isAnotherPage(address, here), false, address)
+    }
+  })
+})
+
+describe('openerOf', () => {
+  let origin = 'https://app.vednemesicnik.test'
+  let left = { closing: null, isLedOn: false, opener: opener(false) }
+
+  it('keeps the opener on the dialog’s own page, whatever its query', () => {
+    assert.deepEqual(openerOf(left, `${origin}/newsroom/1/edit?q=eva`), opener(false))
+  })
+
+  it('keeps it after a step to another address, and drops it without one', () => {
+    let here = `${origin}/newsroom/1/save`
+    assert.deepEqual(openerOf({ ...left, isLedOn: true }, here), opener(false))
+    assert.equal(openerOf(left, here), null)
   })
 })
 
