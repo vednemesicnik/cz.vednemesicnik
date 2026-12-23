@@ -54,6 +54,21 @@ describe('/newsroom/suggestions/:id/add', () => {
       assert.match(list, /Anna Veselá Nová/)
     }))
 
+  it('offers and saves the name without the invisible character it was sent with', () =>
+    withSuggestions(async ({ app, browser, issueId, roster, store }) => {
+      let pasted = { ...ANNA, name: 'Anna Ve\u200bselá' }
+      await seedArticle(app, issueId, 'Město', { at: now(), authors: [pasted] })
+      let path = `/newsroom/suggestions/${await suggestionIdOf(store, ANNA.email)}/add`
+      assert.match(await suggestedPage(browser, path), /value="Anna Veselá"/)
+
+      let [role] = await roster.listRoles()
+      let fields = new URLSearchParams({ joinedOn: '', name: pasted.name, role: role!.id })
+      fields.append('email', ANNA.email)
+      await browser.post(path, fields, path)
+      let person = (await roster.listPeople()).find(({ emails }) => emails.includes(ANNA.email))
+      assert.equal(person?.name, 'Anna Veselá')
+    }))
+
   it('keeps the writer’s role chosen under another name, and chooses none once it is gone', () =>
     withSuggestions(async ({ app, browser, issueId, roster, store }) => {
       await seedArticle(app, issueId, 'Město', { at: now(), authors: [ANNA] })

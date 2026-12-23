@@ -32,7 +32,8 @@ repository's guide is the root [AGENTS.md](../../AGENTS.md); Publikace, the firs
   `keepOneLetterWords` and `atClock`, a time with its _ve_ or _v_), `public/email-shape.ts`
   (`isEmailShaped`, `EMAIL_MAX_LENGTH`), the check of an address's shape for the server and the
   browser alike, and `public/own-wait.ts`, the threshold, the mark and the end of a write's own wait,
-  which every app's islands share.
+  which every app's islands share. `public/search-form.ts` holds the mark a list's `GET` search form
+  carries to be sent while it is typed into, and the pause before it.
   A page change that waits or fails (log 0178) is `public/page-change.ts`, its words and rules, and
   three islands: `public/page-change-wait/` (`PageChangeWait`, first in every app's `Document`), the
   window line and its sentence for a screen reader, which goes into the phone's menu while that is
@@ -41,6 +42,13 @@ repository's guide is the root [AGENTS.md](../../AGENTS.md); Publikace, the firs
   `public/page-change-failure-callout/` (`PageChangeFailureCallout`), which `DialogBody` starts with.
   A dialog's form sent within the page names where its result shows with `returnMark()`
   (`public/page-change-failures.ts`), which `PendingSubmit`'s `cancel` does by itself.
+  **A closed dialog gives the focus back** (log 0190): `public/dialog-return/` (`DialogReturn`),
+  the island `AppShell` draws, remembers the link or the `GET` form that opened a dialog and,
+  after _Zrušit_, Esc or the browser's Back, focuses it, its „⋯“ or the page's `<h1>`, so a page a
+  dialog stands over needs that heading in its `<main>` and nothing else. Its rules are
+  `public/dialog-opener.ts`. A page that marks a place with `autofocus` keeps it.
+  `public/marked-block.ts` is what `DialogReturn` and `MarkedInView` share: bringing the whole row
+  of a focused control into sight.
   `public/form-stamp-fields/` (`FormStampFields`, `HONEYPOT_FIELD`, `STAMP_FIELD`) draws a public
   form's honeypot, which the server kit's `form-stamp.server.ts` checks.
   `public/resolve-page.ts` is the browser runtime's `resolveFrame` every app hands `run()`: it
@@ -142,7 +150,7 @@ yet), the detail's rows: `DetailRows` (`data-detail-rows`, the
 container their 480 px break reads) of `DetailRow`s (`data-detail-row`) with `DetailRowLabel`,
 `DetailRowValue` and `DetailRowActions`, the facts inside a card, `DetailList` (`data-detail-list`)
 of bare `<dt>`s and `<dd>`s, `BlockFoot` (`data-block-foot`), the quiet line under a
-block, `ChangeTint` (`data-changed`), a block that just changed,
+block, `ChangeTint` (`data-changed`, `data-overhang`), a block that just changed,
 the background jobs' screens, `jobs-table/` (`JobsTable`) and `job-detail/` (`JobDetail`) at the
 top, since their _Spustit teď_ carries the token, with `JobsBanner`, `JobsSummary` and their words
 in `public/job-labels.ts`,
@@ -150,7 +158,8 @@ in `public/job-labels.ts`,
 (`data-size`, the current page's `aria-current`, a step's `data-step` and `data-disabled`), the table: `Table` (`data-table`, which its
 rows and bands select as their container, and `data-framed` for a short, closed list), `TableRow` (`data-head`, `data-muted`, `data-last`,
 `data-selected`, `data-changed`), `TableBand` (`data-table-band`, `data-last`,
-`data-selected`), `TableRowTitle`, with or without a link, and `TableActionsHeader`; `History`
+`data-selected`), `TableRowTitle`, with or without a link, which `isFocused` puts the focus on, and `TableActionsHeader`; `MarkedInView`, the island
+that brings the row of a focused title into sight after a page change (`data-marked-block` on a block that is no `TableRow`, with `MARKED_BLOCK_ROOM` in its style on a phone); `History`
 (`data-history`) and `HistoryItem` (`data-history-item`, `data-history-time`,
 `data-history-event`, `data-history-who`); and the toast with its parts
 (`data-toast`, `data-tone`, `data-leaving`, `data-closed`, `data-toast-action`,
@@ -166,7 +175,7 @@ form that wraps the whole dialog or `DialogActionsForm` as a form of its own
 `DialogCancel` (`data-dialog-cancel`, which `PendingSubmit`'s `cancel` carries too) that Esc
 presses through the island `DialogDismiss` the dialog draws first in its backdrop, `ActionMenu` (a
 `<details data-action-menu>`, so it opens before and without the runtime, its items'
-`data-tone`), `Badge` (`data-tone`, `outline` for a property such as _Sdílený_), `CopyButton` (`data-copy-button`, `data-code`, a cell's `data-off`),
+`data-tone`; `keepsScroll` leaves the window where it is after an action), `Badge` (`data-tone`, `outline` for a property such as _Sdílený_), `CopyButton` (`data-copy-button`, `data-code`, a cell's `data-off`),
 `RequiredLegend` and the field: `Field` (`data-field`) with its parts `FieldLabel`
 (`data-field-label`), `FieldInput` and `FieldTextarea` (`data-invalid`, `data-locked`, the
 input's `data-code`; the lock is `public/field-lock.ts`, which a redraw during a wait keeps), its hint and its error, `FieldError` with the design system's icon
@@ -197,7 +206,9 @@ with a hint under its label, `isRow` (`data-row`) for one of a list, and the chi
 combobox of chips whose parts are `ChipInputBox`, `ChipInputText`, `ChipInputListbox`,
 `ChipInputOption` (`data-create` on the last row that invites a typed address) and
 `ChipInputEmpty` (`data-chip-input-*`); `FieldInput` takes the native `date`, `time` and `number`
-types too, and `FieldSelect` is a native select drawn as the field's input; the access list of a Settings: `AccessHeading`
+types too, and `FieldSelect` is a native select drawn as the field's input; `SearchField`, the island
+of a search over a list, sent by Enter and, with `SEARCH_WHILE_TYPING_MARK` on its form, while it is
+typed into, whose `resultText` a screen reader hears once the list has changed; the access list of a Settings: `AccessHeading`
 (`data-access-heading`, which `AccessLead` follows closely), `AccessLead`, `AccessList` of
 `AccessRow`s with `AccessWho` (`data-access-who`), `AccessGroupIcon` (`isEveryone` for a row
 everybody signed in shares), `AccessText`, `AccessName`, `AccessYou`, `AccessMeta`, `AccessEnd`

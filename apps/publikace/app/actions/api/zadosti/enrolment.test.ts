@@ -191,6 +191,23 @@ describe('the enrolments of Žádosti (POST /api/v1/zadosti/enrolment/…)', () 
       assert.deepEqual(jan[0]?.changedBy, HANA)
     }))
 
+  it('write the name without the invisible character it was sent with', () =>
+    withRoster(async (app) => {
+      let { roles } = await lookUp(app)
+      let response = await ask(app, 'accept', {
+        ...JAN,
+        acceptedBy: HANA,
+        name: 'Jan Ko\u200bvář',
+        personId: null,
+        requestId: newRowId(),
+        roleIds: [roles[1]!.id],
+        seenPersonIds: [],
+      })
+      assert.equal(response.status, 200)
+      let people = await createRosterStore(app.database).listPeople()
+      assert.equal(people.find(({ emails }) => emails.includes(JAN.email))?.name, JAN.name)
+    }))
+
   it('refuse a person the editor did not see and say when the roster changed', () =>
     withRoster(async (app) => {
       let { people, roles } = await lookUp(app, { ...JAN, name: 'Alžběta Černá' })

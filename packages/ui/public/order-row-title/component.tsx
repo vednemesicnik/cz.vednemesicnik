@@ -19,6 +19,7 @@ const titleStyle = css({
   fontWeight: 'var(--font-weight-semibold)',
   textDecoration: 'none',
   textWrap: 'pretty',
+  width: 'fit-content',
 
   '&[href]:hover': {
     color: 'var(--link-strong)',

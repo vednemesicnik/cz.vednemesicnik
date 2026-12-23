@@ -20,6 +20,18 @@ describe('Button', () => {
     assert.match(html, /<style data-rmx-style[^>]*>[^<]*&\[data-variant="outline"\]/)
   })
 
+  it('stands off the tint of a Callout and of what just changed', async () => {
+    let html = await renderToString(<Button variant="outline">Upravit</Button>)
+    let onTint = ':is\\(\\[data-callout\\], \\[data-changed\\]\\) &\\[data-variant="outline"\\]'
+    assert.match(html, new RegExp(`${onTint} \\{\\s*background-color: var\\(--bg-primary\\)`))
+    assert.match(
+      html,
+      new RegExp(
+        `${onTint}\\[data-tone="neutral"\\] \\{\\s*border-color: var\\(--border-on-tint\\)`,
+      ),
+    )
+  })
+
   it('adds the size and the full width', async () => {
     let small = await renderToString(
       <Button size="sm" tone="danger" type="submit">

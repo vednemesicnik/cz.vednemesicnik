@@ -4,7 +4,7 @@ These files are the design system of Vedneměsíčník, copied unchanged from th
 artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fonts/*.woff2` and
 `project/assets/og-share.jpg` of https://claude.ai/artifact/PqJtpBPrbbf3f9zEw3gMVD.
 
-**Copied from version `1797970795-3f2c`** on 22 December 2026.
+**Copied from version `1798021414-3473`** on 23 December 2026.
 
 - **One copy for every Remix app.** Publikace, Žádosti, Schůzky and Portál draw from it. A refresh is one
   PR that changes every app at once, as a token changed in the design system is meant to.
@@ -59,7 +59,7 @@ artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fo
   which `public/waiting-count/`, `public/state-filter/` and the panel's count in
   `public/panel-item/` draw with; `.vdm-statefilter*` into `public/state-filter/`; `.vdm-table` into
   `public/table/`, `--framed` into the same file and its rules for a row into `public/table-row/`, its `> *` rule as `[data-table] > &` into `public/table-row/` and `public/table-band/`; `.vdm-row`,
-  its four modifiers, `.vdm-changed` on a row and the sticky head under `.vdm-table` into
+  its four modifiers, the inset of `.vdm-changed` on a row and the sticky head under `.vdm-table` into
   `public/table-row/`, `.vdm-row__title`, `__link` and `__sub` into `public/table-row-title/`;
   `.vdm-table__band`, `--selected`, `--last` and `> *` into `public/table-band/`; `.vdm-history` into
   `public/history/`, `__item`, `__time`, `__event`, `__who` and the 480 px container query into
@@ -113,8 +113,9 @@ artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fo
   input into `public/segmented-choice-option/`; `.vdm-waitline`, `--window`, their forced-colors
   rule and the `vdm-upload-slide` keyframes, copied as `vdm-wait-line-slide`, into
   `public/wait-line/`; `.vdm-foot`, without its outer margin, into `public/block-foot/`;
-  `.vdm-num` into `public/tabular-figure/`; `.vdm-changed` outside a row into
-  `public/change-tint/`; `.vdm-access` into `public/access-list/`, `__heading` into
+  `.vdm-num` into `public/tabular-figure/`; `.vdm-changed` with its `::before` and `> *` into
+  `public/change-slab.ts`, which `public/change-tint/`, `public/table-row/` and `public/order-row/` draw with,
+  `--overhang` into `public/change-tint/` and its rules on an outline button into `public/button-style.ts`; `.vdm-access` into `public/access-list/`, `__heading` into
   `public/access-heading/`, `__lead` into `public/access-lead/`, `__row` into
   `public/access-row/`, `__who` into `public/access-who/`, `__icon` into
   `public/access-group-icon/`, `__text` into `public/access-text/`, `__name` into
@@ -125,12 +126,12 @@ artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fo
   `public/account-list/`, `.vdm-account` into `public/account-card/`, `__head` into
   `public/account-card-head/`, `__name` and `__domain` into `public/account-card-name/`, `__text` and
   `__hint` into `public/account-card-text-style.ts`, which `public/account-card-text/` and
-  `public/account-card-hint/` draw with, `__act` into `public/account-card-action/`; `.vdm-order` into `public/order-list/`, `__row`, its
-  first and last corners and `.vdm-changed` on it into `public/order-row/`, `__text` into
+  `public/account-card-hint/` draw with, `__act` into `public/account-card-action/`; `.vdm-order` into `public/order-list/`, `__row` and its
+  first and last corners into `public/order-row/`, `__text` into
   `public/order-row-text/`, `__title`, a link or not, into `public/order-row-title/`, `__detail` into
   `public/order-row-detail/`, `__fact` and its 480 px container rule into
   `public/order-row-fact/`, `__end` into `public/order-row-end/`, and of its ordering mode `__row--moves` and
-  `__row--lifted` into `public/order-row/`, `__lead`, `__grip` and `__position` into
+  `__row--lifted` with its `::before` into `public/order-row/`, `__lead`, `__grip` and `__position` into
   `public/order-row-lead/`, `__moves` into `public/order-row-moves/` and its rules on the buttons into
   `public/button-style.ts`, `__slot` and `--dragging` into `public/order-list/`. A block
   no component draws is ported nowhere until one does: the plain `.vdm-radio` and `.vdm-radiogroup`

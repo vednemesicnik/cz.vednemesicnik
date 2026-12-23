@@ -45,6 +45,24 @@ describe('TableRow', () => {
     assert.match(html, /<style data-rmx-style[^>]*>(?:(?!<\/style>)[\s\S])*grid-column: 1 \/ -1/)
   })
 
+  it('draws the slab of a change as wide as the row, and off the frame in a framed table', async () => {
+    let html = await renderToString(<TableRow columns="1fr">Řádek</TableRow>)
+    assert.match(html, /\{\s*--changed-inset: 4px 0;/)
+    assert.match(html, /\[data-table\]\[data-framed\] > & \{\s*--changed-inset: 4px;/)
+  })
+
+  it('keeps a row shown to somebody clear of the sticky head', async () => {
+    let html = await renderToString(<TableRow columns="1fr">Řádek</TableRow>)
+    assert.match(html, /\[data-table\] > &:not\(\[data-head\]\) \{\s*scroll-margin-top: 40px/)
+  })
+
+  it('puts the focus on a title only when asked to', async () => {
+    let focused = await renderToString(<TableRowTitle href="/issues/1" isFocused title="Vydání" />)
+    assert.match(focused, /<a(?=[^>]*\sautofocus\b)[^>]*href="\/issues\/1"/)
+    let plain = await renderToString(<TableRowTitle href="/issues/1" title="Vydání" />)
+    assert.doesNotMatch(plain, /autofocus/)
+  })
+
   it('draws a title with nothing to open in the link’s weight', async () => {
     let html = await renderToString(<TableRowTitle sub="každé ráno" title="Přehled" />)
     assert.match(

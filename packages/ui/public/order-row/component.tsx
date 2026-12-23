@@ -1,6 +1,8 @@
 import type { Handle, Props } from 'remix/component'
 import { css } from 'remix/component'
 
+import { CHANGE_SLAB } from '../change-slab.ts'
+
 /** Everything an `<li>` takes but a class, since the look is the row's own. */
 export type OrderRowProps = Omit<Props<'li'>, 'class'> & {
   /**
@@ -41,11 +43,12 @@ const rowStyle = css({
     borderEndStartRadius: 'inherit',
   },
   '&:focus-visible': { boxShadow: 'var(--focus-shadow)', outline: 'none' },
-  '&[data-changed]': { backgroundColor: 'var(--bg-accent)' },
+  ...CHANGE_SLAB,
   '@container order-list (width < 480px)': {
     '&:has(> [data-order-row-fact])': { gridTemplateColumns: 'minmax(0, 1fr) auto' },
   },
-  /* Under the pointer, which `OrderDrag` keeps its `top` at. */
+  /* Under the pointer, which `OrderDrag` keeps its `top` at, on a surface of its own without the
+     slab of a change. After that slab's rule, whose `position` it outranks by its place alone. */
   '&[data-lifted]': {
     backgroundColor: 'var(--bg-primary)',
     border: '1px solid var(--border-accent)',
@@ -55,6 +58,7 @@ const rowStyle = css({
     insetInline: '-1px',
     position: 'absolute',
     zIndex: 1,
+    '&::before': { content: 'none' },
   },
 })
 

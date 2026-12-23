@@ -9,9 +9,13 @@ import { EmptyStateTitle } from '@vednemesicnik/ui/public/empty-state-title/comp
 import { Link } from '@vednemesicnik/ui/public/link/component.tsx'
 import { ListHeader } from '@vednemesicnik/ui/public/list-header/component.tsx'
 import { ListHeaderAction } from '@vednemesicnik/ui/public/list-header-action/component.tsx'
+import { MarkedInView } from '@vednemesicnik/ui/public/marked-in-view/component.tsx'
 import { NewTabMark } from '@vednemesicnik/ui/public/new-tab-mark/component.tsx'
 import { PageLead } from '@vednemesicnik/ui/public/page-lead/component.tsx'
 import { PageTitle } from '@vednemesicnik/ui/public/page-title/component.tsx'
+import { Pagination } from '@vednemesicnik/ui/public/pagination/component.tsx'
+import { SearchField } from '@vednemesicnik/ui/public/search-field/component.tsx'
+import { SEARCH_WHILE_TYPING_MARK } from '@vednemesicnik/ui/public/search-form.ts'
 import { StateFilter } from '@vednemesicnik/ui/public/state-filter/component.tsx'
 import { Table } from '@vednemesicnik/ui/public/table/component.tsx'
 import { TableActionsHeader } from '@vednemesicnik/ui/public/table-actions-header/component.tsx'
@@ -31,6 +35,7 @@ import {
   ROSTER_TITLE,
   SEARCH_LABEL,
   SEARCH_PLACEHOLDER,
+  searchResultText,
   SINCE_LABELS,
   TABLE_LABELS,
 } from '../../domain/roster-list.ts'
@@ -51,7 +56,6 @@ import {
   type RemovePersonView,
 } from './person-dialogs.tsx'
 import { COLUMNS, PersonRow, PhoneRow } from './person-rows.tsx'
-import { SearchField } from './public/search-field.tsx'
 import { ReturnDialog, type ReturnDialogView } from './return-dialog.tsx'
 import { SuggestionQueue } from './suggestion-queue.tsx'
 
@@ -66,6 +70,8 @@ export type NewsroomPageProps = {
   changedId: string | null
   dialog?: NewsroomDialog
   driveAccount: { expectedEmail: string; status: DriveStatus }
+  /** Whose name has the focus: the person just changed, or whoever took their place (`16y`). */
+  focusedId: string | null
   /** Whether the roster has anybody at all, whatever the filter and the search show. */
   hasPeople: boolean
   /** Whether there is any role, without which nobody can be added or is proposed. */
@@ -100,6 +106,7 @@ const filtersStyle = css({
 
 /* `contents`, so the field and the filter share one row, though only the field is sent. */
 const searchFormStyle = css({ display: 'contents' })
+const searchFieldStyle = css({ flex: '1 1 240px', maxWidth: '420px', minWidth: 0 })
 
 function emptyHref(action: EmptyRosterAction['action'], view: ListView): string {
   switch (action) {
@@ -108,15 +115,15 @@ function emptyHref(action: EmptyRosterAction['action'], view: ListView): string 
     case 'add-role':
       return routes.newsroom.roles.new.href()
     case 'clear-search':
-      return listHref({ ...view, query: '' })
+      return listHref({ ...view, page: 1, query: '' })
     case 'settings':
       return routes.settings.index.href()
     case 'show-former':
-      return listHref({ ...view, state: 'former' })
+      return listHref({ ...view, page: 1, state: 'former' })
     case 'show-newsroom':
-      return listHref({ ...view, state: 'newsroom' })
+      return listHref({ ...view, page: 1, state: 'newsroom' })
     case 'show-suggested':
-      return listHref({ ...view, state: 'suggested' })
+      return listHref({ ...view, page: 1, state: 'suggested' })
   }
 }
 
@@ -144,13 +151,14 @@ function Empty(handle: Handle<{ empty: EmptyRoster; view: ListView }>) {
 }
 
 function PeopleTable(
-  handle: Handle<Pick<NewsroomPageProps, 'changedId' | 'person' | 'roster' | 'view'>>,
+  handle: Handle<Pick<NewsroomPageProps, 'changedId' | 'focusedId' | 'person' | 'roster' | 'view'>>,
 ) {
   return () => {
     let {
       changedId,
+      focusedId,
       person: { isAdmin },
-      roster: { shown },
+      roster: { page, pages, shown },
       view,
     } = handle.props
     let state: RosterState = view.state === 'former' ? 'former' : 'newsroom'
@@ -168,6 +176,7 @@ function PeopleTable(
               <PersonRow
                 isAdmin={isAdmin}
                 isChanged={person.id === changedId}
+                isFocused={person.id === focusedId}
                 isLast={index === shown.length - 1}
                 person={person}
                 view={view}
@@ -180,11 +189,18 @@ function PeopleTable(
             <PhoneRow
               isAdmin={isAdmin}
               isChanged={person.id === changedId}
+              isFocused={person.id === focusedId}
               person={person}
               view={view}
             />
           ))}
         </div>
+        <Pagination
+          current={page}
+          hrefOf={(number) => listHref({ ...view, page: number })}
+          pages={pages}
+          size="sm"
+        />
       </>
     )
   }
@@ -193,6 +209,7 @@ function PeopleTable(
 type RosterListProps = Pick<
   NewsroomPageProps,
   | 'changedId'
+  | 'focusedId'
   | 'hasPeople'
   | 'hasRoles'
   | 'person'
@@ -205,28 +222,46 @@ type RosterListProps = Pick<
 /** The search, the filter and what they show: the people of a state (`16a`), or the proposals (`16l`). */
 function RosterList(handle: Handle<RosterListProps>) {
   return () => {
-    let { changedId, hasPeople, hasRoles, person, roster, settledAt, suggestions, view } =
-      handle.props
+    let {
+      changedId,
+      focusedId,
+      hasPeople,
+      hasRoles,
+      person,
+      roster,
+      settledAt,
+      suggestions,
+      view,
+    } = handle.props
     let { query, state } = view
     let counts = { ...roster.counts, suggested: suggestions.count }
     let shownCount = state === 'suggested' ? suggestions.shown.length : roster.shown.length
     return (
       <>
         <div mix={filtersStyle}>
-          <form action={routes.newsroom.index.href()} method="get" mix={searchFormStyle}>
+          <form
+            action={routes.newsroom.index.href()}
+            method="get"
+            mix={searchFormStyle}
+            {...SEARCH_WHILE_TYPING_MARK}
+          >
+            <div mix={searchFieldStyle}>
+              <SearchField
+                label={SEARCH_LABEL}
+                name="q"
+                placeholder={SEARCH_PLACEHOLDER}
+                query={query}
+                resultText={searchResultText(state, query, counts)}
+              />
+            </div>
+            {/* After the field: before it, a change of the filter would draw the field anew. */}
             {state === 'newsroom' ? null : <input name="state" type="hidden" value={state} />}
-            <SearchField
-              label={SEARCH_LABEL}
-              name="q"
-              placeholder={SEARCH_PLACEHOLDER}
-              query={query}
-            />
           </form>
           <div>
             <StateFilter
               items={FILTERS.filter((item) => hasRoles || item !== 'suggested').map((item) => ({
                 count: counts[item],
-                href: listHref({ query, state: item }),
+                href: listHref({ page: 1, query, state: item }),
                 isActive: item === state,
                 isWaiting: item === 'suggested',
                 label: FILTER_LABELS[item],
@@ -248,7 +283,13 @@ function RosterList(handle: Handle<RosterListProps>) {
         ) : state === 'suggested' ? (
           <SuggestionQueue settledAt={settledAt} shown={suggestions.shown} view={view} />
         ) : (
-          <PeopleTable changedId={changedId} person={person} roster={roster} view={view} />
+          <PeopleTable
+            changedId={changedId}
+            focusedId={focusedId}
+            person={person}
+            roster={roster}
+            view={view}
+          />
         )}
       </>
     )
@@ -258,7 +299,8 @@ function RosterList(handle: Handle<RosterListProps>) {
 /**
  * `/newsroom`: the people of the newsroom and those outside it (`16a`, `16b`), an empty roster and
  * a search that finds nobody (`16c`), the proposals (`16l`), the phone (`16d`), and the dialogs over
- * it at addresses of their own. Everybody on one page: an editor goes through the whole newsroom at once.
+ * it at addresses of their own. The people stand twenty a page, and a change leads back to the
+ * person or to whoever took their place, in sight (`16y`).
  */
 export function NewsroomPage(handle: Handle<NewsroomPageProps>) {
   return () => {
@@ -266,6 +308,7 @@ export function NewsroomPage(handle: Handle<NewsroomPageProps>) {
       changedId,
       dialog,
       driveAccount,
+      focusedId,
       hasPeople,
       hasRoles,
       hasSuggestions,
@@ -331,6 +374,7 @@ export function NewsroomPage(handle: Handle<NewsroomPageProps>) {
           {hasPeople || hasSuggestions ? (
             <RosterList
               changedId={changedId}
+              focusedId={focusedId}
               hasPeople={hasPeople}
               hasRoles={hasRoles}
               person={person}
@@ -345,6 +389,7 @@ export function NewsroomPage(handle: Handle<NewsroomPageProps>) {
               view={view}
             />
           )}
+          <MarkedInView />
         </Layout>
         {dialog === undefined ? null : dialog.kind === 'form' ? (
           <PersonFormDialog view={dialog} />

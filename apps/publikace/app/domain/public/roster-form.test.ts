@@ -49,6 +49,15 @@ describe('the form of a person', () => {
     })
   })
 
+  it('keeps no invisible character of the name, and counts none', () => {
+    let check = checkPerson({ ...VALID, name: 'Barbora Šim\u200bková' }, TODAY)
+    assert.equal(check.ok && check.person.name, 'Barbora Šimková')
+    assert.deepEqual(errorsOf({ name: `${'á'.repeat(100)}\u200b` }), [])
+    assert.deepEqual(errorsOf({ name: '\u200b' }), [
+      { key: 'name', message: EMPTY_PERSON_NAME_MESSAGE },
+    ])
+  })
+
   it('asks for a name of at most 100 characters and a role', () => {
     assert.deepEqual(errorsOf({ name: ' ', roleIds: [] }), [
       { key: 'name', message: EMPTY_PERSON_NAME_MESSAGE },

@@ -149,10 +149,12 @@ export const buttonStyle = css({
     borderColor: 'var(--vdm-btn-line)',
     color: 'var(--vdm-btn-ink)',
   },
-  /* On a Callout's tint an outline stands on the page's colour; a neutral one takes the line
-     drawn for a tint. Hover wins both, an open menu the background only. */
-  '[data-callout] &[data-variant="outline"]': { backgroundColor: 'var(--bg-primary)' },
-  '[data-callout] &[data-variant="outline"][data-tone="neutral"]': {
+  /* On the tint of a Callout or of what just changed an outline stands on the page's colour; a
+     neutral one takes the line drawn for a tint. Hover wins both, an open menu the background only. */
+  ':is([data-callout], [data-changed]) &[data-variant="outline"]': {
+    backgroundColor: 'var(--bg-primary)',
+  },
+  ':is([data-callout], [data-changed]) &[data-variant="outline"][data-tone="neutral"]': {
     borderColor: 'var(--border-on-tint)',
   },
   [OUTLINE_ACTIVE]: {
@@ -222,11 +224,6 @@ export const buttonStyle = css({
     flexShrink: 0,
     paddingInline: 0,
     width: '30px',
-  },
-  /* On a row that has just moved, off its tint. */
-  '[data-changed] > [data-order-row-moves] &': {
-    backgroundColor: 'var(--bg-primary)',
-    borderColor: 'var(--border-on-tint)',
   },
   /* A `LinkRow`'s buttons on a touch screen: a 44 px tap area that moves nothing (Portál's
      `15d`). */

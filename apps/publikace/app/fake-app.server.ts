@@ -42,7 +42,7 @@ import {
 } from './test-app.server.ts'
 import { seedApproval, seedClauseReply } from './seed-approval.server.ts'
 import { seedReturns } from './seed-returns.server.ts'
-import { seedRoster } from './seed-roster.server.ts'
+import { seedMorePeople, seedRoster } from './seed-roster.server.ts'
 import { seedSuggestions } from './seed-suggestions.server.ts'
 
 /*
@@ -410,6 +410,7 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
           </p>
           <p>
             ${button('/roster/suggest', 'Send what proposes people')}
+            ${button('/roster/fill', 'Fill it over several pages')}
             ${button('/roster/empty', 'Empty the roster')}
             ${button('/roster/empty', 'Empty it with the roles', { roles: 'too' })}
           </p>
@@ -786,6 +787,10 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
       case '/roster/suggest':
         await seedSuggestions(app, issueId)
         await seedReturns(app, issueId)
+        return backToControls()
+      case '/roster/fill':
+        await seedMorePeople(app, { count: 42, isInNewsroom: true })
+        await seedMorePeople(app, { count: 25, isInNewsroom: false })
         return backToControls()
       /* The people and their details go with the rows they belong to; the roles only when asked. */
       case '/roster/empty':

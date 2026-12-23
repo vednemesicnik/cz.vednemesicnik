@@ -12,8 +12,9 @@ export type PageTitleProps = Omit<Props<'h1'>, 'class'> & {
 
 /*
  * The design system's `.vdm-page-title` (kh6gf6k6): the `--page-title-*` tokens, no gradient. In a
- * `ListHeader` it may shrink beside the header's action; in a `DetailHeader` it takes the rest of
- * the row and a word without a space breaks anywhere, so the state beside it keeps its place.
+ * `ListHeader` it may shrink beside the header's action; in a `DetailHeader` it takes at most the
+ * rest of the row and a word without a space breaks anywhere, so the state beside it keeps its
+ * place. It is as wide as its text, so the ring goes round the words (`16y`).
  */
 const titleStyle = css({
   color: 'var(--text-primary)',
@@ -24,9 +25,20 @@ const titleStyle = css({
   lineHeight: 'var(--page-title-line-height)',
   margin: 0,
   textWrap: 'pretty',
+  width: 'fit-content',
 
+  '&:focus-visible': {
+    borderRadius: 'var(--radius-sm)',
+    boxShadow: 'var(--focus-shadow)',
+    outline: 'none',
+  },
   '[data-list-header] > &': { minWidth: 0 },
-  '[data-detail-header] > &': { flex: '1 1 0', minWidth: 0, overflowWrap: 'anywhere' },
+  '[data-detail-header] > &': {
+    flex: '0 1 auto',
+    marginInlineEnd: 'auto',
+    minWidth: 0,
+    overflowWrap: 'anywhere',
+  },
 })
 
 /**

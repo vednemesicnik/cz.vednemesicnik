@@ -46,7 +46,7 @@ export const dismissSuggestionAction = editorAction(routes.newsroom.dismiss, asy
       return back()
     }
     flashToast(context, SUGGESTION_GONE_TOAST, 'error')
-    return backToList(context, null)
+    return backToList(context)
   }
 
   let sentKinds = context.get(FormData).getAll(SUGGESTION_KIND_FIELD)
@@ -62,7 +62,7 @@ export const dismissSuggestionAction = editorAction(routes.newsroom.dismiss, asy
   if (outcome.kind === 'already') {
     /* Somebody else did it first, and _Vrátit_ would undo their step. */
     flashToast(context, toast)
-    return backToList(context, null)
+    return backToList(context)
   }
   let contributionId = outcome.suggestion.id
   flashSettled(sessionOf(context), { at, id: contributionId })

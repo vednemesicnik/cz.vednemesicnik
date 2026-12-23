@@ -36,17 +36,15 @@ export function shareText(title: string, url: string): string {
   return `Hlasujte o termínu schůzky „${title}“: ${url}`
 }
 
-/* `17b`'s block: a frame on the card, the accent's frame while tinted. The card's background
-   gives way to `ChangeTint`'s, which a later layer would otherwise cover. */
+/* `17b`'s block: a frame on the card, tinted or not. */
 const boxStyle = css({
-  '&:not([data-changed])': { backgroundColor: 'var(--card-bg)' },
+  backgroundColor: 'var(--card-bg)',
   border: '1px solid var(--border)',
   borderRadius: 'var(--radius-lg)',
   display: 'flex',
   flexDirection: 'column',
   gap: '10px',
   padding: '16px 20px',
-  '&[data-changed]': { borderColor: 'var(--border-accent)' },
   [PHONE]: { padding: '16px' },
 })
 

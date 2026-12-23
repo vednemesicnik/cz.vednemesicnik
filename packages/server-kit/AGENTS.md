@@ -172,9 +172,13 @@ on it are [Publikace](../../apps/publikace/AGENTS.md), [Žádosti](../../apps/za
 
 - **`prague-time.ts`** — the dates and times the apps write, on the Prague clock.
 
-- **`folded.ts`** — `folded(text)`, a text without its diacritics and case, for a search among
-  people (Schůzky's invitees, Publikace's roster). What is searched and in which order the matches
-  stand stay in each app.
+- **`folded.ts`** — `folded(text)`, a text without its diacritics, case and invisible characters, for
+  a search among people (Schůzky's invitees, Publikace's roster). What is searched and in which order
+  the matches stand stay in each app.
+
+- **`page-number.ts`** — `pageNumberOf(value)`, the page of a list `?page=` names, `null` for what is no
+  page (Schůzky's archive, Publikace's roster). What a page that is none or past the last gets stays in
+  each app.
 
 - **`sign-in/`** — the mechanism of a Google sign-in, without its policy:
   - `environment.ts` — `sessionSecrets()`, `appOrigin(environment, developmentOrigin)`,
@@ -296,6 +300,9 @@ on it are [Publikace](../../apps/publikace/AGENTS.md), [Žádosti](../../apps/za
 - **`fixtures/page-change.ts`** — `readPageChange(html)`, what a page draws for a page change that
   waits or fails: the line, the toast with the page it names, the dialog's own place and where its
   forms lead.
+- **`fixtures/dialog-return.ts`** — `readDialogReturn(html, address)`, what a page under a dialog
+  offers the focus once the dialog is closed: what leads to its address, the heading and the
+  island.
 - **`fixtures/garbled-form.ts`** — `garbledForm(url)`, a form posted as a scanner posts it, one
   field whose bytes are not UTF-8, for each app's suite to hold that its router refuses it
   without a 500 or a report.

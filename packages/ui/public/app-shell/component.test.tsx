@@ -34,4 +34,15 @@ describe('AppShell', () => {
       /<dialog [^>]*><aside><\/aside><span role="status" data-page-change-status="" class="vdm-sr-only"><\/span><\/dialog>/,
     )
   })
+
+  it('returns the focus from a closed dialog, also while a dialog leaves the page inert', async () => {
+    for (let isInert of [false, true]) {
+      let html = await renderToString(
+        <AppShell isInert={isInert} panel={() => <aside />} title="Vydání">
+          <main />
+        </AppShell>,
+      )
+      assert.match(html, /"DialogReturn"/)
+    }
+  })
 })

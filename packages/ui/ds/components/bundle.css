@@ -786,8 +786,11 @@ a.vdm-sidebar__version:hover { background: var(--bg-tertiary); color: var(--text
 .vdm-row--muted { color: var(--text-tertiary); }
 .vdm-row--last { border-bottom: 0; }
 .vdm-row__title { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-.vdm-row__link { font-weight: var(--font-weight-medium); color: inherit; text-decoration: none; }
+.vdm-row__link { width: fit-content; font-weight: var(--font-weight-medium); color: inherit; text-decoration: none; overflow-wrap: anywhere; }
 .vdm-row__link:hover { color: var(--link-strong); text-decoration: underline; text-underline-offset: 2px; }
+/* As wide as its text, like every title that is a link or takes focus: the ring marks the name, not the empty column
+   beside it. Rozhodnuto 23. 12. 2026. */
+.vdm-row__link:focus-visible { outline: none; border-radius: var(--radius-sm); box-shadow: var(--focus-shadow); }
 .vdm-row__sub { font-size: var(--font-size-xs); color: var(--text-secondary); }
 .vdm-row__more { color: var(--text-tertiary); }
 /* Framed: a short, closed list that is all its page or section shows (the background jobs, five or six rows): no
@@ -1105,19 +1108,26 @@ a.vdm-pagination__item:hover { background: var(--bg-tertiary); }
 /* ---------- Detail header ----------
    One record's page title and its StatusTag on one row at every width, like
    .vdm-list-header: the row never wraps, so the state stands in the same place
-   whatever the length of the title. The title takes the rest of the row and
-   wraps inside itself, a word without a space anywhere. The tag stays at the
+   whatever the length of the title. The title is as wide as its text, at
+   most the rest of the row, and wraps inside itself, a word without a space
+   anywhere. The tag stays at the
    end, level with the top of the title's first line, never under it; inside its
    block the tag and its detail are flush to the end, so the row has one clean
    end edge whichever of the two is wider. Elsewhere a StatusTag keeps them at
    the start. Rozhodnuto 3. 12. 2026, z Účtů. */
 .vdm-detail-header { display: flex; align-items: flex-start; gap: 16px; }
-.vdm-detail-header > .vdm-page-title { flex: 1 1 0; min-width: 0; overflow-wrap: anywhere; }
+.vdm-detail-header > .vdm-page-title { flex: 0 1 auto; min-width: 0; margin-inline-end: auto; overflow-wrap: anywhere; }
 .vdm-detail-header > .vdm-status { flex: none; }
 .vdm-detail-header > .vdm-status:not(.vdm-status--inline) { align-items: flex-end; text-align: end; }
 
-/* ---------- Page title ---------- */
-.vdm-page-title { margin: 0; font-family: var(--font-family); font-size: var(--page-title-font-size); line-height: var(--page-title-line-height); font-weight: var(--page-title-font-weight); letter-spacing: var(--page-title-letter-spacing); color: var(--text-primary); text-wrap: pretty; }
+/* ---------- Page title ----------
+   Focus lands on it where what opened a dialog is gone or a step has taken its
+   subject away. From the keyboard it draws the ring of every control, so it is
+   as wide as its text and the ring goes round the words; a title of more lines
+   has one ring round all of them. No padding and nothing moves.
+   Rozhodnuto 23. 12. 2026. */
+.vdm-page-title { width: fit-content; margin: 0; font-family: var(--font-family); font-size: var(--page-title-font-size); line-height: var(--page-title-line-height); font-weight: var(--page-title-font-weight); letter-spacing: var(--page-title-letter-spacing); color: var(--text-primary); text-wrap: pretty; }
+.vdm-page-title:focus-visible { outline: none; border-radius: var(--radius-sm); box-shadow: var(--focus-shadow); }
 
 /* ---------- Page lead ----------
    One or two sentences right under PageTitle that say what the page is or what
@@ -1230,8 +1240,25 @@ a.vdm-pagination__item:hover { background: var(--bg-tertiary); }
 .vdm-field__input--bare:focus-visible { background: var(--bg-primary); }
 .vdm-field__input--bare.vdm-field__input--error { border-color: var(--error); }
 .vdm-field__input--bare::placeholder { font-style: italic; }
-/* A changed value before it is saved (a row edited in a locked document). */
-.vdm-changed { background: var(--bg-accent); }
+/* ---------- Changed: the tint of what just changed (z Publikace) ----------
+   A row or a block that was just changed, until the next load, and a changed value before it is saved. The tint is a
+   rounded slab of its own under the content, never the element's background, so it is never cut off at the text or at a
+   line: it stands 4px inside the row's or the frame's edge and reaches past the content on every side. The hairlines, the
+   frame and the content stay where they are. In a frame (.vdm-order, .vdm-table--framed, a framed block) it keeps 4px
+   from the sides too; a row of a plain table already has 8px beside its content, so there it is as wide as the row and
+   nothing sticks out of the table's sideways scroll; --overhang is for a list with no inset of its own (the phone's
+   rows), where the slab reaches 8px past the row, which the page's margin has to hold. The class makes no stacking
+   context (no z-index, no isolation): a row's open menu would then end up under the "⋯" of the rows below it. That is why
+   the content is positioned too, and why it has to stand in elements, not as bare text. Rozhodnuto 23. 12. 2026. */
+.vdm-changed { position: relative; }
+.vdm-changed::before { content: ""; position: absolute; inset: var(--changed-inset, 4px); border-radius: var(--radius-lg); background: var(--bg-accent); pointer-events: none; }
+:where(.vdm-changed) > * { position: relative; }
+.vdm-row.vdm-changed { --changed-inset: 4px 0; }
+.vdm-table--framed .vdm-row.vdm-changed { --changed-inset: 4px; }
+.vdm-changed--overhang { --changed-inset: 4px -8px; }
+/* An outline button on the tint has its own fill and a stronger line, as in Callout. */
+.vdm-changed .vdm-btn--outline { background-color: var(--bg-primary); }
+.vdm-changed .vdm-btn--outline:not(.vdm-btn--primary, .vdm-btn--secondary, .vdm-btn--danger) { border-color: var(--border-on-tint); }
 
 /* ---------- Drop zone (choosing a file) ----------
    The zone is the file picker: a label over a hidden input, the zone draws the
@@ -1428,7 +1455,7 @@ a.vdm-pagination__item:hover { background: var(--bg-tertiary); }
 @container (width >= 438px) { .vdm-queue-item__about { flex-basis: 0; } .vdm-queue-item__head > .vdm-status { flex: 0 1 auto; max-width: calc(100% - 296px); } .vdm-queue-item__head > .vdm-status:not(.vdm-status--inline) { align-items: flex-end; text-align: end; } }
 .vdm-queue-item__kind { font-size: var(--font-size-xs); color: var(--text-tertiary); }
 .vdm-queue-item--settled .vdm-queue-item__kind { color: var(--text-secondary); }
-.vdm-queue-item__title { font-size: var(--font-size-md); font-weight: var(--font-weight-semibold); line-height: 1.35; color: var(--text-primary); text-decoration: none; overflow-wrap: anywhere; text-wrap: pretty; }
+.vdm-queue-item__title { width: fit-content; font-size: var(--font-size-md); font-weight: var(--font-weight-semibold); line-height: 1.35; color: var(--text-primary); text-decoration: none; overflow-wrap: anywhere; text-wrap: pretty; }
 a.vdm-queue-item__title:hover { color: var(--link-strong); text-decoration: underline; text-underline-offset: 2px; }
 a.vdm-queue-item__title:focus-visible { outline: none; border-radius: var(--radius-sm); box-shadow: var(--focus-shadow); }
 .vdm-queue-item__meta { font-size: 13px; line-height: 1.45; color: var(--text-secondary); overflow-wrap: anywhere; }
@@ -1495,7 +1522,7 @@ a.vdm-queue-item__title:focus-visible { outline: none; border-radius: var(--radi
    ink, weight 600 and its own word, never colour alone. __free (attention
    ink) marks a card that waits for somebody to take it. */
 .vdm-taskcard { position: relative; box-sizing: border-box; display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 10px 12px; background: var(--card-bg); border: 1px solid var(--card-border); border-radius: var(--radius-md); box-shadow: var(--shadow-xs); font-family: var(--font-family); font-size: var(--font-size-sm); line-height: 1.4; color: var(--text-primary); overflow-wrap: anywhere; }
-.vdm-taskcard__title { font-weight: var(--font-weight-semibold); color: var(--text-primary); text-decoration: none; text-wrap: pretty; }
+.vdm-taskcard__title { width: fit-content; font-weight: var(--font-weight-semibold); color: var(--text-primary); text-decoration: none; text-wrap: pretty; }
 a.vdm-taskcard__title:hover { color: var(--link-strong); text-decoration: underline; text-underline-offset: 2px; }
 a.vdm-taskcard__title:focus-visible { outline: none; border-radius: var(--radius-sm); box-shadow: var(--focus-shadow); }
 .vdm-taskcard__meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; font-size: 12px; line-height: 1.45; color: var(--text-secondary); }
@@ -1883,7 +1910,7 @@ a.vdm-dashcard:focus-visible { outline: none; box-shadow: var(--focus-shadow); }
 .vdm-order > :last-child { border-bottom: 0; border-end-start-radius: inherit; border-end-end-radius: inherit; }
 .vdm-order__row:focus-visible { outline: none; box-shadow: var(--focus-shadow); }
 .vdm-order__text { display: flex; flex-direction: column; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
-.vdm-order__title { font-weight: var(--font-weight-semibold); color: var(--text-primary); text-decoration: none; text-wrap: pretty; }
+.vdm-order__title { width: fit-content; font-weight: var(--font-weight-semibold); color: var(--text-primary); text-decoration: none; text-wrap: pretty; }
 a.vdm-order__title:hover { color: var(--link-strong); text-decoration: underline; text-underline-offset: 2px; }
 a.vdm-order__title:focus-visible { outline: none; border-radius: var(--radius-sm); box-shadow: var(--focus-shadow); }
 .vdm-order__detail { font-size: 13px; color: var(--text-secondary); }
@@ -1899,9 +1926,10 @@ a.vdm-order__title:focus-visible { outline: none; border-radius: var(--radius-sm
 .vdm-order__moves .vdm-btn { position: relative; box-sizing: border-box; flex: none; width: 30px; padding-inline: 0; }
 .vdm-order__moves .vdm-btn svg { width: 16px; height: 16px; }
 .vdm-order__moves .vdm-btn[aria-disabled="true"] { cursor: not-allowed; opacity: 0.5; }
-.vdm-changed .vdm-order__moves .vdm-btn { background-color: var(--bg-primary); border-color: var(--border-on-tint); }
 .vdm-order__slot { box-sizing: border-box; min-height: 64px; margin: 0; border-radius: var(--radius-md); outline: 1px dashed var(--border-accent); outline-offset: -5px; background: var(--bg-accent); }
 .vdm-order__row--lifted { position: absolute; inset-inline: -1px; z-index: 1; border: 1px solid var(--border-accent); border-radius: var(--radius-md); background: var(--bg-primary); box-shadow: var(--shadow-lg); cursor: grabbing; }
+/* A dragged row is on its own surface, without the tint. */
+.vdm-order__row--lifted::before { content: none; }
 .vdm-order__row--lifted .vdm-order__grip { cursor: grabbing; background: transparent; color: var(--link-strong); }
 .vdm-order--dragging { cursor: grabbing; user-select: none; }
 @container vdm-order (width < 480px) {

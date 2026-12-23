@@ -1,4 +1,5 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
+import { readDialogReturn } from '@vednemesicnik/server-kit/fixtures/dialog-return.ts'
 import { describe, it } from 'remix/test'
 
 import { enrolmentDetails, requests } from '../../../data/schema.generated.ts'
@@ -148,6 +149,16 @@ describe('accepting an enrolment', () => {
       assert.equal(mail?.to, JAN.email)
       assert.equal(mail?.replyTo, 'redakce@vednemesicnik.test')
       assert.match(mail?.htmlBody ?? '', /Redaktorka\/redaktor/)
+    }))
+
+  it('has the form that opened the dialog, and a heading, for the focus once it is closed', () =>
+    meeting([], async ({ browser, id }) => {
+      let page = await (await browser.get(pages.show.href({ id }))).text()
+      assert.deepEqual(readDialogReturn(page, enrolments.askAccept.href({ id })), {
+        hasHeading: true,
+        isDrawn: true,
+        openers: ['form'],
+      })
     }))
 
   it('asks for a role and writes nothing without one', () =>

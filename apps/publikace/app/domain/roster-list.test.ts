@@ -7,8 +7,10 @@ import {
   emptyRoster,
   lastChangeLine,
   offWebNote,
+  searchResultText,
   stateChangedToast,
 } from './roster-list.ts'
+import type { RosterFilter } from './roster.ts'
 
 function plain(text: string | null): string | null {
   return text === null ? null : text.replaceAll('\u00a0', ' ')
@@ -84,6 +86,42 @@ describe('an empty filter', () => {
     assert.equal(plain(empty.title), 'V redakci nikdo není')
     assert.equal(plain(empty.text), 'Mimo redakci je 150 lidí.')
     assert.deepEqual(actionsOf(empty), ['show-former'])
+  })
+})
+
+describe('the result of a search for a screen reader', () => {
+  let counts = { former: 1, newsroom: 7, suggested: 2 }
+
+  let heard = (
+    filter: RosterFilter,
+    query: string,
+    found: Partial<Record<RosterFilter, number>> = {},
+  ) => plain(searchResultText(filter, query, { ...counts, ...found }))
+
+  it('is how many the open filter shows', () => {
+    assert.equal(heard('newsroom', 'nov'), '7 lidí v redakci.')
+    assert.equal(heard('former', 'nov'), '1 člověk mimo redakci.')
+    assert.equal(heard('suggested', 'nov'), '2 návrhy.')
+    assert.equal(heard('newsroom', '', { newsroom: 42 }), '42 lidí v redakci.')
+  })
+
+  it('is where else somebody is when the filter has nobody', () => {
+    assert.equal(
+      heard('newsroom', 'nov', { newsroom: 0 }),
+      'V redakci nikdo. Mimo redakci 1 člověk. 2 návrhy.',
+    )
+    assert.equal(
+      heard('suggested', 'nov', { former: 0, newsroom: 3, suggested: 0 }),
+      'Žádný návrh. V redakci 3 lidé.',
+    )
+  })
+
+  it('is that nobody is anywhere, or that a filter without a search is empty', () => {
+    let nobody = { former: 0, newsroom: 0, suggested: 0 }
+    assert.equal(heard('former', 'nov', nobody), 'Nikdo takový v soupisce není.')
+    assert.equal(heard('suggested', 'nov', nobody), 'Žádný návrh. Nikdo takový v soupisce není.')
+    assert.equal(heard('former', '', { former: 0 }), 'Mimo redakci nikdo není.')
+    assert.equal(heard('suggested', '', { suggested: 0 }), 'Žádný návrh nečeká.')
   })
 })
 

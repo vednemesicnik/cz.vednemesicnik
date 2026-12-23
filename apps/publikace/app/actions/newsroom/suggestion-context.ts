@@ -37,7 +37,7 @@ export function backWithoutSuggestion(
     notWaitingToast(standing, isSaving),
     'error',
   )
-  return backToList(context, null)
+  return backToList(context)
 }
 
 const SETTLED_SESSION_KEY = 'suggestionSettled'

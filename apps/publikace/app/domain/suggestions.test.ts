@@ -66,6 +66,19 @@ describe('who is proposed for the roster', () => {
     assert.equal(suggestion?.id, suggestion?.contributions[0]?.id)
   })
 
+  it('takes a name with an invisible character for the same name without it', () => {
+    let [suggestion] = suggest({
+      contributions: [
+        sent('Anna Ve\u200bselá', 'anna.vesela@external.test', 5),
+        sent('Anna Veselá', 'anna.vesela@external.test', 2),
+      ],
+      dismissals: [],
+      people: [person('Anna Vese\u00adlá', [])],
+    })
+    assert.deepEqual(suggestion?.sentNames, ['Anna Veselá'])
+    assert.equal(suggestion?.namesakes.length, 1)
+  })
+
   it('names the people on the roster of any of its names, whatever the diacritics', () => {
     let people = [
       person('Barbora Simkova', ['b@external.test'], false),
