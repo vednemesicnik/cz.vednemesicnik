@@ -57,13 +57,17 @@ export type ActivityOverviewStore = {
   warned(at: Temporal.Instant): Promise<WarnedPerson[]>
 }
 
-/** The round that begins on `beginsOn`, and those begun before it that still run. */
+/** The round that begins on `beginsOn`, and those before it that still run or ended by a drop. */
 async function readRounds(
   database: Database,
   beginsOn: Temporal.PlainDate,
 ): Promise<OverviewRound[]> {
   let rows = await database.findMany(activityRounds, {
-    where: or(eq(activityRounds.begins_on, beginsOn.toString()), isNull(activityRounds.ended_at)),
+    where: or(
+      eq(activityRounds.begins_on, beginsOn.toString()),
+      isNull(activityRounds.ended_at),
+      eq(activityRounds.outcome, 'dropped'),
+    ),
   })
   let written = await database.findMany(activityNotices, {
     where: inList(

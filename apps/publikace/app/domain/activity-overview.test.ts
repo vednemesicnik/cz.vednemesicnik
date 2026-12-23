@@ -224,4 +224,25 @@ describe('how somebody stands in the round', () => {
     })
     assert.equal(entryOf('2027-10-02', { person: outside, round: earlier }), undefined)
   })
+
+  it('keeps whoever an earlier round dropped until the link stops taking them back', () => {
+    let outside = person({ isInNewsroom: false, leftOn: date('2027-07-01') })
+    let dropped = (sentOn: string | null) =>
+      round({
+        beginsOn: date('2027-03-01'),
+        endedAt: at('2027-07-02'),
+        notices: [notice('drop', '2027-07-02', sentOn)],
+        outcome: 'dropped',
+      })
+    let kindOn = (today: string, sentOn: string | null, who = outside) =>
+      entryOf(today, { person: who, round: dropped(sentOn) })?.state.kind
+    assert.equal(kindOn('2027-09-01', '2027-08-11'), 'dropped')
+    assert.equal(kindOn('2027-09-10', '2027-08-11'), 'dropped')
+    assert.equal(kindOn('2027-09-11', '2027-08-11'), undefined)
+    assert.equal(kindOn('2027-09-11', null), 'dropped')
+
+    let leftLater = person({ isInNewsroom: false, leftOn: date('2027-08-01') })
+    assert.equal(kindOn('2027-09-01', '2027-08-11', leftLater), undefined)
+    assert.equal(kindOn('2027-09-01', '2027-08-11', person()), 'to-ask')
+  })
 })

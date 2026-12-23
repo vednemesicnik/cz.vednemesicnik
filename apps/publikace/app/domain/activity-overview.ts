@@ -148,10 +148,22 @@ function stateWithoutRound(
   return { kind: isAsking ? 'to-ask' : 'next-round' }
 }
 
+/** Whether the drop is what the person is outside the newsroom by and its link still takes them back. */
+function canReturn(round: OverviewRound, person: RosterPerson, today: Temporal.PlainDate): boolean {
+  let { endedAt, outcome } = round
+  if (outcome !== 'dropped' || endedAt === null || person.isInNewsroom) return false
+  if (!isLastChange(endedAt, person.leftOn)) return false
+  let dropNoticeOn = confirmedDropOn(round.notices)
+  /* A notice that has not left is tried every day, and its days are counted from when it does. */
+  if (dropNoticeOn === null) return true
+  let lastDay = lastDayOf('return', { ...round, dropNoticeOn })!
+  return Temporal.PlainDate.compare(today, lastDay) <= 0
+}
+
 /**
  * Everybody the round that begins on `beginsOn` has anything to say of: those in the newsroom, and
- * those outside it whose round this is. A round begun earlier counts while it runs, in place of the
- * one its person is not in.
+ * those outside it whose round this is. A round begun earlier stands in for it while it runs, and
+ * after a drop for as long as the link in the notice takes the person back.
  */
 export function activityOverview({
   activeIn,
@@ -167,14 +179,13 @@ export function activityOverview({
   rounds: readonly OverviewRound[]
   today: Temporal.PlainDate
 }): OverviewEntry[] {
-  let ofPerson = new Map<string, OverviewRound>()
-  for (let round of rounds) {
-    let isCurrent = round.beginsOn.equals(beginsOn)
-    if (isCurrent || round.endedAt === null) ofPerson.set(round.personId, round)
-  }
+  let ofPerson = Map.groupBy(rounds, ({ personId }) => personId)
   let isAsking = roundToAskIn(today)?.equals(beginsOn) ?? false
   return people.flatMap((person): OverviewEntry[] => {
-    let round = ofPerson.get(person.id)
+    let ownRounds = ofPerson.get(person.id) ?? []
+    let round =
+      ownRounds.find((one) => one.endedAt === null || one.beginsOn.equals(beginsOn)) ??
+      ownRounds.find((one) => canReturn(one, person, today))
     let reason = activeIn(round?.beginsOn ?? beginsOn).get(person.id) ?? null
     if (round === undefined) {
       if (!person.isInNewsroom) return []

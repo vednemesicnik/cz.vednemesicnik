@@ -32,7 +32,7 @@ async function withRoster(run: (setup: Setup) => Promise<void>): Promise<void> {
   let app = await createTestApp()
   try {
     await seedRoster(app)
-    /* Whoever has just come is active, and the seed adds everybody today. */
+    /* Whoever came within a year of a round is active in it. */
     await app.database.query(rosterPeople).update({ came_on: null, joined_on: null })
     let store = createActivityOverviewStore(app.database)
     await run({
