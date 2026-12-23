@@ -45,6 +45,12 @@ describe('whether two people are the same one', () => {
     assert.ok(isSame(named('Jan Říha'), named('Jan Říha')))
   })
 
+  it('looks past an invisible character in a name', () => {
+    assert.ok(isSame(named('Jan Ří\u200bha'), named('Jan Říha')))
+    assert.ok(isSame(named('Jan Říha'), named('Jan Ří\u200dha')))
+    assert.ok(!isSame(named('Jan Riha'), named('Jan Říha')))
+  })
+
   it('takes a namesake for somebody else where only one has an address', () => {
     assert.ok(!isSame(named('Jan Říha', 'a@external.test'), named('Jan Říha')))
     assert.ok(!isSame(named('Jan Říha', 'a@external.test'), named('Eva Říha', 'a@external.test')))
@@ -74,6 +80,11 @@ describe('the search of the roster', () => {
     for (let query of ['', 'BENES', 'kresli', 'ilustr', 'ondr ilustr', '@external.test']) {
       assert.equal(isFoundBy(found, query), true, query)
     }
+  })
+
+  it('looks past an invisible character on either side', () => {
+    assert.equal(isFoundBy(person('Ondřej Be\u200bneš'), 'beneš'), true)
+    assert.equal(isFoundBy(found, 'be\u200bneš'), true)
   })
 
   it('wants every word, and takes the domain only with its at sign', () => {

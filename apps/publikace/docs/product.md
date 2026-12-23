@@ -218,6 +218,10 @@ again.
   asked about again every time, and creating an article or sending a batch always asks. The one
   exception is a person taken off the roster on their request (`16i`,
   [security.md](security.md#personal-data)).
+- **A name on the roster is what a reader sees of it.** An invisible character pasted along with it,
+  such as a zero-width space, is left out when the name is saved, from the form or from an enrolment,
+  and is ignored wherever names are searched or compared, on the web too. So is one in a role's name
+  or heading. The few invisible characters some scripts spell a name with are kept.
 - **Nobody leaves the roster by leaving the newsroom.** Whoever stops is marked as outside it and
   stays, so that a return changes one state (`16h`). The roster gives nobody access to the app and
   sends nothing: signing in is decided in Přístup alone.

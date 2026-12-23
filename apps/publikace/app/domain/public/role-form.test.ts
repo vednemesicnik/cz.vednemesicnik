@@ -9,10 +9,10 @@ function keysOf(input: { name: string; webLabel: string }): string[] {
 }
 
 describe('the form of a role', () => {
-  it('spares no space and composes the letters', () => {
+  it('spares no space and no invisible character, and composes the letters', () => {
     let check = checkRole({
-      name: ' Zvukar\u030cka/zvukar\u030c ',
-      webLabel: 'Zvuk\u00a0 a  hudba',
+      name: ' Zvukar\u030cka/\u200bzvukar\u030c ',
+      webLabel: 'Zvuk\u00a0 a  hud\u00adba',
     })
     assert.deepEqual(check, {
       ok: true,

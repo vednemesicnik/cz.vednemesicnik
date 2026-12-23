@@ -119,6 +119,22 @@ describe('planRosterSync', () => {
       ).toEqual({ ...NOTHING, links: [{ authorId: 'a1', person: klara }] })
     })
 
+    test.each([
+      ['the author', 'Klára Ve\u200bselá', 'Klára Veselá'],
+      ['the person', 'Klára Veselá', 'Klára Ve\u200bselá'],
+      ['a letter and its accent', 'Kla\u200b\u0301ra Veselá', 'Klára Veselá'],
+      ['a word with a byte order mark', 'Klára Ve\ufeffselá', 'Klára Veselá'],
+    ])(
+      'looks past an invisible character in %s',
+      (_place, authorName, name) => {
+        const klara = person('p1', name)
+
+        expect(
+          planRosterSync(roster([klara]), [author('a1', authorName)]),
+        ).toEqual({ ...NOTHING, links: [{ authorId: 'a1', person: klara }] })
+      },
+    )
+
     test('creates an author when two untied authors have the name', () => {
       const jan = person('p1', 'Jan Novák')
 

@@ -1,4 +1,5 @@
 import { pageNumberOf } from '@vednemesicnik/server-kit/page-number.ts'
+import { plainLine } from '../../domain/public/plain-line.ts'
 import type { RosterFilter } from '../../domain/roster.ts'
 import { routes } from '../../routes.ts'
 
@@ -10,9 +11,9 @@ export type ListView = {
   state: RosterFilter
 }
 
-/** A search as typed, its spaces put right. */
+/** A search as typed, its spaces put right and without invisible characters. */
 export function readQuery(value: string | null): string {
-  return (value ?? '').replace(/\s+/g, ' ').trim()
+  return plainLine(value ?? '')
 }
 
 export function listViewOf({ url }: { url: URL }): ListView {
