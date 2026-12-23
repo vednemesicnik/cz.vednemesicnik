@@ -1,6 +1,7 @@
 # 0095. A job started by hand is a request its claim redeems, and says nothing about its trigger
 
 - Date: 2026-11-27
+- Later: 0192
 - Issues: #1083
 
 ## Context

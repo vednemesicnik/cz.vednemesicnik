@@ -87,7 +87,8 @@ flowchart LR
     carries the host's `reportError` (`server/report-app-error.ts`), and Publikace calls it
     beside the log line for what no retry or person mends: a 500, a record that failed three
     times in a row, the startup cleanup, a refused membership request, a Drive token that does
-    not decrypt, a database write that should not fail. An outage of Drive, Google or the Mailer
+    not decrypt, a database write that should not fail, a background job that broke or whose run
+    cost over the measured limits. An outage of Drive, Google or the Mailer
     stays in the log; the screens and the jobs' history already say it. Without the host, as in
     `pnpm app:dev`, there is only the log.
   - **The image knows which version it runs.** `release.yml` tags the merge beside the deploy,
@@ -555,8 +556,8 @@ kit's `job-runner.server.ts`, as Schůzky's jobs are. The app looks at the clock
 - **A time missed while the app was down is made up for**, once, until 12:00. Later the digest waits
   for the next morning, and the banner stands over the screens from then on (`14i`).
 - **A run the process died in is taken up again after 15 minutes**, within the same limit. The
-  digest's idempotency key is the same while its contents are, and the Mailer remembers a key for
-  three days, so the e-mail does not go out twice.
+  digest's idempotency key is the same while its contents are and no digest was confirmed since, and
+  the Mailer remembers a key for three days, so the e-mail does not go out twice.
 - **A run that ended is the day's only one by the schedule**, also one that failed, and runs never
   overlap. A run by hand sends only what no digest has told yet, so the one at 7:00 then finds only
   what came after it.
@@ -573,7 +574,8 @@ keeps, for the run and for a quiet window just before it, the event loop's delay
 percentile and maximum) and the longest a write that was not the run's own waited for its turn, all
 in milliseconds. The window is as long as the job's last run, 5 seconds at least and 60 at most, and
 the job waits for it, also when started by hand. When another job worked in it, it was not quiet and
-is kept as `null`. A run more than 50 ms above its window at the 99th percentile, or one that made
+is kept as `null`. While a scheduled run waits in its window, the page does not show it yet and
+_Spustit teď_ starts nothing more, since that run is about to begin. A run more than 50 ms above its window at the 99th percentile, or one that made
 another write wait over 100 ms, is reported to Sentry. No screen shows the figures.
 
 **Apps Script jobs that talk to the app**, all as `publikace.app@` on their own triggers:

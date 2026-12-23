@@ -400,7 +400,7 @@ and the Mailer client
 (`mail/`: `createMailer`, its endpoint, the daily cap's variable, the e-mail's document with
 the logo and `houseEnding`, every e-mail's ending), the account an app works as (`app-account/`: its
 store, the encryption of its token, the trip to Google that connects it, its access token), the
-background jobs' records, states and words (`jobs/`) and the times a screen writes (`prague-time.ts`) are there
+background jobs' runner, records, states and words (`jobs/`) and the times a screen writes (`prague-time.ts`) are there
 ([packages/server-kit/AGENTS.md](../../packages/server-kit/AGENTS.md)); `app/assets.ts`,
 `app/data/database.server.ts`, `app/data/session-storage.server.ts`, `app/auth/session.server.ts`,
 `app/auth/environment.server.ts`, `app/data/drive-account.server.ts`,
