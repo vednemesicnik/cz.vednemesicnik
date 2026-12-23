@@ -102,6 +102,16 @@ describe('/newsroom/suggestions/:id/assign', () => {
       }
     }))
 
+  it('searches by Enter, unlike the list under it', () =>
+    withSuggestions(async ({ app, browser, issueId, store }) => {
+      await seedArticle(app, issueId, 'Město', { at: now(), authors: [ANNA] })
+      let path = `/newsroom/suggestions/${await suggestionIdOf(store, ANNA.email)}/assign`
+      let forms = (await (await browser.get(path)).text()).match(/<form [\s\S]*?<\/form>/g) ?? []
+      let search = forms.find((form) => form.includes('name="find"')) ?? ''
+      assert.match(search, /type="search"/)
+      assert.doesNotMatch(search, /data-search-while-typing/)
+    }))
+
   it('asks for a person when none was chosen and keeps the search', () =>
     withSuggestions(async ({ app, browser, issueId, store }) => {
       await seedArticle(app, issueId, 'Město', { at: now(), authors: [ANNA] })

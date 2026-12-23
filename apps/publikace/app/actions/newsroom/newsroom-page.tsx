@@ -14,6 +14,8 @@ import { NewTabMark } from '@vednemesicnik/ui/public/new-tab-mark/component.tsx'
 import { PageLead } from '@vednemesicnik/ui/public/page-lead/component.tsx'
 import { PageTitle } from '@vednemesicnik/ui/public/page-title/component.tsx'
 import { Pagination } from '@vednemesicnik/ui/public/pagination/component.tsx'
+import { SearchField } from '@vednemesicnik/ui/public/search-field/component.tsx'
+import { SEARCH_WHILE_TYPING_MARK } from '@vednemesicnik/ui/public/search-form.ts'
 import { StateFilter } from '@vednemesicnik/ui/public/state-filter/component.tsx'
 import { Table } from '@vednemesicnik/ui/public/table/component.tsx'
 import { TableActionsHeader } from '@vednemesicnik/ui/public/table-actions-header/component.tsx'
@@ -33,6 +35,7 @@ import {
   ROSTER_TITLE,
   SEARCH_LABEL,
   SEARCH_PLACEHOLDER,
+  searchResultText,
   SINCE_LABELS,
   TABLE_LABELS,
 } from '../../domain/roster-list.ts'
@@ -53,7 +56,6 @@ import {
   type RemovePersonView,
 } from './person-dialogs.tsx'
 import { COLUMNS, PersonRow, PhoneRow } from './person-rows.tsx'
-import { SearchField } from './public/search-field.tsx'
 import { ReturnDialog, type ReturnDialogView } from './return-dialog.tsx'
 import { SuggestionQueue } from './suggestion-queue.tsx'
 
@@ -104,6 +106,7 @@ const filtersStyle = css({
 
 /* `contents`, so the field and the filter share one row, though only the field is sent. */
 const searchFormStyle = css({ display: 'contents' })
+const searchFieldStyle = css({ flex: '1 1 240px', maxWidth: '420px', minWidth: 0 })
 
 function emptyHref(action: EmptyRosterAction['action'], view: ListView): string {
   switch (action) {
@@ -236,14 +239,23 @@ function RosterList(handle: Handle<RosterListProps>) {
     return (
       <>
         <div mix={filtersStyle}>
-          <form action={routes.newsroom.index.href()} method="get" mix={searchFormStyle}>
+          <form
+            action={routes.newsroom.index.href()}
+            method="get"
+            mix={searchFormStyle}
+            {...SEARCH_WHILE_TYPING_MARK}
+          >
+            <div mix={searchFieldStyle}>
+              <SearchField
+                label={SEARCH_LABEL}
+                name="q"
+                placeholder={SEARCH_PLACEHOLDER}
+                query={query}
+                resultText={searchResultText(state, query, counts)}
+              />
+            </div>
+            {/* After the field: before it, a change of the filter would draw the field anew. */}
             {state === 'newsroom' ? null : <input name="state" type="hidden" value={state} />}
-            <SearchField
-              label={SEARCH_LABEL}
-              name="q"
-              placeholder={SEARCH_PLACEHOLDER}
-              query={query}
-            />
           </form>
           <div>
             <StateFilter
