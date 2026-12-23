@@ -30,7 +30,21 @@ function showMarked(): void {
  * Without the runtime the page is loaded whole, and the browser scrolls to `autofocus` itself.
  */
 export const MarkedInView = clientEntry(import.meta.url, function MarkedInView(handle: Handle) {
-  handle.frame.addEventListener('reloadComplete', showMarked, { signal: handle.signal })
+  handle.frame.addEventListener(
+    'reloadStart',
+    (event) => {
+      /* The mark is spent. Left there, it would take the focus and the window back to the row when
+         this change fails, since the browser looks for it again and the page stays. */
+      for (let marked of document.querySelectorAll(MARKED)) marked.removeAttribute('autofocus')
+      event.finished.then(
+        (stopped) => {
+          if (!stopped.aborted && !handle.signal.aborted) showMarked()
+        },
+        () => {},
+      )
+    },
+    { signal: handle.signal },
+  )
 
   /* A page loaded whole is shown once the island runs, since the browser scrolled only to the
      link. */

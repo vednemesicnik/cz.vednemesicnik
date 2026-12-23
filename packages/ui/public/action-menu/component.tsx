@@ -121,8 +121,8 @@ type Place = { edge: number; isFromStart: boolean; top: number }
 /**
  * The design system's `ActionMenu` on a row (`11a`): `⋯` opens a short list of shortcuts below
  * it. Its items are links, a copy and a form or two, so it is a list that `Tab` walks rather than
- * an arrow-key menu, and it carries no `menu` roles. A click elsewhere, Escape or following an item
- * that stays in the app closes it, Escape returning focus to `⋯`.
+ * an arrow-key menu, and it carries no `menu` roles. A click elsewhere, Escape, following an item
+ * that stays in the app or an action that went through closes it, Escape returning focus to `⋯`.
  *
  * `⋯` is the `<summary>` of a `<details>`, which the browser opens by itself before and without
  * the runtime, the menu standing below `⋯` as the design system's `.vdm-menu` does; a copy needs
@@ -152,13 +152,22 @@ export const ActionMenu = clientEntry(
       if (details?.open === true && !isOpen) open()
     })
     /* The next page is drawn into the same document, so a menu left open would stand over the
-       dialog its item led to, or offer the actions of whoever took the row's place. It closes once
-       that navigation starts, not in the click: the re-render would take the link out before the
-       browser follows it. */
+       dialog its item led to, or offer the actions of whoever took the row's place. A link closes
+       it once that navigation starts, not in the click: the re-render would take the link out
+       before the browser follows it. An action closes it once the next page stands: one that
+       failed leaves the menu open, with the focus on its button. */
     handle.frame.addEventListener(
       'reloadStart',
-      () => {
-        if (isOpen && isLeaving) close(false)
+      (event) => {
+        if (!isOpen) return
+        if (isLeaving) return close(false)
+        if (!(event.element instanceof HTMLFormElement) || !root?.contains(event.element)) return
+        event.finished.then(
+          (stopped) => {
+            if (!stopped.aborted && !handle.signal.aborted && isOpen) close(false)
+          },
+          () => {},
+        )
       },
       { signal: handle.signal },
     )
@@ -249,9 +258,6 @@ export const ActionMenu = clientEntry(
             data-rmx-reset-scroll={item.keepsScroll === true ? 'false' : undefined}
             key={index}
             method="post"
-            mix={on('submit', () => {
-              isLeaving = true
-            })}
           >
             <input name="_csrf" type="hidden" value={item.csrfToken} />
             {Object.entries(item.fields ?? {}).map(([name, value]) => (
