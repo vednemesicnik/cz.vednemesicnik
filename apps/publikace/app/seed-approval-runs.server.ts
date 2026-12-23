@@ -115,29 +115,29 @@ export async function seedReplyToReview(
   return queue[0]?.id ?? ''
 }
 
-/** One run of the job on the fake Drive, Mailer and mailbox, with its clock where `now` puts it. */
-export function runApprovals(
+type ApprovalsJobOptions = {
+  mailer?: Mailer
+  now?: () => Temporal.Instant
+  token?: () => Promise<DriveAccessToken>
+}
+
+/** The job on the fake Drive, Mailer and mailbox, which remembers from run to run what it does. */
+export function approvalsJob(
   app: TestApp,
   {
-    at = Temporal.Now.instant(),
     mailer = async (message) => {
       app.mail.push(message)
       return { ok: true }
     },
-    now = () => at,
+    now = Temporal.Now.instant,
     token = async () => ({
       accessToken: 'test-access-token',
-      expiresAt: at.add({ hours: 1 }),
+      expiresAt: now().add({ hours: 1 }),
       ok: true,
     }),
-  }: {
-    at?: Temporal.Instant
-    mailer?: Mailer
-    now?: () => Temporal.Instant
-    token?: () => Promise<DriveAccessToken>
-  } = {},
-): Promise<JobReport> {
-  let run = createArticleApprovals({
+  }: ApprovalsJobOptions = {},
+): (at: Temporal.Instant) => Promise<JobReport> {
+  return createArticleApprovals({
     approvals: createArticleApprovalsStore(app.database),
     archiveFiles: (accessToken, signal) =>
       createArtworkFiles({ accessToken, fetch: fetchUntil(app.drive.fetch, signal) }),
@@ -148,5 +148,16 @@ export function runApprovals(
     replyCheck: app.mailbox,
     token,
   })
-  return run(at)
+}
+
+/** One run of a job that has not run before, with its clock where `now` puts it. */
+export function runApprovals(
+  app: TestApp,
+  {
+    at = Temporal.Now.instant(),
+    now = () => at,
+    ...options
+  }: ApprovalsJobOptions & { at?: Temporal.Instant } = {},
+): Promise<JobReport> {
+  return approvalsJob(app, { now, ...options })(at)
 }

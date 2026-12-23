@@ -17,22 +17,32 @@ import { approvalEmail } from '../mail/approval-email.server.ts'
 import { licenceAttachment } from '../mail/consent-email.server.ts'
 
 export type SendingDependencies = {
-  approvals: Pick<ArticleApprovalsStore, 'isStillToSend' | 'recordSendings' | 'takeToSend'>
+  approvals: Pick<
+    ArticleApprovalsStore,
+    'hasToSend' | 'isStillToSend' | 'recordSendings' | 'takeToSend'
+  >
   /** Waits long enough for an e-mail with a PDF. */
   mailer: Mailer
   now: () => Temporal.Instant
   /** Drive for one run; once `signal` aborts, every call of it ends. */
   readPdf(accessToken: string, signal: AbortSignal): ReadFinalVersionPdf
   token(): Promise<DriveAccessToken>
+  /** When each e-mail the Mailer did not confirm was tried, by its `sendKey`, from run to run. */
+  unconfirmed: Map<string, Temporal.Instant>
 }
+
+/**
+ * How long an unconfirmed e-mail rests before its second try. The Mailer remembers a key only once
+ * the e-mail went, and Apps Script lets a call run for six minutes after the app stopped waiting:
+ * a second try that overtook it would send a second copy.
+ */
+const UNCONFIRMED_REST = Temporal.Duration.from({ minutes: 10 })
 
 /** The part of a run the sending may use. */
 export type SendingRun = {
   at: Temporal.Instant
   /** Whether there is time to send another e-mail. */
   canBegin(): boolean
-  /** Whether there is time to try an unconfirmed one again. */
-  canRetry(): boolean
   signal: AbortSignal
 }
 
@@ -41,8 +51,15 @@ type HeldPdf =
   | { error: string; kind: 'unusable' }
   | { kind: 'unavailable' }
 
-/** `waits`: nothing is written, so the next run sends it under the same key. */
-type Attempt = ClauseOutcome | { kind: 'dropped' } | { kind: 'waits' }
+/**
+ * `waits` and `unconfirmed` write nothing, so a later run sends the clause under the same key.
+ * `unconfirmed` is the Mailer's first failure; only the second is written down as one.
+ */
+type Attempt =
+  | ClauseOutcome
+  | { error: string; kind: 'unconfirmed' }
+  | { kind: 'dropped' }
+  | { kind: 'waits' }
 
 /**
  * Sends each clause _K odeslání_ to its author with the final version's PDF, one at a time.
@@ -57,18 +74,20 @@ type Attempt = ClauseOutcome | { kind: 'dropped' } | { kind: 'waits' }
  * @returns What the run fails with, or `null`.
  */
 export async function sendClauses(
-  { approvals, mailer, now, readPdf, token }: SendingDependencies,
-  { at, canBegin, canRetry, signal }: SendingRun,
+  { approvals, mailer, now, readPdf, token, unconfirmed }: SendingDependencies,
+  { at, canBegin, signal }: SendingRun,
 ): Promise<string | null> {
-  let clauses = await approvals.takeToSend(at)
-  if (clauses.length === 0) return null
+  if (!(await approvals.hasToSend(at))) return null
+  /* Before the clauses are taken, which ends _Zrušit finální verzi_: without Drive nothing goes. */
   let access = await token()
   if (!access.ok) return `No access to Drive: ${access.reason}`
+  let clauses = await approvals.takeToSend(at)
   let read = readPdf(access.accessToken, signal)
 
   let held: HeldPdf = { kind: 'unavailable' }
   let heldId: string | null = null
   let sendings: ClauseSending[] = []
+  let toTryAgain: string[] = []
   let waiting = 0
   let unread = 0
   try {
@@ -90,11 +109,13 @@ export async function sendClauses(
         if (held.kind === 'unavailable') unread += 1
         continue
       }
-      if (attempt.kind === 'failed') {
+      if (attempt.kind === 'unconfirmed') toTryAgain.push(attempt.error)
+      if (attempt.kind === 'failed' || attempt.kind === 'unconfirmed') {
         console.error(
           `[jobs] article approvals, clause ${clause.clauseKey}: ${logLine(attempt.error)}`,
         )
       }
+      if (attempt.kind === 'unconfirmed') continue
       let { clauseKey, sendKey } = clause
       sendings.push({ clauseKey, outcome: attempt, sendKey })
     }
@@ -108,6 +129,9 @@ export async function sendClauses(
   let failed = sendings.flatMap(({ outcome }) => (outcome.kind === 'failed' ? [outcome.error] : []))
   let errors = [
     ...(failed.length > 0 ? [`${failed.length} e-mail(s) not sent: ${failed[0]}`] : []),
+    ...(toTryAgain.length > 0
+      ? [`${toTryAgain.length} e-mail(s) not confirmed, to be tried again: ${toTryAgain[0]}`]
+      : []),
     ...(unread > 0 ? [`Drive did not give the PDF of ${unread} e-mail(s)`] : []),
   ]
   return errors.length > 0 ? errors.join('; ') : null
@@ -116,16 +140,22 @@ export async function sendClauses(
     if (pdf.kind === 'unavailable') return { kind: 'waits' }
     if (pdf.kind === 'unusable') return { error: pdf.error, kind: 'failed' }
     if (!canBegin()) return { kind: 'waits' }
+    let triedAt = unconfirmed.get(clause.sendKey)
+    if (
+      triedAt !== undefined &&
+      Temporal.Instant.compare(now(), triedAt.add(UNCONFIRMED_REST)) < 0
+    ) {
+      return { kind: 'waits' }
+    }
     let message = approvalEmail({ ...clause, attachment: pdf.attachment })
     if (!(await approvals.isStillToSend(clause))) return { kind: 'dropped' }
-    let first = await mailer(message)
-    if (first.ok) return { kind: 'sent' }
-    if (isPermanentRefusal(first)) return { error: first.error, kind: 'failed' }
-    /* It may have gone all the same; under its key a second try sends no second copy. */
-    if (!canRetry()) return { kind: 'waits' }
-    if (!(await approvals.isStillToSend(clause))) return { kind: 'dropped' }
-    let second = await mailer(message)
-    return second.ok ? { kind: 'sent' } : { error: second.error, kind: 'failed' }
+    let result = await mailer(message)
+    if (!result.ok && !isPermanentRefusal(result) && triedAt === undefined) {
+      unconfirmed.set(clause.sendKey, now())
+      return { error: result.error, kind: 'unconfirmed' }
+    }
+    unconfirmed.delete(clause.sendKey)
+    return result.ok ? { kind: 'sent' } : { error: result.error, kind: 'failed' }
   }
 }
 

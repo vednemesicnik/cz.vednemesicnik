@@ -12,15 +12,14 @@ import {
 import { sendClauses, type SendingDependencies } from './send-clauses.server.ts'
 
 export type ArticleApprovalsDependencies = RepliesDependencies &
-  Omit<SendingDependencies, 'approvals'> & { approvals: ArticleApprovalsStore }
+  Omit<SendingDependencies, 'approvals' | 'unconfirmed'> & { approvals: ArticleApprovalsStore }
 
 /*
- * How long after its start a run begins another e-mail, tries an unconfirmed one again, and begins
- * to archive another consent. An e-mail takes a minute at most and the question about the replies
- * four, so the sending always leaves the reading its time.
+ * How long after its start a run begins another e-mail, and begins to archive another consent. An
+ * e-mail takes a minute at most and the question about the replies four, so the sending always
+ * leaves the reading its time.
  */
 const SENDING_LIMIT = Temporal.Duration.from({ minutes: 3 })
-const RETRY_LIMIT = Temporal.Duration.from({ minutes: 3, seconds: 30 })
 const ARCHIVING_LIMIT = Temporal.Duration.from({ minutes: 7 })
 
 /**
@@ -44,6 +43,7 @@ export function createArticleApprovals({
   ...dependencies
 }: ArticleApprovalsDependencies): (at: Temporal.Instant) => Promise<JobReport> {
   let { now, token } = dependencies
+  let unconfirmed: SendingDependencies['unconfirmed'] = new Map()
   return async (at) => {
     let start = now()
     let isBefore = (limit: Temporal.Duration) => () =>
@@ -52,8 +52,8 @@ export function createArticleApprovals({
     let sendingError: string | null
     try {
       sendingError = await sendClauses(
-        { approvals, mailer, now, readPdf, token },
-        { at, canBegin: isBefore(SENDING_LIMIT), canRetry: isBefore(RETRY_LIMIT), signal },
+        { approvals, mailer, now, readPdf, token, unconfirmed },
+        { at, canBegin: isBefore(SENDING_LIMIT), signal },
       )
     } catch (error) {
       sendingError = `Sending failed: ${messageOf(error)}`

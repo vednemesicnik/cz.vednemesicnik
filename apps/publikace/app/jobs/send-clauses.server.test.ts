@@ -11,7 +11,7 @@ import { type ArticleStore, createArticleStore } from '../data/articles.server.t
 import { articleClauses, type ArticleClausesRow, issues } from '../data/schema.generated.ts'
 import { stamp } from '../domain/time.ts'
 import { approvalMailKey } from '../mail/approval-email.server.ts'
-import { runApprovals, seedFinalVersion } from '../seed-approval-runs.server.ts'
+import { approvalsJob, runApprovals, seedFinalVersion } from '../seed-approval-runs.server.ts'
 import { createTestApp, seedArticle, seedIssue, type TestApp } from '../test-app.server.ts'
 
 const AT = Temporal.Instant.from('2026-12-23T09:20:00Z')
@@ -27,6 +27,7 @@ let articles: ArticleStore
 let issueId: string
 let pdf: Awaited<ReturnType<typeof seedFinalVersion>>
 let clock: Temporal.Instant
+let job: ReturnType<typeof approvalsJob>
 /** What the mail service delivered. As the real one, it delivers nothing twice under one key. */
 let delivered: MailMessage[]
 let asked: number
@@ -48,7 +49,7 @@ let mailer: Mailer = async (message) => {
 
 function run(at = AT) {
   clock = at
-  return runApprovals(app, { at, mailer, now: () => clock })
+  return job(at)
 }
 
 function clauses(): Promise<ArticleClausesRow[]> {
@@ -73,6 +74,7 @@ describe('sending the final versions', () => {
     asked = 0
     answers = new Map()
     onMail = null
+    job = approvalsJob(app, { mailer, now: () => clock })
   })
 
   afterEach(async () => {
@@ -169,20 +171,45 @@ describe('sending the final versions', () => {
     assert.equal(delivered.at(-1)?.to, 'o.benes@external.test')
   })
 
-  it('tries an unconfirmed e-mail once more under its key, and only then calls it failed', async () => {
+  it('tries an unconfirmed e-mail again in the next run, and only then calls it failed', async () => {
+    let keys: (string | undefined)[] = []
+    onMail = async ({ idempotencyKey, to }) => {
+      if (to === TEREZA.email) keys.push(idempotencyKey)
+    }
     answers.set(TEREZA.email, [{ error: 'timeout', ok: false }])
     answers.set(ONDREJ.email, [
       { error: 'timeout', ok: false },
       { error: 'server_error', ok: false },
     ])
-    assert.deepEqual(await run(), { error: '1 e-mail(s) not sent: server_error', summary: null })
-    assert.equal(asked, 4)
+    assert.deepEqual(await run(), {
+      error: '2 e-mail(s) not confirmed, to be tried again: timeout',
+      summary: null,
+    })
+    assert.equal(asked, 2, 'the first try may still be going on')
+    assert.deepEqual(await states(), ['pending', 'pending'])
+
+    assert.deepEqual(await run(AT.add({ minutes: 30 })), {
+      error: '1 e-mail(s) not sent: server_error',
+      summary: null,
+    })
+    assert.equal(keys.length, 2)
+    assert.equal(keys[0], keys[1])
     assert.deepEqual(await states(), ['sent', 'failed'])
     assert.equal((await clauses())[1]?.error, 'server_error')
     /* A copy may have arrived after all, so its reply is asked about; it is sent again by hand. */
     assert.equal(app.mailbox.asked[0]?.length, 2)
-    await run(AT.add({ minutes: 30 }))
+    await run(AT.add({ minutes: 60 }))
     assert.equal(asked, 4)
+  })
+
+  it('lets an unconfirmed e-mail rest for ten minutes, also when somebody starts a run', async () => {
+    answers.set(TEREZA.email, [{ error: 'timeout', ok: false }])
+    await run()
+    assert.deepEqual(await run(AT.add({ minutes: 2 })), NOTHING)
+    assert.equal(asked, 2)
+    assert.deepEqual(await states(), ['pending', 'sent'])
+    assert.deepEqual(await run(AT.add({ minutes: 10 })), NOTHING)
+    assert.deepEqual(await states(), ['sent', 'sent'])
   })
 
   it('does not repeat what the mail service refused for good', async () => {
@@ -201,19 +228,20 @@ describe('sending the final versions', () => {
     assert.deepEqual(await states(), ['failed', 'failed'])
   })
 
-  it('waits with everything when Drive gives no PDF, or no access at all', async () => {
-    app.drive.failStep('download')
-    let { error } = await run()
-    assert.equal(error, 'Drive did not give the PDF of 2 e-mail(s)')
-    assert.deepEqual(await states(), ['pending', 'pending'])
-    app.drive.heal()
-
+  it('waits with everything when Drive gives no access, or no PDF', async () => {
     let withoutAccess = await runApprovals(app, {
       at: AT,
       mailer,
       token: async () => ({ ok: false, reason: 'disconnected' }),
     })
     assert.equal(withoutAccess.error, 'No access to Drive: disconnected')
+    assert.equal((await clauses())[0]?.first_claimed_at, null, 'Zrušit finální verzi still works')
+
+    app.drive.failStep('download')
+    let { error } = await run()
+    assert.equal(error, 'Drive did not give the PDF of 2 e-mail(s)')
+    assert.deepEqual(await states(), ['pending', 'pending'])
+    app.drive.heal()
     assert.equal(asked, 0)
     assert.deepEqual(await run(AT.add({ minutes: 30 })), NOTHING)
     assert.deepEqual(await states(), ['sent', 'sent'])
@@ -238,15 +266,6 @@ describe('sending the final versions', () => {
     onMail = null
     await run(AT.add({ minutes: 30 }))
     assert.deepEqual(await states(), ['sent', 'sent'])
-  })
-
-  it('leaves an unconfirmed e-mail to the next run when there is no time to try it again', async () => {
-    answers.set(TEREZA.email, [{ error: 'timeout', ok: false }])
-    onMail = async () => {
-      clock = clock.add({ minutes: 4 })
-    }
-    assert.deepEqual(await run(), NOTHING)
-    assert.deepEqual(await states(), ['pending', 'pending'])
   })
 
   it('reads the replies even when the sending broke', async () => {
