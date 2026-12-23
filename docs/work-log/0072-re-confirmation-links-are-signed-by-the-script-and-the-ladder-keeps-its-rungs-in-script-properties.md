@@ -1,6 +1,7 @@
 # 0072. Re-confirmation links are signed by the script and the ladder keeps its rungs in Script Properties
 
 - Date: 2026-11-06
+- Later: 0191
 - Issues: #392, #385
 
 ## Context

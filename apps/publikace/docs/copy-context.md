@@ -63,6 +63,12 @@ je člověk v redakci a jestli v ní je, nebo už ne. Kdo skončí, zůstane v s
 redakci_ a při návratu se jen vrátí. Soupiska nikomu nedává přístup do aplikace a nic neposílá.
 Na žádost o výmaz z ní správce člověka odebere.
 
+**Roční dotaz**, jestli je člověk pořád v redakci, má v aplikaci stránku, na které se odpovídá. Otevře
+ji odkaz z e-mailu, bez přihlášení, a každý odkaz nese jednu odpověď: _Jsem pořád v redakci_, nebo
+_Odcházím z redakce_. Samotné otevření odkazu nic nezapíše, platí až tlačítko na stránce. Kdo odejde,
+je mimo redakci, ale zůstane v soupisce i s adresami. Kdo neodpoví, toho Publikace vyřadí a pošle mu
+odkaz, kterým se do 30 dní vrátí sám. Stránka zatím není zapnutá a e-maily zatím neodcházejí.
+
 Podle soupisky ukazuje **stránka redakce na webu** (`/editorial-board`) jména lidí v redakci, pod
 každou jejich rolí a nic víc: žádnou adresu ani datum. Kdo roli nemá, na webu není. Změna se tam
 projeví do hodiny.
@@ -98,7 +104,7 @@ nenavrhne, obrazová díla ano. Návrh nikomu nic neposílá a dotyčný o něm 
 | **souhlas**                     | Odpověď „Souhlasím“ na e-mail. Nikdy „schválení“ pro to, co dělá autor.                                                                                                                                                                 |
 | **redakční doložka**            | Text v e-mailu s finální verzí, se kterým autor souhlasí. Viz níže.                                                                                                                                                                     |
 | **podklady pro tisk**           | Složka pro grafika se schválenými texty a díly. Viz níže.                                                                                                                                                                               |
-| **odkaz**                       | Adresa, která umí jednu věc: založit článek, nebo nahrát díla.                                                                                                                                                                          |
+| **odkaz**                       | Adresa, která umí jednu věc: založit článek, nahrát díla, nebo odpovědět na roční dotaz.                                                                                                                                                |
 | **šéfredakce**                  | Lidé s přístupem do aplikace. Ne „administrátor“, ne „admin“.                                                                                                                                                                           |
 | **správce**                     | Šéfredaktor, který smí měnit přístup. Ne „admin“.                                                                                                                                                                                       |
 | **přístup**                     | Kdo se smí přihlásit: jmenované účty a skupiny Google. Ne „oprávnění“.                                                                                                                                                                  |

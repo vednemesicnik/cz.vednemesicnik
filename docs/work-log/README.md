@@ -104,7 +104,7 @@ Code comments cite an entry by its number (`log 0022`).
 | [0069](0069-a-design-question-goes-to-an-agent-as-a-brief-of-what-the-product-needs.md) | A design question goes to an agent, as a brief of what the product needs | 2026-11-04 |  |
 | [0070](0070-scheduled-jobs-stamp-each-job-when-it-finishes-and-resume-on-the-next-night.md) | Scheduled jobs stamp each job when it finishes and resume on the next night | 2026-11-04 | [0188](0188-enrolments-leave-the-web-and-the-sheet-for-zadosti.md) |
 | [0071](0071-under-the-publication-account-only-the-mailer-sends-and-only-one-script-reads.md) | Under the publication account, only the Mailer sends and only one script reads | 2026-11-05 |  |
-| [0072](0072-re-confirmation-links-are-signed-by-the-script-and-the-ladder-keeps-its-rungs-in-script-properties.md) | Re-confirmation links are signed by the script and the ladder keeps its rungs in Script Properties | 2026-11-06 |  |
+| [0072](0072-re-confirmation-links-are-signed-by-the-script-and-the-ladder-keeps-its-rungs-in-script-properties.md) | Re-confirmation links are signed by the script and the ladder keeps its rungs in Script Properties | 2026-11-06 | [0191](0191-the-yearly-question-is-answered-in-publikace-and-its-links-carry-a-rounds-id.md) |
 | [0073](0073-the-membership-address-is-confirmed-by-a-code-made-again-from-the-cookie.md) | The membership address is confirmed by a code made again from the cookie | 2026-11-06 |  |
 | [0074](0074-feeds-are-public-and-a-podcast-feed-is-found-by-its-id.md) | Feeds are public, and a podcast's feed is found by its id | 2026-11-08 |  |
 | [0075](0075-webmcp-waits-for-an-agent-that-calls-it.md) | WebMCP waits for an agent that calls it, on the website and in the administration | 2026-11-09 |  |
@@ -222,3 +222,4 @@ Code comments cite an entry by its number (`log 0022`).
 | [0188](0188-enrolments-leave-the-web-and-the-sheet-for-zadosti.md) | Enrolments leave the web and the sheet for Žádosti | 2026-12-22 |  |
 | [0189](0189-the-newsrooms-roles-are-kept-in-publikace-and-the-sheets-import-is-gone.md) | The newsroom's roles are kept in Publikace, and the sheet's import is gone | 2026-12-22 |  |
 | [0190](0190-the-browser-remembers-what-opened-a-dialog-and-gives-it-the-focus-back.md) | The browser remembers what opened a dialog and gives it the focus back | 2026-12-23 |  |
+| [0191](0191-the-yearly-question-is-answered-in-publikace-and-its-links-carry-a-rounds-id.md) | The yearly question is answered in Publikace, and its links carry a round's ID | 2026-12-23 |  |

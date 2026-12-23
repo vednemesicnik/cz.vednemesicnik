@@ -263,6 +263,21 @@ again.
   which roles; Publikace writes it and nobody confirms it a second time. The person gets the roles and
   the address they do not have, unless a namesake has that address already, and nothing is taken from
   them. Accepted twice by mistake, it is written once.
+- **Whether somebody is still in the newsroom is asked once a year, and a link takes the answer.** The
+  page (`22a`–`22f`) is built and waits behind the release gate; the question, its reminders and the
+  editors' page are #1733 and #1734.
+  - Opening the link changes nothing, the button does. Each link carries one answer for one person,
+    whose name stands above the question, since two people may read one mailbox.
+  - _Jsem pořád v redakci_ and _Odcházím z redakce_ hold until the person is dropped for not
+    answering. Once the round ended otherwise they hold for 84 days from the question, so whoever
+    confirmed may still leave.
+  - A dropped person comes back by the link in the notice, for 30 days and only while the drop is the
+    last change of their state. After that, and after leaving, they write to the newsroom.
+  - Whoever leaves is outside the newsroom at once and stays on the roster with the addresses. The page
+    speaks of the name on the web only to somebody with a role, since nobody else is there.
+- **The day somebody was last known to be in the newsroom is kept.** It is the day they were added,
+  returned, accepted in Žádosti or answered that they are still there. The yearly question reads it:
+  nobody who gave a sign since 1 June, an article or artworks sent included, is asked.
 - **One address is one proposal.** Two people who send from one address are one card with both names.
   Once somebody in the newsroom has the address it proposes nobody, so the second is added by hand
   (`16p` says so).
@@ -311,6 +326,7 @@ again.
 | The roster's list                  | 20 people a page                                                                                 | `16a`        |
 | A role                             | a name and a heading up to 100 characters each, the name unique whatever its case and diacritics | `17c`        |
 | A proposal, and its dismissal      | 12 months from the contribution, 12 months from the dismissal                                    | `16l`, `16r` |
+| An answer to the yearly question   | 84 days from the question; a return 30 days from the notice of the drop                          | `22e`        |
 | A session                          | 7 days from sign-in, roles re-checked every 10 minutes                                           | `03` row 3   |
 
 The welcome sent after _Upravit autory_ is not counted: a signed-in editor-in-chief sends it, not
