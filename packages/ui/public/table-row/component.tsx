@@ -47,6 +47,8 @@ const rowStyle = css({
       top: 0,
       zIndex: 1,
     },
+    /* Scrolled to, a row stands clear of the sticky head, one line high. */
+    '[data-table] > &:not([data-head])': { scrollMarginTop: '40px' },
   },
   '@media (width < 1024px)': {
     '[data-table] > &': { gridColumn: '1 / -1' },

@@ -30,6 +30,11 @@ export type ActionMenuItem =
       csrfToken: string
       /** Sent beside the token as hidden fields, as `isAdmin` beside _Nastavit jako správce_. */
       fields?: Readonly<Record<string, string>>
+      /**
+       * Leaves the window where it is over the page change (`data-rmx-reset-scroll`), for an action
+       * sent on one row after another, such as _Označit jako mimo redakci_.
+       */
+      keepsScroll?: boolean
       label: string
       tone?: ActionMenuItemTone
     }
@@ -147,8 +152,9 @@ export const ActionMenu = clientEntry(
       if (details?.open === true && !isOpen) open()
     })
     /* The next page is drawn into the same document, so a menu left open would stand over the
-       dialog its item led to. It closes once that navigation starts, not in the click: the
-       re-render would take the link out before the browser follows it. */
+       dialog its item led to, or offer the actions of whoever took the row's place. It closes once
+       that navigation starts, not in the click: the re-render would take the link out before the
+       browser follows it. */
     handle.frame.addEventListener(
       'reloadStart',
       () => {
@@ -238,7 +244,15 @@ export const ActionMenu = clientEntry(
       }
       if ('action' in item) {
         return (
-          <form action={item.action} key={index} method="post">
+          <form
+            action={item.action}
+            data-rmx-reset-scroll={item.keepsScroll === true ? 'false' : undefined}
+            key={index}
+            method="post"
+            mix={on('submit', () => {
+              isLeaving = true
+            })}
+          >
             <input name="_csrf" type="hidden" value={item.csrfToken} />
             {Object.entries(item.fields ?? {}).map(([name, value]) => (
               <input key={name} name={name} type="hidden" value={value} />

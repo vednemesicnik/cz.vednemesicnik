@@ -1,0 +1,38 @@
+import type { Handle } from 'remix/component'
+import { clientEntry, ref } from 'remix/component'
+
+/**
+ * Set on a block that is not a row of a `Table` but is to be shown whole around its focused
+ * element, such as the phone's form of a row.
+ */
+export const MARKED_BLOCK_ATTRIBUTE = 'data-marked-block'
+
+/** What the page marked for focus, outside a dialog, which keeps its own focus in sight. */
+const MARKED = '[autofocus]:not([data-dialog] *)'
+
+function showMarked(): void {
+  for (let marked of document.querySelectorAll<HTMLElement>(MARKED)) {
+    /* A list drawn once as a table and once for a phone marks the same item in both. */
+    if (!marked.checkVisibility()) continue
+    let block = marked.closest(`[role="row"], [${MARKED_BLOCK_ATTRIBUTE}]`) ?? marked
+    block.scrollIntoView({ block: 'nearest' })
+    return
+  }
+}
+
+/**
+ * Keeps what the server marked with `autofocus` in sight, its whole row and not the focused link
+ * alone (Publikace's `16y`). Drawn once by a page whose changes lead back to one of its rows; a
+ * row already in sight stays where it is, and `scroll-margin` and `scroll-padding` keep it clear of
+ * a sticky head and of a toast.
+ *
+ * Script, because within a page change the browser moves the focus there without scrolling to it.
+ * Without the runtime the page is loaded whole, and the browser scrolls to `autofocus` itself.
+ */
+export const MarkedInView = clientEntry(import.meta.url, function MarkedInView(handle: Handle) {
+  handle.frame.addEventListener('reloadComplete', showMarked, { signal: handle.signal })
+
+  /* A page loaded whole is shown once the island runs, since the browser scrolled only to the
+     link. */
+  return () => <span hidden mix={ref(() => showMarked())} />
+})

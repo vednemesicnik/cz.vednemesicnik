@@ -150,7 +150,8 @@ in `public/job-labels.ts`,
 (`data-size`, the current page's `aria-current`, a step's `data-step` and `data-disabled`), the table: `Table` (`data-table`, which its
 rows and bands select as their container, and `data-framed` for a short, closed list), `TableRow` (`data-head`, `data-muted`, `data-last`,
 `data-selected`, `data-changed`), `TableBand` (`data-table-band`, `data-last`,
-`data-selected`), `TableRowTitle`, with or without a link, and `TableActionsHeader`; `History`
+`data-selected`), `TableRowTitle`, with or without a link, which `isFocused` puts the focus on, and `TableActionsHeader`; `MarkedInView`, the island
+that brings the row of a focused title into sight after a page change (`data-marked-block` on a block that is no `TableRow`); `History`
 (`data-history`) and `HistoryItem` (`data-history-item`, `data-history-time`,
 `data-history-event`, `data-history-who`); and the toast with its parts
 (`data-toast`, `data-tone`, `data-leaving`, `data-closed`, `data-toast-action`,
@@ -166,7 +167,7 @@ form that wraps the whole dialog or `DialogActionsForm` as a form of its own
 `DialogCancel` (`data-dialog-cancel`, which `PendingSubmit`'s `cancel` carries too) that Esc
 presses through the island `DialogDismiss` the dialog draws first in its backdrop, `ActionMenu` (a
 `<details data-action-menu>`, so it opens before and without the runtime, its items'
-`data-tone`), `Badge` (`data-tone`, `outline` for a property such as _Sdílený_), `CopyButton` (`data-copy-button`, `data-code`, a cell's `data-off`),
+`data-tone`; `keepsScroll` leaves the window where it is after an action), `Badge` (`data-tone`, `outline` for a property such as _Sdílený_), `CopyButton` (`data-copy-button`, `data-code`, a cell's `data-off`),
 `RequiredLegend` and the field: `Field` (`data-field`) with its parts `FieldLabel`
 (`data-field-label`), `FieldInput` and `FieldTextarea` (`data-invalid`, `data-locked`, the
 input's `data-code`; the lock is `public/field-lock.ts`, which a redraw during a wait keeps), its hint and its error, `FieldError` with the design system's icon
