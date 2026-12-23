@@ -2,7 +2,7 @@
 name: run-issues
 description: Run an epic, or several independent issues, from one top session that only directs — read where every issue stands, pick what can run side by side, check it against the limits, start a session for each on the user's yes, and take the next step when one reports. Use when an epic is to be worked through, when several issues should run at once, or when a top session needs to know what to start next.
 argument-hint: [epic-number | issue-number issue-number …]
-allowed-tools: Bash(gh issue view:*), Bash(gh issue list:*), Bash(gh pr view:*), Bash(gh pr list:*), Bash(gh api repos/{owner}/{repo}/issues/*), Bash(git worktree list:*), Bash(git branch:*), Bash(git status:*), Bash(git fetch:*), Bash(git diff --name-only:*), Bash(git merge-base:*), Bash(git log:*), Bash(ls:*)
+allowed-tools: Bash(gh issue view:*), Bash(gh issue list:*), Bash(gh pr view:*), Bash(gh pr list:*), Bash(gh api repos/{owner}/{repo}/issues/*), Bash(git worktree list:*), Bash(git branch:*), Bash(git status:*), Bash(git fetch:*), Bash(git diff --name-only:*), Bash(git merge-base:*), Bash(git log:*), Bash(git -C * status:*), Bash(git -C * rev-parse:*), Bash(ls:*)
 ---
 
 ## The epic, or the issues
@@ -48,10 +48,17 @@ No argument → ask for the epic or the issues, and stop. Do not pick them: that
 ### Phase 1 — Where everything stands
 
 1. **`git fetch origin --prune`** first, so a merge done elsewhere counts.
-2. **List the issues.** One number: read it and its sub-issues
-   (`gh api repos/{owner}/{repo}/issues/<n>/sub_issues --paginate --jq '.[] | "\(.number) \(.state) \(.title)"'`).
-   One with sub-issues is an epic: read its text for the decided order and the rules every part
-   keeps. One without is a single issue: say it needs no top session, name `/plan-issue <n>`, and
+2. **List the issues.** One number: read it and its sub-issues, each with how many of its own it has:
+
+   ```sh
+   gh api repos/{owner}/{repo}/issues/<n>/sub_issues --paginate \
+     --jq '.[] | "\(.number) \(.state) \(.sub_issues_summary.total) \(.title)"'
+   ```
+
+   With sub-issues it is an epic: read its text for the decided order and the rules every part
+   keeps. An open sub-issue that has its own was split by its plan: list those the same way and
+   give states to them, never to the split parent, which nobody builds. Without any it is a single
+   issue: say it needs no top session, name `/plan-issue <n>`, and
    stop. Several numbers: those issues.
 3. **Read each open issue** for its app, what it _Waits on_ and what is _Not in scope_.
 4. **Look for another top session** (`mcp__ccd_session_mgmt__list_sessions`): one that is not this
@@ -94,25 +101,39 @@ Compare every pair of unmerged branches of the work under way. Ask whether they 
 commits, never whether one contains the other: a branch that got one more fix is no longer
 contained in the one above it, and still carries it.
 
+**The files of an issue under way** are three lists together, because a session commits only once
+its gates pass and its branch looks empty until then:
+
+- the commits: `git diff --name-only origin/dev...<branch>`, and for a stacked branch
+  `<below>...<branch>`, or it would answer for changes it only carries;
+- what is not committed yet: `git -C <worktree> status --short`;
+- what its plan names (`~/.claude/plans/plan-issue-<n>-*.md`), or its text before there is a plan.
+
+When none of them tells, treat the issue as overlapping with every other of its application.
+
 **Hold the work under way against every limit**, whether anything is ready or not:
 
 1. **Sessions at once.** Count the issues building or in review, whichever session started them,
    not only yours. A PR held on purpose, with no session working on it, does not count here; its
    files still do in 3 and 4.
 2. **The stack.** The longest chain of unmerged branches standing on each other.
-3. **Shared code.** How many change what every app shares, open PRs included. A stacked branch is
-   measured from the branch below it (`git diff --name-only <below>...<branch>`), or it would
-   answer for changes it only carries.
-4. **The same files.** `git diff --name-only origin/dev...<branch>` for each, and what two
-   branches that do not stand on each other both change, with any two work-log entries that took
-   the same number. This breaks no limit by itself; it decides the order of landing.
+3. **Shared code.** How many change what every app shares, open PRs included.
+4. **The same files.** What two branches that do not stand on each other both change, with any two
+   work-log entries that took the same number. This breaks no limit by itself; it decides the
+   order of landing.
 
 **A broken limit starts nothing.** Name every one that is broken, by how much, and which branches
 have to land before it holds again; one landing seldom mends them all. That is a complete result:
 do not look for something small to start beside it.
 
 **With every limit kept**, take the ready issues in the epic's order, or by Priority, and let one
-start only if all of them still hold with it. Its files are the ones its plan or its text names.
+start only if all of them still hold with it.
+
+**Inside an epic they go one after another.** An issue is ready to start only when no other issue
+of the same epic is building or in review, different files or not. When it cannot wait, propose it
+as **stacked** on that branch, within the stack's limit, and have the gate ask for that by name.
+
+Between issues of different epics, or of none, the files decide: the ones a plan or a text names.
 Two issues of one application count as overlapping unless their files say otherwise, and so does
 an issue whose files cannot be told: say that is why it waits.
 
@@ -134,10 +155,18 @@ A yes covers the issues it names, once. The next round is asked again.
 **In this order, never in one batch.** The app can give a new session the folder a finished one
 left, and a clean-up that runs after the start then deletes it under the running session.
 
-1. **Finished sessions.** For an issue that is done, with nothing uncommitted in its worktree and
-   its PR merged, offer to archive its session, which removes the worktree. Say that files Git
-   ignores there (a local database, `.env`) go with it. A worktree with uncommitted or unmerged
-   work is named and left alone.
+1. **Finished sessions.** Offer to archive a session, which removes its worktree, only when all of
+   this holds:
+   - its PR is merged, and it is neither `working` nor `needs_input`;
+   - its last report says the aftermath of `/next-issue` is done. The issue closes at the merge,
+     but the handoff in `.remember/` is still moved out of the worktree after it;
+   - `git -C <worktree> status --short` is empty;
+   - no commit is left behind: `git -C <worktree> rev-parse HEAD` is what
+     `gh pr view <pr> --json headRefOid --jq .headRefOid` says, or an ancestor of `origin/dev`.
+     Being ahead of `dev` proves nothing, since a squash leaves every branch ahead.
+
+   Say that the files Git ignores there (a local database, `.env`, `.remember/`) go with it.
+   Anything short of that is named and left alone.
 2. **Look that the folder is gone** (`git worktree list`, `ls .claude/worktrees`).
 3. **Bring `dev` up to date**: on `dev` with a clean tree, `git pull --ff-only`. Otherwise leave
    this checkout as it is and say so; the brief then tells the session to start from
@@ -156,6 +185,11 @@ left, and a clean-up that runs after the start then deletes it under the running
 - that the plan and the merge are the user's yes, asked in that session;
 - what runs beside it: the other issues, their branches and the files to keep out of. When it
   cannot keep out of them, it stops and says so instead of editing them;
+- for a stacked one: the branch it stands on, that the user agreed to it, that its feature branch
+  is created from that branch and not from `dev`, and that the review and the PR take it as their
+  base until it lands;
+- what has to land before it. Until that has, its merge question recommends holding, and a stacked
+  PR is never merged into the branch below it;
 - the port for its fake when another session runs the same app's;
 - what its last report holds: the PR, merged or what it waits on, and what was not verified.
 
@@ -168,16 +202,22 @@ says was not verified, or what contradicts something you know.
 
 - **Waiting for the user** → name the session with its link and what it asks. Do not answer for
   the user, and do not do its work here.
-- **Merged** → check that the issue closed and is ticked in the epic, then tell each session
-  still building whose files the merge touched, or whose branch stood on it, to rebase
-  (`SendMessage`). A stacked branch moves as
-  [docs/\_branching-model.md](../../../docs/_branching-model.md) § Stacked PRs says. Then go back
-  to Phase 1.
+- **About to merge, with a branch standing on it** → tell its session (`SendMessage`) which
+  branches those are, those without a PR too, which it cannot see. It retargets their PRs to `dev`
+  before it merges, as [docs/\_branching-model.md](../../../docs/_branching-model.md) § Stacked PRs
+  says, and leaves the rebase to them: a branch checked out in another worktree cannot be rebased
+  from its own.
+- **Merged** → check that the issue closed and is ticked in the epic. Then tell every session
+  building **or in review** whose files the merge touched to rebase. One whose branch stood on it
+  gets the exact command, `git rebase --onto origin/dev <parent-tip>`, with the tip read from
+  `gh pr view <merged-pr> --json headRefOid --jq .headRefOid`. The force-push is asked for in that
+  session. Then go back to Phase 1.
 - **Stopped or failed** → say why in a sentence and what it needs. A second session for the same
   issue starts only when the first one is closed.
 
 **One PR lands at a time**, in the order the gate named, each on the user's yes in its own
 session. Two merged together leave the second one's checks speaking about a `dev` that is gone.
+When the order changes, tell the sessions it changes for.
 
 **When the epic's last issue closes**, go through its _Done when_, tick what the merges
 verified, name what they did not, and offer to close it. The decision is the user's.
