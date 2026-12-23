@@ -324,7 +324,7 @@ erased person's links lead nowhere. Nothing writes the notices yet (#1733).
 - **An answer is one transaction** (`app/data/activity-rounds.server.ts`): it reads the round and the
   person again, changes the state the way the roster does and ends the round. The same answer sent twice
   finds itself done and writes nothing.
-- **`confirmed_on` is the last day the person was added, returned or accepted**, a member already in the
+- **`came_on` is the last day the person was added, returned or accepted**, a member already in the
   newsroom included, written whatever the gate. It is null where the app recorded no such day. Staying
   does not write it: the answer holds in its round and the next one, which a day could not say, so the
   round alone keeps it. The person's row stays as it was and an editor's open form still saves.
@@ -351,8 +351,8 @@ erDiagram
     bool is_in_newsroom
     day joined_on "null where nobody knows it"
     day left_on "the day the app marked them as outside"
-    day confirmed_on "last added, returned or accepted, null where the app recorded no such day"
-    instant changed_at "and by whom: null for an erased editor and for the person's own answer"
+    day came_on "last added, returned or accepted, null where the app recorded no such day"
+    instant changed_at "and by whom: null for an erased editor and for the person's own leaving or return"
   }
   ROSTER_EMAIL {
     text person_id PK

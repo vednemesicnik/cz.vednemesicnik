@@ -10,7 +10,7 @@ import { type Contribution, nameKey } from './suggestions.ts'
 
 type Candidate = Pick<
   RosterPerson,
-  'confirmedOn' | 'emails' | 'id' | 'isInNewsroom' | 'joinedOn' | 'name'
+  'cameOn' | 'emails' | 'id' | 'isInNewsroom' | 'joinedOn' | 'name'
 >
 
 type Sent = Pick<Contribution, 'at' | 'email' | 'name'>
@@ -68,8 +68,7 @@ export function activePeople({
   return new Set([
     ...members
       .filter(
-        ({ confirmedOn, id, joinedOn }) =>
-          hasCome(confirmedOn) || hasCome(joinedOn) || answered.has(id),
+        ({ cameOn, id, joinedOn }) => hasCome(cameOn) || hasCome(joinedOn) || answered.has(id),
       )
       .map(({ id }) => id),
     ...senders.flatMap((sender) => (sender === null ? [] : [sender.id])),

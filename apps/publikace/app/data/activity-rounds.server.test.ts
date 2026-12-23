@@ -134,7 +134,7 @@ describe('the answers to the activity question', () => {
         ...before,
         changedAt: ANSWERED_AT,
         changedBy: null,
-        confirmedOn: Temporal.PlainDate.from('2027-12-03'),
+        cameOn: Temporal.PlainDate.from('2027-12-03'),
       })
       let round = await database.find(activityRounds, roundId)
       assert.equal(round?.outcome, 'returned')

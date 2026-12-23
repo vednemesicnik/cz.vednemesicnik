@@ -78,7 +78,7 @@ describe('who is not asked in a round', () => {
     withApp(async (app) => {
       let roster = createRosterStore(app.database)
       let eva = (await roster.listPeople()).find(({ name }) => name === EVA) as RosterPerson
-      await app.database.update(rosterPeople, eva.id, { confirmed_on: null, joined_on: null })
+      await app.database.update(rosterPeople, eva.id, { came_on: null, joined_on: null })
       let isActive = async (beginsOn: string) =>
         (await readActivePeople(app.database, Temporal.PlainDate.from(beginsOn))).has(eva.id)
       assert.equal(await isActive('2027-09-01'), false)
@@ -98,7 +98,7 @@ describe('who is not asked in a round', () => {
     withApp(async (app) => {
       let roster = createRosterStore(app.database)
       let eva = (await roster.listPeople()).find(({ name }) => name === EVA) as RosterPerson
-      await app.database.update(rosterPeople, eva.id, { confirmed_on: null, joined_on: null })
+      await app.database.update(rosterPeople, eva.id, { came_on: null, joined_on: null })
       let isActive = async () =>
         (await readActivePeople(app.database, roundOf(SEPTEMBER))).has(eva.id)
       let authors = [{ email: eva.emails[0]!, name: EVA }]
@@ -116,7 +116,7 @@ describe('who is not asked in a round', () => {
     withApp(async (app) => {
       let roster = createRosterStore(app.database)
       let eva = (await roster.listPeople()).find(({ name }) => name === EVA) as RosterPerson
-      await app.database.update(rosterPeople, eva.id, { confirmed_on: null, joined_on: null })
+      await app.database.update(rosterPeople, eva.id, { came_on: null, joined_on: null })
       await seedRound(app, { askedAt: SEPTEMBER, outcome: 'active', personName: EVA })
       assert.equal((await readActivePeople(app.database, roundOf(SEPTEMBER))).has(eva.id), false)
     }))

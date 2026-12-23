@@ -137,7 +137,7 @@ describe('/l/:key/activity', () => {
       await press(linkOf(roundId, 'return'))
       let eva = await person()
       assert.equal(eva?.isInNewsroom, true)
-      assert.deepEqual(eva?.confirmedOn, today())
+      assert.deepEqual(eva?.cameOn, today())
     }))
 
   it('changes nothing by an expired link and says so', () =>
@@ -276,7 +276,7 @@ describe('/l/:key/activity in production', () => {
       )
       assert.equal(sent.status, 303)
       let alena = (await roster.listPeople()).find(({ name }) => name === 'Alena Bílá')
-      assert.deepEqual(alena?.confirmedOn, today())
+      assert.deepEqual(alena?.cameOn, today())
     } finally {
       await app.close()
     }

@@ -25,7 +25,7 @@ export type RosterPerson = {
    * The last day the person was added, returned or accepted into the newsroom, a member already in it
    * included; `null` where the app recorded none. An answer that they are still in is in its round.
    */
-  confirmedOn: Temporal.PlainDate | null
+  cameOn: Temporal.PlainDate | null
   /** In the order typed, the first one first. */
   emails: string[]
   id: string

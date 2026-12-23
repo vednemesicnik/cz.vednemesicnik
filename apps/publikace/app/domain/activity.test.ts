@@ -12,7 +12,7 @@ type Sent = Parameters<typeof activePeople>[0]['contributions'][number]
 
 function person(name: string, rest: Partial<Candidate> = {}): Candidate {
   return {
-    confirmedOn: null,
+    cameOn: null,
     emails: [],
     id: name,
     isInNewsroom: true,
@@ -38,7 +38,7 @@ function active(people: readonly Candidate[], ...contributions: Sent[]): string[
   ]
 }
 
-function date(value: string): RosterPerson['confirmedOn'] {
+function date(value: string): RosterPerson['cameOn'] {
   return Temporal.PlainDate.from(value)
 }
 
@@ -47,10 +47,10 @@ describe('who is active in a round', () => {
     assert.deepEqual(
       active([
         person('joined', { joinedOn: date('2026-09-01') }),
-        person('returned', { confirmedOn: date('2026-09-01'), joinedOn: date('2022-09-01') }),
-        person('returned during it', { confirmedOn: date('2027-10-05') }),
+        person('returned', { cameOn: date('2026-09-01'), joinedOn: date('2022-09-01') }),
+        person('returned during it', { cameOn: date('2027-10-05') }),
         person('joined before', { joinedOn: date('2026-08-31') }),
-        person('returned before', { confirmedOn: date('2026-08-31') }),
+        person('returned before', { cameOn: date('2026-08-31') }),
         person('nothing known'),
       ]),
       ['joined', 'returned', 'returned during it'],
@@ -88,7 +88,7 @@ describe('who is active in a round', () => {
     let emails = ['benesovi@external.test']
     let lucie = person('Lucie Benešová', { emails })
     let filip = person('Filip Beneš', {
-      confirmedOn: date('2027-07-01'),
+      cameOn: date('2027-07-01'),
       emails,
       isInNewsroom: false,
     })

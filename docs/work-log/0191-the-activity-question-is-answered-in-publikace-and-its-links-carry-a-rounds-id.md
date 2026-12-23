@@ -25,12 +25,13 @@ into the log.
   the one before it. It is read before the question and again before every later step.
 - **An answer counts by rounds, not by its day.** It spares the next question and no more, so an editor or a
   proofreader who sends no articles answers once a year. `activity_rounds` alone keeps it.
-- **`roster_people.confirmed_on` is the last adding, return or acceptance.** It is written from the first
+- **`roster_people.came_on` is the last adding, return or acceptance.** It is written from the first
   release, before the page is turned on, so that September 2027 can look a year back.
 - **The round keeps the first day whose contribution counts** (`contributions_since`), because reopening an issue
   clears when it was closed. An issue closed, reopened or removed during the round moves it for nobody.
-- **An answer has no editor.** `changed_by` is empty after a person's own answer, as it is once the editor who
-  changed a record was erased. Staying leaves `changed_at` alone, so an editor's open form still saves.
+- **An answer has no editor.** `changed_by` is empty after a person's own leaving or return, as it is once the
+  editor who changed a record was erased. Staying leaves the person's record alone, so an editor's open form
+  still saves.
 
 ## What follows
 

@@ -99,8 +99,8 @@ function areSeen(candidates: readonly EnrolmentCandidate[], seen: readonly strin
 }
 
 /**
- * Adds to the person what the acceptance brings, the day they are known to be in the newsroom
- * included, and says whether they came back by it.
+ * Adds to the person what the acceptance brings, its day as the last one they came on included, and
+ * says whether they came back by it.
  */
 async function extendPerson(
   transaction: Database,
@@ -131,7 +131,7 @@ async function extendPerson(
   let isExtended = missing.length > 0 || isEmailAdded
   await transaction.update(rosterPeople, person.id, {
     ...(isExtended ? changeColumns({ at, by }) : {}),
-    confirmed_on: day(at).toString(),
+    came_on: day(at).toString(),
   })
   return 'member'
 }

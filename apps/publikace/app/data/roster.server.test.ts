@@ -79,7 +79,7 @@ describe('the roster store', () => {
       assert.equal(found?.isInNewsroom, true)
       assert.deepEqual(found?.joinedOn, Temporal.PlainDate.from('2024-02-12'))
       assert.deepEqual(found?.changedBy, MARIE)
-      assert.deepEqual(found?.confirmedOn, TODAY)
+      assert.deepEqual(found?.cameOn, TODAY)
     }))
 
   it('keeps one name with one address once, on an edit too', () =>
@@ -202,14 +202,14 @@ describe('the state on the roster', () => {
       assert.deepEqual(found?.joinedOn, Temporal.PlainDate.from('2024-02-12'))
     }))
 
-  it('says when the person was last known to be in: on a return, not on a leaving', () =>
+  it('says when the person last came: on a return, not on a leaving', () =>
     withStore(async (store) => {
       let id = await added(store, person())
       let later = TODAY.add({ days: 9 })
       await store.setState({ at: at(2), by: MARIE, id, isInNewsroom: false, today: later })
-      assert.deepEqual((await store.find(id))?.confirmedOn, TODAY)
+      assert.deepEqual((await store.find(id))?.cameOn, TODAY)
       await store.setState({ at: at(3), by: MARIE, id, isInNewsroom: true, today: later })
-      assert.deepEqual((await store.find(id))?.confirmedOn, later)
+      assert.deepEqual((await store.find(id))?.cameOn, later)
     }))
 
   it('is restored with its day, only while nothing changed since', () =>

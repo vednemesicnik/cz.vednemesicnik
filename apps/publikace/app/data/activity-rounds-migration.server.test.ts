@@ -5,7 +5,7 @@ import { describe, it } from 'remix/test'
 
 import { MIGRATIONS_DIRECTORY } from './database.server.ts'
 
-/** `20261223120000_activity_rounds`: when each person was last known to be in the newsroom. */
+/** `20261223120000_activity_rounds`: when each person last came to the newsroom, and its rounds. */
 
 const MIGRATION = '20261223120000_activity_rounds'
 
@@ -42,15 +42,15 @@ const SEED = {
 const TABLES = ['roster_people', 'roster_enrolments', 'roster_removals']
 
 describe('the migration for the activity question (#1732)', () => {
-  it('takes the last acceptance of each person as the day they were known to be in', () =>
+  it('takes the last acceptance of each person as the day they last came', () =>
     tryMigration(MIGRATIONS_DIRECTORY, MIGRATION, SEED, async ({ counts, holds, rows, up }) => {
       let before = await counts(TABLES)
       await up()
-      assert.deepEqual(await rows('SELECT id, confirmed_on FROM roster_people ORDER BY rowid'), [
-        { confirmed_on: '2026-12-23', id: 'accepted' },
-        { confirmed_on: null, id: 'added' },
-        { confirmed_on: '2026-12-22', id: 'former' },
-        { confirmed_on: '2027-04-11', id: 'summer' },
+      assert.deepEqual(await rows('SELECT id, came_on FROM roster_people ORDER BY rowid'), [
+        { came_on: '2026-12-23', id: 'accepted' },
+        { came_on: null, id: 'added' },
+        { came_on: '2026-12-22', id: 'former' },
+        { came_on: '2027-04-11', id: 'summer' },
       ])
       assert.deepEqual(await counts(TABLES), before)
       assert.deepEqual(await counts(['activity_rounds', 'activity_notices']), {

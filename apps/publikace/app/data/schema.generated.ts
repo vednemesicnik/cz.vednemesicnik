@@ -573,7 +573,7 @@ export const rosterPeople = table({
     changed_at: column.text(),
     changed_by_email: column.text().nullable(),
     changed_by_name: column.text().nullable(),
-    confirmed_on: column.text().nullable(),
+    came_on: column.text().nullable(),
   },
 })
 
