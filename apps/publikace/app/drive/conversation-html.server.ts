@@ -28,9 +28,13 @@ function recordTime(instant: Temporal.Instant): string {
   return `${date} ${padded(time.hour)}:${padded(time.minute)}`
 }
 
-/** The checker gives the plain text as the body of a message that came without any HTML. */
+/**
+ * The checker gives the plain text as the body of a message that came without any HTML. It is also
+ * what the reply was judged by, so it stands in for an HTML too large to be read.
+ */
 function messageText({ body, plainBody }: ConversationMessage): string {
-  if (body !== '' && body !== plainBody) return `<div>${cleanMailHtml(body)}</div>`
+  let cleaned = body === '' || body === plainBody ? null : cleanMailHtml(body)
+  if (cleaned !== null) return `<div>${cleaned}</div>`
   return `<p>${escapeHtml(plainBody).replaceAll(/\r\n|\r|\n/g, '<br>')}</p>`
 }
 

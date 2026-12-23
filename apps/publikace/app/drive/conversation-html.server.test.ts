@@ -60,6 +60,12 @@ describe('the page a consent’s PDF is made from', () => {
     assert.ok(!html.includes('x()'))
   })
 
+  it('gives the plain text of a mail whose HTML is too large to read', () => {
+    let html = page({ messages: [{ ...MESSAGE, body: '<p>x'.repeat(60_000), plainBody: 'Ano' }] })
+    assert.ok(html.includes('<p>Ano</p>'))
+    assert.ok(!html.includes('<p>x'))
+  })
+
   it('keeps a plain text as it was written, its lines and what looks like a tag', () => {
     let text = 'Souhlasím.\r\nS pozdravem\n<Klára>'
     for (let body of [text, '']) {

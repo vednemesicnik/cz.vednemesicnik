@@ -23,10 +23,11 @@ describe('somebody’s mail made safe for a document', () => {
       ['<img src="https://external.test/pixel.gif" onerror="x()">', ''],
       ['<img alt="<b>logo</b>" src="cid:1">', '&lt;b&gt;logo&lt;/b&gt;'],
       ['<iframe src="https://external.test"></iframe><object data="x"></object>', ''],
-      ['<svg><a href="https://external.test"><text>x</text></a></svg>', ''],
+      ['<svg onload="x()"><style>a{}</style><text>x</text></svg>', 'x'],
+      ['<object data="https://external.test/a.pdf">příloha</object>', 'příloha'],
       [
         '<form action="https://external.test"><input value="a"><button>Odeslat</button></form>',
-        'Odeslat',
+        '<div>Odeslat</div>',
       ],
       ['<link rel="stylesheet" href="//external.test/a.css"><base href="//external.test">a', 'a'],
       ['<!-- komentář --><!--[if mso]><p>x</p><![endif]-->a', 'a'],
@@ -54,7 +55,7 @@ describe('somebody’s mail made safe for a document', () => {
   it('writes what looks like a tag in a text or in an address as a text', () => {
     assert.equal(cleanMailHtml('&lt;script&gt;x&lt;/script&gt;'), '&lt;script&gt;x&lt;/script&gt;')
     let link = cleanMailHtml("<a href='https://external.test/\"><script>x</script>'>sem</a>")
-    assert.ok(!link.includes('<script>'))
+    assert.ok(link?.includes('<script>') === false)
     assert.equal(link.match(/</g)?.length, 2)
   })
 
@@ -66,9 +67,22 @@ describe('somebody’s mail made safe for a document', () => {
   })
 
   it('takes a mail nested deeper than any stack', () => {
-    let depth = 50_000
+    let depth = 40_000
     let cleaned = cleanMailHtml(`${'<div>'.repeat(depth)}dno${'</div>'.repeat(depth)}`)
-    assert.ok(cleaned.includes('dno'))
-    assert.ok(cleaned.length < 2000)
+    assert.ok(cleaned?.includes('dno'))
+    assert.ok((cleaned?.length ?? 0) < 2000)
+  })
+
+  it('keeps the texts of two blocks apart', () => {
+    assert.equal(
+      cleanMailHtml('<section>Souhlasím</section><section>ale jen na webu</section>'),
+      '<div>Souhlasím</div><div>ale jen na webu</div>',
+    )
+  })
+
+  it('gives up on a mail made to use up the memory', () => {
+    let open = Array.from({ length: 2000 }, (_, index) => `<b a=${index}>`).join('')
+    assert.equal(cleanMailHtml(`<p>${open}${'<p>x'.repeat(2000)}`), null)
+    assert.equal(cleanMailHtml('x'.repeat(2_000_001)), null)
   })
 })

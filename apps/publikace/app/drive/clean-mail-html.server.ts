@@ -1,4 +1,4 @@
-import { type DefaultTreeAdapterTypes, parseFragment } from 'parse5'
+import { type DefaultTreeAdapterTypes, defaultTreeAdapter, parseFragment } from 'parse5'
 
 import { escapeHtml } from '../mail/association.server.ts'
 
@@ -20,9 +20,17 @@ const KEPT = new Set(
   ).split(' '),
 )
 
+/** Each stands on lines of its own, so it is written as a `div`: the texts of two must not join. */
+const BLOCKS = new Set(
+  (
+    'article aside details fieldset figcaption figure footer form header legend main nav ' +
+    'optgroup option section summary'
+  ).split(' '),
+)
+
 /** What these hold is no text of the message. */
 const DROPPED = new Set(
-  'audio canvas embed iframe math noframes object script style svg template title video'.split(' '),
+  'audio canvas embed iframe noframes script style template title video'.split(' '),
 )
 
 const VOID = new Set(['br', 'hr'])
@@ -44,7 +52,37 @@ const ATTRIBUTES: ReadonlyMap<string, RegExp> = new Map([
 /** Deeper than any mail a person wrote; what is nested further keeps its text without the tags. */
 const MAX_DEPTH = 100
 
-export function cleanMailHtml(html: string): string {
+/**
+ * More than any mail a person wrote. A few kilobytes of tags left open can make the parser build
+ * millions of elements, and running out of memory ends the process, whatever would catch an error.
+ */
+const MAX_ELEMENTS = 50_000
+const MAX_LENGTH = 2_000_000
+
+/** The parsed mail, or `null` for one over the limits. */
+function parsed(html: string): DefaultTreeAdapterTypes.DocumentFragment | null {
+  if (html.length > MAX_LENGTH) return null
+  let elements = 0
+  let createElement: typeof defaultTreeAdapter.createElement = (...given) => {
+    elements += 1
+    if (elements > MAX_ELEMENTS) throw new RangeError('too many elements')
+    return defaultTreeAdapter.createElement(...given)
+  }
+  try {
+    return parseFragment(html, {
+      scriptingEnabled: false,
+      treeAdapter: { ...defaultTreeAdapter, createElement },
+    })
+  } catch (error) {
+    if (elements > MAX_ELEMENTS) return null
+    throw error
+  }
+}
+
+/** The clean HTML, or `null` for a mail too large to be read as HTML; its plain text stands in. */
+export function cleanMailHtml(html: string): string | null {
+  let mail = parsed(html)
+  if (mail === null) return null
   let written: string[] = []
   /* A stack in place of recursion, which a mail of a hundred thousand nested tags would overflow. */
   let waiting: ({ depth: number; node: MailNode } | string)[] = []
@@ -52,7 +90,7 @@ export function cleanMailHtml(html: string): string {
     for (let node of nodes.toReversed()) waiting.push({ depth, node })
   }
 
-  wait(parseFragment(html, { scriptingEnabled: false }).childNodes, 0)
+  wait(mail.childNodes, 0)
   for (let next = waiting.pop(); next !== undefined; next = waiting.pop()) {
     if (typeof next === 'string') {
       written.push(next)
@@ -69,17 +107,18 @@ export function cleanMailHtml(html: string): string {
       written.push(escapeHtml(attrs.find(({ name }) => name === 'alt')?.value ?? ''))
       continue
     }
-    if (!KEPT.has(tagName) || depth >= MAX_DEPTH) {
+    let name = BLOCKS.has(tagName) ? 'div' : tagName
+    if (!KEPT.has(name) || depth >= MAX_DEPTH) {
       wait(childNodes, depth)
       continue
     }
     let kept = attrs.filter(
-      ({ name, value }) => ATTRIBUTES.get(`${tagName} ${name}`)?.test(value) === true,
+      (attribute) => ATTRIBUTES.get(`${name} ${attribute.name}`)?.test(attribute.value) === true,
     )
-    let attributes = kept.map(({ name, value }) => ` ${name}="${escapeHtml(value)}"`).join('')
-    written.push(`<${tagName}${attributes}>`)
-    if (VOID.has(tagName)) continue
-    waiting.push(`</${tagName}>`)
+    let attributes = kept.map((attribute) => ` ${attribute.name}="${escapeHtml(attribute.value)}"`)
+    written.push(`<${name}${attributes.join('')}>`)
+    if (VOID.has(name)) continue
+    waiting.push(`</${name}>`)
     wait(childNodes, depth + 1)
   }
   return written.join('')
