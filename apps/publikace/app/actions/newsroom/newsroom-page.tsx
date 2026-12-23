@@ -245,7 +245,6 @@ function RosterList(handle: Handle<RosterListProps>) {
             mix={searchFormStyle}
             {...SEARCH_WHILE_TYPING_MARK}
           >
-            {state === 'newsroom' ? null : <input name="state" type="hidden" value={state} />}
             <div mix={searchFieldStyle}>
               <SearchField
                 label={SEARCH_LABEL}
@@ -255,6 +254,8 @@ function RosterList(handle: Handle<RosterListProps>) {
                 resultText={searchResultText(state, query, counts)}
               />
             </div>
+            {/* After the field: before it, a change of the filter would draw the field anew. */}
+            {state === 'newsroom' ? null : <input name="state" type="hidden" value={state} />}
           </form>
           <div>
             <StateFilter
