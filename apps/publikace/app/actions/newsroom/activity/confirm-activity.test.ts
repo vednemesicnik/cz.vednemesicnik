@@ -58,6 +58,19 @@ describe('POST /newsroom/activity/:id/confirm', () => {
       assert.doesNotMatch(html, /undo=/)
     }))
 
+  it('refuses a proofreader, and the round runs on', () =>
+    withActivityStates(async ({ app, roundOf }) => {
+      let { id } = await roundOf('Ondřej Beneš')
+      let proofreader = app.browser()
+      await proofreader.signInAs('lenka@vednemesicnik.test', 'Lenka Svobodová', undefined, {
+        isEditor: false,
+        isProofreader: true,
+      })
+      let answer = await proofreader.post(`${PAGE}/${id}/confirm`, {}, '/proofreading')
+      assert.equal(answer.status, 403)
+      assert.equal((await roundOf('Ondřej Beneš')).outcome, null)
+    }))
+
   it('writes nothing for somebody outside the newsroom or no longer on the roster', () =>
     withActivityStates(async ({ app, browser, roundOf }) => {
       let { id } = await roundOf('Daniel Bartoš')

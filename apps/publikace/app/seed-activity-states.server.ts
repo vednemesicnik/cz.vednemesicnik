@@ -104,10 +104,16 @@ export async function seedActivityStates(app: TestApp): Promise<void> {
   let current = roundBegunBy(day(now()))
   let ago = (days: number) => now().subtract({ hours: days * 24 })
 
+  /* Whoever came within a year is not asked, which those without a state of their own show. */
+  await database.updateMany(
+    rosterPeople,
+    { came_on: day(now()).toString() },
+    { where: { is_in_newsroom: true } },
+  )
+
   for (let [name, { ended, hasNoEmail, isEarlier, notices }] of Object.entries(STATES)) {
     let person = await database.findOne(rosterPeople, { where: { name } })
     if (person === null) continue
-    /* Whoever has just come is active, and the seed adds everybody today. */
     await database.update(rosterPeople, person.id, { came_on: null, joined_on: null })
     if (hasNoEmail === true) {
       await database.deleteMany(rosterEmails, { where: { person_id: person.id } })
