@@ -93,11 +93,18 @@ export const ENROLLEES: readonly {
     lastName: 'Nováková-Dvořáková',
     phone: '+421 905 123 456',
   },
+  {
+    email: 'petr.novotny',
+    firstName: 'Petr',
+    interest: 'Fotky z akcí.',
+    lastName: 'Novotný',
+    phone: '602 123 456',
+  },
 ]
 
 /**
- * Who is on the fake roster: nobody like the first of `ENROLLEES`, the second who left, and for the
- * third somebody with the address and a namesake.
+ * Who is on the fake roster: nobody like the first of `ENROLLEES`, the second who left, for the third
+ * somebody of another name with the address and a namesake, and for the fourth two namesakes.
  */
 export const FAKE_ROSTER: readonly FakeRosterPerson[] = [
   {
@@ -123,5 +130,21 @@ export const FAKE_ROSTER: readonly FakeRosterPerson[] = [
     leftOn: null,
     name: 'Marie Magdaléna Nováková-Dvořáková',
     roles: [],
+  },
+  {
+    emails: ['petr.novotny@vednemesicnik.test'],
+    isInNewsroom: true,
+    joinedOn: Temporal.PlainDate.from('2025-09-01'),
+    leftOn: null,
+    name: 'Petr Novotný',
+    roles: ['Fotografka/fotograf'],
+  },
+  {
+    emails: [],
+    isInNewsroom: false,
+    joinedOn: null,
+    leftOn: Temporal.PlainDate.from('2024-06-30'),
+    name: 'Petr Novotný',
+    roles: ['Redaktorka/redaktor'],
   },
 ]

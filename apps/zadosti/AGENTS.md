@@ -142,7 +142,8 @@ What the repository's workflow skills read for Žádosti. Their map is the repos
   status API as Schůzky would, signed with the fake app's own secret, and show the answer. A
   fake membership script answers, fails or knows no group by its switch on `/_fake`. The fake roster an
   accepted enrolment is written to is in memory: the first seeded enrolment meets nobody there, the
-  second somebody who left, the third two people to choose from. Its switch makes it say the roster
+  second somebody who left, the third somebody of another name with its address, the fourth two
+  namesakes to choose from. Its switch makes it say the roster
   has changed, refuse, or lose an answer before or after the write, and _Asks the running fake
   Publikace_ sends the calls to a `pnpm publikace:app:fake` beside it, where the accepted person then
   shows up in _Redakce_. A

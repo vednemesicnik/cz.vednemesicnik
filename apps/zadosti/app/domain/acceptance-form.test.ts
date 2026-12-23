@@ -37,10 +37,12 @@ describe('acceptChoices', () => {
     assert.deepEqual(acceptChoices(lookupOf(PETR)), { ids: ['cpetr', NEW_PERSON], only: null })
   })
 
-  it('offers no new person beside somebody with both the name and the address', () => {
-    let both: RosterPerson = { ...PETR, match: 'both' }
-    assert.deepEqual(acceptChoices(lookupOf(both)), { ids: ['cpetr'], only: 'cpetr' })
-    assert.deepEqual(acceptChoices(lookupOf(both, GONE)), { ids: ['cpetr', 'cgone'], only: null })
+  it('offers only whoever has the address, by the same name or another', () => {
+    for (let match of ['both', 'email'] as const) {
+      let owner: RosterPerson = { ...GONE, match }
+      assert.deepEqual(acceptChoices(lookupOf(owner)), { ids: ['cgone'], only: 'cgone' })
+      assert.deepEqual(acceptChoices(lookupOf(owner, PETR)), { ids: ['cgone'], only: 'cgone' })
+    }
   })
 })
 
@@ -76,7 +78,8 @@ describe('parseAcceptForm', () => {
       errors: { person: 'missing' },
       values: { choice: null, roleIds: ['crole1'] },
     })
-    let without = parseAcceptForm(formOf(null, [], ['cgone']), lookupOf(GONE))
+    let namesake: RosterPerson = { ...GONE, match: 'name' }
+    let without = parseAcceptForm(formOf(null, [], ['cgone']), lookupOf(namesake))
     assert.deepEqual(without.form.errors, { person: 'missing', roles: 'missing' })
   })
 
@@ -89,6 +92,9 @@ describe('parseAcceptForm', () => {
       /* The one left is not who was chosen, or nobody was. */
       [formOf(NEW_PERSON, ['crole1'], ['cpetr']), lookupOf(both)],
       [formOf(null, ['crole1'], ['cpetr']), lookupOf(both)],
+      /* A namesake or a new person was chosen, and the address has an owner by now. */
+      [formOf('cpetr', ['crole1'], ['cpetr', 'cgone']), lookupOf(GONE, PETR)],
+      [formOf(NEW_PERSON, ['crole1'], []), lookupOf(GONE)],
       /* A role is gone. */
       [formOf('cpetr', ['crole1', 'crole9'], ['cpetr']), lookupOf(PETR)],
     ]

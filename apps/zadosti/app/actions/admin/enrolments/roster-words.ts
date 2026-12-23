@@ -1,9 +1,9 @@
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
-import type { RosterMatch, RosterOutcome, RosterPerson } from '../../../domain/roster.ts'
+import type { RosterOutcome, RosterPerson } from '../../../domain/roster.ts'
 import { calendarDay, calendarMoment } from '../../../domain/time.ts'
 
-/** How the enrolments' pages say what is on the newsroom's roster (`22e`, `22g`, `22l`). */
+/** How the enrolments' pages say what is on the newsroom's roster (`22e`, `22g`, `22l`, `22n`). */
 
 /** The value of _V soupisce_: what the acceptance did there, not who the person is. */
 export const OUTCOME_LABELS: Record<RosterOutcome, string> = {
@@ -15,33 +15,33 @@ export const OUTCOME_LABELS: Record<RosterOutcome, string> = {
 export const CHOSEN_ROLES_LABEL = tied`Role vybrané při přijetí`
 
 export const ROSTER_LABEL = tied`V soupisce`
+export const ROSTER_NAME_LABEL = tied`Jméno v soupisce`
+/** The link to Publikace's roster, which opens in a new tab. */
+export const OPEN_ROSTER_LABEL = tied`Otevřít soupisku v Publikaci`
 
 /** The value of _Role vybrané při přijetí_. */
 export function chosenRoles(roles: readonly string[]): string {
   return roles.length === 0 ? 'žádná' : roles.join(', ')
 }
 
-/** Why the roster offers the person: what of the applicant's they have. */
-export const MATCH_LABELS: Record<RosterMatch, string> = {
-  both: tied`Stejné jméno i adresa`,
-  email: tied`Stejná adresa`,
-  name: tied`Stejné jméno`,
-}
+type Standing = Pick<RosterPerson, 'isInNewsroom' | 'joinedOn' | 'leftOn'>
 
-/** Whether the person is in the newsroom and since when; somebody outside returns by it. */
-export function standingText({
-  isInNewsroom,
-  joinedOn,
-  leftOn,
-}: Pick<RosterPerson, 'isInNewsroom' | 'joinedOn' | 'leftOn'>): string {
+/** Whether the person is in the newsroom and since when. */
+export function whereaboutsText({ isInNewsroom, joinedOn, leftOn }: Standing): string {
   if (isInNewsroom) {
     return joinedOn === null
       ? tied`V redakci (datum nástupu není známo)`
       : tied`V redakci od ${calendarDay(joinedOn)}`
   }
   return leftOn === null
-    ? tied`Mimo redakci (datum odchodu není známo). Přijetím se vrátí.`
-    : tied`Mimo redakci od ${calendarDay(leftOn)}. Přijetím se vrátí.`
+    ? tied`Mimo redakci (datum odchodu není známo)`
+    : tied`Mimo redakci od ${calendarDay(leftOn)}`
+}
+
+/** Where somebody who can be accepted stands; from outside, they return by it. */
+export function standingText(person: Standing): string {
+  let whereabouts = whereaboutsText(person)
+  return person.isInNewsroom ? whereabouts : tied`${whereabouts}. Přijetím se vrátí.`
 }
 
 /** The roles the person has now. */

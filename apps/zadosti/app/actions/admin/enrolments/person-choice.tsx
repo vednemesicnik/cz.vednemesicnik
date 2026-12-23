@@ -1,16 +1,15 @@
 import type { Handle } from 'remix/component'
-import { EmailAddress } from '@vednemesicnik/ui/public/email-address/component.tsx'
 import { FieldGroupLegend } from '@vednemesicnik/ui/public/field-group-legend/component.tsx'
 import { FieldGroup } from '@vednemesicnik/ui/public/field-group/component.tsx'
 import { RadioRowDetail } from '@vednemesicnik/ui/public/radio-row-detail/component.tsx'
 import { RadioRowGroup } from '@vednemesicnik/ui/public/radio-row-group/component.tsx'
-import { RadioRowTag } from '@vednemesicnik/ui/public/radio-row-tag/component.tsx'
 import { RadioRow } from '@vednemesicnik/ui/public/radio-row/component.tsx'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
 import { ACCEPT_FIELDS, NEW_PERSON } from '../../../domain/acceptance-form.ts'
 import type { RosterPerson } from '../../../domain/roster.ts'
-import { currentRoles, MATCH_LABELS, standingText } from './roster-words.ts'
+import { OtherEmails } from './other-emails.tsx'
+import { currentRoles, standingText } from './roster-words.ts'
 
 export type PersonChoiceProps = {
   /** The enrolment's address, which a match's others are told from. */
@@ -22,29 +21,12 @@ export type PersonChoiceProps = {
   isMissing: boolean
   /** The IDs offered (`acceptChoices`). */
   offered: readonly string[]
+  /** Those of the applicant's name, none of whom has the address. */
   people: readonly RosterPerson[]
 }
 
-/** The person's addresses besides the applicant's, by which an editor knows them. */
-function OtherEmails(handle: Handle<{ emails: readonly string[] }>) {
-  return () => {
-    let { emails } = handle.props
-    return (
-      <RadioRowDetail>
-        {emails.length === 1 ? tied`Další e-mail: ` : tied`Další e-maily: `}
-        {emails.map((email, index) => (
-          <>
-            {index === 0 ? null : ', '}
-            <EmailAddress email={email} />
-          </>
-        ))}
-      </RadioRowDetail>
-    )
-  }
-}
-
 /**
- * Who on the roster is accepted (`22e`), the strongest match first and a new person last. Nobody is
+ * Which namesake on the roster is accepted (`22e`), or a new person, who stands last. Nobody is
  * chosen ahead: a mistake would publish somebody else's name and cannot be taken back.
  */
 export function PersonChoice(handle: Handle<PersonChoiceProps>) {
@@ -54,7 +36,7 @@ export function PersonChoice(handle: Handle<PersonChoiceProps>) {
     return (
       <FieldGroup
         error={isMissing ? tied`Vyberte, koho přijímáte.` : undefined}
-        hint={tied`Člověku ze soupisky přibydou vybrané role, které ještě nemá. E-mail z přihlášky se přidá, pokud ho ještě nemá tento člověk ani nikdo stejného jména. Jméno v soupisce se nezmění a do hodiny bude na webu.`}
+        hint={tied`Člověku ze soupisky přibyde e-mail z přihlášky a vybrané role, které ještě nemá. Jméno v soupisce se nezmění a do hodiny bude na webu.`}
         id="accepted-person"
       >
         <FieldGroupLegend>{tied`Koho přijímáte`}</FieldGroupLegend>
@@ -70,10 +52,13 @@ export function PersonChoice(handle: Handle<PersonChoiceProps>) {
                 value={person.id}
               >
                 <span>{person.name}</span>
-                <RadioRowTag>{MATCH_LABELS[person.match]}</RadioRowTag>
                 <RadioRowDetail>{standingText(person)}</RadioRowDetail>
                 <RadioRowDetail>{currentRoles(person)}</RadioRowDetail>
-                {otherEmails.length === 0 ? null : <OtherEmails emails={otherEmails} />}
+                {otherEmails.length === 0 ? null : (
+                  <RadioRowDetail>
+                    <OtherEmails emails={otherEmails} />
+                  </RadioRowDetail>
+                )}
               </RadioRow>
             )
           })}
