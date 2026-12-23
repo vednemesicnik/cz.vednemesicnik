@@ -214,7 +214,7 @@ describe('the proofreaders’ digest', () => {
     await saveAddress()
     await handOver('Kavárna v knihovně: rok poté')
     isMailFailing = true
-    assert.deepEqual(await run('2026-12-14T06:00:00Z'), { kind: 'unconfirmed' })
+    assert.deepEqual(await run('2026-12-14T06:00:00Z'), { after: null, kind: 'unconfirmed' })
     let latest = await runs.latest(PROOFREADING_DIGEST_JOB)
     assert.equal(latest?.outcome, 'failed')
     assert.equal(latest?.error, 'timeout')
@@ -223,6 +223,25 @@ describe('the proofreaders’ digest', () => {
     assert.equal((await run('2026-12-15T06:00:00Z'))?.kind, 'sent')
     assert.equal(app.mail.length, 2)
     assert.equal(app.mail[0]?.idempotencyKey, app.mail[1]?.idempotencyKey)
+  })
+
+  it('retries under the same key though the run of the digest before it is deleted meanwhile', async () => {
+    await saveAddress()
+    await handOver('Kavárna v knihovně: rok poté')
+    await run('2026-11-14T06:00:00Z')
+    await handOver('Zahrada na střeše tělocvičny')
+    isMailFailing = true
+    let after = '2026-11-14T06:00:00Z'
+    assert.deepEqual(await run('2026-12-14T06:00:10Z'), { after, kind: 'unconfirmed' })
+    assert.equal((await runs.latestRuns(PROOFREADING_DIGEST_JOB, 10)).length, 1)
+
+    assert.deepEqual(await run('2026-12-14T06:05:00Z'), { after, kind: 'unconfirmed' })
+    isMailFailing = false
+    assert.equal((await run('2026-12-14T06:10:00Z'))?.kind, 'sent')
+    let keys = app.mail.map((message) => message.idempotencyKey)
+    assert.equal(keys.length, 4)
+    assert.equal(new Set(keys).size, 2)
+    assert.equal(new Set(keys.slice(1)).size, 1)
   })
 
   it('says a digest that broke midway was not confirmed, and reports why', async (testContext) => {
@@ -240,7 +259,10 @@ describe('the proofreaders’ digest', () => {
     })
     await runner.runScheduled(PROOFREADING_DIGEST_JOB)
     let latest = await runs.latest(PROOFREADING_DIGEST_JOB)
-    assert.deepEqual(readDigestRun(latest?.summary ?? null), { kind: 'unconfirmed' })
+    assert.deepEqual(readDigestRun(latest?.summary ?? null), {
+      after: null,
+      kind: 'unconfirmed',
+    })
     assert.equal(latest?.outcome, 'failed')
     assert.equal(latest?.error, 'disk I/O error')
     assert.equal(errors.length, 1)

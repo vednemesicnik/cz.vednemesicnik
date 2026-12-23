@@ -21,7 +21,10 @@ export type JobRunner<Key extends string = string> = {
    * happens past the schedule's `madeUpWithin`.
    */
   runDue(): Promise<void>
-  /** _Spustit teď_: starts the job once and records who asked. Nothing when it already runs. */
+  /**
+   * _Spustit teď_: starts the job once and records who asked. Nothing when it already runs, or when
+   * its scheduled run waits in the meter's quiet window and is about to.
+   */
   runNow(job: Key, by: StartedBy): Promise<void>
   /**
    * Runs the job once as its schedule would and waits for its end. `workAt` is the moment the job

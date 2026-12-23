@@ -93,12 +93,12 @@ export function createRunMeter({
 
   /** Reads until it is told to stop; `run` is the one whose own writes do not count. */
   function startReading(run?: symbol): () => Reading {
+    let delays = monitorEventLoopDelay({ resolution: RESOLUTION })
+    delays.enable()
     let writeWait = 0
     let stopObserving = observeWrites(database, (waited) => {
       if (run === undefined || ownRun.getStore() !== run) writeWait = Math.max(writeWait, waited)
     })
-    let delays = monitorEventLoopDelay({ resolution: RESOLUTION })
-    delays.enable()
     let delay = (nanoseconds: number) => rounded(Math.max(0, nanoseconds / 1e6 - RESOLUTION))
     return () => {
       delays.disable()

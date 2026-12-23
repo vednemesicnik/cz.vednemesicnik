@@ -22,8 +22,8 @@ export type JobsPageProps = {
 const pageStyle = css({ display: 'flex', flexDirection: 'column', gap: '20px' })
 
 /**
- * `/settings/jobs` (`14d`): the jobs that report to the app, each with its schedule, its tag and
- * its last run. Only what the jobs reported: the app does not see the triggers in Apps Script.
+ * `/settings/jobs` (`14d`): the jobs the app knows the runs of, each with its schedule, its tag and
+ * its last run. Of those in Apps Script only what they reported: the app does not see the triggers.
  */
 export function JobsPage(handle: Handle<JobsPageProps>) {
   return () => {

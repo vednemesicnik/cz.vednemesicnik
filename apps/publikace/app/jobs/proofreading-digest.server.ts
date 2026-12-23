@@ -25,9 +25,14 @@ export type ProofreadingDigestDependencies = {
   runs: JobRunStore
 }
 
-/* A run a day and a few by hand: a confirmed digest is found well within this many runs, and one
-   older than that is far past the time the Mailer remembers a key. */
+/* The runs are kept for 30 days: one a day, and a few by hand. */
 const RUNS_FOR_LAST_SENT = 100
+
+/** `lastSent` is `undefined` when the run broke before it was read, so before anything was sent. */
+function unconfirmed(lastSent: Temporal.Instant | null | undefined): DigestRun {
+  if (lastSent === undefined) return { kind: 'unconfirmed' }
+  return { after: lastSent?.toString() ?? null, kind: 'unconfirmed' }
+}
 
 /**
  * One run of the proofreaders' digest: builds it, sends it when there is something new and an
@@ -46,15 +51,27 @@ export function createProofreadingDigest({
 }: ProofreadingDigestDependencies): () => Promise<JobReport> {
   /**
    * When the last digest the Mailer confirmed was started: it changes with every confirmed send
-   * and stays across the retries of one that was not, which is what the idempotency key needs.
+   * and stays across the retries of one that was not, which is what the idempotency key needs. An
+   * unconfirmed run carries it on, since the run it was read from may be deleted before the retry.
    */
   async function lastSentAt(): Promise<Temporal.Instant | null> {
-    let latest = await runs.latestRuns(PROOFREADING_DIGEST_JOB, RUNS_FOR_LAST_SENT)
-    return latest.find((run) => readDigestRun(run.summary)?.kind === 'sent')?.startedAt ?? null
+    for (let { startedAt, summary } of await runs.latestRuns(
+      PROOFREADING_DIGEST_JOB,
+      RUNS_FOR_LAST_SENT,
+    )) {
+      let run = readDigestRun(summary)
+      if (run?.kind === 'sent') return startedAt
+      if (run?.kind === 'unconfirmed' && run.after !== undefined) {
+        return run.after === null ? null : Temporal.Instant.from(run.after)
+      }
+    }
+    return null
   }
 
   /** Builds and sends the digest, and says how it went; nothing is recorded as told before. */
-  async function send(): Promise<{ error: string | null; run: DigestRun }> {
+  async function send(
+    lastSent: Temporal.Instant | null,
+  ): Promise<{ error: string | null; run: DigestRun }> {
     let digest = digestOf(await articles.listForDigest())
     if (digest === null) return { error: null, run: { kind: 'nothing' } }
     let address = await proofreaders.find()
@@ -65,13 +82,13 @@ export function createProofreadingDigest({
     let result = await mailer(
       digestEmail({
         digest,
-        lastSentAt: await lastSentAt(),
+        lastSentAt: lastSent,
         origin,
         to: address.email,
         today: now(),
       }),
     )
-    if (!result.ok) return { error: result.error, run: { kind: 'unconfirmed' } }
+    if (!result.ok) return { error: result.error, run: unconfirmed(lastSent) }
 
     await articles.markAnnounced(
       {
@@ -92,8 +109,10 @@ export function createProofreadingDigest({
   }
 
   return async () => {
+    let lastSent: Temporal.Instant | null | undefined
     try {
-      let { error, run } = await send()
+      lastSent = await lastSentAt()
+      let { error, run } = await send(lastSent)
       return { error, summary: writeDigestRun(run) }
     } catch (error) {
       /* The database did not answer midway: whatever went is unknown, as a send the Mailer did not
@@ -101,7 +120,7 @@ export function createProofreadingDigest({
       console.error('[jobs] the proofreading digest failed:', error)
       reportError(error, 'jobs')
       let message = error instanceof Error ? error.message : 'unknown error'
-      return { error: message, summary: writeDigestRun({ kind: 'unconfirmed' }) }
+      return { error: message, summary: writeDigestRun(unconfirmed(lastSent)) }
     }
   }
 }

@@ -83,8 +83,12 @@ export type DigestRun =
   | { cancelled: number; handedOver: number; kind: 'sent'; waiting: number }
   /** Nothing new to tell, with an address or without one: nothing was to go. */
   | { kind: 'nothing' }
-  /** The Mailer did not confirm the send, so nothing counts as told and the next run sends again. */
-  | { kind: 'unconfirmed' }
+  /**
+   * The Mailer did not confirm the send, so nothing counts as told and the next run sends again.
+   * `after` is when the last digest before it was sent, `null` for none: the next attempt takes it
+   * from here, so its idempotency key holds even once the run of that digest is deleted.
+   */
+  | { after?: string | null; kind: 'unconfirmed' }
   /** There was something to tell and nowhere to send it. */
   | { kind: 'no-address' }
 
@@ -98,12 +102,12 @@ export function readDigestRun(text: string | null): DigestRun | null {
     let value: unknown = JSON.parse(text)
     if (typeof value !== 'object' || value === null) return null
     let run = value as Record<string, unknown>
-    if (
-      run['kind'] === 'nothing' ||
-      run['kind'] === 'unconfirmed' ||
-      run['kind'] === 'no-address'
-    ) {
-      return { kind: run['kind'] }
+    if (run['kind'] === 'nothing' || run['kind'] === 'no-address') return { kind: run['kind'] }
+    if (run['kind'] === 'unconfirmed') {
+      let after = run['after']
+      return after === null || typeof after === 'string'
+        ? { after, kind: 'unconfirmed' }
+        : { kind: 'unconfirmed' }
     }
     if (run['kind'] !== 'sent') return null
     let count = (key: string) => (typeof run[key] === 'number' ? (run[key] as number) : 0)
