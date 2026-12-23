@@ -4,7 +4,7 @@ import { readRow, readTableRows } from '@vednemesicnik/server-kit/row-reader.ser
 import { sql } from 'remix/data-table'
 import { html, type SafeHtml } from 'remix/html-template'
 
-import { appOrigin, type Environment } from './auth/environment.server.ts'
+import { activityLinkSecret, appOrigin, type Environment } from './auth/environment.server.ts'
 import { createSessionCookie } from './auth/session.server.ts'
 import { createArticleStore } from './data/articles.server.ts'
 import { createJobRunStore } from './data/job-runs.server.ts'
@@ -41,6 +41,7 @@ import {
   type TestApp,
 } from './test-app.server.ts'
 import { seedApproval, seedClauseReply } from './seed-approval.server.ts'
+import { seedActivityLinks } from './seed-activity.server.ts'
 import { seedReturns } from './seed-returns.server.ts'
 import { seedMorePeople, seedRoster } from './seed-roster.server.ts'
 import { seedSuggestions } from './seed-suggestions.server.ts'
@@ -119,6 +120,8 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
   let isDriveDown = false
   let isMailFailing = false
   let isJobStartFailing = false
+  /* The links of the activity question asked last, each with what it shows. */
+  let activityLinks: Awaited<ReturnType<typeof seedActivityLinks>> = []
 
   /*
    * A job's `doPost` that took _Spustit teď_ runs the job from a one-off trigger: here, its run
@@ -417,6 +420,23 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
         </section>
 
         <section>
+          <h2>Activity question</h2>
+          <p>
+            ${button('/activity', 'Ask whether they are still in the newsroom')} — a round for each
+            person below, as the job will make it; pressing it again asks them anew.
+          </p>
+          <table>
+            ${activityLinks.map(
+              ({ path, shows }) =>
+                html`<tr>
+                  <td>${shows}</td>
+                  <td><a href="${path}">${path}</a></td>
+                </tr>`,
+            )}
+          </table>
+        </section>
+
+        <section>
           <h2>Link</h2>
           ${button('/link/renew', 'Renew the article link')}
         </section>
@@ -533,8 +553,8 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
             ${button('/proofreaders/set', `Set ${PROOFREADERS}`)}
           </p>
           <p>
-            ${button('/digest', 'Run the digest')} — one run of the job through the app's API, as
-            the morning trigger makes it; the digest lands under Mailer below, and
+            ${button('/digest', 'Run the digest')} — one run of the job, as the app makes it at
+            7:00; the digest lands under Mailer below, and
             <a href="${routes.settings.jobs.show.href({ job: 'proofreading-digest' })}"
               >its history</a
             >
@@ -784,6 +804,12 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
         if (path === '/doc/edit') app.drive.reviseDoc(fileId, now())
         else app.drive.touch(fileId, now())
         return backToControls()
+      case '/activity': {
+        let secret = activityLinkSecret(environment)
+        if (secret === null) return new Response('No secret', { status: 400 })
+        activityLinks = await seedActivityLinks(app, secret)
+        return backToControls()
+      }
       case '/roster/suggest':
         await seedSuggestions(app, issueId)
         await seedReturns(app, issueId)
@@ -946,8 +972,7 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
         return backToControls()
       }
       case '/digest': {
-        let answer = await job(routes.api.proofreadingDigest.run.href(), { intervalMinutes: 1440 })
-        if (answer.status !== 200) return new Response(`The API answered ${answer.status}`)
+        await app.jobRunner.runScheduled('proofreading-digest')
         return backToControls()
       }
       case '/proofreaders/clear':

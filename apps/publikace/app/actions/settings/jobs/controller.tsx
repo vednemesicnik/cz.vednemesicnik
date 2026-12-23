@@ -5,6 +5,7 @@ import type { SignedInUntilCookie } from '../../../auth/session.server.ts'
 import type { JobRunStore } from '../../../data/job-runs.server.ts'
 import { newKey } from '@vednemesicnik/server-kit/key.server.ts'
 import { RUN_LIMIT_MINUTES } from '@vednemesicnik/server-kit/jobs/job-run.ts'
+import type { JobRunner } from '@vednemesicnik/server-kit/jobs/job-runner.server.ts'
 import {
   readJobDetail,
   readJobRows,
@@ -18,7 +19,7 @@ import {
   TO_SETTINGS_LABEL,
 } from '../../../domain/handover.ts'
 import { PROOFREADING_DIGEST_JOB, readDigestRun } from '../../../domain/proofreading-digest.ts'
-import { jobByKey, JOBS } from '../../../domain/jobs.ts'
+import { appJobByKey, type AppJobKey, jobByKey, JOBS } from '../../../domain/jobs.ts'
 import { START_FAILED_TOAST } from '@vednemesicnik/ui/public/job-labels.ts'
 import { now } from '../../../domain/time.ts'
 import { requireEditor } from '../../../middleware/auth.server.ts'
@@ -31,9 +32,11 @@ import { JobPage } from './job-page.tsx'
 import { JobsPage } from './jobs-page.tsx'
 
 export type JobsDependencies = {
+  /** Runs the jobs the app keeps the time of itself. */
+  jobRunner: JobRunner<AppJobKey>
   proofreaders: ProofreadersStore
   runs: JobRunStore
-  /** _Spustit teď_ (`14d`, `14e`), for the jobs whose `doPost` the deployment knows. */
+  /** _Spustit teď_ (`14d`, `14e`) of the jobs in Apps Script whose `doPost` the deployment knows. */
   starter: JobStarter
 }
 
@@ -41,14 +44,19 @@ function notFound(): Response {
   return new Response('Not Found', { status: 404 })
 }
 
-/** _Úlohy na pozadí_ (`14d`, `14e`), read from the runs the jobs reported and nothing else. */
+/** _Úlohy na pozadí_ (`14d`, `14e`), read from the recorded runs of the jobs and nothing else. */
 export default function createJobsController(
   signedInUntil: SignedInUntilCookie,
   dependencies: JobsDependencies,
 ) {
-  /** Where _Spustit teď_ of that job posts, when the deployment knows its `doPost`. */
+  /** The app's own jobs always, one in Apps Script when the deployment knows its `doPost`. */
+  function canStart(job: string): boolean {
+    return appJobByKey(job) !== null || dependencies.starter.canStart(job)
+  }
+
+  /** Where _Spustit teď_ of that job posts, `null` for one that cannot be started. */
   function startHref(job: string): string | null {
-    return dependencies.starter.canStart(job) ? routes.settings.jobs.start.href({ job }) : null
+    return canStart(job) ? routes.settings.jobs.start.href({ job }) : null
   }
 
   return createController(routes.settings.jobs, {
@@ -120,14 +128,15 @@ export default function createJobsController(
       },
 
       /**
-       * _Spustit teď_ (`14d`, `14e`): records who asked, then has the job's `doPost` run it once.
-       * A start already waiting or a run under way sends nothing. When the script does not take
+       * _Spustit teď_ (`14d`, `14e`): records who asked, then runs the app's own job, or has the
+       * `doPost` of one in Apps Script run it, once. The answer does not wait for the run.
+       * A start already waiting or a run under way starts nothing. When the script does not take
        * it, the row stays as it was and a toast says to try again (`11c`); the row shows _Běží_
        * from the request on, until the run reports.
        */
       async start(context) {
         let job = jobByKey(context.params.job)
-        if (job === null || !dependencies.starter.canStart(job.key)) return notFound()
+        if (job === null || !canStart(job.key)) return notFound()
         let from = (context.get(FormData) as FormData).get('from')
         let back = redirect(
           from === START_FROM_JOB
@@ -140,10 +149,17 @@ export default function createJobsController(
         let { state } = await readJobState(dependencies.runs, job, today)
         if (state.kind === 'running') return back
         let person = context.auth.identity
+        let by = { email: person.email, name: person.displayName }
+        let own = appJobByKey(job.key)
+        if (own !== null) {
+          await dependencies.jobRunner.runNow(own.key, by)
+          return back
+        }
+
         let startKey = newKey()
         let isRequested = await dependencies.runs.requestStart({
           at: today,
-          by: { email: person.email, name: person.displayName },
+          by,
           job: job.key,
           pendingSince: today.subtract({ minutes: RUN_LIMIT_MINUTES }),
           startKey,

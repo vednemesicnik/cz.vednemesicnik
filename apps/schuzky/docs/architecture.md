@@ -883,7 +883,8 @@ A job is one entry of `JOBS`
 (`app/jobs/jobs.ts`: its key, its Prague time, its words) and one function in
 `app/jobs/job-work.server.ts`.
 
-**When a job runs.** The app looks at the clock every minute (`app/jobs/job-runner.server.ts`) and
+**When a job runs.** The app looks at the clock every minute (the server kit's
+`jobs/job-runner.server.ts`) and
 starts each job whose last time is later than its last scheduled run.
 
 - **A time missed while the app was down is made up for at the next start**, once, however many were

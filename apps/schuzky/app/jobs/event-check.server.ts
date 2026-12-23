@@ -1,10 +1,10 @@
+import type { JobReport } from '@vednemesicnik/server-kit/jobs/scheduled-job.ts'
 import type { ReportError } from '@vednemesicnik/server-kit/report.ts'
 
 import type { DateConfirmation } from '../calendar/confirm-date.server.ts'
 import type { CalendarEventStore } from '../data/calendar-events.server.ts'
 import type { MeetingStore } from '../data/meetings.server.ts'
 import { countUnmanaged } from './each-meeting.server.ts'
-import type { JobReport } from './job-work.server.ts'
 
 /**
  * _Kontrola událostí_: what a visit to a meeting does, done every night for the meetings nobody

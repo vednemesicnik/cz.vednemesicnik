@@ -27,7 +27,7 @@ describe('what Úlohy na pozadí says of the reminders', () => {
   let job = jobByKey('reminders')!
   let next = 'Další běh je naplánovaný na zítřek v 8:00.'
   let generic = `${job.failedCallout} ${next}`
-  let calloutOf = (run: JobRunRecord) => plain(job.failedCalloutOf?.(run, generic, true)?.text)
+  let calloutOf = (run: JobRunRecord) => plain(job.failedCalloutOf?.(run, generic)?.text)
 
   it('counts the e-mails nobody confirmed and says until when a run by hand helps', () => {
     let one = failed({ skippedMeetings: 0, unconfirmed: 1 })

@@ -1,6 +1,7 @@
 # 0143. Schůzky runs its jobs by the clock in its process and makes up for a missed time
 
 - Date: 2026-12-14
+- Later: 0192
 - Issues: #1301
 
 ## Context

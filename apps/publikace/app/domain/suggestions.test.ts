@@ -35,6 +35,7 @@ function person(name: string, emails: string[], isInNewsroom = true): RosterPers
   return {
     changedAt: Temporal.Instant.from('2026-11-01T09:00:00Z'),
     changedBy: null,
+    cameOn: null,
     emails,
     id: name,
     isInNewsroom,

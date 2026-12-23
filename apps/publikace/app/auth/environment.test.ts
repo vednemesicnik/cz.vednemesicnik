@@ -1,7 +1,12 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { describe, it } from 'remix/test'
 
-import { isProduction, jobStartEndpoints, scriptTokenAudiences } from './environment.server.ts'
+import {
+  activityLinkSecret,
+  isProduction,
+  jobStartEndpoints,
+  scriptTokenAudiences,
+} from './environment.server.ts'
 
 describe('isProduction', () => {
   it('is production unless NODE_ENV names development or test', () => {
@@ -24,6 +29,24 @@ describe('isProduction', () => {
   })
 })
 
+describe('activityLinkSecret', () => {
+  it('may be missing in production and has a value of its own outside it', () => {
+    assert.equal(activityLinkSecret({ NODE_ENV: 'production' }), null)
+    assert.ok((activityLinkSecret({ NODE_ENV: 'test' })?.length ?? 0) >= 32)
+    let secret = 'the-activity-secret-of-the-test-0000'
+    assert.equal(
+      activityLinkSecret({ ACTIVITY_LINK_SECRET: secret, NODE_ENV: 'production' }),
+      secret,
+    )
+  })
+
+  it('refuses a secret shorter than 32 characters', () => {
+    assert.throws(() =>
+      activityLinkSecret({ ACTIVITY_LINK_SECRET: 'short', NODE_ENV: 'production' }),
+    )
+  })
+})
+
 describe('jobStartEndpoints', () => {
   it('knows only the jobs with both variables, in production too', () => {
     assert.deepEqual(
@@ -31,8 +54,8 @@ describe('jobStartEndpoints', () => {
         GAS_ARTWORK_REPLIES_SECRET: 's-1',
         GAS_ARTWORK_REPLIES_URL: 'https://script.test/replies/exec',
         GAS_PRINT_HANDOFF_URL: 'https://script.test/print/exec',
-        GAS_PROOFREADING_DIGEST_SECRET: '',
-        GAS_PROOFREADING_DIGEST_URL: 'https://script.test/digest/exec',
+        GAS_ARTICLE_COMMENTS_SECRET: '',
+        GAS_ARTICLE_COMMENTS_URL: 'https://script.test/comments/exec',
         NODE_ENV: 'production',
       }),
       { 'artwork-replies': { secret: 's-1', url: 'https://script.test/replies/exec' } },

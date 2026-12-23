@@ -11,6 +11,7 @@ import {
   eraseDeletedRows,
   databasePath,
   migrateDatabase,
+  observeWrites,
   oneAtATime,
   openDatabase,
 } from './database.server.ts'
@@ -235,6 +236,33 @@ describe('oneAtATime', () => {
       assert.deepEqual(await bodies(other.database), ['other', 'other'])
       release()
       await holding
+    } finally {
+      await one.close()
+      await other.close()
+    }
+  })
+})
+
+describe('observeWrites', () => {
+  it('tells how long each write of that database waited, until it is stopped', async () => {
+    let one = await notesDatabase()
+    let other = await notesDatabase()
+    let waits: number[] = []
+    let hold = () => new Promise((resolve) => setTimeout(resolve, 50))
+
+    try {
+      let stop = observeWrites(one.database, (waited) => waits.push(waited))
+      await Promise.all([
+        oneAtATime(one.database, hold),
+        oneAtATime(one.database, () => writeTwo(one.database, 'waited')),
+        oneAtATime(other.database, () => writeTwo(other.database, 'elsewhere')),
+      ])
+      assert.equal(waits.length, 2)
+      assert.ok((waits[1] ?? 0) >= 49, `the second write waited ${waits[1]} ms`)
+      assert.ok((waits[0] ?? 0) < (waits[1] ?? 0))
+      stop()
+      await oneAtATime(one.database, () => writeTwo(one.database, 'unseen'))
+      assert.equal(waits.length, 2)
     } finally {
       await one.close()
       await other.close()

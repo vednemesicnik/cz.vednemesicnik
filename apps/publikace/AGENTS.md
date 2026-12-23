@@ -64,8 +64,8 @@ proposes whoever sent an article or artworks and is not on it (#1590), or is out
 and sent something after they left (#1680), and which takes the enrolments accepted in Žádosti
 through `/api/v1/zadosti/enrolment/…` (#1686).
 The app runs on `publikace.vednemesicnik.cz`, and the background jobs still read the sheets,
-except the artwork reply check, the article approvals, the print folder, the comment digest and the proofreaders' digest, which go
-through the app's API and whose runs
+except the artwork reply check, the article approvals, the print folder and the comment digest, which go
+through the app's API, and the proofreaders' digest, which the app runs itself (#1596). Their runs
 `/settings/jobs` shows, with a banner over every screen once two in a row failed (once, for the
 digest). What the app does on Drive and through the Mailer
 is tried against the real services by hand, as
@@ -190,16 +190,17 @@ repository's; Publikace's versions are its tags `publikace-vX.Y.Z`. See
   digest goes to is who may act on it, so there is no second list. They see only `/proofreading`,
   across every open issue, and every screen of the editors-in-chief refuses them with 403
   (`10d`); a person may be both. Everybody else arrives through a shared link that can do one thing in one issue
-  (`/l/{key}/article`, `/l/{key}/artworks`) and can be revoked. The manual at `/manual` is the one
-  page anybody reads without either: static, with no session and no data.
-- **The background jobs stay in Apps Script and talk to the app.** The comment digest
+  (`/l/{key}/article`, `/l/{key}/artworks`) and can be revoked, or through a signed one that gives one
+  answer for one person to the activity question (`/l/{token}/activity`, still behind the release gate) and
+  expires. The manual at `/manual` is the one page anybody reads without either: static, with no session
+  and no data.
+- **The background jobs in Apps Script talk to the app.** The comment digest
   (`SCRIPT__Publication__Article_Comments`, which reads the Docs' comments and suggestions and mails
   the authors), the print folder (`SCRIPT__Publication__Print_Handoff`, which copies what is approved into
   `_Podklady_pro_tisk` and keeps no state of its own), the artwork reply check
-  (`SCRIPT__Publication__Artwork_Replies`, the first of them), the article approvals
+  (`SCRIPT__Publication__Artwork_Replies`, the first of them) and the article approvals
   (`SCRIPT__Publication__Article_Approvals`, which sends the final versions and reads the replies)
-  and the proofreaders' morning digest
-  (`SCRIPT__Publication__Proofreading_Digest`, which only calls the app) run as `publikace.app@`
+  run as `publikace.app@`
   on their triggers and read and write through the app's API instead of the sheets. They report
   every run to the app with the interval of their trigger, and the app shows the last one and can
   start one once through the script's `doPost` (_Spustit teď_), signed with that project's secret;
@@ -211,6 +212,11 @@ repository's; Publikace's versions are its tags `publikace-vX.Y.Z`. See
   the old issues' clauses, `Artwork_Upload` keeps reading their artworks' replies,
   `Designer_Handoff` keeps filling the print folders, and `Comment_Digest` keeps telling the
   authors of the issues on the Registr's _Vydání_ of new comments.
+- **The proofreaders' morning digest runs in the app's process**, at 7:00 by the server kit's job
+  runner (log 0192). A job of the app's own is an entry of `APP_JOBS` in `app/domain/jobs.ts` and its
+  work in `app/jobs/`, composed in `app/jobs/app-job-runner.server.ts`. It has to bear being cut off
+  halfway and made up for later, waits for nothing on the network inside a transaction, and in
+  production every run of it is measured.
 - **The Doc carries only the text; the app carries every state.** Nothing goes into an article
   Doc: no menu, no link, no add-on. A bound script in a template is copied into every Doc and asks
   each person to authorize it in each one, so the steps on an article (the handover, taking and
@@ -394,7 +400,7 @@ and the Mailer client
 (`mail/`: `createMailer`, its endpoint, the daily cap's variable, the e-mail's document with
 the logo and `houseEnding`, every e-mail's ending), the account an app works as (`app-account/`: its
 store, the encryption of its token, the trip to Google that connects it, its access token), the
-background jobs' records, states and words (`jobs/`) and the times a screen writes (`prague-time.ts`) are there
+background jobs' runner, records, states and words (`jobs/`) and the times a screen writes (`prague-time.ts`) are there
 ([packages/server-kit/AGENTS.md](../../packages/server-kit/AGENTS.md)); `app/assets.ts`,
 `app/data/database.server.ts`, `app/data/session-storage.server.ts`, `app/auth/session.server.ts`,
 `app/auth/environment.server.ts`, `app/data/drive-account.server.ts`,
@@ -488,8 +494,9 @@ deleting the old trigger under `publikace@` the same day; two live copies send e
 sets no cookie (`02a`) and a background job sends none to `/api/…`, so `skipWithoutSession()` in
 `app/router.ts` takes those middlewares out for both, and the session-backed CSRF token with them.
 What protects a link's form is the key in the address, the form's one-time key and the limit of
-thirty articles an hour. What protects the API is the job's Google identity token and the job
-account it names. A page under `/l/` or `/api/` that needs a session is a sign that it belongs
+thirty articles an hour. The answer to the activity question has none of the last two: its token is
+signed, and the round's state decides what it may still change. What protects the API is the job's
+Google identity token and the job account it names. A page under `/l/` or `/api/` that needs a session is a sign that it belongs
 behind `requireEditor()` or `requireProofreading()` instead.
 
 **The app starts in `createPublikace(environment)`, and nothing under `app/` reads `process.env`.**

@@ -25,8 +25,8 @@ Provází jedno vydání od založení po podklady pro tisk:
   stejně jako šéfredakce a vidí jen stránku **Korektura** přes všechna otevřená vydání: vezmou si
   korekturu článku, mohou ji zrušit a hotovou korekturu zakončí označením finální verze. Ostatní
   obrazovky aplikace je odmítnou. Od aplikace
-  dostávají jediný e-mail, **ranní přehled**: jednou denně mezi 7:00
-  a 8:00, a jen v den, kdy přibylo nové předání nebo šéfredakce zrušila předání, o kterém už
+  dostávají kvůli korektuře jediný e-mail, **ranní přehled**: jednou denně,
+  obvykle krátce po 7:00, a jen v den, kdy přibylo nové předání nebo šéfredakce zrušila předání, o kterém už
   korektoři z přehledu věděli. Přehled pak nese i články, které stále čekají na korekturu.
   Adresu korektorů nastavuje a mění jen správce v Nastavení › Korektura. Ta adresa určuje i to,
   kdo se jako korektor přihlásí. Dokud chybí, předání se zapíše, jen přehled neodejde a žádný
@@ -63,6 +63,20 @@ je člověk v redakci a jestli v ní je, nebo už ne. Kdo skončí, zůstane v s
 redakci_ a při návratu se jen vrátí. Soupiska nikomu nedává přístup do aplikace a nic neposílá.
 Na žádost o výmaz z ní správce člověka odebere.
 
+**Dotaz, jestli člověk s Vedneměsíčníkem pokračuje,** chodí dvakrát ročně, v březnu a v září, jen tomu, kdo
+v poslední době neposlal článek ani díla, není nový a na minulý dotaz neodpověděl. Kdo jen koriguje, sází
+nebo vede časopis, ho tak dostane jednou za rok, i když pracuje pořád: dotaz proto nesmí znít jako výtka.
+Na odpověď má v aplikaci stránku. Otevře ji odkaz
+z e-mailu, bez přihlášení, a každý odkaz nese jednu odpověď: _Chci pokračovat_, _Odcházím_, nebo v oznámení o vyřazení
+_Chci se vrátit_. Tlačítko odchodu se jmenuje _Potvrdit odchod_. Stránka zdraví, říká, proč se ptáme, a děkuje za
+odpověď; stejný tón mají mít i e-maily.
+Samotné otevření odkazu nic nezapíše, platí až tlačítko na stránce. Kdo odejde, je mimo redakci, ale
+zůstane v soupisce i s adresami. Kdo neodpoví, toho Publikace vyřadí a pošle mu odkaz, kterým se do
+30 dní vrátí sám. Stránka zatím není zapnutá a e-maily zatím neodcházejí. **Tázanému neříkáme, že je
+nebo není „v redakci“:** korektorka, grafik nebo ilustrátorka se tak vidět nemusí. _V redakci_ a _mimo
+redakci_ jsou stavy, které vidí šéfredakce; tázanému říkáme, že je, nebo není součástí **týmu
+Vedneměsíčníku**, kam patří i lidé bez role.
+
 Podle soupisky ukazuje **stránka redakce na webu** (`/editorial-board`) jména lidí v redakci, pod
 každou jejich rolí a nic víc: žádnou adresu ani datum. Kdo roli nemá, na webu není. Změna se tam
 projeví do hodiny.
@@ -98,7 +112,7 @@ nenavrhne, obrazová díla ano. Návrh nikomu nic neposílá a dotyčný o něm 
 | **souhlas**                     | Odpověď „Souhlasím“ na e-mail. Nikdy „schválení“ pro to, co dělá autor.                                                                                                                                                                 |
 | **redakční doložka**            | Text v e-mailu s finální verzí, se kterým autor souhlasí. Viz níže.                                                                                                                                                                     |
 | **podklady pro tisk**           | Složka pro grafika se schválenými texty a díly. Viz níže.                                                                                                                                                                               |
-| **odkaz**                       | Adresa, která umí jednu věc: založit článek, nebo nahrát díla.                                                                                                                                                                          |
+| **odkaz**                       | Adresa, která umí jednu věc: založit článek, nahrát díla, nebo odpovědět na dotaz, jestli člověk s Vedneměsíčníkem pokračuje.                                                                                                           |
 | **šéfredakce**                  | Lidé s přístupem do aplikace. Ne „administrátor“, ne „admin“.                                                                                                                                                                           |
 | **správce**                     | Šéfredaktor, který smí měnit přístup. Ne „admin“.                                                                                                                                                                                       |
 | **přístup**                     | Kdo se smí přihlásit: jmenované účty a skupiny Google. Ne „oprávnění“.                                                                                                                                                                  |
@@ -187,8 +201,10 @@ výslovně mluví o tabulce. Výjimka: _Dopsáno_ se v Evidenci jmenuje stejně.
 - **Aplikace nezná rod.** O člověku ví jen adresu a po přihlášení jméno z Googlu. Věta o něm nesmí
   rod ani pád jména odhadovat: _poslední přihlášení včera_, _účet přidán 10. 11. 2026_, ne
   _přihlásila se_, ne _Odebrat Jakuba?_
-- **Čas dalšího běhu úlohy aplikace jen odhaduje.** Úlohy na pozadí spouští Google v intervalu,
-  ale minutu si volí sám, takže věta smí slíbit jen přibližný čas. U úlohy, která se neozývá,
+- **Čas dalšího běhu úlohy aplikace většinou jen odhaduje.** Úlohy na pozadí spouští Google
+  v intervalu, ale minutu si volí sám, takže věta smí slíbit jen přibližný čas. Výjimka je ranní
+  přehled: ten spouští sama aplikace v 7:00. Když v tu chvíli neběží, pošle ho po startu, nejpozději
+  do 12:00, jinak až další ráno. U úlohy, která se neozývá,
   aplikace žádný další běh neslibuje: ví jen, že hlášení nepřichází, ne jestli úloha běží.
 - Kratší vyhrává, ale nikdy za cenu tvrzení, které není pravda.
 

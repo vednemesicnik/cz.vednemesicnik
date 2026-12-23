@@ -81,6 +81,19 @@ export type SourceAnswersRow = TableRow<typeof sourceAnswers>
     )
   })
 
+  it('breaks an optional list at its calls while the list fits a line', async () => {
+    let written = await moduleOf(
+      `CREATE TABLE rounds (id TEXT PRIMARY KEY NOT NULL, outcome TEXT CHECK (outcome IN ('confirmed', 'active', 'left', 'dropped', 'returned'))) STRICT;`,
+    )
+
+    assert.ok(
+      written.includes(`    outcome: column
+      .enum(['confirmed', 'active', 'left', 'dropped', 'returned'] as const)
+      .nullable(),
+`),
+    )
+  })
+
   it('refuses a table without a primary key, which data-table cannot describe', async () => {
     await assert.rejects(
       moduleOf('CREATE TABLE marks (note TEXT) STRICT;'),

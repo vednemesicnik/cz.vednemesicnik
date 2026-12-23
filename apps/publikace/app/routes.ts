@@ -148,6 +148,14 @@ export const routes = route({
       upload: post('/l/:key/artworks/files'),
       remove: post('/l/:key/artworks/files/:id/remove'),
     },
+
+    /* The answer to the activity question whether somebody is still in the newsroom (#1591), behind
+       the links in its e-mails. The key is signed (`activity-link.server.ts`) and says which of the
+       answers it gives. `GET` only shows it, `POST` to the same address writes it. */
+    activity: {
+      show: get('/l/:key/activity'),
+      answer: post('/l/:key/activity'),
+    },
   },
 
   /* What the background jobs in Apps Script call, with a Google identity token and no cookie, and
@@ -160,11 +168,6 @@ export const routes = route({
     artworkReplies: {
       claim: post('/api/v1/artwork-replies/claim'),
       report: post('/api/v1/artwork-replies/report'),
-    },
-    /* The proofreaders' morning digest, a job under `publikace.app@` with a daily trigger (cz.vednemesicnik.publikace#14):
-       one call, and the app builds, sends and records the digest. */
-    proofreadingDigest: {
-      run: post('/api/v1/proofreading-digest/run'),
     },
     /* `SCRIPT__Publication__Article_Approvals` for the issues made in the app (cz.vednemesicnik.publikace#88, cz.vednemesicnik.publikace#89): it
        claims the clauses of final versions to send and those whose reply to read, mails each

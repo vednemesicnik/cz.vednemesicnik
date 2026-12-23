@@ -311,9 +311,9 @@ answers 503 on its hosts, and the web keeps serving.
 and `PUBLIKACE_SCRIPT_TOKEN_AUDIENCE`, the `aud` of every job that calls the API,
 comma-separated. `PUBLIKACE_REGISTRY_SPREADSHEET_ID` is optional: without it only each issue's
 Evidence is written. `PUBLIKACE_PUBLIC_MAIL_PER_DAY` keeps its default of 300 unless set.
-_Spustit teď_ (#1083) takes one optional pair per job, `PUBLIKACE_GAS_<JOB>_URL` and
+_Spustit teď_ (#1083) takes one optional pair per job in Apps Script, `PUBLIKACE_GAS_<JOB>_URL` and
 `PUBLIKACE_GAS_<JOB>_SECRET`, with `<JOB>` one of `ARTICLE_APPROVALS`, `ARTICLE_COMMENTS`,
-`ARTWORK_REPLIES`, `PRINT_HANDOFF` and `PROOFREADING_DIGEST`: the job's `doPost` web app and the
+`ARTWORK_REPLIES` and `PRINT_HANDOFF`: the job's `doPost` web app and the
 `OWN_SECRET` in its Script Properties. A job without its pair has no button.
 
 ### Going live
@@ -358,9 +358,9 @@ After the deploy, whose second smoke test asks `/sign-in` on Publikace's certifi
 Fly origin (`--connect-to`, so it never meets Cloudflare):
 
 1. Sign in, connect `publikace.app@` in Nastavení, and fill Přístup and Korektura.
-2. Run `setupTriggers` as `publikace.app@` in the five jobs that talk to the app:
-   `SCRIPT__Publication__Artwork_Replies`, `…__Article_Approvals`, `…__Print_Handoff`,
-   `…__Proofreading_Digest` and `…__Article_Comments`. The old scripts under `publikace@`
+2. Run `setupTriggers` as `publikace.app@` in the four jobs that talk to the app:
+   `SCRIPT__Publication__Artwork_Replies`, `…__Article_Approvals`, `…__Print_Handoff`
+   and `…__Article_Comments`. The old scripts under `publikace@`
    (`Approval_Send`, `Artwork_Upload`, `Designer_Handoff`, `Comment_Digest`) keep their triggers
    for the issues made before the app, until none of them is open. A `publikace@` trigger is
    deleted the same day only when that same script moves to `publikace.app@`.

@@ -1,0 +1,47 @@
+import {
+  createJobRunner,
+  type JobRunner,
+} from '@vednemesicnik/server-kit/jobs/job-runner.server.ts'
+import { createRunMeter } from '@vednemesicnik/server-kit/jobs/run-meter.server.ts'
+import { ignoreErrors } from '@vednemesicnik/server-kit/report.ts'
+import type { Database } from 'remix/data-table'
+
+import { type Environment, isProduction } from '../auth/environment.server.ts'
+import { createJobRunStore } from '../data/job-runs.server.ts'
+import { createProofreadersStore } from '../data/proofreaders.server.ts'
+import { APP_JOBS, type AppJobKey } from '../domain/jobs.ts'
+import type { ArticleSetup } from '../drive/article-setup.server.ts'
+import { createProofreadingDigest } from './proofreading-digest.server.ts'
+
+/**
+ * The runner of the jobs the app keeps the time of itself (`APP_JOBS`), on the articles and the
+ * Mailer of the app's setup. `createPublikace` looks at the clock with it and stops it.
+ *
+ * Only production measures the runs: elsewhere a fake answers instead of Google at once, so the
+ * figures would say nothing, and every run would wait for the meter's quiet window.
+ */
+export function createAppJobRunner(
+  { articles, mailer, now, origin, reportError = ignoreErrors }: ArticleSetup,
+  { database, environment }: { database: Database; environment: Environment },
+): JobRunner<AppJobKey> {
+  let runs = createJobRunStore(database)
+  let proofreaders = createProofreadersStore(database)
+  return createJobRunner({
+    jobs: APP_JOBS,
+    meter: isProduction(environment) ? createRunMeter({ database, reportError, runs }) : undefined,
+    now,
+    reportError,
+    runs,
+    work: {
+      'proofreading-digest': createProofreadingDigest({
+        articles,
+        mailer,
+        now,
+        origin,
+        proofreaders,
+        reportError,
+        runs,
+      }),
+    },
+  })
+}

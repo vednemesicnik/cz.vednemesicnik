@@ -14,7 +14,6 @@ function dailyClock({ hour, minute }: { hour: number; minute: number }): string 
 export function scheduleText(intervalMinutes: number, schedule?: JobSchedule): string {
   if (schedule !== undefined) {
     if (isHourly(schedule)) return `každé ${schedule.everyHours} h od ${schedule.fromHour}:00`
-    if (!isExact(schedule)) return `denně ${schedule.fromHour}:00–${schedule.toHour}:00`
     let { hour, minute } = schedule
     return hour === undefined ? 'každou hodinu' : `denně ${dailyClock({ hour, minute })}`
   }

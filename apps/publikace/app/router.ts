@@ -22,9 +22,9 @@ import createArticleCommentsController from './actions/api/article-comments/cont
 import createPrintHandoffController from './actions/api/print-handoff/controller.ts'
 import createArtworkRepliesController from './actions/api/artwork-replies/controller.ts'
 import createPortalWaitingController from './actions/api/portal/controller.ts'
-import createProofreadingDigestController from './actions/api/proofreading-digest/controller.ts'
 import createWebController from './actions/api/web/controller.ts'
 import createZadostiController from './actions/api/zadosti/controller.ts'
+import createActivityController from './actions/links/activity/controller.ts'
 import createArtworksController from './actions/links/artworks/controller.tsx'
 import createLinksController from './actions/links/controller.tsx'
 import createReviewController from './actions/review/controller.tsx'
@@ -36,6 +36,7 @@ import { type AccessRechecks, createAccessRechecks } from './auth/access-recheck
 import { createEditorStanding } from './auth/editor-standing.server.ts'
 import { createProofreaderStanding } from './auth/proofreader-standing.server.ts'
 import {
+  activityLinkSecret,
   appOrigin,
   articleTemplateDocumentId,
   authorizedDomain,
@@ -45,6 +46,7 @@ import {
   googleCredentials,
   type GoogleCredentials,
   issuesFolderId,
+  isUnreleased,
   jobStartEndpoints,
   mailSendEndpoint,
   portalCallers,
@@ -55,6 +57,7 @@ import {
   webCallers,
   zadostiCallers,
 } from './auth/environment.server.ts'
+import type { JobRunner } from '@vednemesicnik/server-kit/jobs/job-runner.server.ts'
 import { firstSegments, outsideSegments } from '@vednemesicnik/server-kit/middleware/path-scope.ts'
 import type { GroupAnswers } from '@vednemesicnik/server-kit/sign-in/group-answers.server.ts'
 import type { MembershipCheck } from '@vednemesicnik/server-kit/sign-in/group-membership.server.ts'
@@ -69,6 +72,7 @@ import {
   createSignedInUntilCookie,
 } from './auth/session.server.ts'
 import { createAccessDirectory } from './data/access.server.ts'
+import { createActivityRoundStore } from './data/activity-rounds.server.ts'
 import { createAnswerStore } from './data/answers.server.ts'
 import { createArticleStore } from './data/articles.server.ts'
 import { createGroupStore } from './data/artwork-groups.server.ts'
@@ -88,6 +92,7 @@ import { createRecordStore } from './data/record.server.ts'
 import { createPublicMailLog } from './data/public-mail.server.ts'
 import { createSqliteSessionStorage } from './data/session-storage.server.ts'
 import { DEFAULT_PUBLIC_MAIL_PER_DAY } from './domain/artwork.ts'
+import type { AppJobKey } from './domain/jobs.ts'
 import { now } from './domain/time.ts'
 import { createDriveToken, type DriveToken } from './drive/access-token.server.ts'
 import { createArticleFiles } from './drive/article-files.server.ts'
@@ -98,9 +103,9 @@ import { createDriveTrust, type DriveTrust } from './drive/drive-trust.server.ts
 import { createDriveFolders, type DriveFolders } from './drive/folders.server.ts'
 import type { IssueFixSetup } from './drive/issue-setup.server.ts'
 import { createIssueFiles } from './drive/issue-files.server.ts'
-import { createLock } from './drive/one-at-a-time.server.ts'
 import type { RecordQueue } from './drive/record-queue.server.ts'
 import { createRecordSheets } from './drive/sheets.server.ts'
+import { createAppJobRunner } from './jobs/app-job-runner.server.ts'
 import { createJobStarter, type JobStarter } from './jobs/job-starter.server.ts'
 import {
   createMailer,
@@ -224,7 +229,15 @@ export type AppDependencies = {
   jobAccount?: string
   /** Checks a call from a background job. Defaults to Google's keys on `fetch`. */
   verifyJobToken?: IdentityTokenVerifier
-  /** _Spustit teď_. Defaults to the `doPost` of each job in `GAS_<JOB>_URL`/`_SECRET`. */
+  /**
+   * Runs the app's own jobs, one for the process: `createPublikace` and the suite hand in the one
+   * they stop before the database closes. Defaults to one of its own.
+   */
+  jobRunner?: JobRunner<AppJobKey>
+  /**
+   * _Spustit teď_ of a job in Apps Script. Defaults to the `doPost` of each in
+   * `GAS_<JOB>_URL`/`_SECRET`.
+   */
   jobStarter?: JobStarter
 }
 
@@ -524,6 +537,18 @@ export function createAppRouter(dependencies: AppDependencies) {
   router.map(routes.links, createLinksController())
   router.map(routes.links.artworks, createArtworksController())
   router.map(
+    routes.links.activity,
+    createActivityController({
+      domain: dependencies.domain ?? authorizedDomain(dependencies.environment),
+      now,
+      origin: articleSetup.origin,
+      rounds: createActivityRoundStore(dependencies.database),
+      secret: isUnreleased(dependencies.environment)
+        ? activityLinkSecret(dependencies.environment)
+        : null,
+    }),
+  )
+  router.map(
     routes.api.artworkReplies,
     createArtworkRepliesController({
       artworks: artworksSetup.artworks,
@@ -582,27 +607,6 @@ export function createAppRouter(dependencies: AppDependencies) {
         dependencies.jobAccount ?? scriptJobAccount(dependencies.environment)
       ).toLowerCase(),
       now,
-      runs: jobRuns,
-      verifyIdentityToken:
-        dependencies.verifyJobToken ??
-        createIdentityTokenVerifier({
-          audiences: scriptTokenAudiences(dependencies.environment),
-          fetch,
-        }),
-    }),
-  )
-  router.map(
-    routes.api.proofreadingDigest,
-    createProofreadingDigestController({
-      articles: articleSetup.articles,
-      jobAccount: (
-        dependencies.jobAccount ?? scriptJobAccount(dependencies.environment)
-      ).toLowerCase(),
-      lock: createLock(),
-      mailer: articleSetup.mailer,
-      now,
-      origin: articleSetup.origin,
-      proofreaders,
       runs: jobRuns,
       verifyIdentityToken:
         dependencies.verifyJobToken ??
@@ -688,6 +692,7 @@ export function createAppRouter(dependencies: AppDependencies) {
   router.map(
     routes.settings.jobs,
     createJobsController(signedInUntil, {
+      jobRunner: dependencies.jobRunner ?? createAppJobRunner(articleSetup, dependencies),
       proofreaders,
       runs: jobRuns,
       starter:

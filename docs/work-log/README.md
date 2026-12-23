@@ -104,7 +104,7 @@ Code comments cite an entry by its number (`log 0022`).
 | [0069](0069-a-design-question-goes-to-an-agent-as-a-brief-of-what-the-product-needs.md) | A design question goes to an agent, as a brief of what the product needs | 2026-11-04 |  |
 | [0070](0070-scheduled-jobs-stamp-each-job-when-it-finishes-and-resume-on-the-next-night.md) | Scheduled jobs stamp each job when it finishes and resume on the next night | 2026-11-04 | [0188](0188-enrolments-leave-the-web-and-the-sheet-for-zadosti.md) |
 | [0071](0071-under-the-publication-account-only-the-mailer-sends-and-only-one-script-reads.md) | Under the publication account, only the Mailer sends and only one script reads | 2026-11-05 |  |
-| [0072](0072-re-confirmation-links-are-signed-by-the-script-and-the-ladder-keeps-its-rungs-in-script-properties.md) | Re-confirmation links are signed by the script and the ladder keeps its rungs in Script Properties | 2026-11-06 |  |
+| [0072](0072-re-confirmation-links-are-signed-by-the-script-and-the-ladder-keeps-its-rungs-in-script-properties.md) | Re-confirmation links are signed by the script and the ladder keeps its rungs in Script Properties | 2026-11-06 | [0191](0191-the-activity-question-is-answered-in-publikace-and-its-links-carry-a-rounds-id.md) |
 | [0073](0073-the-membership-address-is-confirmed-by-a-code-made-again-from-the-cookie.md) | The membership address is confirmed by a code made again from the cookie | 2026-11-06 |  |
 | [0074](0074-feeds-are-public-and-a-podcast-feed-is-found-by-its-id.md) | Feeds are public, and a podcast's feed is found by its id | 2026-11-08 |  |
 | [0075](0075-webmcp-waits-for-an-agent-that-calls-it.md) | WebMCP waits for an agent that calls it, on the website and in the administration | 2026-11-09 |  |
@@ -126,7 +126,7 @@ Code comments cite an entry by its number (`log 0022`).
 | [0092](0092-the-host-serves-publikace-from-its-prefixed-variables-and-only-its-start-fails-alone.md) | The host serves Publikace from its prefixed variables, and only its start fails alone | 2026-11-27 | [0109](0109-the-host-starts-every-remix-app-through-one-start-environment-and-reporter.md), [0158](0158-the-host-ends-its-event-streams-when-it-stops-and-cuts-what-is-left-at-four-seconds.md) |
 | [0093](0093-the-host-reports-publikaces-errors-to-the-webs-sentry-and-only-those-no-retry-mends.md) | The host reports Publikace's errors to the web's Sentry, and only those no retry mends | 2026-11-27 |  |
 | [0094](0094-publikace-is-production-unless-node-env-names-development-or-test.md) | Publikace is production unless NODE_ENV names development or test | 2026-11-27 |  |
-| [0095](0095-a-job-started-by-hand-is-a-request-its-claim-redeems-and-says-nothing-about-its-trigger.md) | A job started by hand is a request its claim redeems, and says nothing about its trigger | 2026-11-27 |  |
+| [0095](0095-a-job-started-by-hand-is-a-request-its-claim-redeems-and-says-nothing-about-its-trigger.md) | A job started by hand is a request its claim redeems, and says nothing about its trigger | 2026-11-27 | [0192](0192-publikaces-digest-runs-in-the-app-and-every-run-of-such-a-job-is-measured.md) |
 | [0096](0096-only-a-major-version-is-planned-as-a-milestone.md) | Only a major version is planned as a milestone | 2026-11-27 |  |
 | [0097](0097-publikace-keys-every-row-by-a-cuid.md) | Publikace keys every row by a CUID | 2026-11-28 | [0165](0165-the-remix-apps-sqlite-conventions-live-in-the-server-kit-and-a-test-holds-every-schema-to-them.md) |
 | [0098](0098-the-plan-and-implement-skills-move-the-boards-status-forward.md) | The plan and implement skills move the board's Status forward | 2026-11-29 |  |
@@ -174,7 +174,7 @@ Code comments cite an entry by its number (`log 0022`).
 | [0140](0140-schuzky-reads-free-busy-by-whole-months-into-memory-and-only-for-a-viewer-signed-in-on-the-domain.md) | Schůzky reads free/busy by whole months into memory, and only for a viewer signed in on the domain | 2026-12-13 |  |
 | [0141](0141-schuzkys-first-version-writes-no-event-into-an-organisers-own-calendar.md) | Schůzky's first version writes no event into an organiser's own calendar | 2026-12-13 |  |
 | [0142](0142-schuzky-asks-ucty-only-for-a-proven-guest-while-drawing-the-page-and-keeps-no-answer.md) | Schůzky asks Účty only for a proven guest, while drawing the page, and keeps no answer | 2026-12-13 |  |
-| [0143](0143-schuzky-runs-its-jobs-by-the-clock-in-its-process-and-makes-up-for-a-missed-time.md) | Schůzky runs its jobs by the clock in its process and makes up for a missed time | 2026-12-14 |  |
+| [0143](0143-schuzky-runs-its-jobs-by-the-clock-in-its-process-and-makes-up-for-a-missed-time.md) | Schůzky runs its jobs by the clock in its process and makes up for a missed time | 2026-12-14 | [0192](0192-publikaces-digest-runs-in-the-app-and-every-run-of-such-a-job-is-measured.md) |
 | [0144](0144-schuzky-sends-an-unconfirmed-timed-e-mail-again-under-its-key-and-decides-by-the-day.md) | Schůzky sends an unconfirmed timed e-mail again under its key, and decides by the day | 2026-12-14 |  |
 | [0145](0145-schuzky-renders-its-e-mails-and-hands-them-straight-to-the-mail-service.md) | Schůzky renders its e-mails and hands them straight to the mail service | 2026-12-14 |  |
 | [0146](0146-schuzkys-night-jobs-read-the-calendar-before-they-close-and-delete-by-conditions-in-the-statement.md) | Schůzky's night jobs read the calendar before they close, and delete by conditions in the statement | 2026-12-14 | [0153](0153-schuzkys-retention-deletes-a-meetings-event-before-the-meeting-and-tells-nobody.md) |
@@ -222,3 +222,5 @@ Code comments cite an entry by its number (`log 0022`).
 | [0188](0188-enrolments-leave-the-web-and-the-sheet-for-zadosti.md) | Enrolments leave the web and the sheet for Žádosti | 2026-12-22 |  |
 | [0189](0189-the-newsrooms-roles-are-kept-in-publikace-and-the-sheets-import-is-gone.md) | The newsroom's roles are kept in Publikace, and the sheet's import is gone | 2026-12-22 |  |
 | [0190](0190-the-browser-remembers-what-opened-a-dialog-and-gives-it-the-focus-back.md) | The browser remembers what opened a dialog and gives it the focus back | 2026-12-23 |  |
+| [0191](0191-the-activity-question-is-answered-in-publikace-and-its-links-carry-a-rounds-id.md) | The activity question is answered in Publikace, and its links carry a round's ID | 2026-12-23 |  |
+| [0192](0192-publikaces-digest-runs-in-the-app-and-every-run-of-such-a-job-is-measured.md) | Publikace's digest runs in the app, and every run of such a job is measured | 2026-12-23 |  |

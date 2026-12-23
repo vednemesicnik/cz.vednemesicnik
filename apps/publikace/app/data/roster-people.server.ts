@@ -6,6 +6,7 @@ import { readTableRows } from '@vednemesicnik/server-kit/row-reader.server.ts'
 
 import type { CheckedPerson, SamePerson } from '../domain/public/roster-form.ts'
 import { isSame, type RosterPerson, type RosterRole, sharedEmail } from '../domain/roster.ts'
+import { day } from '../domain/suggestion-rule.ts'
 import { stamp } from '../domain/time.ts'
 import {
   rosterEmails,
@@ -23,11 +24,18 @@ import {
 
 export type RosterEditor = { email: string; name: string | null }
 
-/** The last sign of who changed a person and when, written with every change. */
-export type Change = { at: Temporal.Instant; by: RosterEditor }
+/**
+ * The last sign of who changed a person and when, written with every change; `by` is `null` where no
+ * editor did, as with the person's own answer that they are leaving or coming back.
+ */
+export type Change = { at: Temporal.Instant; by: RosterEditor | null }
 
 export function changeColumns({ at, by }: Change) {
-  return { changed_at: stamp(at), changed_by_email: by.email, changed_by_name: by.name }
+  return {
+    changed_at: stamp(at),
+    changed_by_email: by?.email ?? null,
+    changed_by_name: by?.name ?? null,
+  }
 }
 
 export function optionalDay(value: string | null): Temporal.PlainDate | null {
@@ -54,6 +62,7 @@ export async function insertPerson(
   let id = newRowId()
   await transaction.create(rosterPeople, {
     ...changeColumns({ at, by }),
+    came_on: isInNewsroom ? day(at).toString() : null,
     id,
     is_in_newsroom: isInNewsroom,
     joined_on: person.joinedOn,
@@ -102,8 +111,8 @@ export async function addEmail(
 }
 
 /**
- * Marks the person as in the newsroom, or as outside it since `today`, and says on what day they had
- * left before, for whoever takes the change back.
+ * Marks the person as back in the newsroom on `today`, or as outside it since then, and says on what
+ * day they had left before, for whoever takes the change back.
  */
 export async function changeState(
   transaction: Database,
@@ -112,6 +121,7 @@ export async function changeState(
 ): Promise<Temporal.PlainDate | null> {
   await transaction.update(rosterPeople, row.id, {
     ...changeColumns(change),
+    ...(isInNewsroom ? { came_on: today.toString() } : {}),
     is_in_newsroom: isInNewsroom,
     left_on: isInNewsroom ? null : today.toString(),
   })
@@ -168,6 +178,7 @@ function toPerson(row: RosterPeopleRow, emails: string[], roles: RosterRole[]): 
       row.changed_by_email === null
         ? null
         : { email: row.changed_by_email, name: row.changed_by_name },
+    cameOn: optionalDay(row.came_on),
     emails,
     id: row.id,
     isInNewsroom: row.is_in_newsroom,

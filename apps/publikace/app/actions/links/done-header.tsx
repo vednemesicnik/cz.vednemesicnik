@@ -1,12 +1,18 @@
 import type { Handle, RemixNode } from 'remix/component'
 import { css } from 'remix/component'
 import { IconCheck } from '@vednemesicnik/ui/public/icon-check/component.tsx'
+import { PageTitle } from '@vednemesicnik/ui/public/page-title/component.tsx'
 
 import { ArrivalHeading } from './public/arrival-heading.tsx'
 
 export type DoneHeaderProps = {
   /** What stands under the heading: the lead of the page. */
   children?: RemixNode
+  /**
+   * The page comes through a redirect. The browser ends that page change by moving focus to what
+   * carries `autofocus`, over any focus a script gave before.
+   */
+  isRedirected?: boolean
   /** The heading, which takes focus once the page arrives. */
   title: string
 }
@@ -46,7 +52,11 @@ export function DoneHeader(handle: Handle<DoneHeaderProps>) {
         <span aria-hidden="true" mix={markStyle}>
           <IconCheck size={22} />
         </span>
-        <ArrivalHeading text={handle.props.title} />
+        {handle.props.isRedirected ? (
+          <PageTitle isFocused>{handle.props.title}</PageTitle>
+        ) : (
+          <ArrivalHeading text={handle.props.title} />
+        )}
       </div>
       {handle.props.children}
     </div>

@@ -1,0 +1,51 @@
+/**
+ * The rounds in which the newsroom is asked who is still in it (#1591): two a year, each known by the
+ * day it begins on in Prague.
+ */
+
+import type { Issue } from './issue.ts'
+import { day } from './suggestion-rule.ts'
+
+const ROUNDS_BEGIN = [
+  { day: 1, month: 3 },
+  { day: 1, month: 9 },
+]
+
+/** The first day of the round that `today` falls into. */
+export function roundBegunBy(today: Temporal.PlainDate): Temporal.PlainDate {
+  return [today.year - 1, today.year]
+    .flatMap((year) => ROUNDS_BEGIN.map((begin) => Temporal.PlainDate.from({ ...begin, year })))
+    .filter((begin) => Temporal.PlainDate.compare(begin, today) <= 0)
+    .at(-1)!
+}
+
+/** The first day of the round before the one that begins on `beginsOn`. */
+export function roundBefore(beginsOn: Temporal.PlainDate): Temporal.PlainDate {
+  return roundBegunBy(beginsOn.subtract({ days: 1 }))
+}
+
+/** The first of the days that are within a year before the round. */
+export function yearBefore(beginsOn: Temporal.PlainDate): Temporal.PlainDate {
+  return beginsOn.subtract({ years: 1 })
+}
+
+/**
+ * The first day whose contribution counts in the round: the day the preparation of the issue closed
+ * last before it began, so whoever contributed to that issue or later is not asked. An issue closed
+ * more than a year before says nothing of the present, and the year itself counts instead.
+ */
+export function contributionsSince(
+  beginsOn: Temporal.PlainDate,
+  issues: readonly Pick<Issue, 'closedAt' | 'startedAt'>[],
+): Temporal.PlainDate {
+  let earliest = yearBefore(beginsOn)
+  let lastClosed = issues
+    .flatMap(({ closedAt, startedAt }) => (closedAt === null ? [] : [{ closedAt, startedAt }]))
+    .filter(({ closedAt }) => Temporal.PlainDate.compare(day(closedAt), beginsOn) < 0)
+    .toSorted((one, other) => Temporal.Instant.compare(one.closedAt, other.closedAt))
+    .at(-1)
+  if (lastClosed === undefined) return earliest
+  return Temporal.PlainDate.compare(day(lastClosed.closedAt), earliest) < 0
+    ? earliest
+    : day(lastClosed.startedAt)
+}

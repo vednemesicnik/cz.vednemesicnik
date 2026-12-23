@@ -6,15 +6,13 @@
  */
 
 import {
-  type DailyWindow,
   type ExactTimes,
   type HourlyWindows,
   isExact,
-  isHourly,
+  isPastMakingUp,
   type JobSchedule,
   nextHourlyWindow,
   nextTime,
-  nextWindow,
 } from './job-schedule.ts'
 
 export type JobRun = {
@@ -90,23 +88,6 @@ function roundToFiveMinutes(instant: Temporal.Instant): Temporal.Instant {
 }
 
 /**
- * A job with a daily window is _Neběží_ once the window after its last run has passed without a
- * run, one morning and not two: each missed digest is a day the proofreaders heard nothing
- * (`14i`). Its next run is the window's start, shown until the window ends.
- */
-function windowHealth(latest: JobRun, now: Temporal.Instant, window: DailyWindow): JobHealth {
-  let next = nextWindow(window, latest.startedAt)
-  if (Temporal.Instant.compare(now, next.end.add({ minutes: GRACE_MINUTES })) > 0) {
-    return { kind: 'stopped', lastStartedAt: latest.startedAt }
-  }
-  return {
-    kind: 'running',
-    lastStartedAt: latest.startedAt,
-    next: Temporal.Instant.compare(now, next.end) > 0 ? null : next.start,
-  }
-}
-
-/**
  * A job with hourly windows is _Neběží_ once two windows after its last run have passed without a
  * run, as an interval job is after two intervals (`14d`). The run itself falls somewhere in its own
  * window, so the next window is the first that starts a few minutes after it, which also keeps a
@@ -128,12 +109,14 @@ function hourlyHealth(latest: JobRun, now: Temporal.Instant, windows: HourlyWind
 
 /**
  * A job with exact times is _Neběží_ once the second of them after its last run has passed without
- * a run: after the first, the app still makes up for the one it missed.
+ * a run: after the first, the app still makes up for the one it missed. A job that is made up for
+ * only within a limit is _Neběží_ once that has passed, since nothing happens until its next time.
  */
 function exactHealth(latest: JobRun, now: Temporal.Instant, times: ExactTimes): JobHealth {
   let next = nextTime(times, latest.startedAt)
   let second = nextTime(times, next)
-  if (Temporal.Instant.compare(now, second.add({ minutes: GRACE_MINUTES })) > 0) {
+  let graced = now.subtract({ minutes: GRACE_MINUTES })
+  if (Temporal.Instant.compare(graced, second) > 0 || isPastMakingUp(times, next, graced)) {
     return { kind: 'stopped', lastStartedAt: latest.startedAt }
   }
   return {
@@ -151,9 +134,9 @@ export function jobHealth(
 ): JobHealth {
   if (latest === null) return { kind: 'never' }
   if (schedule !== undefined) {
-    if (isExact(schedule)) return exactHealth(latest, now, schedule)
-    if (isHourly(schedule)) return hourlyHealth(latest, now, schedule)
-    return windowHealth(latest, now, schedule)
+    return isExact(schedule)
+      ? exactHealth(latest, now, schedule)
+      : hourlyHealth(latest, now, schedule)
   }
   let missedTwice = latest.startedAt.add({
     minutes: latest.intervalMinutes * 2 + GRACE_MINUTES,

@@ -84,6 +84,22 @@ describe('createPublikace', () => {
     })
   })
 
+  it('starts as production without the key of the gated activity question, and refuses a short one', async () => {
+    await inTemporaryDirectory(async (directory) => {
+      let environment = {
+        ...productionEnvironment(join(directory, 'publikace.sqlite')),
+        INITIAL_ADMIN_EMAIL: 'jakub.novak@vednemesicnik.test',
+      }
+      assert.equal('ACTIVITY_LINK_SECRET' in environment, false)
+      let publikace = await createPublikace(environment)
+      await publikace.close()
+
+      await assert.rejects(createPublikace({ ...environment, ACTIVITY_LINK_SECRET: 'short' }), {
+        message: /ACTIVITY_LINK_SECRET/,
+      })
+    })
+  })
+
   it('answers with no variables but its database, and leaves nothing running once closed', async (testContext) => {
     /* The record queue's interval is unref'd, so the process would not say it is still there. */
     let intervals = new Set<ReturnType<typeof setInterval>>()
@@ -120,6 +136,42 @@ describe('createPublikace', () => {
       assert.equal(existsSync(`${path}-wal`), false)
       assert.equal(intervals.size, 0)
       await publikace.close()
+    })
+  })
+
+  it('starts a job whose time came while it was down', async (testContext) => {
+    await inTemporaryDirectory(async (directory) => {
+      let path = join(directory, 'publikace.sqlite')
+      let environment: Environment = { DATABASE_PATH: path, NODE_ENV: 'test' }
+      await (await createPublikace(environment)).close()
+      let database = new DatabaseSync(path)
+      database
+        .prepare(
+          `INSERT INTO job_runs (id, job, run_key, started_at, finished_at, interval_minutes, outcome)
+            VALUES (?, 'proofreading-digest', 'yesterday', ?, ?, 1440, 'ok')`,
+        )
+        .run(newRowId(), '2026-12-13T06:00:10.000Z', '2026-12-13T06:00:11.000Z')
+
+      /* 8:30 in Prague. */
+      let morning = Temporal.Instant.from('2026-12-14T07:30:00Z')
+      testContext.mock.method(Temporal.Now, 'instant', () => morning)
+      let publikace = await createPublikace(environment)
+      try {
+        let latest = () =>
+          database
+            .prepare('SELECT started_at, outcome FROM job_runs ORDER BY started_at DESC')
+            .get()
+        while (
+          latest()?.['outcome'] !== 'ok' ||
+          latest()?.['started_at'] === '2026-12-13T06:00:10.000Z'
+        ) {
+          await new Promise((resolve) => setTimeout(resolve, 5))
+        }
+        assert.equal(latest()?.['started_at'], '2026-12-14T07:30:00.000Z')
+      } finally {
+        database.close()
+        await publikace.close()
+      }
     })
   })
 
