@@ -147,7 +147,7 @@ describe('the job run store', () => {
     }
   })
 
-  it('lets a start the script refused wait no more, and a new one be asked for', async () => {
+  it('lets a start that opened no run wait no more, and a new one be asked for', async () => {
     let app = await jobsDatabase()
     try {
       let runs = createJobRunStore(app.database, { newId: randomUUID })
@@ -198,8 +198,8 @@ describe('the job run store', () => {
       ])
 
       assert.deepEqual(started, [true, true])
-      assert.ok((await runs.isOpen('artwork-replies', 'r-1')) === true)
-      assert.ok((await runs.isOpen('article-approvals', 'r-2')) === true)
+      assert.ok((await runs.latest('artwork-replies'))?.finishedAt === null)
+      assert.ok((await runs.latest('article-approvals'))?.finishedAt === null)
     } finally {
       await app.close()
     }

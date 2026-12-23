@@ -12,12 +12,9 @@ export const START_LABEL = 'Spustit teď'
 
 /**
  * By the button while the job is _Neběží_, which it reads as its description: a run by hand mends
- * no trigger (`14e`, `fbxo52ix`, the copywriter's `u2498dj6`).
+ * no schedule (`14e`, `fbxo52ix`, the copywriter's `u2498dj6`).
  */
 export const START_ONCE_TEXT = tied`Jeden běh beze změny plánu.`
-
-/** The script did not take the start; the row stays as it was (`11c`). */
-export const START_FAILED_TOAST = tied`Zkuste úlohu spustit za chvíli znovu.`
 
 /** How far back the history reaches (`14e`). */
 export const HISTORY_DAYS = 30

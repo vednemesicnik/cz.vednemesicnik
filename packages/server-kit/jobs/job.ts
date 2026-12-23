@@ -31,11 +31,8 @@ export type Job = {
   name: string
   /** The line under the name: what the job does. */
   summary: string
-  /**
-   * When the app starts the job itself. It decides when the job is _Neběží_ (`14d`); without it, for
-   * a job in Apps Script, the reported interval does.
-   */
-  schedule?: ExactTimes
+  /** When the app starts it, which decides when it is _Neběží_ too (`14d`). */
+  schedule: ExactTimes
   /** The job's own words for a run that ended, from what it reported (`14e`). */
   runEvent?(run: JobRunRecord): string | null
   /** What a failed run adds to the tag's line, after the last run (`14d`). */
