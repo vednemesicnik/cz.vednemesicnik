@@ -18,6 +18,7 @@ export const CHANGE_SLAB = {
     pointerEvents: 'none',
     position: 'absolute',
   },
-  /* Without weight, so a child placed by its own style stays where that puts it. */
+  /* A direct child sets no `position` of its own: its class and this one rank by which the page
+     inserted first, whatever the weight. */
   ':where(&[data-changed]) > *': { position: 'relative' },
 } as const

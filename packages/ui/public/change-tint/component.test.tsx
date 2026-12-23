@@ -6,10 +6,18 @@ import { ChangeTint } from './component.tsx'
 
 describe('ChangeTint', () => {
   it('marks a block that just changed, and only then', async () => {
-    let changed = await renderToString(<ChangeTint isChanged>Odkaz</ChangeTint>)
-    let unchanged = await renderToString(<ChangeTint>Odkaz</ChangeTint>)
-    assert.match(changed, /<div data-changed="" class="rmxc-[^"]+">Odkaz<\/div>/)
-    assert.match(unchanged, /<div class="rmxc-[^"]+">Odkaz<\/div>/)
+    let changed = await renderToString(
+      <ChangeTint isChanged>
+        <span>Odkaz</span>
+      </ChangeTint>,
+    )
+    let unchanged = await renderToString(
+      <ChangeTint>
+        <span>Odkaz</span>
+      </ChangeTint>,
+    )
+    assert.match(changed, /<div data-changed="" class="rmxc-[^"]+"><span>Odkaz<\/span><\/div>/)
+    assert.match(unchanged, /<div class="rmxc-[^"]+"><span>Odkaz<\/span><\/div>/)
     assert.match(
       changed,
       /&\[data-changed\]::before \{\s*background-color: var\(--bg-accent\);\s*border-radius: var\(--radius-lg\)/,
@@ -28,7 +36,11 @@ describe('ChangeTint', () => {
   })
 
   it('closes the block in no stacking context, which would hold its open menu under the rows below', async () => {
-    let html = await renderToString(<ChangeTint isChanged>Odkaz</ChangeTint>)
+    let html = await renderToString(
+      <ChangeTint isChanged>
+        <span>Odkaz</span>
+      </ChangeTint>,
+    )
     assert.doesNotMatch(html, /z-index|isolation/)
     assert.match(html, /:where\(&\[data-changed\]\) > \* \{\s*position: relative/)
   })
