@@ -4,7 +4,7 @@
  */
 
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
-import { plainText } from './plain-text.ts'
+import { plainLine } from './plain-line.ts'
 
 /** As long as a person's name on the roster can be. */
 export const MAX_ROLE_TEXT_LENGTH = 100
@@ -45,7 +45,7 @@ export function sameNameError(name: string): RoleFieldError {
 
 /** The form's rules; that no other role has the name only the roster can tell. */
 export function checkRole(input: RoleInput): RoleCheck {
-  let role = { name: plainText(input.name), webLabel: plainText(input.webLabel) }
+  let role = { name: plainLine(input.name), webLabel: plainLine(input.webLabel) }
   let values: [RoleFieldKey, string][] = [
     ['name', role.name],
     ['web-label', role.webLabel],

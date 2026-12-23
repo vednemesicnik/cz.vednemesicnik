@@ -10,6 +10,6 @@ const INVISIBLE = /(?![\u180e\u200c\u200d])(?=\p{Cf})\p{Default_Ignorable_Code_P
  * the invisible characters a pasted text brings along. They go first, since one can part a letter
  * from its accent, and `\s` takes the byte order mark for a space.
  */
-export function plainText(text: string): string {
+export function plainLine(text: string): string {
   return text.replace(INVISIBLE, '').normalize('NFC').replace(/\s+/g, ' ').trim()
 }

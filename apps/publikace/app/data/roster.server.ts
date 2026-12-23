@@ -3,7 +3,7 @@ import type { Database } from 'remix/data-table'
 import { eraseDeletedRows, oneAtATime } from '@vednemesicnik/server-kit/database.server.ts'
 
 import type { CheckedPerson, SamePerson } from '../domain/public/roster-form.ts'
-import type { RosterPerson, RosterRole } from '../domain/roster.ts'
+import { isSameName, type RosterPerson, type RosterRole } from '../domain/roster.ts'
 import { stamp } from '../domain/time.ts'
 import { markErased } from './roster-dismissals.server.ts'
 import {
@@ -22,6 +22,7 @@ import {
 import {
   rosterEmails,
   rosterPeople,
+  type RosterPeopleRow,
   rosterPersonRoles,
   rosterRemovals,
 } from './schema.generated.ts'
@@ -167,16 +168,14 @@ export function createRosterStore(database: Database): RosterStore {
           await transaction.deleteMany(rosterPeople, { where: { id } })
           /* An editor who is erased is not kept as the last one who changed somebody else either.
              The account they signed in with need not be on the roster, so the name counts too. */
-          let marks = [
-            { changed_by_name: person.name },
-            ...emails.map(({ email }) => ({ changed_by_email: email })),
-          ]
-          for (let where of marks) {
-            await transaction.updateMany(
-              rosterPeople,
-              { changed_by_email: null, changed_by_name: null },
-              { where },
-            )
+          let isTheirs = (row: RosterPeopleRow) =>
+            emails.some(({ email }) => email === row.changed_by_email) ||
+            (row.changed_by_name !== null && isSameName(row.changed_by_name, person.name))
+          for (let row of (await transaction.findMany(rosterPeople)).filter(isTheirs)) {
+            await transaction.update(rosterPeople, row.id, {
+              changed_by_email: null,
+              changed_by_name: null,
+            })
           }
           await transaction.create(rosterRemovals, { id, removed_at: stamp(at) })
           await markErased(transaction, {

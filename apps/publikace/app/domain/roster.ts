@@ -5,7 +5,7 @@
 
 import { folded } from '@vednemesicnik/server-kit/folded.ts'
 
-import { plainText } from './public/plain-text.ts'
+import { plainLine } from './public/plain-line.ts'
 
 export type RosterRole = {
   id: string
@@ -77,14 +77,20 @@ export function isFoundBy(
 }
 
 /**
- * The roster's own rule: one name with one address, or one name with none, stands once. The names
- * are compared plain, since the roster may hold one with an invisible character in it.
+ * Whether two names read the same, whatever invisible characters either has, since the roster may
+ * hold one saved with them. Diacritics and case tell two names apart.
  */
+export function isSameName(one: string, other: string): boolean {
+  let visible = (name: string) => plainLine(name.replace(/\p{Default_Ignorable_Code_Point}/gu, ''))
+  return visible(one) === visible(other)
+}
+
+/** The roster's own rule: one name with one address, or one name with none, stands once. */
 export function isSame(
   one: { emails: readonly string[]; name: string },
   other: { emails: readonly string[]; name: string },
 ): boolean {
-  if (plainText(one.name) !== plainText(other.name)) return false
+  if (!isSameName(one.name, other.name)) return false
   return sharedEmail(one, other) !== null || (one.emails.length === 0 && other.emails.length === 0)
 }
 

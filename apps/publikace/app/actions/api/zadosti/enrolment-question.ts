@@ -3,7 +3,7 @@ import { isRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 import type { RosterEditor } from '../../../data/roster-people.server.ts'
 import type { Enrolment } from '../../../data/enrolments.server.ts'
 import { emailShapeMessage } from '../../../domain/public/email-address.ts'
-import { plainText } from '../../../domain/public/plain-text.ts'
+import { plainLine } from '../../../domain/public/plain-line.ts'
 import { MAX_PERSON_NAME_LENGTH } from '../../../domain/public/roster-form.ts'
 import { rosterEmail } from '../../../domain/suggestion-rule.ts'
 
@@ -32,7 +32,7 @@ function isObject(value: unknown): value is Record<string, unknown> {
 
 function readName(value: unknown): string | null {
   if (typeof value !== 'string') return null
-  let name = plainText(value)
+  let name = plainLine(value)
   return name !== '' && [...name].length <= MAX_PERSON_NAME_LENGTH ? name : null
 }
 

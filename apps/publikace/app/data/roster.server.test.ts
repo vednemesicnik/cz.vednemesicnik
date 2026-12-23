@@ -12,7 +12,12 @@ import { createTestApp } from '../test-app.server.ts'
 import { migrateDatabase, openDatabase } from './database.server.ts'
 import { createRosterRoleStore } from './roster-roles.server.ts'
 import { createRosterStore, type RosterStore } from './roster.server.ts'
-import { rosterEmails, rosterPersonRoles, rosterRemovals } from './schema.generated.ts'
+import {
+  rosterEmails,
+  rosterPeople,
+  rosterPersonRoles,
+  rosterRemovals,
+} from './schema.generated.ts'
 
 const MARIE = { email: 'marie@vednemesicnik.test', name: 'Marie Horáková' }
 const JAKUB = { email: 'jakub@vednemesicnik.test', name: 'Jakub Novák' }
@@ -250,6 +255,15 @@ describe('an erased person', () => {
         store,
         person({ emails: ['m@external.test'], name: 'Marie Horáková' }),
       )
+      await store.remove(editor, at(3))
+      assert.equal((await store.find(changed))?.changedBy, null)
+    }))
+
+  it('is recognised past an invisible character in the name the roster has', () =>
+    withStore(async (store, _roleIds, database) => {
+      let changed = await added(store, person())
+      let editor = await added(store, person({ emails: ['m@external.test'], name: MARIE.name }))
+      await database.update(rosterPeople, editor, { name: 'Marie Ho\u200bráková' })
       await store.remove(editor, at(3))
       assert.equal((await store.find(changed))?.changedBy, null)
     }))

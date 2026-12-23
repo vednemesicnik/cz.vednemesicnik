@@ -47,6 +47,8 @@ describe('whether two people are the same one', () => {
 
   it('looks past an invisible character in a name', () => {
     assert.ok(isSame(named('Jan Ří\u200bha'), named('Jan Říha')))
+    assert.ok(isSame(named('Jan Říha'), named('Jan Ří\u200dha')))
+    assert.ok(!isSame(named('Jan Riha'), named('Jan Říha')))
   })
 
   it('takes a namesake for somebody else where only one has an address', () => {
