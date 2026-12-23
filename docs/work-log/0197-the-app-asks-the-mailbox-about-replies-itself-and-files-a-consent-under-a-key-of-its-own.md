@@ -38,7 +38,7 @@ article approvals (#1599) depend on it.
 - **Right before it is merged**, `/settings/jobs` must not show _Odpovědi k obrazovým dílům_ as _Běží_, nor its last
   run without an end; otherwise wait for the script's next run. After the deploy the script's claims answer 404 and
   it files nothing more. The app never sees a PDF the script made without reporting it, and would file a second.
-- The script, its trigger, its deployment and its variables retire by hand once the release is proven, with
+- The script, its trigger, its deployment and its variables retire by hand once the release is proven (#1754), with
   `artwork_batches.claim_key`, `claimed_at` and the ten minutes' wait.
 - **For #1599**: the client takes any items, and `archiveConversation` and `conversationHtml` any consent, its file
   name, its heading and its note.
@@ -50,3 +50,6 @@ article approvals (#1599) depend on it.
 - **A migration with a state for „being archived“**: the key on Drive says the same and survives a lost answer.
 - **The hour and the half**: the job would meet a digest or the print handoff in every run, and neither's
   measurement would have a quiet window.
+- **Looking for the PDF of a consent that no longer holds.** When a run dies between the upload and its write, and
+  the provider takes the consent back before the next one, the PDF stays in `Licence` with nothing pointing at it. The script had the
+  same gap; closing it would cost a search on Drive for every reply that changes, for two rare things at once.

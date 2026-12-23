@@ -267,6 +267,9 @@ that needs a session belongs behind a guard instead.
   listed tags of a text, a list, a table and a quote, and links to `http(s)` and `mailto`. Scripts, styles,
   frames and forms go, and so do pictures, whose address Google would otherwise fetch from a stranger's server;
   their description stays. A text a style hid shows, since the PDF is the proof of what came.
+  A mail of more than 2,000,000 characters or 50,000 elements is never built whole, since a few kilobytes of
+  open tags could take all the memory and end the process for every application; its plain text, which the
+  reply was judged by, goes into the PDF instead.
 - **The app never deletes for good and never shares.** It only moves files to the bin, found by
   stored IDs and the attempt's key. It sets no permission on any file.
 
