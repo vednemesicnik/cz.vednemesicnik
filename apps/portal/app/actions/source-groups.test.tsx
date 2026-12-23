@@ -1,6 +1,6 @@
 import { setTimeout as sleep } from 'node:timers/promises'
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
-import { after, before, describe, it } from 'remix/test'
+import { after, before, describe, it, type TestContext } from 'remix/test'
 
 import { renderToString } from 'remix/component/server'
 
@@ -17,6 +17,25 @@ async function overviewOf(account: typeof MARIE): Promise<string> {
   let browser = testApp.browser()
   await browser.signIn(account)
   return textOf(browser.get(routes.home.href()))
+}
+
+/**
+ * The overview once it shows `expected`: an answer that came after the page was drawn is kept for
+ * the views after it, and how soon depends on the machine.
+ */
+function laterOverviewOf(
+  account: typeof MARIE,
+  expected: RegExp,
+  testContext: TestContext,
+): Promise<string> {
+  return testContext.waitFor(
+    async () => {
+      let page = await overviewOf(account)
+      assert.match(page, expected)
+      return page
+    },
+    { timeout: 10_000 },
+  )
 }
 
 async function htmlOf(account: typeof MARIE): Promise<string> {
@@ -52,11 +71,12 @@ describe('the sources’ cards on the overview', () => {
     assert.match(html, /href="http:\/\/[^"]*\/_fake\/sources\/ukoly\/work"/)
   })
 
-  it('never waits for the sheet, and shows its answer with its age on the next view', async () => {
-    await overviewOf(MARIE)
-    await sleep(50)
-    let page = await overviewOf(MARIE)
-    assert.match(page, /Přihlášky za člena[\s\S]*nejdéle čeká 12 dní/)
+  it('never waits for the sheet, and shows its answer with its age on a later view', async (testContext) => {
+    let page = await laterOverviewOf(
+      MARIE,
+      /Přihlášky za člena[\s\S]*nejdéle čeká 12 dní/,
+      testContext,
+    )
     assert.match(page, /termín \d+\. \d+\. už byl/)
     assert.match(page, /stav v \d+:\d\d/)
   })
@@ -111,15 +131,11 @@ describe('the sources’ cards when a source is slow', () => {
     await testApp.close()
   })
 
-  it('draws the page without a source past half a second, and its answer on the next view', async () => {
-    let browser = testApp.browser()
-    await browser.signIn(MARIE)
-    let started = performance.now()
-    let page = await textOf(browser.get(routes.home.href()))
-    assert.ok(performance.now() - started < 790, 'the page did not wait for the slow source')
+  it('draws the page while a source has yet to answer, and its answer on a later view', async (testContext) => {
+    let page = await overviewOf(MARIE)
+    assert.equal(testApp.releaseSlowSources(), 1, 'the page did not wait for the slow source')
     assert.doesNotMatch(page, /Žádosti o účet/)
-    await sleep(900)
-    assert.match(await overviewOf(MARIE), /Žádosti o účet[\s\S]*nejdéle čeká 4 dny/)
+    await laterOverviewOf(MARIE, /Žádosti o účet[\s\S]*nejdéle čeká 4 dny/, testContext)
   })
 })
 

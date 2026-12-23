@@ -107,10 +107,10 @@ function cardsOf(name: string, work: string, at: Temporal.Instant): Record<strin
   }
 }
 
-function pause(milliseconds: number, signal: AbortSignal | null): Promise<void> {
+function pause(milliseconds: number, signal: AbortSignal): Promise<void> {
   return new Promise((resolve, reject) => {
     let timer = setTimeout(resolve, milliseconds)
-    signal?.addEventListener('abort', () => {
+    signal.addEventListener('abort', () => {
       clearTimeout(timer)
       reject(signal.reason)
     })
@@ -123,14 +123,15 @@ function pause(milliseconds: number, signal: AbortSignal | null): Promise<void> 
  *
  * @param options.audiences Whom each source has something for, by its name, as a real source
  *   decides by its own rules; anybody else gets an empty list.
- * @param options.slowMs How long the mode `slow` takes; the suite's is shorter.
+ * @param options.waitWhenSlow What the mode `slow` waits for before it answers, `SLOW_MS` unless
+ *   given; it rejects once the signal says that Portál gave the question up.
  */
 export function createFakeSources(options: {
   audiences: Readonly<Record<string, readonly string[]>>
-  slowMs?: number
+  waitWhenSlow?: (signal: AbortSignal) => Promise<void>
 }): FakeSources {
   let modes = new Map<string, FakeSourceMode>()
-  let slowMs = options.slowMs ?? SLOW_MS
+  let waitWhenSlow = options.waitWhenSlow ?? ((signal) => pause(SLOW_MS, signal))
 
   function isFor(name: string, payload: string): boolean {
     let email: unknown
@@ -149,7 +150,7 @@ export function createFakeSources(options: {
     let envelope = verifyEnvelope(body, [{ name: 'portal', secret }], Temporal.Now.instant())
     if (!envelope.ok) return Response.json({ error: 'invalid_signature' }, { status: 401 })
     if (mode === 'failing') return new Response('Internal Server Error', { status: 500 })
-    if (mode === 'slow') await pause(slowMs, request.signal)
+    if (mode === 'slow') await waitWhenSlow(request.signal)
 
     let { origin } = new URL(request.url)
     let work = `${origin}${FAKE_SOURCES_PATH}/${name}/work`
