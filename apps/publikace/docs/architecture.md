@@ -705,9 +705,10 @@ A missed time is made up for however late.
   next one sends the same clauses under the same keys. An e-mail the Mailer did not confirm stays _K odeslání_
   and is tried again in the next run, ten minutes later at the earliest: the Mailer remembers a key only once
   the e-mail went, so a second try during a slow first one would send a second copy. After the second failure it
-  is _Chyba_, and _Poslat žádost znovu_ sends it under a new key. A second copy can go only where three days
-  pass between an e-mail nobody wrote down and the next try, as when its issue is closed meanwhile and reopened
-  later.
+  is _Chyba_, and _Poslat žádost znovu_ sends it under a new key. The app remembers the first failure only while
+  it runs: after a restart the e-mail may be tried sooner, and it has two tries again. A second copy can go only
+  then, when the first try is still sending, or where three days pass between an e-mail nobody wrote down and
+  the next try, as when its issue is closed meanwhile and reopened later.
 - **What became of the e-mails is written together**, after the last one.
 - **The PDF comes through the process**, one at a time and 10 MB at most, read once for all the authors of a version,
   and goes only when its SHA-256 is the one the clause quotes (`app/drive/final-version-pdf.server.ts`). One that is

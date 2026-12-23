@@ -20,9 +20,9 @@ asks for a licence, and must not go twice.
 - **The PDF passes through the app and is checked before it goes.** The clause names it by its SHA-256, so a file that is
   gone, another or over 10 MB is _Chyba_ on its clauses rather than an attachment. Drive that does not answer marks
   nothing.
-- **An e-mail the Mailer did not confirm is tried once more, in the next run**, under the same key. Only then is it
-  _Chyba_. Not in the same run: the Mailer remembers a key only once the e-mail went, and a try that timed out may
-  still be sending.
+- **An e-mail the Mailer did not confirm is tried once more, in a later run**, ten minutes on at the earliest, under the
+  same key. Only then is it _Chyba_. Not in the same run: the Mailer remembers a key only once the e-mail went, and a
+  try that timed out may still be sending.
 - **Sending goes first and never holds up the reading.** Each half has its own time, and either one fails the run.
 - **It runs at :20 and :50**, as log 0197 left them.
 - **With the last job goes everything a script needed**: the two paths, the check of a Google ID token with its two
@@ -36,7 +36,7 @@ asks for a licence, and must not go twice.
   _Běží_, nor its last run without an end. An e-mail would not go twice, but a PDF the script filed without
   reporting it would stay beside a second one.
 - The script, its trigger, its deployment and its variables retire by hand once the release is proven (#1755), with
-  `article_clauses.claim_key`, `claimed_at` and the ten minutes' wait.
+  `article_clauses.claim_key`, `claimed_at` and the ten minutes' wait for a clause the script took.
 - **A rollback to the previous image works while they are there**: the script finds its paths again, and the keys are
   the same.
 - The current state is in [architecture.md](../../apps/publikace/docs/architecture.md) § Background work.

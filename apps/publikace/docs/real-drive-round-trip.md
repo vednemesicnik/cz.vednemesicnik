@@ -306,9 +306,18 @@ this. The e-mails are real, so every author has a mailbox you can read.
    panel counts it, and the issue's page shows _Ke kontrole · Jiná odpověď · ‹autor›_.
 4. _Je to souhlas_, then run the job. `Licence` holds the second PDF with the note _Odpověď autora
    byla ručně posouzena jako souhlas._, and the issue's page shows _Schváleno_.
-5. On another article, stop the app as the run opens, with the shell loop of step 6 of the replies
-   about artworks. Start it again, wait the ten minutes and run the job: each author has one e-mail, not two,
-   because the Mailer's key is made of the clause's `sendKey`.
+5. On another article with two authors, run the job and stop the app once the first author's e-mail has arrived
+   and before the run ends:
+
+   ```sh
+   kill -9 "$(lsof -tiTCP:44100 -sTCP:LISTEN)"
+   ```
+
+   The run writes down what it sent only after the last e-mail, so the issue's page still shows both authors
+   _Čeká na odeslání_; if it does not, the app was stopped too late, so repeat this on another article. Start the
+   app again, wait until the job is no longer _Běží_ and run it: each author has one e-mail, not two, because the
+   Mailer's key is made of the clause's `sendKey`.
+
 6. `/settings/jobs` lists _Žádosti a odpovědi u článků_ with its last run.
 7. On the article of step 4, now _Schváleno_, add a comment in its Doc and open the issue's page:
    it stays _Schváleno_. Type a word in the Doc, wait a minute for Drive to save the revision and
