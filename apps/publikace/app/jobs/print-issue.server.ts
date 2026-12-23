@@ -11,7 +11,7 @@ import { PRINT_SHEET_NAME, type PrintedHolder, printRows, textNote } from '../do
 import type { PrintDrive } from '../drive/print-drive.server.ts'
 import type { PrintFile, PrintFiles } from '../drive/print-files.server.ts'
 import { syncArtworks } from './print-artworks.server.ts'
-import { attempt } from './print-attempt.ts'
+import { attempt } from './attempt.ts'
 import { syncText } from './print-text.server.ts'
 
 export type IssueFilled = {

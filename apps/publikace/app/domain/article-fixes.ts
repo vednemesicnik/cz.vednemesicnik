@@ -6,6 +6,8 @@
  * Pure, so the rules and the sentences are tested here rather than through Drive.
  */
 
+import type { JobHealth } from '@vednemesicnik/server-kit/jobs/job-run.ts'
+import { exactNextText } from '@vednemesicnik/server-kit/jobs/job-tag.ts'
 import { type ClauseState, AGREED_CLAUSE_LABEL } from './approvals.ts'
 import type { ArticleState, FinalVersion } from './article.ts'
 import {
@@ -187,6 +189,15 @@ export function authorsSavedToast(
 }
 
 export const CLAUSES_CORRECTED_TOAST = tied`Údaje jsou opravené. Žádost o souhlas s redakční doložkou čeká na odeslání.`
+
+/** Under that toast: when the request goes, while that is known. */
+export function correctedSendingDetail(
+  health: JobHealth,
+  today: Temporal.Instant,
+): string | undefined {
+  if (health.kind !== 'running' || health.next === null) return undefined
+  return `Odešle se ${exactNextText(health.next, today)}`
+}
 
 export function agreedMeanwhileToast(
   authorName: string,

@@ -4,7 +4,7 @@ import { logLine } from '@vednemesicnik/server-kit/log-line.ts'
 import type { PrintHandoffStore } from '../data/print-handoff.server.ts'
 import type { DriveAccessToken } from '../drive/access-token.server.ts'
 import type { PrintDrive } from '../drive/print-drive.server.ts'
-import { messageOf } from './print-attempt.ts'
+import { messageOf } from './attempt.ts'
 import { fillIssue } from './print-issue.server.ts'
 
 export type PrintHandoffDependencies = {

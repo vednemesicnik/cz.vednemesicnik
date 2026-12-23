@@ -19,7 +19,7 @@ import {
   unknownGroupMessage,
 } from '../../domain/access.ts'
 import { type DriveFileIds, driveFileRows, driveFilesIntro } from '../../domain/drive-files.ts'
-import { JOBS } from '../../domain/jobs.ts'
+import { APP_JOBS } from '../../domain/jobs.ts'
 import { takeConnectionRefusal } from '@vednemesicnik/server-kit/app-account/connection-refusal.server.ts'
 import { readJobsSummary } from '@vednemesicnik/server-kit/jobs/job-screens.server.ts'
 import { now } from '../../domain/time.ts'
@@ -83,7 +83,7 @@ async function renderSettings(
     access.directory.listAccounts(),
     access.directory.listGroups(),
     driveAccount.store.state(),
-    readJobsSummary(runs, JOBS, today),
+    readJobsSummary(runs, APP_JOBS, today),
     proofreaders.find(),
   ])
   let hasRegistry = driveFiles.registrySpreadsheetId !== ''

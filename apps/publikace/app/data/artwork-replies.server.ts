@@ -9,6 +9,7 @@ import {
   CLAIM_LIMIT,
   CLAIM_MINUTES,
   decideReport,
+  type DueArchive,
   type ReportDecision,
 } from '../domain/reply-check.ts'
 import { stamp } from '../domain/time.ts'
@@ -26,13 +27,6 @@ export type OpenBatch = ListedBatch & {
    * for a batch sent before the app kept it.
    */
   requestName: string
-}
-
-/** A consent whose conversation belongs in `Licence` and is not there yet. */
-export type DueArchive = {
-  batchId: string
-  /** Whether it is a consent because a person said so (_Je to souhlas_). */
-  isVerified: boolean
 }
 
 export type ArtworkRepliesStore = {
@@ -128,7 +122,7 @@ export function createArtworkRepliesStore(database: Database): ArtworkRepliesSto
             if (report.state !== 'other_reply' && report.state !== 'reply_matches') continue
             let batch = await batchById(transaction, batchId)
             if (batch === null || batch.approvedAt !== null || !mayArchive(batch)) continue
-            due.push({ batchId, isVerified: batch.consentVerifiedAt !== null })
+            due.push({ id: batchId, isVerified: batch.consentVerifiedAt !== null })
           }
           return due
         }),

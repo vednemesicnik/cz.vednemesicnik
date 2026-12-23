@@ -362,7 +362,7 @@ function cardOf(batch: QueuedBatch, options: CardOptions): QueueCardView {
     return {
       ...base,
       callout: {
-        text: archiveFailedText('artworks', health, today),
+        text: archiveFailedText(health, today),
         title: isStopped ? ARCHIVE_STOPPED_TITLE : null,
         tone: 'error',
       },
@@ -535,7 +535,7 @@ function clauseCardOf(clause: QueuedClause, options: CardOptions): QueueCardView
     return {
       ...base,
       callout: {
-        text: archiveFailedText('articles', health, today),
+        text: archiveFailedText(health, today),
         title: health.kind === 'stopped' ? ARTICLE_ARCHIVE_STOPPED_TITLE : null,
         tone: 'error',
       },
@@ -612,7 +612,7 @@ export default function createReviewController(
   async function verifiedToastOf(kind: ReadingKind, job: string): Promise<string> {
     let run = await dependencies.runs.latestScheduled(job)
     let at = now()
-    return verifiedToast(kind, jobHealth(run, at, READING_TIMES[kind]), at)
+    return verifiedToast(jobHealth(run, at, READING_TIMES[kind]), at)
   }
 
   /**

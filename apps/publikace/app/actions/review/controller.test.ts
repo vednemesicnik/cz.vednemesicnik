@@ -16,10 +16,10 @@ import {
   seedIssue,
   type TestApp,
 } from '../../test-app.server.ts'
+import { seedReplyToReview } from '../../seed-approvals.server.ts'
 import { replyTo } from '../../seed-replies.server.ts'
 
 const MARIE = 'marie@vednemesicnik.test'
-const RECEIVED = Temporal.Instant.from('2026-11-14T06:12:00Z')
 
 /** A later run reading the same reply again, with what it did about the archive. */
 function reportAgain(app: TestApp, batch: BatchRow, messageId: string, archive: ReportedArchive) {
@@ -85,7 +85,7 @@ describe('Ke kontrole', () => {
       assert.match(html, /<ul aria-label="Stav čtení odpovědí"/)
       assert.match(
         html,
-        /<li><span>Články: čtení ze?\s[^<]* dokončeno<\/span> · <span>další čtení kolem /,
+        /<li><span>Články: čtení ze?\s[^<]* dokončeno<\/span> · <span>další čtení (zítra )?v/,
       )
       assert.match(
         html,
@@ -302,60 +302,12 @@ describe('Ke kontrole', () => {
   })
 })
 
-/**
- * An article's final version whose one author answered something other than „Souhlasím“, as the
- * job leaves it: marked, sent, and its reply reported.
- */
-async function articleReply(app: TestApp, articleId: string, text: string): Promise<string> {
-  let articles = createArticleStore(app.database)
-  let runs = createJobRunStore(app.database)
-  /* To the millisecond, as the database keeps a take: the marking must find the same one. */
-  let at = Temporal.Instant.fromEpochMilliseconds(Date.now())
-  let taker = { email: 'lenka@vednemesicnik.test', name: 'Lenka Svobodová' }
-  await articles.takeProofreading(articleId, taker, at, 'writing')
-  await articles.markFinalVersion({
-    at,
-    by: taker,
-    id: articleId,
-    pdf: {
-      attemptKey: `a-${articleId}`,
-      docModifiedAt: null,
-      fileId: `pdf-${articleId}`,
-      hash: 'h',
-    },
-    takenAt: at,
-  })
-  let sending = newKey()
-  await runs.start({ at, intervalMinutes: 30, job: APPROVAL_SEND_JOB, runKey: sending })
-  let [clause] = await articles.claimForSending(sending, at)
-  await articles.recordSending(sending, clause?.clauseKey ?? '', { kind: 'sent' }, at)
-  let reading = newKey()
-  await articles.claimForReplies(reading, at)
-  await articles.recordReply(
-    reading,
-    clause?.clauseKey ?? '',
-    {
-      archive: null,
-      reply: {
-        messageId: 'm-article',
-        receivedAt: RECEIVED.add({ hours: 1 }),
-        text,
-        threadId: 't',
-      },
-      state: 'other_reply',
-    },
-    at,
-  )
-  let [queued] = await articles.reviewQueue()
-  return queued?.id ?? ''
-}
-
 describe('Ke kontrole for articles', () => {
   it('shows an author’s reply beside the artworks’, by when each arrived, and counts both', async () => {
     let { app, article, batch, browser } = await setup()
     try {
       await replyTo(app, batch, 'ok, souhlas')
-      await articleReply(app, article.articleId, 'Souhlasím, jen prosím jiný podpis.')
+      await seedReplyToReview(app, article, 'Souhlasím, jen prosím jiný podpis.')
       let html = await (await browser.get('/review')).text()
       assert.match(html, />Ke kontrole<span[^>]*>2<\/span>/)
       let artworks = html.indexOf('Obrazová díla · 2 díla · VDM_2026_5')
@@ -375,7 +327,7 @@ describe('Ke kontrole for articles', () => {
   it('records Je to souhlas on a clause, keeps the card with Vrátit, and takes it back', async () => {
     let { app, article, browser } = await setup()
     try {
-      let id = await articleReply(app, article.articleId, 'ok')
+      let id = await seedReplyToReview(app, article, 'ok')
       let wrong = await browser.post(
         `/review/clauses/${id}/consent`,
         { reply: 'm-other' },
@@ -410,7 +362,7 @@ describe('Ke kontrole narrowed to one kind', () => {
     let { app, article, batch, browser } = await setup()
     try {
       await replyTo(app, batch, 'ok, souhlas')
-      await articleReply(app, article.articleId, 'Souhlasím, jen prosím jiný podpis.')
+      await seedReplyToReview(app, article, 'Souhlasím, jen prosím jiný podpis.')
       let all = await (await browser.get('/review')).text()
       assert.match(all, /<nav aria-label="Druh položky" class="[^"]+">/)
       assert.match(all, /aria-current="true"[^>]*href="\/review"[^>]*>Vše<span[^>]*>2<\/span>/)
@@ -443,7 +395,7 @@ describe('Ke kontrole narrowed to one kind', () => {
     let { app, article, batch, browser } = await setup()
     try {
       await replyTo(app, batch, 'ok, souhlas')
-      await articleReply(app, article.articleId, 'ok')
+      await seedReplyToReview(app, article, 'ok')
       let current = await createArtworkStore(app.database).findBatch(batch.id)
       let response = await browser.post(
         `/review/batches/${batch.id}/consent?kind=artworks`,
@@ -474,7 +426,7 @@ describe('Ke kontrole narrowed to one kind', () => {
   it('keeps the filter through a clause’s Je to souhlas and Vrátit', async () => {
     let { app, article, browser } = await setup()
     try {
-      let id = await articleReply(app, article.articleId, 'ok')
+      let id = await seedReplyToReview(app, article, 'ok')
       let response = await browser.post(
         `/review/clauses/${id}/consent?kind=articles`,
         { reply: 'm-article' },

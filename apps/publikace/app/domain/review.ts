@@ -5,20 +5,13 @@
  * `ey9bfcxx`).
  */
 
-import { APPROVAL_SEND_JOB, APPROVAL_SEND_JOB_NAME } from './approvals.ts'
+import { APPROVAL_SEND_JOB, APPROVAL_SEND_JOB_NAME, APPROVAL_SEND_TIMES } from './approvals.ts'
 import { artworksCount } from './artwork.ts'
 import type { JobHealth, JobState } from '@vednemesicnik/server-kit/jobs/job-run.ts'
 import type { ExactTimes } from '@vednemesicnik/server-kit/jobs/job-schedule.ts'
 import { exactNextText } from '@vednemesicnik/server-kit/jobs/job-tag.ts'
 import { REPLY_CHECK_JOB, REPLY_CHECK_JOB_NAME, REPLY_CHECK_TIMES } from './reply-check.ts'
-import {
-  clockTime,
-  formatDate,
-  formatDayMonth,
-  formatMoment,
-  fromMoment,
-  pragueYear,
-} from './time.ts'
+import { formatDate, formatDayMonth, formatMoment, fromMoment, pragueYear } from './time.ts'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
 export const REVIEW_TITLE = 'Ke kontrole'
@@ -83,14 +76,10 @@ export function verifiedTagDetail(health: JobHealth): string {
 }
 
 /** The toast after _Je to souhlas_: the next attempt only while its time is known (`13b`, `13c`). */
-export function verifiedToast(
-  kind: ReadingKind,
-  health: JobHealth,
-  today: Temporal.Instant,
-): string {
+export function verifiedToast(health: JobHealth, today: Temporal.Instant): string {
   if (health.kind === 'stopped') return 'Konverzace čeká na uložení. Úloha teď neběží.'
   if (health.kind === 'running' && health.next !== null) {
-    return tied`Souhlas zaznamenán. Pokus o uložení konverzace proběhne ${nextTimeText(kind, health.next, today)}.`
+    return tied`Souhlas zaznamenán. Pokus o uložení konverzace proběhne ${exactNextText(health.next, today)}.`
   }
   return 'Souhlas zaznamenán. Konverzace čeká na uložení.'
 }
@@ -101,16 +90,12 @@ export const ARCHIVE_STOPPED_TITLE = `Zkontrolujte úlohu ${REPLY_CHECK_JOB_NAME
 /** The same title on an article's card, naming its own job (`ey9bfcxx`): no quotes, as above. */
 export const ARTICLE_ARCHIVE_STOPPED_TITLE = `Zkontrolujte úlohu ${APPROVAL_SEND_JOB_NAME}`
 
-export function archiveFailedText(
-  kind: ReadingKind,
-  health: JobHealth,
-  today: Temporal.Instant,
-): string {
+export function archiveFailedText(health: JobHealth, today: Temporal.Instant): string {
   if (health.kind === 'stopped') {
     return tied`Souhlas platí. Konverzaci se nepodařilo uložit do složky Licence a úloha, která to zkusí znovu, teď neběží.`
   }
   if (health.kind === 'running' && health.next !== null) {
-    return tied`Souhlas platí. Konverzaci se nepodařilo uložit do složky Licence. Další pokus o uložení proběhne ${nextTimeText(kind, health.next, today)}.`
+    return tied`Souhlas platí. Konverzaci se nepodařilo uložit do složky Licence. Další pokus o uložení proběhne ${exactNextText(health.next, today)}.`
   }
   return tied`Souhlas platí. Konverzaci se nepodařilo uložit do složky Licence. Při dalším čtení odpovědí se Publikace pokusí konverzaci uložit znovu.`
 }
@@ -155,15 +140,10 @@ const NONE_REPORTED = tied`Žádná z úloh pro čtení odpovědí se zatím neo
 
 export type ReadingKind = Exclude<ReviewKind, 'all'>
 
-/** When each kind's job starts, for a job the app starts itself; Google picks the minute otherwise. */
-export const READING_TIMES: Readonly<Record<ReadingKind, ExactTimes | undefined>> = {
-  articles: undefined,
+/** When each kind's job starts. */
+export const READING_TIMES: Readonly<Record<ReadingKind, ExactTimes>> = {
+  articles: APPROVAL_SEND_TIMES,
   artworks: REPLY_CHECK_TIMES,
-}
-
-/** _v 9:40_ of a job with exact times, _kolem 9:30_ of one whose next run is an estimate. */
-function nextTimeText(kind: ReadingKind, next: Temporal.Instant, today: Temporal.Instant): string {
-  return READING_TIMES[kind] === undefined ? `kolem ${clockTime(next)}` : exactNextText(next, today)
 }
 
 /** Each kind's job, named by the filter's word, in the filter's order (`13i`). */
@@ -227,7 +207,7 @@ function jobLine(kind: ReadingKind, state: JobState, today: Temporal.Instant): R
               first,
               {
                 after: '',
-                before: `další čtení ${nextTimeText(kind, state.next, today)}`,
+                before: `další čtení ${exactNextText(state.next, today)}`,
                 link: null,
               },
             ]

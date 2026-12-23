@@ -9,13 +9,13 @@ import { textOf } from '../../plain-text.ts'
 import {
   connectDriveAccount,
   createTestApp,
-  JOB_TOKEN,
   seedAdmin,
   seedArticle,
   seedIssue,
   type TestApp,
   type TestBrowser,
 } from '../../test-app.server.ts'
+import { sendWaiting } from '../../seed-approvals.server.ts'
 import { seedApproval } from '../../seed-approval.server.ts'
 
 const MARIE = { email: 'marie@vednemesicnik.test', name: 'Marie Horáková' }
@@ -141,20 +141,6 @@ async function approved(): Promise<{
   let editor = app.browser()
   await editor.signInAs(MARIE.email, MARIE.name)
   return { app, articleId, docId, editor, issueId }
-}
-
-async function claim(app: TestApp) {
-  let response = await app.fetch(
-    new Request('http://localhost/api/v1/approvals/claim', {
-      body: JSON.stringify({ intervalMinutes: 30 }),
-      headers: { Authorization: `Bearer ${JOB_TOKEN}`, 'Content-Type': 'application/json' },
-      method: 'POST',
-    }),
-  )
-  assert.equal(response.status, 200)
-  return (await response.json()) as {
-    clauses: { authorEmail: string; replacesAgreed: boolean; replacesEarlier: boolean }[]
-  }
 }
 
 describe('an approved article whose Doc was edited afterwards (01a, 12b, 12q)', () => {
@@ -291,7 +277,7 @@ describe('an approved article whose Doc was edited afterwards (01a, 12b, 12q)', 
       let confirm = dialogAction(await (await editor.get(again)).text())
       assert.ok(confirm !== null)
       await editor.post(confirm, {}, again)
-      let { clauses } = await claim(app)
+      let clauses = await sendWaiting(app)
       assert.deepEqual(
         clauses.map((clause) => [
           clause.authorEmail,

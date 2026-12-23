@@ -2,7 +2,7 @@ import type { ArticleCopy, WantedArticle } from '../data/print-handoff.server.ts
 import { artworkCopyTag, isArtworkCopyTag } from '../domain/print-handoff.ts'
 import { lastPrintNumber, printName, printNumberOf } from '../domain/print-numbers.ts'
 import type { PrintFile, PrintFiles } from '../drive/print-files.server.ts'
-import { attempt } from './print-attempt.ts'
+import { attempt } from './attempt.ts'
 
 /** How many copies Drive makes at once. */
 const COPIES_AT_ONCE = 3

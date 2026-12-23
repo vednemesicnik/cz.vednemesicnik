@@ -117,12 +117,12 @@ describe('sending a clause again', () => {
 })
 
 describe('an author’s line in the open row', () => {
-  it('gives the next run only while the job has an estimate', () => {
+  it('gives the time it will be sent only while it is known', () => {
     let pending = { ...DETAIL, sentAt: null, state: 'pending' as const }
-    assert.equal(clauseRowTag(pending, RUNNING, TODAY).detail, 'další běh kolem 9:30')
+    assert.equal(clauseRowTag(pending, RUNNING, TODAY).detail, 'odešle se v\u00a09:30')
     assert.equal(
       clauseRowTag(pending, { kind: 'stopped', lastStartedAt: AT }, TODAY).detail,
-      'úloha teď neběží',
+      'odesílání teď neběží',
     )
     assert.equal(clauseRowTag(pending, { ...RUNNING, next: null }, TODAY).detail, null)
     assert.equal(clauseRowTag(pending, { kind: 'never' }, TODAY).detail, null)

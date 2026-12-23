@@ -61,6 +61,14 @@ export type BatchReport =
   | { archive: ReportedArchive | null; reply: ReportedReply; state: 'other_reply' }
   | { archive: ReportedArchive | null; reply: ReportedReply; state: 'reply_matches' }
 
+/** A consent whose conversation belongs in `Licence` and is not there yet. */
+export type DueArchive = {
+  /** Of the batch, or the key of the clause. */
+  id: string
+  /** Whether it is a consent because a person said so (_Je to souhlas_). */
+  isVerified: boolean
+}
+
 /** What a report reads of the request it is about: a clause passes `discardedAt: null`. */
 export type ConsentStatus = Pick<
   BatchStatus,

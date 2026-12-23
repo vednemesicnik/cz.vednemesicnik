@@ -23,6 +23,7 @@ import { createDocComments } from './doc-comments.server.ts'
 import { createPrintDrive } from './print-drive.server.ts'
 import { createDriveTrust } from './drive-trust.server.ts'
 import { createFakeDrive, type FakeDrive } from './fake-drive.server.ts'
+import { createFinalVersionPdfReader } from './final-version-pdf.server.ts'
 import { createDriveFolders } from './folders.server.ts'
 import { createIssue } from './issue-setup.server.ts'
 
@@ -68,6 +69,7 @@ async function withHarness(
     let sent: MailMessage[] = []
     let setup: ArticleSetup = {
       articles: createArticleStore(app.database),
+      attachmentMailer: async () => ({ ok: true }),
       archiveFiles: (accessToken) => createArtworkFiles({ accessToken, fetch: drive.fetch }),
       replyCheck: createFakeReplyCheck(),
       docComments: (accessToken) => createDocComments({ accessToken, fetch: drive.fetch }),
@@ -85,6 +87,8 @@ async function withHarness(
         }),
       now,
       origin: 'https://publikace.vednemesicnik.test',
+      readFinalVersionPdf: (accessToken) =>
+        createFinalVersionPdfReader({ accessToken, fetch: drive.fetch }),
       printDrive: (accessToken, signal) =>
         createPrintDrive({ accessToken, fetch: drive.fetch, signal }),
       templateId: TEMPLATE,

@@ -1,13 +1,14 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { describe, it } from 'remix/test'
 
+import { createArticleApprovalsStore } from '../../data/article-approvals.server.ts'
 import { createArticleStore } from '../../data/articles.server.ts'
 import { createProofreadersStore } from '../../data/proofreaders.server.ts'
 import { textOf } from '../../plain-text.ts'
+import { sendWaiting } from '../../seed-approvals.server.ts'
 import {
   connectDriveAccount,
   createTestApp,
-  JOB_TOKEN,
   seedAdmin,
   seedArticle,
   seedIssue,
@@ -175,17 +176,9 @@ describe('the final version (15f, 15g)', () => {
       await mark(proofreader, articleId)
       let undo = toastAction(await (await proofreader.get(PAGE)).text())
       assert.ok(undo !== null)
-      let claim = await app.fetch(
-        new Request('http://localhost/api/v1/approvals/claim', {
-          body: JSON.stringify({ intervalMinutes: 30 }),
-          headers: { Authorization: `Bearer ${JOB_TOKEN}`, 'Content-Type': 'application/json' },
-          method: 'POST',
-        }),
-      )
-      assert.equal(claim.status, 200)
-      let claimed = (await claim.json()) as { clauses: { signature: string }[] }
+      let taken = await sendWaiting(app)
       assert.deepEqual(
-        claimed.clauses.map((clause) => clause.signature),
+        taken.map((clause) => clause.signature),
         ['Tereza Vlková'],
       )
 
@@ -320,12 +313,8 @@ describe('the final version (15f, 15g)', () => {
     let { app, articleId, editor, proofreader } = await newsroom()
     try {
       await mark(proofreader, articleId)
-      let articles = createArticleStore(app.database)
-      let at = Temporal.Now.instant()
-      let [claimed] = await articles.claimForSending('run-1', at)
-      assert.ok(claimed !== undefined)
-      let outcome = { error: 'Mailer answered 503', kind: 'failed' as const }
-      await articles.recordSending('run-1', claimed.clauseKey, outcome, at)
+      let [failed] = await sendWaiting(app, { error: 'Mailer answered 503', kind: 'failed' })
+      assert.ok(failed !== undefined)
 
       let detail = await (await editor.get(`/issues/${ISSUE}`)).text()
       let open = `/issues/${ISSUE}?article=${articleId}#article-${articleId}`
@@ -358,10 +347,9 @@ describe('the final version (15f, 15g)', () => {
       assert.ok(textOf(after).includes('K souhlasu e-mail autorům čeká na odeslání'))
       assert.ok(textOf(after).includes('Čeká na odeslání'))
       assert.ok(!after.includes('/clauses/resend'), 'nothing is left to send again')
-      assert.equal(
-        (await articles.claimForSending('run-2', at))[0]?.sendKey,
-        `${claimed.clauseKey}_2`,
-      )
+      let approvals = createArticleApprovalsStore(app.database)
+      let [again] = await approvals.takeToSend(Temporal.Now.instant())
+      assert.equal(again?.sendKey, `${failed.clauseKey}_2`)
 
       await editor.post(resend.replaceAll('&amp;', '&'), {}, `/issues/${ISSUE}`)
       let twice = await (await editor.get(`/issues/${ISSUE}`)).text()

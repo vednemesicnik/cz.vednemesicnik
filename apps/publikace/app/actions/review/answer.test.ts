@@ -5,7 +5,6 @@ import { createAnswerStore } from '../../data/answers.server.ts'
 import { createArticleStore } from '../../data/articles.server.ts'
 import { createArtworkStore } from '../../data/artworks.server.ts'
 import type { BatchRow } from '../../data/artworks.server.ts'
-import { createJobRunStore } from '../../data/job-runs.server.ts'
 import {
   articleClauses,
   consentAnswers,
@@ -14,9 +13,7 @@ import {
   publicMailLog,
   recordMarks,
 } from '../../data/schema.generated.ts'
-import { newKey } from '@vednemesicnik/server-kit/key.server.ts'
 import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
-import { APPROVAL_SEND_JOB } from '../../domain/approvals.ts'
 import { now, stamp } from '../../domain/time.ts'
 import {
   createTestApp,
@@ -25,56 +22,12 @@ import {
   seedIssue,
   type TestApp,
 } from '../../test-app.server.ts'
+import { seedReplyToReview } from '../../seed-approvals.server.ts'
 import { replyTo } from '../../seed-replies.server.ts'
 
 const MARIE = 'marie@vednemesicnik.test'
-const RECEIVED = Temporal.Instant.from('2026-11-14T06:12:00Z')
 const ANSWER =
   'Dobrý den,\n\nfotka vyjde na straně 12, zhruba na třetinu strany.\nPřes celou stranu ji nedáváme.'
-
-/** An article's final version whose one author answered something other than „Souhlasím“. */
-async function articleReply(app: TestApp, articleId: string, text: string): Promise<string> {
-  let articles = createArticleStore(app.database)
-  let runs = createJobRunStore(app.database)
-  let at = Temporal.Instant.fromEpochMilliseconds(Date.now())
-  let taker = { email: 'lenka@vednemesicnik.test', name: 'Lenka Svobodová' }
-  await articles.takeProofreading(articleId, taker, at, 'writing')
-  await articles.markFinalVersion({
-    at,
-    by: taker,
-    id: articleId,
-    pdf: {
-      attemptKey: `a-${articleId}`,
-      docModifiedAt: null,
-      fileId: `pdf-${articleId}`,
-      hash: 'h',
-    },
-    takenAt: at,
-  })
-  let sending = newKey()
-  await runs.start({ at, intervalMinutes: 30, job: APPROVAL_SEND_JOB, runKey: sending })
-  let [clause] = await articles.claimForSending(sending, at)
-  await articles.recordSending(sending, clause?.clauseKey ?? '', { kind: 'sent' }, at)
-  let reading = newKey()
-  await articles.claimForReplies(reading, at)
-  await articles.recordReply(
-    reading,
-    clause?.clauseKey ?? '',
-    {
-      archive: null,
-      reply: {
-        messageId: 'm-article',
-        receivedAt: RECEIVED.add({ hours: 1 }),
-        text,
-        threadId: 't',
-      },
-      state: 'other_reply',
-    },
-    at,
-  )
-  let [queued] = await articles.reviewQueue()
-  return queued?.id ?? ''
-}
 
 async function setup() {
   let app = await createTestApp()
@@ -483,7 +436,7 @@ describe('answering an author from Ke kontrole', () => {
   it('answers in the thread of the final version, in the article’s words', async () => {
     let { app, article, browser } = await setup()
     try {
-      let id = await articleReply(app, article.articleId, 'Můžu ještě opravit podtitulek?')
+      let id = await seedReplyToReview(app, article, 'Můžu ještě opravit podtitulek?')
       let open = plain(await (await browser.get(`/review?reply=clause-${id}`)).text())
       assert.match(open, /Odpověď autorovi/)
       assert.match(
@@ -516,7 +469,7 @@ describe('answering an author from Ke kontrole', () => {
   it('keeps an author’s card Souhlasí with the text when the author agreed meanwhile', async () => {
     let { app, article, browser } = await setup()
     try {
-      let id = await articleReply(app, article.articleId, 'Můžu ještě opravit podtitulek?')
+      let id = await seedReplyToReview(app, article, 'Můžu ještě opravit podtitulek?')
       await app.database.update(articleClauses, id, {
         approved_at: stamp(now()),
         consent_file_id: 'pdf-clause',
@@ -545,7 +498,7 @@ describe('answering an author from Ke kontrole', () => {
   it('sends nothing on a final version a newer one replaced, and gives the text back', async () => {
     let { app, article, browser } = await setup()
     try {
-      let id = await articleReply(app, article.articleId, 'Můžu ještě opravit podtitulek?')
+      let id = await seedReplyToReview(app, article, 'Můžu ještě opravit podtitulek?')
       await app.database.query(finalVersions).update({ replaced_at: '2026-11-19T10:00:00.000Z' })
       await browser.post(
         `/review/clauses/${id}/reply`,
