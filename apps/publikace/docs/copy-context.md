@@ -67,7 +67,9 @@ Na žádost o výmaz z ní správce člověka odebere.
 v poslední době neposlal článek ani díla, není nový a na minulý dotaz neodpověděl. Kdo jen koriguje, sází
 nebo vede časopis, ho tak dostane jednou za rok, i když pracuje pořád: dotaz proto nesmí znít jako výtka.
 Na odpověď má v aplikaci stránku. Otevře ji odkaz
-z e-mailu, bez přihlášení, a každý odkaz nese jednu odpověď: _Chci pokračovat_, nebo _Odcházím_.
+z e-mailu, bez přihlášení, a každý odkaz nese jednu odpověď: _Chci pokračovat_, _Odcházím_, nebo v oznámení o vyřazení
+_Chci se vrátit_. Tlačítko odchodu se jmenuje _Potvrdit odchod_. Stránka zdraví, říká, proč se ptáme, a děkuje za
+odpověď; stejný tón mají mít i e-maily.
 Samotné otevření odkazu nic nezapíše, platí až tlačítko na stránce. Kdo odejde, je mimo redakci, ale
 zůstane v soupisce i s adresami. Kdo neodpoví, toho Publikace vyřadí a pošle mu odkaz, kterým se do
 30 dní vrátí sám. Stránka zatím není zapnutá a e-maily zatím neodcházejí. **Tázanému neříkáme, že je

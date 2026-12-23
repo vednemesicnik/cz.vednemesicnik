@@ -17,41 +17,58 @@ export function linkOf(name: string): string {
   return `Jméno: ${name}`
 }
 
-const GOING_ON_QUESTION = tied`Chcete s Vedneměsíčníkem pokračovat?`
+export const GREETING = tied`Dobrý den,`
+
+const WHY_ASKED = tied`čas od času se ptáme, s kým můžeme při přípravě časopisu dál počítat.`
+
+/** Why the magazine writes, between the greeting and the question. */
+export function waitingReason(
+  answer: ActivityAnswer,
+  outsideSince: Temporal.PlainDate | null,
+): string {
+  if (answer !== 'return') return WHY_ASKED
+  let since =
+    outsideSince === null
+      ? tied`Proto vás teď nepočítáme do týmu Vedneměsíčníku.`
+      : tied`Od ${formatPlainDate(outsideSince)} vás proto už nepočítáme do týmu Vedneměsíčníku.`
+  return tied`na náš dotaz, jestli chcete pokračovat, nám nepřišla odpověď. ${since}`
+}
+
 export const WAITING_TITLE: Record<ActivityAnswer, string> = {
-  leave: 'Potvrďte odchod',
-  return: GOING_ON_QUESTION,
-  stay: GOING_ON_QUESTION,
+  leave: tied`Chcete odejít, nebo si dát pauzu?`,
+  return: tied`Chcete se k nám vrátit?`,
+  stay: tied`Chcete s Vedneměsíčníkem pokračovat?`,
 }
 
 export const CONFIRM_LABEL: Record<ActivityAnswer, string> = {
   leave: 'Potvrdit odchod',
-  return: 'Chci pokračovat',
+  return: tied`Chci se vrátit`,
   stay: 'Chci pokračovat',
 }
 export const CONFIRM_PENDING_LABEL = 'Ukládá se…'
 
-const LEAVING = tied`Odejít můžete i na čas. Odchod platí hned po potvrzení.`
+const LEAVING = tied`V obou případech platí odchod hned po potvrzení tlačítkem.`
+const RETURNING = tied`Jakmile odpověď potvrdíte tlačítkem, budete zase součástí týmu Vedneměsíčníku.`
 
-/** What the button does, before it is pressed. Only somebody with a role is on the web. */
-export function waitingLead(
-  answer: ActivityAnswer,
-  { hasRoles, outsideSince }: { hasRoles: boolean; outsideSince: Temporal.PlainDate | null },
-): string {
+/** What the answer means, under the question. Only somebody with a role is on the web. */
+export function waitingLead(answer: ActivityAnswer, hasRoles: boolean): string {
   switch (answer) {
     case 'leave':
       return hasRoles ? tied`${LEAVING} Jméno ze stránky Redakce na webu zmizí do hodiny.` : LEAVING
-    case 'return': {
-      let since =
-        outsideSince === null
-          ? tied`Proto vás teď nepočítáme do týmu Vedneměsíčníku.`
-          : tied`Od ${formatPlainDate(outsideSince)} vás proto už nepočítáme do týmu Vedneměsíčníku.`
-      let back = tied`Na náš dotaz nepřišla odpověď. ${since} Po potvrzení vás do týmu vrátíme.`
-      return hasRoles ? tied`${back} Jméno se na stránce Redakce na webu zobrazí do hodiny.` : back
-    }
+    case 'return':
+      return hasRoles
+        ? tied`${RETURNING} Jméno se na stránce Redakce na webu zobrazí do hodiny.`
+        : RETURNING
     case 'stay':
-      return tied`Odpověď platí až po potvrzení tlačítkem. Pokračovat můžete, i když se teď na přípravě časopisu nepodílíte.`
+      return tied`Pokračovat můžete, i když se teď na přípravě časopisu nepodílíte.`
   }
+}
+
+/** The thanks above the button; whoever does not want to come back only closes the page. */
+export const WAITING_THANKS: Record<ActivityAnswer, string | null> = {
+  leave: tied`Děkujeme, že nám dáte vědět.`,
+  return: null,
+  stay: tied`Děkujeme, že nám dáte vědět. Odpověď platí až po potvrzení tlačítkem.`,
 }
 
 /** What stays on the roster after leaving, and why. */
@@ -68,7 +85,7 @@ export const OTHER_ANSWER = {
   leave: { label: 'Chci pokračovat', text: tied`Chcete s námi pokračovat?` },
   stay: { label: 'Odcházím', text: tied`Odcházíte, nebo si dáváte pauzu?` },
 }
-export const RETURN_NOT_WANTED = tied`Pokud nechcete pokračovat, můžete stránku zavřít.`
+export const RETURN_NOT_WANTED = tied`Pokud se nechcete vrátit, můžete stránku zavřít.`
 
 export const DONE_TITLE: Record<ActivityAnswer, string> = {
   leave: tied`Děkujeme za spolupráci`,
@@ -113,7 +130,7 @@ export const EXPIRED_TITLE = tied`Odkaz už neplatí`
 const EXPIRED_WAY_ON: Record<ActivityAnswer, string> = {
   leave: tied`Pokud chcete oznámit odchod nebo pauzu, napište nám prosím na `,
   return: tied`Pokud se chcete k Vedneměsíčníku vrátit, napište nám prosím na `,
-  stay: tied`Pokud chcete s Vedneměsíčníkem pokračovat a ještě jste neodpověděli, napište nám prosím na `,
+  stay: tied`Pokud chcete s Vedneměsíčníkem pokračovat a ještě od vás nemáme odpověď, napište nám prosím na `,
 }
 export function expiredText(
   answer: ActivityAnswer,
@@ -123,8 +140,8 @@ export function expiredText(
   return { before: until + EXPIRED_WAY_ON[answer], mailbox: 'newsroom' }
 }
 
-export const UNUSABLE_TITLE = tied`Tento odkaz nelze použít`
+export const UNUSABLE_TITLE = tied`Tenhle odkaz nefunguje`
 export const UNUSABLE_TEXT: WithMailbox = {
-  before: tied`Pokud jste už odpověděli a svou odpověď nechcete měnit, nemusíte nic dělat. Jinak zkuste odkaz v posledním e-mailu o vašem pokračování s Vedneměsíčníkem. Pokud ani ten nefunguje, napište nám na `,
+  before: tied`Pokud už od vás máme odpověď a nechcete ji měnit, nemusíte nic dělat. Jinak zkuste odkaz v posledním e-mailu o vašem pokračování s Vedneměsíčníkem. Pokud ani ten nefunguje, napište nám prosím na `,
   mailbox: 'newsroom',
 }

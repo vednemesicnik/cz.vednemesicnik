@@ -18,14 +18,17 @@ import {
   doneLead,
   EXPIRED_TITLE,
   expiredText,
+  GREETING,
   linkOf,
   OTHER_ANSWER,
   recordKept,
   RETURN_NOT_WANTED,
   UNUSABLE_TEXT,
   UNUSABLE_TITLE,
+  WAITING_THANKS,
   WAITING_TITLE,
   waitingLead,
+  waitingReason,
   type WithMailbox,
 } from '../../../domain/activity-text.ts'
 import { PREVIEW_GENERIC_TITLE } from '../../../domain/link.ts'
@@ -73,14 +76,29 @@ function Sentence(handle: Handle<{ domain: string; text: WithMailbox }>) {
 }
 
 /** The top of a page that says for whom it stands, with the lead as its children. */
-function NamedHead(handle: Handle<{ children?: RemixNode; name: string; title: string }>) {
+function NamedHead(
+  handle: Handle<{
+    children?: RemixNode
+    name: string
+    /** What a greeting opens above the title. */
+    opening?: string
+    title: string
+  }>,
+) {
   return () => {
-    let { children, name, title } = handle.props
+    let { children, name, opening, title } = handle.props
     return (
       <div mix={badgeAndHeadStyle}>
         <span>
           <Badge tone="emerald">{linkOf(name)}</Badge>
         </span>
+        {opening === undefined ? null : (
+          <p mix={textStyle}>
+            {GREETING}
+            <br />
+            {opening}
+          </p>
+        )}
         <div mix={headStyle}>
           <PageTitle>{title}</PageTitle>
           <PageLead>{children}</PageLead>
@@ -106,17 +124,23 @@ export function AnswerWaitingPage(
 ) {
   return () => {
     let { action, answer, domain, imageUrl, otherHref, view } = handle.props
+    let thanks = WAITING_THANKS[answer]
     let title = WAITING_TITLE[answer]
     return (
       <LinkPage preview={previewOf(imageUrl)} title={title}>
-        <NamedHead name={view.name} title={title}>
-          {waitingLead(answer, view)}
+        <NamedHead
+          name={view.name}
+          opening={waitingReason(answer, view.outsideSince)}
+          title={title}
+        >
+          {waitingLead(answer, view.hasRoles)}
         </NamedHead>
         {answer === 'leave' ? (
           <p mix={textStyle}>
             <Sentence domain={domain} text={recordKept(view.hasRoles)} />
           </p>
         ) : null}
+        {thanks === null ? null : <p mix={textStyle}>{thanks}</p>}
         <form action={action} method="post">
           <PendingSubmit
             label={CONFIRM_LABEL[answer]}

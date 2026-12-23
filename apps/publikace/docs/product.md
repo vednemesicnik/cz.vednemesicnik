@@ -269,7 +269,7 @@ again.
   editors' page are #1733 and #1734.
   - The page asks whether the person wants to go on with Vedneměsíčník, never whether they are _v redakci_:
     a proofreader or an illustrator need not see themselves there. To them, whoever is in the newsroom
-    is part of the magazine's _tým_.
+    is part of the magazine's _tým_. It greets them, says why the magazine asks and thanks for the answer.
   - Opening the link changes nothing, the button does. Each link carries one answer for one person,
     whose name stands above the question, since two people may read one mailbox.
   - _Chci pokračovat_ and _Odcházím_ hold until the person is dropped for not

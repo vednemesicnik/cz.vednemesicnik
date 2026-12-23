@@ -11,8 +11,10 @@ import {
   recordKept,
   RETURN_NOT_WANTED,
   UNUSABLE_TEXT,
+  WAITING_THANKS,
   WAITING_TITLE,
   waitingLead,
+  waitingReason,
 } from './activity-text.ts'
 
 const NAME = 'Klára Dvořáková'
@@ -30,10 +32,12 @@ describe('the words of the activity question’s page', () => {
       ...answers.flatMap((answer) => [
         WAITING_TITLE[answer],
         CONFIRM_LABEL[answer],
+        WAITING_THANKS[answer] ?? '',
+        waitingLead(answer, true),
         DONE_TITLE[answer],
         expiredText(answer, OUTSIDE_SINCE).before,
         ...[OUTSIDE_SINCE, null].flatMap((outsideSince) => [
-          waitingLead(answer, { hasRoles: true, outsideSince }),
+          waitingReason(answer, outsideSince),
           doneLead(answer, { hasRoles: true, outsideSince, name: NAME }),
         ]),
       ]),
@@ -50,8 +54,8 @@ describe('the words of the activity question’s page', () => {
   it('speaks of the web only to somebody with a role, since nobody else is on it', () => {
     let said = (hasRoles: boolean) =>
       [
-        waitingLead('leave', { hasRoles, outsideSince: null }),
-        waitingLead('return', { hasRoles, outsideSince: OUTSIDE_SINCE }),
+        waitingLead('leave', hasRoles),
+        waitingLead('return', hasRoles),
         doneLead('leave', { hasRoles, outsideSince: OUTSIDE_SINCE, name: NAME }),
         doneLead('return', { hasRoles, outsideSince: null, name: NAME }),
       ].map(plain)
@@ -66,9 +70,9 @@ describe('the words of the activity question’s page', () => {
   })
 
   it('leaves the day out where the roster does not know it', () => {
-    let known = plain(waitingLead('return', { hasRoles: false, outsideSince: OUTSIDE_SINCE }))
+    let known = plain(waitingReason('return', OUTSIDE_SINCE))
     assert.match(known, /Od 7\. 12\. 2027 vás proto už nepočítáme do týmu Vedneměsíčníku\./)
-    let unknown = plain(waitingLead('return', { hasRoles: false, outsideSince: null }))
+    let unknown = plain(waitingReason('return', null))
     assert.match(unknown, /Proto vás teď nepočítáme do týmu Vedneměsíčníku\./)
 
     let done = plain(doneLead('leave', { hasRoles: false, outsideSince: null, name: NAME }))
