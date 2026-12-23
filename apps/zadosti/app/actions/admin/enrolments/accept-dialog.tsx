@@ -146,7 +146,7 @@ export function AcceptDialog(handle: Handle<AcceptDialogProps>) {
             {only === null ? (
               <>
                 <DialogText>
-                  {tied`V soupisce redakce už stejné jméno je, ale s jiným e-mailem nebo bez e-mailu.`}
+                  {tied`V soupisce redakce už je stejné jméno, ale e-mail z přihlášky tam nikdo nemá.`}
                 </DialogText>
                 <PersonChoice
                   applicantEmail={applicant.email}

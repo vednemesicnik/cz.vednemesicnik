@@ -78,11 +78,11 @@ describe('what the form says of whom the roster already has', () => {
     assert.deepEqual(textsOf(taken, true), [
       [
         'email-3',
-        'Adresu už má v soupisce [/Jan Říha] (mimo redakci). Pokud se člověk vrací, zvolte u jména Vrátit do redakce. Jinak zadejte jinou adresu, nebo tuhle nejdřív v soupisce odeberte.',
+        'Adresu už má v soupisce [/Jan Říha] (mimo redakci). Pokud se člověk vrací, zvolte Vrátit do redakce. Jinak adresu opravte nebo ji nejdřív odeberte u uvedeného jména.',
       ],
       [
         'email-1',
-        'Adresu už má v soupisce [/Eva Adamová] (v redakci). Pokud jde o téhož člověka, upravte jeho záznam. Jinak zadejte jinou adresu, nebo tuhle nejdřív v soupisce odeberte.',
+        'Adresu už má v soupisce [/Eva Adamová] (v redakci). Pokud jde o téhož člověka, upravte jeho záznam. Jinak adresu opravte nebo ji nejdřív odeberte u uvedeného jména.',
       ],
     ])
   })
@@ -90,7 +90,7 @@ describe('what the form says of whom the roster already has', () => {
   it('offers no other record to somebody who has one', () => {
     assert.deepEqual(textsOf(taken, false)[0], [
       'email-3',
-      'Adresu už má v soupisce [/Jan Říha] (mimo redakci). Zadejte jinou, nebo tuhle nejdřív v soupisce odeberte.',
+      'Adresu už má v soupisce [/Jan Říha] (mimo redakci). Opravte ji tady, nebo ji nejdřív odeberte u uvedeného jména.',
     ])
   })
 

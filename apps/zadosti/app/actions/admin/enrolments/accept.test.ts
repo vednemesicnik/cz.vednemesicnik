@@ -192,9 +192,12 @@ describe('accepting an enrolment', () => {
       let { browser, fake, id, send } = met
       let html = await (await browser.get(enrolments.askAccept.href({ id }))).text()
       let dialog = await wordsOf(new Response(html))
-      assert.match(dialog, /Stejný e-mail, ale jiné jméno/)
+      assert.match(dialog, /Stejný e-mail, jiné jméno/)
       assert.match(dialog, /Jméno v přihlášce Jan Kovář Jméno v soupisce Honza Kovářů/)
-      assert.match(dialog, /Stejné jméno v soupisce Jan Kovář Mimo redakci/)
+      assert.match(
+        dialog,
+        /Stejné jméno jako v přihlášce, bez tohoto e-mailu Jan Kovář Mimo redakci/,
+      )
       /* Of the one who is accepted, never of the namesake. */
       assert.equal(dialog.match(/Přijetím se vrátí/g)?.length, 1)
       assert.match(dialog, /Otevřít soupisku v Publikaci/)

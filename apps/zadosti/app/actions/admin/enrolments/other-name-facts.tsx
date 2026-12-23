@@ -83,8 +83,8 @@ export function OtherNameFacts(handle: Handle<OtherNameFactsProps>) {
       <>
         <div autofocus={isFocused ? true : undefined} tabIndex={-1}>
           <Callout tone="warning">
-            <CalloutTitle>{tied`Stejný e-mail, ale jiné jméno`}</CalloutTitle>
-            {tied`Zkontrolujte, jestli je to zájemce. E-mail z přihlášky už má v soupisce redakce člověk s jiným jménem.`}
+            <CalloutTitle>{tied`Stejný e-mail, jiné jméno`}</CalloutTitle>
+            {tied`V soupisce redakce je e-mail z přihlášky u jiného jména. Ověřte, jestli jde o stejného člověka.`}
           </Callout>
         </div>
         <div mix={frameStyle}>
@@ -104,7 +104,7 @@ export function OtherNameFacts(handle: Handle<OtherNameFactsProps>) {
             </dd>
             {namesakes.length === 0 ? null : (
               <>
-                <dt>{tied`Stejné jméno v soupisce`}</dt>
+                <dt>{tied`Stejné jméno jako v přihlášce, bez tohoto e-mailu`}</dt>
                 {namesakes.map((person) => (
                   <dd key={person.id}>
                     {person.name}
@@ -120,10 +120,10 @@ export function OtherNameFacts(handle: Handle<OtherNameFactsProps>) {
           </DetailList>
         </div>
         <DialogText>
-          {tied`Přijmete člověka ze soupisky a nový záznam nevznikne. Na webu bude jméno ze soupisky. Změnit ho můžete v Publikaci.`}
+          {tied`Přijmete člověka, který je v soupisce pod jménem ${owner.name}. Nový záznam nevznikne a na webu bude toto jméno, které můžete změnit v Publikaci.`}
         </DialogText>
         <DialogText>
-          {tied`Pokud je zájemce někdo jiný, zvolte Zrušit. V Publikaci nejdřív odeberte e-mail z přihlášky u člověka ze soupisky a potom přihlášku přijměte znovu.`}
+          {tied`Pokud jde o dva různé lidi, zvolte Zrušit. V Publikaci odeberte adresu tomu, kdo ji má v soupisce. Pak se vraťte k přihlášce a znovu zvolte Přijmout do redakce.`}
           {rosterHref === null ? null : (
             <>
               <br />

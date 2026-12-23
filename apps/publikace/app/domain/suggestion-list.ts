@@ -39,7 +39,7 @@ export function sentNamesLabel(names: number, contributions: number): string {
 }
 
 /** Under the other names where one contribution came with the person's own (`16u`). */
-export const OTHER_PERSON_NOTE = tied`Pokud jde o dalšího člověka, přidejte ho s jeho vlastní adresou.`
+export const OTHER_PERSON_NOTE = tied`Pokud do soupisky patří ještě někdo další, přidejte ho zvlášť s jeho vlastní adresou, protože z téhle adresy ho Publikace nenavrhne.`
 
 export const EDIT_LABEL = 'Upravit člověka…'
 
@@ -48,12 +48,11 @@ export function otherNameWarning(
   name: string,
   { contributions, names }: { contributions: number; names: number },
 ): { text: string; title: string } {
-  let title =
-    names === 1
-      ? tied`U ${contributions === 1 ? 'příspěvku' : 'příspěvků'} je jiné jméno`
-      : tied`U příspěvků jsou jiná jména`
+  let title = tied`U příspěvků jsou jiná jména`
+  if (names === 1) title = tied`U všech příspěvků je jiné jméno`
+  if (contributions === 1) title = tied`U příspěvku je jiné jméno`
   return {
-    text: tied`Do redakce se vrátí ${name}. Pokud má nové jméno, nejdřív ho v záznamu opravte. Pokud příspěvek poslal někdo jiný, tuhle adresu ze záznamu odeberte. Na kartě pak půjde přidat toho, kdo příspěvek poslal.`,
+    text: tied`Do redakce se vrátí ${name}. Pokud jde o téhož člověka a jméno v soupisce už neplatí, nejdřív ho opravte. Pokud jde o někoho jiného, odeberte tuhle adresu ze záznamu a objeví se návrh nového člověka.`,
     title,
   }
 }
@@ -126,8 +125,8 @@ export function roleNote({ kinds }: Pick<Suggestion, 'kinds'>): string | null {
 export function otherNamesNote(otherNames: readonly string[]): string | null {
   if (otherNames.length === 0) return null
   return otherNames.length === 1
-    ? tied`U stejné adresy je i jméno ${otherNames[0]!}. Adresu dostane jen ten, koho teď přidáte, a další návrh z ní už nevznikne. Pokud jde o dva lidi, přidejte druhého s jeho vlastní adresou.`
-    : tied`U stejné adresy jsou i jména ${otherNames.join(', ')}. Adresu dostane jen ten, koho teď přidáte, a další návrh z ní už nevznikne. Pokud jde o víc lidí, přidejte ostatní s jejich vlastními adresami.`
+    ? tied`U téže adresy je i jméno ${otherNames[0]!}. Adresu bude mít jen ten, koho teď přidáte. Nikoho dalšího z ní Publikace nenavrhne. Pokud jde o dva lidi, přidejte druhého s vlastní adresou.`
+    : tied`U téže adresy jsou i jména ${otherNames.join(', ')}. Adresu bude mít jen ten, koho teď přidáte. Nikoho dalšího z ní Publikace nenavrhne. Pokud jde o víc lidí, přidejte každého dalšího s vlastní adresou.`
 }
 
 /* `16q` */

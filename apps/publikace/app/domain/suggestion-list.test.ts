@@ -85,11 +85,11 @@ describe('the words of a proposal', () => {
     assert.equal(otherNamesNote([]), null)
     assert.match(
       plain(otherNamesNote(['Filip Beneš'])) ?? '',
-      /Filip Beneš\. Adresu dostane jen ten/,
+      /Filip Beneš\. Adresu bude mít jen ten/,
     )
     assert.match(
       plain(otherNamesNote(['Filip Beneš', 'Ema Bílá'])) ?? '',
-      /Filip Beneš, Ema Bílá\. .* přidejte ostatní/,
+      /Filip Beneš, Ema Bílá\. .* přidejte každého dalšího/,
     )
   })
 })
@@ -111,7 +111,7 @@ describe('the words of a return', () => {
     let titleOf = (contributions: number, names: number) =>
       plain(otherNameWarning('Barbora Šimková', { contributions, names }).title)
     assert.equal(titleOf(1, 1), 'U příspěvku je jiné jméno')
-    assert.equal(titleOf(2, 1), 'U příspěvků je jiné jméno')
+    assert.equal(titleOf(2, 1), 'U všech příspěvků je jiné jméno')
     assert.equal(titleOf(2, 2), 'U příspěvků jsou jiná jména')
     let { text } = otherNameWarning('Barbora Šimková', { contributions: 1, names: 1 })
     assert.match(plain(text) ?? '', /^Do redakce se vrátí Barbora Šimková\. /)

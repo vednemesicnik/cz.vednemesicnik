@@ -141,7 +141,7 @@ describe('/newsroom/:id/edit', () => {
       assert.equal(answer.status, 400)
       let html = (await textOf(answer)).replaceAll('\u00a0', ' ')
       assert.match(html, /Adresu už má v soupisce <a [^>]*href="\/newsroom\?q=Eva\+Adamov%C3%A1"/)
-      assert.match(html, /\(v redakci\)\. Zadejte jinou/)
+      assert.match(html, /\(v redakci\)\. Opravte ji tady/)
     }))
 
   it('answers 404 to an address that is no ID', () =>

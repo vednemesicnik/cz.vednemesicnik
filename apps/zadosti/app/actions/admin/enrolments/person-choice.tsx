@@ -36,7 +36,7 @@ export function PersonChoice(handle: Handle<PersonChoiceProps>) {
     return (
       <FieldGroup
         error={isMissing ? tied`Vyberte, koho přijímáte.` : undefined}
-        hint={tied`Člověku ze soupisky přibyde e-mail z přihlášky a vybrané role, které ještě nemá. Jméno v soupisce se nezmění a do hodiny bude na webu.`}
+        hint={tied`Vybranému člověku ze soupisky přibude e-mail z přihlášky a ty z vybraných rolí, které ještě nemá. Jméno v soupisce se nezmění a do hodiny bude na webu.`}
         id="accepted-person"
       >
         <FieldGroupLegend>{tied`Koho přijímáte`}</FieldGroupLegend>

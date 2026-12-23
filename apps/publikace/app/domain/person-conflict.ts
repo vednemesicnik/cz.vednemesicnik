@@ -76,9 +76,9 @@ export function conflictErrors(
 /** Where the owner of the address is, and what to do; a person being edited is nobody new. */
 function takenText({ isInNewsroom }: KnownPerson, isNew: boolean): string {
   let place = isInNewsroom ? tied` (v redakci).` : tied` (mimo redakci).`
-  if (!isNew) return tied`${place} Zadejte jinou, nebo tuhle nejdřív v soupisce odeberte.`
+  if (!isNew) return tied`${place} Opravte ji tady, nebo ji nejdřív odeberte u uvedeného jména.`
   let sameOne = isInNewsroom
     ? tied`Pokud jde o téhož člověka, upravte jeho záznam.`
-    : tied`Pokud se člověk vrací, zvolte u jména Vrátit do redakce.`
-  return tied`${place} ${sameOne} Jinak zadejte jinou adresu, nebo tuhle nejdřív v soupisce odeberte.`
+    : tied`Pokud se člověk vrací, zvolte Vrátit do redakce.`
+  return tied`${place} ${sameOne} Jinak adresu opravte nebo ji nejdřív odeberte u uvedeného jména.`
 }
