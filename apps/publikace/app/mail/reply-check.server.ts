@@ -122,15 +122,21 @@ function resultsOf(items: readonly ReplyCheckItem[], given: Json[]): Map<string,
 
 export function createReplyCheck(
   endpoint: ReplyCheckEndpoint,
-  options: { fetch?: typeof globalThis.fetch; now?: () => Temporal.Instant } = {},
+  options: {
+    fetch?: typeof globalThis.fetch
+    now?: () => Temporal.Instant
+    random?: () => number
+  } = {},
 ): ReplyCheck {
   let fetch = options.fetch ?? globalThis.fetch
   let now = options.now ?? Temporal.Now.instant
+  let random = options.random ?? Math.random
 
   /*
    * An answer too long is asked for again in halves, so that one conversation nobody could hold
    * keeps only its own item from being read, not everybody's. What the calls, the time or the
-   * memory do not reach is `failed`, and asked about again in the next run.
+   * memory do not reach is `failed`, and asked about again in the next run. The order is another
+   * each time, or the same items would be left out of every run.
    */
   async function ask(
     items: readonly ReplyCheckItem[],
@@ -143,7 +149,10 @@ export function createReplyCheck(
     let room = MAX_ANSWER_BYTES
     let error: string | null = null
     let isAnyRead = false
-    let waiting = [items]
+    let shuffled = items
+      .map((item) => ({ item, place: random() }))
+      .toSorted((one, other) => one.place - other.place)
+    let waiting = [shuffled.map(({ item }) => item)]
     for (let calls = 0; calls < MAX_CALLS && room > 0; calls += 1) {
       let part = waiting.shift()
       if (part === undefined) break

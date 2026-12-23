@@ -181,6 +181,7 @@ describe('the reply checker’s client', () => {
   it('keeps one conversation too long to hold from the others alone', async () => {
     let asked: string[][] = []
     let check = createReplyCheck(ENDPOINT, {
+      random: () => 0,
       fetch: async (_url, init) => {
         let { payload } = JSON.parse(String(init?.body)) as { payload: string }
         let keys = (JSON.parse(payload) as { items: ReplyCheckItem[] }).items.map(({ key }) => key)
@@ -203,9 +204,25 @@ describe('the reply checker’s client', () => {
     assert.deepEqual(asked, [['a', 'huge', 'b', 'c'], ['a', 'huge'], ['b', 'c'], ['a'], ['huge']])
   })
 
+  it('asks in another order each time, so that no item is left out of every run', async () => {
+    let places = [0.9, 0.1, 0.5]
+    let asked: string[] = []
+    let check = createReplyCheck(ENDPOINT, {
+      fetch: async (_url, init) => {
+        let { payload } = JSON.parse(String(init?.body)) as { payload: string }
+        asked = (JSON.parse(payload) as { items: ReplyCheckItem[] }).items.map(({ key }) => key)
+        return Response.json({ ok: true, results: [] })
+      },
+      random: () => places.shift() ?? 0,
+    })
+    await check.ask(['a', 'b', 'c'].map(item), new AbortController().signal)
+    assert.deepEqual(asked, ['b', 'c', 'a'])
+  })
+
   it('holds no more of several answers than of one, and asks a bounded number of times', async () => {
     let asked = 0
     let check = createReplyCheck(ENDPOINT, {
+      random: () => 0,
       fetch: async (_url, init) => {
         asked += 1
         let { payload } = JSON.parse(String(init?.body)) as { payload: string }
