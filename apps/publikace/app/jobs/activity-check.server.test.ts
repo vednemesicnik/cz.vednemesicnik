@@ -175,13 +175,11 @@ describe('a round of the activity question', () => {
     assert.equal((await app.database.findMany(activityRounds)).length, 1)
   })
 
-  it('writes to each of two people who share an address, by name', async () => {
+  it('writes to each of two people who share an address, with a link of their own', async () => {
     await addPerson('Eva Adamová', [EVA])
     await addPerson('Karel Adam', [EVA])
     assert.equal((await run('2027-09-01')).questions, 2)
-    for (let name of ['Eva Adamová', 'Karel Adam']) {
-      assert.equal(mail.filter(({ htmlBody }) => htmlBody.includes(name)).length, 1, name)
-    }
+    assert.equal(new Set(mail.map(({ htmlBody }) => htmlBody)).size, 2)
   })
 
   it('keeps one first day of contributions for everybody asked in it', async () => {

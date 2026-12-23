@@ -17,7 +17,6 @@ const ROUND = newRowId()
 const COMMON = {
   hasRoles: true,
   noticeId: 'notice-1',
-  personName: 'Tomáš <Horák>',
   roundId: ROUND,
   to: 'tomas@external.test',
 }
@@ -57,14 +56,12 @@ function answersOf(email: ActivityEmail): (string | undefined)[] {
 }
 
 describe('the e-mails of the activity question', () => {
-  it('go under the key of their notice, are answered to the newsroom, and name the person', () => {
+  it('go under the key of their notice, are and are answered to the newsroom', () => {
     for (let email of EVERY) {
       let message = activityEmail(email, SETUP)
       assert.equal(message.idempotencyKey, 'notice-1')
       assert.equal(message.replyTo, 'redakce@vednemesicnik.test')
       assert.equal(message.to, 'tomas@external.test')
-      assert.ok(message.subject.endsWith(' · Tomáš <Horák>'), message.subject)
-      assert.ok(message.htmlBody.includes('Jméno: <strong>Tomáš &lt;Horák&gt;</strong>'))
     }
   })
 

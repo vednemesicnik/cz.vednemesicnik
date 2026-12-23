@@ -71,8 +71,11 @@ z e-mailu, bez přihlášení, a každý odkaz nese jednu odpověď: _Chci pokra
 _Chci se vrátit_. Tlačítko odchodu se jmenuje _Potvrdit odchod_. Stránka zdraví, říká, proč se ptáme, a děkuje za
 odpověď; stejný tón mají mít i e-maily.
 Samotné otevření odkazu nic nezapíše, platí až tlačítko na stránce. Kdo odejde, je mimo redakci, ale
-zůstane v soupisce i s adresami. Kdo neodpoví, toho Publikace vyřadí a pošle mu odkaz, kterým se do
-30 dní vrátí sám. Stránka zatím není zapnutá a e-maily zatím neodcházejí. **Tázanému neříkáme, že je
+zůstane v soupisce i s adresami. Kdo neodpoví, tomu Publikace pošle připomínku po 28 a po 56 dnech a po 77
+dnech **poslední upozornění**, že ho přestane počítat do týmu. Bez odpovědi ho 84. den vyřadí a pošle mu oznámení
+s odkazem, kterým se do 30 dní vrátí sám. Nikoho nevyřadí, dokud poslední upozornění neodešlo aspoň 7 dní předem.
+Po delším výpadku pošle jen ten e-mail z řady, který je zrovna na řadě, takže některý předchozí mohl chybět. Rozesílá
+je úloha na pozadí každý den v 9:00. Stránka zatím není zapnutá a e-maily zatím neodcházejí. **Tázanému neříkáme, že je
 nebo není „v redakci“:** korektorka, grafik nebo ilustrátorka se tak vidět nemusí. _V redakci_ a _mimo
 redakci_ jsou stavy, které vidí šéfredakce; tázanému říkáme, že je, nebo není součástí **týmu
 Vedneměsíčníku**, kam patří i lidé bez role.
@@ -202,9 +205,9 @@ výslovně mluví o tabulce. Výjimka: _Dopsáno_ se v Evidenci jmenuje stejně.
   rod ani pád jména odhadovat: _poslední přihlášení včera_, _účet přidán 10. 11. 2026_, ne
   _přihlásila se_, ne _Odebrat Jakuba?_
 - **Čas dalšího běhu úlohy aplikace většinou jen odhaduje.** Úlohy na pozadí spouští Google
-  v intervalu, ale minutu si volí sám, takže věta smí slíbit jen přibližný čas. Výjimka je ranní
-  přehled: ten spouští sama aplikace v 7:00. Když v tu chvíli neběží, pošle ho po startu, nejpozději
-  do 12:00, jinak až další ráno. U úlohy, která se neozývá,
+  v intervalu, ale minutu si volí sám, takže věta smí slíbit jen přibližný čas. Výjimka jsou úlohy,
+  které spouští sama aplikace v přesný čas: ranní přehled v 7:00 a dotaz, kdo pokračuje, v 9:00. Když v tu chvíli
+  neběží, spustí je po startu, přehled nejpozději do 12:00 a dotaz do 21:00, jinak až další ráno. U úlohy, která se neozývá,
   aplikace žádný další běh neslibuje: ví jen, že hlášení nepřichází, ne jestli úloha běží.
 - Kratší vyhrává, ale nikdy za cenu tvrzení, které není pravda.
 

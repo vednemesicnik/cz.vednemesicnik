@@ -14,7 +14,6 @@ export type ActivityEmail = {
   hasRoles: boolean
   /** The row's ID, the same on every attempt: the mail service's idempotency key. */
   noticeId: string
-  personName: string
   roundId: string
   to: string
 } & (
@@ -49,8 +48,7 @@ function unanswered(askedOn: Temporal.PlainDate): string {
   return tied`Dotaz jsme vám poslali ${formatPlainDate(askedOn)} a zatím od vás nemáme odpověď.`
 }
 
-/** The subject without the person's name, and the text of the e-mail. */
-function textOf(email: ActivityEmail): ActivityEmailText {
+export function activityEmailText(email: ActivityEmail): ActivityEmailText {
   let asking = { question: QUESTION, step: STEP, thanks: THANKS }
   switch (email.step) {
     case 'question':
@@ -101,16 +99,6 @@ function textOf(email: ActivityEmail): ActivityEmailText {
   }
 }
 
-/**
- * The name ends the subject: two people may read one mailbox, and a list of mail that cuts the
- * subject short still shows what it is about.
- */
-export function activityEmailText(email: ActivityEmail): ActivityEmailText {
-  let text = textOf(email)
-  return { ...text, subject: `${text.subject} · ${email.personName}` }
-}
-
-export const NAME_LABEL = 'Jméno:'
 export const ACTIVITY_QUESTION_LINE = 'Máte dotaz? Odpovězte na tento e-mail.'
 export const ACTIVITY_REASON_LINE =
   'Tento e-mail jsme vám poslali, protože tuto adresu máme u vašeho jména mezi lidmi, se kterými Vedneměsíčník spolupracuje.'

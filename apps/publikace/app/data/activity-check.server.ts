@@ -226,7 +226,6 @@ function letterOf(
   let { askedOn, notices, person, row } = round
   let common = {
     hasRoles: person.roles.length > 0,
-    personName: person.name,
     roundId: row.id,
   }
   let endedAt = optionalInstant(row.ended_at)

@@ -10,7 +10,6 @@ import {
   type ActivityEmail,
   activityEmailText,
   type Emphasized,
-  NAME_LABEL,
 } from '../domain/activity-email-text.ts'
 import { CONFIRM_LABEL, GREETING, OTHER_ANSWER, recordKept } from '../domain/activity-text.ts'
 import { routes } from '../routes.ts'
@@ -43,8 +42,7 @@ function paragraph(text: Emphasized | string): string {
 }
 
 /**
- * An e-mail of the activity question (`22g`–`22j`): whose it is, why it came, the question, and a
- * button for each answer, which leads to the page that takes it. The answers stand one under the
+ * An e-mail of the activity question (`22g`–`22j`): why it came, the question, and a button for each answer, which leads to the page that takes it. The answers stand one under the
  * other on every width, since each denies the other and a finger that missed would say the opposite.
  */
 export function activityEmail(
@@ -66,7 +64,6 @@ export function activityEmail(
         emailButton(hrefOf('leave'), OTHER_ANSWER.stay.label, 'outline'),
       ]
   let body = [
-    `<p style="${PARAGRAPH_STYLE}">${NAME_LABEL} <strong>${escapeHtml(email.personName)}</strong></p>`,
     paragraph(GREETING),
     ...lead.map(paragraph),
     `<h2 style="${QUESTION_STYLE}">${escapeHtml(question)}</h2>`,
