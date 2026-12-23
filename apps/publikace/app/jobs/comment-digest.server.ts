@@ -110,13 +110,16 @@ export function createCommentDigest({
     let sent = await inBatches(
       digests,
       { deadline: startedAt.add(SENDING_LIMIT), size: EMAILS_AT_ONCE },
-      async (digest) => ({ digest, isSent: (await mailer(commentDigestEmail(digest, at))).ok }),
+      async (digest) => ({ digest, result: await mailer(commentDigestEmail(digest, at)) }),
     )
-    let confirmed = new Set<CommentDigest>(
-      sent.filter(({ isSent }) => isSent).map(({ digest }) => digest),
-    )
+    let confirmed = new Set<CommentDigest>()
+    let refused = new Set<CommentDigest>()
+    for (let { digest, result } of sent) {
+      if (result.ok) confirmed.add(digest)
+      else if (result.error === 'invalid_recipient') refused.add(digest)
+    }
     await comments.record(
-      toldArticles(read, digests, confirmed).map(({ article, news }) => ({
+      toldArticles(read, digests, { confirmed, refused }).map(({ article, news }) => ({
         articleId: article.id,
         suggestionHashes: news.suggestionHashes,
       })),
@@ -128,7 +131,7 @@ export function createCommentDigest({
     if (unread + unsent > 0) {
       console.warn(`[jobs] out of time: ${unread} Docs and ${unsent} e-mails wait for the next run`)
     }
-    let unconfirmed = sent.filter(({ isSent }) => !isSent).map(({ digest }) => digest)
+    let unconfirmed = sent.filter(({ result }) => !result.ok).map(({ digest }) => digest)
     let run: CommentDigestRun = {
       hasFailed: failed.length > 0,
       sent: confirmed.size,

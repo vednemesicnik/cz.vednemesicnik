@@ -38,8 +38,10 @@ let app: TestApp
 let runs: JobRunStore
 let issueId: string
 let clock: Temporal.Instant
-/** The addresses the mail service does not confirm. */
-let failing: Set<string>
+/** The addresses the mail service does not confirm, and why. */
+let failing: Map<string, 'invalid_recipient' | 'timeout'>
+/** The Docs Google gives no answer about. */
+let unreadable: Set<string>
 /** What each e-mail does to the clock, for a run that takes long. */
 let sendingTakes: Temporal.Duration
 let readingTakes: Temporal.Duration
@@ -63,13 +65,17 @@ function runnerAt(moment: string): JobRunner<AppJobKey> {
             accessToken,
             fetch: (input, init) => {
               if (String(input).includes('/documents/')) clock = clock.add(readingTakes)
+              if ([...unreadable].some((docId) => String(input).includes(docId))) {
+                return Promise.resolve(new Response(null, { status: 404 }))
+              }
               return app.drive.fetch(input, init)
             },
           }),
         async mailer(message) {
           app.mail.push(message)
           clock = clock.add(sendingTakes)
-          return failing.has(message.to) ? { error: 'timeout', ok: false } : { ok: true }
+          let error = failing.get(message.to)
+          return error === undefined ? { ok: true } : { error, ok: false }
         },
         now,
         async token() {
@@ -119,7 +125,8 @@ describe('the comment digest', () => {
     app = await createTestApp()
     runs = createJobRunStore(app.database)
     issueId = await seedIssue(app)
-    failing = new Set()
+    failing = new Map()
+    unreadable = new Set()
     sendingTakes = new Temporal.Duration()
     readingTakes = new Temporal.Duration()
     access = {
@@ -225,7 +232,7 @@ describe('the comment digest', () => {
     let joined = await article('Proč nechodíme volit', [JAN])
     let apart = await article('Sbor, který zkouší v kotelně')
     for (let { docId } of [shared, joined, apart]) comment(docId)
-    failing.add(LUCIE.email)
+    failing.set(LUCIE.email, 'timeout')
 
     let first = await run(NINE)
     assert.equal(first.error, '1 e-mails were not confirmed')
@@ -250,13 +257,27 @@ describe('the comment digest', () => {
     assert.deepEqual((await run('2026-12-14T14:00:10Z')).mail, [])
   })
 
+  it('names a refused address in every run, and holds up nobody else’s articles', async () => {
+    let refused = await article('Noční autobusy', [LUCIE, JAN])
+    let joined = await article('Proč nechodíme volit', [JAN, TEREZA])
+    comment(refused.docId)
+    comment(joined.docId)
+    failing.set(LUCIE.email, 'invalid_recipient')
+    let { error, summary } = await run(NINE)
+    assert.equal(error, '1 e-mails were not confirmed')
+    assert.deepEqual(summary?.unconfirmed, [{ articleName: 'Noční autobusy', email: LUCIE.email }])
+    assert.equal(await digestRow(refused.articleId), null)
+    assert.notEqual(await digestRow(joined.articleId), null)
+    assert.deepEqual(recipients((await run(NOON)).mail), [JAN.email, LUCIE.email])
+  })
+
   it('fails at a Doc it cannot read, holds up no other and tells of it later', async (testContext) => {
     let logged = testContext.mock.method(console, 'error', () => {})
     let gone = await article('Noční autobusy')
     let readable = await article('Proč nechodíme volit', [JAN])
     comment(gone.docId)
     comment(readable.docId)
-    app.drive.trash(gone.docId)
+    unreadable.add(gone.docId)
     let first = await run(NINE)
     assert.equal(first.error, '1 Docs could not be read')
     assert.deepEqual(first.summary, { hasFailed: true, sent: 1, unconfirmed: [] })
@@ -264,7 +285,7 @@ describe('the comment digest', () => {
     assert.equal(await digestRow(gone.articleId), null)
     assert.match(JSON.stringify(logged.mock.calls), new RegExp(gone.articleId))
 
-    app.drive.restore(gone.docId)
+    unreadable.delete(gone.docId)
     assert.deepEqual(recipients((await run(NOON)).mail), [TEREZA.email])
   })
 

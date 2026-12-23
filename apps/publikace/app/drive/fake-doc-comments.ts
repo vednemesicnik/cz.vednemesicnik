@@ -20,16 +20,97 @@ export type FakeDocComments = {
   delete(id: string): void
   reply(commentId: string, content: string, at: Temporal.Instant): string
   resolve(commentId: string): void
-  /** An open suggestion with this ID. */
-  suggest(docId: string, suggestionId: string): void
+  /** An open suggestion with this ID, in the text or in another part of the tab. */
+  suggest(docId: string, suggestionId: string, part?: TabPart): void
 }
+
+/** The parts of a tab a suggestion can stand in. */
+export const TAB_PARTS = [
+  'body',
+  'childTabs',
+  'dropdownDefinitions',
+  'footers',
+  'footnotes',
+  'headers',
+  'inlineObjects',
+  'lists',
+  'positionedObjects',
+  'suggestedDocumentStyleChanges',
+  'suggestedNamedStylesChanges',
+] as const
+
+export type TabPart = (typeof TAB_PARTS)[number]
 
 /* Fewer than Drive's 100, so a test meets a second page with a handful of comments. */
 const PAGE_SIZE = 3
 
+/** `a,b(c,d)` as each field with the mask of what is asked for in it, or `null` for all of it. */
+function fieldsOf(mask: string): Map<string, string | null> {
+  let fields = new Map<string, string | null>()
+  let depth = 0
+  let field = ''
+  for (let character of `${mask},`) {
+    if (character === ')') depth -= 1
+    if (character === ',' && depth === 0) {
+      let open = field.indexOf('(')
+      if (open === -1) fields.set(field, null)
+      else fields.set(field.slice(0, open), field.slice(open + 1, -1))
+      field = ''
+    } else field += character
+    if (character === '(') depth += 1
+  }
+  return fields
+}
+
+function masked(value: unknown, mask: string | null): unknown {
+  if (mask === null || typeof value !== 'object' || value === null) return value
+  if (Array.isArray(value)) return value.map((each) => masked(each, mask))
+  let fields = fieldsOf(mask)
+  return Object.fromEntries(
+    Object.entries(value)
+      .filter(([name]) => fields.has(name))
+      .map(([name, inner]) => [name, masked(inner, fields.get(name) ?? null)]),
+  )
+}
+
+/** Only what the call's `fields` ask for. Drive refuses a list of comments asked for without. */
+function answer(url: URL, body: unknown): Response {
+  let mask = url.searchParams.get('fields')
+  if (mask === null) return refusal("the 'fields' parameter is required")
+  return Response.json(masked(body, mask))
+}
+
+function refusal(message: string): Response {
+  return Response.json({ error: { message } }, { status: 400 })
+}
+
+/** A tab with a text no suggestion touches and each suggestion in its part. */
+function tabWith(suggested: ReadonlyMap<string, TabPart>): object {
+  let inPart = (part: TabPart) =>
+    [...suggested].filter(([, each]) => each === part).map(([id]) => id)
+  let touched = (ids: string[]) => ({ textRun: { content: 'text', suggestedInsertionIds: ids } })
+  let paragraph = (ids: string[]) => ({
+    paragraph: { elements: [{ textRun: { content: 'Text článku.' } }, touched(ids)] },
+  })
+  let documentTab: Record<string, unknown> = { body: { content: [paragraph(inPart('body'))] } }
+  for (let part of TAB_PARTS) {
+    let ids = inPart(part)
+    if (part === 'body' || part === 'childTabs' || ids.length === 0) continue
+    documentTab[part] = part.startsWith('suggested')
+      ? Object.fromEntries(ids.map((id) => [id, {}]))
+      : { 'fake-part': { content: [paragraph(ids)] } }
+  }
+  let nested = inPart('childTabs')
+  return {
+    childTabs: nested.map((id) => tabWith(new Map([[id, 'body']]))),
+    documentTab,
+    tabProperties: { title: 'Text' },
+  }
+}
+
 export function createFakeDocComments(): FakeDocComments {
   let threads: FakeThread[] = []
-  let suggestions = new Map<string, Set<string>>()
+  let suggestions = new Map<string, Map<string, TabPart>>()
   let next = 1
 
   function entry(content: string, at: Temporal.Instant): FakeEntry {
@@ -53,7 +134,7 @@ export function createFakeDocComments(): FakeDocComments {
         (thread) => thread.docId === docId && Temporal.Instant.compare(movedAt(thread), since) >= 0,
       )
       let end = start + PAGE_SIZE
-      return Response.json({
+      return answer(url, {
         comments: moved.slice(start, end).map((thread) => ({
           ...shown(thread),
           replies: thread.replies.map(shown),
@@ -67,18 +148,9 @@ export function createFakeDocComments(): FakeDocComments {
         url.searchParams.get('includeTabsContent') !== 'true' ||
         url.searchParams.get('suggestionsViewMode') !== 'SUGGESTIONS_INLINE'
       ) {
-        return Response.json(
-          { error: { message: 'the fake shows inline tabs only' } },
-          { status: 400 },
-        )
+        return refusal('the fake shows inline tabs only')
       }
-      let elements = [...(suggestions.get(docId) ?? [])].map((id) => ({
-        textRun: { content: 'navržený text', suggestedInsertionIds: [id] },
-      }))
-      let content = [
-        { paragraph: { elements: [{ textRun: { content: 'Text článku.' } }, ...elements] } },
-      ]
-      return Response.json({ tabs: [{ documentTab: { body: { content } } }] })
+      return answer(url, { tabs: [tabWith(suggestions.get(docId) ?? new Map())], title: docId })
     },
     close: (docId, suggestionId) => void suggestions.get(docId)?.delete(suggestionId),
     comment(docId, content, at) {
@@ -98,8 +170,8 @@ export function createFakeDocComments(): FakeDocComments {
     resolve(commentId) {
       for (let thread of threads) if (thread.id === commentId) thread.isResolved = true
     },
-    suggest(docId, suggestionId) {
-      suggestions.set(docId, (suggestions.get(docId) ?? new Set()).add(suggestionId))
+    suggest(docId, suggestionId, part = 'body') {
+      suggestions.set(docId, (suggestions.get(docId) ?? new Map()).set(suggestionId, part))
     },
   }
 }

@@ -3,6 +3,7 @@ import { beforeEach, describe, it } from 'remix/test'
 
 import { hashSuggestionId } from '../domain/comment-news.ts'
 import { createDocComments } from './doc-comments.server.ts'
+import { TAB_PARTS } from './fake-doc-comments.ts'
 import { createFakeDrive, type FakeDrive } from './fake-drive.server.ts'
 
 const DOC = 'fake-article-doc'
@@ -30,6 +31,24 @@ describe('createDocComments', () => {
       itemIds: [...ids, reply],
       suggestionHashes: [hashSuggestionId('suggest.abc123')],
     })
+  })
+
+  it('leaves out the deleted and the resolved', async () => {
+    let deleted = drive.docComments.comment(DOC, 'smazaná', LATER)
+    let resolved = drive.docComments.comment(DOC, 'vyřešená', LATER)
+    drive.docComments.reply(resolved, 'odpověď ve vyřešené', LATER)
+    drive.docComments.delete(deleted)
+    drive.docComments.resolve(resolved)
+    assert.deepEqual((await newsWith(drive.fetch))?.itemIds, [])
+  })
+
+  it('asks for every part of the Doc a suggestion can stand in', async () => {
+    for (let part of TAB_PARTS) drive.docComments.suggest(DOC, `suggest.${part}`, part)
+    let news = await newsWith(drive.fetch)
+    assert.deepEqual(
+      news?.suggestionHashes.toSorted(),
+      TAB_PARTS.map((part) => hashSuggestionId(`suggest.${part}`)).toSorted(),
+    )
   })
 
   it('says of a quiet Doc that nothing is new', async () => {

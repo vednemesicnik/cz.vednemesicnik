@@ -416,8 +416,7 @@ export function createFakeDrive(): FakeDrive {
 
     if (url.hostname === 'docs.googleapis.com' && method === 'GET') {
       let id = decodeURIComponent(url.pathname.slice('/v1/documents/'.length))
-      let doc = files.get(id)
-      if (doc === undefined || isBinned(doc)) return failure('not found', 404)
+      if (!files.has(id)) return failure('not found', 404)
       if (failingSteps.has('suggestions')) return failure('down')
       return docComments.answerDocument(id, url)
     }

@@ -40,9 +40,17 @@ function idsOf(articles: readonly ReadArticle[]): string[] {
   return articles.map(({ article }) => article.id)
 }
 
-function told(articles: ReadArticle[], isConfirmed: (digest: CommentDigest) => boolean): string[] {
+/** The articles told of when the mail service answers each address so. */
+function told(
+  articles: ReadArticle[],
+  answers: Record<string, 'refused' | 'unconfirmed'>,
+): string[] {
   let digests = digestsByAuthor(articles)
-  return idsOf(toldArticles(articles, digests, new Set(digests.filter(isConfirmed))))
+  let answered = (answer?: string) =>
+    new Set<CommentDigest>(digests.filter(({ email }) => answers[email] === answer))
+  return idsOf(
+    toldArticles(articles, digests, { confirmed: answered(), refused: answered('refused') }),
+  )
 }
 
 describe('digestsByAuthor', () => {
@@ -95,10 +103,11 @@ describe('toldArticles', () => {
       read('unconfirmed', [LUCIE, JAN]),
       read('without-authors', []),
     ]
-    assert.deepEqual(
-      told(articles, ({ email }) => email !== LUCIE),
-      ['told', 'nothing-new', 'without-authors'],
-    )
+    assert.deepEqual(told(articles, { [LUCIE]: 'unconfirmed' }), [
+      'told',
+      'nothing-new',
+      'without-authors',
+    ])
   })
 
   it('keeps back every article joined to an unconfirmed one through their authors', () => {
@@ -108,9 +117,16 @@ describe('toldArticles', () => {
       read('through-tereza', [TEREZA]),
       read('apart', ['petr.maly@external.test']),
     ]
-    assert.deepEqual(
-      told(articles, ({ email }) => email !== LUCIE),
-      ['apart'],
-    )
+    assert.deepEqual(told(articles, { [LUCIE]: 'unconfirmed' }), ['apart'])
+  })
+
+  it('keeps back only the articles of a refused address', () => {
+    let articles = [
+      read('refused', [LUCIE, JAN]),
+      read('through-jan', [JAN, TEREZA]),
+      read('through-tereza', [TEREZA]),
+    ]
+    assert.deepEqual(told(articles, { [LUCIE]: 'refused' }), ['through-jan', 'through-tereza'])
+    assert.deepEqual(told(articles, { [LUCIE]: 'refused', [TEREZA]: 'unconfirmed' }), [])
   })
 })

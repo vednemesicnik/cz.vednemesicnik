@@ -71,24 +71,35 @@ export function digestIdentity(digest: CommentDigest): string {
   return JSON.stringify([digest.email.toLowerCase(), articles])
 }
 
+/** What the mail service said of the digests; one in neither set may still be sent. */
+export type DigestAnswers = {
+  confirmed: ReadonlySet<CommentDigest>
+  /** Those to an address it takes for none, however often it is asked. */
+  refused: ReadonlySet<CommentDigest>
+}
+
 /**
  * The articles that need not be told of again: those with nothing new, and those whose every
  * digest was confirmed. An article that shares a digest with one still to be told of waits with it.
  * The next run then puts the same digests together under the same idempotency keys, and an author
  * who got theirs is not mailed again.
+ *
+ * A refused digest keeps back its own articles alone. It is refused until somebody mends the
+ * address, and the articles joined to it through other authors would wait for that with it.
  */
 export function toldArticles(
   read: readonly ReadArticle[],
   digests: readonly CommentDigest[],
-  confirmed: ReadonlySet<CommentDigest>,
+  { confirmed, refused }: DigestAnswers,
 ): ReadArticle[] {
   let waiting = new Set<ReadArticle>()
-  let open = digests.filter((digest) => !confirmed.has(digest))
+  let open = digests.filter((digest) => !confirmed.has(digest) && !refused.has(digest))
   let rest = digests.filter((digest) => confirmed.has(digest))
   while (open.length > 0) {
     for (let digest of open) for (let each of digest.articles) waiting.add(each)
     open = rest.filter((digest) => digest.articles.some((each) => waiting.has(each)))
     rest = rest.filter((digest) => !open.includes(digest))
   }
+  for (let digest of refused) for (let each of digest.articles) waiting.add(each)
   return read.filter((each) => !waiting.has(each))
 }
