@@ -18,6 +18,9 @@ export type ConversationPage = {
   note: string | null
 }
 
+/** What the messages of a page may take together; past it they go in as plain text. */
+const MAX_MESSAGES_LENGTH = 8_000_000
+
 const META = 'color:#888888;font-size:9pt;margin:0 0 3pt'
 
 /** `05.12.2026 09:30` in Prague. */
@@ -32,13 +35,13 @@ function recordTime(instant: Temporal.Instant): string {
  * The checker gives the plain text as the body of a message that came without any HTML. It is also
  * what the reply was judged by, so it stands in for an HTML too large to be read.
  */
-function messageText({ body, plainBody }: ConversationMessage): string {
-  let cleaned = body === '' || body === plainBody ? null : cleanMailHtml(body)
+function messageText({ body, plainBody }: ConversationMessage, room: number): string {
+  let cleaned = body === '' || body === plainBody ? null : cleanMailHtml(body, room)
   if (cleaned !== null) return `<div>${cleaned}</div>`
   return `<p>${escapeHtml(plainBody).replaceAll(/\r\n|\r|\n/g, '<br>')}</p>`
 }
 
-function messageSection(message: ConversationMessage): string {
+function messageSection(message: ConversationMessage, room: number): string {
   let head = [
     ['Od', message.from],
     ['Komu', message.to],
@@ -49,14 +52,20 @@ function messageSection(message: ConversationMessage): string {
   let lines = head.map(
     ([label, value]) => `<p style="${META}"><b>${label}:</b> ${escapeHtml(value)}</p>`,
   )
-  return `${lines.join('')}${messageText(message)}<hr>`
+  return `${lines.join('')}${messageText(message, room)}<hr>`
 }
 
 export function conversationHtml(page: ConversationPage): string {
+  let room = MAX_MESSAGES_LENGTH
+  let sections = page.messages.map((message) => {
+    let section = messageSection(message, room)
+    room = Math.max(0, room - section.length)
+    return section
+  })
   let facts = page.facts.map(
     ({ label, value }) =>
       `<p style="${META}">${escapeHtml(label)}: <b>${escapeHtml(value)}</b></p>`,
   )
   let note = page.note === null ? '' : `<p style="${META}"><b>${escapeHtml(page.note)}</b></p>`
-  return `<!doctype html><html lang="cs"><head><meta charset="utf-8"></head><body style="font-family:Arial,sans-serif;font-size:10pt"><h1 style="font-size:13pt">${escapeHtml(page.heading)}</h1>${facts.join('')}<p style="${META}">Vygenerováno: ${recordTime(page.madeAt)}</p>${note}<hr>${page.messages.map(messageSection).join('')}</body></html>`
+  return `<!doctype html><html lang="cs"><head><meta charset="utf-8"></head><body style="font-family:Arial,sans-serif;font-size:10pt"><h1 style="font-size:13pt">${escapeHtml(page.heading)}</h1>${facts.join('')}<p style="${META}">Vygenerováno: ${recordTime(page.madeAt)}</p>${note}<hr>${sections.join('')}</body></html>`
 }

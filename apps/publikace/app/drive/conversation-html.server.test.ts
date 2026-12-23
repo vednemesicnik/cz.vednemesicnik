@@ -66,6 +66,14 @@ describe('the page a consent’s PDF is made from', () => {
     assert.ok(!html.includes('<p>x'))
   })
 
+  it('holds the page of a long conversation of such mails to a size', () => {
+    let body = `<p><a href="https://external.test/${'x'.repeat(1900)}">${'<p>x'.repeat(1500)}`
+    let messages = Array.from({ length: 20 }, () => ({ ...MESSAGE, body, plainBody: 'Ano' }))
+    let html = page({ messages })
+    assert.ok(html.length < 9_000_000, `${html.length} characters`)
+    assert.ok(html.includes('<p>Ano</p>'))
+  })
+
   it('keeps a plain text as it was written, its lines and what looks like a tag', () => {
     let text = 'Souhlasím.\r\nS pozdravem\n<Klára>'
     for (let body of [text, '']) {

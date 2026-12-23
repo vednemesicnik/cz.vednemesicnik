@@ -1,7 +1,9 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { describe, it } from 'remix/test'
 
-import { cleanMailHtml } from './clean-mail-html.server.ts'
+import { cleanMailHtml as cleanMailHtmlIn } from './clean-mail-html.server.ts'
+
+let cleanMailHtml = (html: string) => cleanMailHtmlIn(html, 1_000_000)
 
 describe('somebody’s mail made safe for a document', () => {
   it('keeps the text, its structure and its links', () => {
@@ -84,5 +86,12 @@ describe('somebody’s mail made safe for a document', () => {
     let open = Array.from({ length: 2000 }, (_, index) => `<b a=${index}>`).join('')
     assert.equal(cleanMailHtml(`<p>${open}${'<p>x'.repeat(2000)}`), null)
     assert.equal(cleanMailHtml('x'.repeat(2_000_001)), null)
+  })
+
+  it('gives up on a mail that would be written many times longer than it came', () => {
+    let address = `https://external.test/${'x'.repeat(1900)}`
+    assert.equal(cleanMailHtml(`<p><a href="${address}">${'<p>x'.repeat(20_000)}`), null)
+    assert.equal(cleanMailHtml(`<a href="${address}${'x'.repeat(200)}">sem</a>`), '<a>sem</a>')
+    assert.equal(cleanMailHtmlIn('<p>ahoj</p>', 5), null)
   })
 })

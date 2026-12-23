@@ -40,7 +40,7 @@ const VOID = new Set(['br', 'hr'])
  * map, since the names come from the mail and one of them may be `constructor`.
  */
 const ATTRIBUTES: ReadonlyMap<string, RegExp> = new Map([
-  ['a href', /^(?:https?:\/\/|mailto:)/i],
+  ['a href', /^(?:https?:\/\/|mailto:)[^]{0,2000}$/i],
   ['li value', /^\d{1,6}$/],
   ['ol start', /^\d{1,6}$/],
   ['td colspan', /^\d{1,3}$/],
@@ -79,11 +79,20 @@ function parsed(html: string): DefaultTreeAdapterTypes.DocumentFragment | null {
   }
 }
 
-/** The clean HTML, or `null` for a mail too large to be read as HTML; its plain text stands in. */
-export function cleanMailHtml(html: string): string | null {
+/**
+ * The clean HTML, or `null` for a mail too large to be read as HTML or to be written in `room`
+ * characters; its plain text stands in. A tag left open is written again in every paragraph after
+ * it, so the length of what came says nothing about the length of what is written.
+ */
+export function cleanMailHtml(html: string, room: number): string | null {
   let mail = parsed(html)
   if (mail === null) return null
   let written: string[] = []
+  let length = 0
+  let write = (part: string) => {
+    written.push(part)
+    length += part.length
+  }
   /* A stack in place of recursion, which a mail of a hundred thousand nested tags would overflow. */
   let waiting: ({ depth: number; node: MailNode } | string)[] = []
   let wait = (nodes: readonly MailNode[], depth: number) => {
@@ -92,19 +101,20 @@ export function cleanMailHtml(html: string): string | null {
 
   wait(mail.childNodes, 0)
   for (let next = waiting.pop(); next !== undefined; next = waiting.pop()) {
+    if (length > room) return null
     if (typeof next === 'string') {
-      written.push(next)
+      write(next)
       continue
     }
     let { depth, node } = next
     if (node.nodeName === '#text') {
-      written.push(escapeHtml((node as DefaultTreeAdapterTypes.TextNode).value))
+      write(escapeHtml((node as DefaultTreeAdapterTypes.TextNode).value))
       continue
     }
     if (!('tagName' in node) || DROPPED.has(node.tagName)) continue
     let { attrs, childNodes, tagName } = node
     if (tagName === 'img') {
-      written.push(escapeHtml(attrs.find(({ name }) => name === 'alt')?.value ?? ''))
+      write(escapeHtml(attrs.find(({ name }) => name === 'alt')?.value ?? ''))
       continue
     }
     let name = BLOCKS.has(tagName) ? 'div' : tagName
@@ -116,10 +126,10 @@ export function cleanMailHtml(html: string): string | null {
       (attribute) => ATTRIBUTES.get(`${name} ${attribute.name}`)?.test(attribute.value) === true,
     )
     let attributes = kept.map((attribute) => ` ${attribute.name}="${escapeHtml(attribute.value)}"`)
-    written.push(`<${name}${attributes.join('')}>`)
+    write(`<${name}${attributes.join('')}>`)
     if (VOID.has(name)) continue
     waiting.push(`</${name}>`)
     wait(childNodes, depth + 1)
   }
-  return written.join('')
+  return length > room ? null : written.join('')
 }
