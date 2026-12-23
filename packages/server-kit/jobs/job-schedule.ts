@@ -1,12 +1,6 @@
 import { inPrague, TIME_ZONE } from '../prague-time.ts'
 
 /**
- * A job that runs once a day and whose trigger Google fires at a minute it picks within an hour
- * of Prague time (`atHour`, `14d`), as the proofreaders' digest does between 7 and 8.
- */
-export type DailyWindow = { fromHour: number; toHour: number }
-
-/**
  * A job whose triggers fire every few hours from an hour of Prague time, one daily `atHour`
  * trigger for each of 0:00, 3:00 … 21:00, each run at a minute Google picks within its hour
  * (`14d`, _každé 3 h od 0:00_), as the comment digest does. `everyHours(3)` would not do: it
@@ -17,11 +11,14 @@ export type HourlyWindows = { everyHours: number; fromHour: number }
 /**
  * A job the app itself starts, at a minute it keeps: every day at `hour`, or every hour when there
  * is none. The times are Prague's wall clock.
+ *
+ * `madeUpWithin` is how long after its time a missed or interrupted run is still worth making up
+ * for; past it the job waits for its next time. Without it a run is made up for however late.
  */
-export type ExactTimes = { hour?: number; minute: number }
+export type ExactTimes = { hour?: number; madeUpWithin?: Temporal.Duration; minute: number }
 
 /** How a job's schedule is known when not from its reported interval. */
-export type JobSchedule = DailyWindow | ExactTimes | HourlyWindows
+export type JobSchedule = ExactTimes | HourlyWindows
 
 export function isHourly(schedule: JobSchedule): schedule is HourlyWindows {
   return 'everyHours' in schedule
@@ -29,24 +26,6 @@ export function isHourly(schedule: JobSchedule): schedule is HourlyWindows {
 
 export function isExact(schedule: JobSchedule): schedule is ExactTimes {
   return 'minute' in schedule
-}
-
-/** The first window that starts after the moment, and where it ends. */
-export function nextWindow(
-  window: DailyWindow,
-  after: Temporal.Instant,
-): { end: Temporal.Instant; start: Temporal.Instant } {
-  let day = inPrague(after).toPlainDate()
-  let startOn = (date: Temporal.PlainDate) =>
-    date
-      .toZonedDateTime({
-        plainTime: Temporal.PlainTime.from({ hour: window.fromHour }),
-        timeZone: TIME_ZONE,
-      })
-      .toInstant()
-  let start = startOn(day)
-  if (Temporal.Instant.compare(start, after) <= 0) start = startOn(day.add({ days: 1 }))
-  return { end: start.add({ hours: window.toHour - window.fromHour }), start }
 }
 
 /** The first of the hourly windows that starts after the moment, and where it ends. */
@@ -86,6 +65,15 @@ export function latestTime(times: ExactTimes, now: Temporal.Instant): Temporal.I
   return Temporal.Instant.compare(time, now) <= 0
     ? time
     : dailyTimeOn(day.subtract({ days: 1 }), hour, minute)
+}
+
+/** Whether a run the job missed at `time` is no longer made up for. */
+export function isPastMakingUp(
+  { madeUpWithin }: ExactTimes,
+  time: Temporal.Instant,
+  now: Temporal.Instant,
+): boolean {
+  return madeUpWithin !== undefined && Temporal.Instant.compare(now, time.add(madeUpWithin)) > 0
 }
 
 /** The first of the job's times after the moment. */

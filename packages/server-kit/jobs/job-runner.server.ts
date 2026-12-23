@@ -1,32 +1,36 @@
-import { RUN_LIMIT_MINUTES, type StartedBy } from '@vednemesicnik/server-kit/jobs/job-run.ts'
-import { latestTime } from '@vednemesicnik/server-kit/jobs/job-schedule.ts'
-import { newKey } from '@vednemesicnik/server-kit/key.server.ts'
-import type { ReportError } from '@vednemesicnik/server-kit/report.ts'
 import { HISTORY_DAYS } from '@vednemesicnik/ui/public/job-labels.ts'
 
-import type { JobRunStore } from '../data/job-runs.server.ts'
-import type { JobReport, JobWork } from './job-work.server.ts'
-import type { JobKey, ScheduledJob } from './jobs.ts'
+import { newKey } from '../key.server.ts'
+import type { ReportError } from '../report.ts'
+import { RUN_LIMIT_MINUTES, type StartedBy } from './job-run.ts'
+import type { JobRunStore } from './job-runs.server.ts'
+import { isPastMakingUp, latestTime } from './job-schedule.ts'
+import type { Reading, RunMeter } from './run-meter.server.ts'
+import type { JobReport, JobWork, ScheduledJob } from './scheduled-job.ts'
 
 /**
- * Runs the jobs in the app's process and records every run (`architecture.md` § Background jobs).
+ * Runs an app's own jobs in its process and records every run.
  * A job never runs twice at once, whoever starts it, and the jobs do not wait for one another.
  */
-export type JobRunner = {
+export type JobRunner<Key extends string = string> = {
   /**
    * Starts every job whose time has come since its last scheduled run and answers once they are
    * started, not done. A time missed while the process was down is made up for here, once however
    * many were missed; a job that never ran waits for its first time after the process started. A
-   * scheduled run the process died in is started again after the job's `resumesAfter`.
+   * scheduled run the process died in is started again after the job's `resumesAfter`. Neither
+   * happens past the schedule's `madeUpWithin`.
    */
   runDue(): Promise<void>
-  /** _Spustit teď_: starts the job once and records who asked. Nothing when it already runs. */
-  runNow(job: JobKey, by: StartedBy): Promise<void>
+  /**
+   * _Spustit teď_: starts the job once and records who asked. Nothing when it already runs, or when
+   * its scheduled run waits in the meter's quiet window and is about to.
+   */
+  runNow(job: Key, by: StartedBy): Promise<void>
   /**
    * Runs the job once as its schedule would and waits for its end. `workAt` is the moment the job
    * works as if it were, the present without it; the run is recorded at the present either way.
    */
-  runScheduled(job: JobKey, workAt?: Temporal.Instant): Promise<void>
+  runScheduled(job: Key, workAt?: Temporal.Instant): Promise<void>
   /** Starts nothing more and waits for what runs, so the database can close after it. */
   stop(): Promise<void>
 }
@@ -38,22 +42,29 @@ function errorText(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
 }
 
-export function createJobRunner({
+export function createJobRunner<Key extends string>({
   jobs,
+  meter,
   now,
   reportError,
   runs,
   work,
 }: {
-  jobs: readonly ScheduledJob[]
+  jobs: readonly ScheduledJob<Key>[]
+  /**
+   * Measures what each run costs the process, for an app whose `job_runs` keep it. A run then starts
+   * after the meter's quiet window.
+   */
+  meter?: RunMeter
   now: () => Temporal.Instant
   reportError: ReportError
   runs: JobRunStore
-  work: JobWork
-}): JobRunner {
+  work: JobWork<Key>
+}): JobRunner<Key> {
   let createdAt = now()
-  let running = new Map<JobKey, Promise<void>>()
+  let running = new Map<Key, Promise<void>>()
   let isStopped = false
+  let stopping = new AbortController()
 
   function reportFailure(message: string, error: unknown): void {
     console.error(`[jobs] ${message}`, error)
@@ -61,7 +72,7 @@ export function createJobRunner({
   }
 
   /** What the job says of its run, or what it threw. */
-  async function attempt(job: JobKey, at: Temporal.Instant): Promise<JobReport> {
+  async function attempt(job: Key, at: Temporal.Instant): Promise<JobReport> {
     try {
       return (await work[job](at)) ?? { error: null, summary: null }
     } catch (error) {
@@ -70,11 +81,29 @@ export function createJobRunner({
     }
   }
 
+  async function measuredBy(
+    job: Key,
+    quiet: Reading | null,
+    work: () => Promise<JobReport>,
+  ): Promise<{ measurement?: string; report: JobReport }> {
+    if (meter === undefined) return { report: await work() }
+    return meter.measure(job, quiet, work)
+  }
+
   async function perform(
-    { key, schedule }: ScheduledJob,
+    { key, schedule }: ScheduledJob<Key>,
     { startKey, workAt }: RunStart,
   ): Promise<void> {
     let runKey = newKey()
+    let quiet: Reading | null = null
+    if (meter !== undefined) {
+      quiet = await meter.watchQuiet(key, stopping.signal)
+      /* The app stops: the schedule makes up for the run, and a start by hand waits for none. */
+      if (isStopped) {
+        if (startKey !== undefined) await giveUpStart(startKey)
+        return
+      }
+    }
     let at = now()
     let isOpened = false
     try {
@@ -86,10 +115,12 @@ export function createJobRunner({
         startKey,
       })
       if (!isOpened) return
-      let { error, summary } = await attempt(key, workAt ?? at)
+      let measured = await measuredBy(key, quiet, () => attempt(key, workAt ?? at))
+      let { error, summary } = measured.report
       await runs.finish(key, runKey, {
         at: now(),
         error,
+        measurement: measured.measurement,
         outcome: error === null ? 'ok' : 'failed',
         summary,
       })
@@ -116,22 +147,23 @@ export function createJobRunner({
   }
 
   /** The run started, or `null` while the job runs or the app stops. */
-  function launch(job: ScheduledJob, start: RunStart = {}): Promise<void> | null {
+  function launch(job: ScheduledJob<Key>, start: RunStart = {}): Promise<void> | null {
     if (isStopped || running.has(job.key)) return null
     let run = perform(job, start).finally(() => running.delete(job.key))
     running.set(job.key, run)
     return run
   }
 
-  function jobOf(key: JobKey): ScheduledJob {
+  function jobOf(key: Key): ScheduledJob<Key> {
     let job = jobs.find((candidate) => candidate.key === key)
     if (job === undefined) throw new Error(`No job is named ${key}`)
     return job
   }
 
-  async function isDue(job: ScheduledJob): Promise<boolean> {
+  async function isDue(job: ScheduledJob<Key>): Promise<boolean> {
     let last = await runs.latestScheduled(job.key)
     let time = latestTime(job.schedule, now())
+    if (isPastMakingUp(job.schedule, time, now())) return false
     if (last === null) return Temporal.Instant.compare(time, createdAt) >= 0
     if (Temporal.Instant.compare(last.startedAt, time) < 0) return true
     return (
@@ -173,6 +205,7 @@ export function createJobRunner({
 
     async stop() {
       isStopped = true
+      stopping.abort()
       await Promise.all(running.values())
     },
   }

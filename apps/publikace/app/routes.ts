@@ -169,11 +169,6 @@ export const routes = route({
       claim: post('/api/v1/artwork-replies/claim'),
       report: post('/api/v1/artwork-replies/report'),
     },
-    /* The proofreaders' morning digest, a job under `publikace.app@` with a daily trigger (cz.vednemesicnik.publikace#14):
-       one call, and the app builds, sends and records the digest. */
-    proofreadingDigest: {
-      run: post('/api/v1/proofreading-digest/run'),
-    },
     /* `SCRIPT__Publication__Article_Approvals` for the issues made in the app (cz.vednemesicnik.publikace#88, cz.vednemesicnik.publikace#89): it
        claims the clauses of final versions to send and those whose reply to read, mails each
        author, archives a consent, and reports both halves of the run. */

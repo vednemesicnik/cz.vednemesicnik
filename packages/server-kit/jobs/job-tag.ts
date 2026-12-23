@@ -11,7 +11,7 @@ import {
 } from '../prague-time.ts'
 import type { Job } from './job.ts'
 import type { JobRunRecord, JobState } from './job-run.ts'
-import { type DailyWindow, isExact, isHourly, type JobSchedule } from './job-schedule.ts'
+import { isExact, type JobSchedule } from './job-schedule.ts'
 
 /**
  * The tag's line sits in a column of about 170 px. It may break between its parts, never inside
@@ -63,20 +63,6 @@ export const JOB_TONES: Record<JobState['kind'], StatusTone> = {
   stopped: 'problem',
 }
 
-/**
- * _další se očekává zítra mezi 7:00 a 8:00_, or without _zítra_ after midnight (`14d`). It may
- * break only before _mezi_, so each part stays whole.
- */
-function windowNextText(
-  window: DailyWindow,
-  next: Temporal.Instant,
-  today: Temporal.Instant,
-): string {
-  let isTomorrow = formatDay(next, today) !== 'dnes'
-  let expected = unbroken(isTomorrow ? 'další se očekává zítra' : 'další se očekává')
-  return `${expected} ${unbroken(`mezi ${window.fromHour}:00 a ${window.toHour}:00`)}`
-}
-
 /** _mezi 12:00 a 13:00_: the hour Google picks the minute in, whole on its line (`14d`). */
 export function hourWindowText(next: Temporal.Instant): string {
   let end = next.add({ hours: 1 })
@@ -101,8 +87,7 @@ function nextRunText(
 ): string {
   if (schedule === undefined) return unbroken(`další kolem ${clockTime(next)}`)
   if (isExact(schedule)) return unbroken(`další ${exactNextText(next, today)}`)
-  if (isHourly(schedule)) return `další ${hourWindowText(next)}`
-  return windowNextText(schedule, next, today)
+  return `další ${hourWindowText(next)}`
 }
 
 /** What a failed run adds to its tag, in the job's own words (`14d`), or `null`. */

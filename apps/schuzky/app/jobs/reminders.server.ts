@@ -1,3 +1,4 @@
+import type { JobReport } from '@vednemesicnik/server-kit/jobs/scheduled-job.ts'
 import type { ReportError } from '@vednemesicnik/server-kit/report.ts'
 import type { Database } from 'remix/data-table'
 
@@ -10,7 +11,6 @@ import { createEmailSending } from '../mail/email-sending.ts'
 import { noticeMeetingOf } from '../mail/notice-meeting.ts'
 import { createOrganiserNameOf } from '../mail/organiser-name.ts'
 import type { SendNotice } from '../mail/send-notice.server.ts'
-import type { JobReport } from './job-work.server.ts'
 import { writeReminderRun } from './reminder-run.ts'
 
 /**

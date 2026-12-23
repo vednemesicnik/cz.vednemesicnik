@@ -553,8 +553,8 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
             ${button('/proofreaders/set', `Set ${PROOFREADERS}`)}
           </p>
           <p>
-            ${button('/digest', 'Run the digest')} — one run of the job through the app's API, as
-            the morning trigger makes it; the digest lands under Mailer below, and
+            ${button('/digest', 'Run the digest')} — one run of the job, as the app makes it at
+            7:00; the digest lands under Mailer below, and
             <a href="${routes.settings.jobs.show.href({ job: 'proofreading-digest' })}"
               >its history</a
             >
@@ -972,8 +972,7 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
         return backToControls()
       }
       case '/digest': {
-        let answer = await job(routes.api.proofreadingDigest.run.href(), { intervalMinutes: 1440 })
-        if (answer.status !== 200) return new Response(`The API answered ${answer.status}`)
+        await app.jobRunner.runScheduled('proofreading-digest')
         return backToControls()
       }
       case '/proofreaders/clear':

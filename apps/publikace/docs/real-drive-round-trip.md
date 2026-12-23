@@ -357,21 +357,20 @@ each step runs `fillPrintFolders` by hand.
 
 ## The proofreaders' digest
 
-The morning digest is one call, `/api/v1/proofreading-digest/run`, from
-`SCRIPT__Publication__Proofreading_Digest`, a standalone project under `publikace.app@` (cz.vednemesicnik.publikace#14).
-The app builds the digest and sends it through the Mailer. The suite covers what is in it and
-what is recorded; what it cannot cover is how Gmail shows the e-mail and whether a retry keeps to
-one message. The job's token is checked as the reply check's is, so the same `testConfiguration`
-step applies, and the run goes behind the same tunnel. Its project has no Script Properties and
-gets no trigger until the app is on its public address (#1082): each step runs
-`sendProofreadingDigest` by hand, and its log line is the answer's state (`sent`, `nothing`,
-`unconfirmed` or `no-address`).
+The app builds the morning digest and sends it through the Mailer, every day at 7:00 from its own
+schedule. The suite covers what is in it, when it goes and what is recorded; what it cannot cover is
+how Gmail shows the e-mail and whether a retry keeps to one message. _Spustit teď_ on
+`/settings/jobs/proofreading-digest` runs it at once, so nothing waits for the morning.
+
+**A local app with the Mailer set sends a real digest at 7:00**, or when it starts between 7:00 and
+12:00 after missing it, once it has run by the schedule before. Set the address to a test group
+before anything else, and take it away when done.
 
 1. In Nastavení › Korektura, set the address to a test group whose mailbox you can read.
-2. Hand over two articles in an issue's detail, then run `sendProofreadingDigest`, or
-   call the API with `curl` and the job's token. One e-mail _Ke korektuře – ‹dnešní datum›_ arrives with both
-   under _Nově předané_, each button leading to `/proofreading?article=‹id›`, and the job's
-   history says _Přehled odeslán. Nová předání: 2._
+2. Hand over two articles in an issue's detail, then press _Spustit teď_. One e-mail
+   _Ke korektuře – ‹dnešní datum›_ arrives with both under _Nově předané_, each button leading to
+   `/proofreading?article=‹id›`, and the job's history says _Přehled odeslán. Nová předání: 2._ with
+   the tester's name.
 3. Run it again at once: no e-mail, and the history says _Bez nových nebo zrušených předání
    k oznámení._
 4. Cancel one of the two and run it: one e-mail with _Zrušená předání_ and _Stále čekají na
@@ -379,12 +378,6 @@ gets no trigger until the app is on its public address (#1082): each step runs
 5. Stop the Mailer's deployment or break its secret, hand over a third article and run it: the
    history says _Odeslání přehledu se nepodařilo potvrdit._, and the banner stands over every
    screen. Mend it and run again: one e-mail, and the banner goes.
-6. _Spustit teď_ (#1083): with the project's `doPost` deployed as a web app, its `OWN_SECRET` in
-   Script Properties and the same pair in `GAS_PROOFREADING_DIGEST_URL` and `_SECRET`, press
-   _Spustit teď_ on the digest's page. The row is _Běží_ at once and, within a minute, the
-   history has _Spuštěno ručně. …_ with the tester's name. With a wrong secret in the app the
-   toast _Zkuste úlohu spustit za chvíli znovu._ shows, the page stays as it was, and the
-   project's executions show a refused `doPost`.
 
 ## The comment digest
 

@@ -1,6 +1,7 @@
 /**
- * _Úlohy na pozadí_ (`14d`, `14e`): the jobs that report to the app, each in its own
- * words. What every app's jobs page shares is the kit's (`jobs/`). The wording outside the drawing went through the copywriter (`zwo233qd`).
+ * _Úlohy na pozadí_ (`14d`, `14e`): the background jobs, each in its own words. What every
+ * app's jobs page shares is the kit's (`jobs/`). The wording outside the drawing went through the
+ * copywriter (`zwo233qd`).
  */
 
 import {
@@ -19,9 +20,10 @@ import {
   unconfirmedCalloutTitle,
 } from './article-comments.ts'
 import type { Job } from '@vednemesicnik/server-kit/jobs/job.ts'
+import type { ScheduledJob } from '@vednemesicnik/server-kit/jobs/scheduled-job.ts'
 import {
   DIGEST_BANNER,
-  DIGEST_WINDOW,
+  DIGEST_TIMES,
   digestFailureNote,
   digestRunEvent,
   isDigestAlarm,
@@ -29,10 +31,8 @@ import {
   PROOFREADING_DIGEST_JOB_NAME,
   PROOFREADING_DIGEST_SUMMARY,
   readDigestRun,
-  STOPPED_DIGEST_TEXT,
   UNCONFIRMED_CALLOUT_TEXT,
   UNCONFIRMED_CALLOUT_TITLE,
-  UNCONFIRMED_WAIT_CALLOUT_TEXT,
 } from './proofreading-digest.ts'
 import { APPROVAL_SEND_JOB, APPROVAL_SEND_JOB_NAME } from './approvals.ts'
 import {
@@ -46,10 +46,45 @@ import {
 import { REPLY_CHECK_JOB, REPLY_CHECK_JOB_NAME } from './reply-check.ts'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
+/** The jobs the app runs in its own process, by the key `job_runs` names them with. */
+export type AppJobKey = typeof PROOFREADING_DIGEST_JOB
+
+export const APP_JOBS: readonly ScheduledJob<AppJobKey>[] = [
+  {
+    failedCallout: UNCONFIRMED_CALLOUT_TEXT,
+    failedCalloutOf(run) {
+      let digest = readDigestRun(run.summary)
+      if (digest?.kind === 'no-address') return null
+      return { text: UNCONFIRMED_CALLOUT_TEXT, title: UNCONFIRMED_CALLOUT_TITLE }
+    },
+    failedEvent: UNCONFIRMED_CALLOUT_TITLE,
+    failingBanner: DIGEST_BANNER,
+    failureNote(run) {
+      let digest = readDigestRun(run.summary)
+      return digest === null ? null : digestFailureNote(digest)
+    },
+    isAlarm: isDigestAlarm,
+    key: PROOFREADING_DIGEST_JOB,
+    name: PROOFREADING_DIGEST_JOB_NAME,
+    runEvent(run) {
+      let digest = readDigestRun(run.summary)
+      return digest === null ? null : digestRunEvent(digest)
+    },
+    /* Safe to repeat: the Mailer sends nothing twice under one key (`digestIdempotencyKey`). */
+    resumesAfter: Temporal.Duration.from({ minutes: 15 }),
+    schedule: DIGEST_TIMES,
+    summary: PROOFREADING_DIGEST_SUMMARY,
+  },
+]
+
+export function appJobByKey(key: string): ScheduledJob<AppJobKey> | null {
+  return APP_JOBS.find((job) => job.key === key) ?? null
+}
+
 /**
- * The jobs that report their runs through the app's API, in the order `14d` lists them. A job that
- * still reads the sheets is not here: it never reports, and _Zatím se neohlásila_ would be said of
- * a job that runs.
+ * Every job the app has runs of, in the order `14d` lists them: those in Apps Script, which report
+ * theirs through the app's API, and the app's own. A job that still reads the sheets is not here: it
+ * never reports, and _Zatím se neohlásila_ would be said of a job that runs.
  */
 export const JOBS: readonly Job[] = [
   {
@@ -106,33 +141,7 @@ export const JOBS: readonly Job[] = [
     schedule: ARTICLE_COMMENTS_WINDOWS,
     summary: ARTICLE_COMMENTS_SUMMARY,
   },
-  {
-    failedCallout: UNCONFIRMED_CALLOUT_TEXT,
-    failedCalloutOf(run, _generic, canStart) {
-      let digest = readDigestRun(run.summary)
-      if (digest?.kind === 'no-address') return null
-      return {
-        text: canStart ? UNCONFIRMED_CALLOUT_TEXT : UNCONFIRMED_WAIT_CALLOUT_TEXT,
-        title: UNCONFIRMED_CALLOUT_TITLE,
-      }
-    },
-    failedEvent: UNCONFIRMED_CALLOUT_TITLE,
-    failingBanner: DIGEST_BANNER,
-    failureNote(run) {
-      let digest = readDigestRun(run.summary)
-      return digest === null ? null : digestFailureNote(digest)
-    },
-    isAlarm: isDigestAlarm,
-    key: PROOFREADING_DIGEST_JOB,
-    name: PROOFREADING_DIGEST_JOB_NAME,
-    runEvent(run) {
-      let digest = readDigestRun(run.summary)
-      return digest === null ? null : digestRunEvent(digest)
-    },
-    schedule: DIGEST_WINDOW,
-    stoppedText: STOPPED_DIGEST_TEXT,
-    summary: PROOFREADING_DIGEST_SUMMARY,
-  },
+  ...APP_JOBS,
 ]
 
 export function jobByKey(key: string | undefined): Job | null {

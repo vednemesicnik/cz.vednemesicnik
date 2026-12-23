@@ -38,9 +38,11 @@ import { cleanUpAbandonedArtworks } from './drive/artworks-setup.server.ts'
 import { cleanUpAbandonedGroups, groupSetupOf } from './drive/group-setup.server.ts'
 import { startRecordQueue } from './drive/record-queue.server.ts'
 import { errorWay } from './error-way.ts'
+import { createAppJobRunner } from './jobs/app-job-runner.server.ts'
 import { startDismissalSweep } from './jobs/dismissal-sweep.server.ts'
 import { settleBeforeClosing } from '@vednemesicnik/server-kit/closing.server.ts'
 import { answerWithErrorPages } from '@vednemesicnik/server-kit/error-pages.server.tsx'
+import { startPeriodicJob } from '@vednemesicnik/server-kit/jobs/periodic.server.ts'
 import { ignoreErrors, type ReportError } from '@vednemesicnik/server-kit/report.ts'
 import {
   createAppRouter,
@@ -53,9 +55,9 @@ import {
 /** The running app: what answers its requests and what stops it. */
 export type Publikace = {
   /**
-   * Stops the record queue, waiting for a pass under way and, a few seconds at most, for a re-check
-   * of access in the background and the questions about groups Portál asked for, then closes the
-   * asset server and the database. A second call does nothing.
+   * Stops the record queue and the background jobs, waiting for a pass and a run under way and, a
+   * few seconds at most, for a re-check of access in the background and the questions about groups
+   * Portál asked for, then closes the asset server and the database. A second call does nothing.
    */
   close(): Promise<void>
   /** Answers one request; an error the router let through is a logged 500. */
@@ -148,7 +150,8 @@ export async function createPublikace(
     assets = await createAssets(environment)
     let accessRechecks = createAccessRechecks({ reportError })
     let portalAnswers = createPortalAnswers(base)
-    let router = createAppRouter({ ...setup, accessRechecks, assets, portalAnswers })
+    let jobRunner = createAppJobRunner(createArticleSetup(setup), setup)
+    let router = createAppRouter({ ...setup, accessRechecks, assets, jobRunner, portalAnswers })
 
     /*
      * The Registr and each Evidence follow the database from here on (cz.vednemesicnik.publikace#111), a pass every 30 s
@@ -156,6 +159,13 @@ export async function createPublikace(
      */
     let recordQueue = startRecordQueue(createRecordQueue(setup))
     let dismissalSweep = startDismissalSweep(base)
+
+    /* Looks at the clock every minute, which starts the jobs whose time has come (`APP_JOBS`). */
+    let jobTicking = startPeriodicJob(jobRunner.runDue, {
+      failure: 'The background jobs were not looked at',
+      intervalMs: 60_000,
+      reportError,
+    })
 
     let openAssets = assets
     let closing: Promise<void> | null = null
@@ -165,6 +175,8 @@ export async function createPublikace(
         closing ??= Promise.all([
           recordQueue.stop(),
           dismissalSweep.stop(),
+          jobTicking.stop(),
+          jobRunner.stop(),
           settleBeforeClosing([accessRechecks.idle(), portalAnswers.idle()]),
         ]).then(async () => {
           await Promise.allSettled([openAssets.close(), database.close()])

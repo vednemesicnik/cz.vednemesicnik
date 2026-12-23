@@ -1,3 +1,4 @@
+import type { JobReport } from '@vednemesicnik/server-kit/jobs/scheduled-job.ts'
 import type { ReportError } from '@vednemesicnik/server-kit/report.ts'
 import type { Database } from 'remix/data-table'
 
@@ -6,7 +7,6 @@ import type { MeetingQueue } from '../calendar/meeting-queue.server.ts'
 import { deleteExpired, deleteExpiredMeeting, expiredEvents } from '../data/retention.server.ts'
 import { isOnDomainOf, normalizeAddress } from '../domain/public/invitees.ts'
 import { countUnmanaged } from './each-meeting.server.ts'
-import type { JobReport } from './job-work.server.ts'
 
 /**
  * _Mazání po 12 měsících_: a past meeting's event stays in the calendar as the association's record,

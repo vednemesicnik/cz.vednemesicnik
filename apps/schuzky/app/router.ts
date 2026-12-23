@@ -25,6 +25,7 @@ import { serveManual } from '@vednemesicnik/server-kit/middleware/serve-manual.s
 import { runningVersion } from '@vednemesicnik/server-kit/running-version.ts'
 import type { FakeGoogle } from '@vednemesicnik/server-kit/sign-in/fake-google.server.ts'
 import type { GroupAnswers } from '@vednemesicnik/server-kit/sign-in/group-answers.server.ts'
+import type { JobRunner } from '@vednemesicnik/server-kit/jobs/job-runner.server.ts'
 import type { MembershipCheck } from '@vednemesicnik/server-kit/sign-in/group-membership.server.ts'
 import { ignoreErrors, type ReportError } from '@vednemesicnik/server-kit/report.ts'
 
@@ -77,7 +78,7 @@ import {
   portalCallers,
   zadostiOrigin,
 } from './environment.server.ts'
-import type { JobRunner } from './jobs/job-runner.server.ts'
+import type { JobKey } from './jobs/jobs.ts'
 import type { SendNotice } from './mail/send-notice.server.ts'
 import { type AppAccount, loadAccountStatus } from './middleware/app-account.server.ts'
 import { loadUser, signInRedirect, unauthorized } from './middleware/auth.server.ts'
@@ -187,7 +188,7 @@ export type AppDependencies = {
   /** The answers of `checkMembership`, kept in the process. */
   groupAnswers: GroupAnswers
   /** _Spustit teď_ of the background jobs. */
-  jobRunner: JobRunner
+  jobRunner: JobRunner<JobKey>
   /** The runs of the background jobs. */
   jobRuns: JobRunStore
   /** Where the changes of one meeting's event wait for one another, the jobs' among them. */

@@ -25,7 +25,7 @@ flowchart LR
     GM["SCRIPT__Auth__Group_Membership"]
     MS["SCRIPT__Mail__Send<br/>publikace@"]
     RC["SCRIPT__Mail__Reply_Check<br/>publikace@"]
-    JOBS["Jobs as publikace.app@<br/>Artwork_Replies, Article_Approvals,<br/>Print_Handoff, Proofreading_Digest,<br/>Article_Comments"]
+    JOBS["Jobs as publikace.app@<br/>Artwork_Replies, Article_Approvals,<br/>Print_Handoff, Article_Comments"]
   end
   ED -- "session cookie; /manual without one" --> HOST
   LK -- "/l/{key}/…" --> HOST
@@ -87,7 +87,8 @@ flowchart LR
     carries the host's `reportError` (`server/report-app-error.ts`), and Publikace calls it
     beside the log line for what no retry or person mends: a 500, a record that failed three
     times in a row, the startup cleanup, a refused membership request, a Drive token that does
-    not decrypt, a database write that should not fail. An outage of Drive, Google or the Mailer
+    not decrypt, a database write that should not fail, a background job that broke or whose run
+    cost over the measured limits. An outage of Drive, Google or the Mailer
     stays in the log; the screens and the jobs' history already say it. Without the host, as in
     `pnpm app:dev`, there is only the log.
   - **The image knows which version it runs.** `release.yml` tags the merge beside the deploy,
@@ -481,11 +482,10 @@ sequenceDiagram
   actor K as Proofreader
   participant A as Publikace
   participant D as Drive
-  participant G as Proofreading_Digest job
   participant J as Article_Approvals job
   participant M as Mailer
   E->>A: Předat ke korektuře (12k)
-  G->>A: POST /api/v1/proofreading-digest/run, 7:00–8:00
+  Note over A: every day at 7:00, from the app's own schedule
   A->>M: one digest to the proofreaders' address (12n)
   K->>A: Vzít si korekturu on /proofreading (15d)
   K->>A: Označit finální verzi (15f)
@@ -547,17 +547,45 @@ Evidence, binned with its folder, is no longer written.
 | Record queue          | every 30 s, and everything again 24 h after the last full pass | writes the Registr and each Evidence from the database                                                                                            |
 | Cleanup after a crash | at startup and at the next send through the same path          | bins uncommitted article and group attempts and artwork batches                                                                                   |
 | Unsent uploads        | at startup and on every upload                                 | bins uploads that waited 24 hours unsent                                                                                                          |
+| Proofreaders' digest  | every day at 7:00 Prague time                                  | mails the proofreaders' address what was newly handed over or cancelled, with what still waits (`12n`)                                            |
 | Deleted for good      | at startup and every 24 h                                      | deletes the dismissals older than twelve months and writes the database's file anew, so an erasure from the roster that met it in use is finished |
+
+**The digest is a job with recorded runs** (`APP_JOBS` in `app/domain/jobs.ts`), run by the server
+kit's `job-runner.server.ts`, as Schůzky's jobs are. The app looks at the clock every minute.
+
+- **A time missed while the app was down is made up for**, once, until 12:00. Later the digest waits
+  for the next morning, and the banner stands over the screens from then on (`14i`).
+- **A run the process died in is taken up again after 15 minutes**, within the same limit. The
+  digest's idempotency key is the same while its contents are and no digest was confirmed since, and
+  the Mailer remembers a key for three days, so the e-mail does not go out twice.
+- **A run that ended is the day's only one by the schedule**, also one that failed, and runs never
+  overlap. A run by hand sends only what no digest has told yet, so the one at 7:00 then finds only
+  what came after it.
+- **On shutdown** the app starts nothing more and waits for the run before it closes the database,
+  as long as the host lets it.
+- **Its runs and starts are kept 30 days**, as long as the page shows them.
+
+One edge stays: the e-mail goes out, its confirmation is lost and what it tells changes before the
+next attempt. The second digest then repeats some of the handovers, which the job's page says.
+
+**What a run costs is measured in production** (the kit's `run-meter.server.ts`), for every job in
+`APP_JOBS`, because every application on the machine shares the process. `job_runs.measurement`
+keeps, for the run and for a quiet window just before it, the event loop's delay (median, 99th
+percentile and maximum) and the longest a write that was not the run's own waited for its turn, all
+in milliseconds. The window is as long as the job's last run, 5 seconds at least and 60 at most, and
+the job waits for it, also when started by hand. When another job worked in it, it was not quiet and
+is kept as `null`. While a scheduled run waits in its window, the page does not show it yet and
+_Spustit teď_ starts nothing more, since that run is about to begin. A run more than 50 ms above its window at the 99th percentile, or one that made
+another write wait over 100 ms, is reported to Sentry. No screen shows the figures.
 
 **Apps Script jobs that talk to the app**, all as `publikace.app@` on their own triggers:
 
-| Job                                        | Interval            | API                                  | Exists |
-| ------------------------------------------ | ------------------- | ------------------------------------ | ------ |
-| `SCRIPT__Publication__Artwork_Replies`     | 30 min              | `artwork-replies/claim`, `…/report`  | yes    |
-| `SCRIPT__Publication__Article_Approvals`   | 30 min              | `approvals/claim`, `…/report`        | yes    |
-| `SCRIPT__Publication__Print_Handoff`       | 6 h                 | `print-handoff/claim`, `…/report`    | yes    |
-| `SCRIPT__Publication__Proofreading_Digest` | daily, 7:00–8:00    | `proofreading-digest/run`            | yes    |
-| `SCRIPT__Publication__Article_Comments`    | every 3 h from 0:00 | `article-comments/claim`, `…/report` | yes    |
+| Job                                      | Interval            | API                                  | Exists |
+| ---------------------------------------- | ------------------- | ------------------------------------ | ------ |
+| `SCRIPT__Publication__Artwork_Replies`   | 30 min              | `artwork-replies/claim`, `…/report`  | yes    |
+| `SCRIPT__Publication__Article_Approvals` | 30 min              | `approvals/claim`, `…/report`        | yes    |
+| `SCRIPT__Publication__Print_Handoff`     | 6 h                 | `print-handoff/claim`, `…/report`    | yes    |
+| `SCRIPT__Publication__Article_Comments`  | every 3 h from 0:00 | `article-comments/claim`, `…/report` | yes    |
 
 Every claim opens a run in `job_runs`, unless its `startKey` is refused (below), and leases what it
 returns for 10 minutes. A claim leaves out a removed article or group, its clauses and its batches,
@@ -574,14 +602,15 @@ neohlásila_) and on its page (`14e`, every state but _Běží_) records a reque
 with who asked and a one-time `startKey`, then posts `{ job, startKey }` to the job's `doPost` in
 an envelope signed with that project's secret (`GAS_<JOB>_URL`, `GAS_<JOB>_SECRET`). The `doPost`
 checks the signature, keeps the key, answers at once and runs the job from a one-off trigger a
-second later, so the run is `publikace.app@`'s as on its schedule. The job's claim carries
+second later, so the run is `publikace.app@`'s as on its schedule. The digest needs none of it: the
+app records the start and runs it in the process. The job's claim carries
 `startKey` back: the app opens the run only for an unredeemed start of that job (else 409
 `unknown_start`), and the run is then the starter's, shown in the history with their name. From
 the request on the job is _Běží_, for at most the 10 minutes a run can last; a `doPost` that does
 not take it marks the request failed and the row stays as it was (`11c`). A run by hand says
 nothing about the trigger: _Neběží_, the next run and the banner's _stopped_ read the latest
 scheduled run only, so one click does not clear a job whose trigger is gone; the time _Neběží_
-shows is that run's too (_Poslední běh podle plánu_). A job without its two
+shows is that run's too (_Poslední běh podle plánu_). A job in Apps Script without its two
 variables has no button.
 
 **The API is a contract with the scripts.** It is versioned (`/api/v1`), and a field is never
@@ -659,19 +688,19 @@ without one the paths of its caller answer 404; and `ACTIVITY_LINK_SECRET` is op
 release gate holds the page of the activity question back, which answers 404 with or without it, until
 #1734 turns it on and requires the key.
 
-| Group             | Variables                                                                                                               |
-| ----------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| Sign-in           | `APP_ORIGIN`, `AUTHORIZED_DOMAIN`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `SESSION_SECRET`, `INITIAL_ADMIN_EMAIL`  |
-| Group membership  | `GAS_GROUP_MEMBERSHIP_URL`, `GAS_GROUP_MEMBERSHIP_SECRET`                                                               |
-| Drive             | `DRIVE_ACCOUNT_EMAIL`, `DRIVE_TOKEN_KEY`, `ISSUES_FOLDER_ID`, `ARTICLE_TEMPLATE_DOCUMENT_ID`, `REGISTRY_SPREADSHEET_ID` |
-| Mail              | `GAS_MAIL_SEND_URL`, `GAS_MAIL_SEND_SECRET`, `PUBLIC_MAIL_PER_DAY`                                                      |
-| Jobs              | `SCRIPT_TOKEN_AUDIENCE`, `SCRIPT_JOB_ACCOUNT`; per job, optional, `GAS_<JOB>_URL`, `GAS_<JOB>_SECRET` (_Spustit teď_)   |
-| Portál            | `SOURCE_SECRET_PORTAL`, optional, at least 32 characters                                                                |
-| Web               | `SOURCE_SECRET_WEB`, optional, at least 32 characters                                                                   |
-| Žádosti           | `SOURCE_SECRET_ZADOSTI`, optional, at least 32 characters                                                               |
-| Activity question | `ACTIVITY_LINK_SECRET`, optional while its page is gated, at least 32 characters                                        |
-| Storage           | `DATABASE_PATH`                                                                                                         |
-| Build             | `VERSION`, `COMMIT`, optional, set by the image from the deploy, never in `.env`                                        |
+| Group             | Variables                                                                                                                            |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Sign-in           | `APP_ORIGIN`, `AUTHORIZED_DOMAIN`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `SESSION_SECRET`, `INITIAL_ADMIN_EMAIL`               |
+| Group membership  | `GAS_GROUP_MEMBERSHIP_URL`, `GAS_GROUP_MEMBERSHIP_SECRET`                                                                            |
+| Drive             | `DRIVE_ACCOUNT_EMAIL`, `DRIVE_TOKEN_KEY`, `ISSUES_FOLDER_ID`, `ARTICLE_TEMPLATE_DOCUMENT_ID`, `REGISTRY_SPREADSHEET_ID`              |
+| Mail              | `GAS_MAIL_SEND_URL`, `GAS_MAIL_SEND_SECRET`, `PUBLIC_MAIL_PER_DAY`                                                                   |
+| Jobs              | `SCRIPT_TOKEN_AUDIENCE`, `SCRIPT_JOB_ACCOUNT`; per job in Apps Script, optional, `GAS_<JOB>_URL`, `GAS_<JOB>_SECRET` (_Spustit teď_) |
+| Portál            | `SOURCE_SECRET_PORTAL`, optional, at least 32 characters                                                                             |
+| Web               | `SOURCE_SECRET_WEB`, optional, at least 32 characters                                                                                |
+| Žádosti           | `SOURCE_SECRET_ZADOSTI`, optional, at least 32 characters                                                                            |
+| Activity question | `ACTIVITY_LINK_SECRET`, optional while its page is gated, at least 32 characters                                                     |
+| Storage           | `DATABASE_PATH`                                                                                                                      |
+| Build             | `VERSION`, `COMMIT`, optional, set by the image from the deploy, never in `.env`                                                     |
 
 ## Testing without Google
 

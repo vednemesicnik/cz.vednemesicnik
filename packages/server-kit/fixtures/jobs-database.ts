@@ -15,6 +15,7 @@ export async function jobsDatabase(): Promise<OpenDatabase> {
     outcome TEXT CHECK (outcome IS NULL OR outcome IN ('ok', 'failed')),
     error_text TEXT,
     summary TEXT,
+    measurement TEXT,
     CHECK ((finished_at IS NULL) = (outcome IS NULL))
   ) STRICT`)
   await opened.database.exec(sql`CREATE TABLE job_starts (

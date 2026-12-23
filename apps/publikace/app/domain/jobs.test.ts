@@ -20,7 +20,7 @@ import {
   historyWho,
   historyTime,
 } from '@vednemesicnik/server-kit/jobs/job-history.ts'
-import { jobByKey, JOBS } from './jobs.ts'
+import { appJobByKey, jobByKey, JOBS } from './jobs.ts'
 import { jobTag, type JobTag } from '@vednemesicnik/server-kit/jobs/job-tag.ts'
 import { scheduleText } from '@vednemesicnik/server-kit/jobs/schedule-text.ts'
 import { settingsSummary, type SummaryPart } from '@vednemesicnik/server-kit/jobs/jobs-summary.ts'
@@ -36,7 +36,12 @@ function spaced(tag: JobTag): JobTag {
   return tag.detail === undefined ? tag : { ...tag, detail: tag.detail.replaceAll('\u00a0', ' ') }
 }
 
-describe('the jobs that report', () => {
+describe('the background jobs', () => {
+  it('runs the digest itself and leaves the others to Apps Script', () => {
+    assert.equal(appJobByKey(PROOFREADING_DIGEST_JOB), jobByKey(PROOFREADING_DIGEST_JOB))
+    for (let { key } of JOBS.slice(0, 4)) assert.equal(appJobByKey(key), null)
+  })
+
   it('finds a job by its key and nothing else', () => {
     assert.equal(jobByKey('artwork-replies')?.name, 'Odpovědi k\u00a0obrazovým dílům')
     assert.equal(jobByKey('approval-send')?.name, 'Žádosti a\u00a0odpovědi u\u00a0článků')
@@ -392,7 +397,7 @@ describe('Spustit teď (14d, 14e)', () => {
     assert.match(historyEvent(digest, sent, TODAY), /^Spuštěno ručně\. Přehled odeslán\./)
   })
 
-  it('offers Spustit teď in the Callout of an unconfirmed digest only where the page has it', () => {
+  it('names both ways to another attempt in the Callout of an unconfirmed digest', () => {
     let digest = JOBS.find((job) => job.key === PROOFREADING_DIGEST_JOB)!
     let failed = {
       ...RUN,
@@ -400,12 +405,8 @@ describe('Spustit teď (14d, 14e)', () => {
       summary: writeDigestRun({ kind: 'unconfirmed' }),
     }
     assert.match(
-      digest.failedCalloutOf?.(failed, '', true)?.text ?? '',
+      digest.failedCalloutOf?.(failed, '')?.text ?? '',
       /^Pro další pokus zvolte Spustit teď nebo počkejte/,
-    )
-    assert.match(
-      digest.failedCalloutOf?.(failed, '', false)?.text ?? '',
-      /^Pro další pokus počkejte/,
     )
   })
 })

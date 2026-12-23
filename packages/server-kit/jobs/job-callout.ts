@@ -58,7 +58,6 @@ export function stoppedCalloutText(
   job?: Job,
 ): string | null {
   if (state.kind !== 'stopped') return null
-  if (job?.stoppedText !== undefined) return job.stoppedText
   let when = lastReportedAt(state.lastStartedAt, today)
   let rhythm = rhythmText(intervalMinutes, job?.schedule)
   return tied`Úloha má běžet ${rhythm}. Z běhu podle plánu se naposledy ohlásila ${when}. Příčinu aplikace nezná.`

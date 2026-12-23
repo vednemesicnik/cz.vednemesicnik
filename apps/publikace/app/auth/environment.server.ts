@@ -150,7 +150,6 @@ const JOB_START_VARIABLES: Readonly<Record<string, string>> = {
   'article-comments': 'GAS_ARTICLE_COMMENTS',
   'artwork-replies': 'GAS_ARTWORK_REPLIES',
   'print-handoff': 'GAS_PRINT_HANDOFF',
-  'proofreading-digest': 'GAS_PROOFREADING_DIGEST',
 }
 
 /**

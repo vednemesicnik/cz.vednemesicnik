@@ -139,6 +139,42 @@ describe('createPublikace', () => {
     })
   })
 
+  it('starts a job whose time came while it was down', async (testContext) => {
+    await inTemporaryDirectory(async (directory) => {
+      let path = join(directory, 'publikace.sqlite')
+      let environment: Environment = { DATABASE_PATH: path, NODE_ENV: 'test' }
+      await (await createPublikace(environment)).close()
+      let database = new DatabaseSync(path)
+      database
+        .prepare(
+          `INSERT INTO job_runs (id, job, run_key, started_at, finished_at, interval_minutes, outcome)
+            VALUES (?, 'proofreading-digest', 'yesterday', ?, ?, 1440, 'ok')`,
+        )
+        .run(newRowId(), '2026-12-13T06:00:10.000Z', '2026-12-13T06:00:11.000Z')
+
+      /* 8:30 in Prague. */
+      let morning = Temporal.Instant.from('2026-12-14T07:30:00Z')
+      testContext.mock.method(Temporal.Now, 'instant', () => morning)
+      let publikace = await createPublikace(environment)
+      try {
+        let latest = () =>
+          database
+            .prepare('SELECT started_at, outcome FROM job_runs ORDER BY started_at DESC')
+            .get()
+        while (
+          latest()?.['outcome'] !== 'ok' ||
+          latest()?.['started_at'] === '2026-12-13T06:00:10.000Z'
+        ) {
+          await new Promise((resolve) => setTimeout(resolve, 5))
+        }
+        assert.equal(latest()?.['started_at'], '2026-12-14T07:30:00.000Z')
+      } finally {
+        database.close()
+        await publikace.close()
+      }
+    })
+  })
+
   it('answers 500 for an error the router let through, and reports it to the host', async (testContext) => {
     testContext.mock.method(console, 'error', () => {})
     await inTemporaryDirectory(async (directory) => {

@@ -359,6 +359,7 @@ export const jobRuns = table({
     outcome: column.text().nullable(),
     error_text: column.text().nullable(),
     summary: column.text().nullable(),
+    measurement: column.text().nullable(),
   },
 })
 

@@ -3,13 +3,12 @@ import { describe, it } from 'remix/test'
 
 import { testRowId } from '../test-row-id.ts'
 import type { JobRunRecord } from '@vednemesicnik/server-kit/jobs/job-run.ts'
-import { jobHealth } from '@vednemesicnik/server-kit/jobs/job-run.ts'
+import { stoppedCalloutText } from '@vednemesicnik/server-kit/jobs/job-callout.ts'
 import { isJobInBanner, stateOfJob } from '@vednemesicnik/server-kit/jobs/job.ts'
 import { jobByKey } from './jobs.ts'
 import { jobTag } from '@vednemesicnik/server-kit/jobs/job-tag.ts'
 import { scheduleText } from '@vednemesicnik/server-kit/jobs/schedule-text.ts'
 import {
-  DIGEST_WINDOW,
   type DigestCandidate,
   digestOf,
   digestRunEvent,
@@ -108,28 +107,29 @@ function run(startedAt: Temporal.Instant, summary: string, isOk: boolean): JobRu
 describe('the digest among the jobs (14d, 14i)', () => {
   let job = jobByKey(PROOFREADING_DIGEST_JOB)!
 
-  it('runs in a window, which is its schedule', () => {
-    assert.equal(scheduleText(1440, DIGEST_WINDOW), 'denně 7:00–8:00')
+  it('runs every morning at seven', () => {
+    assert.equal(scheduleText(1440, job.schedule), 'denně 7:00')
   })
 
-  it('expects the next run tomorrow in the window, and stops after one morning without one', () => {
+  it('promises the next morning, and stops at noon after one without a run', () => {
     let latest = run(DIGEST, writeDigestRun({ kind: 'nothing' }), true)
-    let tag = jobTag(stateOfJob(job, latest, AFTER), AFTER, job, latest)
+    let tagAt = (moment: Temporal.Instant) =>
+      jobTag(stateOfJob(job, latest, moment), moment, job, latest)
     assert.equal(
-      tag.detail?.replaceAll(' ', ' '),
-      'Poslední běh v 7:12 · další se očekává zítra mezi 7:00 a 8:00',
+      tagAt(AFTER).detail?.replaceAll('\u00a0', ' '),
+      'Poslední běh v 7:12 · další zítra v 7:00',
     )
-    let nextMorning = Temporal.Instant.from('2026-11-21T05:30:00Z')
+    /* 12:05 the next day: the missed run was made up for until noon. */
+    let noon = Temporal.Instant.from('2026-11-21T11:05:00Z')
+    assert.equal(stateOfJob(job, latest, noon).kind, 'ok')
+    let past = noon.add({ seconds: 1 })
+    let state = stateOfJob(job, latest, past)
+    assert.equal(state.kind, 'stopped')
+    assert.equal(isJobInBanner(job, [latest], past), true)
     assert.equal(
-      jobTag(stateOfJob(job, latest, nextMorning), nextMorning, job, latest).detail?.replaceAll(
-        ' ',
-        ' ',
-      ),
-      'Poslední běh 20. 11. v 7:12 · další se očekává mezi 7:00 a 8:00',
+      stoppedCalloutText(state, 1440, past, job)?.replaceAll('\u00a0', ' '),
+      'Úloha má běžet každý den v 7:00. Z běhu podle plánu se naposledy ohlásila 20. 11. v 7:12. Příčinu aplikace nezná.',
     )
-    let missed = Temporal.Instant.from('2026-11-21T07:06:00Z')
-    assert.equal(jobHealth(latest, missed, DIGEST_WINDOW).kind, 'stopped')
-    assert.equal(isJobInBanner(job, [latest], missed), true)
   })
 
   it('stands in the banner from the first unconfirmed digest, never for a missing address', () => {
