@@ -232,9 +232,8 @@ is checked here, on an article taken in the section above:
       same take, with its date;
 - [ ] with the Doc in the bin, the dialog says _Dejte vědět šéfredakci._ to the proofreader and
       _Obnovte dokument z koše…_ to an editor-in-chief, and nothing is stored;
-- [ ] a call to `POST /api/v1/approvals/claim` with the job's identity token, as in the section
-      below, returns the clause with the PDF's ID; _Zrušit finální verzi_ then answers _Finální
-      verzi už nelze zrušit._ and the PDF stays where it was.
+- [ ] once the job of the section _The article approvals_ below ran, _Zrušit finální verzi_ on a page open since
+      before answers _Finální verzi už nelze zrušit._ and the PDF stays where it was.
 
 ## The replies about artworks
 
@@ -285,34 +284,21 @@ the person who runs this. It asks the real mailbox, so every request goes to a m
 
 ## The article approvals
 
-`SCRIPT__Publication__Article_Approvals`, a standalone project under `publikace.app@` (cz.vednemesicnik.publikace#89), sends
-the final versions of issues made in the app and reads their authors' replies. Each run makes one
-`/api/v1/approvals/claim`, which hands it the clauses to send and the clauses to ask about, and one
-`/api/v1/approvals/report` with both, all with the job's Google identity token. The old
-`SCRIPT__Publication__Approval_Send` under `publikace@` keeps sending the clauses of the issues
-made before the app, from their Evidence; the two never see each other's clauses.
+The app sends the final versions of the issues made in it, reads their authors' replies and files the consents
+itself, every half an hour at :20 and :50. The suite covers what each answer does and what a run cut short leaves;
+what it cannot cover is the real Mailer with a PDF, what Gmail returns and how the PDF of a conversation looks.
+_Spustit teď_ on `/settings/jobs/approval-send` runs it at once. The old `SCRIPT__Publication__Approval_Send` under
+`publikace@` keeps sending the clauses of the issues made before the app, from their Evidence; the two never see
+each other's clauses.
 
-**First, the token.** In the project's editor, as `publikace.app@`:
+The local app needs the Mailer's and the reply check's variables in its `.env`, typed there by the person who runs
+this. The e-mails are real, so every author has a mailbox you can read.
 
-- [ ] run `testConfiguration`. Its `aud` goes into `SCRIPT_TOKEN_AUDIENCE`, and it must say the
-      token's e-mail is the job account, `publikace.app@vednemesicnik.cz`, the value of
-      `SCRIPT_JOB_ACCOUNT`. Production does not start without either. Both Script Properties
-      must show ✅;
-- [ ] call `/api/v1/approvals/claim` with `curl` and a made-up bearer: 401, and nothing changes.
-
-**Then end to end.** Apps Script has to reach the app, so it runs behind a tunnel to
-`http://localhost:44100` until the app is on Fly.io. Set `CONFIG.appOrigin` to the tunnel's
-address in this project's editor, not in a copy: a copy is another Cloud project, and its token
-carries another `aud`. The next `clasp push` puts the origin back. A run's report frees what it
-claimed at once, so the next run may follow straight away; what a run never reported stays claimed for
-ten minutes, and a run within that window skips it.
-
-1. Mark the final version of an article with two authors, whose mailboxes you can read, and run
-   `runApprovals` by hand. Each author gets _Žádost o potvrzení finální verze článku „‹název›“ –
+1. Mark the final version of an article with two authors and run the job. Each author gets _Žádost o potvrzení finální verze článku „‹název›“ –
    ‹vydání› [clause_…]_ from `publikace@`, with the PDF attached as `‹sha256›.pdf` and the clause
-   word for word as the old job sends it. The issue's page shows _K souhlasu · souhlas 0 ze 2
+   word for word as `SCRIPT__Publication__Article_Approvals` sent it. The issue's page shows _K souhlasu · souhlas 0 ze 2
    autorů_, and _Zrušit finální verzi_ is gone.
-2. Run the job again at once: no second e-mail, and the run log says it claimed two replies.
+2. Run the job again at once: no second e-mail.
 3. Answer exactly _Souhlasím_ from the first author and _Souhlasím, jen prosím jiný podpis._ from
    the second, and run the job. `Licence` holds one PDF, `‹autor› - redakční doložka ‹sha256›.pdf`.
    `/review` shows the second reply as _Finální verze článku · ‹vydání›_ beside any artwork's, the
@@ -321,8 +307,8 @@ ten minutes, and a run within that window skips it.
    byla ručně posouzena jako souhlas._, and the issue's page shows _Schváleno · konverzace
    v Licencích_.
 5. On another article, stop the app as the run opens, with the shell loop of step 6 of the replies
-   about artworks. Start it again, wait ten minutes and run the job: each author has one e-mail, not two,
-   because the Mailer's key is the clause's `sendKey`.
+   about artworks. Start it again and run the job: each author has one e-mail, not two, because the
+   Mailer's key is made of the clause's `sendKey`.
 6. `/settings/jobs` lists _Žádosti a odpovědi u článků_ with its last run.
 7. On the article of step 4, now _Schváleno_, add a comment in its Doc and open the issue's page:
    it stays _Schváleno_. Type a word in the Doc, wait a minute for Drive to save the revision and
@@ -501,14 +487,11 @@ The suite runs both on the fake Drive; what is left is what only the real one sh
 2. Correct an author's address before the final version and add an author: one welcome reaches
    each new address, and nobody else gets anything. `authors` in `_meta.json` follows.
 3. After the final version, correct the address of an author who has not agreed: the next run of
-   `SCRIPT__Publication__Article_Approvals` sends the request to the corrected address, and a
+   _Žádosti a odpovědi u článků_ sends the request to the corrected address, and a
    reply to the earlier one is no longer paired.
 
 ## After the run
 
-- [ ] put the origin back by pushing the project from CI (`workflow_dispatch` of `deploy.yml`),
-      and run `setupTriggers` as `publikace.app@` only once the app answers on its public origin;
-      until then every run stops at the claim;
 - [ ] keep the shared drive `Publikace (test)` and `publikace.app@` in it for the next run, with
       fictional data only: it is the one shared drive beside _Publikace_ the account belongs to;
 - [ ] delete `./db/round-trip.sqlite`, and the list _Vydání z aplikace_ from the test Registr,

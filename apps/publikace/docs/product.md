@@ -383,7 +383,7 @@ a link page (`12y`).
 
 Issues created before the app stay on the scripts and the sheets until none of them is open
 (`00c`, `03` row 11). The app does not show them, so that no issue has two paths that write it.
-The scripts that serve them keep running beside the jobs that talk to the app:
+The scripts that serve them keep running beside the app's own jobs:
 `Approval_Send`, `Artwork_Upload`, `Artwork_Group_Create`, `Designer_Handoff`, `Article_Approve`
 and `Comment_Digest`.
 The newsroom moves to the app only once the run against the real Drive

@@ -23,7 +23,7 @@ const pageStyle = css({ display: 'flex', flexDirection: 'column', gap: '20px' })
 
 /**
  * `/settings/jobs` (`14d`): the jobs the app knows the runs of, each with its schedule, its tag and
- * its last run. Of those in Apps Script only what they reported: the app does not see the triggers.
+ * its last run.
  */
 export function JobsPage(handle: Handle<JobsPageProps>) {
   return () => {

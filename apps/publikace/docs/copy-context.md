@@ -40,8 +40,8 @@ stránce Korektura (_Vzít si korekturu_) a omyl napraví _Zrušit korekturu_; i
 Hotovou korekturu korektor zakončí na téže stránce krokem _Označit finální verzi…_, jediným s
 dialogem: aplikace uloží dokument jako PDF, každému autorovi zapíše redakční doložku _K odeslání_
 a článek je _K souhlasu_. Šéfredakce smí krok udělat za korektora. Kliknutí samo nic neposílá:
-e-mail s PDF a doložkou pošle autorům úloha na pozadí při dalším běhu, nejdéle do 30 minut, a
-dokud si úloha doložky nevezme, jde krok zrušit (_Zrušit finální verzi_). Pak už to nejde.
+e-mail s PDF a doložkou pošle autorům úloha na pozadí, která začíná každou hodinu ve 20. a 50. minutě.
+Dokud s odesíláním nezačne, jde krok zrušit (_Zrušit finální verzi_). Pak už to nejde.
 Dokument nese jen text: v dokumentech vydání z aplikace není žádné menu, odkaz ani doplněk, takže
 text, který autor čte, žádnou položku v dokumentu nejmenuje.
 
@@ -158,7 +158,7 @@ aplikace přebírá, jak je, a nezná ho vždy; bez něj ji jmenuje adresou.
   že se s verzí seznámil a souhlasí s jejím zveřejněním, že je autorem a nikdo jiný nemá k dílu
   práva, která by užití bránila, že spolku dává bezúplatnou nevýhradní licenci (tisk, web,
   archiv, sociální sítě), že souhlasí s jazykovými úpravami a zkrácením a s uvedením jména
-  v daném tvaru. Je to licence a její znění zůstává slovo od slova jako ve skriptu; kolem ní se
+  v daném tvaru. Je to licence a její znění zůstává slovo od slova; kolem ní se
   smí měnit jen převod do vykání.
 - **Záznam souhlasu jednoho autora.** Každý autor má k článku svou doložku se stavem (_K
   odeslání_, _Čeká na odpověď_…). V Evidenci je list _Redakční doložky_ s řádkem za každého
@@ -213,14 +213,12 @@ výslovně mluví o tabulce. Výjimka: _Dopsáno_ se v Evidenci jmenuje stejně.
 - **Aplikace nezná rod.** O člověku ví jen adresu a po přihlášení jméno z Googlu. Věta o něm nesmí
   rod ani pád jména odhadovat: _poslední přihlášení včera_, _účet přidán 10. 11. 2026_, ne
   _přihlásila se_, ne _Odebrat Jakuba?_
-- **Čas dalšího běhu většiny úloh aplikace zná přesně, protože je spouští sama**: odpovědi
-  k obrazovým dílům každých 30 minut, vždy v 10. a 40. minutě, podklady pro tisk každou hodinu v půl,
-  připomínky ke článkům každé tři hodiny od 0:00, ranní přehled v 7:00 a dotaz, kdo pokračuje,
-  v 9:00. Když v tu chvíli neběží, spustí je po startu, přehled nejpozději do 12:00 a dotaz do 21:00,
-  jinak až další ráno. **Výjimka jsou žádosti a odpovědi u článků**: spouští je Google v intervalu
-  a minutu si volí sám, takže věta smí slíbit jen přibližný čas (_kolem 9:30_). U úlohy, která se
-  neozývá, aplikace žádný další běh neslibuje. Když ji spouští Google, ví jen, že hlášení nepřichází,
-  ne jestli úloha běží. Když ji spouští sama, ví i to, že neproběhla.
+- **Čas dalšího běhu každé úlohy aplikace zná přesně, protože je všechny spouští sama**: žádosti
+  a odpovědi u článků každých 30 minut, vždy ve 20. a 50. minutě, odpovědi k obrazovým dílům vždy
+  v 10. a 40. minutě, podklady pro tisk každou hodinu v půl, připomínky ke článkům každé tři hodiny
+  od 0:00, ranní přehled v 7:00 a dotaz, kdo pokračuje, v 9:00. Když v tu chvíli aplikace neběží,
+  spustí je po startu, přehled nejpozději do 12:00 a dotaz do 21:00, jinak až další ráno. U úlohy,
+  která se neozývá, aplikace žádný další běh neslibuje: ví, že úloha dvakrát po sobě neproběhla, ne proč.
 - **Slovo _běh_ patří jen na stránky úloh.** Jinde věta říká, co úloha dělá: _další aktualizace
   v 9:30_, _další čtení v 9:40_.
 - Kratší vyhrává, ale nikdy za cenu tvrzení, které není pravda.
