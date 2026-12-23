@@ -5,6 +5,18 @@
  */
 
 import {
+  ACTIVITY_CHECK_BANNER,
+  ACTIVITY_CHECK_FAILED_CALLOUT,
+  ACTIVITY_CHECK_FAILED_EVENT,
+  ACTIVITY_CHECK_FAILURE_NOTE,
+  ACTIVITY_CHECK_JOB,
+  ACTIVITY_CHECK_JOB_NAME,
+  ACTIVITY_CHECK_SUMMARY,
+  ACTIVITY_CHECK_TIMES,
+  activityRunEvent,
+  readActivityRun,
+} from './activity-check.ts'
+import {
   ARTICLE_COMMENTS_BANNER,
   ARTICLE_COMMENTS_FAILED_CALLOUT,
   ARTICLE_COMMENTS_FAILED_EVENT,
@@ -47,7 +59,7 @@ import { REPLY_CHECK_JOB, REPLY_CHECK_JOB_NAME } from './reply-check.ts'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
 /** The jobs the app runs in its own process, by the key `job_runs` names them with. */
-export type AppJobKey = typeof PROOFREADING_DIGEST_JOB
+export type AppJobKey = typeof ACTIVITY_CHECK_JOB | typeof PROOFREADING_DIGEST_JOB
 
 export const APP_JOBS: readonly ScheduledJob<AppJobKey>[] = [
   {
@@ -74,6 +86,25 @@ export const APP_JOBS: readonly ScheduledJob<AppJobKey>[] = [
     resumesAfter: Temporal.Duration.from({ minutes: 15 }),
     schedule: DIGEST_TIMES,
     summary: PROOFREADING_DIGEST_SUMMARY,
+  },
+  {
+    failedCallout: ACTIVITY_CHECK_FAILED_CALLOUT,
+    failedEvent: ACTIVITY_CHECK_FAILED_EVENT,
+    failingBanner: ACTIVITY_CHECK_BANNER,
+    failureNote(run) {
+      let activity = readActivityRun(run.summary)
+      return activity === null || activity.unconfirmed === 0 ? null : ACTIVITY_CHECK_FAILURE_NOTE
+    },
+    key: ACTIVITY_CHECK_JOB,
+    name: ACTIVITY_CHECK_JOB_NAME,
+    runEvent(run) {
+      let activity = readActivityRun(run.summary)
+      return activity === null ? null : activityRunEvent(activity)
+    },
+    /* Safe to repeat: every e-mail keeps its key, which the Mailer knows for three days. */
+    resumesAfter: Temporal.Duration.from({ minutes: 15 }),
+    schedule: ACTIVITY_CHECK_TIMES,
+    summary: ACTIVITY_CHECK_SUMMARY,
   },
 ]
 
@@ -144,6 +175,7 @@ export const JOBS: readonly Job[] = [
   ...APP_JOBS,
 ]
 
-export function jobByKey(key: string | undefined): Job | null {
-  return JOBS.find((job) => job.key === key) ?? null
+/** The job with the key, among those the deployment lists. */
+export function jobByKey(key: string | undefined, jobs: readonly Job[] = JOBS): Job | null {
+  return jobs.find((job) => job.key === key) ?? null
 }

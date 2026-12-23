@@ -6,12 +6,20 @@ import { createRunMeter } from '@vednemesicnik/server-kit/jobs/run-meter.server.
 import { ignoreErrors } from '@vednemesicnik/server-kit/report.ts'
 import type { Database } from 'remix/data-table'
 
-import { type Environment, isProduction } from '../auth/environment.server.ts'
+import {
+  activityLinkSecret,
+  authorizedDomain,
+  type Environment,
+  isProduction,
+} from '../auth/environment.server.ts'
+import { createActivityCheckStore } from '../data/activity-check.server.ts'
 import { createJobRunStore } from '../data/job-runs.server.ts'
 import { createProofreadersStore } from '../data/proofreaders.server.ts'
 import { APP_JOBS, type AppJobKey } from '../domain/jobs.ts'
 import type { ArticleSetup } from '../drive/article-setup.server.ts'
+import { createActivityCheck } from './activity-check.server.ts'
 import { createProofreadingDigest } from './proofreading-digest.server.ts'
+import { releasedJobs } from './released-jobs.server.ts'
 
 /**
  * The runner of the jobs the app keeps the time of itself (`APP_JOBS`), on the articles and the
@@ -22,17 +30,33 @@ import { createProofreadingDigest } from './proofreading-digest.server.ts'
  */
 export function createAppJobRunner(
   { articles, mailer, now, origin, reportError = ignoreErrors }: ArticleSetup,
-  { database, environment }: { database: Database; environment: Environment },
+  {
+    database,
+    domain,
+    environment,
+  }: {
+    database: Database
+    /** Defaults to `AUTHORIZED_DOMAIN`. */
+    domain?: string
+    environment: Environment
+  },
 ): JobRunner<AppJobKey> {
   let runs = createJobRunStore(database)
   let proofreaders = createProofreadersStore(database)
   return createJobRunner({
-    jobs: APP_JOBS,
+    jobs: releasedJobs(APP_JOBS, environment),
     meter: isProduction(environment) ? createRunMeter({ database, reportError, runs }) : undefined,
     now,
     reportError,
     runs,
     work: {
+      'activity-check': createActivityCheck({
+        checks: createActivityCheckStore(database),
+        domain: domain ?? authorizedDomain(environment),
+        linkSecret: activityLinkSecret(environment),
+        mailer,
+        origin,
+      }),
       'proofreading-digest': createProofreadingDigest({
         articles,
         mailer,

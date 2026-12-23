@@ -39,7 +39,7 @@ export type AnswerStanding = 'closed' | 'done' | 'expired' | 'waiting'
 const ANSWERED_FOR = Temporal.Duration.from({ days: 84 })
 
 /** How long after the notice of the drop the person can come back by its link. */
-const RETURN_FOR = Temporal.Duration.from({ days: 30 })
+export const RETURN_FOR = Temporal.Duration.from({ days: 30 })
 
 /** The day a drop leaves the person on: the last whole one they were in the newsroom. */
 export function droppedOn(at: Temporal.Instant): Temporal.PlainDate {
@@ -47,7 +47,10 @@ export function droppedOn(at: Temporal.Instant): Temporal.PlainDate {
 }
 
 /** Whether a drop is the last change of the person's state: a later leaving has a later day. */
-function isLastChange(droppedAt: Temporal.Instant, leftOn: Temporal.PlainDate | null): boolean {
+export function isLastChange(
+  droppedAt: Temporal.Instant,
+  leftOn: Temporal.PlainDate | null,
+): boolean {
   return leftOn !== null && leftOn.equals(droppedOn(droppedAt))
 }
 
