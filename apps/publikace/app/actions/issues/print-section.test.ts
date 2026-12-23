@@ -38,13 +38,13 @@ async function issueApp(): Promise<{ app: TestApp; editor: TestBrowser; issueId:
 }
 
 describe('Podklady pro tisk in the issue detail (12t)', () => {
-  it('says the job has not reported yet, with the folder’s button', async () => {
+  it('says no update went through yet, with the folder’s button', async () => {
     let { app, editor } = await issueApp()
     try {
       let html = await (await editor.get(DETAIL)).text()
       assert.equal(
         section(html),
-        'Podklady pro tisk Úloha se zatím neohlásila. Otevřít podklady pro tisk (otevře se v nové záložce)',
+        'Podklady pro tisk První úplná aktualizace zatím neproběhla. Otevřít podklady pro tisk (otevře se v nové záložce)',
       )
       assert.ok(html.includes('href="https://drive.google.com/drive/folders/f-VDM_2026_7-print"'))
     } finally {
@@ -66,7 +66,7 @@ describe('Podklady pro tisk in the issue detail (12t)', () => {
       let line = section(await (await editor.get(DETAIL)).text()) ?? ''
       assert.match(
         line,
-        /^Podklady pro tisk 3 díla · poslední celý běh dnes ve? \d+:\d\d · další běh (zítra )?ve? \d+:30 /,
+        /^Podklady pro tisk 3 díla · poslední úplná aktualizace dnes ve? \d+:\d\d · další aktualizace (zítra )?ve? \d+:30 /,
       )
     } finally {
       await app.close()
@@ -81,11 +81,11 @@ describe('Podklady pro tisk in the issue detail (12t)', () => {
       let html = await (await editor.get(DETAIL)).text()
       assert.match(
         section(html) ?? '',
-        /Úloha tímto vydáním zatím neprošla celým · chyba při běhu úlohy/,
+        /První úplná aktualizace zatím neproběhla · při aktualizaci nastala chyba/,
       )
       assert.match(
         html,
-        /<a href="\/settings\/jobs\/print-handoff" class="rmxc-[^"]+">chyba\u00a0při/,
+        /<a href="\/settings\/jobs\/print-handoff" class="rmxc-[^"]+">při\u00a0aktualizaci/,
       )
     } finally {
       await app.close()

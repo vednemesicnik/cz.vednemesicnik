@@ -541,7 +541,7 @@ describe('a group’s link and its batches', () => {
         ['Mapa obce k rozhovoru i reportáži', 'obr-01.jpg', NOTE],
       )
       let detail = textOf(await (await context.editor.get(DETAIL)).text())
-      assert.ok(detail.includes('1 dílo · poslední celý běh'))
+      assert.ok(detail.includes('1 dílo · poslední úplná aktualizace'))
     }))
 
   it('writes the group’s artworks into the Evidence with its name and folder', () =>

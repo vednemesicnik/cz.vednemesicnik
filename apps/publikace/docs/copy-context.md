@@ -133,8 +133,8 @@ nenavrhne, obrazová díla ano. Návrh nikomu nic neposílá a dotyčný o něm 
 slibuje jen to, co úloha dělá: při každém běhu aktuální názvy, poznámky pro grafika a díla se souhlasem. Do složky kopíruje
 schválené texty, tedy poslední verzi, se kterou souhlasili všichni autoři, a díla se souhlasem.
 Text upravený po schválení zůstává ve složce v poslední schválené verzi. Aplikace ví jen to, co
-si úloha naposledy zapsala: detail vydání ukazuje počet a čas posledního celého běhu, ne živý obsah
-složky. Uzavřené vydání úloha přeskakuje.
+si úloha naposledy zapsala: detail vydání ukazuje počet a začátek poslední úplné aktualizace, ne živý obsah
+složky. Běhu úlohy se tam říká _aktualizace_, protože slovo _běh_ patří jen na stránku _Úlohy na pozadí_. Uzavřené vydání úloha přeskakuje.
 
 **Skupina Google v Přístupu** neznamená, že se přihlásí každý její člen. Přihlásí se jen člen,
 který má účet na doméně redakce; skupina může mít i členy s jinou adresou a ti se nepřihlásí nikdy.
@@ -211,7 +211,8 @@ výslovně mluví o tabulce. Výjimka: _Dopsáno_ se v Evidenci jmenuje stejně.
   které spouští sama aplikace v přesný čas: podklady pro tisk každou hodinu v půl, připomínky ke článkům každé tři hodiny od 0:00,
   ranní přehled v 7:00 a dotaz, kdo pokračuje, v 9:00. Když v tu chvíli neběží, spustí je po startu, přehled nejpozději do 12:00
   a dotaz do 21:00, jinak až další ráno. U úlohy, která se neozývá,
-  aplikace žádný další běh neslibuje: ví jen, že hlášení nepřichází, ne jestli úloha běží.
+  aplikace žádný další běh neslibuje. Když ji spouští Google, ví jen, že hlášení nepřichází, ne jestli úloha běží.
+  Když ji spouští sama, ví i to, že neproběhla.
 - Kratší vyhrává, ale nikdy za cenu tvrzení, které není pravda.
 
 ## Formáty a typografie

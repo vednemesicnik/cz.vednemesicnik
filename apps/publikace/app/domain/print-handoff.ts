@@ -129,37 +129,38 @@ export function contentsText(texts: number, artworks: number): string {
 }
 
 /**
- * _poslední celý běh dnes v 6:00_, _13. 11. v 6:00_ on another day, with the year in another
- * year. _Celý_ because a run cut short does not move it, and not _doplněno_, because a run that
- * added nothing did not fill anything (`84m2ye59`).
+ * _poslední úplná aktualizace dnes v 6:00_, _13. 11. v 6:00_ on another day, with the year in
+ * another year. _Úplná_ because a run that did not get through the whole issue does not move it, though it
+ * may have changed a part of the folder (`kfqnbaxe`).
  */
-export function lastFullRunText(filledAt: Temporal.Instant, today: Temporal.Instant): string {
+export function lastFullUpdateText(filledAt: Temporal.Instant, today: Temporal.Instant): string {
   let day =
     formatDay(filledAt, today) === 'dnes'
       ? 'dnes'
       : pragueYear(filledAt) === pragueYear(today)
         ? formatDayMonth(filledAt)
         : formatDate(filledAt)
-  return `poslední celý běh ${day} ${atTime(filledAt)}`
+  return `poslední úplná aktualizace ${day} ${atTime(filledAt)}`
 }
 
 /** The last part of the line: what the job does now. Its links lead to the job's history (14e). */
 export type PrintJobPart = { isLink: boolean; text: string }
 
 /**
- * _úloha teď neběží_ beats an error, which beats the next run, as the tag in `14d` does. While a
- * run is under way, or once the next run's time passed, nothing: a run in progress promises nothing.
+ * Missed runs beat an error, which beats the next run, as the tag in `14d` does. While a run is under
+ * way, or once the next run's time passed, nothing: a run in progress promises nothing. The words
+ * name an _aktualizace_, since _běh_ is said only on the jobs' own pages (`kfqnbaxe`).
  */
 export function jobPart(state: JobState, today: Temporal.Instant): PrintJobPart | null {
   switch (state.kind) {
     case 'stopped':
-      return { isLink: true, text: unbroken('úloha teď neběží') }
+      return { isLink: true, text: unbroken('plánované aktualizace neproběhly') }
     case 'failed':
-      return { isLink: true, text: unbroken('chyba při běhu úlohy') }
+      return { isLink: true, text: unbroken('při aktualizaci nastala chyba') }
     case 'ok':
       return state.next === null
         ? null
-        : { isLink: false, text: unbroken(`další běh ${exactNextText(state.next, today)}`) }
+        : { isLink: false, text: unbroken(`další aktualizace ${exactNextText(state.next, today)}`) }
     case 'never':
     case 'running':
       return null
@@ -167,10 +168,9 @@ export function jobPart(state: JobState, today: Temporal.Instant): PrintJobPart 
 }
 
 /**
- * The line under _Podklady pro tisk_ (`12t`): its parts, joined by „·“ at the end of a line. A job
- * that never ran has one sentence and no link. Before a run got through the whole issue, a
- * sentence takes the place of the count and the time, and loses its full stop when the job's part
- * follows it.
+ * The line under _Podklady pro tisk_ (`12t`): its parts, joined by „·“ at the end of a line.
+ * Before a run got through the whole issue, a sentence takes the place of the count and the time, and
+ * loses its full stop when the job's part follows it.
  */
 export type PrintLine = { job: PrintJobPart | null; lead: string[] }
 
@@ -179,17 +179,16 @@ export function printLine(
   state: JobState,
   today: Temporal.Instant,
 ): PrintLine {
-  if (state.kind === 'never') return { job: null, lead: [tied`Úloha se zatím neohlásila.`] }
   let job = jobPart(state, today)
   if (summary === null) {
-    let sentence = tied`Úloha tímto vydáním zatím neprošla celým`
+    let sentence = tied`První úplná aktualizace zatím neproběhla`
     return { job, lead: [job === null ? `${sentence}.` : sentence] }
   }
   return {
     job,
     lead: [
       unbroken(contentsText(summary.texts, summary.artworks)),
-      unbroken(lastFullRunText(summary.filledAt, today)),
+      unbroken(lastFullUpdateText(summary.filledAt, today)),
     ],
   }
 }
