@@ -37,6 +37,9 @@ const STARTING_LIMIT = Temporal.Duration.from({ minutes: 7 })
  */
 const CALLS_LIMIT_MS = 9 * 60_000
 
+/** How long a PDF nobody consents to any more may take to go to the bin. */
+const BIN_LIMIT_MS = 20_000
+
 /* The PDF's words, the same in every consent archived before. An artwork group is _Článek_ too. */
 const PDF_HEADING = 'Souhlas s užitím obrazových děl – konverzace'
 const VERIFIED_NOTE = 'Odpověď poskytovatele byla ručně posouzena jako souhlas.'
@@ -72,11 +75,18 @@ export function createArtworkReplies({
     let reports = new Map(
       batches.map(({ id }) => [id, reportOf(results.get(id) ?? { state: 'failed' }, null)]),
     )
-    let failed = [...reports.values()].filter(({ state }) => state === 'failed').length
-    if (failed > 0) {
-      console.warn(`[jobs] artwork replies: ${failed} of ${batches.length} could not be checked`)
+    let failed = batches.filter(({ id }) => reports.get(id)?.state === 'failed')
+    if (failed.length > 0) {
+      let some = failed.slice(0, 5).map(({ id }) => id)
+      console.warn(
+        `[jobs] artwork replies: ${failed.length} of ${batches.length} could not be checked, ${some.join(', ')}`,
+      )
     }
     let due = await replies.recordReplies(reports, now())
+    /* The checker answered and read nothing, which is no reading for the screens to report. */
+    if (failed.length === batches.length) {
+      return { error: 'Reply check failed: no batch could be checked', summary: null }
+    }
     if (due.length === 0) return { error: null, summary: null }
 
     let access = await token()
@@ -102,9 +112,13 @@ export function createArtworkReplies({
         console.error(`[jobs] artwork replies, batch ${batchId}: ${logLine(archive.error)}`)
       }
       let recorded = await replies.record(batchId, reportOf(checked, archive), now())
-      /* Taken back while it was being archived. */
-      if (recorded !== 'accepted' && 'fileId' in archive && !(await files.trash(archive.fileId))) {
-        console.error(`[jobs] artwork replies, batch ${batchId}: its PDF was not moved to the bin`)
+      if (recorded === 'accepted' || !('fileId' in archive)) continue
+      /* Taken back while it was being archived. The bin has a time of its own: the run's may be up. */
+      let bin = archiveFiles(access.accessToken, AbortSignal.timeout(BIN_LIMIT_MS))
+      if (!(await bin.trash(archive.fileId))) {
+        console.error(
+          `[jobs] artwork replies, batch ${batchId}: its PDF ${archive.fileId} was not moved to the bin`,
+        )
       }
     }
     if (unfinished > 0) {

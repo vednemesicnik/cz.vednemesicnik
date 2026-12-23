@@ -139,8 +139,17 @@ describe('a run of the reply check of artworks', () => {
 
     app.mailbox.fail(null)
     app.mailbox.say(batchId, { state: 'failed' })
+    assert.deepEqual(await runReplies(app), {
+      error: 'Reply check failed: no batch could be checked',
+      summary: null,
+    })
+    assert.equal(await stateOf(), 'provider')
+
+    let other = await seedBatch(app, article, issueId)
+    app.mailbox.reply(other.id, 'Souhlasím')
     assert.deepEqual(await runReplies(app), NOTHING)
     assert.equal(await stateOf(), 'provider')
+    assert.equal(await stateOf(other.id), 'approved')
     assert.equal((await askedInRun(app)).length, 1)
   })
 
