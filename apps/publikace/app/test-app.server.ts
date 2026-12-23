@@ -35,6 +35,7 @@ import type { JobStarter } from './jobs/job-starter.server.ts'
 import type { JobRunner } from '@vednemesicnik/server-kit/jobs/job-runner.server.ts'
 import type { MailMessage } from '@vednemesicnik/server-kit/mail/mailer.server.ts'
 import type { RecordQueue } from './drive/record-queue.server.ts'
+import { createFakeReplyCheck, type FakeReplyCheck } from './mail/fake-reply-check.server.ts'
 import { answerWithErrorPages } from '@vednemesicnik/server-kit/error-pages.server.tsx'
 import { ignoreErrors } from '@vednemesicnik/server-kit/report.ts'
 import { errorWay } from './error-way.ts'
@@ -150,6 +151,8 @@ export type TestApp = {
   fetch(request: Request): Promise<Response>
   /** Every message the app handed the Mailer, in order, sent or not. */
   mail: MailMessage[]
+  /** What came to the mailbox the consent requests go from, as the reply checker answers it. */
+  mailbox: FakeReplyCheck
   /** The store of the app's account on Drive, on the same database. */
   driveAccount: DriveAccountStore
   /** The record queue on the same database and fake Drive, for a test to run a pass of. */
@@ -260,6 +263,7 @@ export async function createTestApp(
     { cells: TEST_REGISTRY_OLD_ROWS, title: 'Vydání' },
   ])
   let mail: MailMessage[] = []
+  let mailbox = createFakeReplyCheck()
   let mailFailure: string | null = null
   let jobStarts: { job: string; startKey: string }[] = []
   let isJobStartFailing = false
@@ -295,6 +299,7 @@ export async function createTestApp(
     jobAccount: TEST_DRIVE_ACCOUNT,
     jobStarter,
     registrySpreadsheetId: TEST_REGISTRY,
+    replyCheck: mailbox,
     templateId: TEST_TEMPLATE,
     verifyJobToken: fakeIdentityVerifier,
     ...overrides,
@@ -389,6 +394,7 @@ export async function createTestApp(
     },
     fetch: answer,
     mail,
+    mailbox,
     setMembership(group, answer) {
       answers.set(group, answer)
     },

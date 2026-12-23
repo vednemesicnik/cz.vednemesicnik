@@ -4,6 +4,7 @@ import { describe, it } from 'remix/test'
 import { createJobRunStore } from '../../../data/job-runs.server.ts'
 import { newKey } from '@vednemesicnik/server-kit/key.server.ts'
 import { createProofreadersStore } from '../../../data/proofreaders.server.ts'
+import { APPROVAL_SEND_JOB } from '../../../domain/approvals.ts'
 import { REPLY_CHECK_JOB } from '../../../domain/reply-check.ts'
 import { createJobStarter } from '../../../jobs/job-starter.server.ts'
 import { textOf } from '../../../plain-text.ts'
@@ -20,18 +21,19 @@ async function setup() {
   return { app, browser, runs: createJobRunStore(app.database) }
 }
 
-/** A run of the reply check that started `minutesAgo`, and how it ended, if it did. */
+/** A run of the job, the reply check unless said otherwise, that started `minutesAgo`, and how it ended, if it did. */
 async function run(
   app: TestApp,
   minutesAgo: number,
   end?: { error?: string; outcome: 'failed' | 'ok' },
+  job: string = REPLY_CHECK_JOB,
 ) {
   let runs = createJobRunStore(app.database)
   let runKey = newKey()
   let at = Temporal.Now.instant().subtract({ minutes: minutesAgo })
-  await runs.start({ at, intervalMinutes: 30, job: REPLY_CHECK_JOB, runKey })
+  await runs.start({ at, intervalMinutes: 30, job, runKey })
   if (end !== undefined) {
-    await runs.finish(REPLY_CHECK_JOB, runKey, {
+    await runs.finish(job, runKey, {
       at: at.add({ minutes: 1 }),
       error: end.error ?? null,
       outcome: end.outcome,
@@ -40,7 +42,7 @@ async function run(
 }
 
 describe('Úlohy na pozadí (14d)', () => {
-  it('lists the reply check that never reported, with no schedule and Spustit teď', async () => {
+  it('lists the reply check that never reported, with its schedule and Spustit teď', async () => {
     let { app, browser } = await setup()
     try {
       let html = await (await browser.get('/settings/jobs')).text()
@@ -48,7 +50,7 @@ describe('Úlohy na pozadí (14d)', () => {
       assert.ok(text.includes('Odpovědi k obrazovým dílům'))
       assert.ok(text.includes('přečte „Souhlasím“ k licencím, archivuje'))
       assert.ok(text.includes('Zatím se neohlásila'))
-      assert.doesNotMatch(html, /každých/)
+      assert.match(text, /každých 30 min/)
       assert.doesNotMatch(html, />\s*Zobrazit\s*</)
       assert.match(html, /action="\/settings\/jobs\/artwork-replies\/start"/)
       assert.doesNotMatch(html, /data-callout="" data-tone="error"/)
@@ -61,13 +63,13 @@ describe('Úlohy na pozadí (14d)', () => {
   it('tags a finished run V pořádku with its schedule and Spustit teď', async () => {
     let { app, browser } = await setup()
     try {
-      await run(app, 5, { outcome: 'ok' })
+      await run(app, 0, { outcome: 'ok' })
       let html = await (await browser.get('/settings/jobs')).text()
       assert.match(html, /každých 30 min/)
       assert.match(html, /V\u00a0pořádku/)
       assert.match(
         html,
-        /Poslední běh (\d+\. \d+\.( \d{4})? )?ve?\u00a0\d+:\d\d\u00a0· další\u00a0kolem\u00a0\d+:\d\d/,
+        /Poslední běh (\d+\. \d+\.( \d{4})? )?ve?\u00a0\d+:\d\d\u00a0· další\u00a0(zítra\u00a0)?ve?\u00a0\d+:[14]0/,
       )
       assert.doesNotMatch(html, /href="\/settings\/jobs\/artwork-replies"/)
       assert.match(html, /action="\/settings\/jobs\/artwork-replies\/start"/)
@@ -106,7 +108,7 @@ describe('Úlohy na pozadí (14d)', () => {
       await run(app, 70, { outcome: 'failed' })
       let html = await (await browser.get('/settings/jobs')).text()
       assert.match(html, /data-tone="problem" class="rmxc-[^"]+"><span class="rmxc-[^"]+">Neběží/)
-      assert.doesNotMatch(html, /další kolem/)
+      assert.doesNotMatch(html, /další\u00a0(zítra|ve?)\u00a0/)
       assert.match(html, /href="\/settings\/jobs\/artwork-replies"/)
       assert.doesNotMatch(html, /artwork-replies\/start/)
     } finally {
@@ -234,18 +236,19 @@ describe('the history of a job (14e)', () => {
     let { app, browser } = await setup()
     try {
       await run(app, 35, { outcome: 'ok' })
-      await run(app, 5, { error: 'Reply check failed: <timeout>', outcome: 'failed' })
+      await run(app, 0, { error: 'Reply check failed: <timeout>', outcome: 'failed' })
       let html = await (await browser.get('/settings/jobs/artwork-replies')).text()
       let text = textOf(html)
-      assert.ok(text.includes('Úloha skončila s chybou. Na dílech se nic nezměnilo.'))
-      assert.match(text, /Další běh proběhne kolem \d+:\d\d\./)
+      assert.ok(
+        text.includes(
+          'Úloha skončila s chybou. Některé odpovědi nemusí být přečtené nebo archivované.',
+        ),
+      )
+      assert.match(text, /Další běh je naplánovaný na (zítřek v )?\d+:[14]0\./)
       assert.ok(text.includes('Pokud se to opakuje, obraťte se na toho, kdo má úlohu na starosti.'))
       assert.match(html, /<summary>Zobrazit podrobnosti<\/summary>/)
       assert.match(html, /Reply check failed: &lt;timeout&gt;/)
-      assert.ok(
-        text.indexOf('Skončila s chybou, na dílech se nic nezměnilo') <
-          text.indexOf('Skončila bez chyby'),
-      )
+      assert.ok(text.indexOf('Skončila s chybou') < text.indexOf('Skončila bez chyby'))
       assert.ok(text.includes('· systém'))
       assert.ok(text.includes('Historie ukazuje posledních 30 dní.'))
     } finally {
@@ -455,25 +458,25 @@ describe('Připomínky ke článkům among the jobs (14d, 14e)', () => {
 })
 
 describe('Spustit teď (14d, 14e)', () => {
-  const START = '/settings/jobs/artwork-replies/start'
+  const START = '/settings/jobs/approval-send/start'
 
   it('asks the job to run once, and shows it Běží until the run reports', async () => {
     let { app, browser } = await setup()
     try {
-      await run(app, 5, { outcome: 'ok' })
+      await run(app, 5, { outcome: 'ok' }, APPROVAL_SEND_JOB)
       let response = await browser.post(START, {}, '/settings/jobs')
       assert.equal(response.status, 303)
       assert.equal(response.headers.get('Location'), '/settings/jobs')
       assert.deepEqual(
         app.jobStarts.map((start) => start.job),
-        ['artwork-replies'],
+        ['approval-send'],
       )
       let html = await (await browser.get('/settings/jobs')).text()
       assert.match(html, /data-tone="running" class="rmxc-[^"]+"><span class="rmxc-[^"]+">Běží/)
-      assert.doesNotMatch(html, /artwork-replies\/start/)
+      assert.doesNotMatch(html, /approval-send\/start/)
 
       /* A second press while it waits sends nothing. */
-      await browser.post(START, {}, '/settings/jobs/artwork-replies')
+      await browser.post(START, {}, '/settings/jobs/approval-send')
       assert.equal(app.jobStarts.length, 1)
     } finally {
       await app.close()
@@ -483,19 +486,19 @@ describe('Spustit teď (14d, 14e)', () => {
   it('puts the run in the history with the name of who started it', async () => {
     let { app, browser, runs } = await setup()
     try {
-      await browser.post(START, { from: 'job' }, '/settings/jobs/artwork-replies')
+      await browser.post(START, { from: 'job' }, '/settings/jobs/approval-send')
       let [start] = app.jobStarts
       assert.ok(start !== undefined)
       let at = Temporal.Now.instant()
       await runs.start({
         at,
         intervalMinutes: 30,
-        job: REPLY_CHECK_JOB,
+        job: APPROVAL_SEND_JOB,
         runKey: 'r-1',
         startKey: start.startKey,
       })
-      await runs.finish(REPLY_CHECK_JOB, 'r-1', { at, error: null, outcome: 'ok' })
-      let text = textOf(await (await browser.get('/settings/jobs/artwork-replies')).text())
+      await runs.finish(APPROVAL_SEND_JOB, 'r-1', { at, error: null, outcome: 'ok' })
+      let text = textOf(await (await browser.get('/settings/jobs/approval-send')).text())
       assert.match(text, /Spuštěno ručně\. Skončila bez chyby · Marie Horáková/)
     } finally {
       await app.close()
@@ -505,13 +508,13 @@ describe('Spustit teď (14d, 14e)', () => {
   it('says to try again when the script does not take it, and leaves the row as it was', async () => {
     let { app, browser } = await setup()
     try {
-      await run(app, 5, { outcome: 'ok' })
+      await run(app, 5, { outcome: 'ok' }, APPROVAL_SEND_JOB)
       app.failJobStart(true)
-      let response = await browser.post(START, { from: 'job' }, '/settings/jobs/artwork-replies')
-      assert.equal(response.headers.get('Location'), '/settings/jobs/artwork-replies')
-      let page = await (await browser.get('/settings/jobs/artwork-replies')).text()
+      let response = await browser.post(START, { from: 'job' }, '/settings/jobs/approval-send')
+      assert.equal(response.headers.get('Location'), '/settings/jobs/approval-send')
+      let page = await (await browser.get('/settings/jobs/approval-send')).text()
       assert.match(page, /Zkuste úlohu spustit za chvíli znovu\./)
-      assert.match(page, /action="\/settings\/jobs\/artwork-replies\/start"/)
+      assert.match(page, /action="\/settings\/jobs\/approval-send\/start"/)
       let list = await (await browser.get('/settings/jobs')).text()
       assert.match(list, /V\u00a0pořádku/)
 
@@ -531,13 +534,14 @@ describe('Spustit teď (14d, 14e)', () => {
       await browser.signInAs(MARIE, 'Marie Horáková')
       let html = await (await browser.get('/settings/jobs')).text()
       assert.deepEqual(html.match(/action="[^"]+\/start"/g), [
+        'action="/settings/jobs/artwork-replies/start"',
         'action="/settings/jobs/print-handoff/start"',
         'action="/settings/jobs/article-comments/start"',
         'action="/settings/jobs/proofreading-digest/start"',
         'action="/settings/jobs/activity-check/start"',
       ])
       assert.doesNotMatch(
-        await (await browser.get('/settings/jobs/artwork-replies')).text(),
+        await (await browser.get('/settings/jobs/approval-send')).text(),
         /Spustit teď/,
       )
       assert.equal((await browser.post(START, {}, '/settings/jobs')).status, 404)

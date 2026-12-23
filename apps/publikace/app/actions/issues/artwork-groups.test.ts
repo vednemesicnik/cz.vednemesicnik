@@ -1,6 +1,7 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { describe, it } from 'remix/test'
 
+import { REPLY_CHECK_JOB } from '../../domain/reply-check.ts'
 import { appOrigin } from '../../auth/environment.server.ts'
 import { createGroupStore } from '../../data/artwork-groups.server.ts'
 import { createArtworkStore } from '../../data/artworks.server.ts'
@@ -16,7 +17,6 @@ import { textOf } from '../../plain-text.ts'
 import {
   connectDriveAccount,
   createTestApp,
-  JOB_TOKEN,
   seedAdmin,
   seedIssue,
   TEST_ENVIRONMENT,
@@ -108,16 +108,6 @@ async function sendBatch(context: Context, key: string): Promise<Response> {
   body.append('artwork-author', 'Klára Šimková')
   body.append('artwork-source', '')
   return visitor.send(`/l/${key}/artworks`, body)
-}
-
-function callJob(app: TestApp, path: string, body: unknown): Promise<Response> {
-  return app.fetch(
-    new Request(new URL(path, appOrigin(TEST_ENVIRONMENT)), {
-      body: JSON.stringify(body),
-      headers: { Authorization: `Bearer ${JOB_TOKEN}`, 'Content-Type': 'application/json' },
-      method: 'POST',
-    }),
-  )
 }
 
 describe('a new artwork group (12e)', () => {
@@ -473,44 +463,26 @@ describe('a group’s link and its batches', () => {
       )
     }))
 
-  it('hands the reply check the group with its kind and its Licence, and a reply lands in Ke kontrole', () =>
+  it('archives a consent for the group into its Licence, and puts another reply in Ke kontrole', () =>
     withIssue(async (context) => {
       await createGroup(context, { name: 'Mapa obce k rozhovoru i reportáži' })
       let key = await linkKeyOf(context, 'Mapa obce k rozhovoru i reportáži')
       await sendBatch(context, key)
       let [group] = await createGroupStore(context.app.database).listByIssue(context.issueId)
+      let [batch] = await createArtworkStore(context.app.database).listByIssue(context.issueId)
+      assert.ok(batch !== undefined)
 
-      let claimed = (await (
-        await callJob(context.app, '/api/v1/artwork-replies/claim', { intervalMinutes: 30 })
-      ).json()) as {
-        batches: { articleName: string; batchId: string; kind: string; licencesFolderId: string }[]
-        runKey: string
-      }
-      let [batch] = claimed.batches
-      assert.equal(batch?.kind, 'artwork-group')
-      assert.equal(batch?.articleName, 'Mapa obce k rozhovoru i reportáži')
-      assert.equal(batch?.licencesFolderId, group?.licencesFolderId)
-
-      let reported = await callJob(context.app, '/api/v1/artwork-replies/report', {
-        outcome: 'ok',
-        results: [
-          {
-            batchId: batch?.batchId,
-            reply: {
-              messageId: 'message-1',
-              receivedAt: '2026-11-24T10:00:00.000Z',
-              text: 'ok, souhlas',
-              threadId: 'thread-1',
-            },
-            state: 'other_reply',
-          },
-        ],
-        runKey: claimed.runKey,
-      })
-      assert.equal(reported.status, 200)
+      context.app.mailbox.reply(batch.id, 'ok, souhlas')
+      await context.app.jobRunner.runScheduled(REPLY_CHECK_JOB)
       let queue = textOf(await (await context.editor.get('/review')).text())
       assert.ok(queue.includes('Mapa obce k rozhovoru i reportáži'))
       assert.ok(queue.includes('ok, souhlas'))
+
+      context.app.mailbox.reply(batch.id, 'Souhlasím')
+      await context.app.jobRunner.runScheduled(REPLY_CHECK_JOB)
+      let filed = await createArtworkStore(context.app.database).findBatch(batch.id)
+      let pdf = context.app.drive.files().find((file) => file.id === filed?.consentFileId)
+      assert.equal(pdf?.parentId, group?.licencesFolderId)
     }))
 
   it('prints the group with its note once it has an artwork with consent, and counts its copies', () =>

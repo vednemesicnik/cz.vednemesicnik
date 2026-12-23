@@ -11,11 +11,11 @@ import { visibleTextOf } from '../../plain-text.ts'
 import {
   connectDriveAccount,
   createTestApp,
-  JOB_TOKEN,
   seedAdmin,
   type TestApp,
   type TestBrowser,
 } from '../../test-app.server.ts'
+import { askedInRun } from '../../seed-replies.server.ts'
 
 /**
  * Correcting and removing an artwork group (cz.vednemesicnik.publikace#154, `12f`): the dialogs over the detail, the group
@@ -184,16 +184,6 @@ async function discard(context: Context, batchId: string): Promise<void> {
     artworks,
     { removed_at: at },
     { where: { batch_id: batchId } },
-  )
-}
-
-function claimReplies(context: Context): Promise<Response> {
-  return context.app.fetch(
-    new Request('http://localhost/api/v1/artwork-replies/claim', {
-      body: JSON.stringify({ intervalMinutes: 30 }),
-      headers: { Authorization: `Bearer ${JOB_TOKEN}`, 'Content-Type': 'application/json' },
-      method: 'POST',
-    }),
   )
 }
 
@@ -391,16 +381,15 @@ describe('editing a group (12f)', () => {
       assert.equal(statusText(detail), '')
     }))
 
-  it('still claims a reply to a request sent before the rename under the old name', () =>
+  it('still asks about a request sent before the rename under the old name', () =>
     withGroup(async (context) => {
       await sendBatch(context)
       assert.equal((await edit(context, { name: 'Mapa obce', note: NOTE })).status, 303)
-      let claimed = (await (await claimReplies(context)).json()) as {
-        batches: { articleName: string; subjectContains: string[] }[]
-      }
-      assert.equal(claimed.batches.length, 1)
-      assert.deepEqual(claimed.batches[0]?.subjectContains, [NAME])
-      assert.equal(claimed.batches[0]?.articleName, 'Mapa obce')
+      let asked = await askedInRun(context.app)
+      assert.deepEqual(
+        asked.map((item) => item.subjectContains),
+        [[NAME]],
+      )
     }))
 })
 
@@ -449,7 +438,7 @@ describe('removing a group (12f)', () => {
       assert.equal((await groups.listByIssue(context.issueId)).length, 1)
     }))
 
-  it('says what happens to replies to discarded batches, and then claims none of them', () =>
+  it('says what happens to replies to discarded batches, and then asks about none of them', () =>
     withGroup(async (context) => {
       let batchId = await sendBatch(context)
       await discard(context, batchId)
@@ -459,15 +448,12 @@ describe('removing a group (12f)', () => {
           'Nikomu se nic nepošle. Pokud ještě přijde odpověď na žádost k zahozené dávce, najdete ji jen ve schránce publikace@. Zrušit Odebrat skupinu',
         ),
       )
-      let before = (await (await claimReplies(context)).json()) as { batches: unknown[] }
-      assert.equal(before.batches.length, 1)
+      assert.equal((await askedInRun(context.app)).length, 1)
 
-      await context.app.database.query(artworkBatches).update({ claimed_at: null })
       assert.equal((await remove(context)).status, 303)
       let artworks = createArtworkStore(context.app.database)
       assert.deepEqual(await artworks.reviewQueue(), [])
-      let claimed = (await (await claimReplies(context)).json()) as { batches: unknown[] }
-      assert.deepEqual(claimed.batches, [])
+      assert.deepEqual(await askedInRun(context.app), [])
     }))
 
   it('takes a folder already in the bin as removed', () =>
@@ -640,12 +626,11 @@ describe('a new link for a group (02g, cz.vednemesicnik.publikace#169)', () => {
       assert.doesNotMatch(next, /<div [^>]*data-changed=""/)
     }))
 
-  it('keeps a sent batch and its request, whose reply is still claimed', () =>
+  it('keeps a sent batch and its request, whose reply is still asked about', () =>
     withGroup(async (context) => {
       await sendBatch(context)
       assert.equal((await renew(context, await linkKeyOf(context))).status, 303)
-      let claimed = (await (await claimReplies(context)).json()) as { batches: unknown[] }
-      assert.equal(claimed.batches.length, 1)
+      assert.equal((await askedInRun(context.app)).length, 1)
       let detail = await (await context.editor.get(DETAIL)).text()
       assert.ok(visibleTextOf(detail).includes(`${NAME} · 1 dílo`))
     }))

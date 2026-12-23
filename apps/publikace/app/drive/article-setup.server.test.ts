@@ -1,6 +1,8 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { describe, it } from 'remix/test'
 
+import { createFakeReplyCheck } from '../mail/fake-reply-check.server.ts'
+import { createArtworkFiles } from './artwork-files.server.ts'
 import { createArticleStore } from '../data/articles.server.ts'
 import { createIssueStore } from '../data/issues.server.ts'
 import { createLinkStore } from '../data/links.server.ts'
@@ -66,6 +68,8 @@ async function withHarness(
     let sent: MailMessage[] = []
     let setup: ArticleSetup = {
       articles: createArticleStore(app.database),
+      archiveFiles: (accessToken) => createArtworkFiles({ accessToken, fetch: drive.fetch }),
+      replyCheck: createFakeReplyCheck(),
       docComments: (accessToken) => createDocComments({ accessToken, fetch: drive.fetch }),
       files: (accessToken) => createArticleFiles({ accessToken, fetch: drive.fetch }),
       folders: (accessToken) => createDriveFolders({ accessToken, fetch: drive.fetch }),

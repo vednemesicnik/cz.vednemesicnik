@@ -2,26 +2,43 @@
  * What a run of a reply check reports about one consent request, and what that does to it: a
  * batch of artworks (cz.vednemesicnik.publikace#31) or an author's clause of a final version (cz.vednemesicnik.publikace#89), which are decided alike.
  *
- * The job asks `SCRIPT__Mail__Reply_Check` about the latest reply, archives the conversation into
- * the article's `Licence` where it may, and reports both at once. The app keeps the reply's own
- * text and the IDs; Gmail and the PDF keep the conversation.
+ * The latest reply comes from `SCRIPT__Mail__Reply_Check`, and the conversation goes into the
+ * article's `Licence` where it may. The app keeps the reply's own text and the IDs; Gmail and the
+ * PDF keep the conversation.
  */
 
 import { type BatchStatus, mayArchive } from './artwork.ts'
 import { RUN_LIMIT_MINUTES } from '@vednemesicnik/server-kit/jobs/job-run.ts'
+import type { ExactTimes } from '@vednemesicnik/server-kit/jobs/job-schedule.ts'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
 /** The job of the reply check, as `job_runs` names it, and what a person reads of it (`14d`). */
 export const REPLY_CHECK_JOB = 'artwork-replies'
 export const REPLY_CHECK_JOB_NAME = tied`Odpovědi k obrazovým dílům`
+export const REPLY_CHECK_SUMMARY = tied`přečte „Souhlasím“ k licencím, archivuje`
+
+/** A failed run may have written the replies down and archived none of them. */
+export const REPLY_CHECK_FAILED_CALLOUT = tied`Úloha skončila s chybou. Některé odpovědi nemusí být přečtené nebo archivované.`
+export const REPLY_CHECK_FAILED_EVENT = tied`Skončila s chybou`
+export const REPLY_CHECK_BANNER = tied`Odpovědi k obrazovým dílům se teď v aplikaci nepromítají do stavu děl.`
+
+/**
+ * Every half an hour, so that somebody who waits for a provider's consent sees it the same hour. Ten
+ * minutes after the digests, which start on the hour, and before the print handoff at half past,
+ * which copies the artworks the consent let through; no job then starts while another may still run.
+ */
+export const REPLY_CHECK_TIMES: ExactTimes = { every: 30, offset: 10, unit: 'minute' }
 
 /** The word Reply_Check compares the reply with, as the consent e-mail asks for it. */
 export const EXPECTED_REPLY = 'Souhlasím'
 
-/** A batch claimed this recently is not handed to another run: one run lasts six minutes at most. */
+/**
+ * A batch a run of `SCRIPT__Publication__Artwork_Replies` took this recently is left to it: the
+ * script may still be archiving its consent when the app that replaces it starts.
+ */
 export const CLAIM_MINUTES = RUN_LIMIT_MINUTES
 
-/** The batches one run may take, as many as one Reply_Check request carries. */
+/** The batches one run asks about, as many as one Reply_Check request carries. */
 export const CLAIM_LIMIT = 100
 
 /** More than any reply a person writes, and the most the queue will quote. */
@@ -61,7 +78,7 @@ export type BatchPatch = {
 }
 
 export type ReportDecision = {
-  /** `superseded`: the job archived a consent that was taken back meanwhile; it bins the PDF. */
+  /** `superseded`: the archived consent was taken back meanwhile, so its PDF goes to the bin. */
   answer: 'accepted' | 'superseded'
   patch: BatchPatch
 }
@@ -71,8 +88,8 @@ export const NO_CONVERSATION_ERROR =
   'Konverzace s odpovědí poskytovatele nebyla nalezena. Souhlas nelze archivovat.'
 
 /**
- * Decides what one report does, on the batch as it stands now, not as it was when the job claimed
- * it: a _Vrátit_ that came in between wins over the archive.
+ * Decides what one report does, on the batch as it stands now, not as it was when the job asked
+ * about it: a _Vrátit_ that came in between wins over the archive.
  *
  * A reply with a message the batch has not seen goes through _Ke kontrole_ first (`13a`): a
  * _Je to souhlas_ and a failed archive were about the reply before it, so both are dropped, and a

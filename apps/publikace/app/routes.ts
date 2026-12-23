@@ -168,12 +168,6 @@ export const routes = route({
      deployed script keeps calling what it was written against, so a path here and a field in what
      it sends or gets back are never renamed in place: a change is a new version. */
   api: {
-    /* The reply check of artworks, a job under `publikace.app@` with its own trigger (cz.vednemesicnik.publikace#31): it
-       claims the batches to ask about, then reports what Reply_Check said and what it archived. */
-    artworkReplies: {
-      claim: post('/api/v1/artwork-replies/claim'),
-      report: post('/api/v1/artwork-replies/report'),
-    },
     /* `SCRIPT__Publication__Article_Approvals` for the issues made in the app (cz.vednemesicnik.publikace#88, cz.vednemesicnik.publikace#89): it
        claims the clauses of final versions to send and those whose reply to read, mails each
        author, archives a consent, and reports both halves of the run. */

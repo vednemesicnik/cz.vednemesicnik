@@ -12,14 +12,13 @@ import { newKey } from '@vednemesicnik/server-kit/key.server.ts'
 import { clauseState } from './domain/approvals.ts'
 import { batchState } from './domain/artwork.ts'
 import { createGroupStore } from './data/artwork-groups.server.ts'
-import { createArtworkStore } from './data/artworks.server.ts'
+import { type BatchRow, createArtworkStore } from './data/artworks.server.ts'
 import { answeredAtOf } from './data/consent-patch.server.ts'
 import { createIssueStore } from './data/issues.server.ts'
 import { createLinkStore } from './data/links.server.ts'
 import { createProofreadersStore } from './data/proofreaders.server.ts'
 import {
   articleClauses,
-  artworkBatches,
   jobRuns,
   proofreaders as proofreadersTable,
   rosterEnrolmentRoles,
@@ -508,21 +507,23 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
         <section>
           <h2>Reply check</h2>
           <p>
-            One run of the job through the app's API: it claims the open batches and reports the
-            chosen one; <a href="${routes.review.index.href()}">Ke kontrole</a> shows the rest.
+            The provider's reply comes to the fake mailbox and the job runs once: it reads every
+            open batch and files a consent as a PDF in <em>Licence</em>.
+            <a href="${routes.review.index.href()}">Ke kontrole</a> shows the rest.
           </p>
           <table>
             ${batchRows}
           </table>
           <p>${button('/batch', 'Seed a sent batch of two artworks for the first article')}</p>
           <p>
-            ${button('/replies/fail', 'Report a failed run')} — it changes no artwork; two in a row
-            put the banner over every editor screen, and any run that ends well takes it away.
+            ${button('/replies/fail', 'Run it with the mailbox not answering')} — it changes no
+            artwork, and with no open batch it asks nothing and ends well; two failures in a row put
+            the banner over every editor screen, and any run that ends well takes it away.
           </p>
           <p>
-            ${button('/replies/silence', 'Make the job go quiet')} — every run it reported moves two
-            hours back, or one that ended well is recorded then: the job is <em>Neběží</em> and the
-            banner stands until the next run reports.
+            ${button('/replies/silence', 'Make the job go quiet')} — every run of it moves two hours
+            back, or one that ended well is recorded then: the job is <em>Neběží</em> and the banner
+            stands until the next run.
           </p>
         </section>
 
@@ -640,46 +641,28 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
   }
 
   /**
-   * One run of the reply check as the job makes it: claim, then report. The chosen batch gets the
-   * reply asked for; the others claimed with it are reported as Reply_Check failing, which
-   * changes nothing. A lease left by an earlier run is cleared first, as ten minutes would.
+   * One run of the reply check over the fake mailbox, once the chosen batch's reply is in it. A
+   * decided consent is archived from the reply that was decided. `exact-fail` takes Drive's
+   * conversion away for the length of the run.
    */
   async function runReplyCheck(
-    batch: { consentVerifiedAt: Temporal.Instant | null; id: string; replyText: string | null },
-    kind: FormDataEntryValue | null,
-  ): Promise<Response> {
-    await app.database.query(artworkBatches).update({ claimed_at: null })
-    let claimed = await job(routes.api.artworkReplies.claim.href(), { intervalMinutes: 30 })
-    if (claimed.status !== 200) return claimed
-    let { batches, runKey } = (await claimed.json()) as {
-      batches: { batchId: string }[]
-      runKey: string
+    batch: BatchRow,
+    kind: 'archive' | 'exact' | 'exact-fail' | 'other',
+  ): Promise<void> {
+    if (kind === 'archive') {
+      app.mailbox.reply(batch.id, batch.replyText ?? '', {
+        at: batch.replyReceivedAt ?? now(),
+        messageId: batch.replyMessageId ?? undefined,
+      })
+    } else {
+      app.mailbox.reply(batch.id, kind === 'other' ? 'ok, souhlas' : 'Souhlasím')
     }
-    let text =
-      kind === 'other' ? 'ok, souhlas' : kind === 'archive' ? (batch.replyText ?? '') : 'Souhlasím'
-    let reply = {
-      messageId: kind === 'archive' ? 'fake-message-decided' : `fake-message-${newKey()}`,
-      receivedAt: now().toString(),
-      text,
-      threadId: `fake-thread-${batch.id}`,
-    }
-    let archive =
-      kind === 'exact' || kind === 'archive'
-        ? { fileId: `fake-consent-${batch.id}` }
-        : kind === 'exact-fail'
-          ? { error: 'The fake Drive refused the conversation PDF.' }
-          : null
-    let results = batches.map((item) =>
-      item.batchId !== batch.id
-        ? { batchId: item.batchId, state: 'failed' }
-        : {
-            archive,
-            batchId: item.batchId,
-            reply,
-            state: kind === 'other' || kind === 'archive' ? 'other_reply' : 'reply_matches',
-          },
-    )
-    return job(routes.api.artworkReplies.report.href(), { outcome: 'ok', results, runKey })
+    if (kind === 'exact-fail') app.drive.failStep('import')
+    await app.jobRunner.runScheduled(REPLY_CHECK_JOB)
+    if (kind !== 'exact-fail') return
+    app.drive.heal()
+    for (let step of failingSteps) app.drive.failStep(step)
+    if (isDriveDown) app.drive.goDown()
   }
 
   /**
@@ -738,28 +721,15 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
     })
   }
 
-  /**
-   * One run of the reply check that fails as Reply_Check not answering does: claimed, then reported
-   * `failed` with every batch it took left as it was.
-   */
-  async function failReplyCheck(): Promise<Response> {
-    await app.database.query(artworkBatches).update({ claimed_at: null })
-    let claimed = await job(routes.api.artworkReplies.claim.href(), { intervalMinutes: 30 })
-    if (claimed.status !== 200) return claimed
-    let { batches, runKey } = (await claimed.json()) as {
-      batches: { batchId: string }[]
-      runKey: string
-    }
-    return job(routes.api.artworkReplies.report.href(), {
-      error: 'Reply check failed: the fake Reply_Check timed out',
-      outcome: 'failed',
-      results: batches.map((item) => ({ batchId: item.batchId, state: 'failed' })),
-      runKey,
-    })
+  /** One run of the reply check whose question the mailbox did not answer in time. */
+  async function failReplyCheck(): Promise<void> {
+    app.mailbox.fail('no answer in time')
+    await app.jobRunner.runScheduled(REPLY_CHECK_JOB)
+    app.mailbox.fail(null)
   }
 
   /**
-   * The reply check as a job whose trigger was deleted: its runs move two hours back, in their
+   * The reply check as a job that stopped running: its runs move two hours back, in their
    * order, so the latest misses two intervals of 30 minutes. A job that never reported gets one
    * run that ended well, since a job with no run is _Zatím se neohlásila_ instead.
    */
@@ -914,11 +884,9 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
         await seedBatch(app, { articleId: first.id, link }, issueId, { at: now() })
         return backToControls()
       }
-      case '/replies/fail': {
-        let answer = await failReplyCheck()
-        if (answer.status !== 200) return new Response(`The API answered ${answer.status}`)
+      case '/replies/fail':
+        await failReplyCheck()
         return backToControls()
-      }
       case '/approvals': {
         let outcome = form?.get('outcome') === 'failed' ? 'failed' : 'sent'
         let claimed = await job(routes.api.approvals.claim.href(), { intervalMinutes: 30 })
@@ -979,8 +947,7 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
         }
         let batch = await batchStore.findBatch(id)
         if (batch === null) return new Response('No batch', { status: 400 })
-        let answer = await runReplyCheck(batch, kind)
-        if (answer.status !== 200) return new Response(`The API answered ${answer.status}`)
+        await runReplyCheck(batch, kind)
         return backToControls()
       }
       case '/link/renew': {

@@ -17,6 +17,7 @@ import {
   mailSendEndpoint,
   portalCallers,
   publicMailPerDay,
+  replyCheckEndpoint,
   scriptJobAccount,
   scriptTokenAudiences,
   sessionSecrets,
@@ -89,6 +90,14 @@ function checkConfiguration(environment: Environment): void {
   activityLinkSecret(environment)
 }
 
+/** Production starts without it, so that only the job that reads replies fails (`replyCheckEndpoint`). */
+function warnOfMissingReplyCheck(environment: Environment): void {
+  let endpoint = replyCheckEndpoint(environment)
+  if (isProduction(environment) && 'missing' in endpoint) {
+    console.warn(`[mail] no reply will be read: ${endpoint.missing.join(', ')} not configured`)
+  }
+}
+
 /**
  * Starts the app on the variables it is handed and resolves once it can answer.
  *
@@ -107,6 +116,7 @@ export async function createPublikace(
   let reportError = host.reportError ?? ignoreErrors
 
   checkConfiguration(environment)
+  warnOfMissingReplyCheck(environment)
 
   let database: OpenDatabase = openDatabase(databasePath(environment))
   let assets: Assets | null = null

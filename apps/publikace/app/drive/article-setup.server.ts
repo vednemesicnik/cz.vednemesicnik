@@ -16,7 +16,9 @@ import { absoluteUrl, artworksLinkPath, linkState } from '../domain/link.ts'
 import type { Mailer } from '@vednemesicnik/server-kit/mail/mailer.server.ts'
 import { welcomeEmail } from '../mail/welcome-email.server.ts'
 import type { DriveAccessToken } from './access-token.server.ts'
+import type { ReplyCheck } from '../mail/reply-check.server.ts'
 import type { ArticleFiles } from './article-files.server.ts'
+import type { ArchiveFiles } from './conversation-archive.server.ts'
 import type { DocComments } from './doc-comments.server.ts'
 import type { DriveTrust } from './drive-trust.server.ts'
 import type { DriveFolders } from './folders.server.ts'
@@ -42,6 +44,8 @@ import type { ReportError } from '@vednemesicnik/server-kit/report.ts'
  */
 
 export type ArticleSetup = {
+  /** What archiving a consent does on Drive in one run; once `signal` aborts, every call of it ends. */
+  archiveFiles(accessToken: string, signal: AbortSignal): ArchiveFiles
   articles: ArticleStore
   /** What the comment digest reads of an article's Doc. */
   docComments(accessToken: string): DocComments
@@ -58,6 +62,8 @@ export type ArticleSetup = {
   origin: string
   /** What the print handoff does on Drive in one run; once `signal` aborts, every call of it ends. */
   printDrive(accessToken: string, signal: AbortSignal): PrintDrive
+  /** The reply checker of the mailbox the consent requests go from. */
+  replyCheck: ReplyCheck
   /** The host's error tracking, for a write that should never fail. */
   reportError?: ReportError
   /** `ARTICLE_TEMPLATE_DOCUMENT_ID`. */

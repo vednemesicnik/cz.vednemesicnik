@@ -136,7 +136,7 @@ describe('the fake app (pnpm app:fake)', () => {
       assert.ok((await overview.text()).includes('VDM_2026_6'))
     }))
 
-  it('plays a run of the reply check through the API, one batch at a time', () =>
+  it('puts a reply into the fake mailbox and runs the job that reads it', () =>
     withFakeApp(async (fake) => {
       let issueId =
         (await createIssueStore(fake.app.database).findByName('VDM_2026_6'))?.id ?? testRowId(0)
@@ -156,10 +156,12 @@ describe('the fake app (pnpm app:fake)', () => {
       assert.match(textOf(await (await get(fake, '/_fake')).text()), /review/)
 
       await control(fake, '/replies', { id: String(batch.id), kind: 'exact' })
-      assert.equal((await store.findBatch(batch.id))?.consentFileId, `fake-consent-${batch.id}`)
+      let filed = (await store.findBatch(batch.id))?.consentFileId
+      let pdf = fake.app.drive.files().find((file) => file.id === filed)
+      assert.match(pdf?.name ?? '', /^Klára Šimková - obrazová díla [0-9a-f]{64}\.pdf$/)
     }))
 
-  it('reports failed runs of the reply check, and two in a row put up the banner', () =>
+  it('fails runs of the reply check, and two in a row put up the banner', () =>
     withFakeApp(async (fake) => {
       let [cookie = ''] = ((await control(fake, '/sign-in')).headers.get('Set-Cookie') ?? '').split(
         ';',
@@ -167,6 +169,7 @@ describe('the fake app (pnpm app:fake)', () => {
       let banner =
         'Odpovědi k\u00a0obrazovým dílům se teď v\u00a0aplikaci nepromítají do stavu děl.'
 
+      await control(fake, '/batch')
       assert.equal((await control(fake, '/replies/fail')).status, 303)
       assert.ok(!(await (await get(fake, '/', { Cookie: cookie })).text()).includes(banner))
 
