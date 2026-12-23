@@ -178,6 +178,31 @@ describe('the reply checker’s client', () => {
     assert.ok(read < 40, `${read} MB were read`)
   })
 
+  it('keeps one conversation too long to hold from the others alone', async () => {
+    let asked: string[][] = []
+    let check = createReplyCheck(ENDPOINT, {
+      fetch: async (_url, init) => {
+        let { payload } = JSON.parse(String(init?.body)) as { payload: string }
+        let keys = (JSON.parse(payload) as { items: ReplyCheckItem[] }).items.map(({ key }) => key)
+        asked.push(keys)
+        if (keys.includes('huge')) return new Response(new Uint8Array(33 * 1024 * 1024))
+        return Response.json({ ok: true, results: keys.map((key) => given(key)) })
+      },
+    })
+    let answer = await check.ask(['a', 'huge', 'b', 'c'].map(item), new AbortController().signal)
+    assert.ok(answer.ok)
+    assert.deepEqual(
+      [...answer.results].map(([key, { state }]) => [key, state]),
+      [
+        ['a', 'reply_matches'],
+        ['huge', 'failed'],
+        ['b', 'reply_matches'],
+        ['c', 'reply_matches'],
+      ],
+    )
+    assert.deepEqual(asked, [['a', 'huge', 'b', 'c'], ['a', 'huge'], ['a'], ['huge'], ['b', 'c']])
+  })
+
   it('ends with the run, however long the checker takes', async () => {
     let run = new AbortController()
     let check = createReplyCheck(ENDPOINT, {

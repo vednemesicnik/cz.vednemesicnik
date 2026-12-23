@@ -62,6 +62,7 @@ const ANSWER_TIMEOUT_MS = 4 * 60_000
 
 /** Whole conversations without their attachments; it bounds the memory an answer can take. */
 const MAX_ANSWER_BYTES = 32 * 1024 * 1024
+const TOO_LONG = 'the answer is too long'
 
 /** The checker's own error codes; anything else it says stays out of the log. */
 const ERROR_CODE = /^[a-z_]{1,40}$/
@@ -119,48 +120,74 @@ export function createReplyCheck(
   let fetch = options.fetch ?? globalThis.fetch
   let now = options.now ?? Temporal.Now.instant
 
-  return {
-    async ask(items, signal) {
-      let payload = JSON.stringify({ items, op: 'check' })
-      let timestamp = Math.floor(now().epochMilliseconds / 1000)
-      let bounded = AbortSignal.any([signal, AbortSignal.timeout(ANSWER_TIMEOUT_MS)])
-      let body: string | null
-      try {
-        let response = await fetch(endpoint.url, {
-          body: JSON.stringify(signEnvelope(endpoint.secret, payload, timestamp)),
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          method: 'POST',
-          /* A web app's /exec answers with a redirect to script.googleusercontent.com. */
-          redirect: 'follow',
-          signal: bounded,
-        })
-        if (!response.ok) {
-          await response.body?.cancel()
-          return { error: `HTTP ${response.status}`, ok: false }
-        }
-        body = await readCappedText(response, MAX_ANSWER_BYTES)
-      } catch {
-        return { error: bounded.aborted ? 'no answer in time' : 'unreachable', ok: false }
+  /*
+   * An answer too long is asked for again in halves, so that one conversation nobody could hold
+   * keeps only its own item from being read, not everybody's.
+   */
+  async function ask(
+    items: readonly ReplyCheckItem[],
+    signal: AbortSignal,
+  ): Promise<ReplyCheckAnswer> {
+    let whole = await askOnce(items, signal)
+    if (whole.ok || whole.error !== TOO_LONG || items.length < 2) return whole
+    let middle = Math.ceil(items.length / 2)
+    let results = new Map<string, ReplyCheckResult>()
+    let isAnyRead = false
+    for (let half of [items.slice(0, middle), items.slice(middle)]) {
+      let answer = await ask(half, signal)
+      if (answer.ok) isAnyRead = true
+      for (let { key } of half) {
+        results.set(key, (answer.ok ? answer.results.get(key) : undefined) ?? { state: 'failed' })
       }
-      if (body === null) return { error: 'the answer is too long', ok: false }
-
-      try {
-        let answer = record(JSON.parse(body))
-        if (answer['ok'] !== true) {
-          let code = answer['error']
-          return {
-            error: typeof code === 'string' && ERROR_CODE.test(code) ? code : 'unknown',
-            ok: false,
-          }
-        }
-        if (!Array.isArray(answer['results'])) throw new TypeError('expected results')
-        return { ok: true, results: resultsOf(items, list(answer['results'])) }
-      } catch {
-        /* Without the error's own message: a parser quotes the text it stopped at. */
-        return { error: 'the answer was cut short or not in the expected shape', ok: false }
-      }
-    },
+    }
+    return isAnyRead ? { ok: true, results } : whole
   }
+
+  async function askOnce(
+    items: readonly ReplyCheckItem[],
+    signal: AbortSignal,
+  ): Promise<ReplyCheckAnswer> {
+    let payload = JSON.stringify({ items, op: 'check' })
+    let timestamp = Math.floor(now().epochMilliseconds / 1000)
+    let bounded = AbortSignal.any([signal, AbortSignal.timeout(ANSWER_TIMEOUT_MS)])
+    let body: string | null
+    try {
+      let response = await fetch(endpoint.url, {
+        body: JSON.stringify(signEnvelope(endpoint.secret, payload, timestamp)),
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        method: 'POST',
+        /* A web app's /exec answers with a redirect to script.googleusercontent.com. */
+        redirect: 'follow',
+        signal: bounded,
+      })
+      if (!response.ok) {
+        await response.body?.cancel()
+        return { error: `HTTP ${response.status}`, ok: false }
+      }
+      body = await readCappedText(response, MAX_ANSWER_BYTES)
+    } catch {
+      return { error: bounded.aborted ? 'no answer in time' : 'unreachable', ok: false }
+    }
+    if (body === null) return { error: TOO_LONG, ok: false }
+
+    try {
+      let answer = record(JSON.parse(body))
+      if (answer['ok'] !== true) {
+        let code = answer['error']
+        return {
+          error: typeof code === 'string' && ERROR_CODE.test(code) ? code : 'unknown',
+          ok: false,
+        }
+      }
+      if (!Array.isArray(answer['results'])) throw new TypeError('expected results')
+      return { ok: true, results: resultsOf(items, list(answer['results'])) }
+    } catch {
+      /* Without the error's own message: a parser quotes the text it stopped at. */
+      return { error: 'the answer was cut short or not in the expected shape', ok: false }
+    }
+  }
+
+  return { ask }
 }
 
 /** The checker of a deployment that lacks its variables: every question fails and names them. */
