@@ -18,6 +18,7 @@ import { activityNotices, activityRounds, rosterPeople } from './schema.generate
 
 const EVA = 'Eva Adamová'
 const at = (value: string) => Temporal.Instant.from(`${value}T07:00:00Z`)
+const BEGINS_ON = Temporal.PlainDate.from('2027-09-01')
 const ASKED_AT = at('2027-09-01')
 
 type Setup = {
@@ -101,11 +102,13 @@ describe('createActivityOverviewStore', () => {
   it('counts whom only an answer keeps from the drop', async () => {
     await withRoster(async ({ app, store }) => {
       let roundId = await seedRound(app, { askedAt: ASKED_AT, personName: EVA })
-      assert.equal(await store.countWarned(at('2027-11-18')), 0)
+      assert.deepEqual(await store.warned(at('2027-11-18')), [])
       await seedWarning(app, roundId, '2027-11-17')
-      assert.equal(await store.countWarned(at('2027-11-18')), 1)
+      assert.deepEqual(await store.warned(at('2027-11-18')), [
+        { dropsFrom: Temporal.PlainDate.from('2027-11-24'), name: EVA },
+      ])
       await store.confirm(roundId, at('2027-11-18'))
-      assert.equal(await store.countWarned(at('2027-11-18')), 0)
+      assert.deepEqual(await store.warned(at('2027-11-18')), [])
     })
   })
 })
@@ -117,7 +120,11 @@ describe('an editor’s answer for somebody', () => {
       await seedWarning(app, roundId, '2027-11-17')
       let before = await app.database.findOne(rosterPeople, { where: { name: EVA } })
       let answeredAt = at('2027-11-18')
-      assert.deepEqual(await store.confirm(roundId, answeredAt), { kind: 'confirmed', name: EVA })
+      assert.deepEqual(await store.confirm(roundId, answeredAt), {
+        beginsOn: BEGINS_ON,
+        kind: 'confirmed',
+        name: EVA,
+      })
       assert.deepEqual(await app.database.findOne(rosterPeople, { where: { name: EVA } }), before)
       assert.equal((await roundOf(roundId))?.outcome, 'confirmed')
       assert.equal(await stateOf(EVA, '2027-11-18'), 'staying')
@@ -142,6 +149,7 @@ describe('an editor’s answer for somebody', () => {
       let first = at('2027-10-01')
       await store.confirm(roundId, first)
       assert.deepEqual(await store.confirm(roundId, at('2027-10-02')), {
+        beginsOn: BEGINS_ON,
         kind: 'already',
         name: EVA,
       })
@@ -152,9 +160,16 @@ describe('an editor’s answer for somebody', () => {
         outcome: 'left',
         personName: 'Ondřej Beneš',
       })
-      assert.deepEqual(await store.confirm(left, first), { kind: 'over', name: 'Ondřej Beneš' })
+      assert.deepEqual(await store.confirm(left, first), { kind: 'outside', name: 'Ondřej Beneš' })
       assert.equal((await roundOf(left))?.outcome, 'left')
       assert.deepEqual(await store.confirm(newRowId(), first), { kind: 'gone' })
+
+      let sent = await seedRound(app, {
+        askedAt: ASKED_AT,
+        outcome: 'active',
+        personName: 'Tereza Malá',
+      })
+      assert.deepEqual(await store.confirm(sent, first), { kind: 'over' })
     })
   })
 
@@ -164,7 +179,7 @@ describe('an editor’s answer for somebody', () => {
       let answeredAt = at('2027-10-01')
       await store.confirm(roundId, answeredAt)
       assert.equal(await store.reopen(roundId, at('2027-10-02')), null)
-      assert.deepEqual(await store.reopen(roundId, answeredAt), { name: EVA })
+      assert.deepEqual((await store.reopen(roundId, answeredAt))?.name, EVA)
       let row = await roundOf(roundId)
       assert.equal(row?.ended_at, null)
       assert.equal(row?.outcome, null)

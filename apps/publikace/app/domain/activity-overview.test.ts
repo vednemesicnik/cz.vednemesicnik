@@ -187,7 +187,7 @@ describe('how somebody stands in the round', () => {
           person: back,
           round: round({ endedAt: at('2027-09-25'), outcome }),
         }),
-        { kind: 'returned', since: date('2027-10-01') },
+        { kind: 'returned' },
       )
     }
   })

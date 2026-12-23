@@ -115,6 +115,13 @@ export const routes = route({
     assign: post('/newsroom/suggestions/:id/assign'),
     dismiss: post('/newsroom/suggestions/:id/dismiss'),
     returnPerson: post('/newsroom/suggestions/:id/return'),
+    /* _Kdo pokračuje_ (`18a`), its filter in `?state=`. _Zapsat, že pokračuje_ names the person's
+       round, so a page left open never answers for the next one, and the toast's _Vrátit_ posts to
+       the same address with `?undo=` (`18d`). */
+    activity: {
+      index: get('/newsroom/activity'),
+      confirm: post('/newsroom/activity/:id/confirm'),
+    },
     /* _Role redakce_ (`17a`), the administrators' alone, each dialog at its own address over the
        list (`17c`, `17d`). */
     roles: {

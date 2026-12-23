@@ -38,7 +38,8 @@ export type ActivityState =
   /** The next round asks them: they got an address only after this one had asked. */
   | { kind: 'next-round' }
   | { kind: 'no-address' }
-  | { kind: 'returned'; since: Temporal.PlainDate | null }
+  /** Back in the newsroom after this round had them outside it. */
+  | { kind: 'returned' }
   /** They go on, by an answer of theirs or an editor's for them. */
   | { kind: 'staying'; since: Temporal.PlainDate }
   /** The question has not been tried yet. */
@@ -64,6 +65,8 @@ export type OverviewRound = Omit<ActivityRound, 'dropNoticeOn'> & {
 }
 
 export type OverviewEntry = {
+  /** The first day of the round that waits for them; `null` where none does. */
+  begunOn: Temporal.PlainDate | null
   person: RosterPerson
   /** The round an editor may end for them; `null` where none waits for an answer. */
   roundId: string | null
@@ -130,7 +133,7 @@ function roundState(
     case 'dropped':
     case 'left':
     case 'returned':
-      return { kind: 'returned', since: person.cameOn }
+      return { kind: 'returned' }
     default:
       return { kind: 'active', reason }
   }
@@ -175,11 +178,13 @@ export function activityOverview({
     let reason = activeIn(round?.beginsOn ?? beginsOn).get(person.id) ?? null
     if (round === undefined) {
       if (!person.isInNewsroom) return []
-      return [{ person, roundId: null, state: stateWithoutRound(person, { isAsking, reason }) }]
+      let state = stateWithoutRound(person, { isAsking, reason })
+      return [{ begunOn: null, person, roundId: null, state }]
     }
     let canConfirm = round.endedAt === null && person.isInNewsroom && reason === null
     return [
       {
+        begunOn: canConfirm ? round.beginsOn : null,
         person,
         roundId: canConfirm ? round.id : null,
         state: roundState(round, person, { reason, today }),

@@ -42,6 +42,7 @@ import {
   type TestApp,
 } from './test-app.server.ts'
 import { seedApproval, seedClauseReply } from './seed-approval.server.ts'
+import { seedActivityStates } from './seed-activity-states.server.ts'
 import { seedActivityLinks } from './seed-activity.server.ts'
 import { seedReturns } from './seed-returns.server.ts'
 import { seedMorePeople, seedRoster } from './seed-roster.server.ts'
@@ -428,6 +429,11 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
           <p>
             ${button('/activity', 'Ask whether they are still in the newsroom')} — a round for each
             person below, as the job will make it; pressing it again asks them anew.
+          </p>
+          <p>
+            ${button('/activity/states', 'Fill Kdo pokračuje with every state')} — the round of
+            today with somebody in each state the
+            <a href="${routes.newsroom.activity.index.href()}">page</a> shows; the links above go.
           </p>
           <form method="post" action="${CONTROLS_PATH}/activity/check">
             <label
@@ -831,6 +837,10 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
         return backToControls()
       case '/activity':
         activityLinks = await seedActivityLinks(app, activityLinkSecret(environment))
+        return backToControls()
+      case '/activity/states':
+        activityLinks = []
+        await seedActivityStates(app)
         return backToControls()
       case '/activity/check': {
         activityCheckOn = Temporal.PlainDate.from(String(form?.get('day')))

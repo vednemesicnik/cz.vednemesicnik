@@ -14,6 +14,7 @@ import createAuthController from './actions/auth/controller.tsx'
 import createGoogleController from './actions/auth/google/controller.tsx'
 import createHomeController from './actions/controller.tsx'
 import createNewsroomController from './actions/newsroom/controller.tsx'
+import createActivityOverviewController from './actions/newsroom/activity/controller.ts'
 import createRolesController from './actions/newsroom/roles/controller.ts'
 import createProofreadingController from './actions/proofreading/controller.tsx'
 import createIssuesController from './actions/issues/controller.tsx'
@@ -83,6 +84,7 @@ import { createLinkStore } from './data/links.server.ts'
 import { createArticleCommentsStore } from './data/article-comments.server.ts'
 import { createPrintHandoffStore } from './data/print-handoff.server.ts'
 import { createEnrolmentStore } from './data/enrolments.server.ts'
+import { createActivityOverviewStore } from './data/activity-overview.server.ts'
 import { createRosterRoleStore } from './data/roster-roles.server.ts'
 import { createRosterStore } from './data/roster.server.ts'
 import { createSuggestionStore } from './data/suggestions.server.ts'
@@ -125,6 +127,7 @@ import { loadReviewCount } from './middleware/review-count.server.ts'
 import { publicLinkHeaders, skipWithoutSession } from './middleware/public-link.server.ts'
 import { render } from '@vednemesicnik/server-kit/middleware/render.ts'
 import { logRequests } from './middleware/request-log.server.ts'
+import { loadActivityOverview } from './middleware/activity-overview.server.ts'
 import { loadRoster, loadRosterRoles } from './middleware/roster.server.ts'
 import { loadSuggestionCount, loadSuggestions } from './middleware/suggestions.server.ts'
 import { provideRunningVersion } from '@vednemesicnik/server-kit/middleware/running-version.ts'
@@ -154,6 +157,7 @@ export type AppContext = MiddlewareContext<
     ReturnType<typeof loadDriveAccount>,
     ReturnType<typeof loadIssues>,
     ReturnType<typeof loadArticles>,
+    ReturnType<typeof loadActivityOverview>,
     ReturnType<typeof loadRoster>,
     ReturnType<typeof loadRosterRoles>,
     ReturnType<typeof loadSuggestions>,
@@ -499,6 +503,7 @@ export function createAppRouter(dependencies: AppDependencies) {
         runs: jobRuns,
         setup: articleSetup,
       }),
+      loadActivityOverview(createActivityOverviewStore(dependencies.database)),
       loadRoster(createRosterStore(dependencies.database)),
       loadRosterRoles(createRosterRoleStore(dependencies.database)),
       loadSuggestions(suggestions),
@@ -532,6 +537,7 @@ export function createAppRouter(dependencies: AppDependencies) {
   router.map(routes.issues, createIssuesController(signedInUntil))
   router.map(routes.proofreading, createProofreadingController(signedInUntil))
   router.map(routes.newsroom, createNewsroomController(signedInUntil))
+  router.map(routes.newsroom.activity, createActivityOverviewController(signedInUntil))
   router.map(routes.newsroom.roles, createRolesController(signedInUntil))
   router.map(routes.links, createLinksController())
   router.map(routes.links.artworks, createArtworksController())

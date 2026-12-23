@@ -5,10 +5,10 @@ import { oneAtATime } from '@vednemesicnik/server-kit/database.server.ts'
 
 import {
   activityOverview,
-  isWarned,
   type OverviewEntry,
   type OverviewRound,
 } from '../domain/activity-overview.ts'
+import { type WarnedPerson, warnedPeople } from '../domain/activity-list.ts'
 import { FIRST_ROUND, roundBegunBy } from '../domain/activity-round.ts'
 import { day } from '../domain/suggestion-rule.ts'
 import { optionalInstant, stamp } from '../domain/time.ts'
@@ -30,8 +30,11 @@ export type ActivityOverview = {
 
 export type ConfirmOutcome =
   | { kind: 'gone' }
-  /** `already` when they have answered so meanwhile, `over` when their round ended otherwise. */
-  | { kind: 'already' | 'confirmed' | 'over'; name: string }
+  /** `already` when they have answered so meanwhile; `beginsOn` is the first day of their round. */
+  | { beginsOn: Temporal.PlainDate; kind: 'already' | 'confirmed'; name: string }
+  | { kind: 'outside'; name: string }
+  /** Their round ended otherwise, though they are in the newsroom. */
+  | { kind: 'over' }
 
 /**
  * What the editors-in-chief see of the activity question, and the one answer they give for somebody.
@@ -40,15 +43,18 @@ export type ConfirmOutcome =
 export type ActivityOverviewStore = {
   /** Ends the person's round as their own answer that they go on would. */
   confirm(roundId: string, at: Temporal.Instant): Promise<ConfirmOutcome>
-  /** How many people only an answer keeps from the drop their final warning names. */
-  countWarned(at: Temporal.Instant): Promise<number>
   /** The round that runs; `null` before the first one the app asks in. */
   read(at: Temporal.Instant): Promise<ActivityOverview | null>
   /**
    * Runs a round again that `confirm` ended at `endedAt`, and says whose it is; `null` when anything
    * has changed since.
    */
-  reopen(roundId: string, endedAt: Temporal.Instant): Promise<{ name: string } | null>
+  reopen(
+    roundId: string,
+    endedAt: Temporal.Instant,
+  ): Promise<{ name: string; personId: string } | null>
+  /** Whom only an answer keeps from the drop, the first one due first. */
+  warned(at: Temporal.Instant): Promise<WarnedPerson[]>
 }
 
 /** The round that begins on `beginsOn`, and those begun before it that still run. */
@@ -143,20 +149,16 @@ export function createActivityOverviewStore(database: Database): ActivityOvervie
         let person = round && (await transaction.find(rosterPeople, round.person_id))
         if (round === null || person === null) return { kind: 'gone' }
         let { is_in_newsroom, name } = person
-        if (round.outcome === 'confirmed' && is_in_newsroom) return { kind: 'already', name }
-        if (round.ended_at !== null || !is_in_newsroom) return { kind: 'over', name }
+        if (!is_in_newsroom) return { kind: 'outside', name }
+        let beginsOn = Temporal.PlainDate.from(round.begins_on)
+        if (round.outcome === 'confirmed') return { beginsOn, kind: 'already', name }
+        if (round.ended_at !== null) return { kind: 'over' }
         await transaction.update(activityRounds, round.id, {
           ended_at: stamp(at),
           outcome: 'confirmed',
         })
-        return { kind: 'confirmed', name }
+        return { beginsOn, kind: 'confirmed', name }
       })
-    },
-
-    async countWarned(at) {
-      if (!(await hasWarning(database))) return 0
-      let overview = await readOverview(database, at)
-      return overview?.entries.filter(({ state }) => isWarned(state)).length ?? 0
     },
 
     read(at) {
@@ -175,8 +177,14 @@ export function createActivityOverviewStore(database: Database): ActivityOvervie
         })
         if (open > 0) return null
         await transaction.update(activityRounds, round.id, { ended_at: null, outcome: null })
-        return { name: person.name }
+        return { name: person.name, personId: person.id }
       })
+    },
+
+    async warned(at) {
+      if (!(await hasWarning(database))) return []
+      let overview = await readOverview(database, at)
+      return overview === null ? [] : warnedPeople(overview.entries)
     },
   }
 }
