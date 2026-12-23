@@ -1,4 +1,4 @@
-# 0195. The editors see the activity question as it stands, and enter the answers given elsewhere
+# 0196. The editors see the activity question as it stands, and enter the answers given elsewhere
 
 - Date: 2026-12-23
 - Issues: #1734, #1591
@@ -17,7 +17,7 @@ written before it is sent, so one that did not leave stays without a confirmatio
   the ladder itself is. Whoever has contributed, left or returned since looks so at once, though the job ends
   the round only the next morning. Nothing new is stored and there is no migration.
 - **An editor's answer is the person's own.** It ends the round as _Chci pokračovat_ does and spares the next one. The
-  request names the round, not the person, so a page left open cannot answer for the next round.
+  request names the round, not the person, so a page left open does not end another one.
 - **It can be taken back at once**, by the toast, only as the very answer given and while nothing else has changed. A person
   marked by mistake would otherwise not be asked for a year and nobody would know.
 - **A warning stands over the roster while a final warning runs**, since the page alone is opened only by somebody who
@@ -29,6 +29,8 @@ written before it is sent, so one that did not leave stays without a confirmatio
 
 - The page cannot say why an e-mail did not leave: a wrong address and an outage look alike, and the words hold for
   both. An e-mail returned later as undeliverable counts as sent.
+- When a final warning runs over the first day of the next round, the page names the day in the warning, but the job
+  starts the round again (log 0193) and asks anew. It takes an outage or a changed address, and nobody is dropped early.
 - The sheet's script and the web's page can go once this is released and the script's trigger is off (#1735).
 - [apps/publikace/docs/product.md](../../apps/publikace/docs/product.md) and
   [apps/publikace/docs/architecture.md](../../apps/publikace/docs/architecture.md) describe the current state.

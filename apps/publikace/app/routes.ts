@@ -116,7 +116,7 @@ export const routes = route({
     dismiss: post('/newsroom/suggestions/:id/dismiss'),
     returnPerson: post('/newsroom/suggestions/:id/return'),
     /* _Kdo pokračuje_ (`18a`), its filter in `?state=`. _Zapsat, že pokračuje_ names the person's
-       round, so a page left open never answers for the next one, and the toast's _Vrátit_ posts to
+       round, so a page left open never ends another one, and the toast's _Vrátit_ posts to
        the same address with `?undo=` (`18d`). */
     activity: {
       index: get('/newsroom/activity'),

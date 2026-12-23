@@ -348,7 +348,7 @@ erased person's links lead nowhere. The daily job `activity-check` writes them (
   active, as they are at that moment. An e-mail that did not leave is a notice of the step in force
   written and confirmed at no address, so nothing more is stored for it, and the page cannot tell a
   wrong address from an outage. `confirm()` writes only the round's end and outcome, under the round's
-  ID, so a page left open never answers for the next round; `reopen()` takes back the answer of that
+  ID, so a page left open never ends another one, except where a round without an end started again as the next; `reopen()` takes back the answer of that
   very time and refuses once another round of the person runs. Who entered an answer is not kept.
 
 ```mermaid
