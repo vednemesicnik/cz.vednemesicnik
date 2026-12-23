@@ -8,9 +8,9 @@ import { formatPlainDate } from './time.ts'
 /** A sentence that ends with an address: what comes before it, then the address and a full stop. */
 export type WithMailbox = { before: string; mailbox: 'newsroom' | 'personal-data' }
 
-/** Whose answer it is, above the heading: two people may read one mailbox. */
-export function answerFor(name: string): string {
-  return `Odpověď za: ${name}`
+/** Whose link it is, above the heading: two people may read one mailbox. */
+export function linkOf(name: string): string {
+  return `Jméno: ${name}`
 }
 
 export const WAITING_TITLE: Record<ActivityAnswer, string> = {
@@ -26,6 +26,8 @@ export const CONFIRM_LABEL: Record<ActivityAnswer, string> = {
 }
 export const CONFIRM_PENDING_LABEL = 'Ukládá se…'
 
+const LEAVING = tied`Odejít můžete i na čas. Odchod platí hned po potvrzení.`
+
 /** What the button does, before it is pressed. Only somebody with a role is on the web. */
 export function waitingLead(
   answer: ActivityAnswer,
@@ -33,12 +35,13 @@ export function waitingLead(
 ): string {
   switch (answer) {
     case 'leave':
-      return hasRoles
-        ? tied`Odejít můžete i na čas. Jméno ze stránky Redakce na webu zmizí do hodiny.`
-        : tied`Odejít můžete i na čas.`
+      return hasRoles ? tied`${LEAVING} Jméno ze stránky Redakce na webu zmizí do hodiny.` : LEAVING
     case 'return': {
-      let since = leftOn === null ? 'Teď' : `Od ${formatPlainDate(leftOn)}`
-      let back = tied`${since} vás máme mimo redakci, protože jsme nedostali odpověď. Po potvrzení vás do ní vrátíme.`
+      let since =
+        leftOn === null
+          ? tied`Proto vás teď vedeme mimo redakci.`
+          : tied`Od ${formatPlainDate(leftOn)} vás proto vedeme mimo redakci.`
+      let back = tied`Na náš dotaz nepřišla odpověď. ${since} Po potvrzení vás vrátíme do redakce.`
       return hasRoles ? tied`${back} Jméno se na stránce Redakce na webu zobrazí do hodiny.` : back
     }
     case 'stay':
@@ -46,9 +49,13 @@ export function waitingLead(
   }
 }
 
-export const CONTACTS_KEPT: WithMailbox = {
-  before: tied`Kontakty si ponecháme, abychom s vámi zůstali ve spojení. Pokud si přejete jejich smazání, napište nám na `,
-  mailbox: 'personal-data',
+/** What stays on the roster after leaving, and why. */
+export function recordKept(hasRoles: boolean): WithMailbox {
+  let kept = hasRoles ? tied`jméno, role a e-mailové adresy` : tied`jméno a e-mailové adresy`
+  return {
+    before: tied`Vaše ${kept} si necháme pro případ, že se budete chtít vrátit. O jejich výmaz můžete požádat na `,
+    mailbox: 'personal-data',
+  }
 }
 
 /** The way to the other answer of the same question, under the button. */
@@ -63,6 +70,9 @@ export const DONE_TITLE: Record<ActivityAnswer, string> = {
   return: tied`Díky, že jste s námi`,
   stay: tied`Díky, že jste s námi`,
 }
+
+/* True on any later day too, when the page has long changed. */
+const WEB_FOLLOWS = tied`Změny se na stránce Redakce na webu projeví do hodiny.`
 
 /**
  * How things stand, not who brought them about: the link shows the same to somebody an editor
@@ -81,21 +91,16 @@ export function doneLead(
       leftOn === null
         ? tied`${name} je mimo redakci.`
         : tied`${name} je od ${formatPlainDate(leftOn)} mimo redakci.`
-    return hasRoles
-      ? tied`${outside} Jméno ze stránky Redakce na webu zmizí do hodiny od změny.`
-      : outside
+    return hasRoles ? `${outside} ${WEB_FOLLOWS}` : outside
   }
   let inside = tied`${name} je v redakci Vedneměsíčníku.`
-  let shown =
-    answer === 'return' && hasRoles
-      ? tied`${inside} Jméno se na stránce Redakce na webu zobrazí do hodiny od změny.`
-      : inside
+  let shown = answer === 'return' && hasRoles ? `${inside} ${WEB_FOLLOWS}` : inside
   return tied`${shown} Nic dalšího dělat nemusíte.`
 }
 
 export const AFTER_LEAVING: readonly WithMailbox[] = [
   { before: tied`Pokud se budete chtít vrátit, napište nám na `, mailbox: 'newsroom' },
-  { before: tied`O smazání kontaktů napište na `, mailbox: 'personal-data' },
+  { before: tied`O výmaz svých údajů můžete požádat na `, mailbox: 'personal-data' },
 ]
 
 export const EXPIRED_TITLE = tied`Odkaz už neplatí`
@@ -109,12 +114,12 @@ export function expiredText(
   answer: ActivityAnswer,
   lastDay: Temporal.PlainDate | null,
 ): WithMailbox {
-  let until = lastDay === null ? '' : tied`Odkaz platil naposledy ${formatPlainDate(lastDay)}. `
+  let until = lastDay === null ? '' : tied`Odkaz platil do ${formatPlainDate(lastDay)}. `
   return { before: until + EXPIRED_WAY_ON[answer], mailbox: 'newsroom' }
 }
 
 export const UNUSABLE_TITLE = tied`Tento odkaz nelze použít`
 export const UNUSABLE_TEXT: WithMailbox = {
-  before: tied`Pokud jste už odpověděli a na odpovědi nic neměníte, nemusíte nic dělat. Jinak otevřete odkaz v nejnovějším e-mailu, který vám od nás přišel. Když nepomůže, napište nám na `,
+  before: tied`Pokud jste už odpověděli a svou odpověď nechcete měnit, nemusíte nic dělat. Jinak zkuste odkaz v posledním e-mailu o vašem působení v redakci. Pokud ani ten nefunguje, napište nám na `,
   mailbox: 'newsroom',
 }

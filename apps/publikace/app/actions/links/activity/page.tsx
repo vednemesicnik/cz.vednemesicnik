@@ -12,15 +12,15 @@ import type { AnswerView } from '../../../data/activity-rounds.server.ts'
 import type { ActivityAnswer } from '../../../domain/activity-answer.ts'
 import {
   AFTER_LEAVING,
-  answerFor,
   CONFIRM_LABEL,
   CONFIRM_PENDING_LABEL,
-  CONTACTS_KEPT,
   DONE_TITLE,
   doneLead,
   EXPIRED_TITLE,
   expiredText,
+  linkOf,
   OTHER_ANSWER,
+  recordKept,
   RETURN_NOT_WANTED,
   UNUSABLE_TEXT,
   UNUSABLE_TITLE,
@@ -79,7 +79,7 @@ function NamedHead(handle: Handle<{ children?: RemixNode; name: string; title: s
     return (
       <div mix={badgeAndHeadStyle}>
         <span>
-          <Badge tone="emerald">{answerFor(name)}</Badge>
+          <Badge tone="emerald">{linkOf(name)}</Badge>
         </span>
         <div mix={headStyle}>
           <PageTitle>{title}</PageTitle>
@@ -114,7 +114,7 @@ export function AnswerWaitingPage(
         </NamedHead>
         {answer === 'leave' ? (
           <p mix={textStyle}>
-            <Sentence domain={domain} text={CONTACTS_KEPT} />
+            <Sentence domain={domain} text={recordKept(view.hasRoles)} />
           </p>
         ) : null}
         <form action={action} method="post">
