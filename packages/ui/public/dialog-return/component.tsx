@@ -5,7 +5,7 @@ import { DIALOG_CANCEL_ATTRIBUTE } from '../dialog-cancel-mark.ts'
 import type { DialogOpener, DialogTrail, ReturnCandidate } from '../dialog-opener.ts'
 import {
   DIALOG_TRAIL_KEY,
-  isAnotherPage,
+  isPageOfApp,
   isFollowedHere,
   openerOf,
   readTrail,
@@ -35,7 +35,7 @@ function rememberLink(event: MouseEvent): void {
   if (isInDialog && link.hasAttribute(DIALOG_CANCEL_ATTRIBUTE)) {
     /* A click with no pointer behind it, Enter or the Esc of `DialogDismiss`. */
     keep({ closing: { isKeyboard: event.detail === 0 } })
-  } else if (isAnotherPage(link.href, location.href)) {
+  } else if (isPageOfApp(link.href, location.href)) {
     leadOn(isInDialog ? {} : { opener: openerFrom(link, link.href) })
   }
 }
@@ -106,16 +106,16 @@ function hasOwnFocus(): boolean {
   return (focused !== null && focused !== document.body) || document.querySelector(MARKED) !== null
 }
 
-/** A page stands, a new one or the old one after a failure: only a dialog leaves a trail. */
-function rest(): void {
+/** The page stands, and only a dialog leaves a trail, with the opener that led to it. */
+function rest(opener: DialogOpener | null): void {
   if (document.querySelector(DIALOG) === null) sessionStorage.removeItem(DIALOG_TRAIL_KEY)
-  else keep({ closing: null, isLedOn: false, opener: openerOf(trail(), location.href) })
+  else keep({ closing: null, isLedOn: false, opener })
 }
 
 /** A page stands: after a closed dialog it gets the focus back. */
 function settle(left: DialogTrail = trail()): void {
   let { closing, opener } = left
-  rest()
+  rest(openerOf(left, location.href))
   if (closing === null || document.querySelector(DIALOG) !== null || hasOwnFocus()) return
   let control = opener === null ? null : returnTarget(opener, controlsTo(opener.address))
   let target = control ?? focusableHeading()
@@ -175,14 +175,16 @@ export const DialogReturn = clientEntry(import.meta.url, function DialogReturn(h
            runtime has done with the window's position. */
         finished.then(
           (stopped) => {
-            /* A change is stopped by the next one, which has already said what it is. */
+            /* A stopped change leaves its marks: the next step writes its own over them, and may
+               have done so already by loading a whole page. */
             if (latest !== finished || stopped.aborted) return
             if (!signal.aborted) settle()
             /* The new page has no shell, so no dialog closes on it. */
             else if (trail().closing !== null) keep({ closing: null })
           },
           () => {
-            if (latest === finished) rest()
+            /* The same page stands, though the address may already be the next one's. */
+            if (latest === finished) rest(trail().opener)
           },
         )
       },

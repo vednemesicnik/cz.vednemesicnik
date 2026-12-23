@@ -2,13 +2,7 @@ import * as assert from 'remix/assert'
 import { describe, it } from 'remix/test'
 
 import type { DialogOpener, LinkClick } from './dialog-opener.ts'
-import {
-  isAnotherPage,
-  isFollowedHere,
-  openerOf,
-  readTrail,
-  returnTarget,
-} from './dialog-opener.ts'
+import { isPageOfApp, isFollowedHere, openerOf, readTrail, returnTarget } from './dialog-opener.ts'
 
 const LINK = { hasDownload: false, target: '' }
 
@@ -66,22 +60,21 @@ describe('readTrail', () => {
   })
 })
 
-describe('isAnotherPage', () => {
+describe('isPageOfApp', () => {
   let here = 'https://app.vednemesicnik.test/newsroom?page=2'
 
   it('counts another path and another query', () => {
-    assert.equal(isAnotherPage('/newsroom/1/edit?page=2', here), true)
-    assert.equal(isAnotherPage('/newsroom?page=3', here), true)
+    assert.equal(isPageOfApp('/newsroom/1/edit?page=2', here), true)
+    assert.equal(isPageOfApp('/newsroom?page=3', here), true)
+  })
+
+  it('counts the page’s own address, tried again after it failed to open', () => {
+    assert.equal(isPageOfApp(here, here), true)
   })
 
   it('leaves out a place on the page, another site and an address of no page', () => {
-    for (let address of [
-      '#main',
-      '/newsroom?page=2',
-      'https://external.test/',
-      'mailto:a@external.test',
-    ]) {
-      assert.equal(isAnotherPage(address, here), false, address)
+    for (let address of ['#main', 'https://external.test/', 'mailto:a@external.test']) {
+      assert.equal(isPageOfApp(address, here), false, address)
     }
   })
 })

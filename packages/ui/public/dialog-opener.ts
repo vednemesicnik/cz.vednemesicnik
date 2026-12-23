@@ -46,11 +46,15 @@ export function isFollowedHere(
   )
 }
 
-/** Whether `address` is another page of the app than the one at `here`, not a place on it. */
-export function isAnotherPage(address: string, here: string): boolean {
+/**
+ * Whether `address` is a page of the app rather than a place on the one at `here`. The very same
+ * address is one: after a page change that failed, the browser already shows the page it was for.
+ */
+export function isPageOfApp(address: string, here: string): boolean {
   let to = new URL(address, here)
   let from = new URL(here)
-  return to.origin === from.origin && (to.pathname !== from.pathname || to.search !== from.search)
+  let isSame = to.pathname === from.pathname && to.search === from.search
+  return to.origin === from.origin && (!isSame || to.hash === '')
 }
 
 /**
