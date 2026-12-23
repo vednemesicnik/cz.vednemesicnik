@@ -27,6 +27,12 @@ They divide by what each one takes in hand.
 | `/ship-issue`      | issue number      | a merged PR — after a question you answer                                      |
 | `/next-issue`      | next issue number | a handoff, and a clean context window                                          |
 
+One stands above that line, when an epic or several issues are worked on at once:
+
+| Skill         | Takes                               | Ends with                                                                              |
+| ------------- | ----------------------------------- | -------------------------------------------------------------------------------------- |
+| `/run-issues` | an epic's number, or several issues | a session started for each issue you agreed to, or the reason nothing should start yet |
+
 Two stand outside both, called whenever something in the path is missing:
 
 | Skill         | Takes                                   | Ends with                                                                       |
@@ -42,7 +48,7 @@ Type `/name` and the argument — `/plan-issue 201`, `/discover-idea nahrání o
 Or say what you want and let the skill be found: every one of them carries a `description`
 written to be matched, so _"naplánuj #201"_ reaches `/plan-issue` without the name being typed.
 That is the reason these are skills rather than commands, and it is worth leaning on — the set is
-large enough that remembering eight names is worse than describing the act.
+large enough that remembering nine names is worse than describing the act.
 
 ## The issue's type and status
 
@@ -277,6 +283,9 @@ something that is not its to decide.
   one thing it writes is the documents of the written design, under _Change the plan_, and it
   commits none of them.
 - `/plan-issue` **writes no code**, and `/implement-issue` **opens no PR**.
+- `/run-issues` **starts nothing you did not name, and nothing at all while a limit is broken**
+  (§ Several issues at once). It reads no code and approves no plan or merge: those stay in the
+  session of each issue.
 - `/ship-issue` **asks before merging, then merges.** Green is not the same as wanted — a PR can be green and deliberately
   unmerged — so the merge is the answer to a question, not the end of a
   ramp. Answer it yes and the same run lands the PR.
@@ -306,16 +315,18 @@ prompt. The question inside `/ship-issue` is the only stop between a green PR an
 One session takes one issue from plan to merge. Issues that do not wait on each other can run side
 by side: a top session starts a session for each, in its own worktree. It is worth it only while
 the sessions stay out of each other's files and the top one adds no work of its own.
+`/run-issues` is that top session: it reads the limits from this section and holds to them.
 
 - **The top session only directs.** It picks the issues, compares the files they will touch,
   starts the sessions and keeps the order of the merges. It reads no code, plans nothing and
   repeats no check a session has passed: of a finished one it reads the PR's state and the
   report. Reading everything twice is what makes a session above the others cost more than it
   saves.
-- **A session carries its whole issue**: `/plan-issue`, `/implement-issue`, `/ship-issue`. Its
-  brief names the issue and those skills, not their steps, and planning and building are not
-  split between two sessions. The plan and the merge are still approved by you, in that session.
-- **Two or three at a time, no more.** Each application's test suite takes every core, and the
+- **A session carries its whole issue**: `/plan-issue`, `/implement-issue`, `/ship-issue` and the
+  aftermath of `/next-issue`, while what comes next is the top session's to propose. Its brief
+  names the issue and those skills, not their steps, and planning and building are not split
+  between two sessions. The plan and the merge are still approved by you, in that session.
+- **Three at a time at most.** Each application's test suite takes every core, and the
   plans, the copy and the merges all wait for you.
 - **Side by side across applications, one after another inside an epic.** The issues of an epic
   usually change the same routes, environment and documents, so the next one starts once the
