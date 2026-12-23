@@ -43,7 +43,7 @@ type SharedProps = {
 }
 type AnswerProps = SharedProps & { answer: ActivityAnswer; view: AnswerView }
 
-const badgeAndHeadStyle = css({ display: 'flex', flexDirection: 'column', gap: '10px' })
+const namedStyle = css({ display: 'flex', flexDirection: 'column', gap: '10px' })
 
 /* The page sets the 8 px between the title and its lead, since neither carries a margin. */
 const headStyle = css({ display: 'flex', flexDirection: 'column', gap: '8px' })
@@ -75,37 +75,26 @@ function Sentence(handle: Handle<{ domain: string; text: WithMailbox }>) {
   }
 }
 
-/** The top of a page that says for whom it stands, with the lead as its children. */
-function NamedHead(
-  handle: Handle<{
-    children?: RemixNode
-    name: string
-    /** What a greeting opens above the title. */
-    opening?: string
-    title: string
-  }>,
-) {
-  return () => {
-    let { children, name, opening, title } = handle.props
-    return (
-      <div mix={badgeAndHeadStyle}>
-        <span>
-          <Badge tone="emerald">{linkOf(name)}</Badge>
-        </span>
-        {opening === undefined ? null : (
-          <p mix={textStyle}>
-            {GREETING}
-            <br />
-            {opening}
-          </p>
-        )}
-        <div mix={headStyle}>
-          <PageTitle>{title}</PageTitle>
-          <PageLead>{children}</PageLead>
-        </div>
-      </div>
-    )
-  }
+/** The question or the state, with what it means under it. */
+function Head(handle: Handle<{ children?: RemixNode; title: string }>) {
+  return () => (
+    <div mix={headStyle}>
+      <PageTitle>{handle.props.title}</PageTitle>
+      <PageLead>{handle.props.children}</PageLead>
+    </div>
+  )
+}
+
+/** Whose link it is, above what belongs to the name. */
+function Named(handle: Handle<{ children?: RemixNode; name: string }>) {
+  return () => (
+    <div mix={namedStyle}>
+      <span>
+        <Badge tone="emerald">{linkOf(handle.props.name)}</Badge>
+      </span>
+      {handle.props.children}
+    </div>
+  )
 }
 
 function previewOf(imageUrl: string) {
@@ -128,13 +117,14 @@ export function AnswerWaitingPage(
     let title = WAITING_TITLE[answer]
     return (
       <LinkPage preview={previewOf(imageUrl)} title={title}>
-        <NamedHead
-          name={view.name}
-          opening={waitingReason(answer, view.outsideSince)}
-          title={title}
-        >
-          {waitingLead(answer, view.hasRoles)}
-        </NamedHead>
+        <Named name={view.name}>
+          <p mix={textStyle}>
+            {GREETING}
+            <br />
+            {waitingReason(answer, view.outsideSince)}
+          </p>
+        </Named>
+        <Head title={title}>{waitingLead(answer, view.hasRoles)}</Head>
         {answer === 'leave' ? (
           <p mix={textStyle}>
             <Sentence domain={domain} text={recordKept(view.hasRoles)} />
@@ -194,9 +184,11 @@ export function AnswerExpiredPage(handle: Handle<AnswerProps>) {
     let { answer, domain, imageUrl, view } = handle.props
     return (
       <LinkPage preview={previewOf(imageUrl)} title={EXPIRED_TITLE}>
-        <NamedHead name={view.name} title={EXPIRED_TITLE}>
-          <Sentence domain={domain} text={expiredText(answer, view.lastDay)} />
-        </NamedHead>
+        <Named name={view.name}>
+          <Head title={EXPIRED_TITLE}>
+            <Sentence domain={domain} text={expiredText(answer, view.lastDay)} />
+          </Head>
+        </Named>
       </LinkPage>
     )
   }
@@ -208,12 +200,9 @@ export function ActivityLinkUnusablePage(handle: Handle<SharedProps>) {
     let { domain, imageUrl } = handle.props
     return (
       <LinkPage preview={previewOf(imageUrl)} title={UNUSABLE_TITLE}>
-        <div mix={headStyle}>
-          <PageTitle>{UNUSABLE_TITLE}</PageTitle>
-          <PageLead>
-            <Sentence domain={domain} text={UNUSABLE_TEXT} />
-          </PageLead>
-        </div>
+        <Head title={UNUSABLE_TITLE}>
+          <Sentence domain={domain} text={UNUSABLE_TEXT} />
+        </Head>
       </LinkPage>
     )
   }
