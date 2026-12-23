@@ -1,10 +1,10 @@
 import { createAction } from 'remix/router'
+import { moveOf } from '@vednemesicnik/server-kit/order.server.ts'
 import { flashToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
 
 import { requireAdministrator } from '../../../middleware/auth.server.ts'
 import { ORDER_SECTIONS_QUERY, routes } from '../../../routes.ts'
 import { CHANGED_MESSAGE } from '../../links/link-words.ts'
-import { moveOf } from '../../order-form.ts'
 import { backToSettings, rowIdParam, roleLost } from '../change-steps.ts'
 import type { SectionActionDependencies } from './add-section.tsx'
 
@@ -22,7 +22,7 @@ export function createMoveSectionAction({ sections }: Pick<SectionActionDependen
       let move = moveOf(context)
       if (id === null || move === null) return new Response('Bad Request', { status: 400 })
 
-      let result = await sections.move(context.auth.identity.email, id, move.seen, move.direction)
+      let result = await sections.move(context.auth.identity.email, id, move.seen, move.to)
       if (!result.ok) {
         if (result.reason === 'not-admin') return roleLost(context)
         flashToast(context, { message: CHANGED_MESSAGE, tone: 'error' })

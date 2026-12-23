@@ -3,6 +3,7 @@ import { css } from 'remix/component'
 
 import { ActionMenu, type ActionMenuItem } from '@vednemesicnik/ui/public/action-menu/component.tsx'
 import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
+import { DetailSectionActions } from '@vednemesicnik/ui/public/detail-section-actions/component.tsx'
 import { DetailSectionHead } from '@vednemesicnik/ui/public/detail-section-head/component.tsx'
 import { DetailSectionTitle } from '@vednemesicnik/ui/public/detail-section-title/component.tsx'
 import { DetailSection } from '@vednemesicnik/ui/public/detail-section/component.tsx'
@@ -21,6 +22,11 @@ import { OrderRowFact } from '@vednemesicnik/ui/public/order-row-fact/component.
 import { OrderRowText } from '@vednemesicnik/ui/public/order-row-text/component.tsx'
 import { OrderRowTitle } from '@vednemesicnik/ui/public/order-row-title/component.tsx'
 import { OrderRow } from '@vednemesicnik/ui/public/order-row/component.tsx'
+import {
+  ORDER_DONE_LABEL,
+  ORDER_LABEL,
+  orderingTitle,
+} from '@vednemesicnik/ui/public/order-words.ts'
 import { PageLead } from '@vednemesicnik/ui/public/page-lead/component.tsx'
 import { PageTitle } from '@vednemesicnik/ui/public/page-title/component.tsx'
 import { ParentLink } from '@vednemesicnik/ui/public/parent-link/component.tsx'
@@ -48,7 +54,7 @@ import type { ToastMessage } from '../../../ui/toast/component.tsx'
 import { Document } from '../../document.tsx'
 import type { DriveStatus } from '../../issues/overview-page.tsx'
 import { listHref } from '../list-address.ts'
-import { roleAnchor } from './page-context.ts'
+import { ORDER_ROLES_HREF, roleAnchor } from './page-context.ts'
 import {
   HeldRoleDialog,
   type HeldRoleView,
@@ -58,6 +64,7 @@ import {
   RoleFormDialog,
 } from './role-dialogs.tsx'
 import type { RoleMark } from './role-mark.ts'
+import { RolesInOrder } from './roles-in-order.tsx'
 
 export type RolesDialog =
   | ({ kind: 'form' } & RoleDialogView)
@@ -67,6 +74,8 @@ export type RolesDialog =
 export type RolesPageProps = {
   dialog?: RolesDialog
   driveAccount: { expectedEmail: string; status: DriveStatus }
+  /** The order mode (`17b`), of two roles at least. */
+  isOrdering: boolean
   /** What the previous request changed, for this one load; `null` when it changed nothing. */
   mark: RoleMark | null
   person: PanelPerson
@@ -98,12 +107,12 @@ function roleItems(id: string): ActionMenuItem[] {
   ]
 }
 
-function RoleRow(handle: Handle<{ isChanged: boolean; role: HeldRole }>) {
+function RoleRow(handle: Handle<{ isChanged: boolean; isFocused: boolean; role: HeldRole }>) {
   return () => {
-    let { isChanged, role } = handle.props
+    let { isChanged, isFocused, role } = handle.props
     let { holders, id, name } = role
     return (
-      <OrderRow id={roleAnchor(id)} isChanged={isChanged} isFocused={isChanged}>
+      <OrderRow id={roleAnchor(id)} isChanged={isChanged} isFocused={isFocused}>
         <OrderRowText>
           <OrderRowTitle href={routes.newsroom.roles.askEdit.href({ id })}>{name}</OrderRowTitle>
           <OrderRowDetail>{webLabelLine(role)}</OrderRowDetail>
@@ -126,13 +135,15 @@ function RoleRow(handle: Handle<{ isChanged: boolean; role: HeldRole }>) {
 
 /**
  * `/newsroom/roles`: the newsroom's roles in the order the web shows them, each with its heading
- * there and how many people have it (`17a`), and the dialogs over them at addresses of their own.
+ * there and how many people have it (`17a`), their order mode (`17b`), and the dialogs over them at
+ * addresses of their own.
  */
 export function RolesPage(handle: Handle<RolesPageProps>) {
   return () => {
-    let { dialog, driveAccount, mark, person, roles, toasts } = handle.props
+    let { dialog, driveAccount, isOrdering, mark, person, roles, toasts } = handle.props
     let hasRoles = roles.length > 0
     let isRoleGone = mark !== null && mark.id === null
+    let isMovedRoleGone = mark?.move !== undefined && !roles.some(({ id }) => id === mark.id)
 
     return (
       <Document title={ROLES_TITLE}>
@@ -169,15 +180,35 @@ export function RolesPage(handle: Handle<RolesPageProps>) {
             <DetailSection mix={listStyle}>
               <DetailSectionHead>
                 <DetailSectionTitle isFocused={isRoleGone}>
-                  {ROLES_LIST_TITLE}
-                  <HeadingCount>{roles.length}</HeadingCount>
+                  {isOrdering ? orderingTitle(ROLES_LIST_TITLE) : ROLES_LIST_TITLE}
+                  {isOrdering ? null : <HeadingCount>{roles.length}</HeadingCount>}
                 </DetailSectionTitle>
+                {roles.length > 1 ? (
+                  <DetailSectionActions>
+                    <ButtonLink
+                      autofocus={isMovedRoleGone ? true : undefined}
+                      href={isOrdering ? routes.newsroom.roles.index.href() : ORDER_ROLES_HREF}
+                      size="sm"
+                      variant={isOrdering ? 'outline' : 'ghost'}
+                    >
+                      {isOrdering ? ORDER_DONE_LABEL : ORDER_LABEL}
+                    </ButtonLink>
+                  </DetailSectionActions>
+                ) : null}
               </DetailSectionHead>
-              <OrderList label={ROLES_TITLE}>
-                {roles.map((role) => (
-                  <RoleRow isChanged={role.id === mark?.id} role={role} />
-                ))}
-              </OrderList>
+              {isOrdering ? (
+                <RolesInOrder mark={mark} roles={roles} />
+              ) : (
+                <OrderList label={ROLES_TITLE}>
+                  {roles.map((role) => (
+                    <RoleRow
+                      isChanged={role.id === mark?.id && mark.move?.isDone !== false}
+                      isFocused={role.id === mark?.id}
+                      role={role}
+                    />
+                  ))}
+                </OrderList>
+              )}
             </DetailSection>
           ) : (
             <EmptyState>

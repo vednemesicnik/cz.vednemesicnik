@@ -47,6 +47,15 @@ describe('GET /newsroom/roles', () => {
       assert.doesNotMatch(html, /Seznam rolí/)
     }))
 
+  it('offers Seřadit from two roles on', () =>
+    withRoles(async ({ app, page, role, roles, roster }) => {
+      assert.match(await page(), /href="\/newsroom\/roles\?order=roles"[^>]*>Seřadit</)
+      await app.database.query(rosterPeople).delete()
+      let { id } = await role('Redaktorka/redaktor')
+      for (let other of await roster.listRoles()) if (other.id !== id) await roles.remove(other.id)
+      assert.doesNotMatch(await page(), /Seřadit/)
+    }))
+
   it('is an administrator’s, on every address', () =>
     withRoles(async ({ browser, editor, role, roster }) => {
       let { id, name, webLabel } = await role('Poradkyně/poradce')
@@ -54,7 +63,7 @@ describe('GET /newsroom/roles', () => {
       assert.doesNotMatch(await textOf(editor.get('/newsroom')), /Spravovat role/)
 
       let dialogs = ['/new', `/${id}/edit`, `/${id}/remove`].map((path) => ROLES_PAGE + path)
-      for (let path of [ROLES_PAGE, ...dialogs]) {
+      for (let path of [ROLES_PAGE, `${ROLES_PAGE}?order=roles`, ...dialogs]) {
         assert.equal((await editor.get(path)).status, 403)
       }
       let before = await roster.listRoles()

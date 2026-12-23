@@ -12,6 +12,8 @@ export type OrderRowProps = Omit<Props<'li'>, 'class'> & {
   isChanged?: boolean
   /** Focus lands on the row where the page arrives after a change of it. */
   isFocused?: boolean
+  /** In an `OrderingList`: an `OrderRowLead`, the text and an `OrderRowMoves`. */
+  isOrdered?: boolean
 }
 
 /* The design system's `.vdm-order__row` with `.vdm-changed`: the text, what the page knows of the
@@ -27,6 +29,11 @@ const rowStyle = css({
   padding: '10px 16px',
 
   '&:has(> [data-order-row-fact])': { gridTemplateColumns: 'minmax(0, 1fr) 132px auto' },
+  '&[data-ordered]': {
+    columnGap: '12px',
+    gridTemplateColumns: 'auto minmax(0, 1fr) auto',
+    paddingInlineStart: '12px',
+  },
   '&:first-child': { borderStartEndRadius: 'inherit', borderStartStartRadius: 'inherit' },
   '&:last-child': {
     borderBottom: 0,
@@ -38,24 +45,44 @@ const rowStyle = css({
   '@container order-list (width < 480px)': {
     '&:has(> [data-order-row-fact])': { gridTemplateColumns: 'minmax(0, 1fr) auto' },
   },
+  /* Under the pointer, which `OrderDrag` keeps its `top` at. */
+  '&[data-lifted]': {
+    backgroundColor: 'var(--bg-primary)',
+    border: '1px solid var(--border-accent)',
+    borderRadius: 'var(--radius-md)',
+    boxShadow: 'var(--shadow-lg)',
+    cursor: 'grabbing',
+    insetInline: '-1px',
+    position: 'absolute',
+    zIndex: 1,
+  },
 })
 
 /**
  * One item of an `OrderList`: its `OrderRowText`, then an `OrderRowFact` where the page knows
- * something of it, and an `OrderRowEnd` with its menu.
+ * something of it, and an `OrderRowEnd` with its menu. Being ordered, it can always take focus, which
+ * a drag leaves on it.
  */
 export function OrderRow(handle: Handle<OrderRowProps>) {
   return () => {
-    let { id, isChanged = false, isFocused = false, mix, ...attributes } = handle.props
+    let {
+      id,
+      isChanged = false,
+      isFocused = false,
+      isOrdered = false,
+      mix,
+      ...attributes
+    } = handle.props
     return (
       <li
         {...attributes}
         autofocus={isFocused ? true : undefined}
         data-changed={isChanged ? '' : undefined}
+        data-ordered={isOrdered ? '' : undefined}
         data-rmx-key={id}
         id={id}
         mix={[rowStyle, mix]}
-        tabIndex={isFocused ? -1 : undefined}
+        tabIndex={isFocused || isOrdered ? -1 : undefined}
       />
     )
   }

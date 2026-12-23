@@ -3,7 +3,7 @@ import { Toasts } from '../../../middleware/toasts.server.ts'
 import type { ToastMessage } from '../../../ui/toast/component.tsx'
 import { driveView, type PageContext } from '../../issues/render.tsx'
 import { sessionOf } from '../page-context.ts'
-import { heldRolesOf } from './page-context.ts'
+import { heldRolesOf, isOrdering } from './page-context.ts'
 import { takeRoleChanged } from './role-mark.ts'
 import { type RolesDialog, RolesPage } from './roles-page.tsx'
 
@@ -19,6 +19,7 @@ export async function renderRoles(
     <RolesPage
       dialog={dialog}
       driveAccount={driveAccount}
+      isOrdering={isOrdering(context) && roles.length > 1}
       mark={takeRoleChanged(sessionOf(context))}
       person={editor}
       roles={roles}
