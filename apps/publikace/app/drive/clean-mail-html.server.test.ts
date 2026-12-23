@@ -1,0 +1,72 @@
+import * as assert from '@vednemesicnik/server-kit/assert.ts'
+import { describe, it } from 'remix/test'
+
+import { cleanMailHtml } from './clean-mail-html.server.ts'
+
+describe('somebody’s mail made safe for a document', () => {
+  it('keeps the text, its structure and its links', () => {
+    let html =
+      '<p>Ano, <b>souhlasím</b>.<br>Viz <a href="https://external.test/a?b=1&amp;c=2">web</a> a <a href="mailto:klara@external.test">e-mail</a>.</p>' +
+      '<ol start="3"><li>první</li></ol><table><tbody><tr><td colspan="2">A</td></tr></tbody></table>' +
+      '<blockquote>Prosíme o souhlas</blockquote><hr>'
+    assert.equal(cleanMailHtml(html), html)
+  })
+
+  it('lets through nothing that runs or loads from elsewhere', () => {
+    let cases: [string, string][] = [
+      ['<script>alert(1)</script>ahoj', 'ahoj'],
+      ['<style>p{background:url(//external.test/x)}</style>ahoj', 'ahoj'],
+      [
+        '<p onclick="x()" style="background:url(//external.test/x)" class="a">ahoj</p>',
+        '<p>ahoj</p>',
+      ],
+      ['<img src="https://external.test/pixel.gif" onerror="x()">', ''],
+      ['<img alt="<b>logo</b>" src="cid:1">', '&lt;b&gt;logo&lt;/b&gt;'],
+      ['<iframe src="https://external.test"></iframe><object data="x"></object>', ''],
+      ['<svg><a href="https://external.test"><text>x</text></a></svg>', ''],
+      [
+        '<form action="https://external.test"><input value="a"><button>Odeslat</button></form>',
+        'Odeslat',
+      ],
+      ['<link rel="stylesheet" href="//external.test/a.css"><base href="//external.test">a', 'a'],
+      ['<!-- komentář --><!--[if mso]><p>x</p><![endif]-->a', 'a'],
+      ['</div></body></html><p>dál</p>', '<p>dál</p>'],
+    ]
+    for (let [given, expected] of cases) assert.equal(cleanMailHtml(given), expected, given)
+  })
+
+  it('drops an address a link may not lead to, and keeps its text', () => {
+    let addresses = [
+      'javascript:alert(1)',
+      ' java\nscript:alert(1)',
+      'data:text/html,x',
+      '//external.test',
+      '/settings',
+      'file:///etc/passwd',
+    ]
+    for (let address of addresses) {
+      assert.equal(cleanMailHtml(`<a href="${address}">sem</a>`), '<a>sem</a>', address)
+    }
+  })
+
+  it('writes what looks like a tag in a text or in an address as a text', () => {
+    assert.equal(cleanMailHtml('&lt;script&gt;x&lt;/script&gt;'), '&lt;script&gt;x&lt;/script&gt;')
+    let link = cleanMailHtml("<a href='https://external.test/\"><script>x</script>'>sem</a>")
+    assert.ok(!link.includes('<script>'))
+    assert.equal(link.match(/</g)?.length, 2)
+  })
+
+  it('shows a text a style hid', () => {
+    assert.equal(
+      cleanMailHtml('<span style="display:none">s podmínkou</span>'),
+      '<span>s podmínkou</span>',
+    )
+  })
+
+  it('takes a mail nested deeper than any stack', () => {
+    let depth = 50_000
+    let cleaned = cleanMailHtml(`${'<div>'.repeat(depth)}dno${'</div>'.repeat(depth)}`)
+    assert.ok(cleaned.includes('dno'))
+    assert.ok(cleaned.length < 2000)
+  })
+})

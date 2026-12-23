@@ -248,6 +248,9 @@ importers:
       '@vednemesicnik/ui':
         specifier: workspace:*
         version: link:../../packages/ui
+      parse5:
+        specifier: 8.1.1
+        version: 8.1.1
       remix:
         specifier: 3.4.0
         version: 3.4.0(@emnapi/core@1.11.0)(@emnapi/runtime@1.11.3)(mysql2@3.24.4(@types/node@26.6.11))
