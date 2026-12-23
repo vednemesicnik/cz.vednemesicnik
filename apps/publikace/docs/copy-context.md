@@ -63,8 +63,10 @@ je člověk v redakci a jestli v ní je, nebo už ne. Kdo skončí, zůstane v s
 redakci_ a při návratu se jen vrátí. Soupiska nikomu nedává přístup do aplikace a nic neposílá.
 Na žádost o výmaz z ní správce člověka odebere.
 
-**Dotaz, jestli člověk s Vedneměsíčníkem pokračuje,** chodí dvakrát ročně, v březnu a v září, lidem ze
-soupisky, kteří se dlouho neozvali, a má v aplikaci stránku, na které se odpovídá. Otevře ji odkaz
+**Dotaz, jestli člověk s Vedneměsíčníkem pokračuje,** chodí dvakrát ročně, v březnu a v září, jen tomu, kdo
+v poslední době neposlal článek ani díla, není nový a na minulý dotaz neodpověděl. Kdo jen koriguje, sází
+nebo vede časopis, ho tak dostane jednou za rok, i když pracuje pořád: dotaz proto nesmí znít jako výtka.
+Na odpověď má v aplikaci stránku. Otevře ji odkaz
 z e-mailu, bez přihlášení, a každý odkaz nese jednu odpověď: _Chci pokračovat_, nebo _Odcházím_.
 Samotné otevření odkazu nic nezapíše, platí až tlačítko na stránce. Kdo odejde, je mimo redakci, ale
 zůstane v soupisce i s adresami. Kdo neodpoví, toho Publikace vyřadí a pošle mu odkaz, kterým se do

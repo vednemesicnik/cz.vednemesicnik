@@ -36,16 +36,16 @@ const LEAVING = tied`Odejít můžete i na čas. Odchod platí hned po potvrzen�
 /** What the button does, before it is pressed. Only somebody with a role is on the web. */
 export function waitingLead(
   answer: ActivityAnswer,
-  { hasRoles, leftOn }: { hasRoles: boolean; leftOn: Temporal.PlainDate | null },
+  { hasRoles, outsideSince }: { hasRoles: boolean; outsideSince: Temporal.PlainDate | null },
 ): string {
   switch (answer) {
     case 'leave':
       return hasRoles ? tied`${LEAVING} Jméno ze stránky Redakce na webu zmizí do hodiny.` : LEAVING
     case 'return': {
       let since =
-        leftOn === null
+        outsideSince === null
           ? tied`Proto vás teď nepočítáme do týmu Vedneměsíčníku.`
-          : tied`Od ${formatPlainDate(leftOn)} vás proto už nepočítáme do týmu Vedneměsíčníku.`
+          : tied`Od ${formatPlainDate(outsideSince)} vás proto už nepočítáme do týmu Vedneměsíčníku.`
       let back = tied`Na náš dotaz nepřišla odpověď. ${since} Po potvrzení vás do týmu vrátíme.`
       return hasRoles ? tied`${back} Jméno se na stránce Redakce na webu zobrazí do hodiny.` : back
     }
@@ -87,15 +87,15 @@ export function doneLead(
   answer: ActivityAnswer,
   {
     hasRoles,
-    leftOn,
+    outsideSince,
     name,
-  }: { hasRoles: boolean; leftOn: Temporal.PlainDate | null; name: string },
+  }: { hasRoles: boolean; outsideSince: Temporal.PlainDate | null; name: string },
 ): string {
   if (answer === 'leave') {
     let outside =
-      leftOn === null
+      outsideSince === null
         ? tied`${name} už není součástí týmu Vedneměsíčníku.`
-        : tied`${name} od ${formatPlainDate(leftOn)} není součástí týmu Vedneměsíčníku.`
+        : tied`${name} od ${formatPlainDate(outsideSince)} není součástí týmu Vedneměsíčníku.`
     return hasRoles ? `${outside} ${WEB_FOLLOWS}` : outside
   }
   let inside = tied`${name} je součástí týmu Vedneměsíčníku.`

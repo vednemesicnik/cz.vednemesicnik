@@ -7,6 +7,7 @@ import {
   type ActivityRound,
   type AnswerStanding,
   lastDayOf,
+  outsideSince,
   standingOf,
 } from '../domain/activity-answer.ts'
 import { day } from '../domain/suggestion-rule.ts'
@@ -27,9 +28,9 @@ export type AnswerView = {
   hasRoles: boolean
   /** The last day the link holds; `null` while the round runs. */
   lastDay: Temporal.PlainDate | null
-  /** Since when the person is outside the newsroom; `null` while in it or when nobody knows. */
-  leftOn: Temporal.PlainDate | null
   name: string
+  /** `null` while the person is in the newsroom or when nobody knows. */
+  outsideSince: Temporal.PlainDate | null
   standing: AnswerStanding
 }
 
@@ -128,8 +129,8 @@ export function createActivityRoundStore(database: Database): ActivityRoundStore
         hasRoles:
           (await database.count(rosterPersonRoles, { where: { person_id: person.id } })) > 0,
         lastDay: lastDayOf(link.answer, round),
-        leftOn: optionalDay(person.left_on),
         name: person.name,
+        outsideSince: outsideSince(optionalDay(person.left_on), round),
         standing: standingFor(link, found, at),
       }
     },

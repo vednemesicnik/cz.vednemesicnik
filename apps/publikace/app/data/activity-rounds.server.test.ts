@@ -66,8 +66,8 @@ describe('the answers to the activity question', () => {
         assert.deepEqual(await rounds.view({ answer, roundId }, ANSWERED_AT), {
           hasRoles: true,
           lastDay: null,
-          leftOn: null,
           name: EVA,
+          outsideSince: null,
           standing: 'waiting',
         })
       }
@@ -106,6 +106,7 @@ describe('the answers to the activity question', () => {
       )
       let view = await rounds.view({ answer: 'leave', roundId }, ANSWERED_AT)
       assert.equal(view?.standing, 'done')
+      assert.deepEqual(view?.outsideSince, Temporal.PlainDate.from('2027-12-03'))
     }))
 
   it('lets somebody who confirmed still leave, and nobody who left come back', () =>
@@ -125,10 +126,10 @@ describe('the answers to the activity question', () => {
     withRounds(async ({ ask, database, person, rounds }) => {
       let before = await person()
       let roundId = await ask({ endedAt: DROPPED_AT, outcome: 'dropped' })
-      assert.deepEqual(
-        (await rounds.view({ answer: 'return', roundId }, ANSWERED_AT))?.lastDay,
-        Temporal.PlainDate.from('2027-12-24'),
-      )
+      let view = await rounds.view({ answer: 'return', roundId }, ANSWERED_AT)
+      assert.deepEqual(view?.lastDay, Temporal.PlainDate.from('2027-12-24'))
+      /* The day of the drop, though the roster keeps the one before it. */
+      assert.deepEqual(view?.outsideSince, Temporal.PlainDate.from('2027-11-24'))
       await rounds.answer({ answer: 'return', roundId }, ANSWERED_AT)
       assert.deepEqual(await person(), {
         ...before,

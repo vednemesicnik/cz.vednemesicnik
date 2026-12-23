@@ -16,7 +16,7 @@ import {
 } from './activity-text.ts'
 
 const NAME = 'Klára Dvořáková'
-const LEFT_ON = Temporal.PlainDate.from('2027-12-07')
+const OUTSIDE_SINCE = Temporal.PlainDate.from('2027-12-07')
 
 /** The sentences with their non-breaking spaces plain. */
 function plain(text: string): string {
@@ -31,10 +31,10 @@ describe('the words of the activity question’s page', () => {
         WAITING_TITLE[answer],
         CONFIRM_LABEL[answer],
         DONE_TITLE[answer],
-        expiredText(answer, LEFT_ON).before,
-        ...[LEFT_ON, null].flatMap((leftOn) => [
-          waitingLead(answer, { hasRoles: true, leftOn }),
-          doneLead(answer, { hasRoles: true, leftOn, name: NAME }),
+        expiredText(answer, OUTSIDE_SINCE).before,
+        ...[OUTSIDE_SINCE, null].flatMap((outsideSince) => [
+          waitingLead(answer, { hasRoles: true, outsideSince }),
+          doneLead(answer, { hasRoles: true, outsideSince, name: NAME }),
         ]),
       ]),
       ...Object.values(OTHER_ANSWER).flatMap(({ label, text }) => [label, text]),
@@ -50,10 +50,10 @@ describe('the words of the activity question’s page', () => {
   it('speaks of the web only to somebody with a role, since nobody else is on it', () => {
     let said = (hasRoles: boolean) =>
       [
-        waitingLead('leave', { hasRoles, leftOn: null }),
-        waitingLead('return', { hasRoles, leftOn: LEFT_ON }),
-        doneLead('leave', { hasRoles, leftOn: LEFT_ON, name: NAME }),
-        doneLead('return', { hasRoles, leftOn: null, name: NAME }),
+        waitingLead('leave', { hasRoles, outsideSince: null }),
+        waitingLead('return', { hasRoles, outsideSince: OUTSIDE_SINCE }),
+        doneLead('leave', { hasRoles, outsideSince: OUTSIDE_SINCE, name: NAME }),
+        doneLead('return', { hasRoles, outsideSince: null, name: NAME }),
       ].map(plain)
 
     for (let text of said(true)) assert.match(text, /na webu/)
@@ -66,12 +66,12 @@ describe('the words of the activity question’s page', () => {
   })
 
   it('leaves the day out where the roster does not know it', () => {
-    let known = plain(waitingLead('return', { hasRoles: false, leftOn: LEFT_ON }))
+    let known = plain(waitingLead('return', { hasRoles: false, outsideSince: OUTSIDE_SINCE }))
     assert.match(known, /Od 7\. 12\. 2027 vás proto už nepočítáme do týmu Vedneměsíčníku\./)
-    let unknown = plain(waitingLead('return', { hasRoles: false, leftOn: null }))
+    let unknown = plain(waitingLead('return', { hasRoles: false, outsideSince: null }))
     assert.match(unknown, /Proto vás teď nepočítáme do týmu Vedneměsíčníku\./)
 
-    let done = plain(doneLead('leave', { hasRoles: false, leftOn: null, name: NAME }))
+    let done = plain(doneLead('leave', { hasRoles: false, outsideSince: null, name: NAME }))
     assert.equal(done, 'Klára Dvořáková už není součástí týmu Vedneměsíčníku.')
   })
 })

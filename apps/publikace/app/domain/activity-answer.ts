@@ -46,6 +46,23 @@ export function droppedOn(at: Temporal.Instant): Temporal.PlainDate {
   return day(at).subtract({ days: 1 })
 }
 
+/** Whether the drop of the round is the last change of the person's state: a later leaving has a later day. */
+function isDropLast(leftOn: Temporal.PlainDate | null, { endedAt }: ActivityRound): boolean {
+  return endedAt !== null && leftOn !== null && leftOn.equals(droppedOn(endedAt))
+}
+
+/**
+ * Since when the person is outside the newsroom, `null` when nobody knows. A drop writes the day
+ * before it, so its own day is the first one outside; whoever leaves is outside from that very day.
+ */
+export function outsideSince(
+  leftOn: Temporal.PlainDate | null,
+  round: ActivityRound,
+): Temporal.PlainDate | null {
+  let isDropped = round.outcome === 'dropped' && isDropLast(leftOn, round)
+  return isDropped ? (leftOn?.add({ days: 1 }) ?? null) : leftOn
+}
+
 /**
  * The last day the link holds; `null` while the round runs, since then it holds until the end. An
  * answer given late in a round whose drop was delayed holds that day too, so whoever gave it is not
@@ -74,7 +91,7 @@ export function standingOf(
     today: Temporal.PlainDate
   },
 ): AnswerStanding {
-  let { endedAt, outcome } = round
+  let { outcome } = round
   let isAfterDrop = outcome === 'dropped' || outcome === 'returned'
   if (answer === 'return' && !isAfterDrop) return 'closed'
   /* What a link asks for and already holds is done however late the link is opened: the page of an
@@ -94,11 +111,7 @@ export function standingOf(
     case 'stay':
       if (!person.isInNewsroom) return 'closed'
       return outcome === null || outcome === 'active' ? 'waiting' : 'done'
-    case 'return': {
-      /* Whoever left again since then has a later day. */
-      let isDropLast =
-        endedAt !== null && person.leftOn !== null && person.leftOn.equals(droppedOn(endedAt))
-      return isDropLast ? 'waiting' : 'closed'
-    }
+    case 'return':
+      return isDropLast(person.leftOn, round) ? 'waiting' : 'closed'
   }
 }
