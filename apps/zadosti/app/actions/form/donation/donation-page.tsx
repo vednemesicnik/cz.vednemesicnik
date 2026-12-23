@@ -1,3 +1,4 @@
+import { personalDataMailbox } from '@vednemesicnik/server-kit/mailboxes.ts'
 import type { Handle, RemixNode } from 'remix/component'
 import { css } from 'remix/component'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
@@ -26,7 +27,6 @@ import {
   type DonorType,
 } from '../../../domain/donation-form.ts'
 import { DONOR_TYPE_LABELS } from '../../../domain/donation-words.ts'
-import { personalDataMailbox } from '../../../domain/mailboxes.ts'
 import { routes } from '../../../routes.ts'
 import { Document } from '../../document.tsx'
 import { formStyle, headStyle, namesStyle, noticesStyle, noticeStyle } from '../form-layout.ts'

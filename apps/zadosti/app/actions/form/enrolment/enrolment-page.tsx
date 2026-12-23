@@ -1,3 +1,4 @@
+import { personalDataMailbox } from '@vednemesicnik/server-kit/mailboxes.ts'
 import type { Handle } from 'remix/component'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
 import { EmailAddress } from '@vednemesicnik/ui/public/email-address/component.tsx'
@@ -15,7 +16,6 @@ import { RequiredLegend } from '@vednemesicnik/ui/public/required-legend/compone
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
 import type { EnrolmentFormErrors, EnrolmentFormValues } from '../../../domain/enrolment-form.ts'
-import { personalDataMailbox } from '../../../domain/mailboxes.ts'
 import { routes } from '../../../routes.ts'
 import { Document } from '../../document.tsx'
 import { formStyle, headStyle, namesStyle, noticesStyle, noticeStyle } from '../form-layout.ts'
