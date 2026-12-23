@@ -1,12 +1,13 @@
 /**
- * The words of the five e-mails of the activity question (`22g`–`22k`). They share the page's
+ * The words of the five e-mails of the activity question (`22g`–`22k`), settled with the copywriter
+ * (`8yswcqah`). They share the page's
  * (`activity-text.ts`), and like it never say _v redakci_ of the person asked.
  */
 
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
 import { waitingReason, WAITING_TITLE, WEB_FOLLOWS } from './activity-text.ts'
-import { formatPlainDate } from './time.ts'
+import { formatPlainDate, fromPlainDate } from './time.ts'
 
 /** An e-mail of the activity question to send, with the dates it tells. */
 export type ActivityEmail = {
@@ -41,49 +42,56 @@ export type ActivityEmailText = {
 }
 
 const QUESTION = WAITING_TITLE.stay
-const STEP = tied`Odpověď pak ještě potvrdíte na stránce.`
-const THANKS = tied`Děkujeme, že nám dáte vědět.`
-
-function unanswered(askedOn: Temporal.PlainDate): string {
-  return tied`Dotaz jsme vám poslali ${formatPlainDate(askedOn)} a zatím od vás nemáme odpověď.`
-}
+const STEP = tied`Volbu ještě potvrdíte na stránce.`
+const NO_ANSWER = tied`Odpověď zatím nemáme.`
+const WHY_ASKED_AGAIN = tied`Často se stává, že někdo skončí nebo si dá pauzu a my se o tom nedozvíme. Proto se čas od času ptáme, s kým můžeme dál počítat.`
 
 export function activityEmailText(email: ActivityEmail): ActivityEmailText {
-  let asking = { question: QUESTION, step: STEP, thanks: THANKS }
+  let asking = { question: QUESTION, step: STEP, thanks: tied`Děkujeme, že nám dáte vědět.` }
   switch (email.step) {
     case 'question':
       return {
         ...asking,
         lead: [
-          `${waitingReason('stay', null)} ${tied`Ptáme se i lidí, kteří na časopise pracují pořád.`}`,
+          tied`čas od času se ptáme, s kým můžeme při přípravě Vedneměsíčníku dál počítat. Často se totiž stává, že někdo skončí nebo si dá pauzu a my se o tom nedozvíme. Ptáme se proto i těch, kdo na časopise pracují dál.`,
         ],
         subject: QUESTION,
       }
     case 'first-reminder':
-    case 'second-reminder': {
-      let asked = email.isFirst
-        ? unanswered(email.askedOn)
-        : tied`Dotaz jsme vám poslali ${formatPlainDate(email.askedOn)}, jednou jsme ho připomněli a zatím od vás nemáme odpověď.`
-      return {
-        ...asking,
-        lead: [`${waitingReason('stay', null)} ${asked}`],
-        subject: `${email.isFirst ? 'Připomínka' : 'Druhá připomínka'}: ${QUESTION}`,
-      }
-    }
+    case 'second-reminder':
+      return email.isFirst
+        ? {
+            ...asking,
+            lead: [
+              tied`${formatPlainDate(email.askedOn)} jsme vám poslali dotaz, jestli chcete s Vedneměsíčníkem pokračovat. ${NO_ANSWER}`,
+              WHY_ASKED_AGAIN,
+            ],
+            subject: tied`Připomínáme se. Chcete pokračovat?`,
+          }
+        : {
+            ...asking,
+            lead: [
+              tied`vracíme se ještě jednou k dotazu ${fromPlainDate(email.askedOn)}, jestli chcete s Vedneměsíčníkem pokračovat. ${NO_ANSWER}`,
+              WHY_ASKED_AGAIN,
+            ],
+            subject: tied`Ještě jednou se ptáme, zda pokračujete`,
+          }
     case 'final-warning': {
-      let from = formatPlainDate(email.dropsFrom)
-      let web = email.hasRoles ? ` ${tied`Vaše jméno pak zmizí i ze stránky Redakce na webu.`}` : ''
+      let day = formatPlainDate(email.dropsFrom)
+      let web = email.hasRoles
+        ? ` ${tied`V takovém případě zmizí i vaše jméno ze stránky Redakce na webu.`}`
+        : ''
       return {
         ...asking,
         lead: [
+          tied`na náš dotaz ${fromPlainDate(email.askedOn)}, jestli chcete s Vedneměsíčníkem pokračovat, nám zatím nepřišla odpověď.`,
           {
-            after: `${tied` vás přestaneme počítat do týmu Vedneměsíčníku.`}${web}`,
-            before: tied`pokud nám neodpovíte, od `,
-            strong: from,
+            after: `${tied`. Pokud nám do té doby odpověď nepřijde, přestaneme vás počítat do týmu Vedneměsíčníku.`}${web}`,
+            before: tied`Dejte nám prosím vědět ještě před `,
+            strong: day,
           },
-          unanswered(email.askedOn),
         ],
-        subject: tied`Bez odpovědi s vámi od ${from} přestaneme počítat`,
+        subject: tied`Dejte nám prosím vědět před ${day}`,
       }
     }
     case 'drop':
@@ -92,8 +100,8 @@ export function activityEmailText(email: ActivityEmail): ActivityEmailText {
           `${waitingReason('return', email.outsideSince)}${email.hasRoles ? ` ${WEB_FOLLOWS}` : ''}`,
         ],
         question: WAITING_TITLE.return,
-        step: `${tied`Odkaz platí do ${formatPlainDate(email.returnsUntil)}.`} ${STEP}`,
-        subject: tied`Už vás nepočítáme do týmu Vedneměsíčníku`,
+        step: `${tied`Odkaz platí do ${formatPlainDate(email.returnsUntil)} včetně.`} ${STEP}`,
+        subject: tied`Chcete se k Vedneměsíčníku vrátit?`,
         thanks: tied`Pokud se vrátit nechcete, nemusíte nic dělat. Děkujeme za spolupráci.`,
       }
   }
@@ -101,4 +109,4 @@ export function activityEmailText(email: ActivityEmail): ActivityEmailText {
 
 export const ACTIVITY_QUESTION_LINE = 'Máte dotaz? Odpovězte na tento e-mail.'
 export const ACTIVITY_REASON_LINE =
-  'Tento e-mail jsme vám poslali, protože tuto adresu máme u vašeho jména mezi lidmi, se kterými Vedneměsíčník spolupracuje.'
+  'Tento e-mail jsme vám poslali, protože v seznamu lidí kolem Vedneměsíčníku máme u vašeho jména tuto adresu.'

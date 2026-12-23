@@ -81,12 +81,13 @@ describe('the e-mails of the activity question', () => {
       assert.doesNotMatch(bodyOf(email) + subjectOf(email), /přestaneme/, email.step)
     }
     assert.match(subjectOf(WARNING), /8\. 12\. 2027/)
+    assert.match(bodyOf(WARNING), /před 8\. 12\. 2027\. Pokud .* přestaneme vás počítat do týmu/)
     assert.match(activityEmail(WARNING, SETUP).htmlBody, /<strong>8\.\s12\.\s2027<\/strong>/)
   })
 
   it('count the reminders by those that were sent', () => {
-    assert.match(subjectOf(FIRST), /^Připomínka/)
-    assert.match(subjectOf(SECOND), /^Druhá připomínka/)
+    assert.notEqual(subjectOf(FIRST), subjectOf(SECOND))
+    assert.match(bodyOf(SECOND), /ještě jednou k dotazu z 15\. 9\. 2027/)
     let onlyOne: ActivityEmail = { ...COMMON, askedOn, isFirst: true, step: 'second-reminder' }
     assert.equal(subjectOf(onlyOne), subjectOf(FIRST))
     assert.equal(bodyOf(onlyOne), bodyOf(FIRST))
@@ -94,7 +95,7 @@ describe('the e-mails of the activity question', () => {
 
   it('speak of the web and of roles only to somebody with a role', () => {
     for (let email of EVERY) {
-      assert.doesNotMatch(bodyOf({ ...email, hasRoles: false }), /na webu|role/, email.step)
+      assert.doesNotMatch(bodyOf({ ...email, hasRoles: false }), /na webu|\brole\b/, email.step)
     }
     assert.match(bodyOf(WARNING), /na webu/)
     assert.match(bodyOf(DROP), /na webu/)

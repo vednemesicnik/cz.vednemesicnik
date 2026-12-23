@@ -1,16 +1,18 @@
 /**
  * The daily job that asks the newsroom twice a year who goes on (#1591): its time, what it keeps of
- * a run and the words of both on _Úlohy na pozadí_ (`14d`, `14e`, `14i`).
+ * a run and the words of both on _Úlohy na pozadí_ (`14d`, `14e`, `14i`),
+ * settled with the copywriter (`8yswcqah`).
  */
 
 import type { ExactTimes } from '@vednemesicnik/server-kit/jobs/job-schedule.ts'
+import type { FailedCallout } from '@vednemesicnik/server-kit/jobs/job.ts'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
 import type { ActivityStep } from './activity-ladder.ts'
 
 export const ACTIVITY_CHECK_JOB = 'activity-check'
-export const ACTIVITY_CHECK_JOB_NAME = tied`Dotaz na pokračování`
-export const ACTIVITY_CHECK_SUMMARY = tied`zeptá se, kdo pokračuje, připomene a vyřadí`
+export const ACTIVITY_CHECK_JOB_NAME = tied`Kdo pokračuje v týmu`
+export const ACTIVITY_CHECK_SUMMARY = tied`dotazy, připomínky, poslední upozornění a vyřazení`
 
 /**
  * Every morning at 9:00 in Prague. A missed run is made up for until 21:00, so nobody hears from
@@ -78,11 +80,11 @@ export function activityRunEvent(run: ActivityRun): string {
     { count: run.questions, label: 'dotazy' },
     { count: run.reminders, label: 'připomínky' },
     { count: run.warnings, label: tied`poslední upozornění` },
-    { count: run.drops, label: tied`vyřazení lidé` },
-    { count: run.unconfirmed, label: tied`nepotvrzené e-\u2060maily` },
+    { count: run.drops, label: 'vyřazení' },
+    { count: run.unconfirmed, label: tied`e-\u2060maily bez potvrzeného odeslání` },
     { count: run.refused, label: tied`neplatné adresy` },
   ].filter(({ count }) => count > 0)
-  if (counts.length === 0) return tied`Nikomu nebylo co poslat.`
+  if (counts.length === 0) return tied`Nebylo co posílat ani koho vyřadit.`
   let line = counts.map(({ count, label }) => `${label}: ${count}`).join(' · ')
   return `${line.charAt(0).toUpperCase()}${line.slice(1)}.`
 }
@@ -90,6 +92,21 @@ export function activityRunEvent(run: ActivityRun): string {
 /** What the tag's line adds after the last run when it failed (`14d`). */
 export const ACTIVITY_CHECK_FAILURE_NOTE = tied`odeslání nepotvrzeno`
 
-export const ACTIVITY_CHECK_FAILED_EVENT = tied`Skončila s chybou`
-export const ACTIVITY_CHECK_FAILED_CALLOUT = tied`Úloha skončila s chybou. Některé e-\u2060maily už mohly odejít.`
-export const ACTIVITY_CHECK_BANNER = tied`Dotazy na pokračování teď nemusí odcházet.`
+/** A run that never came to its end, in the history and over it (`14e`). */
+export const ACTIVITY_CHECK_FAILED_EVENT = tied`Úloha se nedokončila`
+
+const NEXT_ATTEMPT = tied`Počkejte na něj, nebo zvolte Spustit teď. Při opakování do tří dnů úloha stejný e-\u2060mail nepošle dvakrát.`
+export const ACTIVITY_CHECK_FAILED_CALLOUT = `${tied`Některé e-\u2060maily už mohly odejít. Další běh naváže tam, kde úloha skončila.`} ${NEXT_ATTEMPT}`
+
+/** The Callout over the history: a run with unconfirmed e-mails came to its end, another did not. */
+export function activityFailedCallout(run: ActivityRun | null): FailedCallout {
+  return run === null
+    ? { text: ACTIVITY_CHECK_FAILED_CALLOUT, title: ACTIVITY_CHECK_FAILED_EVENT }
+    : {
+        text: `${tied`Další běh je zkusí odeslat znovu.`} ${NEXT_ATTEMPT}`,
+        title: tied`U některých e-\u2060mailů chybí potvrzení o odeslání`,
+      }
+}
+
+/** The banner's sentence (`14i`), true of a failed run and of a silent job alike. */
+export const ACTIVITY_CHECK_BANNER = tied`U úlohy „${ACTIVITY_CHECK_JOB_NAME}“ chybí potvrzení, že vše proběhlo v pořádku.`

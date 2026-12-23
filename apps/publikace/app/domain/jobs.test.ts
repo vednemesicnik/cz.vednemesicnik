@@ -221,7 +221,7 @@ describe('the summary in Settings (14a)', () => {
         },
         { 'article-comments': unconfirmed(5), [PROOFREADING_DIGEST_JOB]: NO_ADDRESS },
       ),
-      '6 úloh · _Žádosti a odpovědi u článků_, _Dotaz na pokračování_: S chybou · _Odpovědi k obrazovým dílům_: Neběží · _Podklady pro tisk_: Zatím se neohlásila · _Připomínky ke článkům_: 5 e-mailů bez potvrzení · _Přehled pro korektory_: chybí adresa korektorů.',
+      '6 úloh · _Žádosti a odpovědi u článků_, _Kdo pokračuje v týmu_: S chybou · _Odpovědi k obrazovým dílům_: Neběží · _Podklady pro tisk_: Zatím se neohlásila · _Připomínky ke článkům_: 5 e-mailů bez potvrzení · _Přehled pro korektory_: chybí adresa korektorů.',
     )
   })
 

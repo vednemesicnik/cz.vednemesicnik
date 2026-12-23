@@ -13,6 +13,7 @@ import {
   ACTIVITY_CHECK_JOB_NAME,
   ACTIVITY_CHECK_SUMMARY,
   ACTIVITY_CHECK_TIMES,
+  activityFailedCallout,
   activityRunEvent,
   readActivityRun,
 } from './activity-check.ts'
@@ -89,6 +90,7 @@ export const APP_JOBS: readonly ScheduledJob<AppJobKey>[] = [
   },
   {
     failedCallout: ACTIVITY_CHECK_FAILED_CALLOUT,
+    failedCalloutOf: (run) => activityFailedCallout(readActivityRun(run.summary)),
     failedEvent: ACTIVITY_CHECK_FAILED_EVENT,
     failingBanner: ACTIVITY_CHECK_BANNER,
     failureNote(run) {

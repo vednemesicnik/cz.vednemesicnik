@@ -326,8 +326,8 @@ describe('an e-mail not confirmed', () => {
     failures.clear()
     await run('2027-10-27')
     let subjectTo = (to: string) => mail.findLast((message) => message.to === to)?.subject
-    assert.match(subjectTo(EVA) ?? '', /^Připomínka/)
-    assert.match(subjectTo(JAN) ?? '', /^Druhá/)
+    assert.match(subjectTo(EVA) ?? '', /^Připomínáme se/)
+    assert.match(subjectTo(JAN) ?? '', /^Ještě jednou/)
   })
 
   it('of a drop goes again until the person is back', async () => {
