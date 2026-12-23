@@ -45,6 +45,12 @@ describe('TableRow', () => {
     assert.match(html, /<style data-rmx-style[^>]*>(?:(?!<\/style>)[\s\S])*grid-column: 1 \/ -1/)
   })
 
+  it('draws the slab of a change as wide as the row, and off the frame in a framed table', async () => {
+    let html = await renderToString(<TableRow columns="1fr">Řádek</TableRow>)
+    assert.match(html, /\{\s*--changed-inset: 4px 0;/)
+    assert.match(html, /\[data-table\]\[data-framed\] > & \{\s*--changed-inset: 4px;/)
+  })
+
   it('keeps a row shown to somebody clear of the sticky head', async () => {
     let html = await renderToString(<TableRow columns="1fr">Řádek</TableRow>)
     assert.match(html, /\[data-table\] > &:not\(\[data-head\]\) \{\s*scroll-margin-top: 40px/)

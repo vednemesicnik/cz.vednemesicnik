@@ -76,6 +76,14 @@ function tintedOf(html: string): string[] {
   return [...rows].map(([, name]) => name ?? '')
 }
 
+/** Whose row of the phone's list has the tint, reaching past the row's sides. */
+function phoneTintedOf(html: string): string[] {
+  let rows = html.matchAll(
+    /<div (?=[^>]*data-changed)(?=[^>]*data-overhang)(?=[^>]*data-marked-block)[^>]*><div [^>]*><a [^>]*>([^<]+)</g,
+  )
+  return [...rows].map(([, name]) => name ?? '')
+}
+
 function editFields(person: RosterPerson, changes: Record<string, string> = {}): URLSearchParams {
   let fields = new URLSearchParams({
     joinedOn: person.joinedOn?.toString() ?? '',
@@ -184,6 +192,7 @@ describe('the return to /newsroom after a change', () => {
       assert.equal(location, '/newsroom?page=3')
       assert.deepEqual(focusedOf(html), ['Eva Žáková', 'Eva Žáková'])
       assert.deepEqual(tintedOf(html), ['Eva Žáková'])
+      assert.deepEqual(phoneTintedOf(html), ['Eva Žáková'])
       assert.equal(isHeadingFocused(html), false)
     }))
 
@@ -255,9 +264,10 @@ describe('the return to /newsroom after a change', () => {
   it('keeps a phone’s row clear of the address Safari floats over the window’s bottom edge', () =>
     withPages({}, async ({ browser }) => {
       let html = await textOf(browser.get('/newsroom'))
-      let row = /<div data-marked-block="" class="(rmxc-[^" ]+)"/.exec(html)?.[1]
-      assert.ok(row)
-      assert.match(html, new RegExp(`\\.${row} \\{[^}]*scroll-margin-bottom: 56px`))
+      let classes = /<div data-marked-block=""[^>]* class="([^"]+)"/.exec(html)?.[1]
+      assert.ok(classes)
+      let anyClass = classes.split(' ').join('|')
+      assert.match(html, new RegExp(`\\.(?:${anyClass}) \\{[^}]*scroll-margin-bottom: 56px`))
     }))
 
   it('focuses the next one when the search no longer finds the person', () =>
