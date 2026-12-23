@@ -116,7 +116,7 @@ flowchart LR
 | The web's secret (`SOURCE_SECRET_WEB`)                      | proving to `/api/v1/web/roster` that a call comes from the web          | anything else; names, roles and the state, never an address or a date    |
 | Žádosti's secret (`SOURCE_SECRET_ZADOSTI`)                  | proving to `/api/v1/zadosti/enrolment/…` that a call comes from Žádosti | anything else; it adds to the roster and never takes from it             |
 
-The links of the yearly question are signed by the app for itself, with `ACTIVITY_LINK_SECRET`, which
+The links of the activity question are signed by the app for itself, with `ACTIVITY_LINK_SECRET`, which
 proves nothing about anybody else.
 
 **The decision about a signed-in person's access stays Publikace's own** (`app/auth/access.server.ts`),
@@ -311,8 +311,8 @@ chosen then, so the same acceptance sent again after a lost answer writes nothin
 what the first one wrote, with the name the person has by then. When the person is erased the row stays
 without them, so the acceptance sent again does not bring them back.
 
-**The yearly question is a round of one person and one year.** `activity_rounds` holds the day the
-question left, the end and the outcome, and `activity_notices` one row for each step and address, whose
+**The activity question comes in rounds, two a year.** `activity_rounds` holds one row for a person and
+a round, known by the day it begins on (`app/domain/activity-round.ts`), with the day the question left, the end and the outcome, and `activity_notices` one row for each step and address, whose
 ID is the key the mail service knows the e-mail by. Both go with the person (`ON DELETE CASCADE`), so an
 erased person's links lead nowhere. Nothing writes the notices yet (#1733).
 
@@ -324,14 +324,16 @@ erased person's links lead nowhere. Nothing writes the notices yet (#1733).
 - **An answer is one transaction** (`app/data/activity-rounds.server.ts`): it reads the round and the
   person again, changes the state the way the roster does and ends the round. The same answer sent twice
   finds itself done and writes nothing.
-- **`confirmed_on` is the last day the person was known to be in the newsroom**, written wherever
-  somebody is added, returned or accepted, whatever the gate. It is null where the app recorded no such
-  day. Staying writes it without `changed_at`, so an editor's open form still saves.
-- **One rule says who is active** (`app/domain/activity.ts`): a sign since the day the preparation of the
-  issue closed last before September began, within two bounds ([product.md](product.md)). #1733 reads it
-  before the question and before every later step. Reopening an issue clears `closed_at`, so the day
-  could not be worked out again later: each round keeps it in `active_since`, and
-  `readActivitySince()` takes it from the year's first round once there is one.
+- **`confirmed_on` is the last day the person was added, returned or accepted**, a member already in the
+  newsroom included, written whatever the gate. It is null where the app recorded no such day. Staying
+  does not write it: the answer holds in its round and the next one, which a day could not say, so the
+  round alone keeps it. The person's row stays as it was and an editor's open form still saves.
+- **One rule says who is active** (`activePeople()` in `app/domain/activity.ts`, its data read by
+  `readActivePeople()`): who contributed, who came to the newsroom and who answered
+  ([product.md](product.md)). #1733 reads it before the question and before every later step. Reopening
+  an issue clears `closed_at`, so the first day whose contribution counts could not be worked out again
+  later: each round keeps it in `contributions_since`, and `readContributionsSince()` takes it from the
+  first row of the round once there is one.
 
 ```mermaid
 erDiagram
@@ -349,7 +351,7 @@ erDiagram
     bool is_in_newsroom
     day joined_on "null where nobody knows it"
     day left_on "the day the app marked them as outside"
-    day confirmed_on "last known to be in the newsroom, null where the app recorded no such day"
+    day confirmed_on "last added, returned or accepted, null where the app recorded no such day"
     instant changed_at "and by whom: null for an erased editor and for the person's own answer"
   }
   ROSTER_EMAIL {
@@ -374,8 +376,8 @@ erDiagram
   ACTIVITY_ROUND {
     text id PK "the link carries it"
     text person_id
-    int year "one round of a person a year"
-    day active_since "the first day whose sign of activity counts"
+    day begins_on "1 March or 1 September, one row of a person for each"
+    day contributions_since "the first day whose contribution counts"
     day asked_on "the day the question left"
     instant ended_at "null while it runs"
     text outcome "confirmed, active, left, dropped or returned"
@@ -654,22 +656,22 @@ missing. There are five exceptions:
 `REGISTRY_SPREADSHEET_ID` is optional until the cutover, and without it the app writes only the
 Evidence; `SOURCE_SECRET_PORTAL`, `SOURCE_SECRET_WEB` and `SOURCE_SECRET_ZADOSTI` are optional, and
 without one the paths of its caller answer 404; and `ACTIVITY_LINK_SECRET` is optional while the
-release gate holds the page of the yearly question back, which answers 404 with or without it, until
+release gate holds the page of the activity question back, which answers 404 with or without it, until
 #1734 turns it on and requires the key.
 
-| Group            | Variables                                                                                                               |
-| ---------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| Sign-in          | `APP_ORIGIN`, `AUTHORIZED_DOMAIN`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `SESSION_SECRET`, `INITIAL_ADMIN_EMAIL`  |
-| Group membership | `GAS_GROUP_MEMBERSHIP_URL`, `GAS_GROUP_MEMBERSHIP_SECRET`                                                               |
-| Drive            | `DRIVE_ACCOUNT_EMAIL`, `DRIVE_TOKEN_KEY`, `ISSUES_FOLDER_ID`, `ARTICLE_TEMPLATE_DOCUMENT_ID`, `REGISTRY_SPREADSHEET_ID` |
-| Mail             | `GAS_MAIL_SEND_URL`, `GAS_MAIL_SEND_SECRET`, `PUBLIC_MAIL_PER_DAY`                                                      |
-| Jobs             | `SCRIPT_TOKEN_AUDIENCE`, `SCRIPT_JOB_ACCOUNT`; per job, optional, `GAS_<JOB>_URL`, `GAS_<JOB>_SECRET` (_Spustit teď_)   |
-| Portál           | `SOURCE_SECRET_PORTAL`, optional, at least 32 characters                                                                |
-| Web              | `SOURCE_SECRET_WEB`, optional, at least 32 characters                                                                   |
-| Žádosti          | `SOURCE_SECRET_ZADOSTI`, optional, at least 32 characters                                                               |
-| Yearly question  | `ACTIVITY_LINK_SECRET`, optional while its page is gated, at least 32 characters                                        |
-| Storage          | `DATABASE_PATH`                                                                                                         |
-| Build            | `VERSION`, `COMMIT`, optional, set by the image from the deploy, never in `.env`                                        |
+| Group             | Variables                                                                                                               |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| Sign-in           | `APP_ORIGIN`, `AUTHORIZED_DOMAIN`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `SESSION_SECRET`, `INITIAL_ADMIN_EMAIL`  |
+| Group membership  | `GAS_GROUP_MEMBERSHIP_URL`, `GAS_GROUP_MEMBERSHIP_SECRET`                                                               |
+| Drive             | `DRIVE_ACCOUNT_EMAIL`, `DRIVE_TOKEN_KEY`, `ISSUES_FOLDER_ID`, `ARTICLE_TEMPLATE_DOCUMENT_ID`, `REGISTRY_SPREADSHEET_ID` |
+| Mail              | `GAS_MAIL_SEND_URL`, `GAS_MAIL_SEND_SECRET`, `PUBLIC_MAIL_PER_DAY`                                                      |
+| Jobs              | `SCRIPT_TOKEN_AUDIENCE`, `SCRIPT_JOB_ACCOUNT`; per job, optional, `GAS_<JOB>_URL`, `GAS_<JOB>_SECRET` (_Spustit teď_)   |
+| Portál            | `SOURCE_SECRET_PORTAL`, optional, at least 32 characters                                                                |
+| Web               | `SOURCE_SECRET_WEB`, optional, at least 32 characters                                                                   |
+| Žádosti           | `SOURCE_SECRET_ZADOSTI`, optional, at least 32 characters                                                               |
+| Activity question | `ACTIVITY_LINK_SECRET`, optional while its page is gated, at least 32 characters                                        |
+| Storage           | `DATABASE_PATH`                                                                                                         |
+| Build             | `VERSION`, `COMMIT`, optional, set by the image from the deploy, never in `.env`                                        |
 
 ## Testing without Google
 

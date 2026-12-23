@@ -11,7 +11,7 @@ function plain(text: string): string {
   return text.replaceAll('\u00a0', ' ')
 }
 
-describe('the words of the yearly question’s page', () => {
+describe('the words of the activity question’s page', () => {
   it('speaks of the web only to somebody with a role, since nobody else is on it', () => {
     let said = (hasRoles: boolean) =>
       [

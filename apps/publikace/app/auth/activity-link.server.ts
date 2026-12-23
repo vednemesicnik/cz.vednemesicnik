@@ -5,7 +5,7 @@ import { isRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 import { ACTIVITY_ANSWERS, type ActivityAnswer } from '../domain/activity-answer.ts'
 
 /**
- * The token of `/l/{token}/activity`, by which somebody answers the yearly question whether they are
+ * The token of `/l/{token}/activity`, by which somebody answers the activity question whether they are
  * still in the newsroom (#1591): `<round>-<answer>-<HMAC-SHA256, base64url>`. A round is one
  * person's, so the token names nobody and changes nobody else, and nothing in the database or its
  * backup makes one. The router takes no dot inside a segment, hence the hyphens; the signature may

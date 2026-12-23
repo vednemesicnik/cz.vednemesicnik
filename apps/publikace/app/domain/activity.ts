@@ -3,34 +3,10 @@
  * still in it, reminded or dropped (#1591).
  */
 
-import type { Issue } from './issue.ts'
+import { yearBefore } from './activity-round.ts'
 import type { RosterPerson } from './roster.ts'
 import { day, rosterEmail } from './suggestion-rule.ts'
 import { type Contribution, nameKey } from './suggestions.ts'
-
-/**
- * The first day whose sign of activity counts in a year's round: the day the preparation of the issue
- * closed last before September began, so whoever contributed to that issue or later is not asked. Few
- * send anything over the summer, hence never later than 1 June; an issue prepared for long, or closed
- * long ago, never takes it before September of the year before.
- */
-export function activitySince(
-  year: number,
-  issues: readonly Pick<Issue, 'closedAt' | 'startedAt'>[],
-): Temporal.PlainDate {
-  let september = Temporal.PlainDate.from({ day: 1, month: 9, year })
-  let latest = september.subtract({ months: 3 })
-  let earliest = september.subtract({ years: 1 })
-  let lastClosed = issues
-    .flatMap(({ closedAt, startedAt }) => (closedAt === null ? [] : [{ closedAt, startedAt }]))
-    .filter(({ closedAt }) => Temporal.PlainDate.compare(day(closedAt), september) < 0)
-    .toSorted((one, other) => Temporal.Instant.compare(one.closedAt, other.closedAt))
-    .at(-1)
-  if (lastClosed === undefined) return latest
-  let began = day(lastClosed.startedAt)
-  if (Temporal.PlainDate.compare(began, latest) > 0) return latest
-  return Temporal.PlainDate.compare(began, earliest) < 0 ? earliest : began
-}
 
 type Candidate = Pick<
   RosterPerson,
@@ -55,20 +31,29 @@ function senderOf(
 }
 
 /**
- * The IDs of those in the newsroom with a sign of activity on `since` or later: an article or
- * artworks sent, the day they were last confirmed in the newsroom, or the day they joined.
+ * The IDs of those in the newsroom who are active in the round that begins on `beginsOn`: they sent
+ * an article or artworks on `contributionsSince` or later; or they joined, were added, returned or
+ * accepted within the year before the round or later; or they answered that they are still in the
+ * newsroom in this round or the one before it. So an answer spares the next question and no more,
+ * and whoever only ever answers is asked in every other round, once a year.
  */
 export function activePeople({
+  answered,
+  beginsOn,
   contributions,
+  contributionsSince,
   people,
-  since,
 }: {
+  /** The IDs of those who answered so in either round. */
+  answered: ReadonlySet<string>
+  beginsOn: Temporal.PlainDate
   contributions: readonly Sent[]
+  contributionsSince: Temporal.PlainDate
   people: readonly Candidate[]
-  since: Temporal.PlainDate
 }): Set<string> {
-  let counts = (date: Temporal.PlainDate | null) =>
-    date !== null && Temporal.PlainDate.compare(date, since) >= 0
+  let cameSince = yearBefore(beginsOn)
+  let hasCome = (date: Temporal.PlainDate | null) =>
+    date !== null && Temporal.PlainDate.compare(date, cameSince) >= 0
   let members = people.filter(({ isInNewsroom }) => isInNewsroom)
   let holders = Map.groupBy(
     members.flatMap((person) => person.emails.map((email) => ({ email, person }))),
@@ -78,11 +63,14 @@ export function activePeople({
     [...holders].map(([email, held]) => [email, held.map(({ person }) => person)]),
   )
   let senders = contributions
-    .filter(({ at }) => counts(day(at)))
+    .filter(({ at }) => Temporal.PlainDate.compare(day(at), contributionsSince) >= 0)
     .map((sent) => senderOf(sent, peopleByEmail))
   return new Set([
     ...members
-      .filter(({ confirmedOn, joinedOn }) => counts(confirmedOn) || counts(joinedOn))
+      .filter(
+        ({ confirmedOn, id, joinedOn }) =>
+          hasCome(confirmedOn) || hasCome(joinedOn) || answered.has(id),
+      )
       .map(({ id }) => id),
     ...senders.flatMap((sender) => (sender === null ? [] : [sender.id])),
   ])

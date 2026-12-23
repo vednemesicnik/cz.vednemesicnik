@@ -1,9 +1,9 @@
--- The yearly question whether somebody is still in the newsroom (#1591, #1732): when each person was
--- last known to be in it, and the rounds in which they were asked.
+-- The question whether somebody is still in the newsroom, asked twice a year (#1591, #1732): when each
+-- person last came to it, and the rounds in which they were asked.
 
--- The last day somebody was known to be in the newsroom (`2026-12-23`): the day they were added,
--- returned, accepted in Žádosti or answered that they are still in it. Missing where the app has
--- recorded no such day, and kept once they leave.
+-- The last day somebody was added, returned or accepted in Žádosti (`2026-12-23`), a member already in
+-- the newsroom included. Missing where the app has recorded no such day, and kept once they leave. An
+-- answer that they are still in it is kept by its round alone.
 ALTER TABLE roster_people ADD COLUMN confirmed_on TEXT;
 
 -- The acceptances recorded so far, by their day in Prague. The first is of December 2026 and Prague
@@ -17,9 +17,10 @@ UPDATE roster_people SET confirmed_on = (
   WHERE roster_enrolments.person_id = roster_people.id
 );
 
--- One person's question of one year, with everything that came of it.
+-- One person's question of one round, with everything that came of it. A round is known by the day it
+-- begins on, 1 March or 1 September, and nobody has two open.
 --
--- `active_since` is the first day whose sign of activity counts, worked out when the round began and
+-- `contributions_since` is the first day whose contribution counts, worked out when the round began and
 -- kept, so an issue closed, reopened or removed later does not move it.
 --
 -- `asked_on` is the day in Prague the question left, once the mail service confirmed it. `ended_at`
@@ -31,14 +32,16 @@ UPDATE roster_people SET confirmed_on = (
 CREATE TABLE activity_rounds (
   id TEXT PRIMARY KEY NOT NULL,
   person_id TEXT NOT NULL REFERENCES roster_people (id) ON DELETE CASCADE,
-  year INTEGER NOT NULL,
-  active_since TEXT NOT NULL,
+  begins_on TEXT NOT NULL,
+  contributions_since TEXT NOT NULL,
   asked_on TEXT,
   ended_at TEXT,
   outcome TEXT CHECK (outcome IN ('confirmed', 'active', 'left', 'dropped', 'returned')),
-  UNIQUE (person_id, year),
+  UNIQUE (person_id, begins_on),
   CHECK ((ended_at IS NULL) = (outcome IS NULL))
 ) STRICT;
+
+CREATE UNIQUE INDEX activity_rounds_open ON activity_rounds (person_id) WHERE ended_at IS NULL;
 
 -- The e-mails of a round, one for each step and address. A row is written before its e-mail is sent,
 -- and its `id` is the key the mail service knows the e-mail by over every attempt; `sent_at` is when

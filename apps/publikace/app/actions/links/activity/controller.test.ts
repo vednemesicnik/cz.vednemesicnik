@@ -89,12 +89,15 @@ describe('/l/:key/activity', () => {
     }))
 
   it('takes the answer by its button, leads back to the link and ends the same when repeated', () =>
-    withRoster(async ({ app, ask, person, press, visitor }) => {
+    withRoster(async ({ app, ask, press, visitor }) => {
       let path = linkOf(await ask(), 'stay')
       let answered = await press(path)
       assert.equal(answered.status, 303)
       assert.equal(answered.headers.get('Location'), path)
-      assert.deepEqual((await person())?.confirmedOn, today())
+      assert.deepEqual(
+        (await everything(app)).rounds.map(({ outcome }) => outcome),
+        ['confirmed'],
+      )
       let { hasButton, html, status } = await open(visitor, path)
       assert.equal(status, 200)
       assert.equal(hasButton, false)
@@ -189,7 +192,7 @@ describe('/l/:key/activity', () => {
     }))
 
   it('needs no session and no origin, sets no cookie and is neither kept nor passed on', () =>
-    withRoster(async ({ app, ask, person }) => {
+    withRoster(async ({ app, ask }) => {
       let path = linkOf(await ask(), 'stay')
       let opened = await app.fetch(new Request(`http://localhost:44100${path}`))
       let sent = await app.fetch(
@@ -205,7 +208,10 @@ describe('/l/:key/activity', () => {
         assert.equal(response.headers.get('Referrer-Policy'), 'no-referrer')
         assert.equal(response.headers.get('X-Robots-Tag'), 'noindex, nofollow')
       }
-      assert.deepEqual((await person())?.confirmedOn, today())
+      assert.deepEqual(
+        (await everything(app)).rounds.map(({ outcome }) => outcome),
+        ['confirmed'],
+      )
     }))
 
   it('keeps the token out of the request log', async (testContext) => {

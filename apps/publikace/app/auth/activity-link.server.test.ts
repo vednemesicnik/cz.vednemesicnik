@@ -8,7 +8,7 @@ import { readActivityLink, signActivityLink } from './activity-link.server.ts'
 const SECRET = 'the-activity-secret-of-the-test-0000'
 const BASE64URL = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_'
 
-describe('the signed link of the yearly question', () => {
+describe('the signed link of the activity question', () => {
   it('reads back the round and the answer it was signed for', () => {
     for (let answer of ACTIVITY_ANSWERS) {
       let link = { answer, roundId: newRowId() }

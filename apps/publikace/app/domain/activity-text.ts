@@ -1,4 +1,4 @@
-/** The words of the page that takes the answer to the yearly question (`22a`–`22f`). */
+/** The words of the page that takes the answer to the activity question (`22a`–`22f`). */
 
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 

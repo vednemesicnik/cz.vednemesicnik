@@ -1,5 +1,5 @@
 /**
- * The answers to the yearly question whether somebody is still in the newsroom (#1591), and until
+ * The answers to the activity question whether somebody is still in the newsroom (#1591), and until
  * when a link may give each of them.
  */
 
@@ -17,7 +17,7 @@ export type ActivityAnswer = (typeof ACTIVITY_ANSWERS)[number]
  */
 export type ActivityOutcome = 'active' | 'confirmed' | 'dropped' | 'left' | 'returned'
 
-/** One person's question of one year. */
+/** One person's question of one round. */
 export type ActivityRound = {
   /** The day the question left; `null` while the mail service has not confirmed it. */
   askedOn: Temporal.PlainDate | null

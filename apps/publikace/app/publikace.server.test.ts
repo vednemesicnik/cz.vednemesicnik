@@ -84,7 +84,7 @@ describe('createPublikace', () => {
     })
   })
 
-  it('starts as production without the key of the gated yearly question, and refuses a short one', async () => {
+  it('starts as production without the key of the gated activity question, and refuses a short one', async () => {
     await inTemporaryDirectory(async (directory) => {
       let environment = {
         ...productionEnvironment(join(directory, 'publikace.sqlite')),

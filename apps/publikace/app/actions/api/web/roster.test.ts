@@ -104,7 +104,7 @@ describe('the answer to the web (POST /api/v1/web/roster)', () => {
     })
   })
 
-  it('has whoever left by the yearly question’s link as outside the newsroom', async () => {
+  it('has whoever left by the activity question’s link as outside the newsroom', async () => {
     await withRoster(async (app) => {
       let roundId = await seedRound(app, { askedAt: now(), personName: 'Marie Horáková' })
       let secret = activityLinkSecret(ENVIRONMENT) ?? ''

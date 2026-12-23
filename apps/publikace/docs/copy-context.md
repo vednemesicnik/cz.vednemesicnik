@@ -63,7 +63,7 @@ je člověk v redakci a jestli v ní je, nebo už ne. Kdo skončí, zůstane v s
 redakci_ a při návratu se jen vrátí. Soupiska nikomu nedává přístup do aplikace a nic neposílá.
 Na žádost o výmaz z ní správce člověka odebere.
 
-**Roční dotaz**, jestli je člověk pořád v redakci, má v aplikaci stránku, na které se odpovídá. Otevře
+**Dotaz, jestli je člověk pořád v redakci,** chodí dvakrát ročně, v březnu a v září, a má v aplikaci stránku, na které se odpovídá. Otevře
 ji odkaz z e-mailu, bez přihlášení, a každý odkaz nese jednu odpověď: _Jsem pořád v redakci_, nebo
 _Odcházím z redakce_. Samotné otevření odkazu nic nezapíše, platí až tlačítko na stránce. Kdo odejde,
 je mimo redakci, ale zůstane v soupisce i s adresami. Kdo neodpoví, toho Publikace vyřadí a pošle mu
@@ -104,7 +104,7 @@ nenavrhne, obrazová díla ano. Návrh nikomu nic neposílá a dotyčný o něm 
 | **souhlas**                     | Odpověď „Souhlasím“ na e-mail. Nikdy „schválení“ pro to, co dělá autor.                                                                                                                                                                 |
 | **redakční doložka**            | Text v e-mailu s finální verzí, se kterým autor souhlasí. Viz níže.                                                                                                                                                                     |
 | **podklady pro tisk**           | Složka pro grafika se schválenými texty a díly. Viz níže.                                                                                                                                                                               |
-| **odkaz**                       | Adresa, která umí jednu věc: založit článek, nahrát díla, nebo odpovědět na roční dotaz.                                                                                                                                                |
+| **odkaz**                       | Adresa, která umí jednu věc: založit článek, nahrát díla, nebo odpovědět na dotaz, jestli je člověk pořád v redakci.                                                                                                                    |
 | **šéfredakce**                  | Lidé s přístupem do aplikace. Ne „administrátor“, ne „admin“.                                                                                                                                                                           |
 | **správce**                     | Šéfredaktor, který smí měnit přístup. Ne „admin“.                                                                                                                                                                                       |
 | **přístup**                     | Kdo se smí přihlásit: jmenované účty a skupiny Google. Ne „oprávnění“.                                                                                                                                                                  |

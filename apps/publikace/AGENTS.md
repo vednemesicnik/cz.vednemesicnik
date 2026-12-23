@@ -191,7 +191,7 @@ repository's; Publikace's versions are its tags `publikace-vX.Y.Z`. See
   across every open issue, and every screen of the editors-in-chief refuses them with 403
   (`10d`); a person may be both. Everybody else arrives through a shared link that can do one thing in one issue
   (`/l/{key}/article`, `/l/{key}/artworks`) and can be revoked, or through a signed one that gives one
-  answer for one person to the yearly question (`/l/{token}/activity`, still behind the release gate) and
+  answer for one person to the activity question (`/l/{token}/activity`, still behind the release gate) and
   expires. The manual at `/manual` is the one page anybody reads without either: static, with no session
   and no data.
 - **The background jobs stay in Apps Script and talk to the app.** The comment digest
@@ -490,7 +490,7 @@ deleting the old trigger under `publikace@` the same day; two live copies send e
 sets no cookie (`02a`) and a background job sends none to `/api/…`, so `skipWithoutSession()` in
 `app/router.ts` takes those middlewares out for both, and the session-backed CSRF token with them.
 What protects a link's form is the key in the address, the form's one-time key and the limit of
-thirty articles an hour. The answer to the yearly question has none of the last two: its token is
+thirty articles an hour. The answer to the activity question has none of the last two: its token is
 signed, and the round's state decides what it may still change. What protects the API is the job's
 Google identity token and the job account it names. A page under `/l/` or `/api/` that needs a session is a sign that it belongs
 behind `requireEditor()` or `requireProofreading()` instead.

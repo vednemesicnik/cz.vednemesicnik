@@ -41,7 +41,7 @@ const SEED = {
 
 const TABLES = ['roster_people', 'roster_enrolments', 'roster_removals']
 
-describe('the migration for the yearly question (#1732)', () => {
+describe('the migration for the activity question (#1732)', () => {
   it('takes the last acceptance of each person as the day they were known to be in', () =>
     tryMigration(MIGRATIONS_DIRECTORY, MIGRATION, SEED, async ({ counts, holds, rows, up }) => {
       let before = await counts(TABLES)
@@ -60,19 +60,25 @@ describe('the migration for the yearly question (#1732)', () => {
       await holds()
     }))
 
-  it('keeps one round a year for a person, ended with an outcome, and erases it with them', () =>
+  it('keeps one round a person for each day rounds begin on, one open, and erases them with them', () =>
     tryMigration(MIGRATIONS_DIRECTORY, MIGRATION, SEED, async ({ counts, database, up }) => {
       await up()
       let run = (statement: string) => database.exec(rawSql(statement))
-      await run(`INSERT INTO activity_rounds (id, person_id, year, active_since)
-        VALUES ('one', 'added', 2027, '2027-02-01')`)
+      await run(`INSERT INTO activity_rounds (id, person_id, begins_on, contributions_since)
+        VALUES ('one', 'added', '2027-03-01', '2027-02-01')`)
       await run(`INSERT INTO activity_notices (id, round_id, step, email, written_at)
         VALUES ('mail', 'one', 'question', 'a@external.test', '2027-09-01T07:00:00.000Z')`)
-      await assert.rejects(() =>
-        run(`INSERT INTO activity_rounds (id, person_id, year, active_since)
-          VALUES ('two', 'added', 2027, '2027-02-01')`),
-      )
+      let next = `INSERT INTO activity_rounds (id, person_id, begins_on, contributions_since)
+        VALUES ('next', 'added', '2027-09-01', '2027-02-01')`
+      await assert.rejects(() => run(next))
       await assert.rejects(() => run(`UPDATE activity_rounds SET outcome = 'left'`))
+      await run(`UPDATE activity_rounds
+        SET outcome = 'confirmed', ended_at = '2027-03-10T08:00:00.000Z'`)
+      await assert.rejects(() =>
+        run(`INSERT INTO activity_rounds (id, person_id, begins_on, contributions_since)
+          VALUES ('two', 'added', '2027-03-01', '2027-02-01')`),
+      )
+      await run(next)
       await assert.rejects(() =>
         run(`INSERT INTO activity_notices (id, round_id, step, email, written_at)
           VALUES ('again', 'one', 'question', 'a@external.test', '2027-09-02T07:00:00.000Z')`),

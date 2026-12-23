@@ -57,7 +57,7 @@ async function everything(database: Database) {
   }
 }
 
-describe('the answers to the yearly question', () => {
+describe('the answers to the activity question', () => {
   it('writes nothing while an answer is only viewed', () =>
     withRounds(async ({ ask, database, rounds }) => {
       let roundId = await ask()
@@ -74,17 +74,13 @@ describe('the answers to the yearly question', () => {
       assert.deepEqual(await everything(database), before)
     }))
 
-  it('confirms the person by the day in Prague and leaves an editor’s open form valid', () =>
+  it('keeps in the round alone that somebody stays, so an editor’s open form still saves', () =>
     withRounds(async ({ ask, database, person, rounds }) => {
       let roundId = await ask()
       let before = await person()
       await rounds.answer({ answer: 'stay', roundId }, ANSWERED_AT)
 
-      let after = await person()
-      assert.deepEqual(after, {
-        ...before,
-        confirmedOn: Temporal.PlainDate.from('2027-12-03'),
-      })
+      assert.deepEqual(await person(), before)
       let round = await database.find(activityRounds, roundId)
       assert.equal(round?.outcome, 'confirmed')
       assert.equal(round?.ended_at, '2027-12-02T23:30:00.000Z')

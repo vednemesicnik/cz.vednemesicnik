@@ -60,7 +60,7 @@ export function zadostiCallers(environment: Environment): EnvelopeCaller[] {
 }
 
 /**
- * The key the links of the yearly question are signed with (`ACTIVITY_LINK_SECRET`,
+ * The key the links of the activity question are signed with (`ACTIVITY_LINK_SECRET`,
  * `activity-link.server.ts`); a fixed development value outside production. `null` in production
  * while it is unset, which the release gate of the question allows. A secret shorter than 32
  * characters refuses the deployment.

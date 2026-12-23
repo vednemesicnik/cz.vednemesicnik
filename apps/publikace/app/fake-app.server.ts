@@ -120,7 +120,7 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
   let isDriveDown = false
   let isMailFailing = false
   let isJobStartFailing = false
-  /* The links of the yearly question asked last, each with what it shows. */
+  /* The links of the activity question asked last, each with what it shows. */
   let activityLinks: Awaited<ReturnType<typeof seedActivityLinks>> = []
 
   /*
@@ -420,10 +420,10 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
         </section>
 
         <section>
-          <h2>Yearly question</h2>
+          <h2>Activity question</h2>
           <p>
             ${button('/activity', 'Ask whether they are still in the newsroom')} — a round for each
-            person below, as the September job will make it; pressing it again asks them anew.
+            person below, as the job will make it; pressing it again asks them anew.
           </p>
           <table>
             ${activityLinks.map(

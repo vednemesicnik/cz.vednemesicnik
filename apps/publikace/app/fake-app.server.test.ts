@@ -48,7 +48,7 @@ function pathOf(address: string): string {
 }
 
 describe('the fake app (pnpm app:fake)', () => {
-  it('asks the yearly question, again too, and leads to its links in every state', () =>
+  it('asks the activity question, again too, and leads to its links in every state', () =>
     withFakeApp(async (fake) => {
       for (let _press of [1, 2]) assert.equal((await control(fake, '/activity')).status, 303)
       let html = await (await get(fake, '/_fake')).text()

@@ -86,7 +86,7 @@ function standingFor(
   })
 }
 
-/** The rounds of the yearly question whether somebody is still in the newsroom (#1591). */
+/** The rounds of the activity question whether somebody is still in the newsroom (#1591). */
 export function createActivityRoundStore(database: Database): ActivityRoundStore {
   return {
     answer(link, at) {
@@ -98,8 +98,7 @@ export function createActivityRoundStore(database: Database): ActivityRoundStore
           let today = day(at)
           switch (link.answer) {
             case 'stay':
-              /* No change of the person an editor sees, so an open form of theirs still saves. */
-              await transaction.update(rosterPeople, person.id, { confirmed_on: today.toString() })
+              /* The round alone holds the answer: it counts in this round and the next, not by its day. */
               await transaction.update(activityRounds, row.id, {
                 ended_at: stamp(at),
                 outcome: 'confirmed',

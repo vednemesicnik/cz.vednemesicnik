@@ -21,7 +21,10 @@ export type RosterPerson = {
   changedAt: Temporal.Instant
   /** `null` where no editor made the last change, or the one who did was erased from the roster. */
   changedBy: { email: string; name: string | null } | null
-  /** The last day the person was known to be in the newsroom; `null` where the app recorded none. */
+  /**
+   * The last day the person was added, returned or accepted into the newsroom, a member already in it
+   * included; `null` where the app recorded none. An answer that they are still in is in its round.
+   */
   confirmedOn: Temporal.PlainDate | null
   /** In the order typed, the first one first. */
   emails: string[]

@@ -1,16 +1,17 @@
 import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 
 import { signActivityLink } from './auth/activity-link.server.ts'
-import { readActivitySince } from './data/activity-since.server.ts'
+import { readContributionsSince } from './data/active-people.server.ts'
 import { activityNotices, activityRounds, rosterPeople } from './data/schema.generated.ts'
 import { type ActivityAnswer, type ActivityOutcome, droppedOn } from './domain/activity-answer.ts'
+import { roundBegunBy } from './domain/activity-round.ts'
 import { day } from './domain/suggestion-rule.ts'
 import { now, stamp } from './domain/time.ts'
 import { routes } from './routes.ts'
 import type { TestApp } from './test-app.server.ts'
 
 /**
- * Asks somebody on the roster whether they are still in the newsroom, as the yearly job will, and
+ * Asks somebody on the roster whether they are still in the newsroom, as the job will, and
  * ends the round when `outcome` is given; the round's ID.
  */
 export async function seedRound(
@@ -34,15 +35,16 @@ export async function seedRound(
   let id = newRowId()
   let asked = day(askedAt)
   let ended = endedAt ?? askedAt
-  let since = await readActivitySince(database, asked.year)
+  let beginsOn = roundBegunBy(asked)
+  let since = await readContributionsSince(database, beginsOn)
   await database.create(activityRounds, {
-    active_since: since.toString(),
     asked_on: asked.toString(),
+    begins_on: beginsOn.toString(),
+    contributions_since: since.toString(),
     ended_at: outcome === undefined ? null : stamp(ended),
     id,
     outcome: outcome ?? null,
     person_id: person.id,
-    year: asked.year,
   })
   let isDropped = outcome === 'dropped'
   let notices = [

@@ -54,7 +54,7 @@ function standings(
   ) as Record<ActivityAnswer, AnswerStanding>
 }
 
-describe('what a link of the yearly question can still do', () => {
+describe('what a link of the activity question can still do', () => {
   it('takes either answer while the round runs, however long the drop is late', () => {
     for (let today of ['2027-09-01', '2028-01-31']) {
       assert.deepEqual(standings(IN_NEWSROOM, round(null), today), {

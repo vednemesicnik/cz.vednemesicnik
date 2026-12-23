@@ -149,7 +149,7 @@ export const routes = route({
       remove: post('/l/:key/artworks/files/:id/remove'),
     },
 
-    /* The answer to the yearly question whether somebody is still in the newsroom (#1591), behind
+    /* The answer to the activity question whether somebody is still in the newsroom (#1591), behind
        the links in its e-mails. The key is signed (`activity-link.server.ts`) and says which of the
        answers it gives. `GET` only shows it, `POST` to the same address writes it. */
     activity: {
