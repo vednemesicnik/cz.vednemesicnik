@@ -268,9 +268,8 @@ that needs a session belongs behind a guard instead.
   frames and forms go, and so do pictures, whose address Google would otherwise fetch from a stranger's server;
   their description stays. A text a style hid shows, since the PDF is the proof of what came.
   A mail of more than 2,000,000 characters or 50,000 elements is never built whole, and what is written of a
-  conversation is counted, 8,000,000 characters of HTML at most, since a few kilobytes of
-  open tags could take all the memory and end the process for every application; past either, a mail's plain text, which the
-  reply was judged by, goes into the PDF instead.
+  conversation is counted, 8,000,000 characters at most, since a few kilobytes of
+  open tags could take all the memory and end the process for every application; past either, a mail's plain text, which the reply was judged by, goes into the PDF instead. It counts too, and a conversation that does not fit even so is not filed: its batch says _Chyba_, since a proof is never cut short.
 - **The app never deletes for good and never shares.** It only moves files to the bin, found by
   stored IDs and the attempt's key. It sets no permission on any file.
 

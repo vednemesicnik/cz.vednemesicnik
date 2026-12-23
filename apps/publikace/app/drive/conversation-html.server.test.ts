@@ -14,15 +14,16 @@ const MESSAGE: ConversationMessage = {
   to: 'publikace@vednemesicnik.test',
 }
 
+const PAGE: ConversationPage = {
+  facts: [{ label: 'Poskytovatel', value: 'Klára <Šimková>' }],
+  heading: 'Souhlas – konverzace',
+  madeAt: Temporal.Instant.from('2026-06-05T08:05:00Z'),
+  messages: [MESSAGE],
+  note: null,
+}
+
 function page(changes: Partial<ConversationPage> = {}): string {
-  return conversationHtml({
-    facts: [{ label: 'Poskytovatel', value: 'Klára <Šimková>' }],
-    heading: 'Souhlas – konverzace',
-    madeAt: Temporal.Instant.from('2026-06-05T08:05:00Z'),
-    messages: [MESSAGE],
-    note: null,
-    ...changes,
-  })
+  return conversationHtml({ ...PAGE, ...changes }) ?? 'too long'
 }
 
 /** The text of the page, its lines where a paragraph or a heading ends. */
@@ -66,12 +67,19 @@ describe('the page a consent’s PDF is made from', () => {
     assert.ok(!html.includes('<p>x'))
   })
 
-  it('holds the page of a long conversation of such mails to a size', () => {
+  it('holds a long conversation of such mails to a size, the later ones in plain text', () => {
     let body = `<p><a href="https://external.test/${'x'.repeat(1900)}">${'<p>x'.repeat(1500)}`
     let messages = Array.from({ length: 20 }, () => ({ ...MESSAGE, body, plainBody: 'Ano' }))
     let html = page({ messages })
     assert.ok(html.length < 9_000_000, `${html.length} characters`)
     assert.ok(html.includes('<p>Ano</p>'))
+  })
+
+  it('makes no page of a conversation whose plain text is too long, whole or written out', () => {
+    for (let plainBody of ['x'.repeat(8_000_001), "'".repeat(2_000_000)]) {
+      let messages = [{ ...MESSAGE, body: '<p>x'.repeat(60_000), plainBody }]
+      assert.equal(conversationHtml({ ...PAGE, messages }), null)
+    }
   })
 
   it('keeps a plain text as it was written, its lines and what looks like a tag', () => {

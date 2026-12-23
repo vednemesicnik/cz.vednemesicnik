@@ -155,11 +155,13 @@ async function fileConsent(
   madeAt: Temporal.Instant,
 ): Promise<ReportedArchive> {
   try {
+    let html = pdfPage(batch, checked, isVerified, madeAt)
+    if (html === null) return { error: 'The conversation is too long to be filed.' }
     return await archiveConversation(files, {
       consentId: batch.id,
       fileName: `${batch.providerName} - obrazová díla`,
       folderId: batch.licencesFolderId,
-      html: pdfPage(batch, checked, isVerified, madeAt),
+      html,
       replyMessageId: checked.reply.messageId,
     })
   } catch (error) {
@@ -174,7 +176,7 @@ function pdfPage(
   { messages }: CheckedReply,
   isVerified: boolean,
   madeAt: Temporal.Instant,
-): string {
+): string | null {
   return conversationHtml({
     facts: [
       { label: 'Poskytovatel', value: batch.providerName },

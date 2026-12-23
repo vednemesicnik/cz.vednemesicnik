@@ -18,7 +18,10 @@ export type ConversationPage = {
   note: string | null
 }
 
-/** What the messages of a page may take together; past it they go in as plain text. */
+/**
+ * What the messages of a page may take together, far more than a conversation of people. The page
+ * is held several times over on its way to Drive, so it also bounds the memory.
+ */
 const MAX_MESSAGES_LENGTH = 8_000_000
 
 const META = 'color:#888888;font-size:9pt;margin:0 0 3pt'
@@ -33,15 +36,19 @@ function recordTime(instant: Temporal.Instant): string {
 
 /**
  * The checker gives the plain text as the body of a message that came without any HTML. It is also
- * what the reply was judged by, so it stands in for an HTML too large to be read.
+ * what the reply was judged by, so it stands in for an HTML too large to be read. `null` when
+ * neither fits in `room`.
  */
-function messageText({ body, plainBody }: ConversationMessage, room: number): string {
+function messageText({ body, plainBody }: ConversationMessage, room: number): string | null {
   let cleaned = body === '' || body === plainBody ? null : cleanMailHtml(body, room)
   if (cleaned !== null) return `<div>${cleaned}</div>`
+  if (plainBody.length > room) return null
   return `<p>${escapeHtml(plainBody).replaceAll(/\r\n|\r|\n/g, '<br>')}</p>`
 }
 
-function messageSection(message: ConversationMessage, room: number): string {
+function messageSection(message: ConversationMessage, room: number): string | null {
+  let messageBody = messageText(message, room)
+  if (messageBody === null) return null
   let head = [
     ['Od', message.from],
     ['Komu', message.to],
@@ -52,16 +59,19 @@ function messageSection(message: ConversationMessage, room: number): string {
   let lines = head.map(
     ([label, value]) => `<p style="${META}"><b>${label}:</b> ${escapeHtml(value)}</p>`,
   )
-  return `${lines.join('')}${messageText(message, room)}<hr>`
+  return `${lines.join('')}${messageBody}<hr>`
 }
 
-export function conversationHtml(page: ConversationPage): string {
+/** The page, or `null` for a conversation too long to file: never one with a text cut short. */
+export function conversationHtml(page: ConversationPage): string | null {
   let room = MAX_MESSAGES_LENGTH
-  let sections = page.messages.map((message) => {
+  let sections: string[] = []
+  for (let message of page.messages) {
     let section = messageSection(message, room)
-    room = Math.max(0, room - section.length)
-    return section
-  })
+    if (section === null || section.length > room) return null
+    room -= section.length
+    sections.push(section)
+  }
   let facts = page.facts.map(
     ({ label, value }) =>
       `<p style="${META}">${escapeHtml(label)}: <b>${escapeHtml(value)}</b></p>`,
