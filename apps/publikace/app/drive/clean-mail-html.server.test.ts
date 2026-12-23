@@ -31,6 +31,8 @@ describe('somebody’s mail made safe for a document', () => {
       ['<link rel="stylesheet" href="//external.test/a.css"><base href="//external.test">a', 'a'],
       ['<!-- komentář --><!--[if mso]><p>x</p><![endif]-->a', 'a'],
       ['</div></body></html><p>dál</p>', '<p>dál</p>'],
+      ['<p constructor="x" __proto__="y" tostring="z">ahoj</p>', '<p>ahoj</p>'],
+      ['<constructor>ahoj</constructor>', 'ahoj'],
     ]
     for (let [given, expected] of cases) assert.equal(cleanMailHtml(given), expected, given)
   })

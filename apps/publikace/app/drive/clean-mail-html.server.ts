@@ -27,14 +27,19 @@ const DROPPED = new Set(
 
 const VOID = new Set(['br', 'hr'])
 
-/** The attributes that carry meaning, each with the values it may have. */
-const ATTRIBUTES: Readonly<Record<string, Readonly<Record<string, RegExp>>>> = {
-  a: { href: /^(?:https?:\/\/|mailto:)/i },
-  li: { value: /^\d{1,6}$/ },
-  ol: { start: /^\d{1,6}$/ },
-  td: { colspan: /^\d{1,3}$/, rowspan: /^\d{1,3}$/ },
-  th: { colspan: /^\d{1,3}$/, rowspan: /^\d{1,3}$/ },
-}
+/**
+ * The attributes that carry meaning, by the tag and the name, each with the values it may have. A
+ * map, since the names come from the mail and one of them may be `constructor`.
+ */
+const ATTRIBUTES: ReadonlyMap<string, RegExp> = new Map([
+  ['a href', /^(?:https?:\/\/|mailto:)/i],
+  ['li value', /^\d{1,6}$/],
+  ['ol start', /^\d{1,6}$/],
+  ['td colspan', /^\d{1,3}$/],
+  ['td rowspan', /^\d{1,3}$/],
+  ['th colspan', /^\d{1,3}$/],
+  ['th rowspan', /^\d{1,3}$/],
+])
 
 /** Deeper than any mail a person wrote; what is nested further keeps its text without the tags. */
 const MAX_DEPTH = 100
@@ -68,8 +73,9 @@ export function cleanMailHtml(html: string): string {
       wait(childNodes, depth)
       continue
     }
-    let allowed = ATTRIBUTES[tagName] ?? {}
-    let kept = attrs.filter(({ name, value }) => allowed[name]?.test(value) === true)
+    let kept = attrs.filter(
+      ({ name, value }) => ATTRIBUTES.get(`${tagName} ${name}`)?.test(value) === true,
+    )
     let attributes = kept.map(({ name, value }) => ` ${name}="${escapeHtml(value)}"`).join('')
     written.push(`<${tagName}${attributes}>`)
     if (VOID.has(tagName)) continue

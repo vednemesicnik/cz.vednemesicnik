@@ -180,6 +180,29 @@ describe('a run of the reply check of artworks', () => {
     assert.equal(pdfs().length, 2)
   })
 
+  it('goes on past a conversation it cannot file', async () => {
+    let other = await seedBatch(app, article, issueId)
+    let broken = app.mailbox.reply(batchId, 'Souhlasím')
+    /* A mail this code did not think of. */
+    Object.defineProperty(broken.messages[1], 'body', {
+      enumerable: true,
+      get() {
+        throw new RangeError('Bydlím v Dlouhé 5')
+      },
+    })
+    app.mailbox.ask = async () => ({
+      ok: true,
+      results: new Map([
+        [batchId, broken],
+        [other.id, app.mailbox.reply(other.id, 'Souhlasím')],
+      ]),
+    })
+    assert.deepEqual(await runReplies(app), NOTHING)
+    assert.equal(await stateOf(other.id), 'approved')
+    let error = (await store.findBatch(batchId))?.archiveError
+    assert.equal(error, 'The conversation could not be filed: RangeError.')
+  })
+
   it('takes the PDF of a run that died before writing it down', async () => {
     let before = await app.database.findOne(artworkBatches, { where: { id: batchId } })
     app.mailbox.reply(batchId, 'Souhlasím')

@@ -3,7 +3,12 @@ import { logLine } from '@vednemesicnik/server-kit/log-line.ts'
 
 import type { ArtworkRepliesStore, OpenBatch } from '../data/artwork-replies.server.ts'
 import { CONSENT_SUBJECT_PREFIX } from '../domain/artwork.ts'
-import { type BatchReport, EXPECTED_REPLY, REPLY_TEXT_LIMIT } from '../domain/reply-check.ts'
+import {
+  type BatchReport,
+  EXPECTED_REPLY,
+  REPLY_TEXT_LIMIT,
+  type ReportedArchive,
+} from '../domain/reply-check.ts'
 import type { DriveAccessToken } from '../drive/access-token.server.ts'
 import { type ArchiveFiles, archiveConversation } from '../drive/conversation-archive.server.ts'
 import { conversationHtml } from '../drive/conversation-html.server.ts'
@@ -87,13 +92,7 @@ export function createArtworkReplies({
         unfinished += 1
         continue
       }
-      let archive = await archiveConversation(files, {
-        consentId: batchId,
-        fileName: `${batch.providerName} - obrazová díla`,
-        folderId: batch.licencesFolderId,
-        html: pdfPage(batch, checked, isVerified, now()),
-        replyMessageId: checked.reply.messageId,
-      })
+      let archive = await fileConsent(files, batch, checked, isVerified, now())
       if ('error' in archive) {
         /* Cut off by the run's own time, which says nothing about the consent. */
         if (signal.aborted) {
@@ -127,12 +126,33 @@ function checkItem(batch: OpenBatch): ReplyCheckItem {
   }
 }
 
-type Archived = Extract<BatchReport, { archive: unknown }>['archive']
-
-function reportOf(result: ReplyCheckResult, archive: Archived): BatchReport {
+function reportOf(result: ReplyCheckResult, archive: ReportedArchive | null): BatchReport {
   if (!('reply' in result)) return result
   let { reply, state } = result
   return { archive, reply: { ...reply, text: reply.text.slice(0, REPLY_TEXT_LIMIT) }, state }
+}
+
+/** Files one consent. Never throws, so no mail, whatever is in it, stops the ones after it. */
+async function fileConsent(
+  files: ArchiveFiles,
+  batch: OpenBatch,
+  checked: CheckedReply,
+  isVerified: boolean,
+  madeAt: Temporal.Instant,
+): Promise<ReportedArchive> {
+  try {
+    return await archiveConversation(files, {
+      consentId: batch.id,
+      fileName: `${batch.providerName} - obrazová díla`,
+      folderId: batch.licencesFolderId,
+      html: pdfPage(batch, checked, isVerified, madeAt),
+      replyMessageId: checked.reply.messageId,
+    })
+  } catch (error) {
+    /* Its message may quote the mail, so only what kind of an error it was. */
+    let kind = error instanceof Error ? error.name : 'unknown'
+    return { error: `The conversation could not be filed: ${kind}.` }
+  }
 }
 
 function pdfPage(
