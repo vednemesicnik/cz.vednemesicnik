@@ -5,7 +5,10 @@ import { getCsrfToken } from 'remix/middleware/csrf'
 
 import { ActionMenu, type ActionMenuItem } from '@vednemesicnik/ui/public/action-menu/component.tsx'
 import { EmailAddress } from '@vednemesicnik/ui/public/email-address/component.tsx'
-import { MARKED_BLOCK_ATTRIBUTE } from '@vednemesicnik/ui/public/marked-in-view/component.tsx'
+import {
+  MARKED_BLOCK_ATTRIBUTE,
+  MARKED_BLOCK_ROOM,
+} from '@vednemesicnik/ui/public/marked-in-view/component.tsx'
 import { TableRow } from '@vednemesicnik/ui/public/table-row/component.tsx'
 import { TableRowTitle } from '@vednemesicnik/ui/public/table-row-title/component.tsx'
 import { TabularFigure } from '@vednemesicnik/ui/public/tabular-figure/component.tsx'
@@ -48,6 +51,7 @@ const phoneRowStyle = css({
   gridTemplateColumns: 'minmax(0, 1fr) 44px',
   lineHeight: 1.45,
   padding: '14px 0',
+  ...MARKED_BLOCK_ROOM,
 
   '&:first-child': { borderTop: '1px solid var(--border)' },
   '&[data-changed]': { backgroundColor: 'var(--bg-accent)' },
