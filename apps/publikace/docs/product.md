@@ -267,9 +267,12 @@ again.
   rounds begin on 1 March and on 1 September; whoever has one still open gets no second. The
   page (`22a`–`22f`) is built and waits behind the release gate; the question, its reminders and the
   editors' page are #1733 and #1734.
+  - The page asks whether the person wants to go on with Vedneměsíčník, never whether they are _v redakci_:
+    a proofreader or an illustrator need not see themselves there. To them, whoever is in the newsroom
+    is part of the magazine's _tým_.
   - Opening the link changes nothing, the button does. Each link carries one answer for one person,
     whose name stands above the question, since two people may read one mailbox.
-  - _Jsem pořád v redakci_ and _Odcházím z redakce_ hold until the person is dropped for not
+  - _Chci pokračovat_ and _Odcházím_ hold until the person is dropped for not
     answering. Once the round ended otherwise they hold for 84 days from the question, so whoever
     confirmed may still leave.
   - A dropped person comes back by the link in the notice, for 30 days and only while the drop is the
@@ -282,7 +285,7 @@ again.
     within a year; with none such, contributions count for a year back. The day holds for the whole
     round, whatever is closed, reopened or removed meanwhile;
   - or joined, was added, returned or accepted in Žádosti within the year before the round, or later;
-  - or answered _Jsem pořád v redakci_ in this round or the one before it. Whoever only ever answers,
+  - or answered _Chci pokračovat_ in this round or the one before it. Whoever only ever answers,
     as those who send no articles do, is so asked once a year.
 - **One address is one proposal.** Two people who send from one address are one card with both names.
   Once somebody in the newsroom has the address it proposes nobody, so the second is added by hand

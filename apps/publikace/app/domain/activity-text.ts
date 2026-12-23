@@ -1,4 +1,8 @@
-/** The words of the page that takes the answer to the activity question (`22a`–`22f`). */
+/**
+ * The words of the page that takes the answer to the activity question (`22a`–`22f`). They never say
+ * _v redakci_ of the person asked: a proofreader or an illustrator need not see themselves there. Whoever
+ * is in the newsroom is to them part of the magazine's _tým_.
+ */
 
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
@@ -13,16 +17,17 @@ export function linkOf(name: string): string {
   return `Jméno: ${name}`
 }
 
+const GOING_ON_QUESTION = tied`Chcete s Vedneměsíčníkem pokračovat?`
 export const WAITING_TITLE: Record<ActivityAnswer, string> = {
   leave: 'Potvrďte odchod',
-  return: tied`Jste pořád v redakci?`,
-  stay: tied`Jste pořád v redakci?`,
+  return: GOING_ON_QUESTION,
+  stay: GOING_ON_QUESTION,
 }
 
 export const CONFIRM_LABEL: Record<ActivityAnswer, string> = {
-  leave: tied`Odejít z redakce`,
-  return: tied`Jsem pořád v redakci`,
-  stay: tied`Jsem pořád v redakci`,
+  leave: 'Potvrdit odchod',
+  return: 'Chci pokračovat',
+  stay: 'Chci pokračovat',
 }
 export const CONFIRM_PENDING_LABEL = 'Ukládá se…'
 
@@ -39,13 +44,13 @@ export function waitingLead(
     case 'return': {
       let since =
         leftOn === null
-          ? tied`Proto vás teď vedeme mimo redakci.`
-          : tied`Od ${formatPlainDate(leftOn)} vás proto vedeme mimo redakci.`
-      let back = tied`Na náš dotaz nepřišla odpověď. ${since} Po potvrzení vás vrátíme do redakce.`
+          ? tied`Proto vás teď nepočítáme do týmu Vedneměsíčníku.`
+          : tied`Od ${formatPlainDate(leftOn)} vás proto už nepočítáme do týmu Vedneměsíčníku.`
+      let back = tied`Na náš dotaz nepřišla odpověď. ${since} Po potvrzení vás do týmu vrátíme.`
       return hasRoles ? tied`${back} Jméno se na stránce Redakce na webu zobrazí do hodiny.` : back
     }
     case 'stay':
-      return tied`Potvrďte prosím, že jste pořád v redakci Vedneměsíčníku.`
+      return tied`Odpověď platí až po potvrzení tlačítkem. Pokračovat můžete, i když se teď na přípravě časopisu nepodílíte.`
   }
 }
 
@@ -60,10 +65,10 @@ export function recordKept(hasRoles: boolean): WithMailbox {
 
 /** The way to the other answer of the same question, under the button. */
 export const OTHER_ANSWER = {
-  leave: { label: tied`Jsem pořád v redakci`, text: tied`Zůstáváte v redakci?` },
-  stay: { label: tied`Odcházím z redakce`, text: tied`Odcházíte, nebo si dáváte pauzu?` },
+  leave: { label: 'Chci pokračovat', text: tied`Chcete s námi pokračovat?` },
+  stay: { label: 'Odcházím', text: tied`Odcházíte, nebo si dáváte pauzu?` },
 }
-export const RETURN_NOT_WANTED = tied`Pokud už v redakci nejste, můžete stránku zavřít.`
+export const RETURN_NOT_WANTED = tied`Pokud nechcete pokračovat, můžete stránku zavřít.`
 
 export const DONE_TITLE: Record<ActivityAnswer, string> = {
   leave: tied`Děkujeme za spolupráci`,
@@ -89,11 +94,11 @@ export function doneLead(
   if (answer === 'leave') {
     let outside =
       leftOn === null
-        ? tied`${name} je mimo redakci.`
-        : tied`${name} je od ${formatPlainDate(leftOn)} mimo redakci.`
+        ? tied`${name} už není součástí týmu Vedneměsíčníku.`
+        : tied`${name} od ${formatPlainDate(leftOn)} není součástí týmu Vedneměsíčníku.`
     return hasRoles ? `${outside} ${WEB_FOLLOWS}` : outside
   }
-  let inside = tied`${name} je v redakci Vedneměsíčníku.`
+  let inside = tied`${name} je součástí týmu Vedneměsíčníku.`
   let shown = answer === 'return' && hasRoles ? `${inside} ${WEB_FOLLOWS}` : inside
   return tied`${shown} Nic dalšího dělat nemusíte.`
 }
@@ -107,8 +112,8 @@ export const EXPIRED_TITLE = tied`Odkaz už neplatí`
 
 const EXPIRED_WAY_ON: Record<ActivityAnswer, string> = {
   leave: tied`Pokud chcete oznámit odchod nebo pauzu, napište nám prosím na `,
-  return: tied`Pokud jste pořád v redakci, napište nám prosím na `,
-  stay: tied`Pokud jste pořád v redakci a ještě jste neodpověděli, napište nám prosím na `,
+  return: tied`Pokud se chcete k Vedneměsíčníku vrátit, napište nám prosím na `,
+  stay: tied`Pokud chcete s Vedneměsíčníkem pokračovat a ještě jste neodpověděli, napište nám prosím na `,
 }
 export function expiredText(
   answer: ActivityAnswer,
@@ -120,6 +125,6 @@ export function expiredText(
 
 export const UNUSABLE_TITLE = tied`Tento odkaz nelze použít`
 export const UNUSABLE_TEXT: WithMailbox = {
-  before: tied`Pokud jste už odpověděli a svou odpověď nechcete měnit, nemusíte nic dělat. Jinak zkuste odkaz v posledním e-mailu o vašem působení v redakci. Pokud ani ten nefunguje, napište nám na `,
+  before: tied`Pokud jste už odpověděli a svou odpověď nechcete měnit, nemusíte nic dělat. Jinak zkuste odkaz v posledním e-mailu o vašem pokračování s Vedneměsíčníkem. Pokud ani ten nefunguje, napište nám na `,
   mailbox: 'newsroom',
 }
