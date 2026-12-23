@@ -24,18 +24,26 @@ import { createLinkStore } from './data/links.server.ts'
 import { migrateDatabase, type OpenDatabase, openDatabase } from './data/database.server.ts'
 import { createSqliteSessionStorage } from './data/session-storage.server.ts'
 import { ARTWORKS_FOLDER_NAME, LICENCES_FOLDER_NAME } from './domain/article-folders.ts'
+import type { AppJobKey } from './domain/jobs.ts'
 import type { Link } from './domain/link.ts'
 import { now } from './domain/time.ts'
 import { createDriveTrust, type DriveTrust } from './drive/drive-trust.server.ts'
 import { createFakeDrive, type FakeDrive } from './drive/fake-drive.server.ts'
 import type { IdentityTokenVerifier, VerifiedIdentity } from './auth/identity-token.server.ts'
+import { createAppJobRunner } from './jobs/app-job-runner.server.ts'
 import type { JobStarter } from './jobs/job-starter.server.ts'
+import type { JobRunner } from '@vednemesicnik/server-kit/jobs/job-runner.server.ts'
 import type { MailMessage } from '@vednemesicnik/server-kit/mail/mailer.server.ts'
 import type { RecordQueue } from './drive/record-queue.server.ts'
 import { answerWithErrorPages } from '@vednemesicnik/server-kit/error-pages.server.tsx'
 import { ignoreErrors } from '@vednemesicnik/server-kit/report.ts'
 import { errorWay } from './error-way.ts'
-import { type AppDependencies, createAppRouter, createRecordQueue } from './router.ts'
+import {
+  type AppDependencies,
+  createAppRouter,
+  createArticleSetup,
+  createRecordQueue,
+} from './router.ts'
 
 const FAKE_IDENTITY_PREFIX = 'fake-identity.'
 
@@ -130,6 +138,8 @@ export type TestApp = {
    * given, or with one that may pass on a later try.
    */
   failMail(failure: boolean | string): void
+  /** Runs the app's own jobs; nothing in the suite looks at the clock for it. */
+  jobRunner: JobRunner<AppJobKey>
   /** While `true`, every job's `doPost` refuses _Spustit teď_. */
   failJobStart(failure: boolean): void
   /** Every _Spustit teď_ the app sent a job's `doPost`, in order, taken or not. */
@@ -290,7 +300,8 @@ export async function createTestApp(
     ...overrides,
   }
   let portalAnswers = createPortalAnswers(dependencies)
-  let router = createAppRouter({ ...dependencies, portalAnswers })
+  let jobRunner = createAppJobRunner(createArticleSetup(dependencies), dependencies)
+  let router = createAppRouter({ ...dependencies, jobRunner, portalAnswers })
   let answer = answerWithErrorPages({
     answer: (request) => router.fetch(request),
     appName: 'Publikace',
@@ -356,7 +367,7 @@ export async function createTestApp(
     assets: dependencies.assets,
     browser,
     async close() {
-      await Promise.all([accessRechecks.idle(), portalAnswers.idle()])
+      await Promise.all([accessRechecks.idle(), jobRunner.stop(), portalAnswers.idle()])
       await Promise.allSettled([isShared ? null : dependencies.assets.close(), opened.close()])
     },
     database: opened.database,
@@ -371,6 +382,7 @@ export async function createTestApp(
     failJobStart(failure) {
       isJobStartFailing = failure
     },
+    jobRunner,
     jobStarts,
     onJobStart(handler) {
       jobStartHandler = handler

@@ -333,13 +333,13 @@ describe('Přehled pro korektory among the jobs (14d, 14e, 14i)', () => {
     await runs.finish(JOB, runKey, { at, error: null, outcome, summary })
   }
 
-  it('shows the window as its schedule and says what the last digest did', async () => {
+  it('shows its time as its schedule and says what the last digest did', async () => {
     let { app, browser } = await setup()
     try {
       await digestRun(app, '{"kind":"sent","handedOver":2,"cancelled":1,"waiting":3}', 'ok')
       let list = textOf(await (await browser.get('/settings/jobs')).text())
       assert.ok(list.includes('Přehled pro korektory'))
-      assert.ok(list.includes('denně 7:00–8:00'))
+      assert.ok(list.includes('denně 7:00'))
       let history = textOf(await (await browser.get(`/settings/jobs/${JOB}`)).text())
       assert.ok(
         history.includes(
@@ -523,14 +523,16 @@ describe('Spustit teď (14d, 14e)', () => {
     }
   })
 
-  it('has no button for a job whose doPost the deployment does not know, nor an action', async () => {
+  it('has no button for a job in Apps Script whose doPost it does not know, nor an action', async () => {
     let app = await createTestApp({ jobStarter: createJobStarter({}) })
     try {
       await app.directory.seedInitialAdmin(MARIE, Temporal.Now.instant())
       let browser = app.browser()
       await browser.signInAs(MARIE, 'Marie Horáková')
       let html = await (await browser.get('/settings/jobs')).text()
-      assert.doesNotMatch(html, /Spustit teď/)
+      assert.deepEqual(html.match(/action="[^"]+\/start"/g), [
+        'action="/settings/jobs/proofreading-digest/start"',
+      ])
       assert.doesNotMatch(
         await (await browser.get('/settings/jobs/artwork-replies')).text(),
         /Spustit teď/,
@@ -558,6 +560,62 @@ describe('Spustit teď (14d, 14e)', () => {
       })
       assert.equal((await proofreader.post(START, {}, '/proofreading')).status, 403)
       assert.equal(app.jobStarts.length, 0)
+    } finally {
+      await app.close()
+    }
+  })
+})
+
+describe('Spustit teď of a job the app runs itself (14d, 14e)', () => {
+  const DIGEST = '/settings/jobs/proofreading-digest'
+
+  it('runs it once, asks no script, and names who started it', async () => {
+    let { app, browser, runs } = await setup()
+    try {
+      let response = await browser.post(`${DIGEST}/start`, { from: 'job' }, DIGEST)
+      assert.equal(response.status, 303)
+      assert.equal(response.headers.get('Location'), DIGEST)
+      await app.jobRunner.stop()
+      assert.deepEqual(app.jobStarts, [])
+      assert.equal((await runs.latest('proofreading-digest'))?.startedBy?.email, MARIE)
+      let text = textOf(await (await browser.get(DIGEST)).text()).replaceAll('\u00a0', ' ')
+      assert.match(
+        text,
+        /Spuštěno ručně\. Bez nových nebo zrušených předání k oznámení\. · Marie Horáková/,
+      )
+    } finally {
+      await app.close()
+    }
+  })
+
+  it('starts nothing while a run is open', async () => {
+    let { app, browser, runs } = await setup()
+    try {
+      let at = Temporal.Now.instant()
+      await runs.start({ at, intervalMinutes: 1440, job: 'proofreading-digest', runKey: 'r-1' })
+      await browser.post(`${DIGEST}/start`, {}, '/settings/jobs')
+      await app.jobRunner.stop()
+      assert.equal((await runs.latestRuns('proofreading-digest', 5)).length, 1)
+    } finally {
+      await app.close()
+    }
+  })
+
+  it('refuses a form without the token, a proofreader, and somebody not signed in', async () => {
+    let { app, browser, runs } = await setup()
+    try {
+      let forged = await browser.post(`${DIGEST}/start`, { _csrf: 'forged' }, '/settings/jobs')
+      assert.equal(forged.status, 403)
+      let proofreader = app.browser()
+      await proofreader.signInAs(PROOFREADER, 'Petra Korektorová', undefined, {
+        isEditor: false,
+        isProofreader: true,
+      })
+      let refused = await proofreader.post(`${DIGEST}/start`, {}, '/proofreading')
+      assert.equal(refused.status, 403)
+      await app.browser().post(`${DIGEST}/start`, {}, '/sign-in')
+      await app.jobRunner.stop()
+      assert.equal(await runs.latest('proofreading-digest'), null)
     } finally {
       await app.close()
     }

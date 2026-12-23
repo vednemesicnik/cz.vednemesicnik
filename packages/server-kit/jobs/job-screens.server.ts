@@ -76,7 +76,6 @@ function calloutOf(
   job: Job,
   { latest, scheduled, state }: JobSnapshot & { state: JobState },
   today: Temporal.Instant,
-  canStart: boolean,
 ): JobCallout | null {
   let stopped =
     scheduled === null ? null : stoppedCalloutText(state, scheduled.intervalMinutes, today, job)
@@ -88,7 +87,7 @@ function calloutOf(
   if (latest === null || job.failedCalloutOf === undefined) {
     return { error: latest?.error ?? null, text: failed, title: null, tone: 'error' }
   }
-  let own = job.failedCalloutOf(latest, failed, canStart)
+  let own = job.failedCalloutOf(latest, failed)
   return own === null ? null : { error: latest.error, ...own, tone: 'error' }
 }
 
@@ -120,7 +119,7 @@ export async function readJobDetail(
      what _Neběží_ sends people here to find (`14d`). */
   let shown = recent.length === 0 && latest !== null ? [latest] : recent
   return {
-    callout: calloutOf(job, read, today, startHref !== null),
+    callout: calloutOf(job, read, today),
     history: shown.map((run) => ({
       event: historyEvent(job, run, today),
       time: historyTime(run.startedAt),

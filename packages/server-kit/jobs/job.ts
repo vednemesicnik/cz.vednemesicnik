@@ -44,12 +44,9 @@ export type Job = {
   isAlarm?(run: JobRunRecord): boolean
   /**
    * The Callout over the history after a failed run, when the job says more (`14e`); `generic` is
-   * the one every job gets, for a job that only adds to it, and `canStart` whether the page offers
-   * _Spustit teď_. `null` shows none.
+   * the one every job gets, for a job that only adds to it. `null` shows none.
    */
-  failedCalloutOf?(run: JobRunRecord, generic: string, canStart: boolean): FailedCallout | null
-  /** The Callout's text while the job is _Neběží_, for a job with a window (`14e`). */
-  stoppedText?: string
+  failedCalloutOf?(run: JobRunRecord, generic: string): FailedCallout | null
 }
 
 /** What a job's own Callout says after a failed run, and whom it was about (`14e`). */

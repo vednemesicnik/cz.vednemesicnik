@@ -8,7 +8,7 @@
  * article handed over on Monday that nobody took is in every digest until somebody does.
  */
 
-import type { DailyWindow } from '@vednemesicnik/server-kit/jobs/job-schedule.ts'
+import type { ExactTimes } from '@vednemesicnik/server-kit/jobs/job-schedule.ts'
 import type { JobRunRecord } from '@vednemesicnik/server-kit/jobs/job-run.ts'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 import { compareIds } from './row-id.ts'
@@ -18,8 +18,15 @@ export const PROOFREADING_DIGEST_JOB_NAME = 'Přehled pro korektory'
 /* A word joiner after the hyphen, so _e-mailem_ never breaks at it (`14d`). */
 export const PROOFREADING_DIGEST_SUMMARY = tied`nová a zrušená předání i čekající články e-\u2060mailem`
 
-/** `atHour(7).everyDays(1)` in Prague: Google picks the minute within the hour (`14d`). */
-export const DIGEST_WINDOW: DailyWindow = { fromHour: 7, toHour: 8 }
+/**
+ * Every morning at 7:00 in Prague. A missed one is made up for until noon: an e-mail late in the
+ * day would only come hours before the next one.
+ */
+export const DIGEST_TIMES: ExactTimes = {
+  hour: 7,
+  madeUpWithin: Temporal.Duration.from({ hours: 5 }),
+  minute: 0,
+}
 
 /**
  * An article the digest may speak of, as the database gives it: handed over in an issue that is
@@ -111,11 +118,6 @@ export function readDigestRun(text: string | null): DigestRun | null {
   }
 }
 
-/** The outcome the run is recorded with: _S chybou_ for what did not go and should have. */
-export function digestOutcome(run: DigestRun): 'failed' | 'ok' {
-  return run.kind === 'sent' || run.kind === 'nothing' ? 'ok' : 'failed'
-}
-
 /**
  * A run in the history (`14e`). The counts have fixed labels, each only when it is not zero, so
  * no word has to change its form with the number.
@@ -163,15 +165,6 @@ export function isDigestAlarm(record: JobRunRecord): boolean {
 export const UNCONFIRMED_CALLOUT_TITLE = tied`Odeslání přehledu se nepodařilo potvrdit.`
 /** Its text, with both ways to another attempt (`14e`, `tlb36tk0`). */
 export const UNCONFIRMED_CALLOUT_TEXT = tied`Pro další pokus zvolte Spustit teď nebo počkejte na další plánovaný běh. Přehled se sestaví podle aktuálního stavu. Pokud první e-mail odešel, některá předání se mohou objevit podruhé.`
-
-/**
- * Its text where the deployment cannot start the digest, which has no _Spustit teď_: the sentence
- * names only the way that exists.
- */
-export const UNCONFIRMED_WAIT_CALLOUT_TEXT = tied`Pro další pokus počkejte na další plánovaný běh. Přehled se sestaví podle aktuálního stavu. Pokud první e-mail odešel, některá předání se mohou objevit podruhé.`
-
-/** The Callout's text while the job is _Neběží_, its window instead of an interval (`14e`). */
-export const STOPPED_DIGEST_TEXT = tied`Úloha má běžet denně mezi 7:00 a 8:00. Z posledního plánovaného běhu chybí hlášení.`
 
 /** The banner's sentence (`14i`), true of an unconfirmed digest and of a silent job alike. */
 export const DIGEST_BANNER = tied`Přehled pro korektory teď nemá potvrzené odeslání.`

@@ -69,7 +69,7 @@ export function articleCardUrl(origin: string, articleId: string): string {
  * same address and after the same confirmed digest, give the same key, so a run retried after a
  * timeout that did send mails nobody twice. A digest whose content changed is a new one, and so is
  * one after another confirmed send: an article cancelled and then restored with its old time
- * reads as before, and the Mailer, which remembers a key for six hours, would send it nowhere.
+ * reads as before, and the Mailer, which remembers a key for three days, would send it nowhere.
  */
 export function digestIdempotencyKey(
   digest: Digest,
