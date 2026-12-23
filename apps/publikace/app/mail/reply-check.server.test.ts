@@ -200,7 +200,33 @@ describe('the reply checker’s client', () => {
         ['c', 'reply_matches'],
       ],
     )
-    assert.deepEqual(asked, [['a', 'huge', 'b', 'c'], ['a', 'huge'], ['a'], ['huge'], ['b', 'c']])
+    assert.deepEqual(asked, [['a', 'huge', 'b', 'c'], ['a', 'huge'], ['b', 'c'], ['a'], ['huge']])
+  })
+
+  it('holds no more of several answers than of one, and asks a bounded number of times', async () => {
+    let asked = 0
+    let check = createReplyCheck(ENDPOINT, {
+      fetch: async (_url, init) => {
+        asked += 1
+        let { payload } = JSON.parse(String(init?.body)) as { payload: string }
+        let keys = (JSON.parse(payload) as { items: ReplyCheckItem[] }).items.map(({ key }) => key)
+        if (keys.length > 1) return new Response(new Uint8Array(33 * 1024 * 1024))
+        let replyText = 'x'.repeat(12 * 1024 * 1024)
+        return Response.json({ ok: true, results: keys.map((key) => given(key, { replyText })) })
+      },
+    })
+    let few = await check.ask(['a', 'b', 'c', 'd'].map(item), new AbortController().signal)
+    assert.ok(few.ok)
+    assert.deepEqual(
+      [...few.results.values()].map(({ state }) => state),
+      ['reply_matches', 'reply_matches', 'failed', 'failed'],
+    )
+
+    asked = 0
+    let many = Array.from({ length: 100 }, (_, index) => item(`k${index}`))
+    let answer = await check.ask(many, new AbortController().signal)
+    assert.deepEqual(answer, { error: 'the answer is too long', ok: false })
+    assert.equal(asked, 16)
   })
 
   it('ends with the run, however long the checker takes', async () => {

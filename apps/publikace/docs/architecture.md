@@ -674,7 +674,8 @@ about all of them in one call. It starts at ten and forty minutes past, so that 
 nor the print handoff, which copies the artworks its consents let through. A missed time is made up for
 however late.
 
-- **A failed question is never „no reply“.** When the call fails, the run changes nothing, fails and asks again the next time. When the answer leaves an item out, gives it twice or gives it without all of its parts, that batch alone stays as it was; the log names it and the run ends well, unless no batch could be read at all. An answer over 32 MB is asked for again in halves, so that one huge conversation stops only its own batch.
+- **A failed question is never „no reply“.** When the call fails, the run changes nothing, fails and asks again the next time. When the answer leaves an item out, gives it twice or gives it without all of its parts, that batch alone stays as it was; the log names it and the run ends well, unless no batch could be read at all. An answer over 32 MB is asked for again in
+  halves, so that one huge conversation stops only its own batch: 16 calls, 4 minutes and 32 MB kept at most for all of them together.
 - **Every reply is written down first, in one transaction**, and only then is anything archived, so a reply
   for _Ke kontrole_ never waits for Drive. What to archive is read from the batches as they stand after that
   write: an exact „Souhlasím“ of a batch that is not discarded, or a reply a person recorded as a consent.

@@ -55,14 +55,21 @@ export type ReplyCheck = {
 }
 
 /**
- * The checker searches the mailbox once for each item and reads every thread with a reply, up to a
- * hundred of them, where the Mailer sends one message.
+ * For one question with every part it had to be asked again in, so that archiving keeps its share
+ * of the run. The checker searches the mailbox once for each item and reads every thread with a
+ * reply, up to a hundred of them, where the Mailer sends one message.
  */
 const ANSWER_TIMEOUT_MS = 4 * 60_000
 
-/** Whole conversations without their attachments; it bounds the memory an answer can take. */
+/**
+ * Whole conversations without their attachments. It bounds the memory the conversations of a run
+ * can take, together when they come in several answers.
+ */
 const MAX_ANSWER_BYTES = 32 * 1024 * 1024
 const TOO_LONG = 'the answer is too long'
+
+/** Enough to single out one conversation among a hundred. */
+const MAX_CALLS = 16
 
 /** The checker's own error codes; anything else it says stays out of the log. */
 const ERROR_CODE = /^[a-z_]{1,40}$/
@@ -122,34 +129,49 @@ export function createReplyCheck(
 
   /*
    * An answer too long is asked for again in halves, so that one conversation nobody could hold
-   * keeps only its own item from being read, not everybody's.
+   * keeps only its own item from being read, not everybody's. What the calls, the time or the
+   * memory do not reach is `failed`, and asked about again in the next run.
    */
   async function ask(
     items: readonly ReplyCheckItem[],
-    signal: AbortSignal,
+    run: AbortSignal,
   ): Promise<ReplyCheckAnswer> {
-    let whole = await askOnce(items, signal)
-    if (whole.ok || whole.error !== TOO_LONG || items.length < 2) return whole
-    let middle = Math.ceil(items.length / 2)
-    let results = new Map<string, ReplyCheckResult>()
+    let signal = AbortSignal.any([run, AbortSignal.timeout(ANSWER_TIMEOUT_MS)])
+    let results = new Map<string, ReplyCheckResult>(
+      items.map(({ key }) => [key, { state: 'failed' }]),
+    )
+    let room = MAX_ANSWER_BYTES
+    let error: string | null = null
     let isAnyRead = false
-    for (let half of [items.slice(0, middle), items.slice(middle)]) {
-      let answer = await ask(half, signal)
-      if (answer.ok) isAnyRead = true
-      for (let { key } of half) {
-        results.set(key, (answer.ok ? answer.results.get(key) : undefined) ?? { state: 'failed' })
+    let waiting = [items]
+    for (let calls = 0; calls < MAX_CALLS && room > 0; calls += 1) {
+      let part = waiting.shift()
+      if (part === undefined) break
+      let answer = await askOnce(part, signal, room)
+      if (answer.ok) {
+        isAnyRead = true
+        room -= answer.bytes
+        for (let [key, result] of answer.results) results.set(key, result)
+        continue
       }
+      error ??= answer.error
+      if (answer.error !== TOO_LONG || part.length < 2) continue
+      let middle = Math.ceil(part.length / 2)
+      waiting.push(part.slice(0, middle), part.slice(middle))
     }
-    return isAnyRead ? { ok: true, results } : whole
+    return isAnyRead || error === null ? { ok: true, results } : { error, ok: false }
   }
 
   async function askOnce(
     items: readonly ReplyCheckItem[],
     signal: AbortSignal,
-  ): Promise<ReplyCheckAnswer> {
+    room: number,
+  ): Promise<
+    | { bytes: number; ok: true; results: Map<string, ReplyCheckResult> }
+    | { error: string; ok: false }
+  > {
     let payload = JSON.stringify({ items, op: 'check' })
     let timestamp = Math.floor(now().epochMilliseconds / 1000)
-    let bounded = AbortSignal.any([signal, AbortSignal.timeout(ANSWER_TIMEOUT_MS)])
     let body: string | null
     try {
       let response = await fetch(endpoint.url, {
@@ -158,15 +180,15 @@ export function createReplyCheck(
         method: 'POST',
         /* A web app's /exec answers with a redirect to script.googleusercontent.com. */
         redirect: 'follow',
-        signal: bounded,
+        signal,
       })
       if (!response.ok) {
         await response.body?.cancel()
         return { error: `HTTP ${response.status}`, ok: false }
       }
-      body = await readCappedText(response, MAX_ANSWER_BYTES)
+      body = await readCappedText(response, room)
     } catch {
-      return { error: bounded.aborted ? 'no answer in time' : 'unreachable', ok: false }
+      return { error: signal.aborted ? 'no answer in time' : 'unreachable', ok: false }
     }
     if (body === null) return { error: TOO_LONG, ok: false }
 
@@ -180,7 +202,8 @@ export function createReplyCheck(
         }
       }
       if (!Array.isArray(answer['results'])) throw new TypeError('expected results')
-      return { ok: true, results: resultsOf(items, list(answer['results'])) }
+      let results = resultsOf(items, list(answer['results']))
+      return { bytes: Buffer.byteLength(body), ok: true, results }
     } catch {
       /* Without the error's own message: a parser quotes the text it stopped at. */
       return { error: 'the answer was cut short or not in the expected shape', ok: false }
