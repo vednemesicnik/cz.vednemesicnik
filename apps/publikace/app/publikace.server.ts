@@ -2,6 +2,7 @@ import { type Assets, createAssets } from './assets.ts'
 import { createAccessRechecks } from './auth/access-rechecks.server.ts'
 import { createPortalAnswers } from './auth/membership.server.ts'
 import {
+  activityLinkSecret,
   appOrigin,
   articleTemplateDocumentId,
   authorizedDomain,
@@ -83,6 +84,7 @@ function checkConfiguration(environment: Environment): void {
   portalCallers(environment)
   webCallers(environment)
   zadostiCallers(environment)
+  activityLinkSecret(environment)
 }
 
 /**

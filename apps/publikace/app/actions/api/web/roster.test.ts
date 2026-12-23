@@ -2,11 +2,18 @@ import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { signEnvelope } from '@vednemesicnik/server-kit/signed-envelope.server.ts'
 import { describe, it } from 'remix/test'
 
-import { appOrigin, type Environment } from '../../../auth/environment.server.ts'
+import { signActivityLink } from '../../../auth/activity-link.server.ts'
+import {
+  activityLinkSecret,
+  appOrigin,
+  type Environment,
+} from '../../../auth/environment.server.ts'
 import { createRosterStore } from '../../../data/roster.server.ts'
 import { createSuggestionStore } from '../../../data/suggestions.server.ts'
 import { today } from '../../../domain/roster-list.ts'
 import { now } from '../../../domain/time.ts'
+import { routes } from '../../../routes.ts'
+import { seedRound } from '../../../seed-activity.server.ts'
 import { seedRoster } from '../../../seed-roster.server.ts'
 import {
   createTestApp,
@@ -94,6 +101,24 @@ describe('the answer to the web (POST /api/v1/web/roster)', () => {
       }
       assert.equal(text.includes('@'), false)
       assert.equal(/\d{4}-\d{2}-\d{2}/.test(text), false)
+    })
+  })
+
+  it('has whoever left by the yearly question’s link as outside the newsroom', async () => {
+    await withRoster(async (app) => {
+      let roundId = await seedRound(app, { askedAt: now(), personName: 'Marie Horáková' })
+      let secret = activityLinkSecret(ENVIRONMENT) ?? ''
+      let token = signActivityLink(secret, { answer: 'leave', roundId })
+      let path = routes.links.activity.answer.href({ key: token })
+      let left = await app.fetch(
+        new Request(new URL(path, appOrigin(ENVIRONMENT)), { method: 'POST' }),
+      )
+      assert.equal(left.status, 303)
+
+      let answer = (await (await ask(app)).json()) as RosterAnswer
+      let marie = answer.people.find(({ name }) => name === 'Marie Horáková')
+      assert.equal(marie?.isInNewsroom, false)
+      assert.deepEqual(answer.removedIds, [])
     })
   })
 

@@ -48,6 +48,15 @@ function pathOf(address: string): string {
 }
 
 describe('the fake app (pnpm app:fake)', () => {
+  it('asks the yearly question, again too, and leads to its links in every state', () =>
+    withFakeApp(async (fake) => {
+      for (let _press of [1, 2]) assert.equal((await control(fake, '/activity')).status, 303)
+      let html = await (await get(fake, '/_fake')).text()
+      let paths = [...html.matchAll(/href="(\/l\/[^"]+\/activity)"/g)].map(([, path]) => path!)
+      let statuses = await Promise.all(paths.map(async (path) => (await get(fake, path)).status))
+      assert.deepEqual(statuses, [200, 200, 200, 200, 200, 404, 410, 200, 410, 410])
+    }))
+
   it('seeds an issue and an article whose pages open, and leads to them from /_fake', () =>
     withFakeApp(async (fake) => {
       let addresses = await fake.addresses()
