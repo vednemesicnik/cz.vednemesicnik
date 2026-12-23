@@ -3,8 +3,7 @@ import { inPrague, TIME_ZONE } from '../prague-time.ts'
 /**
  * When an app starts a job itself: every day at `hour`, every hour when there is none, or at every
  * multiple of `every` hours or minutes from midnight (0:00, 3:00 … 21:00). The times are Prague's wall
- * clock. `every` divides the day when it counts hours, two at least, and the hour when it counts
- * minutes; any other number throws at the first look at the clock.
+ * clock.
  *
  * `madeUpWithin` is how long after its time a missed or interrupted run is still worth making up
  * for; past it the job waits for its next time. Without it a run is made up for however late.
@@ -14,7 +13,13 @@ export type ExactTimes = { madeUpWithin?: Temporal.Duration } & (
   | RepeatedTimes
 )
 
-export type RepeatedTimes = { every: number; unit: 'hour' | 'minute' }
+/**
+ * The hours divide the day and miss 2:00, which comes twice on the night the clocks go back and not at all
+ * on the night they go forward. The minutes divide the hour.
+ */
+export type RepeatedTimes =
+  | { every: 3 | 4 | 6 | 8 | 12; unit: 'hour' }
+  | { every: 5 | 10 | 15 | 20 | 30; unit: 'minute' }
 
 export function isRepeated(times: ExactTimes): times is ExactTimes & RepeatedTimes {
   return 'every' in times

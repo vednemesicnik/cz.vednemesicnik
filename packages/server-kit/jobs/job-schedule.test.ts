@@ -1,7 +1,7 @@
 import * as assert from '../assert.ts'
 import { describe, it } from 'remix/test'
 
-import { intervalMinutesOf, latestTime, nextTime } from './job-schedule.ts'
+import { type ExactTimes, intervalMinutesOf, latestTime, nextTime } from './job-schedule.ts'
 
 const AT_THREE = { hour: 3, minute: 0 }
 const EVERY_HOUR = { minute: 0 }
@@ -42,9 +42,9 @@ describe('the exact times of a job', () => {
   })
 })
 
-const EVERY_THREE_HOURS = { every: 3, unit: 'hour' as const }
-const EVERY_SIX_HOURS = { every: 6, unit: 'hour' as const }
-const EVERY_HALF_HOUR = { every: 30, unit: 'minute' as const }
+const EVERY_THREE_HOURS: ExactTimes = { every: 3, unit: 'hour' }
+const EVERY_SIX_HOURS: ExactTimes = { every: 6, unit: 'hour' }
+const EVERY_HALF_HOUR: ExactTimes = { every: 30, unit: 'minute' }
 
 describe('the times of a job every few hours or minutes', () => {
   it('counts them from midnight in Prague', () => {
