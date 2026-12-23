@@ -1,13 +1,13 @@
 import type { Database } from 'remix/data-table'
 import { lt, sql } from 'remix/data-table'
 import { oneAtATime } from '@vednemesicnik/server-kit/database.server.ts'
+import { type MoveTarget, moveTo } from '@vednemesicnik/server-kit/order.server.ts'
 import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 import { readTableRows } from '@vednemesicnik/server-kit/row-reader.server.ts'
 
 import { stamp } from '../domain/time.ts'
 import { type ChangeResult, DONE, REFUSED } from './change-result.ts'
 import { type Keeper, mayKeep } from './keeper.server.ts'
-import { type Direction, moveOneStep } from './order.ts'
 import { links, type LinksRow } from './schema.generated.ts'
 
 /**
@@ -47,16 +47,11 @@ export type LinkStore = {
   /** The links that are not removed, each section's in its order. */
   list(): Promise<Link[]>
   /**
-   * Moves a link one place up or down within its section.
+   * Moves a link within its section.
    *
    * @param seen The ids of the section's links in the order the person saw.
    */
-  move(
-    keeper: Keeper,
-    id: string,
-    seen: readonly string[],
-    direction: Direction,
-  ): Promise<ChangeResult>
+  move(keeper: Keeper, id: string, seen: readonly string[], to: MoveTarget): Promise<ChangeResult>
   remove(keeper: Keeper, id: string, version: number, when: Temporal.Instant): Promise<ChangeResult>
   /** Clears a removal the night has not swept yet. */
   restore(keeper: Keeper, id: string, when: Temporal.Instant): Promise<ChangeResult>
@@ -157,7 +152,7 @@ export function createLinkStore(database: Database): LinkStore {
       return liveLinks(database)
     },
 
-    move(keeper, id, seen, direction) {
+    move(keeper, id, seen, to) {
       return oneAtATime(database, () =>
         database.transaction(async (transaction) => {
           let link = await findIn(transaction, id)
@@ -165,7 +160,7 @@ export function createLinkStore(database: Database): LinkStore {
           let refusal = await mayKeep(transaction, keeper, link.sectionId)
           if (refusal !== null) return REFUSED(refusal)
 
-          let order = moveOneStep(await liveIdsOf(transaction, link.sectionId), seen, id, direction)
+          let order = moveTo(await liveIdsOf(transaction, link.sectionId), seen, id, to)
           if (link.isRemoved || order === null) return REFUSED('changed')
 
           for (let [index, linkId] of order.entries()) {

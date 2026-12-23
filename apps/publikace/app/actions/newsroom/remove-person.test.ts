@@ -39,7 +39,7 @@ describe('/newsroom/:id/remove', () => {
       let answer = await browser.post(path, {}, path)
       assert.equal(answer.status, 303)
       assert.equal(await store.find(id), null)
-      assert.equal(await store.hasRemovals(), true)
+      assert.deepEqual((await store.readWhole()).removedIds, [id])
       assert.match(await textOf(browser.get('/newsroom')), /Záznam už v soupisce není\./)
     }))
 

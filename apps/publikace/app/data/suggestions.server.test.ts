@@ -1,6 +1,7 @@
 import type { Database } from 'remix/data-table'
 
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
+import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 import { describe, it } from 'remix/test'
 
 import type { Suggestion } from '../domain/suggestions.ts'
@@ -44,7 +45,7 @@ async function withSuggestions(run: (setting: Setting) => Promise<void>): Promis
   }
 }
 
-function writer(rest: Partial<{ emails: string[]; name: string }> = {}) {
+function writer(rest: Partial<{ emails: string[]; name: string; roleIds: string[] }> = {}) {
   return { emails: [ANNAS_EMAIL], joinedOn: null, name: ANNA.name, roleIds: [], ...rest }
 }
 
@@ -98,7 +99,7 @@ describe('the proposals for the roster', () => {
       assert.equal(await store.count(now()), left)
     }))
 
-  it('go after twelve months, and are none before the import brought the roles', () =>
+  it('go after twelve months, and are none while there is no role', () =>
     withSuggestions(async ({ app, database, issueId, store }) => {
       await seedArticle(app, issueId, 'Město', { at: now(), authors: [ANNA] })
       let later = now().toZonedDateTimeISO('UTC').add({ months: 12, days: 1 }).toInstant()
@@ -134,6 +135,21 @@ describe('confirming a proposal', () => {
       assert.equal(people[0]?.isInNewsroom, true)
       assert.deepEqual(people[0]?.emails, [ANNAS_EMAIL, 'jina@external.test'])
       assert.equal(await store.count(now()), 0)
+    }))
+
+  it('adds nobody under a role removed meanwhile, and keeps the proposal', () =>
+    withSuggestions(async ({ app, database, issueId, store }) => {
+      await seedArticle(app, issueId, 'Město', { at: now(), authors: [ANNA] })
+      let outcome = await store.confirm({
+        at: now(),
+        by: MARIE,
+        email: ANNAS_EMAIL,
+        isReturnSeen: false,
+        person: writer({ roleIds: [newRowId()] }),
+      })
+      assert.equal(outcome.kind, 'role-gone')
+      assert.equal((await createRosterStore(database).listPeople()).length, 11)
+      assert.equal(await store.count(now()), 1)
     }))
 })
 

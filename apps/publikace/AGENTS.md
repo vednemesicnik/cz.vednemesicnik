@@ -59,7 +59,7 @@ the articles of the open issues with their authors and how far each was told of,
 e-mails the Mailer confirmed, which _Připomínky ke článkům_ in `/settings/jobs` shows (cz.vednemesicnik.publikace#170), and
 the job itself, which reads each Doc's new comments, replies and suggestions and mails each author
 one digest (cz.vednemesicnik.publikace#186); and the newsroom's roster at `/newsroom`, which the
-editors-in-chief keep and an administrator fills from the sheet's two lists (#1652), and which
+editors-in-chief keep (#1652), with its roles, which an administrator keeps (#1706), and which
 proposes whoever sent an article or artworks and is not on it (#1590), or is outside the newsroom
 and sent something after they left (#1680), and which takes the enrolments accepted in Žádosti
 through `/api/v1/zadosti/enrolment/…` (#1686).

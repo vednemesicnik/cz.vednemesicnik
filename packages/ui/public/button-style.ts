@@ -223,6 +223,11 @@ export const buttonStyle = css({
     paddingInline: 0,
     width: '30px',
   },
+  /* On a row that has just moved, off its tint. */
+  '[data-changed] > [data-order-row-moves] &': {
+    backgroundColor: 'var(--bg-primary)',
+    borderColor: 'var(--border-on-tint)',
+  },
   /* A `LinkRow`'s buttons on a touch screen: a 44 px tap area that moves nothing (Portál's
      `15d`). */
   '@media (pointer: coarse)': {
@@ -234,6 +239,11 @@ export const buttonStyle = css({
         insetInline: 0,
         position: 'absolute',
       },
+    },
+    /* The 14 px between the two buttons of an `OrderRowMoves` hold the 7 px each takes over its edge. */
+    '[data-order-row-moves] &': {
+      position: 'relative',
+      '&::after': { content: '""', inset: '-9px', position: 'absolute' },
     },
   },
   /* _Kopírovat_ of a `CopyButton` (`.vdm-copybutton__button`): it keeps the site's type wherever

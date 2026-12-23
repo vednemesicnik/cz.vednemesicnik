@@ -1,16 +1,16 @@
 import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import type { Database } from 'remix/data-table'
-import { sql } from 'remix/data-table'
+import { type Database, sql } from 'remix/data-table'
 
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
+import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 import { describe, it } from 'remix/test'
 
 import type { CheckedPerson } from '../domain/public/roster-form.ts'
-import type { SheetRow } from '../domain/public/roster-sheets.ts'
 import { createTestApp } from '../test-app.server.ts'
 import { migrateDatabase, openDatabase } from './database.server.ts'
+import { createRosterRoleStore } from './roster-roles.server.ts'
 import { createRosterStore, type RosterStore } from './roster.server.ts'
 import { rosterEmails, rosterPersonRoles, rosterRemovals } from './schema.generated.ts'
 
@@ -22,15 +22,6 @@ function at(minute: number): Temporal.Instant {
   return Temporal.Instant.from('2026-12-21T09:00:00Z').add({ minutes: minute })
 }
 
-const ROLE_ROWS: SheetRow[] = [
-  { cells: { 'Označení na webu': 'Redakce', Pořadí: '1', Role: 'Redaktorka/redaktor' }, row: 2 },
-  { cells: { 'Označení na webu': 'Korektura', Pořadí: '2', Role: 'Korektorka/korektor' }, row: 3 },
-]
-
-function contact(row: number, name: string, email: string, role = 'Redaktorka/redaktor'): SheetRow {
-  return { cells: { 'E-mail': email, Jméno: name, Role: role, Stav: 'V redakci' }, row }
-}
-
 /** The store over a fresh database with the two roles, whose IDs are handed in their order. */
 async function withStore(
   run: (store: RosterStore, roleIds: string[], database: Database) => Promise<void>,
@@ -38,7 +29,9 @@ async function withStore(
   let app = await createTestApp()
   try {
     let store = createRosterStore(app.database)
-    await store.importSheets({ at: at(0), by: MARIE, contacts: [], roles: ROLE_ROWS })
+    let roleStore = createRosterRoleStore(app.database)
+    await roleStore.add({ name: 'Redaktorka/redaktor', webLabel: 'Redakce' })
+    await roleStore.add({ name: 'Korektorka/korektor', webLabel: 'Korektura' })
     let roles = await store.listRoles()
     await run(
       store,
@@ -131,6 +124,37 @@ describe('the roster store', () => {
       assert.deepEqual(edited, { kind: 'changed-meanwhile' })
       assert.equal((await store.find(id))?.name, 'Alžběta Černá')
     }))
+
+  it('leaves the person as they were when an edit fails midway', () =>
+    withStore(async (store, roleIds, database) => {
+      let id = await added(store, person({ roleIds }))
+      let before = await store.find(id)
+      await database.exec(sql`
+        CREATE TRIGGER refuse_eva BEFORE INSERT ON roster_emails
+        WHEN NEW.email = 'eva@external.test'
+        BEGIN SELECT RAISE(ABORT, 'refused'); END
+      `)
+      let changed = person({ emails: ['eva@external.test'], name: 'Eva Černá' })
+      await assert.rejects(() =>
+        store.edit({ at: at(2), by: JAKUB, id, person: changed, shownAt: at(1) }),
+      )
+      assert.deepEqual(await store.find(id), before)
+    }))
+
+  it('writes nobody under a role removed meanwhile', () =>
+    withStore(async (store) => {
+      let id = await added(store, person())
+      let changed = person({ name: 'Alžběta Bílá', roleIds: [newRowId()] })
+      assert.deepEqual(await store.add({ at: at(2), by: MARIE, person: changed }), {
+        kind: 'role-gone',
+      })
+      let edited = await store.edit({ at: at(2), by: MARIE, id, person: changed, shownAt: at(1) })
+      assert.deepEqual(edited, { kind: 'role-gone' })
+      assert.deepEqual(
+        (await store.listPeople()).map(({ name }) => name),
+        ['Alžběta Černá'],
+      )
+    }))
 })
 
 describe('the state on the roster', () => {
@@ -190,8 +214,6 @@ describe('an erased person', () => {
   it('leaves nothing but the ID', () =>
     withStore(async (store, roleIds, database) => {
       let id = await added(store, person({ roleIds }))
-      assert.equal(await store.hasRemovals(), false)
-
       assert.equal(await store.remove(id, at(2)), true)
       assert.equal(await store.remove(id, at(3)), false)
       assert.equal(await store.find(id), null)
@@ -200,7 +222,6 @@ describe('an erased person', () => {
       assert.deepEqual(await database.findMany(rosterRemovals), [
         { id, removed_at: '2026-12-21T09:02:00.000Z' },
       ])
-      assert.equal(await store.hasRemovals(), true)
 
       let state = { at: at(4), by: MARIE, id, isInNewsroom: false, today: TODAY }
       assert.deepEqual(await store.setState(state), { kind: 'gone' })
@@ -251,77 +272,4 @@ describe('an erased person', () => {
       await rm(directory, { recursive: true })
     }
   })
-})
-
-describe('an import of the sheet', () => {
-  it('adds whom the roster has not and changes nobody it has', () =>
-    withStore(async (store) => {
-      let id = await added(store, person())
-      let sheet = {
-        by: JAKUB,
-        contacts: [
-          contact(2, 'Alžběta Černá', 'alzbeta@external.test', 'Korektorka/korektor'),
-          contact(3, 'Eva Adamová', 'eva@external.test'),
-        ],
-        roles: ROLE_ROWS,
-      }
-      let first = await store.importSheets({ ...sheet, at: at(2) })
-      assert.deepEqual(first, { added: 1, known: 1, reservations: [] })
-      assert.deepEqual((await store.find(id))?.roles, [])
-
-      let second = await store.importSheets({ ...sheet, at: at(3) })
-      assert.deepEqual(second, { added: 0, known: 2, reservations: [] })
-      assert.equal((await store.listPeople()).length, 2)
-    }))
-
-  it('writes nothing when it fails midway', () =>
-    withStore(async (store, _roleIds, database) => {
-      /* The second person's address stops the write once the role and the first one are in. */
-      await database.exec(sql`
-        CREATE TRIGGER refuse_eva BEFORE INSERT ON roster_emails
-        WHEN NEW.email = 'eva@external.test'
-        BEGIN SELECT RAISE(ABORT, 'refused'); END
-      `)
-      let sheet = {
-        at: at(2),
-        by: JAKUB,
-        contacts: [
-          contact(2, 'Jan Říha', 'r@external.test'),
-          contact(3, 'Eva Adamová', 'eva@external.test'),
-        ],
-        roles: [...ROLE_ROWS, { cells: { Role: 'Ilustrátorka/ilustrátor' }, row: 4 }],
-      }
-      await assert.rejects(() => store.importSheets(sheet))
-      assert.equal((await store.listPeople()).length, 0)
-      assert.equal((await store.listRoles()).length, 2)
-    }))
-
-  it('brings the roles up to date and keeps the one the sheet dropped, after the others', () =>
-    withStore(async (store, [editor]) => {
-      await store.importSheets({
-        at: at(2),
-        by: MARIE,
-        contacts: [],
-        roles: [
-          {
-            cells: {
-              'Označení na webu': 'Ilustrace',
-              Pořadí: '1',
-              Role: 'Ilustrátorka/ilustrátor',
-            },
-            row: 2,
-          },
-          {
-            cells: { 'Označení na webu': 'Texty', Pořadí: '2', Role: 'Redaktorka/redaktor' },
-            row: 3,
-          },
-        ],
-      })
-      let roles = await store.listRoles()
-      assert.deepEqual(
-        roles.map(({ webLabel }) => webLabel),
-        ['Ilustrace', 'Texty', 'Korektura'],
-      )
-      assert.equal(roles[1]?.id, editor)
-    }))
 })

@@ -5,7 +5,7 @@ import type { Person } from '../../middleware/auth.server.ts'
 import { Toasts } from '../../middleware/toasts.server.ts'
 import type { ToastMessage } from '../../ui/toast/component.tsx'
 import { driveView, type PageContext } from '../issues/render.tsx'
-import { listViewOf } from './list-address.ts'
+import { type ListView, listViewOf } from './list-address.ts'
 import { type NewsroomDialog, NewsroomPage } from './newsroom-page.tsx'
 import { rosterOf, sessionOf } from './page-context.ts'
 import { takePersonChanged } from './person-mark.ts'
@@ -18,7 +18,7 @@ export async function renderList(
   dialog?: NewsroomDialog,
   init?: ResponseInit,
 ): Promise<Response> {
-  let view = listViewOf(context)
+  let asked = listViewOf(context)
   let settled = takeSettled(sessionOf(context))
   let [people, roles, suggestions, driveAccount] = await Promise.all([
     rosterOf(context).listPeople(),
@@ -26,6 +26,9 @@ export async function renderList(
     suggestionsOf(context).list(now(), settled),
     driveView(context),
   ])
+  /* Without a role nobody is proposed, so an old address of the proposals shows the people (`16n`). */
+  let view: ListView =
+    roles.length === 0 && asked.state === 'suggested' ? { ...asked, state: 'newsroom' } : asked
   let mark = takePersonChanged(sessionOf(context))
 
   return context.render(

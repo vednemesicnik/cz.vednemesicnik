@@ -165,6 +165,11 @@ on it are [Publikace](../../apps/publikace/AGENTS.md), [Žádosti](../../apps/za
   (`formText()`, `rowIdParam()`) and `roleLost(context, home)`, the answer to a sender who no longer
   administers, with `ROLE_LOST_MESSAGE`. The pages and what is changed stay in each app.
 
+- **`order.server.ts`** — a list whose order somebody decides (Portál's links and sections,
+  Publikace's roles): `moveOf(context)`, the move a form of `@vednemesicnik/ui/order-form` sent, one
+  place on or to the place a drag ended at, and `moveTo()`, the order after it, or `null` when the order
+  is no longer the one the person saw. Who may move what and where the order is stored stay in each app.
+
 - **`prague-time.ts`** — the dates and times the apps write, on the Prague clock.
 
 - **`folded.ts`** — `folded(text)`, a text without its diacritics and case, for a search among

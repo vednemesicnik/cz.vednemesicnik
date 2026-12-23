@@ -4,7 +4,7 @@ These files are the design system of Vedneměsíčník, copied unchanged from th
 artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fonts/*.woff2` and
 `project/assets/og-share.jpg` of https://claude.ai/artifact/PqJtpBPrbbf3f9zEw3gMVD.
 
-**Copied from version `1797927529-b186`** on 22 December 2026.
+**Copied from version `1797970795-3f2c`** on 22 December 2026.
 
 - **One copy for every Remix app.** Publikace, Žádosti, Schůzky and Portál draw from it. A refresh is one
   PR that changes every app at once, as a token changed in the design system is meant to.
@@ -125,7 +125,14 @@ artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fo
   `public/account-list/`, `.vdm-account` into `public/account-card/`, `__head` into
   `public/account-card-head/`, `__name` and `__domain` into `public/account-card-name/`, `__text` and
   `__hint` into `public/account-card-text-style.ts`, which `public/account-card-text/` and
-  `public/account-card-hint/` draw with, `__act` into `public/account-card-action/`. A block
+  `public/account-card-hint/` draw with, `__act` into `public/account-card-action/`; `.vdm-order` into `public/order-list/`, `__row`, its
+  first and last corners and `.vdm-changed` on it into `public/order-row/`, `__text` into
+  `public/order-row-text/`, `__title`, a link or not, into `public/order-row-title/`, `__detail` into
+  `public/order-row-detail/`, `__fact` and its 480 px container rule into
+  `public/order-row-fact/`, `__end` into `public/order-row-end/`, and of its ordering mode `__row--moves` and
+  `__row--lifted` into `public/order-row/`, `__lead`, `__grip` and `__position` into
+  `public/order-row-lead/`, `__moves` into `public/order-row-moves/` and its rules on the buttons into
+  `public/button-style.ts`, `__slot` and `--dragging` into `public/order-list/`. A block
   no component draws is ported nowhere until one does: the plain `.vdm-radio` and `.vdm-radiogroup`
   without `--tile` or `--row`, `.vdm-field--grow`, `__hint--error`,
   `__clear`, `__search` and `__search-icon`, the input's `--sm`, `--bare`, `--search` and `--focus`, `.vdm-sidebar__site`, `__account--active`, the rows' `__row + __row` and

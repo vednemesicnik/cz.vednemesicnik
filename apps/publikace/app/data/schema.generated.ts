@@ -569,6 +569,7 @@ export const rosterRoles = table({
     name: column.text(),
     web_label: column.text(),
     position: column.integer(),
+    is_preselected_for_articles: column.boolean(),
   },
 })
 

@@ -77,6 +77,15 @@ export async function insertDetails(
   }
 }
 
+/** Whether the roster still has every role chosen, which an administrator may have removed since. */
+export async function hasEveryRole(
+  transaction: Database,
+  roleIds: readonly string[],
+): Promise<boolean> {
+  let known = new Set((await readRoles(transaction)).map(({ id }) => id))
+  return roleIds.every((id) => known.has(id))
+}
+
 /** Adds the address after those the person has; `false` when they have it already. */
 export async function addEmail(
   transaction: Database,
@@ -123,7 +132,12 @@ export function readRoles(database: Database): Promise<RosterRolesRow[]> {
 }
 
 export function toRole(row: RosterRolesRow): RosterRole {
-  return { id: row.id, name: row.name, webLabel: row.web_label }
+  return {
+    id: row.id,
+    isPreselectedForArticles: row.is_preselected_for_articles,
+    name: row.name,
+    webLabel: row.web_label,
+  }
 }
 
 /** Everybody on the roster, in the order written. */

@@ -14,8 +14,9 @@ import { STAMP_FIELD } from '@vednemesicnik/ui/public/form-stamp-fields/componen
 import { afterEach, beforeEach, describe, it } from 'remix/test'
 
 import { FORM_STAMP_PURPOSE } from './domain/request-form.ts'
+import { canHaveNoGroup, requestKinds } from './domain/request-kinds.ts'
 import { type Environment, sessionSecrets } from './environment.server.ts'
-import { errorWay } from './error-way.tsx'
+import { errorWay } from './error-way.ts'
 import { routes } from './routes.ts'
 import { createZadosti, type Zadosti } from './zadosti.server.ts'
 
@@ -34,6 +35,11 @@ const ENVIRONMENT: Environment = {
 }
 const FORM = routes.form.account.index.href()
 const REQUESTS = { href: '/', label: 'Na žádosti' }
+const KINDS = requestKinds({ hasRoster: true })
+
+function wayAfter(status: 404 | 500, path: string) {
+  return errorWay({ isWrite: status === 500, status, url: new URL(path, ORIGIN) })
+}
 
 let app: Zadosti
 let browser: TestBrowser
@@ -54,31 +60,50 @@ describe('the error pages of Žádosti', () => {
   })
   afterEach(() => app.close())
 
-  it('points somebody without an account to the form at an address the app does not know', async () => {
+  it('leads to the requests from an address the app does not know, and names no form', async () => {
     let page = await readErrorPage(browser.get('/code', PAGE_REQUEST))
     assert.equal(page.status, 404)
     assert.equal(page.title, 'Stránka nenalezena · Žádosti')
-    assert.deepEqual(page.links, [REQUESTS, { href: FORM, label: 'Požádejte o něj.' }])
-    assert.match(page.text, /Nemáte účet na doméně spolku\? Požádejte o něj\./)
+    assert.deepEqual(page.links, [REQUESTS])
+    assert.doesNotMatch(page.text, /účet/)
   })
 
-  it('keeps an applicant among the public forms', async () => {
-    let page = await readErrorPage(browser.get('/form/nothing-here', PAGE_REQUEST))
+  it('keeps an applicant in the account form, which is never closed', async () => {
+    let page = await readErrorPage(browser.get(`${FORM}/nothing-here`, PAGE_REQUEST))
     assert.equal(page.status, 404)
     assert.deepEqual(page.links, [{ href: FORM, label: 'Na formulář žádosti' }])
   })
 
-  it('sends a donor nowhere while nobody handles donations, and to their form once somebody does', async () => {
-    let form = routes.form.donation.index.href()
-    let closed = await readErrorPage(browser.get(form, PAGE_REQUEST))
-    assert.equal(closed.status, 404)
-    assert.deepEqual(closed.links, [])
-    let refused = errorWay({
-      isWrite: true,
-      status: 403,
-      url: new URL(routes.form.donation.verify.href(), ORIGIN),
-    })
-    assert.equal(refused.link?.href, form)
+  it('leads nowhere from a form the app does not have, and from one that is closed', async () => {
+    for (let path of [
+      '/form',
+      '/form/membership',
+      '/form/accounts',
+      routes.form.donation.index.href(),
+      routes.form.enrolment.index.href(),
+    ]) {
+      let page = await readErrorPage(browser.get(path, PAGE_REQUEST))
+      assert.equal(page.status, 404, path)
+      assert.deepEqual(page.links, [], path)
+    }
+  })
+
+  it('has a form for every kind of request', () => {
+    assert.deepEqual(
+      Object.keys(routes.form),
+      KINDS.map((kind) => kind.id),
+    )
+  })
+
+  it('leads back to the form of the kind the error came from', () => {
+    for (let [id, form] of Object.entries(routes.form)) {
+      let href = form.index.href()
+      for (let path of [href, form.code.href(), form.resend.href(), form.sent.href()]) {
+        assert.equal(wayAfter(500, path).link?.href, href, path)
+      }
+      let isNeverClosed = KINDS.some((kind) => kind.id === id && canHaveNoGroup(kind))
+      assert.equal(wayAfter(404, href).link?.href, isNeverClosed ? href : undefined, id)
+    }
   })
 
   it('draws a request that is not there, and a form that was refused', async () => {
@@ -143,9 +168,9 @@ describe('the error pages of Žádosti', () => {
   })
 
   it('does not tell an applicant to ask for a code again, which would mail another', () => {
-    let isResendable = (path: string) =>
-      errorWay({ isWrite: true, status: 500, url: new URL(path, 'http://localhost') }).isResendable
-    assert.equal(isResendable(routes.form.account.resend.href()), false)
-    assert.equal(isResendable(routes.form.account.create.href()), true)
+    for (let form of Object.values(routes.form)) {
+      assert.equal(wayAfter(500, form.resend.href()).isResendable, false, form.resend.href())
+      assert.equal(wayAfter(500, form.create.href()).isResendable, true, form.create.href())
+    }
   })
 })

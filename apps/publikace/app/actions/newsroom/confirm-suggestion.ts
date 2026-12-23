@@ -1,5 +1,4 @@
 import {
-  checkPerson,
   EMPTY_DATE_HINT,
   type PersonFieldError,
   type PersonInput,
@@ -16,7 +15,6 @@ import {
   formerHoldersNote,
   otherNamesNote,
   roleNote,
-  WRITER_ROLE_NAME,
 } from '../../domain/suggestion-list.ts'
 import { rosterEmail } from '../../domain/suggestion-rule.ts'
 import { newNames, type Suggestion } from '../../domain/suggestions.ts'
@@ -29,7 +27,7 @@ import { type PageContext, REFUSED } from '../issues/render.tsx'
 import { listHref, listViewOf, withView } from './list-address.ts'
 import type { NewsroomDialog } from './newsroom-page.tsx'
 import { backToList, editorOf, rosterOf } from './page-context.ts'
-import { readSentPerson } from './person-input.ts'
+import { checkSentPerson, readSentPerson, redrawnErrors, ROLE_GONE_ERROR } from './person-input.ts'
 import { renderList } from './render-list.tsx'
 import { backWithoutSuggestion, contributionIdOf, suggestionsOf } from './suggestion-context.ts'
 import { isReturnSeen, withReturnSeen } from './suggestion-fields.ts'
@@ -90,9 +88,9 @@ export const askConfirmSuggestionAction = editorAction(
     if (standing.kind !== 'waiting') return backWithoutSuggestion(context, standing, false)
     let { suggestion } = standing
     let roles = await rosterOf(context).listRoles()
-    let writer = roles.filter(
-      ({ name }) => suggestion.kinds.includes('article') && name === WRITER_ROLE_NAME,
-    )
+    let preselected = suggestion.kinds.includes('article')
+      ? roles.filter((role) => role.isPreselectedForArticles)
+      : []
     return renderList(
       context,
       context.auth.identity,
@@ -103,7 +101,7 @@ export const askConfirmSuggestionAction = editorAction(
           emails: [suggestion.email],
           joinedOn: today().toString(),
           name: newNames(suggestion)[0] ?? '',
-          roleIds: writer.map((role) => role.id),
+          roleIds: preselected.map((role) => role.id),
         },
       }),
     )
@@ -119,7 +117,7 @@ export const confirmSuggestionAction = editorAction(routes.newsroom.confirm, asy
   if (contributionIdOf(context) === null) return notFound()
   let editor = context.auth.identity
   let roles = await rosterOf(context).listRoles()
-  let { focusedEmail, input } = readSentPerson(
+  let { focusedEmail, hasRoleGone, input } = readSentPerson(
     context.get(FormData),
     roles.map(({ id }) => id),
   )
@@ -130,16 +128,16 @@ export const confirmSuggestionAction = editorAction(routes.newsroom.confirm, asy
   if (standing.kind !== 'waiting') return backWithoutSuggestion(context, standing, true)
   let { suggestion } = standing
 
-  let form = (errors: readonly PersonFieldError[], status: number) =>
+  let form = (errors: readonly PersonFieldError[], status: number, offered = roles) =>
     renderList(
       context,
       editor,
-      confirmDialog(context, roles, suggestion, { errors, focusedEmail, values: input }),
+      confirmDialog(context, offered, suggestion, { errors, focusedEmail, values: input }),
       { status },
     )
-  if (focusedEmail !== null) return form([], 200)
+  if (focusedEmail !== null) return form(redrawnErrors({ hasRoleGone }), 200)
 
-  let checked = checkPerson(input, today().toString())
+  let checked = checkSentPerson({ hasRoleGone, input }, today().toString())
   if (!checked.ok) return form(checked.errors, REFUSED)
   let outcome = await suggestionsOf(context).confirm({
     at: now(),
@@ -154,6 +152,8 @@ export const confirmSuggestionAction = editorAction(routes.newsroom.confirm, asy
       return backToList(context, null)
     case 'same-person':
       return form([samePersonError(outcome.same, input.emails)], REFUSED)
+    case 'role-gone':
+      return form([ROLE_GONE_ERROR], REFUSED, await rosterOf(context).listRoles())
     default:
       return backWithoutSuggestion(context, outcome, true)
   }

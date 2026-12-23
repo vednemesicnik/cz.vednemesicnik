@@ -1,13 +1,13 @@
 import type { Database } from 'remix/data-table'
 import { ne, or, sql } from 'remix/data-table'
 import { oneAtATime } from '@vednemesicnik/server-kit/database.server.ts'
+import { type MoveTarget, moveTo } from '@vednemesicnik/server-kit/order.server.ts'
 import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 import { readTableRows } from '@vednemesicnik/server-kit/row-reader.server.ts'
 
 import { stamp } from '../domain/time.ts'
 import { administers } from './administrators.server.ts'
 import { type ChangeResult, DONE, REFUSED } from './change-result.ts'
-import { type Direction, moveOneStep } from './order.ts'
 import { links, sections, type SectionsRow } from './schema.generated.ts'
 
 /**
@@ -42,16 +42,11 @@ export type SectionStore = {
   find(id: string): Promise<Section | null>
   list(): Promise<Section[]>
   /**
-   * Moves a section one place up or down in the order.
+   * Moves a section in the order.
    *
    * @param seen The ids of the sections in the order the administrator saw.
    */
-  move(
-    actor: string,
-    id: string,
-    seen: readonly string[],
-    direction: Direction,
-  ): Promise<ChangeResult>
+  move(actor: string, id: string, seen: readonly string[], to: MoveTarget): Promise<ChangeResult>
   remove(actor: string, id: string): Promise<ChangeResult>
   update(actor: string, id: string, draft: SectionDraft): Promise<ChangeResult>
 }
@@ -127,13 +122,13 @@ export function createSectionStore(database: Database): SectionStore {
       return inOrder(database)
     },
 
-    move(actor, id, seen, direction) {
+    move(actor, id, seen, to) {
       return oneAtATime(database, () =>
         database.transaction(async (transaction) => {
           if (!(await administers(transaction, actor))) return REFUSED('not-admin')
 
           let current = (await inOrder(transaction)).map((section) => section.id)
-          let order = moveOneStep(current, seen, id, direction)
+          let order = moveTo(current, seen, id, to)
           if (order === null) return REFUSED('changed')
 
           for (let [index, sectionId] of order.entries()) {

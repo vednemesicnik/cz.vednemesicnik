@@ -25,7 +25,7 @@ import type { PeriodicJob } from '@vednemesicnik/server-kit/jobs/periodic.server
 import { startRetention } from './jobs/retention.server.ts'
 import { startSessionSweep } from './jobs/session-sweep.server.ts'
 import { startUnverifiedSweep } from './jobs/unverified-sweep.server.ts'
-import { errorWay } from './error-way.tsx'
+import { errorWay } from './error-way.ts'
 import { createAppRouter } from './router.ts'
 
 /** The running app: what answers its requests and what stops it. */

@@ -275,14 +275,32 @@ nor discarded, and keeps a contribution that came after the roster's last word a
 address somebody in the newsroom has keeps none; one that only people outside it have keeps those from
 after the last known day any of them left. The list and the panel's count both go through that one
 function, and `app/domain/suggestions.ts` groups what it keeps by address. A corrected author, a removed
-article, an import, a departure or an erasure therefore changes the proposals by itself. Only what holds
+article, a departure or an erasure therefore changes the proposals by itself. Only what holds
 a proposal back is a row, `roster_dismissals`, with the address, the kind of contribution and the time,
 and no name. Its `reason` says for how long: an editor's dismissal holds against everything of that kind
 for twelve months, an erasure's mark only against what was sent before it. An address can have both, so
 undoing a dismissal leaves the mark. A proposal's path carries the ID of its last contribution,
 never the address, and each decision posts the address it was made about and checks in its own
-transaction that it is still proposed, so two editors never add one person twice. Until the import
-brings the roles nobody can be added, so nobody is proposed.
+transaction that it is still proposed, so two editors never add one person twice. Without
+any role nobody can be added, so nobody is proposed.
+
+**The role an article proposes is marked, not found by its name.** `is_preselected_for_articles` stands
+at one role at most, which a partial unique index holds, so a rename keeps the proposal and a removal
+ends it. Only a role that gets the name _Redaktorka/redaktor_, added or renamed, while none is marked
+takes the mark, so a new database needs no step of its own.
+
+**A role is edited against what its form showed.** The form carries the name and the heading it was
+drawn with, and `app/data/roster-roles.server.ts` writes only while the row still has both; a role needs
+no time of its last change for that. Its transactions also check that the name is free, compared without
+case and diacritics, and that nobody has a role about to be removed. A removal takes the role from the
+records of accepted enrolments too, so the same acceptance sent again is answered without it. A form of a
+person that names a role removed meanwhile is answered at its roles instead of failing on the foreign key.
+
+**The order of the roles is moved against the order the page showed.** A move, by a button or a drag,
+is one form with the IDs in the order the person saw and where the role goes. Its transaction writes
+`position` of every role anew, or nothing when that order is no longer there. The form, the drag and the
+rule are the packages' (`order-form/` and `order-drag/` in `packages/ui`, `order.server.ts` in
+`packages/server-kit`), as Portál's links use them; that only an administrator moves a role is this app's.
 
 **An enrolment accepted in Žádosti is written once.** `roster_enrolments` keeps the enrolment's ID in
 Žádosti with the person it reached, how it reached them (`new`, `returned`, `member`) and the roles
@@ -316,6 +334,7 @@ erDiagram
     text name "one person's role, unique"
     text web_label "the heading on the web"
     int position "the web's order"
+    bool is_preselected_for_articles "proposed for an article, one role at most"
   }
   ROSTER_ENROLMENT {
     text id PK
@@ -337,8 +356,8 @@ erDiagram
   }
 ```
 
-The state is a column here and not a timestamp, because the import knows that somebody is outside
-the newsroom and not since when. An edit carries the `changed_at` its form was drawn with, and one
+The state is a column here and not a timestamp, because somebody may be outside the newsroom
+without anybody knowing since when. An edit carries the `changed_at` its form was drawn with, and one
 drawn before somebody else's change writes nothing (`16g`).
 
 The web keeps everybody on the roster as one of its authors, asks for them itself

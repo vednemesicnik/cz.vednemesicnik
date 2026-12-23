@@ -1,5 +1,4 @@
 import {
-  checkPerson,
   EMPTY_DATE_HINT,
   type PersonFieldError,
   type PersonInput,
@@ -16,7 +15,7 @@ import { type PageContext, REFUSED } from '../issues/render.tsx'
 import { listHref, listViewOf, withView } from './list-address.ts'
 import type { NewsroomDialog } from './newsroom-page.tsx'
 import { backToList, editorOf, rosterOf } from './page-context.ts'
-import { readSentPerson } from './person-input.ts'
+import { checkSentPerson, readSentPerson, redrawnErrors, ROLE_GONE_ERROR } from './person-input.ts'
 import { renderList } from './render-list.tsx'
 
 function addDialog(
@@ -56,8 +55,8 @@ function addDialog(
   }
 }
 
-/* `16e`, today already in the date. Without the roles of the import there is nothing to choose
-   from, so the list says what comes first instead. */
+/* `16e`, today already in the date. Without any role there is nothing to choose from, so the list
+   says what comes first instead. */
 export const newPersonAction = editorAction(routes.newsroom.new, async (context) => {
   let roles = await rosterOf(context).listRoles()
   if (roles.length === 0) return backToList(context, null)
@@ -77,15 +76,15 @@ export const newPersonAction = editorAction(routes.newsroom.new, async (context)
 export const addPersonAction = editorAction(routes.newsroom.add, async (context) => {
   let editor = context.auth.identity
   let roles = await rosterOf(context).listRoles()
-  let { focusedEmail, input } = readSentPerson(
+  let { focusedEmail, hasRoleGone, input } = readSentPerson(
     context.get(FormData),
     roles.map(({ id }) => id),
   )
-  let form = (errors: readonly PersonFieldError[], status: number) =>
+  let form = (errors: readonly PersonFieldError[], status: number, offered = roles) =>
     renderList(
       context,
       editor,
-      addDialog(context, roles, {
+      addDialog(context, offered, {
         dateHint: input.joinedOn === '' ? EMPTY_DATE_HINT : PREFILLED_DATE_HINT,
         errors,
         focusedEmail,
@@ -93,9 +92,9 @@ export const addPersonAction = editorAction(routes.newsroom.add, async (context)
       }),
       { status },
     )
-  if (focusedEmail !== null) return form([], 200)
+  if (focusedEmail !== null) return form(redrawnErrors({ hasRoleGone }), 200)
 
-  let checked = checkPerson(input, today().toString())
+  let checked = checkSentPerson({ hasRoleGone, input }, today().toString())
   if (!checked.ok) return form(checked.errors, REFUSED)
   let outcome = await rosterOf(context).add({
     at: now(),
@@ -104,6 +103,9 @@ export const addPersonAction = editorAction(routes.newsroom.add, async (context)
   })
   if (outcome.kind === 'same-person') {
     return form([samePersonError(outcome.same, input.emails)], REFUSED)
+  }
+  if (outcome.kind === 'role-gone') {
+    return form([ROLE_GONE_ERROR], REFUSED, await rosterOf(context).listRoles())
   }
   flashToast(context, personAddedToast(checked.person.name))
   return backToList(context, outcome.id)

@@ -1,11 +1,8 @@
 import type { Database } from 'remix/data-table'
 
 import { eraseDeletedRows, oneAtATime } from '@vednemesicnik/server-kit/database.server.ts'
-import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 
 import type { CheckedPerson, SamePerson } from '../domain/public/roster-form.ts'
-import type { SheetRow } from '../domain/public/roster-sheets.ts'
-import { planImport, type Reservation, sheetRoles } from '../domain/roster-import.ts'
 import type { RosterPerson, RosterRole } from '../domain/roster.ts'
 import { stamp } from '../domain/time.ts'
 import { markErased } from './roster-dismissals.server.ts'
@@ -14,6 +11,7 @@ import {
   changeColumns,
   changeState,
   findSame,
+  hasEveryRole,
   insertDetails,
   insertPerson,
   readPeople,
@@ -26,7 +24,6 @@ import {
   rosterPeople,
   rosterPersonRoles,
   rosterRemovals,
-  rosterRoles,
 } from './schema.generated.ts'
 
 /**
@@ -34,14 +31,17 @@ import {
  * the IDs of those erased on their request.
  */
 
+/** `role-gone` when a chosen role was removed meanwhile; nothing is written then. */
 export type AddPersonOutcome =
   | { id: string; kind: 'added' }
+  | { kind: 'role-gone' }
   | { kind: 'same-person'; same: SamePerson }
 
 /** What _Upravit člověka_ came to (`16f`); everything but `saved` wrote nothing. */
 export type EditPersonOutcome =
   | { kind: 'changed-meanwhile' }
   | { kind: 'gone' }
+  | { kind: 'role-gone' }
   | { kind: 'same-person'; same: SamePerson }
   | { kind: 'saved' }
 
@@ -62,8 +62,6 @@ export type SetStateOutcome =
 
 export type RestoreStateOutcome = 'changed-meanwhile' | 'gone' | 'restored'
 
-export type ImportOutcome = { added: number; known: number; reservations: Reservation[] }
-
 export type RosterStore = {
   /** A person in the newsroom from now on, unless the roster has the same one. */
   add(input: Change & { person: CheckedPerson }): Promise<AddPersonOutcome>
@@ -72,12 +70,6 @@ export type RosterStore = {
     input: Change & { id: string; person: CheckedPerson; shownAt: Temporal.Instant },
   ): Promise<EditPersonOutcome>
   find(id: string): Promise<RosterPerson | null>
-  /** Whether anybody was ever erased, for the import's warning (`16j`). */
-  hasRemovals(): Promise<boolean>
-  /** Adds whom the sheet has and the roster has not, and brings the roles up to date (`16j`). */
-  importSheets(
-    input: Change & { contacts: readonly SheetRow[]; roles: readonly SheetRow[] },
-  ): Promise<ImportOutcome>
   listPeople(): Promise<RosterPerson[]>
   /** In the web's order. */
   listRoles(): Promise<RosterRole[]>
@@ -114,6 +106,7 @@ export function createRosterStore(database: Database): RosterStore {
       return write(async (transaction) => {
         let same = findSame(await readPeople(transaction), person)
         if (same !== null) return { kind: 'same-person', same }
+        if (!(await hasEveryRole(transaction, person.roleIds))) return { kind: 'role-gone' }
         let id = await insertPerson(transaction, { at, by, ...person, isInNewsroom: true })
         return { id, kind: 'added' }
       })
@@ -127,6 +120,7 @@ export function createRosterStore(database: Database): RosterStore {
         let others = (await readPeople(transaction)).filter((other) => other.id !== id)
         let same = findSame(others, person)
         if (same !== null) return { kind: 'same-person', same }
+        if (!(await hasEveryRole(transaction, person.roleIds))) return { kind: 'role-gone' }
 
         await transaction.update(rosterPeople, id, {
           ...changeColumns({ at, by }),
@@ -142,35 +136,6 @@ export function createRosterStore(database: Database): RosterStore {
 
     async find(id) {
       return (await readPeople(database)).find((person) => person.id === id) ?? null
-    },
-
-    async hasRemovals() {
-      return (await database.count(rosterRemovals)) > 0
-    },
-
-    importSheets({ at, by, contacts, roles }) {
-      return write(async (transaction) => {
-        let kept = await bringRolesUpToDate(transaction, roles)
-        let idByName = new Map(kept.map((role) => [role.name, role.id]))
-        let plan = planImport(contacts, await readPeople(transaction), new Set(idByName.keys()))
-        for (let { emails, isInNewsroom, name, roleNames } of plan.people) {
-          let roleIds = roleNames.flatMap((role) => idByName.get(role) ?? [])
-          await insertPerson(transaction, {
-            at,
-            by,
-            emails,
-            isInNewsroom,
-            joinedOn: null,
-            name,
-            roleIds,
-          })
-        }
-        return {
-          added: plan.people.length,
-          known: plan.known,
-          reservations: plan.reservations,
-        }
-      })
     },
 
     listPeople() {
@@ -253,28 +218,4 @@ export function createRosterStore(database: Database): RosterStore {
       })
     },
   }
-}
-
-/**
- * The roles as the sheet has them, matched by name. One the sheet no longer has stays after them,
- * since somebody may still have it.
- */
-async function bringRolesUpToDate(
-  transaction: Database,
-  rows: readonly SheetRow[],
-): Promise<RosterRole[]> {
-  let stored = await readRoles(transaction)
-  let sheet = sheetRoles(rows)
-  let gone = stored.filter((role) => !sheet.some(({ name }) => name === role.name))
-  for (let [index, role] of sheet.entries()) {
-    let columns = { position: index + 1, web_label: role.webLabel }
-    let existing = stored.find(({ name }) => name === role.name)
-    if (existing === undefined) {
-      await transaction.create(rosterRoles, { ...columns, id: newRowId(), name: role.name })
-    } else await transaction.update(rosterRoles, existing.id, columns)
-  }
-  for (let [index, role] of gone.entries()) {
-    await transaction.update(rosterRoles, role.id, { position: sheet.length + index + 1 })
-  }
-  return (await readRoles(transaction)).map(toRole)
 }

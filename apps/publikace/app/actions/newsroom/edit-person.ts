@@ -1,5 +1,4 @@
 import {
-  checkPerson,
   EMPTY_DATE_HINT,
   type PersonFieldError,
   type PersonInput,
@@ -27,7 +26,7 @@ import { type PageContext, REFUSED } from '../issues/render.tsx'
 import { listHref, listViewOf, withView } from './list-address.ts'
 import type { NewsroomDialog } from './newsroom-page.tsx'
 import { backToList, editorOf, personIdOf, rosterOf } from './page-context.ts'
-import { readSentPerson } from './person-input.ts'
+import { checkSentPerson, readSentPerson, redrawnErrors, ROLE_GONE_ERROR } from './person-input.ts'
 import { renderList } from './render-list.tsx'
 
 function editDialog(
@@ -121,15 +120,15 @@ export const editPersonAction = editorAction(routes.newsroom.edit, async (contex
   if (shownAt === null || stamp(shownAt) !== stamp(person.changedAt)) return changedMeanwhile()
 
   let roles = await store.listRoles()
-  let { focusedEmail, input } = readSentPerson(
+  let { focusedEmail, hasRoleGone, input } = readSentPerson(
     context.get(FormData),
     roles.map((role) => role.id),
   )
-  let form = (errors: readonly PersonFieldError[], status: number) =>
+  let form = (errors: readonly PersonFieldError[], status: number, offered = roles) =>
     renderList(
       context,
       context.auth.identity,
-      editDialog(context, roles, person, {
+      editDialog(context, offered, person, {
         errors,
         focusedEmail,
         shownAt: stamp(shownAt),
@@ -137,9 +136,9 @@ export const editPersonAction = editorAction(routes.newsroom.edit, async (contex
       }),
       { status },
     )
-  if (focusedEmail !== null) return form([], 200)
+  if (focusedEmail !== null) return form(redrawnErrors({ hasRoleGone }), 200)
 
-  let checked = checkPerson(input, today().toString())
+  let checked = checkSentPerson({ hasRoleGone, input }, today().toString())
   if (!checked.ok) return form(checked.errors, REFUSED)
   let outcome = await store.edit({
     at: now(),
@@ -159,6 +158,8 @@ export const editPersonAction = editorAction(routes.newsroom.edit, async (contex
       return backToList(context, id)
     case 'same-person':
       return form([samePersonError(outcome.same, input.emails)], REFUSED)
+    case 'role-gone':
+      return form([ROLE_GONE_ERROR], REFUSED, await store.listRoles())
     case 'changed-meanwhile':
       return changedMeanwhile()
     case 'gone':

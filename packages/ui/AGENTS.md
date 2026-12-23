@@ -67,7 +67,7 @@ repository's guide is the root [AGENTS.md](../../AGENTS.md); Publikace, the firs
   renders through the server's `ImportMap`), `csrf-field/` (`CsrfField`, which reads the request's
   token) and what draws it, `error-page/` (`ErrorPage`, the one page for 403, 404, 405 and 500,
   which the server kit's `answerWithErrorPages()` draws), `access-add-form/`, `callout-actions-form/`, `dialog-actions-form/`, `job-detail/`, `jobs-table/`,
-  `panel-sign-out/`, `toast-action-form/` and `page-toasts/`, which draws it for a toast that offers an action. `public-boundary.test.ts` holds both sides: a module under `public/`
+  `order-form/`, `panel-sign-out/`, `toast-action-form/` and `page-toasts/`, which draws it for a toast that offers an action. `public-boundary.test.ts` holds both sides: a module under `public/`
   imports only from `public/` and the component runtime (`remix/component`), and nothing at the
   top could be loaded by a browser.
 - **`favicon/`** — the magazine's `favicon.svg` and `favicon.ico`, one copy for every app, which
@@ -212,7 +212,16 @@ with a `badge` at that line's end, `data-link-list-item-row`),
 `LinkRow` (`data-link-row`, keyed by its `id`) with its `LinkRowText` and `LinkRowActions`
 (`data-link-row-actions`, which drop under the label below 480 px), and `OrderButton`
 (`data-order-button`), _Výš_ or _Níž_ of a list ordered without script, which stays focusable at
-the list's end (`isAtEnd`, `aria-disabled`); the cards of a dashboard: `Dashcards`
+the list's end (`isAtEnd`, `aria-disabled`); the short list whose order somebody decides:
+`OrderList` of `OrderRow`s (keyed by their `id`, `data-changed`) with `OrderRowText`, whose
+`OrderRowTitle` breaks after a slash and `OrderRowDetail` stands under it, `OrderRowFact`
+(`data-order-row-fact`, under the text below 480 px of the list) and `OrderRowEnd`, and `OrderingList`,
+the same list being ordered (`public/order-words.ts` has its words): rows with `isOrdered` (`data-ordered`),
+each of an `OrderRowLead`, the text and `OrderRowMoves` (`data-order-row-moves`) around an `OrderForm`
+(`order-form/`, at the top), whose _Výš_ and _Níž_ work without script and whose move the server kit's
+`order.server.ts` reads; over them the island `OrderDrag` drags a row by its grip, for a pointer alone,
+and sends that same form with the place it was let go at (`data-dragging`, `data-lifted`,
+`data-order-slot`); the cards of a dashboard: `Dashcards`
 (`data-dashcards`, the grid a wide card's span reads) of `Dashcard`s (`data-dashcard`, the whole
 card one link, its `data-state` `zero` or `unavailable`, its item's `data-wide`) with
 `DashcardSource`, `DashcardCount` (`isMissing`, a dash only the eye reads) and its `DashcardUnit`,
@@ -220,7 +229,7 @@ card one link, its `data-state` `zero` or `unavailable`, its item's `data-wide`)
 each after the source starting with a comma only a reader hears; `EmailAddress`, an address drawn as text, which breaks before its `@`, then before
 its ending, wherever a list, a table cell or a dialog shows one; the wait for the server, `WaitLine` (`data-wait-line`, its
 `data-place`, `edge` or `window`); the upload of a file: `DropZone` around a hidden file input
-(`data-over`, `data-wrapping`, `data-growing` where the text may take more than one line), `UploadStatus` (`data-upload-status`) with its
+(`data-over`, `data-wrapping`), `UploadStatus` (`data-upload-status`) with its
 `UploadStatusCancel`, and `ImageTileFailText`, the sentence on a tile whose file failed; and the
 queue
 of messages that wait for a decision, `Queue` (`data-queue`) of `QueueItem`s (`data-queue-item`,

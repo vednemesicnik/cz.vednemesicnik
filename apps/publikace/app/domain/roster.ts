@@ -7,6 +7,8 @@ import { folded } from '@vednemesicnik/server-kit/folded.ts'
 
 export type RosterRole = {
   id: string
+  /** Filled in for whoever sent an article (`16p`); one role at most. */
+  isPreselectedForArticles: boolean
   /** One person's role in both genders, `Redaktorka/redaktor`. */
   name: string
   /** The heading the web gives it, `Redakce`. */
@@ -27,6 +29,14 @@ export type RosterPerson = {
   name: string
   /** In the web's order. */
   roles: RosterRole[]
+}
+
+/** The name of the role of whoever writes, which an article speaks for. */
+export const WRITER_ROLE_NAME = 'Redaktorka/redaktor'
+
+/** One role stands under one name once, whatever its case and diacritics (`17c`). */
+export function isSameRoleName(one: string, other: string): boolean {
+  return folded(one) === folded(other)
 }
 
 const CZECH = new Intl.Collator('cs')

@@ -7,16 +7,16 @@ import { AccessRow } from '@vednemesicnik/ui/public/access-row/component.tsx'
 import { AccessText } from '@vednemesicnik/ui/public/access-text/component.tsx'
 import { AccessWho } from '@vednemesicnik/ui/public/access-who/component.tsx'
 import { EmailAddress } from '@vednemesicnik/ui/public/email-address/component.tsx'
+import { OrderForm } from '@vednemesicnik/ui/order-form/component.tsx'
 
 import type { Section } from '../../data/sections.server.ts'
 import { routes } from '../../routes.ts'
-import { OrderForm } from '../../ui/order-form/component.tsx'
 
 export type SectionOrderRowProps = {
   index: number
   section: Section
-  /** The ids of the sections in the order the page shows, comma-separated. */
-  seen: string
+  /** The ids of the sections in the order the page shows. */
+  seen: readonly string[]
   total: number
 }
 
