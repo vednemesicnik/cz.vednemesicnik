@@ -152,7 +152,7 @@ in `public/job-labels.ts`,
 rows and bands select as their container, and `data-framed` for a short, closed list), `TableRow` (`data-head`, `data-muted`, `data-last`,
 `data-selected`, `data-changed`), `TableBand` (`data-table-band`, `data-last`,
 `data-selected`), `TableRowTitle`, with or without a link, which `isFocused` puts the focus on, and `TableActionsHeader`; `MarkedInView`, the island
-that brings the row of a focused title into sight after a page change (`data-marked-block` on a block that is no `TableRow`); `History`
+that brings the row of a focused title into sight after a page change (`data-marked-block` on a block that is no `TableRow`, with `MARKED_BLOCK_ROOM` in its style on a phone); `History`
 (`data-history`) and `HistoryItem` (`data-history-item`, `data-history-time`,
 `data-history-event`, `data-history-who`); and the toast with its parts
 (`data-toast`, `data-tone`, `data-leaving`, `data-closed`, `data-toast-action`,
