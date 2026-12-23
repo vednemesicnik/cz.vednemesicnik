@@ -129,11 +129,11 @@ nenavrhne, obrazová díla ano. Návrh nikomu nic neposílá a dotyčný o něm 
 | **návrh**                       | Adresa, ze které něco přišlo a kterou v soupisce nemá nikdo, kdo je v redakci: nový člověk, nebo návrat. Dotyčný o nic nežádal.                                                                                                         |
 | **odebrat ze soupisky**         | Trvalý výmaz záznamu, jen na žádost. Odchod z redakce se jím neřeší. Adresa od nedávného příspěvku se drží ještě 12 měsíců, aby Publikace člověka nenavrhla kvůli tomu, co poslal před výmazem. Co pošle potom, ho navrhne jako nového. |
 
-**Podklady pro tisk** plní úloha na pozadí _Podklady pro tisk_, každých 6 hodin. Text o podkladech
-slibuje jen to, co jí aplikace předá: při každém běhu aktuální názvy, poznámky pro grafika a díla se souhlasem. Do složky kopíruje
+**Podklady pro tisk** plní úloha na pozadí _Podklady pro tisk_, každou hodinu v půl. Text o podkladech
+slibuje jen to, co úloha dělá: při každém běhu aktuální názvy, poznámky pro grafika a díla se souhlasem. Do složky kopíruje
 schválené texty, tedy poslední verzi, se kterou souhlasili všichni autoři, a díla se souhlasem.
 Text upravený po schválení zůstává ve složce v poslední schválené verzi. Aplikace ví jen to, co
-úloha naposledy ohlásila: detail vydání ukazuje počet a čas posledního celého běhu, ne živý obsah
+si úloha naposledy zapsala: detail vydání ukazuje počet a čas posledního celého běhu, ne živý obsah
 složky. Uzavřené vydání úloha přeskakuje.
 
 **Skupina Google v Přístupu** neznamená, že se přihlásí každý její člen. Přihlásí se jen člen,

@@ -333,27 +333,31 @@ made before the app, from their Evidence; the two never see each other's clauses
 
 ## The print folder
 
-`SCRIPT__Publication__Print_Handoff`, a standalone project under `publikace.app@` (cz.vednemesicnik.publikace#119), fills
-`_Podklady_pro_tisk` of every open issue made in the app. Each run makes one
-`/api/v1/print-handoff/claim` and one `/api/v1/print-handoff/report`. The suite covers what the app
-hands out and records; what it cannot cover is how Drive copies on the shared drive, how the .docx
-export converts, and what the designer sees in _Podklady_. The token is checked as the reply
-check's is, so the same `testConfiguration` step applies, and the run goes behind the same tunnel:
-each step runs `fillPrintFolders` by hand.
+The app fills `_Podklady_pro_tisk` of every open issue itself, every hour at half past. The suite covers
+what goes there and what is recorded; what it cannot cover is how Drive copies on the shared drive, how
+the .docx export converts, and what the designer sees in _Podklady_. _Spustit teď_ on
+`/settings/jobs/print-handoff` runs it at once, so nothing waits for the half hour.
 
 1. With an approved article and an article whose artworks have consent, run the job. The print
    folder gets a folder per article, named after it: the text as a Google Doc with the approved
    version's content, the artworks as `obr-01`, `obr-02`… The sheet _Podklady_ lists one row per
    artwork, _Aktualizováno_ in Prague's time, and the issue detail (`12t`) says how many texts and
    artworks the folder holds and when the last full run was.
-2. An article whose version was replaced before every author agreed, or whose Doc was edited after
+2. The approved article's Doc has an open comment and an open suggestion, both made **before** the final
+   version was marked. The copy shows neither: no comment, and the text without the suggested edit and without
+   its mark. This is the one thing Google's documentation says only indirectly.
+3. Mark a new final version of it, have it approved and run the job. The text in the folder is the
+   new one **under the same link**, its formatting, pictures and footnotes hold, and it has no comment or
+   suggestion either.
+4. An author signs an artwork `=1+1`. _Podklady_ shows `=1+1`, not `2`.
+5. An article whose version was replaced before every author agreed, or whose Doc was edited after
    it, gets no new text: its row says _Text upraven po schválení – čeká na nové schválení._, and a
    text already there stays.
-3. Run it again at once: nothing new in the folder, no second copy of anything.
-4. _Přejmenovat článek…_ and run it: the article's folder and its text follow the new name.
-5. Correct a group's note (_Upravit název a poznámku…_) and run it: _Podklady_ shows the new note
+6. Run it again at once: nothing new in the folder, no second copy of anything.
+7. _Přejmenovat článek…_ and run it: the article's folder and its text follow the new name.
+8. Correct a group's note (_Upravit název a poznámku…_) and run it: _Podklady_ shows the new note
    beside each artwork of the group.
-6. `/settings/jobs` lists _Podklady pro tisk_ with its last run.
+9. `/settings/jobs` lists _Podklady pro tisk_ with its last run.
 
 ## The proofreaders' digest
 

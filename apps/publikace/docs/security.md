@@ -234,6 +234,12 @@ that needs a session belongs behind a guard instead.
   logged or reported to Sentry, not even in the message of an answer that could not be parsed. The
   e-mails go to the article's authors alone and say that something came, not what.
 
+- **An approved text passes through the process** when the print handoff replaces the one the graphic designer
+  has with a newer version: the .docx of a copy without comments and suggestions, one at a time and
+  10 MB at most (`drive/print-files.server.ts`). It is in memory until Drive takes it, and is neither
+  stored nor logged. Everything else in the print folder, every artwork included, is copied by Drive
+  itself. The copies inherit the print folder's sharing; the job shares nothing.
+
 ### Files and what is written out
 
 - **An upload is identified by its bytes**, not by its name or the type the browser declared.
