@@ -130,6 +130,11 @@ export function stepsOf({ namesakes, returning }: Suggestion): SuggestionStep[] 
   return namesakes.length > 0 ? ['assign', 'confirm'] : ['confirm', 'assign']
 }
 
+/** Whether the address came only with other names than its owner's has on the roster (`16u`). */
+export function isNamedOtherwise({ otherNames, returning, sentNames }: Suggestion): boolean {
+  return returning !== null && otherNames.length === sentNames.length
+}
+
 /** The proposal the contribution belongs to, whichever of its contributions names it. */
 export function suggestionOf(
   suggestions: readonly Suggestion[],

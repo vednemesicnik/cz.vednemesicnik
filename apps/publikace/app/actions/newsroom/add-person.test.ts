@@ -121,16 +121,18 @@ describe('/newsroom/new', () => {
       assert.equal((await store.listPeople()).length, 11)
     }))
 
-  it('refuses a person the roster has, and says where they are', () =>
+  it('refuses the address of somebody the roster has, and leads to where they are', () =>
     withEditor(async (browser, store) => {
       let fields = await fieldsOf(store, {
         emails: ['barbora.simkova@external.test'],
-        name: 'Barbora Šimková',
+        name: 'Bára Dvořáková',
         roles: ['Redaktorka/redaktor'],
       })
       let answer = await browser.post(FORM, fields, FORM)
       assert.equal(answer.status, 400)
-      assert.match(await textOf(answer), /už je pod Mimo redakci\./)
+      let html = (await textOf(answer)).replaceAll('\u00a0', ' ')
+      assert.match(html, /soupisce <a [^>]*href="\/newsroom\?state=former(&amp;|&)q=Barbora/)
+      assert.match(html, /\(mimo redakci\)\. Pokud se člověk vrací/)
       assert.equal((await store.listPeople()).length, 11)
     }))
 

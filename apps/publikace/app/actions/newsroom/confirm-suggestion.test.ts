@@ -188,7 +188,10 @@ describe('/newsroom/suggestions/:id/add', () => {
       let answer = await browser.post(path, fields, path)
       assert.equal(answer.status, 400)
       let html = (await answer.text()).replaceAll('\u00a0', ' ')
-      assert.match(html, /id="person-email-2-error"[^>]*>[^<]*(<[^>]*>)*[^<]*Alžběta Černá/)
+      assert.match(
+        html,
+        /id="person-email-2-error".*?Adresu už má v soupisce <a [^>]*>Alžběta Černá/,
+      )
       assert.equal(await store.count(now()), 1)
     }))
 

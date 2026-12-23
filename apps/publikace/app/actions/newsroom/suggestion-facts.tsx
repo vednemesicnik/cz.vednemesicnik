@@ -14,12 +14,13 @@ import {
   NAMESAKES_LABEL,
   NO_EMAILS,
   OTHER_NAMES_LABEL,
+  OTHER_PERSON_NOTE,
   otherEmailsLabel,
   rolesLine,
   sentNamesLabel,
   signaturesLine,
 } from '../../domain/suggestion-list.ts'
-import type { Contribution, Suggestion } from '../../domain/suggestions.ts'
+import { type Contribution, isNamedOtherwise, type Suggestion } from '../../domain/suggestions.ts'
 import { detailHref } from '../issues/detail-href.ts'
 import { EmailList } from './email-list.tsx'
 
@@ -47,6 +48,8 @@ const factsStyle = css({
 })
 
 const factStyle = css({ color: 'var(--text-secondary)' })
+
+const noteStyle = css({ color: 'var(--text-secondary)', display: 'block' })
 
 const moreStyle = css({ marginTop: '8px' })
 
@@ -135,13 +138,13 @@ function Holder(handle: Handle<{ email: string; person: RosterPerson }>) {
  */
 export function SuggestionFacts(handle: Handle<{ suggestion: Suggestion }>) {
   return () => {
-    let { contributions, email, namesakes, otherNames, returning, sentNames } =
-      handle.props.suggestion
+    let { suggestion } = handle.props
+    let { contributions, email, namesakes, otherNames, returning } = suggestion
     let shown = contributions.length < MANY ? contributions : contributions.slice(0, SHOWN_OF_MANY)
     let rest = contributions.slice(shown.length)
     let isSinceLeaving = returning !== null && returning.leftOn !== null
     /* Then the card's title is no name of what was sent. */
-    let isNamedOtherwise = returning !== null && otherNames.length === sentNames.length
+    let isOtherwise = isNamedOtherwise(suggestion)
     return (
       <DetailList>
         {returning === null ? null : <Holder email={email} person={returning} />}
@@ -158,11 +161,16 @@ export function SuggestionFacts(handle: Handle<{ suggestion: Suggestion }>) {
         {otherNames.length === 0 ? null : (
           <>
             <dt>
-              {isNamedOtherwise
+              {isOtherwise
                 ? sentNamesLabel(otherNames.length, contributions.length)
                 : OTHER_NAMES_LABEL}
             </dt>
-            <dd>{otherNames.join(', ')}</dd>
+            <dd>
+              {otherNames.join(', ')}
+              {returning === null || isOtherwise ? null : (
+                <span mix={noteStyle}>{OTHER_PERSON_NOTE}</span>
+              )}
+            </dd>
           </>
         )}
         {namesakes.length === 0 ? null : (

@@ -1,5 +1,5 @@
+import { conflictErrors } from '../../domain/person-conflict.ts'
 import {
-  conflictErrors,
   EMPTY_DATE_HINT,
   type PersonFieldError,
   type PersonInput,
@@ -23,7 +23,7 @@ import { editorAction } from '../issues/editor-action.ts'
 import { notFound } from '../issues/not-found.ts'
 import { formText } from '../issues/page-context.ts'
 import { type PageContext, REFUSED } from '../issues/render.tsx'
-import { listHref, listViewOf, withView } from './list-address.ts'
+import { listHref, listViewOf, personHref, withView } from './list-address.ts'
 import type { NewsroomDialog } from './newsroom-page.tsx'
 import { backToList, backToPerson, editorOf, personIdOf, rosterOf } from './page-context.ts'
 import { checkSentPerson, readSentPerson, redrawnErrors, ROLE_GONE_ERROR } from './person-input.ts'
@@ -158,7 +158,10 @@ export const editPersonAction = editorAction(routes.newsroom.edit, async (contex
       return backToPerson(context, person)
     case 'email-taken':
     case 'same-name':
-      return form(conflictErrors(outcome, input.emails), REFUSED)
+      return form(
+        conflictErrors(outcome, { emails: input.emails, hrefOf: personHref, isNew: false }),
+        REFUSED,
+      )
     case 'role-gone':
       return form([ROLE_GONE_ERROR], REFUSED, await store.listRoles())
     case 'changed-meanwhile':

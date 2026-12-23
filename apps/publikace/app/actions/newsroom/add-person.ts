@@ -1,5 +1,5 @@
+import { conflictErrors } from '../../domain/person-conflict.ts'
 import {
-  conflictErrors,
   EMPTY_DATE_HINT,
   type PersonFieldError,
   type PersonInput,
@@ -12,7 +12,7 @@ import { flashToast } from '../../middleware/toasts.server.ts'
 import { routes } from '../../routes.ts'
 import { editorAction } from '../issues/editor-action.ts'
 import { type PageContext, REFUSED } from '../issues/render.tsx'
-import { listHref, listViewOf, withView } from './list-address.ts'
+import { listHref, listViewOf, personHref, withView } from './list-address.ts'
 import type { NewsroomDialog } from './newsroom-page.tsx'
 import { backToAdded, backToList, editorOf, rosterOf } from './page-context.ts'
 import { checkSentPerson, readSentPerson, redrawnErrors, ROLE_GONE_ERROR } from './person-input.ts'
@@ -102,7 +102,10 @@ export const addPersonAction = editorAction(routes.newsroom.add, async (context)
     person: checked.person,
   })
   if (outcome.kind === 'email-taken' || outcome.kind === 'same-name') {
-    return form(conflictErrors(outcome, input.emails), REFUSED)
+    return form(
+      conflictErrors(outcome, { emails: input.emails, hrefOf: personHref, isNew: true }),
+      REFUSED,
+    )
   }
   if (outcome.kind === 'role-gone') {
     return form([ROLE_GONE_ERROR], REFUSED, await rosterOf(context).listRoles())

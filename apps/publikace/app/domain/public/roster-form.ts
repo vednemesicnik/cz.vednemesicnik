@@ -4,6 +4,7 @@
  * and free of anything it could not.
  */
 
+import type { CalloutPart } from '@vednemesicnik/ui/public/callout-parts/component.tsx'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 import { emailShapeMessage } from './email-address.ts'
 import { plainLine } from './plain-line.ts'
@@ -30,7 +31,8 @@ export type CheckedPerson = {
 /** Where an error belongs; an address by its field's number from 1. */
 export type PersonFieldKey = 'joined-on' | 'name' | 'roles' | `email-${number}`
 
-export type PersonFieldError = { key: PersonFieldKey; message: string }
+/** A message is a sentence, or the parts of one with a link to somebody on the roster. */
+export type PersonFieldError = { key: PersonFieldKey; message: string | CalloutPart[] }
 
 export type PersonCheck =
   | { ok: true; person: CheckedPerson }
@@ -84,7 +86,7 @@ function isDay(value: string): boolean {
 }
 
 /** A typed address as the roster keeps it. */
-function typedEmail(value: string): string {
+export function typedEmail(value: string): string {
   return value.normalize('NFC').trim().toLowerCase()
 }
 
@@ -134,48 +136,4 @@ export function checkPerson(input: PersonInput, today: string): PersonCheck {
       roleIds,
     },
   }
-}
-
-/** Somebody the roster already has, as an error names them. */
-export type KnownPerson = { isInNewsroom: boolean; name: string }
-
-/** Why the roster cannot keep a person beside somebody it already has. */
-export type PersonConflict =
-  /** Each address somebody else has, in the order typed. */
-  | { kind: 'email-taken'; taken: (KnownPerson & { email: string })[] }
-  /** Somebody of the same name, neither of them with an address. */
-  | { kind: 'same-name'; same: KnownPerson }
-
-/**
- * The errors of a person the roster cannot keep (`16g`): at each address somebody else has, or at
- * the first one of a namesake without any.
- *
- * @param emails - The address fields as typed.
- */
-export function conflictErrors(
-  conflict: PersonConflict,
-  emails: readonly string[],
-): PersonFieldError[] {
-  if (conflict.kind === 'same-name') {
-    return [{ key: 'email-1', message: sameNameMessage(conflict.same) }]
-  }
-  let typed = emails.map(typedEmail)
-  return conflict.taken.map(({ email, ...holder }) => ({
-    key: `email-${typed.indexOf(email) + 1}`,
-    message: emailTakenMessage(holder),
-  }))
-}
-
-function placeOf({ isInNewsroom }: KnownPerson): string {
-  return isInNewsroom
-    ? tied`pod V redakci.`
-    : tied`pod Mimo redakci. Pokud se člověk vrací, zvolte Vrátit do redakce.`
-}
-
-function emailTakenMessage(holder: KnownPerson): string {
-  return tied`Vyhledejte v soupisce jméno ${holder.name}. Se stejnou adresou už je ${placeOf(holder)}`
-}
-
-function sameNameMessage(same: KnownPerson): string {
-  return tied`Doplňte e-mail, pokud jde o jiného člověka. ${same.name} bez e-mailu už v soupisce je ${placeOf(same)}`
 }

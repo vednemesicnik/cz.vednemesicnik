@@ -2,6 +2,9 @@ import type { Handle } from 'remix/component'
 
 import { CsrfField } from '@vednemesicnik/ui/csrf-field/component.tsx'
 import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
+import { CalloutActions } from '@vednemesicnik/ui/public/callout-actions/component.tsx'
+import { CalloutTitle } from '@vednemesicnik/ui/public/callout-title/component.tsx'
+import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
 import { EmailAddress } from '@vednemesicnik/ui/public/email-address/component.tsx'
 import { QueueItemActions } from '@vednemesicnik/ui/public/queue-item-actions/component.tsx'
 import { QueueItemHead } from '@vednemesicnik/ui/public/queue-item-head/component.tsx'
@@ -14,10 +17,18 @@ import {
   CONFIRM_LABEL,
   DISMISS_LABEL,
   DISMISSED_LABEL,
+  EDIT_LABEL,
+  otherNameWarning,
   RETURN_LABEL,
   UNDO_RETURN_DISMISSAL_LABEL,
 } from '../../domain/suggestion-list.ts'
-import { stepsOf, type Suggestion, type SuggestionStep } from '../../domain/suggestions.ts'
+import type { RosterPerson } from '../../domain/roster.ts'
+import {
+  isNamedOtherwise,
+  stepsOf,
+  type Suggestion,
+  type SuggestionStep,
+} from '../../domain/suggestions.ts'
 import { routes } from '../../routes.ts'
 import { QueueCardSubmit } from '../../ui/public/queue-card-submit/component.tsx'
 import { type ListView, withView } from './list-address.ts'
@@ -87,6 +98,35 @@ function Step(handle: Handle<StepProps>) {
   }
 }
 
+/** Over the return of somebody the contributions name otherwise, with the way to mend it (`16u`). */
+function OtherName(
+  handle: Handle<{ aboutId: string; person: RosterPerson; suggestion: Suggestion; view: ListView }>,
+) {
+  return () => {
+    let { aboutId, person, suggestion, view } = handle.props
+    let { text, title } = otherNameWarning(person.name, {
+      contributions: suggestion.contributions.length,
+      names: suggestion.otherNames.length,
+    })
+    return (
+      <Callout tone="warning">
+        <CalloutTitle>{title}</CalloutTitle>
+        {text}
+        <CalloutActions>
+          <ButtonLink
+            aria-describedby={aboutId}
+            href={withView(routes.newsroom.askEdit.href({ id: person.id }), view)}
+            size="sm"
+            variant="outline"
+          >
+            {EDIT_LABEL}
+          </ButtonLink>
+        </CalloutActions>
+      </Callout>
+    )
+  }
+}
+
 export type SuggestionCardProps = {
   /** When it was dismissed, on the card that stays until the next load; `null` while it waits. */
   settledAt: Temporal.Instant | null
@@ -96,12 +136,15 @@ export type SuggestionCardProps = {
 
 /**
  * One address and what came from it (`16l`, `16m`), under the name of whoever on the roster returns
- * (`16t`, `16u`). The main action is the first one, for whom the contributions most likely name.
+ * (`16t`, `16u`). The main action is the first one, for whom the contributions most likely name, and
+ * none when they name somebody else on the roster than the one who would return.
  */
 export function SuggestionCard(handle: Handle<SuggestionCardProps>) {
   return () => {
     let { settledAt, suggestion, view } = handle.props
     let { email, id, kinds, name, returning } = suggestion
+    let isOtherwise = isNamedOtherwise(suggestion)
+    let isSomebodyElse = isOtherwise && suggestion.namesakes.length > 0
     let aboutId = `suggestion-${id}-about`
     let dismissHref = withView(routes.newsroom.dismiss.href({ id }), view)
     let tag =
@@ -117,13 +160,16 @@ export function SuggestionCard(handle: Handle<SuggestionCardProps>) {
           )}
         </QueueItemHead>
         <SuggestionFacts suggestion={suggestion} />
+        {settledAt === null && returning !== null && isOtherwise ? (
+          <OtherName aboutId={aboutId} person={returning} suggestion={suggestion} view={view} />
+        ) : null}
         <QueueItemActions>
           {settledAt === null ? (
             <>
               {stepsOf(suggestion).map((step, index) => (
                 <Step
                   aboutId={aboutId}
-                  isMain={index === 0}
+                  isMain={index === 0 && !isSomebodyElse}
                   step={step}
                   suggestion={suggestion}
                   view={view}

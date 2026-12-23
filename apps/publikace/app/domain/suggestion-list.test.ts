@@ -10,6 +10,7 @@ import {
   moreFoundText,
   notWaitingToast,
   otherNamesNote,
+  otherNameWarning,
   roleNote,
   sentNamesLabel,
   signaturesLine,
@@ -82,10 +83,13 @@ describe('the words of a proposal', () => {
 
   it('warn of another name on the address', () => {
     assert.equal(otherNamesNote([]), null)
-    assert.match(plain(otherNamesNote(['Filip Beneš'])) ?? '', /Filip Beneš\. Pokud/)
+    assert.match(
+      plain(otherNamesNote(['Filip Beneš'])) ?? '',
+      /Filip Beneš\. Adresu dostane jen ten/,
+    )
     assert.match(
       plain(otherNamesNote(['Filip Beneš', 'Ema Bílá'])) ?? '',
-      /Filip Beneš, Ema Bílá\. Pokud/,
+      /Filip Beneš, Ema Bílá\. .* přidejte ostatní/,
     )
   })
 })
@@ -101,6 +105,16 @@ describe('the words of a return', () => {
     assert.equal(plain(sentNamesLabel(1, 1)), 'Jméno u příspěvku')
     assert.equal(plain(sentNamesLabel(1, 2)), 'Jméno u příspěvků')
     assert.equal(plain(sentNamesLabel(2, 2)), 'Jména u příspěvků')
+  })
+
+  it('warn whom the return is of when they came under another name', () => {
+    let titleOf = (contributions: number, names: number) =>
+      plain(otherNameWarning('Barbora Šimková', { contributions, names }).title)
+    assert.equal(titleOf(1, 1), 'U příspěvku je jiné jméno')
+    assert.equal(titleOf(2, 1), 'U příspěvků je jiné jméno')
+    assert.equal(titleOf(2, 2), 'U příspěvků jsou jiná jména')
+    let { text } = otherNameWarning('Barbora Šimková', { contributions: 1, names: 1 })
+    assert.match(plain(text) ?? '', /^Do redakce se vrátí Barbora Šimková\. /)
   })
 })
 

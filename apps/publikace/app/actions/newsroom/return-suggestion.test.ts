@@ -2,6 +2,7 @@ import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { describe, it } from 'remix/test'
 
 import type { RosterStore } from '../../data/roster.server.ts'
+import { articleAuthors } from '../../data/schema.generated.ts'
 import { today } from '../../domain/roster-list.ts'
 import { now } from '../../domain/time.ts'
 import { seedReturns } from '../../seed-returns.server.ts'
@@ -58,6 +59,52 @@ describe('the card of a return', () => {
       let barbora = cardOf(html, 'Barbora Šimková')
       assert.match(barbora, /Jméno u příspěvku<\/dt><dd[^>]*>Bára Dvořáková</)
       assert.deepEqual(stepsOf(barbora), ['Vrátit do redakce'])
+    }))
+
+  it('warns of another name and leads to the record, back to the proposals once it is saved', () =>
+    withSuggestions(async ({ app, browser, issueId, roster }) => {
+      await seedReturns(app, issueId)
+      let barbora = await personOf(roster, 'Barbora Šimková')
+      let html = await suggestedPage(browser)
+      let path = `/newsroom/${barbora.id}/edit?state=suggested`
+      let card = cardOf(html, barbora.name)
+      assert.match(card, /U příspěvku je jiné jméno/)
+      assert.ok(card.includes(`href="${path}"`))
+      assert.ok(card.indexOf('Upravit člověka…') < card.indexOf('Vrátit do redakce'))
+      assert.doesNotMatch(cardOf(html, 'Alžběta Černá'), /jiné jméno|Upravit člověka/)
+
+      let fields = new URLSearchParams({
+        name: 'Bára Dvořáková',
+        shownAt: barbora.changedAt.toString({ smallestUnit: 'millisecond' }),
+      })
+      for (let email of barbora.emails) fields.append('email', email)
+      for (let { id } of barbora.roles) fields.append('role', id)
+      let saved = await browser.post(path, fields, path)
+      assert.equal(saved.headers.get('Location'), SUGGESTED_LIST)
+      let settled = await suggestedPage(browser)
+      assert.match(settled, FOCUSED_HEADING)
+      assert.doesNotMatch(cardOf(settled, 'Bára Dvořáková'), /jiné jméno/)
+    }))
+
+  it('recommends no return when the name is somebody else’s on the roster', () =>
+    withSuggestions(async ({ app, browser, issueId }) => {
+      let variantOf = async (name: string) => {
+        let card = cardOf(await suggestedPage(browser), 'Barbora Šimková')
+        assert.match(card, new RegExp(`Jméno u příspěvku</dt><dd[^>]*>${name}`))
+        return /<button [^>]*data-variant="(\w+)"[^>]*>Vrátit do redakce/.exec(card)?.[1]
+      }
+      let email = 'barbora.simkova@external.test'
+      let first = await seedArticle(app, issueId, 'První', {
+        at: now(),
+        authors: [{ email, name: 'Bára Dvořáková' }],
+      })
+      assert.equal(await variantOf('Bára Dvořáková'), 'solid')
+      await app.database.updateMany(
+        articleAuthors,
+        { name: 'Eva Adamová' },
+        { where: { article_id: first.articleId } },
+      )
+      assert.equal(await variantOf('Eva Adamová'), 'outline')
     }))
 
   it('offers to bring the proposal back, not the person, once it is dismissed', () =>

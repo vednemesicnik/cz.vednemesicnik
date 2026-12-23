@@ -2,8 +2,8 @@ import type { Database } from 'remix/data-table'
 
 import { eraseDeletedRows, oneAtATime } from '@vednemesicnik/server-kit/database.server.ts'
 
-import { findConflict } from '../domain/person-conflict.ts'
-import type { CheckedPerson, PersonConflict } from '../domain/public/roster-form.ts'
+import { findConflict, type PersonConflict } from '../domain/person-conflict.ts'
+import type { CheckedPerson } from '../domain/public/roster-form.ts'
 import { isSameName, type RosterPerson, type RosterRole } from '../domain/roster.ts'
 import { stamp } from '../domain/time.ts'
 import { markErased } from './roster-dismissals.server.ts'
