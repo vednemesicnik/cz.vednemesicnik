@@ -65,14 +65,14 @@ describe('the queue’s lines', () => {
         job: null,
         parts: [
           { after: '', before: 'Články: čtení z\u00a09:00 dokončeno', link: null },
-          { after: '', before: 'další běh kolem 9:30', link: null },
+          { after: '', before: 'další čtení kolem 9:30', link: null },
         ],
       },
       {
         job: 'artwork-replies',
         parts: [
           { after: '', before: 'Obrazová díla: ', link: 'čtení z\u00a09:00 skončilo chybou' },
-          { after: '', before: 'další běh kolem 9:30', link: null },
+          { after: '', before: 'další čtení v\u00a09:30', link: null },
         ],
       },
     ])
@@ -208,20 +208,31 @@ describe('the queue’s lines', () => {
     assert.equal(articleKindLine('VDM_2026_5'), 'Finální verze článku · VDM_2026_5')
   })
 
-  it('promises an archive only while there is an estimate', () => {
+  it('promises an archive only while its time is known, a job of the app’s own at its minute', () => {
     assert.equal(
-      verifiedToast(RUNNING),
-      'Souhlas zaznamenán. Pokus o\u00a0uložení konverzace proběhne kolem 9:30.',
+      verifiedToast('artworks', RUNNING, TODAY),
+      'Souhlas zaznamenán. Pokus o\u00a0uložení konverzace proběhne v\u00a09:30.',
     )
-    assert.equal(verifiedToast(PASSED), 'Souhlas zaznamenán. Konverzace čeká na uložení.')
-    assert.equal(verifiedToast(NEVER), 'Souhlas zaznamenán. Konverzace čeká na uložení.')
-    assert.equal(verifiedToast(STOPPED), 'Konverzace čeká na uložení. Úloha teď neběží.')
+    assert.match(verifiedToast('articles', RUNNING, TODAY), /proběhne kolem 9:30\.$/)
+    assert.equal(
+      verifiedToast('artworks', PASSED, TODAY),
+      'Souhlas zaznamenán. Konverzace čeká na uložení.',
+    )
+    assert.equal(
+      verifiedToast('artworks', NEVER, TODAY),
+      'Souhlas zaznamenán. Konverzace čeká na uložení.',
+    )
+    assert.equal(
+      verifiedToast('artworks', STOPPED, TODAY),
+      'Konverzace čeká na uložení. Úloha teď neběží.',
+    )
   })
 
   it('says when the failed archive will be tried again', () => {
-    assert.match(archiveFailedText(RUNNING), /proběhne kolem 9:30\.$/)
-    assert.match(archiveFailedText(NEVER), /při dalším běhu úlohy\.$/)
-    assert.match(archiveFailedText(STOPPED), /teď neběží\.$/)
+    assert.match(archiveFailedText('artworks', RUNNING, TODAY), /proběhne v\u00a09:30\.$/)
+    assert.match(archiveFailedText('articles', RUNNING, TODAY), /proběhne kolem 9:30\.$/)
+    assert.match(archiveFailedText('artworks', NEVER, TODAY), /při dalším čtení odpovědí\.$/)
+    assert.match(archiveFailedText('artworks', STOPPED, TODAY), /teď neběží\.$/)
   })
 
   it('tells the editors a batch is discarded before they decide', () => {
