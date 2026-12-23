@@ -300,6 +300,9 @@ on it are [Publikace](../../apps/publikace/AGENTS.md), [Žádosti](../../apps/za
 - **`fixtures/page-change.ts`** — `readPageChange(html)`, what a page draws for a page change that
   waits or fails: the line, the toast with the page it names, the dialog's own place and where its
   forms lead.
+- **`fixtures/dialog-return.ts`** — `readDialogReturn(html, address)`, what a page under a dialog
+  offers the focus once the dialog is closed: what leads to its address, the heading and the
+  island.
 - **`fixtures/garbled-form.ts`** — `garbledForm(url)`, a form posted as a scanner posts it, one
   field whose bytes are not UTF-8, for each app's suite to hold that its router refuses it
   without a 500 or a report.

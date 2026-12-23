@@ -1,4 +1,5 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
+import { readDialogReturn } from '@vednemesicnik/server-kit/fixtures/dialog-return.ts'
 import { textOf } from '@vednemesicnik/server-kit/fixtures/test-browser.ts'
 import { describe, it } from 'remix/test'
 
@@ -168,6 +169,23 @@ describe('the pages of /newsroom', () => {
         assert.match(html, new RegExp(`action="${path.replaceAll('?', '\\?')}"`))
         assert.match(html, /<a (?=[^>]*data-dialog-cancel)[^>]*href="\/newsroom\?page=2"/)
       }
+    }))
+
+  it('has what opened a dialog, and a heading, for the focus once the dialog is closed', () =>
+    withPages({}, async ({ browser, listed }) => {
+      let { id } = at(await listed(), 25)
+      let html = await textOf(browser.get('/newsroom?page=2'))
+      /* The name and its row's „⋯“, once in the table and once in the phone's rows. */
+      assert.deepEqual(readDialogReturn(html, `/newsroom/${id}/edit?page=2`), {
+        hasHeading: true,
+        isDrawn: true,
+        openers: ['link', 'item of a menu', 'link', 'item of a menu'],
+      })
+      assert.deepEqual(readDialogReturn(html, `/newsroom/${id}/remove?page=2`).openers, [
+        'item of a menu',
+        'item of a menu',
+      ])
+      assert.deepEqual(readDialogReturn(html, '/newsroom/new?page=2').openers, ['link'])
     }))
 
   it('starts another filter and a new search on the first page', () =>

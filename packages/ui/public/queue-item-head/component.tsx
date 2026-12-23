@@ -59,6 +59,7 @@ const titleStyle = css({
   overflowWrap: 'anywhere',
   textDecoration: 'none',
   textWrap: 'pretty',
+  width: 'fit-content',
 
   '&:is(a):hover': {
     color: 'var(--link-strong)',

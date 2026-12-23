@@ -1,4 +1,5 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
+import { readDialogReturn } from '@vednemesicnik/server-kit/fixtures/dialog-return.ts'
 import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 import { after, beforeEach, describe, it } from 'remix/test'
 
@@ -78,6 +79,14 @@ describe('Settings', () => {
     let token = await marie.csrfToken(routes.settings.index.href())
     await marie.post(routes.settings.sections.remove.href({ id: ids[0]! }), { _csrf: token })
     assert.match(await settingsPage(), /Spolek/)
+  })
+
+  it('has what opened a dialog, and a heading, for the focus once the dialog is closed', async () => {
+    assert.deepEqual(readDialogReturn(await settingsPage(), routes.settings.sections.add.href()), {
+      hasHeading: true,
+      isDrawn: true,
+      openers: ['link'],
+    })
   })
 
   it('answers a counted or unknown ID in an address as Settings itself', async () => {
