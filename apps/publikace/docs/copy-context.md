@@ -208,8 +208,9 @@ výslovně mluví o tabulce. Výjimka: _Dopsáno_ se v Evidenci jmenuje stejně.
   _přihlásila se_, ne _Odebrat Jakuba?_
 - **Čas dalšího běhu úlohy aplikace většinou jen odhaduje.** Úlohy na pozadí spouští Google
   v intervalu, ale minutu si volí sám, takže věta smí slíbit jen přibližný čas. Výjimka jsou úlohy,
-  které spouští sama aplikace v přesný čas: ranní přehled v 7:00 a dotaz, kdo pokračuje, v 9:00. Když v tu chvíli
-  neběží, spustí je po startu, přehled nejpozději do 12:00 a dotaz do 21:00, jinak až další ráno. U úlohy, která se neozývá,
+  které spouští sama aplikace v přesný čas: podklady pro tisk každou hodinu v půl, připomínky ke článkům každé tři hodiny od 0:00,
+  ranní přehled v 7:00 a dotaz, kdo pokračuje, v 9:00. Když v tu chvíli neběží, spustí je po startu, přehled nejpozději do 12:00
+  a dotaz do 21:00, jinak až další ráno. U úlohy, která se neozývá,
   aplikace žádný další běh neslibuje: ví jen, že hlášení nepřichází, ne jestli úloha běží.
 - Kratší vyhrává, ale nikdy za cenu tvrzení, které není pravda.
 
