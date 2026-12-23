@@ -60,7 +60,8 @@ všemu e-mail říká **připomínky**.
 
 **Soupisku redakce** vede šéfredakce na stránce **Redakce**: jméno, role, e-mailové adresy, od kdy
 je člověk v redakci a jestli v ní je, nebo už ne. Kdo skončí, zůstane v soupisce jako člověk _mimo
-redakci_ a při návratu se jen vrátí. Soupiska nikomu nedává přístup do aplikace a nic neposílá.
+redakci_ a při návratu se jen vrátí. **Každá adresa patří v soupisce jen jednomu člověku**, v redakci i mimo
+ni. Jeden člověk jich může mít víc, nebo žádnou. Soupiska nikomu nedává přístup do aplikace a nic neposílá.
 Na žádost o výmaz z ní správce člověka odebere.
 
 **Dotaz, jestli člověk s Vedneměsíčníkem pokračuje,** chodí dvakrát ročně, v březnu a v září, jen tomu, kdo
@@ -94,11 +95,12 @@ Příspěvek navrhne toho, kdo ho poslal, když přišel po posledním slovu sou
 
 - adresu v soupisce nikdo nemá: navrhne se **nový člověk**;
 - adresu má někdo, kdo je v redakci: nenavrhne se nikdo;
-- adresu mají jen lidé mimo redakci a příspěvek přišel po dni odchodu (když ho soupiska nezná, tak
+- adresu má někdo mimo redakci a příspěvek přišel po dni odchodu (když ho soupiska nezná, tak
   kdykoli za těch 12 měsíců): navrhne se **návrat**. Co člověk poslal před odchodem, ho nenavrhne.
 
-U návrhu má šéfredakce kroky _Vrátit do redakce_ (jen u návratu, vrátí člověka i s rolemi, které
-měl), _Přidat nového člověka…_, _Přidat e-mail někomu ze soupisky…_ a _Vyřadit návrh_. Nikdo se
+U návrhu nového člověka má šéfredakce kroky _Přidat nového člověka…_, _Přidat e-mail někomu ze
+soupisky…_ a _Vyřadit návrh_. U návratu jen _Vrátit do redakce_, které vrátí majitele adresy i s rolemi,
+které měl, a _Vyřadit návrh_: adresu nikdo jiný dostat nemůže, dokud ji majitel má. Nikdo se
 nedostane na web, dokud ho šéfredakce nepřidá nebo nevrátí, a ani pak, když nemá roli. Vyřazení
 platí 12 měsíců pro stejný druh příspěvku: kdo byl vyřazený s článkem, toho další článek znovu
 nenavrhne, obrazová díla ano. Návrh nikomu nic neposílá a dotyčný o něm neví.

@@ -273,11 +273,15 @@ the app the note is read from the database, by the print folder's claim, never f
 form looks an author up in it. The two meet when the proposals are read (`16l`) and when somebody is
 erased from the roster (`16i`).
 
+**An address on the roster has one owner**, which the unique index `roster_emails_email` holds. Every
+write looks the owner up in its own transaction (`app/domain/person-conflict.ts`), so an editor hears whose
+the address is and never meets the index.
+
 **A proposal is worked out, never stored.** `app/domain/suggestion-rule.ts` takes the authors and the
 providers of the last twelve months, of articles and batches that were created and neither removed
 nor discarded, and keeps a contribution that came after the roster's last word about its sender. An
-address somebody in the newsroom has keeps none; one that only people outside it have keeps those from
-after the last known day any of them left. The list and the panel's count both go through that one
+address somebody in the newsroom has keeps none; one that somebody outside it has keeps those from
+after the day they left. The list and the panel's count both go through that one
 function, and `app/domain/suggestions.ts` groups what it keeps by address. A corrected author, a removed
 article, a departure or an erasure therefore changes the proposals by itself. Only what holds
 a proposal back is a row, `roster_dismissals`, with the address, the kind of contribution and the time,
@@ -687,12 +691,11 @@ without the secret both paths answer 404.
 - `accept` takes those three with the person chosen (`personId`, `null` for a new one), whom the editor
   chose among (`seenPersonIds`), the roles (`roleIds`) and who accepted (`acceptedBy`, whom
   _Poslední změna_ names). A new person joins the newsroom that day; one outside it comes back with the
-  day they first joined; anybody chosen gets the roles and the address they do not have, an address only when no
-  namesake of theirs has it. It answers `accepted` with the name on the roster, the outcome and the
+  day they first joined; anybody chosen gets the roles and the address they do not have. It answers `accepted` with the name on the roster, the outcome and the
   roles; `erased` when an earlier call wrote it and the person was erased since; or `changed` with
   nothing written: somebody else matches by now, a role is gone, the person would be left without a
-  role, or a new one would have the name and the address of somebody there. The last two a caller
-  rules out before it sends.
+  role, or the address belongs to somebody else than the person chosen, whatever their name. The last two
+  a caller rules out before it sends.
 - A 4xx answer means that this call wrote nothing. It says nothing of an earlier one whose answer was
   lost: only a 200 of either call settles that. Both go through the one queue of the writes, so
   neither overtakes an acceptance Publikace has received; one still on its way there can come after a

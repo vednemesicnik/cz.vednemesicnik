@@ -222,6 +222,11 @@ again.
   such as a zero-width space, is left out when the name is saved, from the form or from an enrolment,
   and is ignored wherever names are searched or compared, on the web too. So is one in a role's name
   or heading. The few invisible characters some scripts spell a name with are kept.
+- **An e-mail address on the roster belongs to one person only**, in the newsroom or outside it. Whoever
+  adds or edits a person with an address somebody else has is told whose it is and led to them (`16g`):
+  it is the same person, a typing error, or an address to take off the other record first. The app
+  cannot tell which, so it never moves an address by itself. Two people of one name without any address
+  are refused too, since nothing would tell them apart.
 - **Nobody leaves the roster by leaving the newsroom.** Whoever stops is marked as outside it and
   stays, so that a return changes one state (`16h`). The roster gives nobody access to the app and
   sends nothing: signing in is decided in Přístup alone.
@@ -233,14 +238,12 @@ again.
 - **Whoever sends something is proposed when it came after the roster's last word about them, and
   never added.** An address of an article's author or an artwork provider is one proposal on
   `/newsroom` for twelve months from what came (`16l`), and the panel counts the proposals beside
-  _Redakce_. When nobody on the roster has the address, it proposes a new person. When only people
-  outside the newsroom have it, a contribution from after the day they left proposes their return
-  (`16t`): the last known day decides where they are more, and any contribution of the twelve months
-  where none is known. What they sent before leaving proposes nobody, and neither does an address
+  _Redakce_. When nobody on the roster has the address, it proposes a new person. When
+  somebody outside the newsroom has it, a contribution from after the day they left proposes their
+  return (`16t`), and any contribution of the twelve months where the day is not known. What they sent before leaving proposes nobody, and neither does an address
   somebody in the newsroom has. An article proposes the writer's role, _Redaktorka/redaktor_ until an administrator
   renames it; artworks propose none, since an upload cannot tell an illustrator from a photographer or from somebody who only sends
-  them. An editor-in-chief puts whoever returns back in the newsroom with the roles they had (`16t`,
-  or `16v` where more people have the address), adds a new person, which puts the name on the web
+  them. An editor-in-chief puts whoever returns back in the newsroom with the roles they had (`16t`), adds a new person, which puts the name on the web
   (`16p`), adds the address
   to somebody already on the roster, which changes nothing else (`16q`), or dismisses the proposal
   (`16r`). Without that decision nobody gets on the roster or on the web, and nobody is told of a
@@ -254,15 +257,13 @@ again.
   as a new person, since coming back is their own decision, and no screen says that they were once
   erased. An older contribution from another address under another name, or under one that somebody
   else on the roster has, still proposes them and is dismissed by hand, and so does an older article
-  whose author's address is corrected after the erasure. An address somebody else outside the
-  newsroom has too is held back for both, so the other one's return waits for their next
-  contribution. What an editor-in-chief had dismissed of an address the erased person alone had is
+  whose author's address is corrected after the erasure. What an editor-in-chief had dismissed of an address the erased person alone had is
   forgotten with the record; a dismissal of any other address holds on.
 - **An enrolment accepted in Žádosti lands on the roster.** The editors-in-chief decide it there and
   say whether it is somebody new, somebody who comes back or somebody in the newsroom already, and with
   which roles; Publikace writes it and nobody confirms it a second time. The person gets the roles and
-  the address they do not have, unless a namesake has that address already, and nothing is taken from
-  them. Accepted twice by mistake, it is written once.
+  the address they do not have, and nothing is taken from them. When somebody has the address already,
+  only they can be accepted, whatever their name. Accepted twice by mistake, it is written once.
 - **Whether somebody is still in the newsroom is asked twice a year, and a link takes the answer.** The
   rounds begin on 1 March and on 1 September, the first one on 1 September 2027; nobody has two open at once,
   and one whose ladder was over without a drop starts again as the next one. The page (`22a`–`22f`), the e-mails (`22g`–`22j`) and the job that sends them are
@@ -289,7 +290,7 @@ again.
     a proofreader or an illustrator need not see themselves there. To them, whoever is in the newsroom
     is part of the magazine's _tým_. It greets them, says why the magazine asks and thanks for the answer.
   - Opening the link changes nothing, the button does. Each link carries one answer for one person,
-    whose name stands above the question, since two people may read one mailbox.
+    whose name stands above the question, since an e-mail can be forwarded.
   - _Chci pokračovat_ and _Odcházím_ hold until the person is dropped for not
     answering. Once the round ended otherwise they hold for 84 days from the question, so whoever
     confirmed may still leave.
@@ -306,8 +307,10 @@ again.
   - or answered _Chci pokračovat_ in this round or the one before it. Whoever only ever answers,
     as those who send no articles do, is so asked once a year.
 - **One address is one proposal.** Two people who send from one address are one card with both names.
-  Once somebody in the newsroom has the address it proposes nobody, so the second is added by hand
-  (`16p` says so).
+  Whoever is added gets the address, which then proposes nobody else, so the second is added by hand
+  with an address of their own (`16p` says so). A return can bring back only the owner of the address;
+  when no contribution carries their name, the card says so and leads to their record, where the name
+  is corrected or the address taken off (`16u`).
 - **The newsroom's roles are kept in Publikace.** An administrator adds a role, renames it, changes its
   heading on the web and removes it on `/newsroom/roles` (`17a`–`17d`). The order there is the order
   in which the web's page and every choice of roles show them, and a new one goes last. _Seřadit_ opens
