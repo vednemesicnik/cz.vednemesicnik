@@ -12,8 +12,24 @@ describe('ChangeTint', () => {
     assert.match(unchanged, /<div class="rmxc-[^"]+">Odkaz<\/div>/)
     assert.match(
       changed,
-      /<style data-rmx-style[^>]*>[^<]*&\[data-changed\] \{\s*background-color: var\(--bg-accent\)/,
+      /&\[data-changed\]::before \{\s*background-color: var\(--bg-accent\);\s*border-radius: var\(--radius-lg\)/,
     )
     assert.doesNotMatch(changed, /class="[^"]*vdm-/)
+  })
+
+  it('reaches past a block with no inset of its own', async () => {
+    let html = await renderToString(
+      <ChangeTint hasOverhang isChanged>
+        <span>Eva Adamová</span>
+      </ChangeTint>,
+    )
+    assert.match(html, /<div data-changed="" data-overhang=""/)
+    assert.match(html, /&\[data-overhang\] \{\s*--changed-inset: 4px -8px/)
+  })
+
+  it('closes the block in no stacking context, which would hold its open menu under the rows below', async () => {
+    let html = await renderToString(<ChangeTint isChanged>Odkaz</ChangeTint>)
+    assert.doesNotMatch(html, /z-index|isolation/)
+    assert.match(html, /:where\(&\[data-changed\]\) > \* \{\s*position: relative/)
   })
 })

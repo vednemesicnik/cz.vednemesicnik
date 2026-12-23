@@ -143,7 +143,7 @@ yet), the detail's rows: `DetailRows` (`data-detail-rows`, the
 container their 480 px break reads) of `DetailRow`s (`data-detail-row`) with `DetailRowLabel`,
 `DetailRowValue` and `DetailRowActions`, the facts inside a card, `DetailList` (`data-detail-list`)
 of bare `<dt>`s and `<dd>`s, `BlockFoot` (`data-block-foot`), the quiet line under a
-block, `ChangeTint` (`data-changed`), a block that just changed,
+block, `ChangeTint` (`data-changed`, `data-overhang`), a block that just changed,
 the background jobs' screens, `jobs-table/` (`JobsTable`) and `job-detail/` (`JobDetail`) at the
 top, since their _Spustit teď_ carries the token, with `JobsBanner`, `JobsSummary` and their words
 in `public/job-labels.ts`,

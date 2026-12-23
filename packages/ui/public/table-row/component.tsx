@@ -1,6 +1,8 @@
 import type { Handle, RemixNode } from 'remix/component'
 import { css } from 'remix/component'
 
+import { CHANGE_SLAB } from '../change-slab.ts'
+
 export type TableRowProps = {
   children?: RemixNode
   /** The grid every row of one table shares, head row included. */
@@ -19,12 +21,15 @@ export type TableRowProps = {
 
 /*
  * The design system's `.vdm-row`, its head, muted, selected and last rows, and `.vdm-changed`,
- * whose tint wins over the selected one. From 1024 px the head row sticks to the window (one
- * scroll, 5r4m681k); below it the table scrolls sideways and the row spans both of its tracks,
- * so the hairline and a tint reach the last column (`Table`). In a framed table, which fits the
- * window, the rows stand 16 px from the frame and the tinted head does not stick.
+ * whose slab lies over the selected row's fill. The slab is as wide as the row, whose own 8 px keep
+ * the text off its edge, so nothing sticks out of a table scrolled sideways. From 1024 px the head
+ * row sticks to the window (one scroll, 5r4m681k); below it the table scrolls sideways and the row
+ * spans both of its tracks, so the hairline and a tint reach the last column (`Table`). In a framed
+ * table, which fits the window, the rows stand 16 px from the frame, the slab 4 px, and the tinted
+ * head does not stick.
  */
 const rowStyle = css({
+  '--changed-inset': '4px 0',
   alignItems: 'center',
   borderBottom: '1px solid var(--border)',
   color: 'var(--text-primary)',
@@ -53,7 +58,7 @@ const rowStyle = css({
   '@media (width < 1024px)': {
     '[data-table] > &': { gridColumn: '1 / -1' },
   },
-  '[data-table][data-framed] > &': { paddingInline: '16px' },
+  '[data-table][data-framed] > &': { '--changed-inset': '4px', paddingInline: '16px' },
   '[data-table][data-framed] > &[data-head]': {
     backgroundColor: 'var(--bg-secondary)',
     borderRadius: 'calc(var(--radius-lg) - 1px) calc(var(--radius-lg) - 1px) 0 0',
@@ -63,7 +68,7 @@ const rowStyle = css({
   '&[data-selected]': { backgroundColor: 'var(--bg-secondary)', borderRadius: 'var(--radius-md)' },
   '&[data-muted]': { color: 'var(--text-tertiary)' },
   '&[data-last]': { borderBottom: 0 },
-  '&[data-changed]': { backgroundColor: 'var(--bg-accent)' },
+  ...CHANGE_SLAB,
 })
 
 /** The design system's `TableRow`: one row of a `Table`, its cells on a shared grid. */
