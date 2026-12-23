@@ -142,6 +142,19 @@ describe('the answers to the activity question', () => {
       assert.equal(round?.ended_at, '2027-11-24T08:00:00.000Z')
     }))
 
+  it('says the day of the drop to a link of an earlier round too', () =>
+    withRounds(async ({ ask, rounds }) => {
+      let earlierId = await ask({
+        askedAt: ASKED_AT.subtract({ hours: 180 * 24 }),
+        endedAt: ASKED_AT.subtract({ hours: 170 * 24 }),
+        outcome: 'confirmed',
+      })
+      await ask({ endedAt: DROPPED_AT, outcome: 'dropped' })
+      let view = await rounds.view({ answer: 'leave', roundId: earlierId }, ANSWERED_AT)
+      assert.equal(view?.standing, 'done')
+      assert.deepEqual(view?.outsideSince, Temporal.PlainDate.from('2027-11-24'))
+    }))
+
   it('counts the days to come back from the last notice the person got', () =>
     withRounds(async ({ ask, database, rounds }) => {
       let roundId = await ask({ endedAt: DROPPED_AT, outcome: 'dropped' })

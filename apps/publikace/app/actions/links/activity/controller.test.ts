@@ -88,6 +88,15 @@ describe('/l/:key/activity', () => {
       assert.deepEqual(await everything(app), before)
     }))
 
+  it('greets whoever is asked, says why and thanks them before they answer', () =>
+    withRoster(async ({ ask, visitor }) => {
+      let roundId = await ask()
+      for (let answer of ['leave', 'stay'] as const) {
+        let { html } = await open(visitor, linkOf(roundId, answer))
+        assert.match(html, /Dobrý\sden,.*s\ským můžeme.*<h1.*Děkujeme, že nám dáte vědět/s)
+      }
+    }))
+
   it('takes the answer by its button, leads back to the link and ends the same when repeated', () =>
     withRoster(async ({ app, ask, press, visitor }) => {
       let path = linkOf(await ask(), 'stay')

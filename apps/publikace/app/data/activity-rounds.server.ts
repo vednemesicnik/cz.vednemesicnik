@@ -58,6 +58,14 @@ async function readDropNoticeOn(
   return last === undefined ? null : day(last)
 }
 
+/** When the person was dropped, in any of their rounds. */
+async function readDrops(database: Database, personId: string): Promise<Temporal.Instant[]> {
+  let dropped = await database.findMany(activityRounds, {
+    where: { outcome: 'dropped', person_id: personId },
+  })
+  return dropped.flatMap((row) => optionalInstant(row.ended_at) ?? [])
+}
+
 async function findRound(database: Database, roundId: string): Promise<Found | null> {
   let row = await database.find(activityRounds, roundId)
   if (row === null) return null
@@ -130,7 +138,10 @@ export function createActivityRoundStore(database: Database): ActivityRoundStore
           (await database.count(rosterPersonRoles, { where: { person_id: person.id } })) > 0,
         lastDay: lastDayOf(link.answer, round),
         name: person.name,
-        outsideSince: outsideSince(optionalDay(person.left_on), round),
+        outsideSince: outsideSince(
+          optionalDay(person.left_on),
+          await readDrops(database, person.id),
+        ),
         standing: standingFor(link, found, at),
       }
     },

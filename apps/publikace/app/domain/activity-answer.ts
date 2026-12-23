@@ -46,21 +46,22 @@ export function droppedOn(at: Temporal.Instant): Temporal.PlainDate {
   return day(at).subtract({ days: 1 })
 }
 
-/** Whether the drop of the round is the last change of the person's state: a later leaving has a later day. */
-function isDropLast(leftOn: Temporal.PlainDate | null, { endedAt }: ActivityRound): boolean {
-  return endedAt !== null && leftOn !== null && leftOn.equals(droppedOn(endedAt))
+/** Whether a drop is the last change of the person's state: a later leaving has a later day. */
+function isLastChange(droppedAt: Temporal.Instant, leftOn: Temporal.PlainDate | null): boolean {
+  return leftOn !== null && leftOn.equals(droppedOn(droppedAt))
 }
 
 /**
- * Since when the person is outside the newsroom, `null` when nobody knows. A drop writes the day
- * before it, so its own day is the first one outside; whoever leaves is outside from that very day.
+ * Since when the person is outside the newsroom, `null` when nobody knows. A drop, in whichever of
+ * their rounds, writes the day before it, so its own day is the first one outside; whoever leaves is
+ * outside from that very day.
  */
 export function outsideSince(
   leftOn: Temporal.PlainDate | null,
-  round: ActivityRound,
+  drops: readonly Temporal.Instant[],
 ): Temporal.PlainDate | null {
-  let isDropped = round.outcome === 'dropped' && isDropLast(leftOn, round)
-  return isDropped ? (leftOn?.add({ days: 1 }) ?? null) : leftOn
+  let drop = drops.find((droppedAt) => isLastChange(droppedAt, leftOn))
+  return drop === undefined ? leftOn : day(drop)
 }
 
 /**
@@ -112,6 +113,8 @@ export function standingOf(
       if (!person.isInNewsroom) return 'closed'
       return outcome === null || outcome === 'active' ? 'waiting' : 'done'
     case 'return':
-      return isDropLast(person.leftOn, round) ? 'waiting' : 'closed'
+      return round.endedAt !== null && isLastChange(round.endedAt, person.leftOn)
+        ? 'waiting'
+        : 'closed'
   }
 }

@@ -8,6 +8,7 @@ import {
   type ActivityRound,
   type AnswerStanding,
   lastDayOf,
+  outsideSince,
   standingOf,
 } from './activity-answer.ts'
 
@@ -20,7 +21,7 @@ const ASKED_ON = date('2027-09-01')
 const DROPPED_AT = Temporal.Instant.from('2027-11-24T08:00:00Z')
 
 const IN_NEWSROOM = { isInNewsroom: true, leftOn: null }
-const outsideSince = (leftOn: string | null) => ({
+const whoLeftOn = (leftOn: string | null) => ({
   isInNewsroom: false,
   leftOn: leftOn === null ? null : date(leftOn),
 })
@@ -89,9 +90,9 @@ describe('what a link of the activity question can still do', () => {
 
   it('changes nothing after a leaving, whoever made it and even once the person came back', () => {
     let left = { leave: 'done', return: 'closed', stay: 'closed' }
-    assert.deepEqual(standings(outsideSince('2027-09-10'), round('left'), '2027-09-10'), left)
+    assert.deepEqual(standings(whoLeftOn('2027-09-10'), round('left'), '2027-09-10'), left)
     /* An editor marked them as outside, and the round does not know yet. */
-    assert.deepEqual(standings(outsideSince('2027-09-10'), round(null), '2027-09-10'), left)
+    assert.deepEqual(standings(whoLeftOn('2027-09-10'), round(null), '2027-09-10'), left)
     assert.deepEqual(standings(IN_NEWSROOM, round('left'), '2027-09-11'), {
       leave: 'closed',
       return: 'closed',
@@ -100,7 +101,7 @@ describe('what a link of the activity question can still do', () => {
   })
 
   it('takes a return for 30 days from the notice of the drop, and nothing else after it', () => {
-    let dropped = outsideSince('2027-11-23')
+    let dropped = whoLeftOn('2027-11-23')
     for (let today of ['2027-11-24', '2027-12-24']) {
       assert.deepEqual(standings(dropped, round('dropped'), today), {
         leave: 'done',
@@ -118,10 +119,7 @@ describe('what a link of the activity question can still do', () => {
 
   it('says done to what already holds, also long after the link’s last day', () => {
     for (let outcome of ['active', 'confirmed', 'dropped', 'left'] as const) {
-      assert.equal(
-        standings(outsideSince('2027-09-10'), round(outcome), '2028-06-01').leave,
-        'done',
-      )
+      assert.equal(standings(whoLeftOn('2027-09-10'), round(outcome), '2028-06-01').leave, 'done')
     }
     for (let outcome of ['dropped', 'returned'] as const) {
       assert.equal(standings(IN_NEWSROOM, round(outcome), '2028-06-01').return, 'done')
@@ -135,9 +133,21 @@ describe('what a link of the activity question can still do', () => {
     assert.equal(standings(IN_NEWSROOM, round('returned'), '2027-12-01').return, 'done')
     for (let leftOn of ['2027-11-24', '2027-12-01', null]) {
       for (let outcome of ['dropped', 'returned'] as const) {
-        assert.equal(standings(outsideSince(leftOn), round(outcome), '2027-12-01').return, 'closed')
+        assert.equal(standings(whoLeftOn(leftOn), round(outcome), '2027-12-01').return, 'closed')
       }
     }
+  })
+})
+
+describe('since when somebody is outside the newsroom', () => {
+  it('is the day of the drop, though the roster keeps the one before it', () => {
+    assert.deepEqual(outsideSince(date('2027-11-23'), [DROPPED_AT]), date('2027-11-24'))
+  })
+
+  it('is the day of leaving where no drop is the last change, or not known', () => {
+    assert.deepEqual(outsideSince(date('2027-12-02'), [DROPPED_AT]), date('2027-12-02'))
+    assert.deepEqual(outsideSince(date('2027-12-02'), []), date('2027-12-02'))
+    assert.equal(outsideSince(null, [DROPPED_AT]), null)
   })
 })
 
