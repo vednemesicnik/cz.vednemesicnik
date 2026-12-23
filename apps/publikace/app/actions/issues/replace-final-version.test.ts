@@ -7,7 +7,7 @@ import { createProofreadersStore } from '../../data/proofreaders.server.ts'
 import { articleAuthors, articleClauses } from '../../data/schema.generated.ts'
 import { stamp } from '../../domain/time.ts'
 import { textOf } from '../../plain-text.ts'
-import { replyToClause, sendWaiting } from '../../seed-approvals.server.ts'
+import { replyToClause, sendWaiting } from '../../seed-approval-runs.server.ts'
 import {
   connectDriveAccount,
   createTestApp,

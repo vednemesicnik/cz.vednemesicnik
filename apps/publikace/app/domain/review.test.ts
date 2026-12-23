@@ -93,7 +93,7 @@ describe('the queue’s lines', () => {
     ])
   })
 
-  it('drops the estimate once it passed, and gives no time while a run is under way', () => {
+  it('drops the next time once it passed, and gives no time while a run is under way', () => {
     let passed: JobState = { kind: 'ok', lastStartedAt: LAST, next: null }
     let running: JobState = { kind: 'running', startedAt: LAST }
     assert.deepEqual(readLines({ articles: running, artworks: passed }, 'all', TODAY), [

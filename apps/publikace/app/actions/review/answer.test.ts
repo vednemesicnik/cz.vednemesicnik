@@ -22,7 +22,7 @@ import {
   seedIssue,
   type TestApp,
 } from '../../test-app.server.ts'
-import { seedReplyToReview } from '../../seed-approvals.server.ts'
+import { seedReplyToReview } from '../../seed-approval-runs.server.ts'
 import { replyTo } from '../../seed-replies.server.ts'
 
 const MARIE = 'marie@vednemesicnik.test'

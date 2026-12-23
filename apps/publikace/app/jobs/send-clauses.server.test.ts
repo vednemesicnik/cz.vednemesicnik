@@ -11,7 +11,7 @@ import { type ArticleStore, createArticleStore } from '../data/articles.server.t
 import { articleClauses, type ArticleClausesRow, issues } from '../data/schema.generated.ts'
 import { stamp } from '../domain/time.ts'
 import { approvalMailKey } from '../mail/approval-email.server.ts'
-import { runApprovals, seedFinalVersion } from '../seed-approvals.server.ts'
+import { runApprovals, seedFinalVersion } from '../seed-approval-runs.server.ts'
 import { createTestApp, seedArticle, seedIssue, type TestApp } from '../test-app.server.ts'
 
 const AT = Temporal.Instant.from('2026-12-23T09:20:00Z')

@@ -7,7 +7,7 @@ import { type ClauseState, clauseState } from '../domain/approvals.ts'
 import { stamp } from '../domain/time.ts'
 import { toClauseStatus } from '../data/clause-status.server.ts'
 import type { FakeFile } from '../drive/fake-drive.server.ts'
-import { runApprovals, seedFinalVersion, sendWaiting } from '../seed-approvals.server.ts'
+import { runApprovals, seedFinalVersion, sendWaiting } from '../seed-approval-runs.server.ts'
 import { createTestApp, seedArticle, seedIssue, type TestApp } from '../test-app.server.ts'
 
 const AT = Temporal.Instant.from('2026-12-23T09:20:00Z')

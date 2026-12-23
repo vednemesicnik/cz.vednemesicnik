@@ -270,10 +270,11 @@ the person who runs this. It asks the real mailbox, so every request goes to a m
    until [ "$(sqlite3 -readonly $db "select count(*) from job_runs where rowid > $last")" -gt 0 ]; do
      sleep 0.1
    done
-   kill "$(lsof -tiTCP:44100 -sTCP:LISTEN)"
+   kill -9 "$(lsof -tiTCP:44100 -sTCP:LISTEN)"
    ```
 
-   Start the app and run the job again. `Licence` holds one PDF for that batch, not two, no temporary Doc is
+   A plain `kill` would let the run finish. Start the app again, wait ten minutes, until the job is no longer
+   _Běží_, and run it. `Licence` holds one PDF for that batch, not two, no temporary Doc is
    left outside the bin, and the batch is _Schváleno_.
 
 7. On a fourth batch, answer with text under a quoted line („Souhlasím“, the quote, then „Ale bez
@@ -307,8 +308,8 @@ this. The e-mails are real, so every author has a mailbox you can read.
    byla ručně posouzena jako souhlas._, and the issue's page shows _Schváleno · konverzace
    v Licencích_.
 5. On another article, stop the app as the run opens, with the shell loop of step 6 of the replies
-   about artworks. Start it again and run the job: each author has one e-mail, not two, because the
-   Mailer's key is made of the clause's `sendKey`.
+   about artworks. Start it again, wait the ten minutes and run the job: each author has one e-mail, not two,
+   because the Mailer's key is made of the clause's `sendKey`.
 6. `/settings/jobs` lists _Žádosti a odpovědi u článků_ with its last run.
 7. On the article of step 4, now _Schváleno_, add a comment in its Doc and open the issue's page:
    it stays _Schváleno_. Type a word in the Doc, wait a minute for Drive to save the revision and

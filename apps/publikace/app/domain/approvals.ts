@@ -1,7 +1,6 @@
 /**
- * The clauses a final version sends to its authors (cz.vednemesicnik.publikace#88), as `SCRIPT__Publication__Article_Approvals`
- * claims them through the app's API, reports what the Mailer did with each, and then reports the
- * author's reply (cz.vednemesicnik.publikace#89).
+ * The clauses a final version sends to its authors (cz.vednemesicnik.publikace#88), and the job
+ * that sends them, reads the authors' replies and files their consents.
  */
 
 import { mayArchive, UNCONFIRMED_SEND_LINE } from './artwork.ts'

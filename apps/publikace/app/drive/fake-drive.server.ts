@@ -163,8 +163,9 @@ export type FakeDrive = {
   seedDoc(id: string, name: string, parentId: string): void
   /** An uploaded picture, as an artwork's file is. */
   seedImage(id: string, name: string, parentId: string): void
-  /** A file to copy from, as the article template is on the shared drive. */
+  /** A PDF that exists already, as a final version's does. */
   seedPdf(id: string, name: string, parentId: string, bytes: Uint8Array<ArrayBuffer>): void
+  /** A file to copy from, as the article template is on the shared drive. */
   seedTemplate(id: string, name: string): void
   /** A spreadsheet that exists already, as the Registr does, with its lists and their cells. */
   seedSpreadsheet(

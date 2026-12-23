@@ -84,7 +84,7 @@ export function headingText(parts: readonly HeadingPart[]): string {
  * _Poslat žádost znovu_, which needs the holder's own folder and `Licence`. The consents are named
  * only where `Licence` is missing and a batch still waits for its consent: the reply check records
  * the consent meanwhile, and archives the conversation on its first run once the folder is back,
- * when the claim hands it the folder again. Where the step names another folder beside
+ * when it is given the folder again. Where the step names another folder beside
  * `Licence`, the sentence names `Licence`, so that it says into which.
  */
 export function missingFoldersLines(view: {

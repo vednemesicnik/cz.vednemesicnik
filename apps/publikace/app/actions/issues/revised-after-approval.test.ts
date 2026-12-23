@@ -15,7 +15,7 @@ import {
   type TestApp,
   type TestBrowser,
 } from '../../test-app.server.ts'
-import { sendWaiting } from '../../seed-approvals.server.ts'
+import { sendWaiting } from '../../seed-approval-runs.server.ts'
 import { seedApproval } from '../../seed-approval.server.ts'
 
 const MARIE = { email: 'marie@vednemesicnik.test', name: 'Marie Horáková' }

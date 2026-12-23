@@ -3,7 +3,7 @@ import { describe, it } from 'remix/test'
 
 import { createJobRunStore } from '../../../data/job-runs.server.ts'
 import { textOf } from '../../../plain-text.ts'
-import { seedFinalVersion } from '../../../seed-approvals.server.ts'
+import { seedFinalVersion } from '../../../seed-approval-runs.server.ts'
 import {
   connectDriveAccount,
   createTestApp,

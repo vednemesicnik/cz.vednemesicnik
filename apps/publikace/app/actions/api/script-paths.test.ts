@@ -2,7 +2,7 @@ import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { describe, it } from 'remix/test'
 
 import { createArticleStore } from '../../data/articles.server.ts'
-import { seedFinalVersion } from '../../seed-approvals.server.ts'
+import { seedFinalVersion } from '../../seed-approval-runs.server.ts'
 import { createTestApp, seedArticle, seedIssue } from '../../test-app.server.ts'
 
 describe('the paths of a background job in Apps Script', () => {

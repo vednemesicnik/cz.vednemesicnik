@@ -5,7 +5,7 @@ import { createArticleApprovalsStore } from '../../data/article-approvals.server
 import { createArticleStore } from '../../data/articles.server.ts'
 import { createProofreadersStore } from '../../data/proofreaders.server.ts'
 import { textOf } from '../../plain-text.ts'
-import { sendWaiting } from '../../seed-approvals.server.ts'
+import { sendWaiting } from '../../seed-approval-runs.server.ts'
 import {
   connectDriveAccount,
   createTestApp,

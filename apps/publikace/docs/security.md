@@ -166,7 +166,7 @@ and it is why a link is never put where it would be read by more people than it 
 
 The `csrf` middleware checks `Origin` against `APP_ORIGIN` and a token kept in the session. For
 `/l/…` and `/api/…`, `skipWithoutSession()` removes the session, the sign-in and CSRF together. A
-page there is protected by its key, by the job's token, or by the signed envelope of Portál, the web or Žádosti, instead. A page under `/l/` or `/api/`
+page there is protected by its key, or by the signed envelope of Portál, the web or Žádosti, instead. A page under `/l/` or `/api/`
 that needs a session belongs behind a guard instead.
 
 ### The API
@@ -312,14 +312,14 @@ that needs a session belongs behind a guard instead.
 | Reply texts and answers                                                                                                    | both sides of the conversation                                                                 | the decision in _Ke kontrole_                                                                      | not decided; the proof itself is the archived conversation                               |
 | Editors' names on steps                                                                                                    | the newsroom                                                                                   | who verified a consent, took or marked a text                                                      | not decided                                                                              |
 | Name and address of who changed a person on the roster last                                                                | the newsroom                                                                                   | _Poslední změna_ in the person's dialog                                                            | the next change, or the editor's own erasure from the roster                             |
-| Name and address of who started a job by hand (`job_starts`)                                                               | the newsroom                                                                                   | _Spustit teď_: the history names who started a run                                                 | 30 days for the app's own jobs; not decided for the jobs in Apps Script                  |
+| Name and address of who started a job by hand (`job_starts`)                                                               | the newsroom                                                                                   | _Spustit teď_: the history names who started a run                                                 | 30 days                                                                                  |
 | The roster: name, addresses, roles, since when, in or outside the newsroom                                                 | the newsroom, past members included                                                            | who works with the newsroom, in what role, and a return without a new record                       | the person asks for erasure                                                              |
 | An address held back as a proposal for the roster, for what, and whether by an editor or an erasure                        | outside the newsroom, or erased from the roster, an address their record did not have included | not to propose a dismissed address again, nor an erased person for what they sent before           | 12 months from the dismissal or the erasure                                              |
 | The activity question: when it was asked, how it ended, the addresses it went to, the day last added, returned or accepted | the newsroom, past members included                                                            | to ask nobody twice and to drop nobody by mistake                                                  | a year after the round ended, when the next one begins; the day with the person's record |
 | Sessions                                                                                                                   | the newsroom                                                                                   | sign-in                                                                                            | deleted after they expire                                                                |
 
 Until a retention period is decided, nothing personal is deleted except expired sessions, the
-starts of the app's own jobs by hand after 30 days, the addresses held back as proposals after their twelve months, the old rounds of the activity question, and a person taken off the roster on their request.
+starts of jobs by hand after 30 days, the addresses held back as proposals after their twelve months, the old rounds of the activity question, and a person taken off the roster on their request.
 
 **A request for erasure from the roster** is carried out by an administrator, in this order:
 
