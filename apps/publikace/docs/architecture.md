@@ -611,13 +611,20 @@ time is made up for however late.
 - **An article moves to the moment the run started**, so what was written while it read is told of
   again rather than never. It moves only once every author's e-mail was confirmed, and one that shares
   an author with an article still waiting waits with it: the next run then puts the same e-mails
-  together under the same keys, and who got theirs is not mailed again.
+  together under the same keys, which the Mailer does not send again.
 - **Everything is written at once, after the last e-mail.** A run the process died in has therefore
   changed nothing and is repeated after 15 minutes, under the same keys.
 - **A Doc that cannot be read fails the run** and holds up no other. The log names its article.
 
-An author whose e-mail went out but was not confirmed gets it again when something new came before the
-next run, or once the Mailer forgot the key after three days. The job's page says so.
+**An unconfirmed e-mail can bring an author the same news twice**, as the job's page says. The next run
+puts the e-mails together the same way and nobody notices, unless in the meantime something new came in one
+of the articles waiting, one of them could not be read or left the run (its issue closed, its time ran out),
+or the Mailer forgot the keys after three days. Then the e-mails differ or their keys are gone, and it goes
+again also to the authors whose own was confirmed.
+
+An address the Mailer refuses for its shape is refused every time, so it holds up only its own articles
+and no others through their authors. Until somebody corrects it in _Upravit autory…_, every run names it,
+the banner stands and the co-authors of those articles hear of the same news again every three days.
 
 **What a run costs is measured in production** (the kit's `run-meter.server.ts`), for every job in
 `APP_JOBS`, because every application on the machine shares the process. `job_runs.measurement`

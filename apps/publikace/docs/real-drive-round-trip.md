@@ -408,9 +408,10 @@ and mails every author of the open issues in its database. Keep only test addres
 7. Break `GAS_MAIL_SEND_SECRET`, add a comment and run it: the run is _S chybou_, and its history
    lists each address with its article under _U 2 e-mailů chybí potvrzení odeslání_. Mend it and
    run again: each author gets one e-mail.
-8. Move the Doc to the bin, comment in another article's Doc and run it: the run is _S chybou_, the log
-   names the first article by its ID, and the authors of the other one get their e-mail. Take the Doc
-   back out and run again: the history is in order.
+8. Move a Doc with a new comment to the bin, comment in another article's Doc and run it: the authors of
+   the other one get their e-mail. Note what became of the first, since nothing says whether Google still
+   reads a binned Doc: either its authors are told too, or the run is _S chybou_ and the log names the
+   article by its ID. Take the Doc back out and run again: the history is in order.
 
 ## Answering a reply from Ke kontrole
 
