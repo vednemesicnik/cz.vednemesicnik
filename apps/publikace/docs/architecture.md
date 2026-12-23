@@ -697,16 +697,17 @@ same `read-replies.server.ts`: 100 clauses at most, the same words for a failed 
 starts at twenty and fifty minutes past, ten after the artworks' check, so that the two do not ask the mailbox at once.
 A missed time is made up for however late.
 
-- **Taking a clause ends _Zrušit finální verzi_** (`first_claimed_at`), in one short transaction before any e-mail
-  goes, and only once the app has access to Drive. Right before each e-mail the app looks once more: an author corrected, a version replaced, an article
-  removed or an issue closed meanwhile gets nothing.
+- **Taking a clause ends _Zrušit finální verzi_** (`first_claimed_at`), in one short transaction before any
+  e-mail goes, and only once the app has access to Drive. Right before each e-mail the app looks once more: an
+  author corrected, a version replaced, an article removed or an issue closed meanwhile gets nothing.
 - **Nobody gets one twice.** The Mailer's key is made of the clause's sending (`sendKey`, hashed under
-  `article-approvals:`), and it remembers a key for three days. A run the process died in wrote nothing, so the next one
-  sends the same clauses under the same keys. An e-mail the Mailer did not confirm stays _K odeslání_ and is tried again in the
-  next run, ten minutes later at the earliest: the Mailer remembers a key only once the e-mail went, so a second
-  try during a slow first one would send a second copy. After the second failure it is _Chyba_, and _Poslat žádost
-  znovu_ sends it under a new key. A second copy can go only where three days pass between an e-mail nobody wrote
-  down and the next try, as when its issue is closed meanwhile and reopened later.
+  `article-approvals:`), and it remembers a key for three days. A run the process died in wrote nothing, so the
+  next one sends the same clauses under the same keys. An e-mail the Mailer did not confirm stays _K odeslání_
+  and is tried again in the next run, ten minutes later at the earliest: the Mailer remembers a key only once
+  the e-mail went, so a second try during a slow first one would send a second copy. After the second failure it
+  is _Chyba_, and _Poslat žádost znovu_ sends it under a new key. A second copy can go only where three days
+  pass between an e-mail nobody wrote down and the next try, as when its issue is closed meanwhile and reopened
+  later.
 - **What became of the e-mails is written together**, after the last one.
 - **The PDF comes through the process**, one at a time and 10 MB at most, read once for all the authors of a version,
   and goes only when its SHA-256 is the one the clause quotes (`app/drive/final-version-pdf.server.ts`). One that is
