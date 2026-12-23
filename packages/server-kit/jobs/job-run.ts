@@ -74,9 +74,10 @@ export const RUN_LIMIT_MINUTES = 10
 const GRACE_MINUTES = 5
 
 /**
- * How the job keeps its schedule, read from its latest scheduled run. It is _Neběží_ once the second of them after its last run has passed without
- * a run: after the first, the app still makes up for the one it missed. A job that is made up for
- * only within a limit is _Neběží_ once that has passed, since nothing happens until its next time.
+ * How the job keeps its schedule, read from its latest scheduled run. It is _Neběží_ once the
+ * second of its times after that run has passed without another: after the first, the app still
+ * makes up for the one it missed. A job that is made up for only within a limit is _Neběží_ once
+ * that has passed, since nothing happens until its next time.
  */
 export function jobHealth(
   latest: JobRun | null,
