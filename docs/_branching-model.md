@@ -72,7 +72,9 @@ flowchart LR
 2. **Switch.** Gated code uses the new structure, writing both or backfilling where it needs
    to; the code production runs keeps using the old one.
 3. **Turn on.** The PR that removes the gate also stops reading the old structure, and its
-   release names the version.
+   release names the version. In the web, that PR also marks a field to be dropped `@ignore` in
+   `schema.prisma`: Prisma's client asks for every field it knows on a write without `select`,
+   read by our code or not, so an image that still knows a dropped column fails on such a write.
 4. **Contract.** Dropping the old structure is an issue of its own, and ships in a later
    release than the turn-on, never the same one, so rolling back to the previous image still
    works. It is the one destructive step: the web's deploy takes the pre-migration backup
