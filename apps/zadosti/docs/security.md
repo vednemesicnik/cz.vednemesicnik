@@ -216,8 +216,8 @@ An acceptance leaves this app: it puts a name on the newsroom's roster, and from
   while the acceptance may still be on its way, 6 minutes from when it was sent, it does not go through.
 - **The dialog's choice is checked again at the send**: an acceptance names everybody the dialog showed,
   and when the roster has other matches by then, nothing is written.
-- **The dialog shows other people's addresses**, those the roster holds for whoever shares the name or
-  the address, so that two namesakes can be told apart. The editors-in-chief see the whole roster in
+- **The dialog shows other people's addresses**, those the roster holds for whoever has the address
+  or the same name, so that it can be told who they are. The editors-in-chief see the whole roster in
   Publikace; a member of the group who has no access there sees these few here.
 - **The WhatsApp link hands the number to WhatsApp** when it is opened, never before: it is an ordinary
   link with `noreferrer`, and nothing of WhatsApp is loaded in the page. The form does not name the
