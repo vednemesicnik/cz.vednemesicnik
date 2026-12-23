@@ -1230,8 +1230,25 @@ a.vdm-pagination__item:hover { background: var(--bg-tertiary); }
 .vdm-field__input--bare:focus-visible { background: var(--bg-primary); }
 .vdm-field__input--bare.vdm-field__input--error { border-color: var(--error); }
 .vdm-field__input--bare::placeholder { font-style: italic; }
-/* A changed value before it is saved (a row edited in a locked document). */
-.vdm-changed { background: var(--bg-accent); }
+/* ---------- Changed: the tint of what just changed (z Publikace) ----------
+   A row or a block that was just changed, until the next load, and a changed value before it is saved. The tint is a
+   rounded slab of its own under the content, never the element's background, so it is never cut off at the text or at a
+   line: it stands 4px inside the row's or the frame's edge and reaches past the content on every side. The hairlines, the
+   frame and the content stay where they are. In a frame (.vdm-order, .vdm-table--framed, a framed block) it keeps 4px
+   from the sides too; a row of a plain table already has 8px beside its content, so there it is as wide as the row and
+   nothing sticks out of the table's sideways scroll; --overhang is for a list with no inset of its own (the phone's
+   rows), where the slab reaches 8px past the row, which the page's margin has to hold. The class makes no stacking
+   context (no z-index, no isolation): a row's open menu would then end up under the "⋯" of the rows below it. That is why
+   the content is positioned too, and why it has to stand in elements, not as bare text. Rozhodnuto 23. 12. 2026. */
+.vdm-changed { position: relative; }
+.vdm-changed::before { content: ""; position: absolute; inset: var(--changed-inset, 4px); border-radius: var(--radius-lg); background: var(--bg-accent); pointer-events: none; }
+:where(.vdm-changed) > * { position: relative; }
+.vdm-row.vdm-changed { --changed-inset: 4px 0; }
+.vdm-table--framed .vdm-row.vdm-changed { --changed-inset: 4px; }
+.vdm-changed--overhang { --changed-inset: 4px -8px; }
+/* An outline button on the tint has its own fill and a stronger line, as in Callout. */
+.vdm-changed .vdm-btn--outline { background-color: var(--bg-primary); }
+.vdm-changed .vdm-btn--outline:not(.vdm-btn--primary, .vdm-btn--secondary, .vdm-btn--danger) { border-color: var(--border-on-tint); }
 
 /* ---------- Drop zone (choosing a file) ----------
    The zone is the file picker: a label over a hidden input, the zone draws the
@@ -1899,9 +1916,10 @@ a.vdm-order__title:focus-visible { outline: none; border-radius: var(--radius-sm
 .vdm-order__moves .vdm-btn { position: relative; box-sizing: border-box; flex: none; width: 30px; padding-inline: 0; }
 .vdm-order__moves .vdm-btn svg { width: 16px; height: 16px; }
 .vdm-order__moves .vdm-btn[aria-disabled="true"] { cursor: not-allowed; opacity: 0.5; }
-.vdm-changed .vdm-order__moves .vdm-btn { background-color: var(--bg-primary); border-color: var(--border-on-tint); }
 .vdm-order__slot { box-sizing: border-box; min-height: 64px; margin: 0; border-radius: var(--radius-md); outline: 1px dashed var(--border-accent); outline-offset: -5px; background: var(--bg-accent); }
 .vdm-order__row--lifted { position: absolute; inset-inline: -1px; z-index: 1; border: 1px solid var(--border-accent); border-radius: var(--radius-md); background: var(--bg-primary); box-shadow: var(--shadow-lg); cursor: grabbing; }
+/* A dragged row is on its own surface, without the tint. */
+.vdm-order__row--lifted::before { content: none; }
 .vdm-order__row--lifted .vdm-order__grip { cursor: grabbing; background: transparent; color: var(--link-strong); }
 .vdm-order--dragging { cursor: grabbing; user-select: none; }
 @container vdm-order (width < 480px) {
