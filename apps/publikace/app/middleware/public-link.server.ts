@@ -10,7 +10,8 @@ import type { Middleware } from 'remix/router'
  * form's one-time key, and the limit of thirty sends an hour from one link. The artworks' upload
  * endpoint has the same and its own cap, sixty stored files an hour from one link, counted before
  * a body is read. A forged cross-site send gains nothing a direct one would not, because there is
- * no sign-in to ride on.
+ * no sign-in to ride on. The answer to the yearly question (`/l/{token}/activity`) needs neither the
+ * form's key nor a limit: its token is signed, and a repeated send changes nothing.
  *
  * Of those, the key is the one whoever holds it can use from anywhere, so a log line names the
  * page without it (`/l/…/article`), as `request-log.server.ts` writes it. Sentry's events are

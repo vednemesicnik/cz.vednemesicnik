@@ -653,8 +653,9 @@ is set as `PUBLIKACE_<name>`. In production, `createPublikace` refuses to start 
 missing. There are five exceptions:
 `REGISTRY_SPREADSHEET_ID` is optional until the cutover, and without it the app writes only the
 Evidence; `SOURCE_SECRET_PORTAL`, `SOURCE_SECRET_WEB` and `SOURCE_SECRET_ZADOSTI` are optional, and
-without one the paths of its caller answer 404; and without `ACTIVITY_LINK_SECRET` the page of the
-yearly question answers 404, until #1734 turns it on and requires the key.
+without one the paths of its caller answer 404; and `ACTIVITY_LINK_SECRET` is optional while the
+release gate holds the page of the yearly question back, which answers 404 with or without it, until
+#1734 turns it on and requires the key.
 
 | Group            | Variables                                                                                                               |
 | ---------------- | ----------------------------------------------------------------------------------------------------------------------- |
