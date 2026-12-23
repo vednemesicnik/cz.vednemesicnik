@@ -14,6 +14,7 @@ function person(name: string, rest: Partial<RosterPerson> = {}): RosterPerson {
   return {
     changedAt: Temporal.Instant.from('2026-12-21T09:00:00Z'),
     changedBy: { email: 'marie@vednemesicnik.test', name: 'Marie Horáková' },
+    confirmedOn: null,
     emails: [],
     id: name,
     isInNewsroom: true,

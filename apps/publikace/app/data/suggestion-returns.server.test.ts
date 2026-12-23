@@ -78,6 +78,7 @@ describe('somebody outside the newsroom who sends something again', () => {
       let after = await personOf(roster, ALZBETA.name)
       assert.equal(after.isInNewsroom, true)
       assert.equal(after.leftOn, null)
+      assert.deepEqual(after.confirmedOn, today())
       assert.deepEqual(after.roles, before.roles)
       assert.deepEqual(after.joinedOn, before.joinedOn)
       assert.equal(await store.count(now()), 0)

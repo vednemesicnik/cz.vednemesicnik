@@ -81,6 +81,7 @@ describe('the enrolments the roster takes', () => {
       let jan = await person(JAN.name)
       assert.equal(jan.isInNewsroom, true)
       assert.equal(jan.joinedOn?.toString(), '2026-12-23')
+      assert.equal(jan.confirmedOn?.toString(), '2026-12-23')
       assert.deepEqual(jan.emails, [JAN.email])
       assert.deepEqual(jan.changedBy, HANA)
       assert.deepEqual(roleNames(jan), ['Redaktorka/redaktor', 'Fotografka/fotograf'])
@@ -102,6 +103,7 @@ describe('the enrolments the roster takes', () => {
       let after = await person('Alžběta Černá')
       assert.equal(after.isInNewsroom, true)
       assert.equal(after.leftOn, null)
+      assert.equal(after.confirmedOn?.toString(), '2026-12-23')
       assert.equal(after.joinedOn?.toString(), before.joinedOn?.toString())
       assert.deepEqual(roleNames(after), ['Redaktorka/redaktor', 'Fotografka/fotograf'])
     }))
@@ -122,7 +124,7 @@ describe('the enrolments the roster takes', () => {
       assert.deepEqual(after.changedBy, HANA)
     }))
 
-  it('takes somebody in the newsroom with a role as they are, and leaves their record alone', () =>
+  it('takes somebody in the newsroom with a role as they are, and records only the day', () =>
     withRoster(async ({ accept, person }) => {
       let before = await person('Tereza Malá')
       let outcome = await accept(
@@ -131,7 +133,9 @@ describe('the enrolments the roster takes', () => {
       )
       assert.ok(outcome.kind === 'accepted')
       assert.deepEqual(outcome.acceptance.roles, [])
-      assert.deepEqual(await person('Tereza Malá'), before)
+      assert.notEqual(before.confirmedOn?.toString(), '2026-12-23')
+      let after = await person('Tereza Malá')
+      assert.deepEqual(after, { ...before, confirmedOn: Temporal.PlainDate.from('2026-12-23') })
     }))
 
   it('leaves nobody without a role', () =>

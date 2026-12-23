@@ -98,6 +98,7 @@ describe('the words of a return', () => {
   let person = (name: string, leftOn: string | null): RosterPerson => ({
     changedAt: Temporal.Instant.from('2026-11-01T09:00:00Z'),
     changedBy: null,
+    confirmedOn: null,
     emails: [],
     id: name,
     isInNewsroom: false,

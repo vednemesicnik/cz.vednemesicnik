@@ -98,7 +98,10 @@ function areSeen(candidates: readonly EnrolmentCandidate[], seen: readonly strin
   )
 }
 
-/** Adds to the person what the acceptance brings, and says whether they came back by it. */
+/**
+ * Adds to the person what the acceptance brings, the day they are known to be in the newsroom
+ * included, and says whether they came back by it.
+ */
 async function extendPerson(
   transaction: Database,
   person: RosterPerson,
@@ -125,9 +128,11 @@ async function extendPerson(
     await changeState(transaction, row!, { at, by, isInNewsroom: true, today: day(at) })
     return 'returned'
   }
-  if (missing.length > 0 || isEmailAdded) {
-    await transaction.update(rosterPeople, person.id, changeColumns({ at, by }))
-  }
+  let isExtended = missing.length > 0 || isEmailAdded
+  await transaction.update(rosterPeople, person.id, {
+    ...(isExtended ? changeColumns({ at, by }) : {}),
+    confirmed_on: day(at).toString(),
+  })
   return 'member'
 }
 
