@@ -224,3 +224,4 @@ Code comments cite an entry by its number (`log 0022`).
 | [0190](0190-the-browser-remembers-what-opened-a-dialog-and-gives-it-the-focus-back.md) | The browser remembers what opened a dialog and gives it the focus back | 2026-12-23 |  |
 | [0191](0191-the-activity-question-is-answered-in-publikace-and-its-links-carry-a-rounds-id.md) | The activity question is answered in Publikace, and its links carry a round's ID | 2026-12-23 |  |
 | [0192](0192-publikaces-digest-runs-in-the-app-and-every-run-of-such-a-job-is-measured.md) | Publikace's digest runs in the app, and every run of such a job is measured | 2026-12-23 |  |
+| [0193](0193-the-activity-questions-ladder-is-worked-out-each-day-and-drops-nobody-without-a-warning.md) | The activity question's ladder is worked out each day, and drops nobody without a warning | 2026-12-23 |  |
