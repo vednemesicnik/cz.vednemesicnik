@@ -227,6 +227,13 @@ that needs a session belongs behind a guard instead.
   next refresh, at most an hour after it was revoked; its access token, already dead at Google,
   is the only thing left in memory until then.
 
+- **The Docs' comments and suggestions** are read by the comment digest, within the `drive` scope the
+  account holds. The text of a comment, and of the document, which the Docs API sends along with the
+  suggestions, is in memory while an answer is read; only the IDs and hashes of what is new leave the
+  module that reads it (`drive/doc-comments.server.ts`). Neither the text nor who wrote it is stored,
+  logged or reported to Sentry, not even in the message of an answer that could not be parsed. The
+  e-mails go to the article's authors alone and say that something came, not what.
+
 ### Files and what is written out
 
 - **An upload is identified by its bytes**, not by its name or the type the browser declared.

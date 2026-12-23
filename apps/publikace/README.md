@@ -11,8 +11,8 @@ The interface is Czech, because the people using it are. The code is English.
 [docs/design-project.md](docs/design-project.md)), and most of them are built: issues and their
 Drive folders, the newsroom's links, artworks and consents, _Ke kontrole_, proofreading, final
 versions and approvals, closing, the record and Settings. The proofreaders'
-morning digest runs in the app; the four other background jobs run in Apps Script under
-`publikace.app@` and talk to the app. Issues made before the
+morning digest and the authors' comment digest run in the app; the three other background jobs run in
+Apps Script under `publikace.app@` and talk to the app. Issues made before the
 app stay on the scripts until the cutover.
 
 ## How it will work
@@ -30,8 +30,8 @@ app stay on the scripts until the cutover.
   there. Drive keeps the files, Gmail keeps the consent conversations.
 - **The Registr and Evidence sheets stay as a record.** The app writes them after every change
   and never reads them; they are where a licence is looked up.
-- **The proofreaders' morning digest runs in the app.** The four other background jobs run in Apps
-  Script as `publikace.app@` and read and write through the app's API. `publikace@` is only the mailbox that sends and reads the e-mails.
+- **The proofreaders' morning digest and the authors' comment digest run in the app.** The three other
+  background jobs run in Apps Script as `publikace.app@` and read and write through the app's API. `publikace@` is only the mailbox that sends and reads the e-mails.
 - **Writing and consent stay where they are**: in the Google Doc of the article and in an e-mail
   reply „Souhlasím“. The Doc carries only the text, so handing it over, proofreading and marking
   its final version happen in the app.
