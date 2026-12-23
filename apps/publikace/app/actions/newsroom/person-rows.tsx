@@ -66,6 +66,13 @@ const phoneNameStyle = css({
   color: 'var(--text-primary)',
   fontWeight: 600,
   textDecoration: 'none',
+  width: 'fit-content',
+
+  '&:focus-visible': {
+    borderRadius: 'var(--radius-sm)',
+    boxShadow: 'var(--focus-shadow)',
+    outline: 'none',
+  },
 })
 
 const phoneEmailsStyle = css({ color: 'var(--text-secondary)', fontSize: 'var(--font-size-xs)' })

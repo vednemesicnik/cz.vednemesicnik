@@ -26,16 +26,23 @@ export type TableRowTitleProps = {
 /* The design system's `.vdm-row__title`, `__link` and `__sub`. */
 const cellStyle = css({ display: 'flex', flexDirection: 'column', gap: '3px', minWidth: 0 })
 
+/* As wide as its text, so the ring marks the name and not the empty column beside it (`16y`). */
 const linkStyle = css({
   color: 'inherit',
   fontWeight: 'var(--font-weight-medium)',
   overflowWrap: 'anywhere',
   textDecoration: 'none',
+  width: 'fit-content',
 
   '&:hover': {
     color: 'var(--link-strong)',
     textDecoration: 'underline',
     textUnderlineOffset: '2px',
+  },
+  '&:focus-visible': {
+    borderRadius: 'var(--radius-sm)',
+    boxShadow: 'var(--focus-shadow)',
+    outline: 'none',
   },
 })
 
