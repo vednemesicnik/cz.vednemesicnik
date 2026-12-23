@@ -7,6 +7,7 @@ import {
   emptyRoster,
   lastChangeLine,
   offWebNote,
+  searchResultText,
   stateChangedToast,
 } from './roster-list.ts'
 
@@ -84,6 +85,27 @@ describe('an empty filter', () => {
     assert.equal(plain(empty.title), 'V redakci nikdo není')
     assert.equal(plain(empty.text), 'Mimo redakci je 150 lidí.')
     assert.deepEqual(actionsOf(empty), ['show-former'])
+  })
+})
+
+describe('the result of a search for a screen reader', () => {
+  let counts = { former: 1, newsroom: 7, suggested: 2 }
+
+  it('is how many the open filter shows', () => {
+    assert.equal(plain(searchResultText('newsroom', 'nov', counts)), 'V redakci: 7 lidí')
+    assert.equal(plain(searchResultText('former', 'nov', counts)), 'Mimo redakci: 1 člověk')
+    assert.equal(plain(searchResultText('suggested', 'nov', counts)), '2 návrhy')
+  })
+
+  it('is what the empty list says when the filter has nobody', () => {
+    assert.equal(
+      plain(searchResultText('newsroom', 'nov', { ...counts, newsroom: 0, suggested: 0 })),
+      'V redakci nikdo takový není. Mimo redakci odpovídá hledání „nov“ 1 člověk.',
+    )
+    assert.equal(
+      plain(searchResultText('former', '', { ...counts, former: 0 })),
+      'Mimo redakci nikdo není.',
+    )
   })
 })
 

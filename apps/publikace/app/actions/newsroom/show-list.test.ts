@@ -82,6 +82,19 @@ describe('GET /newsroom', () => {
       assert.match(html, /\/newsroom\?state=former(&amp;|&)q=grafik/)
     }))
 
+  it('searches while typing within the filter, and by Enter alone shows everybody again', () =>
+    withRoster(async (_app, browser) => {
+      let html = await textOf(browser.get('/newsroom?state=former&q=holub'))
+      let form = /<form action="\/newsroom"[\s\S]*?<\/form>/.exec(html)?.[0] ?? ''
+      assert.match(form, /data-search-while-typing=""/)
+      assert.match(form, /data-rmx-history="replace"/)
+      assert.match(form, /<input name="state" type="hidden" value="former"/)
+
+      /* What the form sends of an emptied field without JavaScript. */
+      let cleared = await textOf(browser.get('/newsroom?state=former&q='))
+      assert.equal(namesOf(cleared).length, 4)
+    }))
+
   it('says where the search has somebody when this filter has nobody', () =>
     withRoster(async (_app, browser) => {
       let html = await textOf(browser.get('/newsroom?q=holub'))

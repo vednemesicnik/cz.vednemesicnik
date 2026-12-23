@@ -21,6 +21,7 @@ import { RadioRowDetail } from '@vednemesicnik/ui/public/radio-row-detail/compon
 import { RadioRowGroup } from '@vednemesicnik/ui/public/radio-row-group/component.tsx'
 import { RadioRowTag } from '@vednemesicnik/ui/public/radio-row-tag/component.tsx'
 import { RadioRow } from '@vednemesicnik/ui/public/radio-row/component.tsx'
+import { SearchField } from '@vednemesicnik/ui/public/search-field/component.tsx'
 import { summaryTitle } from '../../domain/public/article-form.ts'
 import { STATE_LABELS } from '../../domain/roster-list.ts'
 import type { RosterPerson } from '../../domain/roster.ts'
@@ -39,7 +40,6 @@ import {
   rolesLine,
 } from '../../domain/suggestion-list.ts'
 import type { ListView } from './list-address.ts'
-import { SearchField } from './public/search-field.tsx'
 import { SUGGESTION_EMAIL_FIELD, SUGGESTION_PERSON_FIELD } from './suggestion-fields.ts'
 
 /** The dialog's own search; `q` is the list's, which stays under it. */

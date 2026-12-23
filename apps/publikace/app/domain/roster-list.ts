@@ -216,6 +216,25 @@ function emptySearch(
   }
 }
 
+/**
+ * What a screen reader hears once the list follows the search (`16c`): how many the filter shows on
+ * all its pages, or what the empty list says in their place.
+ */
+export function searchResultText(
+  filter: RosterFilter,
+  query: string,
+  counts: Record<RosterFilter, number>,
+): string {
+  let count = counts[filter]
+  if (count === 0) {
+    let { text, title } = emptyFilter(filter, query, counts)
+    return text === null ? `${title}.` : `${title}. ${text}`
+  }
+  return filter === 'suggested'
+    ? suggestionCount(count)
+    : `${STATE_LABELS[filter]}: ${peopleCount(count)}`
+}
+
 function isFew(count: number): boolean {
   return count >= 2 && count <= 4
 }

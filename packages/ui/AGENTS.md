@@ -32,7 +32,8 @@ repository's guide is the root [AGENTS.md](../../AGENTS.md); Publikace, the firs
   `keepOneLetterWords` and `atClock`, a time with its _ve_ or _v_), `public/email-shape.ts`
   (`isEmailShaped`, `EMAIL_MAX_LENGTH`), the check of an address's shape for the server and the
   browser alike, and `public/own-wait.ts`, the threshold, the mark and the end of a write's own wait,
-  which every app's islands share.
+  which every app's islands share. `public/search-form.ts` holds the mark a list's `GET` search form
+  carries to be sent while it is typed into, and the pause before it.
   A page change that waits or fails (log 0178) is `public/page-change.ts`, its words and rules, and
   three islands: `public/page-change-wait/` (`PageChangeWait`, first in every app's `Document`), the
   window line and its sentence for a screen reader, which goes into the phone's menu while that is
@@ -198,7 +199,9 @@ with a hint under its label, `isRow` (`data-row`) for one of a list, and the chi
 combobox of chips whose parts are `ChipInputBox`, `ChipInputText`, `ChipInputListbox`,
 `ChipInputOption` (`data-create` on the last row that invites a typed address) and
 `ChipInputEmpty` (`data-chip-input-*`); `FieldInput` takes the native `date`, `time` and `number`
-types too, and `FieldSelect` is a native select drawn as the field's input; the access list of a Settings: `AccessHeading`
+types too, and `FieldSelect` is a native select drawn as the field's input; `SearchField`, the island
+of a search over a list, sent by Enter and, with `SEARCH_WHILE_TYPING_MARK` on its form, while it is
+typed into, whose `resultText` a screen reader hears once the list has changed; the access list of a Settings: `AccessHeading`
 (`data-access-heading`, which `AccessLead` follows closely), `AccessLead`, `AccessList` of
 `AccessRow`s with `AccessWho` (`data-access-who`), `AccessGroupIcon` (`isEveryone` for a row
 everybody signed in shares), `AccessText`, `AccessName`, `AccessYou`, `AccessMeta`, `AccessEnd`
