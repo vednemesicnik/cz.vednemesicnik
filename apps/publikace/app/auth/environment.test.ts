@@ -3,10 +3,9 @@ import { describe, it } from 'remix/test'
 
 import {
   activityLinkSecret,
+  articleTemplateDocumentId,
   isProduction,
-  jobStartEndpoints,
   replyCheckEndpoint,
-  scriptTokenAudiences,
 } from './environment.server.ts'
 
 describe('isProduction', () => {
@@ -20,13 +19,13 @@ describe('isProduction', () => {
   })
 
   it('refuses the development fallbacks when NODE_ENV is missing', () => {
-    assert.throws(() => scriptTokenAudiences({}), {
-      message: 'Chybí povinná proměnná prostředí SCRIPT_TOKEN_AUDIENCE.',
+    assert.throws(() => articleTemplateDocumentId({}), {
+      message: 'Chybí povinná proměnná prostředí ARTICLE_TEMPLATE_DOCUMENT_ID.',
     })
   })
 
   it('keeps the development fallbacks when NODE_ENV asks for them', () => {
-    assert.equal(scriptTokenAudiences({ NODE_ENV: 'test' }), 'any')
+    assert.equal(articleTemplateDocumentId({ NODE_ENV: 'test' }), '')
   })
 })
 
@@ -68,26 +67,5 @@ describe('replyCheckEndpoint', () => {
     assert.deepEqual(replyCheckEndpoint({ NODE_ENV: 'production' }), {
       missing: ['GAS_MAIL_REPLY_CHECK_URL', 'GAS_MAIL_REPLY_CHECK_SECRET'],
     })
-  })
-})
-
-describe('jobStartEndpoints', () => {
-  it('knows only the jobs with both variables, in production too', () => {
-    assert.deepEqual(
-      jobStartEndpoints({
-        GAS_ARTICLE_APPROVALS_SECRET: 's-1',
-        GAS_ARTICLE_APPROVALS_URL: 'https://script.test/approvals/exec',
-        NODE_ENV: 'production',
-      }),
-      { 'approval-send': { secret: 's-1', url: 'https://script.test/approvals/exec' } },
-    )
-    assert.deepEqual(
-      jobStartEndpoints({
-        GAS_ARTICLE_APPROVALS_SECRET: '',
-        GAS_ARTICLE_APPROVALS_URL: 'https://script.test/approvals/exec',
-        NODE_ENV: 'production',
-      }),
-      {},
-    )
   })
 })
