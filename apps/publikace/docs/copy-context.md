@@ -25,8 +25,8 @@ Provází jedno vydání od založení po podklady pro tisk:
   stejně jako šéfredakce a vidí jen stránku **Korektura** přes všechna otevřená vydání: vezmou si
   korekturu článku, mohou ji zrušit a hotovou korekturu zakončí označením finální verze. Ostatní
   obrazovky aplikace je odmítnou. Od aplikace
-  dostávají kvůli korektuře jediný e-mail, **ranní přehled**: jednou denně
-  v 7:00, a jen v den, kdy přibylo nové předání nebo šéfredakce zrušila předání, o kterém už
+  dostávají kvůli korektuře jediný e-mail, **ranní přehled**: jednou denně,
+  obvykle krátce po 7:00, a jen v den, kdy přibylo nové předání nebo šéfredakce zrušila předání, o kterém už
   korektoři z přehledu věděli. Přehled pak nese i články, které stále čekají na korekturu.
   Adresu korektorů nastavuje a mění jen správce v Nastavení › Korektura. Ta adresa určuje i to,
   kdo se jako korektor přihlásí. Dokud chybí, předání se zapíše, jen přehled neodejde a žádný
