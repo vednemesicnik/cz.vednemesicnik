@@ -18,7 +18,7 @@ export const REPLY_CHECK_JOB_NAME = tied`Odpovědi k obrazovým dílům`
 export const REPLY_CHECK_SUMMARY = tied`přečte „Souhlasím“ k licencím, archivuje`
 
 /** A failed run may have written the replies down and archived none of them. */
-export const REPLY_CHECK_FAILED_CALLOUT = tied`Úloha skončila s chybou. Některé odpovědi nemusí být přečtené nebo archivované.`
+export const REPLY_CHECK_FAILED_CALLOUT = tied`Úloha skončila s chybou. Možná se nepodařilo přečíst všechny odpovědi nebo uložit všechny konverzace se souhlasem.`
 export const REPLY_CHECK_FAILED_EVENT = tied`Skončila s chybou`
 export const REPLY_CHECK_BANNER = tied`Odpovědi k obrazovým dílům se teď v aplikaci nepromítají do stavu děl.`
 

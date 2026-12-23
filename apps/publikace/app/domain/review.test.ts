@@ -231,7 +231,10 @@ describe('the queue’s lines', () => {
   it('says when the failed archive will be tried again', () => {
     assert.match(archiveFailedText('artworks', RUNNING, TODAY), /proběhne v\u00a09:30\.$/)
     assert.match(archiveFailedText('articles', RUNNING, TODAY), /proběhne kolem 9:30\.$/)
-    assert.match(archiveFailedText('artworks', NEVER, TODAY), /při dalším čtení odpovědí\.$/)
+    assert.match(
+      archiveFailedText('artworks', NEVER, TODAY),
+      /Licence\. Při dalším čtení odpovědí se Publikace pokusí konverzaci uložit znovu\.$/,
+    )
     assert.match(archiveFailedText('artworks', STOPPED, TODAY), /teď neběží\.$/)
   })
 

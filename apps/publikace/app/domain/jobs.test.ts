@@ -310,7 +310,7 @@ describe('the history of a job (14e)', () => {
         },
         TODAY,
       ),
-      'Úloha skončila s\u00a0chybou. Některé odpovědi nemusí být přečtené nebo archivované. Další běh je naplánovaný na 9:30. Pokud se to opakuje, obraťte se na toho, kdo má úlohu na starosti.',
+      'Úloha skončila s\u00a0chybou. Možná se nepodařilo přečíst všechny odpovědi nebo uložit všechny konverzace se souhlasem. Další běh je naplánovaný na 9:30. Pokud se to opakuje, obraťte se na toho, kdo má úlohu na starosti.',
     )
     assert.equal(
       failedCalloutText(

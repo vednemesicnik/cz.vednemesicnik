@@ -179,10 +179,11 @@ describe('the banner of a job that keeps failing (14d)', () => {
   it('shows for neither one failure nor a failure that a good run followed', async () => {
     let { app, browser } = await setup()
     try {
-      await run(app, 50, { outcome: 'failed' })
+      /* So lately that no time of the job can have been missed since, whatever the minute. */
+      await run(app, 12, { outcome: 'failed' })
       assert.ok(!textOf(await (await browser.get('/')).text()).includes(BANNER))
-      await run(app, 30, { outcome: 'ok' })
-      await run(app, 5, { outcome: 'failed' })
+      await run(app, 8, { outcome: 'ok' })
+      await run(app, 4, { outcome: 'failed' })
       assert.ok(!textOf(await (await browser.get('/')).text()).includes(BANNER))
     } finally {
       await app.close()
@@ -241,7 +242,7 @@ describe('the history of a job (14e)', () => {
       let text = textOf(html)
       assert.ok(
         text.includes(
-          'Úloha skončila s chybou. Některé odpovědi nemusí být přečtené nebo archivované.',
+          'Úloha skončila s chybou. Možná se nepodařilo přečíst všechny odpovědi nebo uložit všechny konverzace se souhlasem.',
         ),
       )
       assert.match(text, /Další běh je naplánovaný na (zítřek v )?\d+:[14]0\./)

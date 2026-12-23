@@ -112,7 +112,7 @@ export function archiveFailedText(
   if (health.kind === 'running' && health.next !== null) {
     return tied`Souhlas platí. Konverzaci se nepodařilo uložit do složky Licence. Další pokus o uložení proběhne ${nextTimeText(kind, health.next, today)}.`
   }
-  return tied`Souhlas platí. Konverzaci se nepodařilo uložit do složky Licence. Další pokus o uložení proběhne při dalším čtení odpovědí.`
+  return tied`Souhlas platí. Konverzaci se nepodařilo uložit do složky Licence. Při dalším čtení odpovědí se Publikace pokusí konverzaci uložit znovu.`
 }
 
 /* `13g`: a reply to a batch the editors-in-chief discarded. */
