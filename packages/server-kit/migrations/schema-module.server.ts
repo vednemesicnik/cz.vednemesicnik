@@ -55,9 +55,13 @@ function columnLine(table: SchemaTable, column: SchemaColumn): string {
 
   let texts = values.map((value) => quoted(value.slice(1, -1).replaceAll("''", "'")))
   /* `as const`, or the column's type is any text and not one of the list. */
-  let short = line(`column.enum([${texts.join(', ')}] as const)`)
-  return short.length <= LINE_WIDTH
-    ? short
+  let list = `.enum([${texts.join(', ')}] as const)`
+  let short = line(`column${list}`)
+  if (short.length <= LINE_WIDTH) return short
+  /* oxfmt breaks at the calls first when there are more of them, and only then inside the list. */
+  let isChainFitting = !column.isRequired && `      ${list}`.length <= LINE_WIDTH
+  return isChainFitting
+    ? `    ${column.name}: column\n      ${list}\n      ${suffix},`
     : line(`column.enum([\n${texts.map((text) => `      ${text},\n`).join('')}    ] as const)`)
 }
 
