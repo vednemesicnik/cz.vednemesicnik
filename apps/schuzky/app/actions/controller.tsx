@@ -4,6 +4,7 @@ import { Session } from 'remix/session'
 import { DOMAIN_SIGN_IN_ERRORS } from '@vednemesicnik/server-kit/sign-in/domain-decision.ts'
 import { localPath } from '@vednemesicnik/server-kit/sign-in/local-path.ts'
 import { signOut } from '@vednemesicnik/server-kit/sign-in/sign-out.server.ts'
+import { pageNumberOf } from '@vednemesicnik/server-kit/page-number.ts'
 import { takeToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
 
 import { canOrganise } from '../auth/organiser.server.ts'
@@ -29,13 +30,6 @@ export type HomeControllerDependencies = {
   domain: string
   meetings: MeetingStore
   signedInUntil: SignedInUntilCookie
-}
-
-/** `?page=` as a page of the archive: none is the first, anything but a whole number from 1 is not one. */
-function pageOf(value: string | null): number | null {
-  if (value === null) return 1
-  if (!/^[1-9][0-9]{0,5}$/.test(value)) return null
-  return Number(value)
 }
 
 /**
@@ -73,7 +67,7 @@ export default function createHomeController({
       archive: {
         middleware: [requireUser()],
         async handler(context) {
-          let page = pageOf(context.url.searchParams.get('page'))
+          let page = pageNumberOf(context.url.searchParams.get('page'))
           if (page === null) return new Response('Not Found', { status: 404 })
 
           let user = context.auth.identity

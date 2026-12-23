@@ -176,6 +176,10 @@ on it are [Publikace](../../apps/publikace/AGENTS.md), [Žádosti](../../apps/za
   people (Schůzky's invitees, Publikace's roster). What is searched and in which order the matches
   stand stay in each app.
 
+- **`page-number.ts`** — `pageNumberOf(value)`, the page of a list `?page=` names, `null` for what is no
+  page (Schůzky's archive, Publikace's roster). What a page that is none or past the last gets stays in
+  each app.
+
 - **`sign-in/`** — the mechanism of a Google sign-in, without its policy:
   - `environment.ts` — `sessionSecrets()`, `appOrigin(environment, developmentOrigin)`,
     `googleCredentials()`, `authorizedDomain()`, `initialAdminEmail()`,

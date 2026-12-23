@@ -25,7 +25,7 @@ import { formText } from '../issues/page-context.ts'
 import { type PageContext, REFUSED } from '../issues/render.tsx'
 import { listHref, listViewOf, withView } from './list-address.ts'
 import type { NewsroomDialog } from './newsroom-page.tsx'
-import { backToList, editorOf, personIdOf, rosterOf } from './page-context.ts'
+import { backToList, backToPerson, editorOf, personIdOf, rosterOf } from './page-context.ts'
 import { checkSentPerson, readSentPerson, redrawnErrors, ROLE_GONE_ERROR } from './person-input.ts'
 import { renderList } from './render-list.tsx'
 
@@ -78,7 +78,7 @@ export const askEditPersonAction = editorAction(routes.newsroom.askEdit, async (
   let person = await rosterOf(context).find(id)
   if (person === null) {
     flashToast(context, PERSON_GONE_TOAST, 'error')
-    return backToList(context, null)
+    return backToList(context)
   }
   return renderList(
     context,
@@ -107,15 +107,15 @@ export const editPersonAction = editorAction(routes.newsroom.edit, async (contex
   let store = rosterOf(context)
   let gone = () => {
     flashToast(context, PERSON_GONE_UNSAVED_TOAST, 'error')
-    return backToList(context, null)
-  }
-  let changedMeanwhile = () => {
-    flashToast(context, PERSON_CHANGED_TOAST, 'error')
-    return backToList(context, id)
+    return backToList(context)
   }
 
   let person = await store.find(id)
   if (person === null) return gone()
+  let changedMeanwhile = () => {
+    flashToast(context, PERSON_CHANGED_TOAST, 'error')
+    return backToPerson(context, person)
+  }
   let shownAt = parseStamp(formText(context, 'shownAt'))
   if (shownAt === null || stamp(shownAt) !== stamp(person.changedAt)) return changedMeanwhile()
 
@@ -155,7 +155,7 @@ export const editPersonAction = editorAction(routes.newsroom.edit, async (contex
           ? FIRST_ROLE_SAVED_TOAST
           : PERSON_SAVED_TOAST,
       )
-      return backToList(context, id)
+      return backToPerson(context, person)
     case 'same-person':
       return form([samePersonError(outcome.same, input.emails)], REFUSED)
     case 'role-gone':

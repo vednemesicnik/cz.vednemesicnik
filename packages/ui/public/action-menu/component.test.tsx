@@ -41,6 +41,16 @@ describe('ActionMenu', () => {
     assert.match(html, /<\/details><span role="status" class="vdm-sr-only">/)
   })
 
+  it('leaves the window where it is for an action that says so', async () => {
+    let item = { action: '/newsroom/7/state', csrfToken: 'token', label: 'Označit' }
+    let kept = await renderToString(
+      <ActionMenu items={[{ ...item, keepsScroll: true }]} label="Další akce" />,
+    )
+    assert.match(kept, /<form (?=[^>]*data-rmx-reset-scroll="false")/)
+    let reset = await renderToString(<ActionMenu items={[item]} label="Další akce" />)
+    assert.doesNotMatch(reset, /<form (?=[^>]*data-rmx-reset-scroll)/)
+  })
+
   it('sends an action with its hidden fields and marks an item that takes something away', async () => {
     let html = await renderToString(
       <ActionMenu

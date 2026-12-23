@@ -10,12 +10,15 @@ export type TableRowTitleProps = {
 } & (
   | {
       href: string
+      /** Focus lands on the title when the page arrives after a change of this row (`16y`). */
+      isFocused?: boolean
       /** The title opens something outside the app, an article's Doc, in a new tab (`12a`). */
       isNewTab?: boolean
     }
   | {
       /** A row with nothing to open, a background job (`14d`): the title in the link's weight. */
       href?: undefined
+      isFocused?: undefined
       isNewTab?: undefined
     }
 )
@@ -46,18 +49,24 @@ const subStyle = css({ color: 'var(--text-secondary)', fontSize: 'var(--font-siz
  */
 export function TableRowTitle(handle: Handle<TableRowTitleProps>) {
   return () => {
-    let { href, isNewTab = false, sub, title } = handle.props
+    let { href, isFocused, isNewTab = false, sub, title } = handle.props
     return (
       <div mix={cellStyle} role="cell">
         {href === undefined ? (
           <span mix={plainStyle}>{title}</span>
         ) : isNewTab ? (
-          <a href={href} mix={linkStyle} rel="noopener" target="_blank">
+          <a
+            autofocus={isFocused === true ? true : undefined}
+            href={href}
+            mix={linkStyle}
+            rel="noopener"
+            target="_blank"
+          >
             {title}
             <span class="vdm-sr-only">{tied` (otevře se v nové záložce)`}</span>
           </a>
         ) : (
-          <a href={href} mix={linkStyle}>
+          <a autofocus={isFocused === true ? true : undefined} href={href} mix={linkStyle}>
             {title}
           </a>
         )}

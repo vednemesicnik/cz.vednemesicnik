@@ -149,7 +149,7 @@ export const confirmSuggestionAction = editorAction(routes.newsroom.confirm, asy
   switch (outcome.kind) {
     case 'added':
       flashToast(context, personAddedToast(checked.person.name))
-      return backToList(context, null)
+      return backToList(context)
     case 'same-person':
       return form([samePersonError(outcome.same, input.emails)], REFUSED)
     case 'role-gone':

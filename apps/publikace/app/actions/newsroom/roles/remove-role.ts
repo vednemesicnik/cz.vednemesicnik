@@ -29,7 +29,7 @@ function removeDialog(
     return {
       cancelHref,
       holders,
-      holdersHref: listHref({ query: name, state }),
+      holdersHref: listHref({ page: 1, query: name, state }),
       isHeldMeanwhile,
       kind: 'held',
       name,

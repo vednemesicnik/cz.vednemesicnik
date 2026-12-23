@@ -6,7 +6,14 @@ import { routes } from '../../routes.ts'
 import { editorAction } from '../issues/editor-action.ts'
 import { notFound } from '../issues/not-found.ts'
 import { listHref, listViewOf, withView } from './list-address.ts'
-import { administratorsOnly, backToList, personIdOf, roleLost, rosterOf } from './page-context.ts'
+import {
+  administratorsOnly,
+  backToList,
+  backToPerson,
+  personIdOf,
+  roleLost,
+  rosterOf,
+} from './page-context.ts'
 import { renderList } from './render-list.tsx'
 
 /* `16i`: the erasure on a person's request, an administrator's alone. */
@@ -18,7 +25,7 @@ export const askRemovePersonAction = editorAction(routes.newsroom.askRemove, asy
   let person = await rosterOf(context).find(id)
   if (person === null) {
     flashToast(context, PERSON_GONE_TOAST, 'error')
-    return backToList(context, null)
+    return backToList(context)
   }
   let view = listViewOf(context)
   return renderList(context, editor, {
@@ -36,7 +43,9 @@ export const removePersonAction = editorAction(routes.newsroom.remove, async (co
   if (!context.auth.identity.isAdmin) return roleLost(context)
   let id = personIdOf(context)
   if (id === null) return notFound()
+  let person = await rosterOf(context).find(id)
   await rosterOf(context).remove(id, now())
   flashToast(context, PERSON_GONE_TOAST)
-  return backToList(context, null)
+  /* Erased by somebody else already, they left no name to find their place by. */
+  return person === null ? backToList(context) : backToPerson(context, person)
 })

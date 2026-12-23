@@ -304,6 +304,7 @@ again.
 | E-mails started from any link page | 300 a day for the whole app (`PUBLIC_MAIL_PER_DAY`)                                              | `03` row 50  |
 | An answer from _Ke kontrole_       | plain text, up to 5 000 characters                                                               | `13d`        |
 | A person on the roster             | a name up to 100 characters, as the web's authors have; one role at least when typed in          | `16e`        |
+| The roster's list                  | 20 people a page                                                                                 | `16a`        |
 | A role                             | a name and a heading up to 100 characters each, the name unique whatever its case and diacritics | `17c`        |
 | A proposal, and its dismissal      | 12 months from the contribution, 12 months from the dismissal                                    | `16l`, `16r` |
 | A session                          | 7 days from sign-in, roles re-checked every 10 minutes                                           | `03` row 3   |
