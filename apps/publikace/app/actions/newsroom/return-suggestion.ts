@@ -51,7 +51,7 @@ export const askReturnSuggestionAction = editorAction(
     if (id === null) return notFound()
     let standing = await suggestionsOf(context).find(id, now())
     if (standing.kind !== 'waiting') return backWithoutSuggestion(context, standing, false)
-    if (standing.suggestion.formerHolders.length < 2) return backToList(context, null)
+    if (standing.suggestion.formerHolders.length < 2) return backToList(context)
     return renderList(
       context,
       context.auth.identity,
@@ -85,7 +85,7 @@ async function undoReturn(
     let standing = await suggestionsOf(context).find(input.contributionId, now())
     flashToast(context, standing.kind === 'waiting' ? SUGGESTION_BACK_TOAST : SUGGESTION_GONE_TOAST)
   }
-  return backToList(context, null)
+  return backToList(context)
 }
 
 /* `16t`: at once, the same change of the state as in the list (`16h`), while the proposal stands. */
@@ -110,7 +110,7 @@ export const returnSuggestionAction = editorAction(
     if (!isRowId(personId)) {
       let standing = await suggestions.findByEmail(email, now())
       if (standing.kind !== 'waiting') return backWithoutSuggestion(context, standing, true)
-      if (standing.suggestion.formerHolders.length < 2) return backToList(context, null)
+      if (standing.suggestion.formerHolders.length < 2) return backToList(context)
       return renderList(
         context,
         context.auth.identity,
@@ -125,7 +125,7 @@ export const returnSuggestionAction = editorAction(
       case 'already':
         /* Somebody else did it first, and _Vrátit_ would undo their step. */
         flashToast(context, stateChangedToast(outcome.name, 'newsroom', outcome.hasRoles))
-        return backToList(context, null)
+        return backToList(context)
       case 'changed': {
         let { formerLeftOn, hasRoles, name } = outcome
         flashToast(context, stateChangedToast(name, 'newsroom', hasRoles), 'neutral', {
@@ -142,14 +142,14 @@ export const returnSuggestionAction = editorAction(
           ),
           label: UNDO_LABEL,
         })
-        return backToList(context, null)
+        return backToList(context)
       }
       case 'changed-meanwhile':
         flashToast(context, PERSON_CHANGED_TOAST, 'error')
-        return backToList(context, null)
+        return backToList(context)
       case 'person-gone':
         flashToast(context, PERSON_GONE_UNSAVED_TOAST, 'error')
-        return backToList(context, null)
+        return backToList(context)
       default:
         return backWithoutSuggestion(context, outcome, true)
     }

@@ -13,7 +13,7 @@ import { editorAction } from '../issues/editor-action.ts'
 import { notFound } from '../issues/not-found.ts'
 import { formText } from '../issues/page-context.ts'
 import { listViewOf, withView } from './list-address.ts'
-import { backToList, editorOf, personIdOf, rosterOf } from './page-context.ts'
+import { backToList, backToPerson, editorOf, personIdOf, rosterOf } from './page-context.ts'
 import { readDay } from './undo-address.ts'
 
 function readState(value: string | null): RosterState | null {
@@ -39,7 +39,7 @@ export const setStateAction = editorAction(routes.newsroom.setState, async (cont
   }
   let gone = () => {
     flashToast(context, PERSON_GONE_TOAST, 'error')
-    return backToList(context, null)
+    return backToList(context)
   }
 
   let undone = parseStamp(search.get('undo'))
@@ -51,7 +51,8 @@ export const setStateAction = editorAction(routes.newsroom.setState, async (cont
     })
     if (outcome === 'gone') return gone()
     if (outcome === 'changed-meanwhile') flashToast(context, PERSON_CHANGED_TOAST, 'error')
-    return backToList(context, id)
+    let person = await store.find(id)
+    return person === null ? backToList(context) : backToPerson(context, person)
   }
 
   let outcome = await store.setState({ ...change, today: today() })
@@ -59,7 +60,7 @@ export const setStateAction = editorAction(routes.newsroom.setState, async (cont
   if (outcome.kind === 'already') {
     /* Somebody else did it first, and _Vrátit_ would undo their step. */
     flashToast(context, stateChangedToast(outcome.name, to, outcome.hasRoles))
-    return backToList(context, id)
+    return backToPerson(context, { id, name: outcome.name })
   }
   let undo = new URL(
     withView(routes.newsroom.setState.href({ id }), listViewOf(context)),
@@ -74,5 +75,5 @@ export const setStateAction = editorAction(routes.newsroom.setState, async (cont
     action: `${undo.pathname}${undo.search}`,
     label: UNDO_LABEL,
   })
-  return backToList(context, id)
+  return backToPerson(context, { id, name: outcome.name })
 })

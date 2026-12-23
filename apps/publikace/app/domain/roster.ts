@@ -105,24 +105,46 @@ export function isOnWeb(person: Pick<RosterPerson, 'isInNewsroom' | 'roles'>): b
   return person.isInNewsroom && person.roles.length > 0
 }
 
+/** How many people one page of the list shows, in every filter and search (`16a`). */
+export const ROSTER_PAGE_SIZE = 20
+
 export type RosterView = {
   /** Whom the query finds in each filter, everybody without one. */
   counts: Record<RosterState, number>
+  /** The page shown, the last one where the page asked for is gone (`16y`). */
+  page: number
+  /** How many pages the filter and the search have, one at least. */
+  pages: number
+  /** The people of the page. */
   shown: RosterPerson[]
 }
 
-/** The list as one filter and one search show it, with nobody for the proposals. */
-export function viewRoster(
+/** Everybody one filter and one search show, on whichever page, with nobody for the proposals. */
+export function listedPeople(
   people: readonly RosterPerson[],
   { query, state }: { query: string; state: RosterFilter },
+): RosterPerson[] {
+  return people
+    .filter((person) => stateOf(person) === state && isFoundBy(person, query))
+    .toSorted(byLastWord)
+}
+
+/** One page of the list as one filter and one search show it. */
+export function viewRoster(
+  people: readonly RosterPerson[],
+  { page: asked, query, state }: { page: number; query: string; state: RosterFilter },
 ): RosterView {
+  let listed = listedPeople(people, { query, state })
+  let pages = Math.max(1, Math.ceil(listed.length / ROSTER_PAGE_SIZE))
+  let page = Math.min(asked, pages)
   let found = people.filter((person) => isFoundBy(person, query))
-  let shown = found.filter((person) => stateOf(person) === state).toSorted(byLastWord)
   return {
     counts: {
       former: found.filter((person) => !person.isInNewsroom).length,
       newsroom: found.filter((person) => person.isInNewsroom).length,
     },
-    shown,
+    page,
+    pages,
+    shown: listed.slice((page - 1) * ROSTER_PAGE_SIZE, page * ROSTER_PAGE_SIZE),
   }
 }

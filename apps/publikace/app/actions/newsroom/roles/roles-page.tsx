@@ -120,7 +120,7 @@ function RoleRow(handle: Handle<{ isChanged: boolean; isFocused: boolean; role: 
         <OrderRowFact>
           {holderCount(holders) === 0 ? <span>{NOBODY_HAS_IT}</span> : null}
           {COUNTED_STATES.filter((state) => holders[state].length > 0).map((state) => (
-            <Link href={listHref({ query: name, state })}>
+            <Link href={listHref({ page: 1, query: name, state })}>
               {HOLDER_COUNTS[state](holders[state].length)}
             </Link>
           ))}

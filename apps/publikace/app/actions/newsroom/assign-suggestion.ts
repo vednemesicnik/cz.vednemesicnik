@@ -122,7 +122,7 @@ async function unassign(
     let isBack = (await suggestions.find(input.contributionId, now())).kind === 'waiting'
     flashToast(context, isBack ? SUGGESTION_BACK_TOAST : SUGGESTION_GONE_TOAST)
   }
-  return backToList(context, null)
+  return backToList(context)
 }
 
 export const assignSuggestionAction = editorAction(routes.newsroom.assign, async (context) => {
@@ -174,10 +174,10 @@ export const assignSuggestionAction = editorAction(routes.newsroom.assign, async
         ),
         label: UNDO_LABEL,
       })
-      return backToList(context, null)
+      return backToList(context)
     case 'person-gone':
       flashToast(context, PERSON_GONE_UNSAVED_TOAST, 'error')
-      return backToList(context, null)
+      return backToList(context)
     default:
       return backWithoutSuggestion(context, outcome, true)
   }

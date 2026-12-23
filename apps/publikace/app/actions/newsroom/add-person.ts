@@ -14,7 +14,7 @@ import { editorAction } from '../issues/editor-action.ts'
 import { type PageContext, REFUSED } from '../issues/render.tsx'
 import { listHref, listViewOf, withView } from './list-address.ts'
 import type { NewsroomDialog } from './newsroom-page.tsx'
-import { backToList, editorOf, rosterOf } from './page-context.ts'
+import { backToAdded, backToList, editorOf, rosterOf } from './page-context.ts'
 import { checkSentPerson, readSentPerson, redrawnErrors, ROLE_GONE_ERROR } from './person-input.ts'
 import { renderList } from './render-list.tsx'
 
@@ -59,7 +59,7 @@ function addDialog(
    says what comes first instead. */
 export const newPersonAction = editorAction(routes.newsroom.new, async (context) => {
   let roles = await rosterOf(context).listRoles()
-  if (roles.length === 0) return backToList(context, null)
+  if (roles.length === 0) return backToList(context)
   let values = { emails: [''], joinedOn: today().toString(), name: '', roleIds: [] }
   return renderList(
     context,
@@ -108,5 +108,5 @@ export const addPersonAction = editorAction(routes.newsroom.add, async (context)
     return form([ROLE_GONE_ERROR], REFUSED, await rosterOf(context).listRoles())
   }
   flashToast(context, personAddedToast(checked.person.name))
-  return backToList(context, outcome.id)
+  return backToAdded(context, outcome.id)
 })

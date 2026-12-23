@@ -1,6 +1,6 @@
 import { insertPerson } from './data/roster-people.server.ts'
 import { createRosterRoleStore } from './data/roster-roles.server.ts'
-import { rosterPeople } from './data/schema.generated.ts'
+import { rosterPeople, rosterRoles } from './data/schema.generated.ts'
 import { SEEDED_AT, type TestApp } from './test-app.server.ts'
 
 /** The newsroom's roles in the web's order, each with its heading there. */
@@ -122,5 +122,32 @@ export async function seedRoster(app: TestApp): Promise<void> {
       roleIds: roles.flatMap((name) => roleIds.get(name) ?? []),
     })
     if (leftOn !== null) await app.database.update(rosterPeople, id, { left_on: leftOn })
+  }
+}
+
+const FIRST_NAMES = ['Adam', 'Cyril', 'Daniel', 'Filip', 'Hynek', 'Karel', 'Marek']
+const SURNAMES = ['Bartoš', 'Čapek', 'Hrubý', 'Jelínek', 'Kolář', 'Pokorný', 'Šťastný', 'Zeman']
+
+/** Adds fictional people until `count` stand in the state, each under a name of their own. */
+export async function seedMorePeople(
+  app: TestApp,
+  { count, isInNewsroom }: { count: number; isInNewsroom: boolean },
+): Promise<void> {
+  let roles = await app.database.query(rosterRoles).all()
+  let present = await app.database.count(rosterPeople, { where: { is_in_newsroom: isInNewsroom } })
+  let missing = count - present
+  for (let number = 0; number < missing; number += 1) {
+    let surname = SURNAMES[number % SURNAMES.length]
+    let first = FIRST_NAMES[(Math.floor(number / SURNAMES.length) + number) % FIRST_NAMES.length]
+    await insertPerson(app.database, {
+      at: SEEDED_AT,
+      by: { email: 'marie@vednemesicnik.test', name: 'Marie Horáková' },
+      emails: [`${isInNewsroom ? 'v-redakci' : 'mimo'}-${number + 1}@external.test`],
+      isInNewsroom,
+      joinedOn: '2024-09-01',
+      /* The two states share no name. */
+      name: isInNewsroom ? `${first} ${surname}` : `${first} Pavel ${surname}`,
+      roleIds: roles.length === 0 ? [] : [roles[number % roles.length].id],
+    })
   }
 }

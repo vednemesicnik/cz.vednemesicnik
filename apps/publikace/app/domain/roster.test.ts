@@ -1,7 +1,14 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { describe, it } from 'remix/test'
 
-import { byLastWord, isFoundBy, isSame, type RosterPerson, viewRoster } from './roster.ts'
+import {
+  byLastWord,
+  isFoundBy,
+  isSame,
+  ROSTER_PAGE_SIZE,
+  type RosterPerson,
+  viewRoster,
+} from './roster.ts'
 
 function person(name: string, rest: Partial<RosterPerson> = {}): RosterPerson {
   return {
@@ -84,7 +91,7 @@ describe('the view of the roster', () => {
   ]
 
   it('shows one state and counts the matches in both', () => {
-    let view = viewRoster(people, { query: 'cerna', state: 'newsroom' })
+    let view = viewRoster(people, { page: 1, query: 'cerna', state: 'newsroom' })
     assert.deepEqual(view.counts, { former: 1, newsroom: 1 })
     assert.deepEqual(
       view.shown.map(({ name }) => name),
@@ -93,9 +100,32 @@ describe('the view of the roster', () => {
   })
 
   it('counts everybody without a search', () => {
-    assert.deepEqual(viewRoster(people, { query: '', state: 'former' }).counts, {
+    assert.deepEqual(viewRoster(people, { page: 1, query: '', state: 'former' }).counts, {
       former: 2,
       newsroom: 1,
     })
+  })
+  it('shows a page at a time under the counts of the whole list', () => {
+    let many = Array.from({ length: ROSTER_PAGE_SIZE + 1 }, (_, index) =>
+      person(`Eva ${String.fromCharCode(65 + index)}`),
+    )
+    let first = viewRoster(many, { page: 1, query: '', state: 'newsroom' })
+    assert.equal(first.shown.length, ROSTER_PAGE_SIZE)
+    assert.equal(first.pages, 2)
+    assert.equal(first.counts.newsroom, ROSTER_PAGE_SIZE + 1)
+    let second = viewRoster(many, { page: 2, query: '', state: 'newsroom' })
+    assert.deepEqual(
+      second.shown.map(({ name }) => name),
+      ['Eva U'],
+    )
+    assert.equal(viewRoster(many.slice(1), { page: 1, query: '', state: 'newsroom' }).pages, 1)
+  })
+
+  it('shows the last page for one that is gone, and the first of an empty list', () => {
+    let view = viewRoster(people, { page: 3, query: '', state: 'newsroom' })
+    assert.equal(view.page, 1)
+    assert.equal(view.shown.length, 1)
+    let empty = viewRoster([], { page: 3, query: '', state: 'newsroom' })
+    assert.deepEqual([empty.page, empty.pages], [1, 1])
   })
 })

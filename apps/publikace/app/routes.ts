@@ -95,7 +95,7 @@ export const routes = route({
   },
 
   /* The newsroom roster (`16a`). Every dialog stands at its own address over the list and keeps its
-     filter and search in the query; `/newsroom/new` and `/newsroom/roles` are no person's. */
+     filter, search and page in the query; `/newsroom/new` and `/newsroom/roles` are no person's. */
   newsroom: {
     index: get('/newsroom'),
     new: get('/newsroom/new'),

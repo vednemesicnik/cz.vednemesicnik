@@ -5,6 +5,7 @@ import { getCsrfToken } from 'remix/middleware/csrf'
 
 import { ActionMenu, type ActionMenuItem } from '@vednemesicnik/ui/public/action-menu/component.tsx'
 import { EmailAddress } from '@vednemesicnik/ui/public/email-address/component.tsx'
+import { MARKED_BLOCK_ATTRIBUTE } from '@vednemesicnik/ui/public/marked-in-view/component.tsx'
 import { TableRow } from '@vednemesicnik/ui/public/table-row/component.tsx'
 import { TableRowTitle } from '@vednemesicnik/ui/public/table-row-title/component.tsx'
 import { TabularFigure } from '@vednemesicnik/ui/public/tabular-figure/component.tsx'
@@ -82,6 +83,7 @@ function personItems(person: RosterPerson, view: ListView, isAdmin: boolean): Ac
       action: withView(routes.newsroom.setState.href(ids), view),
       csrfToken: getCsrfToken(getContext()),
       fields: { to: state === 'newsroom' ? 'former' : 'newsroom' },
+      keepsScroll: true,
       label: LEAVE_LABELS[state],
     },
   ]
@@ -119,6 +121,8 @@ function Emails(handle: Handle<{ emails: readonly string[] }>) {
 type PersonRowProps = {
   isAdmin: boolean
   isChanged: boolean
+  /** The focus is on the name: the person just changed, or whoever took their place (`16y`). */
+  isFocused: boolean
   person: RosterPerson
   view: ListView
 }
@@ -126,13 +130,14 @@ type PersonRowProps = {
 /** `16a`: a person in the table. */
 export function PersonRow(handle: Handle<PersonRowProps & { isLast: boolean }>) {
   return () => {
-    let { isAdmin, isChanged, isLast, person, view } = handle.props
+    let { isAdmin, isChanged, isFocused, isLast, person, view } = handle.props
     let roles = rolesText(person)
     let since = person.isInNewsroom ? person.joinedOn : person.leftOn
     return (
       <TableRow columns={COLUMNS} isChanged={isChanged} isLast={isLast}>
         <TableRowTitle
           href={editHref(person, view)}
+          isFocused={isFocused}
           sub={<Emails emails={person.emails} />}
           title={person.name}
         />
@@ -167,12 +172,20 @@ export function PersonRow(handle: Handle<PersonRowProps & { isLast: boolean }>) 
 /** `16d`: the name, the roles and the addresses; the date is in the form. */
 export function PhoneRow(handle: Handle<PersonRowProps>) {
   return () => {
-    let { isAdmin, isChanged, person, view } = handle.props
+    let { isAdmin, isChanged, isFocused, person, view } = handle.props
     let roles = rolesText(person)
     return (
-      <div data-changed={isChanged ? '' : undefined} mix={phoneRowStyle}>
+      <div
+        data-changed={isChanged ? '' : undefined}
+        mix={phoneRowStyle}
+        {...{ [MARKED_BLOCK_ATTRIBUTE]: '' }}
+      >
         <div mix={phonePersonStyle}>
-          <a href={editHref(person, view)} mix={phoneNameStyle}>
+          <a
+            autofocus={isFocused ? true : undefined}
+            href={editHref(person, view)}
+            mix={phoneNameStyle}
+          >
             {person.name}
           </a>
           {roles === null ? (
