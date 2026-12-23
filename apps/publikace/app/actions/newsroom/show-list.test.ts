@@ -88,7 +88,8 @@ describe('GET /newsroom', () => {
       let form = /<form action="\/newsroom"[\s\S]*?<\/form>/.exec(html)?.[0] ?? ''
       assert.match(form, /data-search-while-typing=""/)
       assert.match(form, /data-rmx-history="replace"/)
-      assert.match(form, /<input name="state" type="hidden" value="former"/)
+      /* After the field, so that a change of the filter leaves the field and its text alone. */
+      assert.match(form, /name="q"[\s\S]*<input name="state" type="hidden" value="former"/)
 
       /* What the form sends of an emptied field without JavaScript. */
       let cleared = await textOf(browser.get('/newsroom?state=former&q='))

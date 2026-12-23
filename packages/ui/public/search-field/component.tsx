@@ -54,7 +54,7 @@ export const SearchField = clientEntry(
     }
 
     function search(): void {
-      /* The runtime drops a repeat of the search on its way, whose answer then is the one waited for. */
+      /* `PageChangeWait` drops a repeat of the search on its way, whose answer is then the one waited for. */
       isTypedSinceChange = false
       input?.form?.requestSubmit()
     }
