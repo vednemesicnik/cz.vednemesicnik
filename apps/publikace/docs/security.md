@@ -114,6 +114,9 @@ and it is why a link is never put where it would be read by more people than it 
   taking a person off it are an administrator's, checked on the server as well as left out of the menu. The request log leaves out the query of
   every address under `/newsroom` and of the sign-in's pages, which carry it through the sign-in: a
   search is a name or an address (`app/middleware/request-log.server.ts`).
+- _Kdo pokračuje_ (`/newsroom/activity`) shows the editors-in-chief whom the activity question waits for, who left
+  or was dropped, and why somebody was not asked. Any of them may answer for a person that they go on, which
+  only ends the round; the address names the round by its ID, never the person. Nothing keeps who did it.
 - The proposals for the roster show the editors-in-chief the names and addresses of authors and
   providers, which they see in the issues already. A proposal's address in the path is the ID of a
   contribution; the e-mail address travels in the form's body only. A dismissal keeps no

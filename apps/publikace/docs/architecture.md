@@ -343,6 +343,13 @@ erased person's links lead nowhere. The daily job `activity-check` writes them (
 - **The state of a round is worked out, not kept** (`app/domain/activity-ladder.ts`): the step in force
   follows from the day the question left, the notices confirmed and today. An e-mail that no longer
   holds is therefore never sent again and needs no mark.
+- **What the editors-in-chief see is worked out too** (`activityOverview()` in `app/domain/activity-overview.ts`,
+  its data read by `app/data/activity-overview.server.ts`): from the roster, the rounds, the notices and who is
+  active, as they are at that moment. An e-mail that did not leave is a notice of the step in force
+  written and confirmed at no address, so nothing more is stored for it, and the page cannot tell a
+  wrong address from an outage. `confirm()` writes only the round's end and outcome, under the round's
+  ID, so a page left open never answers for the next round; `reopen()` takes back the answer of that
+  very time and refuses once another round of the person runs. Who entered an answer is not kept.
 
 ```mermaid
 erDiagram

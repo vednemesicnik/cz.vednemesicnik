@@ -27,15 +27,15 @@ Drive folder.
 
 ## People
 
-| Who                        | How they get in                                                                                              | What they can do                                                                                                                                                                                                                                                                                                         |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Editor-in-chief**        | Google sign-in, an account on `AUTHORIZED_DOMAIN` named in Přístup or in a Google group listed there         | everything on `/`, `/issues/…`, `/review`, `/settings`, creating an issue's artwork groups (`12e`) included; on `/newsroom` add and edit a person, mark them as in or outside the newsroom (`16a`) and decide the proposals (`16l`); on `/proofreading` cancel any take and mark a final version for any article (`00b`) |
-| **Administrator**          | an editor-in-chief whose named account carries the flag, never a group; the first from `INITIAL_ADMIN_EMAIL` | the above, plus change Přístup and the proofreaders' address (`14a`, `14f`, `03` rows 26 and 58), manage the newsroom's roles (`17a`) and take a person off the roster (`16i`)                                                                                                                                           |
-| **Proofreader**            | Google sign-in; the address in Nastavení › Korektura, or a member of that group                              | only `/proofreading`, across every open issue: take a text, cancel their own take, mark the final version of their own take (`15a`, `10d`)                                                                                                                                                                               |
-| **Editorial board member** | the issue's link `/l/{key}/article`, no sign-in                                                              | create an article in that one issue (`20a`)                                                                                                                                                                                                                                                                              |
-| **Author**                 | the welcome e-mail: the Doc's link and the article's artworks link                                           | write in the Doc (the link is the right to edit it), upload artworks to their article, consent to the final version by replying „Souhlasím“ (`20d`, `20f`)                                                                                                                                                               |
-| **Artwork provider**       | an article's or an artwork group's link `/l/{key}/artworks`, no sign-in                                      | upload artworks to that one article or group and consent by replying „Souhlasím“ (`21a`, `21c`)                                                                                                                                                                                                                          |
-| **Graphic designer**       | the issue's `_Podklady_pro_tisk` folder, shared by its link                                                  | take the approved texts and artworks; never uses the app (`12t`)                                                                                                                                                                                                                                                         |
+| Who                        | How they get in                                                                                              | What they can do                                                                                                                                                                                                                                                                                                                                                            |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Editor-in-chief**        | Google sign-in, an account on `AUTHORIZED_DOMAIN` named in Přístup or in a Google group listed there         | everything on `/`, `/issues/…`, `/review`, `/settings`, creating an issue's artwork groups (`12e`) included; on `/newsroom` add and edit a person, mark them as in or outside the newsroom (`16a`), decide the proposals (`16l`) and answer the activity question for somebody (`18a`); on `/proofreading` cancel any take and mark a final version for any article (`00b`) |
+| **Administrator**          | an editor-in-chief whose named account carries the flag, never a group; the first from `INITIAL_ADMIN_EMAIL` | the above, plus change Přístup and the proofreaders' address (`14a`, `14f`, `03` rows 26 and 58), manage the newsroom's roles (`17a`) and take a person off the roster (`16i`)                                                                                                                                                                                              |
+| **Proofreader**            | Google sign-in; the address in Nastavení › Korektura, or a member of that group                              | only `/proofreading`, across every open issue: take a text, cancel their own take, mark the final version of their own take (`15a`, `10d`)                                                                                                                                                                                                                                  |
+| **Editorial board member** | the issue's link `/l/{key}/article`, no sign-in                                                              | create an article in that one issue (`20a`)                                                                                                                                                                                                                                                                                                                                 |
+| **Author**                 | the welcome e-mail: the Doc's link and the article's artworks link                                           | write in the Doc (the link is the right to edit it), upload artworks to their article, consent to the final version by replying „Souhlasím“ (`20d`, `20f`)                                                                                                                                                                                                                  |
+| **Artwork provider**       | an article's or an artwork group's link `/l/{key}/artworks`, no sign-in                                      | upload artworks to that one article or group and consent by replying „Souhlasím“ (`21a`, `21c`)                                                                                                                                                                                                                                                                             |
+| **Graphic designer**       | the issue's `_Podklady_pro_tisk` folder, shared by its link                                                  | take the approved texts and artworks; never uses the app (`12t`)                                                                                                                                                                                                                                                                                                            |
 
 A person may be both an editor-in-chief and a proofreader, and then has both sets of rights. Only
 a proofreader takes a text: an editor-in-chief who is not one can cancel a take, not make one.
@@ -266,8 +266,8 @@ again.
   only they can be accepted, whatever their name. Accepted twice by mistake, it is written once.
 - **Whether somebody is still in the newsroom is asked twice a year, and a link takes the answer.** The
   rounds begin on 1 March and on 1 September, the first one on 1 September 2027; nobody has two open at once,
-  and one whose ladder was over without a drop starts again as the next one. The page (`22a`–`22f`), the e-mails (`22g`–`22j`) and the job that sends them are
-  built and wait behind the release gate; #1734 adds the editors' page and turns them on.
+  and one whose ladder was over without a drop starts again as the next one. The person asked has a page
+  (`22a`–`22f`) and the e-mails (`22g`–`22j`), the editors-in-chief have _Kdo pokračuje_ (`18a`–`18f`).
   - The question goes in March and in September, at 9:00, to everybody in the newsroom who has an address
     and is not active, those accepted in Žádosti included. One the mail service did not confirm goes
     again every day, in a later month too, until it does or the next round begins. Whoever is left without an address, or has
@@ -285,7 +285,7 @@ again.
     later proposes their return.
   - Only the final warning says what happens without an answer: earlier it would read as a threat. No
     e-mail says that the person is, or is not, _v redakci_, and none takes a plain reply for an answer:
-    it reaches the newsroom, where somebody has to enter it.
+    it reaches the newsroom, where somebody has to enter it on _Kdo pokračuje_.
   - The page asks whether the person wants to go on with Vedneměsíčník, never whether they are _v redakci_:
     a proofreader or an illustrator need not see themselves there. To them, whoever is in the newsroom
     is part of the magazine's _tým_. It greets them, says why the magazine asks and thanks for the answer.
@@ -298,6 +298,22 @@ again.
     last change of their state. After that, and after leaving, they write to the newsroom.
   - Whoever leaves is outside the newsroom at once and stays on the roster with the addresses. The page
     speaks of the name on the web only to somebody with a role, since nobody else is there.
+- **The editors-in-chief see how everybody stands in the question, and answer for whoever told them.**
+  _Kdo pokračuje_ (`/newsroom/activity`) stands under _Redakce_, for every editor-in-chief, since any of them may get the reply.
+  - Five filters, each with its count: whose answer is waited for, with the last e-mail and the first
+    day outside the newsroom; who cannot be asked, for want of an address or of a confirmation that the
+    e-mail left; who goes on; who is outside the newsroom, and until when the link takes them back; and
+    who was not asked and why. It opens on the first one, whoever has the least time first.
+  - The page tells what is true now: whoever has contributed, left or returned since looks so at once, though the
+    job writes the end of the round only the next morning.
+  - It shows the round that runs, from its first day, and whoever still waits from an earlier one. There
+    is no history of rounds. Before the first round it says when that is.
+  - _Zapsat, že pokračuje_ ends the person's round as their own _Chci pokračovat_ would, at once and without a
+    dialog: no more e-mails go and the next round does not ask them. The toast's _Vrátit_ opens the
+    round again, unless anything has changed since. Leaving and returning stay on the roster.
+  - From the first final warning confirmed until nobody warned is left waiting, a warning stands over
+    the roster in every filter and search (`18f`): how many people, who when they are at most three, and
+    the nearest day.
 - **Whoever is active is not asked, reminded or dropped.** Active is whoever is in the newsroom and
   - sent an article or artworks since the preparation of the last closed issue began, so whoever
     contributed to that issue or to anything later. The issue is the one closed last before the round,

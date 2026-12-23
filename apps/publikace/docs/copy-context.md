@@ -61,7 +61,7 @@ všemu e-mail říká **připomínky**.
 **Soupisku redakce** vede šéfredakce na stránce **Redakce**: jméno, role, e-mailové adresy, od kdy
 je člověk v redakci a jestli v ní je, nebo už ne. Kdo skončí, zůstane v soupisce jako člověk _mimo
 redakci_ a při návratu se jen vrátí. **Každá adresa patří v soupisce jen jednomu člověku**, v redakci i mimo
-ni. Jeden člověk jich může mít víc, nebo žádnou. Soupiska nikomu nedává přístup do aplikace a nic neposílá.
+ni. Jeden člověk jich může mít víc, nebo žádnou. Soupiska nikomu nedává přístup do aplikace a její změna nikomu nic nepošle.
 Na žádost o výmaz z ní správce člověka odebere.
 
 **Dotaz, jestli člověk s Vedneměsíčníkem pokračuje,** chodí dvakrát ročně, v březnu a v září, jen tomu, kdo
@@ -80,6 +80,13 @@ je úloha na pozadí každý den v 9:00. **Tázanému neříkáme, že je
 nebo není „v redakci“:** korektorka, grafik nebo ilustrátorka se tak vidět nemusí. _V redakci_ a _mimo
 redakci_ jsou stavy, které vidí šéfredakce; tázanému říkáme, že je, nebo není součástí **týmu
 Vedneměsíčníku**, kam patří i lidé bez role.
+
+Šéfredakce má k dotazu stránku **Kdo pokračuje** (`/newsroom/activity`), kam vede „⋯“ na stránce Redakce. Má pět filtrů:
+_Čeká se na odpověď_, _Nejde se zeptat_ (chybí adresa, nebo se odeslání nepotvrdilo), _Pokračuje_, _Mimo redakci_ a _Bez
+dotazu_ (koho Publikace vynechala a proč). Kdo odpoví e-mailem nebo osobně, o tom Publikace neví: někdo ze šéfredakce to
+zapíše tlačítkem **Zapsat, že pokračuje**, jinak Publikace člověka vyřadí. Když někomu odešlo poslední upozornění, stojí
+nad soupiskou upozornění, kolik lidí a kdy bude mimo redakci. Tyhle texty čte jen šéfredakce, takže o redakci mluvit smějí.
+Proč se odeslání nepotvrdilo, aplikace neví: adresa může být špatná, nebo měla výpadek pošta.
 
 Podle soupisky ukazuje **stránka redakce na webu** (`/editorial-board`) jména lidí v redakci, pod
 každou jejich rolí a nic víc: žádnou adresu ani datum. Kdo roli nemá, na webu není. Změna se tam

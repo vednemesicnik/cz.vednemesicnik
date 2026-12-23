@@ -226,3 +226,4 @@ Code comments cite an entry by its number (`log 0022`).
 | [0192](0192-publikaces-digest-runs-in-the-app-and-every-run-of-such-a-job-is-measured.md) | Publikace's digest runs in the app, and every run of such a job is measured | 2026-12-23 |  |
 | [0193](0193-the-activity-questions-ladder-is-worked-out-each-day-and-drops-nobody-without-a-warning.md) | The activity question's ladder is worked out each day, and drops nobody without a warning | 2026-12-23 |  |
 | [0194](0194-an-e-mail-address-on-the-roster-belongs-to-one-person.md) | An e-mail address on the roster belongs to one person | 2026-12-23 |  |
+| [0195](0195-the-editors-see-the-activity-question-as-it-stands-and-enter-the-answers-given-elsewhere.md) | The editors see the activity question as it stands, and enter the answers given elsewhere | 2026-12-23 |  |
