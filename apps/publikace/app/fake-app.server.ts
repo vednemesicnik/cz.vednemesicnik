@@ -514,9 +514,9 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
           <p>
             ${button('/approvals', 'Send the final versions')} — one run of the job, as the app
             makes it every half an hour. It mails each waiting author the PDF of the final version,
-            and the e-mails land under Mailer below. With the Mailer failing the request is
-            <em>Chyba</em>; with <code>download</code> failing on Drive it waits for the next run.
-            Either way
+            and the e-mails land under Mailer below. With the Mailer failing the request waits for a
+            run at least ten minutes later, and is <em>Chyba</em> when that one fails too; with
+            <code>download</code> failing on Drive it waits for the next run. Either way
             <a href="${routes.settings.jobs.show.href({ job: APPROVAL_SEND_JOB })}">its history</a>
             says so. A final version it began to send can no longer be cancelled.
           </p>
