@@ -623,8 +623,10 @@ or the Mailer forgot the keys after three days. Then the e-mails differ or their
 again also to the authors whose own was confirmed.
 
 An address the Mailer refuses for its shape is refused every time, so it holds up only its own articles
-and no others through their authors. Until somebody corrects it in _Upravit autory…_, every run names it,
-the banner stands and the co-authors of those articles hear of the same news again every three days.
+and no others through their authors. Until somebody corrects it in _Upravit autory…_, every run names it
+and the banner stands. The co-authors of those articles hear of the same news again every three days, and
+once in the next run when another article of theirs moved. An address only Gmail refuses counts as
+unconfirmed, so the articles joined to it wait too.
 
 **What a run costs is measured in production** (the kit's `run-meter.server.ts`), for every job in
 `APP_JOBS`, because every application on the machine shares the process. `job_runs.measurement`
