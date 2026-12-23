@@ -301,6 +301,34 @@ instead of opening one and carries on from the checks.
 `gh pr merge` falls under the `Bash(gh pr *)` allow rule, so it does not raise a permission
 prompt. The question inside `/ship-issue` is the only stop between a green PR and a landed one.
 
+## Several issues at once
+
+One session takes one issue from plan to merge. Issues that do not wait on each other can run side
+by side: a top session starts a session for each, in its own worktree. It is worth it only while
+the sessions stay out of each other's files and the top one adds no work of its own.
+
+- **The top session only directs.** It picks the issues, compares the files they will touch,
+  starts the sessions and keeps the order of the merges. It reads no code, plans nothing and
+  repeats no check a session has passed: of a finished one it reads the PR's state and the
+  report. Reading everything twice is what makes a session above the others cost more than it
+  saves.
+- **A session carries its whole issue**: `/plan-issue`, `/implement-issue`, `/ship-issue`. Its
+  brief names the issue and those skills, not their steps, and planning and building are not
+  split between two sessions. The plan and the merge are still approved by you, in that session.
+- **Two or three at a time, no more.** Each application's test suite takes every core, and the
+  plans, the copy and the merges all wait for you.
+- **Side by side across applications, one after another inside an epic.** The issues of an epic
+  usually change the same routes, environment and documents, so the next one starts once the
+  previous one is on `dev`. When it cannot wait, it is stacked
+  ([\_branching-model.md](_branching-model.md) § Stacked PRs), and no more than two unmerged
+  branches stand on each other: every fix in the lowest has to be carried through all those
+  above it, and a stacked PR has no CI.
+- **One session at a time changes what everybody shares**: `packages/`, the host, CI and the
+  agent setup. The others wait for its merge, then rebase.
+
+Two sessions in one application each run its fake on a port of their own (`PORT=…`), since the
+default one is taken by whichever started first.
+
 ## The written design
 
 Each application keeps a plan of what it does, what it stores and whom it lets in — its product,
