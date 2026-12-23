@@ -138,6 +138,27 @@ export function scriptJobAccount(environment: Environment): string {
   return optional(environment, 'SCRIPT_JOB_ACCOUNT', driveAccountEmail(environment)).toLowerCase()
 }
 
+export type ReplyCheckEndpoint = { secret: string; url: string }
+
+/**
+ * The reply checker of the mailbox `publikace@` (`GAS_MAIL_REPLY_CHECK_URL`,
+ * `GAS_MAIL_REPLY_CHECK_SECRET`), or the variables it lacks. A missing one does not refuse the
+ * deployment: only the job that reads the replies stands still, and its failed runs say why.
+ */
+export function replyCheckEndpoint(
+  environment: Environment,
+): ReplyCheckEndpoint | { missing: string[] } {
+  let url = optional(environment, 'GAS_MAIL_REPLY_CHECK_URL')
+  let secret = optional(environment, 'GAS_MAIL_REPLY_CHECK_SECRET')
+  if (url !== '' && secret !== '') return { secret, url }
+  return {
+    missing: [
+      ...(url === '' ? ['GAS_MAIL_REPLY_CHECK_URL'] : []),
+      ...(secret === '' ? ['GAS_MAIL_REPLY_CHECK_SECRET'] : []),
+    ],
+  }
+}
+
 export type JobStartEndpoint = { secret: string; url: string }
 
 /*
@@ -146,7 +167,6 @@ export type JobStartEndpoint = { secret: string; url: string }
  */
 const JOB_START_VARIABLES: Readonly<Record<string, string>> = {
   'approval-send': 'GAS_ARTICLE_APPROVALS',
-  'artwork-replies': 'GAS_ARTWORK_REPLIES',
 }
 
 /**

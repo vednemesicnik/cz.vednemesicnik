@@ -5,6 +5,7 @@ import {
   activityLinkSecret,
   isProduction,
   jobStartEndpoints,
+  replyCheckEndpoint,
   scriptTokenAudiences,
 } from './environment.server.ts'
 
@@ -49,18 +50,44 @@ describe('activityLinkSecret', () => {
   })
 })
 
+describe('replyCheckEndpoint', () => {
+  it('names each variable a deployment lacks, and does not refuse it', () => {
+    let url = 'https://script.test/reply-check/exec'
+    assert.deepEqual(
+      replyCheckEndpoint({
+        GAS_MAIL_REPLY_CHECK_SECRET: 's-1',
+        GAS_MAIL_REPLY_CHECK_URL: url,
+        NODE_ENV: 'production',
+      }),
+      { secret: 's-1', url },
+    )
+    assert.deepEqual(
+      replyCheckEndpoint({ GAS_MAIL_REPLY_CHECK_URL: url, NODE_ENV: 'production' }),
+      { missing: ['GAS_MAIL_REPLY_CHECK_SECRET'] },
+    )
+    assert.deepEqual(replyCheckEndpoint({ NODE_ENV: 'production' }), {
+      missing: ['GAS_MAIL_REPLY_CHECK_URL', 'GAS_MAIL_REPLY_CHECK_SECRET'],
+    })
+  })
+})
+
 describe('jobStartEndpoints', () => {
   it('knows only the jobs with both variables, in production too', () => {
     assert.deepEqual(
       jobStartEndpoints({
-        GAS_ARTWORK_REPLIES_SECRET: 's-1',
-        GAS_ARTWORK_REPLIES_URL: 'https://script.test/replies/exec',
+        GAS_ARTICLE_APPROVALS_SECRET: 's-1',
+        GAS_ARTICLE_APPROVALS_URL: 'https://script.test/approvals/exec',
+        NODE_ENV: 'production',
+      }),
+      { 'approval-send': { secret: 's-1', url: 'https://script.test/approvals/exec' } },
+    )
+    assert.deepEqual(
+      jobStartEndpoints({
         GAS_ARTICLE_APPROVALS_SECRET: '',
         GAS_ARTICLE_APPROVALS_URL: 'https://script.test/approvals/exec',
         NODE_ENV: 'production',
       }),
-      { 'artwork-replies': { secret: 's-1', url: 'https://script.test/replies/exec' } },
+      {},
     )
-    assert.deepEqual(jobStartEndpoints({ NODE_ENV: 'production' }), {})
   })
 })
