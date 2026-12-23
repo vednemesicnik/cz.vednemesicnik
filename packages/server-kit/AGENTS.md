@@ -172,9 +172,9 @@ on it are [Publikace](../../apps/publikace/AGENTS.md), [Žádosti](../../apps/za
 
 - **`prague-time.ts`** — the dates and times the apps write, on the Prague clock.
 
-- **`folded.ts`** — `folded(text)`, a text without its diacritics and case, for a search among
-  people (Schůzky's invitees, Publikace's roster). What is searched and in which order the matches
-  stand stay in each app.
+- **`folded.ts`** — `folded(text)`, a text without its diacritics, case and invisible characters, for
+  a search among people (Schůzky's invitees, Publikace's roster). What is searched and in which order
+  the matches stand stay in each app.
 
 - **`page-number.ts`** — `pageNumberOf(value)`, the page of a list `?page=` names, `null` for what is no
   page (Schůzky's archive, Publikace's roster). What a page that is none or past the last gets stays in

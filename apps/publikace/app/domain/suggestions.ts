@@ -7,6 +7,7 @@
 
 import { folded } from '@vednemesicnik/server-kit/folded.ts'
 
+import { plainText } from './public/plain-text.ts'
 import { byLastWord, isFoundBy, type RosterPerson } from './roster.ts'
 import {
   type ContributionKind,
@@ -67,13 +68,9 @@ export type Suggestion = {
   sentNames: string[]
 }
 
-export function plainName(name: string): string {
-  return name.normalize('NFC').replace(/\s+/g, ' ').trim()
-}
-
-/** One name whatever the diacritics, the case and the spaces. */
+/** One name whatever the diacritics, the case, the spaces and the invisible characters. */
 export function nameKey(name: string): string {
-  return folded(plainName(name))
+  return folded(plainText(name))
 }
 
 /** One proposal for each address, the last contribution first and one day's by surname. */
@@ -106,7 +103,7 @@ function toSuggestion(
   people: readonly RosterPerson[],
 ): Suggestion {
   let contributions = sent.toSorted((left, right) => Temporal.Instant.compare(right.at, left.at))
-  let sentNames = [...new Set(contributions.map((one) => plainName(one.name)))]
+  let sentNames = [...new Set(contributions.map((one) => plainText(one.name)))]
   let sentKeys = new Set(sentNames.map(nameKey))
   let isSent = (person: RosterPerson) => sentKeys.has(nameKey(person.name))
   let holders = people.filter((person) => person.emails.includes(email)).toSorted(byLastWord)

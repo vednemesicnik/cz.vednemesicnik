@@ -83,6 +83,18 @@ describe('/newsroom/new', () => {
       assert.doesNotMatch(await textOf(browser.get('/newsroom')), /je v soupisce\./)
     }))
 
+  it('saves a pasted name without its invisible character, so the search finds the person', () =>
+    withEditor(async (browser, store) => {
+      let fields = await fieldsOf(store, { name: 'Alena Bí\u200blá', roles: ['Grafička/grafik'] })
+      assert.equal((await browser.post(FORM, fields, FORM)).status, 303)
+      assert.ok((await store.listPeople()).some(({ name }) => name === 'Alena Bílá'))
+
+      let query = new URLSearchParams({ q: 'bí\u200blá' })
+      let html = await textOf(browser.get(`/newsroom?${query}`))
+      assert.match(html, />Alena Bílá</)
+      assert.match(html, /value="bílá"/)
+    }))
+
   it('opens with today and keeps the search it was opened over', () =>
     withEditor(async (browser) => {
       let html = await textOf(browser.get(`${FORM}?state=former&q=holub`))

@@ -5,6 +5,8 @@
 
 import { folded } from '@vednemesicnik/server-kit/folded.ts'
 
+import { plainText } from './public/plain-text.ts'
+
 export type RosterRole = {
   id: string
   /** Filled in for whoever sent an article (`16p`); one role at most. */
@@ -74,12 +76,15 @@ export function isFoundBy(
     .every((word) => (word.includes('@') ? emails : texts).some((text) => text.includes(word)))
 }
 
-/** The roster's own rule: one name with one address, or one name with none, stands once. */
+/**
+ * The roster's own rule: one name with one address, or one name with none, stands once. The names
+ * are compared plain, since the roster may hold one with an invisible character in it.
+ */
 export function isSame(
   one: { emails: readonly string[]; name: string },
   other: { emails: readonly string[]; name: string },
 ): boolean {
-  if (one.name !== other.name) return false
+  if (plainText(one.name) !== plainText(other.name)) return false
   return sharedEmail(one, other) !== null || (one.emails.length === 0 && other.emails.length === 0)
 }
 

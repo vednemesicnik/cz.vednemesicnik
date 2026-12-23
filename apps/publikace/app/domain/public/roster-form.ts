@@ -6,6 +6,7 @@
 
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 import { emailShapeMessage } from './email-address.ts'
+import { plainText } from './plain-text.ts'
 
 /** The web keeps an author's name to the same length. */
 export const MAX_PERSON_NAME_LENGTH = 100
@@ -91,7 +92,7 @@ function isDay(value: string): boolean {
 export function checkPerson(input: PersonInput, today: string): PersonCheck {
   let errors: PersonFieldError[] = []
 
-  let name = input.name.normalize('NFC').replace(/\s+/g, ' ').trim()
+  let name = plainText(input.name)
   if (name === '') errors.push({ key: 'name', message: EMPTY_PERSON_NAME_MESSAGE })
   else if ([...name].length > MAX_PERSON_NAME_LENGTH) {
     errors.push({ key: 'name', message: LONG_PERSON_NAME_MESSAGE })

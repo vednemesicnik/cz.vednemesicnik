@@ -3,9 +3,9 @@ import { isRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 import type { RosterEditor } from '../../../data/roster-people.server.ts'
 import type { Enrolment } from '../../../data/enrolments.server.ts'
 import { emailShapeMessage } from '../../../domain/public/email-address.ts'
+import { plainText } from '../../../domain/public/plain-text.ts'
 import { MAX_PERSON_NAME_LENGTH } from '../../../domain/public/roster-form.ts'
 import { rosterEmail } from '../../../domain/suggestion-rule.ts'
-import { plainName } from '../../../domain/suggestions.ts'
 
 /** What Žádosti sends about an enrolment, read out of the signed payload field by field. */
 
@@ -32,7 +32,7 @@ function isObject(value: unknown): value is Record<string, unknown> {
 
 function readName(value: unknown): string | null {
   if (typeof value !== 'string') return null
-  let name = plainName(value)
+  let name = plainText(value)
   return name !== '' && [...name].length <= MAX_PERSON_NAME_LENGTH ? name : null
 }
 
