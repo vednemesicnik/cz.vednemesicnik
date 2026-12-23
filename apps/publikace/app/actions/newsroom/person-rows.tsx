@@ -4,6 +4,7 @@ import { getContext } from 'remix/middleware/async-context'
 import { getCsrfToken } from 'remix/middleware/csrf'
 
 import { ActionMenu, type ActionMenuItem } from '@vednemesicnik/ui/public/action-menu/component.tsx'
+import { ChangeTint } from '@vednemesicnik/ui/public/change-tint/component.tsx'
 import { EmailAddress } from '@vednemesicnik/ui/public/email-address/component.tsx'
 import {
   MARKED_BLOCK_ATTRIBUTE,
@@ -54,7 +55,6 @@ const phoneRowStyle = css({
   ...MARKED_BLOCK_ROOM,
 
   '&:first-child': { borderTop: '1px solid var(--border)' },
-  '&[data-changed]': { backgroundColor: 'var(--bg-accent)' },
 })
 
 const phonePersonStyle = css({
@@ -179,8 +179,9 @@ export function PhoneRow(handle: Handle<PersonRowProps>) {
     let { isAdmin, isChanged, isFocused, person, view } = handle.props
     let roles = rolesText(person)
     return (
-      <div
-        data-changed={isChanged ? '' : undefined}
+      <ChangeTint
+        hasOverhang
+        isChanged={isChanged}
         mix={phoneRowStyle}
         {...{ [MARKED_BLOCK_ATTRIBUTE]: '' }}
       >
@@ -207,7 +208,7 @@ export function PhoneRow(handle: Handle<PersonRowProps>) {
           items={personItems(person, view, isAdmin)}
           label={personMenuLabel(person.name)}
         />
-      </div>
+      </ChangeTint>
     )
   }
 }

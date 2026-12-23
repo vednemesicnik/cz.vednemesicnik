@@ -255,9 +255,10 @@ describe('the return to /newsroom after a change', () => {
   it('keeps a phone’s row clear of the address Safari floats over the window’s bottom edge', () =>
     withPages({}, async ({ browser }) => {
       let html = await textOf(browser.get('/newsroom'))
-      let row = /<div data-marked-block="" class="(rmxc-[^" ]+)"/.exec(html)?.[1]
-      assert.ok(row)
-      assert.match(html, new RegExp(`\\.${row} \\{[^}]*scroll-margin-bottom: 56px`))
+      let classes = /<div data-marked-block=""[^>]* class="([^"]+)"/.exec(html)?.[1]
+      assert.ok(classes)
+      let anyClass = classes.split(' ').join('|')
+      assert.match(html, new RegExp(`\\.(?:${anyClass}) \\{[^}]*scroll-margin-bottom: 56px`))
     }))
 
   it('focuses the next one when the search no longer finds the person', () =>
