@@ -131,7 +131,9 @@ async function openRounds(transaction: Database, beginsOn: Temporal.PlainDate): 
   let open = await transaction.findMany(activityRounds, { where: isNull(activityRounds.ended_at) })
   for (let { asked_on, begins_on, id } of open) {
     if (begins_on === term.begins_on || !startsAgain(optionalDay(asked_on), beginsOn)) continue
-    await transaction.deleteMany(activityNotices, { where: { round_id: id } })
+    /* A question not confirmed keeps its row and so its key: it may have arrived all the same. */
+    if (asked_on !== null)
+      await transaction.deleteMany(activityNotices, { where: { round_id: id } })
     await transaction.update(activityRounds, id, { ...term, asked_on: null })
   }
 
@@ -216,6 +218,17 @@ async function dropDue(transaction: Database, at: Temporal.Instant): Promise<num
 }
 
 /**
+ * Whether the person was told of the drop and the days to come back by its link are over. A notice
+ * sent then, to an address changed or repaired since, would open the way back again.
+ */
+function isReturnOver(notices: readonly ActivityNoticesRow[], today: Temporal.PlainDate): boolean {
+  return notices.map(toNotice).some(({ sentOn, step }) => {
+    if (step !== 'drop' || sentOn === null) return false
+    return Temporal.PlainDate.compare(sentOn.add(RETURN_FOR), today) < 0
+  })
+}
+
+/**
  * What the round's e-mail of the step in force says; `null` for a round with none. A drop has its
  * notice while it is the person's last change: whoever has come back since has no use for it.
  */
@@ -232,7 +245,7 @@ function letterOf(
   if (endedAt !== null) {
     let isDropLast =
       row.outcome === 'dropped' && !person.isInNewsroom && isLastChange(endedAt, person.leftOn)
-    if (!isDropLast) return null
+    if (!isDropLast || isReturnOver(notices, today)) return null
     return {
       ...common,
       outsideSince: day(endedAt),

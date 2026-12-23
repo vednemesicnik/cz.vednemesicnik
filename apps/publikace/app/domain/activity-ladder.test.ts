@@ -63,6 +63,16 @@ describe('the step in force', () => {
   })
 })
 
+describe('the final warning at two addresses', () => {
+  let warned = [notice('final-warning', 77), notice('final-warning', 80, OTHER)]
+
+  it('counts from the later one while the person has both', () => {
+    assert.equal(stepOn(84, warned, [OTHER, EVA]), 'final-warning')
+    assert.equal(stepOn(86, warned, [OTHER, EVA]), 'final-warning')
+    assert.equal(stepOn(87, warned, [OTHER, EVA]), 'drop')
+  })
+})
+
 describe('the addresses a step goes to', () => {
   it('are all until one confirms it, then those tried in vain', () => {
     let emails = [EVA, OTHER]

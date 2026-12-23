@@ -16,16 +16,20 @@ own jobs run since log 0192, but the digest sends one e-mail a day, and this job
   notices confirmed and today. Only the highest step due goes. An e-mail that no longer holds is therefore not
   sent again and needs no mark of its own.
 - **The final warning is a condition of the drop, not its predecessor.** It has to be confirmed at least seven
-  days before, at an address the person still has. The warning names the later of day 84 and seven days ahead,
+  days before, at an address the person still has, and the last one confirmed counts. The warning names the later of day 84 and seven days ahead,
   so a drop can come later than the e-mail said, never earlier.
 - **An e-mail is written before it is sent**, and its row's ID is the Mailer's key on every attempt. A step is done
-  once one of the person's addresses confirmed it.
+  once one of the person's addresses confirmed it; the others it was tried at in vain are tried again while it is
+  in force.
 - **Only an address the Mailer refuses for its shape is passed over.** Every other failure fails the run, so a fault in
   a message of ours does not quietly stop the question for everybody.
 - **A round opens in March and in September only, first in September 2027**, for everybody at once. The guard
   is in the code, so a release in the winter does not ask in March.
 - **A round nobody was confirmed as asked in passes to the next term** with its link, or it would keep the person
-  from being asked for good.
+  from being asked for good. So does one whose ladder was over without a drop, for want of an address or of a
+  confirmed warning.
+- **The notice of a drop stops with the 30 days to return.** Sent to an address corrected later, it would open the way
+  back again months after the drop.
 - **The e-mails carry no name.** Everybody on the roster is to have an address of their own, so nobody has to be told
   whose e-mail it is.
 - **Only the final warning says what happens without an answer.** The question goes to people who work on every

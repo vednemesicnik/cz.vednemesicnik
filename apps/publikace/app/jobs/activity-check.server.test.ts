@@ -8,6 +8,7 @@ import {
   type ActivityRoundStore,
   createActivityRoundStore,
 } from '../data/activity-rounds.server.ts'
+import { createEnrolmentStore } from '../data/enrolments.server.ts'
 import { createRosterRoleStore } from '../data/roster-roles.server.ts'
 import { changeState, insertPerson } from '../data/roster-people.server.ts'
 import {
@@ -15,6 +16,7 @@ import {
   activityRounds,
   rosterEmails,
   rosterPeople,
+  rosterRoles,
 } from '../data/schema.generated.ts'
 import { createSuggestionStore } from '../data/suggestions.server.ts'
 import type { ActivityAnswer } from '../domain/activity-answer.ts'
@@ -173,6 +175,23 @@ describe('a round of the activity question', () => {
     await addPerson('Eva Adamová', [EVA])
     assert.deepEqual(await sentOn('2027-09-01'), [`question ${EVA}`])
     assert.equal((await app.database.findMany(activityRounds)).length, 1)
+  })
+
+  it('asks somebody accepted in Žádosti once a year has passed', async () => {
+    await createRosterRoleStore(app.database).add({ name: 'Autor', webLabel: 'Autoři' })
+    let [role] = await app.database.findMany(rosterRoles)
+    let applicant = { email: JAN, name: 'Jan Dvořák', requestId: 'request-1' }
+    let accepted = await createEnrolmentStore(app.database).accept({
+      ...applicant,
+      at: morning('2027-02-01'),
+      by: MARIE,
+      personId: null,
+      roleIds: [role!.id],
+      seenPersonIds: [],
+    })
+    assert.equal(accepted.kind, 'accepted')
+    assert.deepEqual(await sentOn('2027-09-01'), [])
+    assert.deepEqual(await sentOn('2028-03-01'), [`question ${JAN}`])
   })
 
   it('writes to each of two people who share an address, with a link of their own', async () => {
@@ -356,6 +375,21 @@ describe('an e-mail not confirmed', () => {
   })
 })
 
+describe('a run with more e-mails than it may send', () => {
+  it('sends the most urgent first and leaves the rest for the next day', async () => {
+    await addPerson('Eva Adamová', [EVA])
+    await run('2027-09-01')
+    for (let number = 0; number < 205; number += 1) {
+      await addPerson(`Člověk ${number}`, [`clovek-${number}@external.test`])
+    }
+    /* On the 29th the first person's reminder is due beside the questions to all the others. */
+    let first = await run('2027-09-29')
+    assert.deepEqual([first.sent.length, first.reminders, first.questions], [200, 1, 199])
+    let second = await run('2027-09-30')
+    assert.deepEqual([second.sent.length, second.questions], [6, 6])
+  })
+})
+
 describe('an address', () => {
   it('refused by the mail service never leads to a drop, and does not fail the run', async () => {
     let id = await addPerson('Eva Adamová', [EVA])
@@ -384,6 +418,27 @@ describe('an address', () => {
     let onDay = await run('2027-11-24')
     assert.deepEqual([onDay.sent, onDay.drops], [[`final-warning ${JAN}`], 0])
     assert.deepEqual((await run('2027-12-01')).sent, [`drop ${JAN}`])
+  })
+
+  it('given back after another took its place is not dropped before the day named last', async () => {
+    let id = await addPerson('Eva Adamová', [EVA])
+    for (let date of ['2027-09-01', '2027-11-17']) await run(date)
+    await setEmails(id, [JAN])
+    assert.deepEqual(await sentOn('2027-11-20'), [`final-warning ${JAN}`])
+    await setEmails(id, [EVA, JAN])
+    assert.equal((await run('2027-11-24')).drops, 0)
+    assert.equal((await run('2027-11-27')).drops, 1)
+  })
+
+  it('changed or repaired gets no notice of the drop once the 30 days to return are over', async () => {
+    let id = await addPerson('Eva Adamová', [EVA, 'eva.jina@external.test'])
+    failures.set('eva.jina@external.test', 'timeout')
+    for (let date of ['2027-09-01', '2027-11-17', '2027-11-24']) await run(date)
+    assert.deepEqual(await sentOn('2027-12-24'), ['drop eva.jina@external.test'])
+    failures.clear()
+    assert.deepEqual(await sentOn('2027-12-25'), [])
+    await setEmails(id, [JAN])
+    assert.deepEqual(await sentOn('2028-06-01'), [])
   })
 
   it('removed altogether leaves the person in the newsroom, asked anew once there is one', async () => {
@@ -419,6 +474,14 @@ describe('the way back and the years after', () => {
     let round = await roundOf(id)
     assert.deepEqual([round?.begins_on, round?.asked_on], ['2028-03-01', '2028-03-01'])
     assert.equal((await app.database.findMany(activityRounds)).length, 1)
+  })
+
+  it('keeps the key of a question that may have left on the eve of the next round', async () => {
+    await addPerson('Eva Adamová', [EVA])
+    failures.set(EVA, 'timeout')
+    for (let date of ['2027-09-01', '2028-02-29', '2028-03-01']) await run(date)
+    assert.equal(mail.length, 3)
+    assert.equal(new Set(mail.map(({ idempotencyKey }) => idempotencyKey)).size, 1)
   })
 
   it('deletes a round once a round begins a year after it ended', async () => {

@@ -42,8 +42,9 @@ function paragraph(text: Emphasized | string): string {
 }
 
 /**
- * An e-mail of the activity question (`22g`–`22j`): why it came, the question, and a button for each answer, which leads to the page that takes it. The answers stand one under the
- * other on every width, since each denies the other and a finger that missed would say the opposite.
+ * An e-mail of the activity question (`22g`–`22j`): why it came, the question, and a button for each
+ * answer, which leads to the page that takes it. The answers stand one under the other on every
+ * width, since each denies the other and a finger that missed would say the opposite.
  */
 export function activityEmail(
   email: ActivityEmail,

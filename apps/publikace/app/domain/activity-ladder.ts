@@ -49,7 +49,11 @@ function isReached(date: Temporal.PlainDate, today: Temporal.PlainDate): boolean
   return Temporal.PlainDate.compare(date, today) <= 0
 }
 
-/** The first day the step was confirmed at an address the person still has. */
+/**
+ * The last day the step was confirmed at an address the person still has. The last, so that no
+ * final warning names a day later than the drop: an address given back after another took its place
+ * would bring the older warning into force again.
+ */
 function confirmedOn(
   step: ActivityStep,
   { emails, notices }: Pick<Round, 'emails' | 'notices'>,
@@ -58,7 +62,7 @@ function confirmedOn(
     .filter((notice) => notice.step === step && emails.includes(notice.email))
     .flatMap(({ sentOn }) => sentOn ?? [])
     .toSorted(Temporal.PlainDate.compare)
-  return days[0] ?? null
+  return days.at(-1) ?? null
 }
 
 /** The step in force. Without a final warning confirmed in time, the warning is it, not the drop. */

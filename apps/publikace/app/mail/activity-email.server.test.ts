@@ -42,7 +42,7 @@ const EVERY = [QUESTION, FIRST, SECOND, WARNING, DROP]
 
 const plain = (text: string) => text.replaceAll('\u00a0', ' ')
 const bodyOf = (email: ActivityEmail) => plain(textOf(activityEmail(email, SETUP).htmlBody))
-const subjectOf = (email: ActivityEmail) => plain(activityEmail(email, SETUP).subject)
+const subjectOf = (email: ActivityEmail) => activityEmail(email, SETUP).subject
 
 function answersOf(email: ActivityEmail): (string | undefined)[] {
   let html = activityEmail(email, SETUP).htmlBody
@@ -56,7 +56,7 @@ function answersOf(email: ActivityEmail): (string | undefined)[] {
 }
 
 describe('the e-mails of the activity question', () => {
-  it('go under the key of their notice, are and are answered to the newsroom', () => {
+  it('go under the key of their notice and are answered to the newsroom', () => {
     for (let email of EVERY) {
       let message = activityEmail(email, SETUP)
       assert.equal(message.idempotencyKey, 'notice-1')
@@ -83,6 +83,10 @@ describe('the e-mails of the activity question', () => {
     assert.match(subjectOf(WARNING), /8\. 12\. 2027/)
     assert.match(bodyOf(WARNING), /před 8\. 12\. 2027\. Pokud .* přestaneme vás počítat do týmu/)
     assert.match(activityEmail(WARNING, SETUP).htmlBody, /<strong>8\.\s12\.\s2027<\/strong>/)
+  })
+
+  it('have a plain subject, without a non-breaking space', () => {
+    for (let email of EVERY) assert.doesNotMatch(subjectOf(email), /\u00a0/, email.step)
   })
 
   it('count the reminders by those that were sent', () => {

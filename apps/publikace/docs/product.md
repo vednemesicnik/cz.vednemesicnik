@@ -264,21 +264,23 @@ again.
   the address they do not have, unless a namesake has that address already, and nothing is taken from
   them. Accepted twice by mistake, it is written once.
 - **Whether somebody is still in the newsroom is asked twice a year, and a link takes the answer.** The
-  rounds begin on 1 March and on 1 September, the first one on 1 September 2027; whoever has one still
-  open gets no second. The page (`22a`–`22f`), the e-mails (`22g`–`22j`) and the job that sends them are
+  rounds begin on 1 March and on 1 September, the first one on 1 September 2027; nobody has two open at once,
+  and one whose ladder was over without a drop starts again as the next one. The page (`22a`–`22f`), the e-mails (`22g`–`22j`) and the job that sends them are
   built and wait behind the release gate; #1734 adds the editors' page and turns them on.
   - The question goes in March and in September, at 9:00, to everybody in the newsroom who has an address
-    and is not active, those accepted in Žádosti included. Whoever is left without an address, or has
+    and is not active, those accepted in Žádosti included. One the mail service did not confirm goes
+    again every day, in a later month too, until it does or the next round begins. Whoever is left without an address, or has
     only ones the mail service refuses, is neither asked nor dropped.
   - From the day the question was confirmed as sent, reminders follow after 28 and 56 days, a final
     warning after 77 and the drop after 84. After an outage only the latest e-mail due goes.
   - **Nobody is dropped without the final warning**, confirmed as sent at least seven days before to an
-    address the person still has. Without one the warning goes and the drop waits for it, so nobody is
-    dropped before the day the warning names.
+    address the person still has. Without one the warning goes and the drop waits for it. Counted from
+    the last one confirmed, so nobody is dropped before the day a warning they got names.
   - A contribution, an answer, an acceptance or a change of state by an editor ends the round, and no
     more of its e-mails go.
   - Whoever is dropped is outside the newsroom from that day, with the day before as their last one, gets
-    a notice and can come back by its link for 30 days. Something they send on the day of the drop or
+    a notice and can come back by its link for 30 days. Once they are over, no more notices go, not even
+    to an address changed since. Something they send on the day of the drop or
     later proposes their return.
   - Only the final warning says what happens without an answer: earlier it would read as a threat. No
     e-mail says that the person is, or is not, _v redakci_, and none takes a plain reply for an answer:

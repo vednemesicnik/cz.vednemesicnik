@@ -23,8 +23,9 @@ export function roundBegunBy(today: Temporal.PlainDate): Temporal.PlainDate {
 }
 
 /**
- * The first day of the round whose question may go out for the first time on `today`: only in the
- * month the round begins in, `null` in the others, so nobody hears of a round months after it began.
+ * The first day of the round that people may be added to on `today`: only in the month the round
+ * begins in, `null` in the others. The question to somebody added goes until it is confirmed, in a
+ * later month too.
  */
 export function roundToAskIn(today: Temporal.PlainDate): Temporal.PlainDate | null {
   let beginsOn = roundBegunBy(today)

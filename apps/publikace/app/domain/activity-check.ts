@@ -1,7 +1,7 @@
 /**
  * The daily job that asks the newsroom twice a year who goes on (#1591): its time, what it keeps of
- * a run and the words of both on _Úlohy na pozadí_ (`14d`, `14e`, `14i`),
- * settled with the copywriter (`8yswcqah`).
+ * a run and the words of both on _Úlohy na pozadí_ (`14d`, `14e`, `14i`), settled with the
+ * copywriter (`8yswcqah`).
  */
 
 import type { ExactTimes } from '@vednemesicnik/server-kit/jobs/job-schedule.ts'

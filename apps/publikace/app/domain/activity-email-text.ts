@@ -1,7 +1,7 @@
 /**
  * The words of the five e-mails of the activity question (`22g`–`22k`), settled with the copywriter
- * (`8yswcqah`). They share the page's
- * (`activity-text.ts`), and like it never say _v redakci_ of the person asked.
+ * (`8yswcqah`). They share the page's (`activity-text.ts`), and like it never say _v redakci_ of the
+ * person asked. A subject stays plain, without the non-breaking spaces of `tied`.
  */
 
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
@@ -55,7 +55,7 @@ export function activityEmailText(email: ActivityEmail): ActivityEmailText {
         lead: [
           tied`čas od času se ptáme, s kým můžeme při přípravě Vedneměsíčníku dál počítat. Často se totiž stává, že někdo skončí nebo si dá pauzu a my se o tom nedozvíme. Ptáme se proto i těch, kdo na časopise pracují dál.`,
         ],
-        subject: QUESTION,
+        subject: 'Chcete s Vedneměsíčníkem pokračovat?',
       }
     case 'first-reminder':
     case 'second-reminder':
@@ -66,7 +66,7 @@ export function activityEmailText(email: ActivityEmail): ActivityEmailText {
               tied`${formatPlainDate(email.askedOn)} jsme vám poslali dotaz, jestli chcete s Vedneměsíčníkem pokračovat. ${NO_ANSWER}`,
               WHY_ASKED_AGAIN,
             ],
-            subject: tied`Připomínáme se. Chcete pokračovat?`,
+            subject: 'Připomínáme se. Chcete pokračovat?',
           }
         : {
             ...asking,
@@ -74,7 +74,7 @@ export function activityEmailText(email: ActivityEmail): ActivityEmailText {
               tied`vracíme se ještě jednou k dotazu ${fromPlainDate(email.askedOn)}, jestli chcete s Vedneměsíčníkem pokračovat. ${NO_ANSWER}`,
               WHY_ASKED_AGAIN,
             ],
-            subject: tied`Ještě jednou se ptáme, zda pokračujete`,
+            subject: 'Ještě jednou se ptáme, zda pokračujete',
           }
     case 'final-warning': {
       let day = formatPlainDate(email.dropsFrom)
@@ -91,7 +91,7 @@ export function activityEmailText(email: ActivityEmail): ActivityEmailText {
             strong: day,
           },
         ],
-        subject: tied`Dejte nám prosím vědět před ${day}`,
+        subject: `Dejte nám prosím vědět před ${day}`,
       }
     }
     case 'drop':
@@ -101,7 +101,7 @@ export function activityEmailText(email: ActivityEmail): ActivityEmailText {
         ],
         question: WAITING_TITLE.return,
         step: `${tied`Odkaz platí do ${formatPlainDate(email.returnsUntil)} včetně.`} ${STEP}`,
-        subject: tied`Chcete se k Vedneměsíčníku vrátit?`,
+        subject: 'Chcete se k Vedneměsíčníku vrátit?',
         thanks: tied`Pokud se vrátit nechcete, nemusíte nic dělat. Děkujeme za spolupráci.`,
       }
   }

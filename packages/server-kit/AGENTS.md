@@ -121,8 +121,8 @@ on it are [Publikace](../../apps/publikace/AGENTS.md), [Žádosti](../../apps/za
   - `document.server.ts` — `htmlDocument(subject, body)`, the document around every e-mail's
     body with the magazine's logo above it (`EMAIL_LOGO_URL`) and the font stack, and
     `escapeHtml()`;
-  - `body.server.ts` — `PARAGRAPH_STYLE` and `emailButton(href, label)`, a paragraph and the one
-    button of an e-mail;
+  - `body.server.ts` — `PARAGRAPH_STYLE` and `emailButton(href, label, variant)`, a paragraph and
+    a button of an e-mail: `primary` for its one step, `outline` for a second answer beside it;
   - `house-ending.server.ts` — `houseEnding(lines)`, the ending of every e-mail of the apps in
     one shape: the sign-off, the magazine, the line about answering and when the reader's data is
     deleted, where there are any, the association with its IČO (`ASSOCIATION_NAME`,
