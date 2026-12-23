@@ -7,10 +7,10 @@ import { readRow, readTableRows } from '@vednemesicnik/server-kit/row-reader.ser
 import {
   articleFolderTag,
   artworkCopyTag,
-  CLAIM_MINUTES,
   groupFolderTag,
-  ISSUE_CLAIM_LIMIT,
+  ISSUES_PER_RUN,
   type PrintSummary,
+  SCRIPT_HOLD_MINUTES,
   textCopyTag,
 } from '../domain/print-handoff.ts'
 import { stamp } from '../domain/time.ts'
@@ -28,12 +28,11 @@ import {
 } from './schema.generated.ts'
 
 /**
- * The print folders of the issues made in the app as `SCRIPT__Publication__Print_Handoff` fills
- * them (cz.vednemesicnik.publikace#110): what each one should hold, what the job last reported it holds, and which run
- * holds an issue now.
+ * The print folders of the issues made in the app (cz.vednemesicnik.publikace#110): what each one should hold, and what
+ * the job last left there.
  */
 
-/** What an article's folder inside the print folder holds, as the job reported it. */
+/** What an article's folder inside the print folder holds, as the last run left it. */
 export type ArticleCopy = {
   artworks: { artworkId: string; fileId: string; name: string }[]
   folderId: string
@@ -44,11 +43,10 @@ export type ArticleCopy = {
 }
 
 /**
- * One article as a claim hands it to the job: what belongs in the folder and what is there. An
- * article whose text lost its approval or whose artworks lost their consent still comes with its
- * copy, and the job bins what is no longer wanted.
+ * One article as the job takes it: what belongs in the folder and what is there. One with nothing to
+ * copy comes too, so that the job can bin what is no longer wanted.
  */
-export type ClaimedArticle = {
+export type WantedArticle = {
   articleId: string
   artworks: {
     artworkId: string
@@ -62,7 +60,6 @@ export type ClaimedArticle = {
   docId: string
   folderTag: string
   name: string
-  sourceFolderId: string
   /**
    * The newest final version every author agreed to. `revisedAfter` is the moment an edit of the
    * Doc stops being in it, `isStanding` false once a newer version was marked: either way the job
@@ -76,7 +73,7 @@ export type ClaimedArticle = {
   } | null
 }
 
-/** What an artwork group's folder inside the print folder holds, as the job reported it (cz.vednemesicnik.publikace#133). */
+/** What an artwork group's folder inside the print folder holds, as the last run left it (cz.vednemesicnik.publikace#133). */
 export type GroupCopy = {
   artworks: { artworkId: string; fileId: string; name: string }[]
   folderId: string
@@ -84,52 +81,50 @@ export type GroupCopy = {
 }
 
 /**
- * One artwork group as a claim hands it to the job (cz.vednemesicnik.publikace#133): its artworks with consent, and its note
- * for the designer, which goes to the _Podklady_ sheet. A group with no artwork with consent and no
- * copy is left out, so an empty group gets no folder.
+ * One artwork group as the job takes it (cz.vednemesicnik.publikace#133): its artworks with consent, and its note for the
+ * designer, which goes to the _Podklady_ sheet.
  */
-export type ClaimedGroup = {
-  artworks: ClaimedArticle['artworks']
+export type WantedGroup = {
+  artworks: WantedArticle['artworks']
   copy: GroupCopy | null
   folderTag: string
   groupId: string
   name: string
   note: string
-  sourceFolderId: string
 }
 
-export type ClaimedIssue = {
-  articles: ClaimedArticle[]
-  groups: ClaimedGroup[]
+export type WantedIssue = {
+  articles: WantedArticle[]
+  groups: WantedGroup[]
   issueId: string
-  issueName: string
   printFolderId: string
   sheetId: string | null
 }
 
-/** What a run did with one issue. An article left out was not reached and stays as it was. */
+/**
+ * What a run did with one issue. An article or a group left out was not reached, or failed, and stays
+ * as it was.
+ */
 export type IssueReport = {
   articles: { articleId: string; copy: ArticleCopy | null }[]
-  /** Left out by a job written before groups (cz.vednemesicnik.publikace#133), which leaves every group as it was. */
-  groups?: { copy: GroupCopy | null; groupId: string }[]
+  groups: { copy: GroupCopy | null; groupId: string }[]
   isComplete: boolean
   issueId: string
   sheetId: string | null
 }
 
-export type IssueAnswer = 'accepted' | 'unknown'
-
 export type PrintHandoffStore = {
   /**
-   * Opens the run's hold on every open, complete issue with a print folder that no other run
-   * holds, and returns what each folder should hold beside what it holds.
+   * What the folder of every open, complete issue with a print folder should hold beside what it
+   * holds, `ISSUES_PER_RUN` at most, those gone through longest ago first. An issue a run of the
+   * script took less than `SCRIPT_HOLD_MINUTES` ago is left out.
    */
-  claim(runKey: string, at: Temporal.Instant): Promise<ClaimedIssue[]>
+  listOpen(at: Temporal.Instant): Promise<WantedIssue[]>
   /**
-   * Keeps what the run reported for an issue it holds and releases it; `unknown` for an issue the
-   * run does not hold. A complete pass moves the issue's last full run to the run's start.
+   * Keeps what a run started at `startedAt` did with an issue. A complete pass moves the issue's
+   * last full run to that moment.
    */
-  record(runKey: string, report: IssueReport): Promise<IssueAnswer>
+  record(report: IssueReport, startedAt: Temporal.Instant): Promise<void>
   /** What the issue's folder holds, once a run got through the whole issue (`12t`). */
   summaryOf(issueId: string): Promise<PrintSummary | null>
 }
@@ -182,7 +177,7 @@ async function copiesOf(
 async function approvedTexts(
   transaction: Database,
   issueIds: readonly string[],
-): Promise<Map<string, NonNullable<ClaimedArticle['text']>>> {
+): Promise<Map<string, NonNullable<WantedArticle['text']>>> {
   /* In SQL, because the builder has neither `EXISTS` nor `rowid`. */
   let result = await transaction.exec(
     sql`SELECT f.* FROM final_versions f JOIN articles a ON a.id = f.article_id
@@ -190,7 +185,7 @@ async function approvedTexts(
           AND f.cancelled_at IS NULL AND ${ALL_CLAUSES_APPROVED_F}
         ORDER BY f.marked_at DESC, f.rowid DESC`,
   )
-  let texts = new Map<string, NonNullable<ClaimedArticle['text']>>()
+  let texts = new Map<string, NonNullable<WantedArticle['text']>>()
   for (let row of readTableRows(finalVersions, result)) {
     if (texts.has(row.article_id)) continue
     texts.set(row.article_id, {
@@ -210,7 +205,7 @@ async function approvedTexts(
 async function consentedArtworks(
   transaction: Database,
   issueIds: readonly string[],
-): Promise<Map<string, ClaimedArticle['artworks']>> {
+): Promise<Map<string, WantedArticle['artworks']>> {
   /* In SQL, because the builder has no `rowid`, which tells two of one moment apart. */
   let result = await transaction.exec(
     sql`SELECT a.* FROM artworks a JOIN artwork_batches b ON b.id = a.batch_id
@@ -219,7 +214,7 @@ async function consentedArtworks(
           AND a.removed_at IS NULL
         ORDER BY b.created_at, b.rowid, a.position, a.rowid`,
   )
-  let byHolder = new Map<string, ClaimedArticle['artworks']>()
+  let byHolder = new Map<string, WantedArticle['artworks']>()
   for (let row of readTableRows(artworks, result)) {
     let holder = row.group_id === null ? `article:${row.article_id}` : `group:${row.group_id}`
     let list = byHolder.get(holder) ?? []
@@ -270,7 +265,7 @@ async function groupCopiesOf(
 }
 
 /**
- * The reported copies of the artworks `ownIds` names, in the list's order: another holder's are
+ * The copies of the artworks `ownIds` names, in the list's order: another holder's are
  * left out, and a duplicate keeps its first entry.
  */
 function ownCopies(copies: GroupCopy['artworks'], ownIds: ReadonlySet<string>) {
@@ -281,11 +276,11 @@ function ownCopies(copies: GroupCopy['artworks'], ownIds: ReadonlySet<string>) {
   return [...first.values()]
 }
 
-/** What the job reported of a group of the issue it holds; a group of another issue is ignored. */
+/** A group's copy; a group removed while the run went on is ignored, and so is another issue's. */
 async function recordGroup(
   transaction: Database,
   issueId: string,
-  group: NonNullable<IssueReport['groups']>[number],
+  group: IssueReport['groups'][number],
 ): Promise<void> {
   let { copy, groupId } = group
   let found = await transaction.findOne(artworkGroups, {
@@ -371,119 +366,102 @@ async function recordArticle(
   )
 }
 
-/** The articles of each issue that have something to copy or a copy to look after. */
-async function claimedArticles(
+/** The articles of each issue, in their order. */
+async function wantedArticles(
   transaction: Database,
   issueIds: readonly string[],
-  artworksOf: Map<string, ClaimedArticle['artworks']>,
-): Promise<Map<string, ClaimedArticle[]>> {
+  artworksOf: Map<string, WantedArticle['artworks']>,
+): Promise<Map<string, WantedArticle[]>> {
   let texts = await approvedTexts(transaction, issueIds)
   let copies = await copiesOf(transaction, issueIds)
   /* In SQL, because the builder has no `rowid`, which tells two of one moment apart. */
   let result = await transaction.exec(
-    sql`SELECT id, issue_id, name, doc_id, folder_id FROM articles
+    sql`SELECT id, issue_id, name, doc_id FROM articles
         WHERE issue_id IN (SELECT value FROM json_each(${idsJson(issueIds)}))
           AND created_at IS NOT NULL AND removed_at IS NULL
         ORDER BY started_at, rowid`,
   )
-  let byIssue = new Map<string, ClaimedArticle[]>()
+  let byIssue = new Map<string, WantedArticle[]>()
   for (let row of result.rows ?? []) {
     let article = readRow('articles', row)
     let articleId = article.text('id')
-    let claimed: ClaimedArticle = {
+    let wanted: WantedArticle = {
       articleId,
       artworks: artworksOf.get(`article:${articleId}`) ?? [],
       copy: copies.get(articleId) ?? null,
       docId: article.text('doc_id'),
       folderTag: articleFolderTag(articleId),
       name: article.text('name'),
-      sourceFolderId: article.text('folder_id'),
       text: texts.get(articleId) ?? null,
     }
-    if (claimed.text === null && claimed.artworks.length === 0 && claimed.copy === null) continue
     let issueId = article.text('issue_id')
-    byIssue.set(issueId, [...(byIssue.get(issueId) ?? []), claimed])
+    byIssue.set(issueId, [...(byIssue.get(issueId) ?? []), wanted])
   }
   return byIssue
 }
 
-/** The artwork groups of each issue that have something to copy or a copy to look after. */
-async function claimedGroups(
+/** The artwork groups of each issue, in their order. */
+async function wantedGroups(
   transaction: Database,
   issueIds: readonly string[],
-  artworksOf: Map<string, ClaimedArticle['artworks']>,
-): Promise<Map<string, ClaimedGroup[]>> {
+  artworksOf: Map<string, WantedArticle['artworks']>,
+): Promise<Map<string, WantedGroup[]>> {
   let copies = await groupCopiesOf(transaction, issueIds)
   /* In SQL, because the builder has no `rowid`, which tells two of one moment apart. */
   let result = await transaction.exec(
-    sql`SELECT id, issue_id, name, note, folder_id FROM artwork_groups
+    sql`SELECT id, issue_id, name, note FROM artwork_groups
         WHERE issue_id IN (SELECT value FROM json_each(${idsJson(issueIds)}))
           AND created_at IS NOT NULL AND removed_at IS NULL
         ORDER BY created_at, rowid`,
   )
-  let byIssue = new Map<string, ClaimedGroup[]>()
+  let byIssue = new Map<string, WantedGroup[]>()
   for (let row of result.rows ?? []) {
     let group = readRow('artwork_groups', row)
     let groupId = group.text('id')
-    let claimed: ClaimedGroup = {
+    let wanted: WantedGroup = {
       artworks: artworksOf.get(`group:${groupId}`) ?? [],
       copy: copies.get(groupId) ?? null,
       folderTag: groupFolderTag(groupId),
       groupId,
       name: group.text('name'),
       note: group.text('note'),
-      sourceFolderId: group.text('folder_id'),
     }
-    if (claimed.artworks.length === 0 && claimed.copy === null) continue
     let issueId = group.text('issue_id')
-    byIssue.set(issueId, [...(byIssue.get(issueId) ?? []), claimed])
+    byIssue.set(issueId, [...(byIssue.get(issueId) ?? []), wanted])
   }
   return byIssue
 }
 
 export function createPrintHandoffStore(database: Database): PrintHandoffStore {
   return {
-    claim(runKey, at) {
-      let lease = stamp(at.subtract({ minutes: CLAIM_MINUTES }))
+    listOpen(at) {
+      let hold = stamp(at.subtract({ minutes: SCRIPT_HOLD_MINUTES }))
       return oneAtATime(database, () =>
         database.transaction(async (transaction) => {
-          /* In SQL, because the builder has no `rowid`, which tells two of one moment apart. */
+          /* In SQL, because the builder has no `rowid`, which tells two of one moment apart. An
+             issue no run got through has no `filled_at`, and SQLite sorts it first. */
           let open = await transaction.exec(
-            sql`SELECT i.id, i.name, i.print_folder_id, h.sheet_id
+            sql`SELECT i.id, i.print_folder_id, h.sheet_id
               FROM issues i LEFT JOIN print_handoffs h ON h.issue_id = i.id
               WHERE i.completed_at IS NOT NULL AND i.closed_at IS NULL
                 AND i.removed_at IS NULL AND i.print_folder_id IS NOT NULL
-                AND (h.claimed_at IS NULL OR h.claimed_at < ${lease})
-              ORDER BY i.started_at, i.rowid
-              LIMIT ${ISSUE_CLAIM_LIMIT}`,
+                AND (h.claimed_at IS NULL OR h.claimed_at < ${hold})
+              ORDER BY h.filled_at, i.started_at, i.rowid
+              LIMIT ${ISSUES_PER_RUN}`,
           )
-          let claimed = (open.rows ?? []).map((row) => {
+          let listed = (open.rows ?? []).map((row) => {
             let issue = readRow('issues', row)
             return {
               issueId: issue.text('id'),
-              issueName: issue.text('name'),
               printFolderId: issue.text('print_folder_id'),
               sheetId: issue.optionalText('sheet_id'),
             }
           })
-          let ids = claimed.map((issue) => issue.issueId)
-          let handoffs = await transaction.findMany(printHandoffs, {
-            where: inList(printHandoffs.issue_id, ids),
-          })
-          let known = new Set(handoffs.map((handoff) => handoff.issue_id))
-          await transaction.createMany(
-            printHandoffs,
-            ids.filter((id) => !known.has(id)).map((id) => ({ issue_id: id })),
-          )
-          await transaction.updateMany(
-            printHandoffs,
-            { claim_key: runKey, claimed_at: stamp(at) },
-            { where: inList(printHandoffs.issue_id, ids) },
-          )
+          let ids = listed.map((issue) => issue.issueId)
           let artworksOf = await consentedArtworks(transaction, ids)
-          let articlesOf = await claimedArticles(transaction, ids, artworksOf)
-          let groupsOf = await claimedGroups(transaction, ids, artworksOf)
-          return claimed.map((issue) => ({
+          let articlesOf = await wantedArticles(transaction, ids, artworksOf)
+          let groupsOf = await wantedGroups(transaction, ids, artworksOf)
+          return listed.map((issue) => ({
             ...issue,
             articles: articlesOf.get(issue.issueId) ?? [],
             groups: groupsOf.get(issue.issueId) ?? [],
@@ -492,27 +470,19 @@ export function createPrintHandoffStore(database: Database): PrintHandoffStore {
       )
     },
 
-    record(runKey, report) {
+    record({ articles: articleReports, groups, isComplete, issueId, sheetId }, startedAt) {
       return oneAtATime(database, () =>
         database.transaction(async (transaction) => {
-          let { articles: articleReports, groups = [], isComplete, issueId, sheetId } = report
-          let held = await transaction.findOne(printHandoffs, {
-            where: { claim_key: runKey, issue_id: issueId },
-          })
-          if (held === null) return 'unknown'
           for (let article of articleReports) await recordArticle(transaction, issueId, article)
           for (let group of groups) await recordGroup(transaction, issueId, group)
-          await transaction.update(
-            printHandoffs,
-            { issue_id: issueId },
-            {
-              claim_key: null,
-              claimed_at: null,
-              filled_at: isComplete ? held.claimed_at : held.filled_at,
-              sheet_id: sheetId ?? held.sheet_id,
-            },
-          )
-          return 'accepted'
+          let stored = await transaction.find(printHandoffs, { issue_id: issueId })
+          let row = {
+            filled_at: isComplete ? stamp(startedAt) : (stored?.filled_at ?? null),
+            sheet_id: sheetId ?? stored?.sheet_id ?? null,
+          }
+          if (stored === null)
+            await transaction.create(printHandoffs, { ...row, issue_id: issueId })
+          else await transaction.update(printHandoffs, { issue_id: issueId }, row)
         }),
       )
     },

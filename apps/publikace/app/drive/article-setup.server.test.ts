@@ -18,6 +18,7 @@ import {
   replayedArticle,
 } from './article-setup.server.ts'
 import { createDocComments } from './doc-comments.server.ts'
+import { createPrintDrive } from './print-drive.server.ts'
 import { createDriveTrust } from './drive-trust.server.ts'
 import { createFakeDrive, type FakeDrive } from './fake-drive.server.ts'
 import { createDriveFolders } from './folders.server.ts'
@@ -80,6 +81,8 @@ async function withHarness(
         }),
       now,
       origin: 'https://publikace.vednemesicnik.test',
+      printDrive: (accessToken, signal) =>
+        createPrintDrive({ accessToken, fetch: drive.fetch, signal }),
       templateId: TEMPLATE,
       token: async () => options.token ?? TOKEN,
       trust: createDriveTrust({ now }),

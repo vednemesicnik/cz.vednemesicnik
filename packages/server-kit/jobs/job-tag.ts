@@ -64,7 +64,7 @@ export const JOB_TONES: Record<JobState['kind'], StatusTone> = {
 }
 
 /** _zítra ve 3:00_, or _ve 3:00_ when it is today: the next run of a job with exact times. */
-function exactNextText(next: Temporal.Instant, today: Temporal.Instant): string {
+export function exactNextText(next: Temporal.Instant, today: Temporal.Instant): string {
   return unbroken(formatDay(next, today) === 'dnes' ? atTime(next) : `zítra ${atTime(next)}`)
 }
 

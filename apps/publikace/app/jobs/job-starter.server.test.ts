@@ -57,9 +57,9 @@ describe('the job starter', () => {
     assert.deepEqual(errors, ['failed', 'failed', 'failed', 'failed'])
 
     let starter = createJobStarter(ENDPOINTS, { fetch: async () => Response.json({ ok: true }) })
-    assert.equal(starter.canStart('print-handoff'), false)
+    assert.equal(starter.canStart('approval-send'), false)
     assert.equal(starter.canStart('__proto__'), false)
-    assert.deepEqual(await starter.start('print-handoff', 's'), {
+    assert.deepEqual(await starter.start('approval-send', 's'), {
       error: 'not configured',
       ok: false,
     })

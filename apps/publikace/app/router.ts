@@ -18,7 +18,6 @@ import createRolesController from './actions/newsroom/roles/controller.ts'
 import createProofreadingController from './actions/proofreading/controller.tsx'
 import createIssuesController from './actions/issues/controller.tsx'
 import createApprovalsController from './actions/api/approvals/controller.ts'
-import createPrintHandoffController from './actions/api/print-handoff/controller.ts'
 import createArtworkRepliesController from './actions/api/artwork-replies/controller.ts'
 import createPortalWaitingController from './actions/api/portal/controller.ts'
 import createWebController from './actions/api/web/controller.ts'
@@ -98,6 +97,7 @@ import type { ArticleSetup } from './drive/article-setup.server.ts'
 import { createArtworkFiles } from './drive/artwork-files.server.ts'
 import type { ArtworksSetup } from './drive/artworks-setup.server.ts'
 import { createDocComments } from './drive/doc-comments.server.ts'
+import { createPrintDrive } from './drive/print-drive.server.ts'
 import { createDriveTrust, type DriveTrust } from './drive/drive-trust.server.ts'
 import { createDriveFolders, type DriveFolders } from './drive/folders.server.ts'
 import type { IssueFixSetup } from './drive/issue-setup.server.ts'
@@ -326,6 +326,8 @@ export function createArticleSetup(dependencies: SetupDependencies): ArticleSetu
     mailer: dependencies.mailer ?? defaultMailer(dependencies.environment),
     now,
     origin: appOrigin(dependencies.environment),
+    printDrive: (accessToken, signal) =>
+      createPrintDrive({ accessToken, fetch: drive.fetch, signal }),
     reportError,
     templateId: dependencies.templateId ?? articleTemplateDocumentId(dependencies.environment),
     token: drive.token,
@@ -570,23 +572,6 @@ export function createAppRouter(dependencies: AppDependencies) {
     routes.api.approvals,
     createApprovalsController({
       articles: articleSetup.articles,
-      jobAccount: (
-        dependencies.jobAccount ?? scriptJobAccount(dependencies.environment)
-      ).toLowerCase(),
-      now,
-      runs: jobRuns,
-      verifyIdentityToken:
-        dependencies.verifyJobToken ??
-        createIdentityTokenVerifier({
-          audiences: scriptTokenAudiences(dependencies.environment),
-          fetch,
-        }),
-    }),
-  )
-  router.map(
-    routes.api.printHandoff,
-    createPrintHandoffController({
-      handoffs: printHandoffs,
       jobAccount: (
         dependencies.jobAccount ?? scriptJobAccount(dependencies.environment)
       ).toLowerCase(),

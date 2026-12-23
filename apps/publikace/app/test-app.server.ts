@@ -533,6 +533,7 @@ export async function seedBatch(
       uploadKey: `upload-${formKey}-${index}`,
     })
     ids.push(upload.id)
+    app.drive.seedImage(upload.driveFileId, upload.storedName, 'seeded-artworks')
   }
   let { batch } = await artworks.startBatch({
     ...holderRef,

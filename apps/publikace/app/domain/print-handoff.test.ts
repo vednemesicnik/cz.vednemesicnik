@@ -40,16 +40,26 @@ describe('the contents of the print folder', () => {
 describe('the line under Podklady pro tisk', () => {
   let summary = { artworks: 3, filledAt: FILLED, texts: 1 }
 
-  it('ends with the estimate of the next run while there is one', () => {
+  it('ends with when the next run starts', () => {
     let line = printLine(summary, { kind: 'ok', lastStartedAt: FILLED, next: NEXT }, TODAY)
     assert.equal(
       lineText(line),
-      '1 text a 3 díla · poslední celý běh dnes v 6:00 · další běh kolem 12:00',
+      '1 text a 3 díla · poslední celý běh dnes v 6:00 · další běh ve 12:00',
     )
     assert.equal(line.job?.isLink, false)
   })
 
-  it('ends after the time once the estimate passed, or while a run is under way', () => {
+  it('says that the next run is tomorrow after the last one of the day', () => {
+    let evening = Temporal.ZonedDateTime.from('2026-12-23T23:40[Europe/Prague]').toInstant()
+    let midnight = Temporal.ZonedDateTime.from('2026-12-24T00:30[Europe/Prague]').toInstant()
+    let state = { kind: 'ok', lastStartedAt: FILLED, next: midnight } as const
+    assert.equal(
+      printLine(summary, state, evening).job?.text.replaceAll(NBSP, ' '),
+      'další běh zítra v 0:30',
+    )
+  })
+
+  it('ends after the time once the next run is due, or while a run is under way', () => {
     let passed = printLine(summary, { kind: 'ok', lastStartedAt: FILLED, next: null }, TODAY)
     assert.equal(lineText(passed), '1 text a 3 díla · poslední celý běh dnes v 6:00')
     let running = printLine(summary, { kind: 'running', startedAt: NEXT }, TODAY)
@@ -82,10 +92,7 @@ describe('the line under Podklady pro tisk', () => {
 
   it('says the job has not been through the issue, dropping the full stop before its part', () => {
     let waiting = printLine(null, { kind: 'ok', lastStartedAt: FILLED, next: NEXT }, TODAY)
-    assert.equal(
-      lineText(waiting),
-      'Úloha tímto vydáním zatím neprošla celým · další běh kolem 12:00',
-    )
+    assert.equal(lineText(waiting), 'Úloha tímto vydáním zatím neprošla celým · další běh ve 12:00')
     let alone = printLine(null, { kind: 'running', startedAt: NEXT }, TODAY)
     assert.equal(lineText(alone), 'Úloha tímto vydáním zatím neprošla celým.')
   })

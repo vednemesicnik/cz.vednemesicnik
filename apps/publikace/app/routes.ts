@@ -174,12 +174,6 @@ export const routes = route({
       claim: post('/api/v1/approvals/claim'),
       report: post('/api/v1/approvals/report'),
     },
-    /* `SCRIPT__Publication__Print_Handoff` for the issues made in the app (cz.vednemesicnik.publikace#110): it claims what
-       each print folder should hold beside what it holds, copies the difference, and reports. */
-    printHandoff: {
-      claim: post('/api/v1/print-handoff/claim'),
-      report: post('/api/v1/print-handoff/report'),
-    },
     /* Portál's question of what waits for an address (`apps/portal/docs/architecture.md`
        § Sources): another app's server, so the call carries an envelope signed with
        `SOURCE_SECRET_PORTAL` instead of a Google identity token. */

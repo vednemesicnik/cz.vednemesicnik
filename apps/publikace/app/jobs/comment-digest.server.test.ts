@@ -83,6 +83,7 @@ function runnerAt(moment: string): JobRunner<AppJobKey> {
           return access
         },
       }),
+      'print-handoff': async () => undefined,
       'proofreading-digest': async () => undefined,
     },
   })

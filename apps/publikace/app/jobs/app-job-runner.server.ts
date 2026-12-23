@@ -15,23 +15,34 @@ import {
 import { createActivityCheckStore } from '../data/activity-check.server.ts'
 import { createArticleCommentsStore } from '../data/article-comments.server.ts'
 import { createJobRunStore } from '../data/job-runs.server.ts'
+import { createPrintHandoffStore } from '../data/print-handoff.server.ts'
 import { createProofreadersStore } from '../data/proofreaders.server.ts'
 import { APP_JOBS, type AppJobKey } from '../domain/jobs.ts'
 import type { ArticleSetup } from '../drive/article-setup.server.ts'
 import { createActivityCheck } from './activity-check.server.ts'
 import { createCommentDigest } from './comment-digest.server.ts'
+import { createPrintHandoff } from './print-handoff.server.ts'
 import { createProofreadingDigest } from './proofreading-digest.server.ts'
 import { releasedJobs } from './released-jobs.server.ts'
 
 /**
- * The runner of the jobs the app keeps the time of itself (`APP_JOBS`), on the articles and the
- * Mailer of the app's setup. `createPublikace` looks at the clock with it and stops it.
+ * The runner of the jobs the app keeps the time of itself (`APP_JOBS`), on the articles, the
+ * Drive account and the Mailer of the app's setup. `createPublikace` looks at the clock with it and stops it.
  *
  * Only production measures the runs: elsewhere a fake answers instead of Google at once, so the
  * figures would say nothing, and every run would wait for the meter's quiet window.
  */
 export function createAppJobRunner(
-  { articles, docComments, mailer, now, origin, reportError = ignoreErrors, token }: ArticleSetup,
+  {
+    articles,
+    docComments,
+    mailer,
+    now,
+    origin,
+    printDrive,
+    reportError = ignoreErrors,
+    token,
+  }: ArticleSetup,
   {
     database,
     domain,
@@ -64,6 +75,12 @@ export function createAppJobRunner(
         docComments,
         mailer,
         now,
+        token,
+      }),
+      'print-handoff': createPrintHandoff({
+        handoffs: createPrintHandoffStore(database),
+        now,
+        printDrive,
         token,
       }),
       'proofreading-digest': createProofreadingDigest({
