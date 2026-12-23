@@ -83,6 +83,8 @@ on it are [Publikace](../../apps/publikace/AGENTS.md), [Žádosti](../../apps/za
   (`@vednemesicnik/ui/public/form-stamp-fields/`) draws: `signFormStamp()` signs the instant the
   form was drawn and `isPersonsSend()` checks it and the hidden field, each for a purpose the app
   names, so one form's stamp never passes another's (Žádosti's request, Schůzky's open link).
+- **`mailboxes.ts`** — `newsroomMailbox(domain)` and `personalDataMailbox(domain)`, the
+  association's addresses more than one app sends people to; one an app has alone stays there.
 - **`capped-body.server.ts`** — `readCappedText(message, limit)`, a request another app sent or
   the answer of one an app asked, as text, or `null` past the limit, read no further than it.
 - **`signed-envelope.server.ts`** — `signEnvelope()`, how an app signs a call to an Apps Script

@@ -116,6 +116,9 @@ flowchart LR
 | The web's secret (`SOURCE_SECRET_WEB`)                      | proving to `/api/v1/web/roster` that a call comes from the web          | anything else; names, roles and the state, never an address or a date    |
 | Žádosti's secret (`SOURCE_SECRET_ZADOSTI`)                  | proving to `/api/v1/zadosti/enrolment/…` that a call comes from Žádosti | anything else; it adds to the roster and never takes from it             |
 
+The links of the activity question are signed by the app for itself, with `ACTIVITY_LINK_SECRET`, which
+proves nothing about anybody else.
+
 **The decision about a signed-in person's access stays Publikace's own** (`app/auth/access.server.ts`),
 apart from the server kit's kept group answers, which here serve only what Portál asks. It covers the
 editors-in-chief named in Přístup and the proofreaders' address beside the groups, and the session
@@ -308,12 +311,38 @@ chosen then, so the same acceptance sent again after a lost answer writes nothin
 what the first one wrote, with the name the person has by then. When the person is erased the row stays
 without them, so the acceptance sent again does not bring them back.
 
+**The activity question comes in rounds, two a year.** `activity_rounds` holds one row for a person and
+a round, known by the day it begins on (`app/domain/activity-round.ts`), with the day the question left, the end and the outcome, and `activity_notices` one row for each step and address, whose
+ID is the key the mail service knows the e-mail by. Both go with the person (`ON DELETE CASCADE`), so an
+erased person's links lead nowhere. Nothing writes the notices yet (#1733).
+
+- **The link is the round's ID, the answer and a signature**, `/l/{round}-{answer}-{HMAC}/activity`
+  (`app/auth/activity-link.server.ts`). Hyphens part it, because the router's parameter does not match a
+  dot. How long an answer holds is read from the round, never from the link
+  (`standingOf()` in `app/domain/activity-answer.ts`), so a drop that comes late does not leave a dead
+  link behind.
+- **An answer is one transaction** (`app/data/activity-rounds.server.ts`): it reads the round and the
+  person again, changes the state the way the roster does and ends the round. The same answer sent twice
+  finds itself done and writes nothing.
+- **`came_on` is the last day the person was added, returned or accepted**, a member already in the
+  newsroom included, written whatever the gate. It is null where the app recorded no such day. Staying
+  does not write it: the answer holds in its round and the next one, which a day could not say, so the
+  round alone keeps it. The person's row stays as it was and an editor's open form still saves.
+- **One rule says who is active** (`activePeople()` in `app/domain/activity.ts`, its data read by
+  `readActivePeople()`): who contributed, who came to the newsroom and who answered
+  ([product.md](product.md)). #1733 reads it before the question and before every later step. Reopening
+  an issue clears `closed_at`, so the first day whose contribution counts could not be worked out again
+  later: each round keeps it in `contributions_since`, and `readContributionsSince()` takes it from the
+  first row of the round once there is one.
+
 ```mermaid
 erDiagram
   ROSTER_PERSON ||--o{ ROSTER_EMAIL : "reached at"
   ROSTER_PERSON ||--o{ ROSTER_PERSON_ROLE : "has"
   ROSTER_ROLE ||--o{ ROSTER_PERSON_ROLE : "held by"
   ROSTER_PERSON |o--o{ ROSTER_ENROLMENT : "reached by"
+  ROSTER_PERSON ||--o{ ACTIVITY_ROUND : "asked in"
+  ACTIVITY_ROUND ||--o{ ACTIVITY_NOTICE : "written about in"
   ROSTER_ENROLMENT }o--o{ ROSTER_ROLE : "accepted with"
 
   ROSTER_PERSON {
@@ -322,7 +351,8 @@ erDiagram
     bool is_in_newsroom
     day joined_on "null where nobody knows it"
     day left_on "the day the app marked them as outside"
-    instant changed_at "and by whom, unless they were erased"
+    day came_on "last added, returned or accepted, null where the app recorded no such day"
+    instant changed_at "and by whom: null for an erased editor and for the person's own leaving or return"
   }
   ROSTER_EMAIL {
     text person_id PK
@@ -342,6 +372,23 @@ erDiagram
     text person_id "null once the person is erased"
     text outcome "new, returned or member"
     instant accepted_at
+  }
+  ACTIVITY_ROUND {
+    text id PK "the link carries it"
+    text person_id
+    day begins_on "1 March or 1 September, one row of a person for each"
+    day contributions_since "the first day whose contribution counts"
+    day asked_on "the day the question left"
+    instant ended_at "null while it runs"
+    text outcome "confirmed, active, left, dropped or returned"
+  }
+  ACTIVITY_NOTICE {
+    text id PK "the mail service's key of the e-mail"
+    text round_id
+    text step "the question, a reminder, the final warning or the drop"
+    text email "one row for each step and address"
+    instant written_at
+    instant sent_at "null until the mail service confirms it"
   }
   ROSTER_REMOVAL {
     text id PK "of an erased person, and nothing about them"
@@ -605,23 +652,26 @@ without the secret both paths answer 404.
 
 [.env.example](../.env.example) documents every variable by name and purpose; in production each
 is set as `PUBLIKACE_<name>`. In production, `createPublikace` refuses to start when any of them is
-missing. There are four exceptions:
+missing. There are five exceptions:
 `REGISTRY_SPREADSHEET_ID` is optional until the cutover, and without it the app writes only the
 Evidence; `SOURCE_SECRET_PORTAL`, `SOURCE_SECRET_WEB` and `SOURCE_SECRET_ZADOSTI` are optional, and
-without one the paths of its caller answer 404.
+without one the paths of its caller answer 404; and `ACTIVITY_LINK_SECRET` is optional while the
+release gate holds the page of the activity question back, which answers 404 with or without it, until
+#1734 turns it on and requires the key.
 
-| Group            | Variables                                                                                                               |
-| ---------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| Sign-in          | `APP_ORIGIN`, `AUTHORIZED_DOMAIN`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `SESSION_SECRET`, `INITIAL_ADMIN_EMAIL`  |
-| Group membership | `GAS_GROUP_MEMBERSHIP_URL`, `GAS_GROUP_MEMBERSHIP_SECRET`                                                               |
-| Drive            | `DRIVE_ACCOUNT_EMAIL`, `DRIVE_TOKEN_KEY`, `ISSUES_FOLDER_ID`, `ARTICLE_TEMPLATE_DOCUMENT_ID`, `REGISTRY_SPREADSHEET_ID` |
-| Mail             | `GAS_MAIL_SEND_URL`, `GAS_MAIL_SEND_SECRET`, `PUBLIC_MAIL_PER_DAY`                                                      |
-| Jobs             | `SCRIPT_TOKEN_AUDIENCE`, `SCRIPT_JOB_ACCOUNT`; per job, optional, `GAS_<JOB>_URL`, `GAS_<JOB>_SECRET` (_Spustit teď_)   |
-| Portál           | `SOURCE_SECRET_PORTAL`, optional, at least 32 characters                                                                |
-| Web              | `SOURCE_SECRET_WEB`, optional, at least 32 characters                                                                   |
-| Žádosti          | `SOURCE_SECRET_ZADOSTI`, optional, at least 32 characters                                                               |
-| Storage          | `DATABASE_PATH`                                                                                                         |
-| Build            | `VERSION`, `COMMIT`, optional, set by the image from the deploy, never in `.env`                                        |
+| Group             | Variables                                                                                                               |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| Sign-in           | `APP_ORIGIN`, `AUTHORIZED_DOMAIN`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `SESSION_SECRET`, `INITIAL_ADMIN_EMAIL`  |
+| Group membership  | `GAS_GROUP_MEMBERSHIP_URL`, `GAS_GROUP_MEMBERSHIP_SECRET`                                                               |
+| Drive             | `DRIVE_ACCOUNT_EMAIL`, `DRIVE_TOKEN_KEY`, `ISSUES_FOLDER_ID`, `ARTICLE_TEMPLATE_DOCUMENT_ID`, `REGISTRY_SPREADSHEET_ID` |
+| Mail              | `GAS_MAIL_SEND_URL`, `GAS_MAIL_SEND_SECRET`, `PUBLIC_MAIL_PER_DAY`                                                      |
+| Jobs              | `SCRIPT_TOKEN_AUDIENCE`, `SCRIPT_JOB_ACCOUNT`; per job, optional, `GAS_<JOB>_URL`, `GAS_<JOB>_SECRET` (_Spustit teď_)   |
+| Portál            | `SOURCE_SECRET_PORTAL`, optional, at least 32 characters                                                                |
+| Web               | `SOURCE_SECRET_WEB`, optional, at least 32 characters                                                                   |
+| Žádosti           | `SOURCE_SECRET_ZADOSTI`, optional, at least 32 characters                                                               |
+| Activity question | `ACTIVITY_LINK_SECRET`, optional while its page is gated, at least 32 characters                                        |
+| Storage           | `DATABASE_PATH`                                                                                                         |
+| Build             | `VERSION`, `COMMIT`, optional, set by the image from the deploy, never in `.env`                                        |
 
 ## Testing without Google
 

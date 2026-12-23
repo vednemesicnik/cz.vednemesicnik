@@ -11,9 +11,10 @@ import { PHONE } from '@vednemesicnik/ui/public/page-column.ts'
 import { PageTitle } from '@vednemesicnik/ui/public/page-title/component.tsx'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 import type { PageToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
+import { newsroomMailbox } from '@vednemesicnik/server-kit/mailboxes.ts'
 
 import type { GroupChange } from '../../../data/kind-groups.server.ts'
-import { donationsMailbox, newsroomMailbox } from '../../../domain/mailboxes.ts'
+import { donationsMailbox } from '../../../domain/mailboxes.ts'
 import {
   DONATION_KIND,
   ENROLMENT_KIND,

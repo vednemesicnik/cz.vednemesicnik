@@ -27,6 +27,43 @@ export const accessGroups = table({
 
 export type AccessGroupsRow = TableRow<typeof accessGroups>
 
+export const activityNotices = table({
+  name: 'activity_notices',
+  columns: {
+    id: column.text(),
+    round_id: column.text(),
+    step: column.enum([
+      'question',
+      'first-reminder',
+      'second-reminder',
+      'final-warning',
+      'drop',
+    ] as const),
+    email: column.text(),
+    written_at: column.text(),
+    sent_at: column.text().nullable(),
+  },
+})
+
+export type ActivityNoticesRow = TableRow<typeof activityNotices>
+
+export const activityRounds = table({
+  name: 'activity_rounds',
+  columns: {
+    id: column.text(),
+    person_id: column.text(),
+    begins_on: column.text(),
+    contributions_since: column.text(),
+    asked_on: column.text().nullable(),
+    ended_at: column.text().nullable(),
+    outcome: column
+      .enum(['confirmed', 'active', 'left', 'dropped', 'returned'] as const)
+      .nullable(),
+  },
+})
+
+export type ActivityRoundsRow = TableRow<typeof activityRounds>
+
 export const articleAuthors = table({
   name: 'article_authors',
   columns: {
@@ -536,6 +573,7 @@ export const rosterPeople = table({
     changed_at: column.text(),
     changed_by_email: column.text().nullable(),
     changed_by_name: column.text().nullable(),
+    came_on: column.text().nullable(),
   },
 })
 

@@ -63,7 +63,7 @@ export function today(): Temporal.PlainDate {
 
 /**
  * `Poslední změna 3. 12. 2026 · Marie Horáková`, the address where no name is known (`16f`), and
- * the day alone once whoever made the change was erased.
+ * the day alone where no editor made the change or the one who did was erased.
  */
 export function lastChangeLine(
   at: Temporal.Instant,

@@ -8,6 +8,7 @@ function person(name: string, ...emails: string[]): RosterPerson {
   return {
     changedAt: Temporal.Instant.from('2026-12-22T09:00:00Z'),
     changedBy: null,
+    cameOn: null,
     emails,
     id: `${name} ${emails.join(' ')}`,
     isInNewsroom: true,

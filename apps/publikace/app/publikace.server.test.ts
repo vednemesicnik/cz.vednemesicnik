@@ -84,6 +84,22 @@ describe('createPublikace', () => {
     })
   })
 
+  it('starts as production without the key of the gated activity question, and refuses a short one', async () => {
+    await inTemporaryDirectory(async (directory) => {
+      let environment = {
+        ...productionEnvironment(join(directory, 'publikace.sqlite')),
+        INITIAL_ADMIN_EMAIL: 'jakub.novak@vednemesicnik.test',
+      }
+      assert.equal('ACTIVITY_LINK_SECRET' in environment, false)
+      let publikace = await createPublikace(environment)
+      await publikace.close()
+
+      await assert.rejects(createPublikace({ ...environment, ACTIVITY_LINK_SECRET: 'short' }), {
+        message: /ACTIVITY_LINK_SECRET/,
+      })
+    })
+  })
+
   it('answers with no variables but its database, and leaves nothing running once closed', async (testContext) => {
     /* The record queue's interval is unref'd, so the process would not say it is still there. */
     let intervals = new Set<ReturnType<typeof setInterval>>()

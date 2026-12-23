@@ -25,6 +25,7 @@ import createPortalWaitingController from './actions/api/portal/controller.ts'
 import createProofreadingDigestController from './actions/api/proofreading-digest/controller.ts'
 import createWebController from './actions/api/web/controller.ts'
 import createZadostiController from './actions/api/zadosti/controller.ts'
+import createActivityController from './actions/links/activity/controller.ts'
 import createArtworksController from './actions/links/artworks/controller.tsx'
 import createLinksController from './actions/links/controller.tsx'
 import createReviewController from './actions/review/controller.tsx'
@@ -36,6 +37,7 @@ import { type AccessRechecks, createAccessRechecks } from './auth/access-recheck
 import { createEditorStanding } from './auth/editor-standing.server.ts'
 import { createProofreaderStanding } from './auth/proofreader-standing.server.ts'
 import {
+  activityLinkSecret,
   appOrigin,
   articleTemplateDocumentId,
   authorizedDomain,
@@ -45,6 +47,7 @@ import {
   googleCredentials,
   type GoogleCredentials,
   issuesFolderId,
+  isUnreleased,
   jobStartEndpoints,
   mailSendEndpoint,
   portalCallers,
@@ -69,6 +72,7 @@ import {
   createSignedInUntilCookie,
 } from './auth/session.server.ts'
 import { createAccessDirectory } from './data/access.server.ts'
+import { createActivityRoundStore } from './data/activity-rounds.server.ts'
 import { createAnswerStore } from './data/answers.server.ts'
 import { createArticleStore } from './data/articles.server.ts'
 import { createGroupStore } from './data/artwork-groups.server.ts'
@@ -523,6 +527,18 @@ export function createAppRouter(dependencies: AppDependencies) {
   router.map(routes.newsroom.roles, createRolesController(signedInUntil))
   router.map(routes.links, createLinksController())
   router.map(routes.links.artworks, createArtworksController())
+  router.map(
+    routes.links.activity,
+    createActivityController({
+      domain: dependencies.domain ?? authorizedDomain(dependencies.environment),
+      now,
+      origin: articleSetup.origin,
+      rounds: createActivityRoundStore(dependencies.database),
+      secret: isUnreleased(dependencies.environment)
+        ? activityLinkSecret(dependencies.environment)
+        : null,
+    }),
+  )
   router.map(
     routes.api.artworkReplies,
     createArtworkRepliesController({

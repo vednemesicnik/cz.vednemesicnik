@@ -1,7 +1,12 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { describe, it } from 'remix/test'
 
-import { isProduction, jobStartEndpoints, scriptTokenAudiences } from './environment.server.ts'
+import {
+  activityLinkSecret,
+  isProduction,
+  jobStartEndpoints,
+  scriptTokenAudiences,
+} from './environment.server.ts'
 
 describe('isProduction', () => {
   it('is production unless NODE_ENV names development or test', () => {
@@ -21,6 +26,24 @@ describe('isProduction', () => {
 
   it('keeps the development fallbacks when NODE_ENV asks for them', () => {
     assert.equal(scriptTokenAudiences({ NODE_ENV: 'test' }), 'any')
+  })
+})
+
+describe('activityLinkSecret', () => {
+  it('may be missing in production and has a value of its own outside it', () => {
+    assert.equal(activityLinkSecret({ NODE_ENV: 'production' }), null)
+    assert.ok((activityLinkSecret({ NODE_ENV: 'test' })?.length ?? 0) >= 32)
+    let secret = 'the-activity-secret-of-the-test-0000'
+    assert.equal(
+      activityLinkSecret({ ACTIVITY_LINK_SECRET: secret, NODE_ENV: 'production' }),
+      secret,
+    )
+  })
+
+  it('refuses a secret shorter than 32 characters', () => {
+    assert.throws(() =>
+      activityLinkSecret({ ACTIVITY_LINK_SECRET: 'short', NODE_ENV: 'production' }),
+    )
   })
 })
 
