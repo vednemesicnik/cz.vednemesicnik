@@ -218,21 +218,32 @@ function emptySearch(
 
 /**
  * What a screen reader hears once the list follows the search (`16c`): how many the filter shows on
- * all its pages, or what the empty list says in their place.
+ * all its pages, or where else the search finds somebody. The number comes first and the search is
+ * not repeated, since the next letter cuts the sentence off.
  */
 export function searchResultText(
   filter: RosterFilter,
   query: string,
   counts: Record<RosterFilter, number>,
 ): string {
-  let count = counts[filter]
-  if (count === 0) {
-    let { text, title } = emptyFilter(filter, query, counts)
-    return text === null ? `${title}.` : `${title}. ${text}`
+  if (counts[filter] > 0) {
+    if (filter === 'suggested') return `${suggestionCount(counts.suggested)}.`
+    let where = filter === 'newsroom' ? tied`v redakci` : 'mimo redakci'
+    return `${peopleCount(counts[filter])} ${where}.`
   }
-  return filter === 'suggested'
-    ? suggestionCount(count)
-    : `${STATE_LABELS[filter]}: ${peopleCount(count)}`
+  if (query === '') return `${emptyFilter(filter, query, counts).title}.`
+  let elsewhere = FILTERS.filter((other) => counts[other] > 0).map((other) =>
+    other === 'suggested'
+      ? `${suggestionCount(counts.suggested)}.`
+      : `${STATE_LABELS[other]} ${peopleCount(counts[other])}.`,
+  )
+  let nobody = tied`Nikdo takový v soupisce není.`
+  if (filter === 'suggested') {
+    return ['Žádný návrh.', ...(elsewhere.length === 0 ? [nobody] : elsewhere)].join(' ')
+  }
+  return elsewhere.length === 0
+    ? nobody
+    : [`${STATE_LABELS[filter]} nikdo.`, ...elsewhere].join(' ')
 }
 
 function isFew(count: number): boolean {
