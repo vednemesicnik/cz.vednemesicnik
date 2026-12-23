@@ -35,7 +35,7 @@ import {
   moreFoundText,
   NO_EMAILS,
   NO_PERSON_MESSAGE,
-  nobodyFoundText,
+  NOBODY_FOUND_TEXT,
   PERSON_LEGEND,
   rolesLine,
 } from '../../domain/suggestion-list.ts'
@@ -52,8 +52,6 @@ export type AssignDialogView = {
   chosenId: string | null
   email: string
   find: string
-  /** Whether somebody has the address already, whom the list leaves out. */
-  isAnybodyLeftOut: boolean
   isMissing: boolean
   /** How many more people the search finds. */
   more: number
@@ -89,7 +87,6 @@ export function AssignDialog(handle: Handle<{ view: AssignDialogView }>) {
       chosenId,
       email,
       find,
-      isAnybodyLeftOut,
       isMissing,
       more,
       people,
@@ -137,7 +134,7 @@ export function AssignDialog(handle: Handle<{ view: AssignDialogView }>) {
             >
               <FieldGroupLegend>{PERSON_LEGEND}</FieldGroupLegend>
               {people.length === 0 ? (
-                <p mix={noteStyle}>{nobodyFoundText(isAnybodyLeftOut)}</p>
+                <p mix={noteStyle}>{NOBODY_FOUND_TEXT}</p>
               ) : (
                 <RadioRowGroup>
                   {people.map((person) => (

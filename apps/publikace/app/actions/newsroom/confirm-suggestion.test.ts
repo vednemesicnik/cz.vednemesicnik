@@ -143,7 +143,6 @@ describe('/newsroom/suggestions/:id/add', () => {
         at: now(),
         by,
         email: ANNA.email,
-        isReturnSeen: false,
         personId: eva.id,
       })
 
@@ -160,47 +159,36 @@ describe('/newsroom/suggestions/:id/add', () => {
       assert.match(await suggestedPage(browser), /Návrh už tu není\./)
     }))
 
-  it('says who has the address and fills in no name of theirs', () =>
+  it('adds nobody under an address of somebody outside the newsroom, who can only return', () =>
     withSuggestions(async ({ app, browser, issueId, roster, store }) => {
-      let shared = 'alzbeta.cerna@external.test'
-      let earlier = now().subtract({ hours: 24 })
-      let jana = { email: shared, name: 'Jana Černá' }
-      let alzbeta = { email: shared, name: 'Alžběta Černá' }
-      await seedArticle(app, issueId, 'Město', { at: now(), authors: [alzbeta] })
-      let pathOf = async () =>
-        `/newsroom/suggestions/${await suggestionIdOf(store, shared)}/add?state=suggested`
-      let empty = await suggestedPage(browser, await pathOf())
-      assert.match(empty, /Stejnou adresu už má v soupisce Alžběta Černá \(mimo redakci\)\./)
-      assert.doesNotMatch(empty, /value="Alžběta Černá"/)
-      await seedArticle(app, issueId, 'Les', { at: earlier, authors: [jana] })
-      let form = await suggestedPage(browser, await pathOf())
-      assert.match(form, /value="Jana Černá"/)
+      let held = 'alzbeta.cerna@external.test'
+      let authors = [{ email: held, name: 'Jana Černá' }]
+      await seedArticle(app, issueId, 'Město', { at: now(), authors })
+      let path = `/newsroom/suggestions/${await suggestionIdOf(store, held)}/add?state=suggested`
+      assert.equal((await browser.get(path)).headers.get('Location'), SUGGESTED_LIST)
 
-      let action = /action="([^"]*\/add[^"]*)"/.exec(form)?.[1]?.replaceAll('&amp;', '&') ?? ''
+      let people = await roster.listPeople()
       let [role] = await roster.listRoles()
-      let fields = { email: shared, joinedOn: '', name: 'Jana Černá', role: role!.id }
-      await browser.post(action, fields, SUGGESTED_LIST)
-      let people = (await roster.listPeople()).filter(({ emails }) => emails.includes(shared))
-      assert.deepEqual(people.map(({ isInNewsroom, name }) => [name, isInNewsroom]).toSorted(), [
-        ['Alžběta Černá', false],
-        ['Jana Černá', true],
-      ])
-      assert.equal(await store.count(now()), 0)
-    }))
-
-  it('adds nobody from a form that did not say somebody else has the address', () =>
-    withSuggestions(async ({ app, browser, issueId, roster, store }) => {
-      await seedArticle(app, issueId, 'Město', { at: now(), authors: [ANNA] })
-      let path = `/newsroom/suggestions/${await suggestionIdOf(store, ANNA.email)}/add?state=suggested`
-      let barbora = (await roster.listPeople()).find(({ name }) => name === 'Barbora Šimková')!
-      let by = { email: 'marie@vednemesicnik.test', name: 'Marie Horáková' }
-      let input = { by, email: ANNA.email, isReturnSeen: false, personId: barbora.id }
-      await store.assign({ ...input, at: now() })
-      let [role] = await roster.listRoles()
-      let fields = { email: ANNA.email, joinedOn: '', name: ANNA.name, role: role!.id }
+      let fields = { email: held, joinedOn: '', name: 'Jana Černá', role: role!.id }
       await browser.post(path, fields, SUGGESTED_LIST)
       let html = await suggestedPage(browser)
-      assert.match(html, /Adresu už má v soupisce Barbora Šimková\. Vaše změny se neuložily\./)
+      assert.match(html, /Adresu už má v soupisce Alžběta Černá\. Vaše změny se neuložily\./)
+      assert.deepEqual(await roster.listPeople(), people)
+      assert.equal(await store.count(now()), 1)
+    }))
+
+  it('says at its field whose another typed address is', () =>
+    withSuggestions(async ({ app, browser, issueId, roster, store }) => {
+      await seedArticle(app, issueId, 'Město', { at: now(), authors: [ANNA] })
+      let path = `/newsroom/suggestions/${await suggestionIdOf(store, ANNA.email)}/add`
+      let [role] = await roster.listRoles()
+      let fields = new URLSearchParams({ joinedOn: '', name: ANNA.name, role: role!.id })
+      fields.append('email', ANNA.email)
+      fields.append('email', 'Alzbeta.Cerna@external.test')
+      let answer = await browser.post(path, fields, path)
+      assert.equal(answer.status, 400)
+      let html = (await answer.text()).replaceAll('\u00a0', ' ')
+      assert.match(html, /id="person-email-2-error"[^>]*>[^<]*(<[^>]*>)*[^<]*Alžběta Černá/)
       assert.equal(await store.count(now()), 1)
     }))
 

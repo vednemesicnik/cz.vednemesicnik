@@ -1,9 +1,9 @@
 import {
+  conflictErrors,
   EMPTY_DATE_HINT,
   type PersonFieldError,
   type PersonInput,
   PREFILLED_DATE_HINT,
-  samePersonError,
 } from '../../domain/public/roster-form.ts'
 import { EDITORIAL_BOARD_URL, personAddedToast, today } from '../../domain/roster-list.ts'
 import type { RosterRole } from '../../domain/roster.ts'
@@ -12,12 +12,11 @@ import {
   CONFIRM_PENDING_LABEL,
   CONFIRM_SUBMIT_LABEL,
   CONFIRM_TITLE,
-  formerHoldersNote,
   otherNamesNote,
   roleNote,
 } from '../../domain/suggestion-list.ts'
 import { rosterEmail } from '../../domain/suggestion-rule.ts'
-import { newNames, type Suggestion } from '../../domain/suggestions.ts'
+import type { Suggestion } from '../../domain/suggestions.ts'
 import { now } from '../../domain/time.ts'
 import { flashToast } from '../../middleware/toasts.server.ts'
 import { routes } from '../../routes.ts'
@@ -30,7 +29,6 @@ import { backToList, editorOf, rosterOf } from './page-context.ts'
 import { checkSentPerson, readSentPerson, redrawnErrors, ROLE_GONE_ERROR } from './person-input.ts'
 import { renderList } from './render-list.tsx'
 import { backWithoutSuggestion, contributionIdOf, suggestionsOf } from './suggestion-context.ts'
-import { isReturnSeen, withReturnSeen } from './suggestion-fields.ts'
 
 function confirmDialog(
   context: PageContext,
@@ -45,10 +43,7 @@ function confirmDialog(
   let view = listViewOf(context)
   return {
     form: {
-      action: withReturnSeen(
-        withView(routes.newsroom.confirm.href({ id: suggestion.id }), view),
-        suggestion,
-      ),
+      action: withView(routes.newsroom.confirm.href({ id: suggestion.id }), view),
       cancelHref: listHref(view),
       confirmLabel: CONFIRM_SUBMIT_LABEL,
       dateHint: values.joinedOn === '' ? EMPTY_DATE_HINT : PREFILLED_DATE_HINT,
@@ -61,10 +56,7 @@ function confirmDialog(
       suggestion: {
         email: suggestion.email,
         lead: { ...CONFIRM_LEAD, linkHref: EDITORIAL_BOARD_URL },
-        nameHint:
-          [formerHoldersNote(suggestion), otherNamesNote(newNames(suggestion).slice(1))]
-            .filter((note) => note !== null)
-            .join(' ') || null,
+        nameHint: otherNamesNote(suggestion.otherNames),
         roleNote: roleNote(suggestion),
       },
       today: today().toString(),
@@ -77,8 +69,7 @@ function confirmDialog(
 
 /* `16p`: the form of a new person, filled in from what they sent. An article speaks for the
    writer's role; artworks for none, since an illustrator, a photographer and an artist send alike.
-   The name of somebody who has the address is not filled in: that would be them a second time
-   (`16v`). */
+   Whoever has the address already can only return, which their card does. */
 export const askConfirmSuggestionAction = editorAction(
   routes.newsroom.askConfirm,
   async (context) => {
@@ -87,6 +78,7 @@ export const askConfirmSuggestionAction = editorAction(
     let standing = await suggestionsOf(context).find(id, now())
     if (standing.kind !== 'waiting') return backWithoutSuggestion(context, standing, false)
     let { suggestion } = standing
+    if (suggestion.returning !== null) return backToList(context)
     let roles = await rosterOf(context).listRoles()
     let preselected = suggestion.kinds.includes('article')
       ? roles.filter((role) => role.isPreselectedForArticles)
@@ -100,7 +92,7 @@ export const askConfirmSuggestionAction = editorAction(
         values: {
           emails: [suggestion.email],
           joinedOn: today().toString(),
-          name: newNames(suggestion)[0] ?? '',
+          name: suggestion.name,
           roleIds: preselected.map((role) => role.id),
         },
       }),
@@ -122,9 +114,7 @@ export const confirmSuggestionAction = editorAction(routes.newsroom.confirm, asy
     roles.map(({ id }) => id),
   )
   let email = rosterEmail(input.emails[0] ?? '')
-  let standing = await suggestionsOf(context).findByEmail(email, now(), {
-    isReturnSeen: isReturnSeen(context),
-  })
+  let standing = await suggestionsOf(context).findNew(email, now())
   if (standing.kind !== 'waiting') return backWithoutSuggestion(context, standing, true)
   let { suggestion } = standing
 
@@ -143,15 +133,15 @@ export const confirmSuggestionAction = editorAction(routes.newsroom.confirm, asy
     at: now(),
     by: editorOf(editor),
     email,
-    isReturnSeen: isReturnSeen(context),
     person: checked.person,
   })
   switch (outcome.kind) {
     case 'added':
       flashToast(context, personAddedToast(checked.person.name))
       return backToList(context)
-    case 'same-person':
-      return form([samePersonError(outcome.same, input.emails)], REFUSED)
+    case 'email-taken':
+    case 'same-name':
+      return form(conflictErrors(outcome, input.emails), REFUSED)
     case 'role-gone':
       return form([ROLE_GONE_ERROR], REFUSED, await rosterOf(context).listRoles())
     default:

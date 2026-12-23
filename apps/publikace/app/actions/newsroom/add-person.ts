@@ -1,9 +1,9 @@
 import {
+  conflictErrors,
   EMPTY_DATE_HINT,
   type PersonFieldError,
   type PersonInput,
   PREFILLED_DATE_HINT,
-  samePersonError,
 } from '../../domain/public/roster-form.ts'
 import { ADD_PERSON_LABEL, personAddedToast, today } from '../../domain/roster-list.ts'
 import type { RosterRole } from '../../domain/roster.ts'
@@ -101,8 +101,8 @@ export const addPersonAction = editorAction(routes.newsroom.add, async (context)
     by: editorOf(editor),
     person: checked.person,
   })
-  if (outcome.kind === 'same-person') {
-    return form([samePersonError(outcome.same, input.emails)], REFUSED)
+  if (outcome.kind === 'email-taken' || outcome.kind === 'same-name') {
+    return form(conflictErrors(outcome, input.emails), REFUSED)
   }
   if (outcome.kind === 'role-gone') {
     return form([ROLE_GONE_ERROR], REFUSED, await rosterOf(context).listRoles())

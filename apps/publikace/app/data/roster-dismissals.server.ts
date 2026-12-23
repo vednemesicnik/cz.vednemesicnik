@@ -77,8 +77,8 @@ export async function markErased(
         .filter(isTheirName)
         .map(({ email }) => rosterEmail(email))
         .filter((email) => !held.has(email))
-  /* What an editor decided about an address only this person had goes with their record. */
-  for (let email of emails.filter((one) => !held.has(one))) {
+  /* What an editor decided about the person's addresses goes with their record. */
+  for (let email of emails) {
     await transaction.deleteMany(rosterDismissals, { where: { email } })
   }
   for (let email of new Set([...own, ...others])) {

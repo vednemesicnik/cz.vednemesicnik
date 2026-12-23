@@ -2,6 +2,7 @@ import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { describe, it } from 'remix/test'
 
 import {
+  conflictErrors,
   checkPerson,
   EMPTY_PERSON_NAME_MESSAGE,
   FUTURE_DATE_MESSAGE,
@@ -9,9 +10,9 @@ import {
   LONG_PERSON_NAME_MESSAGE,
   NO_ROLE_MESSAGE,
   personFieldLabel,
+  type PersonFieldError,
   type PersonInput,
   repeatedEmailMessage,
-  samePersonError,
 } from './roster-form.ts'
 
 const TODAY = '2026-12-21'
@@ -95,25 +96,35 @@ describe('the form of a person', () => {
   })
 })
 
-describe('a person the roster already has', () => {
-  it('is said at the address both have', () => {
-    let error = samePersonError(
+describe('a person the roster cannot keep', () => {
+  let plain = (errors: PersonFieldError[]) =>
+    errors.map(({ key, message }) => [key, message.replaceAll('\u00a0', ' ')])
+
+  it('hears whose each taken address is, at its own field', () => {
+    let taken = [
       { email: 'alzbeta@external.test', isInNewsroom: false, name: 'Alžběta Černá' },
-      ['cerna@vednemesicnik.test', ' Alzbeta@external.test'],
-    )
-    assert.equal(error.key, 'email-2')
-    assert.equal(
-      error.message.replaceAll('\u00a0', ' '),
-      'Vyhledejte v soupisce jméno Alžběta Černá. Se stejnou adresou už je pod Mimo redakci. Pokud se člověk vrací, zvolte Vrátit do redakce.',
-    )
+      { email: 'eva@external.test', isInNewsroom: true, name: 'Eva Adamová' },
+    ]
+    let typed = ['eva@external.test', 'nova@external.test', ' Alzbeta@external.test']
+    assert.deepEqual(plain(conflictErrors({ kind: 'email-taken', taken }, typed)), [
+      [
+        'email-3',
+        'Vyhledejte v soupisce jméno Alžběta Černá. Se stejnou adresou už je pod Mimo redakci. Pokud se člověk vrací, zvolte Vrátit do redakce.',
+      ],
+      [
+        'email-1',
+        'Vyhledejte v soupisce jméno Eva Adamová. Se stejnou adresou už je pod V redakci.',
+      ],
+    ])
   })
 
-  it('is said at the first address when neither has any', () => {
-    let error = samePersonError({ email: null, isInNewsroom: true, name: 'Jan Říha' }, [''])
-    assert.equal(error.key, 'email-1')
-    assert.equal(
-      error.message.replaceAll('\u00a0', ' '),
-      'Doplňte e-mail, pokud jde o jiného člověka. Jan Říha bez e-mailu už v soupisce je pod V redakci.',
-    )
+  it('hears of a namesake at the first address when neither has any', () => {
+    let same = { isInNewsroom: true, name: 'Jan Říha' }
+    assert.deepEqual(plain(conflictErrors({ kind: 'same-name', same }, [''])), [
+      [
+        'email-1',
+        'Doplňte e-mail, pokud jde o jiného člověka. Jan Říha bez e-mailu už v soupisce je pod V redakci.',
+      ],
+    ])
   })
 })

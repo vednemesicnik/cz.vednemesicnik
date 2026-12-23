@@ -2,7 +2,8 @@ import type { Database } from 'remix/data-table'
 
 import { eraseDeletedRows, oneAtATime } from '@vednemesicnik/server-kit/database.server.ts'
 
-import type { CheckedPerson, SamePerson } from '../domain/public/roster-form.ts'
+import { findConflict } from '../domain/person-conflict.ts'
+import type { CheckedPerson, PersonConflict } from '../domain/public/roster-form.ts'
 import { isSameName, type RosterPerson, type RosterRole } from '../domain/roster.ts'
 import { stamp } from '../domain/time.ts'
 import { markErased } from './roster-dismissals.server.ts'
@@ -10,7 +11,6 @@ import {
   type Change,
   changeColumns,
   changeState,
-  findSame,
   hasEveryRole,
   insertDetails,
   insertPerson,
@@ -36,15 +36,15 @@ import {
 export type AddPersonOutcome =
   | { id: string; kind: 'added' }
   | { kind: 'role-gone' }
-  | { kind: 'same-person'; same: SamePerson }
+  | PersonConflict
 
 /** What _Upravit člověka_ came to (`16f`); everything but `saved` wrote nothing. */
 export type EditPersonOutcome =
   | { kind: 'changed-meanwhile' }
   | { kind: 'gone' }
   | { kind: 'role-gone' }
-  | { kind: 'same-person'; same: SamePerson }
   | { kind: 'saved' }
+  | PersonConflict
 
 /**
  * What a change of the state came to (`16h`). `already` is a state somebody else set before, with
@@ -64,7 +64,7 @@ export type SetStateOutcome =
 export type RestoreStateOutcome = 'changed-meanwhile' | 'gone' | 'restored'
 
 export type RosterStore = {
-  /** A person in the newsroom from now on, unless the roster has the same one. */
+  /** A person in the newsroom from now on, unless somebody has their address. */
   add(input: Change & { person: CheckedPerson }): Promise<AddPersonOutcome>
   /** The person as the form sent it, while the row is still as the form showed it. */
   edit(
@@ -105,8 +105,8 @@ export function createRosterStore(database: Database): RosterStore {
   return {
     add({ at, by, person }) {
       return write(async (transaction) => {
-        let same = findSame(await readPeople(transaction), person)
-        if (same !== null) return { kind: 'same-person', same }
+        let conflict = findConflict(await readPeople(transaction), person)
+        if (conflict !== null) return conflict
         if (!(await hasEveryRole(transaction, person.roleIds))) return { kind: 'role-gone' }
         let id = await insertPerson(transaction, { at, by, ...person, isInNewsroom: true })
         return { id, kind: 'added' }
@@ -119,8 +119,8 @@ export function createRosterStore(database: Database): RosterStore {
         if (row === null) return { kind: 'gone' }
         if (row.changed_at !== stamp(shownAt)) return { kind: 'changed-meanwhile' }
         let others = (await readPeople(transaction)).filter((other) => other.id !== id)
-        let same = findSame(others, person)
-        if (same !== null) return { kind: 'same-person', same }
+        let conflict = findConflict(others, person)
+        if (conflict !== null) return conflict
         if (!(await hasEveryRole(transaction, person.roleIds))) return { kind: 'role-gone' }
 
         await transaction.update(rosterPeople, id, {

@@ -4,7 +4,7 @@ import { oneAtATime } from '@vednemesicnik/server-kit/database.server.ts'
 import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 
 import { type Applicant, type EnrolmentCandidate, findCandidates } from '../domain/enrolment.ts'
-import type { RosterPerson, RosterRole } from '../domain/roster.ts'
+import { holderOf, type RosterPerson, type RosterRole } from '../domain/roster.ts'
 import { day } from '../domain/suggestion-rule.ts'
 import { stamp } from '../domain/time.ts'
 import {
@@ -51,7 +51,8 @@ export type EnrolmentStore = {
   /**
    * Writes the applicant to the roster once: as a new person when `personId` is `null`, or to the one
    * chosen, who comes back to the newsroom when outside it and gets the roles and the address they do
-   * not have. Nothing is ever taken from them, and their name stays.
+   * not have. Nothing is ever taken from them, and their name stays. An address somebody on the
+   * roster has is theirs, so then nobody else can be accepted.
    *
    * @param input.seenPersonIds The candidates the editor chose among.
    */
@@ -105,23 +106,14 @@ function areSeen(candidates: readonly EnrolmentCandidate[], seen: readonly strin
 async function extendPerson(
   transaction: Database,
   person: RosterPerson,
-  {
-    at,
-    by,
-    email,
-    people,
-    roleIds,
-  }: Change & { email: string; people: readonly RosterPerson[]; roleIds: readonly string[] },
+  { at, by, email, roleIds }: Change & { email: string; roleIds: readonly string[] },
 ): Promise<'member' | 'returned'> {
   let missing = roleIds.filter((id) => !person.roles.some((role) => role.id === id))
   for (let roleId of missing) {
     await transaction.create(rosterPersonRoles, { person_id: person.id, role_id: roleId })
   }
-  /* The roster keeps one name with one address once, so an address a namesake has stays theirs. */
-  let isNamesakes = findCandidates(people, { email, name: person.name }).some(
-    (other) => other.match === 'both' && other.person.id !== person.id,
-  )
-  let isEmailAdded = !isNamesakes && (await addEmail(transaction, { email, personId: person.id }))
+  let isEmailAdded = !person.emails.includes(email)
+  if (isEmailAdded) await addEmail(transaction, { email, personId: person.id })
 
   if (!person.isInNewsroom) {
     let row = await transaction.find(rosterPeople, person.id)
@@ -152,12 +144,13 @@ export function createEnrolmentStore(database: Database): EnrolmentStore {
         let people = await readPeople(transaction)
         let candidates = findCandidates(people, { email, name })
         let chosen = candidates.find(({ person }) => person.id === personId)?.person ?? null
+        let holder = holderOf(people, email)
         let hasRole = roleIds.length > 0 || (chosen !== null && chosen.roles.length > 0)
         if (
           !areSeen(candidates, seenPersonIds) ||
           !roleIds.every((id) => roles.some((role) => role.id === id)) ||
           (personId !== null && chosen === null) ||
-          (personId === null && candidates.some(({ match }) => match === 'both')) ||
+          (holder !== null && holder.id !== personId) ||
           !hasRole
         ) {
           return { kind: 'changed' }
@@ -166,7 +159,7 @@ export function createEnrolmentStore(database: Database): EnrolmentStore {
         let outcome: Acceptance['outcome'] =
           chosen === null
             ? 'new'
-            : await extendPerson(transaction, chosen, { at, by, email, people, roleIds })
+            : await extendPerson(transaction, chosen, { at, by, email, roleIds })
         let reachedId =
           chosen?.id ??
           (await insertPerson(transaction, {

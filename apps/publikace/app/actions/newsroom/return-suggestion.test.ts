@@ -4,7 +4,7 @@ import { describe, it } from 'remix/test'
 import type { RosterStore } from '../../data/roster.server.ts'
 import { today } from '../../domain/roster-list.ts'
 import { now } from '../../domain/time.ts'
-import { seedReturns, SHARED_EMAIL } from '../../seed-returns.server.ts'
+import { seedReturns } from '../../seed-returns.server.ts'
 import { seedArticle } from '../../test-app.server.ts'
 import {
   cardOf,
@@ -48,8 +48,7 @@ describe('the card of a return', () => {
       assert.match(alzbeta, /Role<\/dt><dd[^>]*>Redaktorka\/redaktor</)
       assert.match(alzbeta, />Příspěvek po odchodu</)
       assert.doesNotMatch(alzbeta, /Jméno u příspěvku|Stejné jméno v soupisce/)
-      assert.equal(stepsOf(alzbeta)[0], 'Vrátit do redakce')
-      assert.doesNotMatch(alzbeta, /Vrátit do redakce…/)
+      assert.deepEqual(stepsOf(alzbeta), ['Vrátit do redakce'])
 
       let jan = cardOf(html, 'Jan Říha')
       assert.match(jan, /Mimo redakci od<\/dt><dd[^>]*>není známo</)
@@ -58,20 +57,7 @@ describe('the card of a return', () => {
 
       let barbora = cardOf(html, 'Barbora Šimková')
       assert.match(barbora, /Jméno u příspěvku<\/dt><dd[^>]*>Bára Dvořáková</)
-    }))
-
-  it('lists those who share the address, the likely one first, and asks which one returns', () =>
-    withSuggestions(async ({ app, browser, issueId }) => {
-      await seedReturns(app, issueId)
-      let card = cardOf(await suggestedPage(browser), 'Lucie Benešová')
-      assert.match(card, /Stejná adresa v soupisce/)
-      assert.ok(
-        card.indexOf('Lucie Benešová · mimo redakci od 30. 6. 2026') <
-          card.indexOf('Filip Beneš · mimo redakci od 30. 6. 2025'),
-      )
-      assert.match(card, /Další e-mail: /)
-      assert.match(card, /Vrátit do redakce…/)
-      assert.match(card, />Příspěvek po odchodu</)
+      assert.deepEqual(stepsOf(barbora), ['Vrátit do redakce'])
     }))
 
   it('offers to bring the proposal back, not the person, once it is dismissed', () =>
@@ -116,40 +102,6 @@ describe('/newsroom/suggestions/:id/return', () => {
       let back = await suggestedPage(browser)
       assert.match(back, /Návrh je zpátky\./)
       assert.match(cardOf(back, ALZBETA.name), /Vrátit do redakce/)
-    }))
-
-  it('asks whom to bring back where more people have the address, the named one checked', () =>
-    withSuggestions(async ({ app, browser, issueId, roster, store }) => {
-      await seedReturns(app, issueId)
-      let path = pathOf(await suggestionIdOf(store, SHARED_EMAIL))
-      let html = await suggestedPage(browser, path)
-      let radios = (html.match(/<input[^>]*name="person"[^>]*>/g) ?? []).filter((input) =>
-        input.includes('type="radio"'),
-      )
-      let lucie = await personOf(roster, 'Lucie Benešová')
-      let filip = await personOf(roster, 'Filip Beneš')
-      assert.equal(radios.length, 2)
-      assert.ok(radios[0]?.includes(lucie.id))
-      assert.match(radios[0] ?? '', /\schecked\b/)
-      assert.match(radios[0] ?? '', /\sautofocus\b/)
-      assert.doesNotMatch(radios[1] ?? '', /\schecked\b/)
-
-      let missing = await browser.post(path, { email: SHARED_EMAIL }, path)
-      assert.equal(missing.status, 400)
-      assert.match((await missing.text()).replaceAll('\u00a0', ' '), /Vyberte, kdo se vrací\./)
-
-      await browser.post(path, { email: SHARED_EMAIL, person: filip.id }, path)
-      assert.equal((await roster.find(filip.id))?.isInNewsroom, true)
-      assert.equal((await roster.find(lucie.id))?.isInNewsroom, false)
-      assert.equal((await store.findByEmail(SHARED_EMAIL, now())).kind, 'taken')
-    }))
-
-  it('has nothing to ask where the card says who returns', () =>
-    withSuggestions(async ({ app, browser, issueId, store }) => {
-      await seedArticle(app, issueId, 'Po odchodu', { at: now(), authors: [ALZBETA] })
-      let answer = await browser.get(pathOf(await suggestionIdOf(store, ALZBETA.email)))
-      assert.equal(answer.headers.get('Location'), SUGGESTED_LIST)
-      assert.match(await suggestedPage(browser), /Vrátit do redakce/)
     }))
 
   it('says what happened meanwhile, and offers no undo of what somebody else did', () =>

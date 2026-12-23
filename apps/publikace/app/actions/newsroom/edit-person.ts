@@ -1,8 +1,8 @@
 import {
+  conflictErrors,
   EMPTY_DATE_HINT,
   type PersonFieldError,
   type PersonInput,
-  samePersonError,
 } from '../../domain/public/roster-form.ts'
 import {
   FIRST_ROLE_SAVED_TOAST,
@@ -156,8 +156,9 @@ export const editPersonAction = editorAction(routes.newsroom.edit, async (contex
           : PERSON_SAVED_TOAST,
       )
       return backToPerson(context, person)
-    case 'same-person':
-      return form([samePersonError(outcome.same, input.emails)], REFUSED)
+    case 'email-taken':
+    case 'same-name':
+      return form(conflictErrors(outcome, input.emails), REFUSED)
     case 'role-gone':
       return form([ROLE_GONE_ERROR], REFUSED, await store.listRoles())
     case 'changed-meanwhile':

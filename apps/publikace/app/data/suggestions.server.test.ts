@@ -120,7 +120,6 @@ describe('confirming a proposal', () => {
           at: now(),
           by,
           email: ANNAS_EMAIL,
-          isReturnSeen: false,
           person: writer({ emails: ['jina@external.test'] }),
         })
       let outcomes = await Promise.all([confirm(MARIE), confirm(JAKUB)])
@@ -144,10 +143,27 @@ describe('confirming a proposal', () => {
         at: now(),
         by: MARIE,
         email: ANNAS_EMAIL,
-        isReturnSeen: false,
         person: writer({ roleIds: [newRowId()] }),
       })
       assert.equal(outcome.kind, 'role-gone')
+      assert.equal((await createRosterStore(database).listPeople()).length, 11)
+      assert.equal(await store.count(now()), 1)
+    }))
+})
+
+describe('an address somebody on the roster has', () => {
+  it('gets to nobody else, neither as the proposal’s own nor typed beside it', () =>
+    withSuggestions(async ({ app, database, issueId, store }) => {
+      await seedArticle(app, issueId, 'Město', { at: now(), authors: [ANNA] })
+      let emails = ['eva.adamova@vednemesicnik.test', 'alzbeta.cerna@external.test']
+      let input = { at: now(), by: MARIE, email: ANNAS_EMAIL }
+      assert.deepEqual(await store.confirm({ ...input, person: writer({ emails }) }), {
+        kind: 'email-taken',
+        taken: [
+          { email: emails[0], isInNewsroom: true, name: 'Eva Adamová' },
+          { email: emails[1], isInNewsroom: false, name: 'Alžběta Černá' },
+        ],
+      })
       assert.equal((await createRosterStore(database).listPeople()).length, 11)
       assert.equal(await store.count(now()), 1)
     }))
@@ -160,7 +176,7 @@ describe('assigning the address', () => {
       let roster = createRosterStore(database)
       let before = (await roster.listPeople()).find(({ name }) => name === 'Barbora Šimková')!
       let at = now()
-      let input = { by: MARIE, email: ANNAS_EMAIL, isReturnSeen: false, personId: before.id }
+      let input = { by: MARIE, email: ANNAS_EMAIL, personId: before.id }
       assert.deepEqual(await store.assign({ ...input, at }), {
         isInNewsroom: false,
         isReturn: true,
@@ -189,7 +205,6 @@ describe('assigning the address', () => {
         at: now(),
         by: MARIE,
         email: ANNAS_EMAIL,
-        isReturnSeen: false,
         personId,
       })
       assert.equal(outcome.kind, 'person-gone')
@@ -257,7 +272,6 @@ describe('dismissing a proposal', () => {
         at: now(),
         by: MARIE,
         email: ANNAS_EMAIL,
-        isReturnSeen: false,
         person: writer(),
       })
       assert.deepEqual(await store.dismiss({ at: now(), email: ANNAS_EMAIL, kinds: ['article'] }), {

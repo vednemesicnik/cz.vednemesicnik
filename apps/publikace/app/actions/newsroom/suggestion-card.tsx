@@ -11,7 +11,6 @@ import { UNDO_LABEL } from '../../domain/review.ts'
 import { STATE_LABELS } from '../../domain/roster-list.ts'
 import {
   ASSIGN_LABEL,
-  CHOOSE_RETURN_LABEL,
   CONFIRM_LABEL,
   DISMISS_LABEL,
   DISMISSED_LABEL,
@@ -49,13 +48,13 @@ type StepProps = {
   view: ListView
 }
 
-/** A step that opens a dialog, or the return of the only person it can be, at once (`16t`). */
+/** A step that opens a dialog, or the return of whoever has the address, at once (`16t`). */
 function Step(handle: Handle<StepProps>) {
   return () => {
     let { aboutId, isMain, step, suggestion, view } = handle.props
-    let { email, formerHolders, id } = suggestion
+    let { email, id, returning } = suggestion
     let variant = isMain ? ('solid' as const) : ('outline' as const)
-    if (step === 'return' && formerHolders.length === 1) {
+    if (returning !== null) {
       return (
         <form
           action={withView(routes.newsroom.returnPerson.href({ id }), view)}
@@ -67,15 +66,14 @@ function Step(handle: Handle<StepProps>) {
             {RETURN_LABEL}
           </QueueCardSubmit>
           <input name={SUGGESTION_EMAIL_FIELD} type="hidden" value={email} />
-          <input name={SUGGESTION_PERSON_FIELD} type="hidden" value={formerHolders[0]!.id} />
+          <input name={SUGGESTION_PERSON_FIELD} type="hidden" value={returning.id} />
         </form>
       )
     }
-    let [route, label] = {
-      assign: [routes.newsroom.askAssign, ASSIGN_LABEL] as const,
-      confirm: [routes.newsroom.askConfirm, CONFIRM_LABEL] as const,
-      return: [routes.newsroom.askReturn, CHOOSE_RETURN_LABEL] as const,
-    }[step]
+    let [route, label] =
+      step === 'assign'
+        ? [routes.newsroom.askAssign, ASSIGN_LABEL]
+        : [routes.newsroom.askConfirm, CONFIRM_LABEL]
     return (
       <ButtonLink
         aria-describedby={aboutId}
@@ -103,7 +101,7 @@ export type SuggestionCardProps = {
 export function SuggestionCard(handle: Handle<SuggestionCardProps>) {
   return () => {
     let { settledAt, suggestion, view } = handle.props
-    let { email, formerHolders, id, kinds, name, returning } = suggestion
+    let { email, id, kinds, name, returning } = suggestion
     let aboutId = `suggestion-${id}-about`
     let dismissHref = withView(routes.newsroom.dismiss.href({ id }), view)
     let tag =
@@ -146,7 +144,7 @@ export function SuggestionCard(handle: Handle<SuggestionCardProps>) {
             <form action={undoAddress(dismissHref, settledAt)} method="post" {...DISMISSAL_FORM}>
               <CsrfField />
               <QueueCardSubmit aboutId={aboutId} variant="ghost">
-                {formerHolders.length === 0 ? UNDO_LABEL : UNDO_RETURN_DISMISSAL_LABEL}
+                {returning === null ? UNDO_LABEL : UNDO_RETURN_DISMISSAL_LABEL}
               </QueueCardSubmit>
             </form>
           )}

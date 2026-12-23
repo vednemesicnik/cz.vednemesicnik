@@ -83,6 +83,11 @@ function isDay(value: string): boolean {
   return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(value)
 }
 
+/** A typed address as the roster keeps it. */
+function typedEmail(value: string): string {
+  return value.normalize('NFC').trim().toLowerCase()
+}
+
 /**
  * The form's rules (`16g`). An empty address field is left out without an error, and the others
  * keep their fields' numbers.
@@ -103,7 +108,7 @@ export function checkPerson(input: PersonInput, today: string): PersonCheck {
 
   let numbers = new Map<string, number>()
   input.emails.forEach((value, index) => {
-    let email = value.normalize('NFC').trim().toLowerCase()
+    let email = typedEmail(value)
     if (email === '') return
     let number = index + 1
     let first = numbers.get(email)
@@ -131,23 +136,46 @@ export function checkPerson(input: PersonInput, today: string): PersonCheck {
   }
 }
 
-/** Somebody of the same name already on the roster: with the same address, or neither has any. */
-export type SamePerson = { email: string | null; isInNewsroom: boolean; name: string }
+/** Somebody the roster already has, as an error names them. */
+export type KnownPerson = { isInNewsroom: boolean; name: string }
+
+/** Why the roster cannot keep a person beside somebody it already has. */
+export type PersonConflict =
+  /** Each address somebody else has, in the order typed. */
+  | { kind: 'email-taken'; taken: (KnownPerson & { email: string })[] }
+  /** Somebody of the same name, neither of them with an address. */
+  | { kind: 'same-name'; same: KnownPerson }
 
 /**
- * The error of a person the roster already has (`16g`), at the address both have, or at the first
- * one when neither has any.
+ * The errors of a person the roster cannot keep (`16g`): at each address somebody else has, or at
+ * the first one of a namesake without any.
+ *
+ * @param emails - The address fields as typed.
  */
-export function samePersonError(same: SamePerson, emails: readonly string[]): PersonFieldError {
-  let index = emails.findIndex((value) => value.trim().toLowerCase() === same.email)
-  return { key: `email-${Math.max(index, 0) + 1}`, message: samePersonMessage(same) }
+export function conflictErrors(
+  conflict: PersonConflict,
+  emails: readonly string[],
+): PersonFieldError[] {
+  if (conflict.kind === 'same-name') {
+    return [{ key: 'email-1', message: sameNameMessage(conflict.same) }]
+  }
+  let typed = emails.map(typedEmail)
+  return conflict.taken.map(({ email, ...holder }) => ({
+    key: `email-${typed.indexOf(email) + 1}`,
+    message: emailTakenMessage(holder),
+  }))
 }
 
-function samePersonMessage({ email, isInNewsroom, name }: SamePerson): string {
-  let place = isInNewsroom
+function placeOf({ isInNewsroom }: KnownPerson): string {
+  return isInNewsroom
     ? tied`pod V redakci.`
     : tied`pod Mimo redakci. Pokud se člověk vrací, zvolte Vrátit do redakce.`
-  return email === null
-    ? tied`Doplňte e-mail, pokud jde o jiného člověka. ${name} bez e-mailu už v soupisce je ${place}`
-    : tied`Vyhledejte v soupisce jméno ${name}. Se stejnou adresou už je ${place}`
+}
+
+function emailTakenMessage(holder: KnownPerson): string {
+  return tied`Vyhledejte v soupisce jméno ${holder.name}. Se stejnou adresou už je ${placeOf(holder)}`
+}
+
+function sameNameMessage(same: KnownPerson): string {
+  return tied`Doplňte e-mail, pokud jde o jiného člověka. ${same.name} bez e-mailu už v soupisce je ${placeOf(same)}`
 }

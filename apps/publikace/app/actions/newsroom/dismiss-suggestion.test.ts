@@ -47,7 +47,7 @@ describe('POST /newsroom/suggestions/:id/dismiss', () => {
 
       let by = { email: 'marie@vednemesicnik.test', name: 'Marie Horáková' }
       let person = { emails: [ANNA.email], joinedOn: null, name: ANNA.name, roleIds: [] }
-      await store.confirm({ at: now(), by, email: ANNA.email, isReturnSeen: false, person })
+      await store.confirm({ at: now(), by, email: ANNA.email, person })
       await browser.post(undo, {}, SUGGESTED_LIST)
       let gone = await suggestedPage(browser)
       assert.match(gone, /Návrh už tu není\./)

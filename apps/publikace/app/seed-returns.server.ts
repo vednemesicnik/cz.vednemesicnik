@@ -4,8 +4,6 @@ import { now } from './domain/time.ts'
 import { seedArticle, seedBatch, SEEDED_AT, type TestApp } from './test-app.server.ts'
 
 const BY = { email: 'marie@vednemesicnik.test', name: 'Marie Horáková' }
-/** The address two people outside the newsroom have. */
-export const SHARED_EMAIL = 'benesovi@external.test'
 
 /** Somebody outside the newsroom, since `leftOn` where it is known; their ID. */
 export async function seedFormer(
@@ -31,27 +29,22 @@ export async function seedFormer(
 
 /**
  * What the returns of `16t` and `16u` are drawn from, over the seeded roster: somebody who left with
- * a role, somebody without a day and a role, somebody whose article carries another name, and two
- * people of one address, one of whom the article names. Once, and not over an emptied roster.
+ * a role, somebody without a day and a role, somebody whose article carries another name, and
+ * somebody with two addresses. Once, and not over an emptied roster.
  */
 export async function seedReturns(app: TestApp, issueId: string): Promise<void> {
   let ago = (days: number) => now().subtract({ hours: 24 * days })
   let jan = { email: 'jan.riha@external.test', name: 'Jan Říha' }
+  let lucie = { email: 'lucie.benesova@external.test', name: 'Lucie Benešová' }
   let people = await createRosterStore(app.database).listPeople()
   let row = people.find(({ name }) => name === jan.name)
   if (row === undefined || row.emails.length > 0) return
   await app.database.create(rosterEmails, { email: jan.email, person_id: row.id, position: 1 })
   await seedFormer(app, {
-    emails: [SHARED_EMAIL, 'lucie.benesova@external.test'],
+    emails: [lucie.email, 'benesova@external.test'],
     leftOn: '2026-06-30',
-    name: 'Lucie Benešová',
+    name: lucie.name,
     roleName: 'Redaktorka/redaktor',
-  })
-  await seedFormer(app, {
-    emails: [SHARED_EMAIL],
-    leftOn: '2025-06-30',
-    name: 'Filip Beneš',
-    roleName: 'Fotografka/fotograf',
   })
 
   await seedArticle(app, issueId, 'Co mi redakce dala na cestu', {
@@ -74,6 +67,6 @@ export async function seedReturns(app: TestApp, issueId: string): Promise<void> 
   })
   await seedArticle(app, issueId, 'Jak přežít první ročník', {
     at: ago(5),
-    authors: [{ email: SHARED_EMAIL, name: 'Lucie Benešová' }],
+    authors: [lucie],
   })
 }

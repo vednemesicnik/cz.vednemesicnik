@@ -8,57 +8,20 @@ import {
 } from '../../domain/roster-list.ts'
 import { SUGGESTION_BACK_TOAST, SUGGESTION_GONE_TOAST } from '../../domain/suggestion-list.ts'
 import { rosterEmail } from '../../domain/suggestion-rule.ts'
-import type { Suggestion } from '../../domain/suggestions.ts'
 import { now, parseStamp } from '../../domain/time.ts'
 import { flashToast } from '../../middleware/toasts.server.ts'
 import { routes } from '../../routes.ts'
 import { editorAction } from '../issues/editor-action.ts'
 import { notFound } from '../issues/not-found.ts'
 import { formText } from '../issues/page-context.ts'
-import { type PageContext, REFUSED } from '../issues/render.tsx'
-import { listHref, listViewOf, withView } from './list-address.ts'
-import type { NewsroomDialog } from './newsroom-page.tsx'
+import { listViewOf, withView } from './list-address.ts'
 import { backToList, editorOf, rosterOf } from './page-context.ts'
-import { renderList } from './render-list.tsx'
 import { backWithoutSuggestion, contributionIdOf, suggestionsOf } from './suggestion-context.ts'
 import { SUGGESTION_EMAIL_FIELD, SUGGESTION_PERSON_FIELD } from './suggestion-fields.ts'
 import { readDay, undoAddress } from './undo-address.ts'
 
 /** The day the person had left on, in the address of _Vrátit_. */
 const LEFT_PARAM = 'left'
-
-function returnDialog(
-  context: PageContext,
-  suggestion: Suggestion,
-  isMissing: boolean,
-): NewsroomDialog {
-  let view = listViewOf(context)
-  return {
-    action: withView(routes.newsroom.returnPerson.href({ id: suggestion.id }), view),
-    cancelHref: listHref(view),
-    isMissing,
-    kind: 'return',
-    suggestion,
-  }
-}
-
-/* `16v`: who returns, where more people outside the newsroom have the address. With one of them the
-   card itself says who, so there is nothing to ask. */
-export const askReturnSuggestionAction = editorAction(
-  routes.newsroom.askReturn,
-  async (context) => {
-    let id = contributionIdOf(context)
-    if (id === null) return notFound()
-    let standing = await suggestionsOf(context).find(id, now())
-    if (standing.kind !== 'waiting') return backWithoutSuggestion(context, standing, false)
-    if (standing.suggestion.formerHolders.length < 2) return backToList(context)
-    return renderList(
-      context,
-      context.auth.identity,
-      returnDialog(context, standing.suggestion, false),
-    )
-  },
-)
 
 /** The toast's _Vrátit_: the person is outside again since the day they had left on. */
 async function undoReturn(
@@ -107,17 +70,7 @@ export const returnSuggestionAction = editorAction(
     let suggestions = suggestionsOf(context)
     let email = rosterEmail(formText(context, SUGGESTION_EMAIL_FIELD))
     let personId = formText(context, SUGGESTION_PERSON_FIELD)
-    if (!isRowId(personId)) {
-      let standing = await suggestions.findByEmail(email, now())
-      if (standing.kind !== 'waiting') return backWithoutSuggestion(context, standing, true)
-      if (standing.suggestion.formerHolders.length < 2) return backToList(context)
-      return renderList(
-        context,
-        context.auth.identity,
-        returnDialog(context, standing.suggestion, true),
-        { status: REFUSED },
-      )
-    }
+    if (!isRowId(personId)) return notFound()
 
     let at = now()
     let outcome = await suggestions.returnPerson({ at, by, email, personId, today: today() })

@@ -45,15 +45,19 @@ describe('/newsroom/suggestions/:id/assign', () => {
       assert.match(await suggestedPage(browser), /Návrh je zpátky\./)
     }))
 
-  it('leaves out whoever has the address and says that it is nobody else', () =>
-    withSuggestions(async ({ app, browser, issueId, store }) => {
+  it('gives nobody an address of somebody outside the newsroom, who can only return', () =>
+    withSuggestions(async ({ app, browser, issueId, roster, store }) => {
       let alzbeta = { email: 'alzbeta.cerna@external.test', name: 'Alžběta Černá' }
       await seedArticle(app, issueId, 'Město', { at: now(), authors: [alzbeta] })
-      let path = `/newsroom/suggestions/${await suggestionIdOf(store, alzbeta.email)}/assign`
-      let html = await suggestedPage(browser, path)
-      assert.match(html, /value="Černá"/)
-      assert.match(html, /Nikdo další takový v soupisce není\./)
-      assert.equal(choicesOf(html).length, 0)
+      let path = `/newsroom/suggestions/${await suggestionIdOf(store, alzbeta.email)}/assign?state=suggested`
+      assert.equal((await browser.get(path)).headers.get('Location'), SUGGESTED_LIST)
+
+      let people = await roster.listPeople()
+      let eva = people.find(({ name }) => name === 'Eva Adamová')!
+      await browser.post(path, { email: alzbeta.email, person: eva.id }, SUGGESTED_LIST)
+      let html = await suggestedPage(browser)
+      assert.match(html, /Adresu už má v soupisce Alžběta Černá\. Vaše změny se neuložily\./)
+      assert.deepEqual(await roster.listPeople(), people)
     }))
 
   it('looks for the surname first and then for what was typed, under the list’s own search', () =>

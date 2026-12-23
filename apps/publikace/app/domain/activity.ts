@@ -4,31 +4,13 @@
  */
 
 import { yearBefore } from './activity-round.ts'
-import type { RosterPerson } from './roster.ts'
+import { holdersByEmail, type RosterPerson } from './roster.ts'
 import { day, rosterEmail } from './suggestion-rule.ts'
-import { type Contribution, nameKey } from './suggestions.ts'
+import type { Contribution } from './suggestions.ts'
 
-type Candidate = Pick<
-  RosterPerson,
-  'cameOn' | 'emails' | 'id' | 'isInNewsroom' | 'joinedOn' | 'name'
->
+type Candidate = Pick<RosterPerson, 'cameOn' | 'emails' | 'id' | 'isInNewsroom' | 'joinedOn'>
 
-type Sent = Pick<Contribution, 'at' | 'email' | 'name'>
-
-/**
- * Whose contribution it is: the one person in the newsroom with its address, or, where more of them
- * share it, the one whose name it carries. `null` where that is nobody or cannot be told, since a
- * needless question costs its reader a click and a mistaken sign keeps somebody who left.
- */
-function senderOf(
-  { email, name }: Sent,
-  holders: ReadonlyMap<string, readonly Candidate[]>,
-): Candidate | null {
-  let sharing = holders.get(rosterEmail(email)) ?? []
-  let named = sharing.filter((person) => nameKey(person.name) === nameKey(name))
-  let [sender, ...others] = sharing.length > 1 ? named : sharing
-  return sender === undefined || others.length > 0 ? null : sender
-}
+type Sent = Pick<Contribution, 'at' | 'email'>
 
 /**
  * The IDs of those in the newsroom who are active in the round that begins on `beginsOn`: they sent
@@ -55,22 +37,16 @@ export function activePeople({
   let hasCome = (date: Temporal.PlainDate | null) =>
     date !== null && Temporal.PlainDate.compare(date, cameSince) >= 0
   let members = people.filter(({ isInNewsroom }) => isInNewsroom)
-  let holders = Map.groupBy(
-    members.flatMap((person) => person.emails.map((email) => ({ email, person }))),
-    ({ email }) => email,
-  )
-  let peopleByEmail = new Map(
-    [...holders].map(([email, held]) => [email, held.map(({ person }) => person)]),
-  )
+  let holders = holdersByEmail(members)
   let senders = contributions
     .filter(({ at }) => Temporal.PlainDate.compare(day(at), contributionsSince) >= 0)
-    .map((sent) => senderOf(sent, peopleByEmail))
+    .flatMap(({ email }) => holders.get(rosterEmail(email)) ?? [])
   return new Set([
     ...members
       .filter(
         ({ cameOn, id, joinedOn }) => hasCome(cameOn) || hasCome(joinedOn) || answered.has(id),
       )
       .map(({ id }) => id),
-    ...senders.flatMap((sender) => (sender === null ? [] : [sender.id])),
+    ...senders.map(({ id }) => id),
   ])
 }
