@@ -21,7 +21,12 @@ import { listHref, listViewOf, readQuery, withView } from './list-address.ts'
 import type { NewsroomDialog } from './newsroom-page.tsx'
 import { backToList, editorOf, rosterOf } from './page-context.ts'
 import { renderList } from './render-list.tsx'
-import { backWithoutSuggestion, contributionIdOf, suggestionsOf } from './suggestion-context.ts'
+import {
+  backToReturn,
+  backWithoutSuggestion,
+  contributionIdOf,
+  suggestionsOf,
+} from './suggestion-context.ts'
 import { SUGGESTION_EMAIL_FIELD, SUGGESTION_PERSON_FIELD } from './suggestion-fields.ts'
 import { undoAddress } from './undo-address.ts'
 
@@ -91,7 +96,8 @@ export const askAssignSuggestionAction = editorAction(
     if (id === null) return notFound()
     let standing = await suggestionsOf(context).find(id, now())
     if (standing.kind !== 'waiting') return backWithoutSuggestion(context, standing, false)
-    if (standing.suggestion.returning !== null) return backToList(context)
+    let { returning } = standing.suggestion
+    if (returning !== null) return backToReturn(context, returning)
     return renderList(
       context,
       context.auth.identity,

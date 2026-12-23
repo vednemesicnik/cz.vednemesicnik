@@ -51,6 +51,7 @@ describe('/newsroom/suggestions/:id/assign', () => {
       await seedArticle(app, issueId, 'Město', { at: now(), authors: [alzbeta] })
       let path = `/newsroom/suggestions/${await suggestionIdOf(store, alzbeta.email)}/assign?state=suggested`
       assert.equal((await browser.get(path)).headers.get('Location'), SUGGESTED_LIST)
+      assert.match(await suggestedPage(browser), /Adresu už má v soupisce Alžběta Černá\.</)
 
       let people = await roster.listPeople()
       let eva = people.find(({ name }) => name === 'Eva Adamová')!

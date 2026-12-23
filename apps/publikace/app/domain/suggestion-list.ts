@@ -181,6 +181,11 @@ export const SUGGESTION_BACK_TOAST = tied`Návrh je zpátky.`
 export const SUGGESTION_GONE_TOAST = tied`Návrh už tu není.`
 const NOT_SAVED = tied`Vaše změny se neuložily.`
 
+/** Whose the address is by now, when the proposal turned into their return (`16t`). */
+export function addressTakenToast(name: string): string {
+  return tied`Adresu už má v soupisce ${name}.`
+}
+
 /** Why a dialog closed with nothing written, or could not open at all when `isSaving` is not. */
 export function notWaitingToast(
   standing: { kind: 'dismissed' | 'gone' } | { kind: 'taken'; name: string },
@@ -189,7 +194,7 @@ export function notWaitingToast(
   if (!isSaving) return SUGGESTION_GONE_TOAST
   switch (standing.kind) {
     case 'taken':
-      return tied`Adresu už má v soupisce ${standing.name}. ${NOT_SAVED}`
+      return `${addressTakenToast(standing.name)} ${NOT_SAVED}`
     case 'dismissed':
       return tied`Návrh mezitím někdo vyřadil. ${NOT_SAVED}`
     case 'gone':

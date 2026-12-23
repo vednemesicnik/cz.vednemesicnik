@@ -28,7 +28,12 @@ import type { NewsroomDialog } from './newsroom-page.tsx'
 import { backToList, editorOf, rosterOf } from './page-context.ts'
 import { checkSentPerson, readSentPerson, redrawnErrors, ROLE_GONE_ERROR } from './person-input.ts'
 import { renderList } from './render-list.tsx'
-import { backWithoutSuggestion, contributionIdOf, suggestionsOf } from './suggestion-context.ts'
+import {
+  backToReturn,
+  backWithoutSuggestion,
+  contributionIdOf,
+  suggestionsOf,
+} from './suggestion-context.ts'
 
 function confirmDialog(
   context: PageContext,
@@ -78,7 +83,7 @@ export const askConfirmSuggestionAction = editorAction(
     let standing = await suggestionsOf(context).find(id, now())
     if (standing.kind !== 'waiting') return backWithoutSuggestion(context, standing, false)
     let { suggestion } = standing
-    if (suggestion.returning !== null) return backToList(context)
+    if (suggestion.returning !== null) return backToReturn(context, suggestion.returning)
     let roles = await rosterOf(context).listRoles()
     let preselected = suggestion.kinds.includes('article')
       ? roles.filter((role) => role.isPreselectedForArticles)
