@@ -4,6 +4,8 @@
  * Google.
  */
 
+import { createFakeDocComments, type FakeDocComments } from './fake-doc-comments.ts'
+
 export type FakeFolder = { id: string; name: string; parentId: string; isTrashed: boolean }
 
 /** Any file the fake holds; a folder is one with the folder type. */
@@ -24,9 +26,10 @@ export type FakeFile = FakeFolder & {
  * One kind of call, for failing it on purpose: `upload` is a small multipart file, `store` a
  * resumable one (an artwork, a licence PDF), `import` a Doc made from HTML, `sheets` every call to
  * the Sheets API and the creation of a spreadsheet, `rename` a file's new name, `rewrite` a text
- * file's content written over.
+ * file's content written over, `comments` and `suggestions` what the comment digest reads of a Doc.
  */
 export const FAKE_STEPS = [
+  'comments',
   'copy',
   'export',
   'folder',
@@ -39,6 +42,7 @@ export const FAKE_STEPS = [
   'revisions',
   'sheets',
   'store',
+  'suggestions',
   'trash',
   'upload',
 ] as const
@@ -96,6 +100,8 @@ export type FakePermission = {
 export type FakeDrive = {
   /** Every call that reached the fake, as `METHOD path`. */
   calls: string[]
+  /** The comments and suggestions of the Docs. */
+  docComments: FakeDocComments
   /** Creating a folder of this name answers 503 until `heal()`. */
   failCreate(name: string): void
   /** Taking any file back out of the bin answers 503 until `heal()`. */
@@ -178,6 +184,7 @@ export function createFakeDrive(): FakeDrive {
   let isDown = false
   let next = 1
   let calls: string[] = []
+  let docComments = createFakeDocComments()
   let spreadsheets = new Map<string, FakeSpreadsheet>()
   /* A file in somebody's Můj disk has an owner; one on a shared drive has none. */
   let owners = new Map<string, string>()
@@ -407,6 +414,14 @@ export function createFakeDrive(): FakeDrive {
        too: a call that forgets them fails here as it would there. */
     let isOnSharedDrives = url.searchParams.get('supportsAllDrives') === 'true'
 
+    if (url.hostname === 'docs.googleapis.com' && method === 'GET') {
+      let id = decodeURIComponent(url.pathname.slice('/v1/documents/'.length))
+      let doc = files.get(id)
+      if (doc === undefined || isBinned(doc)) return failure('not found', 404)
+      if (failingSteps.has('suggestions')) return failure('down')
+      return docComments.answerDocument(id, url)
+    }
+
     if (url.hostname === 'docs.googleapis.com') {
       let match = /^\/v1\/documents\/([^/:]+):batchUpdate$/.exec(url.pathname)
       let doc = files.get(decodeURIComponent(match?.[1] ?? ''))
@@ -622,6 +637,14 @@ export function createFakeDrive(): FakeDrive {
       })
     }
 
+    let commented = /^\/drive\/v3\/files\/([^/]+)\/comments$/.exec(url.pathname)
+    if (method === 'GET' && commented !== null) {
+      let id = decodeURIComponent(commented[1] ?? '')
+      if (!files.has(id)) return failure('File not found', 404)
+      if (failingSteps.has('comments')) return failure('down')
+      return docComments.answerComments(id, url)
+    }
+
     let revised = /^\/drive\/v3\/files\/([^/]+)\/revisions$/.exec(url.pathname)
     if (method === 'GET' && revised !== null) {
       let id = decodeURIComponent(revised[1] ?? '')
@@ -688,6 +711,7 @@ export function createFakeDrive(): FakeDrive {
 
   return {
     calls,
+    docComments,
     failCreate: (name) => void failingNames.add(name),
     failRestore() {
       isRestoreFailing = true

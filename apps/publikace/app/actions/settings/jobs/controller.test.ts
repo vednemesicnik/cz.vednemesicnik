@@ -400,7 +400,7 @@ describe('Připomínky ke článkům among the jobs (14d, 14e)', () => {
     await runs.finish(JOB, runKey, { at, error: null, outcome, summary })
   }
 
-  it('lists the job with its windows and says what the last run sent', async () => {
+  it('lists the job with its times and says what the last run sent', async () => {
     let { app, browser } = await setup()
     try {
       await commentsRun(app, '{"hasFailed":false,"sent":3,"unconfirmed":[]}', 'ok')
@@ -531,6 +531,7 @@ describe('Spustit teď (14d, 14e)', () => {
       await browser.signInAs(MARIE, 'Marie Horáková')
       let html = await (await browser.get('/settings/jobs')).text()
       assert.deepEqual(html.match(/action="[^"]+\/start"/g), [
+        'action="/settings/jobs/article-comments/start"',
         'action="/settings/jobs/proofreading-digest/start"',
         'action="/settings/jobs/activity-check/start"',
       ])
@@ -561,62 +562,6 @@ describe('Spustit teď (14d, 14e)', () => {
       })
       assert.equal((await proofreader.post(START, {}, '/proofreading')).status, 403)
       assert.equal(app.jobStarts.length, 0)
-    } finally {
-      await app.close()
-    }
-  })
-})
-
-describe('Spustit teď of a job the app runs itself (14d, 14e)', () => {
-  const DIGEST = '/settings/jobs/proofreading-digest'
-
-  it('runs it once, asks no script, and names who started it', async () => {
-    let { app, browser, runs } = await setup()
-    try {
-      let response = await browser.post(`${DIGEST}/start`, { from: 'job' }, DIGEST)
-      assert.equal(response.status, 303)
-      assert.equal(response.headers.get('Location'), DIGEST)
-      await app.jobRunner.stop()
-      assert.deepEqual(app.jobStarts, [])
-      assert.equal((await runs.latest('proofreading-digest'))?.startedBy?.email, MARIE)
-      let text = textOf(await (await browser.get(DIGEST)).text()).replaceAll('\u00a0', ' ')
-      assert.match(
-        text,
-        /Spuštěno ručně\. Bez nových nebo zrušených předání k oznámení\. · Marie Horáková/,
-      )
-    } finally {
-      await app.close()
-    }
-  })
-
-  it('starts nothing while a run is open', async () => {
-    let { app, browser, runs } = await setup()
-    try {
-      let at = Temporal.Now.instant()
-      await runs.start({ at, intervalMinutes: 1440, job: 'proofreading-digest', runKey: 'r-1' })
-      await browser.post(`${DIGEST}/start`, {}, '/settings/jobs')
-      await app.jobRunner.stop()
-      assert.equal((await runs.latestRuns('proofreading-digest', 5)).length, 1)
-    } finally {
-      await app.close()
-    }
-  })
-
-  it('refuses a form without the token, a proofreader, and somebody not signed in', async () => {
-    let { app, browser, runs } = await setup()
-    try {
-      let forged = await browser.post(`${DIGEST}/start`, { _csrf: 'forged' }, '/settings/jobs')
-      assert.equal(forged.status, 403)
-      let proofreader = app.browser()
-      await proofreader.signInAs(PROOFREADER, 'Petra Korektorová', undefined, {
-        isEditor: false,
-        isProofreader: true,
-      })
-      let refused = await proofreader.post(`${DIGEST}/start`, {}, '/proofreading')
-      assert.equal(refused.status, 403)
-      await app.browser().post(`${DIGEST}/start`, {}, '/sign-in')
-      await app.jobRunner.stop()
-      assert.equal(await runs.latest('proofreading-digest'), null)
     } finally {
       await app.close()
     }

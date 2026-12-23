@@ -58,6 +58,7 @@ function runnerAt(
     runs,
     work: {
       'activity-check': async () => undefined,
+      'article-comments': async () => undefined,
       [PROOFREADING_DIGEST_JOB]: createProofreadingDigest({
         articles: store,
         mailer,

@@ -180,12 +180,6 @@ export const routes = route({
       claim: post('/api/v1/print-handoff/claim'),
       report: post('/api/v1/print-handoff/report'),
     },
-    /* `SCRIPT__Publication__Article_Comments` for the issues made in the app (cz.vednemesicnik.publikace#170): it claims the
-       articles with how far each was told of, mails the authors what is new, and reports. */
-    articleComments: {
-      claim: post('/api/v1/article-comments/claim'),
-      report: post('/api/v1/article-comments/report'),
-    },
     /* Portál's question of what waits for an address (`apps/portal/docs/architecture.md`
        § Sources): another app's server, so the call carries an envelope signed with
        `SOURCE_SECRET_PORTAL` instead of a Google identity token. */
