@@ -7,6 +7,7 @@ import { stamp } from '../domain/time.ts'
 import {
   approveBatch,
   printed,
+  replaceVersion,
   runHandoff,
   seedPrintIssue,
   seedVersion,
@@ -83,7 +84,7 @@ describe('a run of the print handoff', () => {
     let { articleId, issueId } = await fullIssue('VDM_2026_6')
     await runHandoff(app, { at: AT })
     let before = app.drive.files().map((file) => file.id)
-    /* As the process died just before the database, or the script before its report. */
+    /* As the process died just before the database. */
     await app.database.deleteMany(printArtworks, { where: { article_id: articleId } })
     await app.database.delete(printArticles, { article_id: articleId })
     await app.database.delete(printHandoffs, { issue_id: issueId })
@@ -93,6 +94,28 @@ describe('a run of the print handoff', () => {
       app.drive.files().map((file) => file.id),
       before,
     )
+    assert.deepEqual(await summaryOf(issueId), { artworks: 2, filledAt: AT, texts: 1 })
+  })
+
+  it('keeps what the script made and reported, though Drive hides its tags from the app', async () => {
+    let { docId, articleId, issueId, versionId } = await fullIssue('VDM_2026_6')
+    await runHandoff(app, { at: AT })
+    for (let file of app.drive.files()) file.appProperties = {}
+    let before = app.drive.files().map((file) => file.id)
+    assert.equal((await runHandoff(app, { at: AT })).error, null)
+    assert.deepEqual(
+      app.drive.files().map((file) => file.id),
+      before,
+    )
+
+    app.drive.writeDoc(docId, 'druhé znění', AT.subtract({ hours: 2 }))
+    let markedAt = AT.subtract({ hours: 1 })
+    let newer = await replaceVersion(app, articleId, { markedAt, versionId })
+    assert.equal((await runHandoff(app, { at: AT })).error, null)
+    let [text, ...others] = tagged(app, `text_${articleId}_${newer}`)
+    assert.equal(others.length, 0)
+    assert.ok(before.includes(text?.id ?? ''), 'the designer’s link stays')
+    assert.equal(text?.content, 'druhé znění')
     assert.deepEqual(await summaryOf(issueId), { artworks: 2, filledAt: AT, texts: 1 })
   })
 

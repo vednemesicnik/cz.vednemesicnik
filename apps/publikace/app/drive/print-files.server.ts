@@ -48,7 +48,7 @@ export type Outcome =
 export type PrintFiles = {
   /** Moves a file to the shared drive's bin; one already gone counts as done. */
   bin(fileId: string): Promise<void>
-  /** Gives a file another name or another tag. */
+  /** Gives a file another name, another tag, or both at once. */
   change(fileId: string, changes: { name?: string; tag?: string }): Promise<PrintFile>
   /** What a folder holds outside the bin, oldest first. */
   childrenOf(folderId: string): Promise<PrintFile[]>
@@ -270,6 +270,8 @@ export function createPrintFiles(options: PrintFilesOptions): PrintFiles {
       return answerOf(what, response, printFile)
     },
 
+    /* `ArtworkFiles.revisionTimesOf` takes an answer without a list for no revision, which serves a
+       screen. Here that would send an unapproved text to print. */
     async isRevisedSince(docId, since) {
       let what = 'the revisions of a Doc were not read'
       let pageToken: string | null = null
@@ -282,7 +284,6 @@ export function createPrintFiles(options: PrintFilesOptions): PrintFiles {
           what,
           await call(what, url),
           (body) => {
-            /* An answer without the list would pass an edit off as approved. */
             if (!Array.isArray(body['revisions'])) throw new TypeError('expected revisions')
             let next = body['nextPageToken']
             return {

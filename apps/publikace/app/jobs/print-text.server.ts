@@ -47,8 +47,8 @@ async function heldText(
  * marked, the text stays as it is and a new approval is awaited.
  *
  * Drive copies the Doc without its comments and suggestions, under a tag of its own until the Doc is
- * seen not to have changed meanwhile, so an unapproved edit never reaches the designer. The first
- * text is that copy. A new version takes the place of the one the designer has, so that the link
+ * seen not to have changed meanwhile. Until then the copy's name is that tag too, so nobody takes it for
+ * the article's text while it stands in the folder. The first text is that copy. A new version takes the place of the one the designer has, so that the link
  * stays, and only for that does the copy come through the process, as .docx.
  *
  * What fails throws, with the copy not yet used in the bin, and the next run finds by the tags how far
@@ -82,6 +82,15 @@ export async function syncText(
 
   let held = await heldText(files, article, children)
   if (text === null) return settled(held, false)
+  let approved = (file: PrintFile): Held => ({ file, finalVersionId: text.finalVersionId })
+
+  /* Only a copy seen to be the approved version gets this tag, so one a run left beside the older text
+     takes its place whatever happened to the Doc since. */
+  let found = children.find((file) => file.tag === text.copyTag)
+  if (found !== undefined && held.file !== null && held.finalVersionId !== text.finalVersionId) {
+    await files.bin(held.file.id)
+    held = approved(found)
+  }
 
   let source = await files.fileOf(docId)
   if (source === null) throw new Error('the Doc is gone')
@@ -92,14 +101,7 @@ export async function syncText(
   if (isRevised) return settled(held, true)
   if (held.finalVersionId === text.finalVersionId) return settled(held, false)
 
-  let approved = (file: PrintFile): Held => ({ file, finalVersionId: text.finalVersionId })
-  let found = children.find((file) => file.tag === text.copyTag)
-  if (found !== undefined) {
-    if (held.file !== null) await files.bin(held.file.id)
-    return settled(approved(found), false)
-  }
-
-  let copied = await files.copy(docId, { name, parentId: folderId, tag: draftTag })
+  let copied = await files.copy(docId, { name: draftTag, parentId: folderId, tag: draftTag })
   if (copied.kind !== 'done') throw new Error(copied.error)
   let draft = copied.file
   /** What `work` comes to; when it fails, the draft does not stay beside the designer's text. */
@@ -119,7 +121,7 @@ export async function syncText(
     return settled(held, false)
   }
   if (held.file === null) {
-    let first = await orBinned(files.change(draft.id, { tag: text.copyTag }))
+    let first = await orBinned(files.change(draft.id, { name, tag: text.copyTag }))
     return settled(approved(first), false)
   }
 
@@ -133,7 +135,7 @@ export async function syncText(
     if (replaced.kind !== 'refused') await orBinned(Promise.reject(new Error(replaced.error)))
     console.warn(`[jobs] the text of article ${articleId} gets a new link: ${replaced.error}`)
   }
-  let fresh = await orBinned(files.change(draft.id, { tag: text.copyTag }))
+  let fresh = await orBinned(files.change(draft.id, { name, tag: text.copyTag }))
   await files.bin(held.file.id)
   return settled(approved(fresh), false)
 }

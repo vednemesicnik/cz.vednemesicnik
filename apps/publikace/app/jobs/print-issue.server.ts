@@ -26,7 +26,7 @@ type Times = Map<string, Temporal.Instant>
 /** A folder with what it holds. `isKept` is false for another than the recorded one. */
 type Folder = { children: PrintFile[]; id: string; isKept: boolean }
 
-type Holder = Pick<WantedArticle, 'artworks' | 'folderTag' | 'name'> & {
+type Holder = Pick<WantedArticle, 'artworks' | 'folderTag' | 'name' | 'withdrawnTags'> & {
   copy: GroupCopy | null
 }
 
@@ -115,7 +115,10 @@ export async function fillIssue(
     return folder
   }
 
-  async function copyArtworks({ artworks, copy }: Holder, folder: Folder): Promise<GroupCopy> {
+  async function copyArtworks(
+    { artworks, copy, withdrawnTags }: Holder,
+    folder: Folder,
+  ): Promise<GroupCopy> {
     let result = await syncArtworks(files, {
       children: folder.children,
       folderId: folder.id,
@@ -123,6 +126,7 @@ export async function fillIssue(
       lastImageNumber: copy?.lastImageNumber ?? 0,
       recorded: folder.isKept ? (copy?.artworks ?? []) : [],
       wanted: artworks,
+      withdrawnTags,
     })
     for (let file of result.files) times.set(file.id, file.changedAt)
     failures.push(...result.failures)

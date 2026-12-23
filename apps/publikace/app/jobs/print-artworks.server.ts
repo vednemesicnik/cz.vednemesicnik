@@ -21,7 +21,8 @@ export type ArtworksResult = {
  * Brings the copies of the artworks with consent in the folder of an article or a group in line with
  * what belongs there. `recorded` is what the last run left, `children` what stands in the folder.
  *
- * A copy whose artwork lost its consent goes to the bin, one no run wrote down too. A wanted artwork
+ * A copy whose artwork lost its consent goes to the bin, one no run wrote down too. A copy of another
+ * holder's artwork stays where a person moved it. A wanted artwork
  * gets the copy that carries its tag, or else a new one, made by Drive alone. A copy somebody deleted
  * by hand stays recorded and is not made again. One artwork that fails holds up no other.
  */
@@ -34,6 +35,7 @@ export async function syncArtworks(
     lastImageNumber,
     recorded,
     wanted,
+    withdrawnTags,
   }: {
     children: readonly PrintFile[]
     folderId: string
@@ -41,13 +43,13 @@ export async function syncArtworks(
     lastImageNumber: number
     recorded: ArticleCopy['artworks']
     wanted: WantedArticle['artworks']
+    withdrawnTags: WantedArticle['withdrawnTags']
   },
 ): Promise<ArtworksResult> {
   let failures: string[] = []
   let made: PrintFile[] = []
   let copies = new Map<string, ArticleCopy['artworks'][number]>()
   let wantedIds = new Set(wanted.map((artwork) => artwork.artworkId))
-  let wantedTags = new Set(wanted.map((artwork) => artwork.copyTag))
   let tagged = children.filter((file) => isArtworkCopyTag(file.tag))
 
   for (let copy of recorded) {
@@ -58,7 +60,7 @@ export async function syncArtworks(
   }
   let recordedFiles = new Set(recorded.map((copy) => copy.fileId))
   for (let file of tagged) {
-    if (wantedTags.has(file.tag ?? '') || recordedFiles.has(file.id)) continue
+    if (!withdrawnTags.includes(file.tag ?? '') || recordedFiles.has(file.id)) continue
     await attempt(failures, `copy ${file.id}`, () => files.bin(file.id))
   }
 
@@ -95,6 +97,8 @@ export async function syncArtworks(
         })
         if (outcome.kind !== 'done') {
           failures.push(`artwork ${artwork.artworkId}: ${outcome.error}`)
+          /* The copy may stand under its number and be moved away before the next run looks. */
+          if (outcome.kind === 'unknown') last = Math.max(last, number)
           return
         }
         let { file } = outcome

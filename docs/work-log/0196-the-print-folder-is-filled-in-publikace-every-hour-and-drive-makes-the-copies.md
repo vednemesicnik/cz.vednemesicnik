@@ -19,10 +19,14 @@ keeps them as tracked changes and turns them into suggestions again.
 - **Drive copies everything.** A text comes through the process only when a new version has to replace the
   designer's in place, since nothing but an upload keeps the link. It is exported from the clean copy,
   never from the authors' Doc.
-- **The copy waits under a tag of its own** until the Doc is seen not to have changed meanwhile. A
-  text the designer can open is therefore always an approved one.
-- **Files are found by the script's tags**, so the move needs no migration and no gate. What the script had
-  copied without reporting is taken over too.
+- **The copy waits under a tag and a name of its own** until the Doc is seen not to have changed meanwhile. A
+  text under the article's name is therefore always an approved one.
+- **The script's files are taken over by the IDs it reported**, so the move needs no migration and no gate.
+  Its tags do not help: Drive shows `appProperties` only to the application that wrote them, and the script is
+  another one. What it copied without reporting would therefore stay beside a second copy, so the release waits until
+  no run of it is going on.
+- **Only the job's own leftovers go to the bin**: a copy of an artwork that lost its consent, found in its own
+  article's or group's folder. The editors-in-chief move files between the folders, and those stay.
 - **A number of a picture is given once**, also when the run that gave it died: the highest is read from the
   folder beside the database. The script could give one number to two pictures.
 - **One write an issue, after its sheet.** Nothing is claimed. `print_handoffs.claim_key` and `claimed_at` stay
@@ -31,6 +35,9 @@ keeps them as tracked changes and turns them into suggestions again.
 
 ## What follows
 
+- **Right before the release that carries this is merged**, `/settings/jobs` must not show _Podklady pro tisk_ as
+  _Běží_, nor its last run as failed or without an end; otherwise wait for the script's next run. After the deploy
+  the script's claims answer 404 and it copies nothing more.
 - Whether a copy without comments also leaves out the suggestions is checked by hand before the release
   ([real-drive-round-trip.md](../../apps/publikace/docs/real-drive-round-trip.md) § The print folder). If it does
   not, the designer sees what the script gave them, not worse.

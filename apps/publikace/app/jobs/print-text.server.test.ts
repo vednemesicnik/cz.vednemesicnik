@@ -134,6 +134,37 @@ describe('the approved text in the print folder', () => {
     assert.deepEqual(texts(), [], 'the copy is in the bin')
   })
 
+  it('does not carry the article’s name before it is seen to be the approved one', async () => {
+    app.drive.onCall((call) => {
+      if (call.endsWith(`/${docId}/copy`)) app.drive.writeDoc(docId, 'neschválené', REWRITTEN_AT)
+    })
+    app.drive.failStep('trash')
+    assert.notEqual((await runHandoff(app)).error, null)
+    assert.deepEqual(
+      printed(app, folderTag).map((file) => file.name),
+      [`draft_${articleId}`],
+    )
+    app.drive.heal()
+    assert.equal((await runHandoff(app)).error, null)
+    assert.deepEqual(texts(), [])
+  })
+
+  it('takes the place of the older one even when the Doc changed after a swap cut short', async () => {
+    await runHandoff(app)
+    let { id } = text()
+    let newer = await newVersion()
+    app.drive.refuseStep('replaceDoc')
+    app.drive.failTrashOf(id)
+    assert.notEqual((await runHandoff(app)).error, null)
+    assert.equal(texts().length, 2)
+    app.drive.heal()
+    app.drive.writeDoc(docId, 'neschválené', REMARKED_AT.add({ hours: 1 }))
+    assert.equal((await runHandoff(app)).error, null)
+    assert.equal(text().content, 'druhé znění')
+    assert.equal(text().tag, `text_${articleId}_${newer}`)
+    assert.equal(sheetRows(app, issueId)[0]?.[5], TEXT_CHANGED_KEPT_NOTE)
+  })
+
   for (let [step, reason] of [
     ['replaceDoc', 'Drive refuses to replace it'],
     ['export', 'it is too large to export'],

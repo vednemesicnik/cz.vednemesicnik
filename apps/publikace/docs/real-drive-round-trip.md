@@ -348,7 +348,7 @@ the .docx export converts, and what the designer sees in _Podklady_. _Spustit te
    its mark. This is the one thing Google's documentation says only indirectly.
 3. Mark a new final version of it, have it approved and run the job. The text in the folder is the
    new one **under the same link**, its formatting, pictures and footnotes hold, and it has no comment or
-   suggestion either.
+   suggestion either. The link of an artwork and of the text in _Podklady_ opens the right file.
 4. An author signs an artwork `=1+1`. _Podklady_ shows `=1+1`, not `2`.
 5. An article whose version was replaced before every author agreed, or whose Doc was edited after
    it, gets no new text: its row says _Text upraven po schválení – čeká na nové schválení._, and a
@@ -357,7 +357,8 @@ the .docx export converts, and what the designer sees in _Podklady_. _Spustit te
 7. _Přejmenovat článek…_ and run it: the article's folder and its text follow the new name.
 8. Correct a group's note (_Upravit název a poznámku…_) and run it: _Podklady_ shows the new note
    beside each artwork of the group.
-9. `/settings/jobs` lists _Podklady pro tisk_ with its last run.
+9. Move one `obr-NN` into another article's folder and run it: the picture stays there.
+10. `/settings/jobs` lists _Podklady pro tisk_ with its last run.
 
 ## The proofreaders' digest
 

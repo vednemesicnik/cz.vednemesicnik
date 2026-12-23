@@ -637,11 +637,12 @@ past, away from the two digests, and a missed time is made up for however late.
 
 - **Every file carries a tag from the moment it exists** (`appProperties.publikaceHandoff`, for
   instance `artwork_‹id›` or `text_‹article›_‹version›`), and a run looks for the tag before it makes a
-  file. So a run cut off anywhere, or an answer lost on the way back, leaves no second copy. The tags are
-  the ones `SCRIPT__Publication__Print_Handoff` gave, so its files are taken over as well.
+  file. So a run cut off anywhere, or an answer lost on the way back, leaves no second copy. Drive shows
+  a tag only to the application that wrote it, so a file `SCRIPT__Publication__Print_Handoff` made is known only
+  by the ID it reported, and one it made without reporting is not known at all.
 - **Drive makes every copy itself.** No artwork's bytes come through the app. A text is copied without its
-  comments and suggestions under a tag of its own (`draft_‹article›`), and becomes the designer's only
-  once the Doc is seen not to have changed meanwhile.
+  comments and suggestions under a tag of its own (`draft_‹article›`), which is its name too, and becomes the
+  designer's, with the article's name, only once the Doc is seen not to have changed meanwhile.
 - **A new version of a text replaces the designer's in place**, so that the link stays. Only for that
   does the clean copy come through the process as .docx, one at a time and 10 MB at most. A text too
   large for it, or a replacement Drive refuses, gets a new link, which the sheet shows. When Drive only does
@@ -650,7 +651,8 @@ past, away from the two digests, and a missed time is made up for however late.
   that a new approval is awaited.
 - **A number `obr-NN` never moves to another picture**, not even one a run that died had given. A copy whose
   artwork lost its consent goes to the bin, and so does the folder of an article or a group with
-  nothing left. An artwork's copy somebody deleted is not made again, and neither is a print folder that is gone.
+  nothing left. An artwork's copy somebody deleted is not made again, one moved to another folder stays there,
+  and a print folder that is gone is not made again.
 - **The sheet is written whole in one batch**, which the Sheets API applies all or not at all. Names,
   credits and notes come from public pages and go in as text, never as a formula.
 - **The run has a time limit.** It starts nothing more after four minutes, writes the sheet of the issue it

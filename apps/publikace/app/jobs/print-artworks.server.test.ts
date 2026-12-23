@@ -127,4 +127,34 @@ describe('the artworks with consent in the print folder', () => {
     assert.equal((await runHandoff(app)).error, null)
     assert.deepEqual(names(), ['obr-03.jpg'])
   })
+
+  for (let where of ['the same issue', 'another issue'] as const) {
+    it(`stay where somebody moved one, in the folder of another article of ${where}`, async () => {
+      let otherIssueId =
+        where === 'the same issue' ? issueId : (await seedPrintIssue(app, 'VDM_2026_7')).issueId
+      let other = await seedArticle(app, otherIssueId, 'Divadelní soubor')
+      let added = await seedBatch(app, other, otherIssueId, { count: 1 })
+      await approveBatch(app, added.id)
+      await runHandoff(app)
+      let moved = copies()[0]!
+      let folder = tagged(app, `article_${other.articleId}`)[0]!
+      app.drive.move(moved.id, folder.id)
+      for (let turn = 0; turn < 2; turn++) {
+        assert.equal((await runHandoff(app)).error, null)
+        assert.equal(moved.isTrashed, false)
+        assert.equal(moved.parentId, folder.id)
+        assert.deepEqual(names(), ['obr-02.jpg'])
+      }
+    })
+  }
+
+  it('use up the number of a copy whose answer was lost, even once it is gone', async () => {
+    await runHandoff(app)
+    let [added] = (await approvedBatch(1)).artworks
+    app.drive.loseReplyOnStep('copy')
+    assert.notEqual((await runHandoff(app)).error, null)
+    app.drive.remove(tagged(app, `artwork_${added?.id}`)[0]?.id ?? '')
+    assert.equal((await runHandoff(app)).error, null)
+    assert.deepEqual(names(), ['obr-01.jpg', 'obr-02.jpg', 'obr-04.jpg'])
+  })
 })

@@ -19,6 +19,7 @@ import {
   articles,
   artworkGroups,
   artworks,
+  type ArtworksRow,
   finalVersions,
   printArticles,
   printArtworks,
@@ -71,6 +72,8 @@ export type WantedArticle = {
     isStanding: boolean
     revisedAfter: Temporal.Instant
   } | null
+  /** The tags of its own artworks that have no consent: a copy with one does not belong there. */
+  withdrawnTags: string[]
 }
 
 /** What an artwork group's folder inside the print folder holds, as the last run left it (cz.vednemesicnik.publikace#133). */
@@ -91,6 +94,7 @@ export type WantedGroup = {
   groupId: string
   name: string
   note: string
+  withdrawnTags: WantedArticle['withdrawnTags']
 }
 
 export type WantedIssue = {
@@ -198,27 +202,40 @@ async function approvedTexts(
   return texts
 }
 
-/**
- * The artworks of each article and of each artwork group whose conversation is in `Licence`
- * (`01b` _Schváleno_), keyed `article:<id>` and `group:<id>`.
- */
-async function consentedArtworks(
+/** An artwork `a` of the batch `b` whose conversation is in `Licence` (`01b` _Schváleno_). */
+const CONSENTED_A = sql`(b.created_at IS NOT NULL AND b.discarded_at IS NULL
+  AND b.approved_at IS NOT NULL AND a.removed_at IS NULL)`
+
+type HolderArtworks = Pick<WantedArticle, 'artworks' | 'withdrawnTags'>
+
+/** What each article and each artwork group has, keyed `article:<id>` and `group:<id>`. */
+async function artworksByHolder(
   transaction: Database,
   issueIds: readonly string[],
-): Promise<Map<string, WantedArticle['artworks']>> {
+): Promise<Map<string, HolderArtworks>> {
   /* In SQL, because the builder has no `rowid`, which tells two of one moment apart. */
-  let result = await transaction.exec(
+  let consented = await transaction.exec(
     sql`SELECT a.* FROM artworks a JOIN artwork_batches b ON b.id = a.batch_id
-        WHERE b.issue_id IN (SELECT value FROM json_each(${idsJson(issueIds)}))
-          AND b.created_at IS NOT NULL AND b.discarded_at IS NULL AND b.approved_at IS NOT NULL
-          AND a.removed_at IS NULL
+        WHERE b.issue_id IN (SELECT value FROM json_each(${idsJson(issueIds)})) AND ${CONSENTED_A}
         ORDER BY b.created_at, b.rowid, a.position, a.rowid`,
   )
-  let byHolder = new Map<string, WantedArticle['artworks']>()
-  for (let row of readTableRows(artworks, result)) {
-    let holder = row.group_id === null ? `article:${row.article_id}` : `group:${row.group_id}`
-    let list = byHolder.get(holder) ?? []
-    list.push({
+  let withdrawn = await transaction.exec(
+    sql`SELECT a.* FROM artworks a JOIN artwork_batches b ON b.id = a.batch_id
+        WHERE b.issue_id IN (SELECT value FROM json_each(${idsJson(issueIds)}))
+          AND NOT ${CONSENTED_A}`,
+  )
+  let byHolder = new Map<string, HolderArtworks>()
+  function holderOf(row: ArtworksRow): HolderArtworks {
+    let key = row.group_id === null ? `article:${row.article_id}` : `group:${row.group_id}`
+    let holder = byHolder.get(key) ?? { artworks: [], withdrawnTags: [] }
+    byHolder.set(key, holder)
+    return holder
+  }
+  for (let row of readTableRows(artworks, withdrawn)) {
+    holderOf(row).withdrawnTags.push(artworkCopyTag(row.id))
+  }
+  for (let row of readTableRows(artworks, consented)) {
+    holderOf(row).artworks.push({
       artworkId: row.id,
       author: row.author ?? '',
       copyTag: artworkCopyTag(row.id),
@@ -226,7 +243,6 @@ async function consentedArtworks(
       source: row.source ?? '',
       storedName: row.stored_name,
     })
-    byHolder.set(holder, list)
   }
   return byHolder
 }
@@ -370,7 +386,7 @@ async function recordArticle(
 async function wantedArticles(
   transaction: Database,
   issueIds: readonly string[],
-  artworksOf: Map<string, WantedArticle['artworks']>,
+  artworksOf: Map<string, HolderArtworks>,
 ): Promise<Map<string, WantedArticle[]>> {
   let texts = await approvedTexts(transaction, issueIds)
   let copies = await copiesOf(transaction, issueIds)
@@ -387,7 +403,7 @@ async function wantedArticles(
     let articleId = article.text('id')
     let wanted: WantedArticle = {
       articleId,
-      artworks: artworksOf.get(`article:${articleId}`) ?? [],
+      ...(artworksOf.get(`article:${articleId}`) ?? { artworks: [], withdrawnTags: [] }),
       copy: copies.get(articleId) ?? null,
       docId: article.text('doc_id'),
       folderTag: articleFolderTag(articleId),
@@ -404,7 +420,7 @@ async function wantedArticles(
 async function wantedGroups(
   transaction: Database,
   issueIds: readonly string[],
-  artworksOf: Map<string, WantedArticle['artworks']>,
+  artworksOf: Map<string, HolderArtworks>,
 ): Promise<Map<string, WantedGroup[]>> {
   let copies = await groupCopiesOf(transaction, issueIds)
   /* In SQL, because the builder has no `rowid`, which tells two of one moment apart. */
@@ -419,7 +435,7 @@ async function wantedGroups(
     let group = readRow('artwork_groups', row)
     let groupId = group.text('id')
     let wanted: WantedGroup = {
-      artworks: artworksOf.get(`group:${groupId}`) ?? [],
+      ...(artworksOf.get(`group:${groupId}`) ?? { artworks: [], withdrawnTags: [] }),
       copy: copies.get(groupId) ?? null,
       folderTag: groupFolderTag(groupId),
       groupId,
@@ -458,7 +474,7 @@ export function createPrintHandoffStore(database: Database): PrintHandoffStore {
             }
           })
           let ids = listed.map((issue) => issue.issueId)
-          let artworksOf = await consentedArtworks(transaction, ids)
+          let artworksOf = await artworksByHolder(transaction, ids)
           let articlesOf = await wantedArticles(transaction, ids, artworksOf)
           let groupsOf = await wantedGroups(transaction, ids, artworksOf)
           return listed.map((issue) => ({
