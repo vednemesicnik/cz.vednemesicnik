@@ -829,12 +829,9 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
         if (path === '/doc/edit') app.drive.reviseDoc(fileId, now())
         else app.drive.touch(fileId, now())
         return backToControls()
-      case '/activity': {
-        let secret = activityLinkSecret(environment)
-        if (secret === null) return new Response('No secret', { status: 400 })
-        activityLinks = await seedActivityLinks(app, secret)
+      case '/activity':
+        activityLinks = await seedActivityLinks(app, activityLinkSecret(environment))
         return backToControls()
-      }
       case '/activity/check': {
         activityCheckOn = Temporal.PlainDate.from(String(form?.get('day')))
         let morning = activityCheckOn.toZonedDateTime({
