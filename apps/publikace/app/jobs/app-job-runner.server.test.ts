@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, it } from 'remix/test'
 
 import { createArticleStore } from '../data/articles.server.ts'
 import { createJobRunStore } from '../data/job-runs.server.ts'
+import { ACTIVITY_CHECK_JOB } from '../domain/activity-check.ts'
 import { PROOFREADING_DIGEST_JOB } from '../domain/proofreading-digest.ts'
 import type { ArticleSetup } from '../drive/article-setup.server.ts'
 import { createTestApp, TEST_ENVIRONMENT, type TestApp } from '../test-app.server.ts'
@@ -24,6 +25,7 @@ function runnerIn(nodeEnvironment: 'production' | 'test') {
   } as unknown as ArticleSetup
   return createAppJobRunner(setup, {
     database: app.database,
+    domain: 'vednemesicnik.test',
     environment: { ...TEST_ENVIRONMENT, NODE_ENV: nodeEnvironment },
   })
 }
@@ -55,6 +57,19 @@ describe('createAppJobRunner', () => {
     assert.equal((await runs.latest(PROOFREADING_DIGEST_JOB))?.outcome, 'ok')
     let row = await measurementOf()
     assert.equal(row, null)
+  })
+
+  it('has the activity question only where unreleased work shows', async () => {
+    let runs = createJobRunStore(app.database)
+    let production = runnerIn('production')
+    await assert.rejects(() => production.runScheduled(ACTIVITY_CHECK_JOB))
+    await production.stop()
+    assert.equal(await runs.latest(ACTIVITY_CHECK_JOB), null)
+
+    let runner = runnerIn('test')
+    await runner.runScheduled(ACTIVITY_CHECK_JOB)
+    await runner.stop()
+    assert.equal((await runs.latest(ACTIVITY_CHECK_JOB))?.outcome, 'ok')
   })
 
   it('has a place for the figures in its database', async () => {

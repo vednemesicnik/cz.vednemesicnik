@@ -1,7 +1,7 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { describe, it } from 'remix/test'
 
-import { contributionsSince, roundBefore, roundBegunBy } from './activity-round.ts'
+import { contributionsSince, roundBefore, roundBegunBy, roundToAskIn } from './activity-round.ts'
 
 const date = (value: string) => Temporal.PlainDate.from(value)
 
@@ -27,6 +27,21 @@ describe('the rounds of the activity question', () => {
     ] as const) {
       assert.equal(roundBegunBy(date(today)).toString(), begun, today)
       assert.equal(roundBefore(date(begun)).toString(), before, today)
+    }
+  })
+
+  it('ask only in the month they begin in, for the first time in September 2027', () => {
+    for (let [today, asked] of [
+      ['2027-03-01', undefined],
+      ['2027-08-31', undefined],
+      ['2027-09-01', '2027-09-01'],
+      ['2027-09-30', '2027-09-01'],
+      ['2027-10-01', undefined],
+      ['2028-02-29', undefined],
+      ['2028-03-31', '2028-03-01'],
+      ['2028-04-01', undefined],
+    ] as const) {
+      assert.equal(roundToAskIn(date(today))?.toString(), asked, today)
     }
   })
 })

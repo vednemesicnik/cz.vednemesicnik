@@ -315,7 +315,7 @@ without them, so the acceptance sent again does not bring them back.
 **The activity question comes in rounds, two a year.** `activity_rounds` holds one row for a person and
 a round, known by the day it begins on (`app/domain/activity-round.ts`), with the day the question left, the end and the outcome, and `activity_notices` one row for each step and address, whose
 ID is the key the mail service knows the e-mail by. Both go with the person (`ON DELETE CASCADE`), so an
-erased person's links lead nowhere. Nothing writes the notices yet (#1733).
+erased person's links lead nowhere. The daily job `activity-check` writes them ([§ Background work](#background-work)).
 
 - **The link is the round's ID, the answer and a signature**, `/l/{round}-{answer}-{HMAC}/activity`
   (`app/auth/activity-link.server.ts`). Hyphens part it, because the router's parameter does not match a
@@ -331,10 +331,14 @@ erased person's links lead nowhere. Nothing writes the notices yet (#1733).
   round alone keeps it. The person's row stays as it was and an editor's open form still saves.
 - **One rule says who is active** (`activePeople()` in `app/domain/activity.ts`, its data read by
   `readActivePeople()`): who contributed, who came to the newsroom and who answered
-  ([product.md](product.md)). #1733 reads it before the question and before every later step. Reopening
+  ([product.md](product.md)). The job reads it before the question and before every later step. Reopening
   an issue clears `closed_at`, so the first day whose contribution counts could not be worked out again
   later: each round keeps it in `contributions_since`, and `readContributionsSince()` takes it from the
-  first row of the round once there is one.
+  first row of the round once there is one. One gap stays: when nobody was asked on the round's first
+  day and an issue is reopened before somebody is, the day is worked out without that issue.
+- **The state of a round is worked out, not kept** (`app/domain/activity-ladder.ts`): the step in force
+  follows from the day the question left, the notices confirmed and today. An e-mail that no longer
+  holds is therefore never sent again and needs no mark.
 
 ```mermaid
 erDiagram
@@ -548,6 +552,7 @@ Evidence, binned with its folder, is no longer written.
 | Cleanup after a crash | at startup and at the next send through the same path          | bins uncommitted article and group attempts and artwork batches                                                                                   |
 | Unsent uploads        | at startup and on every upload                                 | bins uploads that waited 24 hours unsent                                                                                                          |
 | Proofreaders' digest  | every day at 7:00 Prague time                                  | mails the proofreaders' address what was newly handed over or cancelled, with what still waits (`12n`)                                            |
+| Activity question     | every day at 9:00 Prague time, not in production yet           | asks who goes on, reminds, warns and drops (`22g`–`22j`)                                                                                          |
 | Deleted for good      | at startup and every 24 h                                      | deletes the dismissals older than twelve months and writes the database's file anew, so an erasure from the roster that met it in use is finished |
 
 **The digest is a job with recorded runs** (`APP_JOBS` in `app/domain/jobs.ts`), run by the server
@@ -567,6 +572,22 @@ kit's `job-runner.server.ts`, as Schůzky's jobs are. The app looks at the clock
 
 One edge stays: the e-mail goes out, its confirmation is lost and what it tells changes before the
 next attempt. The second digest then repeats some of the handovers, which the job's page says.
+
+**The activity question is the second such job** (`app/jobs/activity-check.server.ts`), made up for
+until 21:00, so that no e-mail goes at night. `releasedJobs()` holds it back in production, where it
+neither runs nor is listed.
+
+- **It goes in batches of eight, 200 e-mails a run at most.** Each batch is worked out in one
+  transaction, which also ends the rounds that no longer hold, drops whoever is due and writes the
+  notices; the e-mails go outside it, and what was confirmed is written together. What is left waits
+  for the next day, the drops' notices first.
+- **A notice is written before its e-mail and keeps its ID**, the Mailer's key, over every attempt. A
+  run repeated within three days sends nothing twice, whatever it died of.
+- **An address the Mailer refuses for its shape does not fail the run**; any other e-mail without a
+  confirmation does, and goes again the next day.
+- **A round opened and never confirmed as asked passes to the next term**, with its link, and so does
+  one whose ladder was over without a drop. Rounds that ended over a year before the last one began
+  are deleted.
 
 **What a run costs is measured in production** (the kit's `run-meter.server.ts`), for every job in
 `APP_JOBS`, because every application on the machine shares the process. `job_runs.measurement`

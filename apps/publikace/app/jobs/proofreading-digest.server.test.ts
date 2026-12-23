@@ -52,11 +52,12 @@ function runnerAt(
     return isMailFailing ? { error: 'timeout', ok: false as const } : { ok: true as const }
   }
   return createJobRunner({
-    jobs: APP_JOBS,
+    jobs: APP_JOBS.filter(({ key }) => key === PROOFREADING_DIGEST_JOB),
     now,
     reportError,
     runs,
     work: {
+      'activity-check': async () => undefined,
       [PROOFREADING_DIGEST_JOB]: createProofreadingDigest({
         articles: store,
         mailer,

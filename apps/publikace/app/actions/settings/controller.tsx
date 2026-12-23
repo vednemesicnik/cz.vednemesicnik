@@ -19,8 +19,8 @@ import {
   unknownGroupMessage,
 } from '../../domain/access.ts'
 import { type DriveFileIds, driveFileRows, driveFilesIntro } from '../../domain/drive-files.ts'
-import { JOBS } from '../../domain/jobs.ts'
 import { takeConnectionRefusal } from '@vednemesicnik/server-kit/app-account/connection-refusal.server.ts'
+import type { Job } from '@vednemesicnik/server-kit/jobs/job.ts'
 import { readJobsSummary } from '@vednemesicnik/server-kit/jobs/job-screens.server.ts'
 import { now } from '../../domain/time.ts'
 import { Access } from '../../middleware/access.server.ts'
@@ -66,12 +66,14 @@ type Stores = {
   /** The IDs of the deployment's files on Drive, for Soubory na Disku (`14a`). */
   driveFiles: DriveFileIds
   proofreaders: ProofreadersStore
+  /** The jobs the deployment lists (`releasedJobs`). */
+  jobs: readonly Job[]
   runs: JobRunStore
 }
 
 async function renderSettings(
   context: PageContext,
-  { driveFiles, proofreaders, runs }: Stores,
+  { driveFiles, jobs, proofreaders, runs }: Stores,
   editor: Person,
   state: PageState,
   init?: ResponseInit,
@@ -83,7 +85,7 @@ async function renderSettings(
     access.directory.listAccounts(),
     access.directory.listGroups(),
     driveAccount.store.state(),
-    readJobsSummary(runs, JOBS, today),
+    readJobsSummary(runs, jobs, today),
     proofreaders.find(),
   ])
   let hasRegistry = driveFiles.registrySpreadsheetId !== ''
