@@ -257,7 +257,7 @@ again.
   as a new person, since coming back is their own decision, and no screen says that they were once
   erased. An older contribution from another address under another name, or under one that somebody
   else on the roster has, still proposes them and is dismissed by hand, and so does an older article
-  whose author's address is corrected after the erasure. What an editor-in-chief had dismissed of an address the erased person alone had is
+  whose author's address is corrected after the erasure. What an editor-in-chief had dismissed of an address the erased person had is
   forgotten with the record; a dismissal of any other address holds on.
 - **An enrolment accepted in Žádosti lands on the roster.** The editors-in-chief decide it there and
   say whether it is somebody new, somebody who comes back or somebody in the newsroom already, and with
