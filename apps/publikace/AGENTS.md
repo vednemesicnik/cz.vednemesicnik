@@ -64,9 +64,9 @@ through `/api/v1/zadosti/enrolment/…` (#1686); and _Kdo pokračuje_ at `/newsr
 the editors-in-chief how everybody stands in the round of the activity question and lets them answer for
 somebody (#1734).
 The app runs on `publikace.vednemesicnik.cz`, and the background jobs still read the sheets,
-except the artwork reply check and the article approvals, which go
-through the app's API, and the proofreaders' digest (#1596), the comment digest (#1597), the print
-folder (#1598) and the activity question (#1734), which the app runs itself. Their runs
+except the article approvals, which go through the app's API, and the proofreaders' digest (#1596),
+the comment digest (#1597), the print folder (#1598), the artworks' reply check (#1752) and the
+activity question (#1734), which the app runs itself. Their runs
 `/settings/jobs` shows, with a banner over every screen once two in a row failed (once, for the
 proofreaders' digest). What the app does on Drive and through the Mailer
 is tried against the real services by hand, as
@@ -195,11 +195,10 @@ repository's; Publikace's versions are its tags `publikace-vX.Y.Z`. See
   answer for one person to the activity question (`/l/{token}/activity`) and
   expires. The manual at `/manual` is the one page anybody reads without either: static, with no session
   and no data.
-- **The background jobs in Apps Script talk to the app.** The artwork reply check
-  (`SCRIPT__Publication__Artwork_Replies`, the first of them) and the article approvals
+- **The background job in Apps Script talks to the app.** The article approvals
   (`SCRIPT__Publication__Article_Approvals`, which sends the final versions and reads the replies)
   run as `publikace.app@`
-  on their triggers and read and write through the app's API instead of the sheets. They report
+  on their trigger and read and write through the app's API instead of the sheets. They report
   every run to the app with the interval of their trigger, and the app shows the last one and can
   start one once through the script's `doPost` (_Spustit teď_), signed with that project's secret;
   a run started by hand is told apart by the start key its claim carries. Apps Script picks the minute a trigger fires, so a
@@ -210,9 +209,10 @@ repository's; Publikace's versions are its tags `publikace-vX.Y.Z`. See
   the old issues' clauses, `Artwork_Upload` keeps reading their artworks' replies,
   `Designer_Handoff` keeps filling the print folders, and `Comment_Digest` keeps telling the
   authors of the issues on the Registr's _Vydání_ of new comments.
-- **The proofreaders' morning digest, the comment digest, the print folder and the activity question run in
-  the app's process**, at 7:00, every three hours, every hour at half past and at 9:00, by the server kit's
-  job runner (logs 0192, 0195, 0196, 0193). A job of the app's own is an entry of `APP_JOBS` in `app/domain/jobs.ts` and its
+- **The proofreaders' morning digest, the comment digest, the print folder, the artworks' reply check and
+  the activity question run in the app's process**, at 7:00, every three hours, every hour at half past,
+  every half an hour at :10 and :40, and at 9:00, by the server kit's job runner (logs 0192, 0195, 0196,
+  0197, 0193). A job of the app's own is an entry of `APP_JOBS` in `app/domain/jobs.ts` and its
   work in `app/jobs/`, composed in `app/jobs/app-job-runner.server.ts`. It has to bear being cut off
   halfway and made up for later, waits for nothing on the network inside a transaction, and in
   production every run of it is measured.
