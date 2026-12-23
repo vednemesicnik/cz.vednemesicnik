@@ -42,6 +42,13 @@ repository's guide is the root [AGENTS.md](../../AGENTS.md); Publikace, the firs
   `public/page-change-failure-callout/` (`PageChangeFailureCallout`), which `DialogBody` starts with.
   A dialog's form sent within the page names where its result shows with `returnMark()`
   (`public/page-change-failures.ts`), which `PendingSubmit`'s `cancel` does by itself.
+  **A closed dialog gives the focus back** (log 0190): `public/dialog-return/` (`DialogReturn`),
+  the island `AppShell` draws, remembers the link or the `GET` form that opened a dialog and,
+  after _Zrušit_, Esc or the browser's Back, focuses it, its „⋯“ or the page's `<h1>`, so a page a
+  dialog stands over needs that heading in its `<main>` and nothing else. Its rules are
+  `public/dialog-opener.ts`. A page that marks a place with `autofocus` keeps it.
+  `public/marked-block.ts` is what `DialogReturn` and `MarkedInView` share: bringing the whole row
+  of a focused control into sight.
   `public/form-stamp-fields/` (`FormStampFields`, `HONEYPOT_FIELD`, `STAMP_FIELD`) draws a public
   form's honeypot, which the server kit's `form-stamp.server.ts` checks.
   `public/resolve-page.ts` is the browser runtime's `resolveFrame` every app hands `run()`: it

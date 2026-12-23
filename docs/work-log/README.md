@@ -221,3 +221,4 @@ Code comments cite an entry by its number (`log 0022`).
 | [0187](0187-an-acceptance-is-written-to-the-roster-first-and-an-unconfirmed-one-waits-for-a-person.md) | An acceptance is written to the roster first, and an unconfirmed one waits for a person | 2026-12-22 |  |
 | [0188](0188-enrolments-leave-the-web-and-the-sheet-for-zadosti.md) | Enrolments leave the web and the sheet for Žádosti | 2026-12-22 |  |
 | [0189](0189-the-newsrooms-roles-are-kept-in-publikace-and-the-sheets-import-is-gone.md) | The newsroom's roles are kept in Publikace, and the sheet's import is gone | 2026-12-22 |  |
+| [0190](0190-the-browser-remembers-what-opened-a-dialog-and-gives-it-the-focus-back.md) | The browser remembers what opened a dialog and gives it the focus back | 2026-12-23 |  |

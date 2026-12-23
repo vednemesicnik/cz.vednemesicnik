@@ -1,4 +1,5 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
+import { readDialogReturn } from '@vednemesicnik/server-kit/fixtures/dialog-return.ts'
 import { afterEach, beforeEach, describe, it } from 'remix/test'
 
 import { longDay, now, stamp } from '../../domain/time.ts'
@@ -112,6 +113,12 @@ describe('Cancelling a meeting before its date is confirmed (14q–14v)', () => 
     let show = routes.meetings.show.href({ key })
     let page = await textOf(jakub.get(show))
     assert.ok(page.lastIndexOf(`href="${ask}"`) > page.indexOf('Upravit schůzku'))
+    /* The focus goes back to „⋯“ once the dialog is closed. */
+    assert.deepEqual(readDialogReturn(page, ask), {
+      hasHeading: true,
+      isDrawn: true,
+      openers: ['item of a menu'],
+    })
 
     let dialog = await textOf(jakub.get(ask))
     assertSays(dialog, CANCEL_TEXT.title)
