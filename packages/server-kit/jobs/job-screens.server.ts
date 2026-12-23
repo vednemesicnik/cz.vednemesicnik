@@ -20,7 +20,7 @@ import { failedCalloutText, STOPPED_CALLOUT_TITLE, stoppedCalloutText } from './
 import { historyEvent, historyTime, historyWho, neverReportedText } from './job-history.ts'
 import { FAILURES_FOR_BANNER, type JobRunRecord, type JobState } from './job-run.ts'
 import type { JobRunStore, JobSnapshot } from './job-runs.server.ts'
-import { isExact } from './job-schedule.ts'
+import { intervalMinutesOf } from './job-schedule.ts'
 import { JOB_TONES, jobTag } from './job-tag.ts'
 import { settingsSummary, type SummaryPart } from './jobs-summary.ts'
 import { scheduleText } from './schedule-text.ts'
@@ -41,8 +41,8 @@ export async function readJobState(
  */
 function rowSchedule(job: Job, intervalMinutes: number | undefined): string | null {
   if (intervalMinutes !== undefined) return scheduleText(intervalMinutes, job.schedule)
-  if (job.schedule === undefined || !isExact(job.schedule)) return null
-  return scheduleText(job.schedule.hour === undefined ? 60 : 24 * 60, job.schedule)
+  if (job.schedule === undefined) return null
+  return scheduleText(intervalMinutesOf(job.schedule), job.schedule)
 }
 
 /**

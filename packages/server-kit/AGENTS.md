@@ -139,9 +139,9 @@ on it are [Publikace](../../apps/publikace/AGENTS.md), [Žádosti](../../apps/za
   - `job-runs.server.ts` — `createJobRunStore(database, { newId })`, the runs and the starts by
     hand in the app's `job_runs` and `job_starts` tables; `prune()` forgets the old ones;
   - `job-run.ts` — a job's state and whether it failed twice in a row or stopped;
-  - `job-schedule.ts` — when a job runs: the windows in which Apps Script fires (Publikace) or the
-    exact Prague times of a job an app runs itself (Schůzky, Publikace's digest), with how late a missed
-    one is made up for;
+  - `job-schedule.ts` — `ExactTimes`, the Prague times of a job an app runs itself: once a day, every
+    hour, or every few hours or minutes from midnight, with how late a missed one is made up for. A job
+    in Apps Script has none and is known by the interval it reports;
   - `scheduled-job.ts` — `ScheduledJob`, a job an app runs itself: when, and after how long a run cut
     off is taken up again;
   - `job-runner.server.ts` — `createJobRunner()` starts the jobs whose time came, makes up for a missed

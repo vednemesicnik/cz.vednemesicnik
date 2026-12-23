@@ -1,7 +1,7 @@
 import * as assert from '../assert.ts'
 import { describe, it } from 'remix/test'
 
-import { latestTime, nextTime } from './job-schedule.ts'
+import { intervalMinutesOf, latestTime, nextTime } from './job-schedule.ts'
 
 const AT_THREE = { hour: 3, minute: 0 }
 const EVERY_HOUR = { minute: 0 }
@@ -39,5 +39,89 @@ describe('the exact times of a job', () => {
       latestTime({ minute: 30 }, at('2026-12-14T09:10:00Z')),
       at('2026-12-14T08:30:00Z'),
     )
+  })
+})
+
+const EVERY_THREE_HOURS = { every: 3, unit: 'hour' as const }
+const EVERY_SIX_HOURS = { every: 6, unit: 'hour' as const }
+const EVERY_HALF_HOUR = { every: 30, unit: 'minute' as const }
+
+describe('the times of a job every few hours or minutes', () => {
+  it('counts them from midnight in Prague', () => {
+    // 11:59 and 12:00 in Prague in winter.
+    assert.deepEqual(
+      latestTime(EVERY_THREE_HOURS, at('2026-12-14T10:59:00Z')),
+      at('2026-12-14T08:00:00Z'),
+    )
+    assert.deepEqual(
+      latestTime(EVERY_THREE_HOURS, at('2026-12-14T11:00:00Z')),
+      at('2026-12-14T11:00:00Z'),
+    )
+    assert.deepEqual(
+      nextTime(EVERY_THREE_HOURS, at('2026-12-14T10:59:00Z')),
+      at('2026-12-14T11:00:00Z'),
+    )
+    // 21:10: the next one is midnight.
+    assert.deepEqual(
+      nextTime(EVERY_THREE_HOURS, at('2026-12-14T20:10:00Z')),
+      at('2026-12-14T23:00:00Z'),
+    )
+    assert.deepEqual(
+      nextTime(EVERY_SIX_HOURS, at('2026-12-14T11:00:00Z')),
+      at('2026-12-14T17:00:00Z'),
+    )
+    assert.deepEqual(
+      latestTime(EVERY_HALF_HOUR, at('2026-12-14T11:44:59Z')),
+      at('2026-12-14T11:30:00Z'),
+    )
+    assert.deepEqual(
+      nextTime(EVERY_HALF_HOUR, at('2026-12-14T11:44:59Z')),
+      at('2026-12-14T12:00:00Z'),
+    )
+  })
+
+  it('keeps hours to the clock over both changes of it', () => {
+    // From midnight to 3:00 is two hours in spring and four in autumn.
+    assert.deepEqual(
+      nextTime(EVERY_THREE_HOURS, at('2027-03-27T23:00:00Z')),
+      at('2027-03-28T01:00:00Z'),
+    )
+    assert.deepEqual(
+      latestTime(EVERY_THREE_HOURS, at('2027-03-28T01:00:00Z')),
+      at('2027-03-28T01:00:00Z'),
+    )
+    assert.deepEqual(
+      nextTime(EVERY_THREE_HOURS, at('2026-10-24T22:00:00Z')),
+      at('2026-10-25T02:00:00Z'),
+    )
+    // The second 2:30 of the autumn night still belongs to midnight.
+    assert.deepEqual(
+      latestTime(EVERY_THREE_HOURS, at('2026-10-25T01:30:00Z')),
+      at('2026-10-24T22:00:00Z'),
+    )
+  })
+
+  it('counts minutes through the hour the autumn repeats and past the one the spring skips', () => {
+    // 2:30 comes twice, an hour apart, and so does 2:00.
+    assert.deepEqual(
+      nextTime(EVERY_HALF_HOUR, at('2026-10-25T00:30:00Z')),
+      at('2026-10-25T01:00:00Z'),
+    )
+    assert.deepEqual(
+      latestTime(EVERY_HALF_HOUR, at('2026-10-25T01:40:00Z')),
+      at('2026-10-25T01:30:00Z'),
+    )
+    // 1:30 is followed by 3:00.
+    assert.deepEqual(
+      nextTime(EVERY_HALF_HOUR, at('2027-03-28T00:30:00Z')),
+      at('2027-03-28T01:00:00Z'),
+    )
+  })
+
+  it('records how far apart the times are', () => {
+    assert.equal(intervalMinutesOf(EVERY_THREE_HOURS), 180)
+    assert.equal(intervalMinutesOf(EVERY_HALF_HOUR), 30)
+    assert.equal(intervalMinutesOf(EVERY_HOUR), 60)
+    assert.equal(intervalMinutesOf(AT_THREE), 1440)
   })
 })

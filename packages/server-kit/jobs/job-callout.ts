@@ -3,20 +3,16 @@ import { tied } from '@vednemesicnik/ui/public/typography.ts'
 import { clockTime } from '../prague-time.ts'
 import type { Job } from './job.ts'
 import type { JobState } from './job-run.ts'
-import { isExact, isHourly } from './job-schedule.ts'
-import { exactPlanText, hourWindowText, lastReportedAt } from './job-tag.ts'
+import { exactPlanText, lastReportedAt } from './job-tag.ts'
 import { rhythmText } from './schedule-text.ts'
 
-/** A job that runs in windows promises the window, not a minute (`0a92jylv`). */
+/** A job the app starts itself has its time; the next run of any other is an estimate. */
 function nextRunSentence(
   { schedule }: Job,
   next: Temporal.Instant,
   today: Temporal.Instant,
 ): string {
-  if (schedule !== undefined && isHourly(schedule)) {
-    return `Další běh se očekává ${hourWindowText(next)}.`
-  }
-  if (schedule !== undefined && isExact(schedule)) {
+  if (schedule !== undefined) {
     return `Další běh je naplánovaný na ${exactPlanText(next, today)}.`
   }
   return `Další běh proběhne kolem ${clockTime(next)}.`

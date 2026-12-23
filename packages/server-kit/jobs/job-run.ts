@@ -5,15 +5,7 @@
  * never shown once it has passed.
  */
 
-import {
-  type ExactTimes,
-  type HourlyWindows,
-  isExact,
-  isPastMakingUp,
-  type JobSchedule,
-  nextHourlyWindow,
-  nextTime,
-} from './job-schedule.ts'
+import { type ExactTimes, isPastMakingUp, nextTime } from './job-schedule.ts'
 
 export type JobRun = {
   intervalMinutes: number
@@ -88,26 +80,6 @@ function roundToFiveMinutes(instant: Temporal.Instant): Temporal.Instant {
 }
 
 /**
- * A job with hourly windows is _Neběží_ once two windows after its last run have passed without a
- * run, as an interval job is after two intervals (`14d`). The run itself falls somewhere in its own
- * window, so the next window is the first that starts a few minutes after it, which also keeps a
- * clock that runs a little ahead from counting the run's own window. Its next run is that window's
- * start, shown until the window ends.
- */
-function hourlyHealth(latest: JobRun, now: Temporal.Instant, windows: HourlyWindows): JobHealth {
-  let next = nextHourlyWindow(windows, latest.startedAt.add({ minutes: GRACE_MINUTES }))
-  let second = nextHourlyWindow(windows, next.start)
-  if (Temporal.Instant.compare(now, second.end.add({ minutes: GRACE_MINUTES })) > 0) {
-    return { kind: 'stopped', lastStartedAt: latest.startedAt }
-  }
-  return {
-    kind: 'running',
-    lastStartedAt: latest.startedAt,
-    next: Temporal.Instant.compare(now, next.end) > 0 ? null : next.start,
-  }
-}
-
-/**
  * A job with exact times is _Neběží_ once the second of them after its last run has passed without
  * a run: after the first, the app still makes up for the one it missed. A job that is made up for
  * only within a limit is _Neběží_ once that has passed, since nothing happens until its next time.
@@ -130,14 +102,10 @@ function exactHealth(latest: JobRun, now: Temporal.Instant, times: ExactTimes): 
 export function jobHealth(
   latest: JobRun | null,
   now: Temporal.Instant,
-  schedule?: JobSchedule,
+  schedule?: ExactTimes,
 ): JobHealth {
   if (latest === null) return { kind: 'never' }
-  if (schedule !== undefined) {
-    return isExact(schedule)
-      ? exactHealth(latest, now, schedule)
-      : hourlyHealth(latest, now, schedule)
-  }
+  if (schedule !== undefined) return exactHealth(latest, now, schedule)
   let missedTwice = latest.startedAt.add({
     minutes: latest.intervalMinutes * 2 + GRACE_MINUTES,
   })
@@ -167,7 +135,7 @@ export function isOverdue(run: JobRunRecord, now: Temporal.Instant): boolean {
 export function jobState(
   latest: JobRunRecord | null,
   now: Temporal.Instant,
-  schedule?: JobSchedule,
+  schedule?: ExactTimes,
   facts: JobStateFacts = {},
 ): JobState {
   if (latest !== null && latest.finishedAt === null && !isOverdue(latest, now)) {
@@ -222,7 +190,7 @@ export function isInJobsBanner(
   rules: {
     isAlarm?: (run: JobRunRecord) => boolean
     scheduled?: JobRun | null
-    schedule?: JobSchedule
+    schedule?: ExactTimes
   } = {},
 ): boolean {
   let scheduled =

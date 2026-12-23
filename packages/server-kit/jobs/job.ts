@@ -14,7 +14,7 @@ import {
   type JobStateFacts,
   jobState,
 } from './job-run.ts'
-import type { JobSchedule } from './job-schedule.ts'
+import type { ExactTimes } from './job-schedule.ts'
 
 export type Job = {
   /** What a reported failure left behind, in the history and over it: the job's own words. */
@@ -32,10 +32,10 @@ export type Job = {
   /** The line under the name: what the job does. */
   summary: string
   /**
-   * When the job runs: the hour or hours Google picks the minute of, or the times the app itself
-   * keeps. It decides when the job is _Neběží_ (`14d`); without it, the reported interval does.
+   * When the app starts the job itself. It decides when the job is _Neběží_ (`14d`); without it, for
+   * a job in Apps Script, the reported interval does.
    */
-  schedule?: JobSchedule
+  schedule?: ExactTimes
   /** The job's own words for a run that ended, from what it reported (`14e`). */
   runEvent?(run: JobRunRecord): string | null
   /** What a failed run adds to the tag's line, after the last run (`14d`). */

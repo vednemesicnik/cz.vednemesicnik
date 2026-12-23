@@ -133,6 +133,33 @@ describe('the runner of the background jobs', () => {
     assert.deepEqual(await tickAt(runner, '2026-12-15T02:01:10Z'), [])
   })
 
+  it('runs a job every few hours at each of its times, and records how far apart they are', async () => {
+    let runner = createJobRunner({
+      jobs: [{ ...WORDS, key: 'hourly', schedule: { every: 3, unit: 'hour' } }],
+      now: () => clock,
+      reportError: (error) => errors.push(error),
+      runs,
+      work: {
+        hourly: async () => {
+          worked.push('hourly')
+          return undefined
+        },
+      },
+    })
+    /* 11:59, 12:00, 12:01 and 15:00 in Prague. */
+    for (let time of ['10:59:10', '11:00:10', '11:01:10', '14:00:10']) {
+      clock = Temporal.Instant.from(`2026-12-14T${time}Z`)
+      await runner.runDue()
+      while ((await runs.latest('hourly'))?.outcome === null) {
+        await new Promise((resolve) => setTimeout(resolve, 1))
+      }
+    }
+    await runner.stop()
+    assert.deepEqual(worked, ['hourly', 'hourly'])
+    assert.equal((await runs.latest('hourly'))?.intervalMinutes, 180)
+    assert.deepEqual(errors, [])
+  })
+
   it('makes up once for the times missed while the process was down', async () => {
     let before = runnerNow()
     await tickAt(before, '2026-12-15T02:00:10Z')

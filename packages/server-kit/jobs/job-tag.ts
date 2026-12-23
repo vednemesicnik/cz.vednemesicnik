@@ -11,7 +11,7 @@ import {
 } from '../prague-time.ts'
 import type { Job } from './job.ts'
 import type { JobRunRecord, JobState } from './job-run.ts'
-import { isExact, type JobSchedule } from './job-schedule.ts'
+import type { ExactTimes } from './job-schedule.ts'
 
 /**
  * The tag's line sits in a column of about 170 px. It may break between its parts, never inside
@@ -63,12 +63,6 @@ export const JOB_TONES: Record<JobState['kind'], StatusTone> = {
   stopped: 'problem',
 }
 
-/** _mezi 12:00 a 13:00_: the hour Google picks the minute in, whole on its line (`14d`). */
-export function hourWindowText(next: Temporal.Instant): string {
-  let end = next.add({ hours: 1 })
-  return unbroken(`mezi ${clockTime(next)} a ${clockTime(end)}`)
-}
-
 /** _zítra ve 3:00_, or _ve 3:00_ when it is today: the next run of a job with exact times. */
 function exactNextText(next: Temporal.Instant, today: Temporal.Instant): string {
   return unbroken(formatDay(next, today) === 'dnes' ? atTime(next) : `zítra ${atTime(next)}`)
@@ -83,11 +77,10 @@ export function exactPlanText(next: Temporal.Instant, today: Temporal.Instant): 
 function nextRunText(
   next: Temporal.Instant,
   today: Temporal.Instant,
-  schedule: JobSchedule | undefined,
+  schedule: ExactTimes | undefined,
 ): string {
   if (schedule === undefined) return unbroken(`další kolem ${clockTime(next)}`)
-  if (isExact(schedule)) return unbroken(`další ${exactNextText(next, today)}`)
-  return `další ${hourWindowText(next)}`
+  return unbroken(`další ${exactNextText(next, today)}`)
 }
 
 /** What a failed run adds to its tag, in the job's own words (`14d`), or `null`. */
