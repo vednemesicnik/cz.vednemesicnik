@@ -38,7 +38,7 @@ pak _Dopsáno_. Omyl šéfredakce napraví _Zrušit předání_. Po kliknutí ni
 o předání dozvědí z ranního přehledu, a proto obojí jde hned vrátit. Korektor si článek vezme na
 stránce Korektura (_Vzít si korekturu_) a omyl napraví _Zrušit korekturu_; i to jde hned vrátit.
 Hotovou korekturu korektor zakončí na téže stránce krokem _Označit finální verzi…_, jediným s
-dialogem: aplikace uloží dokument jako PDF, každému autorovi zapíše redakční doložku _K odeslání_
+dialogem: aplikace uloží dokument jako PDF, každému autorovi zapíše redakční doložku _Čeká na odeslání_
 a článek je _K souhlasu_. Šéfredakce smí krok udělat za korektora. Kliknutí samo nic neposílá:
 e-mail s PDF a doložkou pošle autorům úloha na pozadí, která začíná každou hodinu ve 20. a 50. minutě.
 Dokud s odesíláním nezačne, jde krok zrušit (_Zrušit finální verzi_). Pak už to nejde.
@@ -160,8 +160,8 @@ aplikace přebírá, jak je, a nezná ho vždy; bez něj ji jmenuje adresou.
   archiv, sociální sítě), že souhlasí s jazykovými úpravami a zkrácením a s uvedením jména
   v daném tvaru. Je to licence a její znění zůstává slovo od slova; kolem ní se
   smí měnit jen převod do vykání.
-- **Záznam souhlasu jednoho autora.** Každý autor má k článku svou doložku se stavem (_K
-  odeslání_, _Čeká na odpověď_…). V Evidenci je list _Redakční doložky_ s řádkem za každého
+- **Záznam souhlasu jednoho autora.** Každý autor má k článku svou doložku se stavem (_Čeká
+  na odeslání_, _Čeká na odpověď_…; v Evidenci se první jmenuje _K odeslání_). V Evidenci je list _Redakční doložky_ s řádkem za každého
   autora a rozbalený řádek článku v detailu vydání ukazuje doložky autorů po jednom.
 
 ## Stavy: přesná jména

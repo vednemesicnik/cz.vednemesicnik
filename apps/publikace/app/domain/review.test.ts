@@ -215,7 +215,10 @@ describe('the queue’s lines', () => {
     )
     assert.equal(verifiedToast(PASSED, TODAY), 'Souhlas zaznamenán. Konverzace čeká na uložení.')
     assert.equal(verifiedToast(NEVER, TODAY), 'Souhlas zaznamenán. Konverzace čeká na uložení.')
-    assert.equal(verifiedToast(STOPPED, TODAY), 'Konverzace čeká na uložení. Úloha teď neběží.')
+    assert.equal(
+      verifiedToast(STOPPED, TODAY),
+      'Konverzace čeká na uložení. Ukládání konverzací teď neběží.',
+    )
   })
 
   it('says when the failed archive will be tried again', () => {

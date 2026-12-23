@@ -152,7 +152,7 @@ export function editAuthorsLead(articleName: string, hasFinalVersion: boolean): 
 /** Above the buttons, where the editor decides (`12y`): what saving sends, and to whom. */
 export function editAuthorsNote(hasFinalVersion: boolean): string {
   return hasFinalVersion
-    ? tied`Při příštím běhu úlohy odejde žádost o souhlas s redakční doložkou s opravenými údaji. Pokud už dřívější žádost odešla, odpověď na ni se nezapočítá. Kvůli opravě se ostatním nic nepošle.`
+    ? tied`Po uložení Publikace připraví novou žádost o souhlas s redakční doložkou pro každého autora, jehož údaje opravíte. Pokud už dřívější žádost odešla, odpověď na ni se nezapočítá. Kvůli opravě se ostatním nic nepošle.`
     : tied`Po uložení odejde na každou novou nebo opravenou adresu uvítací e-mail s odkazem na dokument. Na odebrané adresy nic neodejde. Kdo už odkaz z uvítání má, může dokument dál upravovat.`
 }
 
@@ -196,7 +196,7 @@ export function correctedSendingDetail(
   today: Temporal.Instant,
 ): string | undefined {
   if (health.kind !== 'running' || health.next === null) return undefined
-  return `Odešle se ${exactNextText(health.next, today)}`
+  return `Další odesílání ${exactNextText(health.next, today)}`
 }
 
 export function agreedMeanwhileToast(

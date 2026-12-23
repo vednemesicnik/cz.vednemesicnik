@@ -72,12 +72,13 @@ export function isLongReply(text: string): boolean {
 /* `13b`: the tag of the card after _Je to souhlas_, and its line. */
 export const VERIFIED_TAG = 'Souhlas zaznamenán'
 export function verifiedTagDetail(health: JobHealth): string {
-  return health.kind === 'stopped' ? 'úloha teď neběží' : 'čeká na uložení'
+  return health.kind === 'stopped' ? 'ukládání konverzací teď neběží' : 'čeká na uložení'
 }
 
 /** The toast after _Je to souhlas_: the next attempt only while its time is known (`13b`, `13c`). */
 export function verifiedToast(health: JobHealth, today: Temporal.Instant): string {
-  if (health.kind === 'stopped') return 'Konverzace čeká na uložení. Úloha teď neběží.'
+  if (health.kind === 'stopped')
+    return 'Konverzace čeká na uložení. Ukládání konverzací teď neběží.'
   if (health.kind === 'running' && health.next !== null) {
     return tied`Souhlas zaznamenán. Pokus o uložení konverzace proběhne ${exactNextText(health.next, today)}.`
   }
@@ -92,7 +93,7 @@ export const ARTICLE_ARCHIVE_STOPPED_TITLE = `Zkontrolujte úlohu ${APPROVAL_SEN
 
 export function archiveFailedText(health: JobHealth, today: Temporal.Instant): string {
   if (health.kind === 'stopped') {
-    return tied`Souhlas platí. Konverzaci se nepodařilo uložit do složky Licence a úloha, která to zkusí znovu, teď neběží.`
+    return tied`Souhlas platí. Konverzaci se nepodařilo uložit do složky Licence. Ukládání konverzací teď neběží.`
   }
   if (health.kind === 'running' && health.next !== null) {
     return tied`Souhlas platí. Konverzaci se nepodařilo uložit do složky Licence. Další pokus o uložení proběhne ${exactNextText(health.next, today)}.`

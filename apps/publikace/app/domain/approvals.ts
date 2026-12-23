@@ -212,7 +212,7 @@ export type ClauseRowTag = {
 export function sendingDetail(health: JobHealth, today: Temporal.Instant): string | null {
   if (health.kind === 'stopped') return 'odesílání teď neběží'
   if (health.kind !== 'running' || health.next === null) return null
-  return `odešle se ${exactNextText(health.next, today)}`
+  return `další odesílání ${exactNextText(health.next, today)}`
 }
 
 export function clauseRowTag(
