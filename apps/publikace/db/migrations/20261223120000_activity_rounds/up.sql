@@ -6,9 +6,13 @@
 -- recorded no such day, and kept once they leave.
 ALTER TABLE roster_people ADD COLUMN confirmed_on TEXT;
 
--- The acceptances recorded so far. All of them are of a winter, when Prague is an hour ahead of UTC.
+-- The acceptances recorded so far, by their day in Prague. The first is of December 2026 and Prague
+-- goes over to summer time on 28 March 2027 at 01:00 UTC; the release comes before that summer ends.
 UPDATE roster_people SET confirmed_on = (
-  SELECT date(max(accepted_at), '+1 hour')
+  SELECT date(
+    max(accepted_at),
+    CASE WHEN max(accepted_at) < '2027-03-28T01:00' THEN '+1 hour' ELSE '+2 hours' END
+  )
   FROM roster_enrolments
   WHERE roster_enrolments.person_id = roster_people.id
 );

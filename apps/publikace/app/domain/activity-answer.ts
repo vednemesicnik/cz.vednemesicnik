@@ -77,25 +77,24 @@ export function standingOf(
   let { endedAt, outcome } = round
   let isAfterDrop = outcome === 'dropped' || outcome === 'returned'
   if (answer === 'return' && !isAfterDrop) return 'closed'
+  /* What a link asks for and already holds is done however late the link is opened: the page of an
+     expired one would ask whoever has answered to write to the newsroom. */
+  if (answer === 'leave' && !person.isInNewsroom) return 'done'
+  if (answer === 'return' && person.isInNewsroom) return 'done'
   /* A drop comes as the question's links expire. Whoever it left outside has the way back in the
      newer e-mail, which the page of a closed link leads to and that of an expired one does not. */
-  if (outcome === 'dropped' && !person.isInNewsroom) {
-    if (answer === 'leave') return 'done'
-    if (answer === 'stay') return 'closed'
-  }
+  if (answer === 'stay' && outcome === 'dropped' && !person.isInNewsroom) return 'closed'
 
   let lastDay = lastDayOf(answer, round)
   if (lastDay !== null && Temporal.PlainDate.compare(today, lastDay) > 0) return 'expired'
 
   switch (answer) {
     case 'leave':
-      if (!person.isInNewsroom) return 'done'
       return outcome === 'left' || isAfterDrop ? 'closed' : 'waiting'
     case 'stay':
       if (!person.isInNewsroom) return 'closed'
       return outcome === null || outcome === 'active' ? 'waiting' : 'done'
     case 'return': {
-      if (person.isInNewsroom) return 'done'
       /* Whoever left again since then has a later day. */
       let isDropLast =
         endedAt !== null && person.leftOn !== null && person.leftOn.equals(droppedOn(endedAt))

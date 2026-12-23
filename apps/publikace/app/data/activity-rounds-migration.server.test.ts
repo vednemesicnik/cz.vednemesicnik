@@ -26,12 +26,14 @@ const enrolment = (id: string, personId: string | null, acceptedAt: string) => (
 })
 
 const SEED = {
-  roster_people: [person('accepted'), person('added'), person('former', 0)],
+  roster_people: [person('accepted'), person('added'), person('former', 0), person('summer')],
   roster_enrolments: [
     enrolment('first', 'accepted', '2026-12-22T10:00:00.000Z'),
     /* Half past midnight in Prague. */
     enrolment('second', 'accepted', '2026-12-22T23:30:00.000Z'),
     enrolment('third', 'former', '2026-12-22T10:00:00.000Z'),
+    /* Half past midnight in Prague, in summer time. */
+    enrolment('fourth', 'summer', '2027-04-10T22:30:00.000Z'),
     enrolment('erased', null, '2026-12-23T10:00:00.000Z'),
   ],
   roster_removals: [{ id: 'gone', removed_at: '2026-12-23T11:00:00.000Z' }],
@@ -48,6 +50,7 @@ describe('the migration for the yearly question (#1732)', () => {
         { confirmed_on: '2026-12-23', id: 'accepted' },
         { confirmed_on: null, id: 'added' },
         { confirmed_on: '2026-12-22', id: 'former' },
+        { confirmed_on: '2027-04-11', id: 'summer' },
       ])
       assert.deepEqual(await counts(TABLES), before)
       assert.deepEqual(await counts(['activity_rounds', 'activity_notices']), {

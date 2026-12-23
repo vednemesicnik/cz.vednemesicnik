@@ -116,6 +116,20 @@ describe('what a link of the yearly question can still do', () => {
     assert.equal(standings(dropped, unconfirmed, '2027-12-25').return, 'expired')
   })
 
+  it('says done to what already holds, also long after the link’s last day', () => {
+    for (let outcome of ['active', 'confirmed', 'dropped', 'left'] as const) {
+      assert.equal(
+        standings(outsideSince('2027-09-10'), round(outcome), '2028-06-01').leave,
+        'done',
+      )
+    }
+    for (let outcome of ['dropped', 'returned'] as const) {
+      assert.equal(standings(IN_NEWSROOM, round(outcome), '2028-06-01').return, 'done')
+    }
+    /* The page of an expired one tells only whoever has not answered to write. */
+    assert.equal(standings(IN_NEWSROOM, round('confirmed'), '2028-06-01').stay, 'expired')
+  })
+
   it('takes a return only while the drop is the last change of the person’s state', () => {
     assert.equal(standings(IN_NEWSROOM, round('dropped'), '2027-12-01').return, 'done')
     assert.equal(standings(IN_NEWSROOM, round('returned'), '2027-12-01').return, 'done')
