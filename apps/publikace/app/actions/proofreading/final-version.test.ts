@@ -292,21 +292,27 @@ describe('the final version (15f, 15g)', () => {
     try {
       await mark(proofreader, articleId)
       let docs = createDocChanges({ accessToken: 'test-access-token', fetch: app.drive.fetch })
-      assert.deepEqual(await docs.contentOf(docId), { hash: await keptHash(), kind: 'read' })
+      let content = await docs.contentOf(docId)
+      assert.equal(content.kind === 'read' && content.hash, await keptHash())
     } finally {
       await app.close()
     }
 
-    let edited = await newsroom()
-    ;({ app, articleId, docId, proofreader } = edited)
-    try {
-      app.drive.onCall((call) => {
-        if (call.endsWith('/export')) app.drive.reviseDoc(docId, Temporal.Now.instant())
-      })
-      assert.equal((await mark(proofreader, articleId)).status, 303)
-      assert.equal(await keptHash(), null)
-    } finally {
-      await app.close()
+    /* The PDF may hold the edit even when the Doc reads as before once it is taken back. */
+    for (let isTakenBack of [false, true]) {
+      ;({ app, articleId, docId, proofreader } = await newsroom())
+      try {
+        let written = app.drive.files().find((file) => file.id === docId)?.content ?? ''
+        app.drive.onCall((call) => {
+          if (!call.endsWith('/export')) return
+          app.drive.reviseDoc(docId, Temporal.Now.instant())
+          if (isTakenBack) app.drive.writeDoc(docId, written, Temporal.Now.instant())
+        })
+        assert.equal((await mark(proofreader, articleId)).status, 303)
+        assert.equal(await keptHash(), null)
+      } finally {
+        await app.close()
+      }
     }
   })
 

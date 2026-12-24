@@ -359,6 +359,8 @@ the .docx export converts, and what the designer sees in _Podklady_. _Spustit te
    it. Each on an article approved **after** the release with #1772, a minute after the change in the Doc, by
    opening the issue's page and running the job:
 
+   - [ ] the terminal says nothing of `no content to compare a later revision with` when the version is marked. If it
+         does for a Doc nobody touched meanwhile, every suggestion would count again;
    - [ ] a word suggested and left open: _Schváleno_, and the folder has the text;
    - [ ] the same suggestion rejected: _Schváleno_ still, and the next run changes nothing;
    - [ ] suggestions of a deleted word, of formatting, of a list, of a new paragraph and inside a table or a

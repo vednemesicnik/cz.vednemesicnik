@@ -18,7 +18,7 @@ import { instant, list, text } from './strict-json.ts'
  */
 export type DocChanges = {
   changeSince(version: MarkedContent): Promise<DocChange>
-  /** The hash of the content without suggestions. */
+  /** The content without suggestions. */
   contentOf(docId: string): Promise<DocContent>
 }
 
@@ -40,8 +40,13 @@ export type DocChange =
   | { kind: 'same' }
   | { kind: 'unavailable' }
 
-/** `hash` is `null` for a Doc with something the Docs API does not describe whole. */
-export type DocContent = { hash: string | null; kind: 'read' } | { kind: 'unavailable' }
+/**
+ * `hash` is `null` for a Doc with something the Docs API does not describe whole. Two readings with one
+ * `revisionId` are of a Doc nobody touched between them, not even to take the change back.
+ */
+export type DocContent =
+  | { hash: string | null; kind: 'read'; revisionId: string }
+  | { kind: 'unavailable' }
 
 export type DocChangesOptions = {
   accessToken: string
@@ -50,7 +55,7 @@ export type DocChangesOptions = {
 
 /** Everything a reader sees of a Doc; the parts beside the text are named from it. */
 const CONTENT_FIELDS =
-  'tabs(childTabs,documentTab(body,documentStyle,footers,footnotes,headers,lists,namedStyles),tabProperties(iconEmoji,title))'
+  'revisionId,tabs(childTabs,documentTab(body,documentStyle,footers,footnotes,headers,lists,namedStyles),tabProperties(iconEmoji,title))'
 
 export function createDocChanges(options: DocChangesOptions): DocChanges {
   let answerOf = createAnswerReader(
@@ -65,12 +70,14 @@ export function createDocChanges(options: DocChangesOptions): DocChanges {
     url.searchParams.set('suggestionsViewMode', 'PREVIEW_WITHOUT_SUGGESTIONS')
     let read = await answerOf('the content of a Doc was not read', url, (body) => ({
       content: comparableContent(body),
+      revisionId: text(body['revisionId']),
     }))
     if (read === null) return { kind: 'unavailable' }
-    let { content } = read
+    let { content, revisionId } = read
     return {
       hash: content === null ? null : createHash('sha256').update(content).digest('hex'),
       kind: 'read',
+      revisionId,
     }
   }
 

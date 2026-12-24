@@ -532,8 +532,8 @@ suggestions and compared.
   footers of every tab (`app/domain/doc-content.ts`). Positions, marks of suggestions and parts no text
   points to are left out.
 - **What cannot be ruled out is a change.** Every later revision counts when the version kept no hash: one marked before the
-  column was added, one whose Doc was edited while Google made the PDF, and one of a Doc with a picture, a
-  drawing, an equation or anything else the Docs API does not describe whole.
+  column was added, one whose Doc was touched while Google made the PDF (the Docs API's `revisionId` moved),
+  and one of a Doc with a picture, a drawing, an equation or anything else the Docs API does not describe whole.
 - **The issue detail and the print handoff ask the same function**, and an edit the detail once recorded
   (`doc_revised_at`) holds the text back from print as well, even after somebody took it back.
 - **A Doc that was not read is neither.** The detail records nothing and asks again; the print handoff leaves

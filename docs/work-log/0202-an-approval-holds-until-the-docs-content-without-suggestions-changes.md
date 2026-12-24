@@ -17,7 +17,8 @@ page had recorded.
   (`PREVIEW_WITHOUT_SUGGESTIONS`), and it is compared with the content at the marking. The same content is the same approval.
 - **Words and formatting both count.** The authors agreed to a PDF, which shows both.
 - **Only a SHA-256 is kept**, `final_versions.doc_content_hash`. It is read on both sides of the PDF's export and kept
-  only when the two agree, or it could describe an edit the PDF does not have.
+  only when the Docs API gives one `revisionId` both times. Equal content is not enough: an edit taken back meanwhile may
+  be in the PDF.
 - **What cannot be ruled out is a change.** The elements that can be compared are listed by name, so a picture, an equation or
   whatever Google adds later makes every later revision count, as does a version without a hash.
 - **One function answers both the issue's page and the print run**, and an edit the page recorded counts in print

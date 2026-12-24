@@ -519,7 +519,8 @@ export function createFakeDrive(now = () => Temporal.Now.instant()): FakeDrive {
       if (doc === undefined) return failure('not found', 404)
       let isContent = url.searchParams.get('suggestionsViewMode') === 'PREVIEW_WITHOUT_SUGGESTIONS'
       if (failingSteps.has(isContent ? 'content' : 'suggestions')) return failure('down')
-      return docComments.answerDocument(id, doc.content ?? '', url)
+      let revisionId = `revision-${revisions.get(id)?.length ?? 0}`
+      return docComments.answerDocument(id, { content: doc.content ?? '', revisionId }, url)
     }
 
     if (url.hostname === 'docs.googleapis.com') {

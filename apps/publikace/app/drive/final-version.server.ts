@@ -168,9 +168,12 @@ async function storeFinalVersion<Refusal extends { kind: string }>(
   let after = await markableContent(docs, docId)
   if (after.kind !== 'read') return after
 
-  /* A Doc edited while Google made the PDF may not be what is in it, so nothing is kept to compare
-     with and the edit's revision counts. */
-  let docContentHash = before.hash === after.hash ? after.hash : null
+  /* A Doc touched while Google made the PDF may not be what is in it, even one that reads the same
+     again, so nothing is kept to compare with and the edit's revision counts. */
+  let docContentHash = before.revisionId === after.revisionId ? after.hash : null
+  if (docContentHash === null) {
+    console.warn(`[final-version] article ${id} has no content to compare a later revision with`)
+  }
 
   let hash = createHash('sha256').update(pdf).digest('hex')
   let attemptKey = `final-version:${id}:${newKey()}`

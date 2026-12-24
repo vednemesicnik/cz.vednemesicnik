@@ -82,6 +82,7 @@ describe('createDocChanges', () => {
       ['/revisions', '{}'],
       ['/revisions', '{"revisions":[{}]}'],
       ['/documents/', '{}'],
+      ['/documents/', '{"tabs":[{"documentTab":{"body":{"content":[]}}}]}'],
       ['/documents/', '{"tabs":[{"documentTab":{"body":{"content":[{"text":"tajná poznámka'],
     ]
     for (let [part, body] of broken) {

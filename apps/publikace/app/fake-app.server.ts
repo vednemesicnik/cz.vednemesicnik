@@ -42,7 +42,7 @@ import {
   seedBatch,
   type TestApp,
 } from './test-app.server.ts'
-import { seedApproval, seedClauseReply } from './seed-approval.server.ts'
+import { keepDocContent, seedApproval, seedClauseReply } from './seed-approval.server.ts'
 import { seedActivityStates } from './seed-activity-states.server.ts'
 import { seedActivityLinks } from './seed-activity.server.ts'
 import { seedReturns } from './seed-returns.server.ts'
@@ -182,9 +182,11 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
   /* One article its authors approved, for the count Portál's card shows. */
   let approved = await seedArticle(app, issueId, 'Rozhovor s novou ředitelkou')
   await seedApproval(app, approved.articleId, now().subtract({ hours: 30 }))
+  await keepDocContent(app, approved.articleId, approved.docId)
   /* One whose author answered with more than „Souhlasím“, for _Ke kontrole_ and Portál's card. */
   let replied = await seedArticle(app, issueId, 'Divadelní soubor slaví deset let')
   await seedClauseReply(app, replied.articleId, now().subtract({ hours: 5 }))
+  await keepDocContent(app, replied.articleId, replied.docId)
   await app.directory.addGroup(MARIE.email, EDITORS, 'Šéfredaktorstvo', now())
   app.setMembership(EDITORS, (email) =>
     PORTAL_EDITORS.includes(email)

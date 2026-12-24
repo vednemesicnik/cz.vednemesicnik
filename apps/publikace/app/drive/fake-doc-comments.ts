@@ -14,7 +14,7 @@ export type FakeDocComments = {
    * `documents.get` of a Doc with this text: beside its open suggestions, or without them, as the
    * call asks.
    */
-  answerDocument(docId: string, content: string, url: URL): Response
+  answerDocument(docId: string, doc: { content: string; revisionId: string }, url: URL): Response
   /** A comment written at `at`; its ID. */
   comment(docId: string, content: string, at: Temporal.Instant): string
   /** A suggestion taken or turned down: the Docs API stops naming it. */
@@ -150,7 +150,7 @@ export function createFakeDocComments(): FakeDocComments {
         nextPageToken: end < moved.length ? String(end) : undefined,
       })
     },
-    answerDocument(docId, content, url) {
+    answerDocument(docId, { content, revisionId }, url) {
       let mode = url.searchParams.get('suggestionsViewMode')
       if (
         url.searchParams.get('includeTabsContent') !== 'true' ||
@@ -159,7 +159,8 @@ export function createFakeDocComments(): FakeDocComments {
         return refusal('the fake shows tabs with their suggestions or without them')
       }
       let shown = mode === 'SUGGESTIONS_INLINE' ? suggestions.get(docId) : undefined
-      return answer(url, { tabs: [tabWith(content, shown ?? new Map())], title: docId })
+      let tabs = [tabWith(content, shown ?? new Map())]
+      return answer(url, { revisionId, tabs, title: docId })
     },
     close: (docId, suggestionId) => void suggestions.get(docId)?.delete(suggestionId),
     closeAll: (docId) => void suggestions.delete(docId),
