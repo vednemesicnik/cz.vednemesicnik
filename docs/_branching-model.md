@@ -78,9 +78,15 @@ flowchart LR
    on it. A required field without a default in the database becomes optional first, in a
    migration, since the client stops writing it.
 4. **Contract.** Dropping the old structure is an issue of its own, and ships in a later
-   release than the turn-on, never the same one, so rolling back to the previous image still
-   works. It is the one destructive step: the web's deploy takes the pre-migration backup
+   release than the turn-on, never the same one, so the previous image's code still fits the
+   schema after a rollback. It is the one destructive step: the web's deploy takes the pre-migration backup
    itself, of every app's database: the web's, Publikace's, Žádosti's, Schůzky's and Portál's.
+
+**What a rollback needs besides.** The web's previous image starts over the newer schema as it is, once
+its migrations applied. A Remix app's refuses a database that holds a migration it does not know,
+even one that only adds, so the release's migrations are reverted first, with the data written into
+what they added ([\_deploy-to-fly.md](_deploy-to-fly.md#rolling-back)). The release PR says how, under
+**Rollback**.
 
 When the old and the new structure cannot coexist — a new constraint the old data breaks, say
 — a gate does not help. That is the integration branch above: data and code land in one
@@ -297,7 +303,7 @@ gh release create <app>-v<version> --target <merge-sha> --title <app>-v<version>
    `release.md` and `hotfix.md` are **named opt-in** templates that override the default
    when passed with `--template`. The template fills the PR body only; set the title
    yourself (e.g. `release: 2026-07-18 — admin tables & lists rollout`).
-2. Fill in Summary / What ships / Versions / Deploy expectation. Under **Versions** name the
+2. Fill in Summary / What ships / Versions / Gates / Deploy expectation / Rollback. Under **Versions** name the
    version of each semver application the release changes (`- publikace-v1.1.0`); the
    `release-version` check's summary lists what every changed application would get.
 3. Merge with a **merge commit** (never squash — see [Merge methods](#merge-methods)).
