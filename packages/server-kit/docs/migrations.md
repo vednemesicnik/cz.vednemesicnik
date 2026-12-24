@@ -40,7 +40,10 @@ file (its `DATABASE_PATH`, or the default its guide names):
   after that one;
 - `pnpm db:rollback` runs `down.sql` of **the newest applied migration only**; `--step <n>`
   reverts more, `--to <id>_<name>` reverts back through that one, `--dry-run` shows what would
-  run.
+  run. It knows only the migrations of the folder it reads: in an older checkout or image, `--step`
+  passes over the newer ones in the journal and reverts that folder's own, with their data, while
+  `--to` refuses a name the folder does not have. Production is rolled back with `--to`, as
+  [\_deploy-to-fly.md](../../../docs/_deploy-to-fly.md#rolling-back) says.
 
 **The suite.** The tests open `:memory:` databases and migrate them the same way, so a
 migration that does not run fails `pnpm test`. Each app's
@@ -88,6 +91,12 @@ The journal, the table `data_table_migrations`, records each applied migration w
 its `up.sql`. Before every run, both the app and `remix db` compare it with the files and refuse
 the database when an applied `up.sql` has changed or an applied migration's directory is gone.
 The app then does not start until the files match the journal again.
+
+**So an app does not start on an image older than its database**, even when the newer migration only
+adds: the host answers 503 for it. That is on purpose, because older code can write rows the newer
+code does not expect
+([log 0201](../../../docs/work-log/0201-a-remix-app-refuses-a-newer-database-and-a-rollback-reverts-the-migrations-first.md)).
+A rollback reverts the release's migrations first, so a `down.sql` is written to be run in production.
 
 A change to the schema is therefore a new migration, never an edit of an old one. The one
 exception is a migration that has not left its branch: roll it back locally with
