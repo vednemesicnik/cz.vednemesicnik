@@ -142,7 +142,7 @@ describe('the summary in Settings (14a)', () => {
       .replaceAll(String.fromCodePoint(0x2060), '')
   }
 
-  /** The five jobs in the order of `14d`, each in the state its key is given, else _V pořádku_. */
+  /** Every job in the order of `14d`, each in the state its key is given, else _V pořádku_. */
   function summary(
     states: Readonly<Record<string, JobState>>,
     latest: Readonly<Record<string, JobRunRecord>> = {},

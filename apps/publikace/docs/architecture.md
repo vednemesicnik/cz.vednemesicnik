@@ -97,8 +97,8 @@ flowchart LR
   - **Its database is `/data/publikace.sqlite`** on the machine's volume, beside the web's, and
     the host's backup copies both (`scripts/backup-database.sh`, before every deploy that ships a
     migration of either).
-  - **Its DNS record is not proxied by Cloudflare**, which refuses datacenter addresses, the jobs'
-    among them. Fly holds its certificate, and the deploy probes it on the Fly origin.
+  - **Its DNS record is not proxied by Cloudflare**, which refuses datacenter addresses, the
+    other apps' among them. Fly holds its certificate, and the deploy probes it on the Fly origin.
 
 ## Identities
 
@@ -734,8 +734,8 @@ another write wait over 100 ms, is reported to Sentry. No screen shows the figur
 
 **What a job must not touch.** Every job leaves out a removed article or group, its clauses and its batches,
 discarded ones included (`12z`, `12f`). `/settings/jobs` shows each job's last run (`14d`). Once two runs in a
-row fail or are missed, a banner appears over every editor's screen; for the proofreaders' digest, one run is
-enough (`14i`).
+row fail or are missed, a banner appears over every editor's screen (`14i`). One failed run is enough for the proofreaders' digest, and one
+missed time for the jobs made up for only within a limit, the digest and the activity question.
 
 **Starting a job by hand.** _Spustit teď_ on a job's row (`14d`, _V pořádku_ and _Zatím se
 neohlásila_) and on its page (`14e`, every state but _Běží_) records a request in `job_starts` with who asked,

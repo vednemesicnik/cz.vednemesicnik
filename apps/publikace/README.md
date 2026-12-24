@@ -29,7 +29,7 @@ app stay on the scripts until the cutover.
 - **The Registr and Evidence sheets stay as a record.** The app writes them after every change
   and never reads them; they are where a licence is looked up.
 - **The background jobs run in the app**: the final versions and the consents, the replies about artworks, the print
-  folder, the proofreaders' morning digest and the authors' comment digest. `publikace@` is only the mailbox that sends and reads the e-mails.
+  folder, the proofreaders' morning digest, the authors' comment digest and the question who goes on. `publikace@` is only the mailbox that sends and reads the e-mails.
 - **Writing and consent stay where they are**: in the Google Doc of the article and in an e-mail
   reply „Souhlasím“. The Doc carries only the text, so handing it over, proofreading and marking
   its final version happen in the app.

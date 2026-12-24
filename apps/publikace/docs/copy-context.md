@@ -218,7 +218,7 @@ výslovně mluví o tabulce. Výjimka: _Dopsáno_ se v Evidenci jmenuje stejně.
   v 10. a 40. minutě, podklady pro tisk každou hodinu v půl, připomínky ke článkům každé tři hodiny
   od 0:00, ranní přehled v 7:00 a dotaz, kdo pokračuje, v 9:00. Když v tu chvíli aplikace neběží,
   spustí je po startu, přehled nejpozději do 12:00 a dotaz do 21:00, jinak až další ráno. U úlohy,
-  která se neozývá, aplikace žádný další běh neslibuje: ví, že úloha dvakrát po sobě neproběhla, ne proč.
+  která se neozývá, aplikace žádný další běh neslibuje: ví, že úloha neproběhla, ne proč.
 - **Slovo _běh_ patří jen na stránky úloh.** Jinde věta říká, co úloha dělá: _další aktualizace
   v 9:30_, _další čtení v 9:40_.
 - Kratší vyhrává, ale nikdy za cenu tvrzení, které není pravda.
