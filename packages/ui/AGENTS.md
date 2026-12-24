@@ -245,8 +245,9 @@ its ending, wherever a list, a table cell or a dialog shows one; the wait for th
 queue
 of messages that wait for a decision, `Queue` (`data-queue`) of `QueueItem`s (`data-queue-item`,
 `data-settled`) with their parts `QueueItemHead` (`data-queue-item-head`, which `StatusTag`
-selects as its container), `QueueItemQuote` (`data-queue-item-quote`, `data-clamped`),
-`QueueItemMore`, `QueueItemSent` (`data-queue-item-sent`) of `QueueItemReply`s
+selects as its container), `QueueItemQuote` (`data-queue-item-quote`, `data-clamped`,
+`data-parts`) and in one that `hasParts` `QueueItemOwn` (`data-queue-item-own`), the sender's words, and
+`QueueItemQuoted` (`data-queue-item-quoted`), an e-mail quoted among them, `QueueItemMore`, `QueueItemSent` (`data-queue-item-sent`) of `QueueItemReply`s
 (`data-queue-item-reply`), `QueueItemActions` (`data-queue-item-actions`) and the reply form in
 their place, `QueueItemCompose` (`data-queue-item-compose`). The field's hint
 and error are props of `Field`, since its control names them before they render, and its id is
