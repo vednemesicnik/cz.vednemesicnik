@@ -7,7 +7,9 @@ import { QueueItemActions } from '../queue-item-actions/component.tsx'
 import { QueueItemCompose } from '../queue-item-compose/component.tsx'
 import { QueueItemHead } from '../queue-item-head/component.tsx'
 import { QueueItemMore } from '../queue-item-more/component.tsx'
+import { QueueItemOwn } from '../queue-item-own/component.tsx'
 import { QueueItemQuote } from '../queue-item-quote/component.tsx'
+import { QueueItemQuoted } from '../queue-item-quoted/component.tsx'
 import { QueueItemReply } from '../queue-item-reply/component.tsx'
 import { QueueItemSent } from '../queue-item-sent/component.tsx'
 import { Queue } from '../queue/component.tsx'
@@ -110,6 +112,21 @@ describe('QueueItem', () => {
     assert.match(
       html,
       /<form action="\/review\/7\/answer" method="post" data-queue-item-compose="" class="rmxc-[^"]+"><div data-queue-item-actions=""/,
+    )
+  })
+
+  it('closes an e-mail quoted among the sender’s words under its line', async () => {
+    let html = await body(
+      <QueueItemQuote hasParts>
+        <QueueItemOwn>Souhlasím</QueueItemOwn>
+        <QueueItemQuoted summary="Citovaný text (1 řádek)">Dobrý den</QueueItemQuoted>
+        <QueueItemOwn>Ale bez třetího.</QueueItemOwn>
+      </QueueItemQuote>,
+    )
+    assert.match(html, /<blockquote data-parts="" data-queue-item-quote="" class="rmxc-[^"]+">/)
+    assert.match(
+      html,
+      /<p data-queue-item-own=""[^>]*>Souhlasím<\/p><details data-queue-item-quoted="" class="rmxc-[^"]+"><summary[^>]*>Citovaný text \(1 řádek\)<\/summary><blockquote[^>]*>Dobrý den<\/blockquote><\/details><p/,
     )
   })
 })

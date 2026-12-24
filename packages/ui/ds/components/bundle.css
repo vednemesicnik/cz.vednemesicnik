@@ -1443,7 +1443,12 @@ a.vdm-pagination__item:hover { background: var(--bg-tertiary); }
    the start, both flush to the start, as a StatusTag does elsewhere.
    __quote keeps the sender's line breaks and
    breaks anywhere inside a long address; --clamp cuts it at 12 lines and
-   __more opens the rest. __sent holds the replies the app already sent,
+   __more opens the rest. When the app knows for certain which part of the
+   message is a quoted e-mail, __quote is --parts instead, in the order it was
+   written: __own is what the sender wrote, always whole and alike above and
+   below a quote, and __quoted is a <details>, closed, whose one line says how
+   many lines it stands for; its rule keeps the open quote apart from __own.
+   Never --clamp and --parts together. __sent holds the replies the app already sent,
    closed, newest first. __compose is the reply form and stands in place of
    __actions. --settled = the decision is made and the card stays where it was
    until the next load, so the queue does not move under the hand. */
@@ -1462,6 +1467,12 @@ a.vdm-queue-item__title:focus-visible { outline: none; border-radius: var(--radi
 .vdm-queue-item__quote { margin: 0; padding: 12px 16px; background: var(--bg-secondary); border-radius: var(--radius-md); font-size: 15px; line-height: 1.55; white-space: pre-line; overflow-wrap: anywhere; }
 .vdm-queue-item--settled .vdm-queue-item__quote { background: var(--bg-primary); }
 .vdm-queue-item__quote--clamp { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 12; line-clamp: 12; overflow: hidden; }
+.vdm-queue-item__quote--parts { display: flex; flex-direction: column; gap: 6px; white-space: normal; }
+.vdm-queue-item__own { margin: 0; white-space: pre-line; }
+.vdm-queue-item__quoted { padding-inline-start: 12px; border-inline-start: 2px solid var(--border-strong); font-size: var(--font-size-sm); line-height: 1.5; color: var(--text-secondary); }
+.vdm-queue-item__quoted > summary { width: fit-content; padding-block: 6px; cursor: pointer; font-weight: var(--font-weight-medium); }
+.vdm-queue-item__quoted > summary:focus-visible { outline: none; border-radius: var(--radius-sm); box-shadow: var(--focus-shadow); }
+.vdm-queue-item__quoted-text { margin: 0; padding-block: 2px 6px; white-space: pre-line; }
 .vdm-queue-item__more { align-self: flex-start; margin-top: -8px; padding: 0; border: 0; background: none; font: inherit; font-size: var(--font-size-sm); font-weight: var(--font-weight-medium); color: var(--link-strong); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
 .vdm-queue-item__more:focus-visible { outline: none; border-radius: var(--radius-sm); box-shadow: var(--focus-shadow); }
 .vdm-queue-item__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
@@ -1474,7 +1485,7 @@ a.vdm-queue-item__title:focus-visible { outline: none; border-radius: var(--radi
 .vdm-queue-item__reply-text { margin: 0; line-height: 1.5; white-space: pre-line; overflow-wrap: anywhere; color: var(--text-primary); }
 .vdm-queue-item__compose { display: flex; flex-direction: column; gap: 12px; padding-top: 14px; border-top: 1px solid var(--border); }
 .vdm-queue-item__compose .vdm-field__textarea { min-height: 144px; }
-@media (max-width: 767.98px) { .vdm-queue-item__sent > summary { padding-block: 12px; } }
+@media (max-width: 767.98px) { .vdm-queue-item__sent > summary, .vdm-queue-item__quoted > summary { padding-block: 12px; } }
 
 /* ---------- Board, task card, avatar stack (z Úkolů) ----------
    A board is a row of columns of cards: the work moves left to right

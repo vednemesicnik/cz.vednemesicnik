@@ -362,7 +362,8 @@ again.
   odkaz · Přispěvatel_ and everything under it inherits that. Neither the app nor a script shares
   a file with a person.
 - **A consent is a reply of exactly „Souhlasím“** (`03` row 9). Anything else is the
-  editors-in-chief's decision in _Ke kontrole_. _Souhlas udělen_ is set only by the job that
+  editors-in-chief's decision in _Ke kontrole_, where the card shows whole what stands outside a quoted
+  e-mail and closes a quote it knows under one line (`13k`). _Souhlas udělen_ is set only by the job that
   archived the conversation, never by a button.
 - **A step on a card that changed in the meantime writes nothing.** It answers with what the
   card shows now (`15d`, `15g`).

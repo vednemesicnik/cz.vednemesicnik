@@ -8,11 +8,24 @@ import {
   discardedBatchText,
   kindLine,
   otherKindText,
+  quotedLabel,
   readLines,
   receivedLine,
   reviewKindOf,
   verifiedToast,
 } from './review.ts'
+
+describe('the line that stands for a quoted e-mail', () => {
+  it('counts its lines with the number’s form', () => {
+    assert.deepEqual([1, 2, 4, 5, 23].map(quotedLabel), [
+      'Citovaný text (1 řádek)',
+      'Citovaný text (2 řádky)',
+      'Citovaný text (4 řádky)',
+      'Citovaný text (5 řádků)',
+      'Citovaný text (23 řádků)',
+    ])
+  })
+})
 
 describe('the filter of kinds', () => {
   it('reads each kind from the address, and anything else as Vše', () => {

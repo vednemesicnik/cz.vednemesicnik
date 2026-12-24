@@ -14,6 +14,26 @@ import type { TestApp } from './test-app.server.ts'
 
 /** What tests put into the mailbox of the artworks' consents, and runs of the job that reads it. */
 
+/** Written above the quoted request and under it, as a mail client sends it and the checker hands it over. */
+export const REPLY_UNDER_QUOTE = [
+  'Souhlasím',
+  '',
+  'st 11. 11. 2026 v 9:12 odesílatel Publikace Vedneměsíčník <',
+  'publikace@vednemesicnik.test> napsal:',
+  '',
+  '> Dobrý den,',
+  '>',
+  '> v souvislosti s připravovanou publikací vás prosíme o potvrzení níže',
+  '> uvedeného souhlasu.',
+  '>',
+  ...Array.from({ length: 12 }, (_, index) => `> ${index + 1}. odstavec podmínek souhlasu.`),
+  '>',
+  '> Prosím, potvrďte souhlas odpovědí na tento e-mail jediným slovem',
+  '> „Souhlasím“.',
+  '',
+  'Ale bez třetího obrázku.',
+].join('\n')
+
 const RECEIVED = Temporal.Instant.from('2026-11-14T06:12:00Z')
 
 /**

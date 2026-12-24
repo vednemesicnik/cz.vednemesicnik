@@ -45,6 +45,7 @@ import {
 import { keepDocContent, seedApproval, seedClauseReply } from './seed-approval.server.ts'
 import { seedActivityStates } from './seed-activity-states.server.ts'
 import { seedActivityLinks } from './seed-activity.server.ts'
+import { REPLY_UNDER_QUOTE } from './seed-replies.server.ts'
 import { seedReturns } from './seed-returns.server.ts'
 import { seedMorePeople, seedRoster } from './seed-roster.server.ts'
 import { seedSuggestions } from './seed-suggestions.server.ts'
@@ -74,7 +75,17 @@ const PORTAL_EDITORS = ['marie.horakova@vednemesicnik.test', 'tomas.dvorak@vedne
 export const CONTROLS_PATH = '/_fake'
 
 /** `archive` files the reply a person decided on; `exact-fail` has Drive refuse the conversation. */
-type ReplyKind = 'archive' | 'exact' | 'exact-fail' | 'other'
+const REPLY_KINDS = ['archive', 'exact', 'exact-fail', 'other', 'under-quote'] as const
+type ReplyKind = (typeof REPLY_KINDS)[number]
+
+function replyKindOf(value: unknown): ReplyKind | undefined {
+  return REPLY_KINDS.find((kind) => kind === value)
+}
+
+function replyTextOf(kind: ReplyKind, other: string): string {
+  if (kind === 'under-quote') return REPLY_UNDER_QUOTE
+  return kind === 'other' ? other : 'Souhlasím'
+}
 
 export type FakeApp = {
   /** The seeded issue's pages and the controls, as absolute addresses. */
@@ -287,6 +298,7 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
           <td>
             ${button('/replies', 'Reply “ok, souhlas”', { id: String(batch.id), kind: 'other' })}
             ${button('/replies', 'Reply “Souhlasím”', { id: String(batch.id), kind: 'exact' })}
+            ${button('/replies', 'Reply under the quote', { id: String(batch.id), kind: 'under-quote' })}
             ${button('/replies', '“Souhlasím”, archive fails', {
               id: String(batch.id),
               kind: 'exact-fail',
@@ -333,6 +345,7 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
         <td>
           ${button('/approvals/replies', 'Reply “ok, souhlas”', { id, kind: 'other' })}
           ${button('/approvals/replies', 'Reply “Souhlasím”', { id, kind: 'exact' })}
+          ${button('/approvals/replies', 'Reply under the quote', { id, kind: 'under-quote' })}
           ${button('/approvals/replies', '“Souhlasím”, archive fails', { id, kind: 'exact-fail' })}
           ${
             status.consentVerifiedAt === null
@@ -625,7 +638,7 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
         messageId: batch.replyMessageId ?? undefined,
       })
     } else {
-      app.mailbox.reply(batch.id, kind === 'other' ? 'ok, souhlas' : 'Souhlasím')
+      app.mailbox.reply(batch.id, replyTextOf(kind, 'ok, souhlas'))
     }
     await runWithArchive(REPLY_CHECK_JOB, kind === 'exact-fail')
   }
@@ -640,8 +653,10 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
         messageId: row.reply_message_id ?? undefined,
       })
     } else {
-      let text = kind === 'other' ? 'Souhlasím, jen prosím v podpisu i třídu.' : 'Souhlasím'
-      app.mailbox.reply(row.clause_key, text)
+      app.mailbox.reply(
+        row.clause_key,
+        replyTextOf(kind, 'Souhlasím, jen prosím v podpisu i třídu.'),
+      )
     }
     await runWithArchive(APPROVAL_SEND_JOB, kind === 'exact-fail')
     return backToControls()
@@ -828,8 +843,8 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
         return backToControls()
       case '/approvals/replies': {
         let id = String(fileId)
-        let kind = form?.get('kind') ?? null
-        if (kind !== 'other' && kind !== 'exact' && kind !== 'exact-fail' && kind !== 'archive') {
+        let kind = replyKindOf(form?.get('kind'))
+        if (kind === undefined) {
           return new Response('Unknown kind', { status: 400 })
         }
         return runClauseReplies(id, kind)
@@ -851,8 +866,8 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
         return backToControls()
       case '/replies': {
         let id = String(fileId)
-        let kind = form?.get('kind') ?? null
-        if (kind !== 'other' && kind !== 'exact' && kind !== 'exact-fail' && kind !== 'archive') {
+        let kind = replyKindOf(form?.get('kind'))
+        if (kind === undefined) {
           return new Response('Unknown kind', { status: 400 })
         }
         let batch = await batchStore.findBatch(id)
