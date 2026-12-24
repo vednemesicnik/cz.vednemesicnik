@@ -64,7 +64,7 @@ export type WantedArticle = {
   /**
    * The newest final version every author agreed to. `revisedAfter` is the moment an edit of the
    * Doc stops being in it and `contentHash` what the Doc is compared with, `isKnownRevised` says the
-   * issue detail found such an edit already, and `isStanding` is false once a newer version was marked.
+   * issue detail or an earlier run found such an edit already, and `isStanding` is false once a newer version was marked.
    * In each case the job keeps the copy it has and says in the _Podklady_ sheet that a new approval is
    * awaited.
    */

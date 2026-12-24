@@ -42,7 +42,8 @@ const UNSUPPORTED = /_UNSUPPORTED$/
  * nor whether it is ticked is in the answer.
  */
 function isNumberedOrMarked(level: unknown): boolean {
-  let { glyphSymbol, glyphType = 'GLYPH_TYPE_UNSPECIFIED' } = objectOf(level)
+  if (!isObject(level)) return false
+  let { glyphSymbol, glyphType = 'GLYPH_TYPE_UNSPECIFIED' } = level
   return typeof glyphSymbol === 'string' || glyphType !== 'GLYPH_TYPE_UNSPECIFIED'
 }
 
@@ -107,9 +108,6 @@ function comparable(value: unknown): unknown {
     if (key === 'positionedObjectIds' && Array.isArray(inner) && inner.length > 0) {
       throw NOT_DESCRIBED
     }
-    if (key === 'nestingLevels' && Array.isArray(inner) && !inner.every(isNumberedOrMarked)) {
-      throw NOT_DESCRIBED
-    }
     if (key === 'elements' && Array.isArray(inner)) result[key] = comparableElements(inner)
     else if (key === 'content' && Array.isArray(inner)) {
       for (let block of inner) expectWhole(block, WHOLE_BLOCKS)
@@ -121,6 +119,19 @@ function comparable(value: unknown): unknown {
     } else result[key] = comparable(inner)
   }
   return result
+}
+
+/** Whether every item of a list in `value` stands on a level that says what is before it. */
+function hasDescribedItems(value: unknown, lists: Json): boolean {
+  if (Array.isArray(value)) return value.every((inner) => hasDescribedItems(inner, lists))
+  if (!isObject(value)) return true
+  return Object.entries(value).every(([key, inner]) => {
+    if (key !== 'bullet' || !isObject(inner)) return hasDescribedItems(inner, lists)
+    let { listId, nestingLevel = 0 } = inner
+    let { listProperties } = objectOf(lists[String(listId)] ?? {})
+    let { nestingLevels } = objectOf(listProperties ?? {})
+    return Array.isArray(nestingLevels) && isNumberedOrMarked(nestingLevels[Number(nestingLevel)])
+  })
 }
 
 /** Every part `value` names, as `part` and `id`. */
@@ -156,6 +167,9 @@ function comparableTab(tab: unknown): unknown {
     let part = comparable(found)
     parts.set(name, part)
     waiting.push(...referencesIn(part))
+  }
+  if (!hasDescribedItems([text, ...parts.values()], objectOf(source['lists'] ?? {}))) {
+    throw NOT_DESCRIBED
   }
   return {
     childTabs: childTabs.map(comparableTab),

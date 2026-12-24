@@ -147,6 +147,21 @@ describe('comparableContent', () => {
     for (let [what, doc] of held) assert.equal(comparableContent(doc), null, what)
   })
 
+  it('asks only the levels of a list its items stand on', () => {
+    let nested = (nestingLevel: number) =>
+      document([paragraph([run('x')], { bullet: { listId: 'l', nestingLevel } })], {
+        lists: {
+          l: {
+            listProperties: { nestingLevels: [{ glyphSymbol: '●' }, { glyphType: 'DECIMAL' }, {}] },
+          },
+        },
+      })
+    assert.notEqual(comparableContent(nested(0)), null)
+    assert.notEqual(comparableContent(nested(1)), null)
+    assert.equal(comparableContent(nested(2)), null)
+    assert.equal(comparableContent(nested(3)), null, 'a level that is not there')
+  })
+
   it('takes no broken answer for a Doc', () => {
     for (let answer of [
       null,

@@ -533,7 +533,7 @@ suggestions and compared. When the content differs, the newest revision says sin
   points to are left out.
 - **What cannot be ruled out is a change.** Every later revision counts when the version kept no hash: one marked before the
   column was added, one whose Doc was touched while Google made the PDF (the Docs API's `revisionId` moved),
-  and one of a Doc with a picture, a drawing, an equation a checklist or anything else the Docs API does
+  and one of a Doc with a picture, a drawing, an equation, a checklist or anything else the Docs API does
   not describe whole.
 - **A content that differs with no later revision listed is neither.** Drive may be a while behind the typing, so
   nothing is recorded or printed, and the next check asks again.

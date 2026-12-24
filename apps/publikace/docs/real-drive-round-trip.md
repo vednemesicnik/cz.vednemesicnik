@@ -365,6 +365,7 @@ the .docx export converts, and what the designer sees in _Podklady_. _Spustit te
 
    - [ ] the terminal says nothing of `no content to compare a later revision with` when the version is marked. If it
          does for a Doc nobody touched meanwhile, every suggestion would count again;
+   - [ ] the same for a Doc with a bulleted and a numbered list, each with a second level;
    - [ ] a word suggested and left open: _Schváleno_, and the folder has the text;
    - [ ] the same suggestion rejected: _Schváleno_ still, and the next run changes nothing;
    - [ ] suggestions of a deleted word, of formatting, of a list, of a new paragraph and inside a table or a
@@ -373,7 +374,8 @@ the .docx export converts, and what the designer sees in _Podklady_. _Spustit te
    - [ ] a word typed, and on another article only its formatting changed: the same;
    - [ ] a comment added: _Schváleno_ still, and the job gives the text;
    - [ ] a word typed and the job run within a few seconds: no new text, and either the sheet says so or the run
-         fails with `was not compared with the approved version`. The next run says it in the sheet;
+         fails with `was not compared with the approved version`. The next run says it in the sheet. The same on a Doc with a picture, where only
+         the sheet can say so: a text given out there means Drive lists a revision late, a limit work log 0202 names;
    - [ ] on a Doc of its own each: an item of a checklist ticked, a watermark, line numbers and a cover picture added.
          One that leaves the article _Schváleno_ is missing from Google's answer: name it in work log 0202 as a limit;
    - [ ] a suggestion in a Doc with a picture: _Upraveno po schválení_, as the app cannot compare a picture.

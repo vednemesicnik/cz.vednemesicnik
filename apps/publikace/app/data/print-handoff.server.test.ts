@@ -7,7 +7,13 @@ import { approveBatch, MARKED_AT, seedVersion } from '../seed-print.server.ts'
 import { testRowId } from '../test-row-id.ts'
 import { createIssueStore } from './issues.server.ts'
 import { type WantedIssue, createPrintHandoffStore } from './print-handoff.server.ts'
-import { artworkBatches, printArticles, printArtworks, printHandoffs } from './schema.generated.ts'
+import {
+  artworkBatches,
+  finalVersions,
+  printArticles,
+  printArtworks,
+  printHandoffs,
+} from './schema.generated.ts'
 
 const AT = Temporal.Instant.from('2026-11-23T05:00:00Z')
 
@@ -77,6 +83,37 @@ describe('what the print folders should hold', () => {
       let issue = only(await createPrintHandoffStore(app.database).listOpen(AT), issueId)
       assert.equal(issue.articles[0]?.text?.finalVersionId, older)
       assert.equal(issue.articles[0]?.text?.isStanding, false)
+    } finally {
+      await app.close()
+    }
+  })
+
+  it('puts an edit a run found only on a version that stands and has none yet', async () => {
+    let app = await createTestApp()
+    try {
+      let issueId = await seedIssue(app)
+      let { articleId } = await seedArticle(app, issueId)
+      let store = createPrintHandoffStore(app.database)
+      let at = MARKED_AT.add({ hours: 48 })
+      let earlier = MARKED_AT.add({ hours: 30 }).toString()
+      let replacedAt = MARKED_AT.add({ hours: 24 })
+      let replaced = await seedVersion(app, articleId, { isApproved: true, replacedAt })
+      let standing = await seedVersion(app, articleId, { isApproved: true, markedAt: replacedAt })
+      let recorded = async (finalVersionId: string) => {
+        let report = { articles: [], groups: [], isComplete: true, issueId, sheetId: null }
+        await store.record({ ...report, revisions: [{ at, finalVersionId }] }, AT)
+        return (await app.database.find(finalVersions, finalVersionId))?.doc_revised_at ?? null
+      }
+
+      assert.equal(await recorded(replaced), null)
+      assert.notEqual(await recorded(standing), null)
+      await app.database.update(finalVersions, standing, { doc_revised_at: earlier })
+      assert.equal(await recorded(standing), earlier)
+      await app.database.update(finalVersions, standing, {
+        cancelled_at: earlier,
+        doc_revised_at: null,
+      })
+      assert.equal(await recorded(standing), null)
     } finally {
       await app.close()
     }

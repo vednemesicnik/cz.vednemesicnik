@@ -211,7 +211,7 @@ export type QueuedClause = ClauseStatus & {
 /**
  * The PDF a marking stored, and the tag it carries on Drive. `docModifiedAt` is the Doc's
  * `modifiedTime` read just before the export, the baseline a later revision is measured from
- * (cz.vednemesicnik.publikace#101); `null` when Drive gave none, and the marking's own time stands in.
+ * (cz.vednemesicnik.publikace#101); `null` only on an old marking Drive gave none for, whose own time stands in.
  * `docContentHash` is the content such a revision is compared with (`DocChanges`); `null` when nothing
  * can be, and every revision then counts as an edit.
  */

@@ -30,8 +30,13 @@ page had recorded.
 
 - **A version marked before the column keeps the old rule**, every revision counts. Nothing is filled in afterwards.
 - Changing how the content is written before it is hashed (`app/domain/doc-content.ts`) makes approved articles whose
-  Doc has a later suggestion count as edited, and one with only a later comment wait for an edit or a fix, since no revision
-  explains the difference. So would Google describing the same Doc in another way. Both err on the safe side.
+  Doc has a later suggestion count as edited. One with only a later comment has no revision to explain the difference, so every
+  print run fails over it, and two in a row put the banner over every screen, while its page says _Schváleno_ and offers
+  nothing. Such a change of the code therefore has to keep the hashes comparable, or mark them as an older kind that counts
+  as none. Google describing the same Doc in another way would do the same. Nothing wrong is printed either way.
+- **A Doc without a hash rests on the revisions alone.** A word typed seconds before the print run would go to print if
+  Drive listed its revision late, as before this change. Whether it ever does is tried by hand. If so, such a Doc has to
+  wait one run after it last moved.
 - Whether Google answers with the same content before a suggestion and after its rejection is checked by hand
   ([real-drive-round-trip.md](../../apps/publikace/docs/real-drive-round-trip.md) § The print folder). If it does not,
   the article waits as before, and what differs has to be left out of the comparison.
