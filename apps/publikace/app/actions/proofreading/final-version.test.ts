@@ -281,15 +281,26 @@ describe('the final version (15f, 15g)', () => {
     }
   })
 
-  it('stores nothing when the suggestions of the Doc were not read', async () => {
+  it('stores nothing when Google does not say, before the PDF or after it', async () => {
     let { app, articleId, docId, proofreader } = await newsroom()
-    try {
-      app.drive.docComments.suggest(docId, 'suggest.abc123')
-      app.drive.failStep('suggestions')
+    let assertUnread = async () => {
       let answer = await mark(proofreader, articleId)
       assert.equal(answer.status, 409)
       assert.ok(textOf(await answer.text()).includes('Nic se neuložilo. Disk teď neodpovídá.'))
-      assert.equal((await createArticleStore(app.database).findById(articleId))?.finalVersion, null)
+      let article = await createArticleStore(app.database).findById(articleId)
+      assert.equal(article?.finalVersion, null)
+    }
+    try {
+      app.drive.docComments.suggest(docId, 'suggest.abc123')
+      app.drive.failStep('suggestions')
+      await assertUnread()
+
+      app.drive.heal()
+      app.drive.docComments.closeAll(docId)
+      app.drive.onCall((call) => {
+        if (call.endsWith('/export')) app.drive.failStep('suggestions')
+      })
+      await assertUnread()
     } finally {
       await app.close()
     }
