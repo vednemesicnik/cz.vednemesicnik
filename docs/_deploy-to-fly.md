@@ -238,10 +238,20 @@ twice took two, and the second may hold the new schema already, so before step 6
 `node_modules/.bin/remix db status` has to show the release's migrations as `pending`.
 
 It costs more than the revert: every write in that app since the deploy goes, not only what the
-migrations added, and Žádosti's backup holds no donation request and no enrolment at all. For Žádosti
-take its file from a volume snapshot of before the deploy instead, the daily one, when there is
-one. A snapshot holds the databases of all five apps, so make a new volume of it
-(`fly volumes create --snapshot-id`) and copy `zadosti.sqlite` alone.
+migrations added, and Žádosti's backup holds no donation request and no enrolment at all. For
+Žádosti take the daily volume snapshot of before the deploy instead, when there is one:
+
+1. Make a volume of it, named apart from the app's `data`, and mount it on a temporary machine. It
+   holds the databases of all five apps; only Žádosti's is wanted.
+   ```shell
+   fly volumes create zadosti_rescue --app cz-vednemesicnik --region fra \
+     --snapshot-id <id> --scheduled-snapshots=false
+   ```
+2. Read the database with `sqlite3 <mount>/zadosti.sqlite ".backup /tmp/zadosti.db"`, never by copying
+   the file: the newest rows may still be in the `-wal` file beside it.
+3. Bring that copy back with `.restore`, as the restore guide does, then go on with step 6.
+4. Destroy the temporary machine and the volume and delete every copy, since they hold people's data
+   past the day it is to be deleted.
 
 ## Sign-in secrets
 
