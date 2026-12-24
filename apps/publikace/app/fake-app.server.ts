@@ -44,6 +44,7 @@ import {
   type TestApp,
 } from './test-app.server.ts'
 import { seedApproval, seedClauseReply } from './seed-approval.server.ts'
+import { seedActivityStates } from './seed-activity-states.server.ts'
 import { seedActivityLinks } from './seed-activity.server.ts'
 import { seedReturns } from './seed-returns.server.ts'
 import { seedMorePeople, seedRoster } from './seed-roster.server.ts'
@@ -431,6 +432,11 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
           <p>
             ${button('/activity', 'Ask whether they are still in the newsroom')} — a round for each
             person below, as the job will make it; pressing it again asks them anew.
+          </p>
+          <p>
+            ${button('/activity/states', 'Fill Kdo pokračuje with every state')} — the round of
+            today with somebody in each state the
+            <a href="${routes.newsroom.activity.index.href()}">page</a> shows; the links above go.
           </p>
           <form method="post" action="${CONTROLS_PATH}/activity/check">
             <label
@@ -842,12 +848,13 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
         if (typeof fileId !== 'string') return new Response('No file', { status: 400 })
         app.drive.docComments.suggest(fileId, `suggest.${newKey()}`)
         return backToControls()
-      case '/activity': {
-        let secret = activityLinkSecret(environment)
-        if (secret === null) return new Response('No secret', { status: 400 })
-        activityLinks = await seedActivityLinks(app, secret)
+      case '/activity':
+        activityLinks = await seedActivityLinks(app, activityLinkSecret(environment))
         return backToControls()
-      }
+      case '/activity/states':
+        activityLinks = []
+        await seedActivityStates(app)
+        return backToControls()
       case '/activity/check': {
         activityCheckOn = Temporal.PlainDate.from(String(form?.get('day')))
         let morning = activityCheckOn.toZonedDateTime({

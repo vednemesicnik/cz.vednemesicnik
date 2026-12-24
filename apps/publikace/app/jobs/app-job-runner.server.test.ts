@@ -26,7 +26,11 @@ function runnerIn(nodeEnvironment: 'production' | 'test') {
   return createAppJobRunner(setup, {
     database: app.database,
     domain: 'vednemesicnik.test',
-    environment: { ...TEST_ENVIRONMENT, NODE_ENV: nodeEnvironment },
+    environment: {
+      ...TEST_ENVIRONMENT,
+      ACTIVITY_LINK_SECRET: 'the-activity-secret-of-the-test-0000',
+      NODE_ENV: nodeEnvironment,
+    },
   })
 }
 
@@ -59,13 +63,8 @@ describe('createAppJobRunner', () => {
     assert.equal(row, null)
   })
 
-  it('has the activity question only where unreleased work shows', async () => {
+  it('runs the activity question', async () => {
     let runs = createJobRunStore(app.database)
-    let production = runnerIn('production')
-    await assert.rejects(() => production.runScheduled(ACTIVITY_CHECK_JOB))
-    await production.stop()
-    assert.equal(await runs.latest(ACTIVITY_CHECK_JOB), null)
-
     let runner = runnerIn('test')
     await runner.runScheduled(ACTIVITY_CHECK_JOB)
     await runner.stop()

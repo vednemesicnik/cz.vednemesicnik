@@ -1,6 +1,8 @@
+import type { ActivityOverviewStore } from '../../data/activity-overview.server.ts'
 import { viewRoster } from '../../domain/roster.ts'
 import { viewSuggestions } from '../../domain/suggestions.ts'
 import { now } from '../../domain/time.ts'
+import { ActivityOverview } from '../../middleware/activity-overview.server.ts'
 import type { Person } from '../../middleware/auth.server.ts'
 import { Toasts } from '../../middleware/toasts.server.ts'
 import type { ToastMessage } from '../../ui/toast/component.tsx'
@@ -20,11 +22,12 @@ export async function renderList(
 ): Promise<Response> {
   let asked = listViewOf(context)
   let settled = takeSettled(sessionOf(context))
-  let [people, roles, suggestions, driveAccount] = await Promise.all([
+  let [people, roles, suggestions, driveAccount, warned] = await Promise.all([
     rosterOf(context).listPeople(),
     rosterOf(context).listRoles(),
     suggestionsOf(context).list(now(), settled),
     driveView(context),
+    (context.get(ActivityOverview) as ActivityOverviewStore).warned(now()),
   ])
   /* Without a role nobody is proposed, so an old address of the proposals shows the people (`16n`). */
   let offered: ListView =
@@ -51,6 +54,7 @@ export async function renderList(
       suggestions={viewSuggestions(suggestions, view.query)}
       toasts={context.get(Toasts) as readonly ToastMessage[]}
       view={view}
+      warned={warned}
     />,
     init,
   )

@@ -33,7 +33,8 @@ const LADDER: readonly { after: number; step: ActivityStep }[] = [
   { after: DROPS_AFTER, step: 'drop' },
 ]
 
-type Round = {
+/** What the ladder is worked out from. */
+export type LadderRound = {
   /** `null` while the question is not confirmed. */
   askedOn: Temporal.PlainDate | null
   /** The addresses the person has now. */
@@ -54,9 +55,9 @@ function isReached(date: Temporal.PlainDate, today: Temporal.PlainDate): boolean
  * final warning names a day later than the drop: an address given back after another took its place
  * would bring the older warning into force again.
  */
-function confirmedOn(
+export function confirmedOn(
   step: ActivityStep,
-  { emails, notices }: Pick<Round, 'emails' | 'notices'>,
+  { emails, notices }: Pick<LadderRound, 'emails' | 'notices'>,
 ): Temporal.PlainDate | null {
   let days = notices
     .filter((notice) => notice.step === step && emails.includes(notice.email))
@@ -66,7 +67,7 @@ function confirmedOn(
 }
 
 /** The step in force. Without a final warning confirmed in time, the warning is it, not the drop. */
-export function stepInForce(round: Round, today: Temporal.PlainDate): ActivityStep {
+export function stepInForce(round: LadderRound, today: Temporal.PlainDate): ActivityStep {
   let { askedOn } = round
   if (askedOn === null) return 'question'
   let { step } = LADDER.findLast(({ after }) => isReached(askedOn.add({ days: after }), today))!
@@ -83,7 +84,7 @@ export function stepInForce(round: Round, today: Temporal.PlainDate): ActivitySt
  */
 export function addressesToMail(
   step: ActivityStep,
-  { emails, notices }: Pick<Round, 'emails' | 'notices'>,
+  { emails, notices }: Pick<LadderRound, 'emails' | 'notices'>,
 ): string[] {
   if (confirmedOn(step, { emails, notices }) === null) return [...emails]
   return emails.filter((email) =>
@@ -93,9 +94,23 @@ export function addressesToMail(
   )
 }
 
+/**
+ * The last e-mail before the drop that somebody confirmed as sent and its day: at an address the
+ * person still has, else the question, wherever it went. `null` while nothing is confirmed.
+ */
+export function lastConfirmed(
+  round: LadderRound,
+): { on: Temporal.PlainDate; step: Exclude<ActivityStep, 'drop'> } | null {
+  for (let step of ['final-warning', 'second-reminder', 'first-reminder', 'question'] as const) {
+    let on = confirmedOn(step, round)
+    if (on !== null) return { on, step }
+  }
+  return round.askedOn === null ? null : { on: round.askedOn, step: 'question' }
+}
+
 /** The day the final warning sent `today` says the person will be outside the newsroom from. */
 export function dropsFrom(
-  round: Round & { askedOn: Temporal.PlainDate },
+  round: LadderRound & { askedOn: Temporal.PlainDate },
   today: Temporal.PlainDate,
 ): Temporal.PlainDate {
   let warnedOn = confirmedOn('final-warning', round) ?? today

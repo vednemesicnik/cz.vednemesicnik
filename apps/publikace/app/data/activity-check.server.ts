@@ -142,7 +142,7 @@ async function openRounds(transaction: Database, beginsOn: Temporal.PlainDate): 
   })
   let notToAsk = new Set([
     ...[...open, ...inRound].map(({ person_id }) => person_id),
-    ...(await readActivePeople(transaction, beginsOn)),
+    ...(await readActivePeople(transaction, beginsOn)).keys(),
   ])
   for (let { emails, id, isInNewsroom } of await readPeople(transaction)) {
     if (!isInNewsroom || emails.length === 0 || notToAsk.has(id)) continue

@@ -187,7 +187,6 @@ export const JOBS: readonly Job[] = [
   ...APP_JOBS,
 ]
 
-/** The job with the key, among those the deployment lists. */
-export function jobByKey(key: string | undefined, jobs: readonly Job[] = JOBS): Job | null {
-  return jobs.find((job) => job.key === key) ?? null
+export function jobByKey(key: string | undefined): Job | null {
+  return JOBS.find((job) => job.key === key) ?? null
 }

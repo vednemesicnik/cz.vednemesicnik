@@ -330,7 +330,7 @@ erased person's links lead nowhere. The daily job `activity-check` writes them (
   person again, changes the state the way the roster does and ends the round. The same answer sent twice
   finds itself done and writes nothing.
 - **`came_on` is the last day the person was added, returned or accepted**, a member already in the
-  newsroom included, written whatever the gate. It is null where the app recorded no such day. Staying
+  newsroom included. It is null where the app recorded no such day. Staying
   does not write it: the answer holds in its round and the next one, which a day could not say, so the
   round alone keeps it. The person's row stays as it was and an editor's open form still saves.
 - **One rule says who is active** (`activePeople()` in `app/domain/activity.ts`, its data read by
@@ -343,6 +343,13 @@ erased person's links lead nowhere. The daily job `activity-check` writes them (
 - **The state of a round is worked out, not kept** (`app/domain/activity-ladder.ts`): the step in force
   follows from the day the question left, the notices confirmed and today. An e-mail that no longer
   holds is therefore never sent again and needs no mark.
+- **What the editors-in-chief see is worked out too** (`activityOverview()` in `app/domain/activity-overview.ts`,
+  its data read by `app/data/activity-overview.server.ts`): from the roster, the rounds, the notices and who is
+  active, as they are at that moment. An e-mail that did not leave is a notice of the step in force
+  written and confirmed at no address, so nothing more is stored for it, and the page cannot tell a
+  wrong address from an outage. `confirm()` writes only the round's end and outcome, under the round's
+  ID, so a page left open never ends another one, except where a round without an end started again as the next; `reopen()` takes back the answer of that
+  very time and refuses once another round of the person runs. Who entered an answer is not kept.
 
 ```mermaid
 erDiagram
@@ -558,7 +565,7 @@ Evidence, binned with its folder, is no longer written.
 | Proofreaders' digest  | every day at 7:00 Prague time                                  | mails the proofreaders' address what was newly handed over or cancelled, with what still waits (`12n`)                                            |
 | Comment digest        | every three hours from 0:00 Prague time                        | mails each author what is new in the Docs of their articles (`20e`)                                                                               |
 | Print handoff         | every hour at half past                                        | copies the approved texts and the artworks with consent into the open issues' print folders and rewrites their _Podklady_ sheets (`12t`)          |
-| Activity question     | every day at 9:00 Prague time, not in production yet           | asks who goes on, reminds, warns and drops (`22g`–`22j`)                                                                                          |
+| Activity question     | every day at 9:00 Prague time                                  | asks who goes on, reminds, warns and drops (`22g`–`22j`)                                                                                          |
 | Deleted for good      | at startup and every 24 h                                      | deletes the dismissals older than twelve months and writes the database's file anew, so an erasure from the roster that met it in use is finished |
 
 **The proofreaders' digest is a job with recorded runs** (`APP_JOBS` in `app/domain/jobs.ts`), run by the server
@@ -580,8 +587,7 @@ One edge stays: the e-mail goes out, its confirmation is lost and what it tells 
 next attempt. The second digest then repeats some of the handovers, which the job's page says.
 
 **The activity question is the second such job** (`app/jobs/activity-check.server.ts`), made up for
-until 21:00, so that no e-mail goes at night. `releasedJobs()` holds it back in production, where it
-neither runs nor is listed.
+until 21:00, so that no e-mail goes at night.
 
 - **It goes in batches of eight, 200 e-mails a run at most.** Each batch is worked out in one
   transaction, which also ends the rounds that no longer hold, drops whoever is due and writes the
@@ -769,12 +775,10 @@ without the secret both paths answer 404.
 
 [.env.example](../.env.example) documents every variable by name and purpose; in production each
 is set as `PUBLIKACE_<name>`. In production, `createPublikace` refuses to start when any of them is
-missing. There are five exceptions:
+missing. There are four exceptions:
 `REGISTRY_SPREADSHEET_ID` is optional until the cutover, and without it the app writes only the
-Evidence; `SOURCE_SECRET_PORTAL`, `SOURCE_SECRET_WEB` and `SOURCE_SECRET_ZADOSTI` are optional, and
-without one the paths of its caller answer 404; and `ACTIVITY_LINK_SECRET` is optional while the
-release gate holds the page of the activity question back, which answers 404 with or without it, until
-#1734 turns it on and requires the key.
+Evidence; and `SOURCE_SECRET_PORTAL`, `SOURCE_SECRET_WEB` and `SOURCE_SECRET_ZADOSTI` are optional, and
+without one the paths of its caller answer 404.
 
 | Group             | Variables                                                                                                                            |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
@@ -786,7 +790,7 @@ release gate holds the page of the activity question back, which answers 404 wit
 | Portál            | `SOURCE_SECRET_PORTAL`, optional, at least 32 characters                                                                             |
 | Web               | `SOURCE_SECRET_WEB`, optional, at least 32 characters                                                                                |
 | Žádosti           | `SOURCE_SECRET_ZADOSTI`, optional, at least 32 characters                                                                            |
-| Activity question | `ACTIVITY_LINK_SECRET`, optional while its page is gated, at least 32 characters                                                     |
+| Activity question | `ACTIVITY_LINK_SECRET`, at least 32 characters                                                                                       |
 | Storage           | `DATABASE_PATH`                                                                                                                      |
 | Build             | `VERSION`, `COMMIT`, optional, set by the image from the deploy, never in `.env`                                                     |
 

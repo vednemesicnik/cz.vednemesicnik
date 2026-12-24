@@ -17,6 +17,7 @@ import { createPublikace } from './publikace.server.ts'
 /** Every variable production requires, fictional, and none of the optional ones. */
 function productionEnvironment(databasePath: string): Record<string, string> {
   return {
+    ACTIVITY_LINK_SECRET: 'fake-activity-link-secret-of-the-test',
     APP_ORIGIN: 'https://publikace.vednemesicnik.test',
     ARTICLE_TEMPLATE_DOCUMENT_ID: 'fake-article-template',
     AUTHORIZED_DOMAIN: 'vednemesicnik.test',
@@ -84,19 +85,21 @@ describe('createPublikace', () => {
     })
   })
 
-  it('starts as production without the key of the gated activity question, and refuses a short one', async () => {
+  it('starts as production with the key of the activity question, and refuses to without one', async () => {
     await inTemporaryDirectory(async (directory) => {
-      let environment = {
-        ...productionEnvironment(join(directory, 'publikace.sqlite')),
-        INITIAL_ADMIN_EMAIL: 'jakub.novak@vednemesicnik.test',
-      }
-      assert.equal('ACTIVITY_LINK_SECRET' in environment, false)
-      let publikace = await createPublikace(environment)
-      await publikace.close()
-
+      let path = join(directory, 'publikace.sqlite')
+      let { ACTIVITY_LINK_SECRET: secret, ...required } = productionEnvironment(path)
+      let environment = { ...required, INITIAL_ADMIN_EMAIL: 'jakub.novak@vednemesicnik.test' }
+      await assert.rejects(createPublikace(environment), {
+        message: 'Chybí povinná proměnná prostředí ACTIVITY_LINK_SECRET.',
+      })
       await assert.rejects(createPublikace({ ...environment, ACTIVITY_LINK_SECRET: 'short' }), {
         message: /ACTIVITY_LINK_SECRET/,
       })
+      assert.equal(existsSync(path), false)
+
+      let publikace = await createPublikace({ ...environment, ACTIVITY_LINK_SECRET: secret })
+      await publikace.close()
     })
   })
 

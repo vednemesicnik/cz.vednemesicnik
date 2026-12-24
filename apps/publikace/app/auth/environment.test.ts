@@ -30,9 +30,11 @@ describe('isProduction', () => {
 })
 
 describe('activityLinkSecret', () => {
-  it('may be missing in production and has a value of its own outside it', () => {
-    assert.equal(activityLinkSecret({ NODE_ENV: 'production' }), null)
-    assert.ok((activityLinkSecret({ NODE_ENV: 'test' })?.length ?? 0) >= 32)
+  it('is required in production and has a value of its own outside it', () => {
+    assert.throws(() => activityLinkSecret({ NODE_ENV: 'production' }), {
+      message: 'Chybí povinná proměnná prostředí ACTIVITY_LINK_SECRET.',
+    })
+    assert.ok(activityLinkSecret({ NODE_ENV: 'test' }).length >= 32)
     let secret = 'the-activity-secret-of-the-test-0000'
     assert.equal(
       activityLinkSecret({ ACTIVITY_LINK_SECRET: secret, NODE_ENV: 'production' }),

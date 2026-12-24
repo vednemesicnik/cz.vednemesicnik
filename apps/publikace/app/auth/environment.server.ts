@@ -1,7 +1,6 @@
 import {
   type Environment,
   isProduction,
-  isUnreleased,
   optionalVariable as optional,
   requiredVariable as required,
 } from '@vednemesicnik/server-kit/environment.ts'
@@ -38,7 +37,7 @@ export {
  * Drive, so it can be worked on with no `.env`.
  */
 
-export { type Environment, isProduction, isUnreleased }
+export { type Environment, isProduction }
 
 /**
  * The magazine's web, the one app that may read the whole roster, by `SOURCE_SECRET_WEB`; none while it
@@ -61,15 +60,15 @@ export function zadostiCallers(environment: Environment): EnvelopeCaller[] {
 
 /**
  * The key the links of the activity question are signed with (`ACTIVITY_LINK_SECRET`,
- * `activity-link.server.ts`); a fixed development value outside production. `null` in production
- * while it is unset, which the release gate of the question allows. A secret shorter than 32
- * characters refuses the deployment.
+ * `activity-link.server.ts`); a fixed development value outside production. A secret shorter
+ * than 32 characters refuses the deployment.
  */
-export function activityLinkSecret(environment: Environment): string | null {
-  return (
-    envelopeSecret(environment, 'ACTIVITY_LINK_SECRET') ??
-    (isProduction(environment) ? null : 'development-only-activity-link-secret')
-  )
+export function activityLinkSecret(environment: Environment): string {
+  let secret = envelopeSecret(environment, 'ACTIVITY_LINK_SECRET')
+  if (secret !== null) return secret
+  return isProduction(environment)
+    ? required(environment, 'ACTIVITY_LINK_SECRET')
+    : 'development-only-activity-link-secret'
 }
 
 /** Where the app is reached; `http://localhost:44100` outside production without `APP_ORIGIN`. */

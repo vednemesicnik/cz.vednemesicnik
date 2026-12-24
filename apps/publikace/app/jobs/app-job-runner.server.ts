@@ -23,7 +23,6 @@ import { createActivityCheck } from './activity-check.server.ts'
 import { createCommentDigest } from './comment-digest.server.ts'
 import { createPrintHandoff } from './print-handoff.server.ts'
 import { createProofreadingDigest } from './proofreading-digest.server.ts'
-import { releasedJobs } from './released-jobs.server.ts'
 
 /**
  * The runner of the jobs the app keeps the time of itself (`APP_JOBS`), on the articles, the
@@ -57,7 +56,7 @@ export function createAppJobRunner(
   let runs = createJobRunStore(database)
   let proofreaders = createProofreadersStore(database)
   return createJobRunner({
-    jobs: releasedJobs(APP_JOBS, environment),
+    jobs: APP_JOBS,
     meter: isProduction(environment) ? createRunMeter({ database, reportError, runs }) : undefined,
     now,
     reportError,

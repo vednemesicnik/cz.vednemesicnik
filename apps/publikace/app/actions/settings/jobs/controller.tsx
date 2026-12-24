@@ -4,7 +4,6 @@ import { createController } from 'remix/router'
 import type { SignedInUntilCookie } from '../../../auth/session.server.ts'
 import type { JobRunStore } from '../../../data/job-runs.server.ts'
 import { newKey } from '@vednemesicnik/server-kit/key.server.ts'
-import type { Job } from '@vednemesicnik/server-kit/jobs/job.ts'
 import { RUN_LIMIT_MINUTES } from '@vednemesicnik/server-kit/jobs/job-run.ts'
 import type { JobRunner } from '@vednemesicnik/server-kit/jobs/job-runner.server.ts'
 import {
@@ -20,7 +19,7 @@ import {
   TO_SETTINGS_LABEL,
 } from '../../../domain/handover.ts'
 import { PROOFREADING_DIGEST_JOB, readDigestRun } from '../../../domain/proofreading-digest.ts'
-import { appJobByKey, type AppJobKey, jobByKey } from '../../../domain/jobs.ts'
+import { appJobByKey, type AppJobKey, jobByKey, JOBS } from '../../../domain/jobs.ts'
 import { START_FAILED_TOAST } from '@vednemesicnik/ui/public/job-labels.ts'
 import { now } from '../../../domain/time.ts'
 import { requireEditor } from '../../../middleware/auth.server.ts'
@@ -35,8 +34,6 @@ import { JobsPage } from './jobs-page.tsx'
 export type JobsDependencies = {
   /** Runs the jobs the app keeps the time of itself. */
   jobRunner: JobRunner<AppJobKey>
-  /** The jobs the deployment lists (`releasedJobs`). */
-  jobs: readonly Job[]
   proofreaders: ProofreadersStore
   runs: JobRunStore
   /** _Spustit teď_ (`14d`, `14e`) of the jobs in Apps Script whose `doPost` the deployment knows. */
@@ -68,7 +65,7 @@ export default function createJobsController(
       async index(context) {
         let today = now()
         let [rows, driveAccount] = await Promise.all([
-          readJobRows(dependencies.runs, dependencies.jobs, today, {
+          readJobRows(dependencies.runs, JOBS, today, {
             showHref: (job) => routes.settings.jobs.show.href({ job }),
             startHref,
           }),
@@ -86,7 +83,7 @@ export default function createJobsController(
       },
 
       async show(context) {
-        let job = jobByKey(context.params.job, dependencies.jobs)
+        let job = jobByKey(context.params.job)
         if (job === null) return notFound()
 
         let today = now()
@@ -138,7 +135,7 @@ export default function createJobsController(
        * from the request on, until the run reports.
        */
       async start(context) {
-        let job = jobByKey(context.params.job, dependencies.jobs)
+        let job = jobByKey(context.params.job)
         if (job === null || !canStart(job.key)) return notFound()
         let from = (context.get(FormData) as FormData).get('from')
         let back = redirect(

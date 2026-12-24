@@ -114,6 +114,9 @@ and it is why a link is never put where it would be read by more people than it 
   taking a person off it are an administrator's, checked on the server as well as left out of the menu. The request log leaves out the query of
   every address under `/newsroom` and of the sign-in's pages, which carry it through the sign-in: a
   search is a name or an address (`app/middleware/request-log.server.ts`).
+- _Kdo pokračuje_ (`/newsroom/activity`) shows the editors-in-chief whom the activity question waits for, who left
+  or was dropped, and why somebody was not asked. Any of them may answer for a person that they go on, which
+  only ends the round; the address names the round by its ID, never the person. Nothing keeps who did it.
 - The proposals for the roster show the editors-in-chief the names and addresses of authors and
   providers, which they see in the issues already. A proposal's address in the path is the ID of a
   contribution; the e-mail address travels in the form's body only. A dismissal keeps no
@@ -257,7 +260,7 @@ that needs a session belongs behind a guard instead.
   `development` or `test`; unset or any other value is production (`isProduction()`).
 - **Production never falls back.** `createPublikace` refuses to start without the domain, the
   origin, the OAuth client, the secrets, the Drive account, the folders, the Mailer, the
-  membership service and the job account. It also refuses to start when nobody could ever change
+  membership service, the job account and the key of the activity question's links. It also refuses to start when nobody could ever change
   the access list, or when `SOURCE_SECRET_PORTAL`, `SOURCE_SECRET_WEB`,
   `SOURCE_SECRET_ZADOSTI`, or `ACTIVITY_LINK_SECRET`, is set shorter than 32 characters.
 - **The host never starts it outside production on Fly.** It hands Publikace its own `NODE_ENV`,

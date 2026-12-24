@@ -307,9 +307,10 @@ answers 503 on its hosts, and the web keeps serving.
 **Secret, `fly secrets`**: `PUBLIKACE_GOOGLE_CLIENT_ID`, `PUBLIKACE_GOOGLE_CLIENT_SECRET`,
 `PUBLIKACE_SESSION_SECRET`, `PUBLIKACE_INITIAL_ADMIN_EMAIL`, `PUBLIKACE_GAS_GROUP_MEMBERSHIP_URL`,
 `PUBLIKACE_GAS_GROUP_MEMBERSHIP_SECRET`, `PUBLIKACE_DRIVE_TOKEN_KEY`, `PUBLIKACE_ISSUES_FOLDER_ID`,
-`PUBLIKACE_ARTICLE_TEMPLATE_DOCUMENT_ID`, `PUBLIKACE_GAS_MAIL_SEND_URL`, `PUBLIKACE_GAS_MAIL_SEND_SECRET`
-and `PUBLIKACE_SCRIPT_TOKEN_AUDIENCE`, the `aud` of every job that calls the API,
-comma-separated. `PUBLIKACE_REGISTRY_SPREADSHEET_ID` is optional: without it only each issue's
+`PUBLIKACE_ARTICLE_TEMPLATE_DOCUMENT_ID`, `PUBLIKACE_GAS_MAIL_SEND_URL`, `PUBLIKACE_GAS_MAIL_SEND_SECRET`,
+`PUBLIKACE_ACTIVITY_LINK_SECRET` (`pnpm -s secret:generate`; a new one makes every link already sent
+in the activity question's e-mails unusable) and `PUBLIKACE_SCRIPT_TOKEN_AUDIENCE`, the `aud` of every
+job that calls the API, comma-separated. `PUBLIKACE_REGISTRY_SPREADSHEET_ID` is optional: without it only each issue's
 Evidence is written. `PUBLIKACE_PUBLIC_MAIL_PER_DAY` keeps its default of 300 unless set.
 _Spustit teď_ (#1083) takes one optional pair per job in Apps Script, `PUBLIKACE_GAS_<JOB>_URL` and
 `PUBLIKACE_GAS_<JOB>_SECRET`, with `<JOB>` one of `ARTICLE_APPROVALS` and

@@ -22,8 +22,8 @@ export type ActivityAnswerOptions = {
   now: () => Temporal.Instant
   origin: string
   rounds: ActivityRoundStore
-  /** `ACTIVITY_LINK_SECRET`; `null` where the page does not exist, which answers 404. */
-  secret: string | null
+  /** `ACTIVITY_LINK_SECRET`. */
+  secret: string
 }
 
 type Render = (node: JSX.Element, init?: ResponseInit) => Response | Promise<Response>
@@ -35,10 +35,6 @@ type Render = (node: JSX.Element, init?: ResponseInit) => Response | Promise<Res
 const HEADERS = { 'Referrer-Policy': 'no-referrer' }
 
 const OTHER = { leave: 'stay', return: null, stay: 'leave' } as const
-
-function notFound(): Response {
-  return new Response('Not Found', { status: 404 })
-}
 
 function shared({ domain, origin }: ActivityAnswerOptions) {
   return { domain, imageUrl: absoluteUrl(origin, requestAssets().shareImageHref) }
@@ -68,7 +64,6 @@ function otherHref(secret: string, { answer, roundId }: ActivityLink): string | 
 export function showAnswerAction(options: ActivityAnswerOptions) {
   return createAction(routes.links.activity.show, async ({ params, render }) => {
     let { now, rounds, secret } = options
-    if (secret === null) return notFound()
     let link = readActivityLink(secret, params.key)
     let view = link === null ? null : await rounds.view(link, now())
     if (link === null || view === null) return unusable(render, options)
@@ -101,7 +96,6 @@ export function showAnswerAction(options: ActivityAnswerOptions) {
 export function answerAction(options: ActivityAnswerOptions) {
   return createAction(routes.links.activity.answer, async ({ params, render }) => {
     let { now, rounds, secret } = options
-    if (secret === null) return notFound()
     let link = readActivityLink(secret, params.key)
     if (link === null) return unusable(render, options)
     await rounds.answer(link, now())

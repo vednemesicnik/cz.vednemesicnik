@@ -60,11 +60,13 @@ and suggestions and mails each author one e-mail, _Připomínky ke článkům_ i
 editors-in-chief keep (#1652), with its roles, which an administrator keeps (#1706), and which
 proposes whoever sent an article or artworks and is not on it (#1590), or is outside the newsroom
 and sent something after they left (#1680), and which takes the enrolments accepted in Žádosti
-through `/api/v1/zadosti/enrolment/…` (#1686).
+through `/api/v1/zadosti/enrolment/…` (#1686); and _Kdo pokračuje_ at `/newsroom/activity`, which shows
+the editors-in-chief how everybody stands in the round of the activity question and lets them answer for
+somebody (#1734).
 The app runs on `publikace.vednemesicnik.cz`, and the background jobs still read the sheets,
 except the artwork reply check and the article approvals, which go
 through the app's API, and the proofreaders' digest (#1596), the comment digest (#1597), the print
-folder (#1598) and the activity question (#1733, still behind the release gate), which the app runs itself. Their runs
+folder (#1598) and the activity question (#1734), which the app runs itself. Their runs
 `/settings/jobs` shows, with a banner over every screen once two in a row failed (once, for the
 proofreaders' digest). What the app does on Drive and through the Mailer
 is tried against the real services by hand, as
@@ -190,7 +192,7 @@ repository's; Publikace's versions are its tags `publikace-vX.Y.Z`. See
   across every open issue, and every screen of the editors-in-chief refuses them with 403
   (`10d`); a person may be both. Everybody else arrives through a shared link that can do one thing in one issue
   (`/l/{key}/article`, `/l/{key}/artworks`) and can be revoked, or through a signed one that gives one
-  answer for one person to the activity question (`/l/{token}/activity`, still behind the release gate) and
+  answer for one person to the activity question (`/l/{token}/activity`) and
   expires. The manual at `/manual` is the one page anybody reads without either: static, with no session
   and no data.
 - **The background jobs in Apps Script talk to the app.** The artwork reply check
@@ -208,12 +210,12 @@ repository's; Publikace's versions are its tags `publikace-vX.Y.Z`. See
   the old issues' clauses, `Artwork_Upload` keeps reading their artworks' replies,
   `Designer_Handoff` keeps filling the print folders, and `Comment_Digest` keeps telling the
   authors of the issues on the Registr's _Vydání_ of new comments.
-- **The proofreaders' morning digest, the comment digest and the print folder run in the app's process**, at
-  7:00, every three hours and every hour at half past, by the server kit's job runner (logs 0192, 0195, 0196). A job of the app's own is an entry of `APP_JOBS` in `app/domain/jobs.ts` and its
+- **The proofreaders' morning digest, the comment digest, the print folder and the activity question run in
+  the app's process**, at 7:00, every three hours, every hour at half past and at 9:00, by the server kit's
+  job runner (logs 0192, 0195, 0196, 0193). A job of the app's own is an entry of `APP_JOBS` in `app/domain/jobs.ts` and its
   work in `app/jobs/`, composed in `app/jobs/app-job-runner.server.ts`. It has to bear being cut off
   halfway and made up for later, waits for nothing on the network inside a transaction, and in
-  production every run of it is measured. One not released yet stands in `released-jobs.server.ts`, which
-  keeps it from running and from every screen in production.
+  production every run of it is measured.
 - **The Doc carries only the text; the app carries every state.** Nothing goes into an article
   Doc: no menu, no link, no add-on. A bound script in a template is copied into every Doc and asks
   each person to authorize it in each one, so the steps on an article (the handover, taking and
