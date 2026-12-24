@@ -129,16 +129,17 @@ them, and the web's have to be read too: an older image fails on a column a late
 3. **Without a migration of a Remix app**, go to step 6.
 4. **Take a snapshot of the volume.** It is the only copy of what is about to be deleted that holds
    Žádosti's donation requests and enrolments, which `pnpm db:backup` leaves out
-   ([why](_manual-database-backup.md#automated-backups)). Wait until the list shows it done; it is
+   ([why](_manual-database-backup.md#automated-backups)). Wait until the list shows it; it is
    kept for 5 days.
    ```shell
    fly volumes list --app cz-vednemesicnik
    fly volumes snapshots create <volume-id>
    fly volumes snapshots list <volume-id>
    ```
-   Fly names no limit on their number, and the first 10 GB stored in a month are free. A snapshot by
-   hand has not been tried here yet. If Fly refuses it, copy the database of each app to be reverted
-   beside it, in the console of step 5, and delete the copy once production is right:
+   It is taken while the apps run, and one tried on 24 December 2026 was in the list within a
+   minute. Fly names no limit on their number, and the first 10 GB stored in a month are free. If it
+   refuses one all the same, copy the database of each app to be reverted beside it, in the console of
+   step 5, and delete the copy once production is right:
    `sqlite3 "$ZADOSTI_DATABASE_PATH" ".backup /data/zadosti-before-rollback.db"`.
 5. **Revert the migrations, while the newer image still runs**, for each app the release brought
    one to. `--to` names the first of them, and everything after it goes too. Look at the list first:
