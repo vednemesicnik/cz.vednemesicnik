@@ -72,7 +72,9 @@ rm /srv/backup.db
 ```
 8. Exit the console by pressing `Ctrl`+`D`.
 9. For Publikace, Žádosti, Schůzky or Portál, restart the machine from your own computer. Each migrates
-   only at its start, so a `-pre-migration` backup keeps its old schema until then.
+   only at its start, so a `-pre-migration` backup keeps its old schema until then. In a
+   [rollback](_deploy-to-fly.md#rolling-back), deploy the previous image instead: a restart of the
+   newer one would apply its migrations again.
 ```shell
 fly machine restart --app cz-vednemesicnik
 ```

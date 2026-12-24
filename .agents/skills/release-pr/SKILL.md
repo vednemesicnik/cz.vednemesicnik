@@ -63,6 +63,20 @@ gh pr create --base main --head dev --template release.md \
   No migration → the `Pre-migration database backup` step is **skipped**. Has migration → the
   backup step **runs** and backs up every application's database; call it out.
   One release ships every application in the repository, so name each one it changes.
+- **Rollback** — whenever the release brings a migration of a Remix app
+  (`git diff --name-only --diff-filter=A origin/main...origin/dev -- 'apps/*/db/migrations/*/up.sql'`),
+  its previous image does not start until the migration is reverted
+  ([docs/\_deploy-to-fly.md](../../../docs/_deploy-to-fly.md) § Rolling back). For each such app
+  write the command, `remix db rollback --to <id>_<name>` with the first of the release's
+  migrations by id, and what goes with it, read from each `down.sql`: the tables and columns it
+  drops, and the rows it deletes or leaves out of a table that stays (`DELETE`, a `WHERE` in the
+  copy of a rebuild), in the words of what people wrote there. Two cases need more than the command:
+  - a migration that drops or rewrites data, which its `down.sql` cannot bring back: say that the way
+    back is the `-pre-migration` backup, and what that one loses;
+  - an id that sorts before the app's newest migration on `main`
+    (`git ls-tree --name-only origin/main apps/<app>/db/migrations/ | tail -1`): `--to` would take that
+    one too, so name the release's migrations and point at § When the list holds more than the
+    release's.
 
 ## Merge method — critical
 

@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { type Database, type DataManipulationResult, sql } from 'remix/data-table'
+import { loadMigrations } from 'remix/data-table/migrations/node'
 import { describe, it } from 'remix/test'
 
 import * as assert from './assert.ts'
@@ -15,6 +16,7 @@ import {
   oneAtATime,
   openDatabase,
 } from './database.server.ts'
+import { withMigrations } from './fixtures/migrations-folder.ts'
 import { readRow } from './row-reader.server.ts'
 
 describe('openDatabase', () => {
@@ -154,6 +156,32 @@ describe('migrateDatabase', () => {
     } finally {
       await close()
       await rm(directory, { force: true, recursive: true })
+    }
+  })
+
+  it('refuses a database a later version has migrated, until that migration is reverted', async () => {
+    let notes = { down: 'DROP TABLE notes;', up: 'CREATE TABLE notes (id TEXT PRIMARY KEY);' }
+    let labels = { down: 'DROP TABLE labels;', up: 'CREATE TABLE labels (id TEXT PRIMARY KEY);' }
+    let older = { '20260101120000_notes': notes }
+    let newer = { ...older, '20260102120000_labels': labels }
+    let { close, database } = openDatabase(':memory:')
+
+    try {
+      await withMigrations(newer, (directory) => migrateDatabase(database, directory))
+      await withMigrations(older, async (directory) => {
+        await assert.rejects(migrateDatabase(database, directory), /20260102120000_labels/)
+      })
+
+      await withMigrations(newer, async (directory) => {
+        let migrations = await loadMigrations(directory)
+        await database.migrate(migrations, { direction: 'down', to: '20260102120000_labels' })
+      })
+      await withMigrations(older, (directory) => migrateDatabase(database, directory))
+      let tables = await database.exec(sql`SELECT name FROM sqlite_master`)
+      assert.ok(namesOf(tables).includes('notes'))
+      assert.ok(!namesOf(tables).includes('labels'))
+    } finally {
+      await close()
     }
   })
 })
