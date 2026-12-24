@@ -223,8 +223,9 @@ says was not verified, or what contradicts something you know.
     parent was rewritten. The parent's subjects are in
     `gh pr view <merged-pr> --json commits --jq '.commits[].messageHeadline'`.
     `git log --oneline <its base>..<branch>` has to show its own commits only; when it does not,
-    cherry-pick those onto `origin/dev` instead. A branch standing on this one in turn moves right after it,
-    `git rebase --onto <this-branch> <its own base>`, read the same way.
+    cherry-pick those, without the merges, onto `origin/dev` instead. A branch standing on this one
+    in turn moves right after it, `git rebase --onto <this-branch> <its own base>`, read the same
+    way.
 
   Then go back to Phase 1.
 - **Stopped or failed** → say why in a sentence and what it needs. A second session for the same
