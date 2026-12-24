@@ -17,13 +17,10 @@ flowchart LR
     magicLink["SCRIPT__Auth__Magic_Link<br/>Sends the sign-in link"]
     usersNotice["SCRIPT__Users__Notice_Send<br/>Notices about an account"]
     membershipApplications["SCRIPT__Membership__Applications<br/>Mails the verification code, stores an application, approval, retention"]
-    boardMembership["SCRIPT__Editorial_Board__Membership<br/>The yearly question"]
   end
 
   mailer["SCRIPT__Mail__Send<br/>under oznameni@<br/>Sends for the scripts beside it"]
   membershipStore[("Přihlášky do spolku<br/>sheet and declarations on Drive")]
-  editorialSheet[("Vedneměsíčník — Redakce<br/>Kontakty, Role")]
-  chiefEditors(["Chief editors"])
 
   signIn --> magicLink
   users --> usersNotice
@@ -33,9 +30,6 @@ flowchart LR
   usersNotice --> mailer
   membershipApplications --> mailer
   membershipApplications -->|writes| membershipStore
-  boardMembership --> mailer
-  boardMembership -->|"writes, edit trigger, daily jobs"| editorialSheet
-  chiefEditors -->|edit| editorialSheet
 ```
 
 ## What the web calls
@@ -47,17 +41,15 @@ Schema, which `pnpm gas:schema:fetch <name>` saves under `schemas/<name>/`.
 | -------- | ------ | ----------- | ------------ |
 | `magic-link` | `SCRIPT__Auth__Magic_Link` | `app/utils/send-magic-link-email.server.ts`: sign-in by link, the identity check in Settings | signed request, `GAS_MAGIC_LINK_SECRET` |
 | `users-notice` | `SCRIPT__Users__Notice_Send` | `app/utils/users-notice/send-users-notice.server.ts`: the invitation, the e-mail change notice | signed request, `GAS_USERS_NOTICE_SECRET` |
-| `editorial-board-membership` | `SCRIPT__Editorial_Board__Membership` | `app/utils/editorial-board-membership.server.ts`: the answers from the re-confirmation e-mails | signed request, `GAS_EDITORIAL_BOARD_MEMBERSHIP_SECRET`; the e-mails' links are signed the other way, by the script with `LINK_SECRET` and checked against `GAS_EDITORIAL_BOARD_LINK_SECRET` |
 | `membership` | `SCRIPT__Membership__Applications` | `app/utils/membership-application/send-verification-code-email.server.ts`: the code that confirms the applicant's address. `app/utils/membership-application/submit-membership-application.server.ts`: the membership application | signed request, `GAS_MEMBERSHIP_SECRET`; the code is made and checked by the app alone, with `MEMBERSHIP_VERIFICATION_SECRET` |
 
 The web never sends e-mail itself and holds no mail service secret: a script behind it renders the
 message and hands it to `SCRIPT__Mail__Send`.
 
 `postGasRequest` walks the redirect from `/exec` itself and logs each hop as a `[gas]` line. Only
-`magic-link`, `editorial-board-membership` and the verification code of `membership` try a
-transport failure again, once, through `postSignedGasRequest` (log 0061).
-`editorial-board-membership` answers a repeat with its first result (log 0064), and the code's
-e-mail is keyed by the code (log 0073). The others do not:
+`magic-link` and the verification code of `membership` try a transport failure again, once, through
+`postSignedGasRequest` (log 0061); the code's e-mail is keyed by the code (log 0073). The others do
+not:
 
 - `users-notice` must not: its e-mail change notice is keyed on the request signature, and a retry
   has a new one.
