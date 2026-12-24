@@ -25,7 +25,7 @@ flowchart LR
     GM["SCRIPT__Auth__Group_Membership"]
     MS["SCRIPT__Mail__Send<br/>publikace@"]
     RC["SCRIPT__Mail__Reply_Check<br/>publikace@"]
-    JOBS["Jobs as publikace.app@<br/>Artwork_Replies, Article_Approvals,<br/>Print_Handoff, Article_Comments"]
+    JOBS["Jobs as publikace.app@<br/>Artwork_Replies, Article_Approvals,<br/>Print_Handoff"]
   end
   ED -- "session cookie; /manual without one" --> HOST
   LK -- "/l/{key}/…" --> HOST
@@ -563,10 +563,11 @@ Evidence, binned with its folder, is no longer written.
 | Cleanup after a crash | at startup and at the next send through the same path          | bins uncommitted article and group attempts and artwork batches                                                                                   |
 | Unsent uploads        | at startup and on every upload                                 | bins uploads that waited 24 hours unsent                                                                                                          |
 | Proofreaders' digest  | every day at 7:00 Prague time                                  | mails the proofreaders' address what was newly handed over or cancelled, with what still waits (`12n`)                                            |
+| Comment digest        | every three hours from 0:00 Prague time                        | mails each author what is new in the Docs of their articles (`20e`)                                                                               |
 | Activity question     | every day at 9:00 Prague time                                  | asks who goes on, reminds, warns and drops (`22g`–`22j`)                                                                                          |
 | Deleted for good      | at startup and every 24 h                                      | deletes the dismissals older than twelve months and writes the database's file anew, so an erasure from the roster that met it in use is finished |
 
-**The digest is a job with recorded runs** (`APP_JOBS` in `app/domain/jobs.ts`), run by the server
+**The proofreaders' digest is a job with recorded runs** (`APP_JOBS` in `app/domain/jobs.ts`), run by the server
 kit's `job-runner.server.ts`, as Schůzky's jobs are. The app looks at the clock every minute.
 
 - **A time missed while the app was down is made up for**, once, until 12:00. Later the digest waits
@@ -599,6 +600,40 @@ until 21:00, so that no e-mail goes at night.
   one whose ladder was over without a drop. Rounds that ended over a year before the last one began
   are deleted.
 
+**The comment digest reads Google and is the heaviest of them** (`app/jobs/comment-digest.server.ts`).
+A run takes the articles of the open issues, those told of longest ago first and 200 at most, reads
+each one's Doc and sends every author one e-mail with all of theirs that have something new. A missed
+time is made up for however late.
+
+- **New are** the comments and replies written after the article's `reported_until`, without the
+  deleted, the empty and the resolved threads, and the open suggestions whose hash is not among its
+  `suggestion_hashes` (`app/domain/comment-news.ts`).
+- **Suggestions come with the whole document.** The Docs API marks one only where it stands in the
+  text, so the app asks for every part of the Doc that can hold one, three Docs at a time, and keeps
+  hashes alone. An answer cut short or in another shape is a Doc not read, never one without news.
+- **Every call has a time limit, and so has the run.** It begins to read no Doc after four minutes and
+  to send no e-mail after eight, so it ends before the ten at which a run counts as lost. What it did
+  not reach is not a failure and is first in the next.
+- **An article moves to the moment the run started**, so what was written while it read is told of
+  again rather than never. It moves only once every author's e-mail was confirmed, and one that shares
+  an author with an article still waiting waits with it: the next run then puts the same e-mails
+  together under the same keys, which the Mailer does not send again.
+- **Everything is written at once, after the last e-mail.** A run the process died in has therefore
+  changed nothing and is repeated after 15 minutes, under the same keys.
+- **A Doc that cannot be read fails the run** and holds up no other. The log names its article.
+
+**An unconfirmed e-mail can bring an author the same news twice**, as the job's page says. The next run
+puts the e-mails together the same way and nobody notices, unless in the meantime something new came in one
+of the articles waiting, one of them could not be read or left the run (its issue closed, its time ran out),
+or the Mailer forgot the keys after three days. Then the e-mails differ or their keys are gone, and it goes
+again also to the authors whose own was confirmed.
+
+An address the Mailer refuses for its shape is refused every time, so it holds up only its own articles
+and no others through their authors. Until somebody corrects it in _Upravit autory…_, every run names it
+and the banner stands. The co-authors of those articles hear of the same news again every three days, and
+once in the next run when another article of theirs moved. An address only Gmail refuses counts as
+unconfirmed, so the articles joined to it wait too.
+
 **What a run costs is measured in production** (the kit's `run-meter.server.ts`), for every job in
 `APP_JOBS`, because every application on the machine shares the process. `job_runs.measurement`
 keeps, for the run and for a quiet window just before it, the event loop's delay (median, 99th
@@ -611,30 +646,26 @@ another write wait over 100 ms, is reported to Sentry. No screen shows the figur
 
 **Apps Script jobs that talk to the app**, all as `publikace.app@` on their own triggers:
 
-| Job                                      | Interval            | API                                  | Exists |
-| ---------------------------------------- | ------------------- | ------------------------------------ | ------ |
-| `SCRIPT__Publication__Artwork_Replies`   | 30 min              | `artwork-replies/claim`, `…/report`  | yes    |
-| `SCRIPT__Publication__Article_Approvals` | 30 min              | `approvals/claim`, `…/report`        | yes    |
-| `SCRIPT__Publication__Print_Handoff`     | 6 h                 | `print-handoff/claim`, `…/report`    | yes    |
-| `SCRIPT__Publication__Article_Comments`  | every 3 h from 0:00 | `article-comments/claim`, `…/report` | yes    |
+| Job                                      | Interval | API                                 | Exists |
+| ---------------------------------------- | -------- | ----------------------------------- | ------ |
+| `SCRIPT__Publication__Artwork_Replies`   | 30 min   | `artwork-replies/claim`, `…/report` | yes    |
+| `SCRIPT__Publication__Article_Approvals` | 30 min   | `approvals/claim`, `…/report`       | yes    |
+| `SCRIPT__Publication__Print_Handoff`     | 6 h      | `print-handoff/claim`, `…/report`   | yes    |
 
 Every claim opens a run in `job_runs`, unless its `startKey` is refused (below), and leases what it
 returns for 10 minutes. A claim leaves out a removed article or group, its clauses and its batches,
 discarded ones included (`12z`, `12f`). A report must carry the run's key. Every e-mail carries a
-Mailer idempotency key, so a run that dies between sending and reporting does not send twice. The
-comment digest claims every article of an open issue with its authors and what its last report left;
-its report moves an article's `reported_until` to the claim's moment only once every author's e-mail
-was confirmed, so a failure is told again with the next run. `/settings/jobs` shows each job's last
+Mailer idempotency key, so a run that dies between sending and reporting does not send twice. `/settings/jobs` shows each job's last
 run (`14d`). Once two runs in a row fail or overdue, a banner appears over every editor's screen;
-for the digest, one run is enough (`14i`).
+for the proofreaders' digest, one run is enough (`14i`).
 
 **Starting a job by hand.** _Spustit teď_ on a job's row (`14d`, _V pořádku_ and _Zatím se
 neohlásila_) and on its page (`14e`, every state but _Běží_) records a request in `job_starts`
 with who asked and a one-time `startKey`, then posts `{ job, startKey }` to the job's `doPost` in
 an envelope signed with that project's secret (`GAS_<JOB>_URL`, `GAS_<JOB>_SECRET`). The `doPost`
 checks the signature, keeps the key, answers at once and runs the job from a one-off trigger a
-second later, so the run is `publikace.app@`'s as on its schedule. The digest needs none of it: the
-app records the start and runs it in the process. The job's claim carries
+second later, so the run is `publikace.app@`'s as on its schedule. A job of the app's own needs none of
+it: the app records the start and runs it in the process. The job's claim carries
 `startKey` back: the app opens the run only for an unredeemed start of that job (else 409
 `unknown_start`), and the run is then the starter's, shown in the history with their name. From
 the request on the job is _Běží_, for at most the 10 minutes a run can last; a `doPost` that does

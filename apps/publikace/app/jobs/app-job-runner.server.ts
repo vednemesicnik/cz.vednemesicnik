@@ -13,11 +13,13 @@ import {
   isProduction,
 } from '../auth/environment.server.ts'
 import { createActivityCheckStore } from '../data/activity-check.server.ts'
+import { createArticleCommentsStore } from '../data/article-comments.server.ts'
 import { createJobRunStore } from '../data/job-runs.server.ts'
 import { createProofreadersStore } from '../data/proofreaders.server.ts'
 import { APP_JOBS, type AppJobKey } from '../domain/jobs.ts'
 import type { ArticleSetup } from '../drive/article-setup.server.ts'
 import { createActivityCheck } from './activity-check.server.ts'
+import { createCommentDigest } from './comment-digest.server.ts'
 import { createProofreadingDigest } from './proofreading-digest.server.ts'
 
 /**
@@ -28,7 +30,7 @@ import { createProofreadingDigest } from './proofreading-digest.server.ts'
  * figures would say nothing, and every run would wait for the meter's quiet window.
  */
 export function createAppJobRunner(
-  { articles, mailer, now, origin, reportError = ignoreErrors }: ArticleSetup,
+  { articles, docComments, mailer, now, origin, reportError = ignoreErrors, token }: ArticleSetup,
   {
     database,
     domain,
@@ -55,6 +57,13 @@ export function createAppJobRunner(
         linkSecret: activityLinkSecret(environment),
         mailer,
         origin,
+      }),
+      'article-comments': createCommentDigest({
+        comments: createArticleCommentsStore(database),
+        docComments,
+        mailer,
+        now,
+        token,
       }),
       'proofreading-digest': createProofreadingDigest({
         articles,

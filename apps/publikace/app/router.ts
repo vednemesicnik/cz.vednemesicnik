@@ -19,7 +19,6 @@ import createRolesController from './actions/newsroom/roles/controller.ts'
 import createProofreadingController from './actions/proofreading/controller.tsx'
 import createIssuesController from './actions/issues/controller.tsx'
 import createApprovalsController from './actions/api/approvals/controller.ts'
-import createArticleCommentsController from './actions/api/article-comments/controller.ts'
 import createPrintHandoffController from './actions/api/print-handoff/controller.ts'
 import createArtworkRepliesController from './actions/api/artwork-replies/controller.ts'
 import createPortalWaitingController from './actions/api/portal/controller.ts'
@@ -81,7 +80,6 @@ import { createDriveAccountStore } from './data/drive-account.server.ts'
 import { createIssueStore } from './data/issues.server.ts'
 import { createJobRunStore } from './data/job-runs.server.ts'
 import { createLinkStore } from './data/links.server.ts'
-import { createArticleCommentsStore } from './data/article-comments.server.ts'
 import { createPrintHandoffStore } from './data/print-handoff.server.ts'
 import { createEnrolmentStore } from './data/enrolments.server.ts'
 import { createActivityOverviewStore } from './data/activity-overview.server.ts'
@@ -100,6 +98,7 @@ import { createArticleFiles } from './drive/article-files.server.ts'
 import type { ArticleSetup } from './drive/article-setup.server.ts'
 import { createArtworkFiles } from './drive/artwork-files.server.ts'
 import type { ArtworksSetup } from './drive/artworks-setup.server.ts'
+import { createDocComments } from './drive/doc-comments.server.ts'
 import { createDriveTrust, type DriveTrust } from './drive/drive-trust.server.ts'
 import { createDriveFolders, type DriveFolders } from './drive/folders.server.ts'
 import type { IssueFixSetup } from './drive/issue-setup.server.ts'
@@ -317,6 +316,7 @@ export function createArticleSetup(dependencies: SetupDependencies): ArticleSetu
   let reportError = dependencies.reportError ?? ignoreErrors
   return {
     articles: createArticleStore(dependencies.database),
+    docComments: (accessToken) => createDocComments({ accessToken, fetch: drive.fetch }),
     files: (accessToken) => createArticleFiles({ accessToken, fetch: drive.fetch }),
     folders: (accessToken) => recordedFolders(dependencies, accessToken, drive.fetch),
     issues: createIssueStore(dependencies.database),
@@ -428,7 +428,6 @@ export function createAppRouter(dependencies: AppDependencies) {
   let jobRuns = createJobRunStore(dependencies.database)
   let suggestions = createSuggestionStore(dependencies.database)
   let printHandoffs = createPrintHandoffStore(dependencies.database)
-  let articleComments = createArticleCommentsStore(dependencies.database)
   let proofreaders = createProofreadersStore(dependencies.database)
 
   let router = createRouter({
@@ -589,23 +588,6 @@ export function createAppRouter(dependencies: AppDependencies) {
     routes.api.printHandoff,
     createPrintHandoffController({
       handoffs: printHandoffs,
-      jobAccount: (
-        dependencies.jobAccount ?? scriptJobAccount(dependencies.environment)
-      ).toLowerCase(),
-      now,
-      runs: jobRuns,
-      verifyIdentityToken:
-        dependencies.verifyJobToken ??
-        createIdentityTokenVerifier({
-          audiences: scriptTokenAudiences(dependencies.environment),
-          fetch,
-        }),
-    }),
-  )
-  router.map(
-    routes.api.articleComments,
-    createArticleCommentsController({
-      digests: articleComments,
       jobAccount: (
         dependencies.jobAccount ?? scriptJobAccount(dependencies.environment)
       ).toLowerCase(),

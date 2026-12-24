@@ -381,33 +381,37 @@ before anything else, and take it away when done.
 
 ## The comment digest
 
-`SCRIPT__Publication__Article_Comments`, a standalone project under `publikace.app@` (cz.vednemesicnik.publikace#186),
-tells the authors of the issues made in the app of new comments, replies and suggestions in
-their Docs. Each run makes one `/api/v1/article-comments/claim`, reads every claimed Doc, mails
-each author one e-mail (`20e`) and makes one `/api/v1/article-comments/report`. The suite covers
-what the app hands out and records; what it cannot cover is what Drive and Docs return for a Doc
-on the shared drive, and whether the Mailer's key keeps a retry to one e-mail. The token is
-checked as the reply check's is, so the same `testConfiguration` step applies, and the run goes
-behind the same tunnel. Its project holds `MAIL_SEND_URL` and `MAIL_SEND_SECRET`, and each
-step runs `sendCommentDigests` by hand. The old
+The job _Připomínky ke článkům_ (`app/jobs/comment-digest.server.ts`) tells the authors of the issues
+made in the app of new comments, replies and suggestions in their Docs, one e-mail an author (`20e`).
+The suite covers what counts as new, the e-mail and its key; what it cannot cover is what Drive and
+Docs return for a Doc on the shared drive, and whether the Mailer's key keeps a retry to one e-mail.
+_Spustit teď_ on `/settings/jobs/article-comments` runs it at once. The old
 `SCRIPT__Publication__Comment_Digest` under `publikace@` keeps the issues on the Registr's
 _Vydání_; the two never see each other's articles.
 
+**A local app with the Mailer set runs it by itself every three hours**, from the next of its times on,
+and mails every author of the open issues in its database. Keep only test addresses there.
+
 1. Take an article with two test authors whose mailboxes you can read. As somebody who is not
-   its author, add a comment, a reply to it, and a suggestion in its Doc, then run the job. Each
-   author gets one e-mail, _Nové připomínky ke článku „‹název›“ – ‹dnešní datum›_, with the
-   article and _Otevřít dokument_, word for word as the old job sends it. `/settings/jobs` shows
-   _Připomínky ke článkům_ with _Poslala 2 e-maily_.
+   its author, add a comment, a reply to it, and a suggestion in its Doc, then press _Spustit teď_.
+   Each author gets one e-mail, _Nové připomínky ke článku „‹název›“ – ‹dnešní datum›_, with the
+   article and _Otevřít dokument_. `/settings/jobs` shows _Připomínky ke článkům_ with _Poslala
+   2 e-maily_.
 2. Run it again at once: no e-mail, and the history says _Nic nového k poslání_.
-3. As one of the authors, add a comment and run it: both authors get the e-mail. Drive never gives
+3. Suggest a change of formatting alone, then one inside a table and one in a second tab of the Doc,
+   running it after each: every one sends an e-mail.
+4. Add a comment, resolve its thread and run it: no e-mail.
+5. As one of the authors, add a comment and run it: both authors get the e-mail. Drive never gives
    a comment's author by address, so an author's own comment is told of like anybody's.
-4. Give one author new comments in two articles and run it: one e-mail, _Nové připomínky
+6. Give one author new comments in two articles and run it: one e-mail, _Nové připomínky
    k vašim článkům – ‹dnešní datum›_, with both.
-5. Break `MAIL_SEND_SECRET`, add a comment and run it: the run is _S chybou_, and its history
+7. Break `GAS_MAIL_SEND_SECRET`, add a comment and run it: the run is _S chybou_, and its history
    lists each address with its article under _U 2 e-mailů chybí potvrzení odeslání_. Mend it and
    run again: each author gets one e-mail.
-6. The run's log says how many articles it claimed: the articles of the open issues made in the
-   app, and none of an issue on _Vydání_.
+8. Move a Doc with a new comment to the bin, comment in another article's Doc and run it: the authors of
+   the other one get their e-mail. Note what became of the first, since nothing says whether Google still
+   reads a binned Doc: either its authors are told too, or the run is _S chybou_ and the log names the
+   article by its ID. Take the Doc back out and run again: the history is in order.
 
 ## Answering a reply from Ke kontrole
 

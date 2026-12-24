@@ -229,7 +229,7 @@ The repository's documents are in `docs/`; each application documents itself in 
 `docs/`.
 
 - `docs/_branching-model.md` - Branching model, unreleased work behind a gate, merge methods, stacked PRs, versions (tags, Releases, the `release-version` gate), hotfix procedure
-- `docs/_workflow-skills.md` - The map of the workflow skills: what each takes and ends with, issue type and status, filing an issue, splitting one into sub-issues, priority and effort, planning a version, where each stops, where the skills live
+- `docs/_workflow-skills.md` - The map of the workflow skills: what each takes and ends with, issue type and status, filing an issue, splitting one into sub-issues, priority and effort, planning a version, where each stops, running several issues at once, where the skills live
 - `docs/_deploy-to-fly.md` - Deployment instructions
 - `docs/_manual-database-backup.md` - Database backup procedures
 - `docs/_manual-database-restore.md` - Database restore procedures
@@ -275,6 +275,7 @@ see a change and the rules that bind its code.
 - `.agents/skills/review-implementation/SKILL.md` — the pre-PR review on its own (report-only), by the `implementation-reviewer` agent.
 - `.agents/skills/ship-issue/SKILL.md` — review, PR, a second reading of the fixes, green CI, then ask and merge.
 - `.agents/skills/next-issue/SKILL.md` — after the merge: aftermath, handoff, pick the next issue.
+- `.agents/skills/run-issues/SKILL.md` — the top session over an epic or several issues: what may run side by side, a session for each on the user's yes; reads no code.
 - `.agents/skills/release-pr/SKILL.md` — cut a release: the `dev → main` PR, the deploy, the back-merge.
 
 What the work settles that later work should know gets an entry in `docs/work-log/`, for either

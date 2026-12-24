@@ -17,6 +17,7 @@ import {
   type NewArticle,
   replayedArticle,
 } from './article-setup.server.ts'
+import { createDocComments } from './doc-comments.server.ts'
 import { createDriveTrust } from './drive-trust.server.ts'
 import { createFakeDrive, type FakeDrive } from './fake-drive.server.ts'
 import { createDriveFolders } from './folders.server.ts'
@@ -64,6 +65,7 @@ async function withHarness(
     let sent: MailMessage[] = []
     let setup: ArticleSetup = {
       articles: createArticleStore(app.database),
+      docComments: (accessToken) => createDocComments({ accessToken, fetch: drive.fetch }),
       files: (accessToken) => createArticleFiles({ accessToken, fetch: drive.fetch }),
       folders: (accessToken) => createDriveFolders({ accessToken, fetch: drive.fetch }),
       issues,

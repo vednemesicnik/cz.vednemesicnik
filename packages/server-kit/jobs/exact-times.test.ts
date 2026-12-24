@@ -6,7 +6,7 @@ import { failedCalloutText, stoppedCalloutText } from './job-callout.ts'
 import type { JobRunRecord } from './job-run.ts'
 import { jobTag } from './job-tag.ts'
 import { type Job, isJobInBanner, stateOfJob } from './job.ts'
-import { scheduleText } from './schedule-text.ts'
+import { rhythmText, scheduleText } from './schedule-text.ts'
 
 const NIGHTLY: Job = {
   failedCallout: 'Úloha skončila s chybou.',
@@ -18,6 +18,7 @@ const NIGHTLY: Job = {
   summary: 'maže',
 }
 const HOURLY: Job = { ...NIGHTLY, key: 'hourly', schedule: { minute: 0 } }
+const EVERY_THREE_HOURS: Job = { ...NIGHTLY, key: 'three', schedule: { every: 3, unit: 'hour' } }
 
 /** A run the app started by the schedule, over after a second. */
 function run(startedAt: Temporal.Instant, outcome: 'failed' | 'ok' = 'ok'): JobRunRecord {
@@ -78,5 +79,36 @@ describe('a job with exact times', () => {
       plain(failedCalloutText(NIGHTLY, state, MORNING)),
       'Úloha skončila s chybou. Další běh je naplánovaný na zítřek ve 3:00. Pokud se to opakuje, obraťte se na toho, kdo má úlohu na starosti.',
     )
+  })
+})
+
+describe('a job every few hours or minutes', () => {
+  it('writes how often it runs, in the form the number takes', () => {
+    assert.equal(scheduleText(180, { every: 3, unit: 'hour' }), 'každé 3 h od 0:00')
+    assert.equal(scheduleText(360, { every: 6, unit: 'hour' }), 'každých 6 h od 0:00')
+    assert.equal(scheduleText(30, { every: 30, unit: 'minute' }), 'každých 30 min')
+    assert.equal(rhythmText(180, { every: 3, unit: 'hour' }), 'každé 3 hodiny')
+    assert.equal(rhythmText(360, { every: 6, unit: 'hour' }), 'každých 6 hodin')
+    assert.equal(rhythmText(30, { every: 30, unit: 'minute' }), 'každých 30 min')
+  })
+
+  it('promises the next time, also one tomorrow', () => {
+    // 9:00:20 and 21:00:20 in Prague.
+    let morning = run(Temporal.Instant.from('2026-12-14T08:00:20Z'))
+    let evening = run(Temporal.Instant.from('2026-12-14T20:00:20Z'))
+    let detail = (latest: JobRunRecord) => {
+      let today = latest.startedAt.add({ minutes: 10 })
+      let state = stateOfJob(EVERY_THREE_HOURS, latest, today)
+      return plain(jobTag(state, today, EVERY_THREE_HOURS, latest).detail)
+    }
+    assert.equal(detail(morning), 'Poslední běh v 9:00 · další ve 12:00')
+    assert.equal(detail(evening), 'Poslední běh ve 21:00 · další zítra v 0:00')
+  })
+
+  it('is Neběží once the second missed time has passed', () => {
+    let latest = run(Temporal.Instant.from('2026-12-14T08:00:20Z'))
+    let second = Temporal.Instant.from('2026-12-14T14:00:00Z')
+    assert.equal(stateOfJob(EVERY_THREE_HOURS, latest, second.add({ minutes: 5 })).kind, 'ok')
+    assert.equal(stateOfJob(EVERY_THREE_HOURS, latest, second.add({ minutes: 6 })).kind, 'stopped')
   })
 })

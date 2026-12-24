@@ -54,11 +54,9 @@ address before the final version and a corrected request after it (cz.vednemesic
 _Odebrat článek…_ in an article's „⋯“, which bins its folder, and _Zahodit dávku_ also after its
 request went (cz.vednemesicnik.publikace#153); and _Upravit název a poznámku…_ and _Odebrat skupinu…_ in a group's „⋯“,
 which rename its folder and `_meta.json` or save a note alone, or bin a group without artworks
-(cz.vednemesicnik.publikace#154); and the comment digest's API, through which `SCRIPT__Publication__Article_Comments` claims
-the articles of the open issues with their authors and how far each was told of, and reports the
-e-mails the Mailer confirmed, which _Připomínky ke článkům_ in `/settings/jobs` shows (cz.vednemesicnik.publikace#170), and
-the job itself, which reads each Doc's new comments, replies and suggestions and mails each author
-one digest (cz.vednemesicnik.publikace#186); and the newsroom's roster at `/newsroom`, which the
+(cz.vednemesicnik.publikace#154); and the comment digest, which reads each Doc's new comments, replies
+and suggestions and mails each author one e-mail, _Připomínky ke článkům_ in `/settings/jobs`
+(cz.vednemesicnik.publikace#170, #1597); and the newsroom's roster at `/newsroom`, which the
 editors-in-chief keep (#1652), with its roles, which an administrator keeps (#1706), and which
 proposes whoever sent an article or artworks and is not on it (#1590), or is outside the newsroom
 and sent something after they left (#1680), and which takes the enrolments accepted in Žádosti
@@ -66,10 +64,11 @@ through `/api/v1/zadosti/enrolment/…` (#1686); and _Kdo pokračuje_ at `/newsr
 the editors-in-chief how everybody stands in the round of the activity question and lets them answer for
 somebody (#1734).
 The app runs on `publikace.vednemesicnik.cz`, and the background jobs still read the sheets,
-except the artwork reply check, the article approvals, the print folder and the comment digest, which go
-through the app's API, and the proofreaders' digest and the activity question (#1734), which the app runs itself (#1596). Their runs
+except the artwork reply check, the article approvals and the print folder, which go
+through the app's API, and the proofreaders' digest (#1596), the comment digest (#1597) and the
+activity question (#1734), which the app runs itself. Their runs
 `/settings/jobs` shows, with a banner over every screen once two in a row failed (once, for the
-digest). What the app does on Drive and through the Mailer
+proofreaders' digest). What the app does on Drive and through the Mailer
 is tried against the real services by hand, as
 [docs/real-drive-round-trip.md](docs/real-drive-round-trip.md) lays out, before the scripts are
 switched off. Beside it sits the setup shared with `cz.vednemesicnik` and
@@ -196,9 +195,7 @@ repository's; Publikace's versions are its tags `publikace-vX.Y.Z`. See
   answer for one person to the activity question (`/l/{token}/activity`) and
   expires. The manual at `/manual` is the one page anybody reads without either: static, with no session
   and no data.
-- **The background jobs in Apps Script talk to the app.** The comment digest
-  (`SCRIPT__Publication__Article_Comments`, which reads the Docs' comments and suggestions and mails
-  the authors), the print folder (`SCRIPT__Publication__Print_Handoff`, which copies what is approved into
+- **The background jobs in Apps Script talk to the app.** The print folder (`SCRIPT__Publication__Print_Handoff`, which copies what is approved into
   `_Podklady_pro_tisk` and keeps no state of its own), the artwork reply check
   (`SCRIPT__Publication__Artwork_Replies`, the first of them) and the article approvals
   (`SCRIPT__Publication__Article_Approvals`, which sends the final versions and reads the replies)
@@ -214,8 +211,8 @@ repository's; Publikace's versions are its tags `publikace-vX.Y.Z`. See
   the old issues' clauses, `Artwork_Upload` keeps reading their artworks' replies,
   `Designer_Handoff` keeps filling the print folders, and `Comment_Digest` keeps telling the
   authors of the issues on the Registr's _Vydání_ of new comments.
-- **The proofreaders' morning digest runs in the app's process**, at 7:00 by the server kit's job
-  runner (log 0192). A job of the app's own is an entry of `APP_JOBS` in `app/domain/jobs.ts` and its
+- **The proofreaders' morning digest, the comment digest and the activity question run in the app's
+  process**, at 7:00, every three hours and at 9:00, by the server kit's job runner (logs 0192, 0195, 0193). A job of the app's own is an entry of `APP_JOBS` in `app/domain/jobs.ts` and its
   work in `app/jobs/`, composed in `app/jobs/app-job-runner.server.ts`. It has to bear being cut off
   halfway and made up for later, waits for nothing on the network inside a transaction, and in
   production every run of it is measured.
