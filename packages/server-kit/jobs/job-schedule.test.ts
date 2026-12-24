@@ -45,6 +45,7 @@ describe('the exact times of a job', () => {
 const EVERY_THREE_HOURS: ExactTimes = { every: 3, unit: 'hour' }
 const EVERY_SIX_HOURS: ExactTimes = { every: 6, unit: 'hour' }
 const EVERY_HALF_HOUR: ExactTimes = { every: 30, unit: 'minute' }
+const AT_TEN_AND_FORTY: ExactTimes = { every: 30, offset: 10, unit: 'minute' }
 
 describe('the times of a job every few hours or minutes', () => {
   it('counts them from midnight in Prague', () => {
@@ -118,8 +119,38 @@ describe('the times of a job every few hours or minutes', () => {
     )
   })
 
+  it('counts minutes from their offset, over midnight and both changes of the clock', () => {
+    assert.deepEqual(
+      latestTime(AT_TEN_AND_FORTY, at('2026-12-14T11:09:59Z')),
+      at('2026-12-14T10:40:00Z'),
+    )
+    assert.deepEqual(
+      latestTime(AT_TEN_AND_FORTY, at('2026-12-14T11:10:00Z')),
+      at('2026-12-14T11:10:00Z'),
+    )
+    assert.deepEqual(
+      nextTime(AT_TEN_AND_FORTY, at('2026-12-14T11:10:00Z')),
+      at('2026-12-14T11:40:00Z'),
+    )
+    // 0:05 in Prague: the last one was at 23:40.
+    assert.deepEqual(
+      latestTime(AT_TEN_AND_FORTY, at('2026-12-13T23:05:00Z')),
+      at('2026-12-13T22:40:00Z'),
+    )
+    // 1:40 is followed by 3:10 in spring; in autumn 2:40 by the second 2:10.
+    assert.deepEqual(
+      nextTime(AT_TEN_AND_FORTY, at('2027-03-28T00:40:00Z')),
+      at('2027-03-28T01:10:00Z'),
+    )
+    assert.deepEqual(
+      nextTime(AT_TEN_AND_FORTY, at('2026-10-25T00:40:00Z')),
+      at('2026-10-25T01:10:00Z'),
+    )
+  })
+
   it('records how far apart the times are', () => {
     assert.equal(intervalMinutesOf(EVERY_THREE_HOURS), 180)
+    assert.equal(intervalMinutesOf(AT_TEN_AND_FORTY), 30)
     assert.equal(intervalMinutesOf(EVERY_HALF_HOUR), 30)
     assert.equal(intervalMinutesOf(EVERY_HOUR), 60)
     assert.equal(intervalMinutesOf(AT_THREE), 1440)

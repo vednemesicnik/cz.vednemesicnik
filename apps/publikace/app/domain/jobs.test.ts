@@ -37,12 +37,12 @@ function spaced(tag: JobTag): JobTag {
 }
 
 describe('the background jobs', () => {
-  it('runs its own itself and leaves the first two to Apps Script', () => {
-    for (let { key } of JOBS.slice(0, 2)) assert.equal(appJobByKey(key), null)
-    for (let { key } of JOBS.slice(2)) assert.equal(appJobByKey(key), jobByKey(key))
+  it('runs its own itself and leaves the first to Apps Script', () => {
+    for (let { key } of JOBS.slice(0, 1)) assert.equal(appJobByKey(key), null)
+    for (let { key } of JOBS.slice(1)) assert.equal(appJobByKey(key), jobByKey(key))
     assert.deepEqual(
-      JOBS.slice(2, 4).map(({ key }) => key),
-      ['print-handoff', 'article-comments'],
+      JOBS.slice(0, 4).map(({ key }) => key),
+      ['approval-send', 'artwork-replies', 'print-handoff', 'article-comments'],
     )
   })
 
@@ -288,7 +288,7 @@ describe('the history of a job (14e)', () => {
     assert.equal(historyEvent(JOB, { ...finished, outcome: 'ok' }, TODAY), 'Skončila bez chyby')
     assert.equal(
       historyEvent(JOB, { ...finished, outcome: 'failed' }, TODAY),
-      'Skončila s\u00a0chybou, na dílech se nic nezměnilo',
+      'Skončila s\u00a0chybou',
     )
     assert.equal(historyEvent(JOB, RUN, LAST.add({ minutes: 5 })), 'Právě běží')
     assert.equal(historyEvent(JOB, RUN, TODAY), 'Neohlásila výsledek')
@@ -310,7 +310,7 @@ describe('the history of a job (14e)', () => {
         },
         TODAY,
       ),
-      'Úloha skončila s\u00a0chybou. Na dílech se nic nezměnilo. Další běh proběhne kolem 9:30. Pokud se to opakuje, obraťte se na toho, kdo má úlohu na starosti.',
+      'Úloha skončila s\u00a0chybou. Možná se nepodařilo přečíst všechny odpovědi nebo uložit všechny konverzace se souhlasem. Další běh je naplánovaný na 9:30. Pokud se to opakuje, obraťte se na toho, kdo má úlohu na starosti.',
     )
     assert.equal(
       failedCalloutText(

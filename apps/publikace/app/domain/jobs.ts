@@ -57,7 +57,15 @@ import {
   PRINT_HANDOFF_SUMMARY,
   PRINT_HANDOFF_TIMES,
 } from './print-handoff.ts'
-import { REPLY_CHECK_JOB, REPLY_CHECK_JOB_NAME } from './reply-check.ts'
+import {
+  REPLY_CHECK_BANNER,
+  REPLY_CHECK_FAILED_CALLOUT,
+  REPLY_CHECK_FAILED_EVENT,
+  REPLY_CHECK_JOB,
+  REPLY_CHECK_JOB_NAME,
+  REPLY_CHECK_SUMMARY,
+  REPLY_CHECK_TIMES,
+} from './reply-check.ts'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
 /** The jobs the app runs in its own process, by the key `job_runs` names them with. */
@@ -66,8 +74,20 @@ export type AppJobKey =
   | typeof ARTICLE_COMMENTS_JOB
   | typeof PRINT_HANDOFF_JOB
   | typeof PROOFREADING_DIGEST_JOB
+  | typeof REPLY_CHECK_JOB
 
 export const APP_JOBS: readonly ScheduledJob<AppJobKey>[] = [
+  {
+    failedCallout: REPLY_CHECK_FAILED_CALLOUT,
+    failedEvent: REPLY_CHECK_FAILED_EVENT,
+    failingBanner: REPLY_CHECK_BANNER,
+    key: REPLY_CHECK_JOB,
+    name: REPLY_CHECK_JOB_NAME,
+    /* Safe to repeat: a run takes the PDF it finds by its key before it makes one. */
+    resumesAfter: Temporal.Duration.from({ minutes: 15 }),
+    schedule: REPLY_CHECK_TIMES,
+    summary: REPLY_CHECK_SUMMARY,
+  },
   {
     /* A failed run may have copied some texts and artworks and not others (`84m2ye59`). */
     failedCallout: PRINT_HANDOFF_FAILED_CALLOUT,
@@ -174,15 +194,6 @@ export const JOBS: readonly Job[] = [
     key: APPROVAL_SEND_JOB,
     name: APPROVAL_SEND_JOB_NAME,
     summary: tied`pošle finální verze autorům, přečte „Souhlasím“, archivuje`,
-  },
-  {
-    failedCallout: tied`Úloha skončila s chybou. Na dílech se nic nezměnilo.`,
-    failedEvent: tied`Skončila s chybou, na dílech se nic nezměnilo`,
-    /* True of a run that never reported too: an artwork changes only when its run reports. */
-    failingBanner: tied`Odpovědi k obrazovým dílům se teď v aplikaci nepromítají do stavu děl.`,
-    key: REPLY_CHECK_JOB,
-    name: REPLY_CHECK_JOB_NAME,
-    summary: tied`přečte „Souhlasím“ k licencím, archivuje`,
   },
   ...APP_JOBS,
 ]

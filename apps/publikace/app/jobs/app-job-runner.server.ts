@@ -13,6 +13,7 @@ import {
   isProduction,
 } from '../auth/environment.server.ts'
 import { createActivityCheckStore } from '../data/activity-check.server.ts'
+import { createArtworkRepliesStore } from '../data/artwork-replies.server.ts'
 import { createArticleCommentsStore } from '../data/article-comments.server.ts'
 import { createJobRunStore } from '../data/job-runs.server.ts'
 import { createPrintHandoffStore } from '../data/print-handoff.server.ts'
@@ -20,6 +21,7 @@ import { createProofreadersStore } from '../data/proofreaders.server.ts'
 import { APP_JOBS, type AppJobKey } from '../domain/jobs.ts'
 import type { ArticleSetup } from '../drive/article-setup.server.ts'
 import { createActivityCheck } from './activity-check.server.ts'
+import { createArtworkReplies } from './artwork-replies.server.ts'
 import { createCommentDigest } from './comment-digest.server.ts'
 import { createPrintHandoff } from './print-handoff.server.ts'
 import { createProofreadingDigest } from './proofreading-digest.server.ts'
@@ -33,12 +35,14 @@ import { createProofreadingDigest } from './proofreading-digest.server.ts'
  */
 export function createAppJobRunner(
   {
+    archiveFiles,
     articles,
     docComments,
     mailer,
     now,
     origin,
     printDrive,
+    replyCheck,
     reportError = ignoreErrors,
     token,
   }: ArticleSetup,
@@ -74,6 +78,13 @@ export function createAppJobRunner(
         docComments,
         mailer,
         now,
+        token,
+      }),
+      'artwork-replies': createArtworkReplies({
+        archiveFiles,
+        now,
+        replies: createArtworkRepliesStore(database),
+        replyCheck,
         token,
       }),
       'print-handoff': createPrintHandoff({

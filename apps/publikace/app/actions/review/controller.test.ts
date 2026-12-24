@@ -5,7 +5,7 @@ import { createArticleStore } from '../../data/articles.server.ts'
 import { createArtworkStore } from '../../data/artworks.server.ts'
 import type { BatchRow } from '../../data/artworks.server.ts'
 import { createJobRunStore } from '../../data/job-runs.server.ts'
-import { artworkBatches, issues } from '../../data/schema.generated.ts'
+import { issues } from '../../data/schema.generated.ts'
 import { newKey } from '@vednemesicnik/server-kit/key.server.ts'
 import { APPROVAL_SEND_JOB } from '../../domain/approvals.ts'
 import { REPLY_CHECK_JOB, type ReportedArchive } from '../../domain/reply-check.ts'
@@ -16,68 +16,14 @@ import {
   seedIssue,
   type TestApp,
 } from '../../test-app.server.ts'
+import { replyTo } from '../../seed-replies.server.ts'
 
 const MARIE = 'marie@vednemesicnik.test'
 const RECEIVED = Temporal.Instant.from('2026-11-14T06:12:00Z')
 
-/** What a run of the reply check leaves behind: a reported reply, and an archive if any. */
-async function replyTo(
-  app: TestApp,
-  batch: BatchRow,
-  text: string,
-  options: { archive?: ReportedArchive; isExact?: boolean } = {},
-) {
-  let store = createArtworkStore(app.database)
-  let runKey = newKey()
-  let at = Temporal.Now.instant()
-  await createJobRunStore(app.database).start({
-    at,
-    intervalMinutes: 30,
-    job: REPLY_CHECK_JOB,
-    runKey,
-  })
-  await app.database.query(artworkBatches).update({ claimed_at: null })
-  await store.claimForReplyCheck(runKey, at)
-  return store.recordReport(
-    runKey,
-    batch.id,
-    {
-      archive: options.archive ?? null,
-      reply: { messageId: `m-${newKey()}`, receivedAt: RECEIVED, text, threadId: 't-1' },
-      state: options.isExact === true ? 'reply_matches' : 'other_reply',
-    },
-    at,
-  )
-}
-
 /** A later run reading the same reply again, with what it did about the archive. */
-async function reportAgain(
-  app: TestApp,
-  batch: BatchRow,
-  messageId: string,
-  archive: ReportedArchive,
-) {
-  let store = createArtworkStore(app.database)
-  let runKey = newKey()
-  let at = Temporal.Now.instant()
-  await createJobRunStore(app.database).start({
-    at,
-    intervalMinutes: 30,
-    job: REPLY_CHECK_JOB,
-    runKey,
-  })
-  await app.database.query(artworkBatches).update({ claimed_at: null })
-  await store.claimForReplyCheck(runKey, at)
-  return store.recordReport(
-    runKey,
-    batch.id,
-    {
-      archive,
-      reply: { messageId, receivedAt: RECEIVED, text: 'ok, souhlas', threadId: 't-1' },
-      state: 'other_reply',
-    },
-    at,
-  )
+function reportAgain(app: TestApp, batch: BatchRow, messageId: string, archive: ReportedArchive) {
+  return replyTo(app, batch, 'ok, souhlas', { archive, messageId })
 }
 
 /** _Je to souhlas_ as the card sends it, with the reply it showed. */
@@ -139,7 +85,7 @@ describe('Ke kontrole', () => {
       assert.match(html, /<ul aria-label="Stav čtení odpovědí"/)
       assert.match(
         html,
-        /<li><span>Články: čtení ze?\s[^<]* dokončeno<\/span> · <span>další běh kolem /,
+        /<li><span>Články: čtení ze?\s[^<]* dokončeno<\/span> · <span>další čtení kolem /,
       )
       assert.match(
         html,
@@ -206,7 +152,7 @@ describe('Ke kontrole', () => {
       assert.match(settled, /Klára Šimková · odpověď „ok, souhlas“/)
       assert.match(
         settled,
-        /Souhlas zaznamenán\. Pokus o\u00a0uložení konverzace proběhne kolem \d+:\d\d\./,
+        /Souhlas zaznamenán\. Pokus o\u00a0uložení konverzace proběhne (zítra )?ve?\u00a0\d+:\d\d\./,
       )
       assert.match(
         settled,

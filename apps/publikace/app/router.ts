@@ -19,7 +19,6 @@ import createRolesController from './actions/newsroom/roles/controller.ts'
 import createProofreadingController from './actions/proofreading/controller.tsx'
 import createIssuesController from './actions/issues/controller.tsx'
 import createApprovalsController from './actions/api/approvals/controller.ts'
-import createArtworkRepliesController from './actions/api/artwork-replies/controller.ts'
 import createPortalWaitingController from './actions/api/portal/controller.ts'
 import createWebController from './actions/api/web/controller.ts'
 import createZadostiController from './actions/api/zadosti/controller.ts'
@@ -47,6 +46,7 @@ import {
   issuesFolderId,
   jobStartEndpoints,
   mailSendEndpoint,
+  replyCheckEndpoint,
   portalCallers,
   publicMailPerDay,
   registrySpreadsheetId,
@@ -98,6 +98,7 @@ import type { ArticleSetup } from './drive/article-setup.server.ts'
 import { createArtworkFiles } from './drive/artwork-files.server.ts'
 import type { ArtworksSetup } from './drive/artworks-setup.server.ts'
 import { createDocComments } from './drive/doc-comments.server.ts'
+import { fetchUntil } from './drive/http.server.ts'
 import { createPrintDrive } from './drive/print-drive.server.ts'
 import { createDriveTrust, type DriveTrust } from './drive/drive-trust.server.ts'
 import { createDriveFolders, type DriveFolders } from './drive/folders.server.ts'
@@ -112,6 +113,11 @@ import {
   type Mailer,
   mailerUnavailable,
 } from '@vednemesicnik/server-kit/mail/mailer.server.ts'
+import {
+  createReplyCheck,
+  type ReplyCheck,
+  replyCheckUnavailable,
+} from './mail/reply-check.server.ts'
 import { loadAccess } from './middleware/access.server.ts'
 import { loadArticles } from './middleware/articles.server.ts'
 import { serveAssets } from '@vednemesicnik/server-kit/middleware/serve-assets.server.ts'
@@ -223,6 +229,8 @@ export type AppDependencies = {
   portalAnswers?: GroupAnswers
   /** The Registr the record queue writes its list into. Defaults to `REGISTRY_SPREADSHEET_ID`. */
   registrySpreadsheetId?: string
+  /** Asks the mailbox `publikace@` what came to it. Defaults to its reply checker. */
+  replyCheck?: ReplyCheck
   /** The host's error tracking. Defaults to none: the log line alone. */
   reportError?: ReportError
   /** The Doc every article is copied from. Defaults to `ARTICLE_TEMPLATE_DOCUMENT_ID`. */
@@ -249,6 +257,13 @@ export type SetupDependencies = Omit<AppDependencies, 'assets'>
 function defaultMailer(environment: Environment): Mailer {
   let endpoint = mailSendEndpoint(environment)
   return endpoint === null ? mailerUnavailable : createMailer(endpoint)
+}
+
+function defaultReplyCheck(environment: Environment): ReplyCheck {
+  let endpoint = replyCheckEndpoint(environment)
+  return 'missing' in endpoint
+    ? replyCheckUnavailable(endpoint.missing)
+    : createReplyCheck(endpoint)
 }
 
 const driveTokens = new WeakMap<SetupDependencies, DriveToken>()
@@ -315,6 +330,8 @@ export function createArticleSetup(dependencies: SetupDependencies): ArticleSetu
   let drive = driveTokenOf(dependencies)
   let reportError = dependencies.reportError ?? ignoreErrors
   return {
+    archiveFiles: (accessToken, signal) =>
+      createArtworkFiles({ accessToken, fetch: fetchUntil(drive.fetch, signal) }),
     articles: createArticleStore(dependencies.database),
     docComments: (accessToken) => createDocComments({ accessToken, fetch: drive.fetch }),
     files: (accessToken) => createArticleFiles({ accessToken, fetch: drive.fetch }),
@@ -330,6 +347,7 @@ export function createArticleSetup(dependencies: SetupDependencies): ArticleSetu
     origin: appOrigin(dependencies.environment),
     printDrive: (accessToken, signal) =>
       createPrintDrive({ accessToken, fetch: drive.fetch, signal }),
+    replyCheck: dependencies.replyCheck ?? defaultReplyCheck(dependencies.environment),
     reportError,
     templateId: dependencies.templateId ?? articleTemplateDocumentId(dependencies.environment),
     token: drive.token,
@@ -550,23 +568,6 @@ export function createAppRouter(dependencies: AppDependencies) {
       origin: articleSetup.origin,
       rounds: createActivityRoundStore(dependencies.database),
       secret: activityLinkSecret(dependencies.environment),
-    }),
-  )
-  router.map(
-    routes.api.artworkReplies,
-    createArtworkRepliesController({
-      artworks: artworksSetup.artworks,
-      jobAccount: (
-        dependencies.jobAccount ?? scriptJobAccount(dependencies.environment)
-      ).toLowerCase(),
-      now,
-      runs: jobRuns,
-      verifyIdentityToken:
-        dependencies.verifyJobToken ??
-        createIdentityTokenVerifier({
-          audiences: scriptTokenAudiences(dependencies.environment),
-          fetch,
-        }),
     }),
   )
   router.map(

@@ -1,9 +1,8 @@
 import type { BatchReport, ReportedArchive, ReportedReply } from '../../domain/reply-check.ts'
 
 /**
- * What a reply check reports about one consent request, read from the job's JSON: the same fields
- * for a batch of artworks (`/api/v1/artwork-replies/report`) and for an author's clause
- * (`/api/v1/approvals/report`), since both come from `SCRIPT__Mail__Reply_Check`.
+ * What the approvals job reports about the consent to one author's clause, read from its JSON
+ * (`/api/v1/approvals/report`).
  */
 
 const MAX_ID_LENGTH = 200

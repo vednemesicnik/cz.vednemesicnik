@@ -171,7 +171,7 @@ In order: each check uses what the one before it made.
    script that signs it reads the secret from the environment, typed with `read -s`, so it
    lands on no screen and in no file. The answer is `reply_matches` with the thread, its
    `threadId`, the reply's `replyMessageId` and its `replyText`. Nothing in the app changes: the
-   app learns of a reply only from the job's report, as "The reply check's API" below tries.
+   app learns of a reply only from its own job, as "The replies about artworks" below tries.
 
 10. **A failed batch and the 24-hour sweep.**
     - Send a batch of five artworks or more and stop the app while it is still sending: a
@@ -236,76 +236,76 @@ is checked here, on an article taken in the section above:
       below, returns the clause with the PDF's ID; _Zrušit finální verzi_ then answers _Finální
       verzi už nelze zrušit._ and the PDF stays where it was.
 
-## The reply check's API
+## The replies about artworks
 
-The reply check of artworks is `SCRIPT__Publication__Artwork_Replies`, a standalone Apps Script
-project under `publikace.app@` (cz.vednemesicnik.publikace#53). Each run claims batches (`/api/v1/artwork-replies/claim`),
-asks `SCRIPT__Mail__Reply_Check` about them, files a consent's conversation as a PDF in the
-article's `Licence`, and reports every batch (`/api/v1/artwork-replies/report`), all with the
-job's Google identity token. The suite covers what the app does with a report, but not how Google
-issues the token, how Drive takes the PDF on a shared drive, or what Gmail returns.
+The app asks `SCRIPT__Mail__Reply_Check` itself, every half an hour at :10 and :40, writes down what the providers
+answered and files a consent's conversation as a PDF in `Licence`. The suite covers what a reply does and
+what a run cut short leaves; what it cannot cover is what Gmail returns and how Drive makes the PDF on a
+shared drive. _Spustit teď_ on `/settings/jobs/artwork-replies` runs it at once.
 
-**First, the token.** In the project's editor, as `publikace.app@`:
+The local app needs `GAS_MAIL_REPLY_CHECK_URL` and `GAS_MAIL_REPLY_CHECK_SECRET` in its `.env`, typed there by
+the person who runs this. It asks the real mailbox, so every request goes to a mailbox you can read.
 
-- [ ] run `testConfiguration`. Its `aud` goes into `SCRIPT_TOKEN_AUDIENCE`, and it must say the
-      token's e-mail is the job account, `publikace.app@vednemesicnik.cz`, the value of
-      `SCRIPT_JOB_ACCOUNT`. Production does not start without either. Both Script Properties
-      must show ✅.
-
-**Then end to end.** Apps Script has to reach the app, so it runs behind a tunnel to
-`http://localhost:44100` until the app is on Fly.io. Set `CONFIG.appOrigin` to the tunnel's
-address in this project's editor, not in a copy: a copy is another Cloud project, and its token
-carries another `aud`. The next `clasp push` puts the origin back. Each step below runs
-`checkArtworkReplies` by hand. A run's report frees its batches at once, so the next run may
-follow straight away; only a batch whose run never reported stays claimed for ten minutes, and a
-run within that window skips it.
-
-1. Send a consent request from an artworks page, and run the job before anybody answers. The run
-   log says _Claimed 1 batch(es)_ and _Reported 1 batch(es)_, and the batch stays _U poskytovatele_.
+1. Send a consent request from an artworks page and run the job before anybody answers: the run ends well
+   and the batch stays _U poskytovatele_.
 2. Answer the e-mail from the provider's mailbox with _ok, souhlas_, and run the job. `/review`
    shows the card with the reply, the panel counts one, and the issue's page shows _Ke kontrole_
    with _odpověď „ok, souhlas“_. Nothing new is in `Licence`.
-3. _Je to souhlas_, then run the job. `Licence` holds one PDF named
+3. _Je to souhlas_: the toast names the job's next time, :10 or :40. Run the job. `Licence` holds one PDF named
    `‹poskytovatel› - obrazová díla ‹sha256›.pdf`, with the whole conversation and the note
    _Odpověď poskytovatele byla ručně posouzena jako souhlas._ The issue's page shows _Schváleno_
-   with _konverzace v Licencích_.
+   with _konverzace v Licencích_, and the temporary Doc `_tmp_‹id›` is in the bin.
 4. On a second batch, archive the thread in `publikace@`'s mailbox first, then answer exactly
    _Souhlasím_, and run the job. The reply is found though the thread is not in the inbox. The
    batch goes straight to _Schváleno_, and its PDF carries no note.
-5. On a third batch, answer _Souhlasím_, run the job, and stop the app as soon as the claim has
-   opened the run. The reply check and the PDF take only seconds, which is too quick for a hand,
-   so start this in a shell before the run, and it stops the server the moment a new run's row
-   appears. It waits for a new row rather than an open one, because a run that never reported
-   stays open for good:
+5. **Compare that PDF with one `SCRIPT__Publication__Artwork_Replies` made.** The words are the same, those of
+   every message with its _Od_, _Komu_, _Datum_, _Předmět_ and _Message-ID_ included. The look may differ, since
+   Drive makes this one through a Doc. Answer once from a mail client that sends rich HTML, with a signature, a
+   picture and a quote of the request: everything written is there to read, nothing overlaps or runs off the
+   page, and a picture has given way to its description.
+6. On a third batch, answer _Souhlasím_, run the job, and stop the app as soon as the run's row appears:
 
    ```sh
    db=db/round-trip.sqlite
-   last=$(sqlite3 -readonly $db 'select coalesce(max(id), 0) from job_runs')
-   until [ "$(sqlite3 -readonly $db "select count(*) from job_runs where id > $last")" -gt 0 ]; do
+   last=$(sqlite3 -readonly $db 'select coalesce(max(rowid), 0) from job_runs')
+   until [ "$(sqlite3 -readonly $db "select count(*) from job_runs where rowid > $last")" -gt 0 ]; do
      sleep 0.1
    done
    kill "$(lsof -tiTCP:44100 -sTCP:LISTEN)"
    ```
 
-   The PDF is made and the report is refused: behind the tunnel Cloudflare answers for the
-   stopped app, so the log says _Report refused (bad_response, HTTP 502)_. Start the app, wait
-   ten minutes, and run the job again. `Licence` holds one PDF for that batch, not two, and the
-   batch is _Schváleno_.
+   Start the app and run the job again. `Licence` holds one PDF for that batch, not two, no temporary Doc is
+   left outside the bin, and the batch is _Schváleno_.
 
-6. On a fourth batch, answer with text under a quoted line („Souhlasím“, the quote, then „Ale bez
+7. On a fourth batch, answer with text under a quoted line („Souhlasím“, the quote, then „Ale bez
    třetího obrázku.“). The card quotes the whole reply, the objection included, and nothing is
    archived.
-7. Call `claim` with `curl` and a made-up bearer: 401, and nothing changes.
+8. With an open batch, take the secret's last character away, restart the app and run the job: it fails with
+   _Reply check failed: unauthorized_, and no batch changes.
 
 ## The article approvals
 
 `SCRIPT__Publication__Article_Approvals`, a standalone project under `publikace.app@` (cz.vednemesicnik.publikace#89), sends
 the final versions of issues made in the app and reads their authors' replies. Each run makes one
 `/api/v1/approvals/claim`, which hands it the clauses to send and the clauses to ask about, and one
-`/api/v1/approvals/report` with both. The token is checked as the reply check's is, so the same
-`testConfiguration` step applies, and the run goes behind the same tunnel. The old
+`/api/v1/approvals/report` with both, all with the job's Google identity token. The old
 `SCRIPT__Publication__Approval_Send` under `publikace@` keeps sending the clauses of the issues
 made before the app, from their Evidence; the two never see each other's clauses.
+
+**First, the token.** In the project's editor, as `publikace.app@`:
+
+- [ ] run `testConfiguration`. Its `aud` goes into `SCRIPT_TOKEN_AUDIENCE`, and it must say the
+      token's e-mail is the job account, `publikace.app@vednemesicnik.cz`, the value of
+      `SCRIPT_JOB_ACCOUNT`. Production does not start without either. Both Script Properties
+      must show ✅;
+- [ ] call `/api/v1/approvals/claim` with `curl` and a made-up bearer: 401, and nothing changes.
+
+**Then end to end.** Apps Script has to reach the app, so it runs behind a tunnel to
+`http://localhost:44100` until the app is on Fly.io. Set `CONFIG.appOrigin` to the tunnel's
+address in this project's editor, not in a copy: a copy is another Cloud project, and its token
+carries another `aud`. The next `clasp push` puts the origin back. A run's report frees what it
+claimed at once, so the next run may follow straight away; what a run never reported stays claimed for
+ten minutes, and a run within that window skips it.
 
 1. Mark the final version of an article with two authors, whose mailboxes you can read, and run
    `runApprovals` by hand. Each author gets _Žádost o potvrzení finální verze článku „‹název›“ –
@@ -320,8 +320,8 @@ made before the app, from their Evidence; the two never see each other's clauses
 4. _Je to souhlas_, then run the job. `Licence` holds the second PDF with the note _Odpověď autora
    byla ručně posouzena jako souhlas._, and the issue's page shows _Schváleno · konverzace
    v Licencích_.
-5. On another article, stop the app as the run opens, with the shell loop of the reply check's
-   step 5. Start it again, wait ten minutes and run the job: each author has one e-mail, not two,
+5. On another article, stop the app as the run opens, with the shell loop of step 6 of the replies
+   about artworks. Start it again, wait ten minutes and run the job: each author has one e-mail, not two,
    because the Mailer's key is the clause's `sendKey`.
 6. `/settings/jobs` lists _Žádosti a odpovědi u článků_ with its last run.
 7. On the article of step 4, now _Schváleno_, add a comment in its Doc and open the issue's page:
@@ -447,7 +447,7 @@ the fake Drive; what is left is what only the real one shows.
    Upload and send: the request's subject says _ze skupiny „‹název›“_, the licences land in the
    group's `Licence`, the artworks in its `Obrazová díla`.
 3. Reply „Souhlasím“ and let the reply check run: the archived PDF lands in the group's `Licence`.
-   Until `SCRIPT__Publication__Artwork_Replies` reads `kind`, its header says _Článek_.
+   Its header says _Článek_, as in every consent of a group archived before.
 4. The Evidence's _Obrazová díla_ has the group's rows with its name and folder within a minute.
 
 ## The record

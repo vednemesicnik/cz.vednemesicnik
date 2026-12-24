@@ -34,7 +34,7 @@ import { readConsentReport } from '../consent-report.ts'
  *    job bins that PDF.
  *
  * Every call carries the job's Google identity token as a bearer, and only the account in
- * `SCRIPT_JOB_ACCOUNT` is let in, as for the reply check of artworks. A path or a field is never
+ * `SCRIPT_JOB_ACCOUNT` is let in. A path or a field is never
  * renamed in place: the job's deployed code is its contract, and a change is a new version.
  */
 

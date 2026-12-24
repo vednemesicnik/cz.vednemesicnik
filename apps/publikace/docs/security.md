@@ -18,6 +18,7 @@ The findings of the review that are not fixed yet are in
 | Proof of consent                                                                                                   | the legal record of a licence                                                                                                                                                                   | the archived Gmail conversation in `Licence`; the licence PDF and its SHA-256 quoted in the request                                              |
 | The API                                                                                                            | its claims return authors' addresses, its reports set consent states                                                                                                                            | `/api/v1/*`                                                                                                                                      |
 | The mail budget                                                                                                    | the Gmail quota of `publikace@`, which the jobs and the answers need too                                                                                                                        | `public_mail_log`, `PUBLIC_MAIL_PER_DAY`; the activity question sends 200 e-mails a run at most                                                  |
+| `GAS_MAIL_REPLY_CHECK_SECRET`                                                                                      | read whole conversations of `publikace@` with a sender the caller names, under the subjects the checker allows; it can neither send nor delete                                                  | `.env` and `fly secrets` as above; the same value in that project's Script Properties                                                            |
 | `GAS_<JOB>_SECRET`, one per job in Apps Script                                                                     | start that job once, as `publikace.app@` (_Spustit teď_)                                                                                                                                        | `.env` and `fly secrets` as above; the same value in that project's Script Properties                                                            |
 | `SOURCE_SECRET_PORTAL`                                                                                             | ask whether an address is an editor-in-chief or a proofreader and what waits for them                                                                                                           | `.env` and `fly secrets` as above; the same value as Portál's `SOURCE_SECRET_PUBLIKACE`                                                          |
 | `SOURCE_SECRET_WEB`                                                                                                | read who is on the roster, in which roles and who is outside the newsroom, without an address                                                                                                   | `.env` and `fly secrets` as above; the same value as the web's `ROSTER_SOURCE_SECRET`                                                            |
@@ -45,7 +46,7 @@ flowchart TB
   subgraph Google["Google"]
     OAUTH["Google sign-in"]
     API["Drive, Docs, Sheets"]
-    JOBS["Apps Script jobs<br/>publikace.app@"]
+    JOBS["Article_Approvals job<br/>publikace.app@"]
     MAIL["Mailer and reply check<br/>publikace@"]
     GM["Membership service"]
   end
@@ -219,6 +220,17 @@ that needs a session belongs behind a guard instead.
 
 - **The Mailer** gets an envelope signed with HMAC-SHA256 over the timestamp and the payload, and
   refuses one older than 5 minutes. Every message carries an idempotency key.
+- **The reply checker** (`SCRIPT__Mail__Reply_Check`) gets the same envelope under a secret of its own, and
+  refuses one older than 5 minutes. It is asked about known senders under the subjects it allows, gives back
+  their conversations and can neither send nor delete. The app gets no credentials of the mailbox. Whoever
+  held the secret could read those conversations, whose tags and senders they would have to know; it is
+  replaced in both places at once.
+- **Somebody's mail passes through the process** when their consent is archived: every conversation with a
+  reply comes with the answer, 32 MB at most, and one PDF at a time goes to Drive and back. All of it is in
+  memory for the length of the run. The database keeps the latest reply's text, 10,000 characters at most, until
+  the consent is archived, and the IDs. No text and no address is logged or reported to Sentry, not even in the
+  message of an answer that could not be parsed. The temporary Doc is made in the `Licence` where the PDF
+  goes, so nobody sees it who may not see the PDF, and ends in the bin.
 - **The `doPost` of a job in Apps Script** (_Spustit teď_) gets `{ job, startKey }` in the same signed envelope,
   under that job's own secret, and refuses one older than 5 minutes. A replayed request within
   them starts nothing more: its `startKey` opens one run at most, and only of its own job.
@@ -251,6 +263,13 @@ that needs a session belongs behind a guard instead.
 - **Text from a form is escaped wherever it lands.** Pages escape it through JSX, and e-mails and
   licence HTML through `escapeHtml`. Sheets are written with `valueInputOption: RAW`, so a cell
   that starts with `=`, `+`, `-` or `@` stays text. Drive queries escape their quotes.
+- **An e-mail's HTML is written anew before Drive gets it** (`drive/clean-mail-html.server.ts`): only the
+  listed tags of a text, a list, a table and a quote, and links to `http(s)` and `mailto`. Scripts, styles,
+  frames and forms go, and so do pictures, whose address Google would otherwise fetch from a stranger's server;
+  their description stays. A text a style hid shows, since the PDF is the proof of what came.
+  A mail of more than 2,000,000 characters or 50,000 elements is never built whole, and what is written of a
+  conversation is counted, 8,000,000 characters at most, since a few kilobytes of
+  open tags could take all the memory and end the process for every application; past either, a mail's plain text, which the reply was judged by, goes into the PDF instead. It counts too, and a conversation that does not fit even so is not filed: its batch says _Chyba_, since a proof is never cut short.
 - **The app never deletes for good and never shares.** It only moves files to the bin, found by
   stored IDs and the attempt's key. It sets no permission on any file.
 
@@ -260,7 +279,8 @@ that needs a session belongs behind a guard instead.
   `development` or `test`; unset or any other value is production (`isProduction()`).
 - **Production never falls back.** `createPublikace` refuses to start without the domain, the
   origin, the OAuth client, the secrets, the Drive account, the folders, the Mailer, the
-  membership service, the job account and the key of the activity question's links. It also refuses to start when nobody could ever change
+  membership service, the job account and the key of the activity question's links. Without the reply
+  checker it starts, warns and fails that job's runs. It also refuses to start when nobody could ever change
   the access list, or when `SOURCE_SECRET_PORTAL`, `SOURCE_SECRET_WEB`,
   `SOURCE_SECRET_ZADOSTI`, or `ACTIVITY_LINK_SECRET`, is set shorter than 32 characters.
 - **The host never starts it outside production on Fly.** It hands Publikace its own `NODE_ENV`,

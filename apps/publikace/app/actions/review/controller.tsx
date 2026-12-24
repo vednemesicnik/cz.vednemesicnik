@@ -36,6 +36,8 @@ import {
   ARCHIVE_FAILED_TAG,
   ARCHIVE_STOPPED_TITLE,
   archiveFailedText,
+  READING_TIMES,
+  type ReadingKind,
   ARTICLE_ARCHIVE_STOPPED_TITLE,
   articleKindLine,
   discardedBatchText,
@@ -360,7 +362,7 @@ function cardOf(batch: QueuedBatch, options: CardOptions): QueueCardView {
     return {
       ...base,
       callout: {
-        text: archiveFailedText(health),
+        text: archiveFailedText('artworks', health, today),
         title: isStopped ? ARCHIVE_STOPPED_TITLE : null,
         tone: 'error',
       },
@@ -533,7 +535,7 @@ function clauseCardOf(clause: QueuedClause, options: CardOptions): QueueCardView
     return {
       ...base,
       callout: {
-        text: archiveFailedText(health),
+        text: archiveFailedText('articles', health, today),
         title: health.kind === 'stopped' ? ARTICLE_ARCHIVE_STOPPED_TITLE : null,
         tone: 'error',
       },
@@ -606,8 +608,11 @@ export default function createReviewController(
 ) {
   let answering = { ...dependencies, now }
 
-  async function healthOf(job: string): Promise<JobHealth> {
-    return jobHealth(await dependencies.runs.latestScheduled(job), now())
+  /** What the toast after _Je to souhlas_ says of the job that archives the consent. */
+  async function verifiedToastOf(kind: ReadingKind, job: string): Promise<string> {
+    let run = await dependencies.runs.latestScheduled(job)
+    let at = now()
+    return verifiedToast(kind, jobHealth(run, at, READING_TIMES[kind]), at)
   }
 
   /**
@@ -747,8 +752,8 @@ export default function createReviewController(
           driveView(context),
         ])
         /* The cards ask whether a job still runs; the header, how its last read ended (`13i`). */
-        let artworksHealth = jobHealth(artworksRun.scheduled, at)
-        let articlesHealth = jobHealth(articlesRun.scheduled, at)
+        let artworksHealth = jobHealth(artworksRun.scheduled, at, READING_TIMES.artworks)
+        let articlesHealth = jobHealth(articlesRun.scheduled, at, READING_TIMES.articles)
         let [batchAnswers, clauseAnswers] = await Promise.all([
           dependencies.answers.answersOf(
             'artworks',
@@ -823,8 +828,8 @@ export default function createReviewController(
             person={context.auth.identity}
             readLines={readLines(
               {
-                articles: jobState(articlesRun.latest, at, undefined, articlesRun),
-                artworks: jobState(artworksRun.latest, at, undefined, artworksRun),
+                articles: jobState(articlesRun.latest, at, READING_TIMES.articles, articlesRun),
+                artworks: jobState(artworksRun.latest, at, READING_TIMES.artworks, artworksRun),
               },
               kind,
               today,
@@ -845,7 +850,7 @@ export default function createReviewController(
           (await dependencies.artworks.verifyConsent(id, reply, context.auth.identity, now()))
         if (isRecorded) {
           context.get(Session)?.flash(SETTLED_SESSION_KEY, String(id))
-          flashToast(context, verifiedToast(await healthOf(REPLY_CHECK_JOB)), 'neutral', {
+          flashToast(context, await verifiedToastOf('artworks', REPLY_CHECK_JOB), 'neutral', {
             action: withKind(routes.review.undo.href({ id: String(id) }), kind),
             label: UNDO_LABEL,
           })
@@ -880,7 +885,7 @@ export default function createReviewController(
           (await dependencies.articles.verifyClause(id, reply, context.auth.identity, now()))
         if (isRecorded) {
           context.get(Session)?.flash(SETTLED_SESSION_KEY, clauseAnchor(id))
-          flashToast(context, verifiedToast(await healthOf(APPROVAL_SEND_JOB)), 'neutral', {
+          flashToast(context, await verifiedToastOf('articles', APPROVAL_SEND_JOB), 'neutral', {
             action: withKind(routes.review.clauseUndo.href({ id: String(id) }), kind),
             label: UNDO_LABEL,
           })

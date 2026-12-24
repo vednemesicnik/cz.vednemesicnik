@@ -1,3 +1,4 @@
+import { fetchUntil } from './http.server.ts'
 import { createPrintFiles, type PrintFiles } from './print-files.server.ts'
 import { createPrintSheets, type PrintSheets } from './print-sheet.server.ts'
 
@@ -14,10 +15,7 @@ export function createPrintDrive({
   fetch: typeof globalThis.fetch
   signal: AbortSignal
 }): PrintDrive {
-  let bounded: typeof globalThis.fetch = (input, init) => {
-    let own = init?.signal
-    return fetch(input, { ...init, signal: own ? AbortSignal.any([own, signal]) : signal })
-  }
+  let bounded = fetchUntil(fetch, signal)
   return {
     files: createPrintFiles({ accessToken, fetch: bounded }),
     sheets: createPrintSheets({ accessToken, fetch: bounded }),

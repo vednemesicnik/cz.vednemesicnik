@@ -58,6 +58,7 @@ function runnerAt(
     runs,
     work: {
       'activity-check': async () => undefined,
+      'artwork-replies': async () => undefined,
       'article-comments': async () => undefined,
       'print-handoff': async () => undefined,
       [PROOFREADING_DIGEST_JOB]: createProofreadingDigest({

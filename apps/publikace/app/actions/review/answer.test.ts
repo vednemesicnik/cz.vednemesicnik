@@ -8,7 +8,6 @@ import type { BatchRow } from '../../data/artworks.server.ts'
 import { createJobRunStore } from '../../data/job-runs.server.ts'
 import {
   articleClauses,
-  artworkBatches,
   consentAnswers,
   finalVersions,
   issues,
@@ -18,7 +17,6 @@ import {
 import { newKey } from '@vednemesicnik/server-kit/key.server.ts'
 import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 import { APPROVAL_SEND_JOB } from '../../domain/approvals.ts'
-import { REPLY_CHECK_JOB, type ReportedArchive } from '../../domain/reply-check.ts'
 import { now, stamp } from '../../domain/time.ts'
 import {
   createTestApp,
@@ -27,41 +25,12 @@ import {
   seedIssue,
   type TestApp,
 } from '../../test-app.server.ts'
+import { replyTo } from '../../seed-replies.server.ts'
 
 const MARIE = 'marie@vednemesicnik.test'
 const RECEIVED = Temporal.Instant.from('2026-11-14T06:12:00Z')
 const ANSWER =
   'Dobrý den,\n\nfotka vyjde na straně 12, zhruba na třetinu strany.\nPřes celou stranu ji nedáváme.'
-
-/** What a run of the reply check leaves behind: a reported reply, and an archive if any. */
-async function replyTo(
-  app: TestApp,
-  batch: BatchRow,
-  text: string,
-  options: { archive?: ReportedArchive; isExact?: boolean } = {},
-) {
-  let store = createArtworkStore(app.database)
-  let runKey = newKey()
-  let at = Temporal.Now.instant()
-  await createJobRunStore(app.database).start({
-    at,
-    intervalMinutes: 30,
-    job: REPLY_CHECK_JOB,
-    runKey,
-  })
-  await app.database.query(artworkBatches).update({ claimed_at: null })
-  await store.claimForReplyCheck(runKey, at)
-  return store.recordReport(
-    runKey,
-    batch.id,
-    {
-      archive: options.archive ?? null,
-      reply: { messageId: `m-${newKey()}`, receivedAt: RECEIVED, text, threadId: 't-1' },
-      state: options.isExact === true ? 'reply_matches' : 'other_reply',
-    },
-    at,
-  )
-}
 
 /** An article's final version whose one author answered something other than „Souhlasím“. */
 async function articleReply(app: TestApp, articleId: string, text: string): Promise<string> {

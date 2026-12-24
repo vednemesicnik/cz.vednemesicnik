@@ -312,10 +312,13 @@ answers 503 on its hosts, and the web keeps serving.
 in the activity question's e-mails unusable) and `PUBLIKACE_SCRIPT_TOKEN_AUDIENCE`, the `aud` of every
 job that calls the API, comma-separated. `PUBLIKACE_REGISTRY_SPREADSHEET_ID` is optional: without it only each issue's
 Evidence is written. `PUBLIKACE_PUBLIC_MAIL_PER_DAY` keeps its default of 300 unless set.
-_Spustit teď_ (#1083) takes one optional pair per job in Apps Script, `PUBLIKACE_GAS_<JOB>_URL` and
-`PUBLIKACE_GAS_<JOB>_SECRET`, with `<JOB>` one of `ARTICLE_APPROVALS` and
-`ARTWORK_REPLIES`: the job's `doPost` web app and the
-`OWN_SECRET` in its Script Properties. A job without its pair has no button.
+`PUBLIKACE_GAS_MAIL_REPLY_CHECK_URL` and `PUBLIKACE_GAS_MAIL_REPLY_CHECK_SECRET` are the web app of
+`SCRIPT__Mail__Reply_Check` under `publikace@` and its secret. They must be set before the release that carries
+#1752: without them Publikace starts, but reads no reply about artworks, which its log and
+_Úlohy na pozadí_ say.
+_Spustit teď_ (#1083) of the article approvals takes an optional pair, `PUBLIKACE_GAS_ARTICLE_APPROVALS_URL` and
+`PUBLIKACE_GAS_ARTICLE_APPROVALS_SECRET`: the job's `doPost` web app and the
+`OWN_SECRET` in its Script Properties. Without the pair the job has no button.
 
 ### Going live
 
@@ -337,7 +340,7 @@ Before the release that first carries Publikace:
    Cloud project. The Docs API writes a new article's name into its Doc, the Sheets API the
    Registr and each Evidence; a missing one answers 403.
 3. **DNS** in Cloudflare: `CNAME publikace → cz-vednemesicnik.fly.dev`, **DNS only**, not
-   proxied. The Apps Script jobs call the API from Google's datacenter addresses, which the
+   proxied. The Apps Script job calls the API from Google's datacenter addresses, which the
    zone's bot protection answers with 403, and Publikace reads no client address.
 4. **The certificate**, then wait for _Issued_:
    ```shell
@@ -359,8 +362,8 @@ After the deploy, whose second smoke test asks `/sign-in` on Publikace's certifi
 Fly origin (`--connect-to`, so it never meets Cloudflare):
 
 1. Sign in, connect `publikace.app@` in Nastavení, and fill Přístup and Korektura.
-2. Run `setupTriggers` as `publikace.app@` in the two jobs that talk to the app:
-   `SCRIPT__Publication__Artwork_Replies` and `…__Article_Approvals`. The old scripts under `publikace@`
+2. Run `setupTriggers` as `publikace.app@` in the job that talks to the app,
+   `SCRIPT__Publication__Article_Approvals`. The old scripts under `publikace@`
    (`Approval_Send`, `Artwork_Upload`, `Designer_Handoff`, `Comment_Digest`) keep their triggers
    for the issues made before the app, until none of them is open. A `publikace@` trigger is
    deleted the same day only when that same script moves to `publikace.app@`.

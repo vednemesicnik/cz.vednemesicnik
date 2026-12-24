@@ -25,7 +25,7 @@ flowchart LR
     GM["SCRIPT__Auth__Group_Membership"]
     MS["SCRIPT__Mail__Send<br/>publikace@"]
     RC["SCRIPT__Mail__Reply_Check<br/>publikace@"]
-    JOBS["Jobs as publikace.app@<br/>Artwork_Replies, Article_Approvals"]
+    JOBS["Job as publikace.app@<br/>Article_Approvals"]
   end
   ED -- "session cookie; /manual without one" --> HOST
   LK -- "/l/{key}/…" --> HOST
@@ -35,6 +35,7 @@ flowchart LR
   APP -- "OAuth token of publikace.app@" --> DRV
   APP -- "shared secret" --> GM
   APP -- "HMAC envelope" --> MS
+  APP -- "HMAC envelope" --> RC
   JOBS -- "Google ID token, /api/v1" --> APP
   PORTAL -- "HMAC envelope, /api/v1/portal" --> APP
   WEB -- "HMAC envelope, /api/v1/web" --> APP
@@ -465,7 +466,6 @@ sequenceDiagram
   participant A as Publikace
   participant D as Drive
   participant M as Mailer
-  participant J as Artwork_Replies job
   participant R as Reply_Check
   actor E as Editor-in-chief
   P->>A: each file as it is chosen (60 an hour, 15 MB)
@@ -474,15 +474,13 @@ sequenceDiagram
   A->>D: a licence PDF per artwork into Licence
   A->>A: commit the batch
   A->>M: consent request with the PDFs, subject ends with [tag]
-  loop every 30 minutes
-    J->>A: POST /api/v1/artwork-replies/claim
-    A-->>J: batches waiting for a reply
-    J->>R: is there a reply to [tag] from the provider?
-    R-->>J: reply text and thread
-    J->>J: exactly „Souhlasím“: archive the conversation into Licence
-    J->>A: POST …/report
+  loop every 30 minutes, at :10 and :40
+    A->>R: is there a reply to [tag] from the provider, for each open batch?
+    R-->>A: the reply's text and the whole conversation
+    A->>A: every reply written down, any other than „Souhlasím“: Ke kontrole
+    A->>D: exactly „Souhlasím“: the conversation as a PDF into Licence
+    A->>A: archived: Schváleno
   end
-  A->>A: archived: Schváleno, any other reply: Ke kontrole
   E->>A: Je to souhlas, or an answer in the thread (13)
 ```
 
@@ -670,6 +668,32 @@ past, away from the two digests, and a missed time is made up for however late.
 - **Each issue is written down in one short transaction** after its sheet. An issue a run of the script took
   less than ten minutes ago (`print_handoffs.claimed_at`) is left for the next run.
 
+**The artworks' reply check reads the mailbox and files the consents** (`app/jobs/artwork-replies.server.ts`).
+A run takes 100 open batches at most, those checked longest ago first, and asks `SCRIPT__Mail__Reply_Check`
+about all of them in one call. It starts at ten and forty minutes past, so that it meets neither the digests
+nor the print handoff, which copies the artworks its consents let through. A missed time is made up for
+however late.
+
+- **A failed question is never „no reply“.** When the call fails, the run changes nothing, fails and asks again the next time. When the answer leaves an item out, gives it twice or gives it without all of its parts, that batch alone stays as it was; the log names it and the run ends well, unless no batch could be read at all. An answer over 32 MB is asked for again in
+  halves, so that one huge conversation stops only its own batch: 16 calls, 4 minutes and 32 MB kept at most for all of them together.
+- **Every reply is written down first, in one transaction**, and only then is anything archived, so a reply
+  for _Ke kontrole_ never waits for Drive. What to archive is read from the batches as they stand after that
+  write: an exact „Souhlasím“ of a batch that is not discarded, or a reply a person recorded as a consent.
+- **The PDF is made on Drive**: the conversation goes into `Licence` as a temporary Doc, which Drive exports,
+  and the PDF is uploaded beside it under its hash (`app/drive/conversation-archive.server.ts`). The PDF carries
+  the batch and the reply (`appProperties.publikaceAttempt`, `conversation:‹batch›:‹message›`), so a run that
+  died before writing it down, or lost Drive's answer, leaves no second one. The Doc goes to the bin; one a run
+  left behind goes there when the next run archives the same consent.
+- **Each consent is written down as soon as its PDF is there.** One taken back meanwhile stays taken back and
+  its PDF goes to the bin.
+- **An archive that fails is _Chyba_ on its batch**, not a failure of the run, and every next run tries it
+  again. Without access to Drive the replies are still written, nothing is archived and the run fails.
+- **The run has a time limit.** It begins no archive after seven minutes, and every call still going on is cut
+  off after nine. The mailbox has four minutes to answer.
+- **A batch a run of `SCRIPT__Publication__Artwork_Replies` took less than ten minutes ago**
+  (`artwork_batches.claimed_at`) is left for the next run. A PDF that script made without reporting it is not
+  known to the app, since Drive shows a tag only to the application that wrote it.
+
 **What a run costs is measured in production** (the kit's `run-meter.server.ts`), for every job in
 `APP_JOBS`, because every application on the machine shares the process. `job_runs.measurement`
 keeps, for the run and for a quiet window just before it, the event loop's delay (median, 99th
@@ -680,14 +704,13 @@ is kept as `null`. While a scheduled run waits in its window, the page does not 
 _Spustit teď_ starts nothing more, since that run is about to begin. A run more than 50 ms above its window at the 99th percentile, or one that made
 another write wait over 100 ms, is reported to Sentry. No screen shows the figures.
 
-**Apps Script jobs that talk to the app**, all as `publikace.app@` on their own triggers:
+**The Apps Script job that talks to the app**, as `publikace.app@` on its own trigger:
 
-| Job                                      | Interval | API                                 | Exists |
-| ---------------------------------------- | -------- | ----------------------------------- | ------ |
-| `SCRIPT__Publication__Artwork_Replies`   | 30 min   | `artwork-replies/claim`, `…/report` | yes    |
-| `SCRIPT__Publication__Article_Approvals` | 30 min   | `approvals/claim`, `…/report`       | yes    |
+| Job                                      | Interval | API                           | Exists |
+| ---------------------------------------- | -------- | ----------------------------- | ------ |
+| `SCRIPT__Publication__Article_Approvals` | 30 min   | `approvals/claim`, `…/report` | yes    |
 
-Every claim opens a run in `job_runs`, unless its `startKey` is refused (below), and leases what it
+A claim opens a run in `job_runs`, unless its `startKey` is refused (below), and leases what it
 returns for 10 minutes. A claim leaves out a removed article or group, its clauses and its batches,
 discarded ones included (`12z`, `12f`). A report must carry the run's key. Every e-mail carries a
 Mailer idempotency key, so a run that dies between sending and reporting does not send twice. `/settings/jobs` shows each job's last
@@ -712,8 +735,6 @@ variables has no button.
 
 **The API is a contract with the scripts.** It is versioned (`/api/v1`), and a field is never
 renamed in place. A change to what an endpoint takes or returns is a change in the script too.
-Artwork groups were added that way (cz.vednemesicnik.publikace#133): `artwork-replies/claim` gives each batch a `kind`
-(`article` or `artwork-group`) beside `articleName`, which carries the group's name for a group.
 
 **Portál asks what waits for an address** (`POST /api/v1/portal/waiting`, Portál's
 [§ Sources](../../portal/docs/architecture.md#sources)). Another app's server, not a job, so the
@@ -775,17 +796,20 @@ without the secret both paths answer 404.
 
 [.env.example](../.env.example) documents every variable by name and purpose; in production each
 is set as `PUBLIKACE_<name>`. In production, `createPublikace` refuses to start when any of them is
-missing. There are four exceptions:
+missing. There are six exceptions:
 `REGISTRY_SPREADSHEET_ID` is optional until the cutover, and without it the app writes only the
-Evidence; and `SOURCE_SECRET_PORTAL`, `SOURCE_SECRET_WEB` and `SOURCE_SECRET_ZADOSTI` are optional, and
-without one the paths of its caller answer 404.
+Evidence; `SOURCE_SECRET_PORTAL`, `SOURCE_SECRET_WEB` and `SOURCE_SECRET_ZADOSTI` are optional, and
+without one the paths of its caller answer 404; and without `GAS_MAIL_REPLY_CHECK_URL` or
+`GAS_MAIL_REPLY_CHECK_SECRET` the app starts and says so in the log, and every run of the artworks' reply
+check that has something to ask about fails and names what is missing, since one job is no reason to stop
+the rest of the app.
 
 | Group             | Variables                                                                                                                            |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
 | Sign-in           | `APP_ORIGIN`, `AUTHORIZED_DOMAIN`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `SESSION_SECRET`, `INITIAL_ADMIN_EMAIL`               |
 | Group membership  | `GAS_GROUP_MEMBERSHIP_URL`, `GAS_GROUP_MEMBERSHIP_SECRET`                                                                            |
 | Drive             | `DRIVE_ACCOUNT_EMAIL`, `DRIVE_TOKEN_KEY`, `ISSUES_FOLDER_ID`, `ARTICLE_TEMPLATE_DOCUMENT_ID`, `REGISTRY_SPREADSHEET_ID`              |
-| Mail              | `GAS_MAIL_SEND_URL`, `GAS_MAIL_SEND_SECRET`, `PUBLIC_MAIL_PER_DAY`                                                                   |
+| Mail              | `GAS_MAIL_SEND_URL`, `GAS_MAIL_SEND_SECRET`, `PUBLIC_MAIL_PER_DAY`, `GAS_MAIL_REPLY_CHECK_URL`, `GAS_MAIL_REPLY_CHECK_SECRET`        |
 | Jobs              | `SCRIPT_TOKEN_AUDIENCE`, `SCRIPT_JOB_ACCOUNT`; per job in Apps Script, optional, `GAS_<JOB>_URL`, `GAS_<JOB>_SECRET` (_Spustit teď_) |
 | Portál            | `SOURCE_SECRET_PORTAL`, optional, at least 32 characters                                                                             |
 | Web               | `SOURCE_SECRET_WEB`, optional, at least 32 characters                                                                                |

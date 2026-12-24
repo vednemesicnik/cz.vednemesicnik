@@ -24,6 +24,7 @@
   "dependencies": {
     "@vednemesicnik/server-kit": "workspace:*",
     "@vednemesicnik/ui": "workspace:*",
+    "parse5": "8.1.1",
     "remix": "3.4.0"
   },
   "devDependencies": {
