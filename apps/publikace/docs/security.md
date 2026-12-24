@@ -235,6 +235,11 @@ that needs a session belongs behind a guard instead.
   Sentry, not even in the message of an answer that could not be parsed. The e-mails go to the article's authors
   alone and say that something came, not what.
 
+- **The content of an article's Doc** is read without its suggestions when a final version is marked, and again by
+  the issue detail and the print handoff once an approved Doc has a later revision (`drive/doc-changes.server.ts`). It is in
+  memory while an answer is read. Only its SHA-256 is stored, beside the PDF's, and neither the content nor
+  a part of it is logged or reported.
+
 - **The PDF of a final version passes through the process** on its way to its authors (`drive/final-version-pdf.server.ts`):
   one at a time and 10 MB at most, read no further than that. It goes only when its SHA-256 is the one stored at the
   marking, which the clause in the e-mail quotes, so nobody consents to a file somebody put in its place on Drive.

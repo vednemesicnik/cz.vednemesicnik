@@ -205,6 +205,7 @@ erDiagram
     text pdf_hash
     instant cancelled_at
     instant replaced_at
+    text doc_content_hash "what a later revision is compared with"
     instant doc_revised_at "Upraveno po schválení"
   }
   ARTICLE_CLAUSE {
@@ -496,10 +497,10 @@ sequenceDiagram
   A->>M: one digest to the proofreaders' address (12n)
   K->>A: Vzít si korekturu on /proofreading (15d)
   K->>A: Označit finální verzi (15f)
-  A->>D: has the Doc an open suggestion?
+  A->>D: has the Doc an open suggestion? the hash of its content
   A->>D: export the Doc as a PDF
-  A->>D: has it one now?
-  Note over A: yes to either, or no answer: nothing is stored, the dialog says why
+  A->>D: the same again
+  Note over A: a suggestion, or no answer: nothing is stored, the dialog says why
   A->>D: the PDF into the article folder
   A->>A: final version and one pending clause per author
   Note over A: every half an hour, at :20 and :50
@@ -511,9 +512,9 @@ sequenceDiagram
   E->>A: opens the issue detail
   A-->>E: the detail at once, from the database
   E->>A: once it stands: POST …/doc-revisions/check
-  A->>D: a revision of the Doc after the PDF?
+  A->>D: a revision of the Doc after the PDF? then its content without suggestions
   Note over A,D: a Doc asked about within five minutes is not asked again
-  A->>A: yes: Upraveno po schválení, Označit novou verzi (12q)
+  A->>A: other content: Upraveno po schválení, Označit novou verzi (12q)
 ```
 
 **The suggestions are read on both sides of the export and before the PDF is stored**
@@ -521,6 +522,22 @@ sequenceDiagram
 while Google was making the PDF is found by the first reading and one added meanwhile by the second, so only
 one that came and went within the export could be missed. A refusal leaves nothing on Drive to clean up, and the usual one comes
 before any PDF is made.
+
+**A later revision counts only when it changed the content** (`app/drive/doc-changes.server.ts`). Drive makes
+a revision for a suggestion too, though the text stays as it was approved. So a version keeps the SHA-256 of the
+Doc's content (`doc_content_hash`), and once Drive lists a later revision, the Doc is read again without its
+suggestions and compared.
+
+- **Compared is what a reader sees**: the words and their formatting, tables, lists, footnotes, headers and
+  footers of every tab (`app/domain/doc-content.ts`). Positions, marks of suggestions and parts no text
+  points to are left out.
+- **What cannot be ruled out is a change.** Every later revision counts when the version kept no hash: one marked before the
+  column was added, one whose Doc was edited while Google made the PDF, and one of a Doc with a picture, a
+  drawing, an equation or anything else the Docs API does not describe whole.
+- **The issue detail and the print handoff ask the same function**, and an edit the detail once recorded
+  (`doc_revised_at`) holds the text back from print as well, even after somebody took it back.
+- **A Doc that was not read is neither.** The detail records nothing and asks again; the print handoff leaves
+  the text as it is and its run fails.
 
 ### The record
 
@@ -658,7 +675,8 @@ past, away from the two digests, and a missed time is made up for however late.
   large for it, or a replacement Drive refuses, gets a new link, which the sheet shows. When Drive only does
   not answer, the old text stays and the next run tries again.
 - **A Doc changed after its approval writes nothing.** The last approved text stays, and the sheet says
-  that a new approval is awaited.
+  that a new approval is awaited. A suggestion alone is no change; to tell one, a run reads as JSON each Doc with a
+  revision after its approval, one at a time.
 - **A number `obr-NN` never moves to another picture**, not even one a run that died had given. A copy whose
   artwork lost its consent goes to the bin, and so does the folder of an article or a group with
   nothing left. An artwork's copy somebody deleted is not made again, one moved to another folder stays there

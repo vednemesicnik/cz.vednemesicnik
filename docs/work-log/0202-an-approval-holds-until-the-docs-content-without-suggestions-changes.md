@@ -1,0 +1,43 @@
+# 0202. An approval holds until the Doc's content without suggestions changes
+
+- Date: 2026-12-24
+- Issues: #1772, epic #1595
+
+## Context
+
+An approved article turned _Upraveno po schválení_ on any later revision of its Doc. The trial on the test Drive showed
+that Drive makes a revision for a suggestion too, and a rejection does not take it out of the history. Everybody with the Doc's link
+may suggest, so one late remark held an approved text back from print, and the only way out asked every author
+again. The issue's page and the print run each asked Drive in their own way, and the print run did not know what the
+page had recorded.
+
+## Outcome
+
+- **A later revision only says that the Doc has to be compared.** The Docs API gives the content without suggestions
+  (`PREVIEW_WITHOUT_SUGGESTIONS`), and it is compared with the content at the marking. The same content is the same approval.
+- **Words and formatting both count.** The authors agreed to a PDF, which shows both.
+- **Only a SHA-256 is kept**, `final_versions.doc_content_hash`. It is read on both sides of the PDF's export and kept
+  only when the two agree, or it could describe an edit the PDF does not have.
+- **What cannot be ruled out is a change.** The elements that can be compared are listed by name, so a picture, an equation or
+  whatever Google adds later makes every later revision count, as does a version without a hash.
+- **One function answers both the issue's page and the print run**, and an edit the page recorded counts in print
+  too. It stays recorded when somebody takes the edit back.
+
+## What follows
+
+- **A version marked before the column keeps the old rule**, every revision counts. Nothing is filled in afterwards.
+- Changing how the content is written before it is hashed (`app/domain/doc-content.ts`) makes every approved article with
+  a later suggestion count as edited, and so would Google describing the same Doc in another way. Both err on the
+  safe side.
+- Whether Google answers with the same content before a suggestion and after its rejection is checked by hand
+  ([real-drive-round-trip.md](../../apps/publikace/docs/real-drive-round-trip.md) § The print folder). If it does not,
+  the article waits as before, and what differs has to be left out of the comparison.
+- Approved Docs with pictures that keep losing their approval to suggestions would be a reason to compare pictures as well.
+
+## Turned down
+
+- **Words alone**: removed italics or a lost heading would go to print without the authors.
+- **Comparing two exports**: Google renders the same Doc to other bytes each time.
+- **Filling in the hash of the versions already approved**: code to keep for the few articles of one issue.
+- **Back to _Schváleno_ by itself once an edit is taken back**: the state would change with nobody acting, and nobody
+  asked for it.

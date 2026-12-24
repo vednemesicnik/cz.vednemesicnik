@@ -233,3 +233,4 @@ Code comments cite an entry by its number (`log 0022`).
 | [0199](0199-the-editors-see-the-activity-question-as-it-stands-and-enter-the-answers-given-elsewhere.md) | The editors see the activity question as it stands, and enter the answers given elsewhere | 2026-12-23 |  |
 | [0200](0200-a-final-version-is-not-marked-while-its-doc-has-an-open-suggestion.md) | A final version is not marked while its Doc has an open suggestion | 2026-12-24 |  |
 | [0201](0201-a-remix-app-refuses-a-newer-database-and-a-rollback-reverts-the-migrations-first.md) | A Remix app refuses a newer database, and a rollback reverts the migrations first | 2026-12-24 |  |
+| [0202](0202-an-approval-holds-until-the-docs-content-without-suggestions-changes.md) | An approval holds until the Doc's content without suggestions changes | 2026-12-24 |  |

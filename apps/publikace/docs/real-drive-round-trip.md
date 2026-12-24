@@ -330,11 +330,11 @@ this. The e-mails are real, so every author has a mailbox you can read.
 
 6. `/settings/jobs` lists _Žádosti a odpovědi u článků_ with its last run.
 7. On the article of step 4, now _Schváleno_, add a comment in its Doc and open the issue's page:
-   it stays _Schváleno_. Type a word in the Doc, wait a minute for Drive to save the revision and
-   open the page again: _Upraveno po schválení · poslední úprava ‹dnes›_, the button _Označit
-   novou verzi…_ in the row, and the open row's Callout _Text dokumentu byl po uložení PDF
-   upraven_. Mark the new version and run the job: each author gets the e-mail that opens with
-   _Váš předchozí souhlas se vztahuje k dřívější verzi._
+   it stays _Schváleno_. Suggest an edit there, wait a minute and open the page: still _Schváleno_. Type a word in the
+   Doc, wait a minute for Drive to save the revision and open the page again: _Upraveno po schválení · poslední úprava
+   ‹dnes›_, the button _Označit novou verzi…_ in the row, and the open row's Callout _Text dokumentu byl po uložení
+   PDF upraven_. Mark the new version and run the job: each author gets the e-mail that opens with _Váš předchozí
+   souhlas se vztahuje k dřívější verzi._
 
 ## The print folder
 
@@ -351,9 +351,25 @@ the .docx export converts, and what the designer sees in _Podklady_. _Spustit te
 2. Before the run, the approved article's Doc has an open comment made **before** the final version was marked,
    and gets an open suggestion **after** its approval, since none can be open when a version is marked. The copy
    shows neither: no comment, and the text without the suggested edit and without its mark. **Compare its words
-   with the PDF the authors approved**: they are the same. Note whether the suggestion alone made the article
-   _Upraveno po schválení_ and held the copy back: Google's documentation does not say whether a suggestion makes
-   a revision. If it did, that is a finding, and accepting or rejecting it does not take the article back.
+   with the PDF the authors approved**: they are the same.
+
+   A suggestion alone makes a revision: on 24 December 2026 a few suggested words turned an approved article on
+   the test Drive to _Upraveno po schválení_ and held its copy back (#1772). The app has compared the content
+   since, and only the real Google shows whether it answers with the same content before a suggestion and after
+   it. Each on an article approved **after** the release with #1772, a minute after the change in the Doc, by
+   opening the issue's page and running the job:
+
+   - [ ] a word suggested and left open: _Schváleno_, and the folder has the text;
+   - [ ] the same suggestion rejected: _Schváleno_ still, and the next run changes nothing;
+   - [ ] suggestions of a deleted word, of formatting, of a list, of a new paragraph and inside a table or a
+         footnote, each left open and then rejected: _Schváleno_ still;
+   - [ ] a suggestion accepted: _Upraveno po schválení_, and the job gives no new text;
+   - [ ] a word typed, and on another article only its formatting changed: the same;
+   - [ ] a suggestion in a Doc with a picture: _Upraveno po schválení_, as the app cannot compare a picture.
+
+   An article that turns _Upraveno po schválení_ over an open or a rejected suggestion is a finding: nothing wrong is
+   printed, but its authors would be asked again. One that stays _Schváleno_ after an edit is a serious one.
+
 3. Mark a new final version of it, have it approved and run the job. The text in the folder is the
    new one **under the same link**, with the words of its PDF, its formatting, pictures and footnotes hold, and it
    has no comment either. The link of an artwork and of the text in _Podklady_ opens the right file.

@@ -124,7 +124,7 @@ stateDiagram-v2
   consent --> approved: every author agreed and was archived
   consent --> error: request not confirmed, or archive failed
   error --> consent: Poslat žádost znovu, 12b
-  approved --> revised: a revision of the Doc after its PDF
+  approved --> revised: the Doc's text changed after its PDF
   revised --> consent: Označit novou verzi, 12q
   consent --> consent: Označit novou finální verzi, 12r
 ```
@@ -136,6 +136,12 @@ formatting included. The PDF the authors agree to prints the suggestion and the 
 leaves it out, so the two would not have the same words. The app does not decide about the suggestion:
 the dialog says to ask the editor or the author to accept or reject it in the Doc, and that whoever marks
 decides only what is theirs to decide, and nothing is stored.
+
+**A suggestion made after the approval changes nothing until somebody accepts it.** The article stays
+_Schváleno_, open or rejected as the suggestion may be, and the print folder gets the text without it. An accepted
+one and any other edit, of formatting too, make it _Upraveno po schválení_, and it stays so even when the edit
+is taken back: only a new version has the authors' approval again. Where the app cannot tell a suggestion
+from an edit, as in a Doc with a picture, it takes it for an edit.
 
 The name can be corrected until the final version (`12x`). The authors can be corrected until the
 final version, and after it only an author who has not agreed, whose request is then sent again
