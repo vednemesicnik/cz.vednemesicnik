@@ -60,7 +60,8 @@ všemu e-mail říká **připomínky**.
 
 **Soupisku redakce** vede šéfredakce na stránce **Redakce**: jméno, role, e-mailové adresy, od kdy
 je člověk v redakci a jestli v ní je, nebo už ne. Kdo skončí, zůstane v soupisce jako člověk _mimo
-redakci_ a při návratu se jen vrátí. Soupiska nikomu nedává přístup do aplikace a nic neposílá.
+redakci_ a při návratu se jen vrátí. **Každá adresa patří v soupisce jen jednomu člověku**, v redakci i mimo
+ni. Jeden člověk jich může mít víc, nebo žádnou. Soupiska nikomu nedává přístup do aplikace a nic neposílá.
 Na žádost o výmaz z ní správce člověka odebere.
 
 **Dotaz, jestli člověk s Vedneměsíčníkem pokračuje,** chodí dvakrát ročně, v březnu a v září, jen tomu, kdo
@@ -71,8 +72,11 @@ z e-mailu, bez přihlášení, a každý odkaz nese jednu odpověď: _Chci pokra
 _Chci se vrátit_. Tlačítko odchodu se jmenuje _Potvrdit odchod_. Stránka zdraví, říká, proč se ptáme, a děkuje za
 odpověď; stejný tón mají mít i e-maily.
 Samotné otevření odkazu nic nezapíše, platí až tlačítko na stránce. Kdo odejde, je mimo redakci, ale
-zůstane v soupisce i s adresami. Kdo neodpoví, toho Publikace vyřadí a pošle mu odkaz, kterým se do
-30 dní vrátí sám. Stránka zatím není zapnutá a e-maily zatím neodcházejí. **Tázanému neříkáme, že je
+zůstane v soupisce i s adresami. Kdo neodpoví, tomu Publikace pošle připomínku po 28 a po 56 dnech a po 77
+dnech **poslední upozornění**, že ho přestane počítat do týmu. Bez odpovědi ho 84. den vyřadí a pošle mu oznámení
+s odkazem, kterým se do 30 dní vrátí sám. Nikoho nevyřadí, dokud poslední upozornění neodešlo aspoň 7 dní předem.
+Po delším výpadku pošle jen ten e-mail z řady, který je zrovna na řadě, takže některý předchozí mohl chybět. Rozesílá
+je úloha na pozadí každý den v 9:00. Stránka zatím není zapnutá a e-maily zatím neodcházejí. **Tázanému neříkáme, že je
 nebo není „v redakci“:** korektorka, grafik nebo ilustrátorka se tak vidět nemusí. _V redakci_ a _mimo
 redakci_ jsou stavy, které vidí šéfredakce; tázanému říkáme, že je, nebo není součástí **týmu
 Vedneměsíčníku**, kam patří i lidé bez role.
@@ -91,11 +95,12 @@ Příspěvek navrhne toho, kdo ho poslal, když přišel po posledním slovu sou
 
 - adresu v soupisce nikdo nemá: navrhne se **nový člověk**;
 - adresu má někdo, kdo je v redakci: nenavrhne se nikdo;
-- adresu mají jen lidé mimo redakci a příspěvek přišel po dni odchodu (když ho soupiska nezná, tak
+- adresu má někdo mimo redakci a příspěvek přišel po dni odchodu (když ho soupiska nezná, tak
   kdykoli za těch 12 měsíců): navrhne se **návrat**. Co člověk poslal před odchodem, ho nenavrhne.
 
-U návrhu má šéfredakce kroky _Vrátit do redakce_ (jen u návratu, vrátí člověka i s rolemi, které
-měl), _Přidat nového člověka…_, _Přidat e-mail někomu ze soupisky…_ a _Vyřadit návrh_. Nikdo se
+U návrhu nového člověka má šéfredakce kroky _Přidat nového člověka…_, _Přidat e-mail někomu ze
+soupisky…_ a _Vyřadit návrh_. U návratu jen _Vrátit do redakce_, které vrátí majitele adresy i s rolemi,
+které měl, a _Vyřadit návrh_: adresu nikdo jiný dostat nemůže, dokud ji majitel má. Nikdo se
 nedostane na web, dokud ho šéfredakce nepřidá nebo nevrátí, a ani pak, když nemá roli. Vyřazení
 platí 12 měsíců pro stejný druh příspěvku: kdo byl vyřazený s článkem, toho další článek znovu
 nenavrhne, obrazová díla ano. Návrh nikomu nic neposílá a dotyčný o něm neví.
@@ -202,9 +207,9 @@ výslovně mluví o tabulce. Výjimka: _Dopsáno_ se v Evidenci jmenuje stejně.
   rod ani pád jména odhadovat: _poslední přihlášení včera_, _účet přidán 10. 11. 2026_, ne
   _přihlásila se_, ne _Odebrat Jakuba?_
 - **Čas dalšího běhu úlohy aplikace většinou jen odhaduje.** Úlohy na pozadí spouští Google
-  v intervalu, ale minutu si volí sám, takže věta smí slíbit jen přibližný čas. Výjimka je ranní
-  přehled: ten spouští sama aplikace v 7:00. Když v tu chvíli neběží, pošle ho po startu, nejpozději
-  do 12:00, jinak až další ráno. U úlohy, která se neozývá,
+  v intervalu, ale minutu si volí sám, takže věta smí slíbit jen přibližný čas. Výjimka jsou úlohy,
+  které spouští sama aplikace v přesný čas: ranní přehled v 7:00 a dotaz, kdo pokračuje, v 9:00. Když v tu chvíli
+  neběží, spustí je po startu, přehled nejpozději do 12:00 a dotaz do 21:00, jinak až další ráno. U úlohy, která se neozývá,
   aplikace žádný další běh neslibuje: ví jen, že hlášení nepřichází, ne jestli úloha běží.
 - Kratší vyhrává, ale nikdy za cenu tvrzení, které není pravda.
 

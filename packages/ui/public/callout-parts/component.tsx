@@ -3,7 +3,7 @@ import type { Handle } from 'remix/component'
 import { Link } from '../link/component.tsx'
 import { NewTabMark } from '../new-tab-mark/component.tsx'
 
-/** A sentence of a Callout: plain text, and links to Drive that open in a new tab. */
+/** A sentence in parts: plain text, and links that open in a new tab. */
 export type CalloutPart = string | { href: string; text: string }
 
 export function CalloutParts(handle: Handle<{ parts: readonly CalloutPart[] }>) {

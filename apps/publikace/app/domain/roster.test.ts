@@ -4,7 +4,7 @@ import { describe, it } from 'remix/test'
 import {
   byLastWord,
   isFoundBy,
-  isSame,
+  isSameName,
   ROSTER_PAGE_SIZE,
   type RosterPerson,
   viewRoster,
@@ -33,28 +33,11 @@ const ILLUSTRATOR = {
   webLabel: 'Ilustrace',
 }
 
-describe('whether two people are the same one', () => {
-  let named = (name: string, ...emails: string[]) => ({ emails, name })
-
-  it('takes one name with a shared address, or with none on either side', () => {
-    assert.ok(
-      isSame(
-        named('Jan Říha', 'a@external.test', 'b@external.test'),
-        named('Jan Říha', 'b@external.test'),
-      ),
-    )
-    assert.ok(isSame(named('Jan Říha'), named('Jan Říha')))
-  })
-
-  it('looks past an invisible character in a name', () => {
-    assert.ok(isSame(named('Jan Ří\u200bha'), named('Jan Říha')))
-    assert.ok(isSame(named('Jan Říha'), named('Jan Ří\u200dha')))
-    assert.ok(!isSame(named('Jan Riha'), named('Jan Říha')))
-  })
-
-  it('takes a namesake for somebody else where only one has an address', () => {
-    assert.ok(!isSame(named('Jan Říha', 'a@external.test'), named('Jan Říha')))
-    assert.ok(!isSame(named('Jan Říha', 'a@external.test'), named('Eva Říha', 'a@external.test')))
+describe('whether two names are one', () => {
+  it('looks past an invisible character, but not past diacritics', () => {
+    assert.ok(isSameName('Jan Ří\u200bha', 'Jan Říha'))
+    assert.ok(isSameName('Jan Říha', 'Jan Ří\u200dha'))
+    assert.ok(!isSameName('Jan Riha', 'Jan Říha'))
   })
 })
 

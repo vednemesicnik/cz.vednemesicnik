@@ -201,7 +201,8 @@ export function controlsPage(
         <h2>The newsroom's roster</h2>
         <p>
           Publikace's roster an accepted enrolment is written to. The first seeded enrolment meets
-          nobody there, the second somebody who left and the third two people to choose from.
+          nobody there, the second somebody who left, the third somebody of another name with its
+          address and the fourth two namesakes to choose from.
         </p>
         <ul>
           ${rosterModes}

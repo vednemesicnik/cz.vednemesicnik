@@ -77,7 +77,7 @@ describe('settings, Přístup', () => {
       )
       assert.ok(html.includes('aria-label="Další akce Jakub Novák"'))
       assert.ok(text.includes('Úlohy na pozadí Zobrazit úlohy'))
-      assert.ok(text.includes('5 úloh · společný stav: Zatím se neohlásila.'))
+      assert.ok(text.includes('6 úloh · společný stav: Zatím se neohlásila.'))
       assert.ok(html.includes('href="/settings/jobs"'))
       assert.ok(html.includes('aria-label="Další akce eva@vednemesicnik.test"'))
       assert.ok(

@@ -92,7 +92,7 @@ import { createRecordStore } from './data/record.server.ts'
 import { createPublicMailLog } from './data/public-mail.server.ts'
 import { createSqliteSessionStorage } from './data/session-storage.server.ts'
 import { DEFAULT_PUBLIC_MAIL_PER_DAY } from './domain/artwork.ts'
-import type { AppJobKey } from './domain/jobs.ts'
+import { type AppJobKey, JOBS } from './domain/jobs.ts'
 import { now } from './domain/time.ts'
 import { createDriveToken, type DriveToken } from './drive/access-token.server.ts'
 import { createArticleFiles } from './drive/article-files.server.ts'
@@ -106,6 +106,7 @@ import { createIssueFiles } from './drive/issue-files.server.ts'
 import type { RecordQueue } from './drive/record-queue.server.ts'
 import { createRecordSheets } from './drive/sheets.server.ts'
 import { createAppJobRunner } from './jobs/app-job-runner.server.ts'
+import { releasedJobs } from './jobs/released-jobs.server.ts'
 import { createJobStarter, type JobStarter } from './jobs/job-starter.server.ts'
 import {
   createMailer,
@@ -423,6 +424,7 @@ export function createAppRouter(dependencies: AppDependencies) {
   }
   let checkMembership = createRecordingCheck(dependencies)
   let jobRuns = createJobRunStore(dependencies.database)
+  let jobs = releasedJobs(JOBS, dependencies.environment)
   let suggestions = createSuggestionStore(dependencies.database)
   let printHandoffs = createPrintHandoffStore(dependencies.database)
   let articleComments = createArticleCommentsStore(dependencies.database)
@@ -512,7 +514,7 @@ export function createAppRouter(dependencies: AppDependencies) {
       skipWithoutSession(loadReviewCount(artworksSetup.artworks, articleSetup.articles)),
       skipWithoutSession(loadProofreadingCount(articleSetup.articles)),
       skipWithoutSession(loadSuggestionCount(suggestions)),
-      skipWithoutSession(loadFailingJobs(jobRuns, now)),
+      skipWithoutSession(loadFailingJobs(jobRuns, jobs, now)),
       skipWithoutSession(
         csrf({
           // Behind a TLS-terminating proxy the request's own URL says `http:`.
@@ -682,6 +684,7 @@ export function createAppRouter(dependencies: AppDependencies) {
         templateId: articleSetup.templateId,
       },
       proofreaders,
+      jobs,
       runs: jobRuns,
     }),
   )
@@ -693,6 +696,7 @@ export function createAppRouter(dependencies: AppDependencies) {
     routes.settings.jobs,
     createJobsController(signedInUntil, {
       jobRunner: dependencies.jobRunner ?? createAppJobRunner(articleSetup, dependencies),
+      jobs,
       proofreaders,
       runs: jobRuns,
       starter:

@@ -8,10 +8,24 @@ import { escapeHtml } from './document.server.ts'
 
 export const PARAGRAPH_STYLE = 'margin:0 0 16px;font-size:15px;line-height:1.6'
 
+/* 44 px high with either variant's own padding, the size a thumb needs. */
 const BUTTON_STYLE =
-  'display:inline-block;margin:0 0 24px;padding:12px 20px;border-radius:8px;background:#7c3aed;color:#ffffff;font-size:15px;font-weight:600;text-decoration:none'
+  'display:inline-block;margin:0 0 24px;border-radius:8px;font-size:15px;line-height:20px;font-weight:600;text-decoration:none'
 
-/** A link drawn as the design's button, in the violet of the magazine's e-mails. */
-export function emailButton(href: string, label: string): string {
-  return `<p style="margin:0"><a href="${escapeHtml(href)}" style="${BUTTON_STYLE}">${escapeHtml(label)}</a></p>`
+/* The outline's padding leaves room for its border. */
+const BUTTON_VARIANTS = {
+  outline: 'padding:11px 19px;border:1px solid #cad5e2;color:inherit',
+  primary: 'padding:12px 20px;background:#7c3aed;color:#ffffff',
+}
+
+/**
+ * A link drawn as the design's button: `primary` in the violet of the magazine's e-mails, `outline`
+ * for the answer beside it.
+ */
+export function emailButton(
+  href: string,
+  label: string,
+  variant: keyof typeof BUTTON_VARIANTS = 'primary',
+): string {
+  return `<p style="margin:0"><a href="${escapeHtml(href)}" style="${BUTTON_STYLE};${BUTTON_VARIANTS[variant]}">${escapeHtml(label)}</a></p>`
 }

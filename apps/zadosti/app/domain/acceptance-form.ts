@@ -14,7 +14,7 @@ export const ACCEPT_FIELDS = {
   finish: 'finish',
   person: 'person',
   role: 'role',
-  /** Everybody the dialog showed, so a roster that changed since is noticed (`22j`). */
+  /** Everybody the roster matched for the dialog, so a roster that changed since is noticed (`22j`). */
   seen: 'seen',
 } as const
 
@@ -26,12 +26,12 @@ export type AcceptChoices = {
 }
 
 /**
- * Whom the enrolment may be accepted as. A new person is not offered beside somebody with both the
- * name and the address, since the roster would refuse a second one.
+ * Whom the enrolment may be accepted as: whoever has its address, whatever their name, since the
+ * roster gives an address to nobody else; without them a namesake, or a new person.
  */
 export function acceptChoices({ people }: Pick<RosterLookup, 'people'>): AcceptChoices {
-  let ids = people.map(({ id }) => id)
-  if (!people.some(({ match }) => match === 'both')) ids.push(NEW_PERSON)
+  let owner = people.find(({ match }) => match !== 'name')
+  let ids = owner === undefined ? [...people.map(({ id }) => id), NEW_PERSON] : [owner.id]
   return { ids, only: ids.length === 1 ? ids[0]! : null }
 }
 

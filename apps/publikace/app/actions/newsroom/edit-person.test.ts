@@ -132,14 +132,16 @@ describe('/newsroom/:id/edit', () => {
       assert.match(await textOf(browser.get('/newsroom')), /není\. Vaše změny se neuložily\./)
     }))
 
-  it('refuses the name and address of somebody else on the roster', () =>
+  it('refuses the address of somebody else on the roster and leads to them', () =>
     withPerson(async (browser, _store, person) => {
       let path = `/newsroom/${person.id}/edit`
-      let fields = fieldsOf(person, { name: 'Eva Adamová' })
+      let fields = fieldsOf(person)
       fields.set('email', 'eva.adamova@vednemesicnik.test')
       let answer = await browser.post(path, fields, path)
       assert.equal(answer.status, 400)
-      assert.match(await textOf(answer), /Se stejnou adresou už je pod V redakci\./)
+      let html = (await textOf(answer)).replaceAll('\u00a0', ' ')
+      assert.match(html, /Adresu už má v soupisce <a [^>]*href="\/newsroom\?q=Eva\+Adamov%C3%A1"/)
+      assert.match(html, /\(v redakci\)\. Opravte ji tady/)
     }))
 
   it('answers 404 to an address that is no ID', () =>

@@ -21,6 +21,7 @@ import type { RosterLookup } from '../../../domain/roster.ts'
 import { routes } from '../../../routes.ts'
 import { dialogFormStyle } from '../../../ui/dialog-form-style.ts'
 import { GivenText } from './given-text.tsx'
+import { OtherNameFacts } from './other-name-facts.tsx'
 import { PersonChoice } from './person-choice.tsx'
 import { RoleChoice } from './role-choice.tsx'
 import { currentRoles, standingText } from './roster-words.ts'
@@ -42,6 +43,8 @@ export type AcceptDialogProps = {
   lookup: RosterLookup
   notice: AcceptNotice | null
   requestId: string
+  /** Publikace's roster, or `null` where no roster is set. */
+  rosterHref: string | null
 }
 
 function Notice(handle: Handle<{ notice: AcceptNotice }>) {
@@ -73,18 +76,21 @@ function Notice(handle: Handle<{ notice: AcceptNotice }>) {
 }
 
 /**
- * _Přijmout do redakce_: whom the roster gets and in which roles (`22d`, `22e`). A single choice
+ * _Přijmout do redakce_: whom the roster gets and in which roles (`22d`, `22e`, `22n`). A single choice
  * is a sentence, not a question. The form carries everybody it showed, so the server notices a
  * roster that changed since (`22j`).
  */
 export function AcceptDialog(handle: Handle<AcceptDialogProps>) {
   return () => {
-    let { applicant, form, isFinishing, lookup, notice, requestId } = handle.props
+    let { applicant, form, isFinishing, lookup, notice, requestId, rosterHref } = handle.props
     let { errors, values } = form
     let { ids, only } = acceptChoices(lookup)
     let onlyPerson = lookup.people.find(({ id }) => id === only) ?? null
+    let isOtherName = onlyPerson?.match === 'email'
     let isFailed = notice === 'changed' || notice === 'refused'
-    /* On the message after a failed send, on the first field to fill or mend otherwise. */
+    /* On the message after a failed send, on the warning of another name at first, on the first field
+       to fill or mend otherwise. */
+    let isWarningFocused = !isFailed && isOtherName && errors.roles === undefined
     let isPersonFocused =
       !isFailed && only === null && (errors.person !== undefined || errors.roles === undefined)
 
@@ -120,7 +126,15 @@ export function AcceptDialog(handle: Handle<AcceptDialogProps>) {
                 {tied`V soupisce redakce není nikdo se stejným jménem ani e-mailem. Vznikne nový záznam se jménem ${applicant.name}. V redakci od dneška.`}
               </DialogText>
             ) : null}
-            {onlyPerson === null ? null : (
+            {onlyPerson === null ? null : isOtherName ? (
+              <OtherNameFacts
+                applicant={applicant}
+                isFocused={isWarningFocused}
+                namesakes={lookup.people.filter(({ match }) => match === 'name')}
+                owner={onlyPerson}
+                rosterHref={rosterHref}
+              />
+            ) : (
               <>
                 <DialogText>{tied`Stejné jméno i stejný e-mail v soupisce redakce`}</DialogText>
                 <GivenText
@@ -132,7 +146,7 @@ export function AcceptDialog(handle: Handle<AcceptDialogProps>) {
             {only === null ? (
               <>
                 <DialogText>
-                  {tied`V soupisce redakce se už stejné jméno nebo stejný e-mail vyskytuje.`}
+                  {tied`V soupisce redakce už je stejné jméno, ale e-mail z přihlášky tam nikdo nemá.`}
                 </DialogText>
                 <PersonChoice
                   applicantEmail={applicant.email}
@@ -147,7 +161,7 @@ export function AcceptDialog(handle: Handle<AcceptDialogProps>) {
             ) : null}
             <RoleChoice
               chosenIds={values.roleIds}
-              isFocused={!isFailed && !isPersonFocused}
+              isFocused={!isFailed && !isPersonFocused && !isWarningFocused}
               isMissing={errors.roles !== undefined}
               person={only === null ? 'several' : onlyPerson}
               roles={lookup.roles}

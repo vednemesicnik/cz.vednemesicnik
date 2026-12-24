@@ -53,6 +53,40 @@ export const ENVIRONMENT: Environment = {
 
 export type TestApp = Awaited<ReturnType<typeof startTestApp>>
 
+/**
+ * What the sources in the mode `slow` wait for: each question is held until `release()`, so a test
+ * tells by the questions still held, and by no clock, whether the page waited for an answer.
+ */
+function holdQuestions() {
+  let held = new Set<() => void>()
+
+  return {
+    hold(signal: AbortSignal): Promise<void> {
+      return new Promise((resolve, reject) => {
+        /* The timeout behind `signal` does not keep the process running. Without a timer of its
+           own, a page that waits for a held answer would end the suite before the test fails. */
+        let keepRunning = setInterval(() => {}, 1000)
+        let answer = () => {
+          clearInterval(keepRunning)
+          resolve()
+        }
+        held.add(answer)
+        signal.addEventListener('abort', () => {
+          clearInterval(keepRunning)
+          held.delete(answer)
+          reject(signal.reason)
+        })
+      })
+    },
+    release(): number {
+      let { size } = held
+      for (let answer of held) answer()
+      held.clear()
+      return size
+    },
+  }
+}
+
 /** Starts the app on a temporary database; `close()` removes it. */
 export async function startTestApp(prefix: string) {
   let directory = await mkdtemp(join(tmpdir(), `portal-${prefix}-`))
@@ -60,8 +94,11 @@ export async function startTestApp(prefix: string) {
   let google = createFakeGoogle(MARIE)
   let membership = createFakeMembership(FAKE_GROUPS)
   let calls: { email: string; group: string }[] = []
-  /* Past the half second a page waits for a source in the process. */
-  let sources = createFakeSources({ audiences: FAKE_SOURCE_AUDIENCES, slowMs: 800 })
+  let questions = holdQuestions()
+  let sources = createFakeSources({
+    audiences: FAKE_SOURCE_AUDIENCES,
+    waitWhenSlow: questions.hold,
+  })
   let app: Portal = await createPortal(
     { ...ENVIRONMENT, ...sources.environment(ORIGIN), DATABASE_PATH: databaseFile },
     {
@@ -87,6 +124,11 @@ export async function startTestApp(prefix: string) {
     databaseFile,
     google,
     membership,
+    /**
+     * Lets the sources in the mode `slow` answer. Returns how many questions were still held, none
+     * of which Portál had given up.
+     */
+    releaseSlowSources: questions.release,
     /** The fake sources, each answering with its cards until a test switches its mode. */
     sources,
   }

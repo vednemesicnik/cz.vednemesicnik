@@ -273,11 +273,15 @@ the app the note is read from the database, by the print folder's claim, never f
 form looks an author up in it. The two meet when the proposals are read (`16l`) and when somebody is
 erased from the roster (`16i`).
 
+**An address on the roster has one owner**, which the unique index `roster_emails_email` holds. Every
+write looks the owner up in its own transaction (`app/domain/person-conflict.ts`), so an editor hears whose
+the address is and never meets the index.
+
 **A proposal is worked out, never stored.** `app/domain/suggestion-rule.ts` takes the authors and the
 providers of the last twelve months, of articles and batches that were created and neither removed
 nor discarded, and keeps a contribution that came after the roster's last word about its sender. An
-address somebody in the newsroom has keeps none; one that only people outside it have keeps those from
-after the last known day any of them left. The list and the panel's count both go through that one
+address somebody in the newsroom has keeps none; one that somebody outside it has keeps those from
+after the day they left. The list and the panel's count both go through that one
 function, and `app/domain/suggestions.ts` groups what it keeps by address. A corrected author, a removed
 article, a departure or an erasure therefore changes the proposals by itself. Only what holds
 a proposal back is a row, `roster_dismissals`, with the address, the kind of contribution and the time,
@@ -315,7 +319,7 @@ without them, so the acceptance sent again does not bring them back.
 **The activity question comes in rounds, two a year.** `activity_rounds` holds one row for a person and
 a round, known by the day it begins on (`app/domain/activity-round.ts`), with the day the question left, the end and the outcome, and `activity_notices` one row for each step and address, whose
 ID is the key the mail service knows the e-mail by. Both go with the person (`ON DELETE CASCADE`), so an
-erased person's links lead nowhere. Nothing writes the notices yet (#1733).
+erased person's links lead nowhere. The daily job `activity-check` writes them ([§ Background work](#background-work)).
 
 - **The link is the round's ID, the answer and a signature**, `/l/{round}-{answer}-{HMAC}/activity`
   (`app/auth/activity-link.server.ts`). Hyphens part it, because the router's parameter does not match a
@@ -331,10 +335,14 @@ erased person's links lead nowhere. Nothing writes the notices yet (#1733).
   round alone keeps it. The person's row stays as it was and an editor's open form still saves.
 - **One rule says who is active** (`activePeople()` in `app/domain/activity.ts`, its data read by
   `readActivePeople()`): who contributed, who came to the newsroom and who answered
-  ([product.md](product.md)). #1733 reads it before the question and before every later step. Reopening
+  ([product.md](product.md)). The job reads it before the question and before every later step. Reopening
   an issue clears `closed_at`, so the first day whose contribution counts could not be worked out again
   later: each round keeps it in `contributions_since`, and `readContributionsSince()` takes it from the
-  first row of the round once there is one.
+  first row of the round once there is one. One gap stays: when nobody was asked on the round's first
+  day and an issue is reopened before somebody is, the day is worked out without that issue.
+- **The state of a round is worked out, not kept** (`app/domain/activity-ladder.ts`): the step in force
+  follows from the day the question left, the notices confirmed and today. An e-mail that no longer
+  holds is therefore never sent again and needs no mark.
 
 ```mermaid
 erDiagram
@@ -548,6 +556,7 @@ Evidence, binned with its folder, is no longer written.
 | Cleanup after a crash | at startup and at the next send through the same path          | bins uncommitted article and group attempts and artwork batches                                                                                   |
 | Unsent uploads        | at startup and on every upload                                 | bins uploads that waited 24 hours unsent                                                                                                          |
 | Proofreaders' digest  | every day at 7:00 Prague time                                  | mails the proofreaders' address what was newly handed over or cancelled, with what still waits (`12n`)                                            |
+| Activity question     | every day at 9:00 Prague time, not in production yet           | asks who goes on, reminds, warns and drops (`22g`–`22j`)                                                                                          |
 | Deleted for good      | at startup and every 24 h                                      | deletes the dismissals older than twelve months and writes the database's file anew, so an erasure from the roster that met it in use is finished |
 
 **The digest is a job with recorded runs** (`APP_JOBS` in `app/domain/jobs.ts`), run by the server
@@ -567,6 +576,22 @@ kit's `job-runner.server.ts`, as Schůzky's jobs are. The app looks at the clock
 
 One edge stays: the e-mail goes out, its confirmation is lost and what it tells changes before the
 next attempt. The second digest then repeats some of the handovers, which the job's page says.
+
+**The activity question is the second such job** (`app/jobs/activity-check.server.ts`), made up for
+until 21:00, so that no e-mail goes at night. `releasedJobs()` holds it back in production, where it
+neither runs nor is listed.
+
+- **It goes in batches of eight, 200 e-mails a run at most.** Each batch is worked out in one
+  transaction, which also ends the rounds that no longer hold, drops whoever is due and writes the
+  notices; the e-mails go outside it, and what was confirmed is written together. What is left waits
+  for the next day, the drops' notices first.
+- **A notice is written before its e-mail and keeps its ID**, the Mailer's key, over every attempt. A
+  run repeated within three days sends nothing twice, whatever it died of.
+- **An address the Mailer refuses for its shape does not fail the run**; any other e-mail without a
+  confirmation does, and goes again the next day.
+- **A round opened and never confirmed as asked passes to the next term**, with its link, and so does
+  one whose ladder was over without a drop. Rounds that ended over a year before the last one began
+  are deleted.
 
 **What a run costs is measured in production** (the kit's `run-meter.server.ts`), for every job in
 `APP_JOBS`, because every application on the machine shares the process. `job_runs.measurement`
@@ -666,12 +691,11 @@ without the secret both paths answer 404.
 - `accept` takes those three with the person chosen (`personId`, `null` for a new one), whom the editor
   chose among (`seenPersonIds`), the roles (`roleIds`) and who accepted (`acceptedBy`, whom
   _Poslední změna_ names). A new person joins the newsroom that day; one outside it comes back with the
-  day they first joined; anybody chosen gets the roles and the address they do not have, an address only when no
-  namesake of theirs has it. It answers `accepted` with the name on the roster, the outcome and the
+  day they first joined; anybody chosen gets the roles and the address they do not have. It answers `accepted` with the name on the roster, the outcome and the
   roles; `erased` when an earlier call wrote it and the person was erased since; or `changed` with
   nothing written: somebody else matches by now, a role is gone, the person would be left without a
-  role, or a new one would have the name and the address of somebody there. The last two a caller
-  rules out before it sends.
+  role, or the address belongs to somebody else than the person chosen, whatever their name. The last two
+  a caller rules out before it sends.
 - A 4xx answer means that this call wrote nothing. It says nothing of an earlier one whose answer was
   lost: only a 200 of either call settles that. Both go through the one queue of the writes, so
   neither overtakes an acceptance Publikace has received; one still on its way there can come after a

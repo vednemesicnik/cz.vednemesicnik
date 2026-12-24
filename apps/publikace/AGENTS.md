@@ -65,7 +65,8 @@ and sent something after they left (#1680), and which takes the enrolments accep
 through `/api/v1/zadosti/enrolment/…` (#1686).
 The app runs on `publikace.vednemesicnik.cz`, and the background jobs still read the sheets,
 except the artwork reply check, the article approvals, the print folder and the comment digest, which go
-through the app's API, and the proofreaders' digest, which the app runs itself (#1596). Their runs
+through the app's API, and the proofreaders' digest and the activity question (#1733, still behind the
+release gate), which the app runs itself (#1596). Their runs
 `/settings/jobs` shows, with a banner over every screen once two in a row failed (once, for the
 digest). What the app does on Drive and through the Mailer
 is tried against the real services by hand, as
@@ -216,7 +217,8 @@ repository's; Publikace's versions are its tags `publikace-vX.Y.Z`. See
   runner (log 0192). A job of the app's own is an entry of `APP_JOBS` in `app/domain/jobs.ts` and its
   work in `app/jobs/`, composed in `app/jobs/app-job-runner.server.ts`. It has to bear being cut off
   halfway and made up for later, waits for nothing on the network inside a transaction, and in
-  production every run of it is measured.
+  production every run of it is measured. One not released yet stands in `released-jobs.server.ts`, which
+  keeps it from running and from every screen in production.
 - **The Doc carries only the text; the app carries every state.** Nothing goes into an article
   Doc: no menu, no link, no add-on. A bound script in a template is copied into every Doc and asks
   each person to authorize it in each one, so the steps on an article (the handover, taking and

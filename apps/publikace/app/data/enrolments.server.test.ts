@@ -194,29 +194,35 @@ describe('the enrolments the roster takes', () => {
       assert.equal((await roster.listPeople()).length, people.length - 1)
     }))
 
-  it('refuses a second person with one name and address, and allows one who shares either', () =>
-    withRoster(async ({ accept, person }) => {
+  it('gives an address somebody has to nobody else, new or on the roster', () =>
+    withRoster(async ({ accept, person, roster }) => {
       let tereza = await person('Tereza Malá')
-      let same = { email: tereza.emails[0]!, name: 'Tereza Mala' }
-      assert.deepEqual(await accept(same), { kind: 'changed' })
-      let sharing = await accept({ email: tereza.emails[0]!, name: 'Petr Malý' })
-      assert.ok(sharing.kind === 'accepted')
-      assert.equal(sharing.acceptance.outcome, 'new')
+      let eva = await person('Eva Adamová')
+      let people = await roster.listPeople()
+      for (let name of ['Tereza Mala', 'Petr Malý', eva.name]) {
+        for (let personId of [null, eva.id]) {
+          let outcome = await accept({ email: tereza.emails[0]!, name }, { personId })
+          assert.deepEqual(outcome, { kind: 'changed' })
+        }
+      }
+      assert.deepEqual(await roster.listPeople(), people)
+    }))
+
+  it('accepts the owner of the address under the name the roster has', () =>
+    withRoster(async ({ accept, person, roster }) => {
+      let tereza = await person('Tereza Malá')
+      let applicant = { email: tereza.emails[0]!, name: 'Petr Malý' }
+      let outcome = await accept(applicant, { personId: tereza.id })
+      assert.equal(outcome.kind, 'accepted')
+      let after = await roster.find(tereza.id)
+      assert.deepEqual([after?.name, after?.emails], [tereza.name, tereza.emails])
+    }))
+
+  it('adds a namesake with an address of their own', () =>
+    withRoster(async ({ accept }) => {
       let namesake = await accept({ email: 'jina.mala@external.test', name: 'Tereza Malá' })
       assert.ok(namesake.kind === 'accepted')
       assert.equal(namesake.acceptance.outcome, 'new')
-    }))
-
-  it('leaves an address with the namesake who has it, however they write the name', () =>
-    withRoster(async ({ accept, person, roster }) => {
-      let tereza = await person('Tereza Malá')
-      await accept({ email: 'jina.mala@external.test', name: 'Tereza Mala' })
-      let outcome = await accept(
-        { email: 'jina.mala@external.test', name: tereza.name },
-        { personId: tereza.id },
-      )
-      assert.ok(outcome.kind === 'accepted')
-      assert.deepEqual((await roster.find(tereza.id))?.emails, tereza.emails)
     }))
 
   it('does not bring back a person erased since the enrolment was written', () =>

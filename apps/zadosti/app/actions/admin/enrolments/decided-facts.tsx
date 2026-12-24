@@ -9,7 +9,14 @@ import type { Acceptance } from '../../../domain/roster.ts'
 import { decidedText } from '../../../ui/decided-text.ts'
 import { Fact } from '../../../ui/fact/component.tsx'
 import { boxStyle, factsStyle } from '../../../ui/request-detail-style.ts'
-import { CHOSEN_ROLES_LABEL, chosenRoles, OUTCOME_LABELS, ROSTER_LABEL } from './roster-words.ts'
+import {
+  CHOSEN_ROLES_LABEL,
+  chosenRoles,
+  OPEN_ROSTER_LABEL,
+  OUTCOME_LABELS,
+  ROSTER_LABEL,
+  ROSTER_NAME_LABEL,
+} from './roster-words.ts'
 
 export type DecidedFactsProps = {
   /** What the acceptance wrote; `null` for an enrolment that was refused. */
@@ -40,14 +47,14 @@ export function DecidedFacts(handle: Handle<DecidedFactsProps>) {
                   <>
                     <br />
                     <Link href={rosterHref} rel="noopener" target="_blank">
-                      {tied`Otevřít soupisku v Publikaci`}
+                      {OPEN_ROSTER_LABEL}
                       <NewTabMark />
                     </Link>
                   </>
                 )}
               </Fact>
               {acceptance.name === applicantName ? null : (
-                <Fact label={tied`Jméno v soupisce`}>{acceptance.name}</Fact>
+                <Fact label={ROSTER_NAME_LABEL}>{acceptance.name}</Fact>
               )}
             </>
           )}

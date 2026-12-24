@@ -26,6 +26,7 @@ import {
   rosterPeople,
   rosterRoles,
 } from './data/schema.generated.ts'
+import { ACTIVITY_CHECK_JOB } from './domain/activity-check.ts'
 import { articleState } from './domain/article.ts'
 import { REPLY_CHECK_JOB } from './domain/reply-check.ts'
 import { now, optionalInstant, stamp } from './domain/time.ts'
@@ -122,6 +123,9 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
   let isJobStartFailing = false
   /* The links of the activity question asked last, each with what it shows. */
   let activityLinks: Awaited<ReturnType<typeof seedActivityLinks>> = []
+  /* The first round that asks the people of the seeded roster: they came less than a year before
+     the one of September 2027. */
+  let activityCheckOn = Temporal.PlainDate.from('2028-03-01')
 
   /*
    * A job's `doPost` that took _Spustit teď_ runs the job from a one-off trigger: here, its run
@@ -350,10 +354,10 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
       </tr>`
     })
     let mailRows = app.mail.map(
-      (message) =>
+      (message, index) =>
         html`<tr>
           <td>${message.to}</td>
-          <td>${message.subject}</td>
+          <td><a href="${CONTROLS_PATH}/mail/${index}">${message.subject}</a></td>
           <td>
             ${message.replyToMessageId === undefined ? '' : `reply to ${message.replyToMessageId}`}
           </td>
@@ -424,6 +428,20 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
           <p>
             ${button('/activity', 'Ask whether they are still in the newsroom')} — a round for each
             person below, as the job will make it; pressing it again asks them anew.
+          </p>
+          <form method="post" action="${CONTROLS_PATH}/activity/check">
+            <label
+              >Run the daily job as if at 9:00 on
+              <input type="date" name="day" value="${activityCheckOn.toString()}" required
+            /></label>
+            <button>Run it</button>
+          </form>
+          <p>
+            It asks in March and in September, the first time in September 2027, reminds on the days
+            28 and 56 after the question, warns on day 77 and drops on day 84. The e-mails land
+            under Mailer below, and
+            <a href="${routes.settings.jobs.show.href({ job: ACTIVITY_CHECK_JOB })}">its history</a>
+            says what each run did.
           </p>
           <table>
             ${activityLinks.map(
@@ -758,6 +776,13 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
       if (path === '') return controlsPage()
       if (path === '/article') return Response.redirect(new URL(await articlePath(), origin), 303)
       if (path === '/artworks') return Response.redirect(new URL(await artworksPath(), origin), 303)
+      let letter = /^\/mail\/(\d+)$/.exec(path)?.[1]
+      let message = letter === undefined ? undefined : app.mail[Number(letter)]
+      if (message !== undefined) {
+        return new Response(message.htmlBody, {
+          headers: { 'Content-Type': 'text/html; charset=utf-8' },
+        })
+      }
       return new Response('Not Found', { status: 404 })
     }
     if (request.method !== 'POST') return new Response('Method Not Allowed', { status: 405 })
@@ -808,6 +833,15 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
         let secret = activityLinkSecret(environment)
         if (secret === null) return new Response('No secret', { status: 400 })
         activityLinks = await seedActivityLinks(app, secret)
+        return backToControls()
+      }
+      case '/activity/check': {
+        activityCheckOn = Temporal.PlainDate.from(String(form?.get('day')))
+        let morning = activityCheckOn.toZonedDateTime({
+          plainTime: '09:00',
+          timeZone: 'Europe/Prague',
+        })
+        await app.jobRunner.runScheduled(ACTIVITY_CHECK_JOB, morning.toInstant())
         return backToControls()
       }
       case '/roster/suggest':

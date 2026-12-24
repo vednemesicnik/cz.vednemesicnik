@@ -42,7 +42,7 @@ type Written = { acceptance: Acceptance; isErased: boolean }
 
 /**
  * Publikace's roster for the suite and the fake app, in memory: who matches, what an acceptance
- * writes and that one enrolment is written once.
+ * writes, that an address has one owner and that one enrolment is written once.
  */
 export function createFakeRoster(people: readonly FakeRosterPerson[] = []): FakeRoster {
   let kept: Kept[] = people.map((person) => ({ ...person, id: newRowId() }))
@@ -82,6 +82,7 @@ export function createFakeRoster(people: readonly FakeRosterPerson[] = []): Fake
         roles: chosen,
       })
     } else {
+      person.emails = [...new Set([...person.emails, email])]
       person.isInNewsroom = true
       person.leftOn = null
       person.roles = [...new Set([...person.roles, ...chosen])]
@@ -100,7 +101,9 @@ export function createFakeRoster(people: readonly FakeRosterPerson[] = []): Fake
       if (earlier !== undefined) {
         return { acceptance: earlier.acceptance, isRepeated: true, kind: 'accepted' }
       }
-      if (mode === 'changed') return { kind: 'changed' }
+      let owner = kept.find(({ emails }) => emails.includes(question.email))
+      let isElsewhere = owner !== undefined && owner.id !== question.personId
+      if (mode === 'changed' || isElsewhere) return { kind: 'changed' }
       let acceptance = write(question)
       return mode === 'silent-after-write'
         ? { kind: 'unanswered' }

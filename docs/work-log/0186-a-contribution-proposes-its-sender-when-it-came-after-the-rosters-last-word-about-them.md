@@ -1,6 +1,7 @@
 # 0186. A contribution proposes its sender when it came after the roster's last word about them
 
 - Date: 2026-12-22
+- Later: 0194
 - Issues: #1680, #1588
 
 ## Context

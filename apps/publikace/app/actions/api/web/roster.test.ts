@@ -139,7 +139,6 @@ describe('the answer to the web (POST /api/v1/web/roster)', () => {
         at: now(),
         by: { email: 'marie@vednemesicnik.test', name: 'Marie Horáková' },
         email: anna.email,
-        isReturnSeen: false,
         person: { emails: [anna.email], joinedOn: null, name: anna.name, roleIds: [role!.id] },
       })
       assert.equal(await isOnWeb(), true)

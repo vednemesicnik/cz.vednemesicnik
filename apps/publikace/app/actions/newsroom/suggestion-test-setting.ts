@@ -33,9 +33,10 @@ export async function withSuggestions(
 
 /** The contribution that names the proposal of the address. */
 export async function suggestionIdOf(store: SuggestionStore, email: string): Promise<string> {
-  let standing = await store.findByEmail(email, now())
-  if (standing.kind !== 'waiting') throw new Error('The address is no proposal.')
-  return standing.suggestion.id
+  let { waiting } = await store.list(now())
+  let suggestion = waiting.find((each) => each.email === email)
+  if (suggestion === undefined) throw new Error('The address is no proposal.')
+  return suggestion.id
 }
 
 export const SUGGESTED_LIST = '/newsroom?state=suggested'

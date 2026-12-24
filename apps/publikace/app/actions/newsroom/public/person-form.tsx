@@ -4,6 +4,7 @@ import { clientEntry, css, on, ref } from 'remix/component'
 import { Button } from '@vednemesicnik/ui/public/button/component.tsx'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
 import { CalloutList } from '@vednemesicnik/ui/public/callout-list/component.tsx'
+import { CalloutParts } from '@vednemesicnik/ui/public/callout-parts/component.tsx'
 import { CalloutTitle } from '@vednemesicnik/ui/public/callout-title/component.tsx'
 import { Check } from '@vednemesicnik/ui/public/check/component.tsx'
 import { DialogActions } from '@vednemesicnik/ui/public/dialog-actions/component.tsx'
@@ -212,7 +213,11 @@ export const PersonForm = clientEntry(
         errors = props.errors
         if (errors.length > 0) handle.queueTask(() => summary?.focus())
       }
-      let errorFor = (key: PersonFieldKey) => errors.find((error) => error.key === key)?.message
+      let errorFor = (key: PersonFieldKey) => {
+        let message = errors.find((error) => error.key === key)?.message
+        /* In a new tab, so what is typed stays while the address is freed there. */
+        return typeof message === 'object' ? <CalloutParts parts={message} /> : message
+      }
 
       return (
         <form

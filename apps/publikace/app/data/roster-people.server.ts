@@ -4,8 +4,8 @@ import { sql } from 'remix/data-table'
 import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 import { readTableRows } from '@vednemesicnik/server-kit/row-reader.server.ts'
 
-import type { CheckedPerson, SamePerson } from '../domain/public/roster-form.ts'
-import { isSame, type RosterPerson, type RosterRole, sharedEmail } from '../domain/roster.ts'
+import type { CheckedPerson } from '../domain/public/roster-form.ts'
+import type { RosterPerson, RosterRole } from '../domain/roster.ts'
 import { day } from '../domain/suggestion-rule.ts'
 import { stamp } from '../domain/time.ts'
 import {
@@ -40,19 +40,6 @@ export function changeColumns({ at, by }: Change) {
 
 export function optionalDay(value: string | null): Temporal.PlainDate | null {
   return value === null ? null : Temporal.PlainDate.from(value)
-}
-
-export function findSame(
-  people: readonly RosterPerson[],
-  person: Pick<CheckedPerson, 'emails' | 'name'>,
-): SamePerson | null {
-  let same = people.find((other) => isSame(other, person))
-  if (same === undefined) return null
-  return {
-    email: sharedEmail(person, same),
-    isInNewsroom: same.isInNewsroom,
-    name: same.name,
-  }
 }
 
 export async function insertPerson(
@@ -95,19 +82,17 @@ export async function hasEveryRole(
   return roleIds.every((id) => known.has(id))
 }
 
-/** Adds the address after those the person has; `false` when they have it already. */
+/** Adds the address, which nobody on the roster has, after those the person has. */
 export async function addEmail(
   transaction: Database,
   { email, personId }: { email: string; personId: string },
-): Promise<boolean> {
+): Promise<void> {
   let emails = await transaction.findMany(rosterEmails, { where: { person_id: personId } })
-  if (emails.some((one) => one.email === email)) return false
   await transaction.create(rosterEmails, {
     email,
     person_id: personId,
     position: Math.max(0, ...emails.map(({ position }) => position)) + 1,
   })
-  return true
 }
 
 /**

@@ -103,9 +103,10 @@ doméně tím nedostane.
   jako u darů a správce, který v ní není, přihlášky nevidí. Šéfredakce se se zájemcem spojí a potom ho
   přijme, nebo nepřijme. Rozhodnutí nejde vzít zpět.
 - **Přijetí zapíše zájemce do soupisky redakce v Publikaci**, jiné aplikaci spolku. Soupiska vede lidi
-  v redakci i mimo ni, s rolemi, adresami a daty. Žádosti se jí při přijetí zeptají, kdo se zájemcem
-  sdílí jméno nebo adresu, a šéfredakce řekne, jestli přijímá nového člověka, někoho, kdo se vrací,
-  nebo někoho, kdo v redakci už je. Z toho se nikdy nic nevymaže: člověku se jen přidají role a adresa,
+  v redakci i mimo ni, s rolemi, adresami a daty. Každá adresa v ní patří jen jednomu člověku, jméno
+  může mít víc lidí stejné. Žádosti se jí při přijetí zeptají, kdo má stejné jméno nebo adresu jako
+  zájemce, a šéfredakce řekne, jestli přijímá nového člověka, někoho, kdo se vrací, nebo někoho, kdo
+  v redakci už je. Kdo má v soupisce adresu z přihlášky, je jediný, koho s ní jde přijmout. Z toho se nikdy nic nevymaže: člověku se jen přidají role a adresa,
   které nemá, a jméno v soupisce zůstane.
 - **Jméno se zveřejní** na stránce redakce na webu do hodiny, pod každou rolí, kterou člověk má.
 - **Publikace nemusí odpovědět.** Neodpoví-li na dotaz, přijmout nejde, nepřijmout ano. Neodpoví-li na

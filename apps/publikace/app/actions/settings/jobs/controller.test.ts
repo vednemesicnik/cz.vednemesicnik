@@ -532,6 +532,7 @@ describe('Spustit teď (14d, 14e)', () => {
       let html = await (await browser.get('/settings/jobs')).text()
       assert.deepEqual(html.match(/action="[^"]+\/start"/g), [
         'action="/settings/jobs/proofreading-digest/start"',
+        'action="/settings/jobs/activity-check/start"',
       ])
       assert.doesNotMatch(
         await (await browser.get('/settings/jobs/artwork-replies')).text(),

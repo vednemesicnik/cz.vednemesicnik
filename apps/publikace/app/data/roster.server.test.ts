@@ -82,43 +82,56 @@ describe('the roster store', () => {
       assert.deepEqual(found?.cameOn, TODAY)
     }))
 
-  it('keeps one name with one address once, on an edit too', () =>
+  it('gives an address somebody has to nobody else, in the newsroom or outside it', () =>
     withStore(async (store) => {
-      await added(store, person())
-      let again = await store.add({
-        at: at(2),
-        by: MARIE,
-        person: person({ emails: ['jina@external.test', 'alzbeta@external.test'] }),
-      })
-      assert.deepEqual(again, {
-        kind: 'same-person',
-        same: { email: 'alzbeta@external.test', isInNewsroom: true, name: 'Alžběta Černá' },
-      })
-
-      let id = await added(store, person({ emails: ['jina@external.test'] }))
-      let edited = await store.edit({ at: at(3), by: MARIE, id, person: person(), shownAt: at(1) })
-      assert.equal(edited.kind, 'same-person')
-      assert.deepEqual((await store.find(id))?.emails, ['jina@external.test'])
+      let alzbeta = await added(store, person())
+      let state = { at: at(2), by: MARIE, id: alzbeta, today: TODAY }
+      let id = await added(store, person({ emails: ['jan@external.test'], name: 'Jan Černý' }))
+      let emails = ['jina@external.test', 'alzbeta@external.test']
+      for (let isInNewsroom of [true, false]) {
+        await store.setState({ ...state, isInNewsroom })
+        let conflict = {
+          kind: 'email-taken',
+          taken: [{ email: 'alzbeta@external.test', isInNewsroom, name: 'Alžběta Černá' }],
+        }
+        for (let name of ['Alžběta Černá', 'Jan Černý']) {
+          let changed = person({ emails, name })
+          assert.deepEqual(await store.add({ at: at(3), by: MARIE, person: changed }), conflict)
+          let edit = { at: at(3), by: MARIE, id, person: changed, shownAt: at(1) }
+          assert.deepEqual(await store.edit(edit), conflict)
+        }
+      }
+      assert.deepEqual((await store.find(id))?.emails, ['jan@external.test'])
+      assert.equal((await store.listPeople()).length, 2)
     }))
 
-  it('adds one of two same people sent at once', () =>
+  it('adds one of two people of one address sent at once', () =>
     withStore(async (store) => {
-      let input = { at: at(1), by: MARIE, person: person() }
-      let outcomes = await Promise.all([store.add(input), store.add(input)])
+      let send = (name: string) => store.add({ at: at(1), by: MARIE, person: person({ name }) })
+      let outcomes = await Promise.all([send('Alžběta Černá'), send('Jan Černý')])
       assert.deepEqual(
         outcomes.map(({ kind }) => kind),
-        ['added', 'same-person'],
+        ['added', 'email-taken'],
       )
       assert.equal((await store.listPeople()).length, 1)
     }))
 
-  it('lets two people share an address, and one save under their own name', () =>
+  it('saves a person under the addresses they have, and gives a freed one to somebody else', () =>
     withStore(async (store) => {
-      let id = await added(store, person())
-      await added(store, person({ name: 'Jan Černý' }))
-      let edited = await store.edit({ at: at(2), by: JAKUB, id, person: person(), shownAt: at(1) })
-      assert.equal(edited.kind, 'saved')
+      let emails = ['alzbeta@external.test', 'cerna@external.test']
+      let id = await added(store, person({ emails }))
+      let edit = (kept: string[], minute: number) =>
+        store.edit({
+          at: at(minute),
+          by: JAKUB,
+          id,
+          person: person({ emails: kept }),
+          shownAt: at(minute - 1),
+        })
+      assert.equal((await edit(emails.toReversed(), 2)).kind, 'saved')
       assert.deepEqual((await store.find(id))?.changedBy, JAKUB)
+      assert.equal((await edit(['alzbeta@external.test'], 3)).kind, 'saved')
+      await added(store, person({ emails: ['cerna@external.test'], name: 'Jan Černý' }))
     }))
 
   it('saves nothing over a change made since the form was drawn', () =>
@@ -151,7 +164,8 @@ describe('the roster store', () => {
     withStore(async (store) => {
       let id = await added(store, person())
       let changed = person({ name: 'Alžběta Bílá', roleIds: [newRowId()] })
-      assert.deepEqual(await store.add({ at: at(2), by: MARIE, person: changed }), {
+      let somebody = { ...changed, emails: ['bila@external.test'] }
+      assert.deepEqual(await store.add({ at: at(2), by: MARIE, person: somebody }), {
         kind: 'role-gone',
       })
       let edited = await store.edit({ at: at(2), by: MARIE, id, person: changed, shownAt: at(1) })
@@ -249,9 +263,9 @@ describe('an erased person', () => {
       let byEditor = await store.add({
         at: at(2),
         by: JAKUB,
-        person: person({ name: 'Eva Adamová' }),
+        person: person({ emails: ['eva@external.test'], name: 'Eva Adamová' }),
       })
-      let byOther = await added(store, person({ name: 'Jan Říha' }))
+      let byOther = await added(store, person({ emails: [], name: 'Jan Říha' }))
       if (byEditor.kind !== 'added') throw new Error('The person was not added.')
 
       await store.remove(editor, at(3))

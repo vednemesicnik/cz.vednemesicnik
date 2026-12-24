@@ -47,8 +47,16 @@ export function fromMoment(instant: Temporal.Instant, today: Temporal.Instant): 
     let preposition = FROM_ZE_HOURS.includes(time.hour) ? 'ze' : 'z'
     return keepOneLetterWords(`${preposition} ${clockTime(instant)}`)
   }
-  let preposition = FROM_ZE_DAYS.includes(time.day) ? 'ze' : 'z'
-  return keepOneLetterWords(`${preposition} ${formatMoment(instant, today)}`)
+  return keepOneLetterWords(`${fromDay(time.day)} ${formatMoment(instant, today)}`)
+}
+
+function fromDay(day: number): 'z' | 'ze' {
+  return FROM_ZE_DAYS.includes(day) ? 'ze' : 'z'
+}
+
+/** `z 15. 9. 2027` or `ze 2. 9. 2027`, by how the day is read. */
+export function fromPlainDate(day: Temporal.PlainDate): string {
+  return keepOneLetterWords(`${fromDay(day.day)} ${formatPlainDate(day)}`)
 }
 
 /** `14. 11. v 8:30` in the year of `today`, `14. 11. 2025 v 8:30` in another (`00e`). */

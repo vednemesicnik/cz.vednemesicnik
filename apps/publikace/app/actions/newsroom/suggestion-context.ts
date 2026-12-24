@@ -2,7 +2,7 @@ import type { Session } from 'remix/session'
 
 import { isRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 import type { NotWaiting, SettledStep, SuggestionStore } from '../../data/suggestions.server.ts'
-import { notWaitingToast } from '../../domain/suggestion-list.ts'
+import { addressTakenToast, notWaitingToast } from '../../domain/suggestion-list.ts'
 import { parseStamp, stamp } from '../../domain/time.ts'
 import { Suggestions } from '../../middleware/suggestions.server.ts'
 import { flashToast } from '../../middleware/toasts.server.ts'
@@ -35,6 +35,16 @@ export function backWithoutSuggestion(
   flashToast(
     context as Parameters<typeof flashToast>[0],
     notWaitingToast(standing, isSaving),
+    'error',
+  )
+  return backToList(context)
+}
+
+/** Back to the list from a step that would give a returning person's address to somebody else. */
+export function backToReturn(context: PageContext, returning: { name: string }): Response {
+  flashToast(
+    context as Parameters<typeof flashToast>[0],
+    addressTakenToast(returning.name),
     'error',
   )
   return backToList(context)

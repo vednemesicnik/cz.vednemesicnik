@@ -37,7 +37,6 @@ describe('erasing a person from the roster', () => {
         'barbora.simkova@external.test artworks',
       ])
       /* Nobody dismissed anything, and nothing says that somebody was erased. */
-      assert.equal((await store.findByEmail(BARBORA.email, now())).kind, 'gone')
       let dismissed = await store.dismiss({ at: now(), email: BARBORA.email, kinds: ['article'] })
       assert.equal(dismissed.kind, 'gone')
 
@@ -45,11 +44,11 @@ describe('erasing a person from the roster', () => {
       await seedArticle(app, issueId, 'Návrat', { at: later, authors: [BARBORA] })
       let { waiting } = await store.list(later)
       assert.deepEqual(
-        waiting.map(({ contributions, formerHolders }) => [
+        waiting.map(({ contributions, returning }) => [
           contributions.map(({ title }) => title),
-          formerHolders,
+          returning,
         ]),
-        [[['Návrat'], []]],
+        [[['Návrat'], null]],
       )
       assert.equal(await store.count(later), 1)
     }))
@@ -81,21 +80,19 @@ describe('erasing a person from the roster', () => {
       assert.equal(await store.count(now()), 1)
     }))
 
-  it('marks an address of theirs somebody else has, but not one that is only the other’s', () =>
+  it('marks no address that is somebody else’s, though it was sent under their name', () =>
     withSuggestions(async ({ app, issueId, roster, store }) => {
-      let shared = 'spolecna@external.test'
-      let id = await former(app, 'Petr Dlouhý', [shared, 'nic@external.test'])
-      await former(app, 'Jana Malá', [shared, 'jana@external.test'])
-      for (let email of [shared, 'jana@external.test']) {
-        let authors = [{ email, name: 'Petr Dlouhý' }]
-        await seedArticle(app, issueId, `Z ${email}`, { at: now(), authors })
-      }
+      let id = await former(app, 'Petr Dlouhý', ['petr@external.test'])
+      let jana = 'jana@external.test'
+      await former(app, 'Jana Malá', [jana])
+      let authors = [{ email: jana, name: 'Petr Dlouhý' }]
+      await seedArticle(app, issueId, 'Město', { at: now(), authors })
       await roster.remove(id, now())
-      assert.deepEqual(await marksOf(app), [`${shared} article`, `${shared} artworks`])
+      assert.deepEqual(await marksOf(app), [])
       let { waiting } = await store.list(now())
       assert.deepEqual(
         waiting.map(({ email, name }) => [email, name]),
-        [['jana@external.test', 'Jana Malá']],
+        [[jana, 'Jana Malá']],
       )
     }))
 
@@ -112,20 +109,5 @@ describe('erasing a person from the roster', () => {
       assert.equal(await store.count(now()), 0)
       assert.equal((await marksOf(app)).length, 4)
       assert.equal(await app.database.count(rosterDismissals), 4)
-    }))
-
-  it('keeps what editors dismissed of an address somebody else has too', () =>
-    withSuggestions(async ({ app, issueId, roster, store }) => {
-      let shared = 'spolecna@external.test'
-      let id = await former(app, 'Petr Dlouhý', [shared])
-      await former(app, 'Jana Malá', [shared, 'jana@external.test'])
-      let authors = [{ email: shared, name: 'Jana Malá' }]
-      await seedArticle(app, issueId, 'Město', { at: now(), authors })
-      await store.dismiss({ at: now(), email: shared, kinds: ['article'] })
-      let erasedAt = now()
-      await roster.remove(id, erasedAt)
-      let later = erasedAt.add({ seconds: 1 })
-      await seedArticle(app, issueId, 'Les', { at: later, authors })
-      assert.equal(await store.count(later), 0)
     }))
 })

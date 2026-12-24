@@ -12,7 +12,7 @@ import { formatPlainDate } from './time.ts'
 /** A sentence that ends with an address: what comes before it, then the address and a full stop. */
 export type WithMailbox = { before: string; mailbox: 'newsroom' | 'personal-data' }
 
-/** Whose link it is, above the heading: two people may read one mailbox. */
+/** Whose link it is, above the heading: the e-mail names nobody and may have been forwarded. */
 export function linkOf(name: string): string {
   return `Jméno: ${name}`
 }
@@ -94,7 +94,7 @@ export const DONE_TITLE: Record<ActivityAnswer, string> = {
 }
 
 /* True on any later day too, when the page has long changed. */
-const WEB_FOLLOWS = tied`Změny se na stránce Redakce na webu projeví do hodiny.`
+export const WEB_FOLLOWS = tied`Změny se na stránce Redakce na webu projeví do hodiny.`
 
 /**
  * How things stand, not who brought them about: the link shows the same to somebody an editor
