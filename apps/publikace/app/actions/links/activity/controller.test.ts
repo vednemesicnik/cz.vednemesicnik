@@ -14,15 +14,13 @@ import { seedRound } from '../../../seed-activity.server.ts'
 import { seedRoster } from '../../../seed-roster.server.ts'
 import {
   createTestApp,
-  seedAdmin,
   TEST_ENVIRONMENT,
   type TestApp,
   type TestBrowser,
 } from '../../../test-app.server.ts'
 
 const EVA = 'Eva Adamová'
-const MARIE = 'marie@vednemesicnik.test'
-const SECRET = activityLinkSecret(TEST_ENVIRONMENT) ?? ''
+const SECRET = activityLinkSecret(TEST_ENVIRONMENT)
 
 const linkOf = (roundId: string, answer: ActivityAnswer, secret = SECRET) =>
   `/l/${signActivityLink(secret, { answer, roundId })}/activity`
@@ -243,49 +241,27 @@ describe('/l/:key/activity', () => {
 })
 
 describe('/l/:key/activity in production', () => {
-  const PRODUCTION = {
-    APP_ORIGIN: 'https://publikace.vednemesicnik.test',
-    NODE_ENV: 'production',
-    SESSION_SECRET: 'fake-session-secret',
-  }
-
-  it('does not exist, with the secret or without it', async () => {
+  it('takes the links signed with the deployment’s secret and no others', async () => {
     let secret = 'the-activity-secret-of-the-test-0000'
-    for (let environment of [PRODUCTION, { ...PRODUCTION, ACTIVITY_LINK_SECRET: secret }]) {
-      let app = await createTestApp({ environment })
-      try {
-        await seedRoster(app)
-        let roundId = await seedRound(app, { askedAt: now(), personName: EVA })
-        let before = await everything(app)
-        for (let used of [secret, SECRET]) {
-          let path = linkOf(roundId, 'leave', used)
-          assert.equal((await app.browser().get(path)).status, 404)
-          assert.equal((await app.browser().send(path, new URLSearchParams())).status, 404)
-        }
-        assert.deepEqual(await everything(app), before)
-      } finally {
-        await app.close()
-      }
-    }
-  })
-
-  it('still has the day recorded when an editor adds somebody', async () => {
-    let app = await createTestApp({ environment: PRODUCTION })
+    let app = await createTestApp({
+      environment: {
+        ACTIVITY_LINK_SECRET: secret,
+        APP_ORIGIN: 'https://publikace.vednemesicnik.test',
+        NODE_ENV: 'production',
+        SESSION_SECRET: 'fake-session-secret',
+      },
+    })
     try {
       await seedRoster(app)
-      await seedAdmin(app, MARIE)
-      let editor = app.browser()
-      await editor.signInAs(MARIE, 'Marie Horáková')
-      let roster = createRosterStore(app.database)
-      let [role] = await roster.listRoles()
-      let sent = await editor.post(
-        '/newsroom/new',
-        { email: 'alena@external.test', name: 'Alena Bílá', role: role!.id },
-        '/newsroom/new',
-      )
-      assert.equal(sent.status, 303)
-      let alena = (await roster.listPeople()).find(({ name }) => name === 'Alena Bílá')
-      assert.deepEqual(alena?.cameOn, today())
+      let roundId = await seedRound(app, { askedAt: now(), personName: EVA })
+      let visitor = app.browser()
+      assert.equal((await visitor.get(linkOf(roundId, 'leave', secret))).status, 200)
+
+      let before = await everything(app)
+      let development = linkOf(roundId, 'leave')
+      assert.equal((await visitor.get(development)).status, 404)
+      assert.equal((await visitor.send(development, new URLSearchParams())).status, 404)
+      assert.deepEqual(await everything(app), before)
     } finally {
       await app.close()
     }

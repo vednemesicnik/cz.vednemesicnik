@@ -7,15 +7,9 @@ import { readRow, readTableRows } from '@vednemesicnik/server-kit/row-reader.ser
 import type { ArtworkCounts, ArtworkState, BatchStatus, HolderName } from '../domain/artwork.ts'
 import { batchState, batchTag, isWaiting, NO_ARTWORKS } from '../domain/artwork.ts'
 import type { ApprovedCount } from '../domain/issue.ts'
-import {
-  type BatchReport,
-  CLAIM_LIMIT,
-  CLAIM_MINUTES,
-  decideReport,
-} from '../domain/reply-check.ts'
 import { optionalInstant, stamp } from '../domain/time.ts'
 import { summarize, type WaitingSummary } from '../domain/waiting-summary.ts'
-import { answeredAtOf, applyConsentPatch } from './consent-patch.server.ts'
+import { answeredAtOf } from './consent-patch.server.ts'
 import {
   articles,
   artworkBatches,
@@ -68,8 +62,6 @@ export type BatchRow = BatchStatus & {
   /** The batch's artworks in their order. */
   artworks: ArtworkRow[]
   checkedAt: Temporal.Instant | null
-  claimedAt: Temporal.Instant | null
-  claimKey: string | null
   cleanupAt: Temporal.Instant | null
   consentFileId: string | null
   consentVerifiedByEmail: string | null
@@ -103,25 +95,8 @@ export type ListedHolder = HolderName & {
 /** A batch as the issue's detail lists it, with the article or the group it belongs to. */
 export type ListedBatch = BatchRow & { createdAt: Temporal.Instant; holder: ListedHolder }
 
-/** A batch handed to a run of the reply check, with what the archived PDF says and where it goes. */
-export type ClaimedBatch = ListedBatch & {
-  issueName: string
-  /**
-   * `null` when the article's or the group's `Licence` was found missing: the job then reports a
-   * failed archive.
-   */
-  licencesFolderId: string | null
-  /**
-   * The name the batch's request was last sent under, which its subject carries; the holder's name
-   * for a batch sent before the app kept it.
-   */
-  requestName: string
-}
-
 /** A card of _Ke kontrole_: a batch with the article and issue it belongs to. */
 export type QueuedBatch = ListedBatch & { issueName: string }
-
-export type ReportAnswer = 'accepted' | 'superseded' | 'unknown'
 
 /** What an upload or a batch goes to: one article or one group, never both. */
 export type HolderRef = { articleId: string; groupId?: null } | { articleId: null; groupId: string }
@@ -241,20 +216,6 @@ export type ArtworkStore = {
   uploadsSince(linkId: string, since: Temporal.Instant): Promise<number>
 
   /**
-   * Takes the batches a run of the reply check asks about, under the run's key: committed, not
-   * yet approved, in an issue that is not closed, _Chyba_ and discarded ones included (`01b`),
-   * and not claimed by another run in the last `CLAIM_MINUTES`. The least recently checked first.
-   * A batch of a removed article is never asked about: its reply stays in `publikace@` (`12z`).
-   */
-  claimForReplyCheck(runKey: string, at: Temporal.Instant): Promise<ClaimedBatch[]>
-  /** What one report does to a batch the run claimed; `unknown` for one it did not. */
-  recordReport(
-    runKey: string,
-    batchId: string,
-    report: BatchReport,
-    at: Temporal.Instant,
-  ): Promise<ReportAnswer>
-  /**
    * _Je to souhlas_ on the reply the card showed, `replyMessageId`; `false` when the batch is not
    * in _Ke kontrole_ any more, its issue was closed, or a newer reply arrived meanwhile.
    */
@@ -324,8 +285,6 @@ function toBatch(row: ArtworkBatchesRow, artworksOfBatch: ArtworkRow[]): BatchRo
     articleId: row.article_id,
     artworks: artworksOfBatch,
     checkedAt: optionalInstant(row.checked_at),
-    claimedAt: optionalInstant(row.claimed_at),
-    claimKey: row.claim_key,
     cleanupAt: optionalInstant(row.cleanup_at),
     consentFileId: row.consent_file_id,
     consentVerifiedAt: optionalInstant(row.consent_verified_at),
@@ -362,7 +321,10 @@ function toBatch(row: ArtworkBatchesRow, artworksOfBatch: ArtworkRow[]): BatchRo
  * for `coalesce(ar.name, g.name) AS holder_name` and, in the same way or `NULL` where the listing
  * needs none, `holder_folder_id` and `holder_licences_folder_id`.
  */
-async function listed(database: Database, result: DataManipulationResult): Promise<ListedBatch[]> {
+export async function listed(
+  database: Database,
+  result: DataManipulationResult,
+): Promise<ListedBatch[]> {
   let batches = await withArtworks(database, readTableRows(artworkBatches, result))
   return (result.rows ?? []).flatMap((row, index) => {
     let batch = batches[index]
@@ -442,7 +404,7 @@ async function batchByFormKey(database: Database, formKey: string): Promise<Batc
   return batchOf(database, await database.findOne(artworkBatches, { where: { form_key: formKey } }))
 }
 
-async function batchById(database: Database, id: string): Promise<BatchRow | null> {
+export async function batchById(database: Database, id: string): Promise<BatchRow | null> {
   return batchOf(database, await database.find(artworkBatches, id))
 }
 
@@ -826,77 +788,6 @@ export function createArtworkStore(database: Database): ArtworkStore {
       return database.count(artworks, {
         where: and(eq(artworks.link_id, linkId), gte(artworks.uploaded_at, stamp(since))),
       })
-    },
-
-    claimForReplyCheck(runKey, at) {
-      let lease = stamp(at.subtract({ minutes: CLAIM_MINUTES }))
-      return oneAtATime(database, () =>
-        database.transaction(async (transaction) => {
-          /* Both in SQL, for the left joins and the order by an expression and `rowid`. */
-          let open = await transaction.exec(
-            sql`SELECT b.id FROM artwork_batches b JOIN issues i ON i.id = b.issue_id
-              LEFT JOIN articles ar ON ar.id = b.article_id
-              LEFT JOIN artwork_groups g ON g.id = b.group_id
-              WHERE b.created_at IS NOT NULL AND b.approved_at IS NULL AND i.closed_at IS NULL
-                AND (ar.id IS NULL OR ar.removed_at IS NULL)
-                AND (g.id IS NULL OR g.removed_at IS NULL)
-                AND (b.claimed_at IS NULL OR b.claimed_at < ${lease})
-              ORDER BY coalesce(b.checked_at, ''), b.rowid
-              LIMIT ${CLAIM_LIMIT}`,
-          )
-          let ids = (open.rows ?? []).map((row) => readRow('artwork_batches', row).text('id'))
-          if (ids.length === 0) return []
-          await transaction.updateMany(
-            artworkBatches,
-            { claim_key: runKey, claimed_at: stamp(at) },
-            { where: inList(artworkBatches.id, ids) },
-          )
-          let claimed = await transaction.exec(
-            sql`SELECT b.*, coalesce(ar.name, g.name) AS holder_name, NULL AS holder_folder_id,
-                NULL AS holder_licences_folder_id, i.name AS issue_name,
-                coalesce(b.sent_holder_name, ar.name, g.name) AS request_name,
-                CASE
-                  WHEN b.group_id IS NULL AND ar.licences_folder_missing_at IS NULL
-                    THEN ar.licences_folder_id
-                  WHEN b.group_id IS NOT NULL AND g.licences_folder_missing_at IS NULL
-                    THEN g.licences_folder_id
-                END AS licences_folder_id
-              FROM artwork_batches b
-              LEFT JOIN articles ar ON ar.id = b.article_id
-              LEFT JOIN artwork_groups g ON g.id = b.group_id
-              JOIN issues i ON i.id = b.issue_id
-              WHERE b.id IN (SELECT value FROM json_each(${JSON.stringify(ids)}))
-              ORDER BY coalesce(b.checked_at, ''), b.rowid`,
-          )
-          let joined = (claimed.rows ?? []).map((row) => {
-            let reader = readRow('artwork_batches', row)
-            return {
-              issueName: reader.text('issue_name'),
-              licencesFolderId: reader.optionalText('licences_folder_id'),
-              requestName: reader.text('request_name'),
-            }
-          })
-          let batches = await listed(transaction, claimed)
-          return batches.flatMap((batch, index) => {
-            let names = joined[index]
-            return names === undefined ? [] : { ...batch, ...names }
-          })
-        }),
-      )
-    },
-
-    recordReport(runKey, batchId, report, at) {
-      return oneAtATime(database, () =>
-        database.transaction(async (transaction) => {
-          let batch = await batchById(transaction, batchId)
-          if (batch === null || batch.claimKey !== runKey) return 'unknown'
-          let decision = decideReport(batch, report, at)
-          await applyConsentPatch(transaction, 'batches', batchId, decision.patch)
-          /* Reported, so the next run may take it; the key stays for a repeat of this report. */
-          await transaction.update(artworkBatches, batchId, { claimed_at: null })
-          return decision.answer
-        }),
-      )
     },
 
     async verifyConsent(id, replyMessageId, editor, at) {

@@ -2,91 +2,23 @@ import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { describe, it } from 'remix/test'
 
 import { stamp } from '../domain/time.ts'
-import {
-  createTestApp,
-  seedArticle,
-  seedBatch,
-  seedIssue,
-  type TestApp,
-} from '../test-app.server.ts'
+import { createTestApp, seedArticle, seedBatch, seedIssue } from '../test-app.server.ts'
+import { approveBatch, MARKED_AT, seedVersion } from '../seed-print.server.ts'
 import { testRowId } from '../test-row-id.ts'
 import { createIssueStore } from './issues.server.ts'
-import { type ClaimedIssue, createPrintHandoffStore } from './print-handoff.server.ts'
-import {
-  articleClauses,
-  artworkBatches,
-  finalVersions,
-  printArticles,
-  printArtworks,
-} from './schema.generated.ts'
-import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
+import { type WantedIssue, createPrintHandoffStore } from './print-handoff.server.ts'
+import { artworkBatches, printArticles, printArtworks, printHandoffs } from './schema.generated.ts'
 
 const AT = Temporal.Instant.from('2026-11-23T05:00:00Z')
-const MARKED_AT = Temporal.Instant.from('2026-11-20T09:00:00Z')
 
-let versions = 0
-
-/**
- * A final version of the article with one clause, approved or not; `replacedAt` for one a newer
- * marking replaced. Written straight into the tables, as the flows that make one are tested
- * elsewhere.
- */
-async function seedVersion(
-  app: TestApp,
-  articleId: string,
-  options: { isApproved: boolean; markedAt?: Temporal.Instant; replacedAt?: Temporal.Instant },
-): Promise<string> {
-  versions += 1
-  let versionId = newRowId()
-  await app.database.create(finalVersions, {
-    article_id: articleId,
-    attempt_key: `a-${versions}`,
-    id: versionId,
-    marked_at: stamp(options.markedAt ?? MARKED_AT),
-    marked_by_email: 'lenka.svobodova@vednemesicnik.test',
-    pdf_file_id: `pdf-${versions}`,
-    pdf_hash: `h-${versions}`,
-    replaced_at: options.replacedAt === undefined ? null : stamp(options.replacedAt),
-  })
-  let approvedAt = options.isApproved ? stamp(MARKED_AT.add({ hours: 2 })) : null
-  await app.database.create(articleClauses, {
-    approved_at: approvedAt,
-    article_id: articleId,
-    author_email: 'tereza.vlkova@external.test',
-    author_name: 'Tereza Vlková',
-    claim_key: 'run-0',
-    clause_key: `clause-${versions}`,
-    consent_file_id: approvedAt === null ? null : `c-${versions}`,
-    final_version_id: versionId,
-    first_claimed_at: approvedAt,
-    id: newRowId(),
-    is_exact_consent: true,
-    position: 1,
-    reply_message_id: `m-${versions}`,
-    reply_received_at: approvedAt,
-    reply_text: 'Souhlasím',
-    sent_at: approvedAt,
-    signature: 'Tereza Vlková',
-    state: 'sent',
-  })
-  return versionId
-}
-
-async function approveBatch(app: TestApp, batchId: string): Promise<void> {
-  await app.database.update(artworkBatches, batchId, {
-    approved_at: stamp(MARKED_AT),
-    consent_file_id: 'c-batch',
-  })
-}
-
-function only(issues: ClaimedIssue[], issueId: string): ClaimedIssue {
-  let issue = issues.find((claimed) => claimed.issueId === issueId)
-  if (issue === undefined) throw new Error('The issue was not claimed.')
+function only(issues: WantedIssue[], issueId: string): WantedIssue {
+  let issue = issues.find((listed) => listed.issueId === issueId)
+  if (issue === undefined) throw new Error('The issue was not listed.')
   return issue
 }
 
-describe('the print folder’s claim', () => {
-  it('lists an article by its approved text, by its artworks with consent, or by both', async () => {
+describe('what the print folders should hold', () => {
+  it('lists an article with its approved text, its artworks with consent, both or nothing yet', async () => {
     let app = await createTestApp()
     try {
       let issueId = await seedIssue(app)
@@ -103,7 +35,7 @@ describe('the print folder’s claim', () => {
       await approveBatch(app, both.id)
       await seedBatch(app, waiting, issueId, { count: 1 })
 
-      let issue = only(await createPrintHandoffStore(app.database).claim('run-1', AT), issueId)
+      let issue = only(await createPrintHandoffStore(app.database).listOpen(AT), issueId)
       assert.equal(issue.printFolderId, 'f-VDM_2026_6-print')
       assert.deepEqual(
         issue.articles.map((article) => [
@@ -115,6 +47,7 @@ describe('the print folder’s claim', () => {
           ['Kavárna v knihovně', true, 0],
           ['Školní jídelna po roce', false, 2],
           ['Proč nechodíme volit', true, 1],
+          ['Rozhovor s ředitelkou', false, 0],
         ],
       )
       let text = issue.articles[0]?.text
@@ -141,7 +74,7 @@ describe('the print folder’s claim', () => {
         markedAt: MARKED_AT.add({ hours: 24 }),
       })
 
-      let issue = only(await createPrintHandoffStore(app.database).claim('run-1', AT), issueId)
+      let issue = only(await createPrintHandoffStore(app.database).listOpen(AT), issueId)
       assert.equal(issue.articles[0]?.text?.finalVersionId, older)
       assert.equal(issue.articles[0]?.text?.isStanding, false)
     } finally {
@@ -158,31 +91,34 @@ describe('the print folder’s claim', () => {
       await approveBatch(app, batch.id)
       let store = createPrintHandoffStore(app.database)
       let artworkId = batch.artworks[0]?.id ?? testRowId(0)
-      await store.claim('run-1', AT)
-      await store.record('run-1', {
-        articles: [
-          {
-            articleId: article.articleId,
-            copy: {
-              artworks: [{ artworkId, fileId: 'copy-1', name: 'obr-01.jpg' }],
-              folderId: 'print-article',
-              isTextChanged: false,
-              lastImageNumber: 1,
-              textFileId: null,
-              textFinalVersionId: null,
+      await store.record(
+        {
+          articles: [
+            {
+              articleId: article.articleId,
+              copy: {
+                artworks: [{ artworkId, fileId: 'copy-1', name: 'obr-01.jpg' }],
+                folderId: 'print-article',
+                isTextChanged: false,
+                lastImageNumber: 1,
+                textFileId: null,
+                textFinalVersionId: null,
+              },
             },
-          },
-        ],
-        isComplete: true,
-        issueId,
-        sheetId: 'sheet-1',
-      })
+          ],
+          groups: [],
+          isComplete: true,
+          issueId,
+          sheetId: 'sheet-1',
+        },
+        AT,
+      )
       await app.database.update(artworkBatches, batch.id, {
         approved_at: null,
         consent_file_id: null,
       })
 
-      let issue = only(await store.claim('run-2', AT.add({ hours: 6 })), issueId)
+      let issue = only(await store.listOpen(AT.add({ hours: 6 })), issueId)
       assert.equal(issue.sheetId, 'sheet-1')
       assert.deepEqual(issue.articles[0]?.artworks, [])
       assert.deepEqual(issue.articles[0]?.copy?.artworks, [
@@ -200,56 +136,75 @@ describe('the print folder’s claim', () => {
       let article = await seedArticle(app, issueId)
       await seedVersion(app, article.articleId, { isApproved: true })
       let store = createPrintHandoffStore(app.database)
-      await store.claim('run-1', AT)
-      await store.record('run-1', {
-        articles: [
-          {
-            articleId: article.articleId,
-            copy: {
-              artworks: [],
-              folderId: 'print-article',
-              isTextChanged: false,
-              lastImageNumber: 0,
-              textFileId: 'text-copy',
-              textFinalVersionId: null,
+      await store.record(
+        {
+          articles: [
+            {
+              articleId: article.articleId,
+              copy: {
+                artworks: [],
+                folderId: 'print-article',
+                isTextChanged: false,
+                lastImageNumber: 0,
+                textFileId: 'text-copy',
+                textFinalVersionId: null,
+              },
             },
-          },
-        ],
-        isComplete: true,
-        issueId,
-        sheetId: null,
-      })
+          ],
+          groups: [],
+          isComplete: true,
+          issueId,
+          sheetId: null,
+        },
+        AT,
+      )
       let issues = createIssueStore(app.database)
       await issues.close(issueId, AT)
-      assert.deepEqual(await store.claim('run-2', AT.add({ hours: 6 })), [])
+      assert.deepEqual(await store.listOpen(AT.add({ hours: 6 })), [])
 
       await issues.reopen(issueId)
-      let issue = only(await store.claim('run-3', AT.add({ hours: 12 })), issueId)
+      let issue = only(await store.listOpen(AT.add({ hours: 12 })), issueId)
       assert.equal(issue.articles[0]?.copy?.textFileId, 'text-copy')
     } finally {
       await app.close()
     }
   })
 
-  it('does not hand an issue another run holds, until its lease runs out', async () => {
+  it('leaves an issue to a run of the script that took it a moment ago', async () => {
     let app = await createTestApp()
     try {
       let issueId = await seedIssue(app)
-      let unfinished = await seedIssue(app, 'VDM_2026_7', { isComplete: false })
+      await seedIssue(app, 'VDM_2026_7', { isComplete: false })
+      await app.database.create(printHandoffs, {
+        claim_key: 'run-of-the-script',
+        claimed_at: stamp(AT),
+        issue_id: issueId,
+      })
       let store = createPrintHandoffStore(app.database)
-
-      let first = await store.claim('run-1', AT)
+      assert.deepEqual(await store.listOpen(AT.add({ minutes: 5 })), [])
       assert.deepEqual(
-        first.map((issue) => issue.issueId),
+        (await store.listOpen(AT.add({ minutes: 11 }))).map((issue) => issue.issueId),
         [issueId],
-        'an unfinished issue is never claimed',
+        'an unfinished issue is never listed',
       )
-      assert.notEqual(unfinished, issueId)
-      assert.deepEqual(await store.claim('run-2', AT.add({ minutes: 5 })), [])
-      assert.equal((await store.claim('run-3', AT.add({ minutes: 11 }))).length, 1)
-      assert.equal(
-        await store.record('run-1', { articles: [], isComplete: true, issueId, sheetId: null }),
-        'unknown',
+    } finally {
+      await app.close()
+    }
+  })
+
+  it('puts the issue gone through longest ago first, before all one no run got through', async () => {
+    let app = await createTestApp()
+    try {
+      let first = await seedIssue(app)
+      let second = await seedIssue(app, 'VDM_2026_7')
+      let third = await seedIssue(app, 'VDM_2026_8')
+      let store = createPrintHandoffStore(app.database)
+      let pass = { articles: [], groups: [], isComplete: true, sheetId: null }
+      await store.record({ ...pass, issueId: first }, AT.add({ hours: 2 }))
+      await store.record({ ...pass, issueId: second }, AT.add({ hours: 1 }))
+      assert.deepEqual(
+        (await store.listOpen(AT.add({ hours: 3 }))).map((issue) => issue.issueId),
+        [third, second, first],
       )
     } finally {
       await app.close()
@@ -257,7 +212,7 @@ describe('the print folder’s claim', () => {
   })
 })
 
-describe('the print folder’s report', () => {
+describe('what a run did, written down', () => {
   it('moves the last full run to the run’s start only after a complete pass', async () => {
     let app = await createTestApp()
     try {
@@ -265,18 +220,22 @@ describe('the print folder’s report', () => {
       let store = createPrintHandoffStore(app.database)
       assert.equal(await store.summaryOf(issueId), null)
 
-      await store.claim('run-1', AT)
-      let answer = await store.record('run-1', {
-        articles: [],
-        isComplete: false,
-        issueId,
-        sheetId: 'sheet-1',
-      })
-      assert.equal(answer, 'accepted')
+      await store.record(
+        {
+          articles: [],
+          groups: [],
+          isComplete: false,
+          issueId,
+          sheetId: 'sheet-1',
+        },
+        AT,
+      )
       assert.equal(await store.summaryOf(issueId), null, 'a pass cut short shows no count')
 
-      await store.claim('run-2', AT.add({ hours: 6 }))
-      await store.record('run-2', { articles: [], isComplete: true, issueId, sheetId: null })
+      await store.record(
+        { articles: [], groups: [], isComplete: true, issueId, sheetId: null },
+        AT.add({ hours: 6 }),
+      )
       let summary = await store.summaryOf(issueId)
       assert.equal(summary?.filledAt.toString(), AT.add({ hours: 6 }).toString())
       assert.equal(summary?.texts, 0)
@@ -296,7 +255,6 @@ describe('the print folder’s report', () => {
       let batch = await seedBatch(app, article, issueId, { count: 2 })
       let [first, second] = batch.artworks.map((artwork) => artwork.id)
       let store = createPrintHandoffStore(app.database)
-      await store.claim('run-1', AT)
       let copy = {
         artworks: [
           { artworkId: first ?? testRowId(0), fileId: 'copy-1', name: 'obr-01.jpg' },
@@ -308,39 +266,52 @@ describe('the print folder’s report', () => {
         textFileId: 'text-copy',
         textFinalVersionId: versionId,
       }
-      await store.record('run-1', {
-        articles: [
-          { articleId: article.articleId, copy },
-          { articleId: other.articleId, copy: { ...copy, artworks: [], folderId: 'elsewhere' } },
-        ],
-        isComplete: true,
-        issueId,
-        sheetId: null,
-      })
+      await store.record(
+        {
+          articles: [
+            { articleId: article.articleId, copy },
+            { articleId: other.articleId, copy: { ...copy, artworks: [], folderId: 'elsewhere' } },
+          ],
+          groups: [],
+          isComplete: true,
+          issueId,
+          sheetId: null,
+        },
+        AT,
+      )
       assert.deepEqual(
         { ...(await store.summaryOf(issueId)), filledAt: undefined },
         { artworks: 2, filledAt: undefined, texts: 1 },
       )
       assert.equal(await app.database.find(printArticles, { article_id: other.articleId }), null)
 
-      await store.claim('run-2', AT.add({ hours: 6 }))
-      await store.record('run-2', {
-        articles: [
-          { articleId: article.articleId, copy: { ...copy, artworks: copy.artworks.slice(0, 1) } },
-        ],
-        isComplete: true,
-        issueId,
-        sheetId: null,
-      })
+      await store.record(
+        {
+          articles: [
+            {
+              articleId: article.articleId,
+              copy: { ...copy, artworks: copy.artworks.slice(0, 1) },
+            },
+          ],
+          groups: [],
+          isComplete: true,
+          issueId,
+          sheetId: null,
+        },
+        AT.add({ hours: 6 }),
+      )
       assert.equal((await store.summaryOf(issueId))?.artworks, 1)
 
-      await store.claim('run-3', AT.add({ hours: 12 }))
-      await store.record('run-3', {
-        articles: [{ articleId: article.articleId, copy: null }],
-        isComplete: true,
-        issueId,
-        sheetId: null,
-      })
+      await store.record(
+        {
+          articles: [{ articleId: article.articleId, copy: null }],
+          groups: [],
+          isComplete: true,
+          issueId,
+          sheetId: null,
+        },
+        AT.add({ hours: 12 }),
+      )
       assert.deepEqual(
         { ...(await store.summaryOf(issueId)), filledAt: undefined },
         { artworks: 0, filledAt: undefined, texts: 0 },
@@ -360,34 +331,37 @@ describe('the print folder’s report', () => {
       let foreign = await seedBatch(app, neighbour, issueId, { count: 1 })
       let [first, second] = own.artworks.map((artwork) => artwork.id)
       let store = createPrintHandoffStore(app.database)
-      await store.claim('run-1', AT)
-      await store.record('run-1', {
-        articles: [
-          {
-            articleId: article.articleId,
-            copy: {
-              artworks: [
-                { artworkId: first ?? testRowId(0), fileId: 'copy-1', name: 'obr-01.jpg' },
-                {
-                  artworkId: foreign.artworks[0]?.id ?? testRowId(0),
-                  fileId: 'copy-x',
-                  name: 'obr-02.jpg',
-                },
-                { artworkId: second ?? testRowId(0), fileId: 'copy-3', name: 'obr-03.jpg' },
-                { artworkId: first ?? testRowId(0), fileId: 'copy-4', name: 'obr-04.jpg' },
-              ],
-              folderId: 'print-article',
-              isTextChanged: false,
-              lastImageNumber: 4,
-              textFileId: null,
-              textFinalVersionId: null,
+      await store.record(
+        {
+          articles: [
+            {
+              articleId: article.articleId,
+              copy: {
+                artworks: [
+                  { artworkId: first ?? testRowId(0), fileId: 'copy-1', name: 'obr-01.jpg' },
+                  {
+                    artworkId: foreign.artworks[0]?.id ?? testRowId(0),
+                    fileId: 'copy-x',
+                    name: 'obr-02.jpg',
+                  },
+                  { artworkId: second ?? testRowId(0), fileId: 'copy-3', name: 'obr-03.jpg' },
+                  { artworkId: first ?? testRowId(0), fileId: 'copy-4', name: 'obr-04.jpg' },
+                ],
+                folderId: 'print-article',
+                isTextChanged: false,
+                lastImageNumber: 4,
+                textFileId: null,
+                textFinalVersionId: null,
+              },
             },
-          },
-        ],
-        isComplete: true,
-        issueId,
-        sheetId: null,
-      })
+          ],
+          groups: [],
+          isComplete: true,
+          issueId,
+          sheetId: null,
+        },
+        AT,
+      )
       let copies = await app.database.findMany(printArtworks, { orderBy: ['copy_file_id', 'asc'] })
       assert.deepEqual(copies, [
         {

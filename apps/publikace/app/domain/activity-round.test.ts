@@ -1,7 +1,14 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { describe, it } from 'remix/test'
 
-import { contributionsSince, roundBefore, roundBegunBy, roundToAskIn } from './activity-round.ts'
+import {
+  contributionsSince,
+  roundAfter,
+  roundAfterAnswer,
+  roundBefore,
+  roundBegunBy,
+  roundToAskIn,
+} from './activity-round.ts'
 
 const date = (value: string) => Temporal.PlainDate.from(value)
 
@@ -17,6 +24,17 @@ function since(...issues: ReturnType<typeof issue>[]): string {
 }
 
 describe('the rounds of the activity question', () => {
+  it('follow one another half a year apart, never before the first one the app asks in', () => {
+    assert.equal(roundAfter(date('2027-09-01')).toString(), '2028-03-01')
+    assert.equal(roundAfter(date('2028-03-01')).toString(), '2028-09-01')
+    assert.equal(roundAfter(date('2026-09-01')).toString(), '2027-09-01')
+  })
+
+  it('ask again whoever answered only in the one after the next', () => {
+    assert.equal(roundAfterAnswer(date('2027-09-01')).toString(), '2028-09-01')
+    assert.equal(roundAfterAnswer(date('2028-03-01')).toString(), '2029-03-01')
+  })
+
   it('begin on 1 March and on 1 September', () => {
     for (let [today, begun, before] of [
       ['2028-02-29', '2027-09-01', '2027-03-01'],

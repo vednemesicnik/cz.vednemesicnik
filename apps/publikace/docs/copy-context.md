@@ -38,10 +38,10 @@ pak _Dopsáno_. Omyl šéfredakce napraví _Zrušit předání_. Po kliknutí ni
 o předání dozvědí z ranního přehledu, a proto obojí jde hned vrátit. Korektor si článek vezme na
 stránce Korektura (_Vzít si korekturu_) a omyl napraví _Zrušit korekturu_; i to jde hned vrátit.
 Hotovou korekturu korektor zakončí na téže stránce krokem _Označit finální verzi…_, jediným s
-dialogem: aplikace uloží dokument jako PDF, každému autorovi zapíše redakční doložku _K odeslání_
+dialogem: aplikace uloží dokument jako PDF, každému autorovi zapíše redakční doložku _Čeká na odeslání_
 a článek je _K souhlasu_. Šéfredakce smí krok udělat za korektora. Kliknutí samo nic neposílá:
-e-mail s PDF a doložkou pošle autorům úloha na pozadí při dalším běhu, nejdéle do 30 minut, a
-dokud si úloha doložky nevezme, jde krok zrušit (_Zrušit finální verzi_). Pak už to nejde.
+e-mail s PDF a doložkou pošle autorům úloha na pozadí, která začíná každou hodinu ve 20. a 50. minutě.
+Dokud s odesíláním nezačne, jde krok zrušit (_Zrušit finální verzi_). Pak už to nejde.
 Dokument nese jen text: v dokumentech vydání z aplikace není žádné menu, odkaz ani doplněk, takže
 text, který autor čte, žádnou položku v dokumentu nejmenuje.
 
@@ -61,7 +61,7 @@ všemu e-mail říká **připomínky**.
 **Soupisku redakce** vede šéfredakce na stránce **Redakce**: jméno, role, e-mailové adresy, od kdy
 je člověk v redakci a jestli v ní je, nebo už ne. Kdo skončí, zůstane v soupisce jako člověk _mimo
 redakci_ a při návratu se jen vrátí. **Každá adresa patří v soupisce jen jednomu člověku**, v redakci i mimo
-ni. Jeden člověk jich může mít víc, nebo žádnou. Soupiska nikomu nedává přístup do aplikace a nic neposílá.
+ni. Jeden člověk jich může mít víc, nebo žádnou. Soupiska nikomu nedává přístup do aplikace a její změna nikomu nic nepošle.
 Na žádost o výmaz z ní správce člověka odebere.
 
 **Dotaz, jestli člověk s Vedneměsíčníkem pokračuje,** chodí dvakrát ročně, v březnu a v září, jen tomu, kdo
@@ -76,10 +76,17 @@ zůstane v soupisce i s adresami. Kdo neodpoví, tomu Publikace pošle připomí
 dnech **poslední upozornění**, že ho přestane počítat do týmu. Bez odpovědi ho 84. den vyřadí a pošle mu oznámení
 s odkazem, kterým se do 30 dní vrátí sám. Nikoho nevyřadí, dokud poslední upozornění neodešlo aspoň 7 dní předem.
 Po delším výpadku pošle jen ten e-mail z řady, který je zrovna na řadě, takže některý předchozí mohl chybět. Rozesílá
-je úloha na pozadí každý den v 9:00. Stránka zatím není zapnutá a e-maily zatím neodcházejí. **Tázanému neříkáme, že je
+je úloha na pozadí každý den v 9:00. **Tázanému neříkáme, že je
 nebo není „v redakci“:** korektorka, grafik nebo ilustrátorka se tak vidět nemusí. _V redakci_ a _mimo
 redakci_ jsou stavy, které vidí šéfredakce; tázanému říkáme, že je, nebo není součástí **týmu
 Vedneměsíčníku**, kam patří i lidé bez role.
+
+Šéfredakce má k dotazu stránku **Kdo pokračuje** (`/newsroom/activity`), kam vede „⋯“ na stránce Redakce. Má pět filtrů:
+_Čeká se na odpověď_, _Nejde se zeptat_ (chybí adresa, nebo se odeslání nepotvrdilo), _Pokračuje_, _Mimo redakci_ a _Bez
+dotazu_ (koho Publikace vynechala a proč). Kdo odpoví e-mailem nebo osobně, o tom Publikace neví: někdo ze šéfredakce to
+zapíše tlačítkem **Zapsat, že pokračuje**, jinak Publikace člověka vyřadí. Když někomu odešlo poslední upozornění, stojí
+nad soupiskou upozornění, kolik lidí a kdy bude mimo redakci. Tyhle texty čte jen šéfredakce, takže o redakci mluvit smějí.
+Proč se odeslání nepotvrdilo, aplikace neví: adresa může být špatná, nebo měla výpadek pošta.
 
 Podle soupisky ukazuje **stránka redakce na webu** (`/editorial-board`) jména lidí v redakci, pod
 každou jejich rolí a nic víc: žádnou adresu ani datum. Kdo roli nemá, na webu není. Změna se tam
@@ -129,12 +136,12 @@ nenavrhne, obrazová díla ano. Návrh nikomu nic neposílá a dotyčný o něm 
 | **návrh**                       | Adresa, ze které něco přišlo a kterou v soupisce nemá nikdo, kdo je v redakci: nový člověk, nebo návrat. Dotyčný o nic nežádal.                                                                                                         |
 | **odebrat ze soupisky**         | Trvalý výmaz záznamu, jen na žádost. Odchod z redakce se jím neřeší. Adresa od nedávného příspěvku se drží ještě 12 měsíců, aby Publikace člověka nenavrhla kvůli tomu, co poslal před výmazem. Co pošle potom, ho navrhne jako nového. |
 
-**Podklady pro tisk** plní úloha na pozadí _Podklady pro tisk_, každých 6 hodin. Text o podkladech
-slibuje jen to, co jí aplikace předá: při každém běhu aktuální názvy, poznámky pro grafika a díla se souhlasem. Do složky kopíruje
+**Podklady pro tisk** plní úloha na pozadí _Podklady pro tisk_, každou hodinu v půl. Text o podkladech
+slibuje jen to, co úloha dělá: při každém běhu aktuální názvy, poznámky pro grafika a díla se souhlasem. Do složky kopíruje
 schválené texty, tedy poslední verzi, se kterou souhlasili všichni autoři, a díla se souhlasem.
 Text upravený po schválení zůstává ve složce v poslední schválené verzi. Aplikace ví jen to, co
-úloha naposledy ohlásila: detail vydání ukazuje počet a čas posledního celého běhu, ne živý obsah
-složky. Uzavřené vydání úloha přeskakuje.
+si úloha naposledy zapsala: detail vydání ukazuje počty z posledního zápisu a začátek poslední úplné aktualizace,
+ne živý obsah složky. Aktualizace, která neprošla celá, mohla počty změnit, čas ne. Běhu úlohy se tam říká _aktualizace_, protože slovo _běh_ patří jen na stránku _Úlohy na pozadí_. Uzavřené vydání úloha přeskakuje.
 
 **Skupina Google v Přístupu** neznamená, že se přihlásí každý její člen. Přihlásí se jen člen,
 který má účet na doméně redakce; skupina může mít i členy s jinou adresou a ti se nepřihlásí nikdy.
@@ -151,10 +158,10 @@ aplikace přebírá, jak je, a nezná ho vždy; bez něj ji jmenuje adresou.
   že se s verzí seznámil a souhlasí s jejím zveřejněním, že je autorem a nikdo jiný nemá k dílu
   práva, která by užití bránila, že spolku dává bezúplatnou nevýhradní licenci (tisk, web,
   archiv, sociální sítě), že souhlasí s jazykovými úpravami a zkrácením a s uvedením jména
-  v daném tvaru. Je to licence a její znění zůstává slovo od slova jako ve skriptu; kolem ní se
+  v daném tvaru. Je to licence a její znění zůstává slovo od slova; kolem ní se
   smí měnit jen převod do vykání.
-- **Záznam souhlasu jednoho autora.** Každý autor má k článku svou doložku se stavem (_K
-  odeslání_, _Čeká na odpověď_…). V Evidenci je list _Redakční doložky_ s řádkem za každého
+- **Záznam souhlasu jednoho autora.** Každý autor má k článku svou doložku se stavem (_Čeká
+  na odeslání_, _Čeká na odpověď_…; v Evidenci se první jmenuje _K odeslání_). V Evidenci je list _Redakční doložky_ s řádkem za každého
   autora a rozbalený řádek článku v detailu vydání ukazuje doložky autorů po jednom.
 
 ## Stavy: přesná jména
@@ -206,11 +213,14 @@ výslovně mluví o tabulce. Výjimka: _Dopsáno_ se v Evidenci jmenuje stejně.
 - **Aplikace nezná rod.** O člověku ví jen adresu a po přihlášení jméno z Googlu. Věta o něm nesmí
   rod ani pád jména odhadovat: _poslední přihlášení včera_, _účet přidán 10. 11. 2026_, ne
   _přihlásila se_, ne _Odebrat Jakuba?_
-- **Čas dalšího běhu úlohy aplikace většinou jen odhaduje.** Úlohy na pozadí spouští Google
-  v intervalu, ale minutu si volí sám, takže věta smí slíbit jen přibližný čas. Výjimka jsou úlohy,
-  které spouští sama aplikace v přesný čas: ranní přehled v 7:00 a dotaz, kdo pokračuje, v 9:00. Když v tu chvíli
-  neběží, spustí je po startu, přehled nejpozději do 12:00 a dotaz do 21:00, jinak až další ráno. U úlohy, která se neozývá,
-  aplikace žádný další běh neslibuje: ví jen, že hlášení nepřichází, ne jestli úloha běží.
+- **Čas dalšího běhu každé úlohy aplikace zná přesně, protože je všechny spouští sama**: žádosti
+  a odpovědi u článků každých 30 minut, vždy ve 20. a 50. minutě, odpovědi k obrazovým dílům vždy
+  v 10. a 40. minutě, podklady pro tisk každou hodinu v půl, připomínky ke článkům každé tři hodiny
+  od 0:00, ranní přehled v 7:00 a dotaz, kdo pokračuje, v 9:00. Když v tu chvíli aplikace neběží,
+  spustí je po startu, přehled nejpozději do 12:00 a dotaz do 21:00, jinak až další ráno. U úlohy,
+  která se neozývá, aplikace žádný další běh neslibuje: ví, že úloha neproběhla, ne proč.
+- **Slovo _běh_ patří jen na stránky úloh.** Jinde věta říká, co úloha dělá: _další aktualizace
+  v 9:30_, _další čtení v 9:40_.
 - Kratší vyhrává, ale nikdy za cenu tvrzení, které není pravda.
 
 ## Formáty a typografie

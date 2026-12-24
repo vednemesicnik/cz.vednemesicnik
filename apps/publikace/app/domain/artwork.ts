@@ -138,8 +138,8 @@ export function mayArchive(
 /**
  * The state of `01b`, by who is on the move.
  *
- * - _Schváleno_ once the conversation is in `Licence`; never before, since the job archives first
- *   and reports both at once.
+ * - _Schváleno_ once the conversation is in `Licence`; never before, though the
+ *   job writes the reply down first.
  * - _Chyba_ when the archive failed, or while no reply came and the Mailer never confirmed the
  *   request. A reply beats the unconfirmed request: a copy that arrived after all was read.
  * - _U poskytovatele_ after _Je to souhlas_ (stored as _Souhlas k archivaci_), after an exact
@@ -190,12 +190,9 @@ export const ARTWORK_STATE_LABELS: Readonly<Record<ArtworkState, string>> = {
  */
 export const UNCONFIRMED_SEND_LINE = tied`chybí potvrzení o odeslání žádosti`
 
-/** Under _Schváleno_: the conversation is the proof, archived in `Licence` (`01b`, `13e`). */
-export const IN_LICENCE_LINE = tied`konverzace v Licencích`
-
-/** The line under the tag (`12a`, `01b`, `13c`). */
-export function batchStateDetail(batch: BatchStatus): string {
-  if (batch.approvedAt !== null) return IN_LICENCE_LINE
+/** The line under the tag (`12a`, `01b`, `13c`). _Schváleno_ has none: nothing is left to do. */
+export function batchStateDetail(batch: BatchStatus): string | undefined {
+  if (batch.approvedAt !== null) return undefined
   if (batch.archiveFailedAt !== null) return 'konverzace se neuložila'
   if (batch.consentVerifiedAt !== null) {
     return `souhlas zaznamenán ${formatDayMonth(batch.consentVerifiedAt)}`

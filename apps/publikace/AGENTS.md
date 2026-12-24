@@ -26,8 +26,7 @@ public page `/l/{key}/article` creates an article with its Doc and mails its aut
 handover to proofreading in the issue detail, which the proofreaders hear of in one digest a
 morning, and the page `/proofreading`, where they sign in to take a text, give it back, and mark
 its final version: a PDF in the article folder and one clause per author, which
-`SCRIPT__Publication__Article_Approvals` claims through `/api/v1/approvals`, mails to the
-author and reads the reply to, so that one not exactly „Souhlasím“ reaches _Ke kontrole_ beside
+the article approvals mail to the author and read the reply to, so that one not exactly „Souhlasím“ reaches _Ke kontrole_ beside
 the artworks' (cz.vednemesicnik.publikace#89); the article's row in the issue detail opens to each author's clause, and
 _Poslat žádost znovu_ hands one back to the job under a new Mailer key (cz.vednemesicnik.publikace#92); once the job took the
 clauses and before every author agreed, _Označit novou finální verzi…_ in the row's „⋯“ puts a new
@@ -38,9 +37,9 @@ issue closed from either „⋯“, which takes its links from the newsroom and 
 jobs, and reopened with the same links (cz.vednemesicnik.publikace#106); and the record, an issue's row in the Registr and
 its Evidence in the scripts' columns, rewritten by a queue in the app's process every 30 s after
 the database changes and in full once a day, with _Otevřít Evidenci_ in the issue's „⋯“ (cz.vednemesicnik.publikace#111); and the print folder, which
-`SCRIPT__Publication__Print_Handoff` fills with the approved texts and the artworks with consent
-through `/api/v1/print-handoff`, and which the issue detail's _Podklady pro tisk_ says the fill of
-(cz.vednemesicnik.publikace#110); and a reply in _Ke kontrole_ answered from its card, which the Mailer sends inside the
+the app fills with the approved texts and the artworks with consent every hour, and which the issue
+detail's _Podklady pro tisk_ says the fill of
+(cz.vednemesicnik.publikace#110, #1598); and a reply in _Ke kontrole_ answered from its card, which the Mailer sends inside the
 thread of the request and which puts the provider or the author on the move until they write
 again (cz.vednemesicnik.publikace#31); and Nastavení › _Soubory na Disku_, which links the issues folder, the Registr and
 the article template from the deployment's IDs and says when no Registr is written (cz.vednemesicnik.publikace#116); and an
@@ -54,21 +53,21 @@ address before the final version and a corrected request after it (cz.vednemesic
 _Odebrat článek…_ in an article's „⋯“, which bins its folder, and _Zahodit dávku_ also after its
 request went (cz.vednemesicnik.publikace#153); and _Upravit název a poznámku…_ and _Odebrat skupinu…_ in a group's „⋯“,
 which rename its folder and `_meta.json` or save a note alone, or bin a group without artworks
-(cz.vednemesicnik.publikace#154); and the comment digest's API, through which `SCRIPT__Publication__Article_Comments` claims
-the articles of the open issues with their authors and how far each was told of, and reports the
-e-mails the Mailer confirmed, which _Připomínky ke článkům_ in `/settings/jobs` shows (cz.vednemesicnik.publikace#170), and
-the job itself, which reads each Doc's new comments, replies and suggestions and mails each author
-one digest (cz.vednemesicnik.publikace#186); and the newsroom's roster at `/newsroom`, which the
+(cz.vednemesicnik.publikace#154); and the comment digest, which reads each Doc's new comments, replies
+and suggestions and mails each author one e-mail, _Připomínky ke článkům_ in `/settings/jobs`
+(cz.vednemesicnik.publikace#170, #1597); and the newsroom's roster at `/newsroom`, which the
 editors-in-chief keep (#1652), with its roles, which an administrator keeps (#1706), and which
 proposes whoever sent an article or artworks and is not on it (#1590), or is outside the newsroom
 and sent something after they left (#1680), and which takes the enrolments accepted in Žádosti
-through `/api/v1/zadosti/enrolment/…` (#1686).
-The app runs on `publikace.vednemesicnik.cz`, and the background jobs still read the sheets,
-except the artwork reply check, the article approvals, the print folder and the comment digest, which go
-through the app's API, and the proofreaders' digest and the activity question (#1733, still behind the
-release gate), which the app runs itself (#1596). Their runs
+through `/api/v1/zadosti/enrolment/…` (#1686); and _Kdo pokračuje_ at `/newsroom/activity`, which shows
+the editors-in-chief how everybody stands in the round of the activity question and lets them answer for
+somebody (#1734).
+The app runs on `publikace.vednemesicnik.cz` and runs its background jobs itself: the article approvals
+(#1599), the artworks' reply check (#1752), the print folder (#1598), the comment digest (#1597), the
+proofreaders' digest (#1596) and the activity question (#1734). The scripts still
+read the sheets for the issues made before the app. The jobs' runs
 `/settings/jobs` shows, with a banner over every screen once two in a row failed (once, for the
-digest). What the app does on Drive and through the Mailer
+proofreaders' digest). What the app does on Drive and through the Mailer
 is tried against the real services by hand, as
 [docs/real-drive-round-trip.md](docs/real-drive-round-trip.md) lays out, before the scripts are
 switched off. Beside it sits the setup shared with `cz.vednemesicnik` and
@@ -192,33 +191,21 @@ repository's; Publikace's versions are its tags `publikace-vX.Y.Z`. See
   across every open issue, and every screen of the editors-in-chief refuses them with 403
   (`10d`); a person may be both. Everybody else arrives through a shared link that can do one thing in one issue
   (`/l/{key}/article`, `/l/{key}/artworks`) and can be revoked, or through a signed one that gives one
-  answer for one person to the activity question (`/l/{token}/activity`, still behind the release gate) and
+  answer for one person to the activity question (`/l/{token}/activity`) and
   expires. The manual at `/manual` is the one page anybody reads without either: static, with no session
   and no data.
-- **The background jobs in Apps Script talk to the app.** The comment digest
-  (`SCRIPT__Publication__Article_Comments`, which reads the Docs' comments and suggestions and mails
-  the authors), the print folder (`SCRIPT__Publication__Print_Handoff`, which copies what is approved into
-  `_Podklady_pro_tisk` and keeps no state of its own), the artwork reply check
-  (`SCRIPT__Publication__Artwork_Replies`, the first of them) and the article approvals
-  (`SCRIPT__Publication__Article_Approvals`, which sends the final versions and reads the replies)
-  run as `publikace.app@`
-  on their triggers and read and write through the app's API instead of the sheets. They report
-  every run to the app with the interval of their trigger, and the app shows the last one and can
-  start one once through the script's `doPost` (_Spustit teď_), signed with that project's secret;
-  a run started by hand is told apart by the start key its claim carries. Apps Script picks the minute a trigger fires, so a
-  next run the app shows is an estimate, never a promise. The app reaches Gmail only through the
-  Mailer and the reply check, never with a token of its own. A job the app replaces stays on the
-  sheets beside the one that talks to the app, each with its own issues, until no issue made
-  before the app is open: `SCRIPT__Publication__Approval_Send` under `publikace@` keeps sending
+- **The old scripts serve only the issues made before the app.** Each stays on the sheets beside the app's own job, until no
+  such issue is open: `SCRIPT__Publication__Approval_Send` under `publikace@` keeps sending
   the old issues' clauses, `Artwork_Upload` keeps reading their artworks' replies,
   `Designer_Handoff` keeps filling the print folders, and `Comment_Digest` keeps telling the
-  authors of the issues on the Registr's _Vydání_ of new comments.
-- **The proofreaders' morning digest runs in the app's process**, at 7:00 by the server kit's job
-  runner (log 0192). A job of the app's own is an entry of `APP_JOBS` in `app/domain/jobs.ts` and its
+  authors of the issues on the Registr's _Vydání_ of new comments. The app reaches Gmail only through the
+  Mailer and the reply check, never with a token of its own.
+- **Every background job runs in the app's process**, by the server kit's job runner (logs 0192, 0193, 0195, 0196,
+  0197, 0198): the proofreaders' morning digest at 7:00, the comment digest every three hours, the print folder every hour
+  at half past, the artworks' reply check at :10 and :40, the article approvals at :20 and :50 and the activity question at 9:00. A job of the app's own is an entry of `APP_JOBS` in `app/domain/jobs.ts` and its
   work in `app/jobs/`, composed in `app/jobs/app-job-runner.server.ts`. It has to bear being cut off
   halfway and made up for later, waits for nothing on the network inside a transaction, and in
-  production every run of it is measured. One not released yet stands in `released-jobs.server.ts`, which
-  keeps it from running and from every screen in production.
+  production every run of it is measured.
 - **The Doc carries only the text; the app carries every state.** Nothing goes into an article
   Doc: no menu, no link, no add-on. A bound script in a template is copied into every Doc and asks
   each person to authorize it in each one, so the steps on an article (the handover, taking and
@@ -304,10 +291,10 @@ Their map is the repository's [docs/\_workflow-skills.md](../../docs/_workflow-s
   version). Its issues join it whatever their Priority, and its work waits behind the gate.
 
   A version moves ([docs/\_branching-model.md](../../docs/_branching-model.md) § Versions) by
-  what the release does to the newsroom and the Apps Script jobs: a **patch** carries only fixes
+  what the release does to the newsroom and the apps that call the API: a **patch** carries only fixes
   or only gated work; a **minor** turns at least one new thing on that neither the newsroom nor
-  the jobs must change for; a **major** is something the newsroom has to relearn, an
-  incompatible change to the API the jobs call, or a data migration that needs somebody to act.
+  those apps must change for; a **major** is something the newsroom has to relearn, an
+  incompatible change to the API they call, or a data migration that needs somebody to act.
 
 - **Release gate** — `isUnreleased(environment)` from `@vednemesicnik/server-kit/environment.ts`,
   true only where `isProduction()` is false (`NODE_ENV` `development` or `test`); it takes the
@@ -430,10 +417,10 @@ thread closes. A turn that confirms and leaves nothing to ask back is answered b
 the very next call, with a resolution naming where the result is going.
 
 **The background scripts are other repositories.** `SCRIPT__Publication__*` live next to this one
-and deploy to Apps Script on their own. The app's API is their contract: a change to what an
-endpoint takes or returns is a change in them too, so the API is versioned and a field is never
-renamed in place. Each job claims its batch before it acts and confirms it with the batch's key,
-so a run that dies between sending an e-mail and reporting it does not send it twice.
+and deploy to Apps Script on their own. None of them calls the app. The app calls three: the Mailer, the reply check and the membership service, and a
+change to what one of them takes or returns is a change in every caller.
+
+**The API is the contract of the other apps**: it is versioned, and a field is never renamed in place.
 
 **The app's Registr rows are in its own list, _Vydání z aplikace_, never in _Vydání_.** Six
 scripts pick their issues from _Vydání_ by _Aktivní_ and follow its _ID tabulky_ into the Evidence,
@@ -493,12 +480,12 @@ Moving a script to `publikace.app@` means running its `setupTriggers()` as `publ
 deleting the old trigger under `publikace@` the same day; two live copies send every e-mail twice.
 
 **A shared link's pages and the API run without the session, the sign-in and CSRF.** `/l/{key}/…`
-sets no cookie (`02a`) and a background job sends none to `/api/…`, so `skipWithoutSession()` in
+sets no cookie (`02a`) and another app's server sends none to `/api/…`, so `skipWithoutSession()` in
 `app/router.ts` takes those middlewares out for both, and the session-backed CSRF token with them.
 What protects a link's form is the key in the address, the form's one-time key and the limit of
 thirty articles an hour. The answer to the activity question has none of the last two: its token is
-signed, and the round's state decides what it may still change. What protects the API is the job's
-Google identity token and the job account it names. A page under `/l/` or `/api/` that needs a session is a sign that it belongs
+signed, and the round's state decides what it may still change. What protects the API is the
+envelope each caller signs with its own secret. A page under `/l/` or `/api/` that needs a session is a sign that it belongs
 behind `requireEditor()` or `requireProofreading()` instead.
 
 **The app starts in `createPublikace(environment)`, and nothing under `app/` reads `process.env`.**
@@ -522,12 +509,11 @@ render. An island's inputs take `defaultValue`.
 of one type as equal. It does not see `node:assert`, which has the same trap, or a test's helper file,
 and `expect(…).toEqual(…)` and an object given to `throws` or `rejects` stay blind to times everywhere.
 
-**The API is public, so every call proves who made it.** A call from a script carries a Google
-ID token, checked for its signature, its audience and the e-mail of `publikace.app@`; Portál's
+**The API is public, so every call proves who made it.** Portál's
 question of what waits (`/api/v1/portal/waiting`), the web's of who is on the roster
 (`/api/v1/web/roster`) and Žádosti's enrolments (`/api/v1/zadosti/enrolment/…`, which write to the
 roster) carry an envelope signed with `SOURCE_SECRET_PORTAL`, `SOURCE_SECRET_WEB` and
-`SOURCE_SECRET_ZADOSTI` instead. A call from the app to a script's `doPost` or to the Mailer is signed
+`SOURCE_SECRET_ZADOSTI`. A call from the app to the Mailer or the reply check is signed
 with a secret that lives only in the Script Properties of a standalone project.
 
 ## Data rules

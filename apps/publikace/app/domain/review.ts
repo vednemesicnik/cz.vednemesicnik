@@ -5,18 +5,13 @@
  * `ey9bfcxx`).
  */
 
-import { APPROVAL_SEND_JOB, APPROVAL_SEND_JOB_NAME } from './approvals.ts'
+import { APPROVAL_SEND_JOB, APPROVAL_SEND_JOB_NAME, APPROVAL_SEND_TIMES } from './approvals.ts'
 import { artworksCount } from './artwork.ts'
 import type { JobHealth, JobState } from '@vednemesicnik/server-kit/jobs/job-run.ts'
-import { REPLY_CHECK_JOB, REPLY_CHECK_JOB_NAME } from './reply-check.ts'
-import {
-  clockTime,
-  formatDate,
-  formatDayMonth,
-  formatMoment,
-  fromMoment,
-  pragueYear,
-} from './time.ts'
+import type { ExactTimes } from '@vednemesicnik/server-kit/jobs/job-schedule.ts'
+import { exactNextText } from '@vednemesicnik/server-kit/jobs/job-tag.ts'
+import { REPLY_CHECK_JOB, REPLY_CHECK_JOB_NAME, REPLY_CHECK_TIMES } from './reply-check.ts'
+import { formatDate, formatDayMonth, formatMoment, fromMoment, pragueYear } from './time.ts'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
 export const REVIEW_TITLE = 'Ke kontrole'
@@ -77,14 +72,15 @@ export function isLongReply(text: string): boolean {
 /* `13b`: the tag of the card after _Je to souhlas_, and its line. */
 export const VERIFIED_TAG = 'Souhlas zaznamenán'
 export function verifiedTagDetail(health: JobHealth): string {
-  return health.kind === 'stopped' ? 'úloha teď neběží' : 'čeká na uložení'
+  return health.kind === 'stopped' ? 'ukládání konverzací teď neběží' : 'čeká na uložení'
 }
 
-/** The toast after _Je to souhlas_: the estimate only while there is one (`13b`, `13c`). */
-export function verifiedToast(health: JobHealth): string {
-  if (health.kind === 'stopped') return 'Konverzace čeká na uložení. Úloha teď neběží.'
+/** The toast after _Je to souhlas_: the next attempt only while its time is known (`13b`, `13c`). */
+export function verifiedToast(health: JobHealth, today: Temporal.Instant): string {
+  if (health.kind === 'stopped')
+    return 'Konverzace čeká na uložení. Ukládání konverzací teď neběží.'
   if (health.kind === 'running' && health.next !== null) {
-    return tied`Souhlas zaznamenán. Pokus o uložení konverzace proběhne kolem ${clockTime(health.next)}.`
+    return tied`Souhlas zaznamenán. Pokus o uložení konverzace proběhne ${exactNextText(health.next, today)}.`
   }
   return 'Souhlas zaznamenán. Konverzace čeká na uložení.'
 }
@@ -95,14 +91,14 @@ export const ARCHIVE_STOPPED_TITLE = `Zkontrolujte úlohu ${REPLY_CHECK_JOB_NAME
 /** The same title on an article's card, naming its own job (`ey9bfcxx`): no quotes, as above. */
 export const ARTICLE_ARCHIVE_STOPPED_TITLE = `Zkontrolujte úlohu ${APPROVAL_SEND_JOB_NAME}`
 
-export function archiveFailedText(health: JobHealth): string {
+export function archiveFailedText(health: JobHealth, today: Temporal.Instant): string {
   if (health.kind === 'stopped') {
-    return tied`Souhlas platí. Konverzaci se nepodařilo uložit do složky Licence a úloha, která to zkusí znovu, teď neběží.`
+    return tied`Souhlas platí. Konverzaci se nepodařilo uložit do složky Licence. Ukládání konverzací teď neběží.`
   }
   if (health.kind === 'running' && health.next !== null) {
-    return tied`Souhlas platí. Konverzaci se nepodařilo uložit do složky Licence. Další pokus o uložení proběhne kolem ${clockTime(health.next)}.`
+    return tied`Souhlas platí. Konverzaci se nepodařilo uložit do složky Licence. Další pokus o uložení proběhne ${exactNextText(health.next, today)}.`
   }
-  return tied`Souhlas platí. Konverzaci se nepodařilo uložit do složky Licence. Další pokus o uložení proběhne při dalším běhu úlohy.`
+  return tied`Souhlas platí. Konverzaci se nepodařilo uložit do složky Licence. Při dalším čtení odpovědí se Publikace pokusí konverzaci uložit znovu.`
 }
 
 /* `13g`: a reply to a batch the editors-in-chief discarded. */
@@ -143,7 +139,13 @@ const ARTICLES_STOPPED = tied`Čtení odpovědí u článků teď neběží.`
 const BOTH_STOPPED = tied`Čtení odpovědí u článků i obrazových děl teď neběží.`
 const NONE_REPORTED = tied`Žádná z úloh pro čtení odpovědí se zatím neohlásila.`
 
-type ReadingKind = Exclude<ReviewKind, 'all'>
+export type ReadingKind = Exclude<ReviewKind, 'all'>
+
+/** When each kind's job starts. */
+export const READING_TIMES: Readonly<Record<ReadingKind, ExactTimes>> = {
+  articles: APPROVAL_SEND_TIMES,
+  artworks: REPLY_CHECK_TIMES,
+}
 
 /** Each kind's job, named by the filter's word, in the filter's order (`13i`). */
 const READING: Readonly<
@@ -202,7 +204,14 @@ function jobLine(kind: ReadingKind, state: JobState, today: Temporal.Instant): R
       let parts =
         state.next === null
           ? [first]
-          : [first, { after: '', before: `další běh kolem ${clockTime(state.next)}`, link: null }]
+          : [
+              first,
+              {
+                after: '',
+                before: `další čtení ${exactNextText(state.next, today)}`,
+                link: null,
+              },
+            ]
       return { job: state.kind === 'failed' ? job : null, parts }
     }
   }
@@ -210,7 +219,7 @@ function jobLine(kind: ReadingKind, state: JobState, today: Temporal.Instant): R
 
 /**
  * The header over the queue (`13i`): a line a job, so the reader sees for which kind a reply may
- * be missing and when to look again, since two estimates hardly ever meet. Under one kind of the
+ * be missing and when to look again, since the two jobs hardly ever start together. Under one kind of the
  * filter only that kind's line, which describes the list under it. Two jobs that both stopped, or
  * that both never reported, share one sentence, as `13c` has it.
  */

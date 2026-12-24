@@ -115,6 +115,13 @@ export const routes = route({
     assign: post('/newsroom/suggestions/:id/assign'),
     dismiss: post('/newsroom/suggestions/:id/dismiss'),
     returnPerson: post('/newsroom/suggestions/:id/return'),
+    /* _Kdo pokračuje_ (`18a`), its filter in `?state=`. _Zapsat, že pokračuje_ names the person's
+       round, so a page left open never ends another one, and the toast's _Vrátit_ posts to
+       the same address with `?undo=` (`18d`). */
+    activity: {
+      index: get('/newsroom/activity'),
+      confirm: post('/newsroom/activity/:id/confirm'),
+    },
     /* _Role redakce_ (`17a`), the administrators' alone, each dialog at its own address over the
        list (`17c`, `17d`). */
     roles: {
@@ -156,44 +163,17 @@ export const routes = route({
     },
   },
 
-  /* What the background jobs in Apps Script call, with a Google identity token and no cookie, and
-     what Portál asks with a signed envelope. A
-     deployed script keeps calling what it was written against, so a path here and a field in what
-     it sends or gets back are never renamed in place: a change is a new version. */
+  /* What the other apps' servers ask, each call in an envelope signed with that app's secret and
+     without a cookie. An app keeps calling what it was written against, so a path here and a field
+     in what it sends or gets back are never renamed in place: a change is a new version. */
   api: {
-    /* The reply check of artworks, a job under `publikace.app@` with its own trigger (cz.vednemesicnik.publikace#31): it
-       claims the batches to ask about, then reports what Reply_Check said and what it archived. */
-    artworkReplies: {
-      claim: post('/api/v1/artwork-replies/claim'),
-      report: post('/api/v1/artwork-replies/report'),
-    },
-    /* `SCRIPT__Publication__Article_Approvals` for the issues made in the app (cz.vednemesicnik.publikace#88, cz.vednemesicnik.publikace#89): it
-       claims the clauses of final versions to send and those whose reply to read, mails each
-       author, archives a consent, and reports both halves of the run. */
-    approvals: {
-      claim: post('/api/v1/approvals/claim'),
-      report: post('/api/v1/approvals/report'),
-    },
-    /* `SCRIPT__Publication__Print_Handoff` for the issues made in the app (cz.vednemesicnik.publikace#110): it claims what
-       each print folder should hold beside what it holds, copies the difference, and reports. */
-    printHandoff: {
-      claim: post('/api/v1/print-handoff/claim'),
-      report: post('/api/v1/print-handoff/report'),
-    },
-    /* `SCRIPT__Publication__Article_Comments` for the issues made in the app (cz.vednemesicnik.publikace#170): it claims the
-       articles with how far each was told of, mails the authors what is new, and reports. */
-    articleComments: {
-      claim: post('/api/v1/article-comments/claim'),
-      report: post('/api/v1/article-comments/report'),
-    },
     /* Portál's question of what waits for an address (`apps/portal/docs/architecture.md`
-       § Sources): another app's server, so the call carries an envelope signed with
-       `SOURCE_SECRET_PORTAL` instead of a Google identity token. */
+       § Sources), under `SOURCE_SECRET_PORTAL`. */
     portal: {
       waiting: post('/api/v1/portal/waiting'),
     },
-    /* The web's question who is on the newsroom's roster, which it keeps as its authors: another
-       app's server too, under `SOURCE_SECRET_WEB`. */
+    /* The web's question who is on the newsroom's roster, which it keeps as its authors,
+       under `SOURCE_SECRET_WEB`. */
     web: {
       roster: post('/api/v1/web/roster'),
     },

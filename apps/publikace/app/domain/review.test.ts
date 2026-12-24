@@ -65,14 +65,14 @@ describe('the queue’s lines', () => {
         job: null,
         parts: [
           { after: '', before: 'Články: čtení z\u00a09:00 dokončeno', link: null },
-          { after: '', before: 'další běh kolem 9:30', link: null },
+          { after: '', before: 'další čtení v\u00a09:30', link: null },
         ],
       },
       {
         job: 'artwork-replies',
         parts: [
           { after: '', before: 'Obrazová díla: ', link: 'čtení z\u00a09:00 skončilo chybou' },
-          { after: '', before: 'další běh kolem 9:30', link: null },
+          { after: '', before: 'další čtení v\u00a09:30', link: null },
         ],
       },
     ])
@@ -93,7 +93,7 @@ describe('the queue’s lines', () => {
     ])
   })
 
-  it('drops the estimate once it passed, and gives no time while a run is under way', () => {
+  it('drops the next time once it passed, and gives no time while a run is under way', () => {
     let passed: JobState = { kind: 'ok', lastStartedAt: LAST, next: null }
     let running: JobState = { kind: 'running', startedAt: LAST }
     assert.deepEqual(readLines({ articles: running, artworks: passed }, 'all', TODAY), [
@@ -208,20 +208,26 @@ describe('the queue’s lines', () => {
     assert.equal(articleKindLine('VDM_2026_5'), 'Finální verze článku · VDM_2026_5')
   })
 
-  it('promises an archive only while there is an estimate', () => {
+  it('promises an archive only while its time is known', () => {
     assert.equal(
-      verifiedToast(RUNNING),
-      'Souhlas zaznamenán. Pokus o\u00a0uložení konverzace proběhne kolem 9:30.',
+      verifiedToast(RUNNING, TODAY),
+      'Souhlas zaznamenán. Pokus o\u00a0uložení konverzace proběhne v\u00a09:30.',
     )
-    assert.equal(verifiedToast(PASSED), 'Souhlas zaznamenán. Konverzace čeká na uložení.')
-    assert.equal(verifiedToast(NEVER), 'Souhlas zaznamenán. Konverzace čeká na uložení.')
-    assert.equal(verifiedToast(STOPPED), 'Konverzace čeká na uložení. Úloha teď neběží.')
+    assert.equal(verifiedToast(PASSED, TODAY), 'Souhlas zaznamenán. Konverzace čeká na uložení.')
+    assert.equal(verifiedToast(NEVER, TODAY), 'Souhlas zaznamenán. Konverzace čeká na uložení.')
+    assert.equal(
+      verifiedToast(STOPPED, TODAY),
+      'Konverzace čeká na uložení. Ukládání konverzací teď neběží.',
+    )
   })
 
   it('says when the failed archive will be tried again', () => {
-    assert.match(archiveFailedText(RUNNING), /proběhne kolem 9:30\.$/)
-    assert.match(archiveFailedText(NEVER), /při dalším běhu úlohy\.$/)
-    assert.match(archiveFailedText(STOPPED), /teď neběží\.$/)
+    assert.match(archiveFailedText(RUNNING, TODAY), /proběhne v\u00a09:30\.$/)
+    assert.match(
+      archiveFailedText(NEVER, TODAY),
+      /Licence\. Při dalším čtení odpovědí se Publikace pokusí konverzaci uložit znovu\.$/,
+    )
+    assert.match(archiveFailedText(STOPPED, TODAY), /teď neběží\.$/)
   })
 
   it('tells the editors a batch is discarded before they decide', () => {

@@ -2,6 +2,7 @@ import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { describe, it } from 'remix/test'
 
 import { articleState, waitsOnEditors } from '../domain/article.ts'
+import { seedFinalVersion } from '../seed-approval-runs.server.ts'
 import { createTestApp, seedArticle, seedIssue, started, type TestApp } from '../test-app.server.ts'
 import { testRowId } from '../test-row-id.ts'
 import { createArticleStore } from './articles.server.ts'
@@ -538,6 +539,19 @@ describe('taking proofreading', () => {
         isHandedOver: true,
         kind: 'not-proofreading',
       })
+    } finally {
+      await app.close()
+    }
+  })
+
+  it('refuses to cancel once the final version stands', async () => {
+    let app = await createTestApp()
+    try {
+      let articles = createArticleStore(app.database)
+      let article = await seedArticle(app, await seedIssue(app))
+      await seedFinalVersion(app, article, { at: LATER })
+      let outcome = await articles.cancelProofreading(article.articleId, LAST)
+      assert.equal(outcome.kind, 'final-version')
     } finally {
       await app.close()
     }

@@ -12,7 +12,7 @@ const ROUNDS_BEGIN = [
 ]
 
 /** The first round the app asks in; the one before it was the sheet's. */
-const FIRST_ROUND = Temporal.PlainDate.from('2027-09-01')
+export const FIRST_ROUND = Temporal.PlainDate.from('2027-09-01')
 
 /** The first day of the round that `today` falls into. */
 export function roundBegunBy(today: Temporal.PlainDate): Temporal.PlainDate {
@@ -31,6 +31,24 @@ export function roundToAskIn(today: Temporal.PlainDate): Temporal.PlainDate | nu
   let beginsOn = roundBegunBy(today)
   if (Temporal.PlainDate.compare(beginsOn, FIRST_ROUND) < 0) return null
   return beginsOn.toPlainYearMonth().equals(today.toPlainYearMonth()) ? beginsOn : null
+}
+
+/** The first day of the next round the app asks in after the one that begins on `beginsOn`. */
+export function roundAfter(beginsOn: Temporal.PlainDate): Temporal.PlainDate {
+  let next = beginAfter(beginsOn)
+  return Temporal.PlainDate.compare(next, FIRST_ROUND) < 0 ? FIRST_ROUND : next
+}
+
+/**
+ * The first day of the round that may ask again whoever answered in the one that begins on
+ * `beginsOn` that they go on, since the answer spares them the next one.
+ */
+export function roundAfterAnswer(beginsOn: Temporal.PlainDate): Temporal.PlainDate {
+  return roundAfter(beginAfter(beginsOn))
+}
+
+function beginAfter(beginsOn: Temporal.PlainDate): Temporal.PlainDate {
+  return roundBegunBy(beginsOn.add({ months: 6 }))
 }
 
 /** The first day of the round before the one that begins on `beginsOn`. */

@@ -14,12 +14,12 @@ import { visibleTextOf } from '../../plain-text.ts'
 import {
   connectDriveAccount,
   createTestApp,
-  JOB_TOKEN,
   seedAdmin,
   seedBatch,
   type TestApp,
   type TestBrowser,
 } from '../../test-app.server.ts'
+import { askedInRun } from '../../seed-replies.server.ts'
 
 const MARIE = 'marie@vednemesicnik.test'
 const LENKA = { email: 'lenka.svobodova@vednemesicnik.test', name: 'Lenka Svobodová' }
@@ -357,19 +357,11 @@ describe('renaming an article (12x)', () => {
       await createArtworkStore(context.app.database).recordRequestName(batch.id, NAME)
       assert.equal((await rename(context, 'Jiný název')).status, 303)
 
-      let claimed = await context.app.fetch(
-        new Request('http://localhost/api/v1/artwork-replies/claim', {
-          body: JSON.stringify({ intervalMinutes: 30 }),
-          headers: { Authorization: `Bearer ${JOB_TOKEN}`, 'Content-Type': 'application/json' },
-          method: 'POST',
-        }),
+      let asked = await askedInRun(context.app)
+      assert.deepEqual(
+        asked.map((item) => item.subjectContains),
+        [[NAME]],
       )
-      assert.equal(claimed.status, 200)
-      let answer = (await claimed.json()) as {
-        batches: { articleName: string; subjectContains: string[] }[]
-      }
-      assert.deepEqual(answer.batches[0]?.subjectContains, [NAME])
-      assert.equal(answer.batches[0]?.articleName, 'Jiný název')
     }))
 })
 

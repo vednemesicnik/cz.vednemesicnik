@@ -34,6 +34,17 @@ export function createDriveCall(accessToken: string, fetch: typeof globalThis.fe
   }
 }
 
+/** The `fetch` of one run: every call also ends when `signal` aborts, whatever time it has. */
+export function fetchUntil(
+  fetch: typeof globalThis.fetch,
+  signal: AbortSignal,
+): typeof globalThis.fetch {
+  return (input, init) => {
+    let own = init?.signal
+    return fetch(input, { ...init, signal: own ? AbortSignal.any([own, signal]) : signal })
+  }
+}
+
 export async function readJson(response: Response): Promise<Record<string, unknown>> {
   try {
     let value: unknown = await response.json()

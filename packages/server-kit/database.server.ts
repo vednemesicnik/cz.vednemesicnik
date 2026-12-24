@@ -149,6 +149,9 @@ export async function eraseDeletedRows(database: Database): Promise<boolean> {
  * An app calls it before its first request, so no request meets an old schema. The run also
  * creates the journal, which is what `remix db status` reads. Only subdirectories are
  * migrations, so a folder holding nothing but `.gitkeep` migrates nothing.
+ *
+ * It rejects a database that a later version of the app has migrated, so an older image does not
+ * start until those migrations are reverted (log 0201, `docs/migrations.md`).
  */
 export async function migrateDatabase(database: Database, directory: string): Promise<void> {
   let migrations = await loadMigrations(directory)

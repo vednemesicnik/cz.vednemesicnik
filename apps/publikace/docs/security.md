@@ -16,9 +16,9 @@ The findings of the review that are not fixed yet are in
 | Personal data: names and addresses of authors and providers, reply texts, editors' names                           | people outside the newsroom, under GDPR                                                                                                                                                         | the database, every Evidence, the licence PDFs, Gmail                                                                                            |
 | The newsroom roster: names, addresses, roles and who is outside the newsroom                                       | people of the newsroom, past ones included, under GDPR                                                                                                                                          | `roster_people`, `roster_emails`, `roster_person_roles`, `roster_enrolments`, `roster_dismissals`, `activity_rounds`, `activity_notices`         |
 | Proof of consent                                                                                                   | the legal record of a licence                                                                                                                                                                   | the archived Gmail conversation in `Licence`; the licence PDF and its SHA-256 quoted in the request                                              |
-| The API                                                                                                            | its claims return authors' addresses, its reports set consent states                                                                                                                            | `/api/v1/*`                                                                                                                                      |
+| The API                                                                                                            | it answers who is on the roster and what waits for a person, and writes accepted enrolments to the roster                                                                                       | `/api/v1/*`                                                                                                                                      |
 | The mail budget                                                                                                    | the Gmail quota of `publikace@`, which the jobs and the answers need too                                                                                                                        | `public_mail_log`, `PUBLIC_MAIL_PER_DAY`; the activity question sends 200 e-mails a run at most                                                  |
-| `GAS_<JOB>_SECRET`, one per job in Apps Script                                                                     | start that job once, as `publikace.app@` (_Spustit teď_)                                                                                                                                        | `.env` and `fly secrets` as above; the same value in that project's Script Properties                                                            |
+| `GAS_MAIL_REPLY_CHECK_SECRET`                                                                                      | read whole conversations of `publikace@` with a sender the caller names, under the subjects the checker allows; it can neither send nor delete                                                  | `.env` and `fly secrets` as above; the same value in that project's Script Properties                                                            |
 | `SOURCE_SECRET_PORTAL`                                                                                             | ask whether an address is an editor-in-chief or a proofreader and what waits for them                                                                                                           | `.env` and `fly secrets` as above; the same value as Portál's `SOURCE_SECRET_PUBLIKACE`                                                          |
 | `SOURCE_SECRET_WEB`                                                                                                | read who is on the roster, in which roles and who is outside the newsroom, without an address                                                                                                   | `.env` and `fly secrets` as above; the same value as the web's `ROSTER_SOURCE_SECRET`                                                            |
 | `SOURCE_SECRET_ZADOSTI`                                                                                            | add a person, a role or an address to the roster and return somebody to the newsroom, which puts the name on the web; read the record of anybody whose name or address the caller already knows | `.env` and `fly secrets` as above; the same value as Žádosti's `ROSTER_SOURCE_SECRET`                                                            |
@@ -45,14 +45,12 @@ flowchart TB
   subgraph Google["Google"]
     OAUTH["Google sign-in"]
     API["Drive, Docs, Sheets"]
-    JOBS["Apps Script jobs<br/>publikace.app@"]
     MAIL["Mailer and reply check<br/>publikace@"]
     GM["Membership service"]
   end
   ANON -- "/sign-in, /manual only" --> HOST
   LINK -- "/l/{key}/…, no cookie, no CSRF" --> HOST
   USER -- "session cookie, CSRF" --> HOST
-  JOBS -- "Google ID token" --> HOST
   PORTAL -- "HMAC envelope<br/>SOURCE_SECRET_PORTAL" --> HOST
   WEB -- "HMAC envelope<br/>SOURCE_SECRET_WEB" --> HOST
   ZADOSTI -- "HMAC envelope<br/>SOURCE_SECRET_ZADOSTI" --> HOST
@@ -114,6 +112,9 @@ and it is why a link is never put where it would be read by more people than it 
   taking a person off it are an administrator's, checked on the server as well as left out of the menu. The request log leaves out the query of
   every address under `/newsroom` and of the sign-in's pages, which carry it through the sign-in: a
   search is a name or an address (`app/middleware/request-log.server.ts`).
+- _Kdo pokračuje_ (`/newsroom/activity`) shows the editors-in-chief whom the activity question waits for, who left
+  or was dropped, and why somebody was not asked. Any of them may answer for a person that they go on, which
+  only ends the round; the address names the round by its ID, never the person. Nothing keeps who did it.
 - The proposals for the roster show the editors-in-chief the names and addresses of authors and
   providers, which they see in the issues already. A proposal's address in the path is the ID of a
   contribution; the e-mail address travels in the form's body only. A dismissal keeps no
@@ -165,23 +166,14 @@ and it is why a link is never put where it would be read by more people than it 
 
 The `csrf` middleware checks `Origin` against `APP_ORIGIN` and a token kept in the session. For
 `/l/…` and `/api/…`, `skipWithoutSession()` removes the session, the sign-in and CSRF together. A
-page there is protected by its key, by the job's token, or by the signed envelope of Portál, the web or Žádosti, instead. A page under `/l/` or `/api/`
+page there is protected by its key, or by the signed envelope of Portál, the web or Žádosti, instead. A page under `/l/` or `/api/`
 that needs a session belongs behind a guard instead.
 
 ### The API
 
-- **Every call proves who made it.** A bearer Google ID token is checked for:
-  - an RS256 signature against Google's keys;
-  - the issuer;
-  - an audience in `SCRIPT_TOKEN_AUDIENCE`;
-  - its expiry;
-  - `email_verified`;
-  - the e-mail of `SCRIPT_JOB_ACCOUNT`.
-- **The token is checked before the body is read**, and a body over 8 MiB is refused.
-- **A job claims before it acts and reports with the run's key.** What a claim returns is leased
-  for 10 minutes. A report for an unknown or closed run gets 409. A sent clause is never turned
-  back into a failed one.
-- **Portál, the web and Žádosti call without a token.** `/api/v1/portal/waiting` is proved by an envelope:
+- **Every call proves who made it**, by an envelope signed with its caller's own secret. Only Portál, the web and
+  Žádosti call; no background job does, and no path takes a Google token.
+- **Portál asks what waits for an address.** The envelope of `/api/v1/portal/waiting` is
   HMAC-SHA256 under `SOURCE_SECRET_PORTAL` over the timestamp and the payload, refused more than
   five minutes off, and a body over 4 KiB is refused unread, a form's included: the form parser
   never runs on `/api/`, nor on `/%61pi/`, which the router reads as the same path. Without the secret the path answers 404. It answers counts, times and links only, never a title, a name or a reply, and the log
@@ -216,9 +208,17 @@ that needs a session belongs behind a guard instead.
 
 - **The Mailer** gets an envelope signed with HMAC-SHA256 over the timestamp and the payload, and
   refuses one older than 5 minutes. Every message carries an idempotency key.
-- **The `doPost` of a job in Apps Script** (_Spustit teď_) gets `{ job, startKey }` in the same signed envelope,
-  under that job's own secret, and refuses one older than 5 minutes. A replayed request within
-  them starts nothing more: its `startKey` opens one run at most, and only of its own job.
+- **The reply checker** (`SCRIPT__Mail__Reply_Check`) gets the same envelope under a secret of its own, and
+  refuses one older than 5 minutes. It is asked about known senders under the subjects it allows, gives back
+  their conversations and can neither send nor delete. The app gets no credentials of the mailbox. Whoever
+  held the secret could read those conversations, whose tags and senders they would have to know; it is
+  replaced in both places at once.
+- **Somebody's mail passes through the process** when their consent is archived: every conversation with a
+  reply comes with the answer, 32 MB at most, and one PDF at a time goes to Drive and back. All of it is in
+  memory for the length of the run. The database keeps the latest reply's text, 10,000 characters at most, until
+  the consent is archived, and the IDs. No text and no address is logged or reported to Sentry, not even in the
+  message of an answer that could not be parsed. The temporary Doc is made in the `Licence` where the PDF
+  goes, so nobody sees it who may not see the PDF, and ends in the bin.
 - **The membership service** gets its secret in the body over HTTPS. A replayed request only
   repeats a yes or a no (`03` row 40).
 - **The Drive token** is sealed with AES-256-GCM, with a random IV, and the key must be 32 bytes.
@@ -226,6 +226,24 @@ that needs a session belongs behind a guard instead.
   account is connected (`14h`). A revoked grant is noticed at the first `401` from Drive or the
   next refresh, at most an hour after it was revoked; its access token, already dead at Google,
   is the only thing left in memory until then.
+
+- **The Docs' comments and suggestions** are read by the comment digest, within the `drive` scope the
+  account holds. The text of a comment, and of the document, which the Docs API sends along with the
+  suggestions, is in memory while an answer is read; only the IDs and hashes of what is new leave the
+  module that reads it (`drive/doc-comments.server.ts`). Neither the text nor who wrote it is stored,
+  logged or reported to Sentry, not even in the message of an answer that could not be parsed. The
+  e-mails go to the article's authors alone and say that something came, not what.
+
+- **The PDF of a final version passes through the process** on its way to its authors (`drive/final-version-pdf.server.ts`):
+  one at a time and 10 MB at most, read no further than that. It goes only when its SHA-256 is the one stored at the
+  marking, which the clause in the e-mail quotes, so nobody consents to a file somebody put in its place on Drive.
+  It is in memory until the Mailer took it for every author of the version, and is neither stored nor logged.
+
+- **An approved text passes through the process** when the print handoff replaces the one the graphic designer
+  has with a newer version: the .docx of a copy without comments and suggestions, one at a time and
+  10 MB at most (`drive/print-files.server.ts`). It is in memory until Drive takes it, and is neither
+  stored nor logged. Everything else in the print folder, every artwork included, is copied by Drive
+  itself. The copies inherit the print folder's sharing; the job shares nothing.
 
 ### Files and what is written out
 
@@ -235,6 +253,13 @@ that needs a session belongs behind a guard instead.
 - **Text from a form is escaped wherever it lands.** Pages escape it through JSX, and e-mails and
   licence HTML through `escapeHtml`. Sheets are written with `valueInputOption: RAW`, so a cell
   that starts with `=`, `+`, `-` or `@` stays text. Drive queries escape their quotes.
+- **An e-mail's HTML is written anew before Drive gets it** (`drive/clean-mail-html.server.ts`): only the
+  listed tags of a text, a list, a table and a quote, and links to `http(s)` and `mailto`. Scripts, styles,
+  frames and forms go, and so do pictures, whose address Google would otherwise fetch from a stranger's server;
+  their description stays. A text a style hid shows, since the PDF is the proof of what came.
+  A mail of more than 2,000,000 characters or 50,000 elements is never built whole, and what is written of a
+  conversation is counted, 8,000,000 characters at most, since a few kilobytes of
+  open tags could take all the memory and end the process for every application; past either, a mail's plain text, which the reply was judged by, goes into the PDF instead. It counts too, and a conversation that does not fit even so is not filed: its batch says _Chyba_, since a proof is never cut short.
 - **The app never deletes for good and never shares.** It only moves files to the bin, found by
   stored IDs and the attempt's key. It sets no permission on any file.
 
@@ -244,7 +269,7 @@ that needs a session belongs behind a guard instead.
   `development` or `test`; unset or any other value is production (`isProduction()`).
 - **Production never falls back.** `createPublikace` refuses to start without the domain, the
   origin, the OAuth client, the secrets, the Drive account, the folders, the Mailer, the
-  membership service and the job account. It also refuses to start when nobody could ever change
+  membership service and the key of the activity question's links. Without the reply checker it starts, warns and fails the runs of the two jobs that ask it. It also refuses to start when nobody could ever change
   the access list, or when `SOURCE_SECRET_PORTAL`, `SOURCE_SECRET_WEB`,
   `SOURCE_SECRET_ZADOSTI`, or `ACTIVITY_LINK_SECRET`, is set shorter than 32 characters.
 - **The host never starts it outside production on Fly.** It hands Publikace its own `NODE_ENV`,
@@ -287,14 +312,14 @@ that needs a session belongs behind a guard instead.
 | Reply texts and answers                                                                                                    | both sides of the conversation                                                                 | the decision in _Ke kontrole_                                                                      | not decided; the proof itself is the archived conversation                               |
 | Editors' names on steps                                                                                                    | the newsroom                                                                                   | who verified a consent, took or marked a text                                                      | not decided                                                                              |
 | Name and address of who changed a person on the roster last                                                                | the newsroom                                                                                   | _Poslední změna_ in the person's dialog                                                            | the next change, or the editor's own erasure from the roster                             |
-| Name and address of who started a job by hand (`job_starts`)                                                               | the newsroom                                                                                   | _Spustit teď_: the history names who started a run                                                 | 30 days for the app's own jobs; not decided for the jobs in Apps Script                  |
+| Name and address of who started a job by hand (`job_starts`)                                                               | the newsroom                                                                                   | _Spustit teď_: the history names who started a run                                                 | 30 days                                                                                  |
 | The roster: name, addresses, roles, since when, in or outside the newsroom                                                 | the newsroom, past members included                                                            | who works with the newsroom, in what role, and a return without a new record                       | the person asks for erasure                                                              |
 | An address held back as a proposal for the roster, for what, and whether by an editor or an erasure                        | outside the newsroom, or erased from the roster, an address their record did not have included | not to propose a dismissed address again, nor an erased person for what they sent before           | 12 months from the dismissal or the erasure                                              |
 | The activity question: when it was asked, how it ended, the addresses it went to, the day last added, returned or accepted | the newsroom, past members included                                                            | to ask nobody twice and to drop nobody by mistake                                                  | a year after the round ended, when the next one begins; the day with the person's record |
 | Sessions                                                                                                                   | the newsroom                                                                                   | sign-in                                                                                            | deleted after they expire                                                                |
 
 Until a retention period is decided, nothing personal is deleted except expired sessions, the
-starts of the app's own jobs by hand after 30 days, the addresses held back as proposals after their twelve months, the old rounds of the activity question, and a person taken off the roster on their request.
+starts of jobs by hand after 30 days, the addresses held back as proposals after their twelve months, the old rounds of the activity question, and a person taken off the roster on their request.
 
 **A request for erasure from the roster** is carried out by an administrator, in this order:
 

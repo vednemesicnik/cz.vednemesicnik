@@ -1,6 +1,8 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { describe, it } from 'remix/test'
 
+import { createFakeReplyCheck } from '../mail/fake-reply-check.server.ts'
+import { createArtworkFiles } from './artwork-files.server.ts'
 import { createArticleStore } from '../data/articles.server.ts'
 import { createIssueStore } from '../data/issues.server.ts'
 import { createLinkStore } from '../data/links.server.ts'
@@ -17,8 +19,11 @@ import {
   type NewArticle,
   replayedArticle,
 } from './article-setup.server.ts'
+import { createDocComments } from './doc-comments.server.ts'
+import { createPrintDrive } from './print-drive.server.ts'
 import { createDriveTrust } from './drive-trust.server.ts'
 import { createFakeDrive, type FakeDrive } from './fake-drive.server.ts'
+import { createFinalVersionPdfReader } from './final-version-pdf.server.ts'
 import { createDriveFolders } from './folders.server.ts'
 import { createIssue } from './issue-setup.server.ts'
 
@@ -64,6 +69,10 @@ async function withHarness(
     let sent: MailMessage[] = []
     let setup: ArticleSetup = {
       articles: createArticleStore(app.database),
+      attachmentMailer: async () => ({ ok: true }),
+      archiveFiles: (accessToken) => createArtworkFiles({ accessToken, fetch: drive.fetch }),
+      replyCheck: createFakeReplyCheck(),
+      docComments: (accessToken) => createDocComments({ accessToken, fetch: drive.fetch }),
       files: (accessToken) => createArticleFiles({ accessToken, fetch: drive.fetch }),
       folders: (accessToken) => createDriveFolders({ accessToken, fetch: drive.fetch }),
       issues,
@@ -78,6 +87,10 @@ async function withHarness(
         }),
       now,
       origin: 'https://publikace.vednemesicnik.test',
+      readFinalVersionPdf: (accessToken) =>
+        createFinalVersionPdfReader({ accessToken, fetch: drive.fetch }),
+      printDrive: (accessToken, signal) =>
+        createPrintDrive({ accessToken, fetch: drive.fetch, signal }),
       templateId: TEMPLATE,
       token: async () => options.token ?? TOKEN,
       trust: createDriveTrust({ now }),

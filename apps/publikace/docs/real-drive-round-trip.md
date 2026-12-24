@@ -171,7 +171,7 @@ In order: each check uses what the one before it made.
    script that signs it reads the secret from the environment, typed with `read -s`, so it
    lands on no screen and in no file. The answer is `reply_matches` with the thread, its
    `threadId`, the reply's `replyMessageId` and its `replyText`. Nothing in the app changes: the
-   app learns of a reply only from the job's report, as "The reply check's API" below tries.
+   app learns of a reply only from its own job, as "The replies about artworks" below tries.
 
 10. **A failed batch and the 24-hour sweep.**
     - Send a batch of five artworks or more and stop the app while it is still sending: a
@@ -232,97 +232,92 @@ is checked here, on an article taken in the section above:
       same take, with its date;
 - [ ] with the Doc in the bin, the dialog says _Dejte vědět šéfredakci._ to the proofreader and
       _Obnovte dokument z koše…_ to an editor-in-chief, and nothing is stored;
-- [ ] a call to `POST /api/v1/approvals/claim` with the job's identity token, as in the section
-      below, returns the clause with the PDF's ID; _Zrušit finální verzi_ then answers _Finální
-      verzi už nelze zrušit._ and the PDF stays where it was.
+- [ ] once the job of the section _The article approvals_ below ran, _Zrušit finální verzi_ on a page open since
+      before answers _Finální verzi už nelze zrušit._ and the PDF stays where it was.
 
-## The reply check's API
+## The replies about artworks
 
-The reply check of artworks is `SCRIPT__Publication__Artwork_Replies`, a standalone Apps Script
-project under `publikace.app@` (cz.vednemesicnik.publikace#53). Each run claims batches (`/api/v1/artwork-replies/claim`),
-asks `SCRIPT__Mail__Reply_Check` about them, files a consent's conversation as a PDF in the
-article's `Licence`, and reports every batch (`/api/v1/artwork-replies/report`), all with the
-job's Google identity token. The suite covers what the app does with a report, but not how Google
-issues the token, how Drive takes the PDF on a shared drive, or what Gmail returns.
+The app asks `SCRIPT__Mail__Reply_Check` itself, every half an hour at :10 and :40, writes down what the providers
+answered and files a consent's conversation as a PDF in `Licence`. The suite covers what a reply does and
+what a run cut short leaves; what it cannot cover is what Gmail returns and how Drive makes the PDF on a
+shared drive. _Spustit teď_ on `/settings/jobs/artwork-replies` runs it at once.
 
-**First, the token.** In the project's editor, as `publikace.app@`:
+The local app needs `GAS_MAIL_REPLY_CHECK_URL` and `GAS_MAIL_REPLY_CHECK_SECRET` in its `.env`, typed there by
+the person who runs this. It asks the real mailbox, so every request goes to a mailbox you can read.
 
-- [ ] run `testConfiguration`. Its `aud` goes into `SCRIPT_TOKEN_AUDIENCE`, and it must say the
-      token's e-mail is the job account, `publikace.app@vednemesicnik.cz`, the value of
-      `SCRIPT_JOB_ACCOUNT`. Production does not start without either. Both Script Properties
-      must show ✅.
-
-**Then end to end.** Apps Script has to reach the app, so it runs behind a tunnel to
-`http://localhost:44100` until the app is on Fly.io. Set `CONFIG.appOrigin` to the tunnel's
-address in this project's editor, not in a copy: a copy is another Cloud project, and its token
-carries another `aud`. The next `clasp push` puts the origin back. Each step below runs
-`checkArtworkReplies` by hand. A run's report frees its batches at once, so the next run may
-follow straight away; only a batch whose run never reported stays claimed for ten minutes, and a
-run within that window skips it.
-
-1. Send a consent request from an artworks page, and run the job before anybody answers. The run
-   log says _Claimed 1 batch(es)_ and _Reported 1 batch(es)_, and the batch stays _U poskytovatele_.
+1. Send a consent request from an artworks page and run the job before anybody answers: the run ends well
+   and the batch stays _U poskytovatele_.
 2. Answer the e-mail from the provider's mailbox with _ok, souhlas_, and run the job. `/review`
    shows the card with the reply, the panel counts one, and the issue's page shows _Ke kontrole_
    with _odpověď „ok, souhlas“_. Nothing new is in `Licence`.
-3. _Je to souhlas_, then run the job. `Licence` holds one PDF named
+3. _Je to souhlas_: the toast names the job's next time, :10 or :40. Run the job. `Licence` holds one PDF named
    `‹poskytovatel› - obrazová díla ‹sha256›.pdf`, with the whole conversation and the note
-   _Odpověď poskytovatele byla ručně posouzena jako souhlas._ The issue's page shows _Schváleno_
-   with _konverzace v Licencích_.
+   _Odpověď poskytovatele byla ručně posouzena jako souhlas._ The issue's page shows _Schváleno_,
+   and the temporary Doc `_tmp_‹id›` is in the bin.
 4. On a second batch, archive the thread in `publikace@`'s mailbox first, then answer exactly
    _Souhlasím_, and run the job. The reply is found though the thread is not in the inbox. The
    batch goes straight to _Schváleno_, and its PDF carries no note.
-5. On a third batch, answer _Souhlasím_, run the job, and stop the app as soon as the claim has
-   opened the run. The reply check and the PDF take only seconds, which is too quick for a hand,
-   so start this in a shell before the run, and it stops the server the moment a new run's row
-   appears. It waits for a new row rather than an open one, because a run that never reported
-   stays open for good:
+5. **Compare that PDF with one `SCRIPT__Publication__Artwork_Replies` made.** The words are the same, those of
+   every message with its _Od_, _Komu_, _Datum_, _Předmět_ and _Message-ID_ included. The look may differ, since
+   Drive makes this one through a Doc. Answer once from a mail client that sends rich HTML, with a signature, a
+   picture and a quote of the request: everything written is there to read, nothing overlaps or runs off the
+   page, and a picture has given way to its description.
+6. On a third batch, answer _Souhlasím_, run the job, and stop the app as soon as the run's row appears:
 
    ```sh
    db=db/round-trip.sqlite
-   last=$(sqlite3 -readonly $db 'select coalesce(max(id), 0) from job_runs')
-   until [ "$(sqlite3 -readonly $db "select count(*) from job_runs where id > $last")" -gt 0 ]; do
+   last=$(sqlite3 -readonly $db 'select coalesce(max(rowid), 0) from job_runs')
+   until [ "$(sqlite3 -readonly $db "select count(*) from job_runs where rowid > $last")" -gt 0 ]; do
      sleep 0.1
    done
-   kill "$(lsof -tiTCP:44100 -sTCP:LISTEN)"
+   kill -9 "$(lsof -tiTCP:44100 -sTCP:LISTEN)"
    ```
 
-   The PDF is made and the report is refused: behind the tunnel Cloudflare answers for the
-   stopped app, so the log says _Report refused (bad_response, HTTP 502)_. Start the app, wait
-   ten minutes, and run the job again. `Licence` holds one PDF for that batch, not two, and the
-   batch is _Schváleno_.
+   A plain `kill` would let the run finish. Start the app again, wait ten minutes, until the job is no longer
+   _Běží_, and run it. `Licence` holds one PDF for that batch, not two, no temporary Doc is
+   left outside the bin, and the batch is _Schváleno_.
 
-6. On a fourth batch, answer with text under a quoted line („Souhlasím“, the quote, then „Ale bez
+7. On a fourth batch, answer with text under a quoted line („Souhlasím“, the quote, then „Ale bez
    třetího obrázku.“). The card quotes the whole reply, the objection included, and nothing is
    archived.
-7. Call `claim` with `curl` and a made-up bearer: 401, and nothing changes.
+8. With an open batch, take the secret's last character away, restart the app and run the job: it fails with
+   _Reply check failed: unauthorized_, and no batch changes.
 
 ## The article approvals
 
-`SCRIPT__Publication__Article_Approvals`, a standalone project under `publikace.app@` (cz.vednemesicnik.publikace#89), sends
-the final versions of issues made in the app and reads their authors' replies. Each run makes one
-`/api/v1/approvals/claim`, which hands it the clauses to send and the clauses to ask about, and one
-`/api/v1/approvals/report` with both. The token is checked as the reply check's is, so the same
-`testConfiguration` step applies, and the run goes behind the same tunnel. The old
-`SCRIPT__Publication__Approval_Send` under `publikace@` keeps sending the clauses of the issues
-made before the app, from their Evidence; the two never see each other's clauses.
+The app sends the final versions of the issues made in it, reads their authors' replies and files the consents
+itself, every half an hour at :20 and :50. The suite covers what each answer does and what a run cut short leaves;
+what it cannot cover is the real Mailer with a PDF, what Gmail returns and how the PDF of a conversation looks.
+_Spustit teď_ on `/settings/jobs/approval-send` runs it at once. The old `SCRIPT__Publication__Approval_Send` under
+`publikace@` keeps sending the clauses of the issues made before the app, from their Evidence; the two never see
+each other's clauses.
 
-1. Mark the final version of an article with two authors, whose mailboxes you can read, and run
-   `runApprovals` by hand. Each author gets _Žádost o potvrzení finální verze článku „‹název›“ –
+The local app needs the Mailer's and the reply check's variables in its `.env`, typed there by the person who runs
+this. The e-mails are real, so every author has a mailbox you can read.
+
+1. Mark the final version of an article with two authors and run the job. Each author gets _Žádost o potvrzení finální verze článku „‹název›“ –
    ‹vydání› [clause_…]_ from `publikace@`, with the PDF attached as `‹sha256›.pdf` and the clause
-   word for word as the old job sends it. The issue's page shows _K souhlasu · souhlas 0 ze 2
+   word for word as `SCRIPT__Publication__Article_Approvals` sent it. The issue's page shows _K souhlasu · souhlas 0 ze 2
    autorů_, and _Zrušit finální verzi_ is gone.
-2. Run the job again at once: no second e-mail, and the run log says it claimed two replies.
+2. Run the job again at once: no second e-mail.
 3. Answer exactly _Souhlasím_ from the first author and _Souhlasím, jen prosím jiný podpis._ from
    the second, and run the job. `Licence` holds one PDF, `‹autor› - redakční doložka ‹sha256›.pdf`.
    `/review` shows the second reply as _Finální verze článku · ‹vydání›_ beside any artwork's, the
    panel counts it, and the issue's page shows _Ke kontrole · Jiná odpověď · ‹autor›_.
 4. _Je to souhlas_, then run the job. `Licence` holds the second PDF with the note _Odpověď autora
-   byla ručně posouzena jako souhlas._, and the issue's page shows _Schváleno · konverzace
-   v Licencích_.
-5. On another article, stop the app as the run opens, with the shell loop of the reply check's
-   step 5. Start it again, wait ten minutes and run the job: each author has one e-mail, not two,
-   because the Mailer's key is the clause's `sendKey`.
+   byla ručně posouzena jako souhlas._, and the issue's page shows _Schváleno_.
+5. On another article with two authors, run the job and stop the app once the first author's e-mail has arrived
+   and before the run ends:
+
+   ```sh
+   kill -9 "$(lsof -tiTCP:44100 -sTCP:LISTEN)"
+   ```
+
+   The run writes down what it sent only after the last e-mail, so the issue's page still shows both authors
+   _Čeká na odeslání_; if it does not, the app was stopped too late, so repeat this on another article. Start the
+   app again, wait until the job is no longer _Běží_ and run it: each author has one e-mail, not two, because the
+   Mailer's key is made of the clause's `sendKey`.
+
 6. `/settings/jobs` lists _Žádosti a odpovědi u článků_ with its last run.
 7. On the article of step 4, now _Schváleno_, add a comment in its Doc and open the issue's page:
    it stays _Schváleno_. Type a word in the Doc, wait a minute for Drive to save the revision and
@@ -333,27 +328,32 @@ made before the app, from their Evidence; the two never see each other's clauses
 
 ## The print folder
 
-`SCRIPT__Publication__Print_Handoff`, a standalone project under `publikace.app@` (cz.vednemesicnik.publikace#119), fills
-`_Podklady_pro_tisk` of every open issue made in the app. Each run makes one
-`/api/v1/print-handoff/claim` and one `/api/v1/print-handoff/report`. The suite covers what the app
-hands out and records; what it cannot cover is how Drive copies on the shared drive, how the .docx
-export converts, and what the designer sees in _Podklady_. The token is checked as the reply
-check's is, so the same `testConfiguration` step applies, and the run goes behind the same tunnel:
-each step runs `fillPrintFolders` by hand.
+The app fills `_Podklady_pro_tisk` of every open issue itself, every hour at half past. The suite covers
+what goes there and what is recorded; what it cannot cover is how Drive copies on the shared drive, how
+the .docx export converts, and what the designer sees in _Podklady_. _Spustit teď_ on
+`/settings/jobs/print-handoff` runs it at once, so nothing waits for the half hour.
 
 1. With an approved article and an article whose artworks have consent, run the job. The print
    folder gets a folder per article, named after it: the text as a Google Doc with the approved
    version's content, the artworks as `obr-01`, `obr-02`… The sheet _Podklady_ lists one row per
    artwork, _Aktualizováno_ in Prague's time, and the issue detail (`12t`) says how many texts and
    artworks the folder holds and when the last full run was.
-2. An article whose version was replaced before every author agreed, or whose Doc was edited after
+2. The approved article's Doc has an open comment and an open suggestion, both made **before** the final
+   version was marked. The copy shows neither: no comment, and the text without the suggested edit and without
+   its mark. This is the one thing Google's documentation says only indirectly.
+3. Mark a new final version of it, have it approved and run the job. The text in the folder is the
+   new one **under the same link**, its formatting, pictures and footnotes hold, and it has no comment or
+   suggestion either. The link of an artwork and of the text in _Podklady_ opens the right file.
+4. An author signs an artwork `=1+1`. _Podklady_ shows `=1+1`, not `2`.
+5. An article whose version was replaced before every author agreed, or whose Doc was edited after
    it, gets no new text: its row says _Text upraven po schválení – čeká na nové schválení._, and a
    text already there stays.
-3. Run it again at once: nothing new in the folder, no second copy of anything.
-4. _Přejmenovat článek…_ and run it: the article's folder and its text follow the new name.
-5. Correct a group's note (_Upravit název a poznámku…_) and run it: _Podklady_ shows the new note
+6. Run it again at once: nothing new in the folder, no second copy of anything.
+7. _Přejmenovat článek…_ and run it: the article's folder and its text follow the new name.
+8. Correct a group's note (_Upravit název a poznámku…_) and run it: _Podklady_ shows the new note
    beside each artwork of the group.
-6. `/settings/jobs` lists _Podklady pro tisk_ with its last run.
+9. Move one `obr-NN` into another article's folder and run it: the picture stays there.
+10. `/settings/jobs` lists _Podklady pro tisk_ with its last run.
 
 ## The proofreaders' digest
 
@@ -381,33 +381,37 @@ before anything else, and take it away when done.
 
 ## The comment digest
 
-`SCRIPT__Publication__Article_Comments`, a standalone project under `publikace.app@` (cz.vednemesicnik.publikace#186),
-tells the authors of the issues made in the app of new comments, replies and suggestions in
-their Docs. Each run makes one `/api/v1/article-comments/claim`, reads every claimed Doc, mails
-each author one e-mail (`20e`) and makes one `/api/v1/article-comments/report`. The suite covers
-what the app hands out and records; what it cannot cover is what Drive and Docs return for a Doc
-on the shared drive, and whether the Mailer's key keeps a retry to one e-mail. The token is
-checked as the reply check's is, so the same `testConfiguration` step applies, and the run goes
-behind the same tunnel. Its project holds `MAIL_SEND_URL` and `MAIL_SEND_SECRET`, and each
-step runs `sendCommentDigests` by hand. The old
+The job _Připomínky ke článkům_ (`app/jobs/comment-digest.server.ts`) tells the authors of the issues
+made in the app of new comments, replies and suggestions in their Docs, one e-mail an author (`20e`).
+The suite covers what counts as new, the e-mail and its key; what it cannot cover is what Drive and
+Docs return for a Doc on the shared drive, and whether the Mailer's key keeps a retry to one e-mail.
+_Spustit teď_ on `/settings/jobs/article-comments` runs it at once. The old
 `SCRIPT__Publication__Comment_Digest` under `publikace@` keeps the issues on the Registr's
 _Vydání_; the two never see each other's articles.
 
+**A local app with the Mailer set runs it by itself every three hours**, from the next of its times on,
+and mails every author of the open issues in its database. Keep only test addresses there.
+
 1. Take an article with two test authors whose mailboxes you can read. As somebody who is not
-   its author, add a comment, a reply to it, and a suggestion in its Doc, then run the job. Each
-   author gets one e-mail, _Nové připomínky ke článku „‹název›“ – ‹dnešní datum›_, with the
-   article and _Otevřít dokument_, word for word as the old job sends it. `/settings/jobs` shows
-   _Připomínky ke článkům_ with _Poslala 2 e-maily_.
+   its author, add a comment, a reply to it, and a suggestion in its Doc, then press _Spustit teď_.
+   Each author gets one e-mail, _Nové připomínky ke článku „‹název›“ – ‹dnešní datum›_, with the
+   article and _Otevřít dokument_. `/settings/jobs` shows _Připomínky ke článkům_ with _Poslala
+   2 e-maily_.
 2. Run it again at once: no e-mail, and the history says _Nic nového k poslání_.
-3. As one of the authors, add a comment and run it: both authors get the e-mail. Drive never gives
+3. Suggest a change of formatting alone, then one inside a table and one in a second tab of the Doc,
+   running it after each: every one sends an e-mail.
+4. Add a comment, resolve its thread and run it: no e-mail.
+5. As one of the authors, add a comment and run it: both authors get the e-mail. Drive never gives
    a comment's author by address, so an author's own comment is told of like anybody's.
-4. Give one author new comments in two articles and run it: one e-mail, _Nové připomínky
+6. Give one author new comments in two articles and run it: one e-mail, _Nové připomínky
    k vašim článkům – ‹dnešní datum›_, with both.
-5. Break `MAIL_SEND_SECRET`, add a comment and run it: the run is _S chybou_, and its history
+7. Break `GAS_MAIL_SEND_SECRET`, add a comment and run it: the run is _S chybou_, and its history
    lists each address with its article under _U 2 e-mailů chybí potvrzení odeslání_. Mend it and
    run again: each author gets one e-mail.
-6. The run's log says how many articles it claimed: the articles of the open issues made in the
-   app, and none of an issue on _Vydání_.
+8. Move a Doc with a new comment to the bin, comment in another article's Doc and run it: the authors of
+   the other one get their e-mail. Note what became of the first, since nothing says whether Google still
+   reads a binned Doc: either its authors are told too, or the run is _S chybou_ and the log names the
+   article by its ID. Take the Doc back out and run again: the history is in order.
 
 ## Answering a reply from Ke kontrole
 
@@ -438,7 +442,7 @@ the fake Drive; what is left is what only the real one shows.
    Upload and send: the request's subject says _ze skupiny „‹název›“_, the licences land in the
    group's `Licence`, the artworks in its `Obrazová díla`.
 3. Reply „Souhlasím“ and let the reply check run: the archived PDF lands in the group's `Licence`.
-   Until `SCRIPT__Publication__Artwork_Replies` reads `kind`, its header says _Článek_.
+   Its header says _Článek_, as in every consent of a group archived before.
 4. The Evidence's _Obrazová díla_ has the group's rows with its name and folder within a minute.
 
 ## The record
@@ -492,14 +496,11 @@ The suite runs both on the fake Drive; what is left is what only the real one sh
 2. Correct an author's address before the final version and add an author: one welcome reaches
    each new address, and nobody else gets anything. `authors` in `_meta.json` follows.
 3. After the final version, correct the address of an author who has not agreed: the next run of
-   `SCRIPT__Publication__Article_Approvals` sends the request to the corrected address, and a
+   _Žádosti a odpovědi u článků_ sends the request to the corrected address, and a
    reply to the earlier one is no longer paired.
 
 ## After the run
 
-- [ ] put the origin back by pushing the project from CI (`workflow_dispatch` of `deploy.yml`),
-      and run `setupTriggers` as `publikace.app@` only once the app answers on its public origin;
-      until then every run stops at the claim;
 - [ ] keep the shared drive `Publikace (test)` and `publikace.app@` in it for the next run, with
       fictional data only: it is the one shared drive beside _Publikace_ the account belongs to;
 - [ ] delete `./db/round-trip.sqlite`, and the list _Vydání z aplikace_ from the test Registr,

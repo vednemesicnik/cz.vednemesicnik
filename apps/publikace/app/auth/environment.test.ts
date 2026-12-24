@@ -3,9 +3,9 @@ import { describe, it } from 'remix/test'
 
 import {
   activityLinkSecret,
+  articleTemplateDocumentId,
   isProduction,
-  jobStartEndpoints,
-  scriptTokenAudiences,
+  replyCheckEndpoint,
 } from './environment.server.ts'
 
 describe('isProduction', () => {
@@ -19,20 +19,22 @@ describe('isProduction', () => {
   })
 
   it('refuses the development fallbacks when NODE_ENV is missing', () => {
-    assert.throws(() => scriptTokenAudiences({}), {
-      message: 'Chybí povinná proměnná prostředí SCRIPT_TOKEN_AUDIENCE.',
+    assert.throws(() => articleTemplateDocumentId({}), {
+      message: 'Chybí povinná proměnná prostředí ARTICLE_TEMPLATE_DOCUMENT_ID.',
     })
   })
 
   it('keeps the development fallbacks when NODE_ENV asks for them', () => {
-    assert.equal(scriptTokenAudiences({ NODE_ENV: 'test' }), 'any')
+    assert.equal(articleTemplateDocumentId({ NODE_ENV: 'test' }), '')
   })
 })
 
 describe('activityLinkSecret', () => {
-  it('may be missing in production and has a value of its own outside it', () => {
-    assert.equal(activityLinkSecret({ NODE_ENV: 'production' }), null)
-    assert.ok((activityLinkSecret({ NODE_ENV: 'test' })?.length ?? 0) >= 32)
+  it('is required in production and has a value of its own outside it', () => {
+    assert.throws(() => activityLinkSecret({ NODE_ENV: 'production' }), {
+      message: 'Chybí povinná proměnná prostředí ACTIVITY_LINK_SECRET.',
+    })
+    assert.ok(activityLinkSecret({ NODE_ENV: 'test' }).length >= 32)
     let secret = 'the-activity-secret-of-the-test-0000'
     assert.equal(
       activityLinkSecret({ ACTIVITY_LINK_SECRET: secret, NODE_ENV: 'production' }),
@@ -47,19 +49,23 @@ describe('activityLinkSecret', () => {
   })
 })
 
-describe('jobStartEndpoints', () => {
-  it('knows only the jobs with both variables, in production too', () => {
+describe('replyCheckEndpoint', () => {
+  it('names each variable a deployment lacks, and does not refuse it', () => {
+    let url = 'https://script.test/reply-check/exec'
     assert.deepEqual(
-      jobStartEndpoints({
-        GAS_ARTWORK_REPLIES_SECRET: 's-1',
-        GAS_ARTWORK_REPLIES_URL: 'https://script.test/replies/exec',
-        GAS_PRINT_HANDOFF_URL: 'https://script.test/print/exec',
-        GAS_ARTICLE_COMMENTS_SECRET: '',
-        GAS_ARTICLE_COMMENTS_URL: 'https://script.test/comments/exec',
+      replyCheckEndpoint({
+        GAS_MAIL_REPLY_CHECK_SECRET: 's-1',
+        GAS_MAIL_REPLY_CHECK_URL: url,
         NODE_ENV: 'production',
       }),
-      { 'artwork-replies': { secret: 's-1', url: 'https://script.test/replies/exec' } },
+      { secret: 's-1', url },
     )
-    assert.deepEqual(jobStartEndpoints({ NODE_ENV: 'production' }), {})
+    assert.deepEqual(
+      replyCheckEndpoint({ GAS_MAIL_REPLY_CHECK_URL: url, NODE_ENV: 'production' }),
+      { missing: ['GAS_MAIL_REPLY_CHECK_SECRET'] },
+    )
+    assert.deepEqual(replyCheckEndpoint({ NODE_ENV: 'production' }), {
+      missing: ['GAS_MAIL_REPLY_CHECK_URL', 'GAS_MAIL_REPLY_CHECK_SECRET'],
+    })
   })
 })

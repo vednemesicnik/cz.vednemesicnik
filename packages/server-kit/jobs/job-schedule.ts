@@ -1,48 +1,35 @@
 import { inPrague, TIME_ZONE } from '../prague-time.ts'
 
 /**
- * A job whose triggers fire every few hours from an hour of Prague time, one daily `atHour`
- * trigger for each of 0:00, 3:00 … 21:00, each run at a minute Google picks within its hour
- * (`14d`, _každé 3 h od 0:00_), as the comment digest does. `everyHours(3)` would not do: it
- * cannot be told to start at 0:00. Each such hour is a window, one hour long.
- */
-export type HourlyWindows = { everyHours: number; fromHour: number }
-
-/**
- * A job the app itself starts, at a minute it keeps: every day at `hour`, or every hour when there
- * is none. The times are Prague's wall clock.
+ * When an app starts a job itself: every day at `hour`, every hour when there is none, or at every
+ * multiple of `every` hours or minutes from midnight (0:00, 3:00 … 21:00), or from `offset` minutes past
+ * it (0:10, 0:40 … 23:40). The times are Prague's wall clock.
  *
  * `madeUpWithin` is how long after its time a missed or interrupted run is still worth making up
  * for; past it the job waits for its next time. Without it a run is made up for however late.
  */
-export type ExactTimes = { hour?: number; madeUpWithin?: Temporal.Duration; minute: number }
+export type ExactTimes = { madeUpWithin?: Temporal.Duration } & (
+  | { hour?: number; minute: number }
+  | RepeatedTimes
+)
 
-/** How a job's schedule is known when not from its reported interval. */
-export type JobSchedule = ExactTimes | HourlyWindows
+/**
+ * The hours divide the day and miss 2:00, which comes twice on the night the clocks go back and not at all
+ * on the night they go forward. The minutes divide the hour, and `offset`, always less than `every`, keeps a
+ * job off the minutes another one runs at.
+ */
+export type RepeatedTimes =
+  | { every: 3 | 4 | 6 | 8 | 12; unit: 'hour' }
+  | { every: 5 | 10 | 15 | 20 | 30; offset?: number; unit: 'minute' }
 
-export function isHourly(schedule: JobSchedule): schedule is HourlyWindows {
-  return 'everyHours' in schedule
+export function isRepeated(times: ExactTimes): times is ExactTimes & RepeatedTimes {
+  return 'every' in times
 }
 
-export function isExact(schedule: JobSchedule): schedule is ExactTimes {
-  return 'minute' in schedule
-}
-
-/** The first of the hourly windows that starts after the moment, and where it ends. */
-export function nextHourlyWindow(
-  windows: HourlyWindows,
-  after: Temporal.Instant,
-): { end: Temporal.Instant; start: Temporal.Instant } {
-  let day = inPrague(after).toPlainDate()
-  for (let offset = 0; ; offset += 1) {
-    let date = day.add({ days: offset })
-    for (let hour = windows.fromHour; hour < 24; hour += windows.everyHours) {
-      let start = date
-        .toZonedDateTime({ plainTime: Temporal.PlainTime.from({ hour }), timeZone: TIME_ZONE })
-        .toInstant()
-      if (Temporal.Instant.compare(start, after) > 0) return { end: start.add({ hours: 1 }), start }
-    }
-  }
+/** How far apart the job's times are, as each run records it. */
+export function intervalMinutesOf(times: ExactTimes): number {
+  if (isRepeated(times)) return times.unit === 'hour' ? times.every * 60 : times.every
+  return times.hour === undefined ? 60 : 24 * 60
 }
 
 /** The instant a daily time falls on that day; one the spring change skips moves past the gap. */
@@ -54,6 +41,17 @@ function dailyTimeOn(date: Temporal.PlainDate, hour: number, minute: number): Te
 
 /** The last of the job's times that has come, the moment itself included. */
 export function latestTime(times: ExactTimes, now: Temporal.Instant): Temporal.Instant {
+  if (isRepeated(times)) {
+    let offset = times.unit === 'minute' ? (times.offset ?? 0) : 0
+    return inPrague(now.subtract({ minutes: offset }))
+      .round({
+        roundingIncrement: times.every,
+        roundingMode: 'floor',
+        smallestUnit: times.unit,
+      })
+      .toInstant()
+      .add({ minutes: offset })
+  }
   let { hour, minute } = times
   if (hour === undefined) {
     let inThisHour = inPrague(now).round({ roundingMode: 'floor', smallestUnit: 'hour' })
@@ -79,6 +77,16 @@ export function isPastMakingUp(
 /** The first of the job's times after the moment. */
 export function nextTime(times: ExactTimes, after: Temporal.Instant): Temporal.Instant {
   let latest = latestTime(times, after)
+  if (isRepeated(times)) {
+    /* Minutes run through the hour the autumn change repeats; hours keep to the clock, so 3:00 stays
+       3:00 on a day of 23 or 25 hours. */
+    if (times.unit === 'minute') return latest.add({ minutes: times.every })
+    return inPrague(latest)
+      .toPlainDateTime()
+      .add({ hours: times.every })
+      .toZonedDateTime(TIME_ZONE)
+      .toInstant()
+  }
   if (times.hour === undefined) return latest.add({ hours: 1 })
   return dailyTimeOn(inPrague(latest).toPlainDate().add({ days: 1 }), times.hour, times.minute)
 }

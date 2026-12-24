@@ -1,6 +1,6 @@
 # Architecture
 
-How Publikace is built and how it talks to Google and to the Apps Script jobs. The rules behind
+How Publikace is built and how it talks to Google and to the other apps. The rules behind
 it are in [product.md](product.md) and [security.md](security.md). Where the plan and the code part
 ways today: [review-2026-11-24.md](review-2026-11-24.md).
 
@@ -25,7 +25,6 @@ flowchart LR
     GM["SCRIPT__Auth__Group_Membership"]
     MS["SCRIPT__Mail__Send<br/>publikace@"]
     RC["SCRIPT__Mail__Reply_Check<br/>publikace@"]
-    JOBS["Jobs as publikace.app@<br/>Artwork_Replies, Article_Approvals,<br/>Print_Handoff, Article_Comments"]
   end
   ED -- "session cookie; /manual without one" --> HOST
   LK -- "/l/{key}/…" --> HOST
@@ -35,12 +34,9 @@ flowchart LR
   APP -- "OAuth token of publikace.app@" --> DRV
   APP -- "shared secret" --> GM
   APP -- "HMAC envelope" --> MS
-  JOBS -- "Google ID token, /api/v1" --> APP
+  APP -- "HMAC envelope" --> RC
   PORTAL -- "HMAC envelope, /api/v1/portal" --> APP
   WEB -- "HMAC envelope, /api/v1/web" --> APP
-  JOBS -- "signed" --> MS
-  JOBS -- "signed" --> RC
-  JOBS --> DRV
   LK -- "Doc link" --> DRV
   GD -- "print folder link" --> DRV
 ```
@@ -101,8 +97,8 @@ flowchart LR
   - **Its database is `/data/publikace.sqlite`** on the machine's volume, beside the web's, and
     the host's backup copies both (`scripts/backup-database.sh`, before every deploy that ships a
     migration of either).
-  - **Its DNS record is not proxied by Cloudflare**, which refuses datacenter addresses, the jobs'
-    among them. Fly holds its certificate, and the deploy probes it on the Fly origin.
+  - **Its DNS record is not proxied by Cloudflare**, which refuses datacenter addresses, the
+    other apps' among them. Fly holds its certificate, and the deploy probes it on the Fly origin.
 
 ## Identities
 
@@ -110,7 +106,6 @@ flowchart LR
 | ----------------------------------------------------------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------------ |
 | The signed-in editor or proofreader                         | proving who they are at sign-in (OAuth code flow, userinfo)             | any Drive or Gmail call                                                  |
 | `publikace.app@` (stored refresh token, full `drive` scope) | folders, Docs, PDFs, uploads, the bin, the Registr and every Evidence   | mail; any drive other than _Publikace_ and its own _Můj disk_            |
-| `publikace.app@` (as the jobs' Google ID token)             | proving to `/api/v1` that a call comes from a job                       | —                                                                        |
 | `publikace@` (through the Mailer and the reply check)       | every e-mail; reading the replies                                       | — the app never holds its credentials                                    |
 | The membership service's secret                             | asking whether an account is in a listed group                          | anything else; it answers only for listed groups                         |
 | Portál's secret (`SOURCE_SECRET_PORTAL`)                    | proving to `/api/v1/portal/waiting` that a call comes from Portál       | anything else; counts, times and links, never a title, a name or a reply |
@@ -267,7 +262,7 @@ a `CHECK` on each table holds (cz.vednemesicnik.publikace#133). Code that does n
 the folder with `Obrazová díla` and `Licence` in it, and the name the e-mails and the record show.
 A group's `_meta.json` carries its name and note as they were at the last rename of the group or
 of its issue: a note corrected alone touches no file on Drive (`12f`), and for an issue made in
-the app the note is read from the database, by the print folder's claim, never from that file.
+the app the note is read from the database, by the print handoff, never from that file.
 
 **The newsroom roster stands apart from the issues.** No article or artwork refers to it, and no
 form looks an author up in it. The two meet when the proposals are read (`16l`) and when somebody is
@@ -330,7 +325,7 @@ erased person's links lead nowhere. The daily job `activity-check` writes them (
   person again, changes the state the way the roster does and ends the round. The same answer sent twice
   finds itself done and writes nothing.
 - **`came_on` is the last day the person was added, returned or accepted**, a member already in the
-  newsroom included, written whatever the gate. It is null where the app recorded no such day. Staying
+  newsroom included. It is null where the app recorded no such day. Staying
   does not write it: the answer holds in its round and the next one, which a day could not say, so the
   round alone keeps it. The person's row stays as it was and an editor's open form still saves.
 - **One rule says who is active** (`activePeople()` in `app/domain/activity.ts`, its data read by
@@ -343,6 +338,13 @@ erased person's links lead nowhere. The daily job `activity-check` writes them (
 - **The state of a round is worked out, not kept** (`app/domain/activity-ladder.ts`): the step in force
   follows from the day the question left, the notices confirmed and today. An e-mail that no longer
   holds is therefore never sent again and needs no mark.
+- **What the editors-in-chief see is worked out too** (`activityOverview()` in `app/domain/activity-overview.ts`,
+  its data read by `app/data/activity-overview.server.ts`): from the roster, the rounds, the notices and who is
+  active, as they are at that moment. An e-mail that did not leave is a notice of the step in force
+  written and confirmed at no address, so nothing more is stored for it, and the page cannot tell a
+  wrong address from an outage. `confirm()` writes only the round's end and outcome, under the round's
+  ID, so a page left open never ends another one, except where a round without an end started again as the next; `reopen()` takes back the answer of that
+  very time and refuses once another round of the person runs. Who entered an answer is not kept.
 
 ```mermaid
 erDiagram
@@ -458,7 +460,6 @@ sequenceDiagram
   participant A as Publikace
   participant D as Drive
   participant M as Mailer
-  participant J as Artwork_Replies job
   participant R as Reply_Check
   actor E as Editor-in-chief
   P->>A: each file as it is chosen (60 an hour, 15 MB)
@@ -467,15 +468,13 @@ sequenceDiagram
   A->>D: a licence PDF per artwork into Licence
   A->>A: commit the batch
   A->>M: consent request with the PDFs, subject ends with [tag]
-  loop every 30 minutes
-    J->>A: POST /api/v1/artwork-replies/claim
-    A-->>J: batches waiting for a reply
-    J->>R: is there a reply to [tag] from the provider?
-    R-->>J: reply text and thread
-    J->>J: exactly „Souhlasím“: archive the conversation into Licence
-    J->>A: POST …/report
+  loop every 30 minutes, at :10 and :40
+    A->>R: is there a reply to [tag] from the provider, for each open batch?
+    R-->>A: the reply's text and the whole conversation
+    A->>A: every reply written down, any other than „Souhlasím“: Ke kontrole
+    A->>D: exactly „Souhlasím“: the conversation as a PDF into Licence
+    A->>A: archived: Schváleno
   end
-  A->>A: archived: Schváleno, any other reply: Ke kontrole
   E->>A: Je to souhlas, or an answer in the thread (13)
 ```
 
@@ -490,8 +489,8 @@ sequenceDiagram
   actor K as Proofreader
   participant A as Publikace
   participant D as Drive
-  participant J as Article_Approvals job
   participant M as Mailer
+  participant R as Reply_Check
   E->>A: Předat ke korektuře (12k)
   Note over A: every day at 7:00, from the app's own schedule
   A->>M: one digest to the proofreaders' address (12n)
@@ -499,11 +498,11 @@ sequenceDiagram
   K->>A: Označit finální verzi (15f)
   A->>D: export the Doc as a PDF into the article folder
   A->>A: final version and one pending clause per author
-  J->>A: POST /api/v1/approvals/claim
-  A-->>J: clauses to send, clauses to read the reply of
-  J->>M: the final version to each author (20f)
-  J->>A: POST …/report, sent or failed per clause
-  Note over J,A: later runs read the replies through Reply_Check and archive „Souhlasím“
+  Note over A: every half an hour, at :20 and :50
+  A->>D: the PDF of each version that waits
+  A->>M: the final version to each author (20f)
+  A->>R: what did the authors answer?
+  A->>D: the conversation with „Souhlasím“ as a PDF into Licence
   A->>A: all authors archived: Schváleno
   E->>A: opens the issue detail
   A-->>E: the detail at once, from the database
@@ -556,10 +555,14 @@ Evidence, binned with its folder, is no longer written.
 | Cleanup after a crash | at startup and at the next send through the same path          | bins uncommitted article and group attempts and artwork batches                                                                                   |
 | Unsent uploads        | at startup and on every upload                                 | bins uploads that waited 24 hours unsent                                                                                                          |
 | Proofreaders' digest  | every day at 7:00 Prague time                                  | mails the proofreaders' address what was newly handed over or cancelled, with what still waits (`12n`)                                            |
-| Activity question     | every day at 9:00 Prague time, not in production yet           | asks who goes on, reminds, warns and drops (`22g`–`22j`)                                                                                          |
+| Comment digest        | every three hours from 0:00 Prague time                        | mails each author what is new in the Docs of their articles (`20e`)                                                                               |
+| Print handoff         | every hour at half past                                        | copies the approved texts and the artworks with consent into the open issues' print folders and rewrites their _Podklady_ sheets (`12t`)          |
+| Artworks' reply check | every half an hour, at :10 and :40                             | reads what the providers answered and files each consent in `Licence` (`13`)                                                                      |
+| Article approvals     | every half an hour, at :20 and :50                             | sends the final versions to their authors, reads what they answered and files each consent in `Licence` (`20f`, `13`)                             |
+| Activity question     | every day at 9:00 Prague time                                  | asks who goes on, reminds, warns and drops (`22g`–`22j`)                                                                                          |
 | Deleted for good      | at startup and every 24 h                                      | deletes the dismissals older than twelve months and writes the database's file anew, so an erasure from the roster that met it in use is finished |
 
-**The digest is a job with recorded runs** (`APP_JOBS` in `app/domain/jobs.ts`), run by the server
+**The proofreaders' digest is a job with recorded runs** (`APP_JOBS` in `app/domain/jobs.ts`), run by the server
 kit's `job-runner.server.ts`, as Schůzky's jobs are. The app looks at the clock every minute.
 
 - **A time missed while the app was down is made up for**, once, until 12:00. Later the digest waits
@@ -578,8 +581,7 @@ One edge stays: the e-mail goes out, its confirmation is lost and what it tells 
 next attempt. The second digest then repeats some of the handovers, which the job's page says.
 
 **The activity question is the second such job** (`app/jobs/activity-check.server.ts`), made up for
-until 21:00, so that no e-mail goes at night. `releasedJobs()` holds it back in production, where it
-neither runs nor is listed.
+until 21:00, so that no e-mail goes at night.
 
 - **It goes in batches of eight, 200 e-mails a run at most.** Each batch is worked out in one
   transaction, which also ends the rounds that no longer hold, drops whoever is due and writes the
@@ -593,6 +595,133 @@ neither runs nor is listed.
   one whose ladder was over without a drop. Rounds that ended over a year before the last one began
   are deleted.
 
+**The comment digest reads Google and is the heaviest of them** (`app/jobs/comment-digest.server.ts`).
+A run takes the articles of the open issues, those told of longest ago first and 200 at most, reads
+each one's Doc and sends every author one e-mail with all of theirs that have something new. A missed
+time is made up for however late.
+
+- **New are** the comments and replies written after the article's `reported_until`, without the
+  deleted, the empty and the resolved threads, and the open suggestions whose hash is not among its
+  `suggestion_hashes` (`app/domain/comment-news.ts`).
+- **Suggestions come with the whole document.** The Docs API marks one only where it stands in the
+  text, so the app asks for every part of the Doc that can hold one, three Docs at a time, and keeps
+  hashes alone. An answer cut short or in another shape is a Doc not read, never one without news.
+- **Every call has a time limit, and so has the run.** It begins to read no Doc after four minutes and
+  to send no e-mail after eight, so it ends before the ten at which a run counts as lost. What it did
+  not reach is not a failure and is first in the next.
+- **An article moves to the moment the run started**, so what was written while it read is told of
+  again rather than never. It moves only once every author's e-mail was confirmed, and one that shares
+  an author with an article still waiting waits with it: the next run then puts the same e-mails
+  together under the same keys, which the Mailer does not send again.
+- **Everything is written at once, after the last e-mail.** A run the process died in has therefore
+  changed nothing and is repeated after 15 minutes, under the same keys.
+- **A Doc that cannot be read fails the run** and holds up no other. The log names its article.
+
+**An unconfirmed e-mail can bring an author the same news twice**, as the job's page says. The next run
+puts the e-mails together the same way and nobody notices, unless in the meantime something new came in one
+of the articles waiting, one of them could not be read or left the run (its issue closed, its time ran out),
+or the Mailer forgot the keys after three days. Then the e-mails differ or their keys are gone, and it goes
+again also to the authors whose own was confirmed.
+
+An address the Mailer refuses for its shape is refused every time, so it holds up only its own articles
+and no others through their authors. Until somebody corrects it in _Upravit autory…_, every run names it
+and the banner stands. The co-authors of those articles hear of the same news again every three days, and
+once in the next run when another article of theirs moved. An address only Gmail refuses counts as
+unconfirmed, so the articles joined to it wait too.
+
+**The print handoff keeps each open issue's `_Podklady_pro_tisk`** (`app/jobs/print-handoff.server.ts`) in
+line with what the database says is approved: a folder for each article and artwork group that has
+something, its text as a Google Doc, its artworks as `obr-01.jpg` and on, and the _Podklady_ sheet the
+graphic designer reads. A run takes 20 issues at most, those gone through longest ago first. It starts at half
+past, away from the two digests, and a missed time is made up for however late.
+
+- **Every file carries a tag from the moment it exists** (`appProperties.publikaceHandoff`, for
+  instance `artwork_‹id›` or `text_‹article›_‹version›`), and a run looks for the tag before it makes a
+  file. So a run cut off anywhere, or an answer lost on the way back, leaves no second copy. Drive shows
+  a tag only to the application that wrote it, so a file `SCRIPT__Publication__Print_Handoff` made is known only
+  by the ID it reported, and one it made without reporting is not known at all.
+- **Drive makes every copy itself.** No artwork's bytes come through the app. A text is copied without its
+  comments and suggestions under a tag of its own (`draft_‹article›`), which is its name too, and becomes the
+  designer's, with the article's name, only once the Doc is seen not to have changed meanwhile.
+- **A new version of a text replaces the designer's in place**, so that the link stays. Only for that
+  does the clean copy come through the process as .docx, one at a time and 10 MB at most. A text too
+  large for it, or a replacement Drive refuses, gets a new link, which the sheet shows. When Drive only does
+  not answer, the old text stays and the next run tries again.
+- **A Doc changed after its approval writes nothing.** The last approved text stays, and the sheet says
+  that a new approval is awaited.
+- **A number `obr-NN` never moves to another picture**, not even one a run that died had given. A copy whose
+  artwork lost its consent goes to the bin, and so does the folder of an article or a group with
+  nothing left. An artwork's copy somebody deleted is not made again, one moved to another folder stays there
+  and is not made again even once the folder it came from is deleted,
+  and a print folder that is gone is not made again.
+- **The sheet is written whole in one batch**, which the Sheets API applies all or not at all. Names,
+  credits and notes come from public pages and go in as text, never as a formula.
+- **The run has a time limit.** It starts nothing more after four minutes, writes the sheet of the issue it
+  is in, and every call still going on is cut off after nine. What it did not reach is not a failure; an
+  issue counts as gone through only once all of it was.
+- **What fails holds up no other** article, artwork or issue, and makes the run a failed one. The log names it by
+  its ID.
+- **Each issue is written down in one short transaction** after its sheet. An issue a run of the script took
+  less than ten minutes ago (`print_handoffs.claimed_at`) is left for the next run.
+
+**The artworks' reply check reads the mailbox and files the consents** (`app/jobs/artwork-replies.server.ts`).
+A run takes 100 open batches at most, those checked longest ago first, and asks `SCRIPT__Mail__Reply_Check`
+about all of them in one call. It starts at ten and forty minutes past, so that it meets neither the digests
+nor the print handoff, which copies the artworks its consents let through. A missed time is made up for
+however late.
+
+- **A failed question is never „no reply“.** When the call fails, the run changes nothing, fails and asks again the next time. When the answer leaves an item out, gives it twice or gives it without all of its parts, that batch alone stays as it was; the log names it and the run ends well, unless no batch could be read at all. An answer over 32 MB is asked for again in
+  halves, so that one huge conversation stops only its own batch: 16 calls, 4 minutes and 32 MB kept at most for all of them together.
+- **Every reply is written down first, in one transaction**, and only then is anything archived, so a reply
+  for _Ke kontrole_ never waits for Drive. What to archive is read from the batches as they stand after that
+  write: an exact „Souhlasím“ of a batch that is not discarded, or a reply a person recorded as a consent.
+- **The PDF is made on Drive**: the conversation goes into `Licence` as a temporary Doc, which Drive exports,
+  and the PDF is uploaded beside it under its hash (`app/drive/conversation-archive.server.ts`). The PDF carries
+  the batch and the reply (`appProperties.publikaceAttempt`, `conversation:‹batch›:‹message›`), so a run that
+  died before writing it down, or lost Drive's answer, leaves no second one. The Doc goes to the bin; one a run
+  left behind goes there when the next run archives the same consent.
+- **Each consent is written down as soon as its PDF is there.** One taken back meanwhile stays taken back and
+  its PDF goes to the bin.
+- **An archive that fails is _Chyba_ on its batch**, not a failure of the run, and every next run tries it
+  again. Without access to Drive the replies are still written, nothing is archived and the run fails.
+- **The run has a time limit.** It begins no archive after seven minutes, and every call still going on is cut
+  off after nine. The mailbox has four minutes to answer.
+- **A batch a run of `SCRIPT__Publication__Artwork_Replies` took less than ten minutes ago**
+  (`artwork_batches.claimed_at`) is left for the next run. A PDF that script made without reporting it is not
+  known to the app, since Drive shows a tag only to the application that wrote it.
+
+**The article approvals send the final versions and file the authors' consents**
+(`app/jobs/article-approvals.server.ts`). A run sends first (`send-clauses.server.ts`), 100 e-mails at most in the
+order the versions were marked, and then reads the replies and archives as the artworks' check does, through the
+same `read-replies.server.ts`: 100 clauses at most, the same words for a failed question, the same tag on a PDF. It
+starts at twenty and fifty minutes past, ten after the artworks' check, so that the two do not ask the mailbox at once.
+A missed time is made up for however late.
+
+- **Taking a clause ends _Zrušit finální verzi_** (`first_claimed_at`), in one short transaction before any
+  e-mail goes, and only once the app has access to Drive. Right before each e-mail the app looks once more: an
+  author corrected, a version replaced, an article removed or an issue closed meanwhile gets nothing.
+- **Nobody gets one twice.** The Mailer's key is made of the clause's sending (`sendKey`, hashed under
+  `article-approvals:`), and it remembers a key for three days. A run the process died in wrote nothing, so the
+  next one sends the same clauses under the same keys. An e-mail the Mailer did not confirm stays _K odeslání_
+  and is tried again in the next run, ten minutes later at the earliest: the Mailer remembers a key only once
+  the e-mail went, so a second try during a slow first one would send a second copy. After the second failure it
+  is _Chyba_, and _Poslat žádost znovu_ sends it under a new key. The app remembers the first failure only while
+  it runs: after a restart the e-mail may be tried sooner, and it has two tries again. A second copy can go only
+  then, when the first try is still sending, or where three days pass between an e-mail nobody wrote down and
+  the next try, as when its issue is closed meanwhile and reopened later.
+- **What became of the e-mails is written together**, after the last one.
+- **The PDF comes through the process**, one at a time and 10 MB at most, read once for all the authors of a version,
+  and goes only when its SHA-256 is the one the clause quotes (`app/drive/final-version-pdf.server.ts`). One that is
+  gone, another or longer is _Chyba_ on its clauses. When Drive only does not answer, nothing is written and they
+  wait for the next run, which this one's failure says.
+- **Trouble with sending never keeps the reading from its turn**; either one fails the run.
+- **A reply also proves that an unconfirmed e-mail came**, so its clause leaves _Chyba_. A consent to a version that
+  was replaced meanwhile counts for nothing, and its PDF goes to the bin.
+- **The run has a time limit.** It begins no e-mail after three minutes and no archive after seven, and every call
+  still going on is cut off after nine. What it did not reach waits for the next run and is not a failure.
+- **A clause a run of `SCRIPT__Publication__Article_Approvals` took less than ten minutes ago**
+  (`article_clauses.claimed_at`) is left for the next run.
+
 **What a run costs is measured in production** (the kit's `run-meter.server.ts`), for every job in
 `APP_JOBS`, because every application on the machine shares the process. `job_runs.measurement`
 keeps, for the run and for a quiet window just before it, the event loop's delay (median, 99th
@@ -603,52 +732,25 @@ is kept as `null`. While a scheduled run waits in its window, the page does not 
 _Spustit teď_ starts nothing more, since that run is about to begin. A run more than 50 ms above its window at the 99th percentile, or one that made
 another write wait over 100 ms, is reported to Sentry. No screen shows the figures.
 
-**Apps Script jobs that talk to the app**, all as `publikace.app@` on their own triggers:
-
-| Job                                      | Interval            | API                                  | Exists |
-| ---------------------------------------- | ------------------- | ------------------------------------ | ------ |
-| `SCRIPT__Publication__Artwork_Replies`   | 30 min              | `artwork-replies/claim`, `…/report`  | yes    |
-| `SCRIPT__Publication__Article_Approvals` | 30 min              | `approvals/claim`, `…/report`        | yes    |
-| `SCRIPT__Publication__Print_Handoff`     | 6 h                 | `print-handoff/claim`, `…/report`    | yes    |
-| `SCRIPT__Publication__Article_Comments`  | every 3 h from 0:00 | `article-comments/claim`, `…/report` | yes    |
-
-Every claim opens a run in `job_runs`, unless its `startKey` is refused (below), and leases what it
-returns for 10 minutes. A claim leaves out a removed article or group, its clauses and its batches,
-discarded ones included (`12z`, `12f`). A report must carry the run's key. Every e-mail carries a
-Mailer idempotency key, so a run that dies between sending and reporting does not send twice. The
-comment digest claims every article of an open issue with its authors and what its last report left;
-its report moves an article's `reported_until` to the claim's moment only once every author's e-mail
-was confirmed, so a failure is told again with the next run. `/settings/jobs` shows each job's last
-run (`14d`). Once two runs in a row fail or overdue, a banner appears over every editor's screen;
-for the digest, one run is enough (`14i`).
+**What a job must not touch.** Every job leaves out a removed article or group, its clauses and its batches,
+discarded ones included (`12z`, `12f`). `/settings/jobs` shows each job's last run (`14d`). Once two runs in a
+row fail or are missed, a banner appears over every editor's screen (`14i`). One failed run is enough
+for the proofreaders' digest, unless only its address is missing, and one missed time for the jobs made up for
+only within a limit, the digest and the activity question.
 
 **Starting a job by hand.** _Spustit teď_ on a job's row (`14d`, _V pořádku_ and _Zatím se
-neohlásila_) and on its page (`14e`, every state but _Běží_) records a request in `job_starts`
-with who asked and a one-time `startKey`, then posts `{ job, startKey }` to the job's `doPost` in
-an envelope signed with that project's secret (`GAS_<JOB>_URL`, `GAS_<JOB>_SECRET`). The `doPost`
-checks the signature, keeps the key, answers at once and runs the job from a one-off trigger a
-second later, so the run is `publikace.app@`'s as on its schedule. The digest needs none of it: the
-app records the start and runs it in the process. The job's claim carries
-`startKey` back: the app opens the run only for an unredeemed start of that job (else 409
-`unknown_start`), and the run is then the starter's, shown in the history with their name. From
-the request on the job is _Běží_, for at most the 10 minutes a run can last; a `doPost` that does
-not take it marks the request failed and the row stays as it was (`11c`). A run by hand says
-nothing about the trigger: _Neběží_, the next run and the banner's _stopped_ read the latest
-scheduled run only, so one click does not clear a job whose trigger is gone; the time _Neběží_
-shows is that run's too (_Poslední běh podle plánu_). A job in Apps Script without its two
-variables has no button.
+neohlásila_) and on its page (`14e`, every state but _Běží_) records a request in `job_starts` with who asked,
+and the runner starts the job in the process. The run is then the starter's, shown in the history with their
+name. A run by hand says nothing about the schedule: _Neběží_, the next run and the banner's _stopped_ read the
+latest scheduled run only; the time _Neběží_ shows is that run's too (_Poslední běh podle plánu_).
 
-**The API is a contract with the scripts.** It is versioned (`/api/v1`), and a field is never
-renamed in place. A change to what an endpoint takes or returns is a change in the script too.
-Artwork groups were added that way (cz.vednemesicnik.publikace#133): `artwork-replies/claim` gives each batch a `kind`
-(`article` or `artwork-group`) beside `articleName`, which carries the group's name for a group,
-and `print-handoff/claim` gives each issue its `groups` with their notes, which `…/report` takes
-back the same way and a job written before groups leaves out.
+**The API is a contract with the other apps.** It is versioned (`/api/v1`), and a field is never
+renamed in place. A change to what an endpoint takes or returns is a change in its caller too.
 
 **Portál asks what waits for an address** (`POST /api/v1/portal/waiting`, Portál's
-[§ Sources](../../portal/docs/architecture.md#sources)). Another app's server, not a job, so the
+[§ Sources](../../portal/docs/architecture.md#sources)). The
 call carries an envelope signed with `SOURCE_SECRET_PORTAL` (the kit's `verifyEnvelope`, five
-minutes either way) instead of a Google ID token; without the secret the path answers 404. Each
+minutes either way); without the secret the path answers 404. Each
 role is decided by the rule of the sign-in:
 
 - an editor-in-chief is told how the newest active issue stands, one `issue-progress` card with
@@ -705,30 +807,30 @@ without the secret both paths answer 404.
 
 [.env.example](../.env.example) documents every variable by name and purpose; in production each
 is set as `PUBLIKACE_<name>`. In production, `createPublikace` refuses to start when any of them is
-missing. There are five exceptions:
+missing. There are six exceptions:
 `REGISTRY_SPREADSHEET_ID` is optional until the cutover, and without it the app writes only the
 Evidence; `SOURCE_SECRET_PORTAL`, `SOURCE_SECRET_WEB` and `SOURCE_SECRET_ZADOSTI` are optional, and
-without one the paths of its caller answer 404; and `ACTIVITY_LINK_SECRET` is optional while the
-release gate holds the page of the activity question back, which answers 404 with or without it, until
-#1734 turns it on and requires the key.
+without one the paths of its caller answer 404; and without `GAS_MAIL_REPLY_CHECK_URL` or
+`GAS_MAIL_REPLY_CHECK_SECRET` the app starts and says so in the log, and every run of the artworks' reply
+check or the article approvals that has something to ask about fails and names what is missing, since two jobs are
+no reason to stop the rest of the app; the final versions still go out.
 
-| Group             | Variables                                                                                                                            |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| Sign-in           | `APP_ORIGIN`, `AUTHORIZED_DOMAIN`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `SESSION_SECRET`, `INITIAL_ADMIN_EMAIL`               |
-| Group membership  | `GAS_GROUP_MEMBERSHIP_URL`, `GAS_GROUP_MEMBERSHIP_SECRET`                                                                            |
-| Drive             | `DRIVE_ACCOUNT_EMAIL`, `DRIVE_TOKEN_KEY`, `ISSUES_FOLDER_ID`, `ARTICLE_TEMPLATE_DOCUMENT_ID`, `REGISTRY_SPREADSHEET_ID`              |
-| Mail              | `GAS_MAIL_SEND_URL`, `GAS_MAIL_SEND_SECRET`, `PUBLIC_MAIL_PER_DAY`                                                                   |
-| Jobs              | `SCRIPT_TOKEN_AUDIENCE`, `SCRIPT_JOB_ACCOUNT`; per job in Apps Script, optional, `GAS_<JOB>_URL`, `GAS_<JOB>_SECRET` (_Spustit teď_) |
-| Portál            | `SOURCE_SECRET_PORTAL`, optional, at least 32 characters                                                                             |
-| Web               | `SOURCE_SECRET_WEB`, optional, at least 32 characters                                                                                |
-| Žádosti           | `SOURCE_SECRET_ZADOSTI`, optional, at least 32 characters                                                                            |
-| Activity question | `ACTIVITY_LINK_SECRET`, optional while its page is gated, at least 32 characters                                                     |
-| Storage           | `DATABASE_PATH`                                                                                                                      |
-| Build             | `VERSION`, `COMMIT`, optional, set by the image from the deploy, never in `.env`                                                     |
+| Group             | Variables                                                                                                                     |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| Sign-in           | `APP_ORIGIN`, `AUTHORIZED_DOMAIN`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `SESSION_SECRET`, `INITIAL_ADMIN_EMAIL`        |
+| Group membership  | `GAS_GROUP_MEMBERSHIP_URL`, `GAS_GROUP_MEMBERSHIP_SECRET`                                                                     |
+| Drive             | `DRIVE_ACCOUNT_EMAIL`, `DRIVE_TOKEN_KEY`, `ISSUES_FOLDER_ID`, `ARTICLE_TEMPLATE_DOCUMENT_ID`, `REGISTRY_SPREADSHEET_ID`       |
+| Mail              | `GAS_MAIL_SEND_URL`, `GAS_MAIL_SEND_SECRET`, `PUBLIC_MAIL_PER_DAY`, `GAS_MAIL_REPLY_CHECK_URL`, `GAS_MAIL_REPLY_CHECK_SECRET` |
+| Portál            | `SOURCE_SECRET_PORTAL`, optional, at least 32 characters                                                                      |
+| Web               | `SOURCE_SECRET_WEB`, optional, at least 32 characters                                                                         |
+| Žádosti           | `SOURCE_SECRET_ZADOSTI`, optional, at least 32 characters                                                                     |
+| Activity question | `ACTIVITY_LINK_SECRET`, at least 32 characters                                                                                |
+| Storage           | `DATABASE_PATH`                                                                                                               |
+| Build             | `VERSION`, `COMMIT`, optional, set by the image from the deploy, never in `.env`                                              |
 
 ## Testing without Google
 
-`pnpm app:fake` runs the app on fakes of Drive, the Mailer, the membership service and the jobs,
+`pnpm app:fake` runs the app on fakes of Drive, the Mailer, the reply check and the membership service,
 bound to `127.0.0.1:44110`, with `/_fake` for switching their answers. The suite uses the same
 fakes. What only the real services can show is tried by hand, as
 [real-drive-round-trip.md](real-drive-round-trip.md) lays out.

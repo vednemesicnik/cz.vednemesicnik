@@ -35,7 +35,7 @@ Closes #NNN
       run `pnpm portal:format` after a docs change, for the same reason
 - [ ] Publikace's database stays the source of truth: nothing is read back from the Registr or
       an Evidence sheet, a change reaches them only through the record queue after the database,
-      and an API change the Apps Script jobs call is versioned
+      and a change to the API the other apps call is versioned
 - [ ] A screen that changed matches its drawing in the design canvas (file and anchor, e.g.
       `12b`), or the PR says why it departs from it
 

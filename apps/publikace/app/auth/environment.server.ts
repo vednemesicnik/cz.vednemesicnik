@@ -1,7 +1,6 @@
 import {
   type Environment,
   isProduction,
-  isUnreleased,
   optionalVariable as optional,
   requiredVariable as required,
 } from '@vednemesicnik/server-kit/environment.ts'
@@ -9,8 +8,6 @@ import { accountEmail, accountTokenKey } from '@vednemesicnik/server-kit/app-acc
 import { envelopeSecret } from '@vednemesicnik/server-kit/envelope-secret.ts'
 import type { EnvelopeCaller } from '@vednemesicnik/server-kit/signed-envelope.server.ts'
 import { appOrigin as signInOrigin } from '@vednemesicnik/server-kit/sign-in/environment.ts'
-
-import type { TokenAudiences } from './identity-token.server.ts'
 
 export { portalCallers } from '@vednemesicnik/server-kit/portal-waiting.server.ts'
 export {
@@ -38,7 +35,7 @@ export {
  * Drive, so it can be worked on with no `.env`.
  */
 
-export { type Environment, isProduction, isUnreleased }
+export { type Environment, isProduction }
 
 /**
  * The magazine's web, the one app that may read the whole roster, by `SOURCE_SECRET_WEB`; none while it
@@ -61,15 +58,15 @@ export function zadostiCallers(environment: Environment): EnvelopeCaller[] {
 
 /**
  * The key the links of the activity question are signed with (`ACTIVITY_LINK_SECRET`,
- * `activity-link.server.ts`); a fixed development value outside production. `null` in production
- * while it is unset, which the release gate of the question allows. A secret shorter than 32
- * characters refuses the deployment.
+ * `activity-link.server.ts`); a fixed development value outside production. A secret shorter
+ * than 32 characters refuses the deployment.
  */
-export function activityLinkSecret(environment: Environment): string | null {
-  return (
-    envelopeSecret(environment, 'ACTIVITY_LINK_SECRET') ??
-    (isProduction(environment) ? null : 'development-only-activity-link-secret')
-  )
+export function activityLinkSecret(environment: Environment): string {
+  let secret = envelopeSecret(environment, 'ACTIVITY_LINK_SECRET')
+  if (secret !== null) return secret
+  return isProduction(environment)
+    ? required(environment, 'ACTIVITY_LINK_SECRET')
+    : 'development-only-activity-link-secret'
 }
 
 /** Where the app is reached; `http://localhost:44100` outside production without `APP_ORIGIN`. */
@@ -117,54 +114,23 @@ export function articleTemplateDocumentId(environment: Environment): string {
     : optional(environment, 'ARTICLE_TEMPLATE_DOCUMENT_ID')
 }
 
-/**
- * The audiences an identity token from a background job may carry: the OAuth client of the Cloud
- * project the standalone scripts run in. Required in production; any outside it.
- */
-export function scriptTokenAudiences(environment: Environment): TokenAudiences {
-  if (!isProduction(environment) && optional(environment, 'SCRIPT_TOKEN_AUDIENCE') === '')
-    return 'any'
-  return required(environment, 'SCRIPT_TOKEN_AUDIENCE')
-    .split(',')
-    .map((audience) => audience.trim())
-    .filter((audience) => audience !== '')
-}
+export type ReplyCheckEndpoint = { secret: string; url: string }
 
 /**
- * The account the background jobs run as, the only one whose token the job's API accepts. Outside
- * production the app's account on Drive, which is the same account.
+ * The reply checker of the mailbox `publikace@` (`GAS_MAIL_REPLY_CHECK_URL`,
+ * `GAS_MAIL_REPLY_CHECK_SECRET`), or the variables it lacks. A missing one does not refuse the
+ * deployment: only the jobs that read the replies fail, and their runs say why.
  */
-export function scriptJobAccount(environment: Environment): string {
-  if (isProduction(environment)) return required(environment, 'SCRIPT_JOB_ACCOUNT').toLowerCase()
-  return optional(environment, 'SCRIPT_JOB_ACCOUNT', driveAccountEmail(environment)).toLowerCase()
-}
-
-export type JobStartEndpoint = { secret: string; url: string }
-
-/*
- * The variables of each job's `doPost`, by the job's key as `job_runs` names it and the script's
- * name: `GAS_<NAME>_URL` and `GAS_<NAME>_SECRET`.
- */
-const JOB_START_VARIABLES: Readonly<Record<string, string>> = {
-  'approval-send': 'GAS_ARTICLE_APPROVALS',
-  'article-comments': 'GAS_ARTICLE_COMMENTS',
-  'artwork-replies': 'GAS_ARTWORK_REPLIES',
-  'print-handoff': 'GAS_PRINT_HANDOFF',
-}
-
-/**
- * The `doPost` of each job that _Spustit teď_ can start (`14d`, `14e`), by the job's key: only
- * the jobs with both variables set. Optional everywhere, in production too: a job without them
- * has no button, and a missing convenience does not keep the app from starting.
- */
-export function jobStartEndpoints(
+export function replyCheckEndpoint(
   environment: Environment,
-): Readonly<Record<string, JobStartEndpoint>> {
-  let endpoints: Record<string, JobStartEndpoint> = {}
-  for (let [job, name] of Object.entries(JOB_START_VARIABLES)) {
-    let url = optional(environment, `${name}_URL`)
-    let secret = optional(environment, `${name}_SECRET`)
-    if (url !== '' && secret !== '') endpoints[job] = { secret, url }
+): ReplyCheckEndpoint | { missing: string[] } {
+  let url = optional(environment, 'GAS_MAIL_REPLY_CHECK_URL')
+  let secret = optional(environment, 'GAS_MAIL_REPLY_CHECK_SECRET')
+  if (url !== '' && secret !== '') return { secret, url }
+  return {
+    missing: [
+      ...(url === '' ? ['GAS_MAIL_REPLY_CHECK_URL'] : []),
+      ...(secret === '' ? ['GAS_MAIL_REPLY_CHECK_SECRET'] : []),
+    ],
   }
-  return endpoints
 }

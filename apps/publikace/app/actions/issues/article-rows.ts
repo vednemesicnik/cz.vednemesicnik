@@ -1,5 +1,5 @@
 import { isRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
-import { APPROVAL_SEND_JOB } from '../../domain/approvals.ts'
+import { APPROVAL_SEND_JOB, APPROVAL_SEND_TIMES } from '../../domain/approvals.ts'
 import { canEditAuthors, canRemoveArticle, canRenameArticle } from '../../domain/article-fixes.ts'
 import {
   articleState,
@@ -52,7 +52,11 @@ export async function linkAndArticles(
   let batches = await artworks.artworks.listByIssue(issue.id)
   let filter = filterOf(context)
   let openId = context.url.searchParams.get('article')
-  let health = jobHealth(await articlesOf(context).runs.latestScheduled(APPROVAL_SEND_JOB), today)
+  let health = jobHealth(
+    await articlesOf(context).runs.latestScheduled(APPROVAL_SEND_JOB),
+    today,
+    APPROVAL_SEND_TIMES,
+  )
   /* Only the open row shows the replaced versions, so only its are read. */
   let replaced = isRowId(openId) ? await articles.replacedVersions(openId) : []
   let rows = created.map((article) => {

@@ -12,12 +12,12 @@ import { visibleTextOf } from '../../plain-text.ts'
 import {
   connectDriveAccount,
   createTestApp,
-  JOB_TOKEN,
   seedAdmin,
   seedBatch,
   type TestApp,
   type TestBrowser,
 } from '../../test-app.server.ts'
+import { askedInRun } from '../../seed-replies.server.ts'
 
 const MARIE = 'marie@vednemesicnik.test'
 const LENKA = { email: 'lenka.svobodova@vednemesicnik.test', name: 'Lenka Svobodová' }
@@ -124,16 +124,6 @@ async function discardedBatch(context: Context, options: { hasReply?: boolean } 
     reply_text: reply,
   })
   return batch
-}
-
-function claimReplies(context: Context): Promise<Response> {
-  return context.app.fetch(
-    new Request('http://localhost/api/v1/artwork-replies/claim', {
-      body: JSON.stringify({ intervalMinutes: 30 }),
-      headers: { Authorization: `Bearer ${JOB_TOKEN}`, 'Content-Type': 'application/json' },
-      method: 'POST',
-    }),
-  )
 }
 
 describe('removing an article (12z)', () => {
@@ -368,8 +358,7 @@ describe('removing an article (12z)', () => {
       assert.equal((await remove(context)).status, 303)
       assert.deepEqual(await artworks.reviewQueue(), [])
       assert.equal(await artworks.reviewCount(), 0)
-      let claimed = (await (await claimReplies(context)).json()) as { batches: unknown[] }
-      assert.deepEqual(claimed.batches, [])
+      assert.deepEqual(await askedInRun(context.app), [])
     }))
 
   it('goes back to the detail when the article was removed in another tab', () =>

@@ -28,6 +28,7 @@ function clause(state: ClauseState, extra: Partial<ClauseDetail> = {}): ClauseDe
     authorName: 'Tereza Vlková',
     error: null,
     id: testRowId(1),
+    isTaken: false,
     position: 1,
     replyReceivedAt: null,
     replyText: null,
@@ -90,6 +91,10 @@ describe('a replaced version in the open row (12s)', () => {
       quote: 'Jinak souhlasím.',
     })
     assert.equal(replacedClauseTag(clause('pending'), TODAY).label, 'Neodesláno')
+    assert.equal(
+      replacedClauseTag(clause('pending', { isTaken: true }), TODAY).label,
+      'Bez potvrzení odeslání',
+    )
     assert.deepEqual(plain(replacedClauseTag(clause('unsent', { error: 'Mailer: 550' }), TODAY)), {
       detail: null,
       label: 'Bez potvrzení odeslání',

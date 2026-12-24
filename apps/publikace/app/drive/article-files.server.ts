@@ -103,7 +103,7 @@ export function createArticleFiles(options: ArticleFilesOptions): ArticleFiles {
           'q',
           `'${escapeQuery(parentId)}' in parents and appProperties has { key='${ATTEMPT_PROPERTY}' and value='${escapeQuery(attempt)}' } and trashed = false`,
         )
-        url.searchParams.set('fields', 'nextPageToken,files(id,trashed)')
+        url.searchParams.set('fields', 'nextPageToken,incompleteSearch,files(id,trashed)')
         url.searchParams.set('supportsAllDrives', 'true')
         url.searchParams.set('includeItemsFromAllDrives', 'true')
         url.searchParams.set('pageSize', '100')
@@ -113,7 +113,9 @@ export function createArticleFiles(options: ArticleFilesOptions): ArticleFiles {
         if (response === null) return null
         let body = await readJson(response)
         let files = body['files']
-        if (!response.ok || !Array.isArray(files)) {
+        /* A file missing from the answer would be left behind or made a second time, so a search
+           Drive did not finish is no answer. */
+        if (!response.ok || !Array.isArray(files) || body['incompleteSearch'] === true) {
           logDriveFailure(what, describe(response, body))
           return null
         }

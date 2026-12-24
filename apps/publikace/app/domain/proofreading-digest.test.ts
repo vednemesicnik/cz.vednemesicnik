@@ -108,7 +108,7 @@ describe('the digest among the jobs (14d, 14i)', () => {
   let job = jobByKey(PROOFREADING_DIGEST_JOB)!
 
   it('runs every morning at seven', () => {
-    assert.equal(scheduleText(1440, job.schedule), 'denně 7:00')
+    assert.equal(scheduleText(job.schedule), 'denně 7:00')
   })
 
   it('promises the next morning, and stops at noon after one without a run', () => {
@@ -127,7 +127,7 @@ describe('the digest among the jobs (14d, 14i)', () => {
     assert.equal(state.kind, 'stopped')
     assert.equal(isJobInBanner(job, [latest], past), true)
     assert.equal(
-      stoppedCalloutText(state, 1440, past, job)?.replaceAll('\u00a0', ' '),
+      stoppedCalloutText(job, state, past)?.replaceAll('\u00a0', ' '),
       'Úloha má běžet každý den v 7:00. Z běhu podle plánu se naposledy ohlásila 20. 11. v 7:12. Příčinu aplikace nezná.',
     )
   })

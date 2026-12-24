@@ -6,10 +6,8 @@ import { type ActivityRun, COUNTED_AS, writeActivityRun } from '../domain/activi
 import type { ActivityEmail } from '../domain/activity-email-text.ts'
 import { type ActivityEmailSetup, activityEmail } from '../mail/activity-email.server.ts'
 
-export type ActivityCheckDependencies = Omit<ActivityEmailSetup, 'linkSecret'> & {
+export type ActivityCheckDependencies = ActivityEmailSetup & {
   checks: ActivityCheckStore
-  /** `ACTIVITY_LINK_SECRET`; without it the job fails before it writes anything. */
-  linkSecret: string | null
   mailer: Mailer
 }
 
@@ -59,13 +57,10 @@ function runOf(sent: readonly Sent[], drops: number): ActivityRun {
  */
 export function createActivityCheck({
   checks,
-  linkSecret,
   mailer,
-  ...setup
+  ...emailSetup
 }: ActivityCheckDependencies): (at: Temporal.Instant) => Promise<JobReport> {
   return async (at) => {
-    if (linkSecret === null) throw new Error('ACTIVITY_LINK_SECRET is not set')
-    let emailSetup = { ...setup, linkSecret }
     await checks.begin(at)
 
     let sent: Sent[] = []

@@ -244,7 +244,8 @@ export function cancelRefusalToast(refusal: QueueRefusal): RaceToast {
  * The final version (`15f`, `15g`, `12q`), worded as the copywriter settled it (`m8jy13rx`, and
  * `qqdbrrms` for when it can no longer be cancelled).
  * The texts say nothing of the job's next run: the line that bounds a cancel is the moment a run
- * takes a clause, which no estimate can tell, and a proofreader never reads the word _úloha_.
+ * takes a clause, and one can be started by hand at any time. A proofreader never reads the word
+ * _úloha_.
  */
 
 export const MARK_FINAL_LABEL = 'Označit finální verzi…'

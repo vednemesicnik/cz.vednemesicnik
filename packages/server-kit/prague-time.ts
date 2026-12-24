@@ -9,7 +9,7 @@ export function inPrague(instant: Temporal.Instant): Temporal.ZonedDateTime {
   return instant.toZonedDateTimeISO(TIME_ZONE)
 }
 
-/** `9:30`, as after _kolem_. */
+/** `9:30`. */
 export function clockTime(instant: Temporal.Instant): string {
   let time = inPrague(instant)
   return `${time.hour}:${String(time.minute).padStart(2, '0')}`

@@ -1,7 +1,10 @@
 import type { Handle } from 'remix/component'
 import { css } from 'remix/component'
 
-import { ActionMenu } from '@vednemesicnik/ui/public/action-menu/component.tsx'
+import { ActionMenu, type ActionMenuItem } from '@vednemesicnik/ui/public/action-menu/component.tsx'
+import { CalloutActions } from '@vednemesicnik/ui/public/callout-actions/component.tsx'
+import { CalloutTitle } from '@vednemesicnik/ui/public/callout-title/component.tsx'
+import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
 import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
 import { EmptyState } from '@vednemesicnik/ui/public/empty-state/component.tsx'
 import { EmptyStateText } from '@vednemesicnik/ui/public/empty-state-text/component.tsx'
@@ -20,6 +23,8 @@ import { StateFilter } from '@vednemesicnik/ui/public/state-filter/component.tsx
 import { Table } from '@vednemesicnik/ui/public/table/component.tsx'
 import { TableActionsHeader } from '@vednemesicnik/ui/public/table-actions-header/component.tsx'
 import { TableRow } from '@vednemesicnik/ui/public/table-row/component.tsx'
+import type { WarnedPerson } from '../../domain/activity-list.ts'
+import { activityWarning, SHOW_ACTIVITY_LABEL } from '../../domain/activity-overview-text.ts'
 import { MANAGE_ROLES_LABEL } from '../../domain/role-list.ts'
 import {
   ADD_PERSON_LABEL,
@@ -84,6 +89,8 @@ export type NewsroomPageProps = {
   suggestions: SuggestionsView
   toasts: readonly ToastMessage[]
   view: ListView
+  /** Whom only an answer to the activity question keeps in the newsroom (`18f`). */
+  warned: readonly WarnedPerson[]
 }
 
 const PHONE = '@media (max-width: 767.98px)'
@@ -294,6 +301,46 @@ function RosterList(handle: Handle<RosterListProps>) {
   }
 }
 
+/** Over every filter and search, so whoever comes for something else meets it too (`18f`). */
+function ActivityWarning(handle: Handle<{ warned: readonly WarnedPerson[] }>) {
+  return () => {
+    let { text, title } = activityWarning(handle.props.warned)
+    return (
+      <Callout tone="warning">
+        <CalloutTitle>{title}</CalloutTitle>
+        {text}
+        <CalloutActions>
+          <ButtonLink href={routes.newsroom.activity.index.href()} size="sm" variant="outline">
+            {SHOW_ACTIVITY_LABEL}
+          </ButtonLink>
+        </CalloutActions>
+      </Callout>
+    )
+  }
+}
+
+/** The page's „⋯“: who goes on for everybody (`18f`), the roles for an administrator (`17a`). */
+function menuItems({
+  hasPeople,
+  hasRoles,
+  isAdmin,
+}: Record<'hasPeople' | 'hasRoles' | 'isAdmin', boolean>): ActionMenuItem[] {
+  return [
+    ...(hasPeople
+      ? [
+          {
+            href: routes.newsroom.activity.index.href(),
+            isSameTab: true,
+            label: SHOW_ACTIVITY_LABEL,
+          },
+        ]
+      : []),
+    ...(isAdmin && (hasPeople || hasRoles)
+      ? [{ href: routes.newsroom.roles.index.href(), isSameTab: true, label: MANAGE_ROLES_LABEL }]
+      : []),
+  ]
+}
+
 /**
  * `/newsroom`: the people of the newsroom and those outside it (`16a`, `16b`), an empty roster and
  * a search that finds nobody (`16c`), the proposals (`16l`), the phone (`16d`), and the dialogs over
@@ -317,11 +364,12 @@ export function NewsroomPage(handle: Handle<NewsroomPageProps>) {
       suggestions,
       toasts,
       view,
+      warned,
     } = handle.props
     /* Over an empty roster the empty state offers the next step: the first role, without which the
        form of a person could not be saved, then the first person. */
     let canAdd = hasPeople && hasRoles
-    let hasMenu = person.isAdmin && (hasPeople || hasRoles)
+    let menu = menuItems({ hasPeople, hasRoles, isAdmin: person.isAdmin })
 
     return (
       <Document title={ROSTER_TITLE}>
@@ -336,25 +384,14 @@ export function NewsroomPage(handle: Handle<NewsroomPageProps>) {
           <div mix={headStyle}>
             <ListHeader>
               <PageTitle isFocused={isHeadingFocused}>{ROSTER_TITLE}</PageTitle>
-              {canAdd || hasMenu ? (
+              {canAdd || menu.length > 0 ? (
                 <ListHeaderAction>
                   {canAdd ? (
                     <ButtonLink href={withView(routes.newsroom.new.href(), view)}>
                       {ADD_PERSON_LABEL}
                     </ButtonLink>
                   ) : null}
-                  {hasMenu ? (
-                    <ActionMenu
-                      items={[
-                        {
-                          href: routes.newsroom.roles.index.href(),
-                          isSameTab: true,
-                          label: MANAGE_ROLES_LABEL,
-                        },
-                      ]}
-                      label={ROSTER_MENU_LABEL}
-                    />
-                  ) : null}
+                  {menu.length > 0 ? <ActionMenu items={menu} label={ROSTER_MENU_LABEL} /> : null}
                 </ListHeaderAction>
               ) : null}
             </ListHeader>
@@ -369,6 +406,7 @@ export function NewsroomPage(handle: Handle<NewsroomPageProps>) {
               </PageLead>
             ) : null}
           </div>
+          {warned.length > 0 ? <ActivityWarning warned={warned} /> : null}
           {hasPeople || hasSuggestions ? (
             <RosterList
               changedId={changedId}

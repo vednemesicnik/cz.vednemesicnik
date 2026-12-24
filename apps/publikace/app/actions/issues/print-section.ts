@@ -1,6 +1,6 @@
 import { folderUrl, type Issue, issueState } from '../../domain/issue.ts'
 import { jobState } from '@vednemesicnik/server-kit/jobs/job-run.ts'
-import { PRINT_HANDOFF_JOB, printLine } from '../../domain/print-handoff.ts'
+import { PRINT_HANDOFF_JOB, PRINT_HANDOFF_TIMES, printLine } from '../../domain/print-handoff.ts'
 import { now } from '../../domain/time.ts'
 import { routes } from '../../routes.ts'
 import type { PrintSectionView } from './detail-page.tsx'
@@ -20,7 +20,7 @@ export async function printOf(
   let { printHandoffs, runs } = articlesOf(context)
   let today = now()
   let snapshot = await runs.snapshot(PRINT_HANDOFF_JOB, today)
-  let state = jobState(snapshot.latest, today, undefined, snapshot)
+  let state = jobState(snapshot.latest, today, PRINT_HANDOFF_TIMES, snapshot)
   return {
     folderHref: folderUrl(folderId),
     jobHref: routes.settings.jobs.show.href({ job: PRINT_HANDOFF_JOB }),

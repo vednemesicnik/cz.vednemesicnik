@@ -25,16 +25,18 @@ function sent(email: string, at = '2027-06-20T10:00:00Z'): Sent {
   return { at: Temporal.Instant.from(at), email }
 }
 
-function active(people: readonly Candidate[], ...contributions: Sent[]): string[] {
-  return [
-    ...activePeople({
-      answered: new Set(['answered']),
-      beginsOn: BEGINS_ON,
-      contributions,
-      contributionsSince: CONTRIBUTIONS_SINCE,
-      people,
-    }),
-  ]
+function reasons(people: readonly Candidate[], ...contributions: Sent[]) {
+  return activePeople({
+    answered: new Set(['answered']),
+    beginsOn: BEGINS_ON,
+    contributions,
+    contributionsSince: CONTRIBUTIONS_SINCE,
+    people,
+  })
+}
+
+function active(...given: Parameters<typeof reasons>): string[] {
+  return [...reasons(...given).keys()]
 }
 
 function date(value: string): RosterPerson['cameOn'] {
@@ -72,5 +74,15 @@ describe('who is active in a round', () => {
   it('never counts anybody outside the newsroom by what they sent', () => {
     let filip = person('Filip Beneš', { emails: ['filip@external.test'], isInNewsroom: false })
     assert.deepEqual(active([filip], sent('filip@external.test')), [])
+  })
+  it('says why, what they sent before how they came and that before an answer', () => {
+    let emails = ['eva@external.test']
+    let cameOn = date('2027-02-01')
+    let why = (...given: Parameters<typeof reasons>) => [...reasons(...given).values()]
+    assert.deepEqual(why([person('answered', { cameOn, emails })], sent(emails[0]!)), [
+      'contributed',
+    ])
+    assert.deepEqual(why([person('answered', { cameOn, emails })]), ['came'])
+    assert.deepEqual(why([person('answered', { emails })]), ['answered'])
   })
 })

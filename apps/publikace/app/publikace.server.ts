@@ -17,8 +17,7 @@ import {
   mailSendEndpoint,
   portalCallers,
   publicMailPerDay,
-  scriptJobAccount,
-  scriptTokenAudiences,
+  replyCheckEndpoint,
   sessionSecrets,
   webCallers,
   zadostiCallers,
@@ -81,12 +80,18 @@ function checkConfiguration(environment: Environment): void {
   mailSendEndpoint(environment)
   groupMembershipEndpoint(environment)
   publicMailPerDay(environment, DEFAULT_PUBLIC_MAIL_PER_DAY)
-  scriptTokenAudiences(environment)
-  scriptJobAccount(environment)
   portalCallers(environment)
   webCallers(environment)
   zadostiCallers(environment)
   activityLinkSecret(environment)
+}
+
+/** Production starts without it, so that only the jobs that read replies fail (`replyCheckEndpoint`). */
+function warnOfMissingReplyCheck(environment: Environment): void {
+  let endpoint = replyCheckEndpoint(environment)
+  if (isProduction(environment) && 'missing' in endpoint) {
+    console.warn(`[mail] no reply will be read: ${endpoint.missing.join(', ')} not configured`)
+  }
 }
 
 /**
@@ -107,6 +112,7 @@ export async function createPublikace(
   let reportError = host.reportError ?? ignoreErrors
 
   checkConfiguration(environment)
+  warnOfMissingReplyCheck(environment)
 
   let database: OpenDatabase = openDatabase(databasePath(environment))
   let assets: Assets | null = null

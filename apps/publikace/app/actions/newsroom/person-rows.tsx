@@ -112,7 +112,8 @@ function rolesText(person: RosterPerson): string | null {
   return person.roles.length === 0 ? null : person.roles.map(({ name }) => name).join(', ')
 }
 
-function Emails(handle: Handle<{ emails: readonly string[] }>) {
+/** The person's addresses, each on a line of its own, or the word for none. */
+export function Emails(handle: Handle<{ emails: readonly string[] }>) {
   return () => {
     let { emails } = handle.props
     if (emails.length === 0) return <span mix={quietStyle}>{NO_EMAILS}</span>

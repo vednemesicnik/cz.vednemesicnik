@@ -73,7 +73,7 @@ export type ProofreadingCardView = {
   meta: string
   /** The final version's PDF on Drive, once there is one (`15g`). */
   pdfUrl: string | null
-  tag: { detail: string; label: string; tone: StatusTone }
+  tag: { detail?: string; label: string; tone: StatusTone }
   /** _Vzít si korekturu_: primary from _Dopsáno_, outline from _Píše se_ (`15a`). */
   take: { action: string; isPrimary: boolean; shown: 'handedOver' | 'writing' } | null
   title: string

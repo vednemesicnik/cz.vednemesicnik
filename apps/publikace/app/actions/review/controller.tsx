@@ -23,12 +23,7 @@ import {
   APPROVAL_SEND_JOB,
   WAITING_CLAUSE_LABEL,
 } from '../../domain/approvals.ts'
-import {
-  ARTWORK_STATE_LABELS,
-  batchStateDetail,
-  IN_LICENCE_LINE,
-  replyExcerpt,
-} from '../../domain/artwork.ts'
+import { ARTWORK_STATE_LABELS, batchStateDetail, replyExcerpt } from '../../domain/artwork.ts'
 import { alreadyReplacedToast } from '../../domain/final-version-replacement.ts'
 import { type JobHealth, jobHealth, jobState } from '@vednemesicnik/server-kit/jobs/job-run.ts'
 import { REPLY_CHECK_JOB } from '../../domain/reply-check.ts'
@@ -36,6 +31,8 @@ import {
   ARCHIVE_FAILED_TAG,
   ARCHIVE_STOPPED_TITLE,
   archiveFailedText,
+  READING_TIMES,
+  type ReadingKind,
   ARTICLE_ARCHIVE_STOPPED_TITLE,
   articleKindLine,
   discardedBatchText,
@@ -295,7 +292,6 @@ function cardOf(batch: QueuedBatch, options: CardOptions): QueueCardView {
           callout: null,
           quote: null,
           tag: {
-            detail: IN_LICENCE_LINE,
             label: ARTWORK_STATE_LABELS.approved,
             tone: 'done-outline',
           },
@@ -360,7 +356,7 @@ function cardOf(batch: QueuedBatch, options: CardOptions): QueueCardView {
     return {
       ...base,
       callout: {
-        text: archiveFailedText(health),
+        text: archiveFailedText(health, today),
         title: isStopped ? ARCHIVE_STOPPED_TITLE : null,
         tone: 'error',
       },
@@ -533,7 +529,7 @@ function clauseCardOf(clause: QueuedClause, options: CardOptions): QueueCardView
     return {
       ...base,
       callout: {
-        text: archiveFailedText(health),
+        text: archiveFailedText(health, today),
         title: health.kind === 'stopped' ? ARTICLE_ARCHIVE_STOPPED_TITLE : null,
         tone: 'error',
       },
@@ -606,8 +602,11 @@ export default function createReviewController(
 ) {
   let answering = { ...dependencies, now }
 
-  async function healthOf(job: string): Promise<JobHealth> {
-    return jobHealth(await dependencies.runs.latestScheduled(job), now())
+  /** What the toast after _Je to souhlas_ says of the job that archives the consent. */
+  async function verifiedToastOf(kind: ReadingKind, job: string): Promise<string> {
+    let run = await dependencies.runs.latestScheduled(job)
+    let at = now()
+    return verifiedToast(jobHealth(run, at, READING_TIMES[kind]), at)
   }
 
   /**
@@ -747,8 +746,8 @@ export default function createReviewController(
           driveView(context),
         ])
         /* The cards ask whether a job still runs; the header, how its last read ended (`13i`). */
-        let artworksHealth = jobHealth(artworksRun.scheduled, at)
-        let articlesHealth = jobHealth(articlesRun.scheduled, at)
+        let artworksHealth = jobHealth(artworksRun.scheduled, at, READING_TIMES.artworks)
+        let articlesHealth = jobHealth(articlesRun.scheduled, at, READING_TIMES.articles)
         let [batchAnswers, clauseAnswers] = await Promise.all([
           dependencies.answers.answersOf(
             'artworks',
@@ -823,8 +822,8 @@ export default function createReviewController(
             person={context.auth.identity}
             readLines={readLines(
               {
-                articles: jobState(articlesRun.latest, at, undefined, articlesRun),
-                artworks: jobState(artworksRun.latest, at, undefined, artworksRun),
+                articles: jobState(articlesRun.latest, at, READING_TIMES.articles, articlesRun),
+                artworks: jobState(artworksRun.latest, at, READING_TIMES.artworks, artworksRun),
               },
               kind,
               today,
@@ -845,7 +844,7 @@ export default function createReviewController(
           (await dependencies.artworks.verifyConsent(id, reply, context.auth.identity, now()))
         if (isRecorded) {
           context.get(Session)?.flash(SETTLED_SESSION_KEY, String(id))
-          flashToast(context, verifiedToast(await healthOf(REPLY_CHECK_JOB)), 'neutral', {
+          flashToast(context, await verifiedToastOf('artworks', REPLY_CHECK_JOB), 'neutral', {
             action: withKind(routes.review.undo.href({ id: String(id) }), kind),
             label: UNDO_LABEL,
           })
@@ -880,7 +879,7 @@ export default function createReviewController(
           (await dependencies.articles.verifyClause(id, reply, context.auth.identity, now()))
         if (isRecorded) {
           context.get(Session)?.flash(SETTLED_SESSION_KEY, clauseAnchor(id))
-          flashToast(context, verifiedToast(await healthOf(APPROVAL_SEND_JOB)), 'neutral', {
+          flashToast(context, await verifiedToastOf('articles', APPROVAL_SEND_JOB), 'neutral', {
             action: withKind(routes.review.clauseUndo.href({ id: String(id) }), kind),
             label: UNDO_LABEL,
           })

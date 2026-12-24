@@ -29,12 +29,11 @@ import type { Link } from './domain/link.ts'
 import { now } from './domain/time.ts'
 import { createDriveTrust, type DriveTrust } from './drive/drive-trust.server.ts'
 import { createFakeDrive, type FakeDrive } from './drive/fake-drive.server.ts'
-import type { IdentityTokenVerifier, VerifiedIdentity } from './auth/identity-token.server.ts'
 import { createAppJobRunner } from './jobs/app-job-runner.server.ts'
-import type { JobStarter } from './jobs/job-starter.server.ts'
 import type { JobRunner } from '@vednemesicnik/server-kit/jobs/job-runner.server.ts'
 import type { MailMessage } from '@vednemesicnik/server-kit/mail/mailer.server.ts'
 import type { RecordQueue } from './drive/record-queue.server.ts'
+import { createFakeReplyCheck, type FakeReplyCheck } from './mail/fake-reply-check.server.ts'
 import { answerWithErrorPages } from '@vednemesicnik/server-kit/error-pages.server.tsx'
 import { ignoreErrors } from '@vednemesicnik/server-kit/report.ts'
 import { errorWay } from './error-way.ts'
@@ -44,31 +43,6 @@ import {
   createArticleSetup,
   createRecordQueue,
 } from './router.ts'
-
-const FAKE_IDENTITY_PREFIX = 'fake-identity.'
-
-/** The token the fake verifier answers with Google's keys out of reach. */
-export const UNREACHABLE_IDENTITY_TOKEN = 'fake-identity-unreachable'
-
-/**
- * A token the suite's verifier vouches for, as Google's would be for the account a job runs as.
- * Any other string is refused.
- */
-export function fakeIdentityToken(
-  identity: Omit<VerifiedIdentity, 'hostedDomain'> & { hostedDomain?: string | null },
-): string {
-  let full: VerifiedIdentity = { hostedDomain: null, ...identity }
-  return `${FAKE_IDENTITY_PREFIX}${Buffer.from(JSON.stringify(full)).toString('base64url')}`
-}
-
-const fakeIdentityVerifier: IdentityTokenVerifier = async (token) => {
-  if (token === UNREACHABLE_IDENTITY_TOKEN) return { status: 'unavailable' }
-  if (!token.startsWith(FAKE_IDENTITY_PREFIX)) return { status: 'refused' }
-  let identity = JSON.parse(
-    Buffer.from(token.slice(FAKE_IDENTITY_PREFIX.length), 'base64url').toString('utf8'),
-  ) as VerifiedIdentity
-  return { identity, status: 'verified' }
-}
 
 /**
  * The variables the suite runs on: none but `NODE_ENV`, so every reader gives its development
@@ -140,16 +114,12 @@ export type TestApp = {
   failMail(failure: boolean | string): void
   /** Runs the app's own jobs; nothing in the suite looks at the clock for it. */
   jobRunner: JobRunner<AppJobKey>
-  /** While `true`, every job's `doPost` refuses _Spustit teď_. */
-  failJobStart(failure: boolean): void
-  /** Every _Spustit teď_ the app sent a job's `doPost`, in order, taken or not. */
-  jobStarts: { job: string; startKey: string }[]
-  /** Called with each start the `doPost` took, as the job's one-off trigger would run it. */
-  onJobStart(handler: ((start: { job: string; startKey: string }) => void) | null): void
   /** What the app answers, for a request that is not a browser's: `pnpm app:fake` serves it. */
   fetch(request: Request): Promise<Response>
   /** Every message the app handed the Mailer, in order, sent or not. */
   mail: MailMessage[]
+  /** What came to the mailbox the consent requests go from, as the reply checker answers it. */
+  mailbox: FakeReplyCheck
   /** The store of the app's account on Drive, on the same database. */
   driveAccount: DriveAccountStore
   /** The record queue on the same database and fake Drive, for a test to run a pass of. */
@@ -239,7 +209,7 @@ export function forgettingDrive(drive: FakeDrive, trust: DriveTrust): FakeDrive 
 export async function createTestApp(
   overrides: Pick<
     Partial<AppDependencies>,
-    'environment' | 'googleCredentials' | 'jobStarter' | 'registrySpreadsheetId'
+    'environment' | 'googleCredentials' | 'registrySpreadsheetId'
   > = {},
 ): Promise<TestApp> {
   let environment = overrides.environment ?? TEST_ENVIRONMENT
@@ -260,20 +230,8 @@ export async function createTestApp(
     { cells: TEST_REGISTRY_OLD_ROWS, title: 'Vydání' },
   ])
   let mail: MailMessage[] = []
+  let mailbox = createFakeReplyCheck()
   let mailFailure: string | null = null
-  let jobStarts: { job: string; startKey: string }[] = []
-  let isJobStartFailing = false
-  let jobStartHandler: ((start: { job: string; startKey: string }) => void) | null = null
-  /* Every job's `doPost` is known, as in a deployment that set them all. */
-  let jobStarter: JobStarter = {
-    canStart: () => true,
-    async start(job, startKey) {
-      jobStarts.push({ job, startKey })
-      if (isJobStartFailing) return { error: 'the fake doPost is failing', ok: false }
-      jobStartHandler?.({ job, startKey })
-      return { ok: true }
-    },
-  }
   let dependencies: AppDependencies = {
     accessRechecks,
     assets: await assets,
@@ -292,11 +250,9 @@ export async function createTestApp(
       if (mailFailure === null) return { ok: true }
       return { error: mailFailure, ok: false }
     },
-    jobAccount: TEST_DRIVE_ACCOUNT,
-    jobStarter,
     registrySpreadsheetId: TEST_REGISTRY,
+    replyCheck: mailbox,
     templateId: TEST_TEMPLATE,
-    verifyJobToken: fakeIdentityVerifier,
     ...overrides,
   }
   let portalAnswers = createPortalAnswers(dependencies)
@@ -379,16 +335,10 @@ export async function createTestApp(
       mailFailure =
         failure === false ? null : failure === true ? 'the fake Mailer is failing' : failure
     },
-    failJobStart(failure) {
-      isJobStartFailing = failure
-    },
     jobRunner,
-    jobStarts,
-    onJobStart(handler) {
-      jobStartHandler = handler
-    },
     fetch: answer,
     mail,
+    mailbox,
     setMembership(group, answer) {
       answers.set(group, answer)
     },
@@ -489,9 +439,6 @@ export async function seedArticle(
   return { articleId: attempt.id, artworksFolderId, docId, folderId, licencesFolderId, link }
 }
 
-/** The job account's token, as `ScriptApp.getIdentityToken()` gives it to the reply check. */
-export const JOB_TOKEN = fakeIdentityToken({ email: TEST_DRIVE_ACCOUNT, name: null })
-
 /**
  * A committed batch of the article, or of the group, whose request the Mailer accepted, with as many artworks as
  * asked, as the artworks page leaves it.
@@ -533,6 +480,7 @@ export async function seedBatch(
       uploadKey: `upload-${formKey}-${index}`,
     })
     ids.push(upload.id)
+    app.drive.seedImage(upload.driveFileId, upload.storedName, 'seeded-artworks')
   }
   let { batch } = await artworks.startBatch({
     ...holderRef,

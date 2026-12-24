@@ -1,25 +1,35 @@
 /**
- * The clauses a final version sends to its authors (cz.vednemesicnik.publikace#88), as `SCRIPT__Publication__Article_Approvals`
- * claims them through the app's API, reports what the Mailer did with each, and then reports the
- * author's reply (cz.vednemesicnik.publikace#89).
+ * The clauses a final version sends to its authors (cz.vednemesicnik.publikace#88), and the job
+ * that sends them, reads the authors' replies and files their consents.
  */
 
 import { mayArchive, UNCONFIRMED_SEND_LINE } from './artwork.ts'
+import type { ExactTimes } from '@vednemesicnik/server-kit/jobs/job-schedule.ts'
 import { type JobHealth, RUN_LIMIT_MINUTES } from '@vednemesicnik/server-kit/jobs/job-run.ts'
-import { clockTime, formatDayMonth, formatMoment, stamp } from './time.ts'
+import { exactNextText } from '@vednemesicnik/server-kit/jobs/job-tag.ts'
+import { formatDayMonth, formatMoment, stamp } from './time.ts'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
 /** The job, as `job_runs` names it, and what a person reads of it (`14d`). */
 export const APPROVAL_SEND_JOB = 'approval-send'
 export const APPROVAL_SEND_JOB_NAME = tied`Žádosti a odpovědi u článků`
 
-/** A clause claimed this recently is not handed to another run: one run lasts ten minutes at most. */
+/**
+ * Every half an hour, ten minutes after the reply check of artworks and ten before the print
+ * handoff at half past, so no job starts while another may still run.
+ */
+export const APPROVAL_SEND_TIMES: ExactTimes = { every: 30, offset: 20, unit: 'minute' }
+
+/**
+ * A clause a run of `SCRIPT__Publication__Article_Approvals` took this recently is left to it: the
+ * script may still be sending it or archiving its consent when the app that replaces it starts.
+ */
 export const CLAIM_MINUTES = RUN_LIMIT_MINUTES
 
-/** The clauses one run may take to send: ten authors of ten articles, with room. */
+/** The clauses one run takes to send: ten authors of ten articles, with room. */
 export const CLAIM_LIMIT = 100
 
-/** The clauses one run may ask about, as many as one Reply_Check request carries. */
+/** The clauses one run asks about, as many as one Reply_Check request carries. */
 export const REPLY_CLAIM_LIMIT = 100
 
 /** More than any error text the Mailer returns; the rest is cut. */
@@ -63,7 +73,7 @@ export function correctedClauseKey(
 }
 
 /**
- * The Mailer's idempotency key for one sending of a clause, which the job gets as `sendKey`. The
+ * The Mailer's idempotency key for one sending of a clause, hashed (`approvalMailKey`). The
  * Mailer answers a key it has sent as sent without sending, so _Poslat žádost znovu_ needs a new
  * one; the first sending keeps the clause's own key, so what went before cz.vednemesicnik.publikace#92 keeps its key.
  */
@@ -84,7 +94,7 @@ export type ClauseStatus = {
   /** The latest reply is exactly „Souhlasím“. */
   isExactConsent: boolean
   replyMessageId: string | null
-  /** As the job reported the e-mail: `pending` is _K odeslání_. */
+  /** As the e-mail ended: `pending` is _K odeslání_. */
   state: 'failed' | 'pending' | 'sent'
 }
 
@@ -161,6 +171,8 @@ export type ClauseDetail = {
   authorName: string
   error: string | null
   id: string
+  /** Whether a run ever took it to send, so an e-mail of it may have gone. */
+  isTaken: boolean
   /** The author's place in the article, which the clause was made for. */
   position: number
   replyReceivedAt: Temporal.Instant | null
@@ -185,10 +197,9 @@ export function answeredLine(at: Temporal.Instant): string {
  * An author's tag in the open row and the line beside it, as the table under `12b` gives them.
  * `quote` is the reply under _Ke kontrole_, which is decided only in the queue (`13a`), so the row
  * links there; `link` names where the page links under the line. `error` is the technical text
- * the job reported for the clause, which the page keeps closed under _Zobrazit podrobnosti_: the
+ * the job left on the clause, which the page keeps closed under _Zobrazit podrobnosti_: the
  * clause is the only place that holds it, and the editors-in-chief cannot mend it in the app
- * (`12b`). The estimate of the next run only while there is one, and none for a job that stopped
- * reporting (`14d`).
+ * (`12b`).
  */
 export type ClauseRowTag = {
   detail: string | null
@@ -197,6 +208,13 @@ export type ClauseRowTag = {
   link: 'jobs' | 'review' | null
   quote: string | null
   tone: 'done' | 'problem' | 'running' | 'waiting'
+}
+
+/** When a clause that waits goes, or that nothing sends it; `null` while no time is known. */
+export function sendingDetail(health: JobHealth, today: Temporal.Instant): string | null {
+  if (health.kind === 'stopped') return 'odesílání teď neběží'
+  if (health.kind !== 'running' || health.next === null) return null
+  return `další odesílání ${exactNextText(health.next, today)}`
 }
 
 export function clauseRowTag(
@@ -209,12 +227,7 @@ export function clauseRowTag(
     case 'pending':
       return {
         ...tag,
-        detail:
-          health.kind === 'stopped'
-            ? 'úloha teď neběží'
-            : health.kind === 'running' && health.next !== null
-              ? `další běh kolem ${clockTime(health.next)}`
-              : null,
+        detail: sendingDetail(health, today),
         label: 'Čeká na odeslání',
         tone: 'running',
       }

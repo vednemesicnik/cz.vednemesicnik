@@ -97,6 +97,177 @@ commit the CI deploy would
 and `ZADOSTI_VERSION=zadosti-vX.Y.Z`, `ZADOSTI_COMMIT`, `SCHUZKY_VERSION=schuzky-vX.Y.Z`,
 `SCHUZKY_COMMIT`, `PORTAL_VERSION=portal-vX.Y.Z` and `PORTAL_COMMIT` the same way).
 
+## Rolling back
+
+Production goes back by deploying the image of an earlier release. The databases stay as the
+newer release left them, and what that means differs:
+
+- **The web's** previous image starts as it is, over migrations that applied: `prisma migrate deploy`
+  passes over one the image does not have. A web migration that **failed** stops every image, and
+  all five apps with it (§ When the machine does not start).
+- **A Remix app's** previous image (Publikace, Žádosti, Schůzky, Portál) refuses a database that
+  holds a migration it does not know, and answers 503 on its hosts while the others run
+  ([why](work-log/0201-a-remix-app-refuses-a-newer-database-and-a-rollback-reverts-the-migrations-first.md)).
+  The release's migrations are reverted first, which deletes what was written into what they added.
+
+**Fix forward when you can.** When the apps start and one part is wrong, a
+[hotfix](_branching-model.md#hotfix-procedure) loses nothing. Roll back when production does not
+serve, or does harm until it is fixed.
+
+The release PR's **Rollback** section says which migrations the release brought, the command for
+each app and what it deletes. Going back over more than one release takes the migrations of all of
+them, and the web's have to be read too: an older image fails on a column a later one dropped.
+
+1. **Find the image** to go back to: the newest one from before the merge of the release being
+   undone, or of the oldest one of several. Go by the time, since a deploy that ran twice left two
+   images of the same code. Fly does not promise to keep old images for ever.
+   ```shell
+   fly releases --app cz-vednemesicnik --image
+   ```
+2. **Let no deploy run**, and merge nothing into `main` until step 8: `main` still carries the
+   release, so the next push to it ships it again.
+3. **Without a migration of a Remix app**, go to step 6.
+4. **Take a snapshot of the volume.** It is the only copy of what is about to be deleted that holds
+   Žádosti's donation requests and enrolments, which `pnpm db:backup` leaves out
+   ([why](_manual-database-backup.md#automated-backups)). Wait until the list shows it; it is
+   kept for 5 days.
+   ```shell
+   fly volumes list --app cz-vednemesicnik
+   fly volumes snapshots create <volume-id>
+   fly volumes snapshots list <volume-id>
+   ```
+   It is taken while the apps run, and one tried on 24 December 2026 was in the list within a
+   minute. Fly names no limit on their number, and the first 10 GB stored in a month are free. If it
+   refuses one all the same, copy the database of each app to be reverted beside it, in the console of
+   step 5, and delete the copy once production is right:
+   `sqlite3 "$ZADOSTI_DATABASE_PATH" ".backup /data/zadosti-before-rollback.db"`.
+5. **Revert the migrations, while the newer image still runs**, for each app the release brought
+   one to. `--to` names the first of them, and everything after it goes too. Look at the list first:
+   ```shell
+   fly ssh console --app cz-vednemesicnik
+   cd /srv/apps/publikace
+   export DATABASE_PATH="$PUBLIKACE_DATABASE_PATH"
+   node_modules/.bin/remix db rollback --to <id>_<name> --dry-run
+   ```
+   When it lists the release's migrations and nothing else, run it without `--dry-run`. For the
+   others the folder and the variable change: `zadosti` and `$ZADOSTI_DATABASE_PATH`, `schuzky` and
+   `$SCHUZKY_DATABASE_PATH`, `portal` and `$PORTAL_DATABASE_PATH`.
+
+   A migration that failed left nothing behind and is not in the list, nor are those after it. An
+   app whose first one failed says `no migrations to revert` and needs nothing.
+
+   Never `--step`: on the older image it would revert that image's own newest migrations, with
+   their data, while `--to` is refused there as an _Unknown migration target_.
+6. **Deploy the previous image at once**, from a checkout of `main`. Until it runs, the app's pages
+   and jobs meet a schema they do not know, and a restart of the machine would apply the
+   migrations again.
+   ```shell
+   fly deploy --app cz-vednemesicnik --image registry.fly.io/cz-vednemesicnik:deployment-<id>
+   ```
+   `fly.toml` comes from the checkout, and the secrets stay as they are now.
+7. **Check** `https://vednemesicnik.cz/health` and `/sign-in` of all four apps, where a refused
+   start answers 503; `fly logs` names the reason.
+8. **Put `main` right** with a hotfix that repairs the release or reverts it. Run `pnpm db:backup`
+   right before its merge: its deploy applies the reverted migrations it still carries, and takes a
+   backup itself only when the hotfix changes a migration's file. The tables they add start empty.
+   Copy the release's **Rollback** section into its PR.
+
+### When the list holds more than the release's
+
+Migrations go back in the order of their ids. When one of the release's sorts before a migration
+that production already had, `--to` takes that one too. Put the release's own into a folder and
+name it; the command then leaves the others alone:
+
+```shell
+mkdir /tmp/release
+cp -r db/migrations/<id>_<name> /tmp/release/
+node_modules/.bin/remix db rollback --migrations /tmp/release --to <id>_<name> --dry-run
+```
+
+It is safe only when no migration that stays builds on one that goes.
+
+### When the machine does not start
+
+Step 5 needs a machine that runs. `fly logs --app cz-vednemesicnik` says which of the two it is.
+
+**The web's migration failed** (`P3018`, then `P3009` at every start). The entrypoint stops there, for
+the previous image too, and no Remix app has migrated yet. The failed migration has to be marked as
+rolled back, on a machine whose entrypoint is replaced so that it stays up. This way in has not
+been tried on Fly yet:
+
+```shell
+fly machine list --app cz-vednemesicnik
+fly machine update <machine-id> --app cz-vednemesicnik --entrypoint "sleep infinity" --skip-health-checks
+fly ssh console --app cz-vednemesicnik
+```
+
+On the machine, look with `database-cli` at what the script left, since the statements before the
+one that failed may stay, and undo it by hand or restore the web's `-pre-migration` backup, which
+also takes the failed migration out of the journal. Otherwise mark it:
+
+```shell
+cd /srv
+pnpm --filter web exec prisma migrate resolve --rolled-back <migration>
+```
+
+Then go to step 6, and check in `fly machine status <machine-id> --display-config` that the replaced
+entrypoint is gone.
+
+**The host fails on something else.** Deploy the previous image first (step 6), which brings the web
+back. The apps with a new migration answer 503, and their image has no `down.sql` of it, so upload
+the release's from a checkout of it, only its own when the list would hold more:
+
+```shell
+fly ssh sftp put --recursive --app cz-vednemesicnik apps/publikace/db/migrations /tmp/publikace-migrations
+```
+
+On the machine, in the app's folder and with `DATABASE_PATH` set as in step 5:
+
+```shell
+node_modules/.bin/remix db rollback --migrations /tmp/publikace-migrations --to <id>_<name> --dry-run
+```
+
+After the same command without `--dry-run`, `fly machine restart --app cz-vednemesicnik` starts the
+app. The same way serves when the previous image was deployed before the migrations were reverted.
+
+### When the backup is the better way
+
+`down.sql` brings back the schema, not the data a migration dropped or rewrote. For such a
+migration, or when its `down.sql` fails (it leaves that migration applied, and those after it
+reverted), restore the app's `-pre-migration` backup in place of step 5
+([_manual-database-restore.md](_manual-database-restore.md)), and go on with step 6 instead of the
+restart that guide ends with.
+
+Take the backup from the deploy of the release being undone, the oldest of several. A deploy that ran
+twice took two, and the second may hold the new schema already, so before step 6
+`node_modules/.bin/remix db status` has to show the release's migrations as `pending`.
+
+It costs more than the revert: every write in that app since the deploy goes, not only what the
+migrations added, and Žádosti's backup holds no donation request and no enrolment at all. For
+Žádosti take the daily volume snapshot of before the deploy instead, when there is one:
+
+1. Make a volume of it, named apart from the app's `data`, and mount it on a temporary machine. The
+   app's image has `sqlite3`, but its own entrypoint would start a second copy of all five apps, whose
+   jobs send e-mails, so replace it and never mount the volume at `/data`:
+   ```shell
+   fly volumes create zadosti_rescue --app cz-vednemesicnik --region fra \
+     --snapshot-id <id> --scheduled-snapshots=false
+   fly machine run <image from step 1> --app cz-vednemesicnik --region fra \
+     --volume zadosti_rescue:/rescue --entrypoint "sleep infinity"
+   ```
+   From here on, name the machine in every `fly ssh console` and `fly ssh sftp`
+   (`--machine <machine-id>`), since the app has two.
+2. On the temporary machine, read the database with
+   `sqlite3 /rescue/zadosti.sqlite ".backup /tmp/zadosti.db"`, never by copying the file: the newest
+   rows may still be in the `-wal` file beside it. The volume holds the other apps' databases too;
+   leave them.
+3. Take the copy over your computer to the app's machine and bring it back there with `.restore`, as
+   the restore guide does. Destroy the temporary machine, then go on with step 6.
+4. Once the data is checked, destroy the volume and delete every copy, since they hold people's data
+   past the day it is to be deleted.
+
+This way has not been tried on Fly yet.
+
 ## Sign-in secrets
 
 The primary sign-in methods (Google OAuth, magic link, passkeys) are **required
@@ -302,19 +473,19 @@ answers 503 on its hosts, and the web keeps serving.
 
 **Not secret, in the image** (`docker/fly/Dockerfile`): `PUBLIKACE_APP_ORIGIN`,
 `PUBLIKACE_AUTHORIZED_DOMAIN`, `PUBLIKACE_DATABASE_PATH` (`/data/publikace.sqlite`),
-`PUBLIKACE_DRIVE_ACCOUNT_EMAIL` and `PUBLIKACE_SCRIPT_JOB_ACCOUNT`.
+and `PUBLIKACE_DRIVE_ACCOUNT_EMAIL`.
 
 **Secret, `fly secrets`**: `PUBLIKACE_GOOGLE_CLIENT_ID`, `PUBLIKACE_GOOGLE_CLIENT_SECRET`,
 `PUBLIKACE_SESSION_SECRET`, `PUBLIKACE_INITIAL_ADMIN_EMAIL`, `PUBLIKACE_GAS_GROUP_MEMBERSHIP_URL`,
 `PUBLIKACE_GAS_GROUP_MEMBERSHIP_SECRET`, `PUBLIKACE_DRIVE_TOKEN_KEY`, `PUBLIKACE_ISSUES_FOLDER_ID`,
 `PUBLIKACE_ARTICLE_TEMPLATE_DOCUMENT_ID`, `PUBLIKACE_GAS_MAIL_SEND_URL`, `PUBLIKACE_GAS_MAIL_SEND_SECRET`
-and `PUBLIKACE_SCRIPT_TOKEN_AUDIENCE`, the `aud` of every job that calls the API,
-comma-separated. `PUBLIKACE_REGISTRY_SPREADSHEET_ID` is optional: without it only each issue's
+and `PUBLIKACE_ACTIVITY_LINK_SECRET` (`pnpm -s secret:generate`; a new one makes every link already sent
+in the activity question's e-mails unusable). `PUBLIKACE_REGISTRY_SPREADSHEET_ID` is optional: without it only each issue's
 Evidence is written. `PUBLIKACE_PUBLIC_MAIL_PER_DAY` keeps its default of 300 unless set.
-_Spustit teď_ (#1083) takes one optional pair per job in Apps Script, `PUBLIKACE_GAS_<JOB>_URL` and
-`PUBLIKACE_GAS_<JOB>_SECRET`, with `<JOB>` one of `ARTICLE_APPROVALS`, `ARTICLE_COMMENTS`,
-`ARTWORK_REPLIES` and `PRINT_HANDOFF`: the job's `doPost` web app and the
-`OWN_SECRET` in its Script Properties. A job without its pair has no button.
+`PUBLIKACE_GAS_MAIL_REPLY_CHECK_URL` and `PUBLIKACE_GAS_MAIL_REPLY_CHECK_SECRET` are the web app of
+`SCRIPT__Mail__Reply_Check` under `publikace@` and its secret. They must be set before the release that carries
+#1752 and #1599: without them Publikace starts, but reads no reply about artworks or final versions, which its log
+and _Úlohy na pozadí_ say.
 
 ### Going live
 
@@ -336,7 +507,7 @@ Before the release that first carries Publikace:
    Cloud project. The Docs API writes a new article's name into its Doc, the Sheets API the
    Registr and each Evidence; a missing one answers 403.
 3. **DNS** in Cloudflare: `CNAME publikace → cz-vednemesicnik.fly.dev`, **DNS only**, not
-   proxied. The Apps Script jobs call the API from Google's datacenter addresses, which the
+   proxied. The other apps call its API from Fly's datacenter addresses, which the
    zone's bot protection answers with 403, and Publikace reads no client address.
 4. **The certificate**, then wait for _Issued_:
    ```shell
@@ -358,9 +529,7 @@ After the deploy, whose second smoke test asks `/sign-in` on Publikace's certifi
 Fly origin (`--connect-to`, so it never meets Cloudflare):
 
 1. Sign in, connect `publikace.app@` in Nastavení, and fill Přístup and Korektura.
-2. Run `setupTriggers` as `publikace.app@` in the four jobs that talk to the app:
-   `SCRIPT__Publication__Artwork_Replies`, `…__Article_Approvals`, `…__Print_Handoff`
-   and `…__Article_Comments`. The old scripts under `publikace@`
+2. The background jobs start by themselves with the app. The old scripts under `publikace@`
    (`Approval_Send`, `Artwork_Upload`, `Designer_Handoff`, `Comment_Digest`) keep their triggers
    for the issues made before the app, until none of them is open. A `publikace@` trigger is
    deleted the same day only when that same script moves to `publikace.app@`.

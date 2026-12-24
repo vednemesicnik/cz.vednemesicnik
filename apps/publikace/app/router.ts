@@ -14,13 +14,10 @@ import createAuthController from './actions/auth/controller.tsx'
 import createGoogleController from './actions/auth/google/controller.tsx'
 import createHomeController from './actions/controller.tsx'
 import createNewsroomController from './actions/newsroom/controller.tsx'
+import createActivityOverviewController from './actions/newsroom/activity/controller.ts'
 import createRolesController from './actions/newsroom/roles/controller.ts'
 import createProofreadingController from './actions/proofreading/controller.tsx'
 import createIssuesController from './actions/issues/controller.tsx'
-import createApprovalsController from './actions/api/approvals/controller.ts'
-import createArticleCommentsController from './actions/api/article-comments/controller.ts'
-import createPrintHandoffController from './actions/api/print-handoff/controller.ts'
-import createArtworkRepliesController from './actions/api/artwork-replies/controller.ts'
 import createPortalWaitingController from './actions/api/portal/controller.ts'
 import createWebController from './actions/api/web/controller.ts'
 import createZadostiController from './actions/api/zadosti/controller.ts'
@@ -46,14 +43,11 @@ import {
   googleCredentials,
   type GoogleCredentials,
   issuesFolderId,
-  isUnreleased,
-  jobStartEndpoints,
   mailSendEndpoint,
+  replyCheckEndpoint,
   portalCallers,
   publicMailPerDay,
   registrySpreadsheetId,
-  scriptJobAccount,
-  scriptTokenAudiences,
   webCallers,
   zadostiCallers,
 } from './auth/environment.server.ts'
@@ -61,10 +55,6 @@ import type { JobRunner } from '@vednemesicnik/server-kit/jobs/job-runner.server
 import { firstSegments, outsideSegments } from '@vednemesicnik/server-kit/middleware/path-scope.ts'
 import type { GroupAnswers } from '@vednemesicnik/server-kit/sign-in/group-answers.server.ts'
 import type { MembershipCheck } from '@vednemesicnik/server-kit/sign-in/group-membership.server.ts'
-import {
-  createIdentityTokenVerifier,
-  type IdentityTokenVerifier,
-} from './auth/identity-token.server.ts'
 import { createPortalAnswers, createRecordingCheck } from './auth/membership.server.ts'
 import {
   createChooseAccountCookie,
@@ -81,9 +71,9 @@ import { createDriveAccountStore } from './data/drive-account.server.ts'
 import { createIssueStore } from './data/issues.server.ts'
 import { createJobRunStore } from './data/job-runs.server.ts'
 import { createLinkStore } from './data/links.server.ts'
-import { createArticleCommentsStore } from './data/article-comments.server.ts'
 import { createPrintHandoffStore } from './data/print-handoff.server.ts'
 import { createEnrolmentStore } from './data/enrolments.server.ts'
+import { createActivityOverviewStore } from './data/activity-overview.server.ts'
 import { createRosterRoleStore } from './data/roster-roles.server.ts'
 import { createRosterStore } from './data/roster.server.ts'
 import { createSuggestionStore } from './data/suggestions.server.ts'
@@ -92,27 +82,34 @@ import { createRecordStore } from './data/record.server.ts'
 import { createPublicMailLog } from './data/public-mail.server.ts'
 import { createSqliteSessionStorage } from './data/session-storage.server.ts'
 import { DEFAULT_PUBLIC_MAIL_PER_DAY } from './domain/artwork.ts'
-import { type AppJobKey, JOBS } from './domain/jobs.ts'
+import type { AppJobKey } from './domain/jobs.ts'
 import { now } from './domain/time.ts'
 import { createDriveToken, type DriveToken } from './drive/access-token.server.ts'
 import { createArticleFiles } from './drive/article-files.server.ts'
 import type { ArticleSetup } from './drive/article-setup.server.ts'
 import { createArtworkFiles } from './drive/artwork-files.server.ts'
 import type { ArtworksSetup } from './drive/artworks-setup.server.ts'
+import { createDocComments } from './drive/doc-comments.server.ts'
+import { fetchUntil } from './drive/http.server.ts'
+import { createPrintDrive } from './drive/print-drive.server.ts'
 import { createDriveTrust, type DriveTrust } from './drive/drive-trust.server.ts'
+import { createFinalVersionPdfReader } from './drive/final-version-pdf.server.ts'
 import { createDriveFolders, type DriveFolders } from './drive/folders.server.ts'
 import type { IssueFixSetup } from './drive/issue-setup.server.ts'
 import { createIssueFiles } from './drive/issue-files.server.ts'
 import type { RecordQueue } from './drive/record-queue.server.ts'
 import { createRecordSheets } from './drive/sheets.server.ts'
 import { createAppJobRunner } from './jobs/app-job-runner.server.ts'
-import { releasedJobs } from './jobs/released-jobs.server.ts'
-import { createJobStarter, type JobStarter } from './jobs/job-starter.server.ts'
 import {
   createMailer,
   type Mailer,
   mailerUnavailable,
 } from '@vednemesicnik/server-kit/mail/mailer.server.ts'
+import {
+  createReplyCheck,
+  type ReplyCheck,
+  replyCheckUnavailable,
+} from './mail/reply-check.server.ts'
 import { loadAccess } from './middleware/access.server.ts'
 import { loadArticles } from './middleware/articles.server.ts'
 import { serveAssets } from '@vednemesicnik/server-kit/middleware/serve-assets.server.ts'
@@ -127,6 +124,7 @@ import { loadReviewCount } from './middleware/review-count.server.ts'
 import { publicLinkHeaders, skipWithoutSession } from './middleware/public-link.server.ts'
 import { render } from '@vednemesicnik/server-kit/middleware/render.ts'
 import { logRequests } from './middleware/request-log.server.ts'
+import { loadActivityOverview } from './middleware/activity-overview.server.ts'
 import { loadRoster, loadRosterRoles } from './middleware/roster.server.ts'
 import { loadSuggestionCount, loadSuggestions } from './middleware/suggestions.server.ts'
 import { provideRunningVersion } from '@vednemesicnik/server-kit/middleware/running-version.ts'
@@ -156,6 +154,7 @@ export type AppContext = MiddlewareContext<
     ReturnType<typeof loadDriveAccount>,
     ReturnType<typeof loadIssues>,
     ReturnType<typeof loadArticles>,
+    ReturnType<typeof loadActivityOverview>,
     ReturnType<typeof loadRoster>,
     ReturnType<typeof loadRosterRoles>,
     ReturnType<typeof loadSuggestions>,
@@ -222,32 +221,35 @@ export type AppDependencies = {
   portalAnswers?: GroupAnswers
   /** The Registr the record queue writes its list into. Defaults to `REGISTRY_SPREADSHEET_ID`. */
   registrySpreadsheetId?: string
+  /** Asks the mailbox `publikace@` what came to it. Defaults to its reply checker. */
+  replyCheck?: ReplyCheck
   /** The host's error tracking. Defaults to none: the log line alone. */
   reportError?: ReportError
   /** The Doc every article is copied from. Defaults to `ARTICLE_TEMPLATE_DOCUMENT_ID`. */
   templateId?: string
-  /** The account the background jobs run as. Defaults to `SCRIPT_JOB_ACCOUNT`. */
-  jobAccount?: string
-  /** Checks a call from a background job. Defaults to Google's keys on `fetch`. */
-  verifyJobToken?: IdentityTokenVerifier
   /**
    * Runs the app's own jobs, one for the process: `createPublikace` and the suite hand in the one
    * they stop before the database closes. Defaults to one of its own.
    */
   jobRunner?: JobRunner<AppJobKey>
-  /**
-   * _Spustit teď_ of a job in Apps Script. Defaults to the `doPost` of each in
-   * `GAS_<JOB>_URL`/`_SECRET`.
-   */
-  jobStarter?: JobStarter
 }
 
 /** What a setup reads; the assets serve pages only. */
 export type SetupDependencies = Omit<AppDependencies, 'assets'>
 
-function defaultMailer(environment: Environment): Mailer {
+/** As long as the Mailer itself may take over an e-mail with a PDF, which no request waits for. */
+const ATTACHMENT_MAIL_TIMEOUT_MS = 60_000
+
+function defaultMailer(environment: Environment, options: { timeoutMs?: number } = {}): Mailer {
   let endpoint = mailSendEndpoint(environment)
-  return endpoint === null ? mailerUnavailable : createMailer(endpoint)
+  return endpoint === null ? mailerUnavailable : createMailer(endpoint, options)
+}
+
+function defaultReplyCheck(environment: Environment): ReplyCheck {
+  let endpoint = replyCheckEndpoint(environment)
+  return 'missing' in endpoint
+    ? replyCheckUnavailable(endpoint.missing)
+    : createReplyCheck(endpoint)
 }
 
 const driveTokens = new WeakMap<SetupDependencies, DriveToken>()
@@ -314,7 +316,13 @@ export function createArticleSetup(dependencies: SetupDependencies): ArticleSetu
   let drive = driveTokenOf(dependencies)
   let reportError = dependencies.reportError ?? ignoreErrors
   return {
+    archiveFiles: (accessToken, signal) =>
+      createArtworkFiles({ accessToken, fetch: fetchUntil(drive.fetch, signal) }),
     articles: createArticleStore(dependencies.database),
+    attachmentMailer:
+      dependencies.mailer ??
+      defaultMailer(dependencies.environment, { timeoutMs: ATTACHMENT_MAIL_TIMEOUT_MS }),
+    docComments: (accessToken) => createDocComments({ accessToken, fetch: drive.fetch }),
     files: (accessToken) => createArticleFiles({ accessToken, fetch: drive.fetch }),
     folders: (accessToken) => recordedFolders(dependencies, accessToken, drive.fetch),
     issues: createIssueStore(dependencies.database),
@@ -326,6 +334,11 @@ export function createArticleSetup(dependencies: SetupDependencies): ArticleSetu
     mailer: dependencies.mailer ?? defaultMailer(dependencies.environment),
     now,
     origin: appOrigin(dependencies.environment),
+    printDrive: (accessToken, signal) =>
+      createPrintDrive({ accessToken, fetch: drive.fetch, signal }),
+    readFinalVersionPdf: (accessToken, signal) =>
+      createFinalVersionPdfReader({ accessToken, fetch: fetchUntil(drive.fetch, signal) }),
+    replyCheck: dependencies.replyCheck ?? defaultReplyCheck(dependencies.environment),
     reportError,
     templateId: dependencies.templateId ?? articleTemplateDocumentId(dependencies.environment),
     token: drive.token,
@@ -400,7 +413,6 @@ export function createAppRouter(dependencies: AppDependencies) {
     dependencies.driveTokenKey ?? driveTokenKey(dependencies.environment),
     reportError,
   )
-  let fetch = dependencies.fetch ?? globalThis.fetch
   let credentials =
     dependencies.googleCredentials === undefined
       ? googleCredentials(dependencies.environment)
@@ -424,10 +436,8 @@ export function createAppRouter(dependencies: AppDependencies) {
   }
   let checkMembership = createRecordingCheck(dependencies)
   let jobRuns = createJobRunStore(dependencies.database)
-  let jobs = releasedJobs(JOBS, dependencies.environment)
   let suggestions = createSuggestionStore(dependencies.database)
   let printHandoffs = createPrintHandoffStore(dependencies.database)
-  let articleComments = createArticleCommentsStore(dependencies.database)
   let proofreaders = createProofreadersStore(dependencies.database)
 
   let router = createRouter({
@@ -502,6 +512,7 @@ export function createAppRouter(dependencies: AppDependencies) {
         runs: jobRuns,
         setup: articleSetup,
       }),
+      loadActivityOverview(createActivityOverviewStore(dependencies.database)),
       loadRoster(createRosterStore(dependencies.database)),
       loadRosterRoles(createRosterRoleStore(dependencies.database)),
       loadSuggestions(suggestions),
@@ -514,7 +525,7 @@ export function createAppRouter(dependencies: AppDependencies) {
       skipWithoutSession(loadReviewCount(artworksSetup.artworks, articleSetup.articles)),
       skipWithoutSession(loadProofreadingCount(articleSetup.articles)),
       skipWithoutSession(loadSuggestionCount(suggestions)),
-      skipWithoutSession(loadFailingJobs(jobRuns, jobs, now)),
+      skipWithoutSession(loadFailingJobs(jobRuns, now)),
       skipWithoutSession(
         csrf({
           // Behind a TLS-terminating proxy the request's own URL says `http:`.
@@ -535,6 +546,7 @@ export function createAppRouter(dependencies: AppDependencies) {
   router.map(routes.issues, createIssuesController(signedInUntil))
   router.map(routes.proofreading, createProofreadingController(signedInUntil))
   router.map(routes.newsroom, createNewsroomController(signedInUntil))
+  router.map(routes.newsroom.activity, createActivityOverviewController(signedInUntil))
   router.map(routes.newsroom.roles, createRolesController(signedInUntil))
   router.map(routes.links, createLinksController())
   router.map(routes.links.artworks, createArtworksController())
@@ -545,77 +557,7 @@ export function createAppRouter(dependencies: AppDependencies) {
       now,
       origin: articleSetup.origin,
       rounds: createActivityRoundStore(dependencies.database),
-      secret: isUnreleased(dependencies.environment)
-        ? activityLinkSecret(dependencies.environment)
-        : null,
-    }),
-  )
-  router.map(
-    routes.api.artworkReplies,
-    createArtworkRepliesController({
-      artworks: artworksSetup.artworks,
-      jobAccount: (
-        dependencies.jobAccount ?? scriptJobAccount(dependencies.environment)
-      ).toLowerCase(),
-      now,
-      runs: jobRuns,
-      verifyIdentityToken:
-        dependencies.verifyJobToken ??
-        createIdentityTokenVerifier({
-          audiences: scriptTokenAudiences(dependencies.environment),
-          fetch,
-        }),
-    }),
-  )
-  router.map(
-    routes.api.approvals,
-    createApprovalsController({
-      articles: articleSetup.articles,
-      jobAccount: (
-        dependencies.jobAccount ?? scriptJobAccount(dependencies.environment)
-      ).toLowerCase(),
-      now,
-      runs: jobRuns,
-      verifyIdentityToken:
-        dependencies.verifyJobToken ??
-        createIdentityTokenVerifier({
-          audiences: scriptTokenAudiences(dependencies.environment),
-          fetch,
-        }),
-    }),
-  )
-  router.map(
-    routes.api.printHandoff,
-    createPrintHandoffController({
-      handoffs: printHandoffs,
-      jobAccount: (
-        dependencies.jobAccount ?? scriptJobAccount(dependencies.environment)
-      ).toLowerCase(),
-      now,
-      runs: jobRuns,
-      verifyIdentityToken:
-        dependencies.verifyJobToken ??
-        createIdentityTokenVerifier({
-          audiences: scriptTokenAudiences(dependencies.environment),
-          fetch,
-        }),
-    }),
-  )
-  router.map(
-    routes.api.articleComments,
-    createArticleCommentsController({
-      digests: articleComments,
-      jobAccount: (
-        dependencies.jobAccount ?? scriptJobAccount(dependencies.environment)
-      ).toLowerCase(),
-      now,
-      runs: jobRuns,
-      verifyIdentityToken:
-        dependencies.verifyJobToken ??
-        createIdentityTokenVerifier({
-          audiences: scriptTokenAudiences(dependencies.environment),
-          fetch,
-        }),
+      secret: activityLinkSecret(dependencies.environment),
     }),
   )
   let portalAnswers = dependencies.portalAnswers ?? createPortalAnswers(dependencies)
@@ -684,7 +626,6 @@ export function createAppRouter(dependencies: AppDependencies) {
         templateId: articleSetup.templateId,
       },
       proofreaders,
-      jobs,
       runs: jobRuns,
     }),
   )
@@ -696,11 +637,8 @@ export function createAppRouter(dependencies: AppDependencies) {
     routes.settings.jobs,
     createJobsController(signedInUntil, {
       jobRunner: dependencies.jobRunner ?? createAppJobRunner(articleSetup, dependencies),
-      jobs,
       proofreaders,
       runs: jobRuns,
-      starter:
-        dependencies.jobStarter ?? createJobStarter(jobStartEndpoints(dependencies.environment)),
     }),
   )
 

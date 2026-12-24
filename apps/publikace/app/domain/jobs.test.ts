@@ -20,8 +20,9 @@ import {
   historyWho,
   historyTime,
 } from '@vednemesicnik/server-kit/jobs/job-history.ts'
-import { appJobByKey, jobByKey, JOBS } from './jobs.ts'
+import { APP_JOBS, jobByKey } from './jobs.ts'
 import { jobTag, type JobTag } from '@vednemesicnik/server-kit/jobs/job-tag.ts'
+import { nextTime } from '@vednemesicnik/server-kit/jobs/job-schedule.ts'
 import { scheduleText } from '@vednemesicnik/server-kit/jobs/schedule-text.ts'
 import { settingsSummary, type SummaryPart } from '@vednemesicnik/server-kit/jobs/jobs-summary.ts'
 
@@ -29,7 +30,7 @@ import { settingsSummary, type SummaryPart } from '@vednemesicnik/server-kit/job
 const LAST = Temporal.Instant.from('2026-11-19T08:00:00Z')
 const NEXT = Temporal.Instant.from('2026-11-19T08:30:00Z')
 const TODAY = Temporal.Instant.from('2026-11-19T08:13:00Z')
-const JOB = JOBS.find((job) => job.key === 'artwork-replies')!
+const JOB = APP_JOBS.find((job) => job.key === 'artwork-replies')!
 
 /** The lines keep their parts whole with no-break spaces; the assertions read them as spaces. */
 function spaced(tag: JobTag): JobTag {
@@ -37,9 +38,11 @@ function spaced(tag: JobTag): JobTag {
 }
 
 describe('the background jobs', () => {
-  it('runs the digest itself and leaves the others to Apps Script', () => {
-    assert.equal(appJobByKey(PROOFREADING_DIGEST_JOB), jobByKey(PROOFREADING_DIGEST_JOB))
-    for (let { key } of JOBS.slice(0, 4)) assert.equal(appJobByKey(key), null)
+  it('keeps the order of 14d', () => {
+    assert.deepEqual(
+      APP_JOBS.slice(0, 4).map(({ key }) => key),
+      ['approval-send', 'artwork-replies', 'print-handoff', 'article-comments'],
+    )
   })
 
   it('finds a job by its key and nothing else', () => {
@@ -60,18 +63,25 @@ describe('the background jobs', () => {
     )
   })
 
-  it('writes the schedule from the interval', () => {
-    assert.equal(scheduleText(30), 'každých 30 min')
-    assert.equal(scheduleText(360), 'každých 6 h')
-    assert.equal(scheduleText(60), 'každou hodinu')
+  it('starts the article approvals between the other jobs', () => {
+    assert.equal(scheduleText(jobByKey('approval-send')!.schedule), 'každých 30 min')
+    let minutes = (key: string) => {
+      let { schedule } = jobByKey(key)!
+      let at = nextTime(schedule, LAST)
+      return at.toZonedDateTimeISO('Europe/Prague').minute
+    }
+    assert.deepEqual(
+      ['artwork-replies', 'approval-send', 'print-handoff'].map(minutes),
+      [10, 20, 30],
+    )
   })
 })
 
 describe('the tag of a job (14d)', () => {
-  it('says the last run with its preposition and the next one after kolem', () => {
+  it('says the last run with its preposition and the next one with its time', () => {
     let ahead = spaced(jobTag({ kind: 'ok', lastStartedAt: LAST, next: NEXT }, TODAY))
     assert.deepEqual(ahead, {
-      detail: 'Poslední běh v 9:00 · další kolem 9:30',
+      detail: 'Poslední běh v 9:00 · další v 9:30',
       label: 'V\u00a0pořádku',
     })
     let passed = spaced(jobTag({ kind: 'ok', lastStartedAt: LAST, next: null }, TODAY))
@@ -80,7 +90,7 @@ describe('the tag of a job (14d)', () => {
 
   it('breaks the line only between its parts', () => {
     let tag = jobTag({ kind: 'ok', lastStartedAt: LAST, next: NEXT }, TODAY)
-    assert.equal(tag.detail, 'Poslední běh v\u00a09:00\u00a0· další\u00a0kolem\u00a09:30')
+    assert.equal(tag.detail, 'Poslední běh v\u00a09:00\u00a0· další\u00a0v\u00a09:30')
   })
 
   it('names the day of a last run that was not today', () => {
@@ -132,12 +142,12 @@ describe('the summary in Settings (14a)', () => {
       .replaceAll(String.fromCodePoint(0x2060), '')
   }
 
-  /** The five jobs in the order of `14d`, each in the state its key is given, else _V pořádku_. */
+  /** Every job in the order of `14d`, each in the state its key is given, else _V pořádku_. */
   function summary(
     states: Readonly<Record<string, JobState>>,
     latest: Readonly<Record<string, JobRunRecord>> = {},
   ): string {
-    let rows = JOBS.map((job) => ({
+    let rows = APP_JOBS.map((job) => ({
       job,
       latest: latest[job.key] ?? null,
       state: states[job.key] ?? OK,
@@ -226,7 +236,7 @@ describe('the summary in Settings (14a)', () => {
   })
 
   it('gives a state all the jobs share as společný stav', () => {
-    let every = (state: JobState) => Object.fromEntries(JOBS.map((job) => [job.key, state]))
+    let every = (state: JobState) => Object.fromEntries(APP_JOBS.map((job) => [job.key, state]))
     assert.equal(summary(every(NEVER)), '6 úloh · společný stav: Zatím se neohlásila.')
     assert.equal(summary(every(FAILED)), '6 úloh · společný stav: S chybou.')
   })
@@ -235,7 +245,7 @@ describe('the summary in Settings (14a)', () => {
     let first = (count: number, state: JobState) =>
       read(
         settingsSummary(
-          JOBS.slice(0, count).map((job) => ({ job, latest: null, state })),
+          APP_JOBS.slice(0, count).map((job) => ({ job, latest: null, state })),
           TODAY,
         ),
       )
@@ -246,16 +256,20 @@ describe('the summary in Settings (14a)', () => {
   })
 
   it('keeps the one-letter words, the dot and the state on their lines', () => {
-    let one = settingsSummary([{ job: JOBS[0]!, latest: null, state: OK }], TODAY)
+    let one = settingsSummary([{ job: APP_JOBS[0]!, latest: null, state: OK }], TODAY)
     assert.equal(one[0]?.text, `1 úloha${NBSP}· v${NBSP}pořádku.`)
     let parts = settingsSummary(
-      JOBS.map((job) => ({ job, latest: null, state: job.key === 'print-handoff' ? NEVER : OK })),
+      APP_JOBS.map((job) => ({
+        job,
+        latest: null,
+        state: job.key === 'print-handoff' ? NEVER : OK,
+      })),
       TODAY,
     )
     assert.ok(parts.some((part) => part.text === `: Zatím${NBSP}se${NBSP}neohlásila`))
     assert.equal(parts.at(-1)?.text, `${NBSP}· ostatní v${NBSP}pořádku.`)
     let comments = settingsSummary(
-      JOBS.map((job) => ({
+      APP_JOBS.map((job) => ({
         job,
         latest: job.key === 'article-comments' ? unconfirmed(1) : null,
         state: job.key === 'article-comments' ? FAILED : OK,
@@ -284,7 +298,7 @@ describe('the history of a job (14e)', () => {
     assert.equal(historyEvent(JOB, { ...finished, outcome: 'ok' }, TODAY), 'Skončila bez chyby')
     assert.equal(
       historyEvent(JOB, { ...finished, outcome: 'failed' }, TODAY),
-      'Skončila s\u00a0chybou, na dílech se nic nezměnilo',
+      'Skončila s\u00a0chybou',
     )
     assert.equal(historyEvent(JOB, RUN, LAST.add({ minutes: 5 })), 'Právě běží')
     assert.equal(historyEvent(JOB, RUN, TODAY), 'Neohlásila výsledek')
@@ -306,7 +320,7 @@ describe('the history of a job (14e)', () => {
         },
         TODAY,
       ),
-      'Úloha skončila s\u00a0chybou. Na dílech se nic nezměnilo. Další běh proběhne kolem 9:30. Pokud se to opakuje, obraťte se na toho, kdo má úlohu na starosti.',
+      'Úloha skončila s\u00a0chybou. Možná se nepodařilo přečíst všechny odpovědi nebo uložit všechny konverzace se souhlasem. Další běh je naplánovaný na 9:30. Pokud se to opakuje, obraťte se na toho, kdo má úlohu na starosti.',
     )
     assert.equal(
       failedCalloutText(
@@ -328,20 +342,15 @@ describe('the history of a job (14e)', () => {
     let stopped: JobState = { kind: 'stopped', lastStartedAt: LAST }
     assert.equal(STOPPED_CALLOUT_TITLE, 'Dejte vědět tomu, kdo má úlohu na starosti.')
     assert.equal(
-      stoppedCalloutText(stopped, 30, TODAY.add({ hours: 2 })),
+      stoppedCalloutText(JOB, stopped, TODAY.add({ hours: 2 })),
       'Úloha má běžet každých 30 min. Z\u00a0běhu podle plánu se naposledy ohlásila v\u00a09:00. Příčinu aplikace nezná.',
     )
-    let afternoon: JobState = { kind: 'stopped', lastStartedAt: LAST.add({ hours: 5 }) }
     assert.match(
-      stoppedCalloutText(afternoon, 60, TODAY.add({ hours: 7 })) ?? '',
-      /^Úloha má běžet každou hodinu\. Z\u00a0běhu podle plánu se naposledy ohlásila ve\u00a014:00\./,
-    )
-    assert.match(
-      stoppedCalloutText(stopped, 30, TODAY.add({ hours: 48 })) ?? '',
+      stoppedCalloutText(JOB, stopped, TODAY.add({ hours: 48 })) ?? '',
       /Z\u00a0běhu podle plánu se naposledy ohlásila 19\. 11\. v\u00a09:00\./,
     )
     assert.match(
-      stoppedCalloutText(stopped, 30, Temporal.Instant.from('2027-01-02T08:00:00Z')) ?? '',
+      stoppedCalloutText(JOB, stopped, Temporal.Instant.from('2027-01-02T08:00:00Z')) ?? '',
       /Z\u00a0běhu podle plánu se naposledy ohlásila 19\. 11\. 2026 v\u00a09:00\./,
     )
   })
@@ -353,7 +362,7 @@ describe('the history of a job (14e)', () => {
       { isUnreported: false, kind: 'failed', lastStartedAt: LAST, next: null },
       { kind: 'ok', lastStartedAt: LAST, next: NEXT },
     ]
-    for (let state of others) assert.equal(stoppedCalloutText(state, 30, TODAY), null)
+    for (let state of others) assert.equal(stoppedCalloutText(JOB, state, TODAY), null)
   })
 })
 
@@ -389,7 +398,7 @@ describe('Spustit teď (14d, 14e)', () => {
   })
 
   it('gives the digest started by hand its own sentence before the result', () => {
-    let digest = JOBS.find((job) => job.key === PROOFREADING_DIGEST_JOB)!
+    let digest = APP_JOBS.find((job) => job.key === PROOFREADING_DIGEST_JOB)!
     let sent = {
       ...RUN,
       startedBy: MARIE,
@@ -399,7 +408,7 @@ describe('Spustit teď (14d, 14e)', () => {
   })
 
   it('names both ways to another attempt in the Callout of an unconfirmed digest', () => {
-    let digest = JOBS.find((job) => job.key === PROOFREADING_DIGEST_JOB)!
+    let digest = APP_JOBS.find((job) => job.key === PROOFREADING_DIGEST_JOB)!
     let failed = {
       ...RUN,
       outcome: 'failed' as const,

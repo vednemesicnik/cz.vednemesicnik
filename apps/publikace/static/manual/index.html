@@ -285,8 +285,9 @@
                 můžete místo toho zvolit <span class="ui">Zahodit dávku</span>.
               </li>
               <li>
-                <strong>Konverzaci se nepodařilo uložit do Licencí.</strong> Souhlas platí. Nemusíte
-                nic dělat. Publikace se při dalším běhu úlohy pokusí konverzaci uložit znovu.
+                <strong>Konverzaci se nepodařilo uložit do složky Licence.</strong> Souhlas platí.
+                Nemusíte nic dělat. Při dalším čtení odpovědí se Publikace pokusí konverzaci uložit
+                znovu.
               </li>
             </ul>
           </div>
@@ -361,9 +362,9 @@
           <h3 id="souhlas-autoru">Souhlas autorů</h3>
           <p>
             Po označení finální verze Publikace uloží dokument jako PDF. Každý autor má vlastní
-            redakční doložku, nejprve ve stavu <strong>Čeká na odeslání</strong>. Při dalším běhu
-            úlohy, nejdéle do 30 minut, Publikace pošle každému autorovi PDF a&nbsp;redakční
-            doložku.
+            redakční doložku, nejprve ve stavu <strong>Čeká na odeslání</strong>. Publikace posílá
+            každému autorovi e-mail s&nbsp;PDF a&nbsp;redakční doložkou. Odesílání začíná každou
+            hodinu ve 20. a&nbsp;50.&nbsp;minutě. Na některé žádosti může dojít až později.
           </p>
           <p>
             Odpovědí přesně <strong>„Souhlasím“</strong> autor souhlasí s&nbsp;celou redakční
@@ -394,7 +395,7 @@
             <strong>Text se změnil, než všichni souhlasili.</strong> V&nbsp;nabídce „⋯“ zvolte
             <span class="ui">Označit novou finální verzi…</span>. Publikace uloží nové PDF
             a&nbsp;požádá znovu všechny autory. Předchozí žádosti přestanou platit a&nbsp;dosavadní
-            souhlasy se k&nbsp;nové verzi nezapočítají. Dokud úloha nezačne žádosti odesílat, můžete
+            souhlasy se k&nbsp;nové verzi nezapočítají. Do začátku odesílání e-mailů autorům můžete
             novou verzi zrušit a&nbsp;vrátit se k&nbsp;předchozí.
           </p>
           <p>
@@ -480,8 +481,10 @@
             </li>
           </ul>
           <p>
-            Odpovědi se tu neobjeví hned. Nahoře najdete čas poslední kontroly pošty a&nbsp;odhad
-            času další kontroly, pokud je k&nbsp;dispozici.
+            Publikace čte odpovědi každých 30 minut. U&nbsp;článků nejdřív odesílá žádosti
+            a&nbsp;teprve potom čte odpovědi. Nahoře najdete čas posledního čtení a&nbsp;podle
+            dostupnosti i&nbsp;čas příštího čtení. Odpovědi se tu proto mohou objevit až chvíli po
+            uvedeném čase.
           </p>
 
           <h3 id="tisk">Podklady pro tisk</h3>
@@ -491,14 +494,15 @@
             <code>_Podklady_pro_tisk</code> ve složce vydání.
           </p>
           <p>
-            Každých šest hodin Publikace u&nbsp;otevřených vydání aktualizuje názvy a&nbsp;poznámky
-            pro grafika a&nbsp;kopíruje do složky díla se souhlasem a&nbsp;poslední verzi každého
-            textu, se kterou souhlasili všichni autoři. Pozdější úpravy dokumentu se do tisku
-            dostanou až po novém souhlasu všech autorů.
+            Každou hodinu Publikace u&nbsp;otevřených vydání aktualizuje názvy a&nbsp;poznámky pro
+            grafika a&nbsp;kopíruje do složky díla se souhlasem a&nbsp;poslední verzi každého textu,
+            se kterou souhlasili všichni autoři. Pozdější úpravy dokumentu se do tisku dostanou až
+            po novém souhlasu všech autorů.
           </p>
           <p>
-            Čas a&nbsp;počty na kartě platí pro poslední dokončený běh úlohy. Aktuální obsah ověříte
-            přímo ve složce.
+            Na kartě vidíte, kdy začala poslední úplná aktualizace. Počty textů a&nbsp;děl se mohou
+            změnit i&nbsp;při další aktualizaci, která neproběhne celá. Aktuální obsah ověříte přímo
+            ve složce.
           </p>
 
           <h3 id="uzavreni">Uzavření vydání a&nbsp;další akce</h3>
@@ -556,8 +560,9 @@
             Na stránce <span class="ui">Redakce</span> vede šéfredakce soupisku lidí v&nbsp;redakci
             i&nbsp;mimo ni. U&nbsp;každého najdete jméno, případně také role, e-mailové adresy
             a&nbsp;datum nástupu. Zařazením do soupisky nikdo nezíská přístup do Publikace. Ten se
-            nastavuje v&nbsp;<a href="#nastaveni">Nastavení › Přístup</a>. Při změnách
-            v&nbsp;soupisce se nikomu nic neposílá.
+            nastavuje v&nbsp;<a href="#nastaveni">Nastavení › Přístup</a>. Samotná změna
+            v&nbsp;soupisce nikomu e-mail nepošle. Podle soupisky ale Publikace vybírá, koho se
+            zeptá, jestli <a href="#kdo-pokracuje">pokračuje</a>.
           </p>
           <p>
             Na <a href="https://vednemesicnik.cz/editorial-board">stránce redakce na webu</a> se
@@ -663,6 +668,52 @@
             >
             se zobrazí jen u&nbsp;adresy, kterou v&nbsp;soupisce ještě nikdo nemá. U&nbsp;návrhu
             návratu je nenajdete.
+          </p>
+
+          <h4 id="kdo-pokracuje">Kdo pokračuje</h4>
+          <figure>
+            <a href="/manual/img/kdo-pokracuje.webp" title="Zobrazit v plné velikosti"
+              ><img
+                loading="lazy"
+                src="/manual/img/kdo-pokracuje.webp"
+                width="2560"
+                height="1560"
+                alt="Stránka Kdo pokračuje má nahoře pět filtrů s počty lidí. Pod filtrem Čeká se na odpověď je u každého jména poslední e-mail, datum možného vyřazení a tlačítko Zapsat, že pokračuje."
+            /></a>
+          </figure>
+          <p>
+            Publikace se e-mailem ptá, kdo s&nbsp;Vedneměsíčníkem pokračuje, vždy 1.&nbsp;března
+            a&nbsp;1.&nbsp;září. Poprvé se zeptá 1.&nbsp;září 2027. Vynechá toho, kdo nedávno poslal
+            článek nebo díla, přišel do redakce, vrátil se nebo minule potvrdil pokračování. Kdo jen
+            koriguje, sází nebo vede časopis, může proto čekat dotaz asi jednou ročně. Dotaz není
+            výtka.
+          </p>
+          <ol>
+            <li>
+              Na stránce <span class="ui">Redakce</span> otevřete nabídku „⋯“ vedle
+              <span class="ui">Přidat člověka</span> a&nbsp;zvolte
+              <span class="ui">Zobrazit, kdo pokračuje</span>.
+            </li>
+            <li>
+              Publikace pozná jen odpověď potvrzenou tlačítkem na stránce z&nbsp;e-mailu. Když vám
+              někdo e-mailem nebo osobně potvrdí, že pokračuje, zvolte u&nbsp;jména
+              <span class="ui">Zapsat, že pokračuje</span>. Jinak mu hrozí vyřazení. Při odchodu
+              zvolte v&nbsp;soupisce <span class="ui">Označit jako mimo redakci</span>.
+            </li>
+            <li>
+              Pod <span class="ui">Nejde se zeptat</span> doplňte chybějící e-mail nebo zkontrolujte
+              adresu, pokud se odeslání nepotvrdilo. Publikace zkouší odeslání každý den znovu.
+            </li>
+          </ol>
+          <p>
+            Bez odpovědi následují připomínky po 28 a&nbsp;56 dnech a&nbsp;poslední upozornění po 77
+            dnech. Pak se nad soupiskou objeví upozornění pro šéfredakci, obvykle pro více lidí
+            najednou, protože dotazy odešly ve stejný den.
+          </p>
+          <p>
+            Publikace člověka vyřadí nejdřív 84 dní po odeslání dotazu a&nbsp;zároveň nejdřív 7 dní
+            po odeslání posledního upozornění. Odkazem v&nbsp;oznámení o&nbsp;vyřazení se může
+            vrátit sám do 30 dní od jeho odeslání. V&nbsp;soupisce ho můžete vrátit kdykoli.
           </p>
 
           <h4>Když někdo v&nbsp;redakci skončí</h4>
@@ -783,10 +834,14 @@
           </p>
           <p>
             <strong>Úlohy na pozadí</strong> rozesílají žádosti a&nbsp;přehledy, čtou odpovědi
-            a&nbsp;připravují podklady pro tisk. Když úloha selhává, nad každou stránkou se objeví
-            upozornění. V&nbsp;části <strong>Úlohy na pozadí</strong> ji může kdokoli ze šéfredakce
-            znovu spustit tlačítkem <span class="ui">Spustit teď</span>. Při opakovaném spuštění
-            může přehled odejít podruhé. Pokud potíže trvají, dejte vědět správci.
+            a&nbsp;připravují podklady pro tisk. Úloha
+            <span class="ui">Kdo pokračuje v&nbsp;týmu</span> posílá dotazy, připomínky
+            a&nbsp;poslední upozornění. Kdo neodpoví, toho vyřadí z&nbsp;redakce a&nbsp;pošle mu
+            oznámení. Když úloha selhává, nad každou stránkou se objeví upozornění. V&nbsp;části
+            <strong>Úlohy na pozadí</strong> ji může kdokoli ze šéfredakce znovu spustit tlačítkem
+            <span class="ui">Spustit teď</span>. Při opakovaném spuštění může přehled odejít
+            podruhé. Úloha <span class="ui">Kdo pokračuje v&nbsp;týmu</span> při opakovaném spuštění
+            stejný e-mail znovu nepošle. Pokud potíže trvají, dejte vědět správci.
           </p>
         </section>
 
@@ -887,8 +942,9 @@
           </figure>
           <p>
             Po potvrzení Publikace uloží aktuální podobu dokumentu jako PDF. Článek přejde do stavu
-            <strong>K&nbsp;souhlasu</strong>. Při dalším běhu úlohy, nejdéle do 30 minut, Publikace
-            každému autorovi pošle PDF s&nbsp;redakční doložkou a&nbsp;žádostí o&nbsp;souhlas.
+            <strong>K&nbsp;souhlasu</strong>. Publikace posílá každému autorovi e-mail s&nbsp;PDF,
+            redakční doložkou a&nbsp;žádostí o&nbsp;souhlas. Odesílání začíná každou hodinu ve 20.
+            a&nbsp;50.&nbsp;minutě. Na některé žádosti může dojít až později.
           </p>
           <div class="note">
             <p>
@@ -896,8 +952,8 @@
                 >Pokud jste označili finální verzi omylem, zvolte hned
                 <span class="ui">Zrušit finální verzi</span>.</strong
               >
-              Zrušit ji můžete jen do chvíle, kdy úloha převezme žádosti k&nbsp;odeslání. Může to
-              být i&nbsp;za pár okamžiků.
+              Odesílání e-mailů autorům může začít už za pár vteřin. Jakmile začne, finální verzi už
+              nezrušíte.
             </p>
           </div>
           <p>
