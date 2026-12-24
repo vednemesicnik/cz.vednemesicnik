@@ -27,10 +27,10 @@ validation strings live. Below, `<copy context>` is that document and `apps/<app
 ## The shape of this loop
 
 The copywriter is a chat **in the shared room** (`vdm-dev-exchange` in the root `.mcp.json`; from
-the repository root the server is `../vdm-dev-exchange-mcp` and the room `../dev-exchange-room`),
-and a question travels as a **thread**: `ask_open` with `kind: "copy"` starts it, `ask_reply`
-carries every turn, `ask_read` reads it back. The server must be running, and the token of the
-`claude-code` participant must be in the gitignored `.claude/settings.local.json` as
+the repository root the server is `../../liborgabrhel/ai-dev-exchange` and the room
+`../dev-exchange-room`), and a question travels as a **thread**: `ask_open` with `kind: "copy"`
+starts it, `ask_reply` carries every turn, `ask_read` reads it back. The server must be running, and
+the token of the `claude-code` participant must be in the gitignored `.claude/settings.local.json` as
 `{ "env": { "VDM_EXCHANGE_CLAUDE_TOKEN": "…" }, "enabledMcpjsonServers": ["vdm-dev-exchange"] }`
 — Claude Code does not read `.env` for `.mcp.json`. Without the `ask_*` tools this loop cannot
 run — say so and stop.
