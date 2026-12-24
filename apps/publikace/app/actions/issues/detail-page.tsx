@@ -1320,24 +1320,36 @@ const printLineStyle = css({ color: 'var(--text-secondary)', fontSize: '13px', m
 /* On a phone the button stands under the line, and a tap target there is 44 px (`12t`). */
 const printButtonStyle = css({ '@media (max-width: 480px)': { minHeight: '44px' } })
 
-/** Between two parts of the line, which breaks only there, with „·“ ending the line. */
-const PART_SEPARATOR = `${NBSP}· `
+/** Ends every part but the last, so that „·“ stays at the end of a line. */
+const PART_END = `${NBSP}·`
+
+/* A part moves to the next line whole, and breaks inside only when a line alone cannot hold it. */
+const printPartStyle = css({ display: 'inline-block' })
 
 /** _Podklady pro tisk_ (`12t`): how fresh the print folder is, how much it holds, and the folder. */
 function PrintSection(handle: Handle<{ print: PrintSectionView }>) {
   return () => {
     let { folderHref, jobHref, line } = handle.props.print
-    let lead = line.lead.join(PART_SEPARATOR)
     return (
       <section aria-labelledby="print-title" mix={printBoxStyle}>
         <div mix={printTextStyle}>
           <DetailSectionTitle id="print-title">{PRINT_SECTION_TITLE}</DetailSectionTitle>
           <p mix={printLineStyle}>
-            {lead}
+            {line.lead.map((part, index) => (
+              <>
+                {index === 0 ? null : ' '}
+                <span mix={printPartStyle}>
+                  {part}
+                  {index === line.lead.length - 1 && line.job === null ? null : PART_END}
+                </span>
+              </>
+            ))}
             {line.job === null ? null : (
               <>
-                {PART_SEPARATOR}
-                {line.job.isLink ? <Link href={jobHref}>{line.job.text}</Link> : line.job.text}
+                {' '}
+                <span mix={printPartStyle}>
+                  {line.job.isLink ? <Link href={jobHref}>{line.job.text}</Link> : line.job.text}
+                </span>
               </>
             )}
           </p>

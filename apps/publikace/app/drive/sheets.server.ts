@@ -80,7 +80,7 @@ function rangeOf(title: string, cells: string): string {
   return `'${title.replaceAll("'", "''")}'!${cells}`
 }
 
-function rgb(hex: string): { blue: number; green: number; red: number } {
+export function rgb(hex: string): { blue: number; green: number; red: number } {
   let value = Number.parseInt(hex.slice(1), 16)
   return {
     blue: (value & 0xff) / 255,

@@ -531,6 +531,7 @@ describe('Spustit teď (14d, 14e)', () => {
       await browser.signInAs(MARIE, 'Marie Horáková')
       let html = await (await browser.get('/settings/jobs')).text()
       assert.deepEqual(html.match(/action="[^"]+\/start"/g), [
+        'action="/settings/jobs/print-handoff/start"',
         'action="/settings/jobs/article-comments/start"',
         'action="/settings/jobs/proofreading-digest/start"',
         'action="/settings/jobs/activity-check/start"',

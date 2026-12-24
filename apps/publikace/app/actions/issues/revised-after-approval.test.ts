@@ -137,6 +137,7 @@ async function approved(): Promise<{
     position: 2,
   })
   await seedApproval(app, articleId, MARKED_AT, EXPORTED_AT)
+  app.drive.touch(docId, EXPORTED_AT)
   let editor = app.browser()
   await editor.signInAs(MARIE.email, MARIE.name)
   return { app, articleId, docId, editor, issueId }

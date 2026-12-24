@@ -292,7 +292,7 @@ describe('a run started by hand (artwork-replies)', () => {
     let app = await createTestApp()
     try {
       let startKey = await requested(app, 'artwork-replies')
-      let other = await requested(app, 'print-handoff')
+      let other = await requested(app, 'approval-send')
       let claimWith = (key: unknown) => call(app, CLAIM, { intervalMinutes: 30, startKey: key })
       assert.equal((await claimWith(startKey)).status, 200)
       let reused = await claimWith(startKey)

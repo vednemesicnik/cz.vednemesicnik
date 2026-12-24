@@ -22,6 +22,7 @@ import type { DriveTrust } from './drive-trust.server.ts'
 import type { DriveFolders } from './folders.server.ts'
 import { checkIssueFolders } from './issue-folders.server.ts'
 import { logDriveFailure } from './log.server.ts'
+import type { PrintDrive } from './print-drive.server.ts'
 import { reservePublicMail } from './artworks-setup.server.ts'
 import { createLock } from './one-at-a-time.server.ts'
 import type { ReportError } from '@vednemesicnik/server-kit/report.ts'
@@ -55,6 +56,8 @@ export type ArticleSetup = {
   now(): Temporal.Instant
   /** Where the links in the welcome e-mail point: `APP_ORIGIN`. */
   origin: string
+  /** What the print handoff does on Drive in one run; once `signal` aborts, every call of it ends. */
+  printDrive(accessToken: string, signal: AbortSignal): PrintDrive
   /** The host's error tracking, for a write that should never fail. */
   reportError?: ReportError
   /** `ARTICLE_TEMPLATE_DOCUMENT_ID`. */

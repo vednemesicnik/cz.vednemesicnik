@@ -3,7 +3,7 @@ import { describe, it } from 'remix/test'
 
 import { bodyOf, MAX_BODY_BYTES } from './job-request.ts'
 
-const URL_OF_JOB = 'http://127.0.0.1/api/v1/print-handoff/report'
+const URL_OF_JOB = 'http://127.0.0.1/api/v1/approvals/report'
 
 function post(body: BodyInit | null, headers: Record<string, string> = {}): Request {
   return new Request(URL_OF_JOB, { body, duplex: 'half', headers, method: 'POST' } as RequestInit)
