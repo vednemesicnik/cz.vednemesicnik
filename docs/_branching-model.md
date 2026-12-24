@@ -146,7 +146,13 @@ now, but the child still carries them as its own ancestors; a plain rebase repla
 against a `dev` that already has their content. `<child-base>` is the last commit of the parent
 that the child contains — everything after it is the child's own work, and that is all that should
 move. Read it from the child, never from the parent's tip: a parent rebased or amended after the
-child started has new commits, while the child still carries the old ones.
+child started has new commits, while the child still carries the old ones. When the branches are
+gone, `gh pr view <parent> --json commits --jq '.commits[].messageHeadline'` says which subjects
+are the parent's.
+
+When the check still lists a commit of the parent, the child merged a rewritten parent in and
+carries both versions, so no base is right: cherry-pick the child's own commits, without the
+merges, onto `origin/dev` instead of the rebase.
 
 The force-push is the one exception to append-only history on a PR branch, so it is asked
 for, not assumed. It is also what starts the child's CI: the base is `dev` now, and the push
