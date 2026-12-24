@@ -26,7 +26,7 @@ export type DocChanges = {
 
 /** A Doc as it was when its version was marked. */
 export type MarkedContent = {
-  /** The Doc's `modifiedTime` just before the PDF was made. */
+  /** The moment just before the PDF was made: a later revision may not be in it. */
   baseline: Temporal.Instant
   /** `null` when nothing was kept to compare with: every later revision is then a change. */
   contentHash: string | null
@@ -47,10 +47,11 @@ export type DocChange =
 
 /**
  * `hash` is `null` for a Doc with something the Docs API does not describe whole. Two readings with one
- * `revisionId` are of a Doc nobody touched between them, not even to take the change back.
+ * `revisionId` are of a Doc nobody touched between them, not even to take the change back. `readAt` is when
+ * Google answered, by the clock its revisions are dated with, `null` when it did not say.
  */
 export type DocContent =
-  | { hash: string | null; kind: 'read'; revisionId: string }
+  | { hash: string | null; kind: 'read'; readAt: Temporal.Instant | null; revisionId: string }
   | { kind: 'unavailable' }
 
 export type DocChangesOptions = {
@@ -73,15 +74,17 @@ export function createDocChanges(options: DocChangesOptions): DocChanges {
     url.searchParams.set('includeTabsContent', 'true')
     url.searchParams.set('prettyPrint', 'false')
     url.searchParams.set('suggestionsViewMode', 'PREVIEW_WITHOUT_SUGGESTIONS')
-    let read = await answerOf('the content of a Doc was not read', url, (body) => ({
+    let read = await answerOf('the content of a Doc was not read', url, (body, answeredAt) => ({
       content: comparableContent(body),
+      readAt: answeredAt,
       revisionId: text(body['revisionId']),
     }))
     if (read === null) return { kind: 'unavailable' }
-    let { content, revisionId } = read
+    let { content, readAt, revisionId } = read
     return {
       hash: content === null ? null : createHash('sha256').update(content).digest('hex'),
       kind: 'read',
+      readAt,
       revisionId,
     }
   }

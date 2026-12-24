@@ -171,6 +171,8 @@ export type FakeDrive = {
   rejectSuggestions(id: string, at: Temporal.Instant): void
   /** An edit that leaves this text in the Doc. */
   writeDoc(id: string, content: string, at: Temporal.Instant): void
+  /** The time the Docs API's answers carry from now on, `null` for none. Otherwise it is the real one. */
+  answerAt(at: Temporal.Instant | null): void
   /** Moves only a file's `modifiedTime`, as a comment or a rename does: no revision. */
   touch(id: string, at: Temporal.Instant): void
   /** A folder that exists already, as an article's does once the article page made it. */
@@ -244,6 +246,7 @@ export function createFakeDrive(now = () => Temporal.Now.instant()): FakeDrive {
   let revisions = new Map<string, Temporal.Instant[]>()
   /* How many times a Doc was touched, listed or not, which its `revisionId` is made of. */
   let touches = new Map<string, number>()
+  let answeredAt: Temporal.Instant | null | undefined
   let sessions = new Map<
     string,
     { appProperties: Record<string, string>; mimeType: string; name: string; parentId: string }
@@ -527,7 +530,10 @@ export function createFakeDrive(now = () => Temporal.Now.instant()): FakeDrive {
       let isContent = url.searchParams.get('suggestionsViewMode') === 'PREVIEW_WITHOUT_SUGGESTIONS'
       if (failingSteps.has(isContent ? 'content' : 'suggestions')) return failure('down')
       let revisionId = `revision-${touches.get(id) ?? 0}`
-      return docComments.answerDocument(id, { content: doc.content ?? '', revisionId }, url)
+      let answer = docComments.answerDocument(id, { content: doc.content ?? '', revisionId }, url)
+      let at = answeredAt === undefined ? now() : answeredAt
+      if (at !== null) answer.headers.set('Date', new Date(at.epochMilliseconds).toUTCString())
+      return answer
     }
 
     if (url.hostname === 'docs.googleapis.com') {
@@ -893,6 +899,9 @@ export function createFakeDrive(now = () => Temporal.Now.instant()): FakeDrive {
       recordRevision(id, at)
     },
     touch: (id, at) => void modifiedTimes.set(id, at),
+    answerAt(at) {
+      answeredAt = at
+    },
     onCall: (listener) => void listeners.push(listener),
     refuseStep: (step) => void refusedSteps.add(step),
     failCopyOf: (id) => void failingCopies.add(id),

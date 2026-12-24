@@ -24,6 +24,21 @@ export function now(): Temporal.Instant {
   return Temporal.Now.instant()
 }
 
+/** The later of two times, or the one there is. */
+export function laterOf(one: Temporal.Instant, other: Temporal.Instant | null): Temporal.Instant
+export function laterOf(
+  one: Temporal.Instant | null,
+  other: Temporal.Instant | null,
+): Temporal.Instant | null
+export function laterOf(
+  one: Temporal.Instant | null,
+  other: Temporal.Instant | null,
+): Temporal.Instant | null {
+  if (one === null) return other
+  if (other === null) return one
+  return Temporal.Instant.compare(one, other) >= 0 ? one : other
+}
+
 /* `2026-11-17T08:12:00.000Z` and back: the kit's, as every Remix app writes an instant. */
 export { optionalInstant, parseStamp, stamp } from '@vednemesicnik/server-kit/stamp.ts'
 

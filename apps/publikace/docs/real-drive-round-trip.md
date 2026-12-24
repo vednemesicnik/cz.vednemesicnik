@@ -399,6 +399,25 @@ the .docx export converts, and what the designer sees in _Podklady_. _Spustit te
          and the edited one has none and the sheet says _Text upraven po schválení…_ at it;
    - [ ] the issue's page shows both edited articles _Upraveno po schválení_.
 
+   **An edit made just before the marking** (#1778). Such an edit is in the PDF, though Drive may list it minutes later. In a Doc
+   with a picture, which the app cannot compare, it must not count as made after the approval. Three articles, each
+   Doc with a picture, marked with #1778 or later. Whether Drive then dates the edit by when it was typed, or by when it was written
+   down, is an assumption only this check tries:
+
+   - [ ] in the first Doc type a word and press _Označit finální verzi…_ and confirm within a few seconds. The PDF has the word;
+   - [ ] in the second accept a suggestion instead of typing, and mark it as fast. The PDF has the accepted words;
+   - [ ] collect the consents of both, wait until five minutes after the marking and open the issue's page: both are _Schváleno_, and
+         still are when the page is opened again five minutes later;
+   - [ ] run the job, and again 35 minutes later: both texts are in the folder, with the typed word and the accepted words, and
+         the sheet has no note at them;
+   - [ ] mark the third, collect its consent, and only then type a word. Five minutes later the page shows it
+         _Upraveno po schválení_, and two runs 35 minutes apart give no text of it.
+
+   When one of the first two turns _Upraveno po schválení_, compare the two times of its version in the local database,
+   `SELECT doc_modified_at, doc_revised_at FROM final_versions ORDER BY rowid DESC LIMIT 3`: a `doc_revised_at` later than the moment
+   of the edit means that Drive dates an edit by when it wrote it down, and the time of the reading is no help. Write both
+   into #1778.
+
 3. Mark a new final version of it, have it approved and run the job, twice with 35 minutes between when its Doc has a
    picture. The text in the folder is the
    new one **under the same link**, with the words of its PDF, its formatting, pictures and footnotes hold, and it
@@ -406,7 +425,8 @@ the .docx export converts, and what the designer sees in _Podklady_. _Spustit te
 4. An author signs an artwork `=1+1`. _Podklady_ shows `=1+1`, not `2`.
 5. An article whose version was replaced before every author agreed, or whose Doc was edited after
    it, gets no new text: its row says _Text upraven po schválení – čeká na nové schválení._, and a
-   text already there stays.
+   text already there stays. The row's second sentence says whether that text is the last approved version, an older one, or
+   that there is none.
 6. Run it again at once: nothing new in the folder, no second copy of anything.
 7. _Přejmenovat článek…_ and run it: the article's folder and its text follow the new name.
 8. Correct a group's note (_Upravit název a poznámku…_) and run it: _Podklady_ shows the new note

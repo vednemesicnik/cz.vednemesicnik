@@ -4,8 +4,8 @@ import type { DocChanges } from './doc-changes.server.ts'
 
 /**
  * Whether the Doc of an approved article was edited after its PDF (cz.vednemesicnik.publikace#101, `01a`): once it moved
- * after the baseline, the Doc's `modifiedTime` just before the export, its content is compared with the
- * marked one (`DocChanges`). A fresh PDF is not compared with the stored one: Google's renderer
+ * after the baseline, the moment just before the export, its content is compared with the marked one
+ * (`DocChanges`). A fresh PDF is not compared with the stored one: Google's renderer
  * changes now and then, and every export then hashes differently. Comments, renames and sharing move
  * `modifiedTime` too, so it only says whether the comparison is worth asking for.
  *
