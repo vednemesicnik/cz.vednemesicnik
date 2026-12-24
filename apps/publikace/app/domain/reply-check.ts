@@ -41,9 +41,6 @@ export const CLAIM_MINUTES = RUN_LIMIT_MINUTES
 /** The batches one run asks about, as many as one Reply_Check request carries. */
 export const CLAIM_LIMIT = 100
 
-/** More than any reply a person writes, and the most the queue will quote. */
-export const REPLY_TEXT_LIMIT = 10_000
-
 export type ReplyState = 'failed' | 'no_reply' | 'other_reply' | 'reply_matches'
 
 export type ReportedReply = {
