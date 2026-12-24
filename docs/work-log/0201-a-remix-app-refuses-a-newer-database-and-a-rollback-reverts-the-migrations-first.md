@@ -37,7 +37,9 @@ done over each was read from the code:
 ## What follows
 
 - A `down.sql` is written to be run in production, not only for a developer's database.
-- A rollback deletes what was written into the release's new tables, so a hotfix comes first where the apps still run.
+- A rollback deletes what was written into what the release added, so a hotfix comes first where the apps still run.
+- **A web migration that fails stops all five apps, on the previous image too**, since the entrypoint runs it before the
+  host. The way out needs a machine with its entrypoint replaced.
 - The commands were tried on scratch databases only. No release has been rolled back on the machine this way yet.
 - **Reason to revisit**: a rollback that has to keep what was written since the release. The option to build then is the
   variable below.

@@ -102,8 +102,9 @@ and `ZADOSTI_VERSION=zadosti-vX.Y.Z`, `ZADOSTI_COMMIT`, `SCHUZKY_VERSION=schuzky
 Production goes back by deploying the image of an earlier release. The databases stay as the
 newer release left them, and what that means differs:
 
-- **The web's** previous image starts as it is: `prisma migrate deploy` passes over an applied
-  migration the image does not have.
+- **The web's** previous image starts as it is, over migrations that applied: `prisma migrate deploy`
+  passes over one the image does not have. A web migration that **failed** stops every image, and
+  all five apps with it (§ When the machine does not start).
 - **A Remix app's** previous image (Publikace, Žádosti, Schůzky, Portál) refuses a database that
   holds a migration it does not know, and answers 503 on its hosts while the others run
   ([why](work-log/0201-a-remix-app-refuses-a-newer-database-and-a-rollback-reverts-the-migrations-first.md)).
@@ -115,20 +116,26 @@ serve, or does harm until it is fixed.
 
 The release PR's **Rollback** section says which migrations the release brought, the command for
 each app and what it deletes. Going back over more than one release takes the migrations of all of
-them.
+them, and the web's have to be read too: an older image fails on a column a later one dropped.
 
-1. **Find the image** to go back to, the newest one that differs from the image running now (a
-   change of secrets is a release too, with the same image). Fly does not promise to keep old
-   images for ever.
+1. **Find the image** to go back to: the newest one from before the merge of the release being
+   undone, or of the oldest one of several. Go by the time, since a deploy that ran twice left two
+   images of the same code. Fly does not promise to keep old images for ever.
    ```shell
    fly releases --app cz-vednemesicnik --image
    ```
-2. **Let no deploy run**, and merge nothing into `main` until the end: `main` still carries the
+2. **Let no deploy run**, and merge nothing into `main` until step 8: `main` still carries the
    release, so the next push to it ships it again.
 3. **Without a migration of a Remix app**, go to step 6.
-4. **Keep what is about to be deleted**, when somebody may need it: `pnpm db:backup` copies every
-   database as it is now, Žádosti's without its donation requests and enrolments
-   ([why](_manual-database-backup.md#automated-backups)).
+4. **Take a snapshot of the volume.** It is the only copy of what is about to be deleted that holds
+   Žádosti's donation requests and enrolments, which `pnpm db:backup` leaves out
+   ([why](_manual-database-backup.md#automated-backups)). Wait until the list shows it done; it is
+   kept for 5 days.
+   ```shell
+   fly volumes list --app cz-vednemesicnik
+   fly volumes snapshots create <volume-id>
+   fly volumes snapshots list <volume-id>
+   ```
 5. **Revert the migrations, while the newer image still runs**, for each app the release brought
    one to. `--to` names the first of them, and everything after it goes too. Look at the list first:
    ```shell
@@ -137,9 +144,12 @@ them.
    export DATABASE_PATH="$PUBLIKACE_DATABASE_PATH"
    node_modules/.bin/remix db rollback --to <id>_<name> --dry-run
    ```
-   When it lists exactly the release's migrations, run it without `--dry-run`. For the others the
-   folder and the variable change: `zadosti` and `$ZADOSTI_DATABASE_PATH`, `schuzky` and
+   When it lists the release's migrations and nothing else, run it without `--dry-run`. For the
+   others the folder and the variable change: `zadosti` and `$ZADOSTI_DATABASE_PATH`, `schuzky` and
    `$SCHUZKY_DATABASE_PATH`, `portal` and `$PORTAL_DATABASE_PATH`.
+
+   A migration that failed left nothing behind and is not in the list, nor are those after it. An
+   app whose first one failed says `no migrations to revert` and needs nothing.
 
    Never `--step`: on the older image it would revert that image's own newest migrations, with
    their data, while `--to` is refused there as an _Unknown migration target_.
@@ -152,8 +162,10 @@ them.
    `fly.toml` comes from the checkout, and the secrets stay as they are now.
 7. **Check** `https://vednemesicnik.cz/health` and `/sign-in` of all four apps, where a refused
    start answers 503; `fly logs` names the reason.
-8. **Put `main` right** with a hotfix that repairs the release or reverts it. Its deploy applies the
-   migrations it still carries again, and the tables they add start empty.
+8. **Put `main` right** with a hotfix that repairs the release or reverts it. Run `pnpm db:backup`
+   right before its merge: its deploy applies the reverted migrations it still carries, and takes a
+   backup itself only when the hotfix changes a migration's file. The tables they add start empty.
+   Copy the release's **Rollback** section into its PR.
 
 ### When the list holds more than the release's
 
@@ -169,34 +181,67 @@ node_modules/.bin/remix db rollback --migrations /tmp/release --to <id>_<name> -
 
 It is safe only when no migration that stays builds on one that goes.
 
-### When the previous image already runs
+### When the machine does not start
 
-It has no `down.sql` of the newer migrations, so it cannot revert them. Deploy the newer image again
-and start from step 5. When that one does not start at all, not even its host, stay on the previous
-image, upload the newer migrations from a checkout of the release and name their folder, with
-`DATABASE_PATH` set as in step 5:
+Step 5 needs a machine that runs. `fly logs --app cz-vednemesicnik` says which of the two it is.
+
+**The web's migration failed** (`P3018`, then `P3009` at every start). The entrypoint stops there, for
+the previous image too, and no Remix app has migrated yet. The failed migration has to be marked as
+rolled back, on a machine whose entrypoint is replaced so that it stays up. This way in has not
+been tried on Fly yet:
+
+```shell
+fly machine list --app cz-vednemesicnik
+fly machine update <machine-id> --app cz-vednemesicnik --entrypoint "sleep infinity" --skip-health-checks
+fly ssh console --app cz-vednemesicnik
+```
+
+On the machine, look with `database-cli` at what the script left, since the statements before the
+one that failed may stay, and undo it by hand or restore the web's `-pre-migration` backup, which
+also takes the failed migration out of the journal. Otherwise mark it:
+
+```shell
+cd /srv
+pnpm --filter web exec prisma migrate resolve --rolled-back <migration>
+```
+
+Then go to step 6, and check in `fly machine status <machine-id> --display-config` that the replaced
+entrypoint is gone.
+
+**The host fails on something else.** Deploy the previous image first (step 6), which brings the web
+back. The apps with a new migration answer 503, and their image has no `down.sql` of it, so upload
+the release's from a checkout of it, only its own when the list would hold more:
 
 ```shell
 fly ssh sftp put --recursive --app cz-vednemesicnik apps/publikace/db/migrations /tmp/publikace-migrations
 ```
 
+On the machine, in the app's folder and with `DATABASE_PATH` set as in step 5:
+
 ```shell
 node_modules/.bin/remix db rollback --migrations /tmp/publikace-migrations --to <id>_<name> --dry-run
 ```
 
-After the same command without `--dry-run`, `fly machine restart --app cz-vednemesicnik` starts the app.
+After the same command without `--dry-run`, `fly machine restart --app cz-vednemesicnik` starts the
+app. The same way serves when the previous image was deployed before the migrations were reverted.
 
 ### When the backup is the better way
 
 `down.sql` brings back the schema, not the data a migration dropped or rewrote. For such a
 migration, or when its `down.sql` fails (it leaves that migration applied, and those after it
-reverted), restore the app's `-pre-migration` backup, which the deploy took, in place of step 5
+reverted), restore the app's `-pre-migration` backup in place of step 5
 ([_manual-database-restore.md](_manual-database-restore.md)), and go on with step 6 instead of the
 restart that guide ends with.
 
-It costs more than the revert: every write in that app since the deploy goes, not only what the new
-tables held, and Žádosti's backup holds no donation request and no enrolment at all, so for
-Žádosti a Fly snapshot or a fix forward comes first.
+Take the backup from the deploy of the release being undone, the oldest of several. A deploy that ran
+twice took two, and the second may hold the new schema already, so before step 6
+`node_modules/.bin/remix db status` has to show the release's migrations as `pending`.
+
+It costs more than the revert: every write in that app since the deploy goes, not only what the
+migrations added, and Žádosti's backup holds no donation request and no enrolment at all. For Žádosti
+take its file from a volume snapshot of before the deploy instead, the daily one, when there is
+one. A snapshot holds the databases of all five apps, so make a new volume of it
+(`fly volumes create --snapshot-id`) and copy `zadosti.sqlite` alone.
 
 ## Sign-in secrets
 

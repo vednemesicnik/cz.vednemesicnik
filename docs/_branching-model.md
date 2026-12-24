@@ -82,10 +82,11 @@ flowchart LR
    schema after a rollback. It is the one destructive step: the web's deploy takes the pre-migration backup
    itself, of every app's database: the web's, Publikace's, Žádosti's, Schůzky's and Portál's.
 
-**What a rollback needs besides.** The web's previous image starts over the newer schema as it is. A
-Remix app's refuses a database that holds a migration it does not know, even one that only adds, so
-the release's migrations are reverted first, with the data written into what they added
-([\_deploy-to-fly.md](_deploy-to-fly.md#rolling-back)). The release PR says how, under **Rollback**.
+**What a rollback needs besides.** The web's previous image starts over the newer schema as it is, once
+its migrations applied. A Remix app's refuses a database that holds a migration it does not know,
+even one that only adds, so the release's migrations are reverted first, with the data written into
+what they added ([\_deploy-to-fly.md](_deploy-to-fly.md#rolling-back)). The release PR says how, under
+**Rollback**.
 
 When the old and the new structure cannot coexist — a new constraint the old data breaks, say
 — a gate does not help. That is the integration branch above: data and code land in one
