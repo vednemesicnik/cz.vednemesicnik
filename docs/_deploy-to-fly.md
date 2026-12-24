@@ -97,6 +97,107 @@ commit the CI deploy would
 and `ZADOSTI_VERSION=zadosti-vX.Y.Z`, `ZADOSTI_COMMIT`, `SCHUZKY_VERSION=schuzky-vX.Y.Z`,
 `SCHUZKY_COMMIT`, `PORTAL_VERSION=portal-vX.Y.Z` and `PORTAL_COMMIT` the same way).
 
+## Rolling back
+
+Production goes back by deploying the image of an earlier release. The databases stay as the
+newer release left them, and what that means differs:
+
+- **The web's** previous image starts as it is: `prisma migrate deploy` passes over an applied
+  migration the image does not have.
+- **A Remix app's** previous image (Publikace, Žádosti, Schůzky, Portál) refuses a database that
+  holds a migration it does not know, and answers 503 on its hosts while the others run
+  ([why](work-log/0201-a-remix-app-refuses-a-newer-database-and-a-rollback-reverts-the-migrations-first.md)).
+  The release's migrations are reverted first, which deletes what was written into what they added.
+
+**Fix forward when you can.** When the apps start and one part is wrong, a
+[hotfix](_branching-model.md#hotfix-procedure) loses nothing. Roll back when production does not
+serve, or does harm until it is fixed.
+
+The release PR's **Rollback** section says which migrations the release brought, the command for
+each app and what it deletes. Going back over more than one release takes the migrations of all of
+them.
+
+1. **Find the image** to go back to, the newest one that differs from the image running now (a
+   change of secrets is a release too, with the same image). Fly does not promise to keep old
+   images for ever.
+   ```shell
+   fly releases --app cz-vednemesicnik --image
+   ```
+2. **Let no deploy run**, and merge nothing into `main` until the end: `main` still carries the
+   release, so the next push to it ships it again.
+3. **Without a migration of a Remix app**, go to step 6.
+4. **Keep what is about to be deleted**, when somebody may need it: `pnpm db:backup` copies every
+   database as it is now, Žádosti's without its donation requests and enrolments
+   ([why](_manual-database-backup.md#automated-backups)).
+5. **Revert the migrations, while the newer image still runs**, for each app the release brought
+   one to. `--to` names the first of them, and everything after it goes too. Look at the list first:
+   ```shell
+   fly ssh console --app cz-vednemesicnik
+   cd /srv/apps/publikace
+   export DATABASE_PATH="$PUBLIKACE_DATABASE_PATH"
+   node_modules/.bin/remix db rollback --to <id>_<name> --dry-run
+   ```
+   When it lists exactly the release's migrations, run it without `--dry-run`. For the others the
+   folder and the variable change: `zadosti` and `$ZADOSTI_DATABASE_PATH`, `schuzky` and
+   `$SCHUZKY_DATABASE_PATH`, `portal` and `$PORTAL_DATABASE_PATH`.
+
+   Never `--step`: on the older image it would revert that image's own newest migrations, with
+   their data, while `--to` is refused there as an _Unknown migration target_.
+6. **Deploy the previous image at once**, from a checkout of `main`. Until it runs, the app's pages
+   and jobs meet a schema they do not know, and a restart of the machine would apply the
+   migrations again.
+   ```shell
+   fly deploy --app cz-vednemesicnik --image registry.fly.io/cz-vednemesicnik:deployment-<id>
+   ```
+   `fly.toml` comes from the checkout, and the secrets stay as they are now.
+7. **Check** `https://vednemesicnik.cz/health` and `/sign-in` of all four apps, where a refused
+   start answers 503; `fly logs` names the reason.
+8. **Put `main` right** with a hotfix that repairs the release or reverts it. Its deploy applies the
+   migrations it still carries again, and the tables they add start empty.
+
+### When the list holds more than the release's
+
+Migrations go back in the order of their ids. When one of the release's sorts before a migration
+that production already had, `--to` takes that one too. Put the release's own into a folder and
+name it; the command then leaves the others alone:
+
+```shell
+mkdir /tmp/release
+cp -r db/migrations/<id>_<name> /tmp/release/
+node_modules/.bin/remix db rollback --migrations /tmp/release --to <id>_<name> --dry-run
+```
+
+It is safe only when no migration that stays builds on one that goes.
+
+### When the previous image already runs
+
+It has no `down.sql` of the newer migrations, so it cannot revert them. Deploy the newer image again
+and start from step 5. When that one does not start at all, not even its host, stay on the previous
+image, upload the newer migrations from a checkout of the release and name their folder, with
+`DATABASE_PATH` set as in step 5:
+
+```shell
+fly ssh sftp put --recursive --app cz-vednemesicnik apps/publikace/db/migrations /tmp/publikace-migrations
+```
+
+```shell
+node_modules/.bin/remix db rollback --migrations /tmp/publikace-migrations --to <id>_<name> --dry-run
+```
+
+After the same command without `--dry-run`, `fly machine restart --app cz-vednemesicnik` starts the app.
+
+### When the backup is the better way
+
+`down.sql` brings back the schema, not the data a migration dropped or rewrote. For such a
+migration, or when its `down.sql` fails (it leaves that migration applied, and those after it
+reverted), restore the app's `-pre-migration` backup, which the deploy took, in place of step 5
+([_manual-database-restore.md](_manual-database-restore.md)), and go on with step 6 instead of the
+restart that guide ends with.
+
+It costs more than the revert: every write in that app since the deploy goes, not only what the new
+tables held, and Žádosti's backup holds no donation request and no enrolment at all, so for
+Žádosti a Fly snapshot or a fix forward comes first.
+
 ## Sign-in secrets
 
 The primary sign-in methods (Google OAuth, magic link, passkeys) are **required
