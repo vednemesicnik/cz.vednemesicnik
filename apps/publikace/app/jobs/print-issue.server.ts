@@ -7,7 +7,13 @@ import type {
   WantedIssue,
 } from '../data/print-handoff.server.ts'
 import { sheetTag } from '../domain/print-handoff.ts'
-import { PRINT_SHEET_NAME, type PrintedHolder, printRows, textNote } from '../domain/print-sheet.ts'
+import {
+  type HeldText,
+  PRINT_SHEET_NAME,
+  type PrintedHolder,
+  printRows,
+  textNote,
+} from '../domain/print-sheet.ts'
 import type { PrintDrive } from '../drive/print-drive.server.ts'
 import type { PrintFile, PrintFiles } from '../drive/print-files.server.ts'
 import { syncArtworks } from './print-artworks.server.ts'
@@ -57,6 +63,11 @@ async function ensureFolder(
     id: folder.id,
     isKept: folder === recorded,
   }
+}
+
+function heldText(copy: ArticleCopy, approved: WantedArticle['text']): HeldText {
+  if (copy.textFileId === null) return 'none'
+  return copy.textFinalVersionId === approved?.finalVersionId ? 'last' : 'older'
 }
 
 /** The rows' source for one article or group. */
@@ -224,7 +235,7 @@ export async function fillIssue(
     let copy = done === undefined ? article.copy : done
     if (copy === null) return []
     let { isTextChanged: isChanged, textFileId } = copy
-    let note = textNote({ hasCopy: textFileId !== null, isChanged })
+    let note = textNote({ held: heldText(copy, article.text), isChanged })
     return [printed(article, copy, { note, textFileId, times })]
   }
   function groupRow(group: WantedGroup): PrintedHolder[] {
