@@ -359,6 +359,7 @@ export function createArtworksSetup(
   return {
     articles: articleSetup.articles,
     artworks: createArtworkStore(dependencies.database),
+    docComments: articleSetup.docComments,
     files: (accessToken) => createArtworkFiles({ accessToken, fetch: drive.fetch }),
     folders: (accessToken) => recordedFolders(dependencies, accessToken, drive.fetch),
     groups: createGroupStore(dependencies.database),

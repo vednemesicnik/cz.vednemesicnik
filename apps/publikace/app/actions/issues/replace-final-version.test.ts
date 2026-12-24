@@ -57,6 +57,7 @@ function dialogAction(html: string): string | null {
 async function sentToOne(): Promise<{
   app: TestApp
   articleId: string
+  docId: string
   editor: TestBrowser
   folderId: string
   proofreader: TestBrowser
@@ -71,7 +72,7 @@ async function sentToOne(): Promise<{
       : { groupName: null, status: 'not-member' },
   )
   let issueId = await seedIssue(app, ISSUE)
-  let { articleId, folderId } = await seedArticle(app, issueId, 'Kavárna v knihovně')
+  let { articleId, docId, folderId } = await seedArticle(app, issueId, 'Kavárna v knihovně')
   await app.database.create(articleAuthors, {
     article_id: articleId,
     email: 'ondrej.benes@external.test',
@@ -102,7 +103,7 @@ async function sentToOne(): Promise<{
     isEditor: false,
     isProofreader: true,
   })
-  return { app, articleId, editor, folderId, proofreader }
+  return { app, articleId, docId, editor, folderId, proofreader }
 }
 
 /** Opens the dialog from the row's „⋯“ and confirms it. */
@@ -280,6 +281,28 @@ describe('a new final version before every author agreed (12r, 12s)', () => {
       let article = await createArticleStore(app.database).findById(articleId)
       assert.equal(article?.finalVersion?.pdfFileId, 'pdf-old')
       assert.equal(article?.finalVersion?.isReplacement, false)
+    } finally {
+      await app.close()
+    }
+  })
+
+  it('refuses while the Doc has an open suggestion, and the old version stands', async () => {
+    let { app, articleId, docId, editor } = await sentToOne()
+    try {
+      app.drive.docComments.suggest(docId, 'suggest.abc123')
+      let answer = await replace(editor, articleId)
+      assert.equal(answer.status, 409)
+      let page = await answer.text()
+      assert.ok(textOf(page).includes('přijměte nebo odmítněte návrhy úprav.'))
+      let article = await createArticleStore(app.database).findById(articleId)
+      assert.equal(article?.finalVersion?.pdfFileId, 'pdf-old')
+
+      app.drive.docComments.closeAll(docId)
+      let again = dialogAction(page)
+      assert.ok(again !== null, 'the dialog still posts')
+      assert.equal((await editor.post(again, {}, DETAIL)).status, 303)
+      let replaced = await createArticleStore(app.database).findById(articleId)
+      assert.equal(replaced?.finalVersion?.isReplacement, true)
     } finally {
       await app.close()
     }

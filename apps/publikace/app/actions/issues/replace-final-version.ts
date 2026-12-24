@@ -159,6 +159,7 @@ export const replaceFinalVersionAction = editorAction(
       case 'account':
       case 'doc-missing':
       case 'folder-missing':
+      case 'open-suggestions':
       case 'unavailable':
         return renderDetail(context, issue, {
           replacing: replaceDialogOf(
@@ -166,7 +167,7 @@ export const replaceFinalVersionAction = editorAction(
             issue,
             article,
             markedAt,
-            finalDialogError(outcome.kind, true),
+            finalDialogError(outcome.kind, { docId: article.docId, isEditor: true }),
           ),
           status: IN_THE_WAY,
         })

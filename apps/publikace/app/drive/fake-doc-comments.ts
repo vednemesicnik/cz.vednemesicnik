@@ -16,6 +16,8 @@ export type FakeDocComments = {
   comment(docId: string, content: string, at: Temporal.Instant): string
   /** A suggestion taken or turned down: the Docs API stops naming it. */
   close(docId: string, suggestionId: string): void
+  /** Every open suggestion of the Doc taken or turned down at once. */
+  closeAll(docId: string): void
   /** Deletes a comment or a reply, which Drive then lists without its content. */
   delete(id: string): void
   reply(commentId: string, content: string, at: Temporal.Instant): string
@@ -153,6 +155,7 @@ export function createFakeDocComments(): FakeDocComments {
       return answer(url, { tabs: [tabWith(suggestions.get(docId) ?? new Map())], title: docId })
     },
     close: (docId, suggestionId) => void suggestions.get(docId)?.delete(suggestionId),
+    closeAll: (docId) => void suggestions.delete(docId),
     comment(docId, content, at) {
       let thread = { ...entry(content, at), docId, isResolved: false, replies: [] }
       threads.push(thread)

@@ -24,13 +24,14 @@ import { createLock } from './one-at-a-time.server.ts'
 
 export type FinalVersionSetup = Pick<
   ArtworksSetup,
-  'articles' | 'files' | 'now' | 'reportError' | 'token'
+  'articles' | 'docComments' | 'files' | 'now' | 'reportError' | 'token'
 >
 
 /**
  * What marking came to. `done` is recorded; the rest wrote nothing and say why: the database
  * refused (somebody changed the article meanwhile), the account is not connected, the article
- * folder or the Doc is gone, or Drive did not answer.
+ * folder or the Doc is gone, a suggestion in the Doc waits to be accepted or rejected, or Google did
+ * not answer.
  */
 export type StoreFinalOutcome<Refusal> =
   | { at: Temporal.Instant; kind: 'done' }
@@ -38,6 +39,7 @@ export type StoreFinalOutcome<Refusal> =
   | { kind: 'account' }
   | { kind: 'doc-missing' }
   | { kind: 'folder-missing' }
+  | { kind: 'open-suggestions' }
   | { kind: 'unavailable' }
 
 export type MarkFinalOutcome = StoreFinalOutcome<Exclude<FinalVersionOutcome, { kind: 'done' }>>
@@ -150,6 +152,16 @@ async function storeFinalVersion<Refusal extends { kind: string }>(
   let docModifiedAt = doc.modifiedAt
   let pdf = await files.exportPdf(article.docId)
   if (pdf === null) return { kind: 'unavailable' }
+
+  /* The PDF prints an open suggestion and the print folder's copy leaves it out, so the authors would
+     agree to other words than the ones printed. Read after the export, so one added during it is
+     found; one accepted since is an edit after `docModifiedAt`. */
+  let hasOpenSuggestions = await setup
+    .docComments(token.accessToken)
+    .hasOpenSuggestions(article.docId)
+  if (hasOpenSuggestions === null) return { kind: 'unavailable' }
+  if (hasOpenSuggestions) return { kind: 'open-suggestions' }
+
   let hash = createHash('sha256').update(pdf).digest('hex')
   let attemptKey = `final-version:${id}:${newKey()}`
   let stored = await files.upload(
