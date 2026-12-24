@@ -138,7 +138,7 @@ is gitignored and never touches the main checkout's branch.
 
 If the issue surfaced work worth doing later, **decide each item yourself** on the three
 questions of [docs/\_workflow-skills.md](../../../docs/_workflow-skills.md) § Filing an issue:
-an open issue that carries it gets a comment; a change too small for a plan waits for the next
+work already running or open that carries it takes it; a change too small for a plan waits for the next
 change to that file; only what is left becomes a new issue — opened with its type and
 its app's label in the same command (`gh issue create --type Bug|Feature|Task --label web|publikace`;
 both labels for the host or the repository), titled as a plain sentence, never a Conventional
@@ -146,10 +146,11 @@ Commit, and weighed by the app's **Issue weighing**: it gets the Priority and th
 decide (§ Priority and effort), the milestone of the major its work is part of, if any
 (§ Planning a version), and the board when the weighing names one. Do not ask the user which to file: you
 hold the context. Ask only when an item turns on something only they know, with your
-recommendation first. Report one line per item: filed as #n, added to #n, or left out and why.
+recommendation first. Report one line per item: filed as #n and why nothing running or open carries it, added to #n, or
+left out and why.
 
 The backlog grows faster than it drains when every finding becomes an issue, so the default
-for a small one is the open issue beside it, not a new number.
+for a small one is the running or open issue beside it, not a new number.
 
 ### Phase 3 — The next step is the open work
 

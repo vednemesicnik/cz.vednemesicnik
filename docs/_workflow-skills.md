@@ -95,12 +95,21 @@ agent answers them and files; it does not hand the user a list of follow-ups to 
 holds the context and the user does not. It reports what it filed, what it added to an open issue
 and what it left out, one line each.
 
-**1. Does an open issue carry it already?** Read the open issues by their bodies, not only their
-titles (`gh issue list --label <app> --limit 100`, then `gh issue view` on the ones near it). Work the same PR
-would touch anyway — the same screen, the same flow, the same files, the same blocker — goes into
-that issue as a comment saying what it adds and why it belongs there. When it widens what the
-issue is about, the title is rewritten to cover both, and its Priority and Effort are weighed
-again (§ Priority and effort). A new issue is for work no open one would carry.
+**1. Can work already running or open carry it?** Looked at in this order:
+
+- **The issue being worked on and its unmerged PR**, this session's first, then another's. A finding
+  with the same cause, or in the files the PR touches, is fixed there, and the issue's text and
+  criteria are widened to match. The exception is one that would make the PR more than a reviewer
+  reads in one sitting. When another session runs that issue, the finding goes to it as a comment on
+  the issue and a message to the session.
+- **An open issue.** Read them by their bodies, not only their
+  titles (`gh issue list --label <app> --limit 100`, then `gh issue view` on the ones near it). Work the same PR
+  would touch anyway — the same screen, the same flow, the same files, the same blocker — goes into
+  that issue as a comment saying what it adds and why it belongs there. When it widens what the
+  issue is about, the title is rewritten to cover both, and its Priority and Effort are weighed
+  again (§ Priority and effort).
+- **A new issue is for what neither can carry.** Its line in the report names the running and the open
+  issues that were considered and says why none carries it.
 
 **2. Is it the size of one PR?** An issue is one change a reviewer reads in one sitting and the
 application can ship on its own: one behaviour on its surfaces, one job, one fix with its cause.
@@ -111,7 +120,7 @@ application can ship on its own: one behaviour on its surfaces, one job, one fix
 - **Too small** when it needs no plan of its own: a string, a token, a few lines. It goes into
   the open issue nearest to it, or is made when a change next touches that file. Nothing is filed
   to sweep such things across the app.
-- **A bug no open issue carries is filed however small it is.** The size rule folds work into
+- **A bug that no running or open issue carries is filed however small it is.** The size rule folds work into
   other issues; it never drops it.
 
 The answer is the issue's **Effort** (§ Priority and effort): work bigger than _High_ is split.

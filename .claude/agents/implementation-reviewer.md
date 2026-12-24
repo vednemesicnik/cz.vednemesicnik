@@ -86,7 +86,10 @@ doing the same thing (add and edit, list and detail), the loader that feeds the 
 holds constraints the sub-issue leaves out. Then:
 
 - each acceptance criterion: met, partial or unmet, with the file that fulfils it;
-- scope creep — changes the issue does not ask for;
+- scope creep — changes the issue does not ask for, in its text or its comments;
+- a problem you met outside the criteria that has the issue's cause or sits in a file the diff touches
+  is a finding like any other, marked _outside the criteria_. Whether this PR takes it is decided by
+  who asked for the review (`docs/_workflow-skills.md` § Filing an issue, question 1);
 - tests and docs the issue asks for that are missing.
 
 ## 4. Verify before you report

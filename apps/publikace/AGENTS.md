@@ -348,8 +348,8 @@ rules never apply here.
   That form belongs to commits and PR titles, because the squash turns a PR title into a commit
   on `dev`.
 - Before an issue is filed, three questions decide it
-  ([docs/\_workflow-skills.md](../../docs/_workflow-skills.md) § Filing an issue): an open issue that
-  would carry it gets a comment instead, it is the size of one PR, and it gets its Priority and
+  ([docs/\_workflow-skills.md](../../docs/_workflow-skills.md) § Filing an issue): a running or open
+  issue that can carry it takes it instead, it is the size of one PR, and it gets its Priority and
   Effort and goes on the board (§ For the workflow skills, Issue weighing). The agent decides and files; it does not ask the
   user to pick follow-ups.
 - An issue is opened with its type in the same command, `gh issue create --type Bug --label publikace` (or

@@ -188,7 +188,8 @@ it turned down, and any deviation from the plan (and why). Name every check hand
 
 Then **close with what is open, in the order it should be done** — `/ship-issue <number>` is
 **one item on that list, not the list.** A criterion left unmet because it waits on the user
-(a fact only they have, a sign-in only they can make, an outward step), a follow-up the diff
-made obvious, a document or a design drawing the change left stale — a short numbered list,
+(a fact only they have, a sign-in only they can make, an outward step), a finding this
+branch cannot carry ([docs/\_workflow-skills.md](../../../docs/_workflow-skills.md) § Filing an
+issue, question 1), a document or a design drawing the change left stale — a short numbered list,
 most important first, one or two lines each, and offer the top one as a question answerable in
 a word. Three or four items is a list; ten is a backlog, and the backlog is `gh issue list`.
