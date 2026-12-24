@@ -243,8 +243,8 @@ export function cancelRefusalToast(refusal: QueueRefusal): RaceToast {
 }
 
 /*
- * The final version (`15f`, `15g`, `12q`), worded as the copywriter settled it (`m8jy13rx`, and
- * `qqdbrrms` for when it can no longer be cancelled).
+ * The final version (`15f`, `15g`, `12q`), worded as the copywriter settled it (`m8jy13rx`,
+ * `qqdbrrms` for when it can no longer be cancelled, `9gulbgfy` for an open suggestion).
  * The texts say nothing of the job's next run: the line that bounds a cancel is the moment a run
  * takes a clause, and one can be started by hand at any time. A proofreader never reads the word
  * _úloha_.
