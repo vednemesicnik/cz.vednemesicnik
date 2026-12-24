@@ -38,7 +38,25 @@ describe('storedReplyText', () => {
     )
   })
 
-  it('cuts at the limit what has no quote it knows, and words longer than the limit', () => {
+  it('keeps the objection under a long quote whose introduction it does not know', () => {
+    let text = ['Souhlasím', '--- Původní zpráva ---', ...LONG_QUOTE, 'Ale bez třetího.'].join('\n')
+    let stored = storedReplyText(text)
+    assert.ok(stored.length <= REPLY_TEXT_LIMIT)
+    assert.match(stored, /^Souhlasím\n--- Původní zpráva ---\n> 1\. dílo/)
+    assert.match(stored, /\n> …\nAle bez třetího\.$/)
+  })
+
+  it('lets a long quote take no room from a short one', () => {
+    let text = [INTRO, ...LONG_QUOTE, 'Ještě:', '> třetí obrázek vynechte', 'Díky'].join('\n')
+    assert.match(storedReplyText(text), /\n> …\nJeště:\n> třetí obrázek vynechte\nDíky$/)
+  })
+
+  it('counts no long run of blank lines against the words under it', () => {
+    let text = `${INTRO}\n> Dobrý den${'\n'.repeat(12_000)}Ale bez třetího.`
+    assert.equal(storedReplyText(text), `${INTRO}\n> Dobrý den\n\nAle bez třetího.`)
+  })
+
+  it('cuts at the limit what has no quote, and words longer than the limit', () => {
     let words = 'a'.repeat(REPLY_TEXT_LIMIT + 10)
     assert.equal(storedReplyText(words), words.slice(0, REPLY_TEXT_LIMIT))
     let stored = storedReplyText(`${INTRO}\n> Dobrý den\n${words}`)

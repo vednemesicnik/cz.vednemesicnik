@@ -45,6 +45,27 @@ describe('replyParts', () => {
     assert.deepEqual(replyParts(`${joined}\n> Dobrý den\nNe`)?.[0], { kind: 'own', text: joined })
   })
 
+  it('never takes a dated sentence of the person for the introduction', () => {
+    for (let [own, intro] of [
+      ['Dne 3. 12. jsem třetí obrázek stáhl', 'Publikace <publikace@vednemesicnik.test> napsal:'],
+      [
+        '3. 12. jsem ho stáhl',
+        'Am Do., 24. Dez. 2026 um 09:12 schrieb <publikace@vednemesicnik.test>:',
+      ],
+      ['1. 2. obrázek ne', 'Publikace <publikace@vednemesicnik.test> napsal(a):'],
+      ['On page 3 I do not agree', 'Publikace <publikace@vednemesicnik.test> wrote:'],
+    ]) {
+      let parts = replyParts(`Souhlasím.\n${own}\n${intro}\n> Dobrý den\nDíky`)
+      assert.deepEqual(parts?.[0], { kind: 'own', text: `Souhlasím.\n${own}\n${intro}` })
+    }
+    let line = 'Dne 24. 12. nesouhlasím, viz co Publikace napsal:'
+    assert.deepEqual(replyParts(`${line}\n> Dobrý den\nDíky`)?.[0], { kind: 'own', text: line })
+  })
+
+  it('draws no quote out of blank quoted lines', () => {
+    assert.deepEqual(kindsOf(`${INTRO}\n> Dobrý den\nAno.\n>\n>\nNe.`), ['quoted', 'own', 'own'])
+  })
+
   it('parts each answer written between the lines', () => {
     let text = `${INTRO}\n> První dílo\nAno.\n> Druhé dílo\n\n> Třetí dílo\nNe.`
     assert.deepEqual(kindsOf(text), ['quoted', 'own', 'quoted', 'own'])
