@@ -102,22 +102,6 @@ describe('createPrintFiles', () => {
     await assert.rejects(() => filesAnswering(refusal(500, 'backendError')).exportDocx('doc-1'))
   })
 
-  it('never takes a missing list of revisions for a Doc nobody edited', async () => {
-    let since = Temporal.Instant.from('2026-12-20T10:00:00Z')
-    let revision = (modifiedTime: string) => ({ modifiedTime })
-    assert.equal(
-      await filesAnswering(
-        Response.json({
-          nextPageToken: 'more',
-          revisions: [revision('2026-12-19T10:00:00Z')],
-        }),
-        Response.json({ revisions: [revision('2026-12-21T10:00:00Z')] }),
-      ).isRevisedSince('doc-1', since),
-      true,
-    )
-    await assert.rejects(() => filesAnswering(Response.json({})).isRevisedSince('doc-1', since))
-  })
-
   it('counts a file already gone as binned and as no file', async () => {
     await filesAnswering(refusal(404, 'notFound')).bin('copy-1')
     assert.equal(await filesAnswering(refusal(404, 'notFound')).fileOf('copy-1'), null)

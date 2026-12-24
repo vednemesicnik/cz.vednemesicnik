@@ -62,8 +62,6 @@ export type PrintFiles = {
   exportDocx(docId: string): Promise<Bytes | null>
   /** The file, in the bin or not, or `null` for one that is gone. */
   fileOf(fileId: string): Promise<PrintFile | null>
-  /** Whether the Doc's text changed after the moment. A comment or a rename makes no revision. */
-  isRevisedSince(docId: string, since: Temporal.Instant): Promise<boolean>
   /** Puts the .docx in place of the Doc's whole content, so that its link stays. */
   replaceDoc(docId: string, docx: Bytes, changes: { name: string; tag: string }): Promise<Outcome>
 }
@@ -257,37 +255,6 @@ export function createPrintFiles(options: PrintFilesOptions): PrintFiles {
       let response = await call(what, fileUrl(`/${encodeURIComponent(fileId)}`))
       if (response?.status === 404) return null
       return answerOf(what, response, printFile)
-    },
-
-    /* `ArtworkFiles.revisionTimesOf` takes an answer without a list for no revision, which serves a
-       screen. Here that would send an unapproved text to print. */
-    async isRevisedSince(docId, since) {
-      let what = 'the revisions of a Doc were not read'
-      let pageToken: string | null = null
-      do {
-        let url = new URL(`${FILES_ENDPOINT}/${encodeURIComponent(docId)}/revisions`)
-        url.searchParams.set('fields', 'nextPageToken,revisions(modifiedTime)')
-        url.searchParams.set('pageSize', '1000')
-        if (pageToken !== null) url.searchParams.set('pageToken', pageToken)
-        let page: { isRevised: boolean; next: string | null } = await answerOf(
-          what,
-          await call(what, url),
-          (body) => {
-            if (!Array.isArray(body['revisions'])) throw new TypeError('expected revisions')
-            let next = body['nextPageToken']
-            return {
-              isRevised: list(body['revisions']).some(
-                (revision) =>
-                  Temporal.Instant.compare(instant(revision['modifiedTime']), since) > 0,
-              ),
-              next: next === undefined ? null : text(next),
-            }
-          },
-        )
-        if (page.isRevised) return true
-        pageToken = page.next
-      } while (pageToken !== null)
-      return false
     },
 
     async replaceDoc(docId, docx, changes) {

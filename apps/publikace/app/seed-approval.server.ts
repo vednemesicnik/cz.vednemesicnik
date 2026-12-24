@@ -1,6 +1,7 @@
 import { createArticleStore } from './data/articles.server.ts'
-import { articleClauses } from './data/schema.generated.ts'
+import { articleClauses, finalVersions } from './data/schema.generated.ts'
 import { stamp } from './domain/time.ts'
+import { createDocChanges } from './drive/doc-changes.server.ts'
 import { SEEDED_AT, type TestApp } from './test-app.server.ts'
 
 /**
@@ -31,6 +32,7 @@ export async function seedApproval(
     id: articleId,
     pdf: {
       attemptKey: `a-${articleId}`,
+      docContentHash: null,
       docModifiedAt: exportedAt,
       fileId: `pdf-${articleId}`,
       hash: `h-${articleId}`,
@@ -56,6 +58,21 @@ export async function seedApproval(
       state: 'sent',
     })
   }
+}
+
+/**
+ * Keeps the Doc's content as it is now with the article's final versions, as marking one does. Without
+ * it a seeded version stands for one marked before the content was kept.
+ */
+export async function keepDocContent(app: TestApp, articleId: string, docId: string) {
+  let docs = createDocChanges({ accessToken: 'test-access-token', fetch: app.drive.fetch })
+  let content = await docs.contentOf(docId)
+  if (content.kind !== 'read') throw new Error('The content of the Doc was not read.')
+  await app.database.updateMany(
+    finalVersions,
+    { doc_content_hash: content.hash },
+    { where: { article_id: articleId } },
+  )
 }
 
 /**

@@ -63,12 +63,16 @@ export type WantedArticle = {
   name: string
   /**
    * The newest final version every author agreed to. `revisedAfter` is the moment an edit of the
-   * Doc stops being in it, `isStanding` false once a newer version was marked: either way the job
-   * keeps the copy it has and says in the _Podklady_ sheet that a new approval is awaited.
+   * Doc stops being in it and `contentHash` what the Doc is compared with, `isKnownRevised` says the
+   * issue detail found such an edit already, and `isStanding` is false once a newer version was marked.
+   * In each case the job keeps the copy it has and says in the _Podklady_ sheet that a new approval is
+   * awaited.
    */
   text: {
+    contentHash: string | null
     copyTag: string
     finalVersionId: string
+    isKnownRevised: boolean
     isStanding: boolean
     revisedAfter: Temporal.Instant
   } | null
@@ -193,8 +197,10 @@ async function approvedTexts(
   for (let row of readTableRows(finalVersions, result)) {
     if (texts.has(row.article_id)) continue
     texts.set(row.article_id, {
+      contentHash: row.doc_content_hash,
       copyTag: textCopyTag(row.article_id, row.id),
       finalVersionId: row.id,
+      isKnownRevised: row.doc_revised_at !== null,
       isStanding: row.replaced_at === null,
       revisedAfter: Temporal.Instant.from(row.doc_modified_at ?? row.marked_at),
     })

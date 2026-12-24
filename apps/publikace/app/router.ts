@@ -89,6 +89,7 @@ import { createArticleFiles } from './drive/article-files.server.ts'
 import type { ArticleSetup } from './drive/article-setup.server.ts'
 import { createArtworkFiles } from './drive/artwork-files.server.ts'
 import type { ArtworksSetup } from './drive/artworks-setup.server.ts'
+import { createDocChanges } from './drive/doc-changes.server.ts'
 import { createDocComments } from './drive/doc-comments.server.ts'
 import { fetchUntil } from './drive/http.server.ts'
 import { createPrintDrive } from './drive/print-drive.server.ts'
@@ -359,6 +360,7 @@ export function createArtworksSetup(
   return {
     articles: articleSetup.articles,
     artworks: createArtworkStore(dependencies.database),
+    docChanges: (accessToken) => createDocChanges({ accessToken, fetch: drive.fetch }),
     docComments: articleSetup.docComments,
     files: (accessToken) => createArtworkFiles({ accessToken, fetch: drive.fetch }),
     folders: (accessToken) => recordedFolders(dependencies, accessToken, drive.fetch),

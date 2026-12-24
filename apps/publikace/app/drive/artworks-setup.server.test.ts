@@ -22,6 +22,7 @@ import {
 import { testRowId } from '../test-row-id.ts'
 import type { DriveAccessToken } from './access-token.server.ts'
 import { createArtworkFiles } from './artwork-files.server.ts'
+import { createDocChanges } from './doc-changes.server.ts'
 import { createDocComments } from './doc-comments.server.ts'
 import {
   type ArtworksSetup,
@@ -75,6 +76,7 @@ async function withHarness(
     let setup: ArtworksSetup = {
       articles: createArticleStore(app.database),
       artworks: createArtworkStore(app.database),
+      docChanges: (accessToken) => createDocChanges({ accessToken, fetch: app.drive.fetch }),
       docComments: (accessToken) => createDocComments({ accessToken, fetch: app.drive.fetch }),
       files: (accessToken) => createArtworkFiles({ accessToken, fetch: app.drive.fetch }),
       folders: (accessToken) =>

@@ -30,10 +30,12 @@ export type FakeFile = FakeFolder & {
  * resumable one (an artwork, a licence PDF), `import` a Doc made from HTML, `sheets` every call to
  * the Sheets API and the creation of a spreadsheet, `rename` a file's new name, `rewrite` a text
  * file's content written over, `replaceDoc` a Doc's whole content, `tag` a file's new tag, `download` a file's
- * own bytes, `comments` and `suggestions` what the comment digest reads of a Doc.
+ * own bytes, `comments` and `suggestions` what the comment digest reads of a Doc, `content` its text
+ * without the suggestions.
  */
 export const FAKE_STEPS = [
   'comments',
+  'content',
   'copy',
   'download',
   'export',
@@ -153,6 +155,15 @@ export type FakeDrive = {
    * person typing in it makes (cz.vednemesicnik.publikace#101).
    */
   reviseDoc(id: string, at: Temporal.Instant): void
+  /**
+   * An edit somebody suggests at `at`. Drive makes a revision for it, though the text stays as it is
+   * (#1772).
+   */
+  suggestInDoc(id: string, suggestionId: string, at: Temporal.Instant): void
+  /** Every open suggestion of a Doc accepted, which changes its text. */
+  acceptSuggestions(id: string, at: Temporal.Instant): void
+  /** Every open suggestion of a Doc rejected: a revision with the text as it was. */
+  rejectSuggestions(id: string, at: Temporal.Instant): void
   /** An edit that leaves this text in the Doc. */
   writeDoc(id: string, content: string, at: Temporal.Instant): void
   /** Moves only a file's `modifiedTime`, as a comment or a rename does: no revision. */
@@ -504,9 +515,11 @@ export function createFakeDrive(now = () => Temporal.Now.instant()): FakeDrive {
 
     if (url.hostname === 'docs.googleapis.com' && method === 'GET') {
       let id = decodeURIComponent(url.pathname.slice('/v1/documents/'.length))
-      if (!files.has(id)) return failure('not found', 404)
-      if (failingSteps.has('suggestions')) return failure('down')
-      return docComments.answerDocument(id, url)
+      let doc = files.get(id)
+      if (doc === undefined) return failure('not found', 404)
+      let isContent = url.searchParams.get('suggestionsViewMode') === 'PREVIEW_WITHOUT_SUGGESTIONS'
+      if (failingSteps.has(isContent ? 'content' : 'suggestions')) return failure('down')
+      return docComments.answerDocument(id, doc.content ?? '', url)
     }
 
     if (url.hostname === 'docs.googleapis.com') {
@@ -830,6 +843,17 @@ export function createFakeDrive(now = () => Temporal.Now.instant()): FakeDrive {
     return failure('unexpected call', 400)
   }
 
+  function recordRevision(id: string, at: Temporal.Instant): void {
+    revisions.set(id, [...(revisions.get(id) ?? []), at])
+    modifiedTimes.set(id, at)
+  }
+
+  function writeDoc(id: string, content: string, at: Temporal.Instant): void {
+    let doc = files.get(id)
+    if (doc !== undefined) doc.content = content
+    recordRevision(id, at)
+  }
+
   return {
     calls,
     docComments,
@@ -838,15 +862,19 @@ export function createFakeDrive(now = () => Temporal.Now.instant()): FakeDrive {
       isRestoreFailing = true
     },
     failStep: (step) => void failingSteps.add(step),
-    reviseDoc(id, at) {
-      revisions.set(id, [...(revisions.get(id) ?? []), at])
-      modifiedTimes.set(id, at)
+    reviseDoc: (id, at) => writeDoc(id, `${files.get(id)?.content ?? ''} Doplněno.`, at),
+    writeDoc,
+    suggestInDoc(id, suggestionId, at) {
+      docComments.suggest(id, suggestionId)
+      recordRevision(id, at)
     },
-    writeDoc(id, content, at) {
-      let doc = files.get(id)
-      if (doc !== undefined) doc.content = content
-      revisions.set(id, [...(revisions.get(id) ?? []), at])
-      modifiedTimes.set(id, at)
+    acceptSuggestions(id, at) {
+      docComments.closeAll(id)
+      writeDoc(id, `${files.get(id)?.content ?? ''} Přijatý návrh.`, at)
+    },
+    rejectSuggestions(id, at) {
+      docComments.closeAll(id)
+      recordRevision(id, at)
     },
     touch: (id, at) => void modifiedTimes.set(id, at),
     onCall: (listener) => void listeners.push(listener),

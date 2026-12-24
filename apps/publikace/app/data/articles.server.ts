@@ -212,9 +212,12 @@ export type QueuedClause = ClauseStatus & {
  * The PDF a marking stored, and the tag it carries on Drive. `docModifiedAt` is the Doc's
  * `modifiedTime` read just before the export, the baseline a later revision is measured from
  * (cz.vednemesicnik.publikace#101); `null` when Drive gave none, and the marking's own time stands in.
+ * `docContentHash` is the content such a revision is compared with (`DocChanges`); `null` when nothing
+ * can be, and every revision then counts as an edit.
  */
 export type FinalVersionPdf = {
   attemptKey: string
+  docContentHash: string | null
   docModifiedAt: Temporal.Instant | null
   fileId: string
   hash: string
@@ -223,12 +226,14 @@ export type FinalVersionPdf = {
 /**
  * A standing marking of an open issue every author agreed to, whose Doc the issue detail asks
  * Drive about (cz.vednemesicnik.publikace#101): its Doc, the baseline a revision counts from, the `modifiedTime` the last
- * check examined, and the revision found so far, so a check can tell a new find from one it knew.
+ * check examined, the content a revision is compared with, and the revision found so far, so a check
+ * can tell a new find from one it knew.
  */
 export type DocCheckTarget = {
   articleId: string
   baseline: Temporal.Instant
   checkedAt: Temporal.Instant
+  contentHash: string | null
   docId: string
   markedAt: Temporal.Instant
   revisedAt: Temporal.Instant | null
@@ -469,9 +474,9 @@ export type ArticleStore = {
   /** The markings of the issue the detail asks Drive about, while the issue is open (cz.vednemesicnik.publikace#101). */
   listDocCheckTargets(issueId: string): Promise<DocCheckTarget[]>
   /**
-   * What a check of the Doc found: the `modifiedTime` it examined and, when it found one, the
-   * newest revision after the baseline. Only ever moves forward, and only for the marking made at
-   * `markedAt` while it stands; a revision once recorded is never cleared.
+   * What a check of the Doc found: the `modifiedTime` it examined and, when the Doc's text changed,
+   * the newest revision after the baseline. Only ever moves forward, and only for the marking made at
+   * `markedAt` while it stands; an edit once recorded is never cleared.
    */
   recordDocCheck(
     articleId: string,
@@ -930,6 +935,7 @@ async function insertFinalVersion(
     article_id: id,
     attempt_key: pdf.attemptKey,
     doc_checked_at: docStamp(pdf),
+    doc_content_hash: pdf.docContentHash,
     doc_modified_at: docStamp(pdf),
     id: versionId,
     marked_at: stamp(at),
@@ -1577,6 +1583,7 @@ export function createArticleStore(database: Database): ArticleStore {
           articleId: row.article_id,
           baseline,
           checkedAt: optionalInstant(row.doc_checked_at) ?? baseline,
+          contentHash: row.doc_content_hash,
           docId: joined.text('doc_id'),
           markedAt,
           revisedAt: optionalInstant(row.doc_revised_at),

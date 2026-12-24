@@ -106,7 +106,13 @@ async function markFinal(context: Context): Promise<void> {
     at: MARKED_AT,
     by: LENKA,
     id: context.articleId,
-    pdf: { attemptKey: 'a-1', docModifiedAt: null, fileId: 'pdf-1', hash: 'h-1' },
+    pdf: {
+      attemptKey: 'a-1',
+      docContentHash: null,
+      docModifiedAt: null,
+      fileId: 'pdf-1',
+      hash: 'h-1',
+    },
     takenAt,
   })
   assert.equal(marked.kind, 'done')

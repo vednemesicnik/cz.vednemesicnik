@@ -88,7 +88,7 @@ function printed(
  * stands in the folder.
  */
 export async function fillIssue(
-  { files, sheets }: PrintDrive,
+  { docChanges, files, sheets }: PrintDrive,
   issue: WantedIssue,
   hasTime: () => boolean,
 ): Promise<IssueFilled> {
@@ -169,11 +169,14 @@ export async function fillIssue(
       textFinalVersionId: article.copy?.textFinalVersionId ?? null,
     }
     await attempt(failures, `text of article ${article.articleId}`, async () => {
-      let result = await syncText(files, {
-        article,
-        children: folder.children,
-        folderId: folder.id,
-      })
+      let result = await syncText(
+        { docChanges, files },
+        {
+          article,
+          children: folder.children,
+          folderId: folder.id,
+        },
+      )
       failures.push(...result.failures)
       if (result.file !== null) times.set(result.file.id, result.file.changedAt)
       text = {
