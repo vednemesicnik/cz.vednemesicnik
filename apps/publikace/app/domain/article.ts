@@ -125,7 +125,7 @@ export function coauthorLine(coauthors: readonly string[]): string | null {
  * its clauses decide in the order of precedence `01a` gives: _Chyba_ when the job could not send a
  * clause or archive a consent, _Ke kontrole_ while a reply waits on the editors-in-chief,
  * _Schváleno_ once every author's conversation is in `Licence`, else _K souhlasu_; with every
- * conversation there and a revision of the Doc after its PDF, _Upraveno po schválení_. Without one,
+ * conversation there and an edit of the Doc after its PDF, _Upraveno po schválení_. Without one,
  * _Korektura_ wins while a proofreader's take stands, whatever was handed over; _Dopsáno_ is a
  * handover the editors-in-chief made and no proofreader has taken yet. A proofreader may take an
  * article straight from _Píše se_ too, on the page Korektura (`01d`, `15a`).
@@ -154,8 +154,9 @@ export type FinalVersion = ArticleStep & {
   authors: readonly ClauseDetail[]
   clauses: ClauseCounts
   /**
-   * The newest revision of the Doc after its PDF was exported, as the issue detail last found it
-   * on Drive (cz.vednemesicnik.publikace#101); `null` while none was found.
+   * The newest revision of a Doc edited after its PDF was exported, as the issue detail or the print
+   * handoff last found it on Drive (cz.vednemesicnik.publikace#101); `null` while no edit was found, a suggestion
+   * nobody accepted being none.
    */
   docRevisedAt: Temporal.Instant | null
   isCancellable: boolean

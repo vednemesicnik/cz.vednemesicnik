@@ -42,7 +42,7 @@ import {
   seedBatch,
   type TestApp,
 } from './test-app.server.ts'
-import { seedApproval, seedClauseReply } from './seed-approval.server.ts'
+import { keepDocContent, seedApproval, seedClauseReply } from './seed-approval.server.ts'
 import { seedActivityStates } from './seed-activity-states.server.ts'
 import { seedActivityLinks } from './seed-activity.server.ts'
 import { REPLY_UNDER_QUOTE } from './seed-replies.server.ts'
@@ -193,9 +193,11 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
   /* One article its authors approved, for the count Portál's card shows. */
   let approved = await seedArticle(app, issueId, 'Rozhovor s novou ředitelkou')
   await seedApproval(app, approved.articleId, now().subtract({ hours: 30 }))
+  await keepDocContent(app, approved.articleId, approved.docId)
   /* One whose author answered with more than „Souhlasím“, for _Ke kontrole_ and Portál's card. */
   let replied = await seedArticle(app, issueId, 'Divadelní soubor slaví deset let')
   await seedClauseReply(app, replied.articleId, now().subtract({ hours: 5 }))
+  await keepDocContent(app, replied.articleId, replied.docId)
   await app.directory.addGroup(MARIE.email, EDITORS, 'Šéfredaktorstvo', now())
   app.setMembership(EDITORS, (email) =>
     PORTAL_EDITORS.includes(email)
@@ -269,7 +271,8 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
           ${button('/doc/edit', 'Edit the Doc', { id: each.docId })}
           ${button('/doc/comment', 'Comment on the Doc', { id: each.docId })}
           ${button('/doc/suggest', 'Suggest an edit', { id: each.docId })}
-          ${button('/doc/settle', 'Settle the suggestions', { id: each.docId })}
+          ${button('/doc/accept', 'Accept the suggestions', { id: each.docId })}
+          ${button('/doc/reject', 'Reject the suggestions', { id: each.docId })}
         </td>
       </tr>`
     })
@@ -570,7 +573,8 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
             says what came of it. With the Mailer failing they are not confirmed; with
             <code>comments</code> or <code>suggestions</code> failing on Drive the run fails. A
             final version is not marked over an open suggestion until
-            <em>Settle the suggestions</em>.
+            <em>Accept the suggestions</em> or <em>Reject the suggestions</em>, and an approved text
+            stays approved until a suggestion made since is accepted.
           </p>
         </section>
 
@@ -753,11 +757,13 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
         return backToControls()
       case '/doc/suggest':
         if (typeof fileId !== 'string') return new Response('No file', { status: 400 })
-        app.drive.docComments.suggest(fileId, `suggest.${newKey()}`)
+        app.drive.suggestInDoc(fileId, `suggest.${newKey()}`, now())
         return backToControls()
-      case '/doc/settle':
+      case '/doc/accept':
+      case '/doc/reject':
         if (typeof fileId !== 'string') return new Response('No file', { status: 400 })
-        app.drive.docComments.closeAll(fileId)
+        if (path === '/doc/accept') app.drive.acceptSuggestions(fileId, now())
+        else app.drive.rejectSuggestions(fileId, now())
         return backToControls()
       case '/activity':
         activityLinks = await seedActivityLinks(app, activityLinkSecret(environment))

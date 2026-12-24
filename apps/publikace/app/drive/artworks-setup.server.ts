@@ -38,6 +38,7 @@ import {
 import type { DriveAccessToken } from './access-token.server.ts'
 import { type ArticleFoldersDeps, checkArticleFolders } from './article-folders.server.ts'
 import type { ArtworkFiles, Bytes } from './artwork-files.server.ts'
+import type { DocChanges } from './doc-changes.server.ts'
 import type { DocComments } from './doc-comments.server.ts'
 import type { DriveTrust } from './drive-trust.server.ts'
 import type { DriveFolders } from './folders.server.ts'
@@ -71,6 +72,8 @@ export type ArtworksSetup = {
   artworks: ArtworkStore
   /** What a Doc carries beside its text, which a final version is marked by. */
   docComments(accessToken: string): DocComments
+  /** Whether a Doc's text is still the one a final version was marked with. */
+  docChanges(accessToken: string): DocChanges
   files(accessToken: string): ArtworkFiles
   folders(accessToken: string): DriveFolders
   groups: GroupStore

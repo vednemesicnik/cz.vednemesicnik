@@ -63,12 +63,16 @@ export type WantedArticle = {
   name: string
   /**
    * The newest final version every author agreed to. `revisedAfter` is the moment an edit of the
-   * Doc stops being in it, `isStanding` false once a newer version was marked: either way the job
-   * keeps the copy it has and says in the _Podklady_ sheet that a new approval is awaited.
+   * Doc stops being in it and `contentHash` what the Doc is compared with, `isKnownRevised` says the
+   * issue detail or an earlier run found such an edit already, and `isStanding` is false once a newer version was marked.
+   * In each case the job keeps the copy it has and says in the _Podklady_ sheet that a new approval is
+   * awaited.
    */
   text: {
+    contentHash: string | null
     copyTag: string
     finalVersionId: string
+    isKnownRevised: boolean
     isStanding: boolean
     revisedAfter: Temporal.Instant
   } | null
@@ -114,6 +118,11 @@ export type IssueReport = {
   groups: { copy: GroupCopy | null; groupId: string }[]
   isComplete: boolean
   issueId: string
+  /**
+   * The edits the run found by comparing a Doc with its approved version. Each goes on the marking, as
+   * one the issue detail finds does, so that the article is _Upraveno po schválení_ there too.
+   */
+  revisions: { at: Temporal.Instant; finalVersionId: string }[]
   sheetId: string | null
 }
 
@@ -193,8 +202,10 @@ async function approvedTexts(
   for (let row of readTableRows(finalVersions, result)) {
     if (texts.has(row.article_id)) continue
     texts.set(row.article_id, {
+      contentHash: row.doc_content_hash,
       copyTag: textCopyTag(row.article_id, row.id),
       finalVersionId: row.id,
+      isKnownRevised: row.doc_revised_at !== null,
       isStanding: row.replaced_at === null,
       revisedAfter: Temporal.Instant.from(row.doc_modified_at ?? row.marked_at),
     })
@@ -329,6 +340,25 @@ async function recordGroup(
       group_id: groupId,
       name: artwork.name,
     })),
+  )
+}
+
+/** An edit goes on the version while it stands. One the issue detail found meanwhile is kept. */
+async function recordRevision(
+  transaction: Database,
+  { at, finalVersionId }: IssueReport['revisions'][number],
+): Promise<void> {
+  await transaction.updateMany(
+    finalVersions,
+    { doc_revised_at: stamp(at) },
+    {
+      where: and(
+        eq(finalVersions.id, finalVersionId),
+        isNull(finalVersions.cancelled_at),
+        isNull(finalVersions.doc_revised_at),
+        isNull(finalVersions.replaced_at),
+      ),
+    },
   )
 }
 
@@ -486,10 +516,14 @@ export function createPrintHandoffStore(database: Database): PrintHandoffStore {
       )
     },
 
-    record({ articles: articleReports, groups, isComplete, issueId, sheetId }, startedAt) {
+    record(
+      { articles: articleReports, groups, isComplete, issueId, revisions, sheetId },
+      startedAt,
+    ) {
       return oneAtATime(database, () =>
         database.transaction(async (transaction) => {
           for (let article of articleReports) await recordArticle(transaction, issueId, article)
+          for (let revision of revisions) await recordRevision(transaction, revision)
           for (let group of groups) await recordGroup(transaction, issueId, group)
           let stored = await transaction.find(printHandoffs, { issue_id: issueId })
           let row = {

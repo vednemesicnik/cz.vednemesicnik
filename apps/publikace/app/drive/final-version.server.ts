@@ -8,6 +8,8 @@ import type {
 } from '../data/articles.server.ts'
 import { newKey } from '@vednemesicnik/server-kit/key.server.ts'
 import type { ArtworksSetup } from './artworks-setup.server.ts'
+import type { DocChanges, DocContent } from './doc-changes.server.ts'
+import type { DocComments } from './doc-comments.server.ts'
 import { logDriveFailure } from './log.server.ts'
 import { createLock } from './one-at-a-time.server.ts'
 
@@ -24,7 +26,7 @@ import { createLock } from './one-at-a-time.server.ts'
 
 export type FinalVersionSetup = Pick<
   ArtworksSetup,
-  'articles' | 'docComments' | 'files' | 'now' | 'reportError' | 'token'
+  'articles' | 'docChanges' | 'docComments' | 'files' | 'now' | 'reportError' | 'token'
 >
 
 /**
@@ -147,23 +149,32 @@ async function storeFinalVersion<Refusal extends { kind: string }>(
   if (doc.kind === 'unavailable') return { kind: 'unavailable' }
   if (doc.kind === 'gone') return { kind: 'doc-missing' }
 
-  /* Read before the export: a revision later than this may not be in the PDF, so it counts as
-     an edit after it (cz.vednemesicnik.publikace#101). */
+  /* Read before the export: a revision later than this may not be in the PDF, so the Doc is compared
+     from then on (cz.vednemesicnik.publikace#101). Without it an edit made during the export would be missed. */
   let docModifiedAt = doc.modifiedAt
+  if (docModifiedAt === null) return { kind: 'unavailable' }
 
   /* The PDF prints an open suggestion and the print folder's copy leaves it out, so the authors would
      agree to other words than the ones printed. Asked on both sides of the export: one rejected
      while Google makes the PDF is found before it, one added meanwhile after it. */
   let { docId } = article
-  let docs = setup.docComments(token.accessToken)
-  let suggestionsBefore = await docs.hasOpenSuggestions(docId)
-  if (suggestionsBefore === null) return { kind: 'unavailable' }
-  if (suggestionsBefore) return { kind: 'open-suggestions' }
+  let docs = {
+    changes: setup.docChanges(token.accessToken),
+    comments: setup.docComments(token.accessToken),
+  }
+  let before = await markableContent(docs, docId, 'content')
+  if (before.kind !== 'read') return before
   let pdf = await files.exportPdf(docId)
   if (pdf === null) return { kind: 'unavailable' }
-  let suggestionsAfter = await docs.hasOpenSuggestions(docId)
-  if (suggestionsAfter === null) return { kind: 'unavailable' }
-  if (suggestionsAfter) return { kind: 'open-suggestions' }
+  let after = await markableContent(docs, docId, 'suggestions')
+  if (after.kind !== 'read') return after
+
+  /* A Doc touched while Google made the PDF may not be what is in it, even one that reads the same
+     again, so nothing is kept to compare with and the edit's revision counts. */
+  let docContentHash = before.revisionId === after.revisionId ? after.hash : null
+  if (docContentHash === null) {
+    console.warn(`[final-version] article ${id} has no content to compare a later revision with`)
+  }
 
   let hash = createHash('sha256').update(pdf).digest('hex')
   let attemptKey = `final-version:${id}:${newKey()}`
@@ -183,13 +194,13 @@ async function storeFinalVersion<Refusal extends { kind: string }>(
   let outcome: { at: Temporal.Instant; kind: 'done' } | Refusal
   try {
     outcome = await steps.record(
-      { attemptKey, docModifiedAt, fileId: stored.id, hash },
+      { attemptKey, docContentHash, docModifiedAt, fileId: stored.id, hash },
       setup.now(),
     )
   } catch (error) {
     /* A transaction that throws is rolled back; the read makes sure before the PDF goes. */
-    let after = await setup.articles.findById(id)
-    if (after?.finalVersion?.pdfFileId !== stored.id) {
+    let current = await setup.articles.findById(id)
+    if (current?.finalVersion?.pdfFileId !== stored.id) {
       await binAttempt(setup, article.folderId, attemptKey, stored.id)
     }
     throw error
@@ -197,6 +208,26 @@ async function storeFinalVersion<Refusal extends { kind: string }>(
   if (isDone(outcome)) return outcome
   await binAttempt(setup, article.folderId, attemptKey, stored.id)
   return { kind: 'refused', refusal: outcome }
+}
+
+/**
+ * The Doc's content, once no suggestion waits in it. Both are asked of Google, and either without an
+ * answer stops the marking: a version with nothing to compare with would lose its approval to the
+ * first suggestion, and nobody would know why.
+ *
+ * `first` keeps the suggestions between the two readings of the content, so one `revisionId` on both
+ * says that they did not move either.
+ */
+async function markableContent(
+  docs: { changes: DocChanges; comments: DocComments },
+  docId: string,
+  first: 'content' | 'suggestions',
+): Promise<DocContent | { kind: 'open-suggestions' }> {
+  let content = first === 'content' ? await docs.changes.contentOf(docId) : null
+  let hasSuggestions = await docs.comments.hasOpenSuggestions(docId)
+  if (hasSuggestions === null) return { kind: 'unavailable' }
+  if (hasSuggestions) return { kind: 'open-suggestions' }
+  return content ?? docs.changes.contentOf(docId)
 }
 
 function isDone<Refusal extends { kind: string }>(

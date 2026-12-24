@@ -4,7 +4,9 @@ import { describe, it } from 'remix/test'
 import { createArticleApprovalsStore } from '../../data/article-approvals.server.ts'
 import { createArticleStore } from '../../data/articles.server.ts'
 import { createProofreadersStore } from '../../data/proofreaders.server.ts'
+import { finalVersions } from '../../data/schema.generated.ts'
 import { documentUrl } from '../../domain/article.ts'
+import { createDocChanges } from '../../drive/doc-changes.server.ts'
 import { textOf } from '../../plain-text.ts'
 import { sendWaiting } from '../../seed-approval-runs.server.ts'
 import {
@@ -282,6 +284,38 @@ describe('the final version (15f, 15g)', () => {
     }
   })
 
+  it('keeps the hash of the content the PDF was made of, and none of one edited meanwhile', async () => {
+    let { app, articleId, docId, proofreader } = await newsroom()
+    let keptHash = async () =>
+      (await app.database.findOne(finalVersions, { where: { article_id: articleId } }))
+        ?.doc_content_hash
+    try {
+      await mark(proofreader, articleId)
+      let docs = createDocChanges({ accessToken: 'test-access-token', fetch: app.drive.fetch })
+      let content = await docs.contentOf(docId)
+      assert.equal(content.kind === 'read' && content.hash, await keptHash())
+    } finally {
+      await app.close()
+    }
+
+    /* The PDF may hold the edit even when the Doc reads as before once it is taken back. */
+    for (let isTakenBack of [false, true]) {
+      ;({ app, articleId, docId, proofreader } = await newsroom())
+      try {
+        let written = app.drive.files().find((file) => file.id === docId)?.content ?? ''
+        app.drive.onCall((call) => {
+          if (!call.endsWith('/export')) return
+          app.drive.reviseDoc(docId, Temporal.Now.instant())
+          if (isTakenBack) app.drive.writeDoc(docId, written, Temporal.Now.instant())
+        })
+        assert.equal((await mark(proofreader, articleId)).status, 303)
+        assert.equal(await keptHash(), null)
+      } finally {
+        await app.close()
+      }
+    }
+  })
+
   it('stores nothing when Google does not say, before the PDF or after it', async () => {
     let { app, articleId, docId, proofreader } = await newsroom()
     let assertUnread = async () => {
@@ -298,10 +332,18 @@ describe('the final version (15f, 15g)', () => {
 
       app.drive.heal()
       app.drive.docComments.closeAll(docId)
-      app.drive.onCall((call) => {
-        if (call.endsWith('/export')) app.drive.failStep('suggestions')
-      })
+      app.drive.failStep('content')
       await assertUnread()
+
+      let failing: 'content' | 'suggestions' = 'suggestions'
+      app.drive.onCall((call) => {
+        if (call.endsWith('/export')) app.drive.failStep(failing)
+      })
+      for (let step of ['suggestions', 'content'] as const) {
+        app.drive.heal()
+        failing = step
+        await assertUnread()
+      }
     } finally {
       await app.close()
     }

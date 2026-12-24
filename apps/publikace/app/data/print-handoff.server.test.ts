@@ -7,7 +7,13 @@ import { approveBatch, MARKED_AT, seedVersion } from '../seed-print.server.ts'
 import { testRowId } from '../test-row-id.ts'
 import { createIssueStore } from './issues.server.ts'
 import { type WantedIssue, createPrintHandoffStore } from './print-handoff.server.ts'
-import { artworkBatches, printArticles, printArtworks, printHandoffs } from './schema.generated.ts'
+import {
+  artworkBatches,
+  finalVersions,
+  printArticles,
+  printArtworks,
+  printHandoffs,
+} from './schema.generated.ts'
 
 const AT = Temporal.Instant.from('2026-11-23T05:00:00Z')
 
@@ -82,6 +88,37 @@ describe('what the print folders should hold', () => {
     }
   })
 
+  it('puts an edit a run found only on a version that stands and has none yet', async () => {
+    let app = await createTestApp()
+    try {
+      let issueId = await seedIssue(app)
+      let { articleId } = await seedArticle(app, issueId)
+      let store = createPrintHandoffStore(app.database)
+      let at = MARKED_AT.add({ hours: 48 })
+      let earlier = MARKED_AT.add({ hours: 30 }).toString()
+      let replacedAt = MARKED_AT.add({ hours: 24 })
+      let replaced = await seedVersion(app, articleId, { isApproved: true, replacedAt })
+      let standing = await seedVersion(app, articleId, { isApproved: true, markedAt: replacedAt })
+      let recorded = async (finalVersionId: string) => {
+        let report = { articles: [], groups: [], isComplete: true, issueId, sheetId: null }
+        await store.record({ ...report, revisions: [{ at, finalVersionId }] }, AT)
+        return (await app.database.find(finalVersions, finalVersionId))?.doc_revised_at ?? null
+      }
+
+      assert.equal(await recorded(replaced), null)
+      assert.notEqual(await recorded(standing), null)
+      await app.database.update(finalVersions, standing, { doc_revised_at: earlier })
+      assert.equal(await recorded(standing), earlier)
+      await app.database.update(finalVersions, standing, {
+        cancelled_at: earlier,
+        doc_revised_at: null,
+      })
+      assert.equal(await recorded(standing), null)
+    } finally {
+      await app.close()
+    }
+  })
+
   it('hands back a copy whose artwork no longer qualifies, so the job bins it', async () => {
     let app = await createTestApp()
     try {
@@ -109,6 +146,7 @@ describe('what the print folders should hold', () => {
           groups: [],
           isComplete: true,
           issueId,
+          revisions: [],
           sheetId: 'sheet-1',
         },
         AT,
@@ -154,6 +192,7 @@ describe('what the print folders should hold', () => {
           groups: [],
           isComplete: true,
           issueId,
+          revisions: [],
           sheetId: null,
         },
         AT,
@@ -199,7 +238,7 @@ describe('what the print folders should hold', () => {
       let second = await seedIssue(app, 'VDM_2026_7')
       let third = await seedIssue(app, 'VDM_2026_8')
       let store = createPrintHandoffStore(app.database)
-      let pass = { articles: [], groups: [], isComplete: true, sheetId: null }
+      let pass = { articles: [], groups: [], isComplete: true, revisions: [], sheetId: null }
       await store.record({ ...pass, issueId: first }, AT.add({ hours: 2 }))
       await store.record({ ...pass, issueId: second }, AT.add({ hours: 1 }))
       assert.deepEqual(
@@ -226,6 +265,7 @@ describe('what a run did, written down', () => {
           groups: [],
           isComplete: false,
           issueId,
+          revisions: [],
           sheetId: 'sheet-1',
         },
         AT,
@@ -233,7 +273,7 @@ describe('what a run did, written down', () => {
       assert.equal(await store.summaryOf(issueId), null, 'a pass cut short shows no count')
 
       await store.record(
-        { articles: [], groups: [], isComplete: true, issueId, sheetId: null },
+        { articles: [], groups: [], isComplete: true, issueId, revisions: [], sheetId: null },
         AT.add({ hours: 6 }),
       )
       let summary = await store.summaryOf(issueId)
@@ -275,6 +315,7 @@ describe('what a run did, written down', () => {
           groups: [],
           isComplete: true,
           issueId,
+          revisions: [],
           sheetId: null,
         },
         AT,
@@ -296,6 +337,7 @@ describe('what a run did, written down', () => {
           groups: [],
           isComplete: true,
           issueId,
+          revisions: [],
           sheetId: null,
         },
         AT.add({ hours: 6 }),
@@ -308,6 +350,7 @@ describe('what a run did, written down', () => {
           groups: [],
           isComplete: true,
           issueId,
+          revisions: [],
           sheetId: null,
         },
         AT.add({ hours: 12 }),
@@ -358,6 +401,7 @@ describe('what a run did, written down', () => {
           groups: [],
           isComplete: true,
           issueId,
+          revisions: [],
           sheetId: null,
         },
         AT,

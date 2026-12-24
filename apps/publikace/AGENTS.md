@@ -31,7 +31,7 @@ the artworks' (cz.vednemesicnik.publikace#89); the article's row in the issue de
 _Poslat žádost znovu_ hands one back to the job under a new Mailer key (cz.vednemesicnik.publikace#92); once the job took the
 clauses and before every author agreed, _Označit novou finální verzi…_ in the row's „⋯“ puts a new
 PDF and new requests in place of the old ones, which stop counting (cz.vednemesicnik.publikace#90); and once every author
-agreed, a revision of the Doc after its PDF, which the issue detail asks Drive about once it stands,
+agreed, a change of the Doc's text or formatting after its PDF, which the issue detail asks Drive about once it stands,
 makes the article _Upraveno po schválení_ with _Označit novou verzi…_ in its row (cz.vednemesicnik.publikace#101); and an
 issue closed from either „⋯“, which takes its links from the newsroom and its articles from the
 jobs, and reopened with the same links (cz.vednemesicnik.publikace#106); and the record, an issue's row in the Registr and

@@ -1,5 +1,6 @@
 import type { WantedArticle } from '../data/print-handoff.server.ts'
 import { textCopyVersion, textDraftTag } from '../domain/print-handoff.ts'
+import type { PrintDrive } from '../drive/print-drive.server.ts'
 import type { PrintFile, PrintFiles } from '../drive/print-files.server.ts'
 import { attempt } from './attempt.ts'
 
@@ -10,6 +11,8 @@ export type TextResult = {
   finalVersionId: string | null
   /** A new approval is awaited: the Doc changed after the last one. */
   isTextChanged: boolean
+  /** The edit this run found by comparing, which the article's marking does not know of yet. */
+  revised: { at: Temporal.Instant; finalVersionId: string } | null
 }
 
 type Held = Pick<TextResult, 'file' | 'finalVersionId'>
@@ -56,7 +59,7 @@ async function heldText(
  * this one got.
  */
 export async function syncText(
-  files: PrintFiles,
+  { docChanges, files }: Pick<PrintDrive, 'docChanges' | 'files'>,
   {
     article,
     children,
@@ -65,6 +68,7 @@ export async function syncText(
 ): Promise<TextResult> {
   let { articleId, docId, name, text } = article
   let failures: string[] = []
+  let revised: TextResult['revised'] = null
   let draftTag = textDraftTag(articleId)
   for (let draft of children.filter((file) => file.tag === draftTag)) {
     await attempt(failures, `draft of article ${articleId}`, () => files.bin(draft.id))
@@ -78,22 +82,27 @@ export async function syncText(
         file = await files.change(id, { name })
       })
     }
-    return { failures, file, finalVersionId: held.finalVersionId, isTextChanged }
+    return { failures, file, finalVersionId: held.finalVersionId, isTextChanged, revised }
   }
 
   let held = await heldText(files, article, children)
   if (text === null) return settled(held, false)
-  let { isStanding, revisedAfter } = text
+  let { contentHash, finalVersionId, isKnownRevised, isStanding, revisedAfter } = text
 
   /** The Doc, and whether it changed after the approved version. */
   async function readSource(): Promise<{ isRevised: boolean; source: PrintFile }> {
     let source = await files.fileOf(docId)
     if (source === null) throw new Error('the Doc is gone')
-    let isRevised =
-      !isStanding ||
-      (Temporal.Instant.compare(source.modifiedAt, revisedAfter) > 0 &&
-        (await files.isRevisedSince(docId, revisedAfter)))
-    return { isRevised, source }
+    if (!isStanding || isKnownRevised) return { isRevised: true, source }
+    if (Temporal.Instant.compare(source.modifiedAt, revisedAfter) <= 0) {
+      return { isRevised: false, source }
+    }
+    let change = await docChanges.changeSince({ baseline: revisedAfter, contentHash, docId })
+    if (change.kind === 'unavailable') {
+      throw new Error('the Doc was not compared with the approved version')
+    }
+    if (change.kind === 'changed') revised = { at: change.at, finalVersionId }
+    return { isRevised: change.kind === 'changed', source }
   }
 
   let approved = (file: PrintFile): Held => ({ file, finalVersionId: text.finalVersionId })

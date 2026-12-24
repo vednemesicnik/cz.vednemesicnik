@@ -4,6 +4,7 @@ import { describe, it } from 'remix/test'
 import type { DocCheckTarget } from '../data/articles.server.ts'
 import { testRowId } from '../test-row-id.ts'
 import type { FilePlace } from './artwork-files.server.ts'
+import type { DocChange, MarkedContent } from './doc-changes.server.ts'
 import { checkAllDocRevisions, checkDocRevisions } from './doc-revisions.server.ts'
 
 const BASELINE = Temporal.Instant.from('2026-11-21T09:07:00Z')
@@ -11,6 +12,7 @@ const TARGET: DocCheckTarget = {
   articleId: testRowId(7),
   baseline: BASELINE,
   checkedAt: BASELINE,
+  contentHash: 'as-marked',
   docId: 'd-7',
   markedAt: Temporal.Instant.from('2026-11-21T09:12:00Z'),
   revisedAt: null,
@@ -20,87 +22,101 @@ function at(iso: string): Temporal.Instant {
   return Temporal.Instant.from(iso)
 }
 
-function deps(place: FilePlace, revisions: Temporal.Instant[] | null) {
+function deps(place: FilePlace, change: DocChange) {
   let recorded: unknown[] = []
-  let listed = 0
+  let compared: MarkedContent[] = []
   return {
+    compared,
     deps: {
       articles: {
         async recordDocCheck(...args: unknown[]) {
           recorded.push(args)
         },
       },
+      docChanges: {
+        async changeSince(version: MarkedContent) {
+          compared.push(version)
+          return change
+        },
+      },
       files: {
         async placeOf() {
           return place
         },
-        async revisionTimesOf() {
-          listed += 1
-          return revisions
-        },
       },
     },
-    listed: () => listed,
     recorded,
   }
 }
 
+function changed(iso: string): DocChange {
+  return { at: at(iso), kind: 'changed' }
+}
+
+const SAME: DocChange = { kind: 'same' }
+const UNAVAILABLE: DocChange = { kind: 'unavailable' }
+
 describe('checkDocRevisions', () => {
-  it('lists nothing while modifiedTime is no later than the last check', async () => {
-    let probe = deps({ kind: 'here', modifiedAt: BASELINE, parents: [] }, [])
+  it('compares nothing while modifiedTime is no later than the last check', async () => {
+    let probe = deps({ kind: 'here', modifiedAt: BASELINE, parents: [] }, UNAVAILABLE)
     assert.equal(await checkDocRevisions(probe.deps, TARGET), 'unchanged')
-    assert.equal(probe.listed(), 0)
+    assert.deepEqual(probe.compared, [])
     assert.deepEqual(probe.recorded, [])
   })
 
-  it('records the newest revision after the baseline, and the modifiedTime it examined', async () => {
+  it('records the revision that changed the text, and the modifiedTime it examined', async () => {
     let modifiedAt = at('2026-11-22T07:30:00Z')
-    let probe = deps({ kind: 'here', modifiedAt, parents: [] }, [
-      at('2026-11-21T08:00:00Z'),
-      at('2026-11-22T07:12:00Z'),
-      at('2026-11-21T20:00:00Z'),
+    let probe = deps({ kind: 'here', modifiedAt, parents: [] }, changed('2026-11-22T07:12:00Z'))
+    let revisedAt = at('2026-11-22T07:12:00Z')
+    assert.deepEqual(await checkDocRevisions(probe.deps, TARGET), { revisedAt })
+    assert.deepEqual(probe.compared, [
+      { baseline: BASELINE, contentHash: 'as-marked', docId: 'd-7' },
     ])
-    assert.deepEqual(await checkDocRevisions(probe.deps, TARGET), {
-      revisedAt: at('2026-11-22T07:12:00Z'),
-    })
     assert.deepEqual(probe.recorded, [
-      [
-        testRowId(7),
-        TARGET.markedAt,
-        { checkedAt: modifiedAt, revisedAt: at('2026-11-22T07:12:00Z') },
-      ],
+      [testRowId(7), TARGET.markedAt, { checkedAt: modifiedAt, revisedAt }],
     ])
   })
 
-  it('records a check without a revision when only a comment moved modifiedTime', async () => {
+  it('records a check that found the text as it was, so that it is not compared again', async () => {
     let modifiedAt = at('2026-11-22T07:30:00Z')
-    let probe = deps({ kind: 'here', modifiedAt, parents: [] }, [at('2026-11-21T08:00:00Z')])
+    let probe = deps({ kind: 'here', modifiedAt, parents: [] }, SAME)
     assert.deepEqual(await checkDocRevisions(probe.deps, TARGET), { revisedAt: null })
     assert.deepEqual(probe.recorded, [
       [testRowId(7), TARGET.markedAt, { checkedAt: modifiedAt, revisedAt: null }],
     ])
   })
 
-  it('records nothing when Drive does not answer or the Doc is gone', async () => {
-    let failing = deps({ kind: 'here', modifiedAt: at('2026-11-22T07:30:00Z'), parents: [] }, null)
-    assert.equal(await checkDocRevisions(failing.deps, TARGET), 'unavailable')
-    assert.deepEqual(failing.recorded, [])
-    let gone = deps({ kind: 'gone' }, [])
-    assert.equal(await checkDocRevisions(gone.deps, TARGET), 'unavailable')
-    assert.equal(gone.listed(), 0)
+  it('asks only for the day of a text already found edited', async () => {
+    let modifiedAt = at('2026-11-23T07:30:00Z')
+    let probe = deps({ kind: 'here', modifiedAt, parents: [] }, changed('2026-11-23T07:12:00Z'))
+    await checkDocRevisions(probe.deps, { ...TARGET, revisedAt: at('2026-11-22T07:12:00Z') })
+    assert.deepEqual(
+      probe.compared.map((version) => version.contentHash),
+      [null],
+    )
+  })
+
+  it('records nothing when Google does not answer in full or the Doc is gone', async () => {
+    let modifiedAt = at('2026-11-22T07:30:00Z')
+    for (let place of [
+      { kind: 'here', modifiedAt, parents: [] },
+      { kind: 'here', modifiedAt: null, parents: [] },
+      { kind: 'gone' },
+      { kind: 'unavailable' },
+    ] satisfies FilePlace[]) {
+      let probe = deps(place, UNAVAILABLE)
+      assert.equal(await checkDocRevisions(probe.deps, TARGET), 'unavailable')
+      assert.deepEqual(probe.recorded, [])
+    }
   })
 })
 
 describe('checkAllDocRevisions', () => {
-  let modifiedAt = at('2026-11-23T07:30:00Z')
-  let probe = () =>
-    deps({ kind: 'here', modifiedAt, parents: [] }, [
-      at('2026-11-22T07:12:00Z'),
-      at('2026-11-23T07:12:00Z'),
-    ])
+  let place: FilePlace = { kind: 'here', modifiedAt: at('2026-11-23T07:30:00Z'), parents: [] }
+  let edited = changed('2026-11-23T07:12:00Z')
 
   it('tells an article that turns Upraveno po schválení now', async () => {
-    assert.deepEqual(await checkAllDocRevisions(probe().deps, [TARGET]), {
+    assert.deepEqual(await checkAllDocRevisions(deps(place, edited).deps, [TARGET]), {
       moved: [],
       revised: [testRowId(7)],
     })
@@ -109,16 +125,18 @@ describe('checkAllDocRevisions', () => {
   it('tells one already revised whose newest revision moved later, and not one that stayed', async () => {
     let earlier = { ...TARGET, articleId: testRowId(8), revisedAt: at('2026-11-22T07:12:00Z') }
     let same = { ...TARGET, articleId: testRowId(9), revisedAt: at('2026-11-23T07:12:00Z') }
-    assert.deepEqual(await checkAllDocRevisions(probe().deps, [earlier, same]), {
+    assert.deepEqual(await checkAllDocRevisions(deps(place, edited).deps, [earlier, same]), {
       moved: [testRowId(8)],
       revised: [],
     })
   })
 
-  it('tells nothing when Drive does not answer or the Doc has no revision after its PDF', async () => {
-    let failing = deps({ kind: 'here', modifiedAt, parents: [] }, null)
-    assert.deepEqual(await checkAllDocRevisions(failing.deps, [TARGET]), { moved: [], revised: [] })
-    let quiet = deps({ kind: 'here', modifiedAt, parents: [] }, [at('2026-11-21T08:00:00Z')])
-    assert.deepEqual(await checkAllDocRevisions(quiet.deps, [TARGET]), { moved: [], revised: [] })
+  it('tells nothing when Google does not answer or the text is as it was', async () => {
+    for (let change of [UNAVAILABLE, SAME]) {
+      assert.deepEqual(await checkAllDocRevisions(deps(place, change).deps, [TARGET]), {
+        moved: [],
+        revised: [],
+      })
+    }
   })
 })

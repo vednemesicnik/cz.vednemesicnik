@@ -48,11 +48,6 @@ export type ArtworkFiles = Pick<ArticleFiles, 'findTagged' | 'trash'> & {
   importHtmlAsDoc(parentId: string, name: string, html: string, key: string): Promise<FileCreated>
   placeOf(fileId: string): Promise<FilePlace>
   /**
-   * When each revision of a Doc's text was last modified, from its revision history; `null` when
-   * Drive failed. Comments, renames and sharing make no revision (cz.vednemesicnik.publikace#101).
-   */
-  revisionTimesOf(docId: string): Promise<Temporal.Instant[] | null>
-  /**
    * The file's own thumbnail, at most this many pixels on the long side, as Drive renders it for
    * every image type it reads, HEIC and TIFF included. `null` when Drive has none.
    */
@@ -196,33 +191,6 @@ export function createArtworkFiles(options: ArtworkFilesOptions): ArtworkFiles {
       let bytes = await bytesOf(what, image)
       if (image === null || bytes === null) return null
       return { bytes, mimeType: image.headers.get('Content-Type') ?? 'image/png' }
-    },
-
-    async revisionTimesOf(docId) {
-      let what = 'the revisions of a Doc were not read'
-      let times: Temporal.Instant[] = []
-      let pageToken: string | null = null
-      do {
-        let url = new URL(`${FILES_ENDPOINT}/${encodeURIComponent(docId)}/revisions`)
-        url.searchParams.set('fields', 'nextPageToken,revisions(modifiedTime)')
-        url.searchParams.set('pageSize', '1000')
-        if (pageToken !== null) url.searchParams.set('pageToken', pageToken)
-        let response = await call(what, url)
-        if (response === null) return null
-        let body = await readJson(response)
-        if (!response.ok) {
-          logDriveFailure(what, describe(response, body))
-          return null
-        }
-        let revisions = Array.isArray(body['revisions']) ? body['revisions'] : []
-        for (let revision of revisions) {
-          let modified = (revision as Record<string, unknown> | null)?.['modifiedTime']
-          let at = typeof modified === 'string' ? instantOf(modified) : null
-          if (at !== null) times.push(at)
-        }
-        pageToken = typeof body['nextPageToken'] === 'string' ? body['nextPageToken'] : null
-      } while (pageToken !== null)
-      return times
     },
 
     async read(fileId) {

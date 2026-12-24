@@ -85,7 +85,13 @@ async function sentToOne(): Promise<{
     at: MARKED_AT,
     by: LENKA,
     id: articleId,
-    pdf: { attemptKey: 'a-1', docModifiedAt: null, fileId: 'pdf-old', hash: 'h-old' },
+    pdf: {
+      attemptKey: 'a-1',
+      docContentHash: null,
+      docModifiedAt: null,
+      fileId: 'pdf-old',
+      hash: 'h-old',
+    },
     takenAt: MARKED_AT.subtract({ hours: 1 }),
   })
   assert.equal(marked.kind, 'done')

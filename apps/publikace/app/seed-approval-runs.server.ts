@@ -43,7 +43,13 @@ export async function seedFinalVersion(
     at: takenAt,
     by: PROOFREADER,
     id: articleId,
-    pdf: { attemptKey: `a-${articleId}`, docModifiedAt: null, fileId: pdfFileId, hash },
+    pdf: {
+      attemptKey: `a-${articleId}`,
+      docContentHash: null,
+      docModifiedAt: null,
+      fileId: pdfFileId,
+      hash,
+    },
     takenAt,
   })
   if (outcome.kind !== 'done') {
