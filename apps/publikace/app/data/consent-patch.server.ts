@@ -1,6 +1,7 @@
 import type { Database } from 'remix/data-table'
 
-import { type BatchPatch, REPLY_TEXT_LIMIT } from '../domain/reply-check.ts'
+import type { BatchPatch } from '../domain/reply-check.ts'
+import { storedReplyText } from '../domain/stored-reply.ts'
 import { optionalInstant, stamp } from '../domain/time.ts'
 import {
   articleClauses,
@@ -79,7 +80,7 @@ export async function applyConsentPatch(
       is_exact_consent: reply.isExactConsent,
       reply_message_id: reply.messageId,
       reply_received_at: stamp(reply.receivedAt),
-      reply_text: reply.text.slice(0, REPLY_TEXT_LIMIT),
+      reply_text: storedReplyText(reply.text),
       reply_thread_id: reply.threadId,
     })
   }

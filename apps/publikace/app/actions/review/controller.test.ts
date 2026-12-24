@@ -17,7 +17,7 @@ import {
   type TestApp,
 } from '../../test-app.server.ts'
 import { seedReplyToReview } from '../../seed-approval-runs.server.ts'
-import { replyTo } from '../../seed-replies.server.ts'
+import { REPLY_UNDER_QUOTE, replyTo } from '../../seed-replies.server.ts'
 
 const MARIE = 'marie@vednemesicnik.test'
 
@@ -458,6 +458,59 @@ describe('Ke kontrole narrowed to one kind', () => {
       assert.match(html, /Filtr Vše ukáže 1 položku\./)
       assert.match(html, /href="\/review" data-size="[^>]*>Zobrazit vše</)
       assert.doesNotMatch(html, /Obrazová díla · 2 díla/)
+    } finally {
+      await app.close()
+    }
+  })
+})
+
+describe('a reply with text under the quoted request in Ke kontrole', () => {
+  /** The words of the card that stand outside any closed `<details>`. */
+  function inSight(html: string): string {
+    return html.replace(/<details(?! open)[\s\S]*?<\/details>/g, '')
+  }
+
+  it('shows an objection about artworks without a click, and the request closed under a line', async () => {
+    let { app, batch, browser } = await setup()
+    try {
+      await replyTo(app, batch, REPLY_UNDER_QUOTE)
+      let html = await (await browser.get('/review')).text()
+      assert.match(inSight(html), /Souhlasím<\/p>[\s\S]*Ale bez třetího obrázku\.<\/p>/)
+      assert.doesNotMatch(inSight(html), /odstavec podmínek/)
+      assert.match(html, /<summary[^>]*>Citovaný text \(\d+ řádků\)<\/summary>/)
+      assert.match(html, /12\. odstavec podmínek/)
+      assert.doesNotMatch(html, /Zobrazit celou odpověď|data-clamped=""/)
+      assert.match(html, />Je to souhlas</)
+    } finally {
+      await app.close()
+    }
+  })
+
+  it('shows an objection to a final version the same way, also over an open answer', async () => {
+    let { app, article, browser } = await setup()
+    try {
+      let id = await seedReplyToReview(app, article, REPLY_UNDER_QUOTE)
+      for (let path of ['/review', `/review?reply=clause-${id}`]) {
+        let html = await (await browser.get(path)).text()
+        assert.match(inSight(html), /Ale bez třetího obrázku\.<\/p>/)
+        assert.doesNotMatch(inSight(html), /odstavec podmínek/)
+      }
+    } finally {
+      await app.close()
+    }
+  })
+
+  it('cuts a long reply whose quote it does not know, with the way to the whole of it', async () => {
+    let { app, batch, browser } = await setup()
+    try {
+      let text = REPLY_UNDER_QUOTE.replace('napsal:', 'psal')
+      await replyTo(app, batch, text)
+      let html = await (await browser.get('/review')).text()
+      assert.match(html, /<blockquote data-clamped=""/)
+      assert.match(html, /Zobrazit celou odpověď/)
+      assert.doesNotMatch(html, /Citovaný text/)
+      let whole = await (await browser.get(`/review?whole=${batch.id}`)).text()
+      assert.doesNotMatch(whole, /data-clamped=""|Zobrazit celou odpověď/)
     } finally {
       await app.close()
     }

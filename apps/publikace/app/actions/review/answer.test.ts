@@ -23,7 +23,7 @@ import {
   type TestApp,
 } from '../../test-app.server.ts'
 import { seedReplyToReview } from '../../seed-approval-runs.server.ts'
-import { replyTo } from '../../seed-replies.server.ts'
+import { REPLY_UNDER_QUOTE, replyTo } from '../../seed-replies.server.ts'
 
 const MARIE = 'marie@vednemesicnik.test'
 const ANSWER =
@@ -88,6 +88,19 @@ describe('answering a reply from Ke kontrole', () => {
       assert.match(open, /Odpověď poskytovateli/)
       assert.match(open, /Odpověď odejde jen poskytovateli ve vlákně žádosti o souhlas\./)
       assert.match(open, /Marie Horáková<br\s*\/?>Vedneměsíčník/)
+    } finally {
+      await app.close()
+    }
+  })
+
+  it('keeps the quoted request closed on the card just answered', async () => {
+    let { app, batch, browser } = await setup()
+    try {
+      await replyTo(app, batch, REPLY_UNDER_QUOTE)
+      let after = await landing(browser, await answerBatch(app, browser, batch, ANSWER))
+      assert.match(after, /data-queue-item="" data-settled=""/)
+      assert.match(after, /<details data-queue-item-quoted=""[^>]*><summary/)
+      assert.match(after, /<p data-queue-item-own=""[^>]*>Ale bez třetího obrázku\.<\/p>/)
     } finally {
       await app.close()
     }

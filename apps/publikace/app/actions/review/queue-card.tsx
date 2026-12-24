@@ -4,7 +4,12 @@ import { getCsrfToken } from 'remix/middleware/csrf'
 
 import { ANSWER_LABEL } from '../../domain/answer.ts'
 import { JOBS_TITLE } from '@vednemesicnik/ui/public/job-labels.ts'
-import { CONSENT_LABEL, SHOW_WHOLE_REPLY_LABEL, UNDO_LABEL } from '../../domain/review.ts'
+import {
+  CONSENT_LABEL,
+  quotedLabel,
+  SHOW_WHOLE_REPLY_LABEL,
+  UNDO_LABEL,
+} from '../../domain/review.ts'
 import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
 import { CalloutTitle } from '@vednemesicnik/ui/public/callout-title/component.tsx'
@@ -18,11 +23,14 @@ import { StatusTag, type StatusTone } from '@vednemesicnik/ui/public/status-tag/
 import { QueueItemActions } from '@vednemesicnik/ui/public/queue-item-actions/component.tsx'
 import { QueueItemHead } from '@vednemesicnik/ui/public/queue-item-head/component.tsx'
 import { QueueItemMore } from '@vednemesicnik/ui/public/queue-item-more/component.tsx'
+import { QueueItemOwn } from '@vednemesicnik/ui/public/queue-item-own/component.tsx'
 import { QueueItemQuote } from '@vednemesicnik/ui/public/queue-item-quote/component.tsx'
+import { QueueItemQuoted } from '@vednemesicnik/ui/public/queue-item-quoted/component.tsx'
 import { QueueItemReply } from '@vednemesicnik/ui/public/queue-item-reply/component.tsx'
 import { QueueItemSent } from '@vednemesicnik/ui/public/queue-item-sent/component.tsx'
 import { QueueItem } from '@vednemesicnik/ui/public/queue-item/component.tsx'
 import { QueueCardSubmit } from '../../ui/public/queue-card-submit/component.tsx'
+import type { QueueCardQuote } from './quote-view.ts'
 
 /** _Odpovědět_ and the form it opens (`13d`); the token is the page's, added as it is drawn. */
 export type QueueCardAnswer = Omit<AnswerComposeProps, 'csrfToken'> & {
@@ -55,12 +63,33 @@ export type QueueCardView = {
   kind: string
   menu: { items: ActionMenuItem[]; label: string } | null
   meta: string
-  quote: { isClamped: boolean; moreHref: string | null; text: string } | null
+  quote: QueueCardQuote | null
   tag: { detail?: string; label: string; tone: StatusTone }
   title: string
   titleHref: string | null
   /** Where _Vrátit_ posts, on the card just decided. */
   undoAction: string | null
+}
+
+/** The reply: one text, or the sender's words with each quoted e-mail closed under a line (`13k`). */
+function CardQuote(handle: Handle<{ quote: QueueCardQuote }>) {
+  return () => {
+    let { isClamped, parts } = handle.props.quote
+    if (!parts.some((part) => part.kind === 'quoted')) {
+      return <QueueItemQuote isClamped={isClamped}>{parts.map(({ text }) => text)}</QueueItemQuote>
+    }
+    return (
+      <QueueItemQuote hasParts>
+        {parts.map((part) =>
+          part.kind === 'own' ? (
+            <QueueItemOwn>{part.text}</QueueItemOwn>
+          ) : (
+            <QueueItemQuoted summary={quotedLabel(part.lineCount)}>{part.text}</QueueItemQuoted>
+          ),
+        )}
+      </QueueItemQuote>
+    )
+  }
 }
 
 /**
@@ -94,9 +123,7 @@ export function QueueCard(handle: Handle<{ card: QueueCardView }>) {
             {card.tag.label}
           </StatusTag>
         </QueueItemHead>
-        {card.quote === null ? null : (
-          <QueueItemQuote isClamped={card.quote.isClamped}>{card.quote.text}</QueueItemQuote>
-        )}
+        {card.quote === null ? null : <CardQuote quote={card.quote} />}
         {card.quote?.moreHref ? (
           <QueueItemMore href={card.quote.moreHref}>{SHOW_WHOLE_REPLY_LABEL}</QueueItemMore>
         ) : null}

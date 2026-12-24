@@ -36,7 +36,6 @@ import {
   ARTICLE_ARCHIVE_STOPPED_TITLE,
   articleKindLine,
   discardedBatchText,
-  isLongReply,
   kindLine,
   readLines,
   receivedLine,
@@ -69,6 +68,7 @@ import {
   lockedRefusalOf,
 } from './answer-view.ts'
 import type { QueueCardView } from './queue-card.tsx'
+import { quoteOf } from './quote-view.ts'
 import { ReviewPage, type UnsentAnswer } from './review-page.tsx'
 
 export type ReviewDependencies = {
@@ -271,6 +271,7 @@ function cardOf(batch: QueuedBatch, options: CardOptions): QueueCardView {
     title: batch.holder.name,
   }
   let ids = { id: String(batch.id) }
+  let moreHref = reviewHref(kind, { anchor: String(batch.id), whole: String(batch.id) })
   let target: AnswerTarget = { id: batch.id, kind: 'artworks' }
   let input = answerInput(
     target,
@@ -321,7 +322,7 @@ function cardOf(batch: QueuedBatch, options: CardOptions): QueueCardView {
         batch.replyReceivedAt ?? today,
         today,
       ),
-      quote: { isClamped: false, moreHref: null, text: batch.replyText ?? '' },
+      quote: quoteOf(batch.replyText, { isWhole: true, moreHref }),
       tag: {
         detail: batchStateDetail(batch),
         label: ARTWORK_STATE_LABELS.provider,
@@ -381,8 +382,6 @@ function cardOf(batch: QueuedBatch, options: CardOptions): QueueCardView {
     }
   }
 
-  let text = batch.replyText ?? ''
-  let isClamped = !options.isWhole && isLongReply(text)
   let isDiscarded = batch.discardedAt !== null
   let answer = input === null ? null : answerFormOf(input)
   return {
@@ -417,13 +416,7 @@ function cardOf(batch: QueuedBatch, options: CardOptions): QueueCardView {
       batch.replyReceivedAt ?? today,
       today,
     ),
-    quote: {
-      isClamped,
-      moreHref: isClamped
-        ? reviewHref(kind, { anchor: String(batch.id), whole: String(batch.id) })
-        : null,
-      text,
-    },
+    quote: quoteOf(batch.replyText, { isWhole: options.isWhole, moreHref }),
     tag: {
       detail: isDiscarded ? batchStateDetail(batch) : undefined,
       label: 'Ke kontrole',
@@ -443,6 +436,7 @@ function clauseCardOf(clause: QueuedClause, options: CardOptions): QueueCardView
   let { health, kind, today } = options
   let anchor = clauseAnchor(clause.id)
   let ids = { id: String(clause.id) }
+  let moreHref = reviewHref(kind, { anchor, whole: anchor })
   let base = {
     answer: null,
     answers: null,
@@ -498,7 +492,7 @@ function clauseCardOf(clause: QueuedClause, options: CardOptions): QueueCardView
         clause.replyReceivedAt ?? today,
         today,
       ),
-      quote: { isClamped: false, moreHref: null, text: clause.replyText ?? '' },
+      quote: quoteOf(clause.replyText, { isWhole: true, moreHref }),
       tag: {
         detail: answeredLine(clause.answeredAt),
         label: WAITING_CLAUSE_LABEL,
@@ -553,8 +547,6 @@ function clauseCardOf(clause: QueuedClause, options: CardOptions): QueueCardView
     }
   }
 
-  let text = clause.replyText ?? ''
-  let isClamped = !options.isWhole && isLongReply(text)
   return {
     ...base,
     answer: input === null ? null : answerFormOf(input),
@@ -577,11 +569,7 @@ function clauseCardOf(clause: QueuedClause, options: CardOptions): QueueCardView
       clause.replyReceivedAt ?? today,
       today,
     ),
-    quote: {
-      isClamped,
-      moreHref: isClamped ? reviewHref(kind, { anchor, whole: anchor }) : null,
-      text,
-    },
+    quote: quoteOf(clause.replyText, { isWhole: options.isWhole, moreHref }),
     tag: { label: 'Ke kontrole', tone: 'waiting' },
     titleHref: routes.issues.show.href({ name: clause.issueName }),
     undoAction: null,
