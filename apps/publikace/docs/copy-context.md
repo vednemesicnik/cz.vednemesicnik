@@ -16,8 +16,9 @@ Provází jedno vydání od založení po podklady pro tisk:
 - **Šéfredakce** (pár lidí, přihlášení přes Google) zakládá vydání, posílá redakci odkazy,
   zakládá skupiny obrazových děl, vidí, kde je který článek a dílo, a rozhoduje o odpovědích,
   kterým systém nerozuměl.
-- **Redakce** se nepřihlašuje. Dostane od šéfredakce odkaz (obvykle do WhatsAppu) a jím založí
-  článek. Otevírá ho většinou na telefonu ve vestavěném prohlížeči messengeru.
+- **Redakce** se nepřihlašuje. Dostane od šéfredakce odkaz a jím založí článek. Otevírá ho
+  většinou na telefonu ve vestavěném prohlížeči messengeru. Kudy odkaz přišel, aplikace neví: společná
+  skupina redakce být nemusí, takže ji žádný text nejmenuje.
 - **Poskytovatel děl** (autor článku, ilustrátor, fotograf) je ten, koho formulář uvádí jménem
   a e-mailem: dává souhlas s licencí odpovědí na e-mail. Díla za něj může nahrát i někdo jiný,
   kdo má odkaz na nahrání obrazových děl, takže věta na stránce nepředpokládá, že nahrává sám.
@@ -40,8 +41,10 @@ stránce Korektura (_Vzít si korekturu_) a omyl napraví _Zrušit korekturu_; i
 Hotovou korekturu korektor zakončí na téže stránce krokem _Označit finální verzi…_, jediným s
 dialogem: aplikace uloží dokument jako PDF, každému autorovi zapíše redakční doložku _Čeká na odeslání_
 a článek je _K souhlasu_. Dokud je v dokumentu nevyřešený návrh úpravy, i jen formátování, aplikace nic
-neuloží a dialog řekne, že je potřeba návrhy v dokumentu nejdřív přijmout nebo odmítnout: PDF by je ukázalo,
-text pro grafika ne. Že tam nějaký je, ví; kolik jich je a čí jsou, neví. Komentáře označení nebrání.
+neuloží a dialog řekne, ať o přijetí nebo odmítnutí požádá redaktora nebo autora: PDF by návrhy ukázalo, text pro grafika ne.
+Že tam nějaký je, ví; kolik jich je a čí jsou, neví. Návrhy píše nejčastěji sám korektor a **rozhoduje o nich
+redaktor nebo autor**. Kdo verzi označuje, sám rozhodne jen o tom, co mu přísluší: žádný text korektora nesmí
+poslat, aby přijal vlastní návrhy bez nich. Slovo _vyřešit_ v dialogu nestojí, protože tak Dokumenty říkají kroku u komentářů. Komentáře označení nebrání.
 Šéfredakce smí krok udělat za korektora. Kliknutí samo nic neposílá:
 e-mail s PDF a doložkou pošle autorům úloha na pozadí, která začíná každou hodinu ve 20. a 50. minutě.
 Dokud s odesíláním nezačne, jde krok zrušit (_Zrušit finální verzi_). Pak už to nejde.

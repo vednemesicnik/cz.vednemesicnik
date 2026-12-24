@@ -232,7 +232,7 @@ is checked here, on an article taken in the section above:
       same take, with its date;
 - [ ] with the Doc in the bin, the dialog says _Dejte vědět šéfredakci._ to the proofreader and
       _Obnovte dokument z koše…_ to an editor-in-chief, and nothing is stored;
-- [ ] with an open suggestion in the Doc, the dialog says to accept or reject it first, and the article folder
+- [ ] with an open suggestion in the Doc, the dialog says to have the editor or the author accept or reject it, and the article folder
       has no new PDF. Try each kind alone: a word added, a word deleted, a change of formatting, one inside a
       table, in a footnote, in a header and in a second tab. One that gets through shows in the PDF, and is a
       finding;

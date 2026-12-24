@@ -134,7 +134,8 @@ A cancelled take returns the article to _Dopsáno_ if it was handed over, otherw
 **No final version is marked, the first or a later one, while its Doc has an open suggestion**, one of
 formatting included. The PDF the authors agree to prints the suggestion and the text in the print folder
 leaves it out, so the two would not have the same words. The app does not decide about the suggestion:
-the dialog says to accept or reject it in the Doc first, and nothing is stored.
+the dialog says to ask the editor or the author to accept or reject it in the Doc, and that whoever marks
+decides only what is theirs to decide, and nothing is stored.
 
 The name can be corrected until the final version (`12x`). The authors can be corrected until the
 final version, and after it only an author who has not agreed, whose request is then sent again

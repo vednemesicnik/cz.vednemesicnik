@@ -84,9 +84,9 @@ export function shownUrl(url: string): string {
   return url.replace(/^https?:\/\//, '')
 }
 
-/* `12a`, `12c`, as the copywriter settled them (il3qqrj9). */
+/* `12a`, `12c`, as the copywriter settled them (il3qqrj9, 9gulbgfy). */
 export const LINK_SECTION_TITLE = 'Odkaz pro redakci'
-export const LINK_SECTION_TEXT = tied`Pošlete odkaz do skupiny redakce. Kdokoli s odkazem může založit článek v tomto vydání.`
+export const LINK_SECTION_TEXT = tied`Pošlete redakci odkaz. Kdokoli s odkazem může založit článek v tomto vydání.`
 export const ARTICLE_LINK_LABEL = 'Nový článek'
 export const OPEN_FORM_LABEL = 'Otevřít formulář'
 export const RENEW_LINK_LABEL = 'Vydat nový odkaz…'

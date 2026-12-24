@@ -305,16 +305,17 @@ export const FINAL_DOC_PROOFREADER: DialogError = {
   title: [tied`Dejte vědět šéfredakci.`],
 }
 /**
- * For both alike: whoever marks may accept or reject a suggestion in the Doc. The Doc opens in a
- * new tab, so the dialog waits under it to be confirmed again.
+ * For both alike: the open suggestions are mostly the proofreader's own, which the editor or the
+ * author decides, and the app knows neither whose a suggestion is nor how many there are. The Doc
+ * opens in a new tab, so the dialog waits under it to be confirmed again.
  */
 export function finalOpenSuggestions(docId: string): DialogError {
   return {
-    text: tied`Nic se neuložilo. V PDF by návrhy byly vidět, v textu pro grafika ne.`,
+    text: tied`Nic se neuložilo. Sami rozhodněte jen o tom, co vám přísluší. V PDF by návrhy byly vidět, v textu pro grafika ne.`,
     title: [
-      tied`Nejdřív v `,
+      tied`Požádejte redaktora nebo autora, ať v `,
       { href: documentUrl(docId), text: tied`dokumentu článku` },
-      tied` přijměte nebo odmítněte návrhy úprav.`,
+      tied` přijme nebo odmítne návrhy úprav.`,
     ],
   }
 }

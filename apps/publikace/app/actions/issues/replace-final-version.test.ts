@@ -293,7 +293,7 @@ describe('a new final version before every author agreed (12r, 12s)', () => {
       let answer = await replace(editor, articleId)
       assert.equal(answer.status, 409)
       let page = await answer.text()
-      assert.ok(textOf(page).includes('přijměte nebo odmítněte návrhy úprav.'))
+      assert.ok(textOf(page).includes('přijme nebo odmítne návrhy úprav.'))
       let article = await createArticleStore(app.database).findById(articleId)
       assert.equal(article?.finalVersion?.pdfFileId, 'pdf-old')
 
