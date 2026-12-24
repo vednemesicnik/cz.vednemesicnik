@@ -131,6 +131,11 @@ stateDiagram-v2
 
 A cancelled take returns the article to _Dopsáno_ if it was handed over, otherwise to _Píše se_.
 
+**No final version is marked, the first or a later one, while its Doc has an open suggestion**, one of
+formatting included. The PDF the authors agree to prints the suggestion and the text in the print folder
+leaves it out, so the two would not have the same words. The app does not decide about the suggestion:
+the dialog says to accept or reject it in the Doc first, and nothing is stored.
+
 The name can be corrected until the final version (`12x`). The authors can be corrected until the
 final version, and after it only an author who has not agreed, whose request is then sent again
 under a new key (`12y`). A new or corrected address gets the welcome e-mail; an address that

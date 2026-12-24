@@ -39,7 +39,10 @@ o předání dozvědí z ranního přehledu, a proto obojí jde hned vrátit. Ko
 stránce Korektura (_Vzít si korekturu_) a omyl napraví _Zrušit korekturu_; i to jde hned vrátit.
 Hotovou korekturu korektor zakončí na téže stránce krokem _Označit finální verzi…_, jediným s
 dialogem: aplikace uloží dokument jako PDF, každému autorovi zapíše redakční doložku _Čeká na odeslání_
-a článek je _K souhlasu_. Šéfredakce smí krok udělat za korektora. Kliknutí samo nic neposílá:
+a článek je _K souhlasu_. Dokud je v dokumentu nevyřešený návrh úpravy, i jen formátování, aplikace nic
+neuloží a dialog řekne, že je potřeba návrhy v dokumentu nejdřív přijmout nebo odmítnout: PDF by je ukázalo,
+text pro grafika ne. Že tam nějaký je, ví; kolik jich je a čí jsou, neví. Komentáře označení nebrání.
+Šéfredakce smí krok udělat za korektora. Kliknutí samo nic neposílá:
 e-mail s PDF a doložkou pošle autorům úloha na pozadí, která začíná každou hodinu ve 20. a 50. minutě.
 Dokud s odesíláním nezačne, jde krok zrušit (_Zrušit finální verzi_). Pak už to nejde.
 Dokument nese jen text: v dokumentech vydání z aplikace není žádné menu, odkaz ani doplněk, takže
