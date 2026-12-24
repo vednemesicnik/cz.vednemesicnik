@@ -27,13 +27,15 @@ and what counts as an exact consent do not change.
 
 ## What follows
 
-- An answer between the quoted lines stays in sight. Words on a line that itself starts with `>` do not: under a known
-  quote they cannot be told from it, whether the client marked the line or the person did. That is why the line says how much it hides and never that nothing of the sender's is there.
+- An answer between the quoted lines stays in sight. Words on a line that itself starts with `>` do not: under a
+  known quote they cannot be told from it, whether the client marked the line or the person did. That is why the line
+  says how much it hides and never that nothing of the sender's is there.
 - A quote without `>`, as Outlook and Seznam write it, is cut off by the mail script before the app sees it, with
   whatever stands below it.
 - A reply already cut at the limit before this stays cut.
 - An introduction is folded with its quote only when its first line has a date and a time. Otherwise it stays in sight
-  with the person's words above it.
+  with the person's words above it. A sentence of theirs with both, right above an introduction that begins in an
+  unknown way, is still taken for its start.
 - A client whose introduction is not recognised is a reason to extend the rule, with its real shape in a test.
 
 ## Turned down
