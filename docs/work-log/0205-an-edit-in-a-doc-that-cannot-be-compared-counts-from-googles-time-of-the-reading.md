@@ -18,7 +18,7 @@ The issue proposed the moment the export started, for a Doc whose `revisionId` i
 - **A version without a hash keeps the later of two times**: the Doc's `modifiedTime`, and the time of the first reading of its
   content, before the PDF.
 - **That time is Google's**, the `Date` header of the Docs API's answer. Drive dates revisions by the same clock. It is cut down to
-  whole seconds, so it errs towards counting an edit that was in time, never towards hiding one.
+  whole seconds, so the cutting can only count an edit that was in time, not hide a later one.
 - **An edit made while Google makes the PDF is after it and counts**, whether or not `revisionId` has moved by then.
 - **A version with a hash keeps `modifiedTime`**: its content decides, and an earlier moment only makes the app look.
 - **An answer without the header** leaves `modifiedTime`, as before.
@@ -28,6 +28,9 @@ The issue proposed the moment the export started, for a Doc whose `revisionId` i
 - **How Drive dates an edit it lists late is assumed, not measured**: by when it was made. If it is by when Drive wrote it down, the
   article still turns _Upraveno po schválení_ and this helps nothing.
   [real-drive-round-trip.md](../../apps/publikace/docs/real-drive-round-trip.md) § The print folder tries it.
+- **That an edit dated before the reading is in the PDF is assumed too.** One typed on a slow or lost connection reaches Google
+  later. If Drive dated it by when it was typed, it would be hidden, and a text nobody approved could go to print. The same
+  check tries it with the network off. If it is hidden, the moment has to go back to `modifiedTime`.
 - Versions already marked keep the moment they were marked with.
 - The _Podklady_ sheet tells an older approved version in the folder from the last one. It called any text there the last.
 

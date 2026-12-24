@@ -92,8 +92,8 @@ moves an item back either.
 
 Whichever skill or session files an issue, it answers three questions first, in this order. The
 agent answers them and files; it does not hand the user a list of follow-ups to tick, because it
-holds the context and the user does not. It reports what it filed, what it added to an open issue
-and what it left out, one line each.
+holds the context and the user does not. It reports what it filed, what it added to a running or
+open issue and what it left out, one line each.
 
 **1. Can work already running or open carry it?** Looked at in this order:
 

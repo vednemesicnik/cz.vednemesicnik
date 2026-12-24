@@ -400,21 +400,26 @@ the .docx export converts, and what the designer sees in _Podklady_. _Spustit te
    - [ ] the issue's page shows both edited articles _Upraveno po schválení_.
 
    **An edit made just before the marking** (#1778). Such an edit is in the PDF, though Drive may list it minutes later. In a Doc
-   with a picture, which the app cannot compare, it must not count as made after the approval. Three articles, each
-   Doc with a picture, marked with #1778 or later. Whether Drive then dates the edit by when it was typed, or by when it was written
+   with a picture, which the app cannot compare, it must not count as made after the approval. Four articles, each
+   Doc with a picture, marked with #1778 or later. Write down the minute and second of every edit. Whether Drive then dates the edit by when it was typed, or by when it was written
    down, is an assumption only this check tries:
 
-   - [ ] in the first Doc type a word and press _Označit finální verzi…_ and confirm within a few seconds. The PDF has the word;
+   - [ ] in the first Doc type a word and press _Označit finální verzi…_ and confirm within a few seconds. The PDF has the word. **One
+         without it is a serious finding**: words nobody approved could then go to print;
    - [ ] in the second accept a suggestion instead of typing, and mark it as fast. The PDF has the accepted words;
-   - [ ] collect the consents of both, wait until five minutes after the marking and open the issue's page: both are _Schváleno_, and
-         still are when the page is opened again five minutes later;
+   - [ ] collect the consents of both, wait until ten minutes after the marking and open the issue's page: both are _Schváleno_, and
+         still are when the page is opened again ten minutes later. Within five minutes of a check the page does not ask Drive;
    - [ ] run the job, and again 35 minutes later: both texts are in the folder, with the typed word and the accepted words, and
          the sheet has no note at them;
-   - [ ] mark the third, collect its consent, and only then type a word. Five minutes later the page shows it
-         _Upraveno po schválení_, and two runs 35 minutes apart give no text of it.
+   - [ ] mark the third, collect its consent, and only then type a word. Ten minutes later the page shows it
+         _Upraveno po schválení_, and two runs 35 minutes apart give no text of it;
+   - [ ] in the fourth type a word with the computer's network off and leave the Doc open, mark the version from another device, and
+         only then turn the network on. The PDF does not have the word. Collect the consent, and ten minutes later the page shows it
+         _Upraveno po schválení_, and no run gives a text of it. **_Schváleno_ is a serious finding**: Drive then dates an edit by
+         when it was typed, and the baseline has to go back to `modifiedTime` (work log 0205).
 
    When one of the first two turns _Upraveno po schválení_, compare the two times of its version in the local database,
-   `SELECT doc_modified_at, doc_revised_at FROM final_versions ORDER BY rowid DESC LIMIT 3`: a `doc_revised_at` later than the moment
+   `SELECT article_id, doc_modified_at, doc_revised_at FROM final_versions ORDER BY rowid DESC LIMIT 4`: a `doc_revised_at` later than the moment
    of the edit means that Drive dates an edit by when it wrote it down, and the time of the reading is no help. Write both
    into #1778.
 
