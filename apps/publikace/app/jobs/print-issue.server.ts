@@ -90,7 +90,7 @@ function printed(
 export async function fillIssue(
   { docChanges, files, sheets }: PrintDrive,
   issue: WantedIssue,
-  hasTime: () => boolean,
+  { hasTime, startedAt }: { hasTime: () => boolean; startedAt: Temporal.Instant },
 ): Promise<IssueFilled> {
   let failures: string[] = []
   let printFolder = await files.fileOf(issue.printFolderId)
@@ -176,6 +176,8 @@ export async function fillIssue(
           article,
           children: folder.children,
           folderId: folder.id,
+          lastFullRunAt: issue.filledAt,
+          startedAt,
         },
       )
       failures.push(...result.failures)

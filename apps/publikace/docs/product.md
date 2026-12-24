@@ -143,6 +143,10 @@ one and any other edit, of formatting too, make it _Upraveno po schválení_, an
 edit, it stays so even when somebody takes it back: only a new version has the authors' approval again. Where the app cannot tell
 a suggestion from an edit, as in a Doc with a picture, it takes it for an edit.
 
+**A text reaches the print folder only once it is known to be the approved one.** Usually that is the first fill
+after the approval. The text of a Doc the app cannot compare, as one with a picture, comes one fill later, since Drive
+may show an edit only minutes after it was made.
+
 The name can be corrected until the final version (`12x`). The authors can be corrected until the
 final version, and after it only an author who has not agreed, whose request is then sent again
 under a new key (`12y`). A new or corrected address gets the welcome e-mail; an address that

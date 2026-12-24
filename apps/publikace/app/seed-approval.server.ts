@@ -65,14 +65,19 @@ export async function seedApproval(
  * it a seeded version stands for one marked before the content was kept.
  */
 export async function keepDocContent(app: TestApp, articleId: string, docId: string) {
+  await app.database.updateMany(
+    finalVersions,
+    { doc_content_hash: await docContentHash(app, docId) },
+    { where: { article_id: articleId } },
+  )
+}
+
+/** What a marking would keep of the Doc as it is now: `null` for one that cannot be compared. */
+export async function docContentHash(app: TestApp, docId: string): Promise<string | null> {
   let docs = createDocChanges({ accessToken: 'test-access-token', fetch: app.drive.fetch })
   let content = await docs.contentOf(docId)
   if (content.kind !== 'read') throw new Error('The content of the Doc was not read.')
-  await app.database.updateMany(
-    finalVersions,
-    { doc_content_hash: content.hash },
-    { where: { article_id: articleId } },
-  )
+  return content.hash
 }
 
 /**

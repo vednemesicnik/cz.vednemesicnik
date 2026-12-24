@@ -160,6 +160,11 @@ export type FakeDrive = {
    * (#1772).
    */
   suggestInDoc(id: string, suggestionId: string, at: Temporal.Instant): void
+  /**
+   * Words typed into a Doc that Drive does not list yet: the Docs API and a copy already have them,
+   * while the history and `modifiedTime` stay as they were. `writeDoc` with the same text lists them.
+   */
+  typeInDoc(id: string, content: string): void
   /** Every open suggestion of a Doc accepted, which changes its text. */
   acceptSuggestions(id: string, at: Temporal.Instant): void
   /** Every open suggestion of a Doc rejected: a revision with the text as it was. */
@@ -237,6 +242,8 @@ export function createFakeDrive(now = () => Temporal.Now.instant()): FakeDrive {
   let createdTimes = new Map<string, Temporal.Instant>()
   let modifiedTimes = new Map<string, Temporal.Instant>()
   let revisions = new Map<string, Temporal.Instant[]>()
+  /* How many times a Doc was touched, listed or not, which its `revisionId` is made of. */
+  let touches = new Map<string, number>()
   let sessions = new Map<
     string,
     { appProperties: Record<string, string>; mimeType: string; name: string; parentId: string }
@@ -519,7 +526,7 @@ export function createFakeDrive(now = () => Temporal.Now.instant()): FakeDrive {
       if (doc === undefined) return failure('not found', 404)
       let isContent = url.searchParams.get('suggestionsViewMode') === 'PREVIEW_WITHOUT_SUGGESTIONS'
       if (failingSteps.has(isContent ? 'content' : 'suggestions')) return failure('down')
-      let revisionId = `revision-${revisions.get(id)?.length ?? 0}`
+      let revisionId = `revision-${touches.get(id) ?? 0}`
       return docComments.answerDocument(id, { content: doc.content ?? '', revisionId }, url)
     }
 
@@ -732,7 +739,7 @@ export function createFakeDrive(now = () => Temporal.Now.instant()): FakeDrive {
           (file) => file.parentId === parent && file.appProperties[key] === value,
         )
         return Response.json({
-          files: found.map((file) => ({ id: file.id, trashed: isBinned(file) })),
+          files: found.map(described),
         })
       }
       let name = /name = '((?:[^'\\]|\\.)*)'/.exec(query)?.[1]?.replace(/\\(.)/g, '$1')
@@ -821,7 +828,7 @@ export function createFakeDrive(now = () => Temporal.Now.instant()): FakeDrive {
       if (body.trashed === false) {
         if (isRestoreFailing) return failure('down')
         file.isTrashed = false
-        return Response.json({ id: file.id })
+        return Response.json(described(file))
       }
       if (body.trashed === true) {
         if (failingTrashes.has(file.id)) return failure('down')
@@ -844,7 +851,14 @@ export function createFakeDrive(now = () => Temporal.Now.instant()): FakeDrive {
     return failure('unexpected call', 400)
   }
 
+  function typeInDoc(id: string, content: string): void {
+    let doc = files.get(id)
+    if (doc !== undefined) doc.content = content
+    touches.set(id, (touches.get(id) ?? 0) + 1)
+  }
+
   function recordRevision(id: string, at: Temporal.Instant): void {
+    touches.set(id, (touches.get(id) ?? 0) + 1)
     revisions.set(id, [...(revisions.get(id) ?? []), at])
     modifiedTimes.set(id, at)
   }
@@ -864,6 +878,7 @@ export function createFakeDrive(now = () => Temporal.Now.instant()): FakeDrive {
     },
     failStep: (step) => void failingSteps.add(step),
     reviseDoc: (id, at) => writeDoc(id, `${files.get(id)?.content ?? ''} Doplněno.`, at),
+    typeInDoc,
     writeDoc,
     suggestInDoc(id, suggestionId, at) {
       docComments.suggest(id, suggestionId)

@@ -15,6 +15,7 @@ import {
 } from '../domain/print-handoff.ts'
 import { stamp } from '../domain/time.ts'
 import { ALL_CLAUSES_APPROVED_F } from './articles.server.ts'
+import { joinedRows } from './joined-rows.server.ts'
 import {
   articles,
   artworkGroups,
@@ -62,13 +63,14 @@ export type WantedArticle = {
   folderTag: string
   name: string
   /**
-   * The newest final version every author agreed to. `revisedAfter` is the moment an edit of the
+   * The newest final version every author agreed to, the last one at `approvedAt`. `revisedAfter` is the moment an edit of the
    * Doc stops being in it and `contentHash` what the Doc is compared with, `isKnownRevised` says the
    * issue detail or an earlier run found such an edit already, and `isStanding` is false once a newer version was marked.
    * In each case the job keeps the copy it has and says in the _Podklady_ sheet that a new approval is
    * awaited.
    */
   text: {
+    approvedAt: Temporal.Instant
     contentHash: string | null
     copyTag: string
     finalVersionId: string
@@ -103,6 +105,8 @@ export type WantedGroup = {
 
 export type WantedIssue = {
   articles: WantedArticle[]
+  /** The start of the last run that got through the whole issue. */
+  filledAt: Temporal.Instant | null
   groups: WantedGroup[]
   issueId: string
   printFolderId: string
@@ -193,15 +197,18 @@ async function approvedTexts(
 ): Promise<Map<string, NonNullable<WantedArticle['text']>>> {
   /* In SQL, because the builder has neither `EXISTS` nor `rowid`. */
   let result = await transaction.exec(
-    sql`SELECT f.* FROM final_versions f JOIN articles a ON a.id = f.article_id
+    sql`SELECT f.*, (SELECT max(c.approved_at) FROM article_clauses c
+                     WHERE c.final_version_id = f.id) AS approved_at
+        FROM final_versions f JOIN articles a ON a.id = f.article_id
         WHERE a.issue_id IN (SELECT value FROM json_each(${idsJson(issueIds)}))
           AND f.cancelled_at IS NULL AND ${ALL_CLAUSES_APPROVED_F}
         ORDER BY f.marked_at DESC, f.rowid DESC`,
   )
   let texts = new Map<string, NonNullable<WantedArticle['text']>>()
-  for (let row of readTableRows(finalVersions, result)) {
+  for (let { joined, row } of joinedRows(finalVersions, result)) {
     if (texts.has(row.article_id)) continue
     texts.set(row.article_id, {
+      approvedAt: joined.stamp('approved_at'),
       contentHash: row.doc_content_hash,
       copyTag: textCopyTag(row.article_id, row.id),
       finalVersionId: row.id,
@@ -487,7 +494,7 @@ export function createPrintHandoffStore(database: Database): PrintHandoffStore {
           /* In SQL, because the builder has no `rowid`, which tells two of one moment apart. An
              issue no run got through has no `filled_at`, and SQLite sorts it first. */
           let open = await transaction.exec(
-            sql`SELECT i.id, i.print_folder_id, h.sheet_id
+            sql`SELECT i.id, i.print_folder_id, h.filled_at, h.sheet_id
               FROM issues i LEFT JOIN print_handoffs h ON h.issue_id = i.id
               WHERE i.completed_at IS NOT NULL AND i.closed_at IS NULL
                 AND i.removed_at IS NULL AND i.print_folder_id IS NOT NULL
@@ -498,6 +505,7 @@ export function createPrintHandoffStore(database: Database): PrintHandoffStore {
           let listed = (open.rows ?? []).map((row) => {
             let issue = readRow('issues', row)
             return {
+              filledAt: issue.optionalStamp('filled_at'),
               issueId: issue.text('id'),
               printFolderId: issue.text('print_folder_id'),
               sheetId: issue.optionalText('sheet_id'),

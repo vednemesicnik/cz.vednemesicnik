@@ -1,8 +1,9 @@
 import type { WantedArticle } from '../data/print-handoff.server.ts'
-import { textCopyVersion, textDraftTag } from '../domain/print-handoff.ts'
+import { textCopyVersion, textDraftTag, textWaitingTag } from '../domain/print-handoff.ts'
 import type { PrintDrive } from '../drive/print-drive.server.ts'
 import type { PrintFile, PrintFiles } from '../drive/print-files.server.ts'
 import { attempt } from './attempt.ts'
+import { approvedCopy, isListedBy, orBinned } from './print-text-copy.server.ts'
 
 export type TextResult = {
   failures: string[]
@@ -11,7 +12,10 @@ export type TextResult = {
   finalVersionId: string | null
   /** A new approval is awaited: the Doc changed after the last one. */
   isTextChanged: boolean
-  /** The edit this run found by comparing, which the article's marking does not know of yet. */
+  /**
+   * The edit this run found by comparing, which the article's marking does not know of yet. `null`
+   * also for one Drive gives no time for, which a later run finds with it.
+   */
   revised: { at: Temporal.Instant; finalVersionId: string } | null
 }
 
@@ -49,8 +53,8 @@ async function heldText(
  * version every author agreed to. Once its Doc changed after that version, or a newer one was
  * marked, the text stays as it is and a new approval is awaited.
  *
- * Drive copies the Doc without its comments and suggestions, under a tag of its own until the Doc is
- * seen not to have changed meanwhile. Until then the copy's name is that tag too, so nobody takes it
+ * Drive copies the Doc without its comments and suggestions, under a tag of its own until the copy is
+ * known to be the approved version (`approvedCopy`). Until then its name is that tag too, so nobody takes it
  * for the article's text while it stands in the folder. The first text is that copy. A new version
  * takes the place of the one the designer has, so that the link stays, and only for that does the copy
  * come through the process, as .docx.
@@ -64,13 +68,21 @@ export async function syncText(
     article,
     children,
     folderId,
-  }: { article: WantedArticle; children: readonly PrintFile[]; folderId: string },
+    lastFullRunAt,
+    startedAt,
+  }: {
+    article: WantedArticle
+    children: readonly PrintFile[]
+    folderId: string
+    lastFullRunAt: Temporal.Instant | null
+    startedAt: Temporal.Instant
+  },
 ): Promise<TextResult> {
   let { articleId, docId, name, text } = article
   let failures: string[] = []
   let revised: TextResult['revised'] = null
-  let draftTag = textDraftTag(articleId)
-  for (let draft of children.filter((file) => file.tag === draftTag)) {
+  let unknown = [textDraftTag(articleId), textWaitingTag(articleId, '')]
+  for (let draft of children.filter((file) => unknown.some((tag) => file.tag?.startsWith(tag)))) {
     await attempt(failures, `draft of article ${articleId}`, () => files.bin(draft.id))
   }
 
@@ -87,29 +99,49 @@ export async function syncText(
 
   let held = await heldText(files, article, children)
   if (text === null) return settled(held, false)
-  let { contentHash, finalVersionId, isKnownRevised, isStanding, revisedAfter } = text
+  let { approvedAt, contentHash, finalVersionId, isKnownRevised, isStanding, revisedAfter } = text
 
-  /** The Doc, and whether it changed after the approved version. */
-  async function readSource(): Promise<{ isRevised: boolean; source: PrintFile }> {
+  /* Only a copy seen to be the approved version gets this tag, whatever happened to the Doc since. */
+  let found = children.find((file) => file.tag === text.copyTag)
+  let isGiven = found !== undefined || held.finalVersionId === text.finalVersionId
+
+  /**
+   * Whether the Doc changed after the approved version. Drive's own time may be minutes late, so it
+   * spares the comparison only where nothing new is given out on its word.
+   */
+  async function readSource(): Promise<{ isRevised: boolean; revisionId: string | null }> {
     let source = await files.fileOf(docId)
     if (source === null) throw new Error('the Doc is gone')
-    if (!isStanding || isKnownRevised) return { isRevised: true, source }
-    if (Temporal.Instant.compare(source.modifiedAt, revisedAfter) <= 0) {
-      return { isRevised: false, source }
-    }
+    if (!isStanding || isKnownRevised) return { isRevised: true, revisionId: null }
+    let isMoved = Temporal.Instant.compare(source.modifiedAt, revisedAfter) > 0
+    if (!isMoved && (isGiven || contentHash === null)) return { isRevised: false, revisionId: null }
     let change = await docChanges.changeSince({ baseline: revisedAfter, contentHash, docId })
-    if (change.kind === 'unavailable') {
-      throw new Error('the Doc was not compared with the approved version')
+    switch (change.kind) {
+      case 'changed':
+        revised = { at: change.at, finalVersionId }
+        return { isRevised: true, revisionId: null }
+      case 'same':
+        return { isRevised: false, revisionId: change.revisionId }
+      case 'unavailable':
+        throw new Error('the Doc was not compared with the approved version')
+      case 'undated': {
+        /* An edit gets its time within minutes. A difference that an earlier run met too is Google
+           describing the same Doc in another way, and nobody would learn of it from the sheet. What a run
+           from before the approval recorded is about the version before this one. */
+        let isLasting =
+          article.copy?.isTextChanged === true &&
+          lastFullRunAt !== null &&
+          Temporal.Instant.compare(lastFullRunAt, approvedAt) >= 0 &&
+          isListedBy(startedAt, lastFullRunAt)
+        if (isLasting) throw new Error('the Doc differs and Drive lists no edit of it')
+        return { isRevised: true, revisionId: null }
+      }
     }
-    if (change.kind === 'changed') revised = { at: change.at, finalVersionId }
-    return { isRevised: change.kind === 'changed', source }
   }
 
   let approved = (file: PrintFile): Held => ({ file, finalVersionId: text.finalVersionId })
 
-  /* Only a copy seen to be the approved version gets this tag, so one a run left beside the older text
-     takes its place whatever happened to the Doc since, and stays recorded when the Doc is not read. */
-  let found = children.find((file) => file.tag === text.copyTag)
+  /* One a run left beside the older text takes its place, and stays recorded when the Doc is not read. */
   if (found !== undefined && held.file !== null && held.finalVersionId !== text.finalVersionId) {
     await files.bin(held.file.id)
     let isTextChanged = article.copy?.isTextChanged ?? false
@@ -119,45 +151,32 @@ export async function syncText(
     return settled(approved(found), isTextChanged)
   }
 
-  let { isRevised, source } = await readSource()
+  let { isRevised, revisionId } = await readSource()
   if (isRevised) return settled(held, true)
-  if (held.finalVersionId === text.finalVersionId) return settled(held, false)
+  if (isGiven) return settled(held, false)
 
-  let copied = await files.copy(docId, { name: draftTag, parentId: folderId, tag: draftTag })
-  if (copied.kind !== 'done') throw new Error(copied.error)
-  let draft = copied.file
-  /** What `work` comes to; when it fails, the draft does not stay beside the designer's text. */
-  async function orBinned<Result>(work: Promise<Result>): Promise<Result> {
-    try {
-      return await work
-    } catch (error) {
-      await attempt(failures, `draft of article ${articleId}`, () => files.bin(draft.id))
-      throw error
-    }
-  }
-
-  let after = await orBinned(files.fileOf(docId))
-  if (after === null || !after.modifiedAt.equals(source.modifiedAt)) {
-    console.warn(`[jobs] the Doc of article ${articleId} changed while it was being copied`)
-    await files.bin(draft.id)
-    return settled(held, false)
-  }
+  let request = { article, failures, folderId, revisionId, startedAt, text }
+  let draft = await approvedCopy({ docChanges, files }, request)
+  if (draft === null) return settled(held, false)
+  let used = { articleId, copy: draft, failures, files }
   if (held.file === null) {
-    let first = await orBinned(files.change(draft.id, { name, tag: text.copyTag }))
+    let first = await orBinned(used, () => files.change(draft.id, { name, tag: text.copyTag }))
     return settled(approved(first), false)
   }
 
-  let docx = await orBinned(files.exportDocx(draft.id))
+  let docx = await orBinned(used, () => files.exportDocx(draft.id))
   if (docx !== null) {
     let replaced = await files.replaceDoc(held.file.id, docx, { name, tag: text.copyTag })
     if (replaced.kind === 'done') {
       await attempt(failures, `draft of article ${articleId}`, () => files.bin(draft.id))
       return settled(approved(replaced.file), false)
     }
-    if (replaced.kind !== 'refused') await orBinned(Promise.reject(new Error(replaced.error)))
+    if (replaced.kind !== 'refused') {
+      await orBinned(used, () => Promise.reject(new Error(replaced.error)))
+    }
     console.warn(`[jobs] the text of article ${articleId} gets a new link: ${replaced.error}`)
   }
-  let fresh = await orBinned(files.change(draft.id, { name, tag: text.copyTag }))
+  let fresh = await orBinned(used, () => files.change(draft.id, { name, tag: text.copyTag }))
   await files.bin(held.file.id)
   return settled(approved(fresh), false)
 }

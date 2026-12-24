@@ -266,8 +266,8 @@
               <tr>
                 <td>Upraveno po schválení</td>
                 <td>
-                  Dokument se od schválení změnil. Do podkladů pro tisk se dál kopíruje poslední
-                  schválená verze.
+                  Dokument se od schválení změnil. Pokud už byla poslední schválená verze
+                  v&nbsp;podkladech pro tisk, zůstává tam.
                 </td>
               </tr>
               <tr>
@@ -401,12 +401,20 @@
           <p>
             <strong>Text se změnil po schválení.</strong> Za úpravu se počítá změna textu nebo
             formátování, ať už přímá, nebo přijetím návrhu. Samotný návrh úpravy se počítá jen
-            v&nbsp;dokumentu, kde je například obrázek, kresba nebo rovnice. Pokud má do tisku jít
-            původní schválená verze, nemusíte nic dělat. Pokud chcete vytisknout upravený text,
-            zvolte u&nbsp;článku ve stavu <strong>Upraveno po schválení</strong> možnost
-            <span class="ui">Označit novou verzi…</span>. S&nbsp;novou verzí musí znovu souhlasit
-            všichni autoři.
+            v&nbsp;dokumentu, kde je například obrázek, kresba, rovnice nebo zaškrtávací seznam.
           </p>
+          <p>
+            Pokud chcete vytisknout upravený text, zvolte u&nbsp;článku ve stavu
+            <strong>Upraveno po schválení</strong> možnost
+            <span class="ui">Označit novou verzi…</span>.
+          </p>
+          <p>
+            Pokud chcete vytisknout původní schválenou verzi, ověřte, že je ve složce
+            s&nbsp;podklady pro tisk. Je-li tam, nemusíte nic dělat. Pokud tam není, obnovte
+            v&nbsp;dokumentu původní znění i&nbsp;formátování a&nbsp;pak zvolte
+            <span class="ui">Označit novou verzi…</span>.
+          </p>
+          <p>S&nbsp;každou nově označenou verzí musí znovu souhlasit všichni autoři.</p>
           <p>
             Než označíte novou verzi, projděte v&nbsp;dokumentu návrhy úprav. Přijměte nebo
             odmítněte jen ty, o&nbsp;kterých rozhodujete vy. U&nbsp;ostatních požádejte redaktora
@@ -501,10 +509,12 @@
             <code>_Podklady_pro_tisk</code> ve složce vydání.
           </p>
           <p>
-            Každou hodinu Publikace u&nbsp;otevřených vydání aktualizuje názvy a&nbsp;poznámky pro
-            grafika a&nbsp;kopíruje do složky díla se souhlasem a&nbsp;poslední verzi každého textu,
-            se kterou souhlasili všichni autoři. Pozdější úpravy dokumentu se do tisku dostanou až
-            po novém souhlasu všech autorů.
+            Každou hodinu v&nbsp;půl Publikace u&nbsp;otevřených vydání aktualizuje názvy
+            a&nbsp;poznámky pro grafika a&nbsp;kopíruje do složky díla se souhlasem. Text se do
+            složky zkopíruje při první aktualizaci po souhlasu všech autorů. Pokud dokument obsahuje
+            například obrázek, kresbu, rovnici nebo zaškrtávací seznam, zkopíruje se text až při
+            druhé aktualizaci, tedy asi o&nbsp;hodinu později. Pozdější úpravy se do tisku dostanou
+            až po novém souhlasu všech autorů.
           </p>
           <p>
             Na kartě vidíte, kdy začala poslední úplná aktualizace. Počty textů a&nbsp;děl se mohou

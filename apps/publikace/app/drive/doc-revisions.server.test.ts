@@ -53,7 +53,7 @@ function changed(iso: string): DocChange {
   return { at: at(iso), kind: 'changed' }
 }
 
-const SAME: DocChange = { kind: 'same' }
+const SAME: DocChange = { kind: 'same', revisionId: 'revision-2' }
 const UNAVAILABLE: DocChange = { kind: 'unavailable' }
 
 describe('checkDocRevisions', () => {
@@ -108,6 +108,13 @@ describe('checkDocRevisions', () => {
       assert.equal(await checkDocRevisions(probe.deps, TARGET), 'unavailable')
       assert.deepEqual(probe.recorded, [])
     }
+  })
+
+  it('records nothing of an edit Drive gives no day for yet, so the next check asks again', async () => {
+    let modifiedAt = at('2026-11-22T07:30:00Z')
+    let probe = deps({ kind: 'here', modifiedAt, parents: [] }, { kind: 'undated' })
+    assert.equal(await checkDocRevisions(probe.deps, TARGET), 'unavailable')
+    assert.deepEqual(probe.recorded, [])
   })
 })
 

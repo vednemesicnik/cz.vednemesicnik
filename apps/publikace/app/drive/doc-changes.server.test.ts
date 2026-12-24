@@ -32,27 +32,25 @@ describe('createDocChanges', () => {
 
   it('asks for no revisions while the text is as it was', async () => {
     drive.calls.length = 0
-    assert.deepEqual(await changeSince(), { kind: 'same' })
+    assert.deepEqual(await changeSince(), { kind: 'same', revisionId: 'revision-1' })
     assert.equal(drive.calls.filter((call) => call.includes('/revisions')).length, 0)
-    assert.deepEqual(await changeSince(null), { kind: 'same' })
+    assert.deepEqual(await changeSince(null), { kind: 'same', revisionId: null })
   })
 
-  it('says neither while the text differs and Drive lists no revision for it yet', async (testContext) => {
+  it('tells an edit Drive does not list yet from an unchanged Doc', async (testContext) => {
     let logged = testContext.mock.method(console, 'error', () => {})
-    let change = await changesWith(drive.fetch).changeSince({
-      baseline: LATEST,
-      contentHash: '0'.repeat(64),
-      docId: DOC,
-    })
-    assert.deepEqual(change, { kind: 'unavailable' })
+    drive.typeInDoc(DOC, 'Druhé znění')
+    assert.deepEqual(await changeSince(), { kind: 'undated' })
     assert.equal(logged.mock.calls.length, 1)
+    drive.writeDoc(DOC, 'Druhé znění', LATER)
+    assert.deepEqual(await changeSince(), { at: LATER, kind: 'changed' })
   })
 
   it('finds the text as it was under an open suggestion and once it is rejected', async () => {
     drive.suggestInDoc(DOC, 'suggest.1', LATER)
-    assert.deepEqual(await changeSince(), { kind: 'same' })
+    assert.deepEqual(await changeSince(), { kind: 'same', revisionId: 'revision-2' })
     drive.rejectSuggestions(DOC, LATEST)
-    assert.deepEqual(await changeSince(), { kind: 'same' })
+    assert.deepEqual(await changeSince(), { kind: 'same', revisionId: 'revision-3' })
   })
 
   it('finds an accepted suggestion and an edit, and when the Doc was last revised', async () => {

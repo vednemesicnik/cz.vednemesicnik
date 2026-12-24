@@ -34,13 +34,16 @@ export type MarkedContent = {
 }
 
 /**
- * `changed` with the time of the newest revision. `unavailable`: Google did not answer in full, or the
- * text differs and Drive lists no revision for it yet. It is never the same as an unchanged Doc.
+ * `changed` with the time of the newest revision, `same` with the `revisionId` of the content that was
+ * read, `null` when only the revisions were. `undated`: the text differs and Drive lists no revision
+ * for it, as in the first minutes after an edit. `unavailable`: Google did not answer in full. Neither
+ * of the last two is ever the same as an unchanged Doc.
  */
 export type DocChange =
   | { at: Temporal.Instant; kind: 'changed' }
-  | { kind: 'same' }
+  | { kind: 'same'; revisionId: string | null }
   | { kind: 'unavailable' }
+  | { kind: 'undated' }
 
 /**
  * `hash` is `null` for a Doc with something the Docs API does not describe whole. Two readings with one
@@ -121,14 +124,14 @@ export function createDocChanges(options: DocChangesOptions): DocChanges {
       if (contentHash !== null) {
         let content = await contentOf(docId)
         if (content.kind === 'unavailable') return content
-        if (content.hash === contentHash) return { kind: 'same' }
+        if (content.hash === contentHash) return { kind: 'same', revisionId: content.revisionId }
       }
       let at = await newestRevisionSince(docId, baseline)
       if (at === undefined) return { kind: 'unavailable' }
       if (at !== null) return { at, kind: 'changed' }
-      if (contentHash === null) return { kind: 'same' }
-      logDriveFailure('a Doc was not compared', 'its text differs and no later revision is listed')
-      return { kind: 'unavailable' }
+      if (contentHash === null) return { kind: 'same', revisionId: null }
+      logDriveFailure('a Doc was edited', 'its text differs and no later revision is listed')
+      return { kind: 'undated' }
     },
 
     contentOf,
