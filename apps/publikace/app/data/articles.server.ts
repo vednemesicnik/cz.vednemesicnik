@@ -989,15 +989,15 @@ export const ALL_CLAUSES_APPROVED_F = sql`EXISTS (SELECT 1 FROM article_clauses 
 
 /**
  * The standing markings `f` that are _Upraveno po schválení_, as `articleState` reads them: every
- * clause approved and a revision of the Doc recorded after the PDF (cz.vednemesicnik.publikace#101). The revision is what
- * the issue detail last found on Drive, so the overview asks nobody. Written out for SQL; the
+ * clause approved and an edit of the Doc recorded after the PDF (cz.vednemesicnik.publikace#101). The edit is what the
+ * issue detail or the print handoff found on Drive, so the overview asks nobody. Written out for SQL; the
  * tests hold it to `articleState`.
  */
 const REVISED_AFTER_APPROVAL_F = sql`f.doc_revised_at IS NOT NULL AND ${ALL_CLAUSES_APPROVED_F}`
 
 /**
  * The standing markings `f` that are _Schváleno_, as `articleState` reads them: every clause
- * approved and no revision of the Doc since. Written out for SQL; the tests hold it to
+ * approved and no edit of the Doc recorded since. Written out for SQL; the tests hold it to
  * `articleState`.
  */
 const APPROVED_F = sql`f.doc_revised_at IS NULL AND ${ALL_CLAUSES_APPROVED_F}`

@@ -512,7 +512,7 @@ sequenceDiagram
   E->>A: opens the issue detail
   A-->>E: the detail at once, from the database
   E->>A: once it stands: POST …/doc-revisions/check
-  A->>D: a revision of the Doc after the PDF? then its content without suggestions
+  A->>D: did the Doc move after the PDF? then its content without suggestions
   Note over A,D: a Doc asked about within five minutes is not asked again
   A->>A: other content: Upraveno po schválení, Označit novou verzi (12q)
 ```
@@ -525,17 +525,20 @@ before any PDF is made.
 
 **A later revision counts only when it changed the content** (`app/drive/doc-changes.server.ts`). Drive makes
 a revision for a suggestion too, though the text stays as it was approved. So a version keeps the SHA-256 of the
-Doc's content (`doc_content_hash`), and once Drive lists a later revision, the Doc is read again without its
-suggestions and compared.
+Doc's content (`doc_content_hash`), and once the Doc's `modifiedTime` moves, the Doc is read again without its
+suggestions and compared. When the content differs, the newest revision says since when.
 
 - **Compared is what a reader sees**: the words and their formatting, tables, lists, footnotes, headers and
   footers of every tab (`app/domain/doc-content.ts`). Positions, marks of suggestions and parts no text
   points to are left out.
 - **What cannot be ruled out is a change.** Every later revision counts when the version kept no hash: one marked before the
   column was added, one whose Doc was touched while Google made the PDF (the Docs API's `revisionId` moved),
-  and one of a Doc with a picture, a drawing, an equation or anything else the Docs API does not describe whole.
-- **The issue detail and the print handoff ask the same function**, and an edit the detail once recorded
-  (`doc_revised_at`) holds the text back from print as well, even after somebody took it back.
+  and one of a Doc with a picture, a drawing, an equation a checklist or anything else the Docs API does
+  not describe whole.
+- **A content that differs with no later revision listed is neither.** Drive may be a while behind the typing, so
+  nothing is recorded or printed, and the next check asks again.
+- **The issue detail and the print handoff ask the same function**, and an edit either of them
+  finds is recorded on the marking (`doc_revised_at`), so the other knows of it, even after somebody took it back.
 - **A Doc that was not read is neither.** The detail records nothing and asks again; the print handoff leaves
   the text as it is and its run fails.
 
@@ -675,8 +678,9 @@ past, away from the two digests, and a missed time is made up for however late.
   large for it, or a replacement Drive refuses, gets a new link, which the sheet shows. When Drive only does
   not answer, the old text stays and the next run tries again.
 - **A Doc changed after its approval writes nothing.** The last approved text stays, and the sheet says
-  that a new approval is awaited. A suggestion alone is no change; to tell one, a run reads as JSON each Doc with a
-  revision after its approval, one at a time.
+  that a new approval is awaited. A suggestion alone is no change; to tell one, a run reads as JSON each Doc that
+  moved after its PDF, one at a time and 20 MB at most. An edit it finds goes on the marking in the transaction
+  that writes the issue down.
 - **A number `obr-NN` never moves to another picture**, not even one a run that died had given. A copy whose
   artwork lost its consent goes to the bin, and so does the folder of an article or a group with
   nothing left. An artwork's copy somebody deleted is not made again, one moved to another folder stays there

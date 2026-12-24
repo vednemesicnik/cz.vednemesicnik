@@ -3,12 +3,11 @@ import type { ArtworkFiles } from './artwork-files.server.ts'
 import type { DocChanges } from './doc-changes.server.ts'
 
 /**
- * Whether the Doc of an approved article was edited after its PDF (cz.vednemesicnik.publikace#101, `01a`): a revision of
- * it later than the baseline, the Doc's `modifiedTime` just before the export, after which its content
- * is another one (`DocChanges`). A fresh PDF is not compared with the stored one: Google's renderer
+ * Whether the Doc of an approved article was edited after its PDF (cz.vednemesicnik.publikace#101, `01a`): once it moved
+ * after the baseline, the Doc's `modifiedTime` just before the export, its content is compared with the
+ * marked one (`DocChanges`). A fresh PDF is not compared with the stored one: Google's renderer
  * changes now and then, and every export then hashes differently. Comments, renames and sharing move
- * `modifiedTime` but make no revision, so `modifiedTime` only says whether the revisions are worth
- * listing.
+ * `modifiedTime` too, so it only says whether the comparison is worth asking for.
  *
  * The issue detail asks once it stands, from its page (`12q`), for every Doc it did not ask about
  * a few minutes ago (#1122). What Drive said is recorded on the marking, and a Drive that does not
@@ -66,8 +65,8 @@ export async function checkDocRevisions(
 export type DocChecks = { moved: string[]; revised: string[] }
 
 /**
- * Every target at once: one `files.get` each, the revisions only where the Doc moved, and the content
- * only where they found a later one.
+ * Every target at once: one `files.get` each, the content only where the Doc moved, and the revisions
+ * only where it differs or none was kept.
  */
 export async function checkAllDocRevisions(
   deps: DocRevisionsDeps,

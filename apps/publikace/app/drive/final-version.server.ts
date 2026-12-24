@@ -149,9 +149,10 @@ async function storeFinalVersion<Refusal extends { kind: string }>(
   if (doc.kind === 'unavailable') return { kind: 'unavailable' }
   if (doc.kind === 'gone') return { kind: 'doc-missing' }
 
-  /* Read before the export: a revision later than this may not be in the PDF, so it counts as
-     an edit after it (cz.vednemesicnik.publikace#101). */
+  /* Read before the export: a revision later than this may not be in the PDF, so the Doc is compared
+     from then on (cz.vednemesicnik.publikace#101). Without it an edit made during the export would be missed. */
   let docModifiedAt = doc.modifiedAt
+  if (docModifiedAt === null) return { kind: 'unavailable' }
 
   /* The PDF prints an open suggestion and the print folder's copy leaves it out, so the authors would
      agree to other words than the ones printed. Asked on both sides of the export: one rejected
@@ -161,11 +162,11 @@ async function storeFinalVersion<Refusal extends { kind: string }>(
     changes: setup.docChanges(token.accessToken),
     comments: setup.docComments(token.accessToken),
   }
-  let before = await markableContent(docs, docId)
+  let before = await markableContent(docs, docId, 'content')
   if (before.kind !== 'read') return before
   let pdf = await files.exportPdf(docId)
   if (pdf === null) return { kind: 'unavailable' }
-  let after = await markableContent(docs, docId)
+  let after = await markableContent(docs, docId, 'suggestions')
   if (after.kind !== 'read') return after
 
   /* A Doc touched while Google made the PDF may not be what is in it, even one that reads the same
@@ -213,17 +214,20 @@ async function storeFinalVersion<Refusal extends { kind: string }>(
  * The Doc's content, once no suggestion waits in it. Both are asked of Google, and either without an
  * answer stops the marking: a version with nothing to compare with would lose its approval to the
  * first suggestion, and nobody would know why.
+ *
+ * `first` keeps the suggestions between the two readings of the content, so one `revisionId` on both
+ * says that they did not move either.
  */
 async function markableContent(
   docs: { changes: DocChanges; comments: DocComments },
   docId: string,
+  first: 'content' | 'suggestions',
 ): Promise<DocContent | { kind: 'open-suggestions' }> {
-  let [hasSuggestions, content] = await Promise.all([
-    docs.comments.hasOpenSuggestions(docId),
-    docs.changes.contentOf(docId),
-  ])
+  let content = first === 'content' ? await docs.changes.contentOf(docId) : null
+  let hasSuggestions = await docs.comments.hasOpenSuggestions(docId)
   if (hasSuggestions === null) return { kind: 'unavailable' }
-  return hasSuggestions ? { kind: 'open-suggestions' } : content
+  if (hasSuggestions) return { kind: 'open-suggestions' }
+  return content ?? docs.changes.contentOf(docId)
 }
 
 function isDone<Refusal extends { kind: string }>(

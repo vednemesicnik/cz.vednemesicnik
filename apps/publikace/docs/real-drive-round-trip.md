@@ -228,6 +228,9 @@ is checked here, on an article taken in the section above:
       _Finální verze je uložená._ and the card shows _K souhlasu_ with _Otevřít PDF_;
 - [ ] the article folder holds one `<sha256>.pdf` whose pages are the Doc as it was, and
       _Otevřít PDF_ opens it for the proofreader, who is not a member of the shared drive;
+- [ ] a word typed in the Doc a few seconds before _Označit finální verzi_ is in the PDF. Should it be missing, the
+      app would keep the content with it as the approved one, and a word no author saw could go to print: a serious
+      finding;
 - [ ] _Vrátit_ puts the PDF in the shared drive's bin and the article back in _Korektura_ of the
       same take, with its date;
 - [ ] with the Doc in the bin, the dialog says _Dejte vědět šéfredakci._ to the proofreader and
@@ -357,7 +360,8 @@ the .docx export converts, and what the designer sees in _Podklady_. _Spustit te
    the test Drive to _Upraveno po schválení_ and held its copy back (#1772). The app has compared the content
    since, and only the real Google shows whether it answers with the same content before a suggestion and after
    it. Each on an article approved **after** the release with #1772, a minute after the change in the Doc, by
-   opening the issue's page and running the job:
+   opening the issue's page and running the job. An edit is tried both ways, the page first on one article and the
+   job first on another, whose page then says _Upraveno po schválení_ too:
 
    - [ ] the terminal says nothing of `no content to compare a later revision with` when the version is marked. If it
          does for a Doc nobody touched meanwhile, every suggestion would count again;
@@ -367,6 +371,11 @@ the .docx export converts, and what the designer sees in _Podklady_. _Spustit te
          footnote, each left open and then rejected: _Schváleno_ still;
    - [ ] a suggestion accepted: _Upraveno po schválení_, and the job gives no new text;
    - [ ] a word typed, and on another article only its formatting changed: the same;
+   - [ ] a comment added: _Schváleno_ still, and the job gives the text;
+   - [ ] a word typed and the job run within a few seconds: no new text, and either the sheet says so or the run
+         fails with `was not compared with the approved version`. The next run says it in the sheet;
+   - [ ] on a Doc of its own each: an item of a checklist ticked, a watermark, line numbers and a cover picture added.
+         One that leaves the article _Schváleno_ is missing from Google's answer: name it in work log 0202 as a limit;
    - [ ] a suggestion in a Doc with a picture: _Upraveno po schválení_, as the app cannot compare a picture.
 
    An article that turns _Upraveno po schválení_ over an open or a rejected suggestion is a finding: nothing wrong is

@@ -101,6 +101,23 @@ describe('a suggestion in the Doc of an approved article', () => {
     await assertRevised()
   })
 
+  it('holds the text of an edit the run meets first, and the detail then knows of it', async () => {
+    for (let edit of ['accept', 'write'] as const) {
+      if (edit === 'accept') {
+        app.drive.suggestInDoc(docId, 'suggest.1', LATER)
+        app.drive.acceptSuggestions(docId, LATEST)
+      } else app.drive.writeDoc(docId, 'jiné znění', LATEST)
+      assert.equal(await printedText(), TEXT_CHANGED_NOTE, edit)
+      let text = textOf(await (await editor.get(DETAIL)).text())
+      assert.ok(text.includes('Označit novou verzi…'), edit)
+      await app.database.updateMany(
+        finalVersions,
+        { doc_revised_at: null },
+        { where: { article_id: articleId } },
+      )
+    }
+  })
+
   it('counts as an edit for a version whose content was not kept', async () => {
     await app.database.updateMany(
       finalVersions,
@@ -120,14 +137,17 @@ describe('a suggestion in the Doc of an approved article', () => {
 
   it('is no reason to print a text Google did not show whole', async (testContext) => {
     testContext.mock.method(console, 'error', () => {})
-    app.drive.suggestInDoc(docId, 'suggest.1', LATER)
-    for (let step of ['revisions', 'content'] as const) {
+    async function assertUnread(step: 'content' | 'revisions'): Promise<void> {
       app.drive.failStep(step)
       assert.equal(await stateOnPage(), 'Schváleno', 'nothing was found, so nothing is recorded')
       assert.match((await runHandoff(app)).error ?? '', /was not compared/)
       assert.deepEqual(printed(app, `article_${articleId}`), [], step)
       app.drive.heal()
     }
-    await assertApproved()
+    app.drive.suggestInDoc(docId, 'suggest.1', LATER)
+    await assertUnread('content')
+    app.drive.acceptSuggestions(docId, LATEST)
+    await assertUnread('revisions')
+    await assertRevised()
   })
 })

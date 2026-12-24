@@ -13,23 +13,25 @@ page had recorded.
 
 ## Outcome
 
-- **A later revision only says that the Doc has to be compared.** The Docs API gives the content without suggestions
+- **A Doc that moved is compared.** The Docs API gives the content without suggestions
   (`PREVIEW_WITHOUT_SUGGESTIONS`), and it is compared with the content at the marking. The same content is the same approval.
+  When it differs, the revisions say since when. If Drive lists none yet, the answer is neither yes nor no, and the next check
+  asks again.
 - **Words and formatting both count.** The authors agreed to a PDF, which shows both.
 - **Only a SHA-256 is kept**, `final_versions.doc_content_hash`. It is read on both sides of the PDF's export and kept
   only when the Docs API gives one `revisionId` both times. Equal content is not enough: an edit taken back meanwhile may
   be in the PDF.
 - **What cannot be ruled out is a change.** The elements that can be compared are listed by name, so a picture, an equation or
   whatever Google adds later makes every later revision count, as does a version without a hash.
-- **One function answers both the issue's page and the print run**, and an edit the page recorded counts in print
-  too. It stays recorded when somebody takes the edit back.
+- **One function answers both the issue's page and the print run**, and an edit either finds goes on
+  the marking, so they cannot part for good. It stays recorded when somebody takes the edit back.
 
 ## What follows
 
 - **A version marked before the column keeps the old rule**, every revision counts. Nothing is filled in afterwards.
-- Changing how the content is written before it is hashed (`app/domain/doc-content.ts`) makes every approved article with
-  a later suggestion count as edited, and so would Google describing the same Doc in another way. Both err on the
-  safe side.
+- Changing how the content is written before it is hashed (`app/domain/doc-content.ts`) makes approved articles whose
+  Doc has a later suggestion count as edited, and one with only a later comment wait for an edit or a fix, since no revision
+  explains the difference. So would Google describing the same Doc in another way. Both err on the safe side.
 - Whether Google answers with the same content before a suggestion and after its rejection is checked by hand
   ([real-drive-round-trip.md](../../apps/publikace/docs/real-drive-round-trip.md) § The print folder). If it does not,
   the article waits as before, and what differs has to be left out of the comparison.

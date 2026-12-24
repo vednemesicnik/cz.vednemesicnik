@@ -11,6 +11,8 @@ export type TextResult = {
   finalVersionId: string | null
   /** A new approval is awaited: the Doc changed after the last one. */
   isTextChanged: boolean
+  /** The edit this run found by comparing, which the article's marking does not know of yet. */
+  revised: { at: Temporal.Instant; finalVersionId: string } | null
 }
 
 type Held = Pick<TextResult, 'file' | 'finalVersionId'>
@@ -66,6 +68,7 @@ export async function syncText(
 ): Promise<TextResult> {
   let { articleId, docId, name, text } = article
   let failures: string[] = []
+  let revised: TextResult['revised'] = null
   let draftTag = textDraftTag(articleId)
   for (let draft of children.filter((file) => file.tag === draftTag)) {
     await attempt(failures, `draft of article ${articleId}`, () => files.bin(draft.id))
@@ -79,12 +82,12 @@ export async function syncText(
         file = await files.change(id, { name })
       })
     }
-    return { failures, file, finalVersionId: held.finalVersionId, isTextChanged }
+    return { failures, file, finalVersionId: held.finalVersionId, isTextChanged, revised }
   }
 
   let held = await heldText(files, article, children)
   if (text === null) return settled(held, false)
-  let { contentHash, isKnownRevised, isStanding, revisedAfter } = text
+  let { contentHash, finalVersionId, isKnownRevised, isStanding, revisedAfter } = text
 
   /** The Doc, and whether it changed after the approved version. */
   async function readSource(): Promise<{ isRevised: boolean; source: PrintFile }> {
@@ -98,6 +101,7 @@ export async function syncText(
     if (change.kind === 'unavailable') {
       throw new Error('the Doc was not compared with the approved version')
     }
+    if (change.kind === 'changed') revised = { at: change.at, finalVersionId }
     return { isRevised: change.kind === 'changed', source }
   }
 

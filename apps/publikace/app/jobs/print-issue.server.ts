@@ -100,6 +100,7 @@ export async function fillIssue(
   let parent = { children: await files.childrenOf(printFolder.id), id: printFolder.id }
   let isReached = true
   let times: Times = new Map()
+  let revisions: IssueReport['revisions'] = []
 
   /**
    * Bins what an article or a group that holds nothing any more has in the print folder, a picture
@@ -178,6 +179,7 @@ export async function fillIssue(
         },
       )
       failures.push(...result.failures)
+      if (result.revised !== null) revisions.push(result.revised)
       if (result.file !== null) times.set(result.file.id, result.file.changedAt)
       text = {
         isTextChanged: result.isTextChanged,
@@ -246,6 +248,7 @@ export async function fillIssue(
       groups: [...groups].map(([groupId, copy]) => ({ copy, groupId })),
       isComplete: isReached && failures.length === 0,
       issueId: issue.issueId,
+      revisions,
       sheetId,
     },
   }

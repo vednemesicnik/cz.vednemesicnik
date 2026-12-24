@@ -109,6 +109,7 @@ describe('what the print folders should hold', () => {
           groups: [],
           isComplete: true,
           issueId,
+          revisions: [],
           sheetId: 'sheet-1',
         },
         AT,
@@ -154,6 +155,7 @@ describe('what the print folders should hold', () => {
           groups: [],
           isComplete: true,
           issueId,
+          revisions: [],
           sheetId: null,
         },
         AT,
@@ -199,7 +201,7 @@ describe('what the print folders should hold', () => {
       let second = await seedIssue(app, 'VDM_2026_7')
       let third = await seedIssue(app, 'VDM_2026_8')
       let store = createPrintHandoffStore(app.database)
-      let pass = { articles: [], groups: [], isComplete: true, sheetId: null }
+      let pass = { articles: [], groups: [], isComplete: true, revisions: [], sheetId: null }
       await store.record({ ...pass, issueId: first }, AT.add({ hours: 2 }))
       await store.record({ ...pass, issueId: second }, AT.add({ hours: 1 }))
       assert.deepEqual(
@@ -226,6 +228,7 @@ describe('what a run did, written down', () => {
           groups: [],
           isComplete: false,
           issueId,
+          revisions: [],
           sheetId: 'sheet-1',
         },
         AT,
@@ -233,7 +236,7 @@ describe('what a run did, written down', () => {
       assert.equal(await store.summaryOf(issueId), null, 'a pass cut short shows no count')
 
       await store.record(
-        { articles: [], groups: [], isComplete: true, issueId, sheetId: null },
+        { articles: [], groups: [], isComplete: true, issueId, revisions: [], sheetId: null },
         AT.add({ hours: 6 }),
       )
       let summary = await store.summaryOf(issueId)
@@ -275,6 +278,7 @@ describe('what a run did, written down', () => {
           groups: [],
           isComplete: true,
           issueId,
+          revisions: [],
           sheetId: null,
         },
         AT,
@@ -296,6 +300,7 @@ describe('what a run did, written down', () => {
           groups: [],
           isComplete: true,
           issueId,
+          revisions: [],
           sheetId: null,
         },
         AT.add({ hours: 6 }),
@@ -308,6 +313,7 @@ describe('what a run did, written down', () => {
           groups: [],
           isComplete: true,
           issueId,
+          revisions: [],
           sheetId: null,
         },
         AT.add({ hours: 12 }),
@@ -358,6 +364,7 @@ describe('what a run did, written down', () => {
           groups: [],
           isComplete: true,
           issueId,
+          revisions: [],
           sheetId: null,
         },
         AT,

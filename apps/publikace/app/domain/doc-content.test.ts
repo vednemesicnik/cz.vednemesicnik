@@ -92,6 +92,11 @@ describe('comparableContent', () => {
       ['a header', header('VDM'), header('Vedneměsíčník')],
       ['a list', list('DECIMAL'), list('UPPER_ROMAN')],
       [
+        'a field of a text nobody knows yet',
+        document([paragraph([{ textRun: { content: 'x', glow: 1 } }])]),
+        document([paragraph([{ textRun: { content: 'x', glow: 2 } }])]),
+      ],
+      [
         'a named style',
         TEXT,
         document([paragraph([run('Kavárna v knihovně\n')])], { namedStyles: { styles: [ITALIC] } }),
@@ -116,6 +121,20 @@ describe('comparableContent', () => {
         document([paragraph([run('x')], { positionedObjectIds: ['o-1'] })]),
       ],
       ['a placeholder', document([paragraph([run('před \uE907 po')])])],
+      [
+        'a checklist',
+        document([paragraph([run('x')], { bullet: { listId: 'l' } })], {
+          lists: {
+            l: { listProperties: { nestingLevels: [{ glyphType: 'GLYPH_TYPE_UNSPECIFIED' }] } },
+          },
+        }),
+      ],
+      [
+        'an alignment Google has no word for',
+        document([paragraph([run('x')])], {
+          documentStyle: { contentAlignment: 'CONTENT_ALIGNMENT_UNSUPPORTED' },
+        }),
+      ],
       [
         'a note that is not there',
         document([paragraph([{ footnoteReference: { footnoteId: 'x' } }])]),

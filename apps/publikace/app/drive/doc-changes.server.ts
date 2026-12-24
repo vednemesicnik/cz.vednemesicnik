@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto'
 import { comparableContent } from '../domain/doc-content.ts'
 import { createAnswerReader } from './answer-reader.server.ts'
 import { createDriveCall, DOCS_ENDPOINT, FILES_ENDPOINT } from './http.server.ts'
+import { logDriveFailure } from './log.server.ts'
 import { instant, list, text } from './strict-json.ts'
 
 /**
@@ -10,8 +11,9 @@ import { instant, list, text } from './strict-json.ts'
  * handoff both ask here, so they cannot answer differently about the same Doc.
  *
  * A comment, a rename and sharing make no revision, but a suggestion does, and so may its rejection.
- * A later revision therefore only says that the content has to be compared, without the suggestions,
- * with the one the version was marked with. Whatever cannot be compared counts as changed.
+ * The content without the suggestions is therefore compared with the one the version was marked with,
+ * and the revisions say when a text that differs was edited. Without a content to compare, every later
+ * revision counts as a change.
  *
  * The content is in memory while an answer is read. Only its hash leaves this module, and nothing of
  * it is logged.
@@ -32,8 +34,8 @@ export type MarkedContent = {
 }
 
 /**
- * `changed` with the time of the newest revision. `unavailable`: Google did not answer in full, which
- * is never the same as an unchanged Doc.
+ * `changed` with the time of the newest revision. `unavailable`: Google did not answer in full, or the
+ * text differs and Drive lists no revision for it yet. It is never the same as an unchanged Doc.
  */
 export type DocChange =
   | { at: Temporal.Instant; kind: 'changed' }
@@ -116,13 +118,17 @@ export function createDocChanges(options: DocChangesOptions): DocChanges {
 
   return {
     async changeSince({ baseline, contentHash, docId }) {
+      if (contentHash !== null) {
+        let content = await contentOf(docId)
+        if (content.kind === 'unavailable') return content
+        if (content.hash === contentHash) return { kind: 'same' }
+      }
       let at = await newestRevisionSince(docId, baseline)
       if (at === undefined) return { kind: 'unavailable' }
-      if (at === null) return { kind: 'same' }
-      if (contentHash === null) return { at, kind: 'changed' }
-      let content = await contentOf(docId)
-      if (content.kind === 'unavailable') return content
-      return content.hash === contentHash ? { kind: 'same' } : { at, kind: 'changed' }
+      if (at !== null) return { at, kind: 'changed' }
+      if (contentHash === null) return { kind: 'same' }
+      logDriveFailure('a Doc was not compared', 'its text differs and no later revision is listed')
+      return { kind: 'unavailable' }
     },
 
     contentOf,

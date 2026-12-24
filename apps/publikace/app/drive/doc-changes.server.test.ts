@@ -30,10 +30,22 @@ describe('createDocChanges', () => {
     assert.match(contentHash ?? '', /^[0-9a-f]{64}$/)
   })
 
-  it('compares nothing while the Doc has no later revision', async () => {
+  it('asks for no revisions while the text is as it was', async () => {
     drive.calls.length = 0
     assert.deepEqual(await changeSince(), { kind: 'same' })
-    assert.equal(drive.calls.filter((call) => call.includes('/documents/')).length, 0)
+    assert.equal(drive.calls.filter((call) => call.includes('/revisions')).length, 0)
+    assert.deepEqual(await changeSince(null), { kind: 'same' })
+  })
+
+  it('says neither while the text differs and Drive lists no revision for it yet', async (testContext) => {
+    let logged = testContext.mock.method(console, 'error', () => {})
+    let change = await changesWith(drive.fetch).changeSince({
+      baseline: LATEST,
+      contentHash: '0'.repeat(64),
+      docId: DOC,
+    })
+    assert.deepEqual(change, { kind: 'unavailable' })
+    assert.equal(logged.mock.calls.length, 1)
   })
 
   it('finds the text as it was under an open suggestion and once it is rejected', async () => {
@@ -72,7 +84,7 @@ describe('createDocChanges', () => {
 
   it('never takes a refusal or a broken answer for an unchanged Doc, and logs none of its text', async (testContext) => {
     let logged = testContext.mock.method(console, 'error', () => {})
-    drive.suggestInDoc(DOC, 'suggest.1', LATER)
+    drive.writeDoc(DOC, 'Druhé znění', LATER)
     for (let step of ['revisions', 'content'] as const) {
       drive.failStep(step)
       assert.deepEqual(await changeSince(), { kind: 'unavailable' }, step)

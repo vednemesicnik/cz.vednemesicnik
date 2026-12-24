@@ -336,10 +336,13 @@ describe('the final version (15f, 15g)', () => {
       await assertUnread()
 
       app.drive.heal()
-      app.drive.onCall((call) => {
-        if (call.endsWith('/export')) app.drive.failStep('suggestions')
-      })
-      await assertUnread()
+      for (let step of ['suggestions', 'content'] as const) {
+        app.drive.heal()
+        app.drive.onCall((call) => {
+          if (call.endsWith('/export')) app.drive.failStep(step)
+        })
+        await assertUnread()
+      }
     } finally {
       await app.close()
     }

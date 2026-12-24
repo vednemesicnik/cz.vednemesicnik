@@ -139,9 +139,9 @@ decides only what is theirs to decide, and nothing is stored.
 
 **A suggestion made after the approval changes nothing until somebody accepts it.** The article stays
 _Schváleno_, open or rejected as the suggestion may be, and the print folder gets the text without it. An accepted
-one and any other edit, of formatting too, make it _Upraveno po schválení_, and it stays so even when the edit
-is taken back: only a new version has the authors' approval again. Where the app cannot tell a suggestion
-from an edit, as in a Doc with a picture, it takes it for an edit.
+one and any other edit, of formatting too, make it _Upraveno po schválení_, and once the app has found the
+edit, it stays so even when somebody takes it back: only a new version has the authors' approval again. Where the app cannot tell
+a suggestion from an edit, as in a Doc with a picture, it takes it for an edit.
 
 The name can be corrected until the final version (`12x`). The authors can be corrected until the
 final version, and after it only an author who has not agreed, whose request is then sent again

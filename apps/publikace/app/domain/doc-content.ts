@@ -34,6 +34,18 @@ const REFERENCES = [
 /** What the API writes in a text in place of something it does not describe. */
 const PLACEHOLDER = '\uE907'
 
+/** What Google answers for a cell's alignment it has no word for: two of them read the same. */
+const UNSUPPORTED = /_UNSUPPORTED$/
+
+/**
+ * Whether a list's level says what stands before its items. A checklist's does not: neither its box
+ * nor whether it is ticked is in the answer.
+ */
+function isNumberedOrMarked(level: unknown): boolean {
+  let { glyphSymbol, glyphType = 'GLYPH_TYPE_UNSPECIFIED' } = objectOf(level)
+  return typeof glyphSymbol === 'string' || glyphType !== 'GLYPH_TYPE_UNSPECIFIED'
+}
+
 /** Thrown out of any depth once the Doc holds something that cannot be compared. */
 const NOT_DESCRIBED = new Error('the Doc holds something Google does not describe whole')
 
@@ -56,7 +68,7 @@ function expectWhole(entry: unknown, known: ReadonlySet<string>): void {
   if (kinds.length !== 1 || !known.has(kinds[0]!)) throw NOT_DESCRIBED
 }
 
-type TextRun = { run: { content: string; textStyle: unknown }; style: string }
+type TextRun = { run: { content: string }; style: string }
 
 /** The elements of a paragraph, with a text a suggestion had cut in pieces put together again. */
 function comparableElements(elements: readonly unknown[]): unknown[] {
@@ -70,14 +82,14 @@ function comparableElements(elements: readonly unknown[]): unknown[] {
       result.push(comparable(element))
       continue
     }
-    let { content, textStyle: ownStyle } = objectOf(run)
+    let { content, ...rest } = objectOf(run)
     if (typeof content !== 'string') throw new TypeError('expected a text')
     if (content.includes(PLACEHOLDER)) throw NOT_DESCRIBED
-    let textStyle = comparable(ownStyle ?? {})
-    let style = JSON.stringify(textStyle)
+    let look = objectOf(comparable({ textStyle: {}, ...rest }))
+    let style = JSON.stringify(look)
     if (last?.style === style) last.run.content += content
     else {
-      last = { run: { content, textStyle }, style }
+      last = { run: { content, ...look }, style }
       result.push(last.run)
     }
   }
@@ -86,12 +98,16 @@ function comparableElements(elements: readonly unknown[]): unknown[] {
 
 function comparable(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(comparable)
+  if (typeof value === 'string' && UNSUPPORTED.test(value)) throw NOT_DESCRIBED
   if (!isObject(value)) return value
   let result: Json = {}
   for (let key of Object.keys(value).sort()) {
     let inner = value[key]
     if (isLeftOut(key)) continue
     if (key === 'positionedObjectIds' && Array.isArray(inner) && inner.length > 0) {
+      throw NOT_DESCRIBED
+    }
+    if (key === 'nestingLevels' && Array.isArray(inner) && !inner.every(isNumberedOrMarked)) {
       throw NOT_DESCRIBED
     }
     if (key === 'elements' && Array.isArray(inner)) result[key] = comparableElements(inner)
