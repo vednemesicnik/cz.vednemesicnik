@@ -38,6 +38,7 @@ import {
 import type { DriveAccessToken } from './access-token.server.ts'
 import { type ArticleFoldersDeps, checkArticleFolders } from './article-folders.server.ts'
 import type { ArtworkFiles, Bytes } from './artwork-files.server.ts'
+import type { DocComments } from './doc-comments.server.ts'
 import type { DriveTrust } from './drive-trust.server.ts'
 import type { DriveFolders } from './folders.server.ts'
 import { licenceDocName, licenceHtml, PREVIEW_SIZE } from './licence.server.ts'
@@ -68,6 +69,8 @@ import type { ReportError } from '@vednemesicnik/server-kit/report.ts'
 export type ArtworksSetup = {
   articles: ArticleStore
   artworks: ArtworkStore
+  /** What a Doc carries beside its text, which a final version is marked by. */
+  docComments(accessToken: string): DocComments
   files(accessToken: string): ArtworkFiles
   folders(accessToken: string): DriveFolders
   groups: GroupStore

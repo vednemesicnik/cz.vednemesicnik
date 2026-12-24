@@ -232,6 +232,16 @@ is checked here, on an article taken in the section above:
       same take, with its date;
 - [ ] with the Doc in the bin, the dialog says _Dejte vědět šéfredakci._ to the proofreader and
       _Obnovte dokument z koše…_ to an editor-in-chief, and nothing is stored;
+- [ ] with an open suggestion in the Doc, the dialog says to accept or reject it first, and the article folder
+      has no new PDF. Try each kind alone: a word added, a word deleted, a change of formatting, one inside a
+      table, in a footnote, in a header and in a second tab. One that gets through shows in the PDF, and is a
+      finding;
+- [ ] after the suggestion is accepted, and another time rejected, the same dialog goes through at once.
+      Nothing Google still reports as open is missing from the Doc's own list of suggested edits, or the
+      article could never be marked;
+- [ ] an open comment alone stops nothing;
+- [ ] _Označit novou finální verzi…_ and _Označit novou verzi…_ refuse over an open suggestion the same way, and
+      the version before stands;
 - [ ] once the job of the section _The article approvals_ below ran, _Zrušit finální verzi_ on a page open since
       before answers _Finální verzi už nelze zrušit._ and the PDF stays where it was.
 
@@ -338,12 +348,15 @@ the .docx export converts, and what the designer sees in _Podklady_. _Spustit te
    version's content, the artworks as `obr-01`, `obr-02`… The sheet _Podklady_ lists one row per
    artwork, _Aktualizováno_ in Prague's time, and the issue detail (`12t`) says how many texts and
    artworks the folder holds and when the last full run was.
-2. The approved article's Doc has an open comment and an open suggestion, both made **before** the final
-   version was marked. The copy shows neither: no comment, and the text without the suggested edit and without
-   its mark. This is the one thing Google's documentation says only indirectly.
+2. Before the run, the approved article's Doc has an open comment made **before** the final version was marked,
+   and gets an open suggestion **after** its approval, since none can be open when a version is marked. The copy
+   shows neither: no comment, and the text without the suggested edit and without its mark. **Compare its words
+   with the PDF the authors approved**: they are the same. Note whether the suggestion alone made the article
+   _Upraveno po schválení_ and held the copy back: Google's documentation does not say whether a suggestion makes
+   a revision. If it did, that is a finding, and accepting or rejecting it does not take the article back.
 3. Mark a new final version of it, have it approved and run the job. The text in the folder is the
-   new one **under the same link**, its formatting, pictures and footnotes hold, and it has no comment or
-   suggestion either. The link of an artwork and of the text in _Podklady_ opens the right file.
+   new one **under the same link**, with the words of its PDF, its formatting, pictures and footnotes hold, and it
+   has no comment either. The link of an artwork and of the text in _Podklady_ opens the right file.
 4. An author signs an artwork `=1+1`. _Podklady_ shows `=1+1`, not `2`.
 5. An article whose version was replaced before every author agreed, or whose Doc was edited after
    it, gets no new text: its row says _Text upraven po schválení – čeká na nové schválení._, and a

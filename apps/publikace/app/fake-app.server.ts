@@ -258,6 +258,7 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
           ${button('/doc/edit', 'Edit the Doc', { id: each.docId })}
           ${button('/doc/comment', 'Comment on the Doc', { id: each.docId })}
           ${button('/doc/suggest', 'Suggest an edit', { id: each.docId })}
+          ${button('/doc/settle', 'Settle the suggestions', { id: each.docId })}
         </td>
       </tr>`
     })
@@ -554,7 +555,9 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
               >its history</a
             >
             says what came of it. With the Mailer failing they are not confirmed; with
-            <code>comments</code> or <code>suggestions</code> failing on Drive the run fails.
+            <code>comments</code> or <code>suggestions</code> failing on Drive the run fails. A
+            final version is not marked over an open suggestion until
+            <em>Settle the suggestions</em>.
           </p>
         </section>
 
@@ -736,6 +739,10 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
       case '/doc/suggest':
         if (typeof fileId !== 'string') return new Response('No file', { status: 400 })
         app.drive.docComments.suggest(fileId, `suggest.${newKey()}`)
+        return backToControls()
+      case '/doc/settle':
+        if (typeof fileId !== 'string') return new Response('No file', { status: 400 })
+        app.drive.docComments.closeAll(fileId)
         return backToControls()
       case '/activity':
         activityLinks = await seedActivityLinks(app, activityLinkSecret(environment))

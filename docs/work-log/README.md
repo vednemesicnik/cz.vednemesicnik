@@ -231,4 +231,5 @@ Code comments cite an entry by its number (`log 0022`).
 | [0197](0197-the-app-asks-the-mailbox-about-replies-itself-and-files-a-consent-under-a-key-of-its-own.md) | The app asks the mailbox about replies itself, and files a consent under a key of its own | 2026-12-23 |  |
 | [0198](0198-publikace-sends-the-final-versions-itself-and-no-apps-script-job-calls-it-any-more.md) | Publikace sends the final versions itself, and no Apps Script job calls it any more | 2026-12-23 |  |
 | [0199](0199-the-editors-see-the-activity-question-as-it-stands-and-enter-the-answers-given-elsewhere.md) | The editors see the activity question as it stands, and enter the answers given elsewhere | 2026-12-23 |  |
+| [0200](0200-a-final-version-is-not-marked-while-its-doc-has-an-open-suggestion.md) | A final version is not marked while its Doc has an open suggestion | 2026-12-24 |  |
 | [0201](0201-a-remix-app-refuses-a-newer-database-and-a-rollback-reverts-the-migrations-first.md) | A Remix app refuses a newer database, and a rollback reverts the migrations first | 2026-12-24 |  |

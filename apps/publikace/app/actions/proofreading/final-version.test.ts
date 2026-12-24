@@ -4,6 +4,7 @@ import { describe, it } from 'remix/test'
 import { createArticleApprovalsStore } from '../../data/article-approvals.server.ts'
 import { createArticleStore } from '../../data/articles.server.ts'
 import { createProofreadersStore } from '../../data/proofreaders.server.ts'
+import { documentUrl } from '../../domain/article.ts'
 import { textOf } from '../../plain-text.ts'
 import { sendWaiting } from '../../seed-approval-runs.server.ts'
 import {
@@ -53,6 +54,13 @@ function dialogAction(html: string): string | null {
   return (
     /<form action="([^"]*)"[^>]*data-dialog-actions=""/.exec(html)?.[1]?.replaceAll('&amp;', '&') ??
     null
+  )
+}
+
+/** What stopped the step, in the dialog: from its Callout up to the dialog's own sentences. */
+function dialogCallout(html: string): string {
+  return (
+    /<div [^>]*role="alert"[^>]*>(<div data-callout="".*?<\/div><\/div>)/s.exec(html)?.[1] ?? ''
   )
 }
 
@@ -212,6 +220,87 @@ describe('the final version (15f, 15g)', () => {
           (file) => file.parentId === folderId && file.name.endsWith('.pdf') && !file.isTrashed,
         )
       assert.equal(live.length, 0)
+    } finally {
+      await app.close()
+    }
+  })
+
+  it('refuses while the Doc has an open suggestion, and the same dialog goes through after it', async () => {
+    let { app, articleId, docId, folderId, proofreader } = await newsroom()
+    let pdfs = () =>
+      app.drive.files().filter((file) => file.parentId === folderId && file.name.endsWith('.pdf'))
+    try {
+      app.drive.docComments.suggest(docId, 'suggest.abc123')
+      let answer = await mark(proofreader, articleId)
+      assert.equal(answer.status, 409)
+      let page = await answer.text()
+      let callout = dialogCallout(page)
+      assert.ok(textOf(callout).includes('přijměte nebo odmítněte návrhy úprav.'))
+      assert.ok(textOf(callout).includes('Nic se neuložilo.'))
+      assert.ok(callout.includes(`href="${documentUrl(docId)}"`), 'it leads to the Doc')
+      assert.match(page, /<div autofocus[^>]*role="alert"/)
+      assert.equal(page.match(/autofocus/g)?.length, 1, 'focus starts on the Callout alone')
+      assert.equal((await createArticleStore(app.database).findById(articleId))?.finalVersion, null)
+      assert.equal(pdfs().length, 0)
+
+      app.drive.docComments.closeAll(docId)
+      let again = dialogAction(page)
+      assert.ok(again !== null, 'the dialog still posts')
+      assert.equal((await proofreader.post(again, {}, PAGE)).status, 303)
+      assert.ok((await createArticleStore(app.database).findById(articleId))?.finalVersion)
+      assert.equal(pdfs().length, 1)
+    } finally {
+      await app.close()
+    }
+  })
+
+  it('refuses over a suggestion added while the PDF was made', async () => {
+    let { app, articleId, docId, proofreader } = await newsroom()
+    try {
+      app.drive.onCall((call) => {
+        if (call.endsWith('/export')) app.drive.docComments.suggest(docId, 'suggest.abc123')
+      })
+      assert.equal((await mark(proofreader, articleId)).status, 409)
+      assert.equal((await createArticleStore(app.database).findById(articleId))?.finalVersion, null)
+    } finally {
+      await app.close()
+    }
+  })
+
+  it('refuses over a suggestion rejected while the PDF was made', async () => {
+    let { app, articleId, docId, proofreader } = await newsroom()
+    try {
+      app.drive.docComments.suggest(docId, 'suggest.abc123')
+      app.drive.onCall((call) => {
+        if (call.endsWith('/export')) app.drive.docComments.closeAll(docId)
+      })
+      assert.equal((await mark(proofreader, articleId)).status, 409)
+      assert.equal((await createArticleStore(app.database).findById(articleId))?.finalVersion, null)
+    } finally {
+      await app.close()
+    }
+  })
+
+  it('stores nothing when Google does not say, before the PDF or after it', async () => {
+    let { app, articleId, docId, proofreader } = await newsroom()
+    let assertUnread = async () => {
+      let answer = await mark(proofreader, articleId)
+      assert.equal(answer.status, 409)
+      assert.ok(textOf(await answer.text()).includes('Nic se neuložilo. Disk teď neodpovídá.'))
+      let article = await createArticleStore(app.database).findById(articleId)
+      assert.equal(article?.finalVersion, null)
+    }
+    try {
+      app.drive.docComments.suggest(docId, 'suggest.abc123')
+      app.drive.failStep('suggestions')
+      await assertUnread()
+
+      app.drive.heal()
+      app.drive.docComments.closeAll(docId)
+      app.drive.onCall((call) => {
+        if (call.endsWith('/export')) app.drive.failStep('suggestions')
+      })
+      await assertUnread()
     } finally {
       await app.close()
     }

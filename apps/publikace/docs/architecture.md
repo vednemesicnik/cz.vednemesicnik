@@ -496,7 +496,11 @@ sequenceDiagram
   A->>M: one digest to the proofreaders' address (12n)
   K->>A: Vzít si korekturu on /proofreading (15d)
   K->>A: Označit finální verzi (15f)
-  A->>D: export the Doc as a PDF into the article folder
+  A->>D: has the Doc an open suggestion?
+  A->>D: export the Doc as a PDF
+  A->>D: has it one now?
+  Note over A: yes to either, or no answer: nothing is stored, the dialog says why
+  A->>D: the PDF into the article folder
   A->>A: final version and one pending clause per author
   Note over A: every half an hour, at :20 and :50
   A->>D: the PDF of each version that waits
@@ -511,6 +515,12 @@ sequenceDiagram
   Note over A,D: a Doc asked about within five minutes is not asked again
   A->>A: yes: Upraveno po schválení, Označit novou verzi (12q)
 ```
+
+**The suggestions are read on both sides of the export and before the PDF is stored**
+(`app/drive/final-version.server.ts`), by the same reading as the comment digest's. One accepted or rejected
+while Google was making the PDF is found by the first reading and one added meanwhile by the second, so only
+one that came and went within the export could be missed. A refusal leaves nothing on Drive to clean up, and the usual one comes
+before any PDF is made.
 
 ### The record
 

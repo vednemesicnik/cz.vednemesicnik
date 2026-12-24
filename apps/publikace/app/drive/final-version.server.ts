@@ -24,13 +24,14 @@ import { createLock } from './one-at-a-time.server.ts'
 
 export type FinalVersionSetup = Pick<
   ArtworksSetup,
-  'articles' | 'files' | 'now' | 'reportError' | 'token'
+  'articles' | 'docComments' | 'files' | 'now' | 'reportError' | 'token'
 >
 
 /**
  * What marking came to. `done` is recorded; the rest wrote nothing and say why: the database
  * refused (somebody changed the article meanwhile), the account is not connected, the article
- * folder or the Doc is gone, or Drive did not answer.
+ * folder or the Doc is gone, a suggestion in the Doc waits to be accepted or rejected, or Google did
+ * not answer.
  */
 export type StoreFinalOutcome<Refusal> =
   | { at: Temporal.Instant; kind: 'done' }
@@ -38,6 +39,7 @@ export type StoreFinalOutcome<Refusal> =
   | { kind: 'account' }
   | { kind: 'doc-missing' }
   | { kind: 'folder-missing' }
+  | { kind: 'open-suggestions' }
   | { kind: 'unavailable' }
 
 export type MarkFinalOutcome = StoreFinalOutcome<Exclude<FinalVersionOutcome, { kind: 'done' }>>
@@ -148,8 +150,21 @@ async function storeFinalVersion<Refusal extends { kind: string }>(
   /* Read before the export: a revision later than this may not be in the PDF, so it counts as
      an edit after it (cz.vednemesicnik.publikace#101). */
   let docModifiedAt = doc.modifiedAt
-  let pdf = await files.exportPdf(article.docId)
+
+  /* The PDF prints an open suggestion and the print folder's copy leaves it out, so the authors would
+     agree to other words than the ones printed. Asked on both sides of the export: one rejected
+     while Google makes the PDF is found before it, one added meanwhile after it. */
+  let { docId } = article
+  let docs = setup.docComments(token.accessToken)
+  let suggestionsBefore = await docs.hasOpenSuggestions(docId)
+  if (suggestionsBefore === null) return { kind: 'unavailable' }
+  if (suggestionsBefore) return { kind: 'open-suggestions' }
+  let pdf = await files.exportPdf(docId)
   if (pdf === null) return { kind: 'unavailable' }
+  let suggestionsAfter = await docs.hasOpenSuggestions(docId)
+  if (suggestionsAfter === null) return { kind: 'unavailable' }
+  if (suggestionsAfter) return { kind: 'open-suggestions' }
+
   let hash = createHash('sha256').update(pdf).digest('hex')
   let attemptKey = `final-version:${id}:${newKey()}`
   let stored = await files.upload(
