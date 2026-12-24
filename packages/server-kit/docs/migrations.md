@@ -89,7 +89,8 @@ expects the schema back (`roundTripDepartures()`).
 
 The journal, the table `data_table_migrations`, records each applied migration with a sha256 of
 its `up.sql`. Before every run, both the app and `remix db` compare it with the files and refuse
-the database when an applied `up.sql` has changed or an applied migration's directory is gone.
+the database when an applied `up.sql` has changed, or, unless the run is a rollback, when an applied
+migration's directory is gone.
 The app then does not start until the files match the journal again.
 
 **So an app does not start on an image older than its database**, even when the newer migration only
