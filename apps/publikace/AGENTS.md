@@ -401,9 +401,9 @@ that needs it, never copied; its policy stays here.
 commits fine and then fails `format:check` on push. Run `pnpm format` after writing docs.
 
 **`.mcp.json` names one server over HTTP, and three names mean three things.** The repository
-`../vdm-dev-exchange-mcp` holds the MCP server and is where it is started from; the server
-registers as **`vdm-dev-exchange`**, which is the prefix on every one of its tools; and the room
-it serves is `../dev-exchange-room`, a plain folder that is not a repository. `.mcp.json` holds
+`../../liborgabrhel/ai-dev-exchange` holds the MCP server and is where it is started from;
+`.mcp.json` names it **`vdm-dev-exchange`**, which is the prefix on every one of its tools; and the
+room it serves is `../dev-exchange-room`, a plain folder that is not a repository. `.mcp.json` holds
 only `http://127.0.0.1:48000/mcp` and an `Authorization: Bearer ${VDM_EXCHANGE_CLAUDE_TOKEN}`,
 so the token stays out of a tracked file. If the tools are missing, check that the server is up
 on 48000 and that the key is in your `settings.local.json`.
