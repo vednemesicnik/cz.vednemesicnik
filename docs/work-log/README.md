@@ -227,7 +227,7 @@ Code comments cite an entry by its number (`log 0022`).
 | [0193](0193-the-activity-questions-ladder-is-worked-out-each-day-and-drops-nobody-without-a-warning.md) | The activity question's ladder is worked out each day, and drops nobody without a warning | 2026-12-23 |  |
 | [0194](0194-an-e-mail-address-on-the-roster-belongs-to-one-person.md) | An e-mail address on the roster belongs to one person | 2026-12-23 |  |
 | [0195](0195-the-comment-digest-runs-in-publikace-and-keeps-the-scripts-keys.md) | The comment digest runs in Publikace and keeps the script's keys | 2026-12-23 |  |
-| [0196](0196-the-print-folder-is-filled-in-publikace-every-hour-and-drive-makes-the-copies.md) | The print folder is filled in Publikace every hour, and Drive makes the copies | 2026-12-23 |  |
+| [0196](0196-the-print-folder-is-filled-in-publikace-every-hour-and-drive-makes-the-copies.md) | The print folder is filled in Publikace every hour, and Drive makes the copies | 2026-12-23 | [0204](0204-a-copy-waits-when-its-doc-cannot-be-compared-not-the-doc.md) |
 | [0197](0197-the-app-asks-the-mailbox-about-replies-itself-and-files-a-consent-under-a-key-of-its-own.md) | The app asks the mailbox about replies itself, and files a consent under a key of its own | 2026-12-23 |  |
 | [0198](0198-publikace-sends-the-final-versions-itself-and-no-apps-script-job-calls-it-any-more.md) | Publikace sends the final versions itself, and no Apps Script job calls it any more | 2026-12-23 |  |
 | [0199](0199-the-editors-see-the-activity-question-as-it-stands-and-enter-the-answers-given-elsewhere.md) | The editors see the activity question as it stands, and enter the answers given elsewhere | 2026-12-23 |  |

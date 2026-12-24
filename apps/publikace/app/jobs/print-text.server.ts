@@ -99,7 +99,7 @@ export async function syncText(
 
   let held = await heldText(files, article, children)
   if (text === null) return settled(held, false)
-  let { contentHash, finalVersionId, isKnownRevised, isStanding, revisedAfter } = text
+  let { approvedAt, contentHash, finalVersionId, isKnownRevised, isStanding, revisedAfter } = text
 
   /* Only a copy seen to be the approved version gets this tag, whatever happened to the Doc since. */
   let found = children.find((file) => file.tag === text.copyTag)
@@ -126,10 +126,12 @@ export async function syncText(
         throw new Error('the Doc was not compared with the approved version')
       case 'undated': {
         /* An edit gets its time within minutes. A difference that an earlier run met too is Google
-           describing the same Doc in another way, and nobody would learn of it from the sheet. */
+           describing the same Doc in another way, and nobody would learn of it from the sheet. What a run
+           from before the approval recorded is about the version before this one. */
         let isLasting =
           article.copy?.isTextChanged === true &&
           lastFullRunAt !== null &&
+          Temporal.Instant.compare(lastFullRunAt, approvedAt) >= 0 &&
           isListedBy(startedAt, lastFullRunAt)
         if (isLasting) throw new Error('the Doc differs and Drive lists no edit of it')
         return { isRevised: true, revisionId: null }

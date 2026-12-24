@@ -1,7 +1,9 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { afterEach, beforeEach, describe, it } from 'remix/test'
 
-import { TEXT_CHANGED_NOTE } from '../domain/print-sheet.ts'
+import { finalVersions } from '../data/schema.generated.ts'
+import { TEXT_CHANGED_KEPT_NOTE, TEXT_CHANGED_NOTE } from '../domain/print-sheet.ts'
+import { stamp } from '../domain/time.ts'
 import {
   MARKED_AT,
   printed,
@@ -85,6 +87,24 @@ describe('the copy of an approved text', () => {
       let later = await runHandoff(app, { at: Temporal.Now.instant().add({ hours: 1 }) })
       assert.match(later.error ?? '', /Drive lists no edit of it/)
       assert.deepEqual(texts(), [])
+    })
+
+    it('is no failure when the run before the approval recorded a change of the older version', async (testContext) => {
+      testContext.mock.method(console, 'error', () => {})
+      await run()
+      let markedAt = MARKED_AT.add({ hours: 24 })
+      await app.database.update(finalVersions, versionId, { replaced_at: stamp(markedAt) })
+      app.drive.writeDoc(docId, 'druhé znění', markedAt.subtract({ hours: 1 }))
+      await run(60)
+      assert.equal(note(), TEXT_CHANGED_KEPT_NOTE)
+      let approvedAt = Temporal.Now.instant().add({ minutes: 80 })
+      await seedVersion(app, articleId, { approvedAt, isApproved: true, markedAt })
+      app.drive.typeInDoc(docId, 'neschválené')
+      await run(120)
+      assert.deepEqual(texts(), ['schválené'])
+      assert.equal(note(), TEXT_CHANGED_KEPT_NOTE)
+      let later = await runHandoff(app, { at: Temporal.Now.instant().add({ minutes: 180 }) })
+      assert.match(later.error ?? '', /Drive lists no edit of it/)
     })
 
     it('goes to the bin when it has an edit made after the comparison', async () => {

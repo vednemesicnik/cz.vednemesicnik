@@ -539,8 +539,8 @@ compared whatever `modifiedTime` says.
   not describe whole.
 - **A content that differs with no later revision listed has no day yet.** Nothing is recorded or printed, and the
   next check asks again. The _Podklady_ sheet already says that a new approval is awaited, and the run is in order. When
-  a run half an hour or more after the last full one still finds no revision, it fails: then it is Google describing the
-  same Doc in another way, not an edit.
+  a full run since the approval met the same difference and one half an hour or more after it still finds no revision, the
+  later one fails: then it is Google describing the same Doc in another way, not an edit.
 - **The issue detail and the print handoff ask the same function**, and an edit either of them
   finds is recorded on the marking (`doc_revised_at`), so the other knows of it, even after somebody took it back.
 - **A late time only delays the issue detail's answer**, with one exception. The detail writes down which

@@ -29,7 +29,12 @@ export const MARKED_AT = Temporal.Instant.from('2026-11-20T09:00:00Z')
 export async function seedVersion(
   app: TestApp,
   articleId: string,
-  options: { isApproved: boolean; markedAt?: Temporal.Instant; replacedAt?: Temporal.Instant },
+  options: {
+    approvedAt?: Temporal.Instant
+    isApproved: boolean
+    markedAt?: Temporal.Instant
+    replacedAt?: Temporal.Instant
+  },
 ): Promise<string> {
   let versionId = newRowId()
   let docId = (await app.database.find(articles, articleId))?.doc_id ?? null
@@ -45,7 +50,9 @@ export async function seedVersion(
     pdf_hash: `h-${versionId}`,
     replaced_at: options.replacedAt === undefined ? null : stamp(options.replacedAt),
   })
-  let approvedAt = options.isApproved ? stamp(MARKED_AT.add({ hours: 2 })) : null
+  let approvedAt = options.isApproved
+    ? stamp(options.approvedAt ?? MARKED_AT.add({ hours: 2 }))
+    : null
   await app.database.create(articleClauses, {
     approved_at: approvedAt,
     article_id: articleId,

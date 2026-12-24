@@ -23,8 +23,8 @@ close the gap: an edit made just before that later run is as unseen as one made 
   out and gives it out.
 - **The wait is counted from the copy's creation on Drive.** Nothing is kept in the database, and runs by hand or close
   together shorten nothing. 30 minutes is many times the lag that was seen and less than the hour between two runs.
-- **An edit Drive gives no time for is not a failed run.** The text is held and the sheet says so. A run fails over it only when it
-  lasts past the next hourly run, because then Google describes the same Doc in another way (log 0202).
+- **An edit Drive gives no time for is not a failed run.** The text is held and the sheet says so. A run fails over it only when
+  the run an hour before met it too, since the same approval, because then Google describes the same Doc in another way (log 0202).
 
 ## What follows
 

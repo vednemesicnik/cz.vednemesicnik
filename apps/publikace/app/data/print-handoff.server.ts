@@ -62,13 +62,14 @@ export type WantedArticle = {
   folderTag: string
   name: string
   /**
-   * The newest final version every author agreed to. `revisedAfter` is the moment an edit of the
+   * The newest final version every author agreed to, the last one at `approvedAt`. `revisedAfter` is the moment an edit of the
    * Doc stops being in it and `contentHash` what the Doc is compared with, `isKnownRevised` says the
    * issue detail or an earlier run found such an edit already, and `isStanding` is false once a newer version was marked.
    * In each case the job keeps the copy it has and says in the _Podklady_ sheet that a new approval is
    * awaited.
    */
   text: {
+    approvedAt: Temporal.Instant
     contentHash: string | null
     copyTag: string
     finalVersionId: string
@@ -195,15 +196,20 @@ async function approvedTexts(
 ): Promise<Map<string, NonNullable<WantedArticle['text']>>> {
   /* In SQL, because the builder has neither `EXISTS` nor `rowid`. */
   let result = await transaction.exec(
-    sql`SELECT f.* FROM final_versions f JOIN articles a ON a.id = f.article_id
+    sql`SELECT f.*, (SELECT max(c.approved_at) FROM article_clauses c
+                     WHERE c.final_version_id = f.id) AS approved_at
+        FROM final_versions f JOIN articles a ON a.id = f.article_id
         WHERE a.issue_id IN (SELECT value FROM json_each(${idsJson(issueIds)}))
           AND f.cancelled_at IS NULL AND ${ALL_CLAUSES_APPROVED_F}
         ORDER BY f.marked_at DESC, f.rowid DESC`,
   )
   let texts = new Map<string, NonNullable<WantedArticle['text']>>()
-  for (let row of readTableRows(finalVersions, result)) {
-    if (texts.has(row.article_id)) continue
+  let approvals = (result.rows ?? []).map((row) => readRow('approved_texts', row))
+  for (let [index, row] of readTableRows(finalVersions, result).entries()) {
+    let approvedAt = approvals[index]?.stamp('approved_at')
+    if (approvedAt === undefined || texts.has(row.article_id)) continue
     texts.set(row.article_id, {
+      approvedAt,
       contentHash: row.doc_content_hash,
       copyTag: textCopyTag(row.article_id, row.id),
       finalVersionId: row.id,
