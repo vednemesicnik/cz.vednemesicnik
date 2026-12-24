@@ -132,18 +132,21 @@ branch whether or not `--delete-branch` is passed. Retarget every child **before
 parent lands:
 
 ```bash
-git rev-parse origin/<parent-branch>          # note <parent-tip> while the branch exists
-gh pr edit <child> --base dev                 # retarget while the old base still exists
+gh pr edit <child> --base dev                  # retarget while the old base still exists
 gh pr merge <parent> --squash --delete-branch --admin
 git fetch origin --prune
-git rebase --onto origin/dev <parent-tip> <child-branch>
+git log --oneline origin/dev..<child-branch>   # <child-base>: the parent's newest commit listed
+git log --oneline <child-base>..<child-branch> # check: the child's own commits only
+git rebase --onto origin/dev <child-base> <child-branch>
 git push --force-with-lease origin <child-branch>
 ```
 
 `--onto` is the load-bearing part. The parent's commits are one squashed commit on `dev`
 now, but the child still carries them as its own ancestors; a plain rebase replays them
-against a `dev` that already has their content. `<parent-tip>` is the parent branch's last
-commit — everything after it is the child's own work, and that is all that should move.
+against a `dev` that already has their content. `<child-base>` is the last commit of the parent
+that the child contains — everything after it is the child's own work, and that is all that should
+move. Read it from the child, never from the parent's tip: a parent rebased or amended after the
+child started has new commits, while the child still carries the old ones.
 
 The force-push is the one exception to append-only history on a PR branch, so it is asked
 for, not assumed. It is also what starts the child's CI: the base is `dev` now, and the push
