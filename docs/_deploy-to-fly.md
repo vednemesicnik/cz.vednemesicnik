@@ -164,7 +164,9 @@ them, and the web's have to be read too: an older image fails on a column a late
    ```shell
    fly deploy --app cz-vednemesicnik --image registry.fly.io/cz-vednemesicnik:deployment-<id>
    ```
-   `fly.toml` comes from the checkout, and the secrets stay as they are now.
+   `fly.toml` comes from the checkout, and the secrets stay as they are now. An older image may
+   require one that has been unset since: its log then says `Invalid environment variables` with the
+   name. When the name belongs to a part that was retired, any value that is not empty starts it.
 7. **Check** `https://vednemesicnik.cz/health` and `/sign-in` of all four apps, where a refused
    start answers 503; `fly logs` names the reason.
 8. **Put `main` right** with a hotfix that repairs the release or reverts it. Run `pnpm db:backup`

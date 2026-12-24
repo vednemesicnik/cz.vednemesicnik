@@ -251,8 +251,8 @@ Týká se to i veřejného webu (rozhodnuto, zatím nepostaveno):
   ten, kdo je podle ní v redakci a zároveň má aspoň jednu roli; žádný text proto neslibuje, že
   člověka stránka ukáže. *Mimo redakci* znamená, že člověk teď není součástí redakce: odešel, přestal
   přispívat nebo má pauzu.
-- **Potvrzení účasti v redakci** vede Publikace: sama se ptá a odpověď zapíše do soupisky. Web se
-  nikoho neptá a žádnou odpověď nepřijímá. Soukromá tabulka Redakce zůstává kvůli telefonům
+- **Potvrzení účasti v redakci** vede Publikace: sama se ptá a odpovědi přijímá. Odchod a návrat
+  změní soupisku, *zůstávám* se zapíše jen k dotazu. Web se nikoho neptá a žádnou odpověď nepřijímá. Soukromá tabulka Redakce zůstává kvůli telefonům
   a poznámkám a na stránce *Redakce* se z ní nic neprojeví. Kontakty v ní zůstávají bez
   časového omezení i po odchodu, abychom s člověkem zůstali ve spojení; na žádost přes
   `udaje@vednemesicnik.cz` je smažeme ručně (rozhodnuto 3. 11. 2026).
