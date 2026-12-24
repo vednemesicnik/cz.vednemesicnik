@@ -241,17 +241,27 @@ It costs more than the revert: every write in that app since the deploy goes, no
 migrations added, and Žádosti's backup holds no donation request and no enrolment at all. For
 Žádosti take the daily volume snapshot of before the deploy instead, when there is one:
 
-1. Make a volume of it, named apart from the app's `data`, and mount it on a temporary machine. It
-   holds the databases of all five apps; only Žádosti's is wanted.
+1. Make a volume of it, named apart from the app's `data`, and mount it on a temporary machine. The
+   app's image has `sqlite3`, but its own entrypoint would start a second copy of all five apps, whose
+   jobs send e-mails, so replace it and never mount the volume at `/data`:
    ```shell
    fly volumes create zadosti_rescue --app cz-vednemesicnik --region fra \
      --snapshot-id <id> --scheduled-snapshots=false
+   fly machine run <image from step 1> --app cz-vednemesicnik --region fra \
+     --volume zadosti_rescue:/rescue --entrypoint "sleep infinity"
    ```
-2. Read the database with `sqlite3 <mount>/zadosti.sqlite ".backup /tmp/zadosti.db"`, never by copying
-   the file: the newest rows may still be in the `-wal` file beside it.
-3. Bring that copy back with `.restore`, as the restore guide does, then go on with step 6.
-4. Destroy the temporary machine and the volume and delete every copy, since they hold people's data
+   From here on, name the machine in every `fly ssh console` and `fly ssh sftp`
+   (`--machine <machine-id>`), since the app has two.
+2. On the temporary machine, read the database with
+   `sqlite3 /rescue/zadosti.sqlite ".backup /tmp/zadosti.db"`, never by copying the file: the newest
+   rows may still be in the `-wal` file beside it. The volume holds the other apps' databases too;
+   leave them.
+3. Take the copy over your computer to the app's machine and bring it back there with `.restore`, as
+   the restore guide does. Destroy the temporary machine, then go on with step 6.
+4. Once the data is checked, destroy the volume and delete every copy, since they hold people's data
    past the day it is to be deleted.
+
+This way has not been tried on Fly yet.
 
 ## Sign-in secrets
 
