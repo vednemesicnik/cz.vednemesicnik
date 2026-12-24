@@ -4,7 +4,7 @@ import { newKey } from '../key.server.ts'
 import type { ReportError } from '../report.ts'
 import { RUN_LIMIT_MINUTES, type StartedBy } from './job-run.ts'
 import type { JobRunStore } from './job-runs.server.ts'
-import { isPastMakingUp, latestTime } from './job-schedule.ts'
+import { intervalMinutesOf, isPastMakingUp, latestTime } from './job-schedule.ts'
 import type { Reading, RunMeter } from './run-meter.server.ts'
 import type { JobReport, JobWork, ScheduledJob } from './scheduled-job.ts'
 
@@ -109,7 +109,7 @@ export function createJobRunner<Key extends string>({
     try {
       isOpened = await runs.start({
         at,
-        intervalMinutes: schedule.hour === undefined ? 60 : 24 * 60,
+        intervalMinutes: intervalMinutesOf(schedule),
         job: key,
         runKey,
         startKey,

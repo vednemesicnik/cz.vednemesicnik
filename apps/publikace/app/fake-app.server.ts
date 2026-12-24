@@ -27,6 +27,7 @@ import {
   rosterRoles,
 } from './data/schema.generated.ts'
 import { ACTIVITY_CHECK_JOB } from './domain/activity-check.ts'
+import { ARTICLE_COMMENTS_JOB } from './domain/article-comments.ts'
 import { articleState } from './domain/article.ts'
 import { REPLY_CHECK_JOB } from './domain/reply-check.ts'
 import { now, optionalInstant, stamp } from './domain/time.ts'
@@ -273,6 +274,7 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
         <td>
           ${button('/doc/edit', 'Edit the Doc', { id: each.docId })}
           ${button('/doc/comment', 'Comment on the Doc', { id: each.docId })}
+          ${button('/doc/suggest', 'Suggest an edit', { id: each.docId })}
         </td>
       </tr>`
     })
@@ -552,14 +554,15 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
         <section>
           <h2>Comment digest</h2>
           <p>
-            ${button('/comments', 'Tell the authors of new comments')}
-            ${button('/comments', 'Tell them, one e-mail unconfirmed', { outcome: 'unconfirmed' })}
-            ${button('/comments', 'Tell them, the run fails', { outcome: 'failed' })} — one run of
-            <code>Article_Comments</code> through the app's API: it claims every article of an open
-            issue and reports one e-mail to each author as confirmed, or leaves the first author of
-            the first article unconfirmed.
-            <a href="${routes.settings.jobs.index.href()}">Úlohy na pozadí</a>
-            then shows the run.
+            ${button('/comments', 'Run the comment digest')} — one run of the job, as the app makes
+            it every three hours. It tells the authors of what the buttons
+            <em>Comment on the Doc</em> and <em>Suggest an edit</em> of the articles above left in
+            their Docs; the e-mails land under Mailer below, and
+            <a href="${routes.settings.jobs.show.href({ job: ARTICLE_COMMENTS_JOB })}"
+              >its history</a
+            >
+            says what came of it. With the Mailer failing they are not confirmed; with
+            <code>comments</code> or <code>suggestions</code> failing on Drive the run fails.
           </p>
         </section>
 
@@ -827,7 +830,14 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
       case '/doc/comment':
         if (typeof fileId !== 'string') return new Response('No file', { status: 400 })
         if (path === '/doc/edit') app.drive.reviseDoc(fileId, now())
-        else app.drive.touch(fileId, now())
+        else {
+          app.drive.touch(fileId, now())
+          app.drive.docComments.comment(fileId, 'Tady bych přidal zdroj.', now())
+        }
+        return backToControls()
+      case '/doc/suggest':
+        if (typeof fileId !== 'string') return new Response('No file', { status: 400 })
+        app.drive.docComments.suggest(fileId, `suggest.${newKey()}`)
         return backToControls()
       case '/activity': {
         let secret = activityLinkSecret(environment)
@@ -968,33 +978,9 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
         if (answer.status !== 200) return new Response(`The API answered ${answer.status}`)
         return backToControls()
       }
-      case '/comments': {
-        let outcome = form?.get('outcome')
-        let claimed = await job(routes.api.articleComments.claim.href(), { intervalMinutes: 180 })
-        if (claimed.status !== 200) return new Response(`The API answered ${claimed.status}`)
-        let { articles, runKey } = (await claimed.json()) as {
-          articles: { articleId: string; authorEmails: string[] }[]
-          runKey: string
-        }
-        let [first] = articles
-        let left =
-          outcome === 'unconfirmed' && first?.authorEmails[0] !== undefined
-            ? { articleId: first.articleId, email: first.authorEmails[0] }
-            : null
-        let told = articles.filter((article) => article.articleId !== left?.articleId)
-        let emails = new Set(articles.flatMap((article) => article.authorEmails))
-        if (left !== null) emails.delete(left.email)
-        let answer = await job(routes.api.articleComments.report.href(), {
-          articles: told.map((article) => ({ articleId: article.articleId, suggestionHashes: [] })),
-          ...(outcome === 'failed' ? { error: 'The fake Docs stopped answering.' } : {}),
-          outcome: outcome === 'failed' ? 'failed' : 'ok',
-          runKey,
-          sent: emails.size,
-          unconfirmed: left === null ? [] : [left],
-        })
-        if (answer.status !== 200) return new Response(`The API answered ${answer.status}`)
+      case '/comments':
+        await app.jobRunner.runScheduled(ARTICLE_COMMENTS_JOB)
         return backToControls()
-      }
       case '/approvals/replies': {
         let id = String(fileId)
         let kind = form?.get('kind') ?? null

@@ -24,7 +24,7 @@ import {
   ARTICLE_COMMENTS_JOB,
   ARTICLE_COMMENTS_JOB_NAME,
   ARTICLE_COMMENTS_SUMMARY,
-  ARTICLE_COMMENTS_WINDOWS,
+  ARTICLE_COMMENTS_TIMES,
   commentDigestFailureNote,
   commentDigestRunEvent,
   readCommentDigestRun,
@@ -60,9 +60,40 @@ import { REPLY_CHECK_JOB, REPLY_CHECK_JOB_NAME } from './reply-check.ts'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
 /** The jobs the app runs in its own process, by the key `job_runs` names them with. */
-export type AppJobKey = typeof ACTIVITY_CHECK_JOB | typeof PROOFREADING_DIGEST_JOB
+export type AppJobKey =
+  | typeof ACTIVITY_CHECK_JOB
+  | typeof ARTICLE_COMMENTS_JOB
+  | typeof PROOFREADING_DIGEST_JOB
 
 export const APP_JOBS: readonly ScheduledJob<AppJobKey>[] = [
+  {
+    failedCallout: ARTICLE_COMMENTS_FAILED_CALLOUT,
+    /* A run that failed in itself keeps the generic Callout; the e-mails it could not confirm
+       stand under it all the same. */
+    failedCalloutOf(run, generic) {
+      let digest = readCommentDigestRun(run.summary)
+      if (digest === null) return { text: generic, title: null }
+      let groups = recipientGroups(digest).map(({ articles, lead }) => ({ items: articles, lead }))
+      if (digest.hasFailed) return { groups, text: generic, title: null }
+      return { groups, text: UNCONFIRMED_COMMENTS_TEXT, title: unconfirmedCalloutTitle(digest) }
+    },
+    failedEvent: ARTICLE_COMMENTS_FAILED_EVENT,
+    failingBanner: ARTICLE_COMMENTS_BANNER,
+    failureNote(run) {
+      let digest = readCommentDigestRun(run.summary)
+      return digest === null ? null : commentDigestFailureNote(digest)
+    },
+    key: ARTICLE_COMMENTS_JOB,
+    name: ARTICLE_COMMENTS_JOB_NAME,
+    runEvent(run) {
+      let digest = readCommentDigestRun(run.summary)
+      return digest === null ? null : commentDigestRunEvent(digest)
+    },
+    /* Safe to repeat: the Mailer sends nothing twice under one key (`commentDigestKey`). */
+    resumesAfter: Temporal.Duration.from({ minutes: 15 }),
+    schedule: ARTICLE_COMMENTS_TIMES,
+    summary: ARTICLE_COMMENTS_SUMMARY,
+  },
   {
     failedCallout: UNCONFIRMED_CALLOUT_TEXT,
     failedCalloutOf(run) {
@@ -147,32 +178,6 @@ export const JOBS: readonly Job[] = [
     key: PRINT_HANDOFF_JOB,
     name: PRINT_HANDOFF_JOB_NAME,
     summary: PRINT_HANDOFF_SUMMARY,
-  },
-  {
-    failedCallout: ARTICLE_COMMENTS_FAILED_CALLOUT,
-    /* A run the job reported failed keeps the generic Callout; the e-mails it could not confirm
-       stand under it all the same. */
-    failedCalloutOf(run, generic) {
-      let digest = readCommentDigestRun(run.summary)
-      if (digest === null) return { text: generic, title: null }
-      let groups = recipientGroups(digest).map(({ articles, lead }) => ({ items: articles, lead }))
-      if (digest.hasFailed) return { groups, text: generic, title: null }
-      return { groups, text: UNCONFIRMED_COMMENTS_TEXT, title: unconfirmedCalloutTitle(digest) }
-    },
-    failedEvent: ARTICLE_COMMENTS_FAILED_EVENT,
-    failingBanner: ARTICLE_COMMENTS_BANNER,
-    failureNote(run) {
-      let digest = readCommentDigestRun(run.summary)
-      return digest === null ? null : commentDigestFailureNote(digest)
-    },
-    key: ARTICLE_COMMENTS_JOB,
-    name: ARTICLE_COMMENTS_JOB_NAME,
-    runEvent(run) {
-      let digest = readCommentDigestRun(run.summary)
-      return digest === null ? null : commentDigestRunEvent(digest)
-    },
-    schedule: ARTICLE_COMMENTS_WINDOWS,
-    summary: ARTICLE_COMMENTS_SUMMARY,
   },
   ...APP_JOBS,
 ]
