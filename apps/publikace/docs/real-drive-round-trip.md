@@ -413,9 +413,9 @@ the .docx export converts, and what the designer sees in _Podklady_. _Spustit te
          the sheet has no note at them;
    - [ ] mark the third, collect its consent, and only then type a word. Ten minutes later the page shows it
          _Upraveno po schválení_, and two runs 35 minutes apart give no text of it;
-   - [ ] for the fourth turn on offline access for the Doc, in its _Soubor_ menu, while connected. Then turn the computer's network off, type a word, see that it
-         stands in the Doc and leave the Doc open, mark the version from another device, and
-         only then turn the network on. The PDF does not have the word. Collect the consent, and ten minutes later the page shows it
+   - [ ] type into the fourth on a second computer, not the one that runs the app. Turn on offline access for the Doc, in its _Soubor_ menu,
+         while connected. Then turn that computer's network off, type a word, see that it stands in the Doc and leave the Doc open. Mark the
+         version on the computer with the app, and only then turn the network on. The PDF does not have the word. Collect the consent, and ten minutes later the page shows it
          _Upraveno po schválení_, and no run gives a text of it. **_Schváleno_ is a serious finding**: Drive then dates an edit by
          when it was typed, and the baseline has to go back to `modifiedTime` (work log 0205).
 
