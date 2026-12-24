@@ -15,6 +15,7 @@ import {
 } from '../domain/print-handoff.ts'
 import { stamp } from '../domain/time.ts'
 import { ALL_CLAUSES_APPROVED_F } from './articles.server.ts'
+import { joinedRows } from './joined-rows.server.ts'
 import {
   articles,
   artworkGroups,
@@ -204,12 +205,10 @@ async function approvedTexts(
         ORDER BY f.marked_at DESC, f.rowid DESC`,
   )
   let texts = new Map<string, NonNullable<WantedArticle['text']>>()
-  let approvals = (result.rows ?? []).map((row) => readRow('approved_texts', row))
-  for (let [index, row] of readTableRows(finalVersions, result).entries()) {
-    let approvedAt = approvals[index]?.stamp('approved_at')
-    if (approvedAt === undefined || texts.has(row.article_id)) continue
+  for (let { joined, row } of joinedRows(finalVersions, result)) {
+    if (texts.has(row.article_id)) continue
     texts.set(row.article_id, {
-      approvedAt,
+      approvedAt: joined.stamp('approved_at'),
       contentHash: row.doc_content_hash,
       copyTag: textCopyTag(row.article_id, row.id),
       finalVersionId: row.id,
