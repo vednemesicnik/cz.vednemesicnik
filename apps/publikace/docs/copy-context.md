@@ -146,7 +146,8 @@ nenavrhne, obrazová díla ano. Návrh nikomu nic neposílá a dotyčný o něm 
 slibuje jen to, co úloha dělá: při každém běhu aktuální názvy, poznámky pro grafika a díla se souhlasem. Do složky kopíruje
 schválené texty, tedy poslední verzi, se kterou souhlasili všichni autoři, a díla se souhlasem.
 Text upravený po schválení zůstává ve složce v poslední schválené verzi. Návrh úpravy schválení neruší, ani otevřený, ani
-odmítnutý: _Upraveno po schválení_ je článek, až když se změní text nebo formátování, tedy i přijetím návrhu. Zpátky do
+odmítnutý: _Upraveno po schválení_ je článek, až když se změní text nebo formátování, tedy i přijetím návrhu. Výjimka: v dokumentu,
+kde je něco, co Google aplikaci celé nepopíše (obrázek, kresba, rovnice), se počítá i pouhý návrh. Zpátky do
 _Schváleno_ se sám nevrátí. Aplikace ví jen to, co
 si úloha naposledy zapsala: detail vydání ukazuje počty z posledního zápisu a začátek poslední úplné aktualizace,
 ne živý obsah složky. Aktualizace, která neprošla celá, mohla počty změnit, čas ne. Běhu úlohy se tam říká _aktualizace_, protože slovo _běh_ patří jen na stránku _Úlohy na pozadí_. Uzavřené vydání úloha přeskakuje.
