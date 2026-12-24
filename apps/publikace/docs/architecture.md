@@ -651,7 +651,8 @@ past, away from the two digests, and a missed time is made up for however late.
   that a new approval is awaited.
 - **A number `obr-NN` never moves to another picture**, not even one a run that died had given. A copy whose
   artwork lost its consent goes to the bin, and so does the folder of an article or a group with
-  nothing left. An artwork's copy somebody deleted is not made again, one moved to another folder stays there,
+  nothing left. An artwork's copy somebody deleted is not made again, one moved to another folder stays there
+  and is not made again even once the folder it came from is deleted,
   and a print folder that is gone is not made again.
 - **The sheet is written whole in one batch**, which the Sheets API applies all or not at all. Names,
   credits and notes come from public pages and go in as text, never as a formula.

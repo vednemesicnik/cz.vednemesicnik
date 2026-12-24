@@ -1,6 +1,7 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { afterEach, beforeEach, describe, it } from 'remix/test'
 
+import { printArticles } from '../data/schema.generated.ts'
 import {
   approveBatch,
   printed,
@@ -143,5 +144,50 @@ describe('one issue’s print folder', () => {
         .toSorted(),
       ['Kavárna v knihovně', 'obr-02.jpg'],
     )
+  })
+
+  it('makes no second copy of what somebody moved out of a folder before deleting it', async () => {
+    let bad = await fullArticle('Kavárna v knihovně')
+    let other = await fullArticle('Proč nechodíme volit')
+    await runHandoff(app)
+    let moved = printed(app, `article_${bad.articleId}`).map((file) => file.id)
+    let otherFolder = tagged(app, `article_${other.articleId}`)[0]?.id ?? ''
+    for (let id of moved) app.drive.move(id, otherFolder)
+    app.drive.trash(tagged(app, `article_${bad.articleId}`)[0]?.id ?? '')
+    let rows = sheetRows(app, issueId)
+
+    app.drive.failCopyOf(bad.docId)
+    for (let turn = 0; turn < 2; turn++) {
+      assert.equal((await runHandoff(app)).error, null)
+      assert.deepEqual(printed(app, `article_${bad.articleId}`), [])
+      assert.equal(printed(app, `article_${other.articleId}`).length, 4)
+      assert.deepEqual(sheetRows(app, issueId), rows)
+    }
+  })
+
+  it('keeps a moved text recorded when its folder is deleted and the Doc is not read', async () => {
+    let { articleId, docId } = await fullArticle('Kavárna v knihovně')
+    await runHandoff(app)
+    let text = printed(app, `article_${articleId}`).find((file) => file.name !== 'obr-01.jpg')!
+    app.drive.move(text.id, printFolderId)
+    app.drive.trash(tagged(app, `article_${articleId}`)[0]?.id ?? '')
+    app.drive.remove(docId)
+    assert.match((await runHandoff(app)).error ?? '', /the Doc is gone/)
+    let row = await app.database.find(printArticles, { article_id: articleId })
+    assert.equal(row?.text_file_id, text.id)
+  })
+
+  it('loses a moved picture too when its article holds nothing any more', async () => {
+    let article = await seedArticle(app, issueId)
+    let batch = await seedBatch(app, article, issueId, { count: 1 })
+    await approveBatch(app, batch.id)
+    let other = await fullArticle('Proč nechodíme volit')
+    await runHandoff(app)
+    let moved = printed(app, `article_${article.articleId}`)[0]!
+    app.drive.move(moved.id, tagged(app, `article_${other.articleId}`)[0]?.id ?? '')
+    await withdrawBatch(app, batch.id)
+    assert.equal((await runHandoff(app)).error, null)
+    assert.equal(moved.isTrashed, true)
+    assert.equal(printed(app, `article_${other.articleId}`).length, 2)
   })
 })

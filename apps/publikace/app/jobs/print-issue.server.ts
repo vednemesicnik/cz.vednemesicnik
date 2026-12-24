@@ -33,7 +33,7 @@ type Holder = Pick<WantedArticle, 'artworks' | 'folderTag' | 'name' | 'withdrawn
 /**
  * The folder of an article or a group inside the print folder: the recorded one while it exists,
  * wherever somebody moved it, or else the one with its tag, or a new one. It follows the holder's
- * name. The copies recorded in another folder went with it.
+ * name.
  */
 async function ensureFolder(
   files: PrintFiles,
@@ -101,12 +101,34 @@ export async function fillIssue(
   let isReached = true
   let times: Times = new Map()
 
-  /** Bins what an article or a group that holds nothing any more has in the print folder. */
+  /**
+   * Bins what an article or a group that holds nothing any more has in the print folder, a picture
+   * somebody moved out of its folder too.
+   */
   async function clear({ copy, folderTag }: Holder): Promise<null> {
     let left = parent.children.filter((file) => file.tag === folderTag).map((file) => file.id)
-    if (copy !== null) left.push(copy.folderId)
-    for (let folderId of new Set(left)) await files.bin(folderId)
+    if (copy !== null) left.push(...copy.artworks.map((artwork) => artwork.fileId), copy.folderId)
+    for (let fileId of new Set(left)) await files.bin(fileId)
     return null
+  }
+
+  /**
+   * The recorded pictures that still count. Those deleted with their folder are copied anew into the
+   * new one, and one moved out of it before stays where it is.
+   */
+  async function recordedArtworks(
+    copy: GroupCopy | null,
+    folder: Folder,
+  ): Promise<GroupCopy['artworks']> {
+    if (copy === null || folder.isKept) return copy?.artworks ?? []
+    let standing: GroupCopy['artworks'] = []
+    for (let artwork of copy.artworks) {
+      let file = await files.fileOf(artwork.fileId)
+      if (file === null || file.isBinned) continue
+      times.set(file.id, file.changedAt)
+      standing.push(artwork)
+    }
+    return standing
   }
 
   async function open(holder: Holder): Promise<Folder> {
@@ -124,7 +146,7 @@ export async function fillIssue(
       folderId: folder.id,
       hasTime,
       lastImageNumber: copy?.lastImageNumber ?? 0,
-      recorded: folder.isKept ? (copy?.artworks ?? []) : [],
+      recorded: await recordedArtworks(copy, folder),
       wanted: artworks,
       withdrawnTags,
     })
@@ -141,11 +163,10 @@ export async function fillIssue(
   async function syncArticle(article: WantedArticle): Promise<ArticleCopy | null> {
     if (article.artworks.length === 0 && article.text === null) return clear(article)
     let folder = await open(article)
-    let recorded = folder.isKept ? article.copy : null
     let text = {
-      isTextChanged: recorded?.isTextChanged ?? false,
-      textFileId: recorded?.textFileId ?? null,
-      textFinalVersionId: recorded?.textFinalVersionId ?? null,
+      isTextChanged: article.copy?.isTextChanged ?? false,
+      textFileId: article.copy?.textFileId ?? null,
+      textFinalVersionId: article.copy?.textFinalVersionId ?? null,
     }
     await attempt(failures, `text of article ${article.articleId}`, async () => {
       let result = await syncText(files, {

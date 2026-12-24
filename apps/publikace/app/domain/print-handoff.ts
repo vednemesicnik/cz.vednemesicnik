@@ -95,7 +95,10 @@ export const PRINT_HANDOFF_BANNER = tied`Podklady pro tisk se teď nemusí dopl�
 
 export const PRINT_SECTION_TITLE = 'Podklady pro tisk'
 
-/** What the print folder holds, as the last run that got through the whole issue left it. */
+/**
+ * What the print folder holds, as the job last wrote it down. `filledAt` is the start of the last run
+ * that got through the whole issue, and a later one cut short may have changed the counts.
+ */
 export type PrintSummary = { artworks: number; filledAt: Temporal.Instant; texts: number }
 
 /** _1 text_, _2 texty_, _5 textů_ — the form follows each number on its own (`12t`). */

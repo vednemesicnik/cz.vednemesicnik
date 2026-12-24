@@ -47,9 +47,10 @@ async function heldText(
  * marked, the text stays as it is and a new approval is awaited.
  *
  * Drive copies the Doc without its comments and suggestions, under a tag of its own until the Doc is
- * seen not to have changed meanwhile. Until then the copy's name is that tag too, so nobody takes it for
- * the article's text while it stands in the folder. The first text is that copy. A new version takes the place of the one the designer has, so that the link
- * stays, and only for that does the copy come through the process, as .docx.
+ * seen not to have changed meanwhile. Until then the copy's name is that tag too, so nobody takes it
+ * for the article's text while it stands in the folder. The first text is that copy. A new version
+ * takes the place of the one the designer has, so that the link stays, and only for that does the copy
+ * come through the process, as .docx.
  *
  * What fails throws, with the copy not yet used in the bin, and the next run finds by the tags how far
  * this one got.
@@ -82,22 +83,34 @@ export async function syncText(
 
   let held = await heldText(files, article, children)
   if (text === null) return settled(held, false)
+  let { isStanding, revisedAfter } = text
+
+  /** The Doc, and whether it changed after the approved version. */
+  async function readSource(): Promise<{ isRevised: boolean; source: PrintFile }> {
+    let source = await files.fileOf(docId)
+    if (source === null) throw new Error('the Doc is gone')
+    let isRevised =
+      !isStanding ||
+      (Temporal.Instant.compare(source.modifiedAt, revisedAfter) > 0 &&
+        (await files.isRevisedSince(docId, revisedAfter)))
+    return { isRevised, source }
+  }
+
   let approved = (file: PrintFile): Held => ({ file, finalVersionId: text.finalVersionId })
 
   /* Only a copy seen to be the approved version gets this tag, so one a run left beside the older text
-     takes its place whatever happened to the Doc since. */
+     takes its place whatever happened to the Doc since, and stays recorded when the Doc is not read. */
   let found = children.find((file) => file.tag === text.copyTag)
   if (found !== undefined && held.file !== null && held.finalVersionId !== text.finalVersionId) {
     await files.bin(held.file.id)
-    held = approved(found)
+    let isTextChanged = article.copy?.isTextChanged ?? false
+    await attempt(failures, `text of article ${articleId}`, async () => {
+      isTextChanged = (await readSource()).isRevised
+    })
+    return settled(approved(found), isTextChanged)
   }
 
-  let source = await files.fileOf(docId)
-  if (source === null) throw new Error('the Doc is gone')
-  let isRevised =
-    !text.isStanding ||
-    (Temporal.Instant.compare(source.modifiedAt, text.revisedAfter) > 0 &&
-      (await files.isRevisedSince(docId, text.revisedAfter)))
+  let { isRevised, source } = await readSource()
   if (isRevised) return settled(held, true)
   if (held.finalVersionId === text.finalVersionId) return settled(held, false)
 

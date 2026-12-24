@@ -165,6 +165,21 @@ describe('the approved text in the print folder', () => {
     assert.equal(sheetRows(app, issueId)[0]?.[5], TEXT_CHANGED_KEPT_NOTE)
   })
 
+  it('is recorded after a swap cut short even when the Doc is not read any more', async () => {
+    await runHandoff(app)
+    let newer = await newVersion()
+    app.drive.refuseStep('replaceDoc')
+    app.drive.failTrashOf(text().id)
+    await runHandoff(app)
+    app.drive.heal()
+    app.drive.remove(docId)
+    assert.match((await runHandoff(app)).error ?? '', /the Doc is gone/)
+    assert.equal(text().tag, `text_${articleId}_${newer}`)
+    let row = await app.database.find(printArticles, { article_id: articleId })
+    assert.equal(row?.text_file_id, text().id)
+    assert.equal(row?.text_final_version_id, newer)
+  })
+
   for (let [step, reason] of [
     ['replaceDoc', 'Drive refuses to replace it'],
     ['export', 'it is too large to export'],
