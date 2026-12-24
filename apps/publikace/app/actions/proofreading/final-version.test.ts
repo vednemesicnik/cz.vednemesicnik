@@ -267,6 +267,20 @@ describe('the final version (15f, 15g)', () => {
     }
   })
 
+  it('refuses over a suggestion rejected while the PDF was made', async () => {
+    let { app, articleId, docId, proofreader } = await newsroom()
+    try {
+      app.drive.docComments.suggest(docId, 'suggest.abc123')
+      app.drive.onCall((call) => {
+        if (call.endsWith('/export')) app.drive.docComments.closeAll(docId)
+      })
+      assert.equal((await mark(proofreader, articleId)).status, 409)
+      assert.equal((await createArticleStore(app.database).findById(articleId))?.finalVersion, null)
+    } finally {
+      await app.close()
+    }
+  })
+
   it('stores nothing when the suggestions of the Doc were not read', async () => {
     let { app, articleId, docId, proofreader } = await newsroom()
     try {

@@ -15,8 +15,9 @@ suggestion nobody has resolved by the time the version is marked.
 - **Marking a version, the first or a later one, stores nothing while a suggestion is open.** The dialog says to
   accept or reject it in the Doc, and is confirmed again after that. There is no way around it.
 - **Any suggestion counts**, one of formatting too: the PDF shows them all.
-- **They are read after the export and before the PDF is stored.** One added during the export is found, and one
-  accepted since is an edit after the PDF, which the app already watches for.
+- **They are read before the export and again after it.** One resolved while Google makes the PDF may be printed
+  in it and is found by the first reading, one added meanwhile by the second. A single reading would miss one or
+  the other, and a rejection may leave no revision for the app to notice later.
 - **Suggestions that were not read stop the step** as a Drive that does not answer does.
 
 ## What follows

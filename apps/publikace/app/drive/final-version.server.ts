@@ -150,17 +150,20 @@ async function storeFinalVersion<Refusal extends { kind: string }>(
   /* Read before the export: a revision later than this may not be in the PDF, so it counts as
      an edit after it (cz.vednemesicnik.publikace#101). */
   let docModifiedAt = doc.modifiedAt
-  let pdf = await files.exportPdf(article.docId)
-  if (pdf === null) return { kind: 'unavailable' }
 
   /* The PDF prints an open suggestion and the print folder's copy leaves it out, so the authors would
-     agree to other words than the ones printed. Read after the export, so one added during it is
-     found; one accepted since is an edit after `docModifiedAt`. */
-  let hasOpenSuggestions = await setup
-    .docComments(token.accessToken)
-    .hasOpenSuggestions(article.docId)
-  if (hasOpenSuggestions === null) return { kind: 'unavailable' }
-  if (hasOpenSuggestions) return { kind: 'open-suggestions' }
+     agree to other words than the ones printed. Asked on both sides of the export: one rejected
+     while Google makes the PDF is found before it, one added meanwhile after it. */
+  let { docId } = article
+  let docs = setup.docComments(token.accessToken)
+  let suggestionsBefore = await docs.hasOpenSuggestions(docId)
+  if (suggestionsBefore === null) return { kind: 'unavailable' }
+  if (suggestionsBefore) return { kind: 'open-suggestions' }
+  let pdf = await files.exportPdf(docId)
+  if (pdf === null) return { kind: 'unavailable' }
+  let suggestionsAfter = await docs.hasOpenSuggestions(docId)
+  if (suggestionsAfter === null) return { kind: 'unavailable' }
+  if (suggestionsAfter) return { kind: 'open-suggestions' }
 
   let hash = createHash('sha256').update(pdf).digest('hex')
   let attemptKey = `final-version:${id}:${newKey()}`
