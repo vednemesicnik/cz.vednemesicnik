@@ -69,7 +69,8 @@ gh pr create --base main --head dev --template release.md \
   ([docs/\_deploy-to-fly.md](../../../docs/_deploy-to-fly.md) § Rolling back). For each such app
   write the command, `remix db rollback --to <id>_<name>` with the first of the release's
   migrations by id, and what goes with it, read from each `down.sql`: the tables and columns it
-  drops, in the words of what people wrote there. Two cases need more than the command:
+  drops, and the rows it deletes or leaves out of a table that stays (`DELETE`, a `WHERE` in the
+  copy of a rebuild), in the words of what people wrote there. Two cases need more than the command:
   - a migration that drops or rewrites data, which its `down.sql` cannot bring back: say that the way
     back is the `-pre-migration` backup, and what that one loses;
   - an id that sorts before the app's newest migration on `main`

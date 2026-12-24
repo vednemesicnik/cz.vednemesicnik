@@ -37,10 +37,11 @@ should be **skipped**.
 <!-- Does this release bring a migration of a Remix app (apps/<app>/db/migrations/**)? Its previous
      image refuses the newer database until the migration is reverted. See
      docs/_deploy-to-fly.md § Rolling back.
-     - No  → keep the line below; a migration of the web alone changes nothing about it.
+     - No  → keep the line below. A migration of the web needs nothing here once it applied.
      - Yes → one block per app, for the first of its migrations by id:
        **<app>**: `remix db rollback --to <id>_<name>` reverts <every migration it takes>;
-       lost with it: <what was written since into the tables and columns it drops>.
+       lost with it: <what was written since into the tables and columns it drops, and the
+       rows its down.sql deletes or leaves out of a table that stays>.
        Or, when a migration drops or rewrites data: restore the `-pre-migration` backup. -->
 No migration of a Remix app: deploy the previous image.
 
