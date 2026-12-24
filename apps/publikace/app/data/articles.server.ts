@@ -209,9 +209,10 @@ export type QueuedClause = ClauseStatus & {
 }
 
 /**
- * The PDF a marking stored, and the tag it carries on Drive. `docModifiedAt` is the Doc's
- * `modifiedTime` read just before the export, the baseline a later revision is measured from
- * (cz.vednemesicnik.publikace#101); `null` only on an old marking Drive gave none for, whose own time stands in.
+ * The PDF a marking stored, and the tag it carries on Drive. `docModifiedAt` is the baseline a later
+ * revision is measured from (cz.vednemesicnik.publikace#101): the Doc's `modifiedTime` read just before the export
+ * or, without a hash, the time of that reading when it is later; `null` only on an old marking Drive gave none
+ * for, whose own time stands in.
  * `docContentHash` is the content such a revision is compared with (`DocChanges`); `null` when nothing
  * can be, and every revision then counts as an edit.
  */
@@ -596,7 +597,7 @@ const MISSING_COLUMNS = {
   licences: 'licences_folder_missing_at',
 } as const satisfies Record<ArticleFolderKind, keyof ArticlesRow>
 
-/** The Doc's `modifiedTime` before the export as the schema stores it, `null` when unknown. */
+/** The baseline of a later revision as the schema stores it, `null` when unknown. */
 function docStamp(pdf: FinalVersionPdf): string | null {
   return pdf.docModifiedAt === null ? null : stamp(pdf.docModifiedAt)
 }

@@ -228,6 +228,9 @@ says was not verified, or what contradicts something you know.
     way.
 
   Then go back to Phase 1.
+- **A finding it could not carry** → the issues under way come first, and you are the one who sees
+  them all: hand it to the session of the one that can take it
+  ([docs/\_workflow-skills.md](../../../docs/_workflow-skills.md) § Filing an issue, question 1).
 - **Stopped or failed** → say why in a sentence and what it needs. A second session for the same
   issue starts only when the first one is closed.
 

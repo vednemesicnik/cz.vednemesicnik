@@ -5,6 +5,7 @@ import {
   type PrintedHolder,
   printRows,
   TEXT_CHANGED_KEPT_NOTE,
+  TEXT_CHANGED_OLDER_NOTE,
   TEXT_CHANGED_NOTE,
   textNote,
 } from './print-sheet.ts'
@@ -62,10 +63,12 @@ describe('the rows of the Podklady sheet', () => {
     )
   })
 
-  it('notes a changed text by whether an approved one is in the folder', () => {
-    assert.equal(textNote({ hasCopy: true, isChanged: false }), '')
-    assert.equal(textNote({ hasCopy: false, isChanged: false }), '')
-    assert.equal(textNote({ hasCopy: false, isChanged: true }), TEXT_CHANGED_NOTE)
-    assert.equal(textNote({ hasCopy: true, isChanged: true }), TEXT_CHANGED_KEPT_NOTE)
+  it('notes a changed text by which approved one is in the folder', () => {
+    for (let held of ['last', 'none', 'older'] as const) {
+      assert.equal(textNote({ held, isChanged: false }), '')
+    }
+    assert.equal(textNote({ held: 'none', isChanged: true }), TEXT_CHANGED_NOTE)
+    assert.equal(textNote({ held: 'last', isChanged: true }), TEXT_CHANGED_KEPT_NOTE)
+    assert.equal(textNote({ held: 'older', isChanged: true }), TEXT_CHANGED_OLDER_NOTE)
   })
 })

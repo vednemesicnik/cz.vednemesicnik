@@ -147,6 +147,8 @@ slibuje jen to, co úloha dělá: při každém běhu aktuální názvy, poznám
 schválené texty, tedy poslední verzi, se kterou souhlasili všichni autoři, a díla se souhlasem.
 Text upravený po schválení zůstává ve složce v poslední schválené verzi, **pokud tam už byl**: když se dokument
 změní dřív, než ho úloha poprvé zkopíruje, ve složce není žádný a dostane se tam až nová verze se souhlasem všech.
+Když úloha takhle nestihne zkopírovat až novější schválenou verzi, zůstává ve složce **starší**, kterou už zkopírovala
+dřív: autoři s ní kdysi souhlasili, ale poslední schválená to není. O kolik verzí je starší, aplikace neříká.
 Text dokumentu, který Google aplikaci celý nepopíše (viz výjimku níže), se do složky dostane až při druhé aktualizaci po
 schválení, protože aplikace mezitím čeká, jestli se neukáže pozdní úprava; ostatní texty hned při první. Návrh úpravy schválení neruší, ani otevřený, ani
 odmítnutý: _Upraveno po schválení_ je článek, až když se změní text nebo formátování, tedy i přijetím návrhu. Výjimka: v dokumentu,

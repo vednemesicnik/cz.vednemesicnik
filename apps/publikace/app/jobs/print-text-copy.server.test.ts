@@ -2,7 +2,11 @@ import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { afterEach, beforeEach, describe, it } from 'remix/test'
 
 import { finalVersions } from '../data/schema.generated.ts'
-import { TEXT_CHANGED_KEPT_NOTE, TEXT_CHANGED_NOTE } from '../domain/print-sheet.ts'
+import {
+  TEXT_CHANGED_KEPT_NOTE,
+  TEXT_CHANGED_NOTE,
+  TEXT_CHANGED_OLDER_NOTE,
+} from '../domain/print-sheet.ts'
 import { stamp } from '../domain/time.ts'
 import {
   MARKED_AT,
@@ -102,7 +106,7 @@ describe('the copy of an approved text', () => {
       app.drive.typeInDoc(docId, 'neschválené')
       await run(120)
       assert.deepEqual(texts(), ['schválené'])
-      assert.equal(note(), TEXT_CHANGED_KEPT_NOTE)
+      assert.equal(note(), TEXT_CHANGED_OLDER_NOTE)
       let later = await runHandoff(app, { at: Temporal.Now.instant().add({ minutes: 180 }) })
       assert.match(later.error ?? '', /Drive lists no edit of it/)
     })

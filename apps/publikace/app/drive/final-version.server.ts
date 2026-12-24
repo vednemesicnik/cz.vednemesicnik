@@ -7,6 +7,7 @@ import type {
   ReplaceFinalOutcome,
 } from '../data/articles.server.ts'
 import { newKey } from '@vednemesicnik/server-kit/key.server.ts'
+import { laterOf } from '../domain/time.ts'
 import type { ArtworksSetup } from './artworks-setup.server.ts'
 import type { DocChanges, DocContent } from './doc-changes.server.ts'
 import type { DocComments } from './doc-comments.server.ts'
@@ -149,10 +150,9 @@ async function storeFinalVersion<Refusal extends { kind: string }>(
   if (doc.kind === 'unavailable') return { kind: 'unavailable' }
   if (doc.kind === 'gone') return { kind: 'doc-missing' }
 
-  /* Read before the export: a revision later than this may not be in the PDF, so the Doc is compared
-     from then on (cz.vednemesicnik.publikace#101). Without it an edit made during the export would be missed. */
-  let docModifiedAt = doc.modifiedAt
-  if (docModifiedAt === null) return { kind: 'unavailable' }
+  /* Read before the export, so that an edit made during it is later (cz.vednemesicnik.publikace#101). */
+  let { modifiedAt } = doc
+  if (modifiedAt === null) return { kind: 'unavailable' }
 
   /* The PDF prints an open suggestion and the print folder's copy leaves it out, so the authors would
      agree to other words than the ones printed. Asked on both sides of the export: one rejected
@@ -175,6 +175,12 @@ async function storeFinalVersion<Refusal extends { kind: string }>(
   if (docContentHash === null) {
     console.warn(`[final-version] article ${id} has no content to compare a later revision with`)
   }
+
+  /* From here on a revision counts as an edit the PDF may not have. Drive moves `modifiedTime` minutes
+     late, so an edit made just before the marking would count too. Where no content can overrule that,
+     the time Google gave the first reading is the start, which is still before the export. It is never
+     the app's own clock: one running fast would hide an edit made right after the marking. */
+  let docModifiedAt = docContentHash === null ? laterOf(modifiedAt, before.readAt) : modifiedAt
 
   let hash = createHash('sha256').update(pdf).digest('hex')
   let attemptKey = `final-version:${id}:${newKey()}`

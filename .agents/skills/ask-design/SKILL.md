@@ -214,8 +214,10 @@ system too. Read the files, not the agent's report. Report:
   then;
 - which code the answer moves, with paths — the list from step 3, now with a verdict;
 - a pattern the answer took into the design system that another canvas still draws its own way,
-  with the app it belongs to. The answer is retired later, so the difference lasts only as an
-  issue for that app, filed through the follow-up gate, or a line saying why it needs none;
+  with the app it belongs to. The answer is retired later, so the difference lasts only in an
+  issue of that app, a running or an open one before a new one
+  ([docs/\_workflow-skills.md](../../../docs/_workflow-skills.md) § Filing an issue), or in a line
+  saying why it needs none;
 - whether anyone has seen it rendered. The browser pane can't open the artifact, so say when only
   the markup was checked.
 

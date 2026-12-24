@@ -99,6 +99,9 @@ One ranked report, most-severe first.
   it, and say what you chose and what you turned down.
 - **Always asked**, never decided: an authentication, two-factor or session mechanism, and
   anything that would edit an applied migration.
+- **Outside the issue's criteria** — whether it is fixed here or goes elsewhere is question 1 of
+  [docs/\_workflow-skills.md](../../../docs/_workflow-skills.md) § Filing an issue, for a finding of
+  the second reading (Phase C) and of Copilot as well.
 
 List what you applied, what you decided and what waits on the user. After all edits run the
 app's **Gates**; every one must pass.
@@ -250,6 +253,6 @@ session can act on without re-reading this one.
 
 End by naming **`/next-issue`** — aftermath, handoff, and a clean context window for the next
 issue — as **one item on a short numbered list** of what is left, most important first: a
-finding parked in the PR body, a stacked child still to retarget, a design answer the merge
+finding this PR could not carry and where it went, a stacked child still to retarget, a design answer the merge
 has just unblocked. One or two lines each, and offer the top one as a question answerable in a
 word.

@@ -42,7 +42,16 @@ export async function seedApproval(
   if (outcome.kind !== 'done') {
     throw new Error(`The final version was not marked (${outcome.kind}).`)
   }
-  let at = stamp(markedAt.add({ hours: 2 }))
+  await approveClauses(app, articleId, markedAt.add({ hours: 2 }))
+}
+
+/** Every author of the article agrees at `approvedAt`, archived in `Licence`. */
+export async function approveClauses(
+  app: TestApp,
+  articleId: string,
+  approvedAt: Temporal.Instant,
+): Promise<void> {
+  let at = stamp(approvedAt)
   let clauses = await app.database.findMany(articleClauses, { where: { article_id: articleId } })
   for (let { id } of clauses) {
     await app.database.update(articleClauses, id, {

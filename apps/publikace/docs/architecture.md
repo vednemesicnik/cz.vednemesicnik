@@ -537,8 +537,14 @@ compared whatever `modifiedTime` says.
   column was added, one whose Doc was touched while Google made the PDF (the Docs API's `revisionId` moved),
   and one of a Doc with a picture, a drawing, an equation, a checklist or anything else the Docs API does
   not describe whole.
+- **Without a hash, later means after the content was first read for the marking**, before the PDF, or after `modifiedTime`
+  when that is the later one (`doc_modified_at`, `app/drive/final-version.server.ts`). `modifiedTime` alone may still miss an
+  edit the PDF already holds, and the edit would count as made after the approval once Drive lists it. The time of the reading
+  is the one Google writes on its answer, since Drive dates the revisions by Google's clock and the app's may run ahead. An
+  edit made while Google makes the PDF is after it, and counts.
 - **A content that differs with no later revision listed has no day yet.** Nothing is recorded or printed, and the
-  next check asks again. The _Podklady_ sheet already says that a new approval is awaited, and the run is in order. When
+  next check asks again. The _Podklady_ sheet already says that a new approval is awaited, and whether
+  the folder holds the last approved version, an older one or none, and the run is in order. When
   a full run since the approval met the same difference and one half an hour or more after it still finds no revision, the
   later one fails: then it is Google describing the same Doc in another way, not an edit.
 - **The issue detail and the print handoff ask the same function**, and an edit either of them
