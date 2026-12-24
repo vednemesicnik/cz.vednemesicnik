@@ -308,7 +308,7 @@ export type ArticleRowView = {
   sortAt: Temporal.Instant | null
   sortState: ArticleState
   /** The article's one tag and the fact under it (`01a`). */
-  state: { detail: string; label: string; tone: StatusTone }
+  state: { detail?: string; label: string; tone: StatusTone }
   /** The open row's band, only on the row the address opened. */
   clauses: ClausesView | null
   isOpen: boolean
@@ -346,7 +346,7 @@ export type ArtworkRowView = {
   providerName: string
   source: { href: string; shown: string } | null
   state: ArtworkState
-  stateDetail: string
+  stateDetail: string | undefined
 }
 
 export type ArtworksView = {

@@ -26,11 +26,9 @@ const PUBLIC_LINK_SEGMENT = 'l'
 const KEY_POSITION = 2
 
 /**
- * The API (`/api/v1/…`) is sessionless too: a script or another app's server carries no cookie.
- * What proves a job's call is the Google identity token in it and the job account it names
- * (`identity-token.server.ts`), and another app's an envelope signed with the
- * secret it has here (`SOURCE_SECRET_PORTAL`, `SOURCE_SECRET_WEB`, `SOURCE_SECRET_ZADOSTI`), never a
- * session.
+ * The API (`/api/v1/…`) is sessionless too: another app's server carries no cookie. What proves its
+ * call is an envelope signed with the secret it has here (`SOURCE_SECRET_PORTAL`,
+ * `SOURCE_SECRET_WEB`, `SOURCE_SECRET_ZADOSTI`), never a session.
  */
 const API_SEGMENT = 'api'
 

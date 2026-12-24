@@ -11,11 +11,10 @@ import {
 } from '../prague-time.ts'
 import type { Job } from './job.ts'
 import type { JobRunRecord, JobState } from './job-run.ts'
-import type { ExactTimes } from './job-schedule.ts'
 
 /**
  * The tag's line sits in a column of about 170 px. It may break between its parts, never inside
- * one: the preposition stays with its time, and _další kolem 9:30_ stays whole (`14d`). A word
+ * one: the preposition stays with its time, and _další v 9:30_ stays whole (`14d`). A word
  * joiner after a hyphen keeps _e-mail_ whole, which a no-break space alone does not.
  */
 export function unbroken(text: string): string {
@@ -42,7 +41,7 @@ export function lastRunText(startedAt: Temporal.Instant, today: Temporal.Instant
 }
 
 /**
- * _Poslední běh podle plánu v 9:00_, under _Neběží_: the time is the trigger's last run, so a
+ * _Poslední běh podle plánu v 9:00_, under _Neběží_: the time is the schedule's last run, so a
  * later run by hand, in the history, does not read as the reason for the tag (`8huj7wqi`).
  */
 function scheduledRunText(startedAt: Temporal.Instant, today: Temporal.Instant): string {
@@ -63,7 +62,7 @@ export const JOB_TONES: Record<JobState['kind'], StatusTone> = {
   stopped: 'problem',
 }
 
-/** _zítra ve 3:00_, or _ve 3:00_ when it is today: the next run of a job with exact times. */
+/** _zítra ve 3:00_, or _ve 3:00_ when it is today: the next run. */
 export function exactNextText(next: Temporal.Instant, today: Temporal.Instant): string {
   return unbroken(formatDay(next, today) === 'dnes' ? atTime(next) : `zítra ${atTime(next)}`)
 }
@@ -71,16 +70,6 @@ export function exactNextText(next: Temporal.Instant, today: Temporal.Instant): 
 /** _zítřek ve 3:00_, or _3:00_ when it is today, after _naplánovaný na_ (the copywriter's `e02sd7h6`). */
 export function exactPlanText(next: Temporal.Instant, today: Temporal.Instant): string {
   return unbroken(formatDay(next, today) === 'dnes' ? clockTime(next) : `zítřek ${atTime(next)}`)
-}
-
-/** The next run, after _další_: how it is said follows from how exactly it is known (`14d`). */
-function nextRunText(
-  next: Temporal.Instant,
-  today: Temporal.Instant,
-  schedule: ExactTimes | undefined,
-): string {
-  if (schedule === undefined) return unbroken(`další kolem ${clockTime(next)}`)
-  return unbroken(`další ${exactNextText(next, today)}`)
 }
 
 /** What a failed run adds to its tag, in the job's own words (`14d`), or `null`. */
@@ -113,7 +102,7 @@ export function jobTag(
     case 'ok': {
       let last = lastRunText(state.lastStartedAt, today)
       if (state.next === null) return { detail: last, label: tied`V pořádku` }
-      let next = nextRunText(state.next, today, job?.schedule)
+      let next = unbroken(`další ${exactNextText(state.next, today)}`)
       return { detail: `${last}${NBSP}· ${next}`, label: tied`V pořádku` }
     }
   }

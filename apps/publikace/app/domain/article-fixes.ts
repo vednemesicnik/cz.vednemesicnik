@@ -6,6 +6,8 @@
  * Pure, so the rules and the sentences are tested here rather than through Drive.
  */
 
+import type { JobHealth } from '@vednemesicnik/server-kit/jobs/job-run.ts'
+import { exactNextText } from '@vednemesicnik/server-kit/jobs/job-tag.ts'
 import { type ClauseState, AGREED_CLAUSE_LABEL } from './approvals.ts'
 import type { ArticleState, FinalVersion } from './article.ts'
 import {
@@ -150,7 +152,7 @@ export function editAuthorsLead(articleName: string, hasFinalVersion: boolean): 
 /** Above the buttons, where the editor decides (`12y`): what saving sends, and to whom. */
 export function editAuthorsNote(hasFinalVersion: boolean): string {
   return hasFinalVersion
-    ? tied`Při příštím běhu úlohy odejde žádost o souhlas s redakční doložkou s opravenými údaji. Pokud už dřívější žádost odešla, odpověď na ni se nezapočítá. Kvůli opravě se ostatním nic nepošle.`
+    ? tied`Po uložení Publikace připraví novou žádost o souhlas s redakční doložkou pro každého autora, jehož údaje opravíte. Pokud už dřívější žádost odešla, odpověď na ni se nezapočítá. Kvůli opravě se ostatním nic nepošle.`
     : tied`Po uložení odejde na každou novou nebo opravenou adresu uvítací e-mail s odkazem na dokument. Na odebrané adresy nic neodejde. Kdo už odkaz z uvítání má, může dokument dál upravovat.`
 }
 
@@ -187,6 +189,15 @@ export function authorsSavedToast(
 }
 
 export const CLAUSES_CORRECTED_TOAST = tied`Údaje jsou opravené. Žádost o souhlas s redakční doložkou čeká na odeslání.`
+
+/** Under that toast: when the request goes, while that is known. */
+export function correctedSendingDetail(
+  health: JobHealth,
+  today: Temporal.Instant,
+): string | undefined {
+  if (health.kind !== 'running' || health.next === null) return undefined
+  return `Další odesílání ${exactNextText(health.next, today)}`
+}
 
 export function agreedMeanwhileToast(
   authorName: string,

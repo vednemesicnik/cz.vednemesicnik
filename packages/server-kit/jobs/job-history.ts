@@ -2,10 +2,10 @@ import { clockTime, formatDate } from '../prague-time.ts'
 import type { Job } from './job.ts'
 import { isOverdue, type JobRunRecord } from './job-run.ts'
 
-/** Who started a run its trigger started (`14e`). */
+/** Who started a run its schedule started (`14e`). */
 export const TRIGGER_WHO = 'systém'
 
-/** Who started the run, as the history names them: the person by hand, else the trigger. */
+/** Who started the run, as the history names them: the person by hand, else the app itself. */
 export function historyWho(run: JobRunRecord): string {
   return run.startedBy?.name ?? TRIGGER_WHO
 }

@@ -1,15 +1,16 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { describe, it } from 'remix/test'
 
+import { createArticleApprovalsStore } from '../../data/article-approvals.server.ts'
 import { createArticleStore } from '../../data/articles.server.ts'
 import { createProofreadersStore } from '../../data/proofreaders.server.ts'
 import { articleAuthors, articleClauses } from '../../data/schema.generated.ts'
 import { stamp } from '../../domain/time.ts'
 import { textOf } from '../../plain-text.ts'
+import { replyToClause, sendWaiting } from '../../seed-approval-runs.server.ts'
 import {
   connectDriveAccount,
   createTestApp,
-  JOB_TOKEN,
   seedAdmin,
   seedArticle,
   seedIssue,
@@ -87,13 +88,11 @@ async function sentToOne(): Promise<{
     takenAt: MARKED_AT.subtract({ hours: 1 }),
   })
   assert.equal(marked.kind, 'done')
-  let [first] = await articles.claimForSending('run-1', MARKED_AT.add({ minutes: 20 }))
-  assert.ok(first !== undefined)
-  await articles.recordSending('run-1', first.clauseKey, { kind: 'sent' }, MARKED_AT)
-  /* The run took one clause only, as if it had stopped before the second. */
+  await sendWaiting(app, { kind: 'sent' }, MARKED_AT.add({ minutes: 20 }))
+  /* One clause only, as if the run had stopped before the second. */
   await app.database.updateMany(
     articleClauses,
-    { claim_key: null, claimed_at: null, first_claimed_at: null },
+    { claim_key: null, first_claimed_at: null, sent_at: null, state: 'pending' },
     { where: { article_id: articleId, position: 2 } },
   )
   let editor = app.browser()
@@ -115,21 +114,6 @@ async function replace(editor: TestBrowser, id: string): Promise<Response> {
   let action = dialogAction(await dialog.text())
   assert.ok(action !== null, 'the dialog posts')
   return editor.post(action, {}, href)
-}
-
-async function claim(app: TestApp) {
-  let response = await app.fetch(
-    new Request('http://localhost/api/v1/approvals/claim', {
-      body: JSON.stringify({ intervalMinutes: 30 }),
-      headers: { Authorization: `Bearer ${JOB_TOKEN}`, 'Content-Type': 'application/json' },
-      method: 'POST',
-    }),
-  )
-  assert.equal(response.status, 200)
-  return (await response.json()) as {
-    clauses: { authorEmail: string; replacesEarlier: boolean }[]
-    replies: { clauseKey: string }[]
-  }
 }
 
 describe('a new final version before every author agreed (12r, 12s)', () => {
@@ -187,7 +171,8 @@ describe('a new final version before every author agreed (12r, 12s)', () => {
 
       /* Both authors are asked, and only the one who may have had the earlier e-mail is told it
          is replaced; the earlier clause still to send never goes. */
-      let { clauses, replies } = await claim(app)
+      let asked = await createArticleApprovalsStore(app.database).listOpen(Temporal.Now.instant())
+      let clauses = await sendWaiting(app)
       assert.deepEqual(
         clauses.map((clause) => [clause.authorEmail, clause.replacesEarlier]),
         [
@@ -195,7 +180,7 @@ describe('a new final version before every author agreed (12r, 12s)', () => {
           ['ondrej.benes@external.test', false],
         ],
       )
-      assert.deepEqual(replies, [])
+      assert.deepEqual(asked, [])
     } finally {
       await app.close()
     }
@@ -218,12 +203,13 @@ describe('a new final version before every author agreed (12r, 12s)', () => {
       assert.equal(article?.finalVersion?.pdfFileId, 'pdf-old')
       assert.equal(app.drive.files().find((file) => file.id === newPdf)?.isTrashed, true)
       assert.deepEqual(await createArticleStore(app.database).replacedVersions(articleId), [])
-      let { clauses, replies } = await claim(app)
+      let asked = await createArticleApprovalsStore(app.database).listOpen(Temporal.Now.instant())
+      let clauses = await sendWaiting(app)
       assert.deepEqual(
         clauses.map((clause) => [clause.authorEmail, clause.replacesEarlier]),
         [['ondrej.benes@external.test', false]],
       )
-      assert.equal(replies.length, 1)
+      assert.equal(asked.length, 1)
     } finally {
       await app.close()
     }
@@ -327,36 +313,20 @@ describe('a new final version before every author agreed (12r, 12s)', () => {
     try {
       let articles = createArticleStore(app.database)
       let at = MARKED_AT.add({ hours: 2 })
-      let [held] = await articles.claimForReplies('run-2', at)
+      let [held] = await createArticleApprovalsStore(app.database).listOpen(at)
       assert.ok(held !== undefined)
-      let reply = {
-        messageId: 'm-1',
-        receivedAt: Temporal.Instant.from('2026-11-21T10:00:00Z'),
-        text: 'V druhém odstavci je špatně jméno paní ředitelky.',
-        threadId: 'thread-1',
-      }
-      await articles.recordReply(
-        'run-2',
-        held.clauseKey,
-        { archive: null, reply, state: 'other_reply' },
-        at,
-      )
+      let text = 'V druhém odstavci je špatně jméno paní ředitelky.'
+      let reply = { at, messageId: 'm-1' }
+      await replyToClause(app, held.clauseKey, text, reply)
       assert.equal(await articles.reviewCount(), 1)
       let [card] = await articles.reviewQueue()
       assert.ok(card !== undefined)
-      /* A run that holds the clause across the replacement, and archives it. */
-      let [again] = await articles.claimForReplies('run-3', at.add({ minutes: 30 }))
-      assert.equal(again?.clauseKey, held.clauseKey)
-
       await replace(editor, articleId)
       assert.equal(await articles.reviewCount(), 0)
+      /* A run under way across the replacement, which archived it. */
+      let archive = { fileId: 'consent-1' }
       assert.equal(
-        await articles.recordReply(
-          'run-3',
-          held.clauseKey,
-          { archive: { fileId: 'consent-1' }, reply, state: 'other_reply' },
-          at,
-        ),
+        await replyToClause(app, held.clauseKey, text, { ...reply, archive }),
         'superseded',
       )
 
@@ -378,6 +348,22 @@ describe('a new final version before every author agreed (12r, 12s)', () => {
       assert.ok(row.includes('Jiná odpověď'))
       assert.ok(row.includes('V druhém odstavci je špatně jméno paní ředitelky.'))
       assert.ok(row.includes('Neodesláno'))
+    } finally {
+      await app.close()
+    }
+  })
+
+  it('never says of an e-mail a run took that it did not go', async () => {
+    let { app, articleId, editor } = await sentToOne()
+    try {
+      let taken = await createArticleApprovalsStore(app.database).takeToSend(
+        MARKED_AT.add({ minutes: 50 }),
+      )
+      assert.equal(taken.length, 1)
+      await replace(editor, articleId)
+      let row = textOf(await (await editor.get(`${DETAIL}?article=${articleId}`)).text())
+      assert.ok(row.includes('Bez potvrzení odeslání'), row)
+      assert.ok(!row.includes('Neodesláno'))
     } finally {
       await app.close()
     }

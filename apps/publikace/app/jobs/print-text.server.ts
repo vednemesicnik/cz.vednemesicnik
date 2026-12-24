@@ -1,7 +1,7 @@
 import type { WantedArticle } from '../data/print-handoff.server.ts'
 import { textCopyVersion, textDraftTag } from '../domain/print-handoff.ts'
 import type { PrintFile, PrintFiles } from '../drive/print-files.server.ts'
-import { attempt } from './print-attempt.ts'
+import { attempt } from './attempt.ts'
 
 export type TextResult = {
   failures: string[]

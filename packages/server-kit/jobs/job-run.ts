@@ -1,8 +1,6 @@
 /**
- * The runs of a background job as an app knows them: only from what was recorded of each. A job
- * Google starts (`14d`, `dkssdpyc`) runs in its interval at a minute Google picks, so its next run
- * is an estimate after _kolem_; one the app starts itself keeps its `ExactTimes`. A next run is
- * never shown once it has passed.
+ * The runs of a background job as an app knows them: only from what was recorded of each. The next
+ * run follows from the job's `ExactTimes` and is never shown once it has passed.
  */
 
 import { type ExactTimes, isPastMakingUp, nextTime } from './job-schedule.ts'
@@ -15,9 +13,9 @@ export type JobRun = {
 export type JobHealth =
   /** _Zatím se neohlásila_: no run reported since the app was deployed. */
   | { kind: 'never' }
-  /** _Neběží_: two runs missed in the interval the job last reported. */
+  /** _Neběží_: the job missed its time twice, or the limit for making up for it. */
   | { kind: 'stopped'; lastStartedAt: Temporal.Instant }
-  /** Running on its trigger. `next` is `null` once the estimate has passed. */
+  /** Running on its schedule. `next` is `null` once it has passed. */
   | { kind: 'running'; lastStartedAt: Temporal.Instant; next: Temporal.Instant | null }
 
 /** Who started a run by hand (`14e`), as they were signed in. */
@@ -28,7 +26,7 @@ export type JobRunRecord = JobRun & {
   error: string | null
   finishedAt: Temporal.Instant | null
   outcome: 'failed' | 'ok' | null
-  /** Who started it by hand; absent or `null` for a run its trigger started. */
+  /** Who started it by hand; absent or `null` for a run its schedule started. */
   startedBy?: StartedBy | null
   /** What the run reported beyond its outcome, as JSON in the job's own shape (`14e`). */
   summary: string | null
@@ -36,12 +34,12 @@ export type JobRunRecord = JobRun & {
 
 /**
  * What decides a job's tag beside its latest run. A run started by hand says nothing about the
- * trigger, so _Neběží_ and the next run come from the latest scheduled run alone; a start that
+ * schedule, so _Neběží_ and the next run come from the latest scheduled run alone; a start that
  * waits for its run makes the job _Běží_ from the moment it was asked for (`14d`).
  */
 export type JobStateFacts = {
   pendingStartAt?: Temporal.Instant | null
-  /** The latest run its trigger started; when absent, `latest` is taken as one. */
+  /** The latest run its schedule started; when absent, `latest` is taken as one. */
   scheduled?: JobRun | null
 }
 
@@ -49,7 +47,7 @@ export type JobStateFacts = {
 export type JobState =
   /** _Zatím se neohlásila_. */
   | { kind: 'never' }
-  /** _Neběží_: no run reported in two intervals, whatever the last one did. */
+  /** _Neběží_: as `JobHealth` has it, whatever the last run did. */
   | { kind: 'stopped'; lastStartedAt: Temporal.Instant }
   /** _Běží_: a run is open and still within its time, or a start by hand waits for its run. */
   | { kind: 'running'; startedAt: Temporal.Instant }
@@ -67,52 +65,32 @@ export type JobState =
   | { kind: 'ok'; lastStartedAt: Temporal.Instant; next: Temporal.Instant | null }
 
 /**
- * Apps Script stops a run after six minutes, so a run still open this long after its start ended
- * without reporting.
+ * Every job ends its own work within this, so a run still open this long after its start ended
+ * without saying how: the process died in it.
  */
 export const RUN_LIMIT_MINUTES = 10
 
-/** The clocks of Google and of the machine, and a run's own length, may disagree by this much. */
+/** How long after its time a job may still be about to start. */
 const GRACE_MINUTES = 5
 
-function roundToFiveMinutes(instant: Temporal.Instant): Temporal.Instant {
-  return instant.round({ roundingIncrement: 5, smallestUnit: 'minute' })
-}
-
 /**
- * A job with exact times is _Neběží_ once the second of them after its last run has passed without
- * a run: after the first, the app still makes up for the one it missed. A job that is made up for
- * only within a limit is _Neběží_ once that has passed, since nothing happens until its next time.
+ * How the job keeps its schedule, read from its latest scheduled run. It is _Neběží_ once the
+ * second of its times after that run has passed without another: after the first, the app still
+ * makes up for the one it missed. A job that is made up for only within a limit is _Neběží_ once
+ * that has passed, since nothing happens until its next time.
  */
-function exactHealth(latest: JobRun, now: Temporal.Instant, times: ExactTimes): JobHealth {
+export function jobHealth(
+  latest: JobRun | null,
+  now: Temporal.Instant,
+  times: ExactTimes,
+): JobHealth {
+  if (latest === null) return { kind: 'never' }
   let next = nextTime(times, latest.startedAt)
   let second = nextTime(times, next)
   let graced = now.subtract({ minutes: GRACE_MINUTES })
   if (Temporal.Instant.compare(graced, second) > 0 || isPastMakingUp(times, next, graced)) {
     return { kind: 'stopped', lastStartedAt: latest.startedAt }
   }
-  return {
-    kind: 'running',
-    lastStartedAt: latest.startedAt,
-    next: Temporal.Instant.compare(now, next) > 0 ? null : next,
-  }
-}
-
-/** How the job keeps its schedule, read from its latest scheduled run. */
-export function jobHealth(
-  latest: JobRun | null,
-  now: Temporal.Instant,
-  schedule?: ExactTimes,
-): JobHealth {
-  if (latest === null) return { kind: 'never' }
-  if (schedule !== undefined) return exactHealth(latest, now, schedule)
-  let missedTwice = latest.startedAt.add({
-    minutes: latest.intervalMinutes * 2 + GRACE_MINUTES,
-  })
-  if (Temporal.Instant.compare(now, missedTwice) > 0) {
-    return { kind: 'stopped', lastStartedAt: latest.startedAt }
-  }
-  let next = roundToFiveMinutes(latest.startedAt.add({ minutes: latest.intervalMinutes }))
   return {
     kind: 'running',
     lastStartedAt: latest.startedAt,
@@ -129,13 +107,13 @@ export function isOverdue(run: JobRunRecord, now: Temporal.Instant): boolean {
 /**
  * The job's tag (`14d`). A run under way or a start waiting for its run is _Běží_. Otherwise
  * _Neběží_ wins over what the last run did, as `jobHealth()` decides it from the latest scheduled
- * run; the estimate of the next run is the same one, and _S chybou_ keeps it for the detail
- * (`14e`). A job only ever started by hand has no estimate and is never _Neběží_.
+ * run; the next run is the same one, and _S chybou_ keeps it for the detail (`14e`). A job only ever
+ * started by hand has none and is never _Neběží_.
  */
 export function jobState(
   latest: JobRunRecord | null,
   now: Temporal.Instant,
-  schedule?: ExactTimes,
+  schedule: ExactTimes,
   facts: JobStateFacts = {},
 ): JobState {
   if (latest !== null && latest.finishedAt === null && !isOverdue(latest, now)) {
@@ -145,7 +123,7 @@ export function jobState(
   if (pendingStartAt !== null) return { kind: 'running', startedAt: pendingStartAt }
   if (latest === null) return { kind: 'never' }
   let health = jobHealth(facts.scheduled === undefined ? latest : facts.scheduled, now, schedule)
-  /* _Neběží_ is the trigger's, and so is its time: the last run its trigger started. */
+  /* _Neběží_ is the schedule's, and so is its time: the last run it started. */
   if (health.kind === 'stopped') return health
   let next = health.kind === 'running' ? health.next : null
   if (latest.finishedAt === null || latest.outcome === 'failed') {
@@ -180,9 +158,9 @@ export function isFailingRepeatedly(runs: readonly JobRunRecord[], now: Temporal
 /**
  * Whether the job stands in the banner over every editor screen (`14i`): its latest runs failed
  * twice in a row, or it is _Neběží_. `runs` come newest first. _Neběží_ is read from `scheduled`,
- * the latest run its trigger started, or else the first such run in `runs`: a run by hand mends no
- * trigger. A job that never reported stays out: it has no interval to miss, and until its trigger
- * runs as `publikace.app@` the banner would stand from the deployment on (`r1oqllvb`).
+ * the latest run its schedule started, or else the first such run in `runs`: a run by hand mends no
+ * schedule. A job that never ran stays out, or a new one would raise the banner before its first time
+ * (`r1oqllvb`).
  */
 export function isInJobsBanner(
   runs: readonly JobRunRecord[],
@@ -190,8 +168,8 @@ export function isInJobsBanner(
   rules: {
     isAlarm?: (run: JobRunRecord) => boolean
     scheduled?: JobRun | null
-    schedule?: ExactTimes
-  } = {},
+    schedule: ExactTimes
+  },
 ): boolean {
   let scheduled =
     rules.scheduled === undefined

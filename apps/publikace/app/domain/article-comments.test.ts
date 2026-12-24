@@ -120,7 +120,7 @@ describe('Připomínky ke článkům among the jobs (14d, 14e, 14i)', () => {
   let job = jobByKey(ARTICLE_COMMENTS_JOB)!
 
   it('runs every three hours from midnight, which is its schedule', () => {
-    assert.equal(scheduleText(180, job.schedule), 'každé 3 h od 0:00')
+    assert.equal(scheduleText(job.schedule), 'každé 3 h od 0:00')
     let ok = run(digest({ sent: 2 }))
     assert.equal(
       plain(jobTag(stateOfJob(job, ok, AFTER), AFTER, job, ok).detail),
@@ -169,7 +169,7 @@ describe('Připomínky ke článkům among the jobs (14d, 14e, 14i)', () => {
     assert.equal(state.kind, 'stopped')
     assert.equal(isJobInBanner(job, [ok], past), true)
     assert.equal(
-      plain(stoppedCalloutText(state, 180, past, job)),
+      plain(stoppedCalloutText(job, state, past)),
       'Úloha má běžet každé 3 hodiny. Z běhu podle plánu se naposledy ohlásila v 9:00. Příčinu aplikace nezná.',
     )
   })

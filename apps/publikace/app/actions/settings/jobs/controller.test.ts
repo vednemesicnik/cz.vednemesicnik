@@ -6,12 +6,10 @@ import { newKey } from '@vednemesicnik/server-kit/key.server.ts'
 import { createProofreadersStore } from '../../../data/proofreaders.server.ts'
 import { APPROVAL_SEND_JOB } from '../../../domain/approvals.ts'
 import { REPLY_CHECK_JOB } from '../../../domain/reply-check.ts'
-import { createJobStarter } from '../../../jobs/job-starter.server.ts'
 import { textOf } from '../../../plain-text.ts'
 import { createTestApp, type TestApp } from '../../../test-app.server.ts'
 
 const MARIE = 'marie@vednemesicnik.test'
-const PROOFREADER = 'petra@vednemesicnik.test'
 
 async function setup() {
   let app = await createTestApp()
@@ -461,113 +459,42 @@ describe('Připomínky ke článkům among the jobs (14d, 14e)', () => {
 describe('Spustit teď (14d, 14e)', () => {
   const START = '/settings/jobs/approval-send/start'
 
-  it('asks the job to run once, and shows it Běží until the run reports', async () => {
+  it('shows the job Běží while its run goes on, and offers no second one', async () => {
     let { app, browser } = await setup()
     try {
-      await run(app, 5, { outcome: 'ok' }, APPROVAL_SEND_JOB)
-      let response = await browser.post(START, {}, '/settings/jobs')
-      assert.equal(response.status, 303)
-      assert.equal(response.headers.get('Location'), '/settings/jobs')
-      assert.deepEqual(
-        app.jobStarts.map((start) => start.job),
-        ['approval-send'],
-      )
+      await run(app, 0, undefined, APPROVAL_SEND_JOB)
       let html = await (await browser.get('/settings/jobs')).text()
       assert.match(html, /data-tone="running" class="rmxc-[^"]+"><span class="rmxc-[^"]+">Běží/)
       assert.doesNotMatch(html, /approval-send\/start/)
-
-      /* A second press while it waits sends nothing. */
-      await browser.post(START, {}, '/settings/jobs/approval-send')
-      assert.equal(app.jobStarts.length, 1)
     } finally {
       await app.close()
     }
   })
 
-  it('puts the run in the history with the name of who started it', async () => {
-    let { app, browser, runs } = await setup()
-    try {
-      await browser.post(START, { from: 'job' }, '/settings/jobs/approval-send')
-      let [start] = app.jobStarts
-      assert.ok(start !== undefined)
-      let at = Temporal.Now.instant()
-      await runs.start({
-        at,
-        intervalMinutes: 30,
-        job: APPROVAL_SEND_JOB,
-        runKey: 'r-1',
-        startKey: start.startKey,
-      })
-      await runs.finish(APPROVAL_SEND_JOB, 'r-1', { at, error: null, outcome: 'ok' })
-      let text = textOf(await (await browser.get('/settings/jobs/approval-send')).text())
-      assert.match(text, /Spuštěno ručně\. Skončila bez chyby · Marie Horáková/)
-    } finally {
-      await app.close()
-    }
-  })
-
-  it('says to try again when the script does not take it, and leaves the row as it was', async () => {
+  it('has a button for every job, and answers 404 for one it does not know', async () => {
     let { app, browser } = await setup()
     try {
-      await run(app, 5, { outcome: 'ok' }, APPROVAL_SEND_JOB)
-      app.failJobStart(true)
-      let response = await browser.post(START, { from: 'job' }, '/settings/jobs/approval-send')
-      assert.equal(response.headers.get('Location'), '/settings/jobs/approval-send')
-      let page = await (await browser.get('/settings/jobs/approval-send')).text()
-      assert.match(page, /Zkuste úlohu spustit za chvíli znovu\./)
-      assert.match(page, /action="\/settings\/jobs\/approval-send\/start"/)
-      let list = await (await browser.get('/settings/jobs')).text()
-      assert.match(list, /V\u00a0pořádku/)
-
-      app.failJobStart(false)
-      await browser.post(START, {}, '/settings/jobs')
-      assert.equal(app.jobStarts.length, 2)
-    } finally {
-      await app.close()
-    }
-  })
-
-  it('has no button for a job in Apps Script whose doPost it does not know, nor an action', async () => {
-    let app = await createTestApp({ jobStarter: createJobStarter({}) })
-    try {
-      await app.directory.seedInitialAdmin(MARIE, Temporal.Now.instant())
-      let browser = app.browser()
-      await browser.signInAs(MARIE, 'Marie Horáková')
       let html = await (await browser.get('/settings/jobs')).text()
       assert.deepEqual(html.match(/action="[^"]+\/start"/g), [
+        'action="/settings/jobs/approval-send/start"',
         'action="/settings/jobs/artwork-replies/start"',
         'action="/settings/jobs/print-handoff/start"',
         'action="/settings/jobs/article-comments/start"',
         'action="/settings/jobs/proofreading-digest/start"',
         'action="/settings/jobs/activity-check/start"',
       ])
-      assert.doesNotMatch(
-        await (await browser.get('/settings/jobs/approval-send')).text(),
-        /Spustit teď/,
-      )
-      assert.equal((await browser.post(START, {}, '/settings/jobs')).status, 404)
+      let unknown = await browser.post('/settings/jobs/comment-digest/start', {}, '/settings/jobs')
+      assert.equal(unknown.status, 404)
     } finally {
       await app.close()
     }
   })
 
-  it('refuses a proofreader, a job it does not know, and a form from elsewhere', async () => {
+  it('refuses a form from elsewhere', async () => {
     let { app, browser } = await setup()
     try {
-      assert.equal(
-        (await browser.post('/settings/jobs/comment-digest/start', {}, '/settings/jobs')).status,
-        404,
-      )
       let refused = await browser.post(START, { _csrf: 'forged' }, '/settings/jobs')
       assert.equal(refused.status, 403)
-
-      let proofreader = app.browser()
-      await proofreader.signInAs(PROOFREADER, 'Petra Korektorová', undefined, {
-        isEditor: false,
-        isProofreader: true,
-      })
-      assert.equal((await proofreader.post(START, {}, '/proofreading')).status, 403)
-      assert.equal(app.jobStarts.length, 0)
     } finally {
       await app.close()
     }

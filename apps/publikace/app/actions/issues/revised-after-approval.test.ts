@@ -9,13 +9,13 @@ import { textOf } from '../../plain-text.ts'
 import {
   connectDriveAccount,
   createTestApp,
-  JOB_TOKEN,
   seedAdmin,
   seedArticle,
   seedIssue,
   type TestApp,
   type TestBrowser,
 } from '../../test-app.server.ts'
+import { sendWaiting } from '../../seed-approval-runs.server.ts'
 import { seedApproval } from '../../seed-approval.server.ts'
 
 const MARIE = { email: 'marie@vednemesicnik.test', name: 'Marie Horáková' }
@@ -143,26 +143,12 @@ async function approved(): Promise<{
   return { app, articleId, docId, editor, issueId }
 }
 
-async function claim(app: TestApp) {
-  let response = await app.fetch(
-    new Request('http://localhost/api/v1/approvals/claim', {
-      body: JSON.stringify({ intervalMinutes: 30 }),
-      headers: { Authorization: `Bearer ${JOB_TOKEN}`, 'Content-Type': 'application/json' },
-      method: 'POST',
-    }),
-  )
-  assert.equal(response.status, 200)
-  return (await response.json()) as {
-    clauses: { authorEmail: string; replacesAgreed: boolean; replacesEarlier: boolean }[]
-  }
-}
-
 describe('an approved article whose Doc was edited afterwards (01a, 12b, 12q)', () => {
   it('stays Schváleno while the Doc has no revision after its PDF, a comment included', async () => {
     let { app, docId, editor } = await approved()
     try {
       let detail = await opened(editor)
-      assert.ok(textOf(detail.html).includes('Schváleno konverzace v Licencích'))
+      assert.ok(textOf(detail.html).includes('Schváleno'))
       assert.deepEqual(detail.changed, [])
       assert.equal(revisionCalls(app), 0, 'a Doc that did not move is not listed')
 
@@ -170,7 +156,7 @@ describe('an approved article whose Doc was edited afterwards (01a, 12b, 12q)', 
       app.drive.reviseDoc(docId, EXPORTED_AT.subtract({ minutes: 1 }))
       app.drive.touch(docId, EDITED_AT)
       detail = await opened(editor)
-      assert.ok(textOf(detail.html).includes('Schváleno konverzace v Licencích'))
+      assert.ok(textOf(detail.html).includes('Schváleno'))
       assert.deepEqual(detail.changed, [], 'nothing to reload')
       assert.equal(revisionCalls(app), 1)
 
@@ -291,7 +277,7 @@ describe('an approved article whose Doc was edited afterwards (01a, 12b, 12q)', 
       let confirm = dialogAction(await (await editor.get(again)).text())
       assert.ok(confirm !== null)
       await editor.post(confirm, {}, again)
-      let { clauses } = await claim(app)
+      let clauses = await sendWaiting(app)
       assert.deepEqual(
         clauses.map((clause) => [
           clause.authorEmail,

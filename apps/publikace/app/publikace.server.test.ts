@@ -32,8 +32,6 @@ function productionEnvironment(databasePath: string): Record<string, string> {
     GAS_MAIL_SEND_SECRET: 'fake-mail-secret',
     GAS_MAIL_SEND_URL: 'https://mailer.vednemesicnik.test/exec',
     NODE_ENV: 'production',
-    SCRIPT_JOB_ACCOUNT: 'publikace.app@vednemesicnik.test',
-    SCRIPT_TOKEN_AUDIENCE: 'fake-audience',
     SESSION_SECRET: 'fake-session-secret',
   }
 }

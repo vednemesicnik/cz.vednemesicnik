@@ -1,5 +1,4 @@
 import type { Job } from './job.ts'
-import type { ExactTimes } from './job-schedule.ts'
 
 /** A job an app runs in its own process, at the times it keeps (`job-runner.server.ts`). */
 export type ScheduledJob<Key extends string = string> = Job & {
@@ -9,7 +8,6 @@ export type ScheduledJob<Key extends string = string> = Job & {
    * can run twice without doing anything twice has it; the others wait for their next time.
    */
   resumesAfter?: Temporal.Duration
-  schedule: ExactTimes
 }
 
 /** What a run that did not throw says of itself, for its record. */

@@ -18,7 +18,6 @@ import createActivityOverviewController from './actions/newsroom/activity/contro
 import createRolesController from './actions/newsroom/roles/controller.ts'
 import createProofreadingController from './actions/proofreading/controller.tsx'
 import createIssuesController from './actions/issues/controller.tsx'
-import createApprovalsController from './actions/api/approvals/controller.ts'
 import createPortalWaitingController from './actions/api/portal/controller.ts'
 import createWebController from './actions/api/web/controller.ts'
 import createZadostiController from './actions/api/zadosti/controller.ts'
@@ -44,14 +43,11 @@ import {
   googleCredentials,
   type GoogleCredentials,
   issuesFolderId,
-  jobStartEndpoints,
   mailSendEndpoint,
   replyCheckEndpoint,
   portalCallers,
   publicMailPerDay,
   registrySpreadsheetId,
-  scriptJobAccount,
-  scriptTokenAudiences,
   webCallers,
   zadostiCallers,
 } from './auth/environment.server.ts'
@@ -59,10 +55,6 @@ import type { JobRunner } from '@vednemesicnik/server-kit/jobs/job-runner.server
 import { firstSegments, outsideSegments } from '@vednemesicnik/server-kit/middleware/path-scope.ts'
 import type { GroupAnswers } from '@vednemesicnik/server-kit/sign-in/group-answers.server.ts'
 import type { MembershipCheck } from '@vednemesicnik/server-kit/sign-in/group-membership.server.ts'
-import {
-  createIdentityTokenVerifier,
-  type IdentityTokenVerifier,
-} from './auth/identity-token.server.ts'
 import { createPortalAnswers, createRecordingCheck } from './auth/membership.server.ts'
 import {
   createChooseAccountCookie,
@@ -101,13 +93,13 @@ import { createDocComments } from './drive/doc-comments.server.ts'
 import { fetchUntil } from './drive/http.server.ts'
 import { createPrintDrive } from './drive/print-drive.server.ts'
 import { createDriveTrust, type DriveTrust } from './drive/drive-trust.server.ts'
+import { createFinalVersionPdfReader } from './drive/final-version-pdf.server.ts'
 import { createDriveFolders, type DriveFolders } from './drive/folders.server.ts'
 import type { IssueFixSetup } from './drive/issue-setup.server.ts'
 import { createIssueFiles } from './drive/issue-files.server.ts'
 import type { RecordQueue } from './drive/record-queue.server.ts'
 import { createRecordSheets } from './drive/sheets.server.ts'
 import { createAppJobRunner } from './jobs/app-job-runner.server.ts'
-import { createJobStarter, type JobStarter } from './jobs/job-starter.server.ts'
 import {
   createMailer,
   type Mailer,
@@ -235,28 +227,22 @@ export type AppDependencies = {
   reportError?: ReportError
   /** The Doc every article is copied from. Defaults to `ARTICLE_TEMPLATE_DOCUMENT_ID`. */
   templateId?: string
-  /** The account the background jobs run as. Defaults to `SCRIPT_JOB_ACCOUNT`. */
-  jobAccount?: string
-  /** Checks a call from a background job. Defaults to Google's keys on `fetch`. */
-  verifyJobToken?: IdentityTokenVerifier
   /**
    * Runs the app's own jobs, one for the process: `createPublikace` and the suite hand in the one
    * they stop before the database closes. Defaults to one of its own.
    */
   jobRunner?: JobRunner<AppJobKey>
-  /**
-   * _Spustit teď_ of a job in Apps Script. Defaults to the `doPost` of each in
-   * `GAS_<JOB>_URL`/`_SECRET`.
-   */
-  jobStarter?: JobStarter
 }
 
 /** What a setup reads; the assets serve pages only. */
 export type SetupDependencies = Omit<AppDependencies, 'assets'>
 
-function defaultMailer(environment: Environment): Mailer {
+/** As long as the Mailer itself may take over an e-mail with a PDF, which no request waits for. */
+const ATTACHMENT_MAIL_TIMEOUT_MS = 60_000
+
+function defaultMailer(environment: Environment, options: { timeoutMs?: number } = {}): Mailer {
   let endpoint = mailSendEndpoint(environment)
-  return endpoint === null ? mailerUnavailable : createMailer(endpoint)
+  return endpoint === null ? mailerUnavailable : createMailer(endpoint, options)
 }
 
 function defaultReplyCheck(environment: Environment): ReplyCheck {
@@ -333,6 +319,9 @@ export function createArticleSetup(dependencies: SetupDependencies): ArticleSetu
     archiveFiles: (accessToken, signal) =>
       createArtworkFiles({ accessToken, fetch: fetchUntil(drive.fetch, signal) }),
     articles: createArticleStore(dependencies.database),
+    attachmentMailer:
+      dependencies.mailer ??
+      defaultMailer(dependencies.environment, { timeoutMs: ATTACHMENT_MAIL_TIMEOUT_MS }),
     docComments: (accessToken) => createDocComments({ accessToken, fetch: drive.fetch }),
     files: (accessToken) => createArticleFiles({ accessToken, fetch: drive.fetch }),
     folders: (accessToken) => recordedFolders(dependencies, accessToken, drive.fetch),
@@ -347,6 +336,8 @@ export function createArticleSetup(dependencies: SetupDependencies): ArticleSetu
     origin: appOrigin(dependencies.environment),
     printDrive: (accessToken, signal) =>
       createPrintDrive({ accessToken, fetch: drive.fetch, signal }),
+    readFinalVersionPdf: (accessToken, signal) =>
+      createFinalVersionPdfReader({ accessToken, fetch: fetchUntil(drive.fetch, signal) }),
     replyCheck: dependencies.replyCheck ?? defaultReplyCheck(dependencies.environment),
     reportError,
     templateId: dependencies.templateId ?? articleTemplateDocumentId(dependencies.environment),
@@ -422,7 +413,6 @@ export function createAppRouter(dependencies: AppDependencies) {
     dependencies.driveTokenKey ?? driveTokenKey(dependencies.environment),
     reportError,
   )
-  let fetch = dependencies.fetch ?? globalThis.fetch
   let credentials =
     dependencies.googleCredentials === undefined
       ? googleCredentials(dependencies.environment)
@@ -570,23 +560,6 @@ export function createAppRouter(dependencies: AppDependencies) {
       secret: activityLinkSecret(dependencies.environment),
     }),
   )
-  router.map(
-    routes.api.approvals,
-    createApprovalsController({
-      articles: articleSetup.articles,
-      jobAccount: (
-        dependencies.jobAccount ?? scriptJobAccount(dependencies.environment)
-      ).toLowerCase(),
-      now,
-      runs: jobRuns,
-      verifyIdentityToken:
-        dependencies.verifyJobToken ??
-        createIdentityTokenVerifier({
-          audiences: scriptTokenAudiences(dependencies.environment),
-          fetch,
-        }),
-    }),
-  )
   let portalAnswers = dependencies.portalAnswers ?? createPortalAnswers(dependencies)
   let portalDomain = dependencies.domain ?? authorizedDomain(dependencies.environment)
   router.map(
@@ -666,8 +639,6 @@ export function createAppRouter(dependencies: AppDependencies) {
       jobRunner: dependencies.jobRunner ?? createAppJobRunner(articleSetup, dependencies),
       proofreaders,
       runs: jobRuns,
-      starter:
-        dependencies.jobStarter ?? createJobStarter(jobStartEndpoints(dependencies.environment)),
     }),
   )
 

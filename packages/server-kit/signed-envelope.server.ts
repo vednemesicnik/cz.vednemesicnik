@@ -1,8 +1,8 @@
 import { createHmac, timingSafeEqual } from 'node:crypto'
 
 /**
- * How the app signs a call to an Apps Script web app, the Mailer, a job's `doPost` or another
- * app's server: `payload` is the request serialised once and signed as that exact string,
+ * How the app signs a call to an Apps Script web app, as the Mailer is, or to another app's
+ * server: `payload` is the request serialised once and signed as that exact string,
  * `signature` is HMAC-SHA256 of `${timestamp}.${payload}` under the secret, which itself never
  * leaves the app. A script reads it with `Toolkit.readSignedRequest`, an app with
  * `verifyEnvelope`, and both refuse a request more than five minutes off.

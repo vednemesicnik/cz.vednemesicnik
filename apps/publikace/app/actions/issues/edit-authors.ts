@@ -2,7 +2,7 @@ import { redirect } from 'remix/response/redirect'
 
 import type { Article } from '../../data/articles.server.ts'
 import { isRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
-import { APPROVAL_SEND_JOB } from '../../domain/approvals.ts'
+import { APPROVAL_SEND_JOB, APPROVAL_SEND_TIMES } from '../../domain/approvals.ts'
 import {
   AGREED_AUTHOR_TAG,
   agreedMeanwhileToast,
@@ -15,6 +15,7 @@ import {
   authorsSavedToast,
   canEditAuthors,
   CLAUSES_CORRECTED_TOAST,
+  correctedSendingDetail,
   editAuthorsLead,
   editAuthorsNote,
   FINAL_VERSION_CANCELLED_TOAST,
@@ -28,7 +29,7 @@ import type { FixCallout } from '../../domain/issue-fixes.ts'
 import type { Issue } from '../../domain/issue.ts'
 import { jobHealth } from '@vednemesicnik/server-kit/jobs/job-run.ts'
 import { checkAuthors, type FieldError } from '../../domain/public/article-form.ts'
-import { clockTime, formatMoment, now, parseStamp, stamp } from '../../domain/time.ts'
+import { formatMoment, now, parseStamp, stamp } from '../../domain/time.ts'
 import { editAuthors, type EditAuthorsFixOutcome } from '../../drive/article-fixes.server.ts'
 import { flashToast } from '../../middleware/toasts.server.ts'
 import { routes } from '../../routes.ts'
@@ -256,14 +257,13 @@ export const editAuthorsAction = editorAction(routes.issues.editAuthors, async (
       if (outcome.count === 0) {
         flashToast(context, AUTHORS_SAVED_TOAST)
       } else {
+        let today = now()
         let health = jobHealth(
           await articlesOf(context).runs.latestScheduled(APPROVAL_SEND_JOB),
-          now(),
+          today,
+          APPROVAL_SEND_TIMES,
         )
-        let detail =
-          health.kind === 'running' && health.next !== null
-            ? `Další běh kolem ${clockTime(health.next)}`
-            : undefined
+        let detail = correctedSendingDetail(health, today)
         flashToast(context, CLAUSES_CORRECTED_TOAST, 'neutral', undefined, detail)
       }
       flashIssueFixed(context, { focus: 'articles', issueId: issue.id })

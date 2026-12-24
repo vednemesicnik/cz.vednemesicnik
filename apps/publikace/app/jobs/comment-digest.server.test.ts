@@ -58,6 +58,7 @@ function runnerAt(moment: string): JobRunner<AppJobKey> {
     runs,
     work: {
       'activity-check': async () => undefined,
+      'approval-send': async () => undefined,
       'artwork-replies': async () => undefined,
       [ARTICLE_COMMENTS_JOB]: createCommentDigest({
         comments: createArticleCommentsStore(app.database),

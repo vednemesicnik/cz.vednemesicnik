@@ -32,7 +32,6 @@ import {
   UNCONFIRMED_COMMENTS_TEXT,
   unconfirmedCalloutTitle,
 } from './article-comments.ts'
-import type { Job } from '@vednemesicnik/server-kit/jobs/job.ts'
 import type { ScheduledJob } from '@vednemesicnik/server-kit/jobs/scheduled-job.ts'
 import {
   DIGEST_BANNER,
@@ -47,7 +46,7 @@ import {
   UNCONFIRMED_CALLOUT_TEXT,
   UNCONFIRMED_CALLOUT_TITLE,
 } from './proofreading-digest.ts'
-import { APPROVAL_SEND_JOB, APPROVAL_SEND_JOB_NAME } from './approvals.ts'
+import { APPROVAL_SEND_JOB, APPROVAL_SEND_JOB_NAME, APPROVAL_SEND_TIMES } from './approvals.ts'
 import {
   PRINT_HANDOFF_BANNER,
   PRINT_HANDOFF_FAILED_CALLOUT,
@@ -71,12 +70,28 @@ import { tied } from '@vednemesicnik/ui/public/typography.ts'
 /** The jobs the app runs in its own process, by the key `job_runs` names them with. */
 export type AppJobKey =
   | typeof ACTIVITY_CHECK_JOB
+  | typeof APPROVAL_SEND_JOB
   | typeof ARTICLE_COMMENTS_JOB
   | typeof PRINT_HANDOFF_JOB
   | typeof PROOFREADING_DIGEST_JOB
   | typeof REPLY_CHECK_JOB
 
+/** Every job, in the order `14d` lists them. */
 export const APP_JOBS: readonly ScheduledJob<AppJobKey>[] = [
+  {
+    /* A failed run may still have sent some e-mails and archived some consents: it fails when one
+       e-mail went unconfirmed or the replies could not be read at all (`ey9bfcxx`). */
+    failedCallout: tied`Úloha skončila s chybou. Některé žádosti už mohly odejít a některé souhlasy se mohly uložit.`,
+    failedEvent: 'Skončila s chybou',
+    failingBanner: tied`Žádosti a odpovědi u článků se teď nemusí správně promítat do stavu článků.`,
+    key: APPROVAL_SEND_JOB,
+    name: APPROVAL_SEND_JOB_NAME,
+    /* Safe to repeat: the Mailer sends nothing twice under one key (`approvalMailKey`), and a run
+       takes the PDF of a conversation it finds by its key before it makes one. */
+    resumesAfter: Temporal.Duration.from({ minutes: 15 }),
+    schedule: APPROVAL_SEND_TIMES,
+    summary: tied`pošle finální verze autorům, přečte „Souhlasím“, archivuje`,
+  },
   {
     failedCallout: REPLY_CHECK_FAILED_CALLOUT,
     failedEvent: REPLY_CHECK_FAILED_EVENT,
@@ -175,29 +190,6 @@ export const APP_JOBS: readonly ScheduledJob<AppJobKey>[] = [
   },
 ]
 
-export function appJobByKey(key: string): ScheduledJob<AppJobKey> | null {
+export function jobByKey(key: string | undefined): ScheduledJob<AppJobKey> | null {
   return APP_JOBS.find((job) => job.key === key) ?? null
-}
-
-/**
- * Every job the app has runs of, in the order `14d` lists them: those in Apps Script, which report
- * theirs through the app's API, and the app's own. A job that still reads the sheets is not here: it
- * never reports, and _Zatím se neohlásila_ would be said of a job that runs.
- */
-export const JOBS: readonly Job[] = [
-  {
-    /* A failed run may still have sent some e-mails and archived some consents: it fails when one
-       e-mail went unconfirmed or the replies could not be read at all (`ey9bfcxx`). */
-    failedCallout: tied`Úloha skončila s chybou. Některé žádosti už mohly odejít a některé souhlasy se mohly uložit.`,
-    failedEvent: 'Skončila s chybou',
-    failingBanner: tied`Žádosti a odpovědi u článků se teď nemusí správně promítat do stavu článků.`,
-    key: APPROVAL_SEND_JOB,
-    name: APPROVAL_SEND_JOB_NAME,
-    summary: tied`pošle finální verze autorům, přečte „Souhlasím“, archivuje`,
-  },
-  ...APP_JOBS,
-]
-
-export function jobByKey(key: string | undefined): Job | null {
-  return JOBS.find((job) => job.key === key) ?? null
 }

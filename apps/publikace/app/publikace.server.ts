@@ -18,8 +18,6 @@ import {
   portalCallers,
   publicMailPerDay,
   replyCheckEndpoint,
-  scriptJobAccount,
-  scriptTokenAudiences,
   sessionSecrets,
   webCallers,
   zadostiCallers,
@@ -82,15 +80,13 @@ function checkConfiguration(environment: Environment): void {
   mailSendEndpoint(environment)
   groupMembershipEndpoint(environment)
   publicMailPerDay(environment, DEFAULT_PUBLIC_MAIL_PER_DAY)
-  scriptTokenAudiences(environment)
-  scriptJobAccount(environment)
   portalCallers(environment)
   webCallers(environment)
   zadostiCallers(environment)
   activityLinkSecret(environment)
 }
 
-/** Production starts without it, so that only the job that reads replies fails (`replyCheckEndpoint`). */
+/** Production starts without it, so that only the jobs that read replies fail (`replyCheckEndpoint`). */
 function warnOfMissingReplyCheck(environment: Environment): void {
   let endpoint = replyCheckEndpoint(environment)
   if (isProduction(environment) && 'missing' in endpoint) {

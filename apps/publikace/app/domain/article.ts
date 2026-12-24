@@ -293,13 +293,12 @@ export function whoOf(step: Pick<ArticleStep, 'email' | 'name'>): string {
 
 /**
  * A marked article's tag (`01a`). An e-mail that did not go wins over an archive that failed: it
- * waits on the editors-in-chief, the archive only on the next run. The lines under _Schváleno_ and
- * under a failed archive are the copywriter's (`ey9bfcxx`): the line says where the proof is, as
- * for artworks (`13f`), and not whether the text is in the podklady pro tisk, which only their own
+ * waits on the editors-in-chief, the archive only on the next run. _Schváleno_ stands without a
+ * line: nothing is left to do, and whether the text is in the podklady pro tisk only their own
  * section knows, after the job's next full run (`12t`).
  */
 function finalVersionTag(finalVersion: FinalVersion): {
-  detail: string
+  detail?: string
   label: string
   tone: ArticleStateTone
 } {
@@ -318,7 +317,7 @@ function finalVersionTag(finalVersion: FinalVersion): {
         tone: 'waiting',
       }
     case 'approved':
-      return { detail: tied`konverzace v Licencích`, label: 'Schváleno', tone: 'done' }
+      return { label: 'Schváleno', tone: 'done' }
     /* The day of the newest revision, a fact like its neighbours' lines; the step is the button
        beside it (`01a`, `znor6hp8`). */
     case 'revised':
@@ -339,9 +338,9 @@ function finalVersionTag(finalVersion: FinalVersion): {
   }
 }
 
-/** The article's tag in the detail (`12a`) and the one fact under it (`01a`). */
+/** The article's tag in the detail (`12a`) and the one fact under it (`01a`), if it has one. */
 export function articleStateTag(article: ArticleProgress): {
-  detail: string
+  detail?: string
   label: string
   tone: ArticleStateTone
 } {

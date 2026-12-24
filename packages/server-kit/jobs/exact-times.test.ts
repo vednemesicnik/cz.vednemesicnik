@@ -40,8 +40,8 @@ const MORNING = Temporal.Instant.from('2026-12-14T08:00:00Z')
 
 describe('a job with exact times', () => {
   it('writes its schedule exactly', () => {
-    assert.equal(scheduleText(1440, NIGHTLY.schedule), 'denně 3:00')
-    assert.equal(scheduleText(60, HOURLY.schedule), 'každou hodinu')
+    assert.equal(scheduleText(NIGHTLY.schedule), 'denně 3:00')
+    assert.equal(scheduleText(HOURLY.schedule), 'každou hodinu')
   })
 
   it('names the next run by its time, with zítra while it is tomorrow', () => {
@@ -68,7 +68,7 @@ describe('a job with exact times', () => {
     assert.equal(state.kind, 'stopped')
     assert.equal(isJobInBanner(NIGHTLY, [run(NIGHT)], past), true)
     assert.equal(
-      plain(stoppedCalloutText(state, 1440, past, NIGHTLY)),
+      plain(stoppedCalloutText(NIGHTLY, state, past)),
       'Úloha má běžet každý den ve 3:00. Z běhu podle plánu se naposledy ohlásila 14. 12. ve 3:00. Příčinu aplikace nezná.',
     )
   })
@@ -84,12 +84,12 @@ describe('a job with exact times', () => {
 
 describe('a job every few hours or minutes', () => {
   it('writes how often it runs, in the form the number takes', () => {
-    assert.equal(scheduleText(180, { every: 3, unit: 'hour' }), 'každé 3 h od 0:00')
-    assert.equal(scheduleText(360, { every: 6, unit: 'hour' }), 'každých 6 h od 0:00')
-    assert.equal(scheduleText(30, { every: 30, unit: 'minute' }), 'každých 30 min')
-    assert.equal(rhythmText(180, { every: 3, unit: 'hour' }), 'každé 3 hodiny')
-    assert.equal(rhythmText(360, { every: 6, unit: 'hour' }), 'každých 6 hodin')
-    assert.equal(rhythmText(30, { every: 30, unit: 'minute' }), 'každých 30 min')
+    assert.equal(scheduleText({ every: 3, unit: 'hour' }), 'každé 3 h od 0:00')
+    assert.equal(scheduleText({ every: 6, unit: 'hour' }), 'každých 6 h od 0:00')
+    assert.equal(scheduleText({ every: 30, unit: 'minute' }), 'každých 30 min')
+    assert.equal(rhythmText({ every: 3, unit: 'hour' }), 'každé 3 hodiny')
+    assert.equal(rhythmText({ every: 6, unit: 'hour' }), 'každých 6 hodin')
+    assert.equal(rhythmText({ every: 30, unit: 'minute' }), 'každých 30 min')
   })
 
   it('promises the next time, also one tomorrow', () => {

@@ -20,7 +20,6 @@ import { failedCalloutText, STOPPED_CALLOUT_TITLE, stoppedCalloutText } from './
 import { historyEvent, historyTime, historyWho, neverReportedText } from './job-history.ts'
 import { FAILURES_FOR_BANNER, type JobRunRecord, type JobState } from './job-run.ts'
 import type { JobRunStore, JobSnapshot } from './job-runs.server.ts'
-import { intervalMinutesOf } from './job-schedule.ts'
 import { JOB_TONES, jobTag } from './job-tag.ts'
 import { settingsSummary, type SummaryPart } from './jobs-summary.ts'
 import { scheduleText } from './schedule-text.ts'
@@ -35,33 +34,19 @@ export async function readJobState(
   return { ...snapshot, state: stateOfJob(job, snapshot.latest, today, snapshot) }
 }
 
-/**
- * The _Kdy_ of a row: an app that runs the job itself knows it before the first run, a script's
- * rhythm only from a run that reported it.
- */
-function rowSchedule(job: Job, intervalMinutes: number | undefined): string | null {
-  if (intervalMinutes !== undefined) return scheduleText(intervalMinutes, job.schedule)
-  if (job.schedule === undefined) return null
-  return scheduleText(intervalMinutesOf(job.schedule), job.schedule)
-}
-
-/**
- * The rows of the table, in the order of `jobs`.
- *
- * @param links.startHref Where _Spustit teď_ of that job posts, `null` for one it cannot start.
- */
+/** The rows of the table, in the order of `jobs`; `links.startHref` is where _Spustit teď_ posts. */
 export function readJobRows(
   runs: JobRunStore,
   jobs: readonly Job[],
   today: Temporal.Instant,
-  links: { showHref(job: string): string; startHref(job: string): string | null },
+  links: { showHref(job: string): string; startHref(job: string): string },
 ): Promise<JobRowView[]> {
   return Promise.all(
     jobs.map(async (job) => {
-      let { latest, scheduled, state } = await readJobState(runs, job, today)
+      let { latest, state } = await readJobState(runs, job, today)
       return {
         name: job.name,
-        schedule: rowSchedule(job, (scheduled ?? latest)?.intervalMinutes),
+        schedule: scheduleText(job.schedule),
         showHref: isWorthShowing(state) ? links.showHref(job.key) : null,
         startAction: canStartFromList(state) ? links.startHref(job.key) : null,
         summary: job.summary,
@@ -74,11 +59,10 @@ export function readJobRows(
 /** The Callout over the history: how often a quiet job should run, or what a failed run left. */
 function calloutOf(
   job: Job,
-  { latest, scheduled, state }: JobSnapshot & { state: JobState },
+  { latest, state }: JobSnapshot & { state: JobState },
   today: Temporal.Instant,
 ): JobCallout | null {
-  let stopped =
-    scheduled === null ? null : stoppedCalloutText(state, scheduled.intervalMinutes, today, job)
+  let stopped = stoppedCalloutText(job, state, today)
   if (stopped !== null) {
     return { error: null, text: stopped, title: STOPPED_CALLOUT_TITLE, tone: 'error' }
   }
@@ -102,12 +86,12 @@ export type JobDetailView = {
   state: JobState
 }
 
-/** @param startHref Where _Spustit teď_ posts, `null` for a job the app cannot start. */
+/** @param startHref Where _Spustit teď_ posts. */
 export async function readJobDetail(
   runs: JobRunStore,
   job: Job,
   today: Temporal.Instant,
-  startHref: string | null,
+  startHref: string,
 ): Promise<JobDetailView> {
   let since = today.subtract({ hours: 24 * HISTORY_DAYS })
   let [read, recent] = await Promise.all([
@@ -128,10 +112,7 @@ export async function readJobDetail(
     latest,
     name: job.name,
     neverText: neverReportedText(job),
-    start:
-      startHref !== null && canStartFromPage(state)
-        ? { action: startHref, isOnce: state.kind === 'stopped' }
-        : null,
+    start: canStartFromPage(state) ? { action: startHref, isOnce: state.kind === 'stopped' } : null,
     state,
   }
 }

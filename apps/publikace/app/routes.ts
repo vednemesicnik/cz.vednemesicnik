@@ -163,26 +163,17 @@ export const routes = route({
     },
   },
 
-  /* What the background jobs in Apps Script call, with a Google identity token and no cookie, and
-     what Portál asks with a signed envelope. A
-     deployed script keeps calling what it was written against, so a path here and a field in what
-     it sends or gets back are never renamed in place: a change is a new version. */
+  /* What the other apps' servers ask, each call in an envelope signed with that app's secret and
+     without a cookie. An app keeps calling what it was written against, so a path here and a field
+     in what it sends or gets back are never renamed in place: a change is a new version. */
   api: {
-    /* `SCRIPT__Publication__Article_Approvals` for the issues made in the app (cz.vednemesicnik.publikace#88, cz.vednemesicnik.publikace#89): it
-       claims the clauses of final versions to send and those whose reply to read, mails each
-       author, archives a consent, and reports both halves of the run. */
-    approvals: {
-      claim: post('/api/v1/approvals/claim'),
-      report: post('/api/v1/approvals/report'),
-    },
     /* Portál's question of what waits for an address (`apps/portal/docs/architecture.md`
-       § Sources): another app's server, so the call carries an envelope signed with
-       `SOURCE_SECRET_PORTAL` instead of a Google identity token. */
+       § Sources), under `SOURCE_SECRET_PORTAL`. */
     portal: {
       waiting: post('/api/v1/portal/waiting'),
     },
-    /* The web's question who is on the newsroom's roster, which it keeps as its authors: another
-       app's server too, under `SOURCE_SECRET_WEB`. */
+    /* The web's question who is on the newsroom's roster, which it keeps as its authors,
+       under `SOURCE_SECRET_WEB`. */
     web: {
       roster: post('/api/v1/web/roster'),
     },

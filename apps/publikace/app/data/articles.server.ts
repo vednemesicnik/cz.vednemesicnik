@@ -1,25 +1,16 @@
-import type { AnyTable, Database, DataManipulationResult, TableRow } from 'remix/data-table'
-import { and, eq, getTableName, gte, inList, isNull, ne, notNull, or, sql } from 'remix/data-table'
+import type { Database } from 'remix/data-table'
+import { and, eq, gte, inList, isNull, ne, notNull, or, sql } from 'remix/data-table'
 
 import { oneAtATime } from '@vednemesicnik/server-kit/database.server.ts'
-import {
-  readRow,
-  readTableRows,
-  type RowReader,
-} from '@vednemesicnik/server-kit/row-reader.server.ts'
+import { readRow, readTableRows } from '@vednemesicnik/server-kit/row-reader.server.ts'
 
 import {
-  CLAIM_LIMIT,
-  CLAIM_MINUTES,
   clauseKey,
   correctedClauseKey,
   type ClauseDetail,
-  type ClauseOutcome,
   clauseState,
   type ClauseStatus,
   countClauses,
-  sendKey,
-  REPLY_CLAIM_LIMIT,
 } from '../domain/approvals.ts'
 import type { ArticleStep, Author, FinalVersion, ReplacedVersion } from '../domain/article.ts'
 import type { ArticleFolderKind } from '../domain/article-folders.ts'
@@ -28,10 +19,11 @@ import { isReplaceable } from '../domain/final-version-replacement.ts'
 import type { RecordClause } from '../domain/record.ts'
 import type { ApprovedCount } from '../domain/issue.ts'
 import type { DigestCandidate } from '../domain/proofreading-digest.ts'
-import { type BatchReport, decideReport } from '../domain/reply-check.ts'
 import { optionalInstant, stamp } from '../domain/time.ts'
 import { summarize, type WaitingSummary } from '../domain/waiting-summary.ts'
-import { answeredAtOf, applyConsentPatch } from './consent-patch.server.ts'
+import { STANDING_F, toClauseStatus } from './clause-status.server.ts'
+import { answeredAtOf } from './consent-patch.server.ts'
+import { joinedRows } from './joined-rows.server.ts'
 import { insertLink } from './links.server.ts'
 import {
   articleAuthors,
@@ -162,33 +154,6 @@ export type ReplaceFinalOutcome =
   | { issueName: string; kind: 'closed' }
   | { kind: 'gone' }
 
-/** A clause a run of `Article_Approvals` took to send: what its e-mail needs (cz.vednemesicnik.publikace#89). */
-export type ClaimedClause = {
-  articleName: string
-  authorEmail: string
-  authorName: string
-  clauseKey: string
-  docId: string
-  issueName: string
-  pdfFileId: string
-  /** The PDF's sha256, which names the attachment as the old job names it. */
-  pdfHash: string
-  /**
-   * The clause replaces the same author's clause of an earlier marking that a run once took, so an
-   * e-mail may have reached the author, and this one says it replaces it (`20f`, cz.vednemesicnik.publikace#90).
-   */
-  replacesEarlier: boolean
-  /**
-   * The author had given consent to the earlier marking (_Souhlas udělen_, _Souhlas zaznamenán_
-   * or a consent whose archive failed), so the e-mail opens with the 20f lines for an author who
-   * agreed (cz.vednemesicnik.publikace#101, `znor6hp8`). Implies `replacesEarlier`.
-   */
-  replacesAgreed: boolean
-  /** The Mailer's key for this sending, a new one after _Poslat žádost znovu_ (`sendKey`). */
-  sendKey: string
-  signature: string
-}
-
 /**
  * What _Poslat žádost znovu_ came to (`12b`). `done` gives how many clauses went back to
  * _K odeslání_; `nothing` is a row whose clauses all changed meanwhile, or a marking that is no
@@ -229,19 +194,6 @@ export type EditAuthorsOutcome =
 /** One author corrected after the final version: the clause the dialog showed, and its new data. */
 export type ClauseCorrection = { clauseId: string; email: string; name: string }
 
-/** A clause a run took to ask about its reply, and where its archive goes (cz.vednemesicnik.publikace#89). */
-export type ClaimedReply = {
-  articleName: string
-  authorEmail: string
-  authorName: string
-  clauseKey: string
-  /** A person decided the reply is a consent (_Je to souhlas_), so any reply is archived. */
-  isVerified: boolean
-  issueName: string
-  /** `null` when the article's `Licence` was found missing: the job then reports a failed archive. */
-  licencesFolderId: string | null
-}
-
 /** One author's clause as _Ke kontrole_ shows it (`13a`–`13c`). */
 export type QueuedClause = ClauseStatus & {
   archiveError: string | null
@@ -255,8 +207,6 @@ export type QueuedClause = ClauseStatus & {
   replyReceivedAt: Temporal.Instant | null
   replyText: string | null
 }
-
-export type ReplyAnswer = 'accepted' | 'superseded' | 'unknown'
 
 /**
  * The PDF a marking stored, and the tag it carries on Drive. `docModifiedAt` is the Doc's
@@ -529,38 +479,11 @@ export type ArticleStore = {
     found: { checkedAt: Temporal.Instant; revisedAt: Temporal.Instant | null },
   ): Promise<void>
   /**
-   * The clauses _K odeslání_ of standing markings in open issues, for one run of the job: each
-   * taken under `runKey` and not handed to another run for `CLAIM_MINUTES`. Taking one ends the
-   * marking's way back for good.
-   */
-  claimForSending(runKey: string, at: Temporal.Instant): Promise<ClaimedClause[]>
-  /**
    * _Poslat žádost znovu_ on the marking made at `markedAt` (`12b`): every clause of it the Mailer
    * did not confirm, or sent with no reply since, goes back to _K odeslání_ for the next run, under
    * a new attempt. `first_claimed_at` stays, so the marking stays past its way back.
    */
   resendClauses(id: string, markedAt: Temporal.Instant): Promise<ResendClausesOutcome>
-  /** What the run did with a clause it claimed; `unknown` for one it did not claim. */
-  recordSending(
-    runKey: string,
-    key: string,
-    outcome: ClauseOutcome,
-    at: Temporal.Instant,
-  ): Promise<'done' | 'unknown'>
-  /**
-   * The clauses whose reply a run asks about, under the run's key: sent, or not confirmed by the
-   * Mailer (a copy may have arrived after all), not yet approved, of a standing marking in an
-   * open issue, and not claimed by another run in the last `CLAIM_MINUTES`. The least recently
-   * checked first.
-   */
-  claimForReplies(runKey: string, at: Temporal.Instant): Promise<ClaimedReply[]>
-  /** What one report of a reply does to a clause the run claimed; `unknown` for one it did not. */
-  recordReply(
-    runKey: string,
-    key: string,
-    report: BatchReport,
-    at: Temporal.Instant,
-  ): Promise<ReplyAnswer>
   /**
    * _Je to souhlas_ on the reply the card showed, `replyMessageId`; `false` when the clause is not
    * in _Ke kontrole_ any more, its issue was closed, or a newer reply arrived meanwhile.
@@ -671,19 +594,6 @@ const MISSING_COLUMNS = {
 /** The Doc's `modifiedTime` before the export as the schema stores it, `null` when unknown. */
 function docStamp(pdf: FinalVersionPdf): string | null {
   return pdf.docModifiedAt === null ? null : stamp(pdf.docModifiedAt)
-}
-
-/** Each row of a join as its table's own, with a reader of the columns the join adds to it. */
-function joinedRows<Table extends AnyTable>(
-  table: Table,
-  result: DataManipulationResult,
-): { joined: RowReader; row: TableRow<Table> }[] {
-  return (result.rows ?? []).flatMap((raw) =>
-    readTableRows(table, { rows: [raw] }).map((row) => ({
-      joined: readRow(getTableName(table), raw),
-      row,
-    })),
-  )
 }
 
 function toAuthor(row: ArticleAuthorsRow): ArticleAuthor {
@@ -883,9 +793,6 @@ function standingVersionOf(
   })
 }
 
-/** A standing marking, neither cancelled nor replaced, where `final_versions` is joined as `f`. */
-const STANDING_F = sql`f.cancelled_at IS NULL AND f.replaced_at IS NULL`
-
 function asArticle(row: ArticleRow): Article {
   if (row.createdAt === null || row.docId === null || row.folderId === null) {
     throw new Error('An attempt was read as an article.')
@@ -913,19 +820,6 @@ async function withAuthors(
   return rows.map((row) => toRow(row, byArticle.get(row.id) ?? [], versions.get(row.id) ?? null))
 }
 
-/** What `clauseState` reads of a clause's row. */
-function toClauseStatus(row: ArticleClausesRow): ClauseStatus {
-  return {
-    answeredAt: answeredAtOf(row),
-    approvedAt: optionalInstant(row.approved_at),
-    archiveFailedAt: optionalInstant(row.archive_failed_at),
-    consentVerifiedAt: optionalInstant(row.consent_verified_at),
-    isExactConsent: row.is_exact_consent,
-    replyMessageId: row.reply_message_id,
-    state: row.state,
-  }
-}
-
 /** One clause as the open row of the issue detail reads it (`12b`). */
 function toClauseDetail(row: ArticleClausesRow): ClauseDetail {
   return {
@@ -936,6 +830,7 @@ function toClauseDetail(row: ArticleClausesRow): ClauseDetail {
     authorName: row.author_name,
     error: row.error,
     id: row.id,
+    isTaken: row.first_claimed_at !== null,
     position: row.position,
     replyReceivedAt: optionalInstant(row.reply_received_at),
     replyText: row.reply_text,
@@ -1064,16 +959,6 @@ async function insertFinalVersion(
     })
   }
 }
-
-/**
- * An earlier clause `p` whose author gave consent, as `clauseState` reads _Souhlas udělen_,
- * _Souhlas k archivaci_ and a consent whose archive failed (cz.vednemesicnik.publikace#101).
- */
-const GAVE_CONSENT_P = sql`(p.approved_at IS NOT NULL OR (p.state != 'pending' AND (
-    p.archive_failed_at IS NOT NULL
-    OR (p.reply_message_id IS NOT NULL
-        AND (p.consent_verified_at IS NOT NULL OR p.is_exact_consent = 1))
-  )))`
 
 /**
  * The clauses that wait on the editors-in-chief, as `clauseState` reads them: an e-mail the Mailer
@@ -1730,68 +1615,6 @@ export function createArticleStore(database: Database): ArticleStore {
       }
     },
 
-    claimForSending(runKey, at) {
-      let lease = stamp(at.subtract({ minutes: CLAIM_MINUTES }))
-      return oneAtATime(database, () =>
-        database.transaction(async (transaction) => {
-          /* Both in SQL, for `rowid` and `EXISTS`. */
-          let result = await transaction.exec(
-            sql`SELECT c.id FROM article_clauses c
-              JOIN final_versions f ON f.id = c.final_version_id
-              JOIN articles a ON a.id = c.article_id
-              JOIN issues i ON i.id = a.issue_id
-              WHERE c.state = 'pending' AND ${STANDING_F} AND i.closed_at IS NULL
-                AND a.removed_at IS NULL
-                AND (c.claimed_at IS NULL OR c.claimed_at < ${lease})
-              ORDER BY f.marked_at, c.rowid
-              LIMIT ${CLAIM_LIMIT}`,
-          )
-          let ids = (result.rows ?? []).map((row) => readRow('article_clauses', row).text('id'))
-          if (ids.length === 0) return []
-          await transaction.updateMany(
-            articleClauses,
-            { claim_key: runKey, claimed_at: stamp(at) },
-            { where: inList(articleClauses.id, ids) },
-          )
-          await transaction.updateMany(
-            articleClauses,
-            { first_claimed_at: stamp(at) },
-            { where: and(inList(articleClauses.id, ids), isNull(articleClauses.first_claimed_at)) },
-          )
-          let claimed = await transaction.exec(
-            sql`SELECT c.*, a.name AS article_name, a.doc_id, i.name AS issue_name, f.pdf_file_id,
-                f.pdf_hash,
-                EXISTS (SELECT 1 FROM article_clauses p
-                        WHERE p.id = c.replaces_clause_id AND p.first_claimed_at IS NOT NULL)
-                  AS replaces_earlier,
-                EXISTS (SELECT 1 FROM article_clauses p
-                        WHERE p.id = c.replaces_clause_id AND ${GAVE_CONSENT_P})
-                  AS replaces_agreed
-              FROM article_clauses c
-              JOIN final_versions f ON f.id = c.final_version_id
-              JOIN articles a ON a.id = c.article_id
-              JOIN issues i ON i.id = a.issue_id
-              WHERE c.id IN (SELECT value FROM json_each(${JSON.stringify(ids)}))
-              ORDER BY f.marked_at, c.rowid`,
-          )
-          return joinedRows(articleClauses, claimed).map(({ joined, row }) => ({
-            articleName: joined.text('article_name'),
-            authorEmail: row.author_email,
-            authorName: row.author_name,
-            clauseKey: row.clause_key,
-            docId: joined.text('doc_id'),
-            issueName: joined.text('issue_name'),
-            pdfFileId: joined.text('pdf_file_id'),
-            pdfHash: joined.text('pdf_hash'),
-            replacesEarlier: joined.bool('replaces_earlier'),
-            replacesAgreed: joined.bool('replaces_agreed'),
-            sendKey: sendKey(row.clause_key, row.send_attempt),
-            signature: row.signature,
-          }))
-        }),
-      )
-    },
-
     resendClauses(id, markedAt) {
       return oneAtATime(database, () =>
         database.transaction(async (transaction): Promise<ResendClausesOutcome> => {
@@ -1804,9 +1627,7 @@ export function createArticleStore(database: Database): ArticleStore {
             return { kind: 'nothing' }
           }
           /* `isResendable` on the rows: sent or not confirmed, with no reply, consent or failed
-             archive. The lease goes too, so the next run takes it; a reply run that held it and
-             reports after this is answered `unknown`, and the next one reads the same reply
-             again. */
+             archive. The lease goes too, so the next run takes it. */
           let clauses = await transaction.findMany(articleClauses, {
             where: and(
               eq(articleClauses.final_version_id, version.id),
@@ -1828,123 +1649,6 @@ export function createArticleStore(database: Database): ArticleStore {
           return clauses.length === 0
             ? { kind: 'nothing' }
             : { count: clauses.length, kind: 'done' }
-        }),
-      )
-    },
-
-    recordSending(runKey, key, outcome, at) {
-      return oneAtATime(database, () =>
-        database.transaction(async (transaction) => {
-          let clause = await transaction.findOne(articleClauses, {
-            where: { claim_key: runKey, clause_key: key },
-          })
-          if (clause === null) return 'unknown'
-          /* A clause with a reply was claimed to be asked about, not sent, so a sending result does
-             not touch it. */
-          if (clause.reply_message_id !== null) return 'done'
-          /* Reported, so the lease ends. A clause already sent stays sent: a clause reported twice
-             in one report cannot turn it into a failure. */
-          if (outcome.kind === 'sent') {
-            await transaction.update(articleClauses, clause.id, {
-              claimed_at: null,
-              error: null,
-              sent_at: clause.sent_at ?? stamp(at),
-              state: 'sent',
-            })
-          } else if (clause.state !== 'sent') {
-            await transaction.update(articleClauses, clause.id, {
-              claimed_at: null,
-              error: outcome.error,
-              state: 'failed',
-            })
-          }
-          return 'done'
-        }),
-      )
-    },
-
-    claimForReplies(runKey, at) {
-      let lease = stamp(at.subtract({ minutes: CLAIM_MINUTES }))
-      return oneAtATime(database, () =>
-        database.transaction(async (transaction) => {
-          /* Both in SQL, for the order by an expression and `rowid`. */
-          let result = await transaction.exec(
-            sql`SELECT c.id FROM article_clauses c
-              JOIN final_versions f ON f.id = c.final_version_id
-              JOIN articles a ON a.id = c.article_id
-              JOIN issues i ON i.id = a.issue_id
-              WHERE c.state != 'pending' AND c.approved_at IS NULL AND ${STANDING_F}
-                AND i.closed_at IS NULL AND a.removed_at IS NULL
-                AND (c.claimed_at IS NULL OR c.claimed_at < ${lease})
-              ORDER BY coalesce(c.checked_at, ''), c.rowid
-              LIMIT ${REPLY_CLAIM_LIMIT}`,
-          )
-          let ids = (result.rows ?? []).map((row) => readRow('article_clauses', row).text('id'))
-          if (ids.length === 0) return []
-          await transaction.updateMany(
-            articleClauses,
-            { claim_key: runKey, claimed_at: stamp(at) },
-            { where: inList(articleClauses.id, ids) },
-          )
-          let claimed = await transaction.exec(
-            sql`SELECT c.*, a.name AS article_name, i.name AS issue_name,
-                CASE WHEN a.licences_folder_missing_at IS NULL THEN a.licences_folder_id END
-                  AS licences_folder_id
-              FROM article_clauses c
-              JOIN articles a ON a.id = c.article_id
-              JOIN issues i ON i.id = a.issue_id
-              WHERE c.id IN (SELECT value FROM json_each(${JSON.stringify(ids)}))
-              ORDER BY coalesce(c.checked_at, ''), c.rowid`,
-          )
-          return joinedRows(articleClauses, claimed).map(({ joined, row }) => ({
-            articleName: joined.text('article_name'),
-            authorEmail: row.author_email,
-            authorName: row.author_name,
-            clauseKey: row.clause_key,
-            isVerified: row.consent_verified_at !== null,
-            issueName: joined.text('issue_name'),
-            licencesFolderId: joined.optionalText('licences_folder_id'),
-          }))
-        }),
-      )
-    },
-
-    recordReply(runKey, key, report, at) {
-      return oneAtATime(database, () =>
-        database.transaction(async (transaction): Promise<ReplyAnswer> => {
-          let clause = await transaction.findOne(articleClauses, {
-            where: { claim_key: runKey, clause_key: key },
-          })
-          /* A clause still to send was claimed for sending, and has no reply to report. */
-          if (clause === null || clause.state === 'pending') return 'unknown'
-          let { id } = clause
-          let version = await transaction.find(finalVersions, clause.final_version_id)
-          /* A newer version replaced this one while the run held it: the clause stays as it stood
-             then, and a conversation the job archived for it is binned, as nothing counts it. */
-          if (version !== null && version.replaced_at !== null) {
-            await transaction.update(articleClauses, id, { claimed_at: null })
-            return report.state !== 'failed' &&
-              report.state !== 'no_reply' &&
-              report.archive !== null &&
-              'fileId' in report.archive
-              ? 'superseded'
-              : 'accepted'
-          }
-          let decision = decideReport({ ...toClauseStatus(clause), discardedAt: null }, report, at)
-          let { reply } = decision.patch
-          await applyConsentPatch(transaction, 'clauses', id, decision.patch)
-          /* A reply to an e-mail the Mailer did not confirm shows that it went after all, by the
-             time the reply came at the latest. */
-          if (reply !== undefined && clause.state === 'failed') {
-            await transaction.update(articleClauses, id, {
-              error: null,
-              sent_at: clause.sent_at ?? stamp(reply.receivedAt),
-              state: 'sent',
-            })
-          }
-          /* Reported, so the next run may take it; the key stays for a repeat of this report. */
-          await transaction.update(articleClauses, id, { claimed_at: null })
-          return decision.answer
         }),
       )
     },

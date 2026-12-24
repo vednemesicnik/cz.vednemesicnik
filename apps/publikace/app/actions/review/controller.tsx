@@ -23,12 +23,7 @@ import {
   APPROVAL_SEND_JOB,
   WAITING_CLAUSE_LABEL,
 } from '../../domain/approvals.ts'
-import {
-  ARTWORK_STATE_LABELS,
-  batchStateDetail,
-  IN_LICENCE_LINE,
-  replyExcerpt,
-} from '../../domain/artwork.ts'
+import { ARTWORK_STATE_LABELS, batchStateDetail, replyExcerpt } from '../../domain/artwork.ts'
 import { alreadyReplacedToast } from '../../domain/final-version-replacement.ts'
 import { type JobHealth, jobHealth, jobState } from '@vednemesicnik/server-kit/jobs/job-run.ts'
 import { REPLY_CHECK_JOB } from '../../domain/reply-check.ts'
@@ -297,7 +292,6 @@ function cardOf(batch: QueuedBatch, options: CardOptions): QueueCardView {
           callout: null,
           quote: null,
           tag: {
-            detail: IN_LICENCE_LINE,
             label: ARTWORK_STATE_LABELS.approved,
             tone: 'done-outline',
           },
@@ -362,7 +356,7 @@ function cardOf(batch: QueuedBatch, options: CardOptions): QueueCardView {
     return {
       ...base,
       callout: {
-        text: archiveFailedText('artworks', health, today),
+        text: archiveFailedText(health, today),
         title: isStopped ? ARCHIVE_STOPPED_TITLE : null,
         tone: 'error',
       },
@@ -535,7 +529,7 @@ function clauseCardOf(clause: QueuedClause, options: CardOptions): QueueCardView
     return {
       ...base,
       callout: {
-        text: archiveFailedText('articles', health, today),
+        text: archiveFailedText(health, today),
         title: health.kind === 'stopped' ? ARTICLE_ARCHIVE_STOPPED_TITLE : null,
         tone: 'error',
       },
@@ -612,7 +606,7 @@ export default function createReviewController(
   async function verifiedToastOf(kind: ReadingKind, job: string): Promise<string> {
     let run = await dependencies.runs.latestScheduled(job)
     let at = now()
-    return verifiedToast(kind, jobHealth(run, at, READING_TIMES[kind]), at)
+    return verifiedToast(jobHealth(run, at, READING_TIMES[kind]), at)
   }
 
   /**

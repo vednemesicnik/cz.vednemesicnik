@@ -9,7 +9,7 @@ import { createSessionCookie } from './auth/session.server.ts'
 import { createArticleStore } from './data/articles.server.ts'
 import { createJobRunStore } from './data/job-runs.server.ts'
 import { newKey } from '@vednemesicnik/server-kit/key.server.ts'
-import { clauseState } from './domain/approvals.ts'
+import { APPROVAL_SEND_JOB, clauseState } from './domain/approvals.ts'
 import { batchState } from './domain/artwork.ts'
 import { createGroupStore } from './data/artwork-groups.server.ts'
 import { type BatchRow, createArtworkStore } from './data/artworks.server.ts'
@@ -29,6 +29,7 @@ import { ACTIVITY_CHECK_JOB } from './domain/activity-check.ts'
 import { ARTICLE_COMMENTS_JOB } from './domain/article-comments.ts'
 import { PRINT_HANDOFF_JOB } from './domain/print-handoff.ts'
 import { articleState } from './domain/article.ts'
+import type { AppJobKey } from './domain/jobs.ts'
 import { REPLY_CHECK_JOB } from './domain/reply-check.ts'
 import { now, optionalInstant, stamp } from './domain/time.ts'
 import { FAKE_STEPS, type FakeStep } from './drive/fake-drive.server.ts'
@@ -36,7 +37,6 @@ import { routes } from './routes.ts'
 import {
   connectDriveAccount,
   createTestApp,
-  JOB_TOKEN,
   seedAdmin,
   seedArticle,
   seedBatch,
@@ -72,6 +72,9 @@ const EDITORS = 'sefredaktorstvo@vednemesicnik.test'
 const PORTAL_EDITORS = ['marie.horakova@vednemesicnik.test', 'tomas.dvorak@vednemesicnik.test']
 
 export const CONTROLS_PATH = '/_fake'
+
+/** `archive` files the reply a person decided on; `exact-fail` has Drive refuse the conversation. */
+type ReplyKind = 'archive' | 'exact' | 'exact-fail' | 'other'
 
 export type FakeApp = {
   /** The seeded issue's pages and the controls, as absolute addresses. */
@@ -122,32 +125,11 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
   let failingSteps = new Set<FakeStep>()
   let isDriveDown = false
   let isMailFailing = false
-  let isJobStartFailing = false
   /* The links of the activity question asked last, each with what it shows. */
   let activityLinks: Awaited<ReturnType<typeof seedActivityLinks>> = []
   /* The first round that asks the people of the seeded roster: they came less than a year before
      the one of September 2027. */
   let activityCheckOn = Temporal.PlainDate.from('2028-03-01')
-
-  /*
-   * A job's `doPost` that took _Spustit teď_ runs the job from a one-off trigger: here, its run
-   * opens with the start key a few seconds later and ends well a few seconds after that, so the
-   * row shows _Běží_ in between. It reads no batch: the run is what the pages show of it.
-   */
-  let startedRuns = createJobRunStore(app.database)
-  app.onJobStart(({ job, startKey }) => {
-    let runKey = newKey()
-    setTimeout(() => {
-      void startedRuns
-        .start({ at: now(), intervalMinutes: 30, job, runKey, startKey })
-        .then((isOpened) => {
-          if (!isOpened) return
-          setTimeout(() => {
-            void startedRuns.finish(job, runKey, { at: now(), error: null, outcome: 'ok' })
-          }, 5_000)
-        })
-    }, 3_000)
-  })
 
   await seedAdmin(app, MARIE.email)
   await seedRoster(app)
@@ -528,20 +510,20 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
         </section>
 
         <section>
-          <h2>Approval send</h2>
+          <h2>Article approvals</h2>
           <p>
-            One run of <code>Article_Approvals</code> through the app's API, as its trigger makes
-            it: it claims every clause of a final version waiting to be sent, and reports them all
-            as sent or all as failed. A marking whose clause was claimed can no longer be cancelled.
+            ${button('/approvals', 'Send the final versions')} — one run of the job, as the app
+            makes it every half an hour. It mails each waiting author the PDF of the final version,
+            and the e-mails land under Mailer below. With the Mailer failing the request waits for a
+            run at least ten minutes later, and is <em>Chyba</em> when that one fails too; with
+            <code>download</code> failing on Drive it waits for the next run. Either way
+            <a href="${routes.settings.jobs.show.href({ job: APPROVAL_SEND_JOB })}">its history</a>
+            says so. A final version it began to send can no longer be cancelled.
           </p>
           <p>
-            ${button('/approvals', 'Claim and report sent', { outcome: 'sent' })}
-            ${button('/approvals', 'Claim and report failed', { outcome: 'failed' })}
-          </p>
-          <p>
-            The reply half of the same run: it claims every clause sent before and reports the
-            chosen one; any clause still waiting to be sent is reported sent in the same run.
-            <a href="${routes.review.index.href()}">Ke kontrole</a> shows the replies to decide.
+            The same run reads the replies: a button puts one in the mailbox and runs the job.
+            <a href="${routes.review.index.href()}">Ke kontrole</a> shows those to decide.
+            ${button('/approvals/fail', 'Run it with the mailbox not answering')}
           </p>
           <table>
             ${clauseRows}
@@ -595,21 +577,6 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
         </section>
 
         <section>
-          <h2>Spustit teď</h2>
-          <p>
-            ${isJobStartFailing ? 'Every doPost refuses.' : 'Every doPost takes the start.'}
-            ${
-              isJobStartFailing
-                ? button('/start/heal', 'Let them take it')
-                : button('/start/fail', 'Make them refuse')
-            }
-            — a start a <code>doPost</code> took opens its run 3 s later and ends it well 5 s after,
-            under the name of who pressed it in
-            <a href="${routes.settings.jobs.index.href()}">Úlohy na pozadí</a>.
-          </p>
-        </section>
-
-        <section>
           <h2>Mailer</h2>
           <p>
             ${isMailFailing ? 'Failing.' : 'Sending.'}
@@ -630,25 +597,21 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
     )
   }
 
-  function job(path: string, body: unknown): Promise<Response> {
-    return app.fetch(
-      new Request(new URL(path, origin), {
-        body: JSON.stringify(body),
-        headers: { Authorization: `Bearer ${JOB_TOKEN}`, 'Content-Type': 'application/json' },
-        method: 'POST',
-      }),
-    )
+  /** One run of a job with the import of a Doc failing on Drive, when `isFailing` says so. */
+  async function runWithArchive(job: AppJobKey, isFailing: boolean): Promise<void> {
+    if (isFailing) app.drive.failStep('import')
+    await app.jobRunner.runScheduled(job)
+    if (!isFailing) return
+    app.drive.heal()
+    for (let step of failingSteps) app.drive.failStep(step)
+    if (isDriveDown) app.drive.goDown()
   }
 
   /**
    * One run of the reply check over the fake mailbox, once the chosen batch's reply is in it. A
-   * decided consent is archived from the reply that was decided. `exact-fail` takes Drive's
-   * conversion away for the length of the run.
+   * decided consent is archived from the reply that was decided.
    */
-  async function runReplyCheck(
-    batch: BatchRow,
-    kind: 'archive' | 'exact' | 'exact-fail' | 'other',
-  ): Promise<void> {
+  async function runReplyCheck(batch: BatchRow, kind: ReplyKind): Promise<void> {
     if (kind === 'archive') {
       app.mailbox.reply(batch.id, batch.replyText ?? '', {
         at: batch.replyReceivedAt ?? now(),
@@ -657,74 +620,30 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
     } else {
       app.mailbox.reply(batch.id, kind === 'other' ? 'ok, souhlas' : 'Souhlasím')
     }
-    if (kind === 'exact-fail') app.drive.failStep('import')
-    await app.jobRunner.runScheduled(REPLY_CHECK_JOB)
-    if (kind !== 'exact-fail') return
-    app.drive.heal()
-    for (let step of failingSteps) app.drive.failStep(step)
-    if (isDriveDown) app.drive.goDown()
+    await runWithArchive(REPLY_CHECK_JOB, kind === 'exact-fail')
   }
 
-  /**
-   * One run of `Article_Approvals` that reports a reply for the chosen clause, as its trigger
-   * makes it: every other clause it asked about has no reply, and what waited to be sent went.
-   */
-  async function runClauseReplies(
-    id: string,
-    kind: 'archive' | 'exact' | 'exact-fail' | 'other',
-  ): Promise<Response> {
-    await app.database.query(articleClauses).update({ claimed_at: null })
+  /** The same for an author's reply about a final version. */
+  async function runClauseReplies(id: string, kind: ReplyKind): Promise<Response> {
     let row = await app.database.find(articleClauses, id)
     if (row === null) return new Response('No clause', { status: 400 })
-    let claimed = await job(routes.api.approvals.claim.href(), { intervalMinutes: 30 })
-    if (claimed.status !== 200) return claimed
-    let { clauses, replies, runKey } = (await claimed.json()) as {
-      clauses: { clauseKey: string }[]
-      replies: { clauseKey: string }[]
-      runKey: string
+    if (kind === 'archive') {
+      app.mailbox.reply(row.clause_key, row.reply_text ?? '', {
+        at: optionalInstant(row.reply_received_at) ?? now(),
+        messageId: row.reply_message_id ?? undefined,
+      })
+    } else {
+      let text = kind === 'other' ? 'Souhlasím, jen prosím v podpisu i třídu.' : 'Souhlasím'
+      app.mailbox.reply(row.clause_key, text)
     }
-    let text =
-      kind === 'other'
-        ? 'Souhlasím, jen prosím v podpisu i třídu.'
-        : kind === 'archive'
-          ? (row.reply_text ?? '')
-          : 'Souhlasím'
-    let reply = {
-      messageId:
-        kind === 'archive'
-          ? (row.reply_message_id ?? 'fake-message-decided')
-          : `fake-message-${newKey()}`,
-      receivedAt: now().toString(),
-      text,
-      threadId: `fake-thread-clause-${id}`,
-    }
-    let archive =
-      kind === 'exact' || kind === 'archive'
-        ? { fileId: `fake-clause-consent-${id}` }
-        : kind === 'exact-fail'
-          ? { error: 'The fake Drive refused the conversation PDF.' }
-          : null
-    return job(routes.api.approvals.report.href(), {
-      outcome: 'ok',
-      replies: replies.map((item) =>
-        item.clauseKey !== row.clause_key
-          ? { clauseKey: item.clauseKey, state: 'no_reply' }
-          : {
-              archive,
-              clauseKey: item.clauseKey,
-              reply,
-              state: kind === 'other' || kind === 'archive' ? 'other_reply' : 'reply_matches',
-            },
-      ),
-      results: clauses.map((clause) => ({ clauseKey: clause.clauseKey, outcome: 'sent' })),
-      runKey,
-    })
+    await runWithArchive(APPROVAL_SEND_JOB, kind === 'exact-fail')
+    return backToControls()
   }
 
-  /** One run of the reply check whose question the mailbox did not answer in time. */
-  async function failReplyCheck(): Promise<void> {
+  /** One run of a job whose question the mailbox did not answer in time. */
+  async function runWithoutMailbox(job: AppJobKey): Promise<void> {
     app.mailbox.fail('no answer in time')
-    await app.jobRunner.runScheduled(REPLY_CHECK_JOB)
+    await app.jobRunner.runScheduled(job)
     app.mailbox.fail(null)
   }
 
@@ -868,11 +787,6 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
         app.failMail(false)
         isMailFailing = false
         return backToControls()
-      case '/start/fail':
-      case '/start/heal':
-        isJobStartFailing = path === '/start/fail'
-        app.failJobStart(isJobStartFailing)
-        return backToControls()
       case '/batch': {
         /* A batch as the artworks page leaves it once the Mailer took the request, without
            uploading files by hand. */
@@ -885,29 +799,14 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
         return backToControls()
       }
       case '/replies/fail':
-        await failReplyCheck()
+        await runWithoutMailbox(REPLY_CHECK_JOB)
         return backToControls()
-      case '/approvals': {
-        let outcome = form?.get('outcome') === 'failed' ? 'failed' : 'sent'
-        let claimed = await job(routes.api.approvals.claim.href(), { intervalMinutes: 30 })
-        if (claimed.status !== 200) return new Response(`The API answered ${claimed.status}`)
-        let { clauses, runKey } = (await claimed.json()) as {
-          clauses: { clauseKey: string }[]
-          runKey: string
-        }
-        let results = clauses.map((clause) =>
-          outcome === 'sent'
-            ? { clauseKey: clause.clauseKey, outcome }
-            : { clauseKey: clause.clauseKey, error: 'The fake Mailer refused it.', outcome },
-        )
-        let answer = await job(routes.api.approvals.report.href(), {
-          outcome: 'ok',
-          results,
-          runKey,
-        })
-        if (answer.status !== 200) return new Response(`The API answered ${answer.status}`)
+      case '/approvals':
+        await app.jobRunner.runScheduled(APPROVAL_SEND_JOB)
         return backToControls()
-      }
+      case '/approvals/fail':
+        await runWithoutMailbox(APPROVAL_SEND_JOB)
+        return backToControls()
       case '/print':
         await app.jobRunner.runScheduled(PRINT_HANDOFF_JOB)
         return backToControls()
@@ -920,9 +819,7 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
         if (kind !== 'other' && kind !== 'exact' && kind !== 'exact-fail' && kind !== 'archive') {
           return new Response('Unknown kind', { status: 400 })
         }
-        let answer = await runClauseReplies(id, kind)
-        if (answer.status !== 200) return new Response(`The API answered ${answer.status}`)
-        return backToControls()
+        return runClauseReplies(id, kind)
       }
       case '/digest': {
         await app.jobRunner.runScheduled('proofreading-digest')

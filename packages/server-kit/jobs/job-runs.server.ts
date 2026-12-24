@@ -67,11 +67,11 @@ export type JobRunStore = {
     pendingSince: Temporal.Instant
     startKey: string
   }): Promise<boolean>
-  /** Marks a start the job's script did not accept: it no longer waits for a run. */
+  /** Marks a start that opened no run: it no longer waits for one. */
   markStartFailed(startKey: string, at: Temporal.Instant): Promise<void>
   /** When the start of that job that still waits for its run was requested, since that moment. */
   pendingStart(job: string, since: Temporal.Instant): Promise<Temporal.Instant | null>
-  /** The job's latest run its trigger started, not a start by hand. */
+  /** The job's latest run its schedule started, not a start by hand. */
   latestScheduled(job: string): Promise<JobRunRecord | null>
   /**
    * What the job's tag is read from (`jobState`): its latest run, its latest scheduled run, and a
@@ -91,8 +91,6 @@ export type JobRunStore = {
       summary?: string | null
     },
   ): Promise<boolean>
-  /** Whether that job has an open run under that key. */
-  isOpen(job: string, runKey: string): Promise<boolean>
   /** The job's latest run, finished or not. */
   latest(job: string): Promise<JobRunRecord | null>
   /** The job's latest runs, finished or not, the newest first, at most `limit` of them. */
@@ -233,14 +231,6 @@ export function createJobRunStore(
         ),
       )
       return (updated.affectedRows ?? 0) === 1
-    },
-
-    async isOpen(job, runKey) {
-      let result = await database.exec(
-        sql`SELECT 1 FROM job_runs
-            WHERE job = ${job} AND run_key = ${runKey} AND finished_at IS NULL`,
-      )
-      return (result.rows ?? []).length > 0
     },
 
     async latest(job) {

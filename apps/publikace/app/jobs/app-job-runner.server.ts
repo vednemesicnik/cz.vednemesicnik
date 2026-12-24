@@ -13,6 +13,7 @@ import {
   isProduction,
 } from '../auth/environment.server.ts'
 import { createActivityCheckStore } from '../data/activity-check.server.ts'
+import { createArticleApprovalsStore } from '../data/article-approvals.server.ts'
 import { createArtworkRepliesStore } from '../data/artwork-replies.server.ts'
 import { createArticleCommentsStore } from '../data/article-comments.server.ts'
 import { createJobRunStore } from '../data/job-runs.server.ts'
@@ -21,6 +22,7 @@ import { createProofreadersStore } from '../data/proofreaders.server.ts'
 import { APP_JOBS, type AppJobKey } from '../domain/jobs.ts'
 import type { ArticleSetup } from '../drive/article-setup.server.ts'
 import { createActivityCheck } from './activity-check.server.ts'
+import { createArticleApprovals } from './article-approvals.server.ts'
 import { createArtworkReplies } from './artwork-replies.server.ts'
 import { createCommentDigest } from './comment-digest.server.ts'
 import { createPrintHandoff } from './print-handoff.server.ts'
@@ -37,11 +39,13 @@ export function createAppJobRunner(
   {
     archiveFiles,
     articles,
+    attachmentMailer,
     docComments,
     mailer,
     now,
     origin,
     printDrive,
+    readFinalVersionPdf,
     replyCheck,
     reportError = ignoreErrors,
     token,
@@ -72,6 +76,15 @@ export function createAppJobRunner(
         linkSecret: activityLinkSecret(environment),
         mailer,
         origin,
+      }),
+      'approval-send': createArticleApprovals({
+        approvals: createArticleApprovalsStore(database),
+        archiveFiles,
+        mailer: attachmentMailer,
+        now,
+        readPdf: readFinalVersionPdf,
+        replyCheck,
+        token,
       }),
       'article-comments': createCommentDigest({
         comments: createArticleCommentsStore(database),

@@ -1,3 +1,5 @@
+import { readCappedBytes } from '@vednemesicnik/server-kit/capped-body.server.ts'
+
 import { COPY_PROPERTY } from '../domain/print-handoff.ts'
 import type { Bytes } from './artwork-files.server.ts'
 import {
@@ -243,24 +245,11 @@ export function createPrintFiles(options: PrintFilesOptions): PrintFiles {
         if (/exportSizeLimitExceeded/.test(JSON.stringify(body))) return null
         throw new Error(`${what}: ${describe(response, body)}`)
       }
-      let chunks: Uint8Array[] = []
-      let size = 0
       try {
-        for await (let chunk of response.body) {
-          size += chunk.byteLength
-          if (size > MAX_TEXT_BYTES) return null
-          chunks.push(chunk)
-        }
+        return await readCappedBytes(response, MAX_TEXT_BYTES)
       } catch {
         throw new Error(`${what}: the answer was cut short`)
       }
-      let bytes = new Uint8Array(size)
-      let offset = 0
-      for (let chunk of chunks) {
-        bytes.set(chunk, offset)
-        offset += chunk.byteLength
-      }
-      return bytes
     },
 
     async fileOf(fileId) {

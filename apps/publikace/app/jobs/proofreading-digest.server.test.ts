@@ -18,7 +18,6 @@ import {
 } from '../domain/proofreading-digest.ts'
 import {
   createTestApp,
-  JOB_TOKEN,
   seedArticle,
   seedIssue,
   TEST_ENVIRONMENT,
@@ -58,6 +57,7 @@ function runnerAt(
     runs,
     work: {
       'activity-check': async () => undefined,
+      'approval-send': async () => undefined,
       'artwork-replies': async () => undefined,
       'article-comments': async () => undefined,
       'print-handoff': async () => undefined,
@@ -283,17 +283,5 @@ describe('the proofreaders’ digest', () => {
   it('is fine without an address when there is nothing to send', async () => {
     assert.deepEqual(await run('2026-12-14T06:00:00Z'), { kind: 'nothing' })
     assert.equal((await runs.latest(PROOFREADING_DIGEST_JOB))?.outcome, 'ok')
-  })
-
-  it('answers nothing on the path the script called, with its token too', async () => {
-    let response = await app.fetch(
-      new Request(new URL('/api/v1/proofreading-digest/run', appOrigin(TEST_ENVIRONMENT)), {
-        body: JSON.stringify({ intervalMinutes: 1440 }),
-        headers: { Authorization: `Bearer ${JOB_TOKEN}`, 'Content-Type': 'application/json' },
-        method: 'POST',
-      }),
-    )
-    assert.equal(response.status, 404)
-    assert.equal(await runs.latest(PROOFREADING_DIGEST_JOB), null)
   })
 })
