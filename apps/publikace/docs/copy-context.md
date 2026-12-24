@@ -136,12 +136,12 @@ nenavrhne, obrazová díla ano. Návrh nikomu nic neposílá a dotyčný o něm 
 | **návrh**                       | Adresa, ze které něco přišlo a kterou v soupisce nemá nikdo, kdo je v redakci: nový člověk, nebo návrat. Dotyčný o nic nežádal.                                                                                                         |
 | **odebrat ze soupisky**         | Trvalý výmaz záznamu, jen na žádost. Odchod z redakce se jím neřeší. Adresa od nedávného příspěvku se drží ještě 12 měsíců, aby Publikace člověka nenavrhla kvůli tomu, co poslal před výmazem. Co pošle potom, ho navrhne jako nového. |
 
-**Podklady pro tisk** plní úloha na pozadí _Podklady pro tisk_, každých 6 hodin. Text o podkladech
-slibuje jen to, co jí aplikace předá: při každém běhu aktuální názvy, poznámky pro grafika a díla se souhlasem. Do složky kopíruje
+**Podklady pro tisk** plní úloha na pozadí _Podklady pro tisk_, každou hodinu v půl. Text o podkladech
+slibuje jen to, co úloha dělá: při každém běhu aktuální názvy, poznámky pro grafika a díla se souhlasem. Do složky kopíruje
 schválené texty, tedy poslední verzi, se kterou souhlasili všichni autoři, a díla se souhlasem.
 Text upravený po schválení zůstává ve složce v poslední schválené verzi. Aplikace ví jen to, co
-úloha naposledy ohlásila: detail vydání ukazuje počet a čas posledního celého běhu, ne živý obsah
-složky. Uzavřené vydání úloha přeskakuje.
+si úloha naposledy zapsala: detail vydání ukazuje počty z posledního zápisu a začátek poslední úplné aktualizace,
+ne živý obsah složky. Aktualizace, která neprošla celá, mohla počty změnit, čas ne. Běhu úlohy se tam říká _aktualizace_, protože slovo _běh_ patří jen na stránku _Úlohy na pozadí_. Uzavřené vydání úloha přeskakuje.
 
 **Skupina Google v Přístupu** neznamená, že se přihlásí každý její člen. Přihlásí se jen člen,
 který má účet na doméně redakce; skupina může mít i členy s jinou adresou a ti se nepřihlásí nikdy.
@@ -215,9 +215,11 @@ výslovně mluví o tabulce. Výjimka: _Dopsáno_ se v Evidenci jmenuje stejně.
   _přihlásila se_, ne _Odebrat Jakuba?_
 - **Čas dalšího běhu úlohy aplikace většinou jen odhaduje.** Úlohy na pozadí spouští Google
   v intervalu, ale minutu si volí sám, takže věta smí slíbit jen přibližný čas. Výjimka jsou úlohy,
-  které spouští sama aplikace v přesný čas: ranní přehled v 7:00 a dotaz, kdo pokračuje, v 9:00. Když v tu chvíli
-  neběží, spustí je po startu, přehled nejpozději do 12:00 a dotaz do 21:00, jinak až další ráno. U úlohy, která se neozývá,
-  aplikace žádný další běh neslibuje: ví jen, že hlášení nepřichází, ne jestli úloha běží.
+  které spouští sama aplikace v přesný čas: podklady pro tisk každou hodinu v půl, připomínky ke článkům každé tři hodiny od 0:00,
+  ranní přehled v 7:00 a dotaz, kdo pokračuje, v 9:00. Když v tu chvíli neběží, spustí je po startu, přehled nejpozději do 12:00
+  a dotaz do 21:00, jinak až další ráno. U úlohy, která se neozývá,
+  aplikace žádný další běh neslibuje. Když ji spouští Google, ví jen, že hlášení nepřichází, ne jestli úloha běží.
+  Když ji spouští sama, ví i to, že neproběhla.
 - Kratší vyhrává, ale nikdy za cenu tvrzení, které není pravda.
 
 ## Formáty a typografie

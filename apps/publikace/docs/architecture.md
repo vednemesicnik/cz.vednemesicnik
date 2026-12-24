@@ -25,7 +25,7 @@ flowchart LR
     GM["SCRIPT__Auth__Group_Membership"]
     MS["SCRIPT__Mail__Send<br/>publikace@"]
     RC["SCRIPT__Mail__Reply_Check<br/>publikace@"]
-    JOBS["Jobs as publikace.app@<br/>Artwork_Replies, Article_Approvals,<br/>Print_Handoff"]
+    JOBS["Jobs as publikace.app@<br/>Artwork_Replies, Article_Approvals"]
   end
   ED -- "session cookie; /manual without one" --> HOST
   LK -- "/l/{key}/…" --> HOST
@@ -267,7 +267,7 @@ a `CHECK` on each table holds (cz.vednemesicnik.publikace#133). Code that does n
 the folder with `Obrazová díla` and `Licence` in it, and the name the e-mails and the record show.
 A group's `_meta.json` carries its name and note as they were at the last rename of the group or
 of its issue: a note corrected alone touches no file on Drive (`12f`), and for an issue made in
-the app the note is read from the database, by the print folder's claim, never from that file.
+the app the note is read from the database, by the print handoff, never from that file.
 
 **The newsroom roster stands apart from the issues.** No article or artwork refers to it, and no
 form looks an author up in it. The two meet when the proposals are read (`16l`) and when somebody is
@@ -564,6 +564,7 @@ Evidence, binned with its folder, is no longer written.
 | Unsent uploads        | at startup and on every upload                                 | bins uploads that waited 24 hours unsent                                                                                                          |
 | Proofreaders' digest  | every day at 7:00 Prague time                                  | mails the proofreaders' address what was newly handed over or cancelled, with what still waits (`12n`)                                            |
 | Comment digest        | every three hours from 0:00 Prague time                        | mails each author what is new in the Docs of their articles (`20e`)                                                                               |
+| Print handoff         | every hour at half past                                        | copies the approved texts and the artworks with consent into the open issues' print folders and rewrites their _Podklady_ sheets (`12t`)          |
 | Activity question     | every day at 9:00 Prague time                                  | asks who goes on, reminds, warns and drops (`22g`–`22j`)                                                                                          |
 | Deleted for good      | at startup and every 24 h                                      | deletes the dismissals older than twelve months and writes the database's file anew, so an erasure from the roster that met it in use is finished |
 
@@ -634,6 +635,41 @@ and the banner stands. The co-authors of those articles hear of the same news ag
 once in the next run when another article of theirs moved. An address only Gmail refuses counts as
 unconfirmed, so the articles joined to it wait too.
 
+**The print handoff keeps each open issue's `_Podklady_pro_tisk`** (`app/jobs/print-handoff.server.ts`) in
+line with what the database says is approved: a folder for each article and artwork group that has
+something, its text as a Google Doc, its artworks as `obr-01.jpg` and on, and the _Podklady_ sheet the
+graphic designer reads. A run takes 20 issues at most, those gone through longest ago first. It starts at half
+past, away from the two digests, and a missed time is made up for however late.
+
+- **Every file carries a tag from the moment it exists** (`appProperties.publikaceHandoff`, for
+  instance `artwork_‹id›` or `text_‹article›_‹version›`), and a run looks for the tag before it makes a
+  file. So a run cut off anywhere, or an answer lost on the way back, leaves no second copy. Drive shows
+  a tag only to the application that wrote it, so a file `SCRIPT__Publication__Print_Handoff` made is known only
+  by the ID it reported, and one it made without reporting is not known at all.
+- **Drive makes every copy itself.** No artwork's bytes come through the app. A text is copied without its
+  comments and suggestions under a tag of its own (`draft_‹article›`), which is its name too, and becomes the
+  designer's, with the article's name, only once the Doc is seen not to have changed meanwhile.
+- **A new version of a text replaces the designer's in place**, so that the link stays. Only for that
+  does the clean copy come through the process as .docx, one at a time and 10 MB at most. A text too
+  large for it, or a replacement Drive refuses, gets a new link, which the sheet shows. When Drive only does
+  not answer, the old text stays and the next run tries again.
+- **A Doc changed after its approval writes nothing.** The last approved text stays, and the sheet says
+  that a new approval is awaited.
+- **A number `obr-NN` never moves to another picture**, not even one a run that died had given. A copy whose
+  artwork lost its consent goes to the bin, and so does the folder of an article or a group with
+  nothing left. An artwork's copy somebody deleted is not made again, one moved to another folder stays there
+  and is not made again even once the folder it came from is deleted,
+  and a print folder that is gone is not made again.
+- **The sheet is written whole in one batch**, which the Sheets API applies all or not at all. Names,
+  credits and notes come from public pages and go in as text, never as a formula.
+- **The run has a time limit.** It starts nothing more after four minutes, writes the sheet of the issue it
+  is in, and every call still going on is cut off after nine. What it did not reach is not a failure; an
+  issue counts as gone through only once all of it was.
+- **What fails holds up no other** article, artwork or issue, and makes the run a failed one. The log names it by
+  its ID.
+- **Each issue is written down in one short transaction** after its sheet. An issue a run of the script took
+  less than ten minutes ago (`print_handoffs.claimed_at`) is left for the next run.
+
 **What a run costs is measured in production** (the kit's `run-meter.server.ts`), for every job in
 `APP_JOBS`, because every application on the machine shares the process. `job_runs.measurement`
 keeps, for the run and for a quiet window just before it, the event loop's delay (median, 99th
@@ -650,7 +686,6 @@ another write wait over 100 ms, is reported to Sentry. No screen shows the figur
 | ---------------------------------------- | -------- | ----------------------------------- | ------ |
 | `SCRIPT__Publication__Artwork_Replies`   | 30 min   | `artwork-replies/claim`, `…/report` | yes    |
 | `SCRIPT__Publication__Article_Approvals` | 30 min   | `approvals/claim`, `…/report`       | yes    |
-| `SCRIPT__Publication__Print_Handoff`     | 6 h      | `print-handoff/claim`, `…/report`   | yes    |
 
 Every claim opens a run in `job_runs`, unless its `startKey` is refused (below), and leases what it
 returns for 10 minutes. A claim leaves out a removed article or group, its clauses and its batches,
@@ -678,9 +713,7 @@ variables has no button.
 **The API is a contract with the scripts.** It is versioned (`/api/v1`), and a field is never
 renamed in place. A change to what an endpoint takes or returns is a change in the script too.
 Artwork groups were added that way (cz.vednemesicnik.publikace#133): `artwork-replies/claim` gives each batch a `kind`
-(`article` or `artwork-group`) beside `articleName`, which carries the group's name for a group,
-and `print-handoff/claim` gives each issue its `groups` with their notes, which `…/report` takes
-back the same way and a job written before groups leaves out.
+(`article` or `artwork-group`) beside `articleName`, which carries the group's name for a group.
 
 **Portál asks what waits for an address** (`POST /api/v1/portal/waiting`, Portál's
 [§ Sources](../../portal/docs/architecture.md#sources)). Another app's server, not a job, so the

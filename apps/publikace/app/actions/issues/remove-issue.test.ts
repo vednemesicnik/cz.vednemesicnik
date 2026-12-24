@@ -123,11 +123,7 @@ describe('removing an issue (12w)', () => {
       let registry = context.app.drive.spreadsheet(TEST_REGISTRY)
       let cells = registry?.lists.find((list) => list.title === REGISTRY_LIST.name)?.cells ?? []
       assert.ok(!cells.some((row) => row[0] === ISSUE))
-      let claimed = await createPrintHandoffStore(context.app.database).claim('run-1', now())
-      assert.deepEqual(
-        claimed.map((each) => each.issueId),
-        [],
-      )
+      assert.deepEqual(await createPrintHandoffStore(context.app.database).listOpen(now()), [])
 
       let again = await context.editor.post('/issues/new', { name: ISSUE }, '/issues/new')
       assert.equal(again.status, 303)

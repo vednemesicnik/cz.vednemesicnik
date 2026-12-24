@@ -28,6 +28,7 @@ import {
 } from './data/schema.generated.ts'
 import { ACTIVITY_CHECK_JOB } from './domain/activity-check.ts'
 import { ARTICLE_COMMENTS_JOB } from './domain/article-comments.ts'
+import { PRINT_HANDOFF_JOB } from './domain/print-handoff.ts'
 import { articleState } from './domain/article.ts'
 import { REPLY_CHECK_JOB } from './domain/reply-check.ts'
 import { now, optionalInstant, stamp } from './domain/time.ts'
@@ -549,11 +550,13 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
         <section>
           <h2>Print folder</h2>
           <p>
-            ${button('/print', 'Fill the print folders')}
-            ${button('/print', 'Fill them, the run fails', { outcome: 'failed' })} — one run of
-            <code>Print_Handoff</code> through the app's API: it claims every open issue and reports
-            a copy of every approved text and every artwork with consent, with fake IDs. The issue
-            detail's <em>Podklady pro tisk</em> then counts them.
+            ${button('/print', 'Fill the print folders')} — one run of the job, as the app makes it
+            every hour. It copies every approved text and every artwork with consent of the open
+            issues into their print folders on the fake Drive, and the issue detail's
+            <em>Podklady pro tisk</em> counts them. With <code>copy</code> failing on Drive the run
+            fails and
+            <a href="${routes.settings.jobs.show.href({ job: PRINT_HANDOFF_JOB })}">its history</a>
+            says so.
           </p>
         </section>
 
@@ -937,54 +940,9 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
         if (answer.status !== 200) return new Response(`The API answered ${answer.status}`)
         return backToControls()
       }
-      case '/print': {
-        let outcome = form?.get('outcome') === 'failed' ? 'failed' : 'ok'
-        let claimed = await job(routes.api.printHandoff.claim.href(), { intervalMinutes: 360 })
-        if (claimed.status !== 200) return new Response(`The API answered ${claimed.status}`)
-        let { issues, runKey } = (await claimed.json()) as {
-          issues: {
-            articles: {
-              articleId: string
-              artworks: { artworkId: string; storedName: string }[]
-              text: { finalVersionId: string } | null
-            }[]
-            issueId: string
-            sheetId: string | null
-          }[]
-          runKey: string
-        }
-        let answer = await job(routes.api.printHandoff.report.href(), {
-          issues: issues.map((issue) => ({
-            articles: issue.articles.map((article) => ({
-              articleId: article.articleId,
-              copy:
-                article.text === null && article.artworks.length === 0
-                  ? null
-                  : {
-                      artworks: article.artworks.map((artwork, index) => ({
-                        artworkId: artwork.artworkId,
-                        fileId: `fake-copy-${artwork.artworkId}`,
-                        name: `obr-${String(index + 1).padStart(2, '0')}${artwork.storedName.slice(artwork.storedName.lastIndexOf('.'))}`,
-                      })),
-                      folderId: `fake-print-${article.articleId}`,
-                      isTextChanged: false,
-                      lastImageNumber: article.artworks.length,
-                      textFileId:
-                        article.text === null ? null : `fake-text-${article.text.finalVersionId}`,
-                      textFinalVersionId: article.text?.finalVersionId ?? null,
-                    },
-            })),
-            isComplete: true,
-            issueId: issue.issueId,
-            sheetId: issue.sheetId ?? `fake-sheet-${issue.issueId}`,
-          })),
-          ...(outcome === 'failed' ? { error: 'The fake Drive stopped answering.' } : {}),
-          outcome,
-          runKey,
-        })
-        if (answer.status !== 200) return new Response(`The API answered ${answer.status}`)
+      case '/print':
+        await app.jobRunner.runScheduled(PRINT_HANDOFF_JOB)
         return backToControls()
-      }
       case '/comments':
         await app.jobRunner.runScheduled(ARTICLE_COMMENTS_JOB)
         return backToControls()

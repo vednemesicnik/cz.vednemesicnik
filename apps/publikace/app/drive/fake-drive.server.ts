@@ -5,6 +5,7 @@
  */
 
 import { createFakeDocComments, type FakeDocComments } from './fake-doc-comments.ts'
+import { applySheetRequest } from './fake-print-sheet.ts'
 
 export type FakeFolder = { id: string; name: string; parentId: string; isTrashed: boolean }
 
@@ -13,10 +14,12 @@ export type FakeFile = FakeFolder & {
   appProperties: Record<string, string>
   /** What a resumable upload stored, or what an export or a read answers with. */
   bytes: Uint8Array<ArrayBuffer> | null
-  /** The uploaded text, for `_meta.json`. */
+  /** The uploaded text, for `_meta.json`, or what stands in a Doc. */
   content: string | null
   /** The template a copy came from. */
   copiedFrom: string | null
+  /** A copy of a Doc made with its comments and suggestions. */
+  hasCopiedComments?: boolean
   mimeType: string
   /** What `replaceAllText` wrote into a Doc, in order. */
   replacements: { text: string; with: string }[]
@@ -26,7 +29,7 @@ export type FakeFile = FakeFolder & {
  * One kind of call, for failing it on purpose: `upload` is a small multipart file, `store` a
  * resumable one (an artwork, a licence PDF), `import` a Doc made from HTML, `sheets` every call to
  * the Sheets API and the creation of a spreadsheet, `rename` a file's new name, `rewrite` a text
- * file's content written over, `comments` and `suggestions` what the comment digest reads of a Doc.
+ * file's content written over, `replaceDoc` a Doc's whole content, `tag` a file's new tag, `comments` and `suggestions` what the comment digest reads of a Doc.
  */
 export const FAKE_STEPS = [
   'comments',
@@ -38,11 +41,13 @@ export const FAKE_STEPS = [
   'preview',
   'rename',
   'replace',
+  'replaceDoc',
   'rewrite',
   'revisions',
   'sheets',
   'store',
   'suggestions',
+  'tag',
   'trash',
   'upload',
 ] as const
@@ -56,8 +61,11 @@ export type FakeList = {
   dateColumns: number[]
   frozenRows: number
   isHeaderStyled: boolean
+  /** The address each cell links to, for a list whose cells were written with their looks. */
+  links: (string | null)[][]
   /** The protections of the whole list, each with who may edit it. */
   protections: FakeProtection[]
+  rowCount: number
   sheetId: number
   statusValues: string[] | null
   title: string
@@ -70,7 +78,7 @@ export type FakeProtection = {
   users: string[]
 }
 
-export type FakeSpreadsheet = { id: string; lists: FakeList[] }
+export type FakeSpreadsheet = { id: string; lists: FakeList[]; timeZone: string }
 
 /** Whose Můj disk a seeded spreadsheet, the Registr, is in. */
 export const FAKE_SPREADSHEET_OWNER = 'sefredakce@vednemesicnik.test'
@@ -82,7 +90,9 @@ function emptyList(sheetId: number, title: string): FakeList {
     dateColumns: [],
     frozenRows: 0,
     isHeaderStyled: false,
+    links: [],
     protections: [],
+    rowCount: 1000,
     sheetId,
     statusValues: null,
     title,
@@ -108,11 +118,20 @@ export type FakeDrive = {
   failRestore(): void
   /** Every call of this kind answers 503 until `heal()`. */
   failStep(step: FakeStep): void
+  /**
+   * Every call of this kind answers 403, as Drive refuses what it will never do, until `heal()`: an
+   * export as one of a text too large.
+   */
+  refuseStep(step: 'copy' | 'export' | 'replaceDoc'): void
+  /** Copying this file answers 503 until `heal()`; other files go as usual. */
+  failCopyOf(id: string): void
   /** Moving this file to the bin answers 503 until `heal()`; other files go as usual. */
   failTrashOf(id: string): void
   /** Writing this file's content over answers 503 until `heal()`; other files go as usual. */
   failRewriteOf(id: string): void
   fetch: typeof globalThis.fetch
+  /** Called with `METHOD path` before each call of Drive is answered, to change something under it. */
+  onCall(listener: (call: string) => void): void
   files(): FakeFile[]
   folders(): FakeFolder[]
   /** Every Drive call throws, as an unreachable network would. The token still answers. */
@@ -132,12 +151,16 @@ export type FakeDrive = {
    * person typing in it makes (cz.vednemesicnik.publikace#101).
    */
   reviseDoc(id: string, at: Temporal.Instant): void
+  /** An edit that leaves this text in the Doc. */
+  writeDoc(id: string, content: string, at: Temporal.Instant): void
   /** Moves only a file's `modifiedTime`, as a comment or a rename does: no revision. */
   touch(id: string, at: Temporal.Instant): void
   /** A folder that exists already, as an article's does once the article page made it. */
   seedFolder(id: string, name: string, parentId: string): void
   /** A Doc that exists already, as a copy somebody made of an article's Doc. */
   seedDoc(id: string, name: string, parentId: string): void
+  /** An uploaded picture, as an artwork's file is. */
+  seedImage(id: string, name: string, parentId: string): void
   /** A file to copy from, as the article template is on the shared drive. */
   seedTemplate(id: string, name: string): void
   /** A spreadsheet that exists already, as the Registr does, with its lists and their cells. */
@@ -157,6 +180,7 @@ export type FakeDrive = {
 
 const FOLDER_TYPE = 'application/vnd.google-apps.folder'
 const DOC_TYPE = 'application/vnd.google-apps.document'
+const DOCX_TYPE = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
 const SPREADSHEET_TYPE = 'application/vnd.google-apps.spreadsheet'
 const THUMBNAIL_HOST = 'lh3.googleusercontent.test'
 
@@ -165,6 +189,9 @@ export function fakePdfOf(docId: string, html: string): Uint8Array<ArrayBuffer> 
   return new TextEncoder().encode(`%PDF-fake ${docId} ${html.length}`)
 }
 
+/** What the fake exports a Doc as .docx: its text behind a mark, which `replaceDoc` takes off again. */
+const DOCX_MARK = 'docx:'
+
 /** What the fake renders as any image's thumbnail. */
 export const FAKE_THUMBNAIL = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 1, 2, 3])
 
@@ -172,13 +199,16 @@ function failure(message: string, status = 503): Response {
   return Response.json({ error: { message } }, { status })
 }
 
-export function createFakeDrive(): FakeDrive {
+export function createFakeDrive(now = () => Temporal.Now.instant()): FakeDrive {
   let files = new Map<string, FakeFile>()
   let failingNames = new Set<string>()
   let losingNames = new Set<string>()
   let failingSteps = new Set<FakeStep>()
   let failingTrashes = new Set<string>()
   let failingRewrites = new Set<string>()
+  let failingCopies = new Set<string>()
+  let refusedSteps = new Set<FakeStep>()
+  let listeners: ((call: string) => void)[] = []
   let isRestoreFailing = false
   let losingSteps = new Set<FakeStep>()
   let isDown = false
@@ -189,12 +219,17 @@ export function createFakeDrive(): FakeDrive {
   /* A file in somebody's Můj disk has an owner; one on a shared drive has none. */
   let owners = new Map<string, string>()
   let permissions = new Map<string, FakePermission[]>()
-  /* Kept beside the files: only a Doc somebody edited or touched has them. */
+  let createdTimes = new Map<string, Temporal.Instant>()
   let modifiedTimes = new Map<string, Temporal.Instant>()
   let revisions = new Map<string, Temporal.Instant[]>()
   let sessions = new Map<
     string,
     { appProperties: Record<string, string>; mimeType: string; name: string; parentId: string }
+  >()
+  /* A new content on its way into a Doc, with the name and the tag it brings. */
+  let replacements = new Map<
+    string,
+    { appProperties?: Record<string, string>; docId: string; name?: string }
   >()
 
   function add(
@@ -212,7 +247,42 @@ export function createFakeDrive(): FakeDrive {
       replacements: [],
     }
     files.set(id, stored)
+    createdTimes.set(id, now())
     return stored
+  }
+
+  /** A file as Drive describes it, every field at once whatever was asked for. */
+  function described(file: FakeFile) {
+    let owner = owners.get(file.id)
+    let isImage = file.mimeType.startsWith('image/')
+    let createdAt = createdTimes.get(file.id)
+    return {
+      appProperties: file.appProperties,
+      createdTime: createdAt?.toString(),
+      explicitlyTrashed: file.isTrashed,
+      id: file.id,
+      mimeType: file.mimeType,
+      modifiedTime: (modifiedTimes.get(file.id) ?? createdAt)?.toString(),
+      name: file.name,
+      owners: owner === undefined ? [] : [{ emailAddress: owner }],
+      parents: [file.parentId],
+      thumbnailLink: isImage ? `https://${THUMBNAIL_HOST}/thumb/${file.id}=s220` : undefined,
+      trashed: isBinned(file),
+    }
+  }
+
+  function seed(id: string, file: Pick<FakeFile, 'mimeType' | 'name' | 'parentId'>): void {
+    files.set(id, {
+      ...file,
+      appProperties: {},
+      bytes: null,
+      content: null,
+      copiedFrom: null,
+      id,
+      isTrashed: false,
+      replacements: [],
+    })
+    createdTimes.set(id, now())
   }
 
   /**
@@ -230,13 +300,14 @@ export function createFakeDrive(): FakeDrive {
     return false
   }
 
-  /** The answer for a call that did its work: lost on purpose, or the file's ID. */
+  /** The answer for a call that did its work: lost on purpose, or the file. */
   function done(step: FakeStep, id: string): Response {
     if (losingSteps.has(step)) {
       losingSteps.delete(step)
       return failure('lost')
     }
-    return Response.json({ id })
+    let file = files.get(id)
+    return Response.json(file === undefined ? { id } : described(file))
   }
 
   /** The list a range like `'Redakční doložky'!A14:ZZ` names, and the row it starts at. */
@@ -267,10 +338,10 @@ export function createFakeDrive(): FakeDrive {
       return Response.json({
         /* As Google's JSON does: a field whose value is 0 is left out, so list 0 has no
            `sheetId`. */
-        sheets: sheet.lists.map(({ protections, sheetId, title }) => {
+        sheets: sheet.lists.map(({ protections, rowCount, sheetId, title }) => {
           let id = sheetId === 0 ? {} : { sheetId }
           return {
-            properties: { ...id, title },
+            properties: { ...id, gridProperties: { columnCount: 26, rowCount }, title },
             protectedRanges: protections.map(({ id: protectedRangeId, ...editors }) => ({
               editors,
               protectedRangeId,
@@ -289,6 +360,7 @@ export function createFakeDrive(): FakeDrive {
         dateColumns: [...list.dateColumns],
         protections: [...list.protections],
       }))
+      let timeZone = sheet.timeZone
       let byId = (sheetId: unknown) => lists.find((list) => list.sheetId === sheetId)
       type Range = { sheetId?: number; startColumnIndex?: number; endRowIndex?: number }
       for (let request of body['requests'] as Record<string, Record<string, unknown>>[]) {
@@ -307,16 +379,19 @@ export function createFakeDrive(): FakeDrive {
           let { fields, properties } = value as {
             fields: string
             properties: {
-              gridProperties?: { frozenRowCount: number }
+              gridProperties?: { frozenRowCount: number; rowCount?: number }
               sheetId: number
               title?: string
             }
           }
           let list = byId(properties.sheetId)
           if (list === undefined) return failure('no such sheet', 400)
-          if (fields === 'title' && properties.title !== undefined) list.title = properties.title
+          if (fields.startsWith('title') && properties.title !== undefined) {
+            list.title = properties.title
+          }
           if (properties.gridProperties !== undefined) {
             list.frozenRows = properties.gridProperties.frozenRowCount
+            list.rowCount = properties.gridProperties.rowCount ?? list.rowCount
           }
         } else if (kind === 'repeatCell') {
           let { cell, range } = value as {
@@ -362,10 +437,15 @@ export function createFakeDrive(): FakeDrive {
             (protection) => protection.id !== protectedRangeId,
           )
         } else if (kind !== 'addConditionalFormatRule') {
-          return failure(`unexpected request ${String(kind)}`, 400)
+          let refusal = applySheetRequest(kind, value, lists)
+          if (refusal !== null) return failure(refusal, 400)
+          if (kind === 'updateSpreadsheetProperties') {
+            timeZone = (value as { properties: { timeZone: string } }).properties.timeZone
+          }
         }
       }
       sheet.lists = lists
+      sheet.timeZone = timeZone
       return Response.json({ spreadsheetId: id })
     }
 
@@ -404,6 +484,7 @@ export function createFakeDrive(): FakeDrive {
     let url = new URL(input instanceof Request ? input.url : String(input))
     let method = init?.method ?? 'GET'
     calls.push(`${method} ${url.pathname}`)
+    for (let listener of listeners) listener(`${method} ${url.pathname}`)
 
     if (url.hostname === 'oauth2.googleapis.com') {
       return Response.json({ access_token: 'test-access-token', expires_in: 3599 })
@@ -449,6 +530,17 @@ export function createFakeDrive(): FakeDrive {
     if (method === 'PATCH' && rewritten !== null) {
       let file = files.get(decodeURIComponent(rewritten[1] ?? ''))
       if (file === undefined || !isOnSharedDrives) return failure('File not found', 404)
+      if (url.searchParams.get('uploadType') === 'resumable') {
+        if (refusedSteps.has('replaceDoc')) return failure('refused', 403)
+        if (failingSteps.has('replaceDoc')) return failure('down')
+        let uploadId = `session-${next++}`
+        let changes = JSON.parse(String(init?.body)) as Record<string, never>
+        replacements.set(uploadId, { ...changes, docId: file.id })
+        let location = new URL('/upload/drive/v3/files', url)
+        location.searchParams.set('uploadType', 'resumable')
+        location.searchParams.set('upload_id', uploadId)
+        return new Response(null, { headers: { Location: location.href } })
+      }
       if (url.searchParams.get('uploadType') !== 'media') return failure('bad upload', 400)
       if (failingSteps.has('rewrite') || failingRewrites.has(file.id)) return failure('down')
       file.content = String(init?.body)
@@ -478,6 +570,15 @@ export function createFakeDrive(): FakeDrive {
         let location = new URL(url)
         location.searchParams.set('upload_id', sessionId)
         return new Response(null, { headers: { Location: location.href } })
+      }
+      let replacement = replacements.get(url.searchParams.get('upload_id') ?? '')
+      let doc = files.get(replacement?.docId ?? '')
+      if (replacement !== undefined && doc !== undefined) {
+        doc.content = (await new Response(init?.body).text()).slice(DOCX_MARK.length)
+        doc.name = replacement.name ?? doc.name
+        doc.appProperties = { ...doc.appProperties, ...replacement.appProperties }
+        modifiedTimes.set(doc.id, now())
+        return done('replaceDoc', doc.id)
       }
       let session = sessions.get(url.searchParams.get('upload_id') ?? '')
       if (method !== 'PUT' || session === undefined) return failure('no session', 404)
@@ -537,7 +638,11 @@ export function createFakeDrive(): FakeDrive {
           },
           'sheet',
         )
-        spreadsheets.set(sheet.id, { id: sheet.id, lists: [emptyList(0, 'List 1')] })
+        spreadsheets.set(sheet.id, {
+          id: sheet.id,
+          lists: [emptyList(0, 'List 1')],
+          timeZone: 'America/New_York',
+        })
         return done('sheets', sheet.id)
       }
       if (failingNames.has(body.name) || failingSteps.has('folder')) return failure('down')
@@ -564,7 +669,8 @@ export function createFakeDrive(): FakeDrive {
     if (method === 'POST' && copy !== null) {
       let template = files.get(decodeURIComponent(copy[1] ?? ''))
       if (template === undefined || !isOnSharedDrives) return failure('File not found', 404)
-      if (failingSteps.has('copy')) return failure('down')
+      if (refusedSteps.has('copy')) return failure('refused', 403)
+      if (failingSteps.has('copy') || failingCopies.has(template.id)) return failure('down')
       let body = JSON.parse(String(init?.body)) as {
         appProperties?: Record<string, string>
         name: string
@@ -572,15 +678,23 @@ export function createFakeDrive(): FakeDrive {
       }
       let doc = add(
         {
-          appProperties: body.appProperties ?? {},
-          content: null,
+          appProperties: { ...template.appProperties, ...body.appProperties },
+          content: template.content,
           copiedFrom: template.id,
+          hasCopiedComments: url.searchParams.get('copyComments') !== 'false',
           mimeType: template.mimeType,
           name: body.name,
           parentId: body.parents[0] ?? '',
         },
         'doc',
       )
+      /* A copied picture keeps the time it was last changed. */
+      if (template.mimeType !== DOC_TYPE) {
+        modifiedTimes.set(
+          doc.id,
+          modifiedTimes.get(template.id) ?? createdTimes.get(template.id) ?? now(),
+        )
+      }
       return done('copy', doc.id)
     }
 
@@ -607,12 +721,7 @@ export function createFakeDrive(): FakeDrive {
           (file) => file.parentId === parent && !isBinned(file),
         )
         return Response.json({
-          files: children.map((file) => ({
-            appProperties: file.appProperties,
-            id: file.id,
-            mimeType: file.mimeType,
-            name: file.name,
-          })),
+          files: children.map(described),
         })
       }
       let found = [...files.values()].filter(
@@ -629,8 +738,14 @@ export function createFakeDrive(): FakeDrive {
     if (method === 'GET' && exported !== null) {
       let doc = files.get(decodeURIComponent(exported[1] ?? ''))
       if (doc === undefined || isBinned(doc)) return failure('File not found', 404)
-      if (url.searchParams.get('mimeType') !== 'application/pdf') return failure('bad export', 400)
+      if (refusedSteps.has('export')) return failure('exportSizeLimitExceeded', 403)
       if (failingSteps.has('export')) return failure('down')
+      if (url.searchParams.get('mimeType') === DOCX_TYPE) {
+        return new Response(`${DOCX_MARK}${doc.content ?? ''}`, {
+          headers: { 'Content-Type': DOCX_TYPE },
+        })
+      }
+      if (url.searchParams.get('mimeType') !== 'application/pdf') return failure('bad export', 400)
       return new Response(fakePdfOf(doc.id, doc.content ?? ''), {
         headers: { 'Content-Type': 'application/pdf' },
       })
@@ -666,7 +781,16 @@ export function createFakeDrive(): FakeDrive {
     if (method === 'PATCH' && match !== null) {
       let file = files.get(decodeURIComponent(match[1] ?? ''))
       if (file === undefined || !isOnSharedDrives) return failure('File not found', 404)
-      let body = JSON.parse(String(init?.body)) as { name?: string; trashed?: boolean }
+      let body = JSON.parse(String(init?.body)) as {
+        appProperties?: Record<string, string>
+        name?: string
+        trashed?: boolean
+      }
+      if (body.appProperties !== undefined) {
+        if (failingSteps.has('tag')) return failure('down')
+        file.appProperties = { ...file.appProperties, ...body.appProperties }
+        return done('tag', file.id)
+      }
       if (body.name !== undefined) {
         if (failingSteps.has('rename')) return failure('down')
         file.name = body.name
@@ -692,17 +816,7 @@ export function createFakeDrive(): FakeDrive {
       if (url.searchParams.get('alt') === 'media') {
         return new Response(file.bytes ?? new TextEncoder().encode(file.content ?? ''))
       }
-      let isImage = file.mimeType.startsWith('image/')
-      let owner = owners.get(file.id)
-      return Response.json({
-        id: file.id,
-        owners: owner === undefined ? [] : [{ emailAddress: owner }],
-        parents: [file.parentId],
-        thumbnailLink: isImage ? `https://${THUMBNAIL_HOST}/thumb/${file.id}=s220` : undefined,
-        explicitlyTrashed: file.isTrashed,
-        modifiedTime: modifiedTimes.get(file.id)?.toString(),
-        trashed: isBinned(file),
-      })
+      return Response.json(described(file))
     }
 
     return failure('unexpected call', 400)
@@ -720,7 +834,16 @@ export function createFakeDrive(): FakeDrive {
       revisions.set(id, [...(revisions.get(id) ?? []), at])
       modifiedTimes.set(id, at)
     },
+    writeDoc(id, content, at) {
+      let doc = files.get(id)
+      if (doc !== undefined) doc.content = content
+      revisions.set(id, [...(revisions.get(id) ?? []), at])
+      modifiedTimes.set(id, at)
+    },
     touch: (id, at) => void modifiedTimes.set(id, at),
+    onCall: (listener) => void listeners.push(listener),
+    refuseStep: (step) => void refusedSteps.add(step),
+    failCopyOf: (id) => void failingCopies.add(id),
     failTrashOf: (id) => void failingTrashes.add(id),
     failRewriteOf: (id) => void failingRewrites.add(id),
     fetch,
@@ -738,6 +861,8 @@ export function createFakeDrive(): FakeDrive {
       failingSteps.clear()
       failingTrashes.clear()
       failingRewrites.clear()
+      failingCopies.clear()
+      refusedSteps.clear()
       isRestoreFailing = false
     },
     loseReplyOnCreate: (name) => void losingNames.add(name),
@@ -751,68 +876,20 @@ export function createFakeDrive(): FakeDrive {
       let file = files.get(id)
       if (file !== undefined) file.isTrashed = false
     },
-    seedFolder(id, name, parentId) {
-      files.set(id, {
-        appProperties: {},
-        bytes: null,
-        content: null,
-        copiedFrom: null,
-        id,
-        isTrashed: false,
-        mimeType: FOLDER_TYPE,
-        name,
-        parentId,
-        replacements: [],
-      })
-    },
-    seedDoc(id, name, parentId) {
-      files.set(id, {
-        appProperties: {},
-        bytes: null,
-        content: null,
-        copiedFrom: null,
-        id,
-        isTrashed: false,
-        mimeType: DOC_TYPE,
-        name,
-        parentId,
-        replacements: [],
-      })
-    },
-    seedTemplate(id, name) {
-      files.set(id, {
-        appProperties: {},
-        bytes: null,
-        content: null,
-        copiedFrom: null,
-        id,
-        isTrashed: false,
-        mimeType: DOC_TYPE,
-        name,
-        parentId: 'fake-templates',
-        replacements: [],
-      })
-    },
+    seedFolder: (id, name, parentId) => seed(id, { mimeType: FOLDER_TYPE, name, parentId }),
+    seedDoc: (id, name, parentId) => seed(id, { mimeType: DOC_TYPE, name, parentId }),
+    seedImage: (id, name, parentId) => seed(id, { mimeType: 'image/jpeg', name, parentId }),
+    seedTemplate: (id, name) => seed(id, { mimeType: DOC_TYPE, name, parentId: 'fake-templates' }),
     seedSpreadsheet(id, name, lists) {
       owners.set(id, FAKE_SPREADSHEET_OWNER)
-      files.set(id, {
-        appProperties: {},
-        bytes: null,
-        content: null,
-        copiedFrom: null,
-        id,
-        isTrashed: false,
-        mimeType: SPREADSHEET_TYPE,
-        name,
-        parentId: 'fake-registry-folder',
-        replacements: [],
-      })
+      seed(id, { mimeType: SPREADSHEET_TYPE, name, parentId: 'fake-registry-folder' })
       spreadsheets.set(id, {
         id,
         lists: lists.map((list, index) => ({
           ...emptyList(index, list.title),
           cells: list.cells.map((row) => [...row]),
         })),
+        timeZone: 'Europe/Prague',
       })
     },
     share(id, permission) {

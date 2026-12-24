@@ -8,6 +8,7 @@ import { createIssueStore } from '../../data/issues.server.ts'
 import { newKey } from '@vednemesicnik/server-kit/key.server.ts'
 import { createLinkStore } from '../../data/links.server.ts'
 import { artworkBatches, links } from '../../data/schema.generated.ts'
+import { COPY_PROPERTY, PRINT_HANDOFF_JOB } from '../../domain/print-handoff.ts'
 import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 import { drainRecordQueue } from '../../drive/record-queue.server.ts'
 import { testRowId } from '../../test-row-id.ts'
@@ -512,7 +513,7 @@ describe('a group’s link and its batches', () => {
       assert.ok(queue.includes('ok, souhlas'))
     }))
 
-  it('gives the print job the group with its note once it has an artwork with consent, and counts its copies', () =>
+  it('prints the group with its note once it has an artwork with consent, and counts its copies', () =>
     withIssue(async (context) => {
       await createGroup(context, { name: 'Mapa obce k rozhovoru i reportáži', note: NOTE })
       await createGroup(context, { name: 'Zadní strana' })
@@ -522,60 +523,25 @@ describe('a group’s link and its batches', () => {
         .query(artworkBatches)
         .update({ approved_at: '2026-11-24T10:00:00.000Z', consent_file_id: 'consent-1' })
 
-      let claimed = (await (
-        await callJob(context.app, '/api/v1/print-handoff/claim', { intervalMinutes: 360 })
-      ).json()) as {
-        issues: {
-          groups: {
-            artworks: { artworkId: string }[]
-            folderTag: string
-            groupId: string
-            name: string
-            note: string
-          }[]
-          issueId: string
-        }[]
-        runKey: string
-      }
-      let [issue] = claimed.issues
-      assert.equal(issue?.groups.length, 1, 'the empty group is left out')
-      let [group] = issue?.groups ?? []
-      assert.equal(group?.name, 'Mapa obce k rozhovoru i reportáži')
-      assert.equal(group?.note, NOTE)
-      assert.equal(group?.folderTag, `group_${group?.groupId}`)
-      assert.equal(group?.artworks.length, 1)
-
-      let reported = await callJob(context.app, '/api/v1/print-handoff/report', {
-        issues: [
-          {
-            articles: [],
-            groups: [
-              {
-                copy: {
-                  artworks: [
-                    {
-                      artworkId: group?.artworks[0]?.artworkId,
-                      fileId: 'copy-1',
-                      name: 'obr-01.jpg',
-                    },
-                  ],
-                  folderId: 'print-mapa-obce',
-                  lastImageNumber: 1,
-                },
-                groupId: group?.groupId,
-              },
-            ],
-            isComplete: true,
-            issueId: issue?.issueId,
-            sheetId: 'sheet-1',
-          },
-        ],
-        outcome: 'ok',
-        runKey: claimed.runKey,
-      })
-      assert.equal(reported.status, 200)
+      await context.app.jobRunner.runScheduled(PRINT_HANDOFF_JOB)
+      let printed = context.app.drive
+        .files()
+        .filter((file) => file.appProperties[COPY_PROPERTY]?.startsWith('group_'))
+      assert.deepEqual(
+        printed.map((folder) => folder.name),
+        ['Mapa obce k rozhovoru i reportáži'],
+        'the empty group gets no folder',
+      )
+      let [sheet] = context.app.drive
+        .files()
+        .filter((file) => file.appProperties[COPY_PROPERTY]?.startsWith('sheet_'))
+      let [, row] = context.app.drive.spreadsheet(sheet?.id ?? '')?.lists[0]?.cells ?? []
+      assert.deepEqual(
+        [row?.[0], row?.[2], row?.[5]],
+        ['Mapa obce k rozhovoru i reportáži', 'obr-01.jpg', NOTE],
+      )
       let detail = textOf(await (await context.editor.get(DETAIL)).text())
-      assert.ok(detail.includes('1 dílo · poslední celý běh'))
+      assert.ok(detail.includes('1 dílo · poslední úplná aktualizace'))
     }))
 
   it('writes the group’s artworks into the Evidence with its name and folder', () =>

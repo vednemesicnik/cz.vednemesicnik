@@ -1,15 +1,16 @@
 /**
  * The print folder of an issue made in the app (cz.vednemesicnik.publikace#110, `12t`): `_Podklady_pro_tisk`, which
- * `SCRIPT__Publication__Print_Handoff` fills with copies of the approved texts and of the artworks
- * with consent. The job claims what belongs there through the app's API and reports what it
- * copied; the app keeps the copies and says in the issue detail how fresh the folder is and how
- * much it holds. The wording went through the copywriter (`84m2ye59`) and stands in the drawing
- * (`12a`, `12t`).
+ * the app's own job fills with copies of the approved texts and of the artworks with consent. The
+ * database keeps what was copied, and the issue detail says how fresh the folder is and how much it
+ * holds. The wording went through the copywriter (`84m2ye59`) and stands in the drawing (`12a`,
+ * `12t`).
  */
 
+import type { ExactTimes } from '@vednemesicnik/server-kit/jobs/job-schedule.ts'
 import type { JobState } from '@vednemesicnik/server-kit/jobs/job-run.ts'
 import { RUN_LIMIT_MINUTES } from '@vednemesicnik/server-kit/jobs/job-run.ts'
-import { atTime, clockTime, formatDate, formatDayMonth, formatDay, pragueYear } from './time.ts'
+import { exactNextText } from '@vednemesicnik/server-kit/jobs/job-tag.ts'
+import { atTime, formatDate, formatDayMonth, formatDay, pragueYear } from './time.ts'
 import { NBSP, tied } from '@vednemesicnik/ui/public/typography.ts'
 
 /** The job, as `job_runs` names it, and what a person reads of it (`14d`). */
@@ -17,24 +18,37 @@ export const PRINT_HANDOFF_JOB = 'print-handoff'
 export const PRINT_HANDOFF_JOB_NAME = 'Podklady pro tisk'
 export const PRINT_HANDOFF_SUMMARY = tied`schválené texty a díla do složky pro grafika`
 
-/** An issue claimed this recently is not handed to another run: one run lasts ten minutes at most. */
-export const CLAIM_MINUTES = RUN_LIMIT_MINUTES
+/**
+ * Every hour at half past, since the replies that approve a text or an artwork are read every
+ * half an hour and the designer waits for the rest. At half past, because the comment digest and the
+ * proofreaders' digest start on the hour. A run missed or broken off is made up for however late.
+ */
+export const PRINT_HANDOFF_TIMES: ExactTimes = { minute: 30 }
 
 /**
- * The issues one run may take. A run stops after four and a half minutes and the next one carries
- * on, so a claim never needs more than the open issues of a few months.
+ * How long an issue is left to a run of `SCRIPT__Publication__Print_Handoff` that took it
+ * (`print_handoffs.claimed_at`): the script's run can still be copying when the app that replaces
+ * it starts, and both at once would copy everything twice.
  */
-export const ISSUE_CLAIM_LIMIT = 20
+export const SCRIPT_HOLD_MINUTES = RUN_LIMIT_MINUTES
 
-/** More than any error text a run reports; the rest is cut. */
-export const ERROR_TEXT_LIMIT = 2000
+/**
+ * The issues one run may take, those gone through longest ago first. More than the open issues of a
+ * few months.
+ */
+export const ISSUES_PER_RUN = 20
 
 /**
  * The key in a copy's `appProperties` that names what it is a copy of. Before it copies, the job
  * looks in the print folder for a file with that tag and takes it, so a run that died between
- * copying and reporting does not leave a second copy beside the first.
+ * copying and writing it down does not leave a second copy beside the first.
  */
 export const COPY_PROPERTY = 'publikaceHandoff'
+
+/** The tag of an issue's _Podklady_ sheet. */
+export function sheetTag(issueId: string): string {
+  return `sheet_${issueId}`
+}
 
 /** The tag of an article's folder inside the print folder. */
 export function articleFolderTag(articleId: string): string {
@@ -51,9 +65,27 @@ export function textCopyTag(articleId: string, finalVersionId: string): string {
   return `text_${articleId}_${finalVersionId}`
 }
 
+/** The final version of the article a tag names, or `null` for the tag of anything else. */
+export function textCopyVersion(tag: string | null, articleId: string): string | null {
+  let prefix = textCopyTag(articleId, '')
+  return tag?.startsWith(prefix) ? tag.slice(prefix.length) : null
+}
+
+/**
+ * The tag of a copy of the article's Doc that is not yet known to be the approved version. It
+ * lasts for a part of one run; one found later was left by a run that died, and is never used.
+ */
+export function textDraftTag(articleId: string): string {
+  return `draft_${articleId}`
+}
+
 /** The tag of the copy of one artwork. */
 export function artworkCopyTag(artworkId: string): string {
   return `artwork_${artworkId}`
+}
+
+export function isArtworkCopyTag(tag: string | null): boolean {
+  return tag?.startsWith(artworkCopyTag('')) === true
 }
 
 /** The job's words when a run fails (`14e`, `14i`), from the copywriter (`84m2ye59`). */
@@ -63,7 +95,10 @@ export const PRINT_HANDOFF_BANNER = tied`Podklady pro tisk se teď nemusí dopl�
 
 export const PRINT_SECTION_TITLE = 'Podklady pro tisk'
 
-/** What the print folder holds, as the last run that got through the whole issue reported it. */
+/**
+ * What the print folder holds, as the job last wrote it down. `filledAt` is the start of the last run
+ * that got through the whole issue, and a later one cut short may have changed the counts.
+ */
 export type PrintSummary = { artworks: number; filledAt: Temporal.Instant; texts: number }
 
 /** _1 text_, _2 texty_, _5 textů_ — the form follows each number on its own (`12t`). */
@@ -97,37 +132,39 @@ export function contentsText(texts: number, artworks: number): string {
 }
 
 /**
- * _poslední celý běh dnes v 6:00_, _13. 11. v 6:00_ on another day, with the year in another
- * year. _Celý_ because a run cut short does not move it, and not _doplněno_, because a run that
- * added nothing did not fill anything (`84m2ye59`).
+ * _poslední úplná aktualizace dnes v 6:00_, _13. 11. v 6:00_ on another day, with the year in
+ * another year. _Úplná_ because a run that did not get through the whole issue does not move it, though it
+ * may have changed a part of the folder (`kfqnbaxe`). The one plain space, before the day, is where
+ * the part breaks when a line of a narrow phone cannot hold it.
  */
-export function lastFullRunText(filledAt: Temporal.Instant, today: Temporal.Instant): string {
+export function lastFullUpdateText(filledAt: Temporal.Instant, today: Temporal.Instant): string {
   let day =
     formatDay(filledAt, today) === 'dnes'
       ? 'dnes'
       : pragueYear(filledAt) === pragueYear(today)
         ? formatDayMonth(filledAt)
         : formatDate(filledAt)
-  return `poslední celý běh ${day} ${atTime(filledAt)}`
+  return `${unbroken('poslední úplná aktualizace')} ${unbroken(`${day} ${atTime(filledAt)}`)}`
 }
 
 /** The last part of the line: what the job does now. Its links lead to the job's history (14e). */
 export type PrintJobPart = { isLink: boolean; text: string }
 
 /**
- * _úloha teď neběží_ beats an error, which beats the estimate, as the tag in `14d` does. While a
- * run is under way, or once the estimate passed, nothing: a run in progress promises nothing.
+ * Missed runs beat an error, which beats the next run, as the tag in `14d` does. While a run is under
+ * way, or once the next run's time passed, nothing: a run in progress promises nothing. The words
+ * name an _aktualizace_, since _běh_ is said only on the jobs' own pages (`kfqnbaxe`).
  */
-export function jobPart(state: JobState): PrintJobPart | null {
+export function jobPart(state: JobState, today: Temporal.Instant): PrintJobPart | null {
   switch (state.kind) {
     case 'stopped':
-      return { isLink: true, text: unbroken('úloha teď neběží') }
+      return { isLink: true, text: unbroken('plánované aktualizace neproběhly') }
     case 'failed':
-      return { isLink: true, text: unbroken('chyba při běhu úlohy') }
+      return { isLink: true, text: unbroken('při aktualizaci nastala chyba') }
     case 'ok':
       return state.next === null
         ? null
-        : { isLink: false, text: unbroken(`další běh kolem ${clockTime(state.next)}`) }
+        : { isLink: false, text: unbroken(`další aktualizace ${exactNextText(state.next, today)}`) }
     case 'never':
     case 'running':
       return null
@@ -135,10 +172,9 @@ export function jobPart(state: JobState): PrintJobPart | null {
 }
 
 /**
- * The line under _Podklady pro tisk_ (`12t`): its parts, joined by „·“ at the end of a line. A job
- * that never reported has one sentence and no link. Before a run got through the whole issue, a
- * sentence takes the place of the count and the time, and loses its full stop when the job's part
- * follows it.
+ * The line under _Podklady pro tisk_ (`12t`): its parts, joined by „·“ at the end of a line.
+ * Before a run got through the whole issue, a sentence takes the place of the count and the time, and
+ * loses its full stop when the job's part follows it.
  */
 export type PrintLine = { job: PrintJobPart | null; lead: string[] }
 
@@ -147,17 +183,16 @@ export function printLine(
   state: JobState,
   today: Temporal.Instant,
 ): PrintLine {
-  if (state.kind === 'never') return { job: null, lead: [tied`Úloha se zatím neohlásila.`] }
-  let job = jobPart(state)
+  let job = jobPart(state, today)
   if (summary === null) {
-    let sentence = tied`Úloha tímto vydáním zatím neprošla celým`
+    let sentence = tied`První úplná aktualizace zatím neproběhla`
     return { job, lead: [job === null ? `${sentence}.` : sentence] }
   }
   return {
     job,
     lead: [
       unbroken(contentsText(summary.texts, summary.artworks)),
-      unbroken(lastFullRunText(summary.filledAt, today)),
+      lastFullUpdateText(summary.filledAt, today),
     ],
   }
 }

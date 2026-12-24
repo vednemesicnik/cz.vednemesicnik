@@ -13,6 +13,7 @@ import {
   readJson,
 } from './http.server.ts'
 import { logDriveFailure } from './log.server.ts'
+import { type Json, list, record, text } from './strict-json.ts'
 
 /**
  * What is new in an article's Doc for its authors: its comments from the Drive API, its open
@@ -39,27 +40,6 @@ const COMMENT_FIELDS =
  */
 const DOCUMENT_FIELDS =
   'tabs(childTabs,documentTab(body,dropdownDefinitions,footers,footnotes,headers,inlineObjects,lists,positionedObjects,suggestedDocumentStyleChanges,suggestedNamedStylesChanges))'
-
-type Json = Record<string, unknown>
-
-function record(value: unknown): Json {
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
-    throw new TypeError('expected an object')
-  }
-  return value as Json
-}
-
-/** A list Google leaves out when it is empty. */
-function list(value: unknown): Json[] {
-  if (value === undefined) return []
-  if (!Array.isArray(value)) throw new TypeError('expected a list')
-  return value.map(record)
-}
-
-function text(value: unknown): string {
-  if (typeof value !== 'string') throw new TypeError('expected a text')
-  return value
-}
 
 function commentEntry(entry: Json): CommentEntry {
   return {

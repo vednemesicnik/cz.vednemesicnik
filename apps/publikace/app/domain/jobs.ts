@@ -55,6 +55,7 @@ import {
   PRINT_HANDOFF_JOB,
   PRINT_HANDOFF_JOB_NAME,
   PRINT_HANDOFF_SUMMARY,
+  PRINT_HANDOFF_TIMES,
 } from './print-handoff.ts'
 import { REPLY_CHECK_JOB, REPLY_CHECK_JOB_NAME } from './reply-check.ts'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
@@ -63,9 +64,22 @@ import { tied } from '@vednemesicnik/ui/public/typography.ts'
 export type AppJobKey =
   | typeof ACTIVITY_CHECK_JOB
   | typeof ARTICLE_COMMENTS_JOB
+  | typeof PRINT_HANDOFF_JOB
   | typeof PROOFREADING_DIGEST_JOB
 
 export const APP_JOBS: readonly ScheduledJob<AppJobKey>[] = [
+  {
+    /* A failed run may have copied some texts and artworks and not others (`84m2ye59`). */
+    failedCallout: PRINT_HANDOFF_FAILED_CALLOUT,
+    failedEvent: PRINT_HANDOFF_FAILED_EVENT,
+    failingBanner: PRINT_HANDOFF_BANNER,
+    key: PRINT_HANDOFF_JOB,
+    name: PRINT_HANDOFF_JOB_NAME,
+    /* Safe to repeat: a run takes the copies it finds by their tags before it makes any. */
+    resumesAfter: Temporal.Duration.from({ minutes: 15 }),
+    schedule: PRINT_HANDOFF_TIMES,
+    summary: PRINT_HANDOFF_SUMMARY,
+  },
   {
     failedCallout: ARTICLE_COMMENTS_FAILED_CALLOUT,
     /* A run that failed in itself keeps the generic Callout; the e-mails it could not confirm
@@ -169,15 +183,6 @@ export const JOBS: readonly Job[] = [
     key: REPLY_CHECK_JOB,
     name: REPLY_CHECK_JOB_NAME,
     summary: tied`přečte „Souhlasím“ k licencím, archivuje`,
-  },
-  {
-    /* A failed run may have copied some texts and artworks and not others (`84m2ye59`). */
-    failedCallout: PRINT_HANDOFF_FAILED_CALLOUT,
-    failedEvent: PRINT_HANDOFF_FAILED_EVENT,
-    failingBanner: PRINT_HANDOFF_BANNER,
-    key: PRINT_HANDOFF_JOB,
-    name: PRINT_HANDOFF_JOB_NAME,
-    summary: PRINT_HANDOFF_SUMMARY,
   },
   ...APP_JOBS,
 ]

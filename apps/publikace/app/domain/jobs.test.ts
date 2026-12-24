@@ -37,10 +37,13 @@ function spaced(tag: JobTag): JobTag {
 }
 
 describe('the background jobs', () => {
-  it('runs its own itself and leaves the first three to Apps Script', () => {
-    for (let { key } of JOBS.slice(0, 3)) assert.equal(appJobByKey(key), null)
-    for (let { key } of JOBS.slice(3)) assert.equal(appJobByKey(key), jobByKey(key))
-    assert.equal(JOBS[3]?.key, 'article-comments')
+  it('runs its own itself and leaves the first two to Apps Script', () => {
+    for (let { key } of JOBS.slice(0, 2)) assert.equal(appJobByKey(key), null)
+    for (let { key } of JOBS.slice(2)) assert.equal(appJobByKey(key), jobByKey(key))
+    assert.deepEqual(
+      JOBS.slice(2, 4).map(({ key }) => key),
+      ['print-handoff', 'article-comments'],
+    )
   })
 
   it('finds a job by its key and nothing else', () => {

@@ -55,7 +55,6 @@ describe('jobStartEndpoints', () => {
       jobStartEndpoints({
         GAS_ARTWORK_REPLIES_SECRET: 's-1',
         GAS_ARTWORK_REPLIES_URL: 'https://script.test/replies/exec',
-        GAS_PRINT_HANDOFF_URL: 'https://script.test/print/exec',
         GAS_ARTICLE_APPROVALS_SECRET: '',
         GAS_ARTICLE_APPROVALS_URL: 'https://script.test/approvals/exec',
         NODE_ENV: 'production',

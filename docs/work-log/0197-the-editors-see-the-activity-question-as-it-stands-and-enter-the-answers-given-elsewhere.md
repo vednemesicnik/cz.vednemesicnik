@@ -1,4 +1,4 @@
-# 0196. The editors see the activity question as it stands, and enter the answers given elsewhere
+# 0197. The editors see the activity question as it stands, and enter the answers given elsewhere
 
 - Date: 2026-12-23
 - Issues: #1734, #1591

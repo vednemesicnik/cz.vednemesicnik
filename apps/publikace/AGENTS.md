@@ -38,9 +38,9 @@ issue closed from either „⋯“, which takes its links from the newsroom and 
 jobs, and reopened with the same links (cz.vednemesicnik.publikace#106); and the record, an issue's row in the Registr and
 its Evidence in the scripts' columns, rewritten by a queue in the app's process every 30 s after
 the database changes and in full once a day, with _Otevřít Evidenci_ in the issue's „⋯“ (cz.vednemesicnik.publikace#111); and the print folder, which
-`SCRIPT__Publication__Print_Handoff` fills with the approved texts and the artworks with consent
-through `/api/v1/print-handoff`, and which the issue detail's _Podklady pro tisk_ says the fill of
-(cz.vednemesicnik.publikace#110); and a reply in _Ke kontrole_ answered from its card, which the Mailer sends inside the
+the app fills with the approved texts and the artworks with consent every hour, and which the issue
+detail's _Podklady pro tisk_ says the fill of
+(cz.vednemesicnik.publikace#110, #1598); and a reply in _Ke kontrole_ answered from its card, which the Mailer sends inside the
 thread of the request and which puts the provider or the author on the move until they write
 again (cz.vednemesicnik.publikace#31); and Nastavení › _Soubory na Disku_, which links the issues folder, the Registr and
 the article template from the deployment's IDs and says when no Registr is written (cz.vednemesicnik.publikace#116); and an
@@ -64,9 +64,9 @@ through `/api/v1/zadosti/enrolment/…` (#1686); and _Kdo pokračuje_ at `/newsr
 the editors-in-chief how everybody stands in the round of the activity question and lets them answer for
 somebody (#1734).
 The app runs on `publikace.vednemesicnik.cz`, and the background jobs still read the sheets,
-except the artwork reply check, the article approvals and the print folder, which go
-through the app's API, and the proofreaders' digest (#1596), the comment digest (#1597) and the
-activity question (#1734), which the app runs itself. Their runs
+except the artwork reply check and the article approvals, which go
+through the app's API, and the proofreaders' digest (#1596), the comment digest (#1597), the print
+folder (#1598) and the activity question (#1734), which the app runs itself. Their runs
 `/settings/jobs` shows, with a banner over every screen once two in a row failed (once, for the
 proofreaders' digest). What the app does on Drive and through the Mailer
 is tried against the real services by hand, as
@@ -195,8 +195,7 @@ repository's; Publikace's versions are its tags `publikace-vX.Y.Z`. See
   answer for one person to the activity question (`/l/{token}/activity`) and
   expires. The manual at `/manual` is the one page anybody reads without either: static, with no session
   and no data.
-- **The background jobs in Apps Script talk to the app.** The print folder (`SCRIPT__Publication__Print_Handoff`, which copies what is approved into
-  `_Podklady_pro_tisk` and keeps no state of its own), the artwork reply check
+- **The background jobs in Apps Script talk to the app.** The artwork reply check
   (`SCRIPT__Publication__Artwork_Replies`, the first of them) and the article approvals
   (`SCRIPT__Publication__Article_Approvals`, which sends the final versions and reads the replies)
   run as `publikace.app@`
@@ -211,8 +210,9 @@ repository's; Publikace's versions are its tags `publikace-vX.Y.Z`. See
   the old issues' clauses, `Artwork_Upload` keeps reading their artworks' replies,
   `Designer_Handoff` keeps filling the print folders, and `Comment_Digest` keeps telling the
   authors of the issues on the Registr's _Vydání_ of new comments.
-- **The proofreaders' morning digest, the comment digest and the activity question run in the app's
-  process**, at 7:00, every three hours and at 9:00, by the server kit's job runner (logs 0192, 0195, 0193). A job of the app's own is an entry of `APP_JOBS` in `app/domain/jobs.ts` and its
+- **The proofreaders' morning digest, the comment digest, the print folder and the activity question run in
+  the app's process**, at 7:00, every three hours, every hour at half past and at 9:00, by the server kit's
+  job runner (logs 0192, 0195, 0196, 0193). A job of the app's own is an entry of `APP_JOBS` in `app/domain/jobs.ts` and its
   work in `app/jobs/`, composed in `app/jobs/app-job-runner.server.ts`. It has to bear being cut off
   halfway and made up for later, waits for nothing on the network inside a transaction, and in
   production every run of it is measured.
