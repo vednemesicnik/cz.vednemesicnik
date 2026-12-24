@@ -103,6 +103,8 @@ export type WantedGroup = {
 
 export type WantedIssue = {
   articles: WantedArticle[]
+  /** The start of the last run that got through the whole issue. */
+  filledAt: Temporal.Instant | null
   groups: WantedGroup[]
   issueId: string
   printFolderId: string
@@ -487,7 +489,7 @@ export function createPrintHandoffStore(database: Database): PrintHandoffStore {
           /* In SQL, because the builder has no `rowid`, which tells two of one moment apart. An
              issue no run got through has no `filled_at`, and SQLite sorts it first. */
           let open = await transaction.exec(
-            sql`SELECT i.id, i.print_folder_id, h.sheet_id
+            sql`SELECT i.id, i.print_folder_id, h.filled_at, h.sheet_id
               FROM issues i LEFT JOIN print_handoffs h ON h.issue_id = i.id
               WHERE i.completed_at IS NOT NULL AND i.closed_at IS NULL
                 AND i.removed_at IS NULL AND i.print_folder_id IS NOT NULL
@@ -498,6 +500,7 @@ export function createPrintHandoffStore(database: Database): PrintHandoffStore {
           let listed = (open.rows ?? []).map((row) => {
             let issue = readRow('issues', row)
             return {
+              filledAt: issue.optionalStamp('filled_at'),
               issueId: issue.text('id'),
               printFolderId: issue.text('print_folder_id'),
               sheetId: issue.optionalText('sheet_id'),

@@ -3,7 +3,7 @@ import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 
 import { createGroupStore } from './data/artwork-groups.server.ts'
 import { createPrintHandoffStore } from './data/print-handoff.server.ts'
-import { articleClauses, artworkBatches, finalVersions } from './data/schema.generated.ts'
+import { articleClauses, articles, artworkBatches, finalVersions } from './data/schema.generated.ts'
 import { groupNameKey } from './domain/artwork-group.ts'
 import type { Link } from './domain/link.ts'
 import { COPY_PROPERTY } from './domain/print-handoff.ts'
@@ -11,6 +11,7 @@ import { stamp } from './domain/time.ts'
 import type { FakeFile } from './drive/fake-drive.server.ts'
 import { createPrintDrive } from './drive/print-drive.server.ts'
 import { createPrintHandoff } from './jobs/print-handoff.server.ts'
+import { docContentHash } from './seed-approval.server.ts'
 import { SEEDED_AT, seedIssue, type TestApp } from './test-app.server.ts'
 
 /**
@@ -23,7 +24,7 @@ export const MARKED_AT = Temporal.Instant.from('2026-11-20T09:00:00Z')
 
 /**
  * A final version of the article with one clause, approved or not; `replacedAt` for one a newer
- * marking replaced.
+ * marking replaced. It keeps what the Doc holds now to compare with, as a marking does.
  */
 export async function seedVersion(
   app: TestApp,
@@ -31,9 +32,12 @@ export async function seedVersion(
   options: { isApproved: boolean; markedAt?: Temporal.Instant; replacedAt?: Temporal.Instant },
 ): Promise<string> {
   let versionId = newRowId()
+  let docId = (await app.database.find(articles, articleId))?.doc_id ?? null
+  if (docId === null) throw new Error('The article has no Doc.')
   await app.database.create(finalVersions, {
     article_id: articleId,
     attempt_key: `a-${versionId}`,
+    doc_content_hash: await docContentHash(app, docId),
     id: versionId,
     marked_at: stamp(options.markedAt ?? MARKED_AT),
     marked_by_email: 'lenka.svobodova@vednemesicnik.test',

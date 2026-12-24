@@ -24,7 +24,8 @@ export type DocRevisionsDeps = {
 
 /**
  * What one check found: `unchanged` when the Doc did not move since the last check, else the
- * newest revision after the baseline when the text changed. `unavailable` recorded nothing.
+ * newest revision after the baseline when the text changed. `unavailable` recorded nothing, as an
+ * edit Drive gives no day for yet: the next check asks again.
  */
 export type DocCheck = { revisedAt: Temporal.Instant | null } | 'unavailable' | 'unchanged'
 
@@ -47,7 +48,7 @@ export async function checkDocRevisions(
     contentHash: target.revisedAt === null ? target.contentHash : null,
     docId: target.docId,
   })
-  if (change.kind === 'unavailable') return 'unavailable'
+  if (change.kind === 'unavailable' || change.kind === 'undated') return 'unavailable'
   let revisedAt = change.kind === 'changed' ? change.at : null
   await deps.articles.recordDocCheck(target.articleId, target.markedAt, {
     checkedAt: modifiedAt,

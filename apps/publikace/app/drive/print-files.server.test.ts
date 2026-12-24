@@ -58,6 +58,21 @@ describe('createPrintFiles', () => {
     }
   })
 
+  it('finds the copies with a tag in the bin too', async () => {
+    let asked: string[] = []
+    let files = createPrintFiles({
+      accessToken: 'test-access-token',
+      async fetch(input) {
+        asked.push(new URL(String(input)).searchParams.get('q') ?? '')
+        return Response.json({ files: [{ ...FILE, trashed: true }] })
+      },
+    })
+    let [copy] = await files.taggedIn('folder-1', 'waiting_1_2')
+    assert.equal(copy?.isBinned, true)
+    assert.match(asked[0] ?? '', /'folder-1' in parents and .*value='waiting_1_2'/)
+    assert.doesNotMatch(asked[0] ?? '', /trashed/)
+  })
+
   it('tells a refused copy from one put off and from one that may have been made', async () => {
     let kinds: string[] = []
     for (let answer of [

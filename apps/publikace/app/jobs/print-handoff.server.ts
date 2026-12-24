@@ -56,7 +56,7 @@ export function createPrintHandoff({
         continue
       }
       try {
-        let filled = await fillIssue(drive, issue, hasTime)
+        let filled = await fillIssue(drive, issue, { hasTime, startedAt: at })
         failures.push(...filled.failures)
         if (filled.report === null) continue
         await handoffs.record(filled.report, at)
