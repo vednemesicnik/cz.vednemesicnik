@@ -2,6 +2,7 @@
 
 - Date: 2026-12-24
 - Issues: #1772, epic #1595
+- Later: 0204
 
 ## Context
 
@@ -34,9 +35,12 @@ page had recorded.
   print run fails over it, and two in a row put the banner over every screen, while its page says _Schváleno_ and offers
   nothing. Such a change of the code therefore has to keep the hashes comparable, or mark them as an older kind that counts
   as none. Google describing the same Doc in another way would do the same. Nothing wrong is printed either way.
-- **A Doc without a hash rests on the revisions alone.** A word typed seconds before the print run would go to print if
-  Drive listed its revision late, as before this change. Whether it ever does is tried by hand. If so, such a Doc has to
-  wait one run after it last moved.
+- **A Doc without a hash rests on the revisions alone**, and Drive lists them late: in the hand trial an edit was still
+  missing after 135 seconds, and one typed two seconds before the print run went to print, from a Doc with a hash too, as
+  the run compared only once `modifiedTime` had moved. Log 0204 closes it.
+- **Line numbers turned on in a Doc are not in the Docs API's answer**, so an article stays _Schváleno_ after them. The trial
+  found a ticked item of a checklist and a watermark noticed. A cover picture was not tried: Google does not offer it in a Doc
+  with pages.
 - Whether Google answers with the same content before a suggestion and after its rejection is checked by hand
   ([real-drive-round-trip.md](../../apps/publikace/docs/real-drive-round-trip.md) § The print folder). If it does not,
   the article waits as before, and what differs has to be left out of the comparison.

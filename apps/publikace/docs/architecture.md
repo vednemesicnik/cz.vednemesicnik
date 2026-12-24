@@ -526,7 +526,9 @@ before any PDF is made.
 **A later revision counts only when it changed the content** (`app/drive/doc-changes.server.ts`). Drive makes
 a revision for a suggestion too, though the text stays as it was approved. So a version keeps the SHA-256 of the
 Doc's content (`doc_content_hash`), and once the Doc's `modifiedTime` moves, the Doc is read again without its
-suggestions and compared. When the content differs, the newest revision says since when.
+suggestions and compared. When the content differs, the newest revision says since when. Drive moves `modifiedTime`
+and lists a revision late, up to minutes after the edit, so before a text goes to the print folder the content is
+compared whatever `modifiedTime` says.
 
 - **Compared is what a reader sees**: the words and their formatting, tables, lists, footnotes, headers and
   footers of every tab (`app/domain/doc-content.ts`). Positions, marks of suggestions and parts no text
@@ -535,10 +537,16 @@ suggestions and compared. When the content differs, the newest revision says sin
   column was added, one whose Doc was touched while Google made the PDF (the Docs API's `revisionId` moved),
   and one of a Doc with a picture, a drawing, an equation, a checklist or anything else the Docs API does
   not describe whole.
-- **A content that differs with no later revision listed is neither.** Drive may be a while behind the typing, so
-  nothing is recorded or printed, and the next check asks again.
+- **A content that differs with no later revision listed has no day yet.** Nothing is recorded or printed, and the
+  next check asks again. The _Podklady_ sheet already says that a new approval is awaited, and the run is in order. When
+  a run half an hour or more after the last full one still finds no revision, it fails: then it is Google describing the
+  same Doc in another way, not an edit.
 - **The issue detail and the print handoff ask the same function**, and an edit either of them
   finds is recorded on the marking (`doc_revised_at`), so the other knows of it, even after somebody took it back.
+- **A late time only delays the issue detail's answer**, with one exception. The detail writes down which
+  `modifiedTime` it examined (`doc_checked_at`) and asks again only past it. In a Doc without a hash, a comment or a
+  rename a few minutes after an edit Drive has not listed yet would so hide the edit from it. The print handoff counts from
+  the marking, not from that record, so its next run finds the edit and records it.
 - **A Doc that was not read is neither.** The detail records nothing and asks again; the print handoff leaves
   the text as it is and its run fails.
 
@@ -672,15 +680,22 @@ past, away from the two digests, and a missed time is made up for however late.
   by the ID it reported, and one it made without reporting is not known at all.
 - **Drive makes every copy itself.** No artwork's bytes come through the app. A text is copied without its
   comments and suggestions under a tag of its own (`draft_‹article›`), which is its name too, and becomes the
-  designer's, with the article's name, only once the Doc is seen not to have changed meanwhile.
+  designer's, with the article's name, only once it is known to be the approved version
+  (`app/jobs/print-text-copy.server.ts`): the Doc has the approved content before the copy and after it, with one
+  `revisionId`, which moves even for an edit taken back.
+- **A copy of a Doc that cannot be compared waits.** It is made as `waiting_‹article›_‹version›` and goes to the bin,
+  out of the designer's sight. A run at least 30 minutes later, in practice the next one, asks Drive for revisions
+  since the marking: without one it takes the copy out of the bin and gives it out. The copy has to wait, not the Doc: it does
+  not change any more, while an edit made just before the later run would be in a copy made by it. Nothing is said of a
+  waiting text, which is no failure. How long it waits is read from the copy's creation time on Drive.
 - **A new version of a text replaces the designer's in place**, so that the link stays. Only for that
   does the clean copy come through the process as .docx, one at a time and 10 MB at most. A text too
   large for it, or a replacement Drive refuses, gets a new link, which the sheet shows. When Drive only does
   not answer, the old text stays and the next run tries again.
 - **A Doc changed after its approval writes nothing.** The last approved text stays, and the sheet says
   that a new approval is awaited. A suggestion alone is no change; to tell one, a run reads as JSON each Doc that
-  moved after its PDF, one at a time and 20 MB at most. An edit it finds goes on the marking in the transaction
-  that writes the issue down.
+  moved after its PDF, and each whose text it is about to give out, one at a time and 20 MB at most. An
+  edit it finds goes on the marking in the transaction that writes the issue down.
 - **A number `obr-NN` never moves to another picture**, not even one a run that died had given. A copy whose
   artwork lost its consent goes to the bin, and so does the folder of an article or a group with
   nothing left. An artwork's copy somebody deleted is not made again, one moved to another folder stays there

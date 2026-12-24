@@ -236,7 +236,8 @@ that needs a session belongs behind a guard instead.
   alone and say that something came, not what.
 
 - **The content of an article's Doc** is read without its suggestions when a final version is marked, and again by
-  the issue detail and the print handoff once an approved Doc moved after its PDF (`drive/doc-changes.server.ts`). It is in
+  the issue detail and the print handoff once an approved Doc moved after its PDF, and by the print handoff before and
+  after it copies a text for the graphic designer (`drive/doc-changes.server.ts`). It is in
   memory while an answer is read. Only its SHA-256 is stored, beside the PDF's, and neither the content nor
   a part of it is logged or reported.
 

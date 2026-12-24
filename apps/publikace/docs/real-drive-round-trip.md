@@ -373,9 +373,7 @@ the .docx export converts, and what the designer sees in _Podklady_. _Spustit te
    - [ ] a suggestion accepted: _Upraveno po schválení_, and the job gives no new text;
    - [ ] a word typed, and on another article only its formatting changed: the same;
    - [ ] a comment added: _Schváleno_ still, and the job gives the text;
-   - [ ] a word typed and the job run within a few seconds: no new text, and either the sheet says so or the run
-         fails with `was not compared with the approved version`. The next run says it in the sheet. The same on a Doc with a picture, where only
-         the sheet can say so: a text given out there means Drive lists a revision late, a limit work log 0202 names;
+   - [ ] a word typed and the job run within a few seconds: no new text with that word. The steps are below;
    - [ ] on a Doc of its own each: an item of a checklist ticked, a watermark, line numbers and a cover picture added.
          One that leaves the article _Schváleno_ is missing from Google's answer: name it in work log 0202 as a limit;
    - [ ] a suggestion in a Doc with a picture: _Upraveno po schválení_, as the app cannot compare a picture.
@@ -383,7 +381,26 @@ the .docx export converts, and what the designer sees in _Podklady_. _Spustit te
    An article that turns _Upraveno po schválení_ over an open or a rejected suggestion is a finding: nothing wrong is
    printed, but its authors would be asked again. One that stays _Schváleno_ after an edit is a serious one.
 
-3. Mark a new final version of it, have it approved and run the job. The text in the folder is the
+   **An edit made just before the run** (#1777). Drive showed one more than two minutes late on 24 December 2026, so the run
+   compares the content instead, and lets the copy of a Doc it cannot compare wait. That the Docs API shows an edit at once is an
+   assumption only this check tries. Four approved articles, none with a text in the folder yet: a plain Doc and one with a
+   picture to edit, and one of each nobody touches. Their final versions are marked with #1777 or later. Collect
+   the last consent and start between :35 and :50, so that no hourly run comes in between.
+
+   - [ ] type a word into the plain Doc and into the one with a picture, and press _Spustit teď_ within two seconds: neither has a text in the
+         folder, and the run is in order. The sheet says _Text upraven po schválení…_ at the plain one and nothing at the one
+         with a picture. **A text with the typed word in the plain Doc's folder means that the Docs API is late too**: then every
+         text has to wait as the one with a picture does (`approvedCopy` in `app/jobs/print-text-copy.server.ts`);
+   - [ ] after the same run, the untouched plain Doc has its text in the folder, and the untouched one with a picture
+         has none yet and no note in the sheet. The shared drive's bin holds one `waiting_…` copy of each Doc with a picture;
+   - [ ] run it again at once: nothing new in the folder, the run is in order, and no second `waiting_…` copy is in the bin. A
+         second one means that Drive does not find a file in the bin by its tag, and the text would never come;
+   - [ ] run it 35 minutes after the first run: the untouched Doc with a picture has its text in the folder, under the article's name,
+         and the edited one has none and the sheet says _Text upraven po schválení…_ at it;
+   - [ ] the issue's page shows both edited articles _Upraveno po schválení_.
+
+3. Mark a new final version of it, have it approved and run the job, twice with 35 minutes between when its Doc has a
+   picture. The text in the folder is the
    new one **under the same link**, with the words of its PDF, its formatting, pictures and footnotes hold, and it
    has no comment either. The link of an artwork and of the text in _Podklady_ opens the right file.
 4. An author signs an artwork `=1+1`. _Podklady_ shows `=1+1`, not `2`.
