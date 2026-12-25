@@ -40,6 +40,9 @@ repository's guide is the root [AGENTS.md](../../AGENTS.md); Publikace, the firs
   open, through a region `AppShell` draws there; `public/page-change-failure/` (`PageChangeFailure`),
   the toast that `PageToasts` draws unless a dialog stands over the page; and
   `public/page-change-failure-callout/` (`PageChangeFailureCallout`), which `DialogBody` starts with.
+  An island adds a listener to `handle.frame` only where `typeof window !== 'undefined'`: on the
+  server every island of a page shares one frame, and Node warns of a leak from the eleventh on
+  (`public/frame-listeners.test.tsx`).
   A dialog's form sent within the page names where its result shows with `returnMark()`
   (`public/page-change-failures.ts`), which `PendingSubmit`'s `cancel` does by itself.
   **A closed dialog gives the focus back** (log 0190): `public/dialog-return/` (`DialogReturn`),
