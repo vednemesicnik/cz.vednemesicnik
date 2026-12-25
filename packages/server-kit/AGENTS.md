@@ -90,6 +90,9 @@ on it are [Publikace](../../apps/publikace/AGENTS.md), [Žádosti](../../apps/za
   `readCappedBytes` gives the bytes, and `readUploadedBytes(request, { deadlineMs, limit })` a file a
   person sends, `too-large` or `cut` when it stalls past its deadline (Publikace's artworks,
   Žádosti's signed declarations).
+- **`body-slots.server.ts`** — `createBodySlots(count)`, how many uploads an app reads and stores at
+  once, the rest waiting their turn, since the apps share one process's memory (the same two). How
+  many stays in each app.
 - **`signed-envelope.server.ts`** — `signEnvelope()`, how an app signs a call to an Apps Script
   web app or another app's server: HMAC-SHA256 over `${timestamp}.${payload}`, which
   `Toolkit.readSignedRequest` checks in a script and `verifyEnvelope(body, callers, at)` on an
