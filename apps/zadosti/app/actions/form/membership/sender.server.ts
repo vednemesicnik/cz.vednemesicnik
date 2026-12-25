@@ -34,8 +34,9 @@ export type Sent =
 
 /**
  * Sends an application with its signed declaration. `store` writes the file first, then the row that
- * makes the application wait; `tell` sends the e-mails after it, once and only for one that was sent. A file whose row was not written is taken away again, and one
- * that could not be is left to the hourly sweep.
+ * makes the application wait; `tell` sends the e-mails after it, once and only for one that was sent.
+ * A file whose row was not written is taken away again, and one that could not be is left to the
+ * hourly sweep.
  */
 export function createSender({
   domain,

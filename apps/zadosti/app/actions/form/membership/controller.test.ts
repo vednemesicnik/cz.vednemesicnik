@@ -144,12 +144,13 @@ describe('the application for membership', () => {
 
   it('sent twice makes one application with one code', async () => {
     let browser = await withDraft(zadosti, { email: 'dvakrat@external.test' })
+    let details = await shownDetails(browser)
     let before = browser.snapshot()
-    await upload(browser)
+    await upload(browser, fakePdf(), details)
     let first = await wordsOf(browser.get(membership.sent.href()))
     browser.restore(before)
 
-    let again = await upload(browser)
+    let again = await upload(browser, fakePdf(), details)
 
     assert.equal(again.headers.get('Location'), membership.sent.href())
     assert.equal(await wordsOf(browser.get(membership.sent.href())), first)
