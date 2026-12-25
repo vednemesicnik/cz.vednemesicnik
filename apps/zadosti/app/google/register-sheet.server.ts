@@ -132,6 +132,8 @@ export function createRegisterSheet({
       let values = layout.header.map((name) =>
         name === FILE_COLUMN ? registerFileUrl(fileId) : null,
       )
+      let url = sheetUrl('/values:batchUpdateByDataFilter')
+      url.searchParams.set('fields', 'responses(updatedRange)')
       let answer = await call.ask('a new link in a row', {
         body: {
           data: [
@@ -145,9 +147,12 @@ export function createRegisterSheet({
         },
         method: 'POST',
         signal,
-        url: sheetUrl('/values:batchUpdateByDataFilter'),
+        url,
       })
-      return answer.status === 'ok' ? { status: 'ok', value: null } : answer
+      if (answer.status !== 'ok') return answer
+      /* The row may have been deleted since it was looked for. */
+      let isLinked = recordsIn(recordIn(answer.value.body)['responses']).length === 1
+      return isLinked ? { status: 'ok', value: null } : { status: 'refused' }
     },
 
     async write({ entry, layout, mark }, signal) {

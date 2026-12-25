@@ -143,9 +143,9 @@ export function createFakeRegister(): FakeRegister {
       return written('row', () => {
         let [{ dataFilter, values }] = JSON.parse(String(init.body)).data
         let row = rows.find(({ mark }) => mark === dataFilter.developerMetadataLookup.metadataId)
-        if (row === undefined) return refusal(400, 'badRequest')
+        if (row === undefined) return Response.json({})
         row.values = header.map((_, index) => values[0][index] ?? row.values[index] ?? '')
-        return Response.json({ spreadsheetId: 'fake' })
+        return Response.json({ responses: [{ updatedRange: 'fake' }] })
       })
     }
     if (url.pathname.endsWith('/developerMetadata:search')) {

@@ -34,7 +34,7 @@ work and lose the answer, and then a deletion that cannot be undone.
 - The script is switched off once no row waits for it (#1809).
 - Three things rest on Google's documentation until the real account is connected: that a shared drive takes an ID given
   out beforehand, that the sheet refuses a mark that is taken, and that a new link written into a row leaves its other
-  cells alone. A finish looks for the mark first, so the second
+  cells alone, in that member's row even after somebody sorted the sheet. A finish looks for the mark first, so the second
   matters only to a row that lands after the look: the row has a time limit of its own to make that rare, and #1803
   tries all three on the real sheet before the kind opens.
 - **A finish trusts Drive, not its own note, that the declaration is there**: the copy here is the last one, and

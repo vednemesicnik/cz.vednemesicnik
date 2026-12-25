@@ -42,10 +42,9 @@ function fileText({ fileStoredAt }: Admission): string {
   return fileStoredAt === null ? tied`není jasné, zda je uložené` : tied`uložené na sdíleném disku`
 }
 
-function rowText({ fileStoredAt, isUnanswered, rowWrittenAt }: Admission): string {
+function rowText({ isUnanswered, rowWrittenAt }: Admission): string {
   if (rowWrittenAt !== null) return tied`zapsaný`
-  /* The row is written only once the declaration is stored. */
-  return fileStoredAt !== null && isUnanswered ? tied`není jasné, zda je zapsaný` : tied`chybí`
+  return isUnanswered ? tied`není jasné, zda je zapsaný` : tied`chybí`
 }
 
 /**

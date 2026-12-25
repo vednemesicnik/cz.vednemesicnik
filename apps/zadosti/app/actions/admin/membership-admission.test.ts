@@ -268,7 +268,9 @@ describe('recording an admission (23e, 23g, 23h)', () => {
     zadosti.register.files[0]!.isBinned = true
 
     /* The new link's answer is lost, so nothing ends before the next finish has linked a file. */
-    assert.match(await wordsAfter(vera, await finish(vera)), /Přijetí není potvrzené/)
+    let page = await wordsAfter(vera, await finish(vera))
+    assert.match(page, /Přijetí není potvrzené/)
+    assert.match(page, /Řádek v tabulce členů není jasné, zda je zapsaný/)
     assert.equal(await zadosti.database.count(membershipScans), 1)
     assert.equal(admittedMails().length, 0)
     zadosti.register.setMode('answers')

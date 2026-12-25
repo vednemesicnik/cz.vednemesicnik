@@ -208,7 +208,7 @@ export function createAdmissionRecorder(dependencies: {
     attempt: Attempt,
     admission: Admission,
     { entry, scan }: Application,
-    { folderId, layout }: Place,
+    { folderId }: Place,
     standing: FileStanding,
   ): Promise<RegisterAnswer<null>> {
     let { request, signal } = attempt
@@ -222,7 +222,13 @@ export function createAdmissionRecorder(dependencies: {
       if (stored.status !== 'ok') return stored
       if (stored.value !== 'stored') return { status: 'refused' }
     }
-    let linked = await sheet.linkFile({ fileId, layout, mark: admission.rowMark }, signal)
+    /* Somebody may have moved a column while the declaration was on its way. */
+    let layout = await sheet.layout(signal)
+    if (layout.status !== 'ok') return layout
+    let linked = await sheet.linkFile(
+      { fileId, layout: layout.value, mark: admission.rowMark },
+      signal,
+    )
     if (linked.status === 'ok') await admissions.noteFile(request.id, now())
     return linked
   }
