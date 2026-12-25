@@ -76,6 +76,11 @@ doing the same thing (add and edit, list and detail), the loader that feeds the 
   on; a near-copy is `high`, with the package its shared part belongs in (`packages/server-kit`
   for server code, `packages/ui` for markup) and the apps that should switch to it. Policy that
   only looks alike (who may sign in, roles, routes, words) stays per app: not a finding;
+- **no unexplained difference from the twin** (`.agents/rules/decide-and-inform/RULE.md`) — where
+  the diff settles where data lives, how a process ends or how a screen is built, open the other
+  app that already does it. A difference that neither the issue nor its comments nor the PR gives
+  a reason for is `medium`, with the twin's file; an old document cited as the only reason does
+  not count as one;
 - the boxes of `.github/pull_request_template.md` for the app the diff touches — each is
   something the gates cannot check, so report the ones the diff would leave untrue;
 - the design notes, when given: the screen decides, not the issue's summary of it.

@@ -46,6 +46,11 @@ dated review document it touches (**Written design**, where the app has them), t
 `docs/work-log/`, the code it would sit in, and the open issues — half of these proposals are
 already an issue under another name, and some are a review finding under a new one.
 
+**Find the twin.** Open the other app that already solves the same kind of thing, as
+[decide-and-inform](../../rules/decide-and-inform/RULE.md) says, and note its files, what the
+proposal takes from it and each difference with its reason. The twin never answers whether the
+proposal should exist (question 3); it decides the shape once the need is shown.
+
 **The written design is the plan, not a veto.** A proposal that contradicts it is not wrong for
 that alone: the plan was written from what was known on its date, and a decision since, a service
 that changed under us or what the newsroom turned out to do can make the document the thing that
@@ -112,16 +117,16 @@ without anybody drawing one. Answer from the app's security document where it ha
 
 ### Phase 2 — The verdict
 
-Say which of the four it is, and why, naming what weighed for it and what against. Before a no,
-state the proposal at its strongest, as its best advocate would: a no that answers a weaker
-version is not well argued. Every product, architecture and security point under it is yours to
+Say which of the four it is, and why, naming what weighed for it and what against, and the twin
+with each difference from it, or that there is none. Before a no, state the proposal at its
+strongest, as its best advocate would: a no that answers a weaker version is not well argued. Every product, architecture and security point under it is yours to
 decide, with its reason. When the evidence leaves the call open, do not hand it to the
 user: get a second opinion as [decide-and-inform](../../rules/decide-and-inform/RULE.md)
 describes, then give the verdict.
 
 - **Write the issue.** Every question answered with evidence. The answers become the issue (in
-  English): 1–2 the motivation, 4 the mechanism, 6 what each surface gets, 7 the design
-  citations, 8–9 its security section, plus acceptance-criteria checkboxes. It names its type —
+  English): 1–2 the motivation, the twin the shape to start from, 4 the mechanism, 6 what
+  each surface gets, 7 the design citations, 8–9 its security section, plus acceptance-criteria checkboxes. It names its type —
   _Bug_, _Feature_ or _Task_ — and carries its app's label, `web` or `publikace` (both for the
   host or the repository), in the same `gh issue create`; it gets the Priority you weigh by the
   app's **Issue weighing** and the Effort its size gives, each with its reason in a sentence, the

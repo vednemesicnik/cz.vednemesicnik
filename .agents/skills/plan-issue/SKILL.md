@@ -75,6 +75,10 @@ You are the **planning stage** of the issue pipeline:
    sub-issue leaves out. Prefer reusing existing functions and components over proposing new
    code.
 
+   **Find the twin.** Where the plan settles where data lives, how a process ends or how a
+   screen is built, open the other app that already does it, as
+   [decide-and-inform](../../rules/decide-and-inform/RULE.md) says, before drafting a step.
+
    **A file modelled on another app's is a copy until proven otherwise.** When a step ports a
    file from a sibling Remix app, or writes one "like the other app's `<path>`", the plan names
    what moves into `packages/` in this change and which apps switch to it, as the root
@@ -142,6 +146,9 @@ You are the **planning stage** of the issue pipeline:
      plus what the open issues that name this one ask of it (step 4), each with the issue it
      comes from. Quote a design decision rather than paraphrase it.
    - **Scope** — what changes, what stays out.
+   - **The twin** — which app and which files solve the same kind of thing (step 4), what the
+     plan takes from them, and each difference with its reason; every difference is a bullet of
+     **In short** too. No twin, or nothing of the kind to settle: say so in a line.
    - **Split** — one PR, or more. One: say so in a line, with what makes it one. More: each PR
      is a sub-issue of this issue, cut as
      [docs/\_workflow-skills.md](../../../docs/_workflow-skills.md) § Splitting an issue says.
