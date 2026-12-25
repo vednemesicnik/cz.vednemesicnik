@@ -389,9 +389,11 @@ An acceptance leaves this app: it puts a name on the newsroom's roster, and from
   rows are empty: nothing of the answer is stored, logged or shown.
 - **What an applicant typed is written as a text, never as a formula**, and the declaration's link opens
   only for who can open the shared drive.
-- **What the app stores there does not take the domain's own visibility** (`ignoreDefaultVisibility`), by
-  which a new file may be open to everybody in the domain who has its link. A file still inherits the
-  sharing of the folder it is in, so the folders are shared with nobody beyond the drive's members.
+- **The app asks Drive not to give what it stores the domain's own visibility** (`ignoreDefaultVisibility`),
+  by which a new file may be open to everybody in the domain who has its link. Google doesn't say
+  whether a shared drive honours it, so #1803 looks at the sharing of a filed declaration and of a year's
+  folder before the kind opens. A file also inherits the sharing of the folder it is in, so the folders
+  are shared with nobody beyond the drive's members.
 - **An admission needs the group's member**, by the access rule, and the CSRF token; the administrator
   who connected the account cannot record one. Who recorded it is in the history until the application is
   deleted; the sheet has the day of the decision, not the person.
