@@ -1,5 +1,7 @@
 import { crc32, deflateSync } from 'node:zlib'
 
+import { DETAILS_FIELD } from './actions/form/membership/upload-form.tsx'
+
 /*
  * The signed declarations the fake app's applicants send: a page a viewer opens, with nobody's
  * name on it.
@@ -61,4 +63,10 @@ export function fakePdf(): Uint8Array<ArrayBuffer> {
   file += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n${offsets.join('')}`
   file += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${start}\n%%EOF\n`
   return new Uint8Array(Buffer.from(file, 'latin1'))
+}
+
+/** What the signature page's form carries of the details it shows; empty for another page. */
+export function shownDetailsIn(page: string): string {
+  let field = new RegExp(`<input[^>]*name="${DETAILS_FIELD}"[^>]*>`).exec(page)?.[0] ?? ''
+  return /value="([^"]*)"/.exec(field)?.[1] ?? ''
 }

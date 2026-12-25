@@ -34,11 +34,11 @@ import {
   FAKE_GROUPS,
   FAKE_ROSTER,
 } from './fake-people.ts'
-import { DECLARATION_FIELD } from './actions/form/membership/upload-form.tsx'
+import { DECLARATION_FIELD, DETAILS_FIELD } from './actions/form/membership/upload-form.tsx'
 import { createScanFiles, type ScanFiles } from './data/scan-files.server.ts'
 import { MEMBERSHIP_FORM_STAMP_PURPOSE } from './domain/membership-form.ts'
 import { now } from './domain/time.ts'
-import { fakePdf, fakePhoto } from './fake-declarations.server.ts'
+import { fakePdf, fakePhoto, shownDetailsIn } from './fake-declarations.server.ts'
 import { createFakeRoster } from './roster/fake-roster.server.ts'
 import { createRoster } from './roster/roster.server.ts'
 import { routes } from './routes.ts'
@@ -231,7 +231,12 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
       return `The code from ${email} was refused (${verified.status}).`
     }
     if (declaration !== undefined) {
+      /* The cookie of a proved draft carries the token the code step's did. */
+      let signature = await app.fetch(
+        new Request(new URL(routes.form.membership.signature.href(), origin), { headers }),
+      )
       let upload = new FormData()
+      upload.set(DETAILS_FIELD, shownDetailsIn(await signature.text()))
       upload.set(DECLARATION_FIELD, new File([declaration], 'declaration'))
       let sentWhole = await app.fetch(
         new Request(new URL(routes.form.membership.submit.href(), origin), {
@@ -240,7 +245,7 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
           method: 'POST',
         }),
       )
-      if (sentWhole.status !== 303) {
+      if (sentWhole.headers.get('Location') !== routes.form.membership.sent.href()) {
         return `The declaration from ${email} was not stored (${sentWhole.status}).`
       }
     }

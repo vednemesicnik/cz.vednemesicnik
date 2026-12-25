@@ -33,7 +33,7 @@ import { privatePage, seeOther, sentForm } from '../private-answer.ts'
 import { declarationSheet } from './declaration-sheet.server.ts'
 import { DetailsPage } from './details-page.tsx'
 import { DiscardedPage } from './discarded-page.tsx'
-import { detailsOf, type Draft } from './draft.ts'
+import { detailsOf, fingerprintOf, type Draft } from './draft.ts'
 import { EditPage } from './edit-page.tsx'
 import { createSender } from './sender.server.ts'
 import { MembershipSentPage } from './sent-page.tsx'
@@ -296,7 +296,11 @@ export function createCandidate(dependencies: CandidateDependencies) {
       }
       let sent = await withBodySlot(async () => {
         let declaration = await readDeclaration(context.request)
-        return declaration.ok ? send(draft, declaration, hashSecret(draft.token)) : declaration
+        if (!declaration.ok) return declaration
+        /* A page drawn before a correction in another tab: its sheet states the old details. */
+        let shown = fingerprintOf(detailsOf(draft.request, draft.membership))
+        if (declaration.details !== shown) return { outcome: 'corrected' } as const
+        return send(draft, declaration, hashSecret(draft.token))
       })
       if ('refusal' in sent) {
         return signaturePage(context, draft, { refusal: sent.refusal }, 422)

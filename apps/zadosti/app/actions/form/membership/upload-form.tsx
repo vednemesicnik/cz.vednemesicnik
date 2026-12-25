@@ -38,6 +38,9 @@ export type UploadRefusal =
 /** The name of the file's field. */
 export const DECLARATION_FIELD = 'declaration'
 
+/** The name of the hidden field with the fingerprint of the details the sheet states. */
+export const DETAILS_FIELD = 'details'
+
 const TYPE_ERROR = tied`Nahrajte soubor ve formátu PDF, JPEG nebo PNG. Formát vybraného souboru se nepodařilo rozpoznat.`
 
 function fileErrorOf(refusal: UploadRefusal | null): string | undefined {
@@ -62,14 +65,18 @@ const sendingStyle = css({
 /** The signed declaration and what happens to it, the form that sends the application. */
 export function UploadForm(
   handle: Handle<{
+    /** The fingerprint of the details the page shows (`draft.ts`). */
+    details: string
     domain: string
+    /** The details were just corrected: a sheet chosen before states the old ones. */
+    isCorrected: boolean
     /** A dialog stands over the page and says itself what happened to its own form. */
     isUnderDialog: boolean
     refusal: UploadRefusal | null
   }>,
 ) {
   return () => {
-    let { domain, isUnderDialog, refusal } = handle.props
+    let { details, domain, isCorrected, isUnderDialog, refusal } = handle.props
     let fileError = fileErrorOf(refusal)
 
     return (
@@ -80,13 +87,14 @@ export function UploadForm(
         mix={formStyle}
         noValidate
       >
+        <input name={DETAILS_FIELD} type="hidden" value={details} />
         <RequiredLegend isOneField />
         <FileField
           error={fileError}
           hasFocus={fileError !== undefined}
           hint={tied`PDF, JPEG nebo PNG, nejvýš 8 MB. Stačí fotka z telefonu.`}
           id="signed-declaration"
-          isEmptied={refusal?.kind === 'unsaved'}
+          isEmptied={isCorrected || refusal?.kind === 'unsaved'}
           isRequired
           label="Podepsané prohlášení"
           limit={SCAN_LIMIT}

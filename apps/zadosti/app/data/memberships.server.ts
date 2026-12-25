@@ -47,7 +47,7 @@ type Details = Membership & { firstName: string; lastName: string }
 
 /** The signed declaration's file, stored under `id` before its row is written. */
 export type NewScan = {
-  /** The details the sheet was printed with. */
+  /** The details the sheet states: those of the draft when its upload began. */
   details: Details
   id: string
   size: number

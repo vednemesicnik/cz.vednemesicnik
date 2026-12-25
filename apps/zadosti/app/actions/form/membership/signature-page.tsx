@@ -25,6 +25,7 @@ import { Document } from '../../document.tsx'
 import { headStyle } from '../form-layout.ts'
 import { RequestFrame } from '../request-frame.tsx'
 import { DiscardDialog } from './discard-dialog.tsx'
+import { fingerprintOf } from './draft.ts'
 import { PrintDeclaration } from './public/print-declaration.tsx'
 import { UploadForm, type UploadRefusal } from './upload-form.tsx'
 
@@ -162,7 +163,13 @@ export function SignaturePage(handle: Handle<SignaturePageProps>) {
 
           <DetailSection>
             <DetailSectionTitle>{tied`Nahrajte podepsané prohlášení`}</DetailSectionTitle>
-            <UploadForm domain={domain} isUnderDialog={dialog !== undefined} refusal={refusal} />
+            <UploadForm
+              details={fingerprintOf(details)}
+              domain={domain}
+              isCorrected={isCorrected}
+              isUnderDialog={dialog !== undefined}
+              refusal={refusal}
+            />
           </DetailSection>
           <DialogReturn />
           {/* A page that did not open; the upload is the form's own message. */}

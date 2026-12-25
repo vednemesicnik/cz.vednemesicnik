@@ -20,6 +20,7 @@ import {
   membershipForm,
   prove,
   requestFrom,
+  shownDetails,
   startMemberships,
   upload,
   VERA,
@@ -250,6 +251,25 @@ describe('the application for membership', () => {
     let page = await wordsOf(browser.get(membership.sent.href()))
     assert.match(page, /Přihláška už čeká/)
     assert.match(page, /clenstvi@vednemesicnik\.test/)
+  })
+
+  it('takes no sheet from a page drawn before a correction', async () => {
+    let email = 'dva.panely@external.test'
+    let browser = await withDraft(zadosti, { email })
+    let drawnBefore = await shownDetails(browser)
+    await browser.post(membership.correct.href(), membershipForm({ address: 'Lipová 3', email }))
+    await browser.get(membership.signature.href())
+
+    let sent = await upload(browser, fakePdf(), drawnBefore)
+
+    assert.equal(sent.headers.get('Location'), membership.signature.href())
+    assert.match(
+      await wordsOf(browser.get(membership.signature.href())),
+      /Vytiskněte a podepište nové prohlášení/,
+    )
+    assert.equal((await requestFrom(zadosti, email))?.verified_at, null)
+
+    assert.equal((await upload(browser)).headers.get('Location'), membership.sent.href())
   })
 
   it('says what waits to the same code sent twice at once', async () => {

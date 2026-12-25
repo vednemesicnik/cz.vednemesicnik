@@ -1,10 +1,16 @@
 import { readUploadedBytes } from '@vednemesicnik/server-kit/capped-body.server.ts'
 
 import { SCAN_LIMIT, type ScanType, scanTypeOf } from '../../../domain/declaration-scan.ts'
-import { DECLARATION_FIELD, type UploadRefusal } from './upload-form.tsx'
+import { DECLARATION_FIELD, DETAILS_FIELD, type UploadRefusal } from './upload-form.tsx'
 
 export type UploadedDeclaration =
-  | { bytes: Uint8Array<ArrayBuffer>; ok: true; type: ScanType }
+  | {
+      bytes: Uint8Array<ArrayBuffer>
+      /** The fingerprint of the details its page showed; `null` for a form without it. */
+      details: string | null
+      ok: true
+      type: ScanType
+    }
   | { ok: false; refusal: UploadRefusal }
 
 /* What a form with one file adds around it: its boundaries and the part's headers. */
@@ -32,20 +38,24 @@ export async function readDeclaration(request: Request): Promise<UploadedDeclara
     return refuse({ kind: 'too-large', size: declared > SCAN_LIMIT ? declared : null })
   }
 
-  let file = await fileOf(body, request.headers.get('Content-Type') ?? '')
-  if (file === null || file.size === 0) return refuse({ kind: 'missing' })
+  let form = await formOf(body, request.headers.get('Content-Type') ?? '')
+  let file = form?.get(DECLARATION_FIELD)
+  if (!(file instanceof File) || file.size === 0) return refuse({ kind: 'missing' })
   if (file.size > SCAN_LIMIT) return refuse({ kind: 'too-large', size: file.size })
   let bytes = new Uint8Array(await file.arrayBuffer())
   let type = scanTypeOf(bytes)
-  return type === null ? refuse({ kind: 'type' }) : { bytes, ok: true, type }
+  if (type === null) return refuse({ kind: 'type' })
+  let details = form?.get(DETAILS_FIELD)
+  return { bytes, details: typeof details === 'string' ? details : null, ok: true, type }
 }
 
-/** The form's file, or `null` for a form without one and for a body that is no form. */
-async function fileOf(body: Uint8Array<ArrayBuffer>, contentType: string): Promise<File | null> {
+/** The body as a form, or `null` for one that is none. */
+async function formOf(
+  body: Uint8Array<ArrayBuffer>,
+  contentType: string,
+): Promise<FormData | null> {
   try {
-    let form = await new Response(body, { headers: { 'Content-Type': contentType } }).formData()
-    let value = form.get(DECLARATION_FIELD)
-    return value instanceof File ? value : null
+    return await new Response(body, { headers: { 'Content-Type': contentType } }).formData()
   } catch {
     return null
   }

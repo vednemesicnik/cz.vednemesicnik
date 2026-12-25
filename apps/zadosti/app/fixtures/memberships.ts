@@ -4,11 +4,11 @@ import { signFormStamp } from '@vednemesicnik/server-kit/form-stamp.server.ts'
 import type { FakeAccount } from '@vednemesicnik/server-kit/sign-in/fake-google.server.ts'
 import { STAMP_FIELD } from '@vednemesicnik/ui/public/form-stamp-fields/component.tsx'
 
-import { DECLARATION_FIELD } from '../actions/form/membership/upload-form.tsx'
+import { DECLARATION_FIELD, DETAILS_FIELD } from '../actions/form/membership/upload-form.tsx'
 import { requests } from '../data/schema.generated.ts'
 import { MEMBERSHIP_FORM_STAMP_PURPOSE } from '../domain/membership-form.ts'
 import { sessionSecrets } from '../environment.server.ts'
-import { fakePdf } from '../fake-declarations.server.ts'
+import { fakePdf, shownDetailsIn } from '../fake-declarations.server.ts'
 import { routes } from '../routes.ts'
 import {
   ENVIRONMENT,
@@ -91,17 +91,24 @@ export async function withDraft(
 }
 
 /** Sends the signature page's form with a file, a PDF unless said otherwise; `null` for none. */
-export function upload(
+export async function upload(
   browser: Browser,
   bytes: Uint8Array<ArrayBuffer> | null = fakePdf(),
+  details?: string,
 ): Promise<Response> {
   let body = new FormData()
+  body.set(DETAILS_FIELD, details ?? (await shownDetails(browser)))
   body.set(DECLARATION_FIELD, new File(bytes === null ? [] : [bytes], 'prohlaseni.pdf'))
   return browser.request(membership.submit.href(), {
     body,
     headers: { Origin: ORIGIN },
     method: 'POST',
   })
+}
+
+/** What the signature page's form carries of the details it shows; empty without the page. */
+export async function shownDetails(browser: Browser): Promise<string> {
+  return shownDetailsIn(await (await browser.get(membership.signature.href())).text())
 }
 
 /** The request from an address, `ADAM`'s unless said otherwise, or `null`. */
