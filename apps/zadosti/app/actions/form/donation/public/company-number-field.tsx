@@ -16,10 +16,10 @@ import {
 import { createAfterPress } from '../../../../ui/public/after-press.ts'
 
 export type CompanyNumberFieldProps = {
+  /** What the server found wrong, or `null`; a new object with every answer. */
+  answer: { problem: CompanyNumberProblem | null }
   /** The server's answer puts the focus here. */
   hasFocus: boolean
-  /** What the server found wrong, or `null`. */
-  problem: CompanyNumberProblem | null
   value: string
 }
 
@@ -31,8 +31,9 @@ export type CompanyNumberFieldProps = {
 export const CompanyNumberField = clientEntry(
   import.meta.url,
   function CompanyNumberField(handle: Handle<CompanyNumberFieldProps>) {
-    let shown = handle.props
-    let { problem } = handle.props
+    /* The runtime writes a new answer into the same `handle.props`; the object is what is new. */
+    let shown = handle.props.answer
+    let { problem } = shown
     let isFromServer = problem !== null
     let afterPress = createAfterPress(handle.signal)
 
@@ -49,12 +50,12 @@ export const CompanyNumberField = clientEntry(
     }
 
     return () => {
-      let { hasFocus, value } = handle.props
-      if (handle.props !== shown && handle.props.problem !== shown.problem) {
-        problem = handle.props.problem
+      let { answer, hasFocus, value } = handle.props
+      if (answer !== shown) {
+        shown = answer
+        problem = answer.problem
         isFromServer = problem !== null
       }
-      shown = handle.props
 
       return (
         <Field
