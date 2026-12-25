@@ -23,6 +23,8 @@ The prompt gives you:
   (the host, CI, Docker, the agent setup); a diff across several says which paths are whose;
 - **design notes**, optionally — a path to the text of the designed screens the issue touches.
   The main session extracts them; never read the design project yourself;
+- **the twin**, optionally — the plan's section of that name: the app that solves the same thing,
+  and each difference with its reason;
 - **gated**, optionally — whether the plan puts the change behind the app's **Release gate**.
 
 ## 1. Read the diff
@@ -78,9 +80,9 @@ doing the same thing (add and edit, list and detail), the loader that feeds the 
   only looks alike (who may sign in, roles, routes, words) stays per app: not a finding;
 - **no unexplained difference from the twin** (`.agents/rules/decide-and-inform/RULE.md`) — where
   the diff settles where data lives, how a process ends or how a screen is built, open the other
-  app that already does it. A difference that neither the issue nor its comments nor the PR gives
-  a reason for is `medium`, with the twin's file; an old document cited as the only reason does
-  not count as one;
+  app that already does it. A difference that neither the plan's **twin** section nor the
+  issue gives a reason for is `medium`, with the twin's file; "the document says so" or "it is
+  drawn so" alone is not a reason;
 - the boxes of `.github/pull_request_template.md` for the app the diff touches — each is
   something the gates cannot check, so report the ones the diff would leave untrue;
 - the design notes, when given: the screen decides, not the issue's summary of it.

@@ -79,8 +79,8 @@ document disagree, the document wins. **Two human gates** exist — respect them
 Run the review exactly as [review-implementation](../review-implementation/SKILL.md)
 describes: the design extracted here in the main session, then the diff read by the
 `implementation-reviewer` agent in a fresh context, given the issue number, the base (`dev`,
-or the parent branch when stacked), the app, the design file and whether the change is gated,
-on the model and the effort that skill picks for the diff. The brief also lists the
+or the parent branch when stacked), the app, the design file, the plan's **The twin**
+section and whether the change is gated, on the model and the effort that skill picks for the diff. The brief also lists the
 requirements Phase 0 took from the issues that name this one, each with its issue, for the
 agent to check as acceptance criteria.
 Not the
@@ -124,8 +124,8 @@ Drive the `commit-push-pr` skill (`commit-commands:commit-push-pr`) with the rep
   multi-commit PR its **title**, so both are written as one; the `pr-title` CI job checks the
   title.
 - Title and body **in English**, from `.github/pull_request_template.md` (`release.md` and
-  `hotfix.md` are for the other directions). Summary, changes, `Closes #<n>`; tick only the
-  boxes that are true and delete the ones for an app the diff does not touch. A sub-issue's PR
+  `hotfix.md` are for the other directions). Summary, changes, each difference from the
+  twin with its reason, `Closes #<n>`; tick only the boxes that are true and delete the ones for an app the diff does not touch. A sub-issue's PR
   closes that sub-issue alone and names the parent without a closing keyword, the last one too.
 - **Fill the sidebar in the same command**, so the PR is found the way its issue is:
   - `--assignee @me`, the user. Never `@`-mention them or refer to them in the third person:

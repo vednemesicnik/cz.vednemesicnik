@@ -77,7 +77,9 @@ You are the **planning stage** of the issue pipeline:
 
    **Find the twin.** Where the plan settles where data lives, how a process ends or how a
    screen is built, open the other app that already does it, as
-   [decide-and-inform](../../rules/decide-and-inform/RULE.md) says, before drafting a step.
+   [decide-and-inform](../../rules/decide-and-inform/RULE.md) says, before drafting a step. Where
+   the twin and the written design disagree, the plan changes the document or gives a reason for
+   the difference that holds today.
 
    **A file modelled on another app's is a copy until proven otherwise.** When a step ports a
    file from a sibling Remix app, or writes one "like the other app's `<path>`", the plan names
@@ -138,17 +140,17 @@ You are the **planning stage** of the issue pipeline:
      short: what changes from what to what, why now, and a handful of bullets pointing at
      what deserves a second look (a false premise in the issue, a decision that contradicts
      existing code, scope past the issue's examples, a migration, a split into sub-issues, a
-     change of direction from a work-log entry). Each bullet names the section that carries the
-     detail. **Added, never traded for**: nothing is thinned out of what follows to make room
-     for it.
+     change of direction from a work-log entry, a difference from the twin). Each
+     bullet names the section that carries the detail. **Added, never traded for**: nothing is
+     thinned out of what follows to make room for it.
    - **Context** — issue URL and a short summary of the problem and intended outcome.
    - **Acceptance criteria** — the issue's checkboxes, or an explicit list when it is prose,
      plus what the open issues that name this one ask of it (step 4), each with the issue it
      comes from. Quote a design decision rather than paraphrase it.
    - **Scope** — what changes, what stays out.
    - **The twin** — which app and which files solve the same kind of thing (step 4), what the
-     plan takes from them, and each difference with its reason; every difference is a bullet of
-     **In short** too. No twin, or nothing of the kind to settle: say so in a line.
+     plan takes from them, and each difference with its reason. No twin, or nothing of the kind to
+     settle: say so in a line.
    - **Split** — one PR, or more. One: say so in a line, with what makes it one. More: each PR
      is a sub-issue of this issue, cut as
      [docs/\_workflow-skills.md](../../../docs/_workflow-skills.md) § Splitting an issue says.
