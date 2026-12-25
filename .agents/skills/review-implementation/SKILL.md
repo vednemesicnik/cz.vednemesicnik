@@ -52,8 +52,8 @@ the review runs on the local diff. `/ship-issue` runs the same review as its Pha
    work — against the rules, `AGENTS.md`, the work log and the issue's acceptance
    criteria. Give it the issue number, the base (`dev`, or the parent branch when stacked),
    the app, the design file, if any, the plan's **The twin** section, if there is one, and
-   whether the plan puts the change behind the app's **Release gate**. On a large diff, spawn one per area in parallel and say which
-   paths each one owns.
+   whether the plan puts the change behind the app's **Release gate**. On a large diff, spawn one per
+   area in parallel and say which paths each one owns.
 
    **Pass the model and the effort per spawn** and say which in one line. With one agent per
    area, each area gets its own. The model is what the diff is:
