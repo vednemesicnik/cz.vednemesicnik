@@ -2,8 +2,9 @@
  * What a person wrote in a reply, apart from the e-mail quoted in it.
  *
  * `SCRIPT__Mail__Reply_Check` cuts the quote off a reply written above it. A reply with text under
- * a quoted line it hands over whole, the quote marked with `>` on each of its lines, and what
- * stands under the quote is often an objection to it.
+ * the quote it hands over whole, and what stands there is often an objection to it. The lines it
+ * knows to be quoted have a `>` each, from the mail client or, where Outlook and Seznam mark none,
+ * from the script, which compared them with the e-mail that was sent and marks their headers too.
  */
 
 export type ReplyPart =
@@ -29,6 +30,10 @@ const INTRO_START =
 const CLOCK_TIME = /\d{1,2}:\d{2}/
 const INTRO_VERB = /(?:napsala?|napsal\(a\)|wrote)\s?:$/i
 
+/** The quoted e-mail's own headers („Od: …“), which Outlook and Seznam write instead, a rule above. */
+const QUOTED_HEADER = /^\s*>[\s*]*(?:od|from|von)\s?:/i
+const QUOTED_RULE = /^\s*>\s*(?:[-_]{2,}.*)?$/
+
 function isBlank(line: string): boolean {
   return line.trim() === ''
 }
@@ -37,6 +42,30 @@ function isBlank(line: string): boolean {
 function endsIntro(line: string): boolean {
   let words = line.trim()
   return INTRO_VERB.test(words) || (words.endsWith(':') && words.includes('@'))
+}
+
+/**
+ * Where the introduction ending on this line begins, or `null`. One whose first line is not found
+ * stays on the screen: the words above its last line may be the person's.
+ */
+function introStart(lines: readonly string[], end: number): number | null {
+  for (let index = end; index > end - INTRO_LINES && index >= 0; index -= 1) {
+    let line = lines[index] ?? ''
+    if (isBlank(line)) return null
+    if (INTRO_START.test(line) && CLOCK_TIME.test(line)) return index
+  }
+  return null
+}
+
+/**
+ * How many lines from here say whose e-mail is quoted when the quote opens with that e-mail's
+ * headers: a rule and „Od: …“. Zero when it does not.
+ */
+function headerLength(lines: readonly string[], firstQuoted: number): number {
+  let opening = lines.findIndex(
+    (line, index) => index >= firstQuoted && !isBlank(line) && !QUOTED_RULE.test(line),
+  )
+  return QUOTED_HEADER.test(lines[opening] ?? '') ? opening - firstQuoted + 1 : 0
 }
 
 /** Continues the runs with these lines, by the mark alone. A blank line goes to the run after it. */
@@ -68,33 +97,26 @@ export function markedRuns(text: string): ReplyRun[] {
 
 /**
  * The runs of a reply, or `null` when it holds no quote known for certain: the first `>` line has
- * to stand under a line in which a mail client says whose e-mail follows, and the person has to
- * have written something below it. Whatever is not certain is the person's own, since a line
- * hidden by mistake may be the one that takes a consent back. Under a known quote every line with
- * `>` counts as quoted: the person's words on one cannot be told from the e-mail's.
+ * to stand under a line in which a mail client says whose e-mail follows, or open with that e-mail's
+ * headers, and the person has to have written something below it. Whatever is not certain is the
+ * person's own, since a line hidden by mistake may be the one that takes a consent back. Under a
+ * known quote every line with `>` counts as quoted: the person's words on one cannot be told from
+ * the e-mail's.
  */
 export function replyRuns(text: string): ReplyRun[] | null {
   let lines = text.split(/\r?\n/)
   let firstQuoted = lines.findIndex((line) => QUOTED_LINE.test(line))
   if (firstQuoted === -1) return null
   let introEnd = lines.findLastIndex((line, index) => index < firstQuoted && !isBlank(line))
-  if (introEnd === -1 || !endsIntro(lines[introEnd] ?? '')) return null
+  let hasIntro = introEnd !== -1 && endsIntro(lines[introEnd] ?? '')
+  let headers = hasIntro ? 0 : headerLength(lines, firstQuoted)
+  if (!hasIntro && headers === 0) return null
 
-  /* An introduction whose first line is not found stays on the screen: the words above its last
-     line may be the person's. */
-  let start = firstQuoted
-  for (let index = introEnd; index > introEnd - INTRO_LINES && index >= 0; index -= 1) {
-    let line = lines[index] ?? ''
-    if (isBlank(line)) break
-    if (!INTRO_START.test(line) || !CLOCK_TIME.test(line)) continue
-    start = index
-    break
-  }
-
+  let start = hasIntro ? (introStart(lines, introEnd) ?? firstQuoted) : firstQuoted
   let runs: ReplyRun[] = []
   if (start > 0) runs.push({ introLength: 0, kind: 'own', lines: lines.slice(0, start) })
   let quoted: ReplyRun = {
-    introLength: start === firstQuoted ? 0 : introEnd - start + 1,
+    introLength: start === firstQuoted ? headers : introEnd - start + 1,
     kind: 'quoted',
     lines: lines.slice(start, firstQuoted),
   }

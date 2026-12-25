@@ -3,7 +3,6 @@ import { beforeEach, describe, it } from 'remix/test'
 
 import { hashSuggestionId } from '../domain/comment-news.ts'
 import { createDocComments } from './doc-comments.server.ts'
-import { TAB_PARTS } from './fake-doc-comments.ts'
 import { createFakeDrive, type FakeDrive } from './fake-drive.server.ts'
 
 const DOC = 'fake-article-doc'
@@ -42,29 +41,50 @@ describe('createDocComments', () => {
     assert.deepEqual((await newsWith(drive.fetch))?.itemIds, [])
   })
 
-  it('asks for every part of the Doc a suggestion can stand in', async () => {
-    for (let part of TAB_PARTS) drive.docComments.suggest(DOC, `suggest.${part}`, part)
-    let news = await newsWith(drive.fetch)
-    assert.deepEqual(
-      news?.suggestionHashes.toSorted(),
-      TAB_PARTS.map((part) => hashSuggestionId(`suggest.${part}`)).toSorted(),
+  it('leaves out the suggestions somebody accepted or rejected', async () => {
+    for (let id of ['accepted', 'open', 'rejected']) drive.docComments.suggest(DOC, id)
+    drive.docComments.close(DOC, 'accepted', 'ACCEPTED')
+    drive.docComments.close(DOC, 'rejected', 'REJECTED')
+    assert.deepEqual((await newsWith(drive.fetch))?.suggestionHashes, [hashSuggestionId('open')])
+  })
+
+  it('takes a suggestion whose status it does not know for an open one', async () => {
+    let suggestions = [{ status: 'POSTPONED', suggestionId: 'a' }, { suggestionId: 'b' }]
+    let news = await newsWith(async (input, init) =>
+      String(input).includes('/documents/')
+        ? Response.json({ documentId: DOC, suggestions })
+        : drive.fetch(input, init),
     )
+    assert.deepEqual(news?.suggestionHashes, ['a', 'b'].map(hashSuggestionId))
+  })
+
+  it('asks for no text of the Doc', async () => {
+    drive.docComments.suggest(DOC, 'suggest.abc123')
+    let answers: string[] = []
+    await newsWith(async (input, init) => {
+      let response = await drive.fetch(input, init)
+      if (String(input).includes('/documents/')) answers.push(await response.clone().text())
+      return response
+    })
+    assert.equal(answers.length, 1)
+    assert.deepEqual(JSON.parse(answers[0]!), {
+      documentId: DOC,
+      suggestions: [{ status: 'OPEN', suggestionId: 'suggest.abc123' }],
+    })
   })
 
   it('says of a quiet Doc that nothing is new', async () => {
     assert.deepEqual(await newsWith(drive.fetch), { itemIds: [], suggestionHashes: [] })
   })
 
-  it('says whether a suggestion is open, whatever it touches, and never guesses', async (testContext) => {
+  it('says whether a suggestion is open, and never guesses', async (testContext) => {
     testContext.mock.method(console, 'error', () => {})
     let docs = createDocComments({ accessToken: 'test-access-token', fetch: drive.fetch })
     drive.docComments.comment(DOC, 'nová', LATER)
     assert.equal(await docs.hasOpenSuggestions(DOC), false)
-    for (let part of TAB_PARTS) {
-      drive.docComments.suggest(DOC, 'suggest.abc123', part)
-      assert.equal(await docs.hasOpenSuggestions(DOC), true, part)
-      drive.docComments.closeAll(DOC)
-    }
+    drive.docComments.suggest(DOC, 'suggest.abc123')
+    assert.equal(await docs.hasOpenSuggestions(DOC), true)
+    drive.docComments.closeAll(DOC)
     assert.equal(await docs.hasOpenSuggestions(DOC), false)
     drive.failStep('suggestions')
     assert.equal(await docs.hasOpenSuggestions(DOC), null)
@@ -87,7 +107,9 @@ describe('createDocComments', () => {
       ['/comments', comments],
       ['/comments', `${comments}}]}`],
       ['/comments', '[]'],
-      ['/documents/', '{"tabs":[{"documentTab":{"body":{"content":[{"text":"tajná poznámka'],
+      ['/documents/', `{"documentId":"${DOC}","suggestions":[{"summaryText":"tajná poznámka`],
+      ['/documents/', `{"documentId":"${DOC}","suggestions":[{"summaryText":"tajná poznámka"}]}`],
+      ['/documents/', `{"documentId":"${DOC}","suggestions":{}}`],
       ['/documents/', '{}'],
     ]
     for (let [part, body] of broken) {

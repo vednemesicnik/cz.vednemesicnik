@@ -12,7 +12,6 @@ backups and the branching model are in the [repository docs](../../../docs/READM
 - [Typography System](_typography-system.md)
 - [Notes](_notes.md)
 - [Apps Script Web Apps](_apps-script-web-apps.md)
-- [The Editorial Board's Google Sheet](_editorial-board-google-sheet.md)
 - [The Design Project](_design-project.md)
 - [Copy Context](_copy-context.md)
 - [Prisma Studio on Production](_prisma-studio-on-production.md)

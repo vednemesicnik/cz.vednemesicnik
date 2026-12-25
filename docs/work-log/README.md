@@ -226,7 +226,7 @@ Code comments cite an entry by its number (`log 0022`).
 | [0192](0192-publikaces-digest-runs-in-the-app-and-every-run-of-such-a-job-is-measured.md) | Publikace's digest runs in the app, and every run of such a job is measured | 2026-12-23 |  |
 | [0193](0193-the-activity-questions-ladder-is-worked-out-each-day-and-drops-nobody-without-a-warning.md) | The activity question's ladder is worked out each day, and drops nobody without a warning | 2026-12-23 |  |
 | [0194](0194-an-e-mail-address-on-the-roster-belongs-to-one-person.md) | An e-mail address on the roster belongs to one person | 2026-12-23 |  |
-| [0195](0195-the-comment-digest-runs-in-publikace-and-keeps-the-scripts-keys.md) | The comment digest runs in Publikace and keeps the script's keys | 2026-12-23 |  |
+| [0195](0195-the-comment-digest-runs-in-publikace-and-keeps-the-scripts-keys.md) | The comment digest runs in Publikace and keeps the script's keys | 2026-12-23 | [0206](0206-the-suggestions-of-a-doc-are-read-as-a-list-without-its-text.md) |
 | [0196](0196-the-print-folder-is-filled-in-publikace-every-hour-and-drive-makes-the-copies.md) | The print folder is filled in Publikace every hour, and Drive makes the copies | 2026-12-23 | [0204](0204-a-copy-waits-when-its-doc-cannot-be-compared-not-the-doc.md) |
 | [0197](0197-the-app-asks-the-mailbox-about-replies-itself-and-files-a-consent-under-a-key-of-its-own.md) | The app asks the mailbox about replies itself, and files a consent under a key of its own | 2026-12-23 |  |
 | [0198](0198-publikace-sends-the-final-versions-itself-and-no-apps-script-job-calls-it-any-more.md) | Publikace sends the final versions itself, and no Apps Script job calls it any more | 2026-12-23 |  |
@@ -234,6 +234,8 @@ Code comments cite an entry by its number (`log 0022`).
 | [0200](0200-a-final-version-is-not-marked-while-its-doc-has-an-open-suggestion.md) | A final version is not marked while its Doc has an open suggestion | 2026-12-24 |  |
 | [0201](0201-a-remix-app-refuses-a-newer-database-and-a-rollback-reverts-the-migrations-first.md) | A Remix app refuses a newer database, and a rollback reverts the migrations first | 2026-12-24 |  |
 | [0202](0202-an-approval-holds-until-the-docs-content-without-suggestions-changes.md) | An approval holds until the Doc's content without suggestions changes | 2026-12-24 | [0204](0204-a-copy-waits-when-its-doc-cannot-be-compared-not-the-doc.md), [0205](0205-an-edit-in-a-doc-that-cannot-be-compared-counts-from-googles-time-of-the-reading.md) |
-| [0203](0203-a-replys-quote-is-folded-only-when-it-is-known-for-certain.md) | A reply's quote is folded only when it is known for certain | 2026-12-24 |  |
+| [0203](0203-a-replys-quote-is-folded-only-when-it-is-known-for-certain.md) | A reply's quote is folded only when it is known for certain | 2026-12-24 | [0207](0207-a-quote-without-marks-is-compared-with-the-e-mail-it-answers.md) |
 | [0204](0204-a-copy-waits-when-its-doc-cannot-be-compared-not-the-doc.md) | When a Doc cannot be compared, its copy waits before print, not the Doc | 2026-12-24 |  |
 | [0205](0205-an-edit-in-a-doc-that-cannot-be-compared-counts-from-googles-time-of-the-reading.md) | In a Doc that cannot be compared, an edit counts from the time Google gives to the reading before the PDF | 2026-12-24 |  |
+| [0206](0206-the-suggestions-of-a-doc-are-read-as-a-list-without-its-text.md) | The suggestions of a Doc are read as a list, without its text | 2026-12-25 |  |
+| [0207](0207-a-quote-without-marks-is-compared-with-the-e-mail-it-answers.md) | A quote without marks is compared with the e-mail it answers, and must be whole | 2026-12-25 |  |

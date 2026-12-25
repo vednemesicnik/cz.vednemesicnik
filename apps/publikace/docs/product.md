@@ -365,10 +365,11 @@ again.
 - **The link to a Doc is the right to edit it.** The issues folder is shared as _Každý, kdo má
   odkaz · Přispěvatel_ and everything under it inherits that. Neither the app nor a script shares
   a file with a person.
-- **A consent is a reply of exactly „Souhlasím“** (`03` row 9). Anything else is the
-  editors-in-chief's decision in _Ke kontrole_, where the card shows whole what stands outside a quoted
-  e-mail and closes a quote it knows under one line (`13k`). _Souhlas udělen_ is set only by the job that
-  archived the conversation, never by a button.
+- **A consent is a reply of exactly „Souhlasím“** (`03` row 9), and nothing the sender wrote elsewhere
+  in the message may be lost: when that cannot be told, the reply is not a consent. Anything else is
+  the editors-in-chief's decision in _Ke kontrole_, where the card shows whole what stands outside a
+  quoted e-mail and closes a quote it knows under one line (`13k`). _Souhlas udělen_ is set only by the
+  job that archived the conversation, never by a button.
 - **A step on a card that changed in the meantime writes nothing.** It answers with what the
   card shows now (`15d`, `15g`).
 - **Texts carry only the next step.** An e-mail, a toast or a screen says what the reader needs

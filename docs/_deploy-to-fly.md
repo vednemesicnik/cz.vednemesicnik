@@ -411,16 +411,6 @@ _Soupiska redakce › V redakci_, names the same people as the live page. Somebo
 that filter and not on the page. Publikace's `/newsroom` does not stand in for the list, since it would
 not show a sync that failed. Without a run the page says that the list could not be loaded.
 
-**Once that release is deployed**, and not before, since the version it replaces does not start
-without the two variables, retire the read it leaves behind:
-
-1. `fly secrets unset GAS_EDITORIAL_BOARD_URL GAS_EDITORIAL_BOARD_SECRET --app cz-vednemesicnik`.
-2. Delete the last copy the old page kept on the volume:
-   `fly ssh console --app cz-vednemesicnik -C "rm /data/editorial-board-snapshot.json"`.
-3. Archive the deployment of `SCRIPT__Editorial_Board__Contacts` in Apps Script, and then its
-   repository. Until its deployment is archived, a rollback to the old version is still possible, with
-   the two secrets set again.
-
 ## Client address behind Cloudflare
 
 Behind Cloudflare, `Fly-Client-IP` holds the edge's address and the client's is in

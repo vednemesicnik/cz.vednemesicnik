@@ -639,7 +639,7 @@ until 21:00, so that no e-mail goes at night.
   one whose ladder was over without a drop. Rounds that ended over a year before the last one began
   are deleted.
 
-**The comment digest reads Google and is the heaviest of them** (`app/jobs/comment-digest.server.ts`).
+**The comment digest asks Google about every open article** (`app/jobs/comment-digest.server.ts`).
 A run takes the articles of the open issues, those told of longest ago first and 200 at most, reads
 each one's Doc and sends every author one e-mail with all of theirs that have something new. A missed
 time is made up for however late.
@@ -647,9 +647,11 @@ time is made up for however late.
 - **New are** the comments and replies written after the article's `reported_until`, without the
   deleted, the empty and the resolved threads, and the open suggestions whose hash is not among its
   `suggestion_hashes` (`app/domain/comment-news.ts`).
-- **Suggestions come with the whole document.** The Docs API marks one only where it stands in the
-  text, so the app asks for every part of the Doc that can hold one, three Docs at a time, and keeps
-  hashes alone. An answer cut short or in another shape is a Doc not read, never one without news.
+- **Suggestions come as a list, without the text of the Doc**, three Docs at a time, and the app keeps
+  hashes alone. The list also has the accepted and the rejected ones, which do not count. Its IDs are
+  those the text is marked with, and it has the suggestions of every part of the Doc, as a comparison on
+  the real Drive showed (log 0206). An answer cut short or in another shape is a Doc not read, never one
+  without news.
 - **Every call has a time limit, and so has the run.** It begins to read no Doc after four minutes and
   to send no e-mail after eight, so it ends before the ten at which a run counts as lost. What it did
   not reach is not a failure and is first in the next.
@@ -728,6 +730,11 @@ however late.
 - **Every reply is written down first, in one transaction**, and only then is anything archived, so a reply
   for _Ke kontrole_ never waits for Drive. What to archive is read from the batches as they stand after that
   write: an exact „Souhlasím“ of a batch that is not discarded, or a reply a person recorded as a consent.
+- **What counts as an exact „Souhlasím“ the checker decides**, since only it holds the whole conversation. A quote
+  its client did not mark, as Outlook and Seznam write it, is compared with the newsroom's e-mails in the
+  thread, and one that is not whole goes to a person (log 0207). Only a signature under `-- `, the line of a phone's
+  footer and lines the client itself marks as quoted are taken on trust. The text of a reply for a person comes with `> ` before the lines known to be
+  quoted, by which the card folds them.
 - **The PDF is made on Drive**: the conversation goes into `Licence` as a temporary Doc, which Drive exports,
   and the PDF is uploaded beside it under its hash (`app/drive/conversation-archive.server.ts`). The PDF carries
   the batch and the reply (`appProperties.publikaceAttempt`, `conversation:‹batch›:‹message›`), so a run that

@@ -228,12 +228,12 @@ that needs a session belongs behind a guard instead.
   is the only thing left in memory until then.
 
 - **The Docs' comments and suggestions** are read by the comment digest, and the suggestions also when a
-  final version is marked, within the `drive` scope the account holds. The text of a comment, and of the
-  document, which the Docs API sends along with the suggestions, is in memory while an answer is read; only
-  the IDs and hashes of what is new, or that a suggestion is open, leave the module that reads it
-  (`drive/doc-comments.server.ts`). Neither the text nor who wrote it is stored, logged or reported to
-  Sentry, not even in the message of an answer that could not be parsed. The e-mails go to the article's authors
-  alone and say that something came, not what.
+  final version is marked, within the `drive` scope the account holds. Of the suggestions the app asks for
+  their IDs and status alone, so no text of the document comes with them. The text of a comment is in memory
+  while an answer is read; only the IDs and hashes of what is new, or that a suggestion is open, leave the
+  module that reads it (`drive/doc-comments.server.ts`). Neither the text nor who wrote it is stored, logged
+  or reported to Sentry, not even in the message of an answer that could not be parsed. The e-mails go to
+  the article's authors alone and say that something came, not what.
 
 - **The content of an article's Doc** is read without its suggestions when a final version is marked, and again by
   the issue detail and the print handoff once an approved Doc moved after its PDF, and by the print handoff before and
@@ -330,9 +330,7 @@ starts of jobs by hand after 30 days, the addresses held back as proposals after
 
 **A request for erasure from the roster** is carried out by an administrator, in this order:
 
-1. Delete the person's row in the newsroom's sheet, for as long as the sheet is kept: it holds
-   the name, the addresses and a telephone number of its own.
-2. _Odebrat ze soupisky…_ in the person's „⋯“ on `/newsroom` (`16i`). It deletes the record with its
+1. _Odebrat ze soupisky…_ in the person's „⋯“ on `/newsroom` (`16i`). It deletes the record with its
    addresses and roles at once, and empties the name and address of who changed a record last wherever
    the name is this person's or the address one of theirs. An account with another name and address
    than the roster has is not recognised. `roster_removals` keeps only the ID the record had and when it went, so
@@ -354,7 +352,7 @@ starts of jobs by hand after 30 days, the addresses held back as proposals after
    (`eraseDeletedRows`). When another process holds the file, a `[database]` line in the log says that
    copies SQLite moved between pages may stay until the daily sweep, or the app's next start, writes
    the file anew.
-3. Decide about what stands elsewhere, since the roster does not reach it: the names under articles
+2. Decide about what stands elsewhere, since the roster does not reach it: the names under articles
    and artworks here, an editor's name on their steps and in Přístup, and the person's account on the
    web. Their author on the web goes with the web's next sync when nothing refers to it; one that stands
    under an article, in an approval or in a history, or has an account, stays, only no longer tied to

@@ -9,6 +9,22 @@ function kindsOf(text: string): string[] | null {
   return replyParts(text)?.map(({ kind }) => kind) ?? null
 }
 
+/* As the mail script hands them over, with the marks it added. */
+const OUTLOOK = [
+  '________________________________',
+  'Od: Publikace Vedneměsíčník <publikace@vednemesicnik.test>',
+  'Odesláno: čtvrtek 24. prosince 2026 9:12',
+  'Komu: Jana Nováková <jana@external.test>',
+  'Předmět: Žádost o potvrzení souhlasu [k3x9]',
+]
+const SEZNAM = [
+  '---------- Původní e-mail ----------',
+  'Od: Publikace Vedneměsíčník <publikace@vednemesicnik.test>',
+  'Komu: jana@external.test',
+  'Datum: 24. 12. 2026 9:12:33',
+  'Předmět: Žádost o potvrzení souhlasu [k3x9]',
+]
+
 describe('replyParts', () => {
   it('parts what stands above and under the quoted e-mail from it', () => {
     let text = `Souhlasím\n\n${INTRO}\n\n> Dobrý den,\n>\n> prosíme o souhlas.\n\nAle bez třetího obrázku.`
@@ -35,6 +51,29 @@ describe('replyParts', () => {
     ]) {
       assert.deepEqual(kindsOf(`Ano\n${intro}\n> Dobrý den\nNe`), ['own', 'quoted', 'own'], intro)
     }
+  })
+
+  it('knows a quote by the headers Outlook and Seznam write over it', () => {
+    for (let headers of [OUTLOOK, SEZNAM, OUTLOOK.slice(1), ['*Od:* Publikace']]) {
+      let marked = [...headers, 'Dobrý den'].map((line) => `> ${line}`)
+      assert.deepEqual(replyParts(['Souhlasím', '', ...marked, '', 'Ale ne.'].join('\n')), [
+        { kind: 'own', text: 'Souhlasím' },
+        {
+          kind: 'quoted',
+          lineCount: headers.length + 1,
+          text: [...headers, 'Dobrý den'].join('\n'),
+        },
+        { kind: 'own', text: 'Ale ne.' },
+      ])
+    }
+  })
+
+  it('hides no header the mail script left without a mark', () => {
+    let typed = 'Předmět: Žádost o potvrzení souhlasu [k3x9] – ale bez třetího'
+    let text = ['Souhlasím', ...OUTLOOK.slice(0, 4), typed, '> Dobrý den', 'Jana'].join('\n')
+    assert.equal(replyParts(text), null)
+    let between = ['Souhlasím', '> Od: Publikace', typed, '> Dobrý den', 'Jana'].join('\n')
+    assert.deepEqual(replyParts(between)?.[2], { kind: 'own', text: typed })
   })
 
   it('leaves an introduction in sight when it cannot tell where it begins', () => {
