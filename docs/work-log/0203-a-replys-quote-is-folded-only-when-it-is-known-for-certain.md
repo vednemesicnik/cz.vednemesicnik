@@ -1,6 +1,7 @@
 # 0203. A reply's quote is folded only when it is known for certain
 
 - Date: 2026-12-24
+- Later: 0207
 - Issues: #1763, epic #1595
 
 ## Context

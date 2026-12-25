@@ -6,6 +6,9 @@ export const REPLY_TEXT_LIMIT = 10_000
 /** Stands for the quoted lines left out, marked as quoted itself. */
 const GAP = '> …'
 
+/** Stands for a middle left out, which may hold the person's words. */
+const CUT = '\n…\n'
+
 function lengthOf(lines: readonly string[]): number {
   return lines.reduce((sum, line) => sum + line.length + 1, 0)
 }
@@ -24,11 +27,19 @@ function withoutLongGaps(text: string): string {
     .join('\n')
 }
 
+/** The beginning and the end of a text over the limit, with the gap between them in sight. */
+function withoutMiddle(text: string): string {
+  if (text.length <= REPLY_TEXT_LIMIT) return text
+  let half = Math.floor((REPLY_TEXT_LIMIT - CUT.length) / 2)
+  return text.slice(0, half) + CUT + text.slice(-half)
+}
+
 /**
  * The reply's text as the database keeps it. When it is over the limit, the quoted e-mail gives
  * way to what the person wrote: a request with twenty artworks alone can be longer than the limit,
  * and an objection under it would be cut off. A quote without a known introduction gives way too,
- * since the gap stays in sight.
+ * since the gap stays in sight. Whatever is still too long loses its middle, never its end alone:
+ * the objection under a quote nobody could recognise is there.
  */
 export function storedReplyText(text: string): string {
   if (text.length <= REPLY_TEXT_LIMIT) return text
@@ -58,5 +69,5 @@ export function storedReplyText(text: string): string {
     }
     kept[index] = [...lines, GAP]
   }
-  return kept.flat().join('\n').slice(0, REPLY_TEXT_LIMIT)
+  return withoutMiddle(kept.flat().join('\n'))
 }
