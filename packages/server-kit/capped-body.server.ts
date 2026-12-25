@@ -7,23 +7,54 @@ export async function readCappedBytes(
   message: Request | Response,
   limit: number,
 ): Promise<Uint8Array<ArrayBuffer> | null> {
+  let read = await readBytes(message, limit)
+  return read === 'too-large' ? null : read
+}
+
+/**
+ * A file a person sends, under the same limit and in the time given: `too-large` past the limit,
+ * `cut` when the body broke off or had not arrived by the deadline, so a stalled upload does not
+ * hold its place for ever.
+ */
+export async function readUploadedBytes(
+  request: Request,
+  { deadlineMs, limit }: { deadlineMs: number; limit: number },
+): Promise<Uint8Array<ArrayBuffer> | 'cut' | 'too-large'> {
+  let deadline = new AbortController()
+  let timer = setTimeout(() => deadline.abort(), deadlineMs)
+  try {
+    return await readBytes(request, limit, deadline.signal)
+  } catch {
+    return 'cut'
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+async function readBytes(
+  message: Request | Response,
+  limit: number,
+  deadline?: AbortSignal,
+): Promise<Uint8Array<ArrayBuffer> | 'too-large'> {
   let declared = Number(message.headers.get('Content-Length') ?? 0)
   if (declared > limit) {
     await message.body?.cancel()
-    return null
+    return 'too-large'
   }
   if (message.body === null) return new Uint8Array()
   let reader = message.body.getReader()
+  deadline?.addEventListener('abort', () => void reader.cancel().catch(() => undefined))
   let chunks: Uint8Array[] = []
   let size = 0
   while (true) {
     let chunk = await reader.read()
+    deadline?.throwIfAborted()
     if (chunk.done) break
     let { value } = chunk
     size += value.byteLength
     if (size > limit) {
       await reader.cancel()
-      return null
+      return 'too-large'
     }
     chunks.push(value)
   }

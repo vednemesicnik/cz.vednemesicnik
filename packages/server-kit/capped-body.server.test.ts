@@ -1,7 +1,7 @@
 import { describe, it } from 'remix/test'
 
 import * as assert from './assert.ts'
-import { readCappedBytes, readCappedText } from './capped-body.server.ts'
+import { readCappedBytes, readCappedText, readUploadedBytes } from './capped-body.server.ts'
 
 /** A body of `size` bytes in chunks of 1 KiB, with no declared length. */
 function streamOf(size: number): ReadableStream<Uint8Array> {
@@ -31,5 +31,31 @@ describe('a capped body', () => {
     assert.equal(await readCappedText(new Response(streamOf(4097)), 4096), null)
     let request = new Request('http://127.0.0.1/', { body: 'x'.repeat(5000), method: 'POST' })
     assert.equal(await readCappedText(request, 4096), null)
+  })
+})
+
+describe('an uploaded file', () => {
+  function upload(body: ReadableStream<Uint8Array>): Request {
+    return new Request('http://127.0.0.1/', { body, duplex: 'half', method: 'POST' } as RequestInit)
+  }
+
+  it('is read whole up to the limit and refused past it', async () => {
+    let options = { deadlineMs: 5000, limit: 2048 }
+    assert.deepEqual(
+      await readUploadedBytes(upload(streamOf(2048)), options),
+      new Uint8Array(2048).fill(120),
+    )
+    assert.equal(await readUploadedBytes(upload(streamOf(2049)), options), 'too-large')
+  })
+
+  it('is cut when it stalls past the deadline or breaks off', async () => {
+    let stalled = new ReadableStream<Uint8Array>({
+      start: (controller) => controller.enqueue(new Uint8Array(8)),
+    })
+    assert.equal(await readUploadedBytes(upload(stalled), { deadlineMs: 20, limit: 64 }), 'cut')
+    let broken = new ReadableStream<Uint8Array>({
+      pull: (controller) => controller.error(new Error('gone')),
+    })
+    assert.equal(await readUploadedBytes(upload(broken), { deadlineMs: 5000, limit: 64 }), 'cut')
   })
 })

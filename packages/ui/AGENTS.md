@@ -249,7 +249,9 @@ card one link, its `data-state` `zero` or `unavailable`, its item's `data-wide`)
 each after the source starting with a comma only a reader hears; `EmailAddress`, an address drawn as text, which breaks before its `@`, then before
 its ending, wherever a list, a table cell or a dialog shows one; the wait for the server, `WaitLine` (`data-wait-line`, its
 `data-place`, `edge` or `window`); the upload of a file: `DropZone` around a hidden file input
-(`data-over`, `data-wrapping`), `UploadStatus` (`data-upload-status`) with its
+(`data-over`, `data-invalid`, `data-wrapping`, `data-usable-without-script`) with `DropZoneDrop`, its
+words for a mouse, `FileRow` (`data-file-row`), a file by its name and size, and the island `FileField`,
+one file sent with its form, of both and `FileInput` (`public/file-size.ts` has the size's words), `UploadStatus` (`data-upload-status`) with its
 `UploadStatusCancel`, and `ImageTileFailText`, the sentence on a tile whose file failed; and the
 queue
 of messages that wait for a decision, `Queue` (`data-queue`) of `QueueItem`s (`data-queue-item`,

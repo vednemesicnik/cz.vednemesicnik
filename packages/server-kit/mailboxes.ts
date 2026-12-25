@@ -17,3 +17,8 @@ export function newsroomMailbox(domain: string): string {
 export function personalDataMailbox(domain: string): string {
   return `udaje@${domain}`
 }
+
+/** Where people write to the association's leadership about membership. */
+export function membershipMailbox(domain: string): string {
+  return `clenstvi@${domain}`
+}

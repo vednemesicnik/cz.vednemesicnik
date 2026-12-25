@@ -4,7 +4,7 @@ These files are the design system of Vedneměsíčník, copied unchanged from th
 artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fonts/*.woff2` and
 `project/assets/og-share.jpg` of https://claude.ai/artifact/PqJtpBPrbbf3f9zEw3gMVD.
 
-**Copied from version `1798201917-c2a5`** on 25 December 2026.
+**Copied from version `1798205772-7452`** on 25 December 2026.
 
 - **One copy for every Remix app.** Publikace, Žádosti, Schůzky and Portál draw from it. A refresh is one
   PR that changes every app at once, as a token changed in the design system is meant to.
@@ -112,7 +112,9 @@ artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fo
   `vdm-upload-slide` keyframes, copied as `vdm-upload-status-slide`, and the track's and the bar's
   rules in forced colours into `public/upload-status/`,
   `__cancel` into `public/upload-status-cancel/`; `.vdm-dropzone`, its rules on the file input,
-  `--over` and the locked zone into `public/drop-zone/`; `.vdm-imagetile__failtext` into
+  `--over`, `--error` and the locked zone into `public/drop-zone/`, `__drop` into
+  `public/drop-zone-drop/`; `.vdm-file`, `__thumb`, `__text`, `__name`, `__meta` and its rule for a
+  button into `public/file-row/`; `.vdm-imagetile__failtext` into
   `public/image-tile-fail-text/`; `.vdm-detail`, as the container of a detail's rows, into
   `public/detail-rows/`, `.vdm-detail-row` and its 480 px container rules into `public/detail-row/`,
   `__label` into `public/detail-row-label/`, `__value` into `public/detail-row-value/`, `__actions`
@@ -149,7 +151,7 @@ artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fo
   `.vdm-wordmark--gradient`, `.vdm-row__more`, `.vdm-callout__close`, `.vdm-actionmenu__chip`,
   the default and `--lg` widths of `.vdm-actionmenu__trigger`, `.vdm-menu--start`, `__item--active`, `.vdm-badge--outline`, `--preview`, `.vdm-copybutton__value--selected`, `__button--hover`,
   `__button--focus`, `.vdm-copybutton-icon*`, `.vdm-upload--compact`, `.vdm-dropzone__thumb` and
-  `__actions`, every `.vdm-imagetile` rule but `__failtext`, the layout of `.vdm-detail`
+  `__actions`, `.vdm-file--record`, `.vdm-paper`, every `.vdm-imagetile` rule but `__failtext`, the layout of `.vdm-detail`
   (`__grid`, `__col`, `__block`, `__aside`), `.vdm-detail-row--start`, `--list`, `__list-actions`,
   `.vdm-seg__result`, `.vdm-num--amount`, `.vdm-chipinput--focus`,
   `.vdm-listbox__option--rich`, `__label`, `__note` and `__create-note`.

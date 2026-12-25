@@ -1,5 +1,6 @@
 import { createController } from 'remix/router'
 
+import { readUploadedBytes } from '@vednemesicnik/server-kit/capped-body.server.ts'
 import { requestAssets } from '../../../assets.ts'
 import type { ArtworkRow } from '../../../data/artworks.server.ts'
 import { isFormKey, newKey } from '@vednemesicnik/server-kit/key.server.ts'
@@ -28,7 +29,6 @@ import {
   type UploadReply,
 } from '../../../domain/public/artwork-form.ts'
 import { checkArticleFolders } from '../../../drive/article-folders.server.ts'
-import type { Bytes } from '../../../drive/artwork-files.server.ts'
 import {
   type ArtworksTarget,
   removeArtwork,
@@ -255,43 +255,6 @@ async function cardsOf(
 /** A body that has not finished arriving by then has stopped: its slot goes to the next one. */
 const BODY_DEADLINE_MS = 120_000
 
-/** The body, `too-large` as soon as it passes the size an artwork may have, `cut` past the deadline. */
-async function readCapped(request: Request): Promise<Bytes | 'cut' | 'too-large'> {
-  let reader = request.body?.getReader()
-  if (reader === undefined) return new Uint8Array()
-  let isCut = false
-  let timer = setTimeout(() => {
-    isCut = true
-    void reader.cancel()
-  }, BODY_DEADLINE_MS)
-  let chunks: Uint8Array[] = []
-  let total = 0
-  try {
-    for (;;) {
-      let { done, value } = await reader.read()
-      if (isCut) return 'cut'
-      if (done || value === undefined) break
-      total += value.byteLength
-      if (total > MAX_FILE_BYTES) {
-        await reader.cancel()
-        return 'too-large'
-      }
-      chunks.push(value)
-    }
-  } catch {
-    return 'cut'
-  } finally {
-    clearTimeout(timer)
-  }
-  let bytes = new Uint8Array(total)
-  let offset = 0
-  for (let chunk of chunks) {
-    bytes.set(chunk, offset)
-    offset += chunk.byteLength
-  }
-  return bytes
-}
-
 function reply(body: UploadReply, status: number): Response {
   return Response.json(body, { status })
 }
@@ -338,7 +301,11 @@ export default function createArtworksController() {
           fileName: decodedName(context.headers.get(FILE_NAME_HEADER)) || 'soubor',
           formKey,
           linkKey: isLinkKey(context.params.key) ? context.params.key : '',
-          readBody: () => readCapped(context.request),
+          readBody: () =>
+            readUploadedBytes(context.request, {
+              deadlineMs: BODY_DEADLINE_MS,
+              limit: MAX_FILE_BYTES,
+            }),
         })
         switch (outcome.kind) {
           case 'uploaded':
