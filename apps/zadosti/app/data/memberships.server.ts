@@ -5,7 +5,14 @@ import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 import { newApplicationCode } from '../domain/application-code.server.ts'
 import type { ScanType } from '../domain/declaration-scan.ts'
 import { optionalInstant, stamp } from '../domain/time.ts'
-import { codes, membershipDetails, membershipScans, requests } from './schema.generated.ts'
+import {
+  codes,
+  membershipDetails,
+  type MembershipDetailsRow,
+  membershipScans,
+  requests,
+  type RequestsRow,
+} from './schema.generated.ts'
 import {
   isUniqueViolation,
   keepOutcome,
@@ -35,8 +42,17 @@ export type StoredMembership = Membership & {
   applicationCode: string
 }
 
+/** What the declaration states, as its applicant fills it in. */
+type Details = Membership & { firstName: string; lastName: string }
+
 /** The signed declaration's file, stored under `id` before its row is written. */
-export type NewScan = { id: string; size: number; type: ScanType }
+export type NewScan = {
+  /** The details the sheet was printed with. */
+  details: Details
+  id: string
+  size: number
+  type: ScanType
+}
 
 type Applicant = { contactEmail: string; id: string; kind: string; scope: string }
 
@@ -57,6 +73,8 @@ export type AddressProof =
 export type Submission =
   | AlreadyWaiting
   | { applicationCode: string; outcome: 'sent' }
+  /** The details were corrected meanwhile: the sheet states the old ones, and the draft stays. */
+  | { outcome: 'corrected' }
   /** No draft has the id: it was sent, deleted or swept meanwhile. */
   | { outcome: 'gone' }
 
@@ -66,12 +84,13 @@ export type MembershipStore = {
    *
    * @returns `gone` when no draft has the id.
    */
-  correct(
-    requestId: string,
-    details: Membership & { firstName: string; lastName: string },
-  ): Promise<'corrected' | 'gone' | 'unchanged'>
-  /** Deletes a draft with everything it holds and leaves nothing of it in the file. */
-  discard(requestId: string): Promise<void>
+  correct(requestId: string, details: Details): Promise<'corrected' | 'gone' | 'unchanged'>
+  /**
+   * Deletes a draft with everything it holds and leaves nothing of it in the file.
+   *
+   * @returns `gone` when no draft has the id: it was sent, deleted or swept meanwhile.
+   */
+  discard(requestId: string): Promise<'discarded' | 'gone'>
   /** What the application of the request with this id holds, or `null`. */
   find(requestId: string): Promise<StoredMembership | null>
   /**
@@ -112,6 +131,17 @@ export async function createMembership(
     phone: phone === '' ? null : phone,
     request_id: requestId,
   })
+}
+
+/** Whether a draft holds these details already. */
+function isHolding(request: RequestsRow, stored: MembershipDetailsRow, details: Details): boolean {
+  return (
+    request.first_name === details.firstName &&
+    request.last_name === details.lastName &&
+    stored.address === details.address &&
+    stored.birth_date === details.birthDate &&
+    (stored.phone ?? '') === details.phone
+  )
 }
 
 export function createMembershipStore(database: Database): MembershipStore {
@@ -159,7 +189,7 @@ export function createMembershipStore(database: Database): MembershipStore {
 
   async function submitNow(
     applicant: Applicant,
-    scan: NewScan,
+    { details: signed, ...scan }: NewScan,
     at: Temporal.Instant,
     keepFor: Browser,
   ): Promise<Submission> {
@@ -168,6 +198,7 @@ export function createMembershipStore(database: Database): MembershipStore {
     if (request === null || request.verified_at !== null || !details?.address_verified_at) {
       return { outcome: 'gone' }
     }
+    if (!isHolding(request, details, signed)) return { outcome: 'corrected' }
     let applicationCode = details.application_code
     let since = await waitingSince(database, applicant, applicant.id)
     if (since === null) {
@@ -198,20 +229,13 @@ export function createMembershipStore(database: Database): MembershipStore {
   }
 
   return {
-    correct(requestId, { address, birthDate, firstName, lastName, phone }) {
+    correct(requestId, corrected) {
+      let { address, birthDate, firstName, lastName, phone } = corrected
       return oneAtATime(database, async () => {
         let request = await database.find(requests, requestId)
         let details = await detailsOf(requestId)
         if (request === null || request.verified_at !== null || details === null) return 'gone'
-        if (
-          request.first_name === firstName &&
-          request.last_name === lastName &&
-          details.address === address &&
-          details.birth_date === birthDate &&
-          (details.phone ?? '') === phone
-        ) {
-          return 'unchanged'
-        }
+        if (isHolding(request, details, corrected)) return 'unchanged'
         await database.transaction(async (transaction) => {
           let name = { first_name: firstName, last_name: lastName }
           await transaction.update(requests, requestId, name)
@@ -227,8 +251,12 @@ export function createMembershipStore(database: Database): MembershipStore {
 
     discard(requestId) {
       return oneAtATime(database, async () => {
-        await database.deleteMany(requests, { where: { id: requestId, verified_at: null } })
+        let { affectedRows } = await database.deleteMany(requests, {
+          where: { id: requestId, verified_at: null },
+        })
+        if (affectedRows === 0) return 'gone'
         await eraseDeletedRows(database)
+        return 'discarded'
       })
     },
 

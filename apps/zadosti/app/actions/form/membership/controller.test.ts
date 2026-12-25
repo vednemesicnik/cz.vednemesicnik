@@ -252,6 +252,38 @@ describe('the application for membership', () => {
     assert.match(page, /clenstvi@vednemesicnik\.test/)
   })
 
+  it('says what waits to the same code sent twice at once', async () => {
+    let email = 'dvakrat.kod@external.test'
+    await upload(await withDraft(zadosti, { email }))
+    let browser = zadosti.browser()
+    await browser.post(membership.create.href(), membershipForm({ email }))
+    let code = lastCodeTo(zadosti.mailer, email)
+
+    let answers = await Promise.all([
+      browser.post(membership.verify.href(), { code }),
+      browser.post(membership.verify.href(), { code }),
+    ])
+
+    for (let answer of answers) {
+      assert.equal(answer.headers.get('Location'), membership.sent.href())
+    }
+  })
+
+  it('keeps the browser’s place for 30 days though the answer to the code was lost', async () => {
+    let email = 'ztracena@external.test'
+    let browser = zadosti.browser()
+    await browser.post(membership.create.href(), membershipForm({ email }))
+    let before = browser.snapshot()
+    await browser.post(membership.verify.href(), { code: lastCodeTo(zadosti.mailer, email) })
+    browser.restore(before)
+
+    let opened = await browser.get(membership.signature.href())
+
+    assert.match(opened.headers.get('Set-Cookie') ?? '', /Max-Age=2592000/)
+    let again = await browser.get(membership.signature.href())
+    assert.equal(again.headers.get('Set-Cookie'), null)
+  })
+
   it('corrects the details once, with the same address or a new code', async () => {
     let email = 'oprava@external.test'
     let browser = await withDraft(zadosti, { email })

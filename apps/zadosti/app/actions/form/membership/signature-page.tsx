@@ -162,7 +162,7 @@ export function SignaturePage(handle: Handle<SignaturePageProps>) {
 
           <DetailSection>
             <DetailSectionTitle>{tied`Nahrajte podepsané prohlášení`}</DetailSectionTitle>
-            <UploadForm domain={domain} refusal={refusal} />
+            <UploadForm domain={domain} isUnderDialog={dialog !== undefined} refusal={refusal} />
           </DetailSection>
           <DialogReturn />
           {/* A page that did not open; the upload is the form's own message. */}

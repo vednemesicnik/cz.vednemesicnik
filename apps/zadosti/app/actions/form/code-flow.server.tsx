@@ -171,6 +171,7 @@ export function createCodeFlow(
 
   /** What the right code ended in for a request that it does not send. */
   async function afterProof(
+    request: Request,
     prover: AddressProver,
     current: NonNullable<Awaited<ReturnType<typeof pending>>>,
     codeId: string,
@@ -180,7 +181,7 @@ export function createCodeFlow(
     let proof = await prover.prove(current.request, codeId, at, { tokenHash: hashSecret(token) })
     switch (proof.outcome) {
       case 'gone':
-        return seeOther(paths.index)
+        return noLongerPending(request)
       case 'stale':
         return seeOther(paths.code)
       case 'proven':
@@ -403,7 +404,9 @@ export function createCodeFlow(
         return refused(remaining > 0 ? { kind: 'wrong', remaining } : { kind: 'spent' })
       }
 
-      if (form.prover !== undefined) return afterProof(form.prover, current, code.id, at)
+      if (form.prover !== undefined) {
+        return afterProof(context.request, form.prover, current, code.id, at)
+      }
 
       // Read before the request goes: one that repeats a waiting request is deleted.
       let year = (await form.yearOf?.(current.request)) ?? null

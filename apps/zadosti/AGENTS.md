@@ -1,7 +1,7 @@
 # AGENTS.md — Žádosti
 
 The association's app where people ask it for something, an account on `@vednemesicnik.cz`, a
-confirmation of a donation or a place in the newsroom, on `zadosti.vednemesicnik.cz`: `apps/zadosti` in the `cz.vednemesicnik`
+confirmation of a donation, a place in the newsroom or, not in production yet, membership, on `zadosti.vednemesicnik.cz`: `apps/zadosti` in the `cz.vednemesicnik`
 workspace. It was Účty until #1585 (epic #1584, every request of the association in one app). The repository's own
 guide — the layout, the host, CI, branching, releases, the workflow skills and the shared rules —
 is the root [AGENTS.md](../../AGENTS.md); this file is what holds for Žádosti alone, and paths below
@@ -277,7 +277,7 @@ is deleted 6 months after it, so its tables cascade and its kind stays out of th
 **A signed declaration is a file, not a row.** It is in the folder beside the database
 (`app/data/scan-files.server.ts`), written before the transaction and removed when that fails, so
 deleting an application's row leaves the file to the hourly sweep. Nothing under `app/` serves it without
-asking the access rule first, and it goes into no e-mail and no backup.
+asking the access rule first, and it goes into no e-mail and no uploaded backup.
 
 **A route that reads its own body stays out of the form parser** (`outsideOwnBodies`), or the parser
 reads the whole upload before the limits are asked.

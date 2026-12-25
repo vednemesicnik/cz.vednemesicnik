@@ -11,8 +11,7 @@ import { MIGRATIONS_DIRECTORY } from './database.server.ts'
 /**
  * `20261226120000_membership_applications` adds the application for membership with its signed
  * declaration, and the history a confirmation that did not go. A database from before it keeps
- * every event and outcome under the same `rowid`, and rolls back without what only an application
- * holds.
+ * every event and outcome under the same `rowid`, and rolls back without the applications.
  */
 
 const MIGRATION = '20261226120000_membership_applications'
@@ -76,6 +75,7 @@ async function everything({ rows }: MigrationTrial) {
     await rows(`SELECT rowid, id, request_id, kind, mail, person_id, previous_name, at
       FROM request_events ORDER BY rowid`),
     await rows('SELECT rowid, token_hash, contact_email FROM request_outcomes ORDER BY rowid'),
+    await rows('SELECT rowid, id, kind FROM requests ORDER BY rowid'),
   ]
 }
 
@@ -117,7 +117,7 @@ describe('the membership applications migration (#1801)', () => {
       })
     }))
 
-  it('rolls back without what only an application holds', () =>
+  it('rolls back without the applications', () =>
     trySeeded(async (trial) => {
       let before = await everything(trial)
       await trial.up()

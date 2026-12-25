@@ -6,6 +6,12 @@ PRAGMA foreign_keys = OFF;
 
 BEGIN;
 
+-- The older code knows no application for membership, so none stays, with everything it holds.
+DELETE FROM codes WHERE request_id IN (SELECT id FROM requests WHERE kind = 'membership');
+DELETE FROM request_events WHERE request_id IN (SELECT id FROM requests WHERE kind = 'membership');
+DELETE FROM requests WHERE kind = 'membership';
+DELETE FROM request_outcomes WHERE application_code IS NOT NULL;
+
 -- The older history has no word for the e-mail that tells an applicant the application arrived: its
 -- failures go.
 CREATE TABLE request_events_old (

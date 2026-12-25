@@ -1,3 +1,4 @@
+import { createBodySlots } from '@vednemesicnik/server-kit/body-slots.server.ts'
 import { newKey } from '@vednemesicnik/server-kit/key.server.ts'
 import type { ReportError } from '@vednemesicnik/server-kit/report.ts'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
@@ -62,6 +63,9 @@ export type CandidateActions = ReturnType<typeof createCandidate>
 /* A whole class applies from one school's network within one lesson. */
 const FORMS_PER_HOUR = 20
 
+/* Each holds up to 8 MB, several times over while its form is read, until the file is stored. */
+const UPLOADS_AT_ONCE = 4
+
 /* What the form says to somebody whose application is no longer there (`10v`). */
 const GONE_PARAMETER = 'draft'
 const GONE_FORM = `${routes.form.membership.index.href()}?${GONE_PARAMETER}=gone`
@@ -118,6 +122,7 @@ export function createCandidate(dependencies: CandidateDependencies) {
     },
   })
   let send = createSender({ ...dependencies, group })
+  let withBodySlot = createBodySlots(UPLOADS_AT_ONCE)
 
   /** Hands `action` this browser's application, once its address is proved. */
   function withDraft(action: (context: AppContext, draft: Draft) => Promise<Response>): Action {
@@ -269,12 +274,14 @@ export function createCandidate(dependencies: CandidateDependencies) {
     signature: withDraft(async (context, draft) => {
       let value = await cookie.read(context.request)
       let isCorrected = value !== null && 'token' in value && value.notice === 'corrected'
+      /* The cookie lives as long as the draft, even if the answer to the right code was lost. */
+      let isKept = !isCorrected && value !== null && 'token' in value && value.isProven === true
       return signaturePage(
         context,
         draft,
         { isCorrected },
         200,
-        isCorrected ? await cookie.write({ isProven: true, token: draft.token }) : undefined,
+        isKept ? undefined : await cookie.write({ isProven: true, token: draft.token }),
       )
     }),
 
@@ -287,16 +294,23 @@ export function createCandidate(dependencies: CandidateDependencies) {
       if (!(await flow.reserveSend(context.request, at))) {
         return signaturePage(context, draft, { refusal: { kind: 'network' } }, 429)
       }
-      let declaration = await readDeclaration(context.request)
-      if (!declaration.ok) {
-        return signaturePage(context, draft, { refusal: declaration.refusal }, 422)
+      let sent = await withBodySlot(async () => {
+        let declaration = await readDeclaration(context.request)
+        return declaration.ok ? send(draft, declaration, hashSecret(draft.token)) : declaration
+      })
+      if ('refusal' in sent) {
+        return signaturePage(context, draft, { refusal: sent.refusal }, 422)
       }
-      let sent = await send(draft, declaration, hashSecret(draft.token))
       switch (sent.outcome) {
         case 'unsaved':
           return signaturePage(context, draft, { refusal: { kind: 'unsaved' } }, 503)
         case 'gone':
           return flow.noLongerPending(context.request, GONE_FORM)
+        case 'corrected':
+          return seeOther(
+            paths.signature.href(),
+            await cookie.write({ isProven: true, notice: 'corrected', token: draft.token }),
+          )
         case 'waiting':
           return seeOther(
             paths.sent.href(),
@@ -379,7 +393,9 @@ export function createCandidate(dependencies: CandidateDependencies) {
 
     discard: withDraft(async (context, draft) => {
       try {
-        await memberships.discard(draft.request.id)
+        let outcome = await memberships.discard(draft.request.id)
+        /* Sent from another tab meanwhile, say: nothing was deleted, so nothing says it was. */
+        if (outcome === 'gone') return flow.noLongerPending(context.request, GONE_FORM)
       } catch (error) {
         console.error('An application for membership was not deleted by its applicant', error)
         reportError(error, 'data')

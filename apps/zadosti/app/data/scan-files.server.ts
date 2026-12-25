@@ -66,13 +66,18 @@ export function createScanFiles(databaseFile: string, cap: number = SCANS_CAP): 
     }
   }
 
-  async function sizeOf(name: string): Promise<number> {
+  /** The file's state, or `null` for one renamed or removed since the folder was read. */
+  async function stateOf(name: string) {
     try {
-      return (await stat(join(directory, name))).size
-    } catch {
-      return 0
+      return await stat(join(directory, name))
+    } catch (error) {
+      if (isMissing(error)) return null
+      throw error
     }
   }
+
+  /* What the writes under way take, so that two at once do not pass the cap together. */
+  let writing = 0
 
   return {
     close() {
@@ -97,9 +102,9 @@ export function createScanFiles(databaseFile: string, cap: number = SCANS_CAP): 
       let removed = 0
       for (let name of await names()) {
         if (known.has(name)) continue
-        let path = join(directory, name)
-        if ((await stat(path)).mtimeMs >= before) continue
-        await rm(path, { force: true })
+        let state = await stateOf(name)
+        if (state === null || state.mtimeMs >= before) continue
+        await rm(join(directory, name), { force: true })
         removed += 1
       }
       return removed
@@ -107,18 +112,22 @@ export function createScanFiles(databaseFile: string, cap: number = SCANS_CAP): 
 
     async write(id, bytes) {
       let path = pathOf(id)
-      let sizes = await Promise.all((await names()).map(sizeOf))
-      let taken = sizes.reduce((sum, size) => sum + size, 0)
+      let states = await Promise.all((await names()).map(stateOf))
+      let taken = states.reduce((sum, state) => sum + (state?.size ?? 0), writing)
       if (taken + bytes.byteLength > cap) throw new ScansFullError()
+      writing += bytes.byteLength
       /* Under another name until it is whole; one cut short is a file no row knows. */
       let unfinished = `${path}.part`
-      await mkdir(directory, { mode: 0o700, recursive: true })
       try {
-        await writeFile(unfinished, bytes, { mode: 0o600 })
+        await mkdir(directory, { mode: 0o700, recursive: true })
+        /* On the disk before the row that says it is there, should the machine stop. */
+        await writeFile(unfinished, bytes, { flush: true, mode: 0o600 })
         await rename(unfinished, path)
       } catch (error) {
         await rm(unfinished, { force: true })
         throw error
+      } finally {
+        writing -= bytes.byteLength
       }
     },
   }

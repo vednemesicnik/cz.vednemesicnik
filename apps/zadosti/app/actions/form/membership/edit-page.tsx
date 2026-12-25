@@ -5,12 +5,18 @@ import { Link } from '@vednemesicnik/ui/public/link/component.tsx'
 import { replacedByNoAnswerStyle } from '@vednemesicnik/ui/public/no-answer-callout/component.tsx'
 import { NoAnswerMessage } from '@vednemesicnik/ui/public/no-answer-message/component.tsx'
 import { PageTitle } from '@vednemesicnik/ui/public/page-title/component.tsx'
-import { PendingSubmit } from '@vednemesicnik/ui/public/pending-submit/component.tsx'
+import {
+  PENDING_LOCK_MARK,
+  pendingLockStyle,
+  PendingSubmit,
+} from '@vednemesicnik/ui/public/pending-submit/component.tsx'
+import { PageToasts } from '@vednemesicnik/ui/page-toasts/component.tsx'
 import { RequiredLegend } from '@vednemesicnik/ui/public/required-legend/component.tsx'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
 import type { MembershipFormErrors, MembershipFormValues } from '../../../domain/membership-form.ts'
 import { routes } from '../../../routes.ts'
+import { TALLEST_TOAST } from '../../../ui/tallest-toast.ts'
 import { Document } from '../../document.tsx'
 import { formStyle, noticeStyle } from '../form-layout.ts'
 import { type FormRefusal, refusalText } from '../form-refusal.ts'
@@ -48,7 +54,7 @@ export function EditPage(handle: Handle<EditPageProps>) {
             <input name="formKey" type="hidden" value={formKey} />
             <RequiredLegend />
             <DetailsFields
-              emailHint={tied`Pokud e-mail změníte, aplikace na novou adresu pošle kód. Původní přihláška zůstane rozepsaná, dokud nový kód nezadáte.`}
+              emailHint={tied`Pokud e-mail změníte, aplikace na novou adresu pošle kód.`}
               errors={errors}
               values={values}
             />
@@ -71,10 +77,16 @@ export function EditPage(handle: Handle<EditPageProps>) {
               pendingLabel={tied`Ukládají se údaje…`}
               size="full-width"
             />
-            <Link href={routes.form.membership.signature.href()} mix={backStyle}>
+            <Link
+              {...PENDING_LOCK_MARK}
+              href={routes.form.membership.signature.href()}
+              mix={[backStyle, pendingLockStyle]}
+            >
               {tied`Zpět bez uložení`}
             </Link>
           </form>
+          {/* _Zpět bez uložení_ that did not open; the send is the form's own message. */}
+          <PageToasts isSendSaidByPage tallest={TALLEST_TOAST} />
         </RequestFrame>
       </Document>
     )

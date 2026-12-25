@@ -47,7 +47,7 @@ function fileErrorOf(refusal: UploadRefusal | null): string | undefined {
     case 'type':
       return TYPE_ERROR
     case 'too-large':
-      return tooLargeFileText(refusal.size ?? SCAN_LIMIT, SCAN_LIMIT)
+      return tooLargeFileText(refusal.size, SCAN_LIMIT)
     default:
       return undefined
   }
@@ -60,9 +60,16 @@ const sendingStyle = css({
 })
 
 /** The signed declaration and what happens to it, the form that sends the application. */
-export function UploadForm(handle: Handle<{ domain: string; refusal: UploadRefusal | null }>) {
+export function UploadForm(
+  handle: Handle<{
+    domain: string
+    /** A dialog stands over the page and says itself what happened to its own form. */
+    isUnderDialog: boolean
+    refusal: UploadRefusal | null
+  }>,
+) {
   return () => {
-    let { domain, refusal } = handle.props
+    let { domain, isUnderDialog, refusal } = handle.props
     let fileError = fileErrorOf(refusal)
 
     return (
@@ -79,6 +86,7 @@ export function UploadForm(handle: Handle<{ domain: string; refusal: UploadRefus
           hasFocus={fileError !== undefined}
           hint={tied`PDF, JPEG nebo PNG, nejvýš 8 MB. Stačí fotka z telefonu.`}
           id="signed-declaration"
+          isEmptied={refusal?.kind === 'unsaved'}
           isRequired
           label="Podepsané prohlášení"
           limit={SCAN_LIMIT}
@@ -101,16 +109,18 @@ export function UploadForm(handle: Handle<{ domain: string; refusal: UploadRefus
             <EmailAddress email={personalDataMailbox(domain)} />.
           </p>
         </div>
-        <NoAnswerMessage
-          messages={[
-            {
-              action: routes.form.membership.submit.href(),
-              text: tied`Zkuste přihlášku odeslat znovu. Pokud už čeká na rozhodnutí, druhá přihláška nevznikne.`,
-            },
-          ]}
-        />
+        {isUnderDialog ? null : (
+          <NoAnswerMessage
+            messages={[
+              {
+                action: routes.form.membership.submit.href(),
+                text: tied`Zkuste přihlášku odeslat znovu. Pokud už čeká na rozhodnutí, druhá přihláška nevznikne.`,
+              },
+            ]}
+          />
+        )}
         {refusal?.kind === 'network' ? (
-          <div mix={replacedByNoAnswerStyle}>
+          <div autofocus mix={replacedByNoAnswerStyle} role="alert" tabIndex={-1}>
             <Callout tone="error">{refusalText({ kind: 'network' })}</Callout>
           </div>
         ) : null}

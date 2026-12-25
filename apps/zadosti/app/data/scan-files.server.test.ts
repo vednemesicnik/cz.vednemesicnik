@@ -50,6 +50,14 @@ describe('the files of signed declarations', () => {
 
     assert.ok(error instanceof ScansFullError)
     assert.equal((await readdir(folder())).length, 1)
+
+    let empty = files(6)
+    await files().remove((await readdir(folder()))[0]!)
+    let both = await Promise.allSettled([
+      empty.write(newRowId(), BYTES),
+      empty.write(newRowId(), BYTES),
+    ])
+    assert.deepEqual(both.map(({ status }) => status).sort(), ['fulfilled', 'rejected'])
   })
 
   it('sweeps the files no row knows once they are an hour old', async () => {

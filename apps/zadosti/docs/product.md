@@ -199,7 +199,7 @@ kind that the code does not send:
   hours after it was made when no code came, and 30 days after the code otherwise; the page says when,
   to the minute, and the applicant can delete it sooner (`10x`), which a shared computer needs.
 - **Correcting the details** with the same address changes the draft at once and asks for a new
-  printout. Another address is a new code, and the first draft stays until that code is entered.
+  printout. Another address is a new draft with a code of its own, which replaces the first at once.
 - **That an application already waits** is said only after the right code, or at the upload when it
   came from another browser meanwhile.
 - **Sending twice makes one application**, with the same code. The code (`VDM-7K3Q-2P`) is what the

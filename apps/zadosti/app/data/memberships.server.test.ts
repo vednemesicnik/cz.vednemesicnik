@@ -13,6 +13,7 @@ import { codes, membershipDetails, membershipScans, requests } from './schema.ge
 const AT = Temporal.Instant.from('2026-12-01T09:00:00Z')
 const EMAIL = 'adam.rezek@external.test'
 const DETAILS = { address: 'Květná 12, České Budějovice', birthDate: '2001-05-14', phone: '' }
+const SIGNED = { ...DETAILS, firstName: 'Adam', lastName: 'Řezek' }
 const BROWSER = { tokenHash: hashSecret('browser') }
 
 describe('the applications for membership', () => {
@@ -60,7 +61,7 @@ describe('the applications for membership', () => {
   }
 
   function scan() {
-    return { id: newRowId(), size: 1000, type: 'application/pdf' as const }
+    return { details: SIGNED, id: newRowId(), size: 1000, type: 'application/pdf' as const }
   }
 
   it('proves the address by the newest code and keeps the application a draft', async () => {
@@ -129,23 +130,26 @@ describe('the applications for membership', () => {
   it('corrects and discards a draft, never an application that was sent', async () => {
     let { applicant, codeId } = await draft()
     await store.proveAddress(applicant, codeId, AT, BROWSER)
-    let same = { ...DETAILS, firstName: 'Adam', lastName: 'Řezek' }
-    let changed = { ...same, address: 'Lipová 3, Praha', phone: '604 123 456' }
+    let changed = { ...SIGNED, address: 'Lipová 3, Praha', phone: '604 123 456' }
 
-    assert.equal(await store.correct(applicant.id, same), 'unchanged')
+    assert.equal(await store.correct(applicant.id, SIGNED), 'unchanged')
     assert.equal(await store.correct(applicant.id, changed), 'corrected')
     let found = await store.find(applicant.id)
     assert.equal(found?.address, changed.address)
     assert.equal(found?.phone, changed.phone)
     assert.deepEqual(found?.addressVerifiedAt, AT)
 
-    await store.submit(applicant, scan(), AT, BROWSER)
-    assert.equal(await store.correct(applicant.id, same), 'gone')
-    await store.discard(applicant.id)
+    // A sheet printed before the correction does not go with the corrected details.
+    assert.deepEqual(await store.submit(applicant, scan(), AT, BROWSER), { outcome: 'corrected' })
+    assert.equal(await database.count(membershipScans), 0)
+
+    await store.submit(applicant, { ...scan(), details: changed }, AT, BROWSER)
+    assert.equal(await store.correct(applicant.id, SIGNED), 'gone')
+    assert.equal(await store.discard(applicant.id), 'gone')
     assert.notEqual(await store.find(applicant.id), null)
 
     let another = await draft()
-    await store.discard(another.applicant.id)
+    assert.equal(await store.discard(another.applicant.id), 'discarded')
     assert.equal(await store.find(another.applicant.id), null)
   })
 

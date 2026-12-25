@@ -48,7 +48,7 @@ export function createSender({
   scanFiles,
 }: SenderDependencies) {
   async function store(
-    { request }: Draft,
+    { membership, request }: Draft,
     { bytes, type }: { bytes: Uint8Array; type: ScanType },
     tokenHash: string,
   ): Promise<Sent & { sentAt: Temporal.Instant }> {
@@ -57,12 +57,11 @@ export function createSender({
     let isStored = false
     try {
       await scanFiles.write(id, bytes)
-      let submission = await memberships.submit(
-        request,
-        { id, size: bytes.byteLength, type },
-        sentAt,
-        { tokenHash },
-      )
+      let { address, birthDate, phone } = membership
+      let { firstName, lastName } = request
+      let details = { address, birthDate, firstName, lastName, phone }
+      let scan = { details, id, size: bytes.byteLength, type }
+      let submission = await memberships.submit(request, scan, sentAt, { tokenHash })
       isStored = submission.outcome === 'sent'
       return { ...submission, sentAt }
     } catch (error) {
