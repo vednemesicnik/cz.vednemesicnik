@@ -10,40 +10,18 @@ import { routes } from '../../../routes.ts'
 import { Document } from '../../document.tsx'
 import { listHref } from './list-href.ts'
 
-type GoneWords = {
-  /** For somebody who decides this kind alone. */
-  alone: string
-  /** One sentence among those of the other kinds. */
-  among: string
-}
-
 const CHECK_ADDRESS = tied`Zkontrolujte adresu.`
 
 /**
  * The kinds that say why a request may be gone: a donation goes with its decision, an enrolment six
  * months after it, an application for membership twelve months after it was sent.
  */
-const WORDS: ReadonlyMap<string, GoneWords> = new Map([
-  [
-    DONATION_KIND.id,
-    {
-      alone: tied`Pokud jste přišli z upozornění, žádost už je nejspíš vyřízená. Vyřízené žádosti o potvrzení o daru se mažou.`,
-      among: tied`Vyřízené žádosti o potvrzení o daru se mažou.`,
-    },
-  ],
-  [
-    ENROLMENT_KIND.id,
-    {
-      alone: tied`Přihlášky se mažou šest měsíců po rozhodnutí.`,
-      among: tied`Přihlášky do redakce se mažou šest měsíců po rozhodnutí.`,
-    },
-  ],
+const WORDS: ReadonlyMap<string, string> = new Map([
+  [DONATION_KIND.id, tied`Vyřízené žádosti o potvrzení o daru se mažou.`],
+  [ENROLMENT_KIND.id, tied`Přihlášky do redakce se mažou šest měsíců po rozhodnutí.`],
   [
     MEMBERSHIP_KIND.id,
-    {
-      alone: tied`Pokud jste přišli z upozornění, přihláška už je nejspíš smazaná. Maže se 12 měsíců po odeslání, když do té doby není zapsané přijetí.`,
-      among: tied`Přihlášky do spolku se mažou 12 měsíců po odeslání, když do té doby není zapsané přijetí.`,
-    },
+    tied`Přihlášky do spolku se mažou 12 měsíců po odeslání, když do té doby není zapsané přijetí.`,
   ],
 ])
 
@@ -64,8 +42,7 @@ export function GonePage(handle: Handle<{ kindIds: readonly string[] }>) {
   return () => {
     let { kindIds } = handle.props
     let [onlyKind, ...others] = kindIds
-    let isAlone = others.length === 0
-    let sentences = kindIds.map((id) => WORDS.get(id)?.[isAlone ? 'alone' : 'among'])
+    let sentences = kindIds.map((id) => WORDS.get(id))
     let title = 'Žádost tu není'
     return (
       <Document title={title}>
@@ -75,7 +52,7 @@ export function GonePage(handle: Handle<{ kindIds: readonly string[] }>) {
             <ButtonLink
               data-rmx-document
               href={
-                isAlone && onlyKind !== undefined
+                onlyKind !== undefined && others.length === 0
                   ? listHref({ kind: onlyKind, state: 'waiting' })
                   : routes.admin.index.href()
               }

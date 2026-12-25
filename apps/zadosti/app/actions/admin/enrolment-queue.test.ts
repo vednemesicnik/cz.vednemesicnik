@@ -140,7 +140,7 @@ describe('an enrolment in the queue', () => {
       assert.match(page, /href="\/requests\?kind=enrolment/)
       assert.match(
         await wordsOf(new Response(page)),
-        /Žádost tu není .*Přihlášky se mažou šest měsíců/,
+        /Žádost tu není .*Přihlášky do redakce se mažou šest měsíců/,
       )
     }))
 

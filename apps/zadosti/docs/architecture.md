@@ -628,7 +628,8 @@ which Publikace answers with too. What Žádosti decides is whom it tells:
   from the access rule (§ Data model): the administrator always gets the account card without
   Google being asked, a group member gets the card of each kind whose group answers yes. The
   account kind's card is `kind: "requests"`, the donations' `kind: "donations"`, the
-  enrolments' `kind: "enrolments"`:
+  enrolments' `kind: "enrolments"` and the applications' for membership `kind: "memberships"`, which
+  production does not answer until #1803:
 
   ```json
   {

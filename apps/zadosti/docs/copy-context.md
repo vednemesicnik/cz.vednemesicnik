@@ -126,7 +126,7 @@ doméně tím nedostane.
 Kdo se chce stát členem spolku, vyplní přihlášku, vytiskne prohlášení, podepíše ho rukou a nahraje.
 Je to něco jiného než přihláška do redakce: členství ve spolku má práva a povinnosti podle stanov.
 
-- **Žadatel** se nepřihlašuje. Vyplní jméno, příjmení, datum narození, adresu trvalého pobytu,
+- **Žadatel** se nepřihlašuje. Vyplní jméno, příjmení, datum narození, adresu trvalého bydliště,
   kontaktní e-mail a případně telefon. E-mail potvrdí kódem. Tím ještě nic neodeslal: spolek nevidí
   nic, dokud nepřijde podepsané prohlášení.
 - **Prohlášení** je jeden list A4 s vyplněnými údaji. Žadatel ho vytiskne, nebo uloží jako PDF
@@ -147,6 +147,10 @@ Je to něco jiného než přihláška do redakce: členství ve spolku má práv
 - **Jak dlouho údaje zůstávají**: když spolek do 12 měsíců od odeslání přijetí nezaznamená, přihláška
   se i s prohlášením smaže. Přihláška přijatého člena se uchovává bez omezení, i po skončení členství.
   V zálohách zůstává smazané nejdéle 5 dní. Dotazy ke zpracování osobních údajů chodí na `udaje@`.
+- **Přihlášku a sken vidí jen členové skupiny**, kterou správce nastaví v Nastavení; správce sám ne.
+  Porovnají údaje s prohlášením a ověří podpis, u žadatele mladšího 18 let i podpis zákonného
+  zástupce. Věk se počítá ke dni odeslání. Přijetí v aplikaci zatím zapsat nejde a přihlášku tam nejde
+  ani změnit. Sken se otevírá v nové záložce v původní podobě.
 - **Stavy** jsou zatím _Neověřená_ a _Čeká_.
 
 ## Termíny: co se nesmí přejmenovat

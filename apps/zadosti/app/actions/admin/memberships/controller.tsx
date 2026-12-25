@@ -39,7 +39,7 @@ const HEADERS = {
 
 /**
  * An application's signed declaration at an address of its own (`23b`), for the photo on the
- * application's page and the tab _Otevřít sken_ opens. Who may read it is asked at every request
+ * application's page and the tab _Otevřít prohlášení_ opens. Who may read it is asked at every request
  * (`app/auth/access.server.ts`), as for the application itself.
  */
 export default function createMembershipsController({

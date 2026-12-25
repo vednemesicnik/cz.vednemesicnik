@@ -54,11 +54,12 @@ const photoStyle = css({
 export const PaperPhoto = clientEntry(
   import.meta.url,
   function PaperPhoto(handle: Handle<PaperPhotoProps>) {
-    let isFailed = false
+    /* By its address: another photo drawn in the same place has not failed. */
+    let failedHref: string | null = null
 
     function fail(): void {
-      if (isFailed) return
-      isFailed = true
+      if (failedHref === handle.props.href) return
+      failedHref = handle.props.href
       void handle.update()
     }
 
@@ -66,7 +67,7 @@ export const PaperPhoto = clientEntry(
       let { alt, failText, href, label } = handle.props
       return (
         <figure data-paper="" mix={frameStyle}>
-          {isFailed ? (
+          {failedHref === href ? (
             <div mix={roomStyle}>
               <Callout tone="error">{failText}</Callout>
             </div>

@@ -14,7 +14,7 @@ export function ScanFailedPage(handle: Handle<{ retryHref: string }>) {
     <Document title={NOT_LOADED.title}>
       <CardPage>
         <SoloCard appName="Žádosti" title={NOT_LOADED.title}>
-          <SoloCardText>{tied`Zkuste sken otevřít za chvíli znovu. Teď ho nejde načíst.`}</SoloCardText>
+          <SoloCardText>{tied`Zkuste prohlášení otevřít za chvíli znovu.`}</SoloCardText>
           <ButtonLink data-rmx-document href={handle.props.retryHref}>
             Zkusit znovu
           </ButtonLink>

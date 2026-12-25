@@ -57,7 +57,7 @@ export function MembershipListPage(handle: Handle<MembershipListPageProps>) {
             <EmptyState>
               <EmptyStateTitle>{tied`Žádná přihláška nečeká`}</EmptyStateTitle>
               <EmptyStateText>
-                {tied`Přihláška se tu objeví, až žadatel nahraje podepsané prohlášení.`}
+                {tied`Přihláška se tu objeví, až žadatel nahraje prohlášení.`}
                 {noticeTo === null ? null : (
                   <>
                     {tied` Upozornění na nové přihlášky se posílají na `}

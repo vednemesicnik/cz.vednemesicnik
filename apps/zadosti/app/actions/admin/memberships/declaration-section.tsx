@@ -13,7 +13,7 @@ import { routes } from '../../../routes.ts'
 import { boxStyle } from '../../../ui/request-detail-style.ts'
 
 export type DeclarationSectionProps = {
-  /** Whether the applicant was under 18 on the day of sending, so a guardian signed too. */
+  /** Whether the applicant was under 18 on the day of sending, so a guardian had to sign too. */
   isMinor: boolean
   requestId: string
   scan: StoredScan
@@ -42,29 +42,31 @@ export function DeclarationSection(handle: Handle<DeclarationSectionProps>) {
     let href = routes.admin.memberships.scan.href({ id: requestId })
     return (
       <section aria-labelledby="declaration-heading" mix={[boxStyle, sectionStyle]}>
-        <h2 id="declaration-heading" mix={headingStyle}>{tied`Podepsané prohlášení`}</h2>
+        <h2 id="declaration-heading" mix={headingStyle}>
+          Prohlášení
+        </h2>
         <p mix={textStyle}>
-          {tied`Porovnejte ho s údaji výše a ověřte, že je podepsané.`}
+          {tied`Porovnejte údaje v prohlášení s údaji výše a ověřte, že ho žadatel podepsal.`}
           {isMinor ? (
             <>
               {' '}
-              <strong>{tied`Podepsat ho musel i zákonný zástupce,`}</strong>
-              {tied` žadateli v den odeslání ještě nebylo 18 let.`}
+              <strong>{tied`Ověřte i podpis zákonného zástupce.`}</strong>
+              {tied` Žadateli v den odeslání ještě nebylo 18 let.`}
             </>
           ) : null}
         </p>
         <FileRow isRecord meta={fileSize(scan.size)} name={tied`${TYPE_NAMES[scan.type]}`}>
           <ButtonLink href={href} rel="noopener" size="sm" target="_blank" variant="outline">
-            {tied`Otevřít sken`}
+            {tied`Otevřít prohlášení`}
             <NewTabMark />
           </ButtonLink>
         </FileRow>
         {scan.type === 'application/pdf' ? null : (
           <PaperPhoto
-            alt={tied`Fotka podepsaného prohlášení`}
-            failText={tied`Zkuste otevřít sken tlačítkem nahoře. Náhled se nepodařilo načíst.`}
+            alt={tied`Náhled prohlášení`}
+            failText={tied`Zkuste prohlášení otevřít tlačítkem „Otevřít prohlášení“. Náhled se nepodařilo načíst.`}
             href={href}
-            label={tied`Otevřít sken (otevře se v nové záložce)`}
+            label={tied`Otevřít prohlášení (otevře se v nové záložce)`}
           />
         )}
       </section>

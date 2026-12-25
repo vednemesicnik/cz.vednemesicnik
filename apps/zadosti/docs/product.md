@@ -337,7 +337,8 @@ stateDiagram-v2
 
 - **The draft is not a state of its own**: the request is unverified until the declaration comes, so
   no queue, count or other app hears of it.
-- How an application ends, and its deletion 12 months after sending, is #1594.
+- How an application ends, and its deletion 12 months after sending, is #1594. The page names the last day
+  an admission can be recorded, that day included, so the deletion comes only after it.
 
 ## The address
 

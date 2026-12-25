@@ -31,7 +31,7 @@ describe('an application for membership in the queue', () => {
   let zadosti: QueueApp
   let adult: string
   let minor: string
-  let isReadingFailing = false
+  let reading: 'answers' | 'fails' | 'gone' = 'answers'
   let reported: unknown[] = []
 
   before(async () => {
@@ -41,8 +41,8 @@ describe('an application for membership in the queue', () => {
       scanFiles: {
         ...stored,
         read: async (id) => {
-          if (isReadingFailing) throw new Error('the volume does not answer')
-          return stored.read(id)
+          if (reading === 'fails') throw new Error('the volume does not answer')
+          return reading === 'gone' ? null : stored.read(id)
         },
       },
     })
@@ -89,11 +89,11 @@ describe('an application for membership in the queue', () => {
     assert.match(words, /Telefon 604 123 456/)
     assert.match(words, /Kód přihlášky VDM-/)
     assert.match(words, /Dokument PDF/)
-    assert.match(words, /Přihláška odeslána s podepsaným prohlášením.*ověřen kódem/)
+    assert.match(words, /Přihláška odeslána s prohlášením.*ověřen kódem/)
     assert.ok(
       words.includes(`Když do ${deletedOn.day}. ${deletedOn.month}. ${deletedOn.year} nebude`),
     )
-    assert.doesNotMatch(words, /mladší 18 let|zákonný zástupce/)
+    assert.doesNotMatch(words, /mladší 18 let|zákonného zástupce/)
   })
 
   it('shows a minor’s photo, and that a guardian had to sign', async () => {
@@ -103,7 +103,7 @@ describe('an application for membership in the queue', () => {
     assert.match(page, new RegExp(`<img [^>]*src="${memberships.scan.href({ id: minor })}"`))
     let words = await wordsOf(new Response(page))
     assert.match(words, /mladší 18 let/)
-    assert.match(words, /Podepsat ho musel i zákonný zástupce,/)
+    assert.match(words, /Ověřte i podpis zákonného zástupce\./)
     assert.match(words, /Obrázek PNG/)
     assert.doesNotMatch(words, /Telefon/)
   })
@@ -119,7 +119,7 @@ describe('an application for membership in the queue', () => {
     )
     try {
       let page = await (await zadosti.signedIn(VERA)).get(pages.show.href({ id: adult }))
-      assert.match(await wordsOf(page), /14\. 5\. 2008 · mladší 18 let/)
+      assert.match(await wordsOf(page), /14\. 5\. 2008 · v den odeslání mladší 18 let/)
     } finally {
       await zadosti.database.update(requests, request.id, { verified_at: request.verified_at })
       await zadosti.database.updateMany(
@@ -164,24 +164,33 @@ describe('an application for membership in the queue', () => {
     let path = memberships.scan.href({ id: adult })
     assert.equal((await browser.get(path)).status, 200)
     let group = await zadosti.database.findOne(kindGroups, { where: { kind: 'membership' } })
+    /* Another kind of hers, so that she stays signed in without this one. */
+    let other = { group_email: MEMBERSHIP_GROUP, id: newRowId(), kind: 'donation' }
+    await zadosti.database.create(kindGroups, other)
     await zadosti.database.delete(kindGroups, group!.id)
     try {
-      assert.notEqual((await browser.get(path)).status, 200)
+      let refused = await browser.get(path)
+      assert.equal(refused.status, 404)
+      assert.match(await wordsOf(refused), /Žádost tu není/)
     } finally {
       await zadosti.database.create(kindGroups, group!)
+      await zadosti.database.delete(kindGroups, other.id)
     }
   })
 
   it('says to try again when the scan cannot be read, and reports it', async () => {
     let browser = await zadosti.signedIn(VERA)
-    isReadingFailing = true
     try {
-      let failed = await browser.get(memberships.scan.href({ id: adult }))
-      assert.equal(failed.status, 500)
-      assert.match(await wordsOf(failed), /Zkuste sken otevřít za chvíli znovu\./)
-      assert.equal(reported.length, 1)
+      for (let failure of ['fails', 'gone'] as const) {
+        reading = failure
+        reported = []
+        let failed = await browser.get(memberships.scan.href({ id: adult }))
+        assert.equal(failed.status, 500, failure)
+        assert.match(await wordsOf(failed), /Zkuste prohlášení otevřít za chvíli znovu\./)
+        assert.equal(reported.length, 1, failure)
+      }
     } finally {
-      isReadingFailing = false
+      reading = 'answers'
     }
   })
 
@@ -238,7 +247,10 @@ describe('an application for membership in the queue', () => {
     for (let path of [pages.show.href({ id }), memberships.scan.href({ id })]) {
       let gone = await browser.get(path)
       assert.equal(gone.status, 404)
-      assert.match(await wordsOf(gone), /Žádost tu není .*Maže se 12 měsíců po odeslání/)
+      assert.match(
+        await wordsOf(gone),
+        /Žádost tu není .*Přihlášky do spolku se mažou 12 měsíců po odeslání/,
+      )
     }
 
     let second = { group_email: MEMBERSHIP_GROUP, id: newRowId(), kind: 'donation' }

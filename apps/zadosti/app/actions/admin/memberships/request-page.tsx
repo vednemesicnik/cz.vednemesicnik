@@ -85,7 +85,7 @@ export function MembershipRequestPage(handle: Handle<MembershipRequestPageProps>
                   {isMinor ? (
                     <>
                       {' · '}
-                      <strong>{tied`mladší 18 let`}</strong>
+                      <strong>{tied`v den odeslání mladší 18 let`}</strong>
                     </>
                   ) : null}
                 </Fact>
@@ -108,7 +108,7 @@ export function MembershipRequestPage(handle: Handle<MembershipRequestPageProps>
             <DeclarationSection isMinor={isMinor} requestId={id} scan={scan} />
             <div mix={boxStyle}>
               <p mix={decisionStyle}>
-                {tied`O přijetí rozhoduje spolek. Když do ${deletedOn} nebude přijetí zapsané, přihláška se i se skenem smaže.`}
+                {tied`O přijetí rozhoduje spolek. Když do ${deletedOn} nebude přijetí zapsané, přihláška se i s prohlášením smaže.`}
               </p>
             </div>
             <div mix={boxStyle}>
@@ -122,7 +122,7 @@ export function MembershipRequestPage(handle: Handle<MembershipRequestPageProps>
                     ) : null,
                   )}
                   <HistoryItem time={historyTime(sentAt)}>
-                    {tied`Přihláška odeslána s podepsaným prohlášením`}
+                    {tied`Přihláška odeslána s prohlášením`}
                   </HistoryItem>
                   {addressVerifiedAt === null ? null : (
                     <HistoryItem time={historyTime(addressVerifiedAt)}>
