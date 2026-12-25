@@ -34,7 +34,6 @@ export type SignedGasEndpoint = {
 
 export type SignedGasRequestOptions<TRequest> = {
   idempotencyKeyField?: keyof TRequest & string
-  timeoutMilliseconds?: number
 }
 
 type GasFailureBody = {
@@ -74,14 +73,13 @@ const createGasFailure = (
 const attemptRequest = async <TSuccess>(
   { endpoint, secret, url }: SignedGasEndpoint,
   request: object,
-  timeoutMilliseconds: number | undefined,
 ): Promise<GasResult<TSuccess>> => {
   try {
     const { data, ok, status } = await postGasRequest<GasFailureBody>(
       url,
       // Inside the attempt, so every attempt gets its own timestamp.
       signGasRequest(secret, request),
-      { endpoint, timeoutMilliseconds },
+      { endpoint },
     )
 
     // Not an answer from the script: it always replies HTTP 200 with JSON, so this
@@ -118,27 +116,20 @@ const attemptRequest = async <TSuccess>(
  * @param request - The request body, signed as one payload.
  * @param options - `idempotencyKeyField` names the field that identifies this unit
  *   of work and opts in to the retry; it needs a non-empty string there, or there
- *   is one attempt. `timeoutMilliseconds` applies to each attempt.
+ *   is one attempt.
  * @returns The script's success body, or a failure saying whether it was retryable;
  *   `cause` holds the error when the last attempt threw.
  */
 export const postSignedGasRequest = async <TSuccess, TRequest extends object>(
   endpoint: SignedGasEndpoint,
   request: TRequest,
-  {
-    idempotencyKeyField,
-    timeoutMilliseconds,
-  }: SignedGasRequestOptions<TRequest> = {},
+  { idempotencyKeyField }: SignedGasRequestOptions<TRequest> = {},
 ): Promise<GasResult<TSuccess>> => {
   const idempotencyKey =
     idempotencyKeyField === undefined ? undefined : request[idempotencyKeyField]
   const canRetry = typeof idempotencyKey === 'string' && idempotencyKey !== ''
 
-  const first = await attemptRequest<TSuccess>(
-    endpoint,
-    request,
-    timeoutMilliseconds,
-  )
+  const first = await attemptRequest<TSuccess>(endpoint, request)
 
   if (first.ok || !first.retryable || !canRetry) {
     return first
@@ -149,11 +140,7 @@ export const postSignedGasRequest = async <TSuccess, TRequest extends object>(
   console.warn(`[gas] ${endpoint.endpoint} retrying after ${first.error}`)
   await new Promise((resolve) => setTimeout(resolve, RETRY_DELAY_MILLISECONDS))
 
-  const second = await attemptRequest<TSuccess>(
-    endpoint,
-    request,
-    timeoutMilliseconds,
-  )
+  const second = await attemptRequest<TSuccess>(endpoint, request)
 
   if (second.ok && process.env.SENTRY_DSN) {
     Sentry.captureMessage('[gas] retry rescued a request', {

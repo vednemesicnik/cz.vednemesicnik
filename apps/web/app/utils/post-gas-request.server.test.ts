@@ -211,7 +211,7 @@ describe('postGasRequest', () => {
     await expect(postGasRequest(EXEC_URL, {}, OPTIONS)).rejects.toThrow('boom')
   })
 
-  test('aborts after 8 s by default and after the given timeout otherwise', async () => {
+  test('aborts after 8 s', async () => {
     const timeoutSpy = vi.spyOn(AbortSignal, 'timeout')
     vi.stubGlobal(
       'fetch',
@@ -219,15 +219,7 @@ describe('postGasRequest', () => {
     )
 
     await postGasRequest(EXEC_URL, {}, OPTIONS)
-    await postGasRequest(
-      EXEC_URL,
-      {},
-      {
-        ...OPTIONS,
-        timeoutMilliseconds: 60_000,
-      },
-    )
 
-    expect(timeoutSpy.mock.calls).toEqual([[8000], [60_000]])
+    expect(timeoutSpy.mock.calls).toEqual([[8000]])
   })
 })

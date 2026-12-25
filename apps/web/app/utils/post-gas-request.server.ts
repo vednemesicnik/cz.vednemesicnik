@@ -20,9 +20,7 @@
 
 import type { GasEndpointName } from '@constants/gas-endpoints'
 
-// The default, for the best-effort senders: fail fast if GAS hangs, so a caller
-// waiting on delivery does not stall for long. A caller carrying a file passes its
-// own `timeoutMilliseconds`.
+// Fail fast if GAS hangs, so a caller waiting on delivery does not stall for long.
 const GAS_TIMEOUT_MS = 8000
 
 export type GasRequestResult<TData> = {
@@ -34,11 +32,6 @@ export type GasRequestResult<TData> = {
 export type GasRequestOptions = {
   /** Names the script in the log, where its URL does not belong. */
   endpoint: GasEndpointName
-  /**
-   * How long to wait before aborting both hops together. Defaults to 8 s, right
-   * for a sign-in link; a request that carries a file needs far longer.
-   */
-  timeoutMilliseconds?: number
 }
 
 // Runs one hop and logs its outcome. `label` is the method, plus the host on the
@@ -75,17 +68,17 @@ const fetchHop = async (
  *
  * @param url - The web app's `/exec` URL.
  * @param body - Serialised as JSON.
- * @param options - Which endpoint this is, and optionally how long to wait.
+ * @param options - Which endpoint this is.
  * @returns The status and parsed body of the last hop.
  * @throws When a hop fails on the network or times out.
  */
 export const postGasRequest = async <TData>(
   url: string,
   body: unknown,
-  { endpoint, timeoutMilliseconds = GAS_TIMEOUT_MS }: GasRequestOptions,
+  { endpoint }: GasRequestOptions,
 ): Promise<GasRequestResult<TData>> => {
   // One signal for both hops, so the bound is on the whole exchange.
-  const signal = AbortSignal.timeout(timeoutMilliseconds)
+  const signal = AbortSignal.timeout(GAS_TIMEOUT_MS)
 
   const firstResponse = await fetchHop(
     { endpoint, hop: 1, label: 'POST' },

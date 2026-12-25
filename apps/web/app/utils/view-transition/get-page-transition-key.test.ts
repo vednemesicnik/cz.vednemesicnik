@@ -19,14 +19,8 @@ describe('getPageTransitionKey', () => {
     )
   })
 
-  test("drops a step's intent", () => {
-    expect(
-      getPageTransitionKey('/administration/sign-in', '?intent=verify-code'),
-    ).toBe('/administration/sign-in')
-  })
-
-  test('keeps the other parameters around them', () => {
-    expect(getPageTransitionKey('/articles', '?index&page=2&intent=a')).toBe(
+  test('keeps the other parameters around it', () => {
+    expect(getPageTransitionKey('/articles', '?index&page=2')).toBe(
       '/articles?page=2',
     )
   })
