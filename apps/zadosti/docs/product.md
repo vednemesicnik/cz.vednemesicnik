@@ -210,7 +210,7 @@ kind that the code does not send:
   date or mentions a refusal.
 - **The page says who will see the name**: once admitted, for as long as they are a member, everybody with
   an account on the domain sees the first name and surname in the list of members, and nothing else.
-- **Search engines leave the form out** and nothing links to it.
+- **Search engines leave the form out**, and no page of the web links to it: only the manual does, and the web's old address leads there.
 
 **Only the leadership's group sees what was sent**, not the administrator, who sets the group.
 
@@ -555,8 +555,7 @@ Decided on 30 Nov 2026 from the questions of the first draft; the canvas lists t
     at `/form/account` with its code step and its result beneath it; the later kinds take
     `/form/donation`, `/form/enrolment` and `/form/membership`, each added with its kind. Only
     `/form/…` and `/api/…` run without a session, as only Publikace's shared links and its API do.
-    `/` offers no choice of form: the membership form must stay hidden until it is opened (#1593),
-    and every form is reached by a link that names it. The paths from before (`/admin/…`, `/code`,
+    `/` offers no choice of form: every form is reached by a link that names it. The paths from before (`/admin/…`, `/code`,
     `/sent`) answer 404: the form had not been used, so no old link had to keep working. Decided
     20 Dec 2026 (#1586).
 13. **Each kind owns its states, its actions and its notice.** The account's _Založeno_ and
@@ -586,7 +585,7 @@ Decided on 30 Nov 2026 from the questions of the first draft; the canvas lists t
     somebody the editors-in-chief had just turned down. A decided enrolment is kept 6 months, as an
     account request is (decision 7), not the 12 of the sheet. Decided 22 Dec 2026 (#1688, log 0187).
 18. **An application for membership is a request here, and its signed declaration is a file beside the
-    database.** The draft waits on the server, not in a cookie as on the web, so that the details are
+    database.** The draft waits on the server, not in a cookie as it was on the web, so that the details are
     typed once and the applicant can print elsewhere; the association does not see it. An application
     whose admission is not recorded within 12 months of sending is deleted with its declaration, and an
     admitted one is kept without a limit, as #393 decided. The web's
@@ -603,5 +602,5 @@ Decided on 30 Nov 2026 from the questions of the first draft; the canvas lists t
     People write into the sheet too: members from before the app, corrections, the end of a
     membership. The app adds its rows below theirs and never changes one it did not write. From it a
     formula lists the members' names alone for everybody with an account on the domain. The sheet
-    of applications the web's form writes to, _Přihlášky do spolku_, goes with its script (#1809).
+    of applications the web's form wrote to, _Přihlášky do spolku_, goes with its script (#1809).
     Decided 25 Dec 2026 (#1813, #1818, log 0211).
