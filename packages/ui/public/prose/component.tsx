@@ -50,8 +50,10 @@ const proseStyle = css({
   '& a:hover': { textDecorationThickness: '2px' },
   '& a:focus-visible': {
     borderRadius: 'var(--radius-sm)',
+    boxDecorationBreak: 'clone',
     boxShadow: 'var(--focus-shadow)',
     outline: 'none',
+    WebkitBoxDecorationBreak: 'clone',
   },
   '& :where(strong, b, h2, h3) a': { fontWeight: 'inherit' },
   '& table': {

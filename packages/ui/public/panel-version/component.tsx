@@ -13,7 +13,8 @@ export type PanelVersionProps = {
 /* The design system's `.vdm-sidebar__version` (`ds/components/bundle.css`, 2h61bu5l): quieter than the
    rows above it, the hover only on the link, the whole width at 44 px in the menu, and 2 px under
    `PanelManual` like a second row of its group (`30a`). The line's own gap spaces the icon, so
-   the mark's margin goes. */
+   the mark's margin goes. In focus it lies over the row above, which stands closer than the ring
+   reaches (`34b`). */
 const versionStyle = css({
   alignItems: 'center',
   alignSelf: 'flex-start',
@@ -32,6 +33,12 @@ const versionStyle = css({
     transition: 'background-color var(--transition-fast), color var(--transition-fast)',
   },
   '&:is(a):hover': { backgroundColor: 'var(--bg-tertiary)', color: 'var(--text-primary)' },
+  '&:focus-visible': {
+    boxShadow: 'var(--focus-shadow)',
+    outline: 'none',
+    position: 'relative',
+    zIndex: 1,
+  },
   '& svg': { flex: 'none', marginLeft: 0 },
   '[data-panel-manual] + &': { marginTop: '-8px' },
   '[data-panel][data-menu] &': { alignSelf: 'stretch', minHeight: '44px' },

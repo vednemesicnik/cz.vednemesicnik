@@ -90,4 +90,16 @@ describe('ActionMenu', () => {
     let html = await renderToString(<ActionMenu items={[]} label="Další akce" />)
     assert.doesNotMatch(html, /data-action-menu/)
   })
+
+  it('leaves the surface to the mouse and draws a ring for the keyboard', async () => {
+    let html = await renderToString(
+      <ActionMenu items={[{ href: '/', label: 'Otevřít' }]} label="Další akce" />,
+    )
+    assert.match(html, /&:hover \{[^}]*background-color: var\(--bg-tertiary\)/)
+    assert.match(html, /&:focus-visible \{[^}]*box-shadow: var\(--focus-shadow\)[^}]*z-index: 1/)
+    assert.match(
+      html,
+      /&\[data-tone="danger"\]:focus-visible \{[^}]*box-shadow: var\(--focus-shadow-danger\)/,
+    )
+  })
 })

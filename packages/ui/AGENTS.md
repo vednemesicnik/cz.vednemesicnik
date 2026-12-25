@@ -59,8 +59,8 @@ repository's guide is the root [AGENTS.md](../../AGENTS.md); Publikace, the firs
   itself or after a reload in the background (log 0177), and `public/error-words.ts` holds the
   page's sentences.
   `public/styles.css` is the one stylesheet every page links: `public/tokens.css`, the tokens and
-  fonts of `ds/`, `vdm-sr-only` and the keyboard ring in forced colours, the two rules no
-  component owns. A custom property a component animates is registered by an `@property` key in
+  fonts of `ds/`, `vdm-sr-only`, the wrapper of a focused message left without an outline and the
+  keyboard ring in forced colours, the three rules no component owns. A custom property a component animates is registered by an `@property` key in
   that component's own `css()`, its descriptors written as strings (`inherits: 'false'`), since
   `css()` leaves a boolean out. An app's asset server allows `public/**`, `ds/fonts/**` and `ds/assets/**` of
   the package and denies its tests.

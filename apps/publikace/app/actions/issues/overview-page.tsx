@@ -149,7 +149,7 @@ const countCellStyle = css({
 
 /*
  * `11e`: a row is two lines, and the whole row leads to the detail. The name's link is
- * stretched over the row; _Dokončit vydání_ stands above it, so it stays its own target.
+ * stretched over the row, its focus ring round the name alone; _Dokončit vydání_ stands above it, so it stays its own target.
  */
 const phoneRowStyle = css({
   borderBottom: '1px solid var(--border)',
@@ -174,6 +174,12 @@ const phoneNameStyle = css({
   minWidth: 0,
   overflowWrap: 'anywhere',
   textDecoration: 'none',
+  width: 'fit-content',
+  '&:focus-visible': {
+    borderRadius: 'var(--radius-sm)',
+    boxShadow: 'var(--focus-shadow)',
+    outline: 'none',
+  },
   '&::after': { content: '""', inset: 0, position: 'absolute' },
 })
 

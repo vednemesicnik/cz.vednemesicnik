@@ -9,7 +9,7 @@ export type LinkProps = Omit<Props<'a'>, 'class' | 'role'> & { href: string }
  * that text's weight (24972ef5), and in a callout's list it takes the callout's ink, as the list's
  * own links do. In a `SoloCard` it is smaller and centred, and where the card has
  * no frame a link on its own line is a 44 px target (np5evn40); a link in a sentence
- * stays text height.
+ * stays text height. A link that wraps has a closed ring on each of its lines (`34b`).
  */
 const linkStyle = css({
   color: 'var(--link-strong)',
@@ -20,8 +20,10 @@ const linkStyle = css({
   '&:hover': { textDecorationThickness: '2px' },
   '&:focus-visible': {
     borderRadius: 'var(--radius-sm)',
+    boxDecorationBreak: 'clone',
     boxShadow: 'var(--focus-shadow)',
     outline: 'none',
+    WebkitBoxDecorationBreak: 'clone',
   },
   ':where([data-callout-title], strong, b, h1, h2, h3, h4) &': { fontWeight: 'inherit' },
   '[data-callout-list] &': { color: 'inherit' },

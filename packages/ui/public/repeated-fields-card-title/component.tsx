@@ -11,6 +11,12 @@ const titleStyle = css({
   color: 'var(--text-secondary)',
   fontSize: '13px',
   fontWeight: 'var(--font-weight-semibold)',
+
+  '&:focus-visible': {
+    borderRadius: 'var(--radius-sm)',
+    boxShadow: 'var(--focus-shadow)',
+    outline: 'none',
+  },
 })
 
 /**

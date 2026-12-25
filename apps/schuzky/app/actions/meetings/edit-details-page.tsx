@@ -19,7 +19,6 @@ import type { MeetingFormErrors } from '../../domain/meeting-form.ts'
 import type { SignedInUser } from '../../middleware/auth.server.ts'
 import { routes } from '../../routes.ts'
 import { Layout } from '../../ui/layout/component.tsx'
-import { messageStyle } from '../../ui/message-style.ts'
 import { Document } from '../document.tsx'
 import { AboutSection } from './about-section.tsx'
 import { CalendarName } from './calendar-name.tsx'
@@ -129,7 +128,7 @@ export function EditDetailsPage(handle: Handle<EditDetailsPageProps>) {
             )}
 
             {callout === undefined ? null : (
-              <div autofocus mix={messageStyle} tabIndex={-1}>
+              <div autofocus tabIndex={-1}>
                 <Callout tone="error">
                   {callout.message}
                   {callout.note === undefined ? null : (

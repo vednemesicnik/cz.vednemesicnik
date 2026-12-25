@@ -33,4 +33,12 @@ describe('StateFilter', () => {
     assert.match(html, /<style data-rmx-style[^>]*>[^<]*&\[aria-current="true"\]/)
     assert.match(html, /<style data-rmx-style[^>]*>[^<]*&\[data-attention\]/)
   })
+
+  it('draws the focus ring after the chosen item’s shadow, so it replaces it', async () => {
+    let html = await renderToString(<StateFilter items={ITEMS} label="Stav" />)
+    assert.match(
+      html,
+      /&\[aria-current="true"\] \{[^}]*box-shadow: var\(--shadow-sm\)[^<]*&:focus-visible \{[^}]*box-shadow: var\(--focus-shadow\)[^}]*z-index: 1/,
+    )
+  })
 })

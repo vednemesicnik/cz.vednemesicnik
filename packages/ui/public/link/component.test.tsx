@@ -49,4 +49,12 @@ describe('Link', () => {
     )
     assert.match(html, /<a href="\/" class="rmxc-[^" ]+ rmxc-[^" ]+">/)
   })
+
+  it('closes the focus ring on each line of a link that wraps', async () => {
+    let html = await renderToString(<Link href="/">Opravit údaje</Link>)
+    assert.match(
+      html,
+      /&:focus-visible \{[^}]*box-decoration-break: clone[^}]*box-shadow: var\(--focus-shadow\)[^}]*-webkit-box-decoration-break: clone/,
+    )
+  })
 })

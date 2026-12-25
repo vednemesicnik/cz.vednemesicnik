@@ -48,12 +48,19 @@ const itemStyle = css({
   textDecoration: 'none',
 
   '&:hover': { color: 'var(--text-primary)' },
-  '&:focus-visible': { boxShadow: 'var(--focus-shadow)', outline: 'none' },
   '&[aria-current="true"]': {
     backgroundColor: 'var(--card-bg)',
     boxShadow: 'var(--shadow-sm)',
     color: 'var(--text-primary)',
     fontWeight: 'var(--font-weight-medium)',
+  },
+  /* After the chosen one, whose shadow the ring replaces; the items stand closer than the ring
+     reaches, so the one in focus lies over its neighbours (`34b`). */
+  '&:focus-visible': {
+    boxShadow: 'var(--focus-shadow)',
+    outline: 'none',
+    position: 'relative',
+    zIndex: 1,
   },
 })
 

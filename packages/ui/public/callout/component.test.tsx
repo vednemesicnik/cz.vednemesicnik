@@ -34,4 +34,12 @@ describe('Callout', () => {
     assert.match(html, /<style data-rmx-style[^>]*>[^<]*&:not\(\[data-tone="info"\]\)/)
     assert.match(html, /<style data-rmx-style[^>]*>[^<]*color: var\(--vdm-callout-icon\)/)
   })
+
+  it('draws the ring of the focused wrapper it is alone in', async () => {
+    let html = await renderToString(<Callout tone="error">Chyba</Callout>)
+    assert.match(
+      html,
+      /&:focus-visible, \[tabindex="-1"\]:focus-visible > &:only-child \{[^}]*box-shadow: var\(--focus-shadow\)/,
+    )
+  })
 })

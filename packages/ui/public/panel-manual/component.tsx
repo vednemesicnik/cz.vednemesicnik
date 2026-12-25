@@ -8,7 +8,8 @@ import { NewTabMark } from '../new-tab-mark/component.tsx'
    (`ds/components/bundle.css`, `30a`): the box, hit area and hover of the account rows, so
    somebody new or stuck finds it, and no active state, since the manual is no section of the
    app. It follows _Odhlásit se_'s form at the foot's 10 px gap, so no rule closes it up to a row
-   before it. The line's own gap spaces the new-tab icon, so the mark's margin goes. */
+   before it. The line's own gap spaces the new-tab icon, so the mark's margin goes. In focus it
+   lies over the rows beside it, which stand closer than the ring reaches (`34b`). */
 const linkStyle = css({
   alignItems: 'center',
   borderRadius: 'var(--radius-lg)',
@@ -22,6 +23,12 @@ const linkStyle = css({
   transition: 'background-color var(--transition-fast), color var(--transition-fast)',
 
   '&:hover': { backgroundColor: 'var(--bg-tertiary)', color: 'var(--text-primary)' },
+  '&:focus-visible': {
+    boxShadow: 'var(--focus-shadow)',
+    outline: 'none',
+    position: 'relative',
+    zIndex: 1,
+  },
   '& svg': { flex: 'none', marginLeft: 0 },
   '[data-panel][data-menu] &': { boxSizing: 'border-box', minHeight: '44px' },
 })

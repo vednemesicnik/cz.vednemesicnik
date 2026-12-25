@@ -117,6 +117,14 @@ a:hover {
   color: var(--link-hover);
 }
 
+a:focus-visible {
+  border-radius: var(--radius-sm);
+  outline: none;
+  box-shadow: var(--focus-shadow);
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
 figure {
   margin: 1.25rem 0 1.5rem;
 }

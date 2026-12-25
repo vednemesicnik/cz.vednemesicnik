@@ -538,8 +538,14 @@
 .vdm-menu--end { right: 0; }
 .vdm-menu--start { left: 0; }
 .vdm-menu__item { display: block; box-sizing: border-box; width: 100%; padding: 9px 12px; border: 0; border-radius: var(--radius-md); background: transparent; color: var(--text-primary); font: inherit; text-align: left; text-decoration: none; white-space: nowrap; cursor: pointer; }
-.vdm-menu__item:hover, .vdm-menu__item:focus-visible, .vdm-menu__item--active { outline: none; background: var(--bg-tertiary); }
+.vdm-menu__item:hover, .vdm-menu__item--active { background: var(--bg-tertiary); }
 .vdm-menu__item--danger { color: var(--error-text); }
+/* Keyboard focus is the ring, the surface belongs to the mouse: with the pointer resting on one item and the arrows on
+   another, the two do not look alike. The menu's 6px padding leaves 3px around the ring, and the item in focus lies over
+   its neighbours, which touch it. An item that takes something away has the ring of a danger button.
+   Rozhodnuto 25. 12. 2026 (z Publikace, #1725) */
+.vdm-menu__item:focus-visible { position: relative; z-index: 1; outline: none; box-shadow: var(--focus-shadow); }
+.vdm-menu__item--danger:focus-visible { box-shadow: var(--focus-shadow-danger); }
 .vdm-menu__sep { height: 1px; background: var(--border); margin: 4px 6px; }
 
 /* ---------- Dialog ---------- */
@@ -690,6 +696,10 @@ a.vdm-sidebar__version:hover { background: var(--bg-tertiary); color: var(--text
 .vdm-sidebar__manual svg { flex: none; }
 .vdm-sidebar__row + .vdm-sidebar__manual { margin-top: 0; }
 .vdm-sidebar__manual + .vdm-sidebar__version { margin-top: -8px; }
+/* Keyboard focus: the ring on the row's own box and radius, one look for an item, a foot row, the public site link and the
+   version, in the column and in the menu; the active item keeps its surface under it. Rows sit 2px apart and the ring
+   reaches 3px, so the one in focus lies over its neighbours and nothing moves. Rozhodnuto 25. 12. 2026 (z Publikace, #1725) */
+:is(.vdm-sidebar__site, .vdm-sidebar__item, .vdm-sidebar__row, .vdm-sidebar__version):focus-visible { position: relative; z-index: 1; outline: none; box-shadow: var(--focus-shadow); }
 /* Below 768px: whole screen from Menu in AdminTopBar. */
 .vdm-sidebar--menu { width: 100%; min-height: 100dvh; padding: 0 12px 20px; gap: 16px; border-right: 0; }
 .vdm-sidebar--menu .vdm-sidebar__brand { margin: 0 -12px; padding: 12px 16px; border-bottom: 1px solid var(--border); }
@@ -745,8 +755,10 @@ a.vdm-sidebar__version:hover { background: var(--bg-tertiary); color: var(--text
 .vdm-statefilter { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 3px; background: var(--bg-tertiary); border-radius: var(--radius-lg); font-family: var(--font-family); font-size: 13px; }
 .vdm-statefilter__item { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border: 0; border-radius: var(--radius-md); background: transparent; color: var(--text-secondary); font: inherit; cursor: pointer; }
 .vdm-statefilter__item:hover { color: var(--text-primary); }
-.vdm-statefilter__item:focus-visible { outline: none; box-shadow: var(--focus-shadow); }
 .vdm-statefilter__item--active { background: var(--card-bg); color: var(--text-primary); font-weight: var(--font-weight-medium); box-shadow: var(--shadow-sm); }
+/* After --active: the ring takes the place of the chosen item's shadow, its surface stays. It fills the track's 3px padding
+   exactly and lies over the neighbours 2px away. Rozhodnuto 25. 12. 2026 (z Publikace, #1725) */
+.vdm-statefilter__item:focus-visible { position: relative; z-index: 1; outline: none; box-shadow: var(--focus-shadow); }
 .vdm-statefilter__count { color: var(--text-tertiary); font-weight: var(--font-weight-regular); }
 
 /* ---------- Waiting count ----------
@@ -937,7 +949,11 @@ a.vdm-pagination__item:hover { background: var(--bg-tertiary); }
 .vdm-field__input--sm { padding: 7px 10px; font-size: 13px; line-height: 1.4; }
 .vdm-field__input--focus { border-color: var(--border-accent); box-shadow: var(--focus-shadow); }
 .vdm-fieldgroup { margin: 0; padding: 0; border: 0; min-width: 0; display: flex; flex-direction: column; gap: 8px; font-family: var(--font-family); }
-.vdm-fieldgroup__legend { padding: 0; margin-bottom: 6px; }
+.vdm-fieldgroup__legend { width: fit-content; padding: 0; margin-bottom: 6px; }
+/* A group focus is brought to (tabindex="-1") draws the ring on its legend, the words that say where one is: the group may be
+   taller than the window. Rozhodnuto 25. 12. 2026 (z Publikace, #1725) */
+.vdm-fieldgroup:focus-visible { outline: none; }
+.vdm-fieldgroup:focus-visible > .vdm-fieldgroup__legend { border-radius: var(--radius-sm); box-shadow: var(--focus-shadow); }
 .vdm-radiogroup { display: flex; flex-wrap: wrap; gap: 12px 24px; }
 .vdm-radiogroup--tile { display: grid; grid-template-columns: repeat(var(--vdm-cols, 2), minmax(0, 1fr)); gap: 8px; }
 .vdm-radio { display: inline-flex; align-items: center; gap: 10px; width: fit-content; font-family: var(--font-family); font-size: var(--font-size-md); font-weight: var(--font-weight-medium); color: var(--text-primary); cursor: pointer; }
@@ -1050,7 +1066,10 @@ a.vdm-pagination__item:hover { background: var(--bg-tertiary); }
    column) a heading with an outline sm button mostly fits beside it; a heading
    with a five-pill StateFilter never does. Rozhodnuto 8. 12. 2026, z Publikace. */
 .vdm-detail-section__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
-.vdm-detail-section__title { margin: 0; min-width: 0; font-size: var(--font-size-md); font-weight: var(--font-weight-semibold); line-height: 1.4; text-wrap: pretty; }
+.vdm-detail-section__title { width: fit-content; margin: 0; min-width: 0; font-size: var(--font-size-md); font-weight: var(--font-weight-semibold); line-height: 1.4; text-wrap: pretty; }
+/* Focus lands on the heading when the row it was on is gone. The heading is as wide as its text with the count, so the ring
+   goes round the words like a PageTitle's. Rozhodnuto 25. 12. 2026 (z Publikace, #1725) */
+.vdm-detail-section__title:focus-visible { outline: none; border-radius: var(--radius-sm); box-shadow: var(--focus-shadow); }
 .vdm-detail-section__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; flex: none; max-width: 100%; }
 /* ---------- Heading count ----------
    The number of rows a section holds, after its heading: one space in the text,
@@ -1095,7 +1114,9 @@ a.vdm-pagination__item:hover { background: var(--bg-tertiary); }
 /* ---------- Link ---------- */
 .vdm-link { font-weight: var(--font-weight-medium); color: var(--link-strong); text-decoration: underline; text-underline-offset: 2px; }
 .vdm-link:hover { text-decoration-thickness: 2px; }
-.vdm-link:focus-visible { outline: none; box-shadow: var(--focus-shadow); border-radius: var(--radius-sm); }
+/* A link in running text that wraps: each line has a closed ring of its own, never one cut open at the line's end.
+   Rozhodnuto 25. 12. 2026 (z Publikace, #1725) */
+.vdm-link:focus-visible { outline: none; box-shadow: var(--focus-shadow); border-radius: var(--radius-sm); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 /* A link inside heavier text keeps that text's weight, so a sentence does not thin out halfway: a Callout title (600), strong text, a heading.
    In running text at 400 it stays 500. Rozhodnuto 25. 11. 2026, z Publikace. */
 :where(.vdm-callout__title, strong, b, h1, h2, h3, h4) .vdm-link { font-weight: inherit; }
@@ -1360,6 +1381,20 @@ a.vdm-pagination__item:hover { background: var(--bg-tertiary); }
 .vdm-callout__list { margin: 6px 0 0; padding-left: 18px; }
 .vdm-callout__list li + li { margin-top: 2px; }
 .vdm-callout__list a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+/* Keyboard focus in a callout is violet in every tone: the tone says what the message is, the ring where one is. A link in
+   the list or in its group's line stays inline and has a closed ring on each of its lines, so a link that is a part of a sentence does not reflow
+   it and a list's bullet stays on the first line. Rozhodnuto 25. 12. 2026 (z Publikace, #1725) */
+:is(.vdm-callout__list, .vdm-callout__group) a:focus-visible { outline: none; border-radius: var(--radius-sm); box-shadow: var(--focus-shadow); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+/* What the service answered, word for word, under a line that opens it (a job's error). The line is as wide as its text. */
+.vdm-callout__details { margin-top: 8px; }
+.vdm-callout__details > summary { width: fit-content; font-weight: var(--font-weight-medium); cursor: pointer; }
+.vdm-callout__details > summary:focus-visible { outline: none; border-radius: var(--radius-sm); box-shadow: var(--focus-shadow); }
+.vdm-callout__details > pre { margin: 8px 0 0; font-size: 13px; white-space: pre-wrap; overflow-wrap: anywhere; }
+/* A message focus is brought to after a form is sent: the ring goes round the callout, on its own shape and radius, whether
+   tabindex="-1" is on the callout or on the wrapper with role="alert" around it. The wrapper draws nothing itself.
+   Rozhodnuto 25. 12. 2026 (z Publikace, #1725) */
+[tabindex="-1"]:focus-visible:has(> .vdm-callout:only-child) { outline: none; }
+.vdm-callout:focus-visible, [tabindex="-1"]:focus-visible > .vdm-callout:only-child { outline: none; box-shadow: var(--focus-shadow); }
 /* A list of things in several places (folders): a lead line names each place once, in the words a
    sentence of up to three would use, and its things follow in their own list. Lead 6 px under the
    title like a list, its list 2 px under it so the lead keeps the items' step, 10 px between places.
@@ -1629,7 +1664,7 @@ a.vdm-dashcard:focus-visible { outline: none; box-shadow: var(--focus-shadow); }
 .vdm-prose strong { font-weight: var(--font-weight-semibold); }
 .vdm-prose a { font-weight: var(--font-weight-medium); color: var(--link-strong); text-decoration: underline; text-underline-offset: 2px; }
 .vdm-prose a:hover { text-decoration-thickness: 2px; }
-.vdm-prose a:focus-visible { outline: none; box-shadow: var(--focus-shadow); border-radius: var(--radius-sm); }
+.vdm-prose a:focus-visible { outline: none; box-shadow: var(--focus-shadow); border-radius: var(--radius-sm); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 .vdm-prose :where(strong, b, h2, h3) a { font-weight: inherit; }
 .vdm-prose__table { overflow-x: auto; overscroll-behavior-x: contain; }
 .vdm-prose table { width: 100%; border-collapse: collapse; font-size: var(--font-size-sm); line-height: 1.5; }
@@ -1874,6 +1909,8 @@ a.vdm-dashcard:focus-visible { outline: none; box-shadow: var(--focus-shadow); }
 .vdm-repeat__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 32px; }
 .vdm-repeat__head > :first-child { min-width: 0; overflow-wrap: anywhere; }
 .vdm-repeat__head > .vdm-btn { flex: none; }
+/* A card's name (Autor 2) that focus is brought to: the ring on its text. Rozhodnuto 25. 12. 2026 (z Publikace, #1725) */
+.vdm-repeat__head > [tabindex="-1"]:focus-visible { outline: none; border-radius: var(--radius-sm); box-shadow: var(--focus-shadow); }
 .vdm-repeat__add { align-self: flex-start; }
 /* --rows: every item on the same tracks, their names once above them in
    __columns, a hairline over each row. The list sets its tracks in

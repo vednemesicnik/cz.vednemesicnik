@@ -19,7 +19,6 @@ import { tied } from '@vednemesicnik/ui/public/typography.ts'
 import { longDay, wallTime } from '../../domain/time.ts'
 import type { SlotTotals } from '../../domain/votes.ts'
 import { routes } from '../../routes.ts'
-import { messageStyle } from '../../ui/message-style.ts'
 import { CalendarName } from './calendar-name.tsx'
 import { CHANGE_DATE_TEXT, votersText } from './change-date-text.ts'
 import { CONFIRMED_TEXT } from './confirmed-text.ts'
@@ -155,7 +154,7 @@ export function ChangeDateDialog(handle: Handle<ChangeDateDialogProps>) {
           <DialogTitle>{CHANGE_DATE_TEXT.action}</DialogTitle>
           <DialogBody>
             {error === null ? null : (
-              <div autofocus mix={messageStyle} tabIndex={-1}>
+              <div autofocus tabIndex={-1}>
                 <Callout tone="error">{error}</Callout>
               </div>
             )}

@@ -23,7 +23,8 @@ export type FieldGroupContext = {
   isRequired: boolean
 }
 
-/* The design system's `.vdm-fieldgroup`: a fieldset without the browser's frame. */
+/* The design system's `.vdm-fieldgroup`: a fieldset without the browser's frame. Focused, it
+   draws the ring on its legend, since the group may be taller than the window (`34b`). */
 const groupStyle = css({
   border: 0,
   display: 'flex',
@@ -33,6 +34,8 @@ const groupStyle = css({
   margin: 0,
   minWidth: 0,
   padding: 0,
+
+  '&:focus-visible': { outline: 'none' },
 })
 
 /**

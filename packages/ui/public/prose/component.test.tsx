@@ -25,6 +25,14 @@ describe('Prose', () => {
     let html = await renderToString(<Prose />)
     assert.match(html, /<style data-rmx-style[^>]*>[^<]*white-space: pre-wrap/)
   })
+
+  it('closes the focus ring on each line of a link that wraps', async () => {
+    let html = await renderToString(<Prose />)
+    assert.match(
+      html,
+      /& a:focus-visible \{[^}]*box-decoration-break: clone[^}]*box-shadow: var\(--focus-shadow\)[^}]*-webkit-box-decoration-break: clone/,
+    )
+  })
 })
 
 describe('ProseTable', () => {
