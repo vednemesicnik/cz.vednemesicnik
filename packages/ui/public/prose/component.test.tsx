@@ -28,9 +28,13 @@ describe('Prose', () => {
 
   it('closes the focus ring on each line of a link that wraps', async () => {
     let html = await renderToString(<Prose />)
-    assert.match(
-      html,
-      /& a:focus-visible \{[^}]*box-decoration-break: clone[^}]*box-shadow: var\(--focus-shadow\)[^}]*-webkit-box-decoration-break: clone/,
+    assert.match(html, /[^-]box-decoration-break: clone[^}]*-webkit-box-decoration-break: clone/)
+    let focused = /& a:focus-visible \{([^}]*)\}/.exec(html)?.[1] ?? ''
+    assert.match(focused, /box-shadow: var\(--focus-shadow\)/)
+    assert.doesNotMatch(
+      focused,
+      /box-decoration-break/,
+      'set on focus, it moves the text in Safari',
     )
   })
 })

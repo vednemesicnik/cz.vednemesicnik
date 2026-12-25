@@ -41,19 +41,21 @@ const proseStyle = css({
   '& ul, & ol': { paddingLeft: '1.5em' },
   '& li + li': { marginTop: '6px' },
   '& strong': { fontWeight: 'var(--font-weight-semibold)' },
+  /* `box-decoration-break` closes the ring on each line of a link that wraps. It stands without
+     focus too: set on focus alone, it makes Safari break the paragraph's lines anew. */
   '& a': {
+    boxDecorationBreak: 'clone',
     color: 'var(--link-strong)',
     fontWeight: 'var(--font-weight-medium)',
     textDecoration: 'underline',
     textUnderlineOffset: '2px',
+    WebkitBoxDecorationBreak: 'clone',
   },
   '& a:hover': { textDecorationThickness: '2px' },
   '& a:focus-visible': {
     borderRadius: 'var(--radius-sm)',
-    boxDecorationBreak: 'clone',
     boxShadow: 'var(--focus-shadow)',
     outline: 'none',
-    WebkitBoxDecorationBreak: 'clone',
   },
   '& :where(strong, b, h2, h3) a': { fontWeight: 'inherit' },
   '& table': {

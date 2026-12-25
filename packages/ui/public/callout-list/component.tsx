@@ -7,20 +7,25 @@ export type CalloutListProps = Omit<Props<'ul'>, 'class'>
  * The design system's `.vdm-callout__list`. Its items and a bare `<a>` in one are drawn here; a
  * `Link` takes the callout's colour through its own rule. Under a group's lead it keeps the
  * items' 2 px step, so the lead reads as one of them. A link stays inline and has a closed ring on
- * each of its lines, so focus never reflows the sentence it is in (`34b`).
+ * each of its lines (`34b`), by a `box-decoration-break` that stands without focus too: set on focus
+ * alone, it makes Safari break the lines anew.
  */
 const listStyle = css({
   margin: '6px 0 0',
   paddingLeft: '18px',
 
   '& > li + li': { marginTop: '2px' },
-  '& a': { color: 'inherit', textDecoration: 'underline', textUnderlineOffset: '2px' },
+  '& a': {
+    boxDecorationBreak: 'clone',
+    color: 'inherit',
+    textDecoration: 'underline',
+    textUnderlineOffset: '2px',
+    WebkitBoxDecorationBreak: 'clone',
+  },
   '& a:focus-visible': {
     borderRadius: 'var(--radius-sm)',
-    boxDecorationBreak: 'clone',
     boxShadow: 'var(--focus-shadow)',
     outline: 'none',
-    WebkitBoxDecorationBreak: 'clone',
   },
   '[data-callout-group] + &': { marginTop: '2px' },
 })
