@@ -47,7 +47,8 @@ artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fo
   `.vdm-link` into `public/link/`; `.vdm-callout`, its tones, `--icon`, `__icon` and `__body`
   into `public/callout/`, `__title` into `public/callout-title/`, `__list` and its items' links
   into `public/callout-list/` and its rule for a `Link` into `public/link/`, `__group` into
-  `public/callout-group/`, `__details` into `job-detail/`, `__actions` into `public/callout-actions-style.ts`, which
+  `public/callout-group/`, whose links are drawn by `public/link/`, `__details` into `job-detail/`,
+  `__actions` into `public/callout-actions-style.ts`, which
   `public/callout-actions/` and `callout-actions-form/` draw with; `.vdm-empty`, `__title` and `__text` into `public/empty-state/` and its two
   parts; `.vdm-list-header` and `__action` into `public/list-header/` and its parts; `.vdm-page-title`,
   with its rules under `.vdm-list-header` and `.vdm-detail-header`, into `public/page-title/`;
