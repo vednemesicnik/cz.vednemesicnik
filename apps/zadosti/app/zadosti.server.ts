@@ -1,3 +1,5 @@
+import type { FakeConsent } from '@vednemesicnik/server-kit/app-account/fake-consent.server.ts'
+import { createConnectedAccount } from './google/app-account.server.ts'
 import { type Assets, createAssets } from './assets.ts'
 import {
   databasePath,
@@ -21,6 +23,7 @@ import {
   checkConfiguration,
   type Environment,
   isProduction,
+  isUnreleased,
 } from './environment.server.ts'
 import type { PeriodicJob } from '@vednemesicnik/server-kit/jobs/periodic.server.ts'
 import { startRetention } from './jobs/retention.server.ts'
@@ -39,6 +42,11 @@ export type Zadosti = {
   close(): Promise<void>
   /** Answers one request; an error the router let through is a logged 500. */
   fetch(request: Request): Promise<Response>
+  /**
+   * Has the app ask Google for an access token of its account, as filing an admission would, so an
+   * account Google stopped accepting shows as _Odpojeno_; for the fake app and the suite.
+   */
+  refreshAccount(): Promise<void>
 }
 
 /**
@@ -49,6 +57,8 @@ export type Zadosti = {
  * sites beside it can answer this one's hostname with an error and keep serving the rest.
  * `server.ts` is the host for working on Žádosti alone.
  *
+ * @param host.fakeConsent Google's consent for the app's account and its token endpoint, for the suite
+ *   and the fake app; a host never passes it.
  * @param host.fakeGoogle Google's answers for the suite and the fake app; a host never passes it.
  * @param host.kinds The kinds of request in place of the deployment's (`requestKinds`), so the suite can prove one
  *   kind's group sees nothing of another's; a host never passes it.
@@ -67,6 +77,7 @@ export type Zadosti = {
 export async function createZadosti(
   environment: Environment,
   host: {
+    fakeConsent?: FakeConsent
     fakeGoogle?: FakeGoogle
     kinds?: readonly RequestKind[]
     mailer?: Mailer
@@ -81,6 +92,9 @@ export async function createZadosti(
   checkConfiguration(environment)
   if (host.fakeGoogle !== undefined && isProduction(environment)) {
     throw new Error('Falešné přihlášení Googlem nikdy neběží jako produkce.')
+  }
+  if (host.fakeConsent !== undefined && isProduction(environment)) {
+    throw new Error('Falešný souhlas Googlu nikdy neběží jako produkce.')
   }
   if (host.mailer !== undefined && isProduction(environment)) {
     throw new Error('Falešná pošta nikdy neběží jako produkce.')
@@ -117,9 +131,18 @@ export async function createZadosti(
      */
     await createAdministratorStore(database.database).reconcile(adminEmail(environment), now())
 
+    /* Without the applications for membership the app files nothing, so it has no account. */
+    let connectedAccount = isUnreleased(environment)
+      ? createConnectedAccount(database.database, environment, {
+          fakeConsent: host.fakeConsent,
+          reportError,
+        })
+      : null
+
     assets = await createAssets(environment)
     let router = createAppRouter({
       assets,
+      connectedAccount,
       database: database.database,
       environment,
       fakeGoogle: host.fakeGoogle,
@@ -155,6 +178,9 @@ export async function createZadosti(
         reportError,
         wayOn: errorWay,
       }),
+      async refreshAccount() {
+        await connectedAccount?.token.token()
+      },
     }
   } catch (error) {
     await Promise.all(jobs.map((job) => job.stop()))

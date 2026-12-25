@@ -15,6 +15,20 @@ export const administrators = table({
 
 export type AdministratorsRow = TableRow<typeof administrators>
 
+export const appAccount = table({
+  name: 'app_account',
+  columns: {
+    id: column.integer(),
+    email: column.text(),
+    refresh_token: column.text(),
+    connected_at: column.text(),
+    connected_by: column.text(),
+    disconnected_at: column.text().nullable(),
+  },
+})
+
+export type AppAccountRow = TableRow<typeof appAccount>
+
 export const codes = table({
   name: 'codes',
   columns: {

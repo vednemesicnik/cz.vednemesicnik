@@ -1,5 +1,8 @@
 import type { Handle, RemixNode } from 'remix/component'
 import { css } from 'remix/component'
+import type { AccountState } from '@vednemesicnik/server-kit/app-account/account-store.server.ts'
+import type { ConnectionRefusal } from '@vednemesicnik/server-kit/app-account/connection.ts'
+import { AppAccountCard } from '@vednemesicnik/ui/app-account-card/component.tsx'
 import { AccessLead } from '@vednemesicnik/ui/public/access-lead/component.tsx'
 import { AccessList } from '@vednemesicnik/ui/public/access-list/component.tsx'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
@@ -13,6 +16,8 @@ import { tied } from '@vednemesicnik/ui/public/typography.ts'
 import type { PageToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
 import { newsroomMailbox } from '@vednemesicnik/server-kit/mailboxes.ts'
 
+import { ACCOUNT_CARD_TEXTS, connectHint, refusalMessage } from '../../../domain/app-account.ts'
+import { routes } from '../../../routes.ts'
 import type { GroupChange } from '../../../data/kind-groups.server.ts'
 import { donationsMailbox } from '../../../domain/mailboxes.ts'
 import {
@@ -32,7 +37,17 @@ import { GroupDialog, type GroupQuestion } from './group-dialog.tsx'
 import { KindRow } from './kind-row.tsx'
 import { changeLine, KINDS_LEAD, NOT_CONNECTED_NOTE } from './settings-words.ts'
 
+/** The account's card: how it stands, and why the last return from Google was refused. */
+export type AccountView = {
+  /** `zadosti.app@…`: the only account a connection accepts. */
+  expectedEmail: string
+  refusal: ConnectionRefusal | null
+  status: AccountState['status']
+}
+
 export type SettingsPageProps = {
+  /** The account an admission is filed as, or `null` where no application for membership is taken. */
+  account: AccountView | null
   /** `ADMIN_EMAIL`: the administrator and the notice address. */
   adminEmail: string
   /** Every change of a group, newest first. */
@@ -111,12 +126,12 @@ const valueStyle = css({
 type SettingsBoxContext = { titleId: string }
 
 /** A box of `20f`, a region named by its `SettingsBoxTitle`. */
-function SettingsBox(handle: Handle<{ children?: RemixNode }, SettingsBoxContext>) {
+function SettingsBox(handle: Handle<{ children?: RemixNode; id?: string }, SettingsBoxContext>) {
   let titleId = `settings-box-title-${handle.id}`
   handle.context.set({ titleId })
 
   return () => (
-    <section aria-labelledby={titleId} mix={boxStyle}>
+    <section aria-labelledby={titleId} id={handle.props.id} mix={boxStyle}>
       {handle.props.children}
     </section>
   )
@@ -210,6 +225,7 @@ function NoticeAddress(
 export function SettingsPage(handle: Handle<SettingsPageProps>) {
   return () => {
     let {
+      account,
       adminEmail,
       changes,
       domain,
@@ -284,6 +300,29 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
                 </SettingsRowValue>
               </SettingsRow>
             </SettingsBox>
+            {account === null ? null : (
+              <SettingsBox id="accounts">
+                <SettingsBoxTitle>{tied`Účet aplikace`}</SettingsBoxTitle>
+                <div mix={boxBodyStyle}>
+                  <AppAccountCard
+                    connectHref={routes.admin.settings.account.connect.href()}
+                    expectedEmail={account.expectedEmail}
+                    hint={connectHint(account.expectedEmail)}
+                    refusal={
+                      account.refusal === null
+                        ? null
+                        : refusalMessage(
+                            account.refusal,
+                            account.expectedEmail,
+                            account.status === 'connected',
+                          )
+                    }
+                    status={account.status}
+                    text={ACCOUNT_CARD_TEXTS[account.status]}
+                  />
+                </div>
+              </SettingsBox>
+            )}
             <SettingsBox>
               <SettingsBoxTitle>{tied`Upozornění na žádosti`}</SettingsBoxTitle>
               {kinds.map((kind) => (

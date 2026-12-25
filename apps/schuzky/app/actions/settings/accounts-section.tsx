@@ -34,7 +34,7 @@ const CARD_TEXTS = {
   connected: CONNECTED_CARD_TEXT,
   disconnected: DISCONNECTED_CARD_TEXT,
   'not-connected': NOT_CONNECTED_CARD_TEXT,
-}
+} satisfies Record<AccountState['status'], string>
 
 /** The mailbox `schuzky@`: the app never connects it, so it has no state and no button (`16a`). */
 function MailboxCard(handle: Handle<{ email: string }>) {

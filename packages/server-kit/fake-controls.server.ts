@@ -283,3 +283,22 @@ export function fakeControlsPage(app: string, body: SafeHtml): Response {
     </html>`
   return new Response(String(document), { headers: { 'Content-Type': 'text/html; charset=utf-8' } })
 }
+
+/** A button for each of `choices`, the one that holds locked and marked. */
+export function choiceList<Key extends string>(
+  action: string,
+  name: string,
+  choices: readonly { key: Key; label: string }[],
+  current: Key,
+) {
+  return choices.map(
+    ({ key, label }) =>
+      html`<li>
+        <form method="post" action="${action}">
+          <input type="hidden" name="${name}" value="${key}" />
+          <button type="submit" ${key === current ? html`disabled` : ''}>${label}</button>
+          ${key === current ? html`<strong>← now</strong>` : ''}
+        </form>
+      </li>`,
+  )
+}

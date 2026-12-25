@@ -138,7 +138,7 @@ describe('createZadosti', () => {
     }
   })
 
-  it('takes no application for membership in production, not even with a group', async () => {
+  it('takes no application for membership and has no account of its own in production, not even with a group', async () => {
     await inTemporaryDirectory(async (directory) => {
       let path = join(directory, 'zadosti.sqlite')
       let app = await createZadosti({ ...PRODUCTION, DATABASE_PATH: path })
@@ -147,7 +147,10 @@ describe('createZadosti', () => {
         VALUES ('group', 'membership', 'vedeni@vednemesicnik.test')`)
       connection.close()
       try {
-        for (let route of Object.values(routes.form.membership)) {
+        for (let route of [
+          ...Object.values(routes.form.membership),
+          routes.admin.settings.account.callback,
+        ]) {
           let response = await app.fetch(
             new Request(new URL(route.href(), 'https://zadosti.vednemesicnik.test'), {
               headers: { Origin: 'https://zadosti.vednemesicnik.test' },

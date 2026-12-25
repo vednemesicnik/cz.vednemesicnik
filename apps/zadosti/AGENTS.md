@@ -100,9 +100,11 @@ suite's `app/data/schema-conventions.server.test.ts` holds the migrated schema t
 - **The app creates no account.** The administrator creates the user in Google's Admin console by
   hand and marks the request done; Google, not the app, delivers the first password. No password,
   no Workspace administrator's right and no Google token of any account ever reaches the app.
-- **No app account in the first version.** Žádosti calls no Google API beyond the sign-in, so
-  there is no `zadosti.app@`; its e-mails go from its own mailbox, `zadosti@`, through the mail
-  service deployed under it (`GAS_MAIL_SEND_URL`), and it asks the membership script
+- **The app's account is for the membership register alone.** The administrator connects
+  `zadosti.app@` in Settings (`app/actions/admin/settings/account/`, #1807), and an admission is
+  filed as it (#1808); the mechanism is the server kit's `app-account/`, and until #1803 it exists
+  only outside production. E-mails go from another account, the mailbox `zadosti@`, through the mail
+  service deployed under it (`GAS_MAIL_SEND_URL`), and the app asks the membership script
   (`GAS_GROUP_MEMBERSHIP_URL`) about groups, both in the estate's signed envelope.
 - **Two kinds of visitor, and other apps.** An applicant uses a public form (`/form/account`,
   `/form/donation`, `/form/enrolment`, `/form/membership`) with no sign-in and proves the contact address by a code. A decider signs in with Google on

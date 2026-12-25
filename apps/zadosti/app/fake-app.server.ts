@@ -10,6 +10,8 @@ import {
   type FakeAccount,
 } from '@vednemesicnik/server-kit/sign-in/fake-google.server.ts'
 import { createFakeMembership } from '@vednemesicnik/server-kit/sign-in/fake-group-membership.server.ts'
+import { changeAppAccount } from '@vednemesicnik/server-kit/app-account/fake-consent-controls.server.ts'
+import { createFakeAccountConsent } from './fake-account-consent.server.ts'
 import { DONATION_FORM_STAMP_PURPOSE } from './domain/donation-form.ts'
 import { ENROLMENT_FORM_STAMP_PURPOSE } from './domain/enrolment-form.ts'
 import { FORM_STAMP_PURPOSE } from './domain/request-form.ts'
@@ -88,6 +90,7 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
   let current: AnswerKey = 'administrator'
   let lastStatus: StatusCall | null = null
   let google = createFakeGoogle(answerOf(current))
+  let consent = createFakeAccountConsent(`zadosti.app@${FAKE_DOMAIN}`)
   let mailer = createFakeMailer()
   let membership = createFakeMembership(FAKE_GROUPS)
   let fakeRoster = createFakeRoster(FAKE_ROSTER)
@@ -120,6 +123,7 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
       STATUS_SECRET_SCHUZKY: FAKE_STATUS_SECRET,
     },
     {
+      fakeConsent: consent,
       fakeGoogle: google,
       mailer: mailer.send,
       membership: membership.check,
@@ -273,6 +277,7 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
           lastStatus,
           lastSeed,
           areScansFailing,
+          consent,
         )
       }
       if (pathname === `${CONTROLS_PATH}/membership` && request.method === 'POST') {
@@ -355,6 +360,12 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
         return new Response(message.htmlBody, {
           headers: { 'Content-Type': 'text/html; charset=utf-8' },
         })
+      }
+      if (
+        request.method === 'POST' &&
+        (await changeAppAccount(CONTROLS_PATH, request, consent, app.refreshAccount))
+      ) {
+        return new Response(null, { headers: { Location: CONTROLS_PATH }, status: 303 })
       }
       if (pathname.startsWith(`${CONTROLS_PATH}/`))
         return new Response('Not Found', { status: 404 })

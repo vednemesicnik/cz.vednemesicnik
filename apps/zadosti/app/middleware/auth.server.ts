@@ -1,4 +1,5 @@
-import { auth, createSessionAuthScheme, requireAuth } from 'remix/middleware/auth'
+import { Auth, auth, createSessionAuthScheme, requireAuth } from 'remix/middleware/auth'
+import type { RequestContext } from 'remix/router'
 import { appPages } from '@vednemesicnik/server-kit/sign-in/form-page.ts'
 import {
   createSignInRedirect,
@@ -90,7 +91,15 @@ export const signInRedirect = refusal.signInRedirect
 /**
  * Protects a screen of the administration: anybody not signed in goes to the sign-in page. What
  * a person may see on it is the controller's to check against `access`.
+ *
+ * @param options.returnTo Where the sign-in comes back to instead of the request's own path.
  */
-export function requireDecider() {
-  return requireAuth<SignedInPerson>({ onFailure: (context) => signInRedirect(context) })
+export function requireDecider({ returnTo }: { returnTo?: string } = {}) {
+  return requireAuth<SignedInPerson>({ onFailure: (context) => signInRedirect(context, returnTo) })
+}
+
+/** Whether the request is the administrator's; read under `loadPerson()`. */
+export function isAdministrator(context: Pick<RequestContext, 'get'>): boolean {
+  let state = context.get(Auth)
+  return state?.ok === true && (state.identity as SignedInPerson).access.isAdministrator
 }

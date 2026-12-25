@@ -796,7 +796,7 @@ members became invitees when those were saved.
 
 Every call to Google's APIs is made as `schuzky.app@`, which an administrator connects once in
 Settings › _Účty Schůzek_ (`16c`). The mechanism is the server kit's (`app-account/`), shared with
-Publikace; the scopes and the words are in `app/domain/app-account.ts`.
+Žádosti and in part with Publikace; the scopes and the words are in `app/domain/app-account.ts`.
 
 - **`POST /settings/account/connect` → Google's consent → `GET /settings/account/callback` →
   `/settings#accounts`**, for administrators only, both ways. How it went travels in the session,
@@ -810,11 +810,11 @@ Publikace; the scopes and the words are in `app/domain/app-account.ts`.
   `invalid_grant` to the stored token sets it, and so does a token that no longer decrypts. Any
   other failure of Google changes nothing.
 - **The banner** over every screen of an administrator reads the state on each request
-  (`app/middleware/app-account.server.ts`), so it goes with the state.
+  (the kit's `account-status.server.ts`), so it goes with the state.
 
 The directory, the list of calendars and the calendar itself take their access token from
 `createAccountToken()` in `schuzky.server.ts`. All call Google through `createGoogleCall()`
-(`app/google/google-call.server.ts`), which waits for the token and the answer no longer than its
+(the kit's `google/google-call.server.ts`), which waits for the token and the answer no longer than its
 caller and says whether anything was sent. The first two read through `createGoogleRead()`
 (`app/google/google-read.server.ts`) above it, which tells Google's answers apart: what is hidden, what
 may pass, and what is the app's own fault, which alone is reported. The calendar also writes, so it

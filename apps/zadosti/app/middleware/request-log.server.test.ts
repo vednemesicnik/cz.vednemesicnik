@@ -21,14 +21,18 @@ function loggedRouter() {
 }
 
 describe('logRequests', () => {
-  it('logs the return from Google without its code and state', async () => {
-    let { lines, router } = loggedRouter()
-    let callback = routes.admin.google.callback.href()
-    await router.fetch(`http://localhost${callback}?code=${CODE}&state=${STATE}`)
-    assert.equal(lines.length, 1)
-    assert.ok(lines[0]!.includes(` GET ${callback} 200 `), lines[0])
-    assert.equal(lines[0]!.includes(CODE) || lines[0]!.includes(STATE), false)
-  })
+  for (let callback of [
+    routes.admin.google.callback.href(),
+    routes.admin.settings.account.callback.href(),
+  ]) {
+    it(`logs the return from Google to ${callback} without its code and state`, async () => {
+      let { lines, router } = loggedRouter()
+      await router.fetch(`http://localhost${callback}?code=${CODE}&state=${STATE}`)
+      assert.equal(lines.length, 1)
+      assert.ok(lines[0]!.includes(` GET ${callback} 200 `), lines[0])
+      assert.equal(lines[0]!.includes(CODE) || lines[0]!.includes(STATE), false)
+    })
+  }
 
   it('logs any other query as it is', async () => {
     let { lines, router } = loggedRouter()

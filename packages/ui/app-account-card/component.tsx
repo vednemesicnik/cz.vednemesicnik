@@ -9,7 +9,10 @@ import { AccountCardText } from '../public/account-card-text/component.tsx'
 import { AccountCard } from '../public/account-card/component.tsx'
 import { Button } from '../public/button/component.tsx'
 import { Callout } from '../public/callout/component.tsx'
-import { StatusTag } from '../public/status-tag/component.tsx'
+import { StatusTag, type StatusTone } from '../public/status-tag/component.tsx'
+
+/** How the account an app works as stands. */
+export type AppAccountStatus = 'connected' | 'disconnected' | 'not-connected'
 
 export type AppAccountCardProps = {
   /** Where _Připojit účet_ posts. */
@@ -20,7 +23,7 @@ export type AppAccountCardProps = {
   hint: string
   /** Why the last return from Google was refused, or `null`. */
   refusal: string | null
-  status: 'connected' | 'disconnected' | 'not-connected'
+  status: AppAccountStatus
   /** What the app does as the account, or what it cannot do without it. */
   text: string
 }
@@ -29,7 +32,7 @@ const TAGS = {
   connected: { label: 'Připojeno', tone: 'done' },
   disconnected: { label: 'Odpojeno', tone: 'problem' },
   'not-connected': { label: 'Nepřipojeno', tone: 'waiting' },
-} as const
+} satisfies Record<AppAccountStatus, { label: string; tone: StatusTone }>
 
 /**
  * The card of the Google account an app works as, in its three states. A refused return from

@@ -3,7 +3,7 @@ import type { Handle } from 'remix/component'
 import { getContext } from 'remix/middleware/async-context'
 
 import { disconnectedBanner, notConnectedBanner } from '../../domain/app-account.ts'
-import { AccountStatus } from '../../middleware/app-account.server.ts'
+import { AccountStatus } from '@vednemesicnik/server-kit/app-account/account-status.server.ts'
 import { routes } from '../../routes.ts'
 
 /** Whether the page at `pathname` is Settings itself, which holds the account's card. */

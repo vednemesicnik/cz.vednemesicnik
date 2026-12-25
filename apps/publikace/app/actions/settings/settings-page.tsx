@@ -425,7 +425,7 @@ function DriveAccountCard(handle: Handle<{ view: DriveAccountView }>) {
       connected: connectedCardText(hasRegistry),
       disconnected: disconnectedCardText(hasRegistry),
       'not-connected': NOT_CONNECTED_CARD_TEXT,
-    }
+    } satisfies Record<DriveAccountState['status'], string>
     let isConnected = state.status === 'connected'
 
     return (

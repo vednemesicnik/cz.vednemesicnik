@@ -4,7 +4,8 @@ import type {
   FakeRequestStatus,
   FakeRequestStatusMode,
 } from './accounts/fake-request-status.server.ts'
-import { choiceList, CONTROLS_PATH } from './fake-controls.server.ts'
+import { choiceList } from '@vednemesicnik/server-kit/fake-controls.server.ts'
+import { CONTROLS_PATH } from './fake-controls.server.ts'
 
 /*
  * Žádosti on the fake app's controls: what it says of a request for an account, and whom the app

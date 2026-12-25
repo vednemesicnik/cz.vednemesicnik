@@ -1,4 +1,6 @@
 import { fakeControlsPage } from '@vednemesicnik/server-kit/fake-controls.server.ts'
+import { appAccountSection } from '@vednemesicnik/server-kit/app-account/fake-consent-controls.server.ts'
+import type { FakeConsent } from '@vednemesicnik/server-kit/app-account/fake-consent.server.ts'
 import { type FakeMailer, SLOW_MAIL_MS } from '@vednemesicnik/server-kit/mail/fake-mailer.server.ts'
 import { FAKE_GOOGLE_SESSIONS } from '@vednemesicnik/server-kit/sign-in/fake-google.server.ts'
 import type { FakeMembershipMode } from '@vednemesicnik/server-kit/sign-in/fake-group-membership.server.ts'
@@ -76,6 +78,7 @@ export function controlsPage(
   lastStatus: StatusCall | null,
   lastSeed: string | null,
   areScansFailing: boolean,
+  consent: FakeConsent,
 ): Response {
   let modes = MODES.map(
     ({ key, label }) =>
@@ -224,6 +227,7 @@ export function controlsPage(
           </button>
         </form>
       </section>
+      ${appAccountSection(CONTROLS_PATH, consent)}
       <section>
         <h2>The newsroom's roster</h2>
         <p>
