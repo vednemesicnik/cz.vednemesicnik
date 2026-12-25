@@ -8,7 +8,14 @@ import type { Database } from 'remix/data-table'
 import { migrateDatabase, openDatabase } from './database.server.ts'
 import { createMembershipStore, type MembershipStore } from './memberships.server.ts'
 import { createRequestStore, type RequestStore } from './requests.server.ts'
-import { codes, membershipDetails, membershipScans, requests } from './schema.generated.ts'
+import {
+  codes,
+  limitEvents,
+  membershipDetails,
+  membershipScans,
+  requestOutcomes,
+  requests,
+} from './schema.generated.ts'
 
 const AT = Temporal.Instant.from('2026-12-01T09:00:00Z')
 const EMAIL = 'adam.rezek@external.test'
@@ -151,6 +158,38 @@ describe('the applications for membership', () => {
     let another = await draft()
     assert.equal(await store.discard(another.applicant.id), 'discarded')
     assert.equal(await store.find(another.applicant.id), null)
+  })
+
+  it('closes an application that was sent with everything it holds, once', async () => {
+    let { applicant, codeId } = await draft()
+    await store.proveAddress(applicant, codeId, AT, BROWSER)
+    assert.equal(await store.close(applicant.id), false)
+    await store.submit(applicant, scan(), AT, BROWSER)
+
+    assert.deepEqual(await Promise.all([store.close(applicant.id), store.close(applicant.id)]), [
+      true,
+      false,
+    ])
+
+    for (let table of [requests, membershipDetails, membershipScans, codes, requestOutcomes]) {
+      assert.equal(await database.count(table), 0)
+    }
+    assert.equal(await database.count(limitEvents, { where: { key: EMAIL } }), 0)
+  })
+
+  it('keeps an application to the end of its last day for an admission', async () => {
+    let sent = await draft()
+    await store.proveAddress(sent.applicant, sent.codeId, AT, BROWSER)
+    await store.submit(sent.applicant, scan(), AT, BROWSER)
+    let started = await draft()
+
+    assert.equal(await store.sweepUnadmitted(Temporal.PlainDate.from('2027-12-01')), 0)
+    assert.equal(await store.sweepUnadmitted(Temporal.PlainDate.from('2027-12-02')), 1)
+
+    assert.equal(await store.find(sent.applicant.id), null)
+    assert.equal(await database.count(membershipScans), 0)
+    // A draft is the hourly sweep's.
+    assert.notEqual(await store.find(started.applicant.id), null)
   })
 
   it('is swept a day after it started, or 30 days after its address was proved', async () => {

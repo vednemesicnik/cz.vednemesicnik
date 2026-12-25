@@ -36,7 +36,7 @@ where `ROSTER_SOURCE_URL` and `ROSTER_SOURCE_SECRET` name Publikace's roster, an
 here. The fourth, `membership` (#1593), is a form at `/form/membership` whose code leads to an A4
 declaration to print and sign, and whose upload sends it (#1801); it is behind the release gate until
 #1803, which waits for #1594 to record an admission. Its queue and the signed declaration's own address are in
-`app/actions/admin/memberships/` (#1802), for its group alone. The host serves the app on
+`app/actions/admin/memberships/` (#1802), for its group alone, which may close an application (#1806). The host serves the app on
 `zadosti.vednemesicnik.cz` with its `ZADOSTI_` variables.
 
 ## Commands
@@ -277,7 +277,8 @@ is deleted 6 months after it, so its tables cascade and its kind stays out of th
 
 **A signed declaration is a file, not a row.** It is in the folder beside the database
 (`app/data/scan-files.server.ts`), written before the transaction and removed when that fails, so
-deleting an application's row leaves the file to the hourly sweep. Nothing under `app/` serves it without
+deleting an application's row leaves the file to the hourly sweep, unless the action removes it, as
+closing does. Nothing under `app/` serves it without
 asking the access rule first, and it goes into no e-mail and no uploaded backup.
 
 **A route that reads its own body stays out of the form parser** (`outsideOwnBodies`), or the parser

@@ -525,7 +525,7 @@ The uploaded backups leave enrolments out as they do donation requests, by the s
 
 ### An application for membership
 
-Everything here answers 404 in production until #1803. How an application ends is #1594.
+Everything here answers 404 in production until #1803. Recording an admission is #1808.
 
 The shared flow lets a kind go on after the right code instead of sending (`prover` in
 `code-flow.server.tsx`). `address_verified_at` marks the draft, and the request's own `verified_at` is
@@ -565,6 +565,9 @@ sequenceDiagram
   asks the access rule as the application's page does and answers the file's bytes with the type the
   upload was found to be. The page's photo is the same address. A file that has a row and cannot be read
   is a 500 with a page that says so, and is reported.
+- **Closing deletes the rows, then the file** (`close-application.ts`). A file that cannot be removed is
+  reported and left to the hourly sweep of the files no row names, which also takes the files of the
+  applications the nightly retention deletes.
 
 The uploaded backups leave the applications out by the same script, and never held the folder.
 

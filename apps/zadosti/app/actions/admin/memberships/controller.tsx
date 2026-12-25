@@ -8,13 +8,16 @@ import { MEMBERSHIP_KIND } from '../../../domain/request-kinds.ts'
 import { requireDecider } from '../../../middleware/auth.server.ts'
 import { routes } from '../../../routes.ts'
 import type { RequestAccess } from '../requests/request-access.tsx'
+import { createAskCloseAction, createCloseAction } from './close-application.ts'
+import type { MembershipPages } from './pages.tsx'
 import { ScanFailedPage } from './scan-failed-page.tsx'
 
 export type MembershipsControllerDependencies = {
   access: RequestAccess
-  memberships: Pick<MembershipStore, 'findScan'>
+  memberships: Pick<MembershipStore, 'close' | 'findScan'>
+  pages: MembershipPages
   reportError: ReportError
-  scanFiles: Pick<ScanFiles, 'read'>
+  scanFiles: Pick<ScanFiles, 'read' | 'remove'>
 }
 
 const EXTENSIONS: Record<ScanType, string> = {
@@ -38,18 +41,22 @@ const HEADERS = {
 }
 
 /**
- * An application's signed declaration at an address of its own (`23b`), for the photo on the
- * application's page and the tab _Otevřít prohlášení_ opens. Who may read it is asked at every request
- * (`app/auth/access.server.ts`), as for the application itself.
+ * What is done with one application beside its page: closing it (`23i`), and its signed declaration
+ * at an address of its own (`23b`), for the photo on the page and the tab _Otevřít prohlášení_ opens.
+ * Who may read it is asked at every request (`app/auth/access.server.ts`), as for the application
+ * itself.
  */
 export default function createMembershipsController({
   access,
   memberships,
+  pages,
   reportError,
   scanFiles,
 }: MembershipsControllerDependencies) {
   return createController(routes.admin.memberships, {
     actions: {
+      askClose: createAskCloseAction(access, pages),
+      close: createCloseAction({ access, memberships, reportError, scanFiles }),
       scan: {
         middleware: [requireDecider()],
         async handler(context) {

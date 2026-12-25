@@ -221,10 +221,14 @@ kind that the code does not send:
   under them, to be compared line by line. A photo is shown on the page; a photo and a PDF both open in
   a tab of their own, as they were uploaded. For an applicant who was under 18 on the day of sending it
   says so, and that a guardian had to sign too.
-- **Nothing on the page changes the application.** It says until when an admission can be recorded
-  before the application is deleted; recording one is #1594. An e-mail that did not go is a line of the
+- **The page says until when an admission can be recorded** before the application is deleted;
+  recording one is #1808. An e-mail that did not go is a line of the
   history and nothing more, since the applicant saw the application's code on the page.
-- **An address of an application that is gone** says that they are deleted after 12 months (`23d`).
+- **The leadership may close an application without an admission** (`23i`), such as one sent by
+  mistake or twice. It is deleted at once with its declaration, no reason is asked, and the applicant
+  gets no message, since an application is never refused (#393).
+- **An address of an application that is gone** says the ways one goes: an admission recorded, closed,
+  or 12 months after sending (`23d`).
 
 ## States
 
@@ -333,12 +337,15 @@ stateDiagram-v2
   unverified --> [*]: no code within 24 hours, deleted
   draft --> [*]: deleted by the applicant, or after 30 days
   draft --> waiting: the signed declaration uploaded
+  waiting --> [*]: closed without an admission, or 12 months after sending, deleted
 ```
 
 - **The draft is not a state of its own**: the request is unverified until the declaration comes, so
   no queue, count or other app hears of it.
-- How an application ends, and its deletion 12 months after sending, is #1594. The page names the last day
-  an admission can be recorded, that day included, so the deletion comes only after it.
+- **The deletion comes after the last day named on the page**, the same day 12 calendar months after
+  sending on the association's clock, that day included. The nightly job deletes the application, so
+  it goes within a day after.
+- Recording an admission is #1808.
 
 ## The address
 
@@ -560,6 +567,7 @@ Decided on 30 Nov 2026 from the questions of the first draft; the canvas lists t
     database.** The draft waits on the server, not in a cookie as on the web, so that the details are
     typed once and the applicant can print elsewhere; the association does not see it. An application
     whose admission is not recorded within 12 months of sending is deleted with its declaration, and an
-    admitted one is kept without a limit, as #393 decided; both come with #1594. The kind
-    stays hidden in production until then, because an application nobody can admit would be lost.
+    admitted one is kept without a limit, as #393 decided. The kind
+    stays hidden in production until an admission can be recorded (#1808), because an application nobody
+    can admit would be lost.
     Decided 25 Dec 2026 (#1593, log 0208).

@@ -1,5 +1,6 @@
 import type { Handle } from 'remix/component'
 import { css } from 'remix/component'
+import type { PageToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
 import { EmailAddress } from '@vednemesicnik/ui/public/email-address/component.tsx'
 import { EmptyState } from '@vednemesicnik/ui/public/empty-state/component.tsx'
 import { EmptyStateText } from '@vednemesicnik/ui/public/empty-state-text/component.tsx'
@@ -28,6 +29,7 @@ export type MembershipListPageProps = {
   frame: AdminFrame
   /** The kind's group, which the notice of a new application goes to. */
   noticeTo: string | null
+  toast?: PageToast
 }
 
 /* The same tracks at every width, so the table never scrolls sideways (`23a`). */
@@ -43,12 +45,12 @@ const ageStyle = css({ color: 'var(--text-secondary)', fontSize: 'var(--font-siz
  */
 export function MembershipListPage(handle: Handle<MembershipListPageProps>) {
   return () => {
-    let { applications, at, frame, noticeTo } = handle.props
+    let { applications, at, frame, noticeTo, toast } = handle.props
     let { id: kind, queueLabel } = MEMBERSHIP_KIND
 
     return (
       <Document title={queueLabel}>
-        <Layout active={{ queue: kind }} frame={frame} title={queueLabel}>
+        <Layout active={{ queue: kind }} frame={frame} title={queueLabel} toast={toast}>
           <ListHeader>
             <PageTitle>{queueLabel}</PageTitle>
           </ListHeader>
