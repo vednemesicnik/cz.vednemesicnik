@@ -4,7 +4,7 @@ import {
   ANOTHER_ACCOUNT,
   type FakeConsent,
   type FakeConsentMode,
-} from './app-account/fake-consent.server.ts'
+} from '@vednemesicnik/server-kit/app-account/fake-consent.server.ts'
 import { choiceList, CONTROLS_PATH } from './fake-controls.server.ts'
 
 /*

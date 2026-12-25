@@ -12,7 +12,7 @@ import {
   PICK_CALENDAR_TEXT,
 } from '../../../domain/association-calendar.ts'
 import { now } from '../../../domain/time.ts'
-import type { AppAccount } from '../../../middleware/app-account.server.ts'
+import type { AppAccount } from '@vednemesicnik/server-kit/app-account/connect-steps.server.ts'
 import { requireAdministrator } from '../../../middleware/auth.server.ts'
 import { routes } from '../../../routes.ts'
 import { backToAccounts } from '../account/back-to-accounts.ts'

@@ -17,7 +17,8 @@ import {
   createFakeRequestStatus,
   type FakeRequestStatus,
 } from './accounts/fake-request-status.server.ts'
-import { createFakeConsent, type FakeConsent } from './app-account/fake-consent.server.ts'
+import type { FakeConsent } from '@vednemesicnik/server-kit/app-account/fake-consent.server.ts'
+import { createFakeAccountConsent } from './fake-account-consent.server.ts'
 import { createFakeCalendar, type FakeCalendar } from './calendar/fake-calendar.server.ts'
 import { createFakeCalendars, type FakeCalendars } from './calendar/fake-calendars.server.ts'
 import {
@@ -248,7 +249,7 @@ async function formField(request: Request, name: string): Promise<string> {
 export async function createFakeApp(environment: Environment): Promise<FakeApp> {
   let current: AnswerKey = 'administrator'
   let google = createFakeGoogle(FAKE_ACCOUNTS.administrator)
-  let consent = createFakeConsent(`schuzky.app@${FAKE_DOMAIN}`)
+  let consent = createFakeAccountConsent(`schuzky.app@${FAKE_DOMAIN}`)
   let membership = createFakeMembership(FAKE_GROUPS)
   let directory = createFakeDirectory(FAKE_DIRECTORY, FAKE_DOMAIN)
   let notices = createFakeNotices()

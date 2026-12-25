@@ -2,11 +2,18 @@ import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { createFakeGoogle } from '@vednemesicnik/server-kit/sign-in/fake-google.server.ts'
 import { describe, it } from 'remix/test'
 
-import { APP_ACCOUNT_SCOPES } from '../domain/app-account.ts'
-import type { Environment } from '../environment.server.ts'
-import { routes } from '../routes.ts'
-import { createSchuzky } from '../schuzky.server.ts'
-import { APP_ACCOUNT, browserOf, ENVIRONMENT, MARIE, ORIGIN, textOf } from '../test-app.server.ts'
+import { APP_ACCOUNT_SCOPES } from '../../../domain/app-account.ts'
+import type { Environment } from '../../../environment.server.ts'
+import { routes } from '../../../routes.ts'
+import { createSchuzky } from '../../../schuzky.server.ts'
+import {
+  APP_ACCOUNT,
+  browserOf,
+  ENVIRONMENT,
+  MARIE,
+  ORIGIN,
+  textOf,
+} from '../../../test-app.server.ts'
 
 const SETTINGS_PATH = routes.settings.index.href()
 const CALLBACK_PATH = routes.settings.account.callback.href()

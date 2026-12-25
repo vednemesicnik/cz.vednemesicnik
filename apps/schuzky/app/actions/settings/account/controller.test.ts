@@ -2,7 +2,10 @@ import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { DatabaseSync } from 'node:sqlite'
 import { afterEach, beforeEach, describe, it, type TestContext } from 'remix/test'
 
-import { ANOTHER_ACCOUNT, type FakeConsentMode } from '../../../app-account/fake-consent.server.ts'
+import {
+  ANOTHER_ACCOUNT,
+  type FakeConsentMode,
+} from '@vednemesicnik/server-kit/app-account/fake-consent.server.ts'
 import { createSignedInUntilCookie } from '../../../auth/session.server.ts'
 import { APP_ACCOUNT_SCOPES } from '../../../domain/app-account.ts'
 import { stamp } from '../../../domain/time.ts'

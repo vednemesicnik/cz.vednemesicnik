@@ -1,7 +1,5 @@
 import { redirect } from 'remix/response/redirect'
 
-import { APP_ACCOUNT_SCOPES } from '../domain/app-account.ts'
-import { routes } from '../routes.ts'
 import type { AccountConsent, ConsentAnswer } from './consent.server.ts'
 
 /** How the fake consent comes back, switched on `/_fake`. */
@@ -15,17 +13,28 @@ export type FakeConsentMode =
 /** The account `another-account` comes back with. */
 export const ANOTHER_ACCOUNT = 'jan.novak@vednemesicnik.test'
 
-/** The permission `missing-permission` comes back without. */
-export const REFUSED_SCOPE = 'https://www.googleapis.com/auth/calendar.events'
+export type FakeConsentOptions = {
+  /** Where the consent leads straight back to. */
+  callbackPath: string
+  /** The account `right-account` comes back with. */
+  expectedEmail: string
+  /** The permission `missing-permission` comes back without. */
+  refusedScope: string
+  /** The permissions the app asks for. */
+  scopes: readonly string[]
+}
 
 /**
- * Google for the suite and the fake app as far as the app's account goes: the consent, which leads
+ * Google for an app's suite and fake as far as the app's account goes: the consent, which leads
  * straight back to the callback, and the token endpoint. It accepts every refresh token it handed
  * out until `revokeTokens()`, so the account connected again works at once.
- *
- * @param expectedEmail The account `right-account` comes back with.
  */
-export function createFakeConsent(expectedEmail: string) {
+export function createFakeConsent({
+  callbackPath,
+  expectedEmail,
+  refusedScope,
+  scopes,
+}: FakeConsentOptions) {
   let mode: FakeConsentMode = 'right-account'
   let accepted = new Set<string>()
   let handedOut = 0
@@ -48,16 +57,14 @@ export function createFakeConsent(expectedEmail: string) {
         },
         refreshToken,
         scopes:
-          mode === 'missing-permission'
-            ? APP_ACCOUNT_SCOPES.filter((scope) => scope !== REFUSED_SCOPE)
-            : APP_ACCOUNT_SCOPES,
+          mode === 'missing-permission' ? scopes.filter((scope) => scope !== refusedScope) : scopes,
       },
     }
   }
 
   let consent: AccountConsent = {
     finish: async () => answer(),
-    start: async () => redirect(routes.settings.account.callback.href(), 303),
+    start: async () => redirect(callbackPath, 303),
   }
 
   return {

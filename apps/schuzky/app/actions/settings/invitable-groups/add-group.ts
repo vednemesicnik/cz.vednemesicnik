@@ -15,7 +15,7 @@ import {
   type GroupRefusal,
 } from '../../../domain/invitable-group.ts'
 import { now } from '../../../domain/time.ts'
-import type { AppAccount } from '../../../middleware/app-account.server.ts'
+import type { AppAccount } from '@vednemesicnik/server-kit/app-account/connect-steps.server.ts'
 import { requireAdministrator } from '../../../middleware/auth.server.ts'
 import { routes } from '../../../routes.ts'
 import { backToGroups } from './back-to-groups.ts'

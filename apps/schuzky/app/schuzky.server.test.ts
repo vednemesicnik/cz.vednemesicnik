@@ -9,7 +9,7 @@ import { describe, it } from 'remix/test'
 import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 import { createFakeGoogle } from '@vednemesicnik/server-kit/sign-in/fake-google.server.ts'
 
-import { createFakeConsent } from './app-account/fake-consent.server.ts'
+import { createFakeAccountConsent } from './fake-account-consent.server.ts'
 import { createAssets } from './assets.ts'
 import type { Environment } from './environment.server.ts'
 import { createFakeDirectory, FAKE_DIRECTORY } from './directory/fake-directory.server.ts'
@@ -178,7 +178,7 @@ describe('createSchuzky', () => {
   it('never runs the fake consent as production', async () => {
     await assert.rejects(
       createSchuzky(PRODUCTION, {
-        fakeConsent: createFakeConsent('schuzky.app@vednemesicnik.test'),
+        fakeConsent: createFakeAccountConsent('schuzky.app@vednemesicnik.test'),
       }),
       /Falešný souhlas Googlu/,
     )

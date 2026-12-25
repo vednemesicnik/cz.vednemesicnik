@@ -1,18 +1,9 @@
-import type {
-  AccountState,
-  AccountStore,
-} from '@vednemesicnik/server-kit/app-account/account-store.server.ts'
+import type { AccountState } from '@vednemesicnik/server-kit/app-account/account-store.server.ts'
+import type { AppAccount } from '@vednemesicnik/server-kit/app-account/connect-steps.server.ts'
 import { Auth } from 'remix/middleware/auth'
 import { createContextKey, type Middleware } from 'remix/router'
 
 import type { SignedInUser } from './auth.server.ts'
-
-/** The account the app calls Google's APIs as. */
-export type AppAccount = {
-  /** `schuzky.app@…`, lower-cased: the only account a connection accepts. */
-  expectedEmail: string
-  store: AccountStore
-}
 
 /** What the banner over the administrators' screens reads of the account. */
 export type ShownAccount = { expectedEmail: string; status: AccountState['status'] }

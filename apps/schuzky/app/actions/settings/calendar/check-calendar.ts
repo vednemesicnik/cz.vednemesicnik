@@ -3,7 +3,7 @@ import { createAction } from 'remix/router'
 import type { ListCalendars } from '../../../calendar/shared-calendars.server.ts'
 import type { AssociationCalendarStore } from '../../../data/association-calendar.server.ts'
 import { type CalendarNotice, calendarNotice } from '../../../domain/association-calendar.ts'
-import type { AppAccount } from '../../../middleware/app-account.server.ts'
+import type { AppAccount } from '@vednemesicnik/server-kit/app-account/connect-steps.server.ts'
 import { requireAdministrator } from '../../../middleware/auth.server.ts'
 import { routes } from '../../../routes.ts'
 

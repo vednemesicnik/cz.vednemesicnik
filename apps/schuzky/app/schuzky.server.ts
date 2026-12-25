@@ -19,8 +19,10 @@ import {
   createRequestStatus,
   requestStatusUnavailable,
 } from './accounts/request-status.server.ts'
-import { createGoogleConsent } from './app-account/consent.server.ts'
-import type { FakeConsent } from './app-account/fake-consent.server.ts'
+import { createGoogleConsent } from '@vednemesicnik/server-kit/app-account/consent.server.ts'
+import type { FakeConsent } from '@vednemesicnik/server-kit/app-account/fake-consent.server.ts'
+import { APP_ACCOUNT_SCOPES } from './domain/app-account.ts'
+import { routes } from './routes.ts'
 import { type Assets, createAssets } from './assets.ts'
 import type { Calendar } from './calendar/calendar.server.ts'
 import { createFreeBusy } from './calendar/free-busy.server.ts'
@@ -224,10 +226,12 @@ export async function createSchuzky(
     let accountConsent =
       host.fakeConsent?.consent ??
       createGoogleConsent({
+        callbackPath: routes.settings.account.callback.href(),
         credentials: googleCredentials(environment),
         domain: authorizedDomain(environment),
         expectedEmail: account.expectedEmail,
         origin: appOrigin(environment),
+        scopes: APP_ACCOUNT_SCOPES,
       })
     let accountToken = createAccountToken({
       area: ACCOUNT_AREA,

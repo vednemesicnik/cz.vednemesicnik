@@ -1,8 +1,7 @@
-import { flashConnectionRefusal } from '@vednemesicnik/server-kit/app-account/connection-refusal.server.ts'
+import type { AccountConsent } from '@vednemesicnik/server-kit/app-account/consent.server.ts'
+import { startConnection } from '@vednemesicnik/server-kit/app-account/connect-steps.server.ts'
 import { createAction } from 'remix/router'
-import { Session } from 'remix/session'
 
-import type { AccountConsent } from '../../../app-account/consent.server.ts'
 import { requireAdministrator } from '../../../middleware/auth.server.ts'
 import { routes } from '../../../routes.ts'
 import { backToAccounts } from './back-to-accounts.ts'
@@ -12,10 +11,7 @@ export function createConnectAccountAction(consent: AccountConsent) {
   return createAction(routes.settings.account.connect, {
     middleware: [requireAdministrator()],
     async handler(context) {
-      let toGoogle = consent.start(context)
-      if (toGoogle !== null) return toGoogle
-      flashConnectionRefusal(context.get(Session), { reason: 'failed' })
-      return backToAccounts()
+      return (await startConnection(context, consent)) ?? backToAccounts()
     },
   })
 }
