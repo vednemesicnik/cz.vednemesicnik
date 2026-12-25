@@ -61,9 +61,11 @@ No argument → ask for the project, the epic or the issues, and stop. Do not pi
      --jq 'sort_by(.createdAt) | .[] | "\(.number) parent:\(if .parent.state == "OPEN" then .parent.number else "none" end) parts:\(.subIssuesSummary.total) [\([.projectItems[].title] | join(", "))] \(.title)"'
    ```
 
-   Yours are the issues with no open parent and no parts. An issue with parts is an epic, and so is
-   an open parent the project does not list: one line in the report each, its parts left to its own
-   top session (4). The board holds no priority: read Priority and Effort of yours with
+   Yours are the issues with no open parent and no parts. The rest belongs to epics: follow each
+   open parent up to the topmost one, listed in the project or not. Each topmost issue gets one
+   line in the report, and all its parts are left to its own top session (4).
+
+   The board holds no priority: read Priority and Effort of yours with
    `gh api repos/{owner}/{repo}/issues/<number>/issue-field-values`, as
    [docs/\_workflow-skills.md](../../../docs/_workflow-skills.md) § Priority and effort shows.
 
@@ -96,7 +98,9 @@ No argument → ask for the project, the epic or the issues, and stop. Do not pi
    the limits count across every top session. A branch counts by the head of its PR or by what
    `git worktree list` shows checked out. A local branch that only carries the number proves
    nothing: the app leaves its own `claude/…` branch behind when a session moves to a feature
-   branch, and `list_sessions` may still name that one.
+   branch, and `list_sessions` may still name that one. An unarchived session titled `#<number> …`
+   whose issue is open and has no PR counts as building even without a commit, waiting for its
+   plan's approval too.
 6. **Say what each of those sessions is doing**: `working`, or `needs_input`, which waits for the
    user and goes to the top of the report. An idle one with no PR has stopped for a reason the
    list does not show: read its last message (`mcp__ccd_session_mgmt__list_events`, the end only)
@@ -172,8 +176,10 @@ the order too, named as not ready to land.
 
 Report on one screen: the state of each issue in a line, what waits for the user now, the order
 of landing, and what may start with the reason. Then ask with `AskUserQuestion`: start what you
-recommend, start less, or nothing yet. A top session for an epic is asked for by name too. The
-question names the issues, since the report may not be on the user's screen. With nothing to start, ask nothing about starting.
+recommend, start less, or nothing yet. The question names the issues, since the report may not be
+on the user's screen. A top session for an epic is asked for by name too, even when no issue may
+start: it is not an issue and breaks no limit. With nothing of either to start, ask nothing about
+starting.
 
 A yes covers the issues it names, once. The next round is asked again.
 
@@ -198,8 +204,9 @@ left, and a clean-up that runs after the start then deletes it under the running
 3. **Bring `dev` up to date**: on `dev` with a clean tree, `git pull --ff-only`. Otherwise leave
    this checkout as it is and say so; the brief then tells the session to start from
    `origin/dev`.
-4. **Hold the limits once more** against `list_sessions` and the open PRs: another top session may
-   have started something while the gate waited. What no longer fits goes back to the gate.
+4. **Look once more** at `list_sessions` and the open PRs: another top session may have started
+   something while the gate waited. An issue that has a session by now is not started again, and
+   one that no longer fits the limits goes back to the gate.
 5. **Start one session per issue** with `start_session`: `initiation` "user_asked", `context`
    "fresh", `use_worktree` true, titled `#<number> <the issue's title in a few words>`. A stacked
    one takes the branch below it as `source_branch`. Pick the effort by the work and say it in a
@@ -270,6 +277,7 @@ says was not verified, or what contradicts something you know.
 
 **One PR lands at a time**, in the order the gate named, each on the user's yes in its own
 session. Two merged together leave the second one's checks speaking about a `dev` that is gone.
+The green PRs of other top sessions are in that order too.
 When the order changes, tell the sessions it changes for.
 
 **When the epic's last issue closes**, go through its _Done when_, tick what the merges

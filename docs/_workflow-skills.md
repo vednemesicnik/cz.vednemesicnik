@@ -331,8 +331,8 @@ and several can be open at once:
 
 - **A project's session** is titled `Projekt <title>`, takes the project's open issues outside
   epics and stays open, since a project has no last issue.
-- **An epic has a top session of its own**, beside the project's, which only reports the epic and
-  links that session.
+- **An epic has a top session of its own.** The project's session only reports the epic and links
+  that session, or proposes one when there is none.
 - **An issue in two projects** is led by the top session that started it. The other one reports it.
 - **The limits count across all top sessions together**, not for each of them.
 
