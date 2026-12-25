@@ -121,7 +121,7 @@ export function createCandidate(dependencies: CandidateDependencies) {
       pendingLabel: tied`Ověřuje se kód…`,
     },
   })
-  let send = createSender({ ...dependencies, group })
+  let sender = createSender({ ...dependencies, group })
   let withBodySlot = createBodySlots(UPLOADS_AT_ONCE)
 
   /** Hands `action` this browser's application, once its address is proved. */
@@ -295,17 +295,15 @@ export function createCandidate(dependencies: CandidateDependencies) {
         return signaturePage(context, draft, { refusal: { kind: 'network' } }, 429)
       }
       let sent = await withBodySlot(async () => {
-        let declaration = await readDeclaration(context.request)
-        if (!declaration.ok) return declaration
-        /* A page drawn before a correction in another tab: its sheet states the old details. */
         let shown = fingerprintOf(detailsOf(draft.request, draft.membership))
-        if (declaration.details !== shown) return { outcome: 'corrected' } as const
-        return send(draft, declaration, hashSecret(draft.token))
+        let declaration = await readDeclaration(context.request, shown)
+        return declaration.outcome === 'read'
+          ? sender.store(draft, declaration, hashSecret(draft.token))
+          : declaration
       })
-      if ('refusal' in sent) {
-        return signaturePage(context, draft, { refusal: sent.refusal }, 422)
-      }
       switch (sent.outcome) {
+        case 'refused':
+          return signaturePage(context, draft, { refusal: sent.refusal }, 422)
         case 'unsaved':
           return signaturePage(context, draft, { refusal: { kind: 'unsaved' } }, 503)
         case 'gone':
@@ -326,6 +324,7 @@ export function createCandidate(dependencies: CandidateDependencies) {
             }),
           )
         case 'sent':
+          await sender.tell(draft, sent.applicationCode, sent.sentAt)
           return seeOther(
             paths.sent.href(),
             await cookie.write({

@@ -33,8 +33,8 @@ export type Sent =
   | { outcome: 'unsaved' }
 
 /**
- * Sends an application with its signed declaration: the file first, then the row that makes the
- * application wait, then the e-mails. A file whose row was not written is taken away again, and one
+ * Sends an application with its signed declaration. `store` writes the file first, then the row that
+ * makes the application wait; `tell` sends the e-mails after it, once and only for one that was sent. A file whose row was not written is taken away again, and one
  * that could not be is left to the hourly sweep.
  */
 export function createSender({
@@ -97,14 +97,5 @@ export function createSender({
     return requests.recordMailFailed(requestId, mail, now())
   }
 
-  return async function send(
-    draft: Draft,
-    declaration: { bytes: Uint8Array; type: ScanType },
-    tokenHash: string,
-  ): Promise<Sent> {
-    let { sentAt, ...sent } = await store(draft, declaration, tokenHash)
-    /* Only the submit that stored it tells anybody: one e-mail for an application. */
-    if (sent.outcome === 'sent') await tell(draft, sent.applicationCode, sentAt)
-    return sent
-  }
+  return { store, tell }
 }

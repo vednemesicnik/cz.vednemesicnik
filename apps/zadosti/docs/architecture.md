@@ -549,7 +549,7 @@ sequenceDiagram
   alt committed
     A->>M: received, and the notice to the group
     A-->>K: /form/membership/sent with the application's code
-  else already waiting, or failed
+  else already waiting, corrected meanwhile, or failed
     A->>F: remove the file
   end
 ```

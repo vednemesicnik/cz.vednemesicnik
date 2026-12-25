@@ -4,14 +4,10 @@ import { SCAN_LIMIT, type ScanType, scanTypeOf } from '../../../domain/declarati
 import { DECLARATION_FIELD, DETAILS_FIELD, type UploadRefusal } from './upload-form.tsx'
 
 export type UploadedDeclaration =
-  | {
-      bytes: Uint8Array<ArrayBuffer>
-      /** The fingerprint of the details its page showed; `null` for a form without it. */
-      details: string | null
-      ok: true
-      type: ScanType
-    }
-  | { ok: false; refusal: UploadRefusal }
+  | { bytes: Uint8Array<ArrayBuffer>; outcome: 'read'; type: ScanType }
+  /** The form comes from a page drawn before a correction, so its sheet states the old details. */
+  | { outcome: 'corrected' }
+  | { outcome: 'refused'; refusal: UploadRefusal }
 
 /* What a form with one file adds around it: its boundaries and the part's headers. */
 const FORM_OVERHEAD = 16 * 1024
@@ -20,14 +16,19 @@ const FORM_OVERHEAD = 16 * 1024
 const DEADLINE_MS = 120_000
 
 function refuse(refusal: UploadRefusal): UploadedDeclaration {
-  return { ok: false, refusal }
+  return { outcome: 'refused', refusal }
 }
 
 /**
  * The signed declaration out of its form, which no middleware has read (`outside-api.server.ts`):
  * capped while it is read, and known by its content. The name it came with is dropped here.
+ *
+ * @param details The fingerprint of the draft's details, which the form's page showed too.
  */
-export async function readDeclaration(request: Request): Promise<UploadedDeclaration> {
+export async function readDeclaration(
+  request: Request,
+  details: string,
+): Promise<UploadedDeclaration> {
   let declared = Number(request.headers.get('Content-Length') ?? 0)
   let body = await readUploadedBytes(request, {
     deadlineMs: DEADLINE_MS,
@@ -39,14 +40,13 @@ export async function readDeclaration(request: Request): Promise<UploadedDeclara
   }
 
   let form = await formOf(body, request.headers.get('Content-Type') ?? '')
+  if (form !== null && form.get(DETAILS_FIELD) !== details) return { outcome: 'corrected' }
   let file = form?.get(DECLARATION_FIELD)
   if (!(file instanceof File) || file.size === 0) return refuse({ kind: 'missing' })
   if (file.size > SCAN_LIMIT) return refuse({ kind: 'too-large', size: file.size })
   let bytes = new Uint8Array(await file.arrayBuffer())
   let type = scanTypeOf(bytes)
-  if (type === null) return refuse({ kind: 'type' })
-  let details = form?.get(DETAILS_FIELD)
-  return { bytes, details: typeof details === 'string' ? details : null, ok: true, type }
+  return type === null ? refuse({ kind: 'type' }) : { bytes, outcome: 'read', type }
 }
 
 /** The body as a form, or `null` for one that is none. */

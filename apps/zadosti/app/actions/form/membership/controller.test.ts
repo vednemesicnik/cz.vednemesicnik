@@ -260,9 +260,11 @@ describe('the application for membership', () => {
     await browser.post(membership.correct.href(), membershipForm({ address: 'Lipová 3', email }))
     await browser.get(membership.signature.href())
 
-    let sent = await upload(browser, fakePdf(), drawnBefore)
-
-    assert.equal(sent.headers.get('Location'), membership.signature.href())
+    // Without a file too: its page would be drawn anew, and the old sheet would pass the next time.
+    for (let file of [null, fakePdf()]) {
+      let sent = await upload(browser, file, drawnBefore)
+      assert.equal(sent.headers.get('Location'), membership.signature.href())
+    }
     assert.match(
       await wordsOf(browser.get(membership.signature.href())),
       /Vytiskněte a podepište nové prohlášení/,

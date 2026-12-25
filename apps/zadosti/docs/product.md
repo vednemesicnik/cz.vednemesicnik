@@ -200,6 +200,8 @@ kind that the code does not send:
   to the minute, and the applicant can delete it sooner (`10x`), which a shared computer needs.
 - **Correcting the details** with the same address changes the draft at once and asks for a new
   printout. Another address is a new draft with a code of its own, which replaces the first at once.
+  A sheet sent from a page that still shows the old details is not taken: the applicant is asked to print
+  a new one.
 - **That an application already waits** is said only after the right code, or at the upload when it
   came from another browser meanwhile.
 - **Sending twice makes one application**, with the same code. The code (`VDM-7K3Q-2P`) is what the

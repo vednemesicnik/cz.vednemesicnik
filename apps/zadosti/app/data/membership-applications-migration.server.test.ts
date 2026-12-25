@@ -90,6 +90,11 @@ async function apply({ database }: MigrationTrial) {
     VALUES ('cscan0000000000000000000', ${ADAM}, 'application/pdf', 1000)`)
   await database.exec(sql`INSERT INTO request_events (id, request_id, kind, mail, at)
     VALUES ('ceventreceived0000000000', ${ADAM}, 'mail_failed', 'received', ${AT})`)
+  await database.exec(sql`INSERT INTO codes (id, request_id, code_hash, created_at, expires_at)
+    VALUES ('ccode0000000000000000000', ${ADAM}, 'hash', ${AT}, ${AT})`)
+  await database.exec(sql`INSERT INTO request_outcomes
+      (token_hash, contact_email, outcome, since, application_code, created_at)
+    VALUES ('another', 'adam.rezek@external.test', 'sent', ${AT}, 'VDM-ABCD-EF', ${AT})`)
 }
 
 describe('the membership applications migration (#1801)', () => {
