@@ -156,21 +156,23 @@ export const ActionMenu = clientEntry(
        it once that navigation starts, not in the click: the re-render would take the link out
        before the browser follows it. An action closes it once the next page stands: one that
        failed leaves the menu open, with the focus on its button. */
-    handle.frame.addEventListener(
-      'reloadStart',
-      (event) => {
-        if (!isOpen) return
-        if (isLeaving) return close(false)
-        if (!(event.element instanceof HTMLFormElement) || !root?.contains(event.element)) return
-        event.finished.then(
-          (stopped) => {
-            if (!stopped.aborted && !handle.signal.aborted && isOpen) close(false)
-          },
-          () => {},
-        )
-      },
-      { signal: handle.signal },
-    )
+    if (typeof window !== 'undefined') {
+      handle.frame.addEventListener(
+        'reloadStart',
+        (event) => {
+          if (!isOpen) return
+          if (isLeaving) return close(false)
+          if (!(event.element instanceof HTMLFormElement) || !root?.contains(event.element)) return
+          event.finished.then(
+            (stopped) => {
+              if (!stopped.aborted && !handle.signal.aborted && isOpen) close(false)
+            },
+            () => {},
+          )
+        },
+        { signal: handle.signal },
+      )
+    }
 
     function close(shouldFocusTrigger: boolean): void {
       isOpen = false

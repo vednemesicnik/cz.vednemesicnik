@@ -45,13 +45,15 @@ export function isDialogEscape(event: DialogKey): boolean {
  */
 export const DialogDismiss = clientEntry(import.meta.url, function DialogDismiss(handle: Handle) {
   let isSending = false
-  handle.frame.addEventListener(
-    'reloadComplete',
-    () => {
-      isSending = false
-    },
-    { signal: handle.signal },
-  )
+  if (typeof window !== 'undefined') {
+    handle.frame.addEventListener(
+      'reloadComplete',
+      () => {
+        isSending = false
+      },
+      { signal: handle.signal },
+    )
+  }
 
   return () => (
     <span
