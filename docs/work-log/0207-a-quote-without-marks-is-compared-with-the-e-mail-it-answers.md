@@ -7,14 +7,15 @@
 
 Outlook and Seznam quote an e-mail under a block of headers, with no `>` on its lines. `SCRIPT__Mail__Reply_Check` cut
 everything from that block down. _Souhlasím_ above it and an objection under it was therefore an exact consent, and
-nobody learned of the objection. Whether it ever happened in production was not checked. Building it showed other
+nobody learned of the objection. Whether it ever happened to a provider or an author was
+not checked, but the live script took such a reply, written from Outlook for Mac on 2026-12-25, for a consent. Building it showed other
 words lost on the way: the numbers in „Souhlasím 1, 2“, and what stands under a phone's footer or beside „… napsal:“.
 
 ## Outcome
 
 - **A consent is exact only when nothing else in the message is the person's**, and the script has to know it for
   certain. Whatever it cannot tell goes to `/review`.
-- **An unmarked quote has to be the whole of one earlier message of the sender it names**, from its first word to its
+- **An unmarked quote has to be the whole of one of the newsroom's e-mails in the thread**, from its first word to its
   last. Only letters, digits, „?“ and signs such as 👎 are compared, so a client may wrap and indent it as it likes.
 - **The headers above it are checked word by word**: the thread's people and subject, a date. Words typed among them are
   the person's.
@@ -23,6 +24,8 @@ words lost on the way: the numbers in „Souhlasím 1, 2“, and what stands und
   is not enough, leaves out its middle, so the objection at its end is kept. The card folds a quote that opens with
   „> Od:“.
 - **A quote marked with `>` is read by its marks**, as before.
+- **A clean _Souhlasím_ from Seznam's web mail now counts.** It had always gone to a person, for the marks Seznam puts
+  around the quote. Real replies from it and from Outlook for Mac were read by the new code before it was released.
 
 ## What follows
 
@@ -30,7 +33,7 @@ words lost on the way: the numbers in „Souhlasím 1, 2“, and what stands und
   company's footer stands under it.
 - Not found: words on a line the client itself marks with `>`, text under a signature's `-- `, words that
   go on in a phone's footer („Odesláno z iPhonu bez obrázku“), a picture in a reply that is only HTML, and formatting such as a clause struck through.
-- The comparison works on any message of the sender it names, so a change to the words of a request needs no change there.
+- The comparison works on any e-mail the newsroom sent into the thread, so a change to the words of a request needs no change there.
 - **A client whose clean _Souhlasím_ ends in `/review`** is a reason to extend the rule, with the shape of its reply in
   the script's `scripts/reply-reading.test.mjs`.
 - It changes direction from log 0203, which turned down comparing the quote with the e-mail that was sent. There a wrong
