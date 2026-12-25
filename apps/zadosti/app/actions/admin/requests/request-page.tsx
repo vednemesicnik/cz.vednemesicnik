@@ -51,7 +51,7 @@ import {
   stepsStyle,
 } from '../../../ui/request-detail-style.ts'
 import { Document } from '../../document.tsx'
-import { decisionWords, SENDING_MAIL } from './decision-words.ts'
+import { DECISION_STANDS, decisionWords, SENDING_MAIL } from './decision-words.ts'
 import { listHref } from './list-href.ts'
 import { NameDialog } from './name-dialog.tsx'
 import { RequestStatus } from './request-status.tsx'
@@ -95,8 +95,9 @@ function eventText(event: RequestEvent): string | null {
       return 'Žádost zamítnuta'
     case 'mail_failed':
       return FAILED_MAIL_TEXT[event.mail]
+    case 'refused':
     case 'unconfirmed':
-      /* An enrolment's alone, which has a page of its own. */
+      /* Of the kinds with pages of their own. */
       return null
   }
 }
@@ -321,7 +322,11 @@ export function RequestPage(handle: Handle<RequestPageProps>) {
               <MembershipUnsure about="queues" retryHref={frame.retryHref} />
             ) : null}
             {decision !== null && decision.mailedAt === null ? (
-              <UnsentCallout requestId={id} title={decisionWords(kind.id, decision.kind).unsent} />
+              <UnsentCallout
+                requestId={id}
+                text={DECISION_STANDS}
+                title={decisionWords(kind.id, decision.kind).unsent}
+              />
             ) : null}
             <section aria-label="Údaje žádosti" mix={boxStyle}>
               <dl mix={factsStyle}>

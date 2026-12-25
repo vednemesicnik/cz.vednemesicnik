@@ -3,27 +3,28 @@ import type { ReportError } from '@vednemesicnik/server-kit/report.ts'
 
 import type { MembershipStore } from '../../../data/memberships.server.ts'
 import type { ScanFiles } from '../../../data/scan-files.server.ts'
-import type { ScanType } from '../../../domain/declaration-scan.ts'
+import { SCAN_EXTENSIONS } from '../../../domain/declaration-scan.ts'
 import { MEMBERSHIP_KIND } from '../../../domain/request-kinds.ts'
 import { requireDecider } from '../../../middleware/auth.server.ts'
 import { routes } from '../../../routes.ts'
 import type { RequestAccess } from '../requests/request-access.tsx'
+import type { MembershipAdmissions } from '../../../membership/membership-admissions.server.ts'
+import type { DecisionQueue } from '../requests/decision-queue.ts'
+import { createAdmitAction, createAskAdmitAction } from './admit.ts'
 import { createAskCloseAction, createCloseAction } from './close-application.ts'
+import { createAskFinishAction, createFinishAction } from './finish-without-mail.ts'
 import type { MembershipPages } from './pages.tsx'
 import { ScanFailedPage } from './scan-failed-page.tsx'
 
 export type MembershipsControllerDependencies = {
   access: RequestAccess
+  admissions: MembershipAdmissions
   memberships: Pick<MembershipStore, 'close' | 'findScan'>
+  /** One decision at a time on each application, whichever way it ends. */
+  oneDecisionAtATime: DecisionQueue
   pages: MembershipPages
   reportError: ReportError
-  scanFiles: Pick<ScanFiles, 'read' | 'remove'>
-}
-
-const EXTENSIONS: Record<ScanType, string> = {
-  'application/pdf': 'pdf',
-  'image/jpeg': 'jpg',
-  'image/png': 'png',
+  scanFiles: Pick<ScanFiles, 'read'>
 }
 
 /*
@@ -41,22 +42,25 @@ const HEADERS = {
 }
 
 /**
- * What is done with one application beside its page: closing it (`23i`), and its signed declaration
+ * What is done with one application beside its page: recording the admission (`23e`), finishing it
+ * (`23g`, `23h`), closing the application without one (`23i`), and its signed declaration
  * at an address of its own (`23b`), for the photo on the page and the tab _Otevřít prohlášení_ opens.
  * Who may read it is asked at every request (`app/auth/access.server.ts`), as for the application
  * itself.
  */
-export default function createMembershipsController({
-  access,
-  memberships,
-  pages,
-  reportError,
-  scanFiles,
-}: MembershipsControllerDependencies) {
+export default function createMembershipsController(
+  dependencies: MembershipsControllerDependencies,
+) {
+  let { access, memberships, reportError, scanFiles } = dependencies
+
   return createController(routes.admin.memberships, {
     actions: {
-      askClose: createAskCloseAction(access, pages),
-      close: createCloseAction({ access, memberships, reportError, scanFiles }),
+      admit: createAdmitAction(dependencies),
+      askAdmit: createAskAdmitAction(dependencies),
+      askClose: createAskCloseAction(dependencies),
+      askFinish: createAskFinishAction(dependencies),
+      close: createCloseAction(dependencies),
+      finish: createFinishAction(dependencies),
       scan: {
         middleware: [requireDecider()],
         async handler(context) {
@@ -84,7 +88,7 @@ export default function createMembershipsController({
           return new Response(bytes, {
             headers: {
               ...HEADERS,
-              'Content-Disposition': `inline; filename="prohlaseni.${EXTENSIONS[scan.type]}"`,
+              'Content-Disposition': `inline; filename="prohlaseni.${SCAN_EXTENSIONS[scan.type]}"`,
               'Content-Length': String(bytes.byteLength),
               'Content-Type': scan.type,
             },

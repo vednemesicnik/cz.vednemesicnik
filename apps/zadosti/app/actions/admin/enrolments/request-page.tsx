@@ -32,7 +32,7 @@ import {
   historyBoxStyle,
 } from '../../../ui/request-detail-style.ts'
 import { Document } from '../../document.tsx'
-import { decisionWords } from '../requests/decision-words.ts'
+import { DECISION_STANDS, decisionWords } from '../requests/decision-words.ts'
 import { listHref } from '../requests/list-href.ts'
 import { NameDialog } from '../requests/name-dialog.tsx'
 import { UnsentCallout } from '../requests/unsent-callout.tsx'
@@ -74,7 +74,7 @@ const correctStyle = css({ display: 'flex', justifyContent: 'flex-end', padding:
 
 const NAME_TEXT = tied`Při přijetí nového člověka se jméno z přihlášky zapíše do soupisky redakce a zveřejní na webu. U lidí, kteří už v soupisce jsou, se zveřejní jméno ze soupisky.`
 
-function eventText(event: RequestEvent): string {
+function eventText(event: RequestEvent): string | null {
   switch (event.kind) {
     case 'corrected':
       return event.previousName === null
@@ -86,6 +86,9 @@ function eventText(event: RequestEvent): string {
       return tied`Rozhodnuto o přijetí do redakce`
     case 'mail_failed':
       return ENROLMENT_FAILED_MAIL_TEXT[event.mail]
+    case 'refused':
+      /* An application for membership's alone. */
+      return null
     case 'unconfirmed':
       return tied`Publikace přijetí nepotvrdila`
   }
@@ -193,7 +196,11 @@ export function EnrolmentRequestPage(handle: Handle<EnrolmentRequestPageProps>) 
               <MembershipUnsure about="queues" retryHref={frame.retryHref} />
             ) : null}
             {decision !== null && decision.mailedAt === null ? (
-              <UnsentCallout requestId={id} title={decisionWords(kind, decision.kind).unsent} />
+              <UnsentCallout
+                requestId={id}
+                text={DECISION_STANDS}
+                title={decisionWords(kind, decision.kind).unsent}
+              />
             ) : null}
             {unconfirmedSince === null ? null : (
               <UnconfirmedCallout attemptedAt={unconfirmedSince} />

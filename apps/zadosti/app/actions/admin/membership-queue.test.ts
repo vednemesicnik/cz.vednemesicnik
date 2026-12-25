@@ -97,7 +97,7 @@ describe('an application for membership in the queue', () => {
     assert.match(words, /Dokument PDF/)
     assert.match(words, /Přihláška odeslána s prohlášením.*ověřen kódem/)
     assert.ok(
-      words.includes(`Když do ${deletedOn.day}. ${deletedOn.month}. ${deletedOn.year} nebude`),
+      words.includes(`nejpozději ${deletedOn.day}. ${deletedOn.month}. ${deletedOn.year}. Jinak`),
     )
     assert.doesNotMatch(words, /mladší 18 let|zákonného zástupce/)
   })
@@ -218,7 +218,6 @@ describe('an application for membership in the queue', () => {
       pages.correctName,
       pages.markDone,
       pages.decline,
-      pages.resendMail,
       donations.markSent,
       donations.end,
       enrolments.accept,
@@ -231,6 +230,8 @@ describe('an application for membership in the queue', () => {
         route.href({ id }),
       )
     }
+    let resent = await browser.post(pages.resendMail.href({ id }), { _csrf })
+    assert.equal(resent.headers.get('Location'), pages.show.href({ id }))
     assert.equal((await requestFrom(zadosti))?.last_name, ADAM.lastName)
     assert.equal(await zadosti.database.count(requestEvents), 0)
   })

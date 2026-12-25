@@ -36,8 +36,10 @@ where `ROSTER_SOURCE_URL` and `ROSTER_SOURCE_SECRET` name Publikace's roster, an
 `app/actions/admin/enrolments/`) writes the person there through `app/roster/` before it is recorded
 here. The fourth, `membership` (#1593), is a form at `/form/membership` whose code leads to an A4
 declaration to print and sign, and whose upload sends it (#1801); it is behind the release gate until
-#1803, which waits for #1594 to record an admission. Its queue and the signed declaration's own address are in
-`app/actions/admin/memberships/` (#1802), for its group alone, which may close an application (#1806). The host serves the app on
+#1803. Its queue and the signed declaration's own address are in `app/actions/admin/memberships/` (#1802), for
+its group alone, which records an admission (#1808) or closes an application (#1806). An admission goes
+through `app/membership/` and `app/google/` to the shared drive and the members' sheet, then to the applicant,
+and only then is the application deleted. The host serves the app on
 `zadosti.vednemesicnik.cz` with its `ZADOSTI_` variables.
 
 ## Commands
@@ -118,7 +120,8 @@ suite's `app/data/schema-conventions.server.test.ts` holds the migrated schema t
 - **States come from timestamps**, never an enum: _Neověřená_, _Čeká_, _Založeno_, _Zamítnuto_
   ([docs/product.md § States](docs/product.md#states)). A donation request is _Neověřená_ or
   _Čeká_, and gone once decided; an enrolment ends _Přijato_ or _Nepřijato_. A draft of an application
-  for membership is _Neověřená_ until its signed declaration comes.
+  for membership is _Neověřená_ until its signed declaration comes; an application is _Přijato_ from its row in the
+  members' sheet until the e-mail goes, and then gone.
 
 ## For the workflow skills
 
@@ -148,7 +151,8 @@ What the repository's workflow skills read for Žádosti. Their map is the repos
   person, a sole trader and a company with ten accounts in turn, and _Seed a waiting enrolment_ for
   somebody who would join the newsroom, once the kind's group is set, and _Seed a waiting
   application for membership_ sends one with a declaration, for an adult and a minor, a PDF and a photo in turn; a
-  switch makes the declarations' folder refuse a file;
+  switch makes the declarations' folder refuse a file; the fake shared drive and members' sheet show what was
+  filed once the administrator connected the account, and their switch refuses or loses each write in turn;
   `/form/account?from=schuzky` opens the form as a guest from Schůzky reaches it, and the controls ask the
   status API as Schůzky would, signed with the fake app's own secret, and show the answer. A
   fake membership script answers, fails or knows no group by its switch on `/_fake`. The fake roster an

@@ -117,6 +117,13 @@ export const routes = route({
     memberships: {
       /* An application's signed declaration, the file as it was uploaded (`23b`). */
       scan: get('/requests/:id/scan'),
+      /* _Zapsat přijetí_ (`23e`), a dialog at its own address over the application. The `POST`
+         without a date finishes an admission that was begun (`23g`). */
+      askAdmit: get('/requests/:id/admit'),
+      admit: post('/requests/:id/admit'),
+      /* _Dokončit bez e-mailu_ (`23h`), a dialog too: the application goes, its e-mail unsent. */
+      askFinish: get('/requests/:id/finish'),
+      finish: post('/requests/:id/finish'),
       /* _Uzavřít bez přijetí_ (`23i`), a dialog at its own address over the application; it deletes
          the application. */
       askClose: get('/requests/:id/close'),

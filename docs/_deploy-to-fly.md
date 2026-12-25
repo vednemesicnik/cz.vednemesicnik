@@ -534,7 +534,8 @@ certificate through the Fly origin, as the one for Publikace does.
 **Not secret, in the image** (`docker/fly/Dockerfile`): `ZADOSTI_APP_ORIGIN`,
 `ZADOSTI_AUTHORIZED_DOMAIN`, `ZADOSTI_DATABASE_PATH` (`/data/zadosti.sqlite`) and
 `ZADOSTI_APP_ACCOUNT_EMAIL`, read once #1803 turns the applications for membership on. That
-release also requires the secret `ZADOSTI_TOKEN_KEY` (§ The app's account).
+release also requires `ZADOSTI_TOKEN_KEY`, `ZADOSTI_MEMBERSHIP_FOLDER_ID` and
+`ZADOSTI_MEMBERSHIP_SPREADSHEET_ID` (§ The app's account).
 
 **Secret, `fly secrets`, set at the go-live**: `ZADOSTI_GOOGLE_CLIENT_ID`,
 `ZADOSTI_GOOGLE_CLIENT_SECRET`, `ZADOSTI_SESSION_SECRET`, `ZADOSTI_ADMIN_EMAIL`, `ZADOSTI_GAS_MAIL_SEND_URL`
@@ -622,7 +623,7 @@ names did not change when Žádosti moved off `oznameni@`'s mail service (#1288)
 
 Žádosti files an admission to the association as `zadosti.app@vednemesicnik.cz`
 (`ZADOSTI_APP_ACCOUNT_EMAIL`, in the image). Nothing of it is read in production until #1803 turns
-the applications for membership on; from that release `ZADOSTI_TOKEN_KEY` is required, so these hand
+the applications for membership on; from that release the variables of steps 4 and 5 are required, so these hand
 steps come **before** it:
 
 1. **The account**: the user `zadosti.app@` in the Admin console, with 2-step verification and no
@@ -637,6 +638,16 @@ steps come **before** it:
    ```bash
    fly secrets set ZADOSTI_TOKEN_KEY="$(openssl rand -base64 32)" --app cz-vednemesicnik
    ```
+
+5. **Where the register is**: the ID of the drive's folder that holds a folder for each year, and the ID
+   of the sheet _Přihlášky do spolku_, each copied from its address (what follows `/folders/`, or stands
+   between `/d/` and `/edit`). They are not secret, but the repository is public:
+   ```bash
+   fly secrets set ZADOSTI_MEMBERSHIP_FOLDER_ID="<folder>" ZADOSTI_MEMBERSHIP_SPREADSHEET_ID="<sheet>" --app cz-vednemesicnik
+   ```
+
+The sheet's tab is _Přihlášky_, and its first row has to keep the names of the 14 columns in
+`apps/zadosti/app/google/register-row.ts`, in any order; a renamed one refuses every admission.
 
 After that release: sign in as `ZADOSTI_ADMIN_EMAIL`, Settings › _Účty aplikace Žádosti_, _Připojit účet_, and
 choose `zadosti.app@` in Google. A changed key disconnects the account, which is then connected again.

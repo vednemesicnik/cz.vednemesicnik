@@ -13,7 +13,8 @@ const GROUP = 'vybor@vednemesicnik.test'
 const TIME = { end: '2026-12-10T18:30:00Z', start: '2026-12-10T17:00:00Z' }
 
 function answered(code: number, body: unknown, reason: string | null = null): GoogleReply {
-  return { body, code, isBusy: code === 429, isOwnFault: false, reason, status: 'answered' }
+  let isBusy = code === 429
+  return { body, code, isBusy, isOwnFault: false, location: null, reason, status: 'answered' }
 }
 
 function unread(reason: string) {

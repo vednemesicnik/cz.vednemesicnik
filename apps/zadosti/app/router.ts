@@ -41,6 +41,7 @@ import { createFindWaitingEnrolment } from './actions/admin/enrolments/waiting-e
 import { createDecideRequest } from './actions/admin/requests/decide-request.ts'
 import { createDecisionQueue } from './actions/admin/requests/decision-queue.ts'
 import { createDecisionSender } from './actions/admin/requests/decision-sender.ts'
+import { createResendAdmissionMail } from './actions/admin/memberships/resend-admission-mail.ts'
 import createMembershipsController from './actions/admin/memberships/controller.tsx'
 import { createMembershipPages } from './actions/admin/memberships/pages.tsx'
 import { createDonationPages } from './actions/admin/donations/pages.tsx'
@@ -79,6 +80,7 @@ import { createEnrolmentStore } from './data/enrolments.server.ts'
 import { createKindGroupStore } from './data/kind-groups.server.ts'
 import { createLimitStore } from './data/limits.server.ts'
 import { createMembershipStore } from './data/memberships.server.ts'
+import { createMembershipAdmissions } from './membership/membership-admissions.server.ts'
 import { createPersonStore } from './data/people.server.ts'
 import { createRequestStore } from './data/requests.server.ts'
 import type { ScanFiles } from './data/scan-files.server.ts'
@@ -99,6 +101,7 @@ import {
   membershipEndpoint,
   portalCallers,
   publicMailPerDay,
+  registerIds,
   rosterSource,
   sessionSecrets,
   statusCallers,
@@ -352,8 +355,22 @@ export function createAppRouter(dependencies: AppDependencies) {
     requests,
     rosterHref: source === null ? null : `${source.origin}/newsroom`,
   })
+  let admissions = createMembershipAdmissions({
+    connectedAccount: dependencies.connectedAccount,
+    database,
+    domain,
+    mailer,
+    memberships,
+    registerIds: dependencies.connectedAccount === null ? null : registerIds(environment),
+    reportError: dependencies.reportError ?? ignoreErrors,
+    requests,
+    scanFiles: dependencies.scanFiles,
+  })
+  let oneAdmissionAtATime = createDecisionQueue()
   let membershipPages = createMembershipPages({
     access: requestAccess,
+    adminEmail: adminEmail(environment),
+    admissions,
     kindGroups,
     memberships,
     requests,
@@ -381,6 +398,11 @@ export function createAppRouter(dependencies: AppDependencies) {
       membershipPages,
       oneDecisionAtATime: oneEnrolmentDecisionAtATime,
       requests,
+      resendAdmissionMail: createResendAdmissionMail({
+        admissions,
+        oneDecisionAtATime: oneAdmissionAtATime,
+        requests,
+      }),
       sendDecision,
     }),
   )
@@ -414,7 +436,9 @@ export function createAppRouter(dependencies: AppDependencies) {
     routes.admin.memberships,
     createMembershipsController({
       access: requestAccess,
+      admissions,
       memberships,
+      oneDecisionAtATime: oneAdmissionAtATime,
       pages: membershipPages,
       reportError: dependencies.reportError ?? ignoreErrors,
       scanFiles: dependencies.scanFiles,

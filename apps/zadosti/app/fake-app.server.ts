@@ -11,6 +11,7 @@ import {
 } from '@vednemesicnik/server-kit/sign-in/fake-google.server.ts'
 import { createFakeMembership } from '@vednemesicnik/server-kit/sign-in/fake-group-membership.server.ts'
 import { changeAppAccount } from '@vednemesicnik/server-kit/app-account/fake-consent-controls.server.ts'
+import { createFakeRegister, withFakeRegister } from './google/fake-register.server.ts'
 import { createFakeAccountConsent } from './fake-account-consent.server.ts'
 import { DONATION_FORM_STAMP_PURPOSE } from './domain/donation-form.ts'
 import { ENROLMENT_FORM_STAMP_PURPOSE } from './domain/enrolment-form.ts'
@@ -22,6 +23,7 @@ import {
   CONTROLS_PATH,
   controlsPage,
   MODES,
+  REGISTER_MODES,
   ROSTER_MODES,
   type RosterKey,
   type StatusCall,
@@ -50,8 +52,8 @@ import { createZadosti, type Zadosti } from './zadosti.server.ts'
  * The app on a `:memory:` database, for trying the pages in a browser (`pnpm app:fake`), with a
  * page of controls under `/_fake` that exists only here: `createAppRouter()` knows nothing of it,
  * and nothing in this file is reachable from `createZadosti`. Each fake of what the app calls has its
- * switches on this page: the Google sign-in, the membership script, the mail service and the
- * newsroom's roster. A fake caller of the status API
+ * switches on this page: the Google sign-in, the membership script, the mail service, the
+ * newsroom's roster and the members' sheet with its shared drive. A fake caller of the status API
  * asks it as Schůzky would.
  */
 
@@ -91,6 +93,7 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
   let lastStatus: StatusCall | null = null
   let google = createFakeGoogle(answerOf(current))
   let consent = createFakeAccountConsent(`zadosti.app@${FAKE_DOMAIN}`)
+  let register = createFakeRegister()
   let mailer = createFakeMailer()
   let membership = createFakeMembership(FAKE_GROUPS)
   let fakeRoster = createFakeRoster(FAKE_ROSTER)
@@ -115,6 +118,8 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
       ADMIN_EMAIL: FAKE_ACCOUNTS.administrator.email,
       ...environment,
       DATABASE_PATH: ':memory:',
+      MEMBERSHIP_FOLDER_ID: 'fake-membership-folder',
+      MEMBERSHIP_SPREADSHEET_ID: 'fake-membership-sheet',
       ROSTER_SOURCE_SECRET: FAKE_ENVELOPE_SECRET,
       ROSTER_SOURCE_URL: FAKE_ROSTER_URL,
       /* Portál's fake signs its question of what waits with the fakes' shared secret, so a
@@ -123,7 +128,7 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
       STATUS_SECRET_SCHUZKY: FAKE_STATUS_SECRET,
     },
     {
-      fakeConsent: consent,
+      fakeConsent: withFakeRegister(consent, register),
       fakeGoogle: google,
       mailer: mailer.send,
       membership: membership.check,
@@ -278,6 +283,7 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
           lastSeed,
           areScansFailing,
           consent,
+          register,
         )
       }
       if (pathname === `${CONTROLS_PATH}/membership` && request.method === 'POST') {
@@ -293,6 +299,13 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
         if (found === undefined) return new Response('Unknown mode', { status: 400 })
         rosterKey = found.key
         if (found.key !== 'publikace') fakeRoster.setMode(found.key)
+        return new Response(null, { headers: { Location: CONTROLS_PATH }, status: 303 })
+      }
+      if (pathname === `${CONTROLS_PATH}/register` && request.method === 'POST') {
+        let chosen = (await request.formData()).get('mode')
+        let found = REGISTER_MODES.find((each) => each.key === chosen)
+        if (found === undefined) return new Response('Unknown mode', { status: 400 })
+        register.setMode(found.key)
         return new Response(null, { headers: { Location: CONTROLS_PATH }, status: 303 })
       }
       if (pathname === `${CONTROLS_PATH}/roster/erase` && request.method === 'POST') {

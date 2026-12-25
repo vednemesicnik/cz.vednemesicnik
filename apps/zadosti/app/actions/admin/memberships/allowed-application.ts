@@ -23,6 +23,15 @@ export async function allowedApplication(
 }
 
 /**
+ * What a decision posted for a request that is not there answers: whoever decides applications is
+ * told in the queue that somebody else ended it, anybody else gets `refusal`.
+ */
+export function goneMeanwhile(context: PageContext, refusal: Response): Response {
+  let isDecider = context.auth.identity.access.kinds.get(MEMBERSHIP_KIND.id) === 'decides'
+  return refusal.status === 404 && isDecider ? backToQueue(context, ALREADY_ENDED_TOAST) : refusal
+}
+
+/**
  * The application a decision is posted for. For whoever decides applications, one that is there no
  * more was ended meanwhile.
  */
@@ -31,8 +40,5 @@ export async function decidedApplication(
   context: PageContext & { params: { id?: string } },
 ): Promise<AllowedRequest | Response> {
   let found = await allowedApplication(access, context, context.params.id)
-  let isDecider = context.auth.identity.access.kinds.get(MEMBERSHIP_KIND.id) === 'decides'
-  return found instanceof Response && found.status === 404 && isDecider
-    ? backToQueue(context, ALREADY_ENDED_TOAST)
-    : found
+  return found instanceof Response ? goneMeanwhile(context, found) : found
 }

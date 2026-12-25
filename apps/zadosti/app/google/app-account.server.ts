@@ -27,6 +27,9 @@ import { routes } from '../routes.ts'
 /** How long Google may take to hand out an access token; a page waits for it. */
 const TOKEN_TIMEOUT_MS = 10_000
 
+/** What the app takes of the suite's fake consent. */
+export type ConsentAnswers = Pick<FakeConsent, 'consent' | 'credentials' | 'fetch'>
+
 /** The account an admission is filed as: who it is, the way to connect it and its access token. */
 export type ConnectedAccount = {
   account: AppAccount
@@ -38,7 +41,7 @@ export type ConnectedAccount = {
 export function createConnectedAccount(
   database: Database,
   environment: Environment,
-  { fakeConsent, reportError }: { fakeConsent?: FakeConsent; reportError: ReportError },
+  { fakeConsent, reportError }: { fakeConsent?: ConsentAnswers; reportError: ReportError },
 ): ConnectedAccount {
   let expectedEmail = appAccountEmail(environment)
   let store = createAppAccountStore(database, { key: tokenKey(environment), reportError })

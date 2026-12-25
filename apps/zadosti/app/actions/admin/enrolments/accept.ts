@@ -159,7 +159,7 @@ export function accept(dependencies: AcceptDependencies) {
       case 'unanswered':
         await enrolments.recordUnconfirmed(id, person.id, at)
         flashToast(context, {
-          message: tied`Přijetí se nepodařilo potvrdit.`,
+          message: tied`Přijetí není potvrzené.`,
           tone: 'error',
         })
         return backToRequest(id)

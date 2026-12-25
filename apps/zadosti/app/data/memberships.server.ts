@@ -10,6 +10,7 @@ import { optionalInstant, stamp } from '../domain/time.ts'
 import {
   codes,
   limitEvents,
+  membershipAdmissions,
   membershipDetails,
   type MembershipDetailsRow,
   membershipScans,
@@ -90,9 +91,10 @@ export type MembershipStore = {
    * Deletes an application that was sent, with everything it holds, and leaves nothing of it in the
    * file. The declaration's own file is the caller's to remove (`ScanFiles`).
    *
-   * @returns `false` when it ended meanwhile.
+   * @returns `gone` when it ended meanwhile, and `admitting` when its admission has to be finished
+   *   first (`admissions.server.ts`), which leaves it whole.
    */
-  close(requestId: string): Promise<boolean>
+  close(requestId: string): Promise<'admitting' | 'closed' | 'gone'>
   /**
    * Changes a draft's details, all but the address its code proved.
    *
@@ -132,7 +134,8 @@ export type MembershipStore = {
     keepFor: Browser,
   ): Promise<Submission>
   /**
-   * Deletes the applications whose last day for recording an admission has passed.
+   * Deletes the applications whose last day for recording an admission has passed, all but those
+   * whose admission has to be finished.
    *
    * @param today The day on the association's clock.
    * @returns How many went.
@@ -154,6 +157,38 @@ export async function createMembership(
     phone: phone === '' ? null : phone,
     request_id: requestId,
   })
+}
+
+/** Whether an admission of the application was begun and is not finished. */
+async function isAdmitting(database: Database, requestId: string): Promise<boolean> {
+  let where = { request_id: requestId }
+  return (await database.findOne(membershipAdmissions, { where })) !== null
+}
+
+/**
+ * Deletes an application that was sent, with everything the database holds of it. Whoever calls it
+ * erases what it leaves in the file once the transaction is over (`eraseDeletedRows`).
+ *
+ * @returns Whether there was one.
+ */
+export async function deleteApplication(
+  transaction: Database,
+  requestId: string,
+): Promise<boolean> {
+  let where = { id: requestId, kind: MEMBERSHIP_KIND.id }
+  let request = await transaction.findOne(requests, { where })
+  if (request === null || request.verified_at === null) return false
+  /* What `/sent` would still tell the applicant's browsers: that it was sent, or that it waited
+     when another came. Both name the address and when this one was sent. */
+  await transaction.deleteMany(requestOutcomes, {
+    where: { contact_email: request.contact_email, since: request.verified_at },
+  })
+  /* The codes sent to the address, which their limit counts for an hour. */
+  await transaction.deleteMany(limitEvents, {
+    where: { key: request.contact_email, kind: 'code' },
+  })
+  await transaction.deleteMany(requests, { where })
+  return true
 }
 
 /** Whether a draft holds these details already. */
@@ -254,24 +289,14 @@ export function createMembershipStore(database: Database): MembershipStore {
   return {
     close(requestId) {
       return oneAtATime(database, async () => {
-        let isClosed = await database.transaction(async (transaction) => {
-          let where = { id: requestId, kind: MEMBERSHIP_KIND.id }
-          let request = await transaction.findOne(requests, { where })
-          if (request === null || request.verified_at === null) return false
-          /* What `/sent` would still tell the applicant's browsers: that it was sent, or that it
-             waited when another came. Both name the address and when this one was sent. */
-          await transaction.deleteMany(requestOutcomes, {
-            where: { contact_email: request.contact_email, since: request.verified_at },
-          })
-          /* The codes sent to the address, which their limit counts for an hour. */
-          await transaction.deleteMany(limitEvents, {
-            where: { key: request.contact_email, kind: 'code' },
-          })
-          await transaction.deleteMany(requests, { where })
-          return true
-        })
-        if (isClosed) await eraseDeletedRows(database)
-        return isClosed
+        let outcome = await database.transaction(
+          async (transaction): ReturnType<MembershipStore['close']> => {
+            if (await isAdmitting(transaction, requestId)) return 'admitting'
+            return (await deleteApplication(transaction, requestId)) ? 'closed' : 'gone'
+          },
+        )
+        if (outcome === 'closed') await eraseDeletedRows(database)
+        return outcome
       })
     },
 
@@ -344,8 +369,13 @@ export function createMembershipStore(database: Database): MembershipStore {
           let sentAt = optionalInstant(application.verified_at)
           return sentAt !== null && Temporal.PlainDate.compare(today, admissionDeadline(sentAt)) > 0
         })
-        for (let { id } of expired) await database.delete(requests, id)
-        return expired.length
+        let deleted = 0
+        for (let { id } of expired) {
+          if (await isAdmitting(database, id)) continue
+          await database.delete(requests, id)
+          deleted += 1
+        }
+        return deleted
       })
     },
   }

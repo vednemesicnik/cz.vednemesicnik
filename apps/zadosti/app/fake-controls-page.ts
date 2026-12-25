@@ -1,4 +1,4 @@
-import { fakeControlsPage } from '@vednemesicnik/server-kit/fake-controls.server.ts'
+import { choiceList, fakeControlsPage } from '@vednemesicnik/server-kit/fake-controls.server.ts'
 import { appAccountSection } from '@vednemesicnik/server-kit/app-account/fake-consent-controls.server.ts'
 import type { FakeConsent } from '@vednemesicnik/server-kit/app-account/fake-consent.server.ts'
 import { type FakeMailer, SLOW_MAIL_MS } from '@vednemesicnik/server-kit/mail/fake-mailer.server.ts'
@@ -14,6 +14,7 @@ import {
   FAKE_GROUPS,
   FAKE_MEMBERSHIP_GROUP,
 } from './fake-people.ts'
+import type { FakeRegister, FakeRegisterMode } from './google/fake-register.server.ts'
 import type { FakeRoster, FakeRosterMode } from './roster/fake-roster.server.ts'
 import { routes } from './routes.ts'
 
@@ -38,6 +39,19 @@ export const ROSTER_MODES: readonly { key: RosterKey; label: string }[] = [
   { key: 'silent-before-write', label: 'Loses an acceptance before writing it' },
   { key: 'silent-after-write', label: 'Writes an acceptance and loses the answer' },
   { key: 'publikace', label: 'Asks the running fake Publikace' },
+]
+
+export const REGISTER_MODES: readonly { key: FakeRegisterMode; label: string }[] = [
+  { key: 'answers', label: 'Stores the declaration and writes the row' },
+  { key: 'refused', label: 'Refuses everything (no right to the drive)' },
+  { key: 'silent', label: 'Answers nothing' },
+  { key: 'column-missing', label: 'The sheet lacks a column' },
+  { key: 'file-refused', label: 'Refuses the declaration' },
+  { key: 'file-lost-before', label: 'Loses the declaration before storing it' },
+  { key: 'file-lost-after', label: 'Stores the declaration and loses the answer' },
+  { key: 'row-refused', label: 'Refuses the row' },
+  { key: 'row-lost-before', label: 'Loses the row before writing it' },
+  { key: 'row-lost-after', label: 'Writes the row and loses the answer' },
 ]
 
 export type AnswerKey = keyof typeof FAKE_ACCOUNTS | 'fail'
@@ -79,6 +93,7 @@ export function controlsPage(
   lastSeed: string | null,
   areScansFailing: boolean,
   consent: FakeConsent,
+  register: FakeRegister,
 ): Response {
   let modes = MODES.map(
     ({ key, label }) =>
@@ -228,6 +243,22 @@ export function controlsPage(
         </form>
       </section>
       ${appAccountSection(CONTROLS_PATH, consent)}
+      <section>
+        <h2>The members' sheet and drive</h2>
+        <p>
+          Where a recorded admission is written, once the app's account is connected. Its rows, then
+          the declarations stored.
+        </p>
+        <ul>
+          ${choiceList(`${CONTROLS_PATH}/register`, 'mode', REGISTER_MODES, register.mode)}
+        </ul>
+        <ul>
+          ${register.rows.map(({ values }) => html`<li>${values.join(' · ')}</li>`)}
+        </ul>
+        <ul>
+          ${register.files.map(({ id, name, size }) => html`<li>${name} (${size} B, <code>${id}</code>)</li>`)}
+        </ul>
+      </section>
       <section>
         <h2>The newsroom's roster</h2>
         <p>

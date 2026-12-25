@@ -118,6 +118,33 @@ export function appAccountEmail(environment: Environment): string {
   return accountEmail(environment, 'APP_ACCOUNT_EMAIL', 'zadosti.app')
 }
 
+/** Where the association keeps its members, by the IDs Google gave each. */
+export type RegisterIds = {
+  /** The folder with a folder of signed declarations for each year. */
+  folderId: string
+  /** The members' sheet. */
+  spreadsheetId: string
+}
+
+/**
+ * The members' sheet and the folder of their declarations (`MEMBERSHIP_SPREADSHEET_ID`,
+ * `MEMBERSHIP_FOLDER_ID`), or `null` while neither is set, which production refuses: no admission
+ * can then be recorded. One without the other, or an address in place of an ID, refuses the
+ * deployment.
+ */
+export function registerIds(environment: Environment): RegisterIds | null {
+  let read = isProduction(environment) ? requiredVariable : optionalVariable
+  let folderId = read(environment, 'MEMBERSHIP_FOLDER_ID')
+  let spreadsheetId = read(environment, 'MEMBERSHIP_SPREADSHEET_ID')
+  if (folderId === '' && spreadsheetId === '') return null
+  if (![folderId, spreadsheetId].every((id) => /^[\w-]+$/.test(id))) {
+    throw new Error(
+      'MEMBERSHIP_FOLDER_ID a MEMBERSHIP_SPREADSHEET_ID musí být obě nastavené, každá na samotné ID z adresy.',
+    )
+  }
+  return { folderId, spreadsheetId }
+}
+
 const STATUS_SECRET = /^STATUS_SECRET_([A-Z0-9_]+)$/
 
 /**
@@ -175,6 +202,7 @@ export function checkConfiguration(environment: Environment): void {
   if (isUnreleased(environment)) {
     appAccountEmail(environment)
     tokenKey(environment)
+    registerIds(environment)
   }
 
   /* An administrator off the domain could never sign in, and the app would list them at every

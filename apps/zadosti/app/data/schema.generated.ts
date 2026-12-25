@@ -137,6 +137,25 @@ export const limitEvents = table({
 
 export type LimitEventsRow = TableRow<typeof limitEvents>
 
+export const membershipAdmissions = table({
+  name: 'membership_admissions',
+  columns: {
+    id: column.text(),
+    request_id: column.text(),
+    person_id: column.text(),
+    decided_on: column.text(),
+    started_at: column.text(),
+    drive_file_id: column.text(),
+    row_mark: column.integer(),
+    file_stored_at: column.text().nullable(),
+    row_written_at: column.text().nullable(),
+    attempted_at: column.text(),
+    is_unanswered: column.boolean(),
+  },
+})
+
+export type MembershipAdmissionsRow = TableRow<typeof membershipAdmissions>
+
 export const membershipDetails = table({
   name: 'membership_details',
   columns: {
@@ -181,7 +200,14 @@ export const requestEvents = table({
   columns: {
     id: column.text(),
     request_id: column.text(),
-    kind: column.enum(['corrected', 'done', 'declined', 'mail_failed', 'unconfirmed'] as const),
+    kind: column.enum([
+      'corrected',
+      'done',
+      'declined',
+      'mail_failed',
+      'refused',
+      'unconfirmed',
+    ] as const),
     mail: column.enum(['notice', 'done', 'declined', 'ended', 'received'] as const).nullable(),
     person_id: column.text().nullable(),
     at: column.text(),

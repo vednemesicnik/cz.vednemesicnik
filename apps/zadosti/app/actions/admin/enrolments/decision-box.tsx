@@ -1,26 +1,17 @@
 import type { Handle } from 'remix/component'
-import { css } from 'remix/component'
 import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
-import { PHONE } from '@vednemesicnik/ui/public/page-column.ts'
 import { PendingSubmit } from '@vednemesicnik/ui/public/pending-submit/component.tsx'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
 import { routes } from '../../../routes.ts'
-import { actionsStyle, boxStyle, endSlotStyle } from '../../../ui/request-detail-style.ts'
+import {
+  actionsStyle,
+  boxStyle,
+  endSlotStyle,
+  leadStyle,
+  stackedStyle,
+} from '../../../ui/request-detail-style.ts'
 import { CHECKING_ACCEPTANCE } from './roster-words.ts'
-
-/* `.lead2` in `22-Prihlasky.dc.html`. */
-const leadStyle = css({
-  color: 'var(--text-secondary)',
-  fontSize: '14px',
-  lineHeight: 1.55,
-  margin: 0,
-  padding: '16px 20px',
-  textWrap: 'pretty',
-})
-
-/* One under the other from the start: a waiting label is longer, and would wrap the row mid-wait. */
-const stackedStyle = css({ [PHONE]: { alignItems: 'flex-start', flexDirection: 'column' } })
 
 /**
  * What a waiting enrolment is decided by (`22b`), or finished once its acceptance is unconfirmed

@@ -1,5 +1,4 @@
-import type { FakeConsent } from '@vednemesicnik/server-kit/app-account/fake-consent.server.ts'
-import { createConnectedAccount } from './google/app-account.server.ts'
+import { type ConsentAnswers, createConnectedAccount } from './google/app-account.server.ts'
 import { type Assets, createAssets } from './assets.ts'
 import {
   databasePath,
@@ -57,8 +56,8 @@ export type Zadosti = {
  * sites beside it can answer this one's hostname with an error and keep serving the rest.
  * `server.ts` is the host for working on Žádosti alone.
  *
- * @param host.fakeConsent Google's consent for the app's account and its token endpoint, for the suite
- *   and the fake app; a host never passes it.
+ * @param host.fakeConsent Google's consent for the app's account, and its token endpoint, Drive and
+ *   Sheets behind one `fetch`, for the suite and the fake app; a host never passes it.
  * @param host.fakeGoogle Google's answers for the suite and the fake app; a host never passes it.
  * @param host.kinds The kinds of request in place of the deployment's (`requestKinds`), so the suite can prove one
  *   kind's group sees nothing of another's; a host never passes it.
@@ -77,7 +76,7 @@ export type Zadosti = {
 export async function createZadosti(
   environment: Environment,
   host: {
-    fakeConsent?: FakeConsent
+    fakeConsent?: ConsentAnswers
     fakeGoogle?: FakeGoogle
     kinds?: readonly RequestKind[]
     mailer?: Mailer
