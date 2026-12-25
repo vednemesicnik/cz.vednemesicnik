@@ -22,4 +22,10 @@ describe('RequiredLegend', () => {
       .replace(/<[^>]+>/g, '')
     assert.equal(heard, 'Pole označená hvězdičkou jsou povinná.')
   })
+
+  it('says it of one field when the form has no other', async () => {
+    let html = await renderToString(<RequiredLegend isOneField />)
+    assert.match(html, />Pole označené <span/)
+    assert.match(html, /<\/span> je povinné\.<\/p>$/)
+  })
 })

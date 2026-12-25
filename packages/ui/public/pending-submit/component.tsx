@@ -54,8 +54,11 @@ export type PendingSubmitProps = {
 
 const SCOPE_ATTRIBUTE = 'data-pending-scope'
 const LOCK_ATTRIBUTE = 'data-pending-lock'
-/* Set on the scope from the press until the wait ends, so no form in it sends a second time. */
-const SENT_ATTRIBUTE = 'data-pending-sent'
+/**
+ * Set on the scope from the press until the wait ends, so no form in it sends a second time. A
+ * page may show by it what it says only while its form is on the way.
+ */
+export const PENDING_SENT_ATTRIBUTE = 'data-pending-sent'
 /**
  * Dispatched on the scope, bubbling, as a `CustomEvent<boolean>`: `true` when a submit of it
  * starts to wait, `false` when the wait ends. The scope's other submits lock on it, and an island
@@ -177,7 +180,7 @@ export const PendingSubmit = clientEntry(
       'abort',
       () => {
         clearTimeout(timer)
-        if (isSent) scope?.removeAttribute(SENT_ATTRIBUTE)
+        if (isSent) scope?.removeAttribute(PENDING_SENT_ATTRIBUTE)
         if (isWaiting) queueMicrotask(unlock)
       },
       { once: true },
@@ -241,7 +244,7 @@ export const PendingSubmit = clientEntry(
       clearTimeout(timer)
       if (!isSent) return
       isSent = false
-      scope?.removeAttribute(SENT_ATTRIBUTE)
+      scope?.removeAttribute(PENDING_SENT_ATTRIBUTE)
       if (!isWaiting) return
       unlock()
       isWaiting = false
@@ -317,12 +320,12 @@ export const PendingSubmit = clientEntry(
                 (event) => {
                   if (form === null || event.target !== form || event.defaultPrevented) return
                   scope = scopeOf()
-                  if (isSent || scope?.hasAttribute(SENT_ATTRIBUTE) === true) {
+                  if (isSent || scope?.hasAttribute(PENDING_SENT_ATTRIBUTE) === true) {
                     event.preventDefault()
                     return
                   }
                   isSent = true
-                  scope?.setAttribute(SENT_ATTRIBUTE, '')
+                  scope?.setAttribute(PENDING_SENT_ATTRIBUTE, '')
                   timer = setTimeout(() => {
                     isWaiting = true
                     lock()
