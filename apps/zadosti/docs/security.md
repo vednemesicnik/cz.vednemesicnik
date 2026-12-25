@@ -57,7 +57,7 @@ flowchart TB
   APP -- "code + PKCE, then userinfo" --> OAUTH
   APP -- "HMAC with a timestamp" --> MAIL
   APP -- "HMAC: is this address in this group?" --> MEMBER
-  APP -- "as zadosti.app@, not in production yet" --> DRIVE
+  APP -- "as zadosti.app@" --> DRIVE
   ADM -.-> CONSOLE
 ```
 
@@ -208,9 +208,9 @@ A third public form, `/form/enrolment`, over the same code as the other two. Wha
 ### The application for membership
 
 A fourth public form, `/form/membership`, over the same code as the others, and the first that takes
-a file. Hidden in production until #1803, which ships with #1594. What is its own:
+a file. What is its own:
 
-- **It answers 404 everywhere** where the release gate hides the kind, or while it has no group.
+- **It answers 404 everywhere** while the kind has no group.
 - **Its cookie is its own**, `zadosti_membership` with `Path=/form/membership`, `HttpOnly` and signed.
   After the right code it lives as long as the draft, 30 days. It holds a random token and none of the
   details; whoever uses that browser meanwhile can open the draft. The page warns of it on a shared
@@ -396,8 +396,8 @@ An acceptance leaves this app: it puts a name on the newsroom's roster, and from
   access of its own: who may open it is the file's sharing, below.
 - **The app asks Drive not to give what it stores the domain's own visibility** (`ignoreDefaultVisibility`),
   by which a new file may be open to everybody in the domain who has its link. Google doesn't say
-  whether a shared drive honours it, so #1803 looks at the sharing of a filed declaration and of a year's
-  folder before the kind opens. A file also inherits the sharing of the folder it is in, so the folders
+  whether a shared drive honours it, so it was tried on one (log 0212): a filed declaration and a year's
+  folder are open to the drive's members only, while a file stored without it was open to the domain. A file also inherits the sharing of the folder it is in, so the folders
   are shared with nobody beyond the drive's members.
 - **An admission needs the group's member**, by the access rule, and the CSRF token; the administrator
   who connected the account cannot record one. Who recorded it is in the history until the application is

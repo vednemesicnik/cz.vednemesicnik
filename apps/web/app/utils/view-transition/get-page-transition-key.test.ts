@@ -19,17 +19,8 @@ describe('getPageTransitionKey', () => {
     )
   })
 
-  test("drops a step's intent", () => {
-    expect(
-      getPageTransitionKey(
-        '/organization/membership/application/signature',
-        '?intent=verify-code',
-      ),
-    ).toBe('/organization/membership/application/signature')
-  })
-
-  test('keeps the other parameters around them', () => {
-    expect(getPageTransitionKey('/articles', '?index&page=2&intent=a')).toBe(
+  test('keeps the other parameters around it', () => {
+    expect(getPageTransitionKey('/articles', '?index&page=2')).toBe(
       '/articles?page=2',
     )
   })

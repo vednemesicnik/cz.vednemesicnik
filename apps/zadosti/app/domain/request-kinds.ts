@@ -75,19 +75,14 @@ export const MEMBERSHIP_KIND: RequestKind = {
  * Every kind a deployment takes, in the order of the panel and Settings; one it does not take is
  * nowhere: no form, no queue, no row in Settings.
  *
- * @param options.hasMembership Whether applications for membership are out: hidden in production
- *   until the web's form sends people here (#1803).
  * @param options.hasRoster Whether there is a roster of Publikace's for an enrolment to end on.
  */
-export function requestKinds(options: {
-  hasMembership: boolean
-  hasRoster: boolean
-}): readonly RequestKind[] {
+export function requestKinds(options: { hasRoster: boolean }): readonly RequestKind[] {
   return [
     ACCOUNT_KIND,
     DONATION_KIND,
     ...(options.hasRoster ? [ENROLMENT_KIND] : []),
-    ...(options.hasMembership ? [MEMBERSHIP_KIND] : []),
+    MEMBERSHIP_KIND,
   ]
 }
 

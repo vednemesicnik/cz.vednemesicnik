@@ -59,7 +59,6 @@ import {
   type MembershipCheck,
   membershipUnavailable,
 } from '@vednemesicnik/server-kit/sign-in/group-membership.server.ts'
-import { isUnreleased } from '@vednemesicnik/server-kit/environment.ts'
 import { ignoreErrors, type ReportError } from '@vednemesicnik/server-kit/report.ts'
 import { createAccess } from './auth/access.server.ts'
 import {
@@ -130,6 +129,7 @@ export type AppContext = MiddlewareContext<
     ReturnType<typeof formData>,
     ReturnType<typeof session>,
     ReturnType<typeof loadPerson>,
+    ReturnType<typeof loadAccountStatus>,
   ]
 >
 
@@ -142,8 +142,8 @@ declare module 'remix' {
 
 export type AppDependencies = {
   assets: Assets
-  /** The account an admission is filed as, or `null` where no application for membership is taken. */
-  connectedAccount: ConnectedAccount | null
+  /** The account an admission is filed as. */
+  connectedAccount: ConnectedAccount
   database: Database
   environment: Environment
   /** The suite's and the fake app's Google, in place of Google itself. */
@@ -172,9 +172,7 @@ export function createAppRouter(dependencies: AppDependencies) {
   let mailer =
     dependencies.mailer ?? (endpoint === null ? mailerUnavailable : createMailer(endpoint))
   let source = rosterSource(environment)
-  let kinds =
-    dependencies.kinds ??
-    requestKinds({ hasMembership: isUnreleased(environment), hasRoster: source !== null })
+  let kinds = dependencies.kinds ?? requestKinds({ hasRoster: source !== null })
   let people = createPersonStore(database)
   let kindGroups = createKindGroupStore(database)
   let script = membershipEndpoint(environment)
@@ -194,7 +192,7 @@ export function createAppRouter(dependencies: AppDependencies) {
     kinds,
   })
 
-  let appAccount = dependencies.connectedAccount?.account ?? null
+  let { account: appAccount, consent } = dependencies.connectedAccount
 
   /** The administrator, once an application can come: before that nothing rests on the account. */
   async function isToldOfAccount(context: Pick<RequestContext, 'get'>): Promise<boolean> {
@@ -256,7 +254,7 @@ export function createAppRouter(dependencies: AppDependencies) {
               : signInRedirect(context as RequestContext),
         }),
       ),
-      ...(appAccount === null ? [] : [withSession(loadAccountStatus(appAccount, isToldOfAccount))]),
+      withSession(loadAccountStatus(appAccount, isToldOfAccount)),
     ],
   })
 
@@ -303,7 +301,6 @@ export function createAppRouter(dependencies: AppDependencies) {
     ...codeFlow,
     cookie: createRequestCookie(environment, MEMBERSHIP_COOKIE),
     domain,
-    isTaken: kinds.includes(MEMBERSHIP_KIND),
     kindGroups,
     memberships,
     origin,
@@ -336,10 +333,7 @@ export function createAppRouter(dependencies: AppDependencies) {
       requests,
     }),
   )
-  if (dependencies.connectedAccount !== null) {
-    let { account, consent } = dependencies.connectedAccount
-    router.map(routes.admin.settings.account, createAccountController(account, consent))
-  }
+  router.map(routes.admin.settings.account, createAccountController(appAccount, consent))
   let requestAccess = createRequestAccess({ kinds, requests })
   let donationPages = createDonationPages({
     access: requestAccess,
@@ -361,7 +355,7 @@ export function createAppRouter(dependencies: AppDependencies) {
     domain,
     mailer,
     memberships,
-    registerIds: dependencies.connectedAccount === null ? null : registerIds(environment),
+    registerIds: registerIds(environment),
     reportError: dependencies.reportError ?? ignoreErrors,
     requests,
     scanFiles: dependencies.scanFiles,

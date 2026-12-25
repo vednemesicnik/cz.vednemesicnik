@@ -1,6 +1,6 @@
 /**
  * Minimal typed JSON POST helper for the Google Apps Script web apps
- * (magic-link, membership, …). Centralizes the POST, fail-fast timeout,
+ * (magic-link, users-notice). Centralizes the POST, fail-fast timeout,
  * and body parsing so callers get a typed result without an inline cast.
  *
  * `/exec` answers a POST with a 302 to `script.googleusercontent.com`, where the
@@ -10,9 +10,8 @@
  * gets its own log line and the next occurrence says which one failed.
  *
  * Network errors and timeouts propagate to the caller, which decides what they
- * mean: the e-mail senders log and swallow them, the membership application
- * reports them. A non-JSON body (e.g. a GAS HTML error page) yields
- * `data: null` while still reporting the HTTP status.
+ * mean: the e-mail senders log and swallow them. A non-JSON body (e.g. a GAS HTML
+ * error page) yields `data: null` while still reporting the HTTP status.
  *
  * The response type is a caller-supplied assertion (`as TData`) — the parsed
  * bytes are not validated at runtime. Callers pass the generated contract type
@@ -21,9 +20,7 @@
 
 import type { GasEndpointName } from '@constants/gas-endpoints'
 
-// The default, for the best-effort senders: fail fast if GAS hangs, so a caller
-// waiting on delivery does not stall for long. A caller carrying a file passes its
-// own `timeoutMilliseconds`.
+// Fail fast if GAS hangs, so a caller waiting on delivery does not stall for long.
 const GAS_TIMEOUT_MS = 8000
 
 export type GasRequestResult<TData> = {
@@ -35,12 +32,6 @@ export type GasRequestResult<TData> = {
 export type GasRequestOptions = {
   /** Names the script in the log, where its URL does not belong. */
   endpoint: GasEndpointName
-  /**
-   * How long to wait before aborting both hops together. Defaults to 8 s, right
-   * for a sign-in link; a request that carries a file (a scanned declaration,
-   * ~10.7 MB once base64-encoded) needs far longer.
-   */
-  timeoutMilliseconds?: number
 }
 
 // Runs one hop and logs its outcome. `label` is the method, plus the host on the
@@ -77,17 +68,17 @@ const fetchHop = async (
  *
  * @param url - The web app's `/exec` URL.
  * @param body - Serialised as JSON.
- * @param options - Which endpoint this is, and optionally how long to wait.
+ * @param options - Which endpoint this is.
  * @returns The status and parsed body of the last hop.
  * @throws When a hop fails on the network or times out.
  */
 export const postGasRequest = async <TData>(
   url: string,
   body: unknown,
-  { endpoint, timeoutMilliseconds = GAS_TIMEOUT_MS }: GasRequestOptions,
+  { endpoint }: GasRequestOptions,
 ): Promise<GasRequestResult<TData>> => {
   // One signal for both hops, so the bound is on the whole exchange.
-  const signal = AbortSignal.timeout(timeoutMilliseconds)
+  const signal = AbortSignal.timeout(GAS_TIMEOUT_MS)
 
   const firstResponse = await fetchHop(
     { endpoint, hop: 1, label: 'POST' },

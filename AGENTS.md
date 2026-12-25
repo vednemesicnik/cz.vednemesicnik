@@ -9,7 +9,7 @@ application has its own guide, read when the work is inside it:
 - **Publikace** — [apps/publikace/AGENTS.md](apps/publikace/AGENTS.md): the newsroom's
   publication app, Remix 3 on `node:sqlite`.
 - **Žádosti** — [apps/zadosti/AGENTS.md](apps/zadosti/AGENTS.md): where people ask the
-  association for something, an account on the domain for now, Remix 3 on `packages/ui`; first
+  association for something, an account, a donation's confirmation, a place in the newsroom or membership, Remix 3 on `packages/ui`; first
   released as Účty, `ucty-v1.0.0` (#1174), renamed in #1585.
 - **Schůzky** — [apps/schuzky/AGENTS.md](apps/schuzky/AGENTS.md): the association agrees on a
   meeting date, Remix 3 on `packages/ui`; first released as `schuzky-v1.0.0` (#1303).

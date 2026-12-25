@@ -1,4 +1,5 @@
 import { isRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
+import type { RequestContext } from 'remix/router'
 
 import type { RequestStore, VerifiedRequest } from '../../../data/requests.server.ts'
 import { kindById, type RequestKind } from '../../../domain/request-kinds.ts'
@@ -12,9 +13,10 @@ import { UnsurePage } from '../unsure-page.tsx'
 import { goneKindsOf, GonePage } from './gone-page.tsx'
 
 /** What a page of a signed-in person draws with, whatever its route's params. */
-export type PageContext = Pick<AppContext, 'get' | 'render' | 'url'> & {
-  auth: { identity: SignedInPerson }
-}
+export type PageContext = Pick<AppContext, 'render' | 'url'> &
+  Pick<RequestContext, 'get'> & {
+    auth: { identity: SignedInPerson }
+  }
 
 /** A request the person decides, with its kind. */
 export type AllowedRequest = { id: string; kind: RequestKind; request: VerifiedRequest }

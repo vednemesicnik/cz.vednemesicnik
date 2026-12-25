@@ -18,7 +18,18 @@ describe('a row of the members’ sheet', () => {
   it('writes what an applicant typed as a text, never a formula', () => {
     let [address, phone] = registerRow(['Adresa', 'Telefon'], ENTRY)
     assert.deepEqual(address?.userEnteredValue, { stringValue: ENTRY.address })
-    assert.deepEqual(phone?.userEnteredValue, { stringValue: ENTRY.phone })
+    assert.deepEqual(phone?.userEnteredValue, { stringValue: '+420604123456' })
+  })
+
+  it('writes a phone without spaces and with its country code, and none as an empty text', () => {
+    for (let [phone, written] of [
+      ['604 123 456', '+420604123456'],
+      ['00421 905 123 456', '+421905123456'],
+      ['', ''],
+    ] as const) {
+      let [cell] = registerRow(['Telefon'], { ...ENTRY, phone })
+      assert.deepEqual(cell?.userEnteredValue, { stringValue: written })
+    }
   })
 
   it('writes days as the sheet counts them', () => {

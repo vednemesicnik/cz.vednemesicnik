@@ -23,8 +23,12 @@ const PRODUCTION: Environment = {
   GOOGLE_CLIENT_ID: 'client-id',
   GOOGLE_CLIENT_SECRET: 'client-secret',
   ADMIN_EMAIL: 'marie.horakova@vednemesicnik.test',
+  APP_ACCOUNT_EMAIL: 'zadosti.app@vednemesicnik.test',
+  MEMBERSHIP_FOLDER_ID: 'membership-folder',
+  MEMBERSHIP_SPREADSHEET_ID: 'membership-sheet',
   NODE_ENV: 'production',
   SESSION_SECRET: 'session-secret',
+  TOKEN_KEY: Buffer.alloc(32, 'key').toString('base64'),
 }
 
 async function inTemporaryDirectory(run: (directory: string) => Promise<void>): Promise<void> {
@@ -138,30 +142,27 @@ describe('createZadosti', () => {
     }
   })
 
-  it('takes no application for membership and has no account of its own in production, not even with a group', async () => {
+  it('takes applications for membership in production once Settings give them a group', async () => {
     await inTemporaryDirectory(async (directory) => {
       let path = join(directory, 'zadosti.sqlite')
-      let app = await createZadosti({ ...PRODUCTION, DATABASE_PATH: path })
-      let connection = new DatabaseSync(path)
-      connection.exec(`INSERT INTO kind_groups (id, kind, group_email)
-        VALUES ('group', 'membership', 'vedeni@vednemesicnik.test')`)
-      connection.close()
-      try {
-        for (let route of [
-          ...Object.values(routes.form.membership),
-          routes.admin.settings.account.callback,
-        ]) {
-          let response = await app.fetch(
-            new Request(new URL(route.href(), 'https://zadosti.vednemesicnik.test'), {
-              headers: { Origin: 'https://zadosti.vednemesicnik.test' },
-              method: route.method,
-            }),
-          )
-          assert.equal(response.status, 404, `${route.method} ${route.href()}`)
-        }
-      } finally {
-        await app.close()
-      }
+      await withApp({ ...PRODUCTION, DATABASE_PATH: path }, async (fetch) => {
+        let form = routes.form.membership.index.href()
+        assert.equal((await fetch(form)).status, 404)
+
+        let connection = new DatabaseSync(path)
+        connection.exec(`INSERT INTO kind_groups (id, kind, group_email)
+          VALUES ('group', 'membership', 'vedeni@vednemesicnik.test')`)
+        connection.close()
+        assert.equal((await fetch(form)).status, 200)
+      })
+    })
+  })
+
+  it('knows where Google returns with its account in production', async () => {
+    await withApp(PRODUCTION, async (fetch) => {
+      let response = await fetch(routes.admin.settings.account.callback.href())
+      assert.equal(response.status >= 300 && response.status < 400, true)
+      assert.match(response.headers.get('Location') ?? '', /\/sign-in/)
     })
   })
 
@@ -172,15 +173,19 @@ describe('createZadosti', () => {
     )
   })
 
-  it('refuses production without the sign-in or the mail variables', async () => {
+  it("refuses production without the sign-in, the mail or the account's variables", async () => {
     for (let name of [
+      'APP_ACCOUNT_EMAIL',
       'APP_ORIGIN',
       'AUTHORIZED_DOMAIN',
       'GAS_MAIL_SEND_SECRET',
       'GAS_MAIL_SEND_URL',
       'GOOGLE_CLIENT_ID',
       'GOOGLE_CLIENT_SECRET',
+      'MEMBERSHIP_FOLDER_ID',
+      'MEMBERSHIP_SPREADSHEET_ID',
       'SESSION_SECRET',
+      'TOKEN_KEY',
     ]) {
       await assert.rejects(createZadosti({ ...PRODUCTION, [name]: '' }), new RegExp(name), name)
     }

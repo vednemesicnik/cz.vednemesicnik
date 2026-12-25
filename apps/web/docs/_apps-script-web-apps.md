@@ -10,26 +10,20 @@ flowchart LR
   subgraph web["cz.vednemesicnik"]
     signIn["Sign-in by link<br/>Identity check in Settings"]
     users["Administration: users<br/>Invitation, e-mail change"]
-    application["/organization/membership/application"]
   end
 
   subgraph scripts["Under web.app@"]
     magicLink["SCRIPT__Auth__Magic_Link<br/>Sends the sign-in link"]
     usersNotice["SCRIPT__Users__Notice_Send<br/>Notices about an account"]
-    membershipApplications["SCRIPT__Membership__Applications<br/>Mails the verification code, stores an application, approval, retention"]
   end
 
   mailer["SCRIPT__Mail__Send<br/>under oznameni@<br/>Sends for the scripts beside it"]
-  membershipStore[("Přihlášky do spolku<br/>sheet and declarations on Drive")]
 
   signIn --> magicLink
   users --> usersNotice
-  application --> membershipApplications
 
   magicLink --> mailer
   usersNotice --> mailer
-  membershipApplications --> mailer
-  membershipApplications -->|writes| membershipStore
 ```
 
 ## What the web calls
@@ -41,20 +35,14 @@ Schema, which `pnpm gas:schema:fetch <name>` saves under `schemas/<name>/`.
 | -------- | ------ | ----------- | ------------ |
 | `magic-link` | `SCRIPT__Auth__Magic_Link` | `app/utils/send-magic-link-email.server.ts`: sign-in by link, the identity check in Settings | signed request, `GAS_MAGIC_LINK_SECRET` |
 | `users-notice` | `SCRIPT__Users__Notice_Send` | `app/utils/users-notice/send-users-notice.server.ts`: the invitation, the e-mail change notice | signed request, `GAS_USERS_NOTICE_SECRET` |
-| `membership` | `SCRIPT__Membership__Applications` | `app/utils/membership-application/send-verification-code-email.server.ts`: the code that confirms the applicant's address. `app/utils/membership-application/submit-membership-application.server.ts`: the membership application | signed request, `GAS_MEMBERSHIP_SECRET`; the code is made and checked by the app alone, with `MEMBERSHIP_VERIFICATION_SECRET` |
 
 The web never sends e-mail itself and holds no mail service secret: a script behind it renders the
 message and hands it to `SCRIPT__Mail__Send`.
 
 `postGasRequest` walks the redirect from `/exec` itself and logs each hop as a `[gas]` line. Only
-`magic-link` and the verification code of `membership` try a transport failure again, once, through
-`postSignedGasRequest` (log 0061); the code's e-mail is keyed by the code (log 0073). The others do
-not:
-
-- `users-notice` must not: its e-mail change notice is keyed on the request signature, and a retry
-  has a new one.
-- `membership`'s submit could, by its `code`, but two attempts of 60 s would outlast Cloudflare's 100 s. The
-  application stays in its cookie, so the person can send it again.
+`magic-link` tries a transport failure again, once, through `postSignedGasRequest` (log 0061).
+`users-notice` must not: its e-mail change notice is keyed on the request signature, and a retry has
+a new one.
 
 ## Without an endpoint of its own
 
@@ -74,6 +62,7 @@ The web does not call these. They are here so a name found in `apps-script-ops` 
 | ---- | ------- | -------- |
 | Billing, for `cz.vednemesicnik.billing` | `SCRIPT__Auth__Group_Membership`, `SCRIPT__Drive__Invoice_Pdf`, `SCRIPT__Drive__Database_Backup`, `SCRIPT__Sheets__Accounting_Export`, `SCRIPT__Mail__Bounces`, `SCRIPT__Mail__Send` | Sign-in by group, the invoice PDF on Drive, the nightly backup, the accountant's sheet, delivery failures, sending an invoice |
 | Invoices | `SCRIPT__Billing__Invoices` | A web app of its own: a form, a sheet and the PDF on Drive |
+| Membership | `SCRIPT__Membership__Applications` | The approval and the retention of the applications left in the sheet _Přihlášky do spolku_. Žádosti takes the new ones, so nothing sends it any (#1809) |
 | Donations | `SCRIPT__Donate__Request_Confirmation` | Stores a request for a tax confirmation. Its README names a form at `/donate/request-confirmation`, which `app/routes.ts` does not have today, and the app has no endpoint for it |
 | Publication, under `publikace@` | `SCRIPT__Publication__Issue_Create`, `…__Article_Create`, `…__Article_Approve`, `…__Approval_Send`, `…__Artwork_Upload`, `…__Artwork_Group_Create`, `…__Comment_Digest`, `…__Designer_Handoff` | Preparing a printed issue in Google Docs and Drive, from creating it to the designer's folder |
 

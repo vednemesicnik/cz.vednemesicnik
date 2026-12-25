@@ -22,7 +22,6 @@ import {
   checkConfiguration,
   type Environment,
   isProduction,
-  isUnreleased,
 } from './environment.server.ts'
 import type { PeriodicJob } from '@vednemesicnik/server-kit/jobs/periodic.server.ts'
 import { startRetention } from './jobs/retention.server.ts'
@@ -130,13 +129,10 @@ export async function createZadosti(
      */
     await createAdministratorStore(database.database).reconcile(adminEmail(environment), now())
 
-    /* Without the applications for membership the app files nothing, so it has no account. */
-    let connectedAccount = isUnreleased(environment)
-      ? createConnectedAccount(database.database, environment, {
-          fakeConsent: host.fakeConsent,
-          reportError,
-        })
-      : null
+    let connectedAccount = createConnectedAccount(database.database, environment, {
+      fakeConsent: host.fakeConsent,
+      reportError,
+    })
 
     assets = await createAssets(environment)
     let router = createAppRouter({
@@ -178,7 +174,7 @@ export async function createZadosti(
         wayOn: errorWay,
       }),
       async refreshAccount() {
-        await connectedAccount?.token.token()
+        await connectedAccount.token.token()
       },
     }
   } catch (error) {
