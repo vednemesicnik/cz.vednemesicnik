@@ -384,9 +384,11 @@ An acceptance leaves this app: it puts a name on the newsroom's roster, and from
 - **The refresh token is encrypted at rest** with `TOKEN_KEY` (AES-256-GCM), so a copy of the database
   or of a backup does not hold it readable. A changed `TOKEN_KEY` disconnects the account. The access
   token is in memory only, and the log leaves out the query of Google's return.
-- **The app writes the register and never reads a member from it**: of the sheet it asks for the names of the
-  columns, the days in `Datum podání` and its own marks on rows. What an applicant typed is written as a
-  text, never as a formula, and the declaration's link opens only for who can open the shared drive.
+- **The members' data pass through the app when an admission is recorded, and stay nowhere.** To find the
+  last row it asks for the whole tab, since a row written by hand may lack any cell. It looks only at which
+  rows are empty: nothing of the answer is stored, logged or shown.
+- **What an applicant typed is written as a text, never as a formula**, and the declaration's link opens
+  only for who can open the shared drive.
 - **An admission needs the group's member**, by the access rule, and the CSRF token; the administrator
   who connected the account cannot record one. Who recorded it is in the history until the application is
   deleted; the sheet has the day of the decision, not the person.

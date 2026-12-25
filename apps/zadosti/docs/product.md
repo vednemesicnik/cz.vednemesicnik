@@ -218,14 +218,14 @@ kind that the code does not send:
 
 - **The queue** (`23a`) lists the applications that wait, the longest first, by the day they were sent.
   Waiting is their only state, so there is no filter.
-- **An application** (`23b`) shows its details in the order the sheet has them, and the signed sheet
+- **An application** (`23b`) shows its details in the order the declaration has them, and the signed sheet
   under them, to be compared line by line. A photo is shown on the page; a photo and a PDF both open in
   a tab of their own, as they were uploaded. For an applicant who was under 18 on the day of sending it
   says so, and that a guardian had to sign too.
 - **The leadership records the admission** (`23e`) once the general assembly has decided: the day of the
   decision, from the day of sending to today, and nothing else. The app files the declaration on the
-  shared drive, writes a row in the members' sheet, mails the applicant and deletes the application
-  here. An admission cannot be taken back in the app.
+  shared drive, adds a row to the members' sheet, _Členové spolku_, mails the applicant and deletes the
+  application here. An admission cannot be taken back in the app.
 - **When Google does not finish it** (`23g`), the application waits with a mark for anybody of the group
   to finish it. The day entered first holds, nothing is filed or written twice, and until then the
   application can neither be closed nor age out. When Google wrote nothing at all, the application waits
@@ -507,9 +507,9 @@ Decided on 30 Nov 2026 from the questions of the first draft; the canvas lists t
    (#1189) and 20 Dec 2026 (#1586).
 2. **Eligibility is not checked by the app.** The applicant chooses _člen spolku_ or
    _šéfredaktor(ka)_, the only two roles, and the administrator decides; the administrator can
-   open the membership sheet _Přihlášky do spolku_ and checks a member there. Requests from members
+   open the members' sheet _Členové spolku_ and checks a member there. Requests from members
    are the exceptions (a new member gets an account on admission), too few to earn two signed
-   calls into the membership sheet and Publikace's access list. A later version may show a hint
+   calls into the members' sheet and Publikace's access list. A later version may show a hint
    _v evidenci členů: ano / ne_.
 3. **Google delivers the first password.** The administrator creates the user in the Admin
    console and has Google send the sign-in details to the contact address, which works for an
@@ -597,11 +597,13 @@ Decided on 30 Nov 2026 from the questions of the first draft; the canvas lists t
     Decided 25 Dec 2026 (#1593, log 0208).
 19. **An admission is written to Google first, then the e-mail goes, then the application is deleted.**
     The members' sheet and the shared drive are the register the association has to keep, so nobody is
-    welcomed before they are in it, and nothing is deleted here before it is there. The app writes the
-    register and never reads a member back from it: an admission is corrected in the sheet, by a
+    welcomed before they are in it, and nothing is deleted here before it is there. The app adds the
+    row and uses nothing that stands in the others: an admission is corrected in the sheet, by a
     person. Whatever was cut short is finished by a person, never by the app on its own. Decided
     25 Dec 2026 (#1594, log 0209).
 20. **The database holds requests only, never what a request led to.** A member of the association is
-    kept in the members' sheet, as a member of the newsroom is on Publikace's roster. The members
-    from before the app are added to the sheet by hand; the app never reads them and writes its own
-    rows below. Decided 25 Dec 2026 (#1813, log 0210).
+    kept in the Google sheet _Členové spolku_, as a member of the newsroom is on Publikace's roster.
+    People write into the sheet too: members from before the app, corrections, the end of a
+    membership. The app adds its rows below theirs and never changes one it did not write. The sheet
+    of applications the web's form writes to, _Přihlášky do spolku_, goes with its script (#1809).
+    Decided 25 Dec 2026 (#1813, #1818, log 0211).

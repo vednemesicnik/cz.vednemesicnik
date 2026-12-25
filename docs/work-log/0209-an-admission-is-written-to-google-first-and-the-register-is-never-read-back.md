@@ -1,6 +1,7 @@
 # 0209. An admission is written to Google first, and the register is never read back
 
 - Date: 2026-12-25
+- Later: 0211
 - Issues: #1594, #1806, #1807, #1808
 
 ## Context

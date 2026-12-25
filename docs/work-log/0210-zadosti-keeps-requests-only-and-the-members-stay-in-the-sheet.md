@@ -1,6 +1,7 @@
 # 0210. Žádosti keeps requests only, and the members of the association stay in the sheet
 
 - Date: 2026-12-25
+- Later: 0211
 - Issues: #1813, #1815, #1816
 
 ## Context
