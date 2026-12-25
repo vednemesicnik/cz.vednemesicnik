@@ -323,7 +323,7 @@ describe('an acceptance Publikace did not confirm', () => {
       fake.setMode('silent-after-write')
       await send({ roles: [EDITOR] })
       let page = await wordsOf(await browser.get(pages.show.href({ id })))
-      assert.match(page, /Přijetí se nepodařilo potvrdit\./)
+      assert.match(page, /Přijetí není potvrzené\./)
       assert.match(page, /Přijetí není potvrzené Dokončete přijetí\. Druhý záznam nevznikne\./)
       assert.match(page, /Publikace přijetí nepotvrdila/)
       assert.doesNotMatch(page, /Opravit jméno/)
