@@ -56,6 +56,15 @@ export const UNDO_LABEL = 'Vrátit'
 export const SHOW_ARTWORKS_LABEL = 'Zobrazit díla'
 export const SHOW_WHOLE_REPLY_LABEL = 'Zobrazit celou odpověď'
 
+/**
+ * The line that stands for an e-mail quoted in a reply (`13k`). It says how much it hides and never
+ * that all of it is ours, since the sender may have typed between its lines.
+ */
+export function quotedLabel(lineCount: number): string {
+  let lines = lineCount === 1 ? 'řádek' : lineCount < 5 ? 'řádky' : 'řádků'
+  return tied`Citovaný text (${lineCount} ${lines})`
+}
+
 /** The name in brackets in its first case: the app does not decline a name. */
 export function replyMenuLabel(name: string): string {
   return `Další akce pro odpověď (${name})`

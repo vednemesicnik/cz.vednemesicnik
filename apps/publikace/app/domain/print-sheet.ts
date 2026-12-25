@@ -2,12 +2,14 @@
  * The _Podklady_ sheet in an issue's print folder, which the graphic designer reads: what stands in
  * the folder, who made each picture and what a text still waits for. The app writes it whole on every
  * run and never reads it. Its name, headers and notes are word for word those of the sheets
- * `SCRIPT__Publication__Designer_Handoff` keeps for the issues made before the app. Cells leave the
+ * `SCRIPT__Publication__Designer_Handoff` keeps for the issues made before the app, except the note on an older
+ * version, which the script does not tell apart. Cells leave the
  * app as they are, without `tied`.
  */
 
 import { documentUrl } from './article.ts'
 import { driveFileUrl } from './artwork.ts'
+import { laterOf } from './time.ts'
 
 export const PRINT_SHEET_NAME = 'Podklady'
 
@@ -27,6 +29,9 @@ export const TEXT_CHANGED_NOTE =
 /** The same with the last approved version in the folder. */
 export const TEXT_CHANGED_KEPT_NOTE =
   'Text upraven po schválení – čeká na nové schválení. V podkladech je poslední schválená verze.'
+/** The same with an approved version in the folder that is older than the last approved one. */
+export const TEXT_CHANGED_OLDER_NOTE =
+  'Text upraven po schválení – čeká na nové schválení. V podkladech je starší schválená verze, ne ta poslední.'
 
 /** What an article's or an artwork group's folder holds, as its rows say it. */
 export type PrintedHolder = {
@@ -55,22 +60,21 @@ export type PrintRow = {
   updatedAt: Temporal.Instant | null
 }
 
+/** Which text the folder holds: none, the last approved version or one approved before it. */
+export type HeldText = 'last' | 'none' | 'older'
+
+const CHANGED_NOTES = {
+  last: TEXT_CHANGED_KEPT_NOTE,
+  none: TEXT_CHANGED_NOTE,
+  older: TEXT_CHANGED_OLDER_NOTE,
+} as const satisfies Record<HeldText, string>
+
 /**
  * The note on an article's rows. An article without an approved text gets none unless one is
  * awaited: it may never have a text of its own.
  */
-export function textNote({ hasCopy, isChanged }: { hasCopy: boolean; isChanged: boolean }): string {
-  if (!isChanged) return ''
-  return hasCopy ? TEXT_CHANGED_KEPT_NOTE : TEXT_CHANGED_NOTE
-}
-
-function later(
-  one: Temporal.Instant | null,
-  other: Temporal.Instant | null,
-): Temporal.Instant | null {
-  if (one === null) return other
-  if (other === null) return one
-  return Temporal.Instant.compare(one, other) >= 0 ? one : other
+export function textNote({ held, isChanged }: { held: HeldText; isChanged: boolean }): string {
+  return isChanged ? CHANGED_NOTES[held] : ''
 }
 
 /** One row per artwork, or one for an article or a group without any. */
@@ -90,7 +94,7 @@ export function printRows(holders: readonly PrintedHolder[]): PrintRow[] {
       author: artwork.author,
       image: { label: artwork.name, url: driveFileUrl(artwork.fileId) },
       source: artwork.source,
-      updatedAt: later(textUpdatedAt, artwork.changedAt),
+      updatedAt: laterOf(textUpdatedAt, artwork.changedAt),
     }))
   })
 }

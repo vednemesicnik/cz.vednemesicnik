@@ -79,6 +79,20 @@ export function textDraftTag(articleId: string): string {
   return `draft_${articleId}`
 }
 
+/**
+ * The tag of a copy made for one approved final version whose Doc cannot be compared. It waits in the
+ * bin until Drive would list an edit made before it.
+ */
+export function textWaitingTag(articleId: string, finalVersionId: string): string {
+  return `waiting_${articleId}_${finalVersionId}`
+}
+
+/**
+ * How long after an edit Drive is trusted to list it. On 24 December 2026 one was still missing after
+ * 135 seconds. Shorter than the hour between two runs, so that the next one finds the wait over.
+ */
+export const EDIT_LISTED_MINUTES = 30
+
 /** The tag of the copy of one artwork. */
 export function artworkCopyTag(artworkId: string): string {
   return `artwork_${artworkId}`

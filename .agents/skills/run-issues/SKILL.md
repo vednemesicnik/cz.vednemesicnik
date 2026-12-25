@@ -89,23 +89,22 @@ A step by hand that is unblocked goes to what waits for the user, with its date 
 
 ### Phase 2 — What may start
 
-**Count the stack first.** Two branches stand on each other when their common commit is not on
-`dev` yet:
+**Count the stack first.** List what each unmerged branch of the work under way carries:
 
 ```sh
-git merge-base --is-ancestor "$(git merge-base <branch-a> <branch-b>)" origin/dev \
-  && echo independent || echo stacked
+git log --oneline origin/dev..<branch>
 ```
 
-Compare every pair of unmerged branches of the work under way. Ask whether they share unmerged
-commits, never whether one contains the other: a branch that got one more fix is no longer
-contained in the one above it, and still carries it.
+Two branches stand on each other when both lists hold the same commit, **by its subject, not its
+hash**, or one holds a commit of the other's issue: a branch rebased or amended under the one above
+it leaves its old commits there, and `git merge-base` can then call the two independent. The newest
+commit of the lower branch in the upper one's list is the upper one's **base**.
 
 **The files of an issue under way** are three lists together, because a session commits only once
 its gates pass and its branch looks empty until then:
 
 - the commits: `git diff --name-only origin/dev...<branch>`, and for a stacked branch
-  `<below>...<branch>`, or it would answer for changes it only carries;
+  `<its base>...<branch>`, or it would answer for changes it only carries;
 - what is not committed yet: `git -C <worktree> status --short`;
 - what its plan names (`~/.claude/plans/plan-issue-<n>-*.md`), or its text before there is a plan.
 
@@ -214,15 +213,24 @@ says was not verified, or what contradicts something you know.
 - **Merged** → check that the issue closed and is ticked in the epic. Then tell every session
   building **or in review** whose files the merge touched to take the new `dev` in, once its own
   work is committed and never through `git stash`, which every worktree shares:
-  - nothing stands on its branch → `git rebase origin/dev`, the force-push asked for there;
+  - nothing stands on its branch, nor it on another → `git rebase origin/dev`, the force-push
+    asked for there. One standing on a branch still unmerged waits until that lands;
   - **another branch stands on it → `git merge origin/dev`**, which keeps its commits, and the
-    squash hides the merge. A rebase would rewrite them under the branch above, which then looks
-    independent and replays the old ones later;
-  - its branch stood on the merged one → `git rebase --onto origin/dev <parent-tip>`, with the tip
-    from `gh pr view <merged-pr> --json headRefOid --jq .headRefOid`. A branch standing on this one
-    in turn moves right after it, `git rebase --onto <this-branch> <its tip before the rebase>`.
+    squash hides the merge. A rebase would rewrite them under the branch above, which keeps the
+    old ones;
+  - its branch stood on the merged one → `git rebase --onto origin/dev <its base>`, the base read
+    from its own list as in Phase 2, never the merged PR's head, which is another commit once the
+    parent was rewritten. The parent's subjects are in
+    `gh pr view <merged-pr> --json commits --jq '.commits[].messageHeadline'`.
+    `git log --oneline <its base>..<branch>` has to show its own commits only; when it does not,
+    cherry-pick those, without the merges, onto `origin/dev` instead. A branch standing on this one
+    in turn moves right after it, `git rebase --onto <this-branch> <its own base>`, read the same
+    way.
 
   Then go back to Phase 1.
+- **A finding it could not carry** → the issues under way come first, and you are the one who sees
+  them all: hand it to the session of the one that can take it
+  ([docs/\_workflow-skills.md](../../../docs/_workflow-skills.md) § Filing an issue, question 1).
 - **Stopped or failed** → say why in a sentence and what it needs. A second session for the same
   issue starts only when the first one is closed.
 

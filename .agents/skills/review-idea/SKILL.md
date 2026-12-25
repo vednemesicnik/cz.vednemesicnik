@@ -129,8 +129,8 @@ describes, then give the verdict.
   ([\_workflow-skills.md](../../../docs/_workflow-skills.md) § The issue's type and status,
   § Priority and effort, § Planning a version) — which sections of the written design it changes and in what words,
   and which review finding it resolves: the documents change in the same PR as the code. Before
-  writing, put the three questions of § Filing an issue to it: an open issue that carries the work
-  gets a comment instead (its title rewritten if the scope widens); work the size of two PRs is
+  writing, put the three questions of § Filing an issue to it: a running or open issue that carries
+  the work takes it instead (its text and title widened to match); work the size of two PRs is
   two issues, sub-issues of one (§ Splitting an issue), or an epic; and whether the
   release needs it is answered as the app's **Issue weighing** says.
 - **Ask design first.** 6 or 7 unresolved → `/ask-design`, and come back here with the answer —

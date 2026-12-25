@@ -99,6 +99,9 @@ One ranked report, most-severe first.
   it, and say what you chose and what you turned down.
 - **Always asked**, never decided: an authentication, two-factor or session mechanism, and
   anything that would edit an applied migration.
+- **Outside the issue's criteria** — whether it is fixed here or goes elsewhere is question 1 of
+  [docs/\_workflow-skills.md](../../../docs/_workflow-skills.md) § Filing an issue, for a finding of
+  the second reading (Phase C) and of Copilot as well.
 
 List what you applied, what you decided and what waits on the user. After all edits run the
 app's **Gates**; every one must pass.
@@ -216,10 +219,10 @@ session can act on without re-reading this one.
    Deleting a branch that is the base of an open PR closes that PR, a closed PR whose base is
    gone cannot be reopened, and this repository deletes head branches on merge by itself. So
    follow [docs/\_branching-model.md](../../../docs/_branching-model.md) § Stacked PRs exactly,
-   with the user: note the parent's tip, retarget each child to `dev`, merge the parent, then
-   `git rebase --onto origin/dev <parent-tip> <child>` and push the child with
+   with the user: retarget each child to `dev`, merge the parent, read the child's base, then
+   `git rebase --onto origin/dev <child-base> <child>` and push the child with
    `--force-with-lease` — the one force-push of the flow, asked for first. Read the recipe out
-   of the document rather than from memory: `<parent-tip>` is load-bearing, and getting it
+   of the document rather than from memory: `<child-base>` is load-bearing, and getting it
    wrong replays commits that are already on `dev`.
 3. **Merge by direction** (`docs/_branching-model.md` § Merge methods):
 
@@ -250,6 +253,6 @@ session can act on without re-reading this one.
 
 End by naming **`/next-issue`** — aftermath, handoff, and a clean context window for the next
 issue — as **one item on a short numbered list** of what is left, most important first: a
-finding parked in the PR body, a stacked child still to retarget, a design answer the merge
+finding this PR could not carry and where it went, a stacked child still to retarget, a design answer the merge
 has just unblocked. One or two lines each, and offer the top one as a question answerable in a
 word.

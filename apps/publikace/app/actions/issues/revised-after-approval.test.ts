@@ -228,6 +228,26 @@ describe('an approved article whose Doc was edited afterwards (01a, 12b, 12q)', 
     }
   })
 
+  it('refuses a new version while the Doc has an open suggestion, and the approved one stands', async () => {
+    let { app, articleId, docId, editor } = await approved()
+    try {
+      app.drive.reviseDoc(docId, EDITED_AT)
+      let href = buttonHref((await opened(editor)).html)
+      assert.ok(href !== null, 'the row offers the step')
+      let action = dialogAction(await (await editor.get(href)).text())
+      assert.ok(action !== null)
+      let before = await createArticleStore(app.database).findById(articleId)
+      app.drive.docComments.suggest(docId, 'suggest.abc123')
+      let answer = await editor.post(action, {}, href)
+      assert.equal(answer.status, 409)
+      assert.ok(textOf(await answer.text()).includes('přijme nebo odmítne návrhy úprav.'))
+      let after = await createArticleStore(app.database).findById(articleId)
+      assert.equal(after?.finalVersion?.pdfFileId, before?.finalVersion?.pdfFileId)
+    } finally {
+      await app.close()
+    }
+  })
+
   it('marks a new version from the dialog, tells the agreed authors so, and Vrátit restores the consents', async () => {
     let { app, articleId, docId, editor } = await approved()
     try {

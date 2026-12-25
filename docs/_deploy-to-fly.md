@@ -164,7 +164,10 @@ them, and the web's have to be read too: an older image fails on a column a late
    ```shell
    fly deploy --app cz-vednemesicnik --image registry.fly.io/cz-vednemesicnik:deployment-<id>
    ```
-   `fly.toml` comes from the checkout, and the secrets stay as they are now.
+   `fly.toml` comes from the checkout, and the secrets stay as they are now, with any
+   staged change applied. The web's older image may require one that has been unset since: its log
+   then says `Invalid environment variables` with the name. When the name belongs to a part of the web
+   that was retired, any value that is not empty starts it.
 7. **Check** `https://vednemesicnik.cz/health` and `/sign-in` of all four apps, where a refused
    start answers 503; `fly logs` names the reason.
 8. **Put `main` right** with a hotfix that repairs the release or reverts it. Run `pnpm db:backup`
@@ -378,24 +381,6 @@ The code that confirms the applicant's address is made and checked by the app al
 fly secrets set MEMBERSHIP_VERIFICATION_SECRET="…" --app cz-vednemesicnik
 ```
 
-## Writes to the editorial-board spreadsheet (Google Apps Script)
-
-The answers to the re-confirmation are written by a standalone web app (see the
-`SCRIPT__Editorial_Board__Membership` repo, #388). Required: the app fails at boot without them.
-`GAS_EDITORIAL_BOARD_MEMBERSHIP_SECRET` must equal that script's `OWN_SECRET` property.
-
-```shell
-fly secrets set GAS_EDITORIAL_BOARD_MEMBERSHIP_URL="https://script.google.com/macros/s/.../exec" GAS_EDITORIAL_BOARD_MEMBERSHIP_SECRET="…" --app cz-vednemesicnik
-```
-
-The links in the re-confirmation e-mails are signed by the same script with its `LINK_SECRET`, a
-key used for nothing else (#392). `GAS_EDITORIAL_BOARD_LINK_SECRET` must equal it, and is required
-as well:
-
-```shell
-fly secrets set GAS_EDITORIAL_BOARD_LINK_SECRET="…" --app cz-vednemesicnik
-```
-
 ## The newsroom's roster from Publikace
 
 The web's authors follow the newsroom's roster in Publikace (#1653). `ROSTER_SOURCE_URL`
@@ -430,7 +415,6 @@ not show a sync that failed. Without a run the page says that the list could not
 without the two variables, retire the read it leaves behind:
 
 1. `fly secrets unset GAS_EDITORIAL_BOARD_URL GAS_EDITORIAL_BOARD_SECRET --app cz-vednemesicnik`.
-   The names with `MEMBERSHIP` or `LINK` in them stay; the yearly question uses them.
 2. Delete the last copy the old page kept on the volume:
    `fly ssh console --app cz-vednemesicnik -C "rm /data/editorial-board-snapshot.json"`.
 3. Archive the deployment of `SCRIPT__Editorial_Board__Contacts` in Apps Script, and then its

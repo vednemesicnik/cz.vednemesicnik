@@ -7,7 +7,13 @@ import type {
   WantedIssue,
 } from '../data/print-handoff.server.ts'
 import { sheetTag } from '../domain/print-handoff.ts'
-import { PRINT_SHEET_NAME, type PrintedHolder, printRows, textNote } from '../domain/print-sheet.ts'
+import {
+  type HeldText,
+  PRINT_SHEET_NAME,
+  type PrintedHolder,
+  printRows,
+  textNote,
+} from '../domain/print-sheet.ts'
 import type { PrintDrive } from '../drive/print-drive.server.ts'
 import type { PrintFile, PrintFiles } from '../drive/print-files.server.ts'
 import { syncArtworks } from './print-artworks.server.ts'
@@ -59,6 +65,11 @@ async function ensureFolder(
   }
 }
 
+function heldText(copy: ArticleCopy, approved: WantedArticle['text']): HeldText {
+  if (copy.textFileId === null) return 'none'
+  return copy.textFinalVersionId === approved?.finalVersionId ? 'last' : 'older'
+}
+
 /** The rows' source for one article or group. */
 function printed(
   { artworks, name }: Pick<Holder, 'artworks' | 'name'>,
@@ -88,9 +99,9 @@ function printed(
  * stands in the folder.
  */
 export async function fillIssue(
-  { files, sheets }: PrintDrive,
+  { docChanges, files, sheets }: PrintDrive,
   issue: WantedIssue,
-  hasTime: () => boolean,
+  { hasTime, startedAt }: { hasTime: () => boolean; startedAt: Temporal.Instant },
 ): Promise<IssueFilled> {
   let failures: string[] = []
   let printFolder = await files.fileOf(issue.printFolderId)
@@ -100,6 +111,7 @@ export async function fillIssue(
   let parent = { children: await files.childrenOf(printFolder.id), id: printFolder.id }
   let isReached = true
   let times: Times = new Map()
+  let revisions: IssueReport['revisions'] = []
 
   /**
    * Bins what an article or a group that holds nothing any more has in the print folder, a picture
@@ -169,12 +181,18 @@ export async function fillIssue(
       textFinalVersionId: article.copy?.textFinalVersionId ?? null,
     }
     await attempt(failures, `text of article ${article.articleId}`, async () => {
-      let result = await syncText(files, {
-        article,
-        children: folder.children,
-        folderId: folder.id,
-      })
+      let result = await syncText(
+        { docChanges, files },
+        {
+          article,
+          children: folder.children,
+          folderId: folder.id,
+          lastFullRunAt: issue.filledAt,
+          startedAt,
+        },
+      )
       failures.push(...result.failures)
+      if (result.revised !== null) revisions.push(result.revised)
       if (result.file !== null) times.set(result.file.id, result.file.changedAt)
       text = {
         isTextChanged: result.isTextChanged,
@@ -217,7 +235,7 @@ export async function fillIssue(
     let copy = done === undefined ? article.copy : done
     if (copy === null) return []
     let { isTextChanged: isChanged, textFileId } = copy
-    let note = textNote({ hasCopy: textFileId !== null, isChanged })
+    let note = textNote({ held: heldText(copy, article.text), isChanged })
     return [printed(article, copy, { note, textFileId, times })]
   }
   function groupRow(group: WantedGroup): PrintedHolder[] {
@@ -243,6 +261,7 @@ export async function fillIssue(
       groups: [...groups].map(([groupId, copy]) => ({ copy, groupId })),
       isComplete: isReached && failures.length === 0,
       issueId: issue.issueId,
+      revisions,
       sheetId,
     },
   }

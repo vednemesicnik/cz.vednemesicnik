@@ -318,6 +318,7 @@ export const finalVersions = table({
     doc_modified_at: column.text().nullable(),
     doc_checked_at: column.text().nullable(),
     doc_revised_at: column.text().nullable(),
+    doc_content_hash: column.text().nullable(),
   },
 })
 

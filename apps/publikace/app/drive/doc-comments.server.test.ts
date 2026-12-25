@@ -55,6 +55,21 @@ describe('createDocComments', () => {
     assert.deepEqual(await newsWith(drive.fetch), { itemIds: [], suggestionHashes: [] })
   })
 
+  it('says whether a suggestion is open, whatever it touches, and never guesses', async (testContext) => {
+    testContext.mock.method(console, 'error', () => {})
+    let docs = createDocComments({ accessToken: 'test-access-token', fetch: drive.fetch })
+    drive.docComments.comment(DOC, 'nová', LATER)
+    assert.equal(await docs.hasOpenSuggestions(DOC), false)
+    for (let part of TAB_PARTS) {
+      drive.docComments.suggest(DOC, 'suggest.abc123', part)
+      assert.equal(await docs.hasOpenSuggestions(DOC), true, part)
+      drive.docComments.closeAll(DOC)
+    }
+    assert.equal(await docs.hasOpenSuggestions(DOC), false)
+    drive.failStep('suggestions')
+    assert.equal(await docs.hasOpenSuggestions(DOC), null)
+  })
+
   it('never takes a refusal for nothing new', async (testContext) => {
     testContext.mock.method(console, 'error', () => {})
     for (let step of ['comments', 'suggestions'] as const) {

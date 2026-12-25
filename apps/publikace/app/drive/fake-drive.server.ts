@@ -30,10 +30,12 @@ export type FakeFile = FakeFolder & {
  * resumable one (an artwork, a licence PDF), `import` a Doc made from HTML, `sheets` every call to
  * the Sheets API and the creation of a spreadsheet, `rename` a file's new name, `rewrite` a text
  * file's content written over, `replaceDoc` a Doc's whole content, `tag` a file's new tag, `download` a file's
- * own bytes, `comments` and `suggestions` what the comment digest reads of a Doc.
+ * own bytes, `comments` and `suggestions` what the comment digest reads of a Doc, `content` its text
+ * without the suggestions.
  */
 export const FAKE_STEPS = [
   'comments',
+  'content',
   'copy',
   'download',
   'export',
@@ -153,8 +155,24 @@ export type FakeDrive = {
    * person typing in it makes (cz.vednemesicnik.publikace#101).
    */
   reviseDoc(id: string, at: Temporal.Instant): void
+  /**
+   * An edit somebody suggests at `at`. Drive makes a revision for it, though the text stays as it is
+   * (#1772).
+   */
+  suggestInDoc(id: string, suggestionId: string, at: Temporal.Instant): void
+  /**
+   * Words typed into a Doc that Drive does not list yet: the Docs API and a copy already have them,
+   * while the history and `modifiedTime` stay as they were. `writeDoc` with the same text lists them.
+   */
+  typeInDoc(id: string, content: string): void
+  /** Every open suggestion of a Doc accepted, which changes its text. */
+  acceptSuggestions(id: string, at: Temporal.Instant): void
+  /** Every open suggestion of a Doc rejected: a revision with the text as it was. */
+  rejectSuggestions(id: string, at: Temporal.Instant): void
   /** An edit that leaves this text in the Doc. */
   writeDoc(id: string, content: string, at: Temporal.Instant): void
+  /** The time the Docs API's answers carry from now on, `null` for none. Otherwise it is the real one. */
+  answerAt(at: Temporal.Instant | null): void
   /** Moves only a file's `modifiedTime`, as a comment or a rename does: no revision. */
   touch(id: string, at: Temporal.Instant): void
   /** A folder that exists already, as an article's does once the article page made it. */
@@ -226,6 +244,9 @@ export function createFakeDrive(now = () => Temporal.Now.instant()): FakeDrive {
   let createdTimes = new Map<string, Temporal.Instant>()
   let modifiedTimes = new Map<string, Temporal.Instant>()
   let revisions = new Map<string, Temporal.Instant[]>()
+  /* How many times a Doc was touched, listed or not, which its `revisionId` is made of. */
+  let touches = new Map<string, number>()
+  let answeredAt: Temporal.Instant | null | undefined
   let sessions = new Map<
     string,
     { appProperties: Record<string, string>; mimeType: string; name: string; parentId: string }
@@ -504,9 +525,15 @@ export function createFakeDrive(now = () => Temporal.Now.instant()): FakeDrive {
 
     if (url.hostname === 'docs.googleapis.com' && method === 'GET') {
       let id = decodeURIComponent(url.pathname.slice('/v1/documents/'.length))
-      if (!files.has(id)) return failure('not found', 404)
-      if (failingSteps.has('suggestions')) return failure('down')
-      return docComments.answerDocument(id, url)
+      let doc = files.get(id)
+      if (doc === undefined) return failure('not found', 404)
+      let isContent = url.searchParams.get('suggestionsViewMode') === 'PREVIEW_WITHOUT_SUGGESTIONS'
+      if (failingSteps.has(isContent ? 'content' : 'suggestions')) return failure('down')
+      let revisionId = `revision-${touches.get(id) ?? 0}`
+      let answer = docComments.answerDocument(id, { content: doc.content ?? '', revisionId }, url)
+      let at = answeredAt === undefined ? now() : answeredAt
+      if (at !== null) answer.headers.set('Date', new Date(at.epochMilliseconds).toUTCString())
+      return answer
     }
 
     if (url.hostname === 'docs.googleapis.com') {
@@ -718,7 +745,7 @@ export function createFakeDrive(now = () => Temporal.Now.instant()): FakeDrive {
           (file) => file.parentId === parent && file.appProperties[key] === value,
         )
         return Response.json({
-          files: found.map((file) => ({ id: file.id, trashed: isBinned(file) })),
+          files: found.map(described),
         })
       }
       let name = /name = '((?:[^'\\]|\\.)*)'/.exec(query)?.[1]?.replace(/\\(.)/g, '$1')
@@ -807,7 +834,7 @@ export function createFakeDrive(now = () => Temporal.Now.instant()): FakeDrive {
       if (body.trashed === false) {
         if (isRestoreFailing) return failure('down')
         file.isTrashed = false
-        return Response.json({ id: file.id })
+        return Response.json(described(file))
       }
       if (body.trashed === true) {
         if (failingTrashes.has(file.id)) return failure('down')
@@ -830,6 +857,24 @@ export function createFakeDrive(now = () => Temporal.Now.instant()): FakeDrive {
     return failure('unexpected call', 400)
   }
 
+  function typeInDoc(id: string, content: string): void {
+    let doc = files.get(id)
+    if (doc !== undefined) doc.content = content
+    touches.set(id, (touches.get(id) ?? 0) + 1)
+  }
+
+  function recordRevision(id: string, at: Temporal.Instant): void {
+    touches.set(id, (touches.get(id) ?? 0) + 1)
+    revisions.set(id, [...(revisions.get(id) ?? []), at])
+    modifiedTimes.set(id, at)
+  }
+
+  function writeDoc(id: string, content: string, at: Temporal.Instant): void {
+    let doc = files.get(id)
+    if (doc !== undefined) doc.content = content
+    recordRevision(id, at)
+  }
+
   return {
     calls,
     docComments,
@@ -838,17 +883,25 @@ export function createFakeDrive(now = () => Temporal.Now.instant()): FakeDrive {
       isRestoreFailing = true
     },
     failStep: (step) => void failingSteps.add(step),
-    reviseDoc(id, at) {
-      revisions.set(id, [...(revisions.get(id) ?? []), at])
-      modifiedTimes.set(id, at)
+    reviseDoc: (id, at) => writeDoc(id, `${files.get(id)?.content ?? ''} Doplněno.`, at),
+    typeInDoc,
+    writeDoc,
+    suggestInDoc(id, suggestionId, at) {
+      docComments.suggest(id, suggestionId)
+      recordRevision(id, at)
     },
-    writeDoc(id, content, at) {
-      let doc = files.get(id)
-      if (doc !== undefined) doc.content = content
-      revisions.set(id, [...(revisions.get(id) ?? []), at])
-      modifiedTimes.set(id, at)
+    acceptSuggestions(id, at) {
+      docComments.closeAll(id)
+      writeDoc(id, `${files.get(id)?.content ?? ''} Přijatý návrh.`, at)
+    },
+    rejectSuggestions(id, at) {
+      docComments.closeAll(id)
+      recordRevision(id, at)
     },
     touch: (id, at) => void modifiedTimes.set(id, at),
+    answerAt(at) {
+      answeredAt = at
+    },
     onCall: (listener) => void listeners.push(listener),
     refuseStep: (step) => void refusedSteps.add(step),
     failCopyOf: (id) => void failingCopies.add(id),

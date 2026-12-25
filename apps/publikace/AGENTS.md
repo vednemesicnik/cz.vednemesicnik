@@ -31,7 +31,7 @@ the artworks' (cz.vednemesicnik.publikace#89); the article's row in the issue de
 _Poslat žádost znovu_ hands one back to the job under a new Mailer key (cz.vednemesicnik.publikace#92); once the job took the
 clauses and before every author agreed, _Označit novou finální verzi…_ in the row's „⋯“ puts a new
 PDF and new requests in place of the old ones, which stop counting (cz.vednemesicnik.publikace#90); and once every author
-agreed, a revision of the Doc after its PDF, which the issue detail asks Drive about once it stands,
+agreed, a change of the Doc's text or formatting after its PDF, which the issue detail asks Drive about once it stands,
 makes the article _Upraveno po schválení_ with _Označit novou verzi…_ in its row (cz.vednemesicnik.publikace#101); and an
 issue closed from either „⋯“, which takes its links from the newsroom and its articles from the
 jobs, and reopened with the same links (cz.vednemesicnik.publikace#106); and the record, an issue's row in the Registr and
@@ -348,8 +348,8 @@ rules never apply here.
   That form belongs to commits and PR titles, because the squash turns a PR title into a commit
   on `dev`.
 - Before an issue is filed, three questions decide it
-  ([docs/\_workflow-skills.md](../../docs/_workflow-skills.md) § Filing an issue): an open issue that
-  would carry it gets a comment instead, it is the size of one PR, and it gets its Priority and
+  ([docs/\_workflow-skills.md](../../docs/_workflow-skills.md) § Filing an issue): a running or open
+  issue that can carry it takes it instead, it is the size of one PR, and it gets its Priority and
   Effort and goes on the board (§ For the workflow skills, Issue weighing). The agent decides and files; it does not ask the
   user to pick follow-ups.
 - An issue is opened with its type in the same command, `gh issue create --type Bug --label publikace` (or
@@ -401,9 +401,9 @@ that needs it, never copied; its policy stays here.
 commits fine and then fails `format:check` on push. Run `pnpm format` after writing docs.
 
 **`.mcp.json` names one server over HTTP, and three names mean three things.** The repository
-`../vdm-dev-exchange-mcp` holds the MCP server and is where it is started from; the server
-registers as **`vdm-dev-exchange`**, which is the prefix on every one of its tools; and the room
-it serves is `../dev-exchange-room`, a plain folder that is not a repository. `.mcp.json` holds
+`../../liborgabrhel/ai-dev-exchange` holds the MCP server and is where it is started from;
+`.mcp.json` names it **`vdm-dev-exchange`**, which is the prefix on every one of its tools; and the
+room it serves is `../dev-exchange-room`, a plain folder that is not a repository. `.mcp.json` holds
 only `http://127.0.0.1:48000/mcp` and an `Authorization: Bearer ${VDM_EXCHANGE_CLAUDE_TOKEN}`,
 so the token stays out of a tracked file. If the tools are missing, check that the server is up
 on 48000 and that the key is in your `settings.local.json`.

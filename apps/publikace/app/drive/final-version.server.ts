@@ -7,7 +7,10 @@ import type {
   ReplaceFinalOutcome,
 } from '../data/articles.server.ts'
 import { newKey } from '@vednemesicnik/server-kit/key.server.ts'
+import { laterOf } from '../domain/time.ts'
 import type { ArtworksSetup } from './artworks-setup.server.ts'
+import type { DocChanges, DocContent } from './doc-changes.server.ts'
+import type { DocComments } from './doc-comments.server.ts'
 import { logDriveFailure } from './log.server.ts'
 import { createLock } from './one-at-a-time.server.ts'
 
@@ -24,13 +27,14 @@ import { createLock } from './one-at-a-time.server.ts'
 
 export type FinalVersionSetup = Pick<
   ArtworksSetup,
-  'articles' | 'files' | 'now' | 'reportError' | 'token'
+  'articles' | 'docChanges' | 'docComments' | 'files' | 'now' | 'reportError' | 'token'
 >
 
 /**
  * What marking came to. `done` is recorded; the rest wrote nothing and say why: the database
  * refused (somebody changed the article meanwhile), the account is not connected, the article
- * folder or the Doc is gone, or Drive did not answer.
+ * folder or the Doc is gone, a suggestion in the Doc waits to be accepted or rejected, or Google did
+ * not answer.
  */
 export type StoreFinalOutcome<Refusal> =
   | { at: Temporal.Instant; kind: 'done' }
@@ -38,6 +42,7 @@ export type StoreFinalOutcome<Refusal> =
   | { kind: 'account' }
   | { kind: 'doc-missing' }
   | { kind: 'folder-missing' }
+  | { kind: 'open-suggestions' }
   | { kind: 'unavailable' }
 
 export type MarkFinalOutcome = StoreFinalOutcome<Exclude<FinalVersionOutcome, { kind: 'done' }>>
@@ -145,11 +150,38 @@ async function storeFinalVersion<Refusal extends { kind: string }>(
   if (doc.kind === 'unavailable') return { kind: 'unavailable' }
   if (doc.kind === 'gone') return { kind: 'doc-missing' }
 
-  /* Read before the export: a revision later than this may not be in the PDF, so it counts as
-     an edit after it (cz.vednemesicnik.publikace#101). */
-  let docModifiedAt = doc.modifiedAt
-  let pdf = await files.exportPdf(article.docId)
+  /* Read before the export, so that an edit made during it is later (cz.vednemesicnik.publikace#101). */
+  let { modifiedAt } = doc
+  if (modifiedAt === null) return { kind: 'unavailable' }
+
+  /* The PDF prints an open suggestion and the print folder's copy leaves it out, so the authors would
+     agree to other words than the ones printed. Asked on both sides of the export: one rejected
+     while Google makes the PDF is found before it, one added meanwhile after it. */
+  let { docId } = article
+  let docs = {
+    changes: setup.docChanges(token.accessToken),
+    comments: setup.docComments(token.accessToken),
+  }
+  let before = await markableContent(docs, docId, 'content')
+  if (before.kind !== 'read') return before
+  let pdf = await files.exportPdf(docId)
   if (pdf === null) return { kind: 'unavailable' }
+  let after = await markableContent(docs, docId, 'suggestions')
+  if (after.kind !== 'read') return after
+
+  /* A Doc touched while Google made the PDF may not be what is in it, even one that reads the same
+     again, so nothing is kept to compare with and the edit's revision counts. */
+  let docContentHash = before.revisionId === after.revisionId ? after.hash : null
+  if (docContentHash === null) {
+    console.warn(`[final-version] article ${id} has no content to compare a later revision with`)
+  }
+
+  /* From here on a revision counts as an edit the PDF may not have. Drive moves `modifiedTime` minutes
+     late, so an edit made just before the marking would count too. Where no content can overrule that,
+     the time Google gave the first reading is the start, which is still before the export. It is never
+     the app's own clock: one running fast would hide an edit made right after the marking. */
+  let docModifiedAt = docContentHash === null ? laterOf(modifiedAt, before.readAt) : modifiedAt
+
   let hash = createHash('sha256').update(pdf).digest('hex')
   let attemptKey = `final-version:${id}:${newKey()}`
   let stored = await files.upload(
@@ -168,13 +200,13 @@ async function storeFinalVersion<Refusal extends { kind: string }>(
   let outcome: { at: Temporal.Instant; kind: 'done' } | Refusal
   try {
     outcome = await steps.record(
-      { attemptKey, docModifiedAt, fileId: stored.id, hash },
+      { attemptKey, docContentHash, docModifiedAt, fileId: stored.id, hash },
       setup.now(),
     )
   } catch (error) {
     /* A transaction that throws is rolled back; the read makes sure before the PDF goes. */
-    let after = await setup.articles.findById(id)
-    if (after?.finalVersion?.pdfFileId !== stored.id) {
+    let current = await setup.articles.findById(id)
+    if (current?.finalVersion?.pdfFileId !== stored.id) {
       await binAttempt(setup, article.folderId, attemptKey, stored.id)
     }
     throw error
@@ -182,6 +214,26 @@ async function storeFinalVersion<Refusal extends { kind: string }>(
   if (isDone(outcome)) return outcome
   await binAttempt(setup, article.folderId, attemptKey, stored.id)
   return { kind: 'refused', refusal: outcome }
+}
+
+/**
+ * The Doc's content, once no suggestion waits in it. Both are asked of Google, and either without an
+ * answer stops the marking: a version with nothing to compare with would lose its approval to the
+ * first suggestion, and nobody would know why.
+ *
+ * `first` keeps the suggestions between the two readings of the content, so one `revisionId` on both
+ * says that they did not move either.
+ */
+async function markableContent(
+  docs: { changes: DocChanges; comments: DocComments },
+  docId: string,
+  first: 'content' | 'suggestions',
+): Promise<DocContent | { kind: 'open-suggestions' }> {
+  let content = first === 'content' ? await docs.changes.contentOf(docId) : null
+  let hasSuggestions = await docs.comments.hasOpenSuggestions(docId)
+  if (hasSuggestions === null) return { kind: 'unavailable' }
+  if (hasSuggestions) return { kind: 'open-suggestions' }
+  return content ?? docs.changes.contentOf(docId)
 }
 
 function isDone<Refusal extends { kind: string }>(

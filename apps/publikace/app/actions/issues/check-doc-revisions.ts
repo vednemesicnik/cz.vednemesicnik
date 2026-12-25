@@ -28,6 +28,7 @@ async function recheckDocRevisions(context: PageContext, issue: Issue): Promise<
     {
       articles,
       asked: (target) => trust.askedDoc(target.articleId, target.markedAt),
+      docChanges: artworks.docChanges(token.accessToken),
       files: artworks.files(token.accessToken),
     },
     targets,

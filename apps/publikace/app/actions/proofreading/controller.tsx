@@ -521,7 +521,11 @@ export default function createProofreadingController(signedInUntil: SignedInUnti
         let article = queue.find((each) => each.id === id)
         if (article === undefined) return notFound()
         return renderQueue(context, {
-          dialog: dialogOf(article, takenAt, finalDialogError(outcome.kind, person.isEditor)),
+          dialog: dialogOf(
+            article,
+            takenAt,
+            finalDialogError(outcome.kind, { docId: article.docId, isEditor: person.isEditor }),
+          ),
           init: { status: IN_THE_WAY },
           queue,
         })

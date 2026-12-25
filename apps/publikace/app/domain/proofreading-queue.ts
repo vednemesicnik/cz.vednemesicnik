@@ -9,9 +9,11 @@ import {
   type ArticleProgress,
   type ArticleStep,
   articleState,
+  documentUrl,
   isMarked as isMarkedState,
   whoOf,
 } from './article.ts'
+import type { CalloutPart } from './issue-fixes.ts'
 import { alreadyProofreadingToast, type RaceToast } from './handover.ts'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 import { compareIds } from './row-id.ts'
@@ -241,8 +243,8 @@ export function cancelRefusalToast(refusal: QueueRefusal): RaceToast {
 }
 
 /*
- * The final version (`15f`, `15g`, `12q`), worded as the copywriter settled it (`m8jy13rx`, and
- * `qqdbrrms` for when it can no longer be cancelled).
+ * The final version (`15f`, `15g`, `12q`), worded as the copywriter settled it (`m8jy13rx`,
+ * `qqdbrrms` for when it can no longer be cancelled, `9gulbgfy` for an open suggestion).
  * The texts say nothing of the job's next run: the line that bounds a cancel is the moment a run
  * takes a clause, and one can be started by hand at any time. A proofreader never reads the word
  * _úloha_.
@@ -272,41 +274,56 @@ export function signaturesLabel(count: number): string {
 export const MARK_FINAL_DIALOG_CANCEL = tied`Jakmile se začnou odesílat e-maily autorům, finální verzi už nezrušíte.`
 
 /** A Callout in the dialog: the step first, the result under it (`11c`). */
-export type DialogError = { text: string; title: string }
+export type DialogError = { text: string; title: readonly CalloutPart[] }
 
 export const FINAL_DRIVE_DOWN: DialogError = {
   text: tied`Nic se neuložilo. Disk teď neodpovídá.`,
-  title: tied`Zkuste finální verzi za chvíli označit znovu.`,
+  title: [tied`Zkuste finální verzi za chvíli označit znovu.`],
 }
 export const FINAL_ACCOUNT_EDITOR: DialogError = {
   text: tied`Nic se neuložilo.`,
-  title: tied`Nejdřív v Nastavení připojte účet publikace.app@vednemesicnik.cz.`,
+  title: [tied`Nejdřív v Nastavení připojte účet publikace.app@vednemesicnik.cz.`],
 }
 export const FINAL_ACCOUNT_PROOFREADER: DialogError = {
   text: tied`Účet aplikace je odpojený. Nic se neuložilo.`,
-  title: tied`Dejte vědět šéfredakci.`,
+  title: [tied`Dejte vědět šéfredakci.`],
 }
 export const FINAL_FOLDER_EDITOR: DialogError = {
   text: tied`Nic se neuložilo.`,
-  title: tied`Obnovte složku z koše nebo ji vraťte na sdílený disk Publikace.`,
+  title: [tied`Obnovte složku z koše nebo ji vraťte na sdílený disk Publikace.`],
 }
 export const FINAL_DOC_EDITOR: DialogError = {
   text: tied`Nic se neuložilo.`,
-  title: tied`Obnovte dokument z koše nebo ho vraťte na sdílený disk Publikace.`,
+  title: [tied`Obnovte dokument z koše nebo ho vraťte na sdílený disk Publikace.`],
 }
 export const FINAL_FOLDER_PROOFREADER: DialogError = {
   text: tied`Na Disku chybí složka článku. Nic se neuložilo.`,
-  title: tied`Dejte vědět šéfredakci.`,
+  title: [tied`Dejte vědět šéfredakci.`],
 }
 export const FINAL_DOC_PROOFREADER: DialogError = {
   text: tied`Na Disku chybí dokument článku. Nic se neuložilo.`,
-  title: tied`Dejte vědět šéfredakci.`,
+  title: [tied`Dejte vědět šéfredakci.`],
+}
+/**
+ * For both alike: the open suggestions are mostly the proofreader's own, which the editor or the
+ * author decides, and the app knows neither whose a suggestion is nor how many there are. The Doc
+ * opens in a new tab, so the dialog waits under it to be confirmed again.
+ */
+export function finalOpenSuggestions(docId: string): DialogError {
+  return {
+    text: tied`Nic se neuložilo. Sami rozhodněte jen o tom, co vám přísluší. V PDF by návrhy byly vidět, v textu pro grafika ne.`,
+    title: [
+      tied`Požádejte redaktora nebo autora, ať v `,
+      { href: documentUrl(docId), text: tied`dokumentu článku` },
+      tied` přijme nebo odmítne návrhy úprav.`,
+    ],
+  }
 }
 
 /** The Callout for what Drive stopped, worded for the editors-in-chief or for a proofreader. */
 export function finalDialogError(
-  kind: 'account' | 'doc-missing' | 'folder-missing' | 'unavailable',
-  isEditor: boolean,
+  kind: 'account' | 'doc-missing' | 'folder-missing' | 'open-suggestions' | 'unavailable',
+  { docId, isEditor }: { docId: string; isEditor: boolean },
 ): DialogError {
   switch (kind) {
     case 'account':
@@ -315,6 +332,8 @@ export function finalDialogError(
       return isEditor ? FINAL_DOC_EDITOR : FINAL_DOC_PROOFREADER
     case 'folder-missing':
       return isEditor ? FINAL_FOLDER_EDITOR : FINAL_FOLDER_PROOFREADER
+    case 'open-suggestions':
+      return finalOpenSuggestions(docId)
     case 'unavailable':
       return FINAL_DRIVE_DOWN
   }

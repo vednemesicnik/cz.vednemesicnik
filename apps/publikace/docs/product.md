@@ -124,12 +124,28 @@ stateDiagram-v2
   consent --> approved: every author agreed and was archived
   consent --> error: request not confirmed, or archive failed
   error --> consent: Poslat žádost znovu, 12b
-  approved --> revised: a revision of the Doc after its PDF
+  approved --> revised: the Doc's text changed after its PDF
   revised --> consent: Označit novou verzi, 12q
   consent --> consent: Označit novou finální verzi, 12r
 ```
 
 A cancelled take returns the article to _Dopsáno_ if it was handed over, otherwise to _Píše se_.
+
+**No final version is marked, the first or a later one, while its Doc has an open suggestion**, one of
+formatting included. The PDF the authors agree to prints the suggestion and the text in the print folder
+leaves it out, so the two would not have the same words. The app does not decide about the suggestion:
+the dialog says to ask the editor or the author to accept or reject it in the Doc, and that whoever marks
+decides only what is theirs to decide, and nothing is stored.
+
+**A suggestion made after the approval changes nothing until somebody accepts it.** The article stays
+_Schváleno_, open or rejected as the suggestion may be, and the print folder gets the text without it. An accepted
+one and any other edit, of formatting too, make it _Upraveno po schválení_, and once the app has found the
+edit, it stays so even when somebody takes it back: only a new version has the authors' approval again. Where the app cannot tell
+a suggestion from an edit, as in a Doc with a picture, it takes it for an edit.
+
+**A text reaches the print folder only once it is known to be the approved one.** Usually that is the first fill
+after the approval. The text of a Doc the app cannot compare, as one with a picture, comes one fill later, since Drive
+may show an edit only minutes after it was made.
 
 The name can be corrected until the final version (`12x`). The authors can be corrected until the
 final version, and after it only an author who has not agreed, whose request is then sent again
@@ -350,7 +366,8 @@ again.
   odkaz · Přispěvatel_ and everything under it inherits that. Neither the app nor a script shares
   a file with a person.
 - **A consent is a reply of exactly „Souhlasím“** (`03` row 9). Anything else is the
-  editors-in-chief's decision in _Ke kontrole_. _Souhlas udělen_ is set only by the job that
+  editors-in-chief's decision in _Ke kontrole_, where the card shows whole what stands outside a quoted
+  e-mail and closes a quote it knows under one line (`13k`). _Souhlas udělen_ is set only by the job that
   archived the conversation, never by a button.
 - **A step on a card that changed in the meantime writes nothing.** It answers with what the
   card shows now (`15d`, `15g`).

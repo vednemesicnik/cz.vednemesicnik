@@ -4,10 +4,10 @@ import {
   type BatchReport,
   type DueArchive,
   EXPECTED_REPLY,
-  REPLY_TEXT_LIMIT,
   type ReportDecision,
   type ReportedArchive,
 } from '../domain/reply-check.ts'
+import { storedReplyText } from '../domain/stored-reply.ts'
 import type { DriveAccessToken } from '../drive/access-token.server.ts'
 import { type ArchiveFiles, archiveConversation } from '../drive/conversation-archive.server.ts'
 import { type ConversationPage, conversationHtml } from '../drive/conversation-html.server.ts'
@@ -151,7 +151,7 @@ function checkItem(request: ConsentRequest) {
 function reportOf(result: ReplyCheckResult, archive: ReportedArchive | null): BatchReport {
   if (!('reply' in result)) return result
   let { reply, state } = result
-  return { archive, reply: { ...reply, text: reply.text.slice(0, REPLY_TEXT_LIMIT) }, state }
+  return { archive, reply: { ...reply, text: storedReplyText(reply.text) }, state }
 }
 
 /** Files one consent. Never throws, so no mail, whatever is in it, stops the ones after it. */

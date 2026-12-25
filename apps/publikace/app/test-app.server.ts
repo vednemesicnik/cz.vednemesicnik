@@ -191,9 +191,13 @@ export function forgettingDrive(drive: FakeDrive, trust: DriveTrust): FakeDrive 
     move: forgetting(drive.move),
     remove: forgetting(drive.remove),
     restore: forgetting(drive.restore),
+    acceptSuggestions: forgetting(drive.acceptSuggestions),
+    rejectSuggestions: forgetting(drive.rejectSuggestions),
     reviseDoc: forgetting(drive.reviseDoc),
+    suggestInDoc: forgetting(drive.suggestInDoc),
     touch: forgetting(drive.touch),
     trash: forgetting(drive.trash),
+    writeDoc: forgetting(drive.writeDoc),
   }
 }
 

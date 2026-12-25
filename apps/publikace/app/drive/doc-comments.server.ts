@@ -5,22 +5,21 @@ import {
   newItemIds,
   suggestionHashesIn,
 } from '../domain/comment-news.ts'
-import {
-  createDriveCall,
-  describe,
-  DOCS_ENDPOINT,
-  FILES_ENDPOINT,
-  readJson,
-} from './http.server.ts'
-import { logDriveFailure } from './log.server.ts'
-import { type Json, list, record, text } from './strict-json.ts'
+import { createAnswerReader } from './answer-reader.server.ts'
+import { createDriveCall, DOCS_ENDPOINT, FILES_ENDPOINT } from './http.server.ts'
+import { type Json, list, text } from './strict-json.ts'
 
 /**
- * What is new in an article's Doc for its authors: its comments from the Drive API, its open
+ * What is written beside the text of an article's Doc: its comments from the Drive API, its open
  * suggestions from the Docs API. Only IDs and hashes leave this module. The text of a comment and
  * of the document is in memory while an answer is read, and never in a log.
  */
 export type DocComments = {
+  /**
+   * Whether any suggestion waits to be accepted or rejected, one of formatting included; `null`
+   * when Google did not answer in full, which is never the same as none.
+   */
+  hasOpenSuggestions(docId: string): Promise<boolean | null>
   /** `null` when Google did not answer in full, which is never the same as nothing new. */
   newsOf(docId: string, since: Temporal.Instant): Promise<DocNews | null>
 }
@@ -59,28 +58,9 @@ function commentThread(comment: Json): CommentThread {
 }
 
 export function createDocComments(options: DocCommentsOptions): DocComments {
-  let call = createDriveCall(options.accessToken, options.fetch ?? globalThis.fetch)
-
-  /** What `read` makes of the answer, or `null` after logging why there is none. */
-  async function answerOf<Answer>(
-    what: string,
-    url: URL,
-    read: (body: Json) => Answer,
-  ): Promise<Answer | null> {
-    let response = await call(what, url)
-    if (response === null) return null
-    if (!response.ok) {
-      logDriveFailure(what, describe(response, await readJson(response)))
-      return null
-    }
-    try {
-      return read(record(await response.json()))
-    } catch {
-      /* Without the error's own message: a parser quotes the text it stopped at. */
-      logDriveFailure(what, 'the answer was cut short or not in the expected shape')
-      return null
-    }
-  }
+  let answerOf = createAnswerReader(
+    createDriveCall(options.accessToken, options.fetch ?? globalThis.fetch),
+  )
 
   /**
    * The threads that moved after `since`: a reply moves its comment too, so an old comment with a
@@ -127,6 +107,11 @@ export function createDocComments(options: DocCommentsOptions): DocComments {
   }
 
   return {
+    async hasOpenSuggestions(docId) {
+      let suggestions = await suggestionsOf(docId)
+      return suggestions === null ? null : suggestions.length > 0
+    },
+
     async newsOf(docId, since) {
       let threads = await threadsSince(docId, since)
       if (threads === null) return null

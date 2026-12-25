@@ -4,6 +4,9 @@ import { describe, it } from 'remix/test'
 import { createArticleApprovalsStore } from '../../data/article-approvals.server.ts'
 import { createArticleStore } from '../../data/articles.server.ts'
 import { createProofreadersStore } from '../../data/proofreaders.server.ts'
+import { finalVersions } from '../../data/schema.generated.ts'
+import { documentUrl } from '../../domain/article.ts'
+import { createDocChanges } from '../../drive/doc-changes.server.ts'
 import { textOf } from '../../plain-text.ts'
 import { sendWaiting } from '../../seed-approval-runs.server.ts'
 import {
@@ -53,6 +56,13 @@ function dialogAction(html: string): string | null {
   return (
     /<form action="([^"]*)"[^>]*data-dialog-actions=""/.exec(html)?.[1]?.replaceAll('&amp;', '&') ??
     null
+  )
+}
+
+/** What stopped the step, in the dialog: from its Callout up to the dialog's own sentences. */
+function dialogCallout(html: string): string {
+  return (
+    /<div [^>]*role="alert"[^>]*>(<div data-callout="".*?<\/div><\/div>)/s.exec(html)?.[1] ?? ''
   )
 }
 
@@ -212,6 +222,128 @@ describe('the final version (15f, 15g)', () => {
           (file) => file.parentId === folderId && file.name.endsWith('.pdf') && !file.isTrashed,
         )
       assert.equal(live.length, 0)
+    } finally {
+      await app.close()
+    }
+  })
+
+  it('refuses while the Doc has an open suggestion, and the same dialog goes through after it', async () => {
+    let { app, articleId, docId, folderId, proofreader } = await newsroom()
+    let pdfs = () =>
+      app.drive.files().filter((file) => file.parentId === folderId && file.name.endsWith('.pdf'))
+    try {
+      app.drive.docComments.suggest(docId, 'suggest.abc123')
+      let answer = await mark(proofreader, articleId)
+      assert.equal(answer.status, 409)
+      let page = await answer.text()
+      let callout = dialogCallout(page)
+      assert.ok(textOf(callout).includes('Požádejte redaktora nebo autora, ať v'))
+      assert.ok(textOf(callout).includes('přijme nebo odmítne návrhy úprav.'))
+      assert.ok(textOf(callout).includes('Nic se neuložilo. Sami rozhodněte jen o tom, co vám'))
+      assert.ok(callout.includes(`href="${documentUrl(docId)}"`), 'it leads to the Doc')
+      assert.match(page, /<div autofocus[^>]*role="alert"/)
+      assert.equal(page.match(/autofocus/g)?.length, 1, 'focus starts on the Callout alone')
+      assert.equal((await createArticleStore(app.database).findById(articleId))?.finalVersion, null)
+      assert.equal(pdfs().length, 0)
+
+      app.drive.docComments.closeAll(docId)
+      let again = dialogAction(page)
+      assert.ok(again !== null, 'the dialog still posts')
+      assert.equal((await proofreader.post(again, {}, PAGE)).status, 303)
+      assert.ok((await createArticleStore(app.database).findById(articleId))?.finalVersion)
+      assert.equal(pdfs().length, 1)
+    } finally {
+      await app.close()
+    }
+  })
+
+  it('refuses over a suggestion added while the PDF was made', async () => {
+    let { app, articleId, docId, proofreader } = await newsroom()
+    try {
+      app.drive.onCall((call) => {
+        if (call.endsWith('/export')) app.drive.docComments.suggest(docId, 'suggest.abc123')
+      })
+      assert.equal((await mark(proofreader, articleId)).status, 409)
+      assert.equal((await createArticleStore(app.database).findById(articleId))?.finalVersion, null)
+    } finally {
+      await app.close()
+    }
+  })
+
+  it('refuses over a suggestion rejected while the PDF was made', async () => {
+    let { app, articleId, docId, proofreader } = await newsroom()
+    try {
+      app.drive.docComments.suggest(docId, 'suggest.abc123')
+      app.drive.onCall((call) => {
+        if (call.endsWith('/export')) app.drive.docComments.closeAll(docId)
+      })
+      assert.equal((await mark(proofreader, articleId)).status, 409)
+      assert.equal((await createArticleStore(app.database).findById(articleId))?.finalVersion, null)
+    } finally {
+      await app.close()
+    }
+  })
+
+  it('keeps the hash of the content the PDF was made of, and none of one edited meanwhile', async () => {
+    let { app, articleId, docId, proofreader } = await newsroom()
+    let keptHash = async () =>
+      (await app.database.findOne(finalVersions, { where: { article_id: articleId } }))
+        ?.doc_content_hash
+    try {
+      await mark(proofreader, articleId)
+      let docs = createDocChanges({ accessToken: 'test-access-token', fetch: app.drive.fetch })
+      let content = await docs.contentOf(docId)
+      assert.equal(content.kind === 'read' && content.hash, await keptHash())
+    } finally {
+      await app.close()
+    }
+
+    /* The PDF may hold the edit even when the Doc reads as before once it is taken back. */
+    for (let isTakenBack of [false, true]) {
+      ;({ app, articleId, docId, proofreader } = await newsroom())
+      try {
+        let written = app.drive.files().find((file) => file.id === docId)?.content ?? ''
+        app.drive.onCall((call) => {
+          if (!call.endsWith('/export')) return
+          app.drive.reviseDoc(docId, Temporal.Now.instant())
+          if (isTakenBack) app.drive.writeDoc(docId, written, Temporal.Now.instant())
+        })
+        assert.equal((await mark(proofreader, articleId)).status, 303)
+        assert.equal(await keptHash(), null)
+      } finally {
+        await app.close()
+      }
+    }
+  })
+
+  it('stores nothing when Google does not say, before the PDF or after it', async () => {
+    let { app, articleId, docId, proofreader } = await newsroom()
+    let assertUnread = async () => {
+      let answer = await mark(proofreader, articleId)
+      assert.equal(answer.status, 409)
+      assert.ok(textOf(await answer.text()).includes('Nic se neuložilo. Disk teď neodpovídá.'))
+      let article = await createArticleStore(app.database).findById(articleId)
+      assert.equal(article?.finalVersion, null)
+    }
+    try {
+      app.drive.docComments.suggest(docId, 'suggest.abc123')
+      app.drive.failStep('suggestions')
+      await assertUnread()
+
+      app.drive.heal()
+      app.drive.docComments.closeAll(docId)
+      app.drive.failStep('content')
+      await assertUnread()
+
+      let failing: 'content' | 'suggestions' = 'suggestions'
+      app.drive.onCall((call) => {
+        if (call.endsWith('/export')) app.drive.failStep(failing)
+      })
+      for (let step of ['suggestions', 'content'] as const) {
+        app.drive.heal()
+        failing = step
+        await assertUnread()
+      }
     } finally {
       await app.close()
     }

@@ -228,10 +228,23 @@ is checked here, on an article taken in the section above:
       _Finální verze je uložená._ and the card shows _K souhlasu_ with _Otevřít PDF_;
 - [ ] the article folder holds one `<sha256>.pdf` whose pages are the Doc as it was, and
       _Otevřít PDF_ opens it for the proofreader, who is not a member of the shared drive;
+- [ ] a word typed in the Doc a few seconds before _Označit finální verzi_ is in the PDF. Should it be missing, the
+      app would keep the content with it as the approved one, and a word no author saw could go to print: a serious
+      finding;
 - [ ] _Vrátit_ puts the PDF in the shared drive's bin and the article back in _Korektura_ of the
       same take, with its date;
 - [ ] with the Doc in the bin, the dialog says _Dejte vědět šéfredakci._ to the proofreader and
       _Obnovte dokument z koše…_ to an editor-in-chief, and nothing is stored;
+- [ ] with an open suggestion in the Doc, the dialog says to have the editor or the author accept or reject it, and the article folder
+      has no new PDF. Try each kind alone: a word added, a word deleted, a change of formatting, one inside a
+      table, in a footnote, in a header and in a second tab. One that gets through shows in the PDF, and is a
+      finding;
+- [ ] after the suggestion is accepted, and another time rejected, the same dialog goes through at once.
+      Nothing Google still reports as open is missing from the Doc's own list of suggested edits, or the
+      article could never be marked;
+- [ ] an open comment alone stops nothing;
+- [ ] _Označit novou finální verzi…_ and _Označit novou verzi…_ refuse over an open suggestion the same way, and
+      the version before stands;
 - [ ] once the job of the section _The article approvals_ below ran, _Zrušit finální verzi_ on a page open since
       before answers _Finální verzi už nelze zrušit._ and the PDF stays where it was.
 
@@ -320,11 +333,11 @@ this. The e-mails are real, so every author has a mailbox you can read.
 
 6. `/settings/jobs` lists _Žádosti a odpovědi u článků_ with its last run.
 7. On the article of step 4, now _Schváleno_, add a comment in its Doc and open the issue's page:
-   it stays _Schváleno_. Type a word in the Doc, wait a minute for Drive to save the revision and
-   open the page again: _Upraveno po schválení · poslední úprava ‹dnes›_, the button _Označit
-   novou verzi…_ in the row, and the open row's Callout _Text dokumentu byl po uložení PDF
-   upraven_. Mark the new version and run the job: each author gets the e-mail that opens with
-   _Váš předchozí souhlas se vztahuje k dřívější verzi._
+   it stays _Schváleno_. Suggest an edit there, wait a minute and open the page: still _Schváleno_. Type a word in the
+   Doc, wait a minute for Drive to save the revision and open the page again: _Upraveno po schválení · poslední úprava
+   ‹dnes›_, the button _Označit novou verzi…_ in the row, and the open row's Callout _Text dokumentu byl po uložení
+   PDF upraven_. Mark the new version and run the job: each author gets the e-mail that opens with _Váš předchozí
+   souhlas se vztahuje k dřívější verzi._
 
 ## The print folder
 
@@ -338,16 +351,88 @@ the .docx export converts, and what the designer sees in _Podklady_. _Spustit te
    version's content, the artworks as `obr-01`, `obr-02`… The sheet _Podklady_ lists one row per
    artwork, _Aktualizováno_ in Prague's time, and the issue detail (`12t`) says how many texts and
    artworks the folder holds and when the last full run was.
-2. The approved article's Doc has an open comment and an open suggestion, both made **before** the final
-   version was marked. The copy shows neither: no comment, and the text without the suggested edit and without
-   its mark. This is the one thing Google's documentation says only indirectly.
-3. Mark a new final version of it, have it approved and run the job. The text in the folder is the
-   new one **under the same link**, its formatting, pictures and footnotes hold, and it has no comment or
-   suggestion either. The link of an artwork and of the text in _Podklady_ opens the right file.
+2. Before the run, the approved article's Doc has an open comment made **before** the final version was marked,
+   and gets an open suggestion **after** its approval, since none can be open when a version is marked. The copy
+   shows neither: no comment, and the text without the suggested edit and without its mark. **Compare its words
+   with the PDF the authors approved**: they are the same.
+
+   A suggestion alone makes a revision: on 24 December 2026 a few suggested words turned an approved article on
+   the test Drive to _Upraveno po schválení_ and held its copy back (#1772). The app has compared the content
+   since, and only the real Google shows whether it answers with the same content before a suggestion and after
+   it. Each on an article approved **after** the release with #1772, a minute after the change in the Doc, by
+   opening the issue's page and running the job. An edit is tried both ways, the page first on one article and the
+   job first on another, whose page then says _Upraveno po schválení_ too:
+
+   - [ ] the terminal says nothing of `no content to compare a later revision with` when the version is marked. If it
+         does for a Doc nobody touched meanwhile, every suggestion would count again;
+   - [ ] the same for a Doc with a bulleted and a numbered list, each with a second level;
+   - [ ] a word suggested and left open: _Schváleno_, and the folder has the text;
+   - [ ] the same suggestion rejected: _Schváleno_ still, and the next run changes nothing;
+   - [ ] suggestions of a deleted word, of formatting, of a list, of a new paragraph and inside a table or a
+         footnote, each left open and then rejected: _Schváleno_ still;
+   - [ ] a suggestion accepted: _Upraveno po schválení_, and the job gives no new text;
+   - [ ] a word typed, and on another article only its formatting changed: the same;
+   - [ ] a comment added: _Schváleno_ still, and the job gives the text;
+   - [ ] a word typed and the job run within a few seconds: no new text with that word. The steps are below;
+   - [ ] on a Doc of its own each: an item of a checklist ticked, a watermark, line numbers and a cover picture added.
+         One that leaves the article _Schváleno_ is missing from Google's answer: name it in work log 0202 as a limit;
+   - [ ] a suggestion in a Doc with a picture: _Upraveno po schválení_, as the app cannot compare a picture.
+
+   An article that turns _Upraveno po schválení_ over an open or a rejected suggestion is a finding: nothing wrong is
+   printed, but its authors would be asked again. One that stays _Schváleno_ after an edit is a serious one.
+
+   **An edit made just before the run** (#1777). Drive showed one more than two minutes late on 24 December 2026, so the run
+   compares the content instead, and lets the copy of a Doc it cannot compare wait. That the Docs API shows an edit at once is an
+   assumption only this check tries. Four approved articles, none with a text in the folder yet: a plain Doc and one with a
+   picture to edit, and one of each nobody touches. Their final versions are marked with #1777 or later. Collect
+   the last consent and start between :35 and :50, so that no hourly run comes in between.
+
+   - [ ] type a word into the plain Doc and into the one with a picture, and press _Spustit teď_ within two seconds: neither has a text in the
+         folder, and the run is in order. The sheet says _Text upraven po schválení…_ at the plain one and nothing at the one
+         with a picture. **A text with the typed word in the plain Doc's folder means that the Docs API is late too**: then every
+         text has to wait as the one with a picture does (`approvedCopy` in `app/jobs/print-text-copy.server.ts`);
+   - [ ] after the same run, the untouched plain Doc has its text in the folder, and the untouched one with a picture
+         has none yet and no note in the sheet. The shared drive's bin holds one `waiting_…` copy of each Doc with a picture;
+   - [ ] run it again at once: nothing new in the folder, the run is in order, and no second `waiting_…` copy is in the bin. A
+         second one means that Drive does not find a file in the bin by its tag, and the text would never come;
+   - [ ] run it 35 minutes after the first run: the untouched Doc with a picture has its text in the folder, under the article's name,
+         and the edited one has none and the sheet says _Text upraven po schválení…_ at it;
+   - [ ] the issue's page shows both edited articles _Upraveno po schválení_.
+
+   **An edit made just before the marking** (#1778). Such an edit is in the PDF, though Drive may list it minutes later. In a Doc
+   with a picture, which the app cannot compare, it must not count as made after the approval. Four articles, each
+   Doc with a picture, marked with #1778 or later. Write down the minute and second of every edit. Whether Drive then dates the edit by when it was typed, or by when it was written
+   down, is an assumption only this check tries:
+
+   - [ ] in the first Doc type a word and press _Označit finální verzi…_ and confirm within a few seconds. The PDF has the word. **One
+         without it is a serious finding**: words nobody approved could then go to print;
+   - [ ] in the second accept a suggestion instead of typing, and mark it as fast. The PDF has the accepted words;
+   - [ ] collect the consents of both, wait until ten minutes after the marking and open the issue's page: both are _Schváleno_, and
+         still are when the page is opened again ten minutes later. Within five minutes of a check the page does not ask Drive;
+   - [ ] run the job, and again 35 minutes later: both texts are in the folder, with the typed word and the accepted words, and
+         the sheet has no note at them;
+   - [ ] mark the third, collect its consent, and only then type a word. Ten minutes later the page shows it
+         _Upraveno po schválení_, and two runs 35 minutes apart give no text of it;
+   - [ ] type into the fourth on a second computer, not the one that runs the app. Turn on offline access for the Doc, in its _Soubor_ menu,
+         while connected. Then turn that computer's network off, type a word, see that it stands in the Doc and leave the Doc open. Mark the
+         version on the computer with the app, and only then turn the network on. The PDF does not have the word. Collect the consent, and ten minutes later the page shows it
+         _Upraveno po schválení_, and no run gives a text of it. **_Schváleno_ is a serious finding**: Drive then dates an edit by
+         when it was typed, and the baseline has to go back to `modifiedTime` (work log 0205).
+
+   When one of the first two turns _Upraveno po schválení_, compare the two times of its version in the local database,
+   `SELECT article_id, doc_modified_at, doc_revised_at FROM final_versions ORDER BY rowid DESC LIMIT 4`: a `doc_revised_at` later than the moment
+   of the edit means that Drive dates an edit by when it wrote it down, and the time of the reading is no help. Write both
+   into #1778.
+
+3. Mark a new final version of it, have it approved and run the job, twice with 35 minutes between when its Doc has a
+   picture. The text in the folder is the
+   new one **under the same link**, with the words of its PDF, its formatting, pictures and footnotes hold, and it
+   has no comment either. The link of an artwork and of the text in _Podklady_ opens the right file.
 4. An author signs an artwork `=1+1`. _Podklady_ shows `=1+1`, not `2`.
 5. An article whose version was replaced before every author agreed, or whose Doc was edited after
    it, gets no new text: its row says _Text upraven po schválení – čeká na nové schválení._, and a
-   text already there stays.
+   text already there stays. The row's second sentence says whether that text is the last approved version, an older one, or
+   that there is none.
 6. Run it again at once: nothing new in the folder, no second copy of anything.
 7. _Přejmenovat článek…_ and run it: the article's folder and its text follow the new name.
 8. Correct a group's note (_Upravit název a poznámku…_) and run it: _Podklady_ shows the new note

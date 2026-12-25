@@ -10,12 +10,17 @@ type FakeThread = FakeEntry & { docId: string; isResolved: boolean; replies: Fak
 export type FakeDocComments = {
   /** The page of `comments.list` a call asks for. */
   answerComments(docId: string, url: URL): Response
-  /** `documents.get` of a Doc with a text no suggestion touches beside its suggestions. */
-  answerDocument(docId: string, url: URL): Response
+  /**
+   * `documents.get` of a Doc with this text: beside its open suggestions, or without them, as the
+   * call asks.
+   */
+  answerDocument(docId: string, doc: { content: string; revisionId: string }, url: URL): Response
   /** A comment written at `at`; its ID. */
   comment(docId: string, content: string, at: Temporal.Instant): string
   /** A suggestion taken or turned down: the Docs API stops naming it. */
   close(docId: string, suggestionId: string): void
+  /** Every open suggestion of the Doc taken or turned down at once. */
+  closeAll(docId: string): void
   /** Deletes a comment or a reply, which Drive then lists without its content. */
   delete(id: string): void
   reply(commentId: string, content: string, at: Temporal.Instant): string
@@ -84,13 +89,15 @@ function refusal(message: string): Response {
   return Response.json({ error: { message } }, { status: 400 })
 }
 
-/** A tab with a text no suggestion touches and each suggestion in its part. */
-function tabWith(suggested: ReadonlyMap<string, TabPart>): object {
+/** A tab with this text, which no suggestion touches, and each suggestion in its part. */
+function tabWith(content: string, suggested: ReadonlyMap<string, TabPart>): object {
   let inPart = (part: TabPart) =>
     [...suggested].filter(([, each]) => each === part).map(([id]) => id)
   let touched = (ids: string[]) => ({ textRun: { content: 'text', suggestedInsertionIds: ids } })
   let paragraph = (ids: string[]) => ({
-    paragraph: { elements: [{ textRun: { content: 'Text článku.' } }, touched(ids)] },
+    paragraph: {
+      elements: [{ textRun: { content } }, ...(ids.length === 0 ? [] : [touched(ids)])],
+    },
   })
   let documentTab: Record<string, unknown> = { body: { content: [paragraph(inPart('body'))] } }
   for (let part of TAB_PARTS) {
@@ -102,7 +109,7 @@ function tabWith(suggested: ReadonlyMap<string, TabPart>): object {
   }
   let nested = inPart('childTabs')
   return {
-    childTabs: nested.map((id) => tabWith(new Map([[id, 'body']]))),
+    childTabs: nested.map((id) => tabWith(content, new Map([[id, 'body']]))),
     documentTab,
     tabProperties: { title: 'Text' },
   }
@@ -143,16 +150,20 @@ export function createFakeDocComments(): FakeDocComments {
         nextPageToken: end < moved.length ? String(end) : undefined,
       })
     },
-    answerDocument(docId, url) {
+    answerDocument(docId, { content, revisionId }, url) {
+      let mode = url.searchParams.get('suggestionsViewMode')
       if (
         url.searchParams.get('includeTabsContent') !== 'true' ||
-        url.searchParams.get('suggestionsViewMode') !== 'SUGGESTIONS_INLINE'
+        (mode !== 'SUGGESTIONS_INLINE' && mode !== 'PREVIEW_WITHOUT_SUGGESTIONS')
       ) {
-        return refusal('the fake shows inline tabs only')
+        return refusal('the fake shows tabs with their suggestions or without them')
       }
-      return answer(url, { tabs: [tabWith(suggestions.get(docId) ?? new Map())], title: docId })
+      let shown = mode === 'SUGGESTIONS_INLINE' ? suggestions.get(docId) : undefined
+      let tabs = [tabWith(content, shown ?? new Map())]
+      return answer(url, { revisionId, tabs, title: docId })
     },
     close: (docId, suggestionId) => void suggestions.get(docId)?.delete(suggestionId),
+    closeAll: (docId) => void suggestions.delete(docId),
     comment(docId, content, at) {
       let thread = { ...entry(content, at), docId, isResolved: false, replies: [] }
       threads.push(thread)

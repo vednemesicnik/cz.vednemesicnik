@@ -58,6 +58,21 @@ describe('createPrintFiles', () => {
     }
   })
 
+  it('finds the copies with a tag in the bin too', async () => {
+    let asked: string[] = []
+    let files = createPrintFiles({
+      accessToken: 'test-access-token',
+      async fetch(input) {
+        asked.push(new URL(String(input)).searchParams.get('q') ?? '')
+        return Response.json({ files: [{ ...FILE, trashed: true }] })
+      },
+    })
+    let [copy] = await files.taggedIn('folder-1', 'waiting_1_2')
+    assert.equal(copy?.isBinned, true)
+    assert.match(asked[0] ?? '', /'folder-1' in parents and .*value='waiting_1_2'/)
+    assert.doesNotMatch(asked[0] ?? '', /trashed/)
+  })
+
   it('tells a refused copy from one put off and from one that may have been made', async () => {
     let kinds: string[] = []
     for (let answer of [
@@ -100,22 +115,6 @@ describe('createPrintFiles', () => {
       null,
     )
     await assert.rejects(() => filesAnswering(refusal(500, 'backendError')).exportDocx('doc-1'))
-  })
-
-  it('never takes a missing list of revisions for a Doc nobody edited', async () => {
-    let since = Temporal.Instant.from('2026-12-20T10:00:00Z')
-    let revision = (modifiedTime: string) => ({ modifiedTime })
-    assert.equal(
-      await filesAnswering(
-        Response.json({
-          nextPageToken: 'more',
-          revisions: [revision('2026-12-19T10:00:00Z')],
-        }),
-        Response.json({ revisions: [revision('2026-12-21T10:00:00Z')] }),
-      ).isRevisedSince('doc-1', since),
-      true,
-    )
-    await assert.rejects(() => filesAnswering(Response.json({})).isRevisedSince('doc-1', since))
   })
 
   it('counts a file already gone as binned and as no file', async () => {

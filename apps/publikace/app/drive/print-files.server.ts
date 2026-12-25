@@ -62,10 +62,12 @@ export type PrintFiles = {
   exportDocx(docId: string): Promise<Bytes | null>
   /** The file, in the bin or not, or `null` for one that is gone. */
   fileOf(fileId: string): Promise<PrintFile | null>
-  /** Whether the Doc's text changed after the moment. A comment or a rename makes no revision. */
-  isRevisedSince(docId: string, since: Temporal.Instant): Promise<boolean>
   /** Puts the .docx in place of the Doc's whole content, so that its link stays. */
   replaceDoc(docId: string, docx: Bytes, changes: { name: string; tag: string }): Promise<Outcome>
+  /** Takes a file out of the shared drive's bin. */
+  restore(fileId: string): Promise<void>
+  /** The files of a folder with this tag, in the bin or not, oldest first. */
+  taggedIn(folderId: string, tag: string): Promise<PrintFile[]>
 }
 
 export type PrintFilesOptions = {
@@ -172,6 +174,39 @@ export function createPrintFiles(options: PrintFilesOptions): PrintFiles {
     return answerOf(what, await call(what, fileUrl(''), request), printFile)
   }
 
+  /** Every file `query` finds, oldest first. */
+  async function listed(what: string, query: string): Promise<PrintFile[]> {
+    let files: PrintFile[] = []
+    let pageToken: string | null = null
+    do {
+      let url = fileUrl('')
+      url.searchParams.set('fields', `nextPageToken,incompleteSearch,files(${FILE_FIELDS})`)
+      url.searchParams.set('includeItemsFromAllDrives', 'true')
+      url.searchParams.set('pageSize', '1000')
+      url.searchParams.set('q', query)
+      if (pageToken !== null) url.searchParams.set('pageToken', pageToken)
+      let page: { files: PrintFile[]; next: string | null } = await answerOf(
+        what,
+        await call(what, url),
+        (body) => {
+          /* A copy missing here would be made a second time, so an answer that may lack some is
+             no answer. */
+          if (!Array.isArray(body['files']) || body['incompleteSearch'] === true) {
+            throw new TypeError('expected every file')
+          }
+          let next = body['nextPageToken']
+          return {
+            files: list(body['files']).map(printFile),
+            next: next === undefined ? null : text(next),
+          }
+        },
+      )
+      files.push(...page.files)
+      pageToken = page.next
+    } while (pageToken !== null)
+    return files.sort((one, other) => Temporal.Instant.compare(one.createdAt, other.createdAt))
+  }
+
   return {
     async bin(fileId) {
       let what = 'a copy was not moved to the bin'
@@ -191,38 +226,11 @@ export function createPrintFiles(options: PrintFilesOptions): PrintFiles {
       )
     },
 
-    async childrenOf(folderId) {
-      let what = 'a print folder was not listed'
-      let files: PrintFile[] = []
-      let pageToken: string | null = null
-      do {
-        let url = fileUrl('')
-        url.searchParams.set('fields', `nextPageToken,incompleteSearch,files(${FILE_FIELDS})`)
-        url.searchParams.set('includeItemsFromAllDrives', 'true')
-        url.searchParams.set('pageSize', '1000')
-        url.searchParams.set('q', `'${escapeQuery(folderId)}' in parents and trashed = false`)
-        if (pageToken !== null) url.searchParams.set('pageToken', pageToken)
-        let page: { files: PrintFile[]; next: string | null } = await answerOf(
-          what,
-          await call(what, url),
-          (body) => {
-            /* A copy missing here would be made a second time, so an answer that may lack some is
-               no answer. */
-            if (!Array.isArray(body['files']) || body['incompleteSearch'] === true) {
-              throw new TypeError('expected every file')
-            }
-            let next = body['nextPageToken']
-            return {
-              files: list(body['files']).map(printFile),
-              next: next === undefined ? null : text(next),
-            }
-          },
-        )
-        files.push(...page.files)
-        pageToken = page.next
-      } while (pageToken !== null)
-      return files.sort((one, other) => Temporal.Instant.compare(one.createdAt, other.createdAt))
-    },
+    childrenOf: (folderId) =>
+      listed(
+        'a print folder was not listed',
+        `'${escapeQuery(folderId)}' in parents and trashed = false`,
+      ),
 
     async copy(fileId, to) {
       let what = 'a file was not copied'
@@ -259,37 +267,6 @@ export function createPrintFiles(options: PrintFilesOptions): PrintFiles {
       return answerOf(what, response, printFile)
     },
 
-    /* `ArtworkFiles.revisionTimesOf` takes an answer without a list for no revision, which serves a
-       screen. Here that would send an unapproved text to print. */
-    async isRevisedSince(docId, since) {
-      let what = 'the revisions of a Doc were not read'
-      let pageToken: string | null = null
-      do {
-        let url = new URL(`${FILES_ENDPOINT}/${encodeURIComponent(docId)}/revisions`)
-        url.searchParams.set('fields', 'nextPageToken,revisions(modifiedTime)')
-        url.searchParams.set('pageSize', '1000')
-        if (pageToken !== null) url.searchParams.set('pageToken', pageToken)
-        let page: { isRevised: boolean; next: string | null } = await answerOf(
-          what,
-          await call(what, url),
-          (body) => {
-            if (!Array.isArray(body['revisions'])) throw new TypeError('expected revisions')
-            let next = body['nextPageToken']
-            return {
-              isRevised: list(body['revisions']).some(
-                (revision) =>
-                  Temporal.Instant.compare(instant(revision['modifiedTime']), since) > 0,
-              ),
-              next: next === undefined ? null : text(next),
-            }
-          },
-        )
-        if (page.isRevised) return true
-        pageToken = page.next
-      } while (pageToken !== null)
-      return false
-    },
-
     async replaceDoc(docId, docx, changes) {
       let what = 'a text was not replaced in place'
       let url = fileUrl(`/${encodeURIComponent(docId)}`, UPLOAD_ENDPOINT)
@@ -315,5 +292,21 @@ export function createPrintFiles(options: PrintFilesOptions): PrintFiles {
         }),
       )
     },
+
+    async restore(fileId) {
+      let what = 'a copy was not taken out of the bin'
+      let url = fileUrl(`/${encodeURIComponent(fileId)}`)
+      await answerOf(
+        what,
+        await call(what, url, jsonRequest('PATCH', { trashed: false })),
+        printFile,
+      )
+    },
+
+    taggedIn: (folderId, tag) =>
+      listed(
+        'the copies of a text were not listed',
+        `'${escapeQuery(folderId)}' in parents and appProperties has { key='${COPY_PROPERTY}' and value='${escapeQuery(tag)}' }`,
+      ),
   }
 }

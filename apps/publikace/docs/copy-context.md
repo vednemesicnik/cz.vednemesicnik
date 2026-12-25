@@ -16,8 +16,9 @@ Provází jedno vydání od založení po podklady pro tisk:
 - **Šéfredakce** (pár lidí, přihlášení přes Google) zakládá vydání, posílá redakci odkazy,
   zakládá skupiny obrazových děl, vidí, kde je který článek a dílo, a rozhoduje o odpovědích,
   kterým systém nerozuměl.
-- **Redakce** se nepřihlašuje. Dostane od šéfredakce odkaz (obvykle do WhatsAppu) a jím založí
-  článek. Otevírá ho většinou na telefonu ve vestavěném prohlížeči messengeru.
+- **Redakce** se nepřihlašuje. Dostane od šéfredakce odkaz a jím založí článek. Otevírá ho
+  většinou na telefonu ve vestavěném prohlížeči messengeru. Kudy odkaz přišel, aplikace neví: společná
+  skupina redakce být nemusí, takže ji žádný text nejmenuje.
 - **Poskytovatel děl** (autor článku, ilustrátor, fotograf) je ten, koho formulář uvádí jménem
   a e-mailem: dává souhlas s licencí odpovědí na e-mail. Díla za něj může nahrát i někdo jiný,
   kdo má odkaz na nahrání obrazových děl, takže věta na stránce nepředpokládá, že nahrává sám.
@@ -39,7 +40,12 @@ o předání dozvědí z ranního přehledu, a proto obojí jde hned vrátit. Ko
 stránce Korektura (_Vzít si korekturu_) a omyl napraví _Zrušit korekturu_; i to jde hned vrátit.
 Hotovou korekturu korektor zakončí na téže stránce krokem _Označit finální verzi…_, jediným s
 dialogem: aplikace uloží dokument jako PDF, každému autorovi zapíše redakční doložku _Čeká na odeslání_
-a článek je _K souhlasu_. Šéfredakce smí krok udělat za korektora. Kliknutí samo nic neposílá:
+a článek je _K souhlasu_. Dokud je v dokumentu nevyřešený návrh úpravy, i jen formátování, aplikace nic
+neuloží a dialog řekne, ať o přijetí nebo odmítnutí požádá redaktora nebo autora: PDF by návrhy ukázalo, text pro grafika ne.
+Že tam nějaký je, ví; kolik jich je a čí jsou, neví. Návrhy píše nejčastěji sám korektor a **rozhoduje o nich
+redaktor nebo autor**. Kdo verzi označuje, sám rozhodne jen o tom, co mu přísluší: žádný text korektora nesmí
+poslat, aby přijal vlastní návrhy bez nich. Slovo _vyřešit_ v dialogu nestojí, protože tak Dokumenty říkají kroku u komentářů. Komentáře označení nebrání.
+Šéfredakce smí krok udělat za korektora. Kliknutí samo nic neposílá:
 e-mail s PDF a doložkou pošle autorům úloha na pozadí, která začíná každou hodinu ve 20. a 50. minutě.
 Dokud s odesíláním nezačne, jde krok zrušit (_Zrušit finální verzi_). Pak už to nejde.
 Dokument nese jen text: v dokumentech vydání z aplikace není žádné menu, odkaz ani doplněk, takže
@@ -139,7 +145,15 @@ nenavrhne, obrazová díla ano. Návrh nikomu nic neposílá a dotyčný o něm 
 **Podklady pro tisk** plní úloha na pozadí _Podklady pro tisk_, každou hodinu v půl. Text o podkladech
 slibuje jen to, co úloha dělá: při každém běhu aktuální názvy, poznámky pro grafika a díla se souhlasem. Do složky kopíruje
 schválené texty, tedy poslední verzi, se kterou souhlasili všichni autoři, a díla se souhlasem.
-Text upravený po schválení zůstává ve složce v poslední schválené verzi. Aplikace ví jen to, co
+Text upravený po schválení zůstává ve složce v poslední schválené verzi, **pokud tam už byl**: když se dokument
+změní dřív, než ho úloha poprvé zkopíruje, ve složce není žádný a dostane se tam až nová verze se souhlasem všech.
+Když úloha takhle nestihne zkopírovat až novější schválenou verzi, zůstává ve složce **starší**, kterou už zkopírovala
+dřív: autoři s ní kdysi souhlasili, ale poslední schválená to není. O kolik verzí je starší, aplikace neříká.
+Text dokumentu, který Google aplikaci celý nepopíše (viz výjimku níže), se do složky dostane až při druhé aktualizaci po
+schválení, protože aplikace mezitím čeká, jestli se neukáže pozdní úprava; ostatní texty hned při první. Návrh úpravy schválení neruší, ani otevřený, ani
+odmítnutý: _Upraveno po schválení_ je článek, až když se změní text nebo formátování, tedy i přijetím návrhu. Výjimka: v dokumentu,
+kde je něco, co Google aplikaci celé nepopíše (obrázek, kresba, rovnice, zaškrtávací seznam), se počítá i pouhý návrh. Zpátky do
+_Schváleno_ se sám nevrátí. Aplikace ví jen to, co
 si úloha naposledy zapsala: detail vydání ukazuje počty z posledního zápisu a začátek poslední úplné aktualizace,
 ne živý obsah složky. Aktualizace, která neprošla celá, mohla počty změnit, čas ne. Běhu úlohy se tam říká _aktualizace_, protože slovo _běh_ patří jen na stránku _Úlohy na pozadí_. Uzavřené vydání úloha přeskakuje.
 

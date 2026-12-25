@@ -2,6 +2,7 @@ import type { Handle } from 'remix/component'
 import { css } from 'remix/component'
 
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
+import { CalloutParts } from '@vednemesicnik/ui/public/callout-parts/component.tsx'
 import { CalloutTitle } from '@vednemesicnik/ui/public/callout-title/component.tsx'
 import { Dialog } from '@vednemesicnik/ui/public/dialog/component.tsx'
 import { DialogTitle } from '@vednemesicnik/ui/public/dialog-title/component.tsx'
@@ -10,6 +11,8 @@ import { DialogActionsForm } from '@vednemesicnik/ui/dialog-actions-form/compone
 import { DialogText } from '@vednemesicnik/ui/public/dialog-text/component.tsx'
 import { DialogBody } from '@vednemesicnik/ui/public/dialog-body/component.tsx'
 
+import type { DialogError } from '../../domain/proofreading-queue.ts'
+
 export type FinalVersionDialogProps = {
   action: string
   /** The paragraphs under the names, in the order the dialog's consequences come. */
@@ -17,7 +20,7 @@ export type FinalVersionDialogProps = {
   cancel: { href: string; label: string }
   confirmLabel: string
   /** A Callout of what stopped the step, which stays in the dialog to be tried again (`11c`). */
-  error: { text: string; title: string } | null
+  error: DialogError | null
   /** The paragraphs over the names: what is stored, and who is asked. */
   lead: readonly string[]
   pendingLabel: string
@@ -46,7 +49,9 @@ const signaturesLabelStyle = css({
 /**
  * The dialog of a final version (`15f`, `12r`): marking sends e-mails to people outside the
  * newsroom, and the way back lasts only until a run of the job takes the clauses, so it is asked
- * first. Focus starts on the way back, and while it saves, both controls lock.
+ * first. Focus starts on the way back; after a refused try it starts on the Callout, since a long
+ * dialog on a phone would scroll down to the way back and past what stopped the step (`12r`). While
+ * it saves, both controls lock.
  */
 export function FinalVersionDialog(handle: Handle<FinalVersionDialogProps>) {
   return () => {
@@ -57,9 +62,11 @@ export function FinalVersionDialog(handle: Handle<FinalVersionDialogProps>) {
         <DialogTitle>{title}</DialogTitle>
         <DialogBody>
           {error === null ? null : (
-            <div role="alert">
+            <div autofocus role="alert" tabIndex={-1}>
               <Callout tone="error">
-                <CalloutTitle>{error.title}</CalloutTitle>
+                <CalloutTitle>
+                  <CalloutParts parts={error.title} />
+                </CalloutTitle>
                 <p style={{ margin: 0 }}>{error.text}</p>
               </Callout>
             </div>
@@ -81,7 +88,7 @@ export function FinalVersionDialog(handle: Handle<FinalVersionDialogProps>) {
         </DialogBody>
         <DialogActionsForm action={action}>
           <PendingSubmit
-            cancel={{ ...cancel, hasFocus: true }}
+            cancel={{ ...cancel, hasFocus: error === null }}
             label={confirmLabel}
             pendingLabel={pendingLabel}
           />

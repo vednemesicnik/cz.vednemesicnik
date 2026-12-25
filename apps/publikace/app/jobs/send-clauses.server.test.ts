@@ -290,7 +290,13 @@ describe('sending the final versions', () => {
         by: LENKA,
         id: article.articleId,
         markedAt: MARKED_AT,
-        pdf: { attemptKey: 'a-new', docModifiedAt: null, fileId: 'pdf-new', hash },
+        pdf: {
+          attemptKey: 'a-new',
+          docContentHash: null,
+          docModifiedAt: null,
+          fileId: 'pdf-new',
+          hash,
+        },
       })
       assert.equal(outcome.kind, 'done')
     }

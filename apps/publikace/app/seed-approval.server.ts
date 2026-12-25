@@ -1,6 +1,7 @@
 import { createArticleStore } from './data/articles.server.ts'
-import { articleClauses } from './data/schema.generated.ts'
+import { articleClauses, finalVersions } from './data/schema.generated.ts'
 import { stamp } from './domain/time.ts'
+import { createDocChanges } from './drive/doc-changes.server.ts'
 import { SEEDED_AT, type TestApp } from './test-app.server.ts'
 
 /**
@@ -31,6 +32,7 @@ export async function seedApproval(
     id: articleId,
     pdf: {
       attemptKey: `a-${articleId}`,
+      docContentHash: null,
       docModifiedAt: exportedAt,
       fileId: `pdf-${articleId}`,
       hash: `h-${articleId}`,
@@ -40,7 +42,16 @@ export async function seedApproval(
   if (outcome.kind !== 'done') {
     throw new Error(`The final version was not marked (${outcome.kind}).`)
   }
-  let at = stamp(markedAt.add({ hours: 2 }))
+  await approveClauses(app, articleId, markedAt.add({ hours: 2 }))
+}
+
+/** Every author of the article agrees at `approvedAt`, archived in `Licence`. */
+export async function approveClauses(
+  app: TestApp,
+  articleId: string,
+  approvedAt: Temporal.Instant,
+): Promise<void> {
+  let at = stamp(approvedAt)
   let clauses = await app.database.findMany(articleClauses, { where: { article_id: articleId } })
   for (let { id } of clauses) {
     await app.database.update(articleClauses, id, {
@@ -56,6 +67,26 @@ export async function seedApproval(
       state: 'sent',
     })
   }
+}
+
+/**
+ * Keeps the Doc's content as it is now with the article's final versions, as marking one does. Without
+ * it a seeded version stands for one marked before the content was kept.
+ */
+export async function keepDocContent(app: TestApp, articleId: string, docId: string) {
+  await app.database.updateMany(
+    finalVersions,
+    { doc_content_hash: await docContentHash(app, docId) },
+    { where: { article_id: articleId } },
+  )
+}
+
+/** What a marking would keep of the Doc as it is now: `null` for one that cannot be compared. */
+export async function docContentHash(app: TestApp, docId: string): Promise<string | null> {
+  let docs = createDocChanges({ accessToken: 'test-access-token', fetch: app.drive.fetch })
+  let content = await docs.contentOf(docId)
+  if (content.kind !== 'read') throw new Error('The content of the Doc was not read.')
+  return content.hash
 }
 
 /**

@@ -675,6 +675,7 @@ describe('what the articles add to Čeká na vás (11a, 01d, 12j)', () => {
       id: articleId,
       pdf: {
         attemptKey: `a-${articleId}`,
+        docContentHash: null,
         docModifiedAt: AT,
         fileId: `pdf-${articleId}`,
         hash: `h-${articleId}`,
