@@ -14,6 +14,7 @@ Both were compared on the test Drive, a suggestion of each kind at a time (#1750
 tables, headers, footers, footnotes, nested tabs and the styles of the whole document, written through the API and
 the common ones by hand in the editor too. Every ID was in both, and the list did not lag behind the text while
 somebody typed, undid, accepted and rejected.
+A Doc with 600 suggestions, all but two of them closed, had all 600 in the list.
 
 ## Outcome
 
