@@ -2,12 +2,10 @@ import type { Database } from 'remix/data-table'
 import { and, inList, isNull, sql } from 'remix/data-table'
 
 import { oneAtATime } from '@vednemesicnik/server-kit/database.server.ts'
-import { newKey } from '@vednemesicnik/server-kit/key.server.ts'
 import { readRow } from '@vednemesicnik/server-kit/row-reader.server.ts'
 
 import {
   CLAIM_LIMIT,
-  CLAIM_MINUTES,
   type ClauseOutcome,
   ERROR_TEXT_LIMIT,
   REPLY_CLAIM_LIMIT,
@@ -73,7 +71,7 @@ export type OpenClause = {
 
 export type ArticleApprovalsStore = {
   /** Whether `takeToSend` would give anything, without taking it. */
-  hasToSend(at: Temporal.Instant): Promise<boolean>
+  hasToSend(): Promise<boolean>
   /**
    * Whether the clause still waits for the very e-mail `takeToSend` gave it to: no author
    * corrected, no newer version marked, no article removed and no issue closed meanwhile.
@@ -83,10 +81,8 @@ export type ArticleApprovalsStore = {
    * The clauses whose reply to ask about, at most `REPLY_CLAIM_LIMIT`, the least recently checked
    * first: sent, or not confirmed by the Mailer (a copy may have arrived after all), not yet
    * approved, of a standing marking in an open issue.
-   *
-   * One a run of the script took in the last `CLAIM_MINUTES` waits: that run may be archiving it.
    */
-  listOpen(at: Temporal.Instant): Promise<OpenClause[]>
+  listOpen(): Promise<OpenClause[]>
   /** What one report does to its clause; `null` for a clause that is gone or waits to be sent. */
   record(
     clauseKey: string,
@@ -107,8 +103,6 @@ export type ArticleApprovalsStore = {
    * The clauses _K odeslání_ of standing markings in open issues, at most `CLAIM_LIMIT`, in the
    * order they were marked. Taking one ends its marking's way back for good (`15g`), before any
    * e-mail goes. The next run takes it again unless a result was written for it.
-   *
-   * One a run of the script took in the last `CLAIM_MINUTES` waits: that run may be sending it.
    */
   takeToSend(at: Temporal.Instant): Promise<ClauseToSend[]>
 }
@@ -162,12 +156,7 @@ async function recordOne(
 }
 
 /** The clauses that wait for an e-mail, in the order they were marked. */
-async function idsToSend(
-  database: Database,
-  at: Temporal.Instant,
-  limit: number,
-): Promise<string[]> {
-  let lease = stamp(at.subtract({ minutes: CLAIM_MINUTES }))
+async function idsToSend(database: Database, limit: number): Promise<string[]> {
   /* In SQL, for `rowid`. */
   let result = await database.exec(
     sql`SELECT c.id FROM article_clauses c
@@ -175,7 +164,6 @@ async function idsToSend(
       JOIN articles a ON a.id = c.article_id
       JOIN issues i ON i.id = a.issue_id
       WHERE c.state = 'pending' AND ${CURRENT_C}
-        AND (c.claimed_at IS NULL OR c.claimed_at < ${lease})
       ORDER BY f.marked_at, c.rowid
       LIMIT ${limit}`,
   )
@@ -195,8 +183,8 @@ async function dueArchiveOf(transaction: Database, clauseKey: string): Promise<D
 
 export function createArticleApprovalsStore(database: Database): ArticleApprovalsStore {
   return {
-    async hasToSend(at) {
-      return (await idsToSend(database, at, 1)).length > 0
+    async hasToSend() {
+      return (await idsToSend(database, 1)).length > 0
     },
 
     async isStillToSend({ clauseKey, sendKey: key }) {
@@ -212,8 +200,7 @@ export function createArticleApprovalsStore(database: Database): ArticleApproval
       )
     },
 
-    async listOpen(at) {
-      let lease = stamp(at.subtract({ minutes: CLAIM_MINUTES }))
+    async listOpen() {
       /* In SQL, for the order by an expression and `rowid`. */
       let result = await database.exec(
         sql`SELECT c.*, a.name AS article_name,
@@ -224,7 +211,6 @@ export function createArticleApprovalsStore(database: Database): ArticleApproval
           JOIN articles a ON a.id = c.article_id
           JOIN issues i ON i.id = a.issue_id
           WHERE c.state != 'pending' AND c.approved_at IS NULL AND ${CURRENT_C}
-            AND (c.claimed_at IS NULL OR c.claimed_at < ${lease})
           ORDER BY coalesce(c.checked_at, ''), c.rowid
           LIMIT ${REPLY_CLAIM_LIMIT}`,
       )
@@ -282,14 +268,8 @@ export function createArticleApprovalsStore(database: Database): ArticleApproval
     takeToSend(at) {
       return oneAtATime(database, () =>
         database.transaction(async (transaction) => {
-          let ids = await idsToSend(transaction, at, CLAIM_LIMIT)
+          let ids = await idsToSend(transaction, CLAIM_LIMIT)
           if (ids.length === 0) return []
-          /* The schema wants a claim's key beside its first time. */
-          await transaction.updateMany(
-            articleClauses,
-            { claim_key: newKey() },
-            { where: and(inList(articleClauses.id, ids), isNull(articleClauses.claim_key)) },
-          )
           await transaction.updateMany(
             articleClauses,
             { first_claimed_at: stamp(at) },

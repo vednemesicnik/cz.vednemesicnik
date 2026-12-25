@@ -5,7 +5,7 @@
 
 import { mayArchive, UNCONFIRMED_SEND_LINE } from './artwork.ts'
 import type { ExactTimes } from '@vednemesicnik/server-kit/jobs/job-schedule.ts'
-import { type JobHealth, RUN_LIMIT_MINUTES } from '@vednemesicnik/server-kit/jobs/job-run.ts'
+import type { JobHealth } from '@vednemesicnik/server-kit/jobs/job-run.ts'
 import { exactNextText } from '@vednemesicnik/server-kit/jobs/job-tag.ts'
 import { formatDayMonth, formatMoment, stamp } from './time.ts'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
@@ -19,12 +19,6 @@ export const APPROVAL_SEND_JOB_NAME = tied`Žádosti a odpovědi u článků`
  * handoff at half past, so no job starts while another may still run.
  */
 export const APPROVAL_SEND_TIMES: ExactTimes = { every: 30, offset: 20, unit: 'minute' }
-
-/**
- * A clause a run of `SCRIPT__Publication__Article_Approvals` took this recently is left to it: the
- * script may still be sending it or archiving its consent when the app that replaces it starts.
- */
-export const CLAIM_MINUTES = RUN_LIMIT_MINUTES
 
 /** The clauses one run takes to send: ten authors of ten articles, with room. */
 export const CLAIM_LIMIT = 100

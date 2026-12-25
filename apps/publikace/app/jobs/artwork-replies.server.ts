@@ -27,12 +27,12 @@ const VERIFIED_NOTE = 'Odpověď poskytovatele byla ručně posouzena jako souhl
 export function createArtworkReplies({
   replies,
   ...dependencies
-}: ArtworkRepliesDependencies): (at: Temporal.Instant) => Promise<JobReport> {
+}: ArtworkRepliesDependencies): () => Promise<JobReport> {
   let { now } = dependencies
-  return async (at) => {
+  return async () => {
     let deadline = now().add(STARTING_LIMIT)
     let signal = AbortSignal.timeout(CALLS_LIMIT_MS)
-    let requests = (await replies.listOpen(at)).map(consentRequest)
+    let requests = (await replies.listOpen()).map(consentRequest)
     let error = await readReplies(dependencies, replies, requests, {
       hasTime: () => Temporal.Instant.compare(now(), deadline) < 0,
       log: { job: 'artwork replies', request: 'batch' },

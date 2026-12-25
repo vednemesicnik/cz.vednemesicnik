@@ -8,7 +8,6 @@
  */
 
 import { type BatchStatus, mayArchive } from './artwork.ts'
-import { RUN_LIMIT_MINUTES } from '@vednemesicnik/server-kit/jobs/job-run.ts'
 import type { ExactTimes } from '@vednemesicnik/server-kit/jobs/job-schedule.ts'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
@@ -31,12 +30,6 @@ export const REPLY_CHECK_TIMES: ExactTimes = { every: 30, offset: 10, unit: 'min
 
 /** The word Reply_Check compares the reply with, as the consent e-mail asks for it. */
 export const EXPECTED_REPLY = 'Souhlasím'
-
-/**
- * A batch a run of `SCRIPT__Publication__Artwork_Replies` took this recently is left to it: the
- * script may still be archiving its consent when the app that replaces it starts.
- */
-export const CLAIM_MINUTES = RUN_LIMIT_MINUTES
 
 /** The batches one run asks about, as many as one Reply_Check request carries. */
 export const CLAIM_LIMIT = 100

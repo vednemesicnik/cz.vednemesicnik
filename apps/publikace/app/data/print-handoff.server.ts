@@ -10,7 +10,6 @@ import {
   groupFolderTag,
   ISSUES_PER_RUN,
   type PrintSummary,
-  SCRIPT_HOLD_MINUTES,
   textCopyTag,
 } from '../domain/print-handoff.ts'
 import { stamp } from '../domain/time.ts'
@@ -133,10 +132,9 @@ export type IssueReport = {
 export type PrintHandoffStore = {
   /**
    * What the folder of every open, complete issue with a print folder should hold beside what it
-   * holds, `ISSUES_PER_RUN` at most, those gone through longest ago first. An issue a run of the
-   * script took less than `SCRIPT_HOLD_MINUTES` ago is left out.
+   * holds, `ISSUES_PER_RUN` at most, those gone through longest ago first.
    */
-  listOpen(at: Temporal.Instant): Promise<WantedIssue[]>
+  listOpen(): Promise<WantedIssue[]>
   /**
    * Keeps what a run started at `startedAt` did with an issue. A complete pass moves the issue's
    * last full run to that moment.
@@ -487,8 +485,7 @@ async function wantedGroups(
 
 export function createPrintHandoffStore(database: Database): PrintHandoffStore {
   return {
-    listOpen(at) {
-      let hold = stamp(at.subtract({ minutes: SCRIPT_HOLD_MINUTES }))
+    listOpen() {
       return oneAtATime(database, () =>
         database.transaction(async (transaction) => {
           /* In SQL, because the builder has no `rowid`, which tells two of one moment apart. An
@@ -498,7 +495,6 @@ export function createPrintHandoffStore(database: Database): PrintHandoffStore {
               FROM issues i LEFT JOIN print_handoffs h ON h.issue_id = i.id
               WHERE i.completed_at IS NOT NULL AND i.closed_at IS NULL
                 AND i.removed_at IS NULL AND i.print_folder_id IS NOT NULL
-                AND (h.claimed_at IS NULL OR h.claimed_at < ${hold})
               ORDER BY h.filled_at, i.started_at, i.rowid
               LIMIT ${ISSUES_PER_RUN}`,
           )

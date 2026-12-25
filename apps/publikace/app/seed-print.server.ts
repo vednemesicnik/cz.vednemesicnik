@@ -58,7 +58,6 @@ export async function seedVersion(
     article_id: articleId,
     author_email: 'tereza.vlkova@external.test',
     author_name: 'Tereza Vlková',
-    claim_key: 'run-0',
     clause_key: `clause-${versionId}`,
     consent_file_id: approvedAt === null ? null : `c-${versionId}`,
     final_version_id: versionId,

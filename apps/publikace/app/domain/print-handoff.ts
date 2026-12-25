@@ -8,7 +8,6 @@
 
 import type { ExactTimes } from '@vednemesicnik/server-kit/jobs/job-schedule.ts'
 import type { JobState } from '@vednemesicnik/server-kit/jobs/job-run.ts'
-import { RUN_LIMIT_MINUTES } from '@vednemesicnik/server-kit/jobs/job-run.ts'
 import { exactNextText } from '@vednemesicnik/server-kit/jobs/job-tag.ts'
 import { atTime, formatDate, formatDayMonth, formatDay, pragueYear } from './time.ts'
 import { NBSP, tied } from '@vednemesicnik/ui/public/typography.ts'
@@ -24,13 +23,6 @@ export const PRINT_HANDOFF_SUMMARY = tied`schválené texty a díla do složky p
  * proofreaders' digest start on the hour. A run missed or broken off is made up for however late.
  */
 export const PRINT_HANDOFF_TIMES: ExactTimes = { minute: 30 }
-
-/**
- * How long an issue is left to a run of `SCRIPT__Publication__Print_Handoff` that took it
- * (`print_handoffs.claimed_at`): the script's run can still be copying when the app that replaces
- * it starts, and both at once would copy everything twice.
- */
-export const SCRIPT_HOLD_MINUTES = RUN_LIMIT_MINUTES
 
 /**
  * The issues one run may take, those gone through longest ago first. More than the open issues of a

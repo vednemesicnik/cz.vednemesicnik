@@ -255,17 +255,6 @@ describe('a run of the reply check of artworks', () => {
     assert.deepEqual(pdfs(), [])
   })
 
-  it('leaves a batch to the run of the script that took it, for ten minutes', async () => {
-    await app.database
-      .query(artworkBatches)
-      .update({ claim_key: 'run-1', claimed_at: stamp(AT.subtract({ minutes: 9 })) })
-    app.mailbox.reply(batchId, 'Souhlasím')
-    assert.deepEqual(await runReplies(app, { at: AT }), NOTHING)
-    assert.deepEqual(app.mailbox.asked, [])
-    await runReplies(app, { at: AT.add({ minutes: 2 }) })
-    assert.equal(await stateOf(), 'approved')
-  })
-
   it('begins no archive once its time is up, and files the rest in the next run', async () => {
     let other = await seedBatch(app, article, issueId)
     app.mailbox.reply(batchId, 'Souhlasím')

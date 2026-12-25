@@ -83,7 +83,6 @@ describe('the record queue’s marks', () => {
       await clearMarks(app)
       await app.database.update(artworkBatches, batch.id, {
         checked_at: stamp(AT),
-        claim_key: 'run-1',
       })
       assert.deepEqual(await marks(app), [])
 

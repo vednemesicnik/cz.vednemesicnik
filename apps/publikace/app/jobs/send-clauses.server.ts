@@ -77,7 +77,7 @@ export async function sendClauses(
   { approvals, mailer, now, readPdf, token, unconfirmed }: SendingDependencies,
   { at, canBegin, signal }: SendingRun,
 ): Promise<string | null> {
-  if (!(await approvals.hasToSend(at))) return null
+  if (!(await approvals.hasToSend())) return null
   /* Before the clauses are taken, which ends _Zrušit finální verzi_: without Drive nothing goes. */
   let access = await token()
   if (!access.ok) return `No access to Drive: ${access.reason}`
