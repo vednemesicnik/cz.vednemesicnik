@@ -292,7 +292,7 @@ something that is not its to decide.
   one thing it writes is the documents of the written design, under _Change the plan_, and it
   commits none of them.
 - `/plan-issue` **writes no code**, and `/implement-issue` **opens no PR**.
-- `/run-issues` **starts nothing you did not name, and nothing at all while a limit is broken**
+- `/run-issues` **starts nothing you did not name, and no issue while a limit is broken**
   (§ Several issues at once). It reads no code and approves no plan or merge: those stay in the
   session of each issue.
 - `/ship-issue` **asks before merging, then merges.** Green is not the same as wanted — a PR can be green and deliberately

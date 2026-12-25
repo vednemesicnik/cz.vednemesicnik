@@ -98,9 +98,10 @@ No argument → ask for the project, the epic or the issues, and stop. Do not pi
    the limits count across every top session. A branch counts by the head of its PR or by what
    `git worktree list` shows checked out. A local branch that only carries the number proves
    nothing: the app leaves its own `claude/…` branch behind when a session moves to a feature
-   branch, and `list_sessions` may still name that one. An unarchived session titled `#<number> …`
-   whose issue is open and has no PR counts as building even without a commit, waiting for its
-   plan's approval too.
+   branch, and `list_sessions` may still name that one. An unarchived session
+   of this repository titled `#<number> …` whose issue is open and has no PR counts as building
+   even without a commit, waiting for its plan's approval too. One that step 6 shows has stopped
+   for good does not: name it for the user to archive.
 6. **Say what each of those sessions is doing**: `working`, or `needs_input`, which waits for the
    user and goes to the top of the report. An idle one with no PR has stopped for a reason the
    list does not show: read its last message (`mcp__ccd_session_mgmt__list_events`, the end only)
@@ -153,7 +154,7 @@ When none of them tells, treat the issue as overlapping with every other of its 
    work-log entries that took the same number. This breaks no limit by itself; it decides the
    order of landing.
 
-**A broken limit starts nothing.** Name every one that is broken, by how much, and which branches
+**A broken limit starts no issue.** Name every one that is broken, by how much, and which branches
 have to land before it holds again; one landing seldom mends them all. That is a complete result:
 do not look for something small to start beside it.
 
