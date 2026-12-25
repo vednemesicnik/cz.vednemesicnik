@@ -19,9 +19,9 @@ export function DiscardedPage(_handle: Handle) {
       <Document isUnlisted title={title}>
         <CardPage>
           <SoloCard title={title}>
-            <SoloCardText>{tied`Údaje i ověření e-mailu jsme smazali.`}</SoloCardText>
+            <SoloCardText>{tied`S přihláškou se smazaly i vyplněné údaje a ověření e-mailu.`}</SoloCardText>
             <SoloCardText>
-              {tied`Pokud jste si do počítače uložili prohlášení jako PDF nebo jeho sken, smažte i tyto soubory.`}
+              {tied`Pokud jste si na sdílené zařízení uložili PDF, sken nebo fotku prohlášení, smažte i tyto soubory.`}
             </SoloCardText>
             <ButtonLink href={routes.form.membership.index.href()} variant="outline">
               {tied`Vyplnit novou přihlášku`}

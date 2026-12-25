@@ -38,7 +38,7 @@ export type UploadRefusal =
 /** The name of the file's field. */
 export const DECLARATION_FIELD = 'declaration'
 
-const TYPE_ERROR = tied`Soubor se nepodařilo rozpoznat jako PDF, JPEG ani PNG. Nahrajte ho prosím v jednom z těchto formátů.`
+const TYPE_ERROR = tied`Nahrajte soubor ve formátu PDF, JPEG nebo PNG. Formát vybraného souboru se nepodařilo rozpoznat.`
 
 function fileErrorOf(refusal: UploadRefusal | null): string | undefined {
   switch (refusal?.kind) {
@@ -88,16 +88,16 @@ export function UploadForm(handle: Handle<{ domain: string; refusal: UploadRefus
         />
         <div mix={noticesStyle}>
           <p mix={noticeStyle}>
-            {tied`O přijetí rozhodne spolek. Členství vzniká až přijetím, samotné odeslání přihlášky nestačí. Po přijetí vám pošleme potvrzení e-mailem.`}
+            {tied`O přijetí rozhodne spolek. Členství vzniká až přijetím. Pokud vás spolek přijme, pošle vám potvrzení e-mailem.`}
           </p>
           <p mix={noticeStyle}>
-            {tied`Vaše údaje a podepsané prohlášení zpracovává spolek ${ASSOCIATION_NAME}, IČO ${ASSOCIATION_ID}. Používáme je k vyřízení přihlášky a po přijetí k vedení členských záznamů.`}
+            {tied`Vaše údaje a nahraný soubor zpracovává spolek ${ASSOCIATION_NAME}, IČO ${ASSOCIATION_ID}. Používá je k vyřízení přihlášky a po přijetí k vedení členských záznamů.`}
           </p>
           <p mix={noticeStyle}>
-            {tied`Přihlášku i podepsané prohlášení uchováváme bez časového omezení, pokud je vaše přijetí zapsané. Jestliže ani po 12 měsících od odeslání přihlášky nebude přijetí zapsané, oba dokumenty smažeme, i kdyby spolek přihlášku ještě neprojednal.`}
+            {tied`Pokud spolek do 12 měsíců od odeslání přihlášky zapíše vaše přijetí, uchová přihlášku i nahraný soubor bez časového omezení, a to i po skončení členství. Pokud do té doby přijetí nezapíše, oba dokumenty smaže, i kdyby přihlášku ještě neprojednal.`}
           </p>
           <p mix={noticeStyle}>
-            {tied`S dotazy ke zpracování údajů nebo s žádostí o smazání odeslané přihlášky nám napište na `}
+            {tied`S dotazy ke zpracování údajů nebo s žádostí o smazání odeslané přihlášky pište na `}
             <EmailAddress email={personalDataMailbox(domain)} />.
           </p>
         </div>
@@ -117,8 +117,8 @@ export function UploadForm(handle: Handle<{ domain: string; refusal: UploadRefus
         {refusal?.kind === 'unsaved' ? (
           <div autofocus mix={replacedByNoAnswerStyle} role="alert" tabIndex={-1}>
             <Callout tone="error">
-              <CalloutTitle>{tied`Zkuste přihlášku odeslat znovu`}</CalloutTitle>
-              {tied`Podepsané prohlášení se nepodařilo uložit. Údaje zůstaly vyplněné.`}
+              <CalloutTitle>{tied`Vyberte soubor znovu a odešlete přihlášku`}</CalloutTitle>
+              {tied`Soubor se nepodařilo uložit. Údaje zůstaly vyplněné.`}
             </Callout>
           </div>
         ) : null}
@@ -128,7 +128,7 @@ export function UploadForm(handle: Handle<{ domain: string; refusal: UploadRefus
           size="full-width"
         />
         <p mix={[noticeStyle, sendingStyle]}>
-          {tied`Nahrání souboru může chvíli trvat. Stránku nezavírejte.`}
+          {tied`Stránku nezavírejte. Nahrání souboru může chvíli trvat.`}
         </p>
       </form>
     )

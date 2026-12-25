@@ -31,10 +31,10 @@ export function DiscardDialog(handle: Handle<{ hasFailed: boolean }>) {
               </div>
             ) : null}
             <DialogText>
-              {tied`Smažeme vyplněné údaje i ověření e-mailu. Smazání nejde vrátit.`}
+              {tied`Smažou se vyplněné údaje i ověření e-mailu. Smazání nejde vrátit.`}
             </DialogText>
             <DialogText>
-              {tied`Už vytištěné prohlášení pak nepůjde nahrát, přihlášku byste museli vyplnit znovu.`}
+              {tied`Pokud se budete chtít přihlásit do spolku později, budete muset přihlášku vyplnit znovu a e-mail znovu ověřit.`}
             </DialogText>
           </DialogBody>
           <DialogActions>

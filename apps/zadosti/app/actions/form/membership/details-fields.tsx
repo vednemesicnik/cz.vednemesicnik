@@ -67,7 +67,7 @@ export function DetailsFields(handle: Handle<DetailsFieldsProps>) {
         </div>
         {field('birthDate', {
           autocomplete: 'bday',
-          hint: tied`Den, měsíc a rok, například 14. 5. 2009. Mladším 18 let podepíše prohlášení i zákonný zástupce.`,
+          hint: tied`Den, měsíc a rok, například 14. 5. 2009. Pokud vám ještě není 18 let, musí prohlášení podepsat i váš zákonný zástupce.`,
           label: 'Datum narození',
         })}
         {field('address', {
@@ -75,7 +75,12 @@ export function DetailsFields(handle: Handle<DetailsFieldsProps>) {
           hint: tied`Ulice a číslo, PSČ a obec.`,
           label: 'Adresa trvalého bydliště',
         })}
-        {field('email', { autocomplete: 'email', hint: emailHint, label: 'E-mail', type: 'email' })}
+        {field('email', {
+          autocomplete: 'email',
+          hint: emailHint,
+          label: 'Kontaktní e-mail',
+          type: 'email',
+        })}
         {field('phone', { autocomplete: 'tel', isOptional: true, label: 'Telefon', type: 'tel' })}
       </>
     )

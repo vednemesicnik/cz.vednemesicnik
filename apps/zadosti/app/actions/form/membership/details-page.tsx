@@ -56,15 +56,15 @@ export function DetailsPage(handle: Handle<DetailsPageProps>) {
             <PageTitle>{tied`Přihláška do spolku`}</PageTitle>
             {isDraftGone ? (
               <Callout tone="warning">
-                <CalloutTitle>{tied`Vyplňte přihlášku znovu`}</CalloutTitle>
-                {tied`Vyplněné údaje už nejsou k dispozici. Držíme je 30 dní a jen pro prohlížeč, ve kterém jste je vyplnili.`}
+                <CalloutTitle>{tied`Zkuste původní prohlížeč`}</CalloutTitle>
+                {tied`V tomto prohlížeči není rozepsaná přihláška k dispozici. Vraťte se na zařízení a do prohlížeče, kde jste ji začali vyplňovat. Pokud ji nenajdete ani tam, vyplňte ji znovu.`}
               </Callout>
             ) : null}
             <PageLead>
-              {tied`Vyplňte údaje, ověřte e-mail kódem a vytiskněte prohlášení. Podepsané ho pak nahrajete jako sken nebo fotku.`}
+              {tied`Vyplňte údaje a ověřte e-mail kódem. Pak prohlášení vytiskněte, podepište a nahrajte jako sken nebo fotku.`}
             </PageLead>
             <PageLead>
-              {tied`Na podpis a nahrání máte 30 dní. Přihlášku dokončíte jen v prohlížeči, ve kterém ji teď vyplníte.`}
+              {tied`Od ověření e-mailu máte na odeslání přihlášky 30 dní. Dokončit ji můžete jen v tomto prohlížeči na tomto zařízení. Prohlášení můžete vytisknout i jinde.`}
             </PageLead>
           </div>
           <form
@@ -83,7 +83,7 @@ export function DetailsPage(handle: Handle<DetailsPageProps>) {
             />
             <div mix={noticesStyle}>
               <p mix={noticeStyle}>
-                {tied`Přihlášku podepíšete po ověření e-mailu. Podpisem potvrdíte, že splňujete podmínky členství, znáte `}
+                {tied`Po ověření e-mailu podepíšete prohlášení. Podpisem potvrdíte, že splňujete podmínky členství, znáte `}
                 <Link href={STATUTES_URL} rel="noopener" target="_blank">
                   {tied`stanovy spolku`}
                   <NewTabMark />
@@ -91,10 +91,10 @@ export function DetailsPage(handle: Handle<DetailsPageProps>) {
                 {tied` a souhlasíte s nimi.`}
               </p>
               <p mix={noticeStyle}>
-                {tied`Vaše údaje zpracovává spolek ${ASSOCIATION_NAME}, IČO ${ASSOCIATION_ID}. Dokud přihlášku neodešlete, spolek ji neuvidí. Neodeslanou smažeme 30 dní po ověření e-mailu, bez ověření po 24 hodinách. Po ověření ji můžete smazat i sami.`}
+                {tied`Vaše údaje zpracovává spolek ${ASSOCIATION_NAME}, IČO ${ASSOCIATION_ID}. Dokud přihlášku neodešlete, spolek ji neuvidí. Bez ověření e-mailu se rozepsaná přihláška smaže po 24 hodinách. Po ověření se smaže za 30 dní, pokud ji do té doby neodešlete. Po ověření ji můžete smazat i sami.`}
               </p>
               <p mix={noticeStyle}>
-                {tied`S dotazy ke zpracování údajů nám napište na `}
+                {tied`S dotazy ke zpracování údajů pište na `}
                 <EmailAddress email={personalDataMailbox(domain)} />.
               </p>
             </div>

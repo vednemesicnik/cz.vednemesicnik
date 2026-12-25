@@ -30,7 +30,7 @@ export function ApplicationCode(handle: Handle<{ code: string }>) {
           <CopyButton shown={code} value={code} />
         </span>
         <span mix={smallStyle}>
-          {tied`Při případném dotazu nám kód pomůže najít vaši přihlášku.`}
+          {tied`Při dotazu uveďte kód přihlášky. Spolek ji podle něj snáz najde.`}
         </span>
       </div>
     )

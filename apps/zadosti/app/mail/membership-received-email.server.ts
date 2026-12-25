@@ -29,7 +29,7 @@ export function membershipReceivedEmail(details: {
   let subject = 'Přihlášku do spolku Vedneměsíčník máme'
   let body = [
     paragraph('Dobrý den,'),
-    paragraph('děkujeme za přihlášku do spolku Vedneměsíčník. Máme ji i s podepsaným prohlášením.'),
+    paragraph('děkujeme za přihlášku do spolku Vedneměsíčník. Máme ji i s nahraným souborem.'),
     paragraph(
       'O přijetí rozhodne spolek. Odesláním přihlášky členství nevzniká. Pokud vás přijmeme, pošleme vám potvrzení na tuto adresu.',
     ),
@@ -41,7 +41,7 @@ export function membershipReceivedEmail(details: {
       reason:
         'Tento e-mail jsme vám poslali, protože tato adresa je uvedená jako kontaktní e-mail v přihlášce do spolku.',
       retention: [
-        'Pokud do 12 měsíců od odeslání přihlášky nezaznamenáme vaše přijetí, přihlášku i podepsané prohlášení smažeme.',
+        'Pokud do 12 měsíců od odeslání přihlášky nezapíšeme vaše přijetí, přihlášku i nahraný soubor smažeme.',
         'Pokud jste přihlášku neposílali, dejte nám vědět odpovědí na tento e-mail.',
       ],
       signOff: 'S pozdravem',

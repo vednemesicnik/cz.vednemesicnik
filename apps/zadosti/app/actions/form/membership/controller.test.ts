@@ -117,7 +117,7 @@ describe('the application for membership', () => {
     assert.deepEqual(await stored.read(scan!.id), fakePdf())
 
     let last = await wordsOf(browser.get(membership.sent.href()))
-    assert.match(last, /Přihlášku máme/)
+    assert.match(last, /Přihláška je odeslaná/)
     assert.ok(last.includes(details!.application_code))
 
     let received = zadosti.mailer.sent.findLast(({ to }) => to === ADAM.email)
@@ -192,7 +192,7 @@ describe('the application for membership', () => {
     let huge = new Uint8Array(SCAN_LIMIT + 1024 * 1024)
     for (let [bytes, said] of [
       [null, /Nahrajte podepsané prohlášení\./],
-      [new TextEncoder().encode('<html>'), /nepodařilo rozpoznat jako PDF, JPEG ani PNG/],
+      [new TextEncoder().encode('<html>'), /Formát vybraného souboru se nepodařilo rozpoznat/],
       [large, /8 MB/],
       [huge, /8 MB/],
     ] as const) {
@@ -215,7 +215,7 @@ describe('the application for membership', () => {
     try {
       let response = await upload(browser)
       assert.equal(response.status, 503)
-      assert.match(await textOf(response), /Podepsané prohlášení se nepodařilo uložit/)
+      assert.match(await textOf(response), /Soubor se nepodařilo uložit/)
     } finally {
       isStoringFailing = false
     }
@@ -262,10 +262,10 @@ describe('the application for membership', () => {
     assert.equal(corrected.headers.get('Location'), membership.signature.href())
     let page = await wordsOf(browser.get(membership.signature.href()))
     assert.match(page, /Lipová 3, Praha/)
-    assert.match(page, /Vytiskněte prohlášení znovu/)
+    assert.match(page, /Vytiskněte a podepište nové prohlášení/)
     assert.doesNotMatch(
       await wordsOf(browser.get(membership.signature.href())),
-      /Vytiskněte prohlášení znovu/,
+      /Vytiskněte a podepište nové prohlášení/,
     )
 
     let other = 'jina.oprava@external.test'
@@ -318,7 +318,7 @@ describe('the application for membership', () => {
       assert.equal((await browser.get(path)).headers.get('Location'), GONE)
     }
     assert.equal((await upload(browser)).headers.get('Location'), GONE)
-    assert.match(await wordsOf(browser.get(GONE)), /Vyplňte přihlášku znovu/)
+    assert.match(await wordsOf(browser.get(GONE)), /Zkuste původní prohlížeč/)
   })
 
   it('keeps a proved draft for 30 days, and its file no longer than its row', async () => {

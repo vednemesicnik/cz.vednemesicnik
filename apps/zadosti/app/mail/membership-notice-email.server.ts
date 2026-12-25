@@ -23,12 +23,12 @@ export function membershipNoticeEmail(details: {
   let subject = 'Nová přihláška do spolku'
   let body = [
     paragraph('Na rozhodnutí čeká nová přihláška do spolku.'),
-    paragraph('Údaje a podepsané prohlášení najdete v aplikaci.'),
+    paragraph('Údaje a nahraný soubor najdete v aplikaci.'),
     emailButton(href, 'Otevřít přihlášku'),
     houseEnding({
       question: 'Na tento e-mail neodpovídejte, žadatel by odpověď nedostal.',
       reason:
-        'Upozornění posíláme na tuto adresu, když žadatel odešle přihlášku s podepsaným prohlášením.',
+        'Toto upozornění posíláme na adresu skupiny, která rozhoduje o přihláškách do spolku.',
       signOff: 'S pozdravem',
     }),
   ].join('')

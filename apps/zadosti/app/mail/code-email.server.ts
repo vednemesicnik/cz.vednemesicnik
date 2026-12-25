@@ -65,7 +65,7 @@ export const MEMBERSHIP_CODE_WORDS: CodeEmailWords = {
   otherwise: 'Pokud jste o kód nežádali, e-mail smažte.',
   reason:
     'Tento e-mail jsme vám poslali, protože někdo uvedl tuto adresu jako kontaktní e-mail v přihlášce do spolku.',
-  title: 'Váš kód pro přihlášku do spolku:',
+  title: 'Váš kód k ověření e-mailu pro přihlášku do spolku:',
 }
 
 export function codeEmail(details: {

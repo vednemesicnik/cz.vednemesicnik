@@ -18,7 +18,7 @@ import {
 } from '../../../domain/membership-form.ts'
 import { contactEmail, hasErrors } from '../../../domain/request-form.ts'
 import { MEMBERSHIP_KIND } from '../../../domain/request-kinds.ts'
-import { calendarDate, now } from '../../../domain/time.ts'
+import { atTime, calendarDate, now } from '../../../domain/time.ts'
 import { MEMBERSHIP_CODE_WORDS } from '../../../mail/code-email.server.ts'
 import type { AppContext } from '../../../router.ts'
 import { routes } from '../../../routes.ts'
@@ -196,10 +196,11 @@ export function createCandidate(dependencies: CandidateDependencies) {
     status = 200,
     setCookie?: string,
   ) {
+    let deletedAt = membership.addressVerifiedAt.add(DRAFT_KEPT_FOR)
     return privatePage(
       context,
       <SignaturePage
-        deletedOn={calendarDate(membership.addressVerifiedAt.add(DRAFT_KEPT_FOR))}
+        deletedAt={`${calendarDate(deletedAt)} ${atTime(deletedAt)}`}
         details={detailsOf(request, membership)}
         dialog={state.dialog}
         domain={domain}

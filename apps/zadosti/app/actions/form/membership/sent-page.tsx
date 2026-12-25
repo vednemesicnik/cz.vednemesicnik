@@ -23,7 +23,7 @@ export type MembershipSentPageProps = {
 export function MembershipSentPage(handle: Handle<MembershipSentPageProps>) {
   return () => {
     let { domain, email, outcome } = handle.props
-    let title = outcome.kind === 'sent' ? tied`Přihlášku máme` : tied`Přihláška už čeká`
+    let title = outcome.kind === 'sent' ? tied`Přihláška je odeslaná` : tied`Přihláška už čeká`
     let mailbox = <EmailAddress email={membershipMailbox(domain)} />
 
     return (
@@ -36,12 +36,12 @@ export function MembershipSentPage(handle: Handle<MembershipSentPageProps>) {
                   {tied`O přijetí rozhodne spolek. Odesláním přihlášky členství nevzniká.`}
                 </SoloCardText>
                 <SoloCardText>
-                  {tied`Pokud vás přijmeme, pošleme vám potvrzení na `}
+                  {tied`Pokud vás spolek přijme, pošle vám potvrzení na `}
                   <EmailAddress email={email} />.
                 </SoloCardText>
                 <ApplicationCode code={outcome.applicationCode} />
                 <SoloCardText>
-                  {tied`S dotazy napište na `}
+                  {tied`S dotazy pište na `}
                   {mailbox}.
                 </SoloCardText>
               </>
@@ -50,7 +50,7 @@ export function MembershipSentPage(handle: Handle<MembershipSentPageProps>) {
                 <SoloCardText>
                   {tied`Od ${outcome.since} čeká na rozhodnutí spolku přihláška s kontaktním e-mailem `}
                   <EmailAddress email={email} />
-                  {tied`. Další přihláška nevznikla. Platí údaje z první přihlášky.`}
+                  {tied`. Další přihláška nevznikla. Platí údaje z původní přihlášky.`}
                 </SoloCardText>
                 <SoloCardText>
                   {tied`Potřebujete v ní něco opravit? Napište na `}

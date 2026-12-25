@@ -48,13 +48,11 @@ export function EditPage(handle: Handle<EditPageProps>) {
             <input name="formKey" type="hidden" value={formKey} />
             <RequiredLegend />
             <DetailsFields
-              emailHint={tied`Když e-mail změníte, pošleme vám na něj nový kód.`}
+              emailHint={tied`Pokud e-mail změníte, aplikace na novou adresu pošle kód. Původní přihláška zůstane rozepsaná, dokud nový kód nezadáte.`}
               errors={errors}
               values={values}
             />
-            <p mix={noticeStyle}>
-              {tied`Vytištěné prohlášení po opravě neplatí. Vytiskněte a podepište nové.`}
-            </p>
+            <p mix={noticeStyle}>{tied`Po opravě údajů vytiskněte a podepište nové prohlášení.`}</p>
             <NoAnswerMessage
               messages={[
                 {

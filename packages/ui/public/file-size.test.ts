@@ -16,7 +16,7 @@ describe('tooLargeFileText', () => {
   it('rounds a size just over the limit up', () => {
     assert.equal(
       tooLargeFileText(8 * MEGABYTE + 1, 8 * MEGABYTE),
-      'Soubor má 8,1\u00a0MB. Nahrajte prosím menší, nejvýš 8\u00a0MB.',
+      'Nahrajte soubor o\u00a0velikosti nejvýš 8\u00a0MB. Vybraný soubor má 8,1\u00a0MB.',
     )
   })
 })

@@ -17,5 +17,5 @@ export function fileSize(bytes: number): string {
  */
 export function tooLargeFileText(bytes: number, limit: number): string {
   let size = megabytes(Math.ceil((bytes / MEGABYTE) * 10) / 10)
-  return `Soubor má ${size}. Nahrajte prosím menší, nejvýš ${limit / MEGABYTE}${NBSP}MB.`
+  return `Nahrajte soubor o${NBSP}velikosti nejvýš ${limit / MEGABYTE}${NBSP}MB. Vybraný soubor má ${size}.`
 }

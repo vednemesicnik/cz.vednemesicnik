@@ -34,8 +34,8 @@ export type SignaturePageProps = {
   dialog?: { hasFailed: boolean }
   /** The association's domain, without the `@`. */
   domain: string
-  /** The day the application is deleted unless it is sent. */
-  deletedOn: string
+  /** When the application is deleted unless it is sent, `24. 1. 2027 v 9:12`. */
+  deletedAt: string
   /** The details were just corrected, so a declaration printed before no longer holds (`10v`). */
   isCorrected: boolean
   /** Whether a guardian signs too. */
@@ -81,7 +81,7 @@ const sheetLinkStyle = css({ [PHONE]: { padding: '8px 0' } })
  */
 export function SignaturePage(handle: Handle<SignaturePageProps>) {
   return () => {
-    let { deletedOn, details, dialog, domain, isCorrected, isMinor, refusal, revision } =
+    let { deletedAt, details, dialog, domain, isCorrected, isMinor, refusal, revision } =
       handle.props
     let { membership } = routes.form
     let title = tied`Podpis a odeslání přihlášky`
@@ -93,18 +93,18 @@ export function SignaturePage(handle: Handle<SignaturePageProps>) {
             <PageTitle>{title}</PageTitle>
             {isCorrected ? (
               <Callout tone="warning">
-                <CalloutTitle>{tied`Vytiskněte prohlášení znovu`}</CalloutTitle>
-                {tied`Údaje jsou opravené. V dříve vytištěném prohlášení jsou ještě ty původní.`}
+                <CalloutTitle>{tied`Vytiskněte a podepište nové prohlášení`}</CalloutTitle>
+                {tied`Na původním výtisku jsou ještě staré údaje.`}
               </Callout>
             ) : null}
             <PageLead>
               {tied`Vytiskněte prohlášení, podepište ho a nahrajte sken nebo fotku. Pak přihlášku odešlete.`}
             </PageLead>
             <PageLead>
-              {tied`Vrátit se sem můžete do ${deletedOn}, jen v tomto prohlížeči. Pak rozepsanou přihlášku smažeme.`}
+              {tied`K přihlášce se můžete vrátit jen v tomto prohlížeči na tomto zařízení. Pokud ji neodešlete, smaže se ${deletedAt}.`}
             </PageLead>
             <PageLead>
-              {tied`Na školním nebo cizím počítači může vaše údaje vidět někdo další. Pokud přihlášku nedokončíte tady, můžete `}
+              {tied`Na sdíleném zařízení může vaše údaje vidět někdo další. Pokud tu přihlášku nedokončíte, můžete `}
               <Link href={membership.askDiscard.href()}>{tied`rozepsanou přihlášku smazat`}</Link>.
             </PageLead>
           </div>
@@ -143,7 +143,7 @@ export function SignaturePage(handle: Handle<SignaturePageProps>) {
             {isMinor ? (
               <Callout tone="warning">
                 <CalloutTitle>{tied`Prohlášení musí podepsat i zákonný zástupce`}</CalloutTitle>
-                {tied`Ještě vám není 18 let. Zástupce má v prohlášení vlastní řádek.`}
+                {tied`Pro podpis zákonného zástupce je v prohlášení samostatný řádek.`}
               </Callout>
             ) : null}
             <div mix={actionsStyle}>
