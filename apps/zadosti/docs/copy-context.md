@@ -164,7 +164,8 @@ Je to něco jiného než přihláška do redakce: členství ve spolku má práv
   je jde. Ostatních druhů žádostí se netýká.
 - **Schránka `zadosti@`** je druhý účet aplikace: odcházejí z ní všechny e-maily Žádostí. Aplikace se
   k ní nepřihlašuje a nečte ji, a tak v Nastavení nemá stav ani tlačítko. Odpovědi na většinu e-mailů
-  chodí jinam, podle druhu žádosti; na e-mail s kódem by odpověď přišla sem.
+  chodí jinam, podle druhu žádosti; e-mail s kódem a upozornění
+  na žádost jiného druhu než o účet adresu pro odpověď nemají, a tak by odpověď přišla sem.
 
 ## Termíny: co se nesmí přejmenovat
 

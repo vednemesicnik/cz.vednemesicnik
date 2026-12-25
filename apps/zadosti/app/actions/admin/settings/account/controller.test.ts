@@ -59,7 +59,7 @@ describe('the account an admission is filed as (20f, 20z)', () => {
     let browser = await zadosti.signedIn(MARIE)
     let before = await cardOf(browser)
     assert.match(before, /Nepřipojeno/)
-    assert.match(before, /zadosti@.*odcházejí e-maily Žádostí/s)
+    assert.match(before, /zadosti@.*odcházejí všechny e-maily aplikace Žádosti/s)
     assert.match(before, /V Googlu vyberte účet zadosti\.app@vednemesicnik\.test/)
 
     let returned = await connect(browser)

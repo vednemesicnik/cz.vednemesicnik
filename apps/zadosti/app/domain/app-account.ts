@@ -23,10 +23,10 @@ export const ACCOUNT_CARD_TEXTS = {
 } satisfies Record<AccountState['status'], string>
 
 /**
- * The mailbox the e-mails go from (`zadosti@`), which the app never connects. It says nothing of
- * replies: each e-mail names its own address for them.
+ * The mailbox the e-mails go from (`zadosti@`), which the app never connects (`po6oqpvd`). It says
+ * nothing of replies, since they have no address in common.
  */
-export const MAILBOX_CARD_TEXT = tied`Z této adresy odcházejí e-maily Žádostí. Aplikace se ke schránce nepřihlašuje ani ji nečte.`
+export const MAILBOX_CARD_TEXT = tied`Z této adresy odcházejí všechny e-maily aplikace Žádosti. Aplikace se ke schránce nepřihlašuje ani ji nečte.`
 
 /** Under the button in _Nepřipojeno_ and _Odpojeno_. */
 export function connectHint(expectedEmail: string): string {

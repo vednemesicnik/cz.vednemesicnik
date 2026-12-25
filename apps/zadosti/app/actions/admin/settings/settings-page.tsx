@@ -305,7 +305,7 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
             </SettingsBox>
             {account === null ? null : (
               <SettingsBox id="accounts">
-                <SettingsBoxTitle>{tied`Účty Žádostí`}</SettingsBoxTitle>
+                <SettingsBoxTitle>{tied`Účty aplikace Žádosti`}</SettingsBoxTitle>
                 <div mix={boxBodyStyle}>
                   <AccountList>
                     <AppAccountCard
