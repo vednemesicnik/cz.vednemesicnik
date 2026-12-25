@@ -27,13 +27,18 @@ import {
 import { FAKE_DONORS } from './fake-donors.ts'
 import {
   APPLICANTS,
+  CANDIDATES,
   ENROLLEES,
   FAKE_ACCOUNTS,
   FAKE_DOMAIN,
   FAKE_GROUPS,
   FAKE_ROSTER,
 } from './fake-people.ts'
+import { DECLARATION_FIELD } from './actions/form/membership/upload-form.tsx'
+import { createScanFiles, type ScanFiles } from './data/scan-files.server.ts'
+import { MEMBERSHIP_FORM_STAMP_PURPOSE } from './domain/membership-form.ts'
 import { now } from './domain/time.ts'
+import { fakePdf, fakePhoto } from './fake-declarations.server.ts'
 import { createFakeRoster } from './roster/fake-roster.server.ts'
 import { createRoster } from './roster/roster.server.ts'
 import { routes } from './routes.ts'
@@ -91,6 +96,15 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
     source: { origin: FAKE_ROSTER_URL, secret: FAKE_ENVELOPE_SECRET, url: FAKE_ROSTER_URL },
   })
   let rosterKey: RosterKey = 'answers'
+  let areScansFailing = false
+  let storedScans = createScanFiles(':memory:')
+  let scanFiles: ScanFiles = {
+    ...storedScans,
+    async write(id, bytes) {
+      if (areScansFailing) throw new Error('the fake folder of declarations is failing')
+      await storedScans.write(id, bytes)
+    },
+  }
   let asked = () => (rosterKey === 'publikace' ? publikace : fakeRoster.roster)
   let app: Zadosti = await createZadosti(
     {
@@ -113,6 +127,7 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
         accept: (question) => asked().accept(question),
         lookUp: (question) => asked().lookUp(question),
       },
+      scanFiles,
     },
   )
   let origin = environment.APP_ORIGIN ?? 'http://127.0.0.1'
@@ -142,9 +157,24 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
     return seed(routes.form.enrolment, ENROLMENT_FORM_STAMP_PURPOSE, email, fields)
   }
 
+  function seedMembership(): Promise<string> {
+    let candidate = CANDIDATES[seeds % CANDIDATES.length] ?? CANDIDATES[0]!
+    let { age, email, ...fields } = candidate
+    let born = Temporal.Now.plainDateISO('Europe/Prague').subtract({ days: 60, years: age })
+    let declaration = seeds % 2 === 0 ? fakePdf() : fakePhoto()
+    return seed(
+      routes.form.membership,
+      MEMBERSHIP_FORM_STAMP_PURPOSE,
+      email,
+      { ...fields, birthDate: `${born.day}. ${born.month}. ${born.year}` },
+      declaration,
+    )
+  }
+
   /**
    * Sends a form and the code it mailed, as its visitor's browser does; says how it ended.
    *
+   * @param declaration The signed declaration, which an application for membership ends with.
    * @param name What the address is before its `@`; past the first few it takes a number.
    */
   async function seed(
@@ -152,6 +182,7 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
     stampPurpose: string,
     name: string,
     fields: Record<string, string | readonly string[]>,
+    declaration?: Uint8Array<ArrayBuffer>,
   ): Promise<string> {
     let email = `${name}${seeds < APPLICANTS.length ? '' : seeds}@external.test`
     /* TEST-NET-1, one bucket a seed; outside production the app counts `X-Forwarded-For`. */
@@ -196,9 +227,24 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
         method: 'POST',
       }),
     )
-    return verified.status === 303
-      ? `The request from ${email} waits.`
-      : `The code from ${email} was refused (${verified.status}).`
+    if (verified.status !== 303) {
+      return `The code from ${email} was refused (${verified.status}).`
+    }
+    if (declaration !== undefined) {
+      let upload = new FormData()
+      upload.set(DECLARATION_FIELD, new File([declaration], 'declaration'))
+      let sentWhole = await app.fetch(
+        new Request(new URL(routes.form.membership.submit.href(), origin), {
+          body: upload,
+          headers,
+          method: 'POST',
+        }),
+      )
+      if (sentWhole.status !== 303) {
+        return `The declaration from ${email} was not stored (${sentWhole.status}).`
+      }
+    }
+    return `The request from ${email} waits.`
   }
 
   return {
@@ -221,6 +267,7 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
           mailer,
           lastStatus,
           lastSeed,
+          areScansFailing,
         )
       }
       if (pathname === `${CONTROLS_PATH}/membership` && request.method === 'POST') {
@@ -252,6 +299,14 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
       }
       if (pathname === `${CONTROLS_PATH}/enrolment` && request.method === 'POST') {
         lastSeed = await seedEnrolment()
+        return new Response(null, { headers: { Location: CONTROLS_PATH }, status: 303 })
+      }
+      if (pathname === `${CONTROLS_PATH}/membership-application` && request.method === 'POST') {
+        lastSeed = await seedMembership()
+        return new Response(null, { headers: { Location: CONTROLS_PATH }, status: 303 })
+      }
+      if (pathname === `${CONTROLS_PATH}/scans` && request.method === 'POST') {
+        areScansFailing = (await request.formData()).get('fail') === 'yes'
         return new Response(null, { headers: { Location: CONTROLS_PATH }, status: 303 })
       }
       if (pathname === `${CONTROLS_PATH}/status` && request.method === 'POST') {

@@ -9,6 +9,7 @@ import {
   DONATION_KIND,
   ENROLMENT_KIND,
   kindById,
+  MEMBERSHIP_KIND,
   type RequestKind,
 } from '../../../domain/request-kinds.ts'
 import { parseDeclineForm } from '../../../domain/decision-form.ts'
@@ -88,7 +89,9 @@ export default function createRequestsController({
     let found = await allowedRequest(context, param)
     if (found instanceof Response) return found
     let isMissing =
-      found.kind.id === DONATION_KIND.id || (found.kind.id === ENROLMENT_KIND.id && !hasEnrolments)
+      found.kind.id === DONATION_KIND.id ||
+      found.kind.id === MEMBERSHIP_KIND.id ||
+      (found.kind.id === ENROLMENT_KIND.id && !hasEnrolments)
     return isMissing ? notFound(context) : found
   }
 
@@ -190,6 +193,8 @@ export default function createRequestsController({
           }
           if (kind.id === DONATION_KIND.id) return donationPages.list(context)
           if (kind.id === ENROLMENT_KIND.id) return enrolmentPages.list(context)
+          /* Not drawn yet: an application for membership is only sent (#1802). */
+          if (kind.id === MEMBERSHIP_KIND.id) return new Response('Not Found', { status: 404 })
 
           let state = listedStateOf(context.url.searchParams.get('state'))
           let [counts, listed, frame] = await Promise.all([
@@ -217,6 +222,7 @@ export default function createRequestsController({
           if (found instanceof Response) return found
           if (found.kind.id === DONATION_KIND.id) return donationPages.request(context, found.id)
           if (found.kind.id === ENROLMENT_KIND.id) return enrolmentPages.request(context, found.id)
+          if (found.kind.id === MEMBERSHIP_KIND.id) return notFound(context)
           return requestPage(context, found)
         },
       },

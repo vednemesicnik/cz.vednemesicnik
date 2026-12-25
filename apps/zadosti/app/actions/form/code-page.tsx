@@ -35,7 +35,12 @@ export type CodeState =
 export type CodePaths = { code: string; index: string; resend: string; verify: string }
 
 /** What the button that sends the code says, and while it waits. */
-export type CodeSubmitWords = { label: string; pendingLabel: string }
+export type CodeSubmitWords = {
+  label: string
+  /** What the page says when the code was sent and no answer came: the step first. */
+  noAnswer: string
+  pendingLabel: string
+}
 
 export type CodePageProps = {
   email: string
@@ -63,6 +68,7 @@ const scopeStyle = css({ display: 'contents' })
 
 const REQUEST_WORDS: CodeSubmitWords = {
   label: 'Odeslat žádost',
+  noAnswer: tied`Zkuste žádost odeslat znovu. Pokud už čeká na vyřízení, druhá žádost nevznikne.`,
   pendingLabel: tied`Odesílá se žádost…`,
 }
 
@@ -108,10 +114,7 @@ export function CodePage(handle: Handle<CodePageProps>) {
             <SoloCard title="Zadejte kód z e-mailu">
               <NoAnswerMessage
                 messages={[
-                  {
-                    action: paths.verify,
-                    text: tied`Zkuste žádost odeslat znovu. Pokud už čeká na vyřízení, druhá žádost nevznikne.`,
-                  },
+                  { action: paths.verify, text: submitWords.noAnswer },
                   {
                     action: paths.resend,
                     text: tied`Počkejte na e-mail s novým kódem. Dřívější kód už nemusí platit. Pokud e-mail nepřijde, požádejte o další kód.`,

@@ -96,7 +96,11 @@ export function createEnrollee(dependencies: EnrolleeDependencies) {
       verify: routes.form.enrolment.verify.href(),
     },
     stampPurpose: ENROLMENT_FORM_STAMP_PURPOSE,
-    submitWords: { label: 'Odeslat přihlášku', pendingLabel: tied`Odesílá se přihláška…` },
+    submitWords: {
+      label: 'Odeslat přihlášku',
+      noAnswer: tied`Zkuste žádost odeslat znovu. Pokud už čeká na vyřízení, druhá žádost nevznikne.`,
+      pendingLabel: tied`Odesílá se přihláška…`,
+    },
   })
 
   function formPage(

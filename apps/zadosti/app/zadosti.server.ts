@@ -11,6 +11,7 @@ import { ignoreErrors, type ReportError } from '@vednemesicnik/server-kit/report
 
 import type { FakeGoogle } from '@vednemesicnik/server-kit/sign-in/fake-google.server.ts'
 import type { MembershipCheck } from '@vednemesicnik/server-kit/sign-in/group-membership.server.ts'
+import { createScanFiles, type ScanFiles } from './data/scan-files.server.ts'
 import { createAdministratorStore } from './data/administrators.server.ts'
 import type { RequestKind } from './domain/request-kinds.ts'
 import type { Roster } from './roster/roster.server.ts'
@@ -23,6 +24,7 @@ import {
 } from './environment.server.ts'
 import type { PeriodicJob } from '@vednemesicnik/server-kit/jobs/periodic.server.ts'
 import { startRetention } from './jobs/retention.server.ts'
+import { startScanSweep } from './jobs/scan-sweep.server.ts'
 import { startSessionSweep } from './jobs/session-sweep.server.ts'
 import { startUnverifiedSweep } from './jobs/unverified-sweep.server.ts'
 import { errorWay } from './error-way.ts'
@@ -59,6 +61,8 @@ export type Zadosti = {
  *   the log line is all there is.
  * @param host.roster The newsroom's roster for the suite and the fake app; a host never passes it,
  *   and the app asks Publikace (`ROSTER_SOURCE_URL`).
+ * @param host.scanFiles The folder of signed declarations for the suite and the fake app; a host
+ *   never passes it, and the app keeps them beside its database.
  */
 export async function createZadosti(
   environment: Environment,
@@ -69,6 +73,7 @@ export async function createZadosti(
     membership?: MembershipCheck
     reportError?: ReportError
     roster?: Roster
+    scanFiles?: ScanFiles
   } = {},
 ): Promise<Zadosti> {
   let reportError = host.reportError ?? ignoreErrors
@@ -89,8 +94,12 @@ export async function createZadosti(
   if (host.roster !== undefined && isProduction(environment)) {
     throw new Error('Falešná soupiska nikdy neběží jako produkce.')
   }
+  if (host.scanFiles !== undefined && isProduction(environment)) {
+    throw new Error('Falešné úložiště prohlášení nikdy neběží jako produkce.')
+  }
 
   let database: OpenDatabase = openDatabase(databasePath(environment))
+  let scanFiles = host.scanFiles ?? createScanFiles(databasePath(environment))
   let assets: Assets | null = null
   let jobs: PeriodicJob[] = []
 
@@ -119,9 +128,11 @@ export async function createZadosti(
       membership: host.membership,
       reportError,
       roster: host.roster,
+      scanFiles,
     })
     jobs = [
       startRetention(database.database, { reportError }),
+      startScanSweep(database.database, { reportError, scanFiles }),
       startSessionSweep(database.database, { reportError }),
       startUnverifiedSweep(database.database, { reportError }),
     ]
@@ -134,7 +145,7 @@ export async function createZadosti(
       close() {
         closing ??= Promise.all(openJobs.map((job) => job.stop()))
           .then(() => Promise.allSettled([openAssets.close(), database.close()]))
-          .then(() => {})
+          .then(() => scanFiles.close())
         return closing
       },
       fetch: answerWithErrorPages({
@@ -148,6 +159,7 @@ export async function createZadosti(
   } catch (error) {
     await Promise.all(jobs.map((job) => job.stop()))
     await Promise.allSettled([assets?.close(), database.close()])
+    scanFiles.close()
     throw error
   }
 }

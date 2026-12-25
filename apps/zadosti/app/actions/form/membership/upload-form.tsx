@@ -1,0 +1,136 @@
+import {
+  ASSOCIATION_ID,
+  ASSOCIATION_NAME,
+} from '@vednemesicnik/server-kit/mail/house-ending.server.ts'
+import { personalDataMailbox } from '@vednemesicnik/server-kit/mailboxes.ts'
+import type { Handle } from 'remix/component'
+import { css } from 'remix/component'
+import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
+import { CalloutTitle } from '@vednemesicnik/ui/public/callout-title/component.tsx'
+import { EmailAddress } from '@vednemesicnik/ui/public/email-address/component.tsx'
+import { FileField } from '@vednemesicnik/ui/public/file-field/component.tsx'
+import { tooLargeFileText } from '@vednemesicnik/ui/public/file-size.ts'
+import { replacedByNoAnswerStyle } from '@vednemesicnik/ui/public/no-answer-callout/component.tsx'
+import { NoAnswerMessage } from '@vednemesicnik/ui/public/no-answer-message/component.tsx'
+import {
+  PENDING_SENT_ATTRIBUTE,
+  PendingSubmit,
+} from '@vednemesicnik/ui/public/pending-submit/component.tsx'
+import { RequiredLegend } from '@vednemesicnik/ui/public/required-legend/component.tsx'
+import { tied } from '@vednemesicnik/ui/public/typography.ts'
+
+import { SCAN_LIMIT, SCAN_TYPES } from '../../../domain/declaration-scan.ts'
+import { routes } from '../../../routes.ts'
+import { formStyle, noticesStyle, noticeStyle } from '../form-layout.ts'
+import { refusalText } from '../form-refusal.ts'
+
+/** Why an upload sent no application (`10u`). */
+export type UploadRefusal =
+  /** The file: none, one of another type, or one over the limit with its size when it is known. */
+  | { kind: 'missing' }
+  | { kind: 'type' }
+  | { kind: 'too-large'; size: number | null }
+  /** Too many sends from the network within the hour. */
+  | { kind: 'network' }
+  /** The declaration could not be stored, or did not arrive whole. */
+  | { kind: 'unsaved' }
+
+/** The name of the file's field. */
+export const DECLARATION_FIELD = 'declaration'
+
+const TYPE_ERROR = tied`Soubor se nepodařilo rozpoznat jako PDF, JPEG ani PNG. Nahrajte ho prosím v jednom z těchto formátů.`
+
+function fileErrorOf(refusal: UploadRefusal | null): string | undefined {
+  switch (refusal?.kind) {
+    case 'missing':
+      return tied`Nahrajte podepsané prohlášení.`
+    case 'type':
+      return TYPE_ERROR
+    case 'too-large':
+      return tooLargeFileText(refusal.size ?? SCAN_LIMIT, SCAN_LIMIT)
+    default:
+      return undefined
+  }
+}
+
+/* Said only while the form is on its way: a photo over a slow network takes half a minute. */
+const sendingStyle = css({
+  display: 'none',
+  [`[${PENDING_SENT_ATTRIBUTE}] &`]: { display: 'block' },
+})
+
+/** The signed declaration and what happens to it, the form that sends the application. */
+export function UploadForm(handle: Handle<{ domain: string; refusal: UploadRefusal | null }>) {
+  return () => {
+    let { domain, refusal } = handle.props
+    let fileError = fileErrorOf(refusal)
+
+    return (
+      <form
+        action={routes.form.membership.submit.href()}
+        encType="multipart/form-data"
+        method="post"
+        mix={formStyle}
+        noValidate
+      >
+        <RequiredLegend isOneField />
+        <FileField
+          error={fileError}
+          hasFocus={fileError !== undefined}
+          hint={tied`PDF, JPEG nebo PNG, nejvýš 8 MB. Stačí fotka z telefonu.`}
+          id="signed-declaration"
+          isRequired
+          label="Podepsané prohlášení"
+          limit={SCAN_LIMIT}
+          name={DECLARATION_FIELD}
+          typeError={TYPE_ERROR}
+          types={[...SCAN_TYPES]}
+        />
+        <div mix={noticesStyle}>
+          <p mix={noticeStyle}>
+            {tied`O přijetí rozhodne spolek. Členství vzniká až přijetím, samotné odeslání přihlášky nestačí. Po přijetí vám pošleme potvrzení e-mailem.`}
+          </p>
+          <p mix={noticeStyle}>
+            {tied`Vaše údaje a podepsané prohlášení zpracovává spolek ${ASSOCIATION_NAME}, IČO ${ASSOCIATION_ID}. Používáme je k vyřízení přihlášky a po přijetí k vedení členských záznamů.`}
+          </p>
+          <p mix={noticeStyle}>
+            {tied`Přihlášku i podepsané prohlášení uchováváme bez časového omezení, pokud je vaše přijetí zapsané. Jestliže ani po 12 měsících od odeslání přihlášky nebude přijetí zapsané, oba dokumenty smažeme, i kdyby spolek přihlášku ještě neprojednal.`}
+          </p>
+          <p mix={noticeStyle}>
+            {tied`S dotazy ke zpracování údajů nebo s žádostí o smazání odeslané přihlášky nám napište na `}
+            <EmailAddress email={personalDataMailbox(domain)} />.
+          </p>
+        </div>
+        <NoAnswerMessage
+          messages={[
+            {
+              action: routes.form.membership.submit.href(),
+              text: tied`Zkuste přihlášku odeslat znovu. Pokud už čeká na rozhodnutí, druhá přihláška nevznikne.`,
+            },
+          ]}
+        />
+        {refusal?.kind === 'network' ? (
+          <div mix={replacedByNoAnswerStyle}>
+            <Callout tone="error">{refusalText({ kind: 'network' })}</Callout>
+          </div>
+        ) : null}
+        {refusal?.kind === 'unsaved' ? (
+          <div autofocus mix={replacedByNoAnswerStyle} role="alert" tabIndex={-1}>
+            <Callout tone="error">
+              <CalloutTitle>{tied`Zkuste přihlášku odeslat znovu`}</CalloutTitle>
+              {tied`Podepsané prohlášení se nepodařilo uložit. Údaje zůstaly vyplněné.`}
+            </Callout>
+          </div>
+        ) : null}
+        <PendingSubmit
+          label="Odeslat přihlášku"
+          pendingLabel={tied`Odesílá se přihláška…`}
+          size="full-width"
+        />
+        <p mix={[noticeStyle, sendingStyle]}>
+          {tied`Nahrání souboru může chvíli trvat. Stránku nezavírejte.`}
+        </p>
+      </form>
+    )
+  }
+}

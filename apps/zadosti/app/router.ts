@@ -44,6 +44,8 @@ import createDonationFormController from './actions/form/donation/controller.tsx
 import { createDonor } from './actions/form/donation/donor.server.tsx'
 import createEnrolmentFormController from './actions/form/enrolment/controller.tsx'
 import { createEnrollee } from './actions/form/enrolment/enrollee.server.tsx'
+import createMembershipFormController from './actions/form/membership/controller.tsx'
+import { createCandidate } from './actions/form/membership/candidate.server.tsx'
 import type { FakeGoogle } from '@vednemesicnik/server-kit/sign-in/fake-google.server.ts'
 import { createGroupAnswers } from '@vednemesicnik/server-kit/sign-in/group-answers.server.ts'
 import {
@@ -51,13 +53,15 @@ import {
   type MembershipCheck,
   membershipUnavailable,
 } from '@vednemesicnik/server-kit/sign-in/group-membership.server.ts'
-import type { ReportError } from '@vednemesicnik/server-kit/report.ts'
+import { isUnreleased } from '@vednemesicnik/server-kit/environment.ts'
+import { ignoreErrors, type ReportError } from '@vednemesicnik/server-kit/report.ts'
 import { createAccess } from './auth/access.server.ts'
 import {
   ACCOUNT_COOKIE,
   createRequestCookie,
   DONATION_COOKIE,
   ENROLMENT_COOKIE,
+  MEMBERSHIP_COOKIE,
 } from './auth/request-cookie.server.ts'
 import {
   createChooseAccountCookie,
@@ -69,9 +73,16 @@ import { createDonationStore } from './data/donations.server.ts'
 import { createEnrolmentStore } from './data/enrolments.server.ts'
 import { createKindGroupStore } from './data/kind-groups.server.ts'
 import { createLimitStore } from './data/limits.server.ts'
+import { createMembershipStore } from './data/memberships.server.ts'
 import { createPersonStore } from './data/people.server.ts'
 import { createRequestStore } from './data/requests.server.ts'
-import { ENROLMENT_KIND, type RequestKind, requestKinds } from './domain/request-kinds.ts'
+import type { ScanFiles } from './data/scan-files.server.ts'
+import {
+  ENROLMENT_KIND,
+  MEMBERSHIP_KIND,
+  type RequestKind,
+  requestKinds,
+} from './domain/request-kinds.ts'
 import { now } from './domain/time.ts'
 import {
   adminEmail,
@@ -87,7 +98,7 @@ import {
   sessionSecrets,
   statusCallers,
 } from './environment.server.ts'
-import { outsideApi } from './middleware/outside-api.server.ts'
+import { outsideOwnBodies } from './middleware/outside-api.server.ts'
 import { withSession } from './middleware/sessionless.server.ts'
 import { loadPerson, signInRedirect } from './middleware/auth.server.ts'
 import { logRequests } from './middleware/request-log.server.ts'
@@ -101,7 +112,8 @@ const STATIC_DIR = fileURLToPath(new URL('../static', import.meta.url))
  * The context every controller sees. On the public forms and the API the session, the sign-in
  * and CSRF are not there, though the type says they are: `withSession()` takes their middlewares
  * out at runtime, and those pages read nothing of them. On the API's paths (the status API, Portál's
- * question) the parsed form is not there either (`outsideApi()`): the API reads its own body.
+ * question) the parsed form is not there either (`outsideOwnBodies()`), nor where a signed
+ * declaration is uploaded: both read their own body.
  */
 export type AppContext = MiddlewareContext<
   [
@@ -135,6 +147,8 @@ export type AppDependencies = {
   reportError?: ReportError
   /** The suite's and the fake app's roster, in place of Publikace's. */
   roster?: Roster
+  /** Where the signed declarations are kept. */
+  scanFiles: ScanFiles
 }
 
 /** The app's router, on the assets, the database and the configuration `createZadosti` hands it. */
@@ -148,7 +162,9 @@ export function createAppRouter(dependencies: AppDependencies) {
   let mailer =
     dependencies.mailer ?? (endpoint === null ? mailerUnavailable : createMailer(endpoint))
   let source = rosterSource(environment)
-  let kinds = dependencies.kinds ?? requestKinds({ hasRoster: source !== null })
+  let kinds =
+    dependencies.kinds ??
+    requestKinds({ hasMembership: isUnreleased(environment), hasRoster: source !== null })
   let people = createPersonStore(database)
   let kindGroups = createKindGroupStore(database)
   let script = membershipEndpoint(environment)
@@ -187,8 +203,8 @@ export function createAppRouter(dependencies: AppDependencies) {
      *     is drawn,
      *   - `provideRunningVersion()` beside `render()`, for the version line in the panel's foot,
      *   - `formData()` before `csrf()`, which reads the token from the submitted body, and never
-     *     on the API (the status API, Portál's question), which reads its own body under a smaller cap
-     *     (`outside-api.server.ts`); a body that will not parse reads as an empty form, refused
+     *     on the API (the status API, Portál's question) and the upload of a signed declaration,
+     *     which read their own body under their own cap (`outside-api.server.ts`); a body that will not parse reads as an empty form, refused
      *     as one sent empty is, rather than a 500 reported for every bot that sends one,
      *   - `session()` before `loadPerson()`, which reads who signed in out of it, and
      *     before `csrf()`, whose token lives in it,
@@ -207,7 +223,7 @@ export function createAppRouter(dependencies: AppDependencies) {
       asyncContext(),
       render(dependencies.assets),
       provideRunningVersion(runningVersion(environment, 'zadosti')),
-      outsideApi(formData({ suppressErrors: true })),
+      outsideOwnBodies(formData({ suppressErrors: true })),
       withSession(session(createSessionCookie(environment), createSessionStorage(database))),
       withSession(loadPerson({ access, people }, { origin, signedInUntil })),
       withSession(
@@ -263,6 +279,18 @@ export function createAppRouter(dependencies: AppDependencies) {
     origin,
   })
   router.map(routes.form.enrolment, createEnrolmentFormController(enrollee))
+  let candidate = createCandidate({
+    ...codeFlow,
+    cookie: createRequestCookie(environment, MEMBERSHIP_COOKIE),
+    domain,
+    isTaken: kinds.includes(MEMBERSHIP_KIND),
+    kindGroups,
+    memberships: createMembershipStore(database),
+    origin,
+    reportError: dependencies.reportError ?? ignoreErrors,
+    scanFiles: dependencies.scanFiles,
+  })
+  router.map(routes.form.membership, createMembershipFormController(candidate))
   router.map(routes.api, createStatusController({ callers: statusCallers(environment), requests }))
   router.map(
     routes.api.portal,

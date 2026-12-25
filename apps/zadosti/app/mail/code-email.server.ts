@@ -10,7 +10,7 @@ import {
 } from './html.server.ts'
 
 /**
- * The code e-mail (`11a`, `11f`, `11i`), after _Pokračovat_ and after _Poslat nový kód_.
+ * The code e-mail (`11a`, `11f`, `11i`, `11m`), after _Pokračovat_ and after _Poslat nový kód_.
  *
  * It carries the code and the association's ending, and nothing the form carried: no name, no
  * link and no Reply-To, so that a form filled in with a stranger's address puts nothing of the
@@ -59,6 +59,13 @@ export const ENROLMENT_CODE_WORDS: CodeEmailWords = {
   reason:
     'Tento e-mail jsme vám poslali, protože někdo uvedl tuto adresu jako kontaktní e-mail v přihlášce do redakce.',
   title: 'Váš kód pro přihlášku do redakce:',
+}
+
+export const MEMBERSHIP_CODE_WORDS: CodeEmailWords = {
+  otherwise: 'Pokud jste o kód nežádali, e-mail smažte.',
+  reason:
+    'Tento e-mail jsme vám poslali, protože někdo uvedl tuto adresu jako kontaktní e-mail v přihlášce do spolku.',
+  title: 'Váš kód pro přihlášku do spolku:',
 }
 
 export function codeEmail(details: {

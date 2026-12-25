@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto'
 import { createCookie } from 'remix/cookie'
 import { sessionSecrets } from '@vednemesicnik/server-kit/sign-in/environment.ts'
 
+import { DRAFT_KEPT_FOR } from '../domain/membership-form.ts'
 import { type Environment, isProduction } from '../environment.server.ts'
 import { routes } from '../routes.ts'
 
@@ -19,11 +20,15 @@ import { routes } from '../routes.ts'
 
 export type RequestCookieValue =
   | {
-      /** A one-time callout for the code step (`10b`), shown once and dropped. */
-      notice?: 'resent'
+      /** The code was right and the request still waits for its applicant (membership, `10t`). */
+      isProven?: true
+      /** A one-time callout for the code step (`10b`) or the signature (`10v`), shown once and dropped. */
+      notice?: 'corrected' | 'resent'
       token: string
     }
   | {
+      /** What an application for membership is named by (`10w`). */
+      applicationCode?: string
       email: string
       outcome: 'sent' | 'waiting'
       /** When the waiting request was sent, for `10d`. */
@@ -35,6 +40,8 @@ export type RequestCookieValue =
 
 /** As long as an unverified request lives; the code itself is valid for 15 minutes of it. */
 const AWAITING_MAX_AGE = 24 * 60 * 60
+/** As long as an application whose address was proved waits for its signed declaration. */
+const PROVEN_MAX_AGE = DRAFT_KEPT_FOR.total('seconds')
 const OUTCOME_MAX_AGE = 60 * 60
 
 /** The account's form. The path stays the whole app's: a browser would keep a second one beside it. */
@@ -47,6 +54,17 @@ export const DONATION_COOKIE = { name: 'zadosti_donation', path: routes.form.don
 export const ENROLMENT_COOKIE = {
   name: 'zadosti_enrolment',
   path: routes.form.enrolment.index.href(),
+}
+
+/** The application for membership, sent to its own pages only. */
+export const MEMBERSHIP_COOKIE = {
+  name: 'zadosti_membership',
+  path: routes.form.membership.index.href(),
+}
+
+function maxAgeOf(value: RequestCookieValue): number {
+  if (!('token' in value)) return OUTCOME_MAX_AGE
+  return value.isProven === true ? PROVEN_MAX_AGE : AWAITING_MAX_AGE
 }
 
 export function createRequestCookie(
@@ -62,6 +80,11 @@ export function createRequestCookie(
   })
 
   return {
+    /** The `Set-Cookie` line that forgets the browser's place. */
+    clear(): Promise<string> {
+      return cookie.serialize('', { maxAge: 0 })
+    },
+
     /** The value a request carries, or `null` for none, a forged one or one from another shape. */
     async read(request: Request): Promise<RequestCookieValue | null> {
       let raw = await cookie.parse(request.headers.get('Cookie'))
@@ -79,8 +102,7 @@ export function createRequestCookie(
 
     /** The `Set-Cookie` line that stores `value`. */
     write(value: RequestCookieValue): Promise<string> {
-      let maxAge = 'token' in value ? AWAITING_MAX_AGE : OUTCOME_MAX_AGE
-      return cookie.serialize(JSON.stringify(value), { maxAge })
+      return cookie.serialize(JSON.stringify(value), { maxAge: maxAgeOf(value) })
     },
   }
 }

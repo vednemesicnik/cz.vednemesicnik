@@ -251,6 +251,7 @@ describe('the requests', () => {
       null,
       AT,
       {
+        applicationCode: null,
         donationYear: null,
         source: 'schuzky',
         tokenHash: hashSecret('first-browser'),
@@ -263,10 +264,16 @@ describe('the requests', () => {
       second.codeId,
       null,
       later,
-      { donationYear: null, source: null, tokenHash: hashSecret('second-browser') },
+      {
+        applicationCode: null,
+        donationYear: null,
+        source: null,
+        tokenHash: hashSecret('second-browser'),
+      },
     )
 
     assert.deepEqual(await requests.findOutcome(hashSecret('first-browser'), later), {
+      applicationCode: null,
       donationYear: null,
       email,
       outcome: 'sent',
@@ -274,6 +281,7 @@ describe('the requests', () => {
       source: 'schuzky',
     })
     assert.deepEqual(await requests.findOutcome(hashSecret('second-browser'), later), {
+      applicationCode: null,
       donationYear: null,
       email,
       outcome: 'waiting',
@@ -383,13 +391,13 @@ describe('the requests', () => {
     let requestsBefore = await opened.database.count(requestsTable)
     let codesBefore = await opened.database.count(codes)
 
-    let deleted = await requests.sweepUnverified(old.add({ seconds: 1 }))
+    let deleted = await requests.sweepUnverified(old.add({ seconds: 1 }), old)
 
     assert.equal(deleted, 1)
     assert.equal(await opened.database.count(requestsTable), requestsBefore - 1)
     assert.equal(await opened.database.count(codes), codesBefore - 1)
     // The verified requests wait; a sweep long after leaves only them.
-    await requests.sweepUnverified(AT.add({ hours: 720 }))
+    await requests.sweepUnverified(AT.add({ hours: 720 }), AT)
     let left = await opened.database.findMany(requestsTable, {
       orderBy: ['contact_email', 'asc'],
     })

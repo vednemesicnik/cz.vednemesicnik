@@ -1,7 +1,7 @@
 import {
   firstSegmentOf,
   firstSegments,
-  outsideSegments,
+  segmentsOf,
 } from '@vednemesicnik/server-kit/middleware/path-scope.ts'
 import type { Middleware } from 'remix/router'
 
@@ -23,7 +23,25 @@ export function isApiPath(pathname: string): boolean {
   return API_SEGMENTS.has(firstSegmentOf(pathname))
 }
 
-/** Runs `middleware` everywhere but the API's paths. */
-export function outsideApi<T extends Middleware<any>>(middleware: T): T {
-  return outsideSegments(API_SEGMENTS, middleware)
+const UPLOAD_SEGMENTS = segmentsOf(routes.form.membership.submit.href())
+
+/**
+ * Whether the path is the signed declaration's (`10t`), whose action reads the body itself, under
+ * its own limit and only for a browser with an application to send.
+ */
+function isUploadPath(pathname: string): boolean {
+  let segments = segmentsOf(pathname)
+  return (
+    segments.length === UPLOAD_SEGMENTS.length &&
+    segments.every((segment, index) => segment === UPLOAD_SEGMENTS[index])
+  )
+}
+
+/** Runs `middleware`, which reads a form body, everywhere but where the action reads its own. */
+export function outsideOwnBodies<T extends Middleware<any>>(middleware: T): T {
+  let scoped: Middleware<any> = (context, next) => {
+    let { pathname } = context.url
+    return isApiPath(pathname) || isUploadPath(pathname) ? next() : middleware(context, next)
+  }
+  return scoped as T
 }

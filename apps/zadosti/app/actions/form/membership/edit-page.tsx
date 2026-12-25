@@ -1,0 +1,84 @@
+import type { Handle } from 'remix/component'
+import { css } from 'remix/component'
+import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
+import { Link } from '@vednemesicnik/ui/public/link/component.tsx'
+import { replacedByNoAnswerStyle } from '@vednemesicnik/ui/public/no-answer-callout/component.tsx'
+import { NoAnswerMessage } from '@vednemesicnik/ui/public/no-answer-message/component.tsx'
+import { PageTitle } from '@vednemesicnik/ui/public/page-title/component.tsx'
+import { PendingSubmit } from '@vednemesicnik/ui/public/pending-submit/component.tsx'
+import { RequiredLegend } from '@vednemesicnik/ui/public/required-legend/component.tsx'
+import { tied } from '@vednemesicnik/ui/public/typography.ts'
+
+import type { MembershipFormErrors, MembershipFormValues } from '../../../domain/membership-form.ts'
+import { routes } from '../../../routes.ts'
+import { Document } from '../../document.tsx'
+import { formStyle, noticeStyle } from '../form-layout.ts'
+import { type FormRefusal, refusalText } from '../form-refusal.ts'
+import { RequestFrame } from '../request-frame.tsx'
+import { DetailsFields } from './details-fields.tsx'
+
+export type EditPageProps = {
+  errors: MembershipFormErrors
+  /** The form's one-time key, for a changed address, which starts a new request (`10g`). */
+  formKey: string
+  refusal: FormRefusal | null
+  values: MembershipFormValues
+}
+
+const backStyle = css({ alignSelf: 'center', fontSize: '14px', padding: '8px 0' })
+
+/**
+ * `10v`: the details of an application whose address is proved, corrected before it is signed. The
+ * same address keeps the proof; another one gets a code of its own.
+ */
+export function EditPage(handle: Handle<EditPageProps>) {
+  return () => {
+    let { errors, formKey, refusal, values } = handle.props
+
+    return (
+      <Document isUnlisted title={tied`Oprava údajů`}>
+        <RequestFrame>
+          <PageTitle>{tied`Oprava údajů`}</PageTitle>
+          <form
+            action={routes.form.membership.correct.href()}
+            method="post"
+            mix={formStyle}
+            noValidate
+          >
+            <input name="formKey" type="hidden" value={formKey} />
+            <RequiredLegend />
+            <DetailsFields
+              emailHint={tied`Když e-mail změníte, pošleme vám na něj nový kód.`}
+              errors={errors}
+              values={values}
+            />
+            <p mix={noticeStyle}>
+              {tied`Vytištěné prohlášení po opravě neplatí. Vytiskněte a podepište nové.`}
+            </p>
+            <NoAnswerMessage
+              messages={[
+                {
+                  action: routes.form.membership.correct.href(),
+                  text: tied`Stiskněte znovu Pokračovat. Stránku neobnovujte. Pokud už kód odešel, dalším stisknutím se nový neodešle.`,
+                },
+              ]}
+            />
+            {refusal === null ? null : (
+              <div mix={replacedByNoAnswerStyle}>
+                <Callout tone="error">{refusalText(refusal)}</Callout>
+              </div>
+            )}
+            <PendingSubmit
+              label="Pokračovat"
+              pendingLabel={tied`Ukládají se údaje…`}
+              size="full-width"
+            />
+            <Link href={routes.form.membership.signature.href()} mix={backStyle}>
+              {tied`Zpět bez uložení`}
+            </Link>
+          </form>
+        </RequestFrame>
+      </Document>
+    )
+  }
+}

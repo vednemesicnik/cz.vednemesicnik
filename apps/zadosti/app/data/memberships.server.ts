@@ -1,0 +1,259 @@
+import type { Database } from 'remix/data-table'
+import { eraseDeletedRows, oneAtATime } from '@vednemesicnik/server-kit/database.server.ts'
+import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
+
+import { newApplicationCode } from '../domain/application-code.server.ts'
+import type { ScanType } from '../domain/declaration-scan.ts'
+import { optionalInstant, stamp } from '../domain/time.ts'
+import { codes, membershipDetails, membershipScans, requests } from './schema.generated.ts'
+import {
+  isUniqueViolation,
+  keepOutcome,
+  type KeptOutcome,
+  newestCode,
+  waitingSince,
+} from './verification.server.ts'
+
+/**
+ * What an application for membership holds beside the common fields of `requests.server.ts`. The
+ * name and the contact address are the request's own.
+ *
+ * Until the signed declaration comes it is a draft: a request without `verified_at`, which the
+ * association does not see. The right code proves the address and keeps the draft for 30 days.
+ */
+export type Membership = {
+  address: string
+  /** `2009-05-14`. */
+  birthDate: string
+  /** With the spaces as the applicant typed them; empty for none. */
+  phone: string
+}
+
+export type StoredMembership = Membership & {
+  /** When the right code proved the contact address; `null` until then. */
+  addressVerifiedAt: Temporal.Instant | null
+  applicationCode: string
+}
+
+/** The signed declaration's file, stored under `id` before its row is written. */
+export type NewScan = { id: string; size: number; type: ScanType }
+
+type Applicant = { contactEmail: string; id: string; kind: string; scope: string }
+
+/** A browser an outcome is kept for: the application says the rest. */
+type Browser = Pick<KeptOutcome, 'tokenHash'>
+
+/** An application from the address waited already: this one is gone, that one stays. */
+type AlreadyWaiting = { outcome: 'waiting'; since: Temporal.Instant }
+
+export type AddressProof =
+  | AlreadyWaiting
+  | { outcome: 'proven' }
+  /** The draft is no longer there: the sweep took it before the code came. */
+  | { outcome: 'gone' }
+  /** A newer code was asked for while this one was entered: only the newest counts. */
+  | { outcome: 'stale' }
+
+export type Submission =
+  | AlreadyWaiting
+  | { applicationCode: string; outcome: 'sent' }
+  /** No draft has the id: it was sent, deleted or swept meanwhile. */
+  | { outcome: 'gone' }
+
+export type MembershipStore = {
+  /**
+   * Changes a draft's details, all but the address its code proved.
+   *
+   * @returns `gone` when no draft has the id.
+   */
+  correct(
+    requestId: string,
+    details: Membership & { firstName: string; lastName: string },
+  ): Promise<'corrected' | 'gone' | 'unchanged'>
+  /** Deletes a draft with everything it holds and leaves nothing of it in the file. */
+  discard(requestId: string): Promise<void>
+  /** What the application of the request with this id holds, or `null`. */
+  find(requestId: string): Promise<StoredMembership | null>
+  /**
+   * The right code was entered: the draft is kept for its signed declaration, unless an
+   * application from the address waits, which deletes it (`10s`).
+   */
+  proveAddress(
+    applicant: Applicant,
+    codeId: string,
+    at: Temporal.Instant,
+    keepFor: Browser,
+  ): Promise<AddressProof>
+  /** The ids of the files the database knows, for the sweep of those it does not. */
+  scanIds(): Promise<Set<string>>
+  /**
+   * Sends a draft whose address was proved, with its signed declaration: from now on it waits for
+   * the association. When another from the address came first, this one is deleted (`10s`).
+   */
+  submit(
+    applicant: Applicant,
+    scan: NewScan,
+    at: Temporal.Instant,
+    keepFor: Browser,
+  ): Promise<Submission>
+}
+
+/** Writes a new request's application, in the transaction that creates the request. */
+export async function createMembership(
+  transaction: Database,
+  requestId: string,
+  { address, birthDate, phone }: Membership,
+): Promise<void> {
+  await transaction.create(membershipDetails, {
+    address,
+    application_code: newApplicationCode(),
+    birth_date: birthDate,
+    id: newRowId(),
+    phone: phone === '' ? null : phone,
+    request_id: requestId,
+  })
+}
+
+export function createMembershipStore(database: Database): MembershipStore {
+  async function detailsOf(requestId: string) {
+    return database.findOne(membershipDetails, { where: { request_id: requestId } })
+  }
+
+  /** Deletes a draft whose address has an application waiting, and keeps that for its browser. */
+  async function giveWay(
+    { contactEmail, id }: Applicant,
+    since: Temporal.Instant,
+    at: Temporal.Instant,
+    { tokenHash }: Browser,
+  ): Promise<AlreadyWaiting> {
+    await database.transaction(async (transaction) => {
+      await transaction.deleteMany(requests, { where: { id, verified_at: null } })
+      let ended = { contactEmail, outcome: 'waiting', since } as const
+      let keepFor = { applicationCode: null, donationYear: null, source: null, tokenHash }
+      await keepOutcome(transaction, ended, keepFor, at)
+    })
+    return { outcome: 'waiting', since }
+  }
+
+  async function proveNow(
+    applicant: Applicant,
+    codeId: string,
+    at: Temporal.Instant,
+    keepFor: Browser,
+  ): Promise<AddressProof> {
+    let details = await detailsOf(applicant.id)
+    if (details === null) return { outcome: 'gone' }
+    /* The same code sent twice: the first submit proved the address. */
+    if (details.address_verified_at !== null) return { outcome: 'proven' }
+    if ((await newestCode(database, applicant.id))?.id !== codeId) return { outcome: 'stale' }
+
+    let since = await waitingSince(database, applicant, applicant.id)
+    if (since !== null) return giveWay(applicant, since, at, keepFor)
+    await database.transaction(async (transaction) => {
+      let proven = { address_verified_at: stamp(at) }
+      await transaction.update(membershipDetails, details.id, proven)
+      await transaction.update(codes, codeId, { used_at: stamp(at) })
+    })
+    return { outcome: 'proven' }
+  }
+
+  async function submitNow(
+    applicant: Applicant,
+    scan: NewScan,
+    at: Temporal.Instant,
+    keepFor: Browser,
+  ): Promise<Submission> {
+    let request = await database.find(requests, applicant.id)
+    let details = await detailsOf(applicant.id)
+    if (request === null || request.verified_at !== null || !details?.address_verified_at) {
+      return { outcome: 'gone' }
+    }
+    let applicationCode = details.application_code
+    let since = await waitingSince(database, applicant, applicant.id)
+    if (since === null) {
+      try {
+        await database.transaction(async (transaction) => {
+          await transaction.update(requests, applicant.id, {
+            form_key_hash: null,
+            form_token_hash: null,
+            verified_at: stamp(at),
+          })
+          await transaction.create(membershipScans, { ...scan, request_id: applicant.id })
+          await keepOutcome(
+            transaction,
+            { contactEmail: applicant.contactEmail, outcome: 'sent', since: at },
+            { applicationCode, donationYear: null, source: null, tokenHash: keepFor.tokenHash },
+            at,
+          )
+        })
+        return { applicationCode, outcome: 'sent' }
+      } catch (error) {
+        /* The index of waiting requests is the last word on one application for an address. */
+        if (!isUniqueViolation(error)) throw error
+        since = await waitingSince(database, applicant, applicant.id)
+        if (since === null) throw error
+      }
+    }
+    return giveWay(applicant, since, at, keepFor)
+  }
+
+  return {
+    correct(requestId, { address, birthDate, firstName, lastName, phone }) {
+      return oneAtATime(database, async () => {
+        let request = await database.find(requests, requestId)
+        let details = await detailsOf(requestId)
+        if (request === null || request.verified_at !== null || details === null) return 'gone'
+        if (
+          request.first_name === firstName &&
+          request.last_name === lastName &&
+          details.address === address &&
+          details.birth_date === birthDate &&
+          (details.phone ?? '') === phone
+        ) {
+          return 'unchanged'
+        }
+        await database.transaction(async (transaction) => {
+          let name = { first_name: firstName, last_name: lastName }
+          await transaction.update(requests, requestId, name)
+          await transaction.update(membershipDetails, details.id, {
+            address,
+            birth_date: birthDate,
+            phone: phone === '' ? null : phone,
+          })
+        })
+        return 'corrected'
+      })
+    },
+
+    discard(requestId) {
+      return oneAtATime(database, async () => {
+        await database.deleteMany(requests, { where: { id: requestId, verified_at: null } })
+        await eraseDeletedRows(database)
+      })
+    },
+
+    async find(requestId) {
+      let details = await detailsOf(requestId)
+      if (details === null) return null
+      return {
+        address: details.address,
+        addressVerifiedAt: optionalInstant(details.address_verified_at),
+        applicationCode: details.application_code,
+        birthDate: details.birth_date,
+        phone: details.phone ?? '',
+      }
+    },
+
+    proveAddress(applicant, codeId, at, keepFor) {
+      return oneAtATime(database, () => proveNow(applicant, codeId, at, keepFor))
+    },
+
+    async scanIds() {
+      return new Set((await database.findMany(membershipScans)).map(({ id }) => id))
+    },
+
+    submit(applicant, scan, at, keepFor) {
+      return oneAtATime(database, () => submitNow(applicant, scan, at, keepFor))
+    },
+  }
+}

@@ -35,7 +35,7 @@ const ENVIRONMENT: Environment = {
 }
 const FORM = routes.form.account.index.href()
 const REQUESTS = { href: '/', label: 'Na žádosti' }
-const KINDS = requestKinds({ hasRoster: true })
+const KINDS = requestKinds({ hasMembership: true, hasRoster: true })
 
 function wayAfter(status: 404 | 500, path: string) {
   return errorWay({ isWrite: status === 500, status, url: new URL(path, ORIGIN) })

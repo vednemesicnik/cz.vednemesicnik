@@ -8,6 +8,7 @@ export const FAILED_MAIL_TEXT: Record<FailedMail, string> = {
   done: tied`Nepodařilo se odeslat e-mail o založení účtu`,
   ended: tied`Nepodařilo se odeslat e-mail o ukončení žádosti`,
   notice: tied`Nepodařilo se odeslat upozornění na žádost`,
+  received: tied`Nepodařilo se odeslat potvrzení o přijetí žádosti`,
 }
 
 /** The same rows of an enrolment (`22b`, `22h`). */
