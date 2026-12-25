@@ -19,8 +19,9 @@ const STARTING_LIMIT = Temporal.Duration.from({ minutes: 7 })
  */
 const CALLS_LIMIT_MS = 9 * 60_000
 
-/* The PDF's words, the same in every consent archived before. An artwork group is _Článek_ too. */
+/* The PDF's words, the same in every consent of an article archived before. */
 const PDF_HEADING = 'Souhlas s užitím obrazových děl – konverzace'
+const HOLDER_LABELS = { article: 'Článek', group: 'Skupina obrazových děl' }
 const VERIFIED_NOTE = 'Odpověď poskytovatele byla ručně posouzena jako souhlas.'
 
 /** One run of the reply check of artworks: `readReplies` over every open batch. */
@@ -52,7 +53,7 @@ function consentRequest(batch: OpenBatch): ConsentRequest {
       facts: [
         { label: 'Poskytovatel', value: batch.providerName },
         { label: 'E-mail', value: batch.providerEmail },
-        { label: 'Článek', value: batch.holder.name },
+        { label: HOLDER_LABELS[batch.holder.kind], value: batch.holder.name },
       ],
       heading: PDF_HEADING,
       verifiedNote: VERIFIED_NOTE,
