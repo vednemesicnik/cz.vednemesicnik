@@ -139,6 +139,15 @@ export function createFakeRegister(): FakeRegister {
         return Response.json({ spreadsheetId: 'fake' })
       })
     }
+    if (url.pathname.endsWith('/values:batchUpdateByDataFilter')) {
+      return written('row', () => {
+        let [{ dataFilter, values }] = JSON.parse(String(init.body)).data
+        let row = rows.find(({ mark }) => mark === dataFilter.developerMetadataLookup.metadataId)
+        if (row === undefined) return refusal(400, 'badRequest')
+        row.values = header.map((_, index) => values[0][index] ?? row.values[index] ?? '')
+        return Response.json({ spreadsheetId: 'fake' })
+      })
+    }
     if (url.pathname.endsWith('/developerMetadata:search')) {
       let wanted = JSON.parse(String(init.body)).dataFilters[0].developerMetadataLookup.metadataId
       let found = rows.some(({ mark }) => mark === wanted)

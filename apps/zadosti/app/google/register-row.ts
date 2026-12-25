@@ -30,6 +30,9 @@ type Cell = {
 /** The column that every row has, by which the last one is found. */
 export const SENT_COLUMN = 'Datum podání'
 
+/** The column that links the signed declaration. */
+export const FILE_COLUMN = 'Podepsané prohlášení'
+
 /** The day a sheet counts its dates from. */
 const SHEET_EPOCH = Temporal.PlainDateTime.from('1899-12-30T00:00')
 
@@ -73,7 +76,7 @@ function cellsByColumn(entry: RegisterEntry): Record<string, Cell> {
     Jméno: text(entry.firstName),
     'Kód přihlášky': text(entry.applicationCode),
     'Mladší 18 let': text(entry.isMinor ? 'Ano' : 'Ne'),
-    'Podepsané prohlášení': text(registerFileUrl(entry.fileId)),
+    [FILE_COLUMN]: text(registerFileUrl(entry.fileId)),
     'Potvrzení odesláno': text(MAILED_BY_APP),
     Příjmení: text(entry.lastName),
     Schváleno: {
@@ -96,7 +99,7 @@ export const REGISTER_COLUMNS = [
   'E-mail',
   'Telefon',
   'Mladší 18 let',
-  'Podepsané prohlášení',
+  FILE_COLUMN,
   'Souhlas',
   'Kód přihlášky',
   'Schváleno',

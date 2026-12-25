@@ -28,8 +28,6 @@ export type RegisterFiles = {
   look(id: string, signal: AbortSignal): Promise<RegisterAnswer<FileStanding>>
   /** An ID for a file that is not stored yet. */
   newId(signal: AbortSignal): Promise<RegisterAnswer<string>>
-  /** Reports a member whose row links a declaration that is in the bin or gone. */
-  reportLinkedMissing(): void
   /** Stores the file under its ID; `taken` says that Drive refused the ID as a used one. */
   store(file: RegisterFile, signal: AbortSignal): Promise<RegisterAnswer<'stored' | 'taken'>>
   /** The year's folder, made when there is none; one a person made is used. */
@@ -110,10 +108,6 @@ export function createRegisterFiles({
       return id === null
         ? call.refuse('Google gave no ID for a new file')
         : { status: 'ok', value: id }
-    },
-
-    reportLinkedMissing() {
-      call.refuse('A row of the members’ sheet links a declaration in the bin or gone')
     },
 
     async store({ bytes, folderId: parent, id, name, type }, signal) {

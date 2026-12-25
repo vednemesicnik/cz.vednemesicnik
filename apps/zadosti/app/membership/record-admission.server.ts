@@ -56,12 +56,6 @@ export type Register = { files: RegisterFiles; sheet: RegisterSheet }
 /** How long one recording may ask Google before the row, all its steps together. */
 const TIME_LIMIT_MS = 30_000
 
-/**
- * The row has a limit of its own: cut off just after it was sent, it could land after a repeat has
- * looked for it.
- */
-const ROW_TIME_LIMIT_MS = 15_000
-
 /** Where an admission is written to now. */
 type Place = { folderId: string; layout: RegisterLayout }
 
@@ -76,6 +70,14 @@ type Noted = Pick<Admission, 'decidedOn' | 'fileId' | 'rowMark'>
 
 /** One attempt: whose it is and how long it may take. */
 type Attempt = { personId: string; request: VerifiedRequest; signal: AbortSignal }
+
+/** What the declaration is called on the shared drive. */
+function declarationName(
+  { applicationCode, lastName }: Application['entry'],
+  type: ScanType,
+): string {
+  return `${applicationCode} ${lastName}.${SCAN_EXTENSIONS[type]}`
+}
 
 /**
  * Records an admission: the declaration on the shared drive, the row in the members' sheet, the
@@ -161,7 +163,7 @@ export function createAdmissionRecorder(dependencies: {
     { folderId }: Place,
   ): Promise<AdmissionOutcome | null> {
     let { personId, request, signal } = attempt
-    let name = `${entry.applicationCode} ${entry.lastName}.${SCAN_EXTENSIONS[scan.type]}`
+    let name = declarationName(entry, scan.type)
     let stored = await files.store({ ...scan, folderId, id: fileId, name }, signal)
     if (stored.status === 'unanswered') {
       await admissions.noteUnfinished(request.id, true, { at: now(), personId })
@@ -186,6 +188,27 @@ export function createAdmissionRecorder(dependencies: {
     return null
   }
 
+  /**
+   * Stores the declaration anew for a row whose link leads into the bin or nowhere. The new ID is
+   * noted only once the row links it: until then a repeat has to do both again.
+   */
+  async function refile(
+    { request, signal }: Attempt,
+    { rowMark }: Noted,
+    { entry, scan }: Application,
+    { folderId, layout }: Place,
+  ): Promise<RegisterAnswer<null>> {
+    let fresh = await files.newId(signal)
+    if (fresh.status !== 'ok') return fresh
+    let name = declarationName(entry, scan.type)
+    let stored = await files.store({ ...scan, folderId, id: fresh.value, name }, signal)
+    if (stored.status !== 'ok') return stored
+    if (stored.value !== 'stored') return { status: 'refused' }
+    let linked = await sheet.linkFile({ fileId: fresh.value, layout, mark: rowMark }, signal)
+    if (linked.status === 'ok') await admissions.noteNewFile(request.id, fresh.value)
+    return linked
+  }
+
   /** The ID a missing declaration is stored under; one Drive had a file under is not used again. */
   async function idToStoreUnder(
     { request, signal }: Attempt,
@@ -199,13 +222,13 @@ export function createAdmissionRecorder(dependencies: {
   }
 
   async function writeRow(
-    { personId, request }: Attempt,
+    { personId, request, signal }: Attempt,
     { decidedOn, fileId, rowMark }: Noted,
     { entry }: Application,
     { layout }: Place,
   ): Promise<AdmissionOutcome> {
     let row = { entry: { ...entry, decidedOn, fileId }, layout, mark: rowMark }
-    let written = await sheet.write(row, AbortSignal.timeout(ROW_TIME_LIMIT_MS))
+    let written = await sheet.write(row, signal)
     if (written.status === 'ok') return tell(request, personId)
     let isUnanswered = written.status === 'unanswered'
     await admissions.noteUnfinished(request.id, isUnanswered, { at: now(), personId })
@@ -236,10 +259,12 @@ export function createAdmissionRecorder(dependencies: {
       if (file.status !== 'ok') return noteFailedLook(attempt, admission, file.status)
 
       if (row.value) {
-        if (file.value === 'stored') return tell(request, personId)
-        /* The row links the declaration, so the copy here stays until a person puts it back. */
-        files.reportLinkedMissing()
-        return noteFailedLook(attempt, admission, 'refused')
+        if (file.value !== 'stored') {
+          let refiled = await refile(attempt, admission, application, place.value)
+          if (refiled.status === 'no-account') return 'no-account'
+          if (refiled.status !== 'ok') return noteFailedLook(attempt, admission, refiled.status)
+        }
+        return tell(request, personId)
       }
       let noted = admission
       if (file.value !== 'stored') {

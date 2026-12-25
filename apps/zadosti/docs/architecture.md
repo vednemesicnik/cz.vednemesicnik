@@ -626,8 +626,8 @@ sequenceDiagram
   of the app's) are one `spreadsheets.batchUpdate`, whole or not at all; a repeat looks for the mark
   first.
 - **Finishing looks first, for the row and then for the file.** A declaration somebody binned before its row
-  was written is stored again under a new ID. A row that links one in the bin keeps the application here
-  and is reported: a person puts the file back, or deletes the row and has it all written again.
+  was written is stored again under a new ID. Where the row is
+  there already, only its link is written anew, in the row found by its mark.
 - **The e-mail's key holds for three days**, as long as the Mailer remembers it. An e-mail that went out
   while its answer was lost goes a second time when somebody presses _Poslat znovu_ later than that.
 - **An attempt is noted before the first write**, so even a process that ended in the middle leaves an
@@ -638,7 +638,7 @@ sequenceDiagram
   recording before anything is filed. A new row is inserted under the last one with a date.
 - **One application is decided once at a time**: recording, finishing, closing and _Poslat znovu_ share a
   queue (`createDecisionQueue`), and one recording asks Google for 30 s at
-  most before the row and 15 s for the row, so that no row is sent with a second left.
+  most before the row and 15 s for the row's write alone, so that no row is sent with a second left.
 - **`Potvrzení odesláno` says that Žádosti sends the e-mail**, so the script the sheet had before sends
   no second one while it finishes the applications that waited in the sheet (#1809).
 - **`app/google/`** holds the calls: `register-call.server.ts` (what an answer means),

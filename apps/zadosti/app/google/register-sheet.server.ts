@@ -3,12 +3,25 @@ import { columnLetters } from '@vednemesicnik/server-kit/google/column-letters.t
 import { recordIn, recordsIn } from '@vednemesicnik/server-kit/google/google-json.ts'
 
 import type { RegisterAnswer, RegisterCall } from './register-call.server.ts'
-import { REGISTER_COLUMNS, type RegisterEntry, registerRow, SENT_COLUMN } from './register-row.ts'
+import { registerFileUrl } from './register-files.server.ts'
+import {
+  FILE_COLUMN,
+  REGISTER_COLUMNS,
+  type RegisterEntry,
+  registerRow,
+  SENT_COLUMN,
+} from './register-row.ts'
 
 const SHEETS_ENDPOINT = 'https://sheets.googleapis.com/v4/spreadsheets'
 
 /** The tab the members are on. */
 const TAB = 'Přihlášky'
+
+/**
+ * The write of a row has a limit of its own: cut off just after it was sent, the row could land
+ * after a repeat has looked for it.
+ */
+const WRITE_TIME_LIMIT_MS = 15_000
 
 /** The name every mark of the app's carries in the sheet, for whoever looks into its metadata. */
 const MARK_KEY = 'zadosti-admission'
@@ -24,7 +37,16 @@ export type RegisterSheet = {
   /** Whether a row carries the mark. */
   hasRow(mark: number, signal: AbortSignal): Promise<RegisterAnswer<boolean>>
   layout(signal: AbortSignal): Promise<RegisterAnswer<RegisterLayout>>
-  /** Writes one row under the last one, with its mark, whole or not at all. */
+  /** Links another file as the declaration in the row that carries the mark. */
+  linkFile(
+    row: { fileId: string; layout: RegisterLayout; mark: number },
+    signal: AbortSignal,
+  ): Promise<RegisterAnswer<null>>
+  /**
+   * Writes one row under the last one, with its mark, whole or not at all.
+   *
+   * @param signal Ends the look for the last row; the write itself has a limit of its own.
+   */
   write(
     row: { entry: RegisterEntry; layout: RegisterLayout; mark: number },
     signal: AbortSignal,
@@ -105,6 +127,29 @@ export function createRegisterSheet({
       return { status: 'ok', value: { header, tabId } }
     },
 
+    async linkFile({ fileId, layout, mark }, signal) {
+      /* Found by the mark, wherever the row is by now; Google leaves a cell that is `null` alone. */
+      let values = layout.header.map((name) =>
+        name === FILE_COLUMN ? registerFileUrl(fileId) : null,
+      )
+      let answer = await call.ask('a new link in a row', {
+        body: {
+          data: [
+            {
+              dataFilter: { developerMetadataLookup: { metadataId: mark } },
+              majorDimension: 'ROWS',
+              values: [values],
+            },
+          ],
+          valueInputOption: 'RAW',
+        },
+        method: 'POST',
+        signal,
+        url: sheetUrl('/values:batchUpdateByDataFilter'),
+      })
+      return answer.status === 'ok' ? { status: 'ok', value: null } : answer
+    },
+
     async write({ entry, layout, mark }, signal) {
       let next = await nextRow(layout, signal)
       /* Only a read went unanswered, so the row is not written. */
@@ -140,7 +185,12 @@ export function createRegisterSheet({
       ]
       let url = sheetUrl(':batchUpdate')
       url.searchParams.set('fields', 'spreadsheetId')
-      let answer = await call.ask('a new row', { body: { requests }, method: 'POST', signal, url })
+      let answer = await call.ask('a new row', {
+        body: { requests },
+        method: 'POST',
+        signal: AbortSignal.timeout(WRITE_TIME_LIMIT_MS),
+        url,
+      })
       return answer.status === 'ok' ? { status: 'ok', value: null } : answer
     },
   }

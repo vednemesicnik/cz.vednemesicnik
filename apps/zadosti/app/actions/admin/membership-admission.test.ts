@@ -258,22 +258,27 @@ describe('recording an admission (23e, 23g, 23h)', () => {
     assert.match(JSON.stringify(zadosti.register.rows), new RegExp(kept[0]!.id))
   })
 
-  it('keeps the application while its row links a declaration in the bin', async (testContext) => {
+  it('links the declaration anew when somebody binned the one a row links', async (testContext) => {
     quiet(testContext)
     await connect()
     let vera = await zadosti.signedIn(VERA)
     zadosti.register.setMode('row-lost-after')
     await record(vera)
-    zadosti.register.setMode('answers')
     zadosti.register.files[0]!.isBinned = true
 
+    /* The new link's answer is lost, so nothing ends before the next finish has linked a file. */
     assert.match(await wordsAfter(vera, await finish(vera)), /Přijetí není potvrzené/)
     assert.equal(await zadosti.database.count(membershipScans), 1)
     assert.equal(admittedMails().length, 0)
+    zadosti.register.setMode('answers')
 
-    zadosti.register.files[0]!.isBinned = false
     assert.match(await wordsAfter(vera, await finish(vera)), /přihláška je smazaná/)
-    assert.equal(zadosti.register.rows.length, 1)
+    let [row, ...others] = zadosti.register.rows
+    assert.equal(others.length, 0)
+    let link = String(row?.values[REGISTER_COLUMNS.indexOf('Podepsané prohlášení')])
+    let linked = zadosti.register.files.find((file) => link.includes(`/${file.id}/`))
+    assert.equal(linked?.isBinned, false)
+    assert.equal(row?.values[REGISTER_COLUMNS.indexOf('Příjmení')], ADAM.lastName)
   })
 
   it('keeps the first day, and neither closes nor ages out while it is unfinished', async (testContext) => {
