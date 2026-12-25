@@ -38,6 +38,21 @@ describe('storedReplyText', () => {
     )
   })
 
+  it('shortens a long quote under Outlook’s headers and keeps them', () => {
+    let headers = [
+      'Od: Publikace <publikace@vednemesicnik.test>',
+      'Odesláno: čtvrtek 24. prosince 2026 9:12',
+      'Předmět: Žádost o potvrzení souhlasu [k3x9]',
+    ]
+    let text = ['Souhlasím', ...headers, ...LONG_QUOTE, 'Ale bez třetího.'].join('\n')
+    let parts = replyParts(storedReplyText(text))
+    assert.deepEqual(
+      parts?.map(({ kind }) => kind),
+      ['own', 'quoted', 'own'],
+    )
+    assert.ok(parts?.[1]?.text.startsWith(headers.join('\n')))
+  })
+
   it('keeps the objection under a long quote whose introduction it does not know', () => {
     let text = ['Souhlasím', '--- Původní zpráva ---', ...LONG_QUOTE, 'Ale bez třetího.'].join('\n')
     let stored = storedReplyText(text)

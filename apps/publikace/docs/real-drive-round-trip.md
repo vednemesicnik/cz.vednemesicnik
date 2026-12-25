@@ -291,9 +291,14 @@ the person who runs this. It asks the real mailbox, so every request goes to a m
    left outside the bin, and the batch is _Schváleno_.
 
 7. On a fourth batch, answer with text under a quoted line („Souhlasím“, the quote, then „Ale bez
-   třetího obrázku.“). The card quotes the whole reply, the objection included, and nothing is
-   archived.
-8. With an open batch, take the secret's last character away, restart the app and run the job: it fails with
+   třetího obrázku.“). The card shows both of the sender's lines, with the quoted request closed under one
+   line between them, and nothing is archived.
+8. From Outlook and from Seznam, which mark no line of the quote, answer one request each with „Souhlasím“ above the
+   quote and nothing else, and another with „Ale bez třetího obrázku.“ under the quote as well. The first is
+   _Schváleno_; the second looks as in step 7. The first one in `/review` means that the client writes
+   something into the quote that `SCRIPT__Mail__Reply_Check` does not know: it is still safe, and the
+   shape of that reply goes into the script's tests.
+9. With an open batch, take the secret's last character away, restart the app and run the job: it fails with
    _Reply check failed: unauthorized_, and no batch changes.
 
 ## The article approvals
@@ -317,6 +322,7 @@ this. The e-mails are real, so every author has a mailbox you can read.
    the second, and run the job. `Licence` holds one PDF, `‹autor› - redakční doložka ‹sha256›.pdf`.
    `/review` shows the second reply as _Finální verze článku · ‹vydání›_ beside any artwork's, the
    panel counts it, and the issue's page shows _Ke kontrole · Jiná odpověď · ‹autor›_.
+   An objection written under the quote is read as in step 8 of the artworks above, by the same script.
 4. _Je to souhlas_, then run the job. `Licence` holds the second PDF with the note _Odpověď autora
    byla ručně posouzena jako souhlas._, and the issue's page shows _Schváleno_.
 5. On another article with two authors, run the job and stop the app once the first author's e-mail has arrived

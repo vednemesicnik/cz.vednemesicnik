@@ -9,6 +9,21 @@ function kindsOf(text: string): string[] | null {
   return replyParts(text)?.map(({ kind }) => kind) ?? null
 }
 
+const OUTLOOK = [
+  '________________________________',
+  'Od: Publikace Vedneměsíčník <publikace@vednemesicnik.test>',
+  'Odesláno: čtvrtek 24. prosince 2026 9:12',
+  'Komu: Jana Nováková <jana@external.test>',
+  'Předmět: Žádost o potvrzení souhlasu [k3x9]',
+]
+const SEZNAM = [
+  '---------- Původní e-mail ----------',
+  'Od: Publikace Vedneměsíčník <publikace@vednemesicnik.test>',
+  'Komu: jana@external.test',
+  'Datum: 24. 12. 2026 9:12:33',
+  'Předmět: Žádost o potvrzení souhlasu [k3x9]',
+]
+
 describe('replyParts', () => {
   it('parts what stands above and under the quoted e-mail from it', () => {
     let text = `Souhlasím\n\n${INTRO}\n\n> Dobrý den,\n>\n> prosíme o souhlas.\n\nAle bez třetího obrázku.`
@@ -35,6 +50,32 @@ describe('replyParts', () => {
     ]) {
       assert.deepEqual(kindsOf(`Ano\n${intro}\n> Dobrý den\nNe`), ['own', 'quoted', 'own'], intro)
     }
+  })
+
+  it('knows the headers Outlook and Seznam write over a quote', () => {
+    for (let block of [OUTLOOK, SEZNAM, OUTLOOK.slice(1)]) {
+      let text = ['Souhlasím', '', ...block, '', '> Dobrý den', '', 'Ale bez třetího.'].join('\n')
+      assert.deepEqual(replyParts(text), [
+        { kind: 'own', text: 'Souhlasím' },
+        {
+          kind: 'quoted',
+          lineCount: block.length + 1,
+          text: [...block, '', 'Dobrý den'].join('\n'),
+        },
+        { kind: 'own', text: 'Ale bez třetího.' },
+      ])
+    }
+  })
+
+  it('folds no headers with a line among them that may be the person’s', () => {
+    for (let typed of ['Ale bez třetího.', 'Komu: jen vám']) {
+      assert.equal(replyParts(['Ano', ...OUTLOOK, typed, '> Dobrý den', 'Díky'].join('\n')), null)
+      assert.equal(
+        replyParts(['Ano', ...OUTLOOK, '', typed, '', '> Dobrý den', 'Díky'].join('\n')),
+        null,
+      )
+    }
+    assert.equal(replyParts('Ano\nOd: třetího ne\nKomu: vám\n> Dobrý den\nDíky'), null)
   })
 
   it('leaves an introduction in sight when it cannot tell where it begins', () => {
