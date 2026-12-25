@@ -83,7 +83,9 @@ const menuStyle = css({
   zIndex: 'var(--z-nav-dropdown)',
 })
 
-/* The design system's `.vdm-menu__item`, a link or a button alike. */
+/* The design system's `.vdm-menu__item`, a link or a button alike. The surface is the mouse's and the
+   ring the keyboard's, so an item under a resting pointer never looks like the one in focus, which
+   lies over the neighbours it touches (`34b`). */
 const itemStyle = css({
   backgroundColor: 'transparent',
   border: 0,
@@ -98,8 +100,15 @@ const itemStyle = css({
   textDecoration: 'none',
   whiteSpace: 'nowrap',
   width: '100%',
-  '&:hover, &:focus-visible': { backgroundColor: 'var(--bg-tertiary)', outline: 'none' },
+  '&:hover': { backgroundColor: 'var(--bg-tertiary)' },
+  '&:focus-visible': {
+    boxShadow: 'var(--focus-shadow)',
+    outline: 'none',
+    position: 'relative',
+    zIndex: 1,
+  },
   '&[data-tone="danger"]': { color: 'var(--error-text)' },
+  '&[data-tone="danger"]:focus-visible': { boxShadow: 'var(--focus-shadow-danger)' },
 })
 
 /* The design system's `.vdm-menu__sep`. */

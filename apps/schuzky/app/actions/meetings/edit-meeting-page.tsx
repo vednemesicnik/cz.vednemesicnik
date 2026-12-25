@@ -37,7 +37,6 @@ import { slotTotals } from '../../domain/votes.ts'
 import type { SignedInUser } from '../../middleware/auth.server.ts'
 import { routes } from '../../routes.ts'
 import { Layout } from '../../ui/layout/component.tsx'
-import { messageStyle } from '../../ui/message-style.ts'
 import { Document } from '../document.tsx'
 import { AboutSection } from './about-section.tsx'
 import { DeadlineField } from './deadline-field.tsx'
@@ -173,7 +172,7 @@ export function EditMeetingPage(handle: Handle<EditMeetingPageProps>) {
             </div>
 
             {formCallout === undefined ? null : (
-              <div autofocus mix={messageStyle} tabIndex={-1}>
+              <div autofocus tabIndex={-1}>
                 <Callout tone={formCallout.tone}>{formCallout.message}</Callout>
               </div>
             )}

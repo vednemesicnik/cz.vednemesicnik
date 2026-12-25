@@ -4,7 +4,7 @@ These files are the design system of Vedneměsíčník, copied unchanged from th
 artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fonts/*.woff2` and
 `project/assets/og-share.jpg` of https://claude.ai/artifact/PqJtpBPrbbf3f9zEw3gMVD.
 
-**Copied from version `1798119254-192e`** on 24 December 2026.
+**Copied from version `1798201917-c2a5`** on 25 December 2026.
 
 - **One copy for every Remix app.** Publikace, Žádosti, Schůzky and Portál draw from it. A refresh is one
   PR that changes every app at once, as a token changed in the design system is meant to.
@@ -20,7 +20,7 @@ artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fo
   refresh run `pnpm ui:tokens`; `tokens/generate.test.ts` fails while the file is behind.
 - **Only the tokens and the fonts are served.** Each app's asset server mounts the package and
   links `public/styles.css` (`packages/server-kit/assets.server.ts`), which imports
-  `public/tokens.css` and carries the two rules of `components/bundle.css` that no component
+  `public/tokens.css` and carries the three rules of `components/bundle.css` that no component
   owns; the server rewrites its `@import` and `url()` references to the app's `/assets/ui/…`, the
   two fonts in `fonts/` included. `tokens.json` and `components/bundle.css` are never linked, nor
   served.
@@ -33,7 +33,8 @@ artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fo
   itself).
 - **A refresh is ported, not only copied.** Its diff of `components/bundle.css` is the list of blocks
   that changed, and each is ported by hand into the component that owns it, in the same PR:
-  `.vdm-sr-only` and the forced-colours `:focus-visible` rule into `public/styles.css`;
+  `.vdm-sr-only`, the rule for a focused wrapper around a `.vdm-callout` and the forced-colours
+  `:focus-visible` rule into `public/styles.css`;
   `.vdm-btn*` and `.vdm-spinner` into `public/button-style.ts` and `public/button/`; `.vdm-status`,
   its six tones, `--on-tint`, `--inline` and the container rules that name it into
   `public/status-tag/`; `.vdm-sidebar*` into `public/panel/` and the `panel-*/` part that draws each element, `__manual`
@@ -46,7 +47,8 @@ artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fo
   `.vdm-link` into `public/link/`; `.vdm-callout`, its tones, `--icon`, `__icon` and `__body`
   into `public/callout/`, `__title` into `public/callout-title/`, `__list` and its items' links
   into `public/callout-list/` and its rule for a `Link` into `public/link/`, `__group` into
-  `public/callout-group/`, `__actions` into `public/callout-actions-style.ts`, which
+  `public/callout-group/`, whose links are drawn by `public/link/`, `__details` into `job-detail/`,
+  `__actions` into `public/callout-actions-style.ts`, which
   `public/callout-actions/` and `callout-actions-form/` draw with; `.vdm-empty`, `__title` and `__text` into `public/empty-state/` and its two
   parts; `.vdm-list-header` and `__action` into `public/list-header/` and its parts; `.vdm-page-title`,
   with its rules under `.vdm-list-header` and `.vdm-detail-header`, into `public/page-title/`;
@@ -84,7 +86,8 @@ artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fo
   never in its place, and in a group after the legend and its hint; `.vdm-fieldgroup` into
   `public/field-group/`, `__legend` into
   `public/field-group-legend/`; `.vdm-repeat` and `__add` into `public/repeated-fields/`, `__head` into
-  `public/repeated-field-head/`, `__item--card`, an item of several fields, into
+  `public/repeated-field-head/` and its rule on a focused name into
+  `public/repeated-fields-card-title/`, `__item--card`, an item of several fields, into
   `public/repeated-fields-card/`; `.vdm-radiogroup--tile` into `public/radio-tile-group/`, and
   `.vdm-radio`, `__input`, `--tile`, the locked choice and the tones `--yes`, `--maybe` and
   `--no` into `public/radio-tile/`; `.vdm-radiogroup--row` into `public/radio-row-group/`, `.vdm-radio`, `__input`,

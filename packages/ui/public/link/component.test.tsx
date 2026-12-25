@@ -49,4 +49,16 @@ describe('Link', () => {
     )
     assert.match(html, /<a href="\/" class="rmxc-[^" ]+ rmxc-[^" ]+">/)
   })
+
+  it('closes the focus ring on each line of a link that wraps', async () => {
+    let html = await renderToString(<Link href="/">Opravit údaje</Link>)
+    assert.match(html, /[^-]box-decoration-break: clone[^}]*-webkit-box-decoration-break: clone/)
+    let focused = /&:focus-visible \{([^}]*)\}/.exec(html)?.[1] ?? ''
+    assert.match(focused, /box-shadow: var\(--focus-shadow\)/)
+    assert.doesNotMatch(
+      focused,
+      /box-decoration-break/,
+      'set on focus, it moves the text in Safari',
+    )
+  })
 })

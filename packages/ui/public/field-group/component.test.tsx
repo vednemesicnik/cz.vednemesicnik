@@ -32,4 +32,17 @@ describe('FieldGroup', () => {
     assert.doesNotMatch(html, /aria-describedby/)
     assert.doesNotMatch(html, /data-field-(hint|error)/)
   })
+
+  it('draws the ring of a focused group on its legend', async () => {
+    let html = await renderToString(
+      <FieldGroup tabIndex={-1}>
+        <FieldGroupLegend>Druh</FieldGroupLegend>
+      </FieldGroup>,
+    )
+    assert.match(html, /&:focus-visible \{[^}]*outline: none/)
+    assert.match(
+      html,
+      /\[data-field-group\]:focus-visible > & \{[^}]*box-shadow: var\(--focus-shadow\)/,
+    )
+  })
 })

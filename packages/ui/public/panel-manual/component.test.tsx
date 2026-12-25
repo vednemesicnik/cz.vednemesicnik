@@ -24,4 +24,9 @@ describe('PanelManual', () => {
     assert.match(html, /<style data-rmx-style[^>]*>[^<]*\[data-panel\]\[data-menu\] & \{/)
     assert.match(html, /min-height: 44px/)
   })
+
+  it('draws the focus ring over the rows beside it', async () => {
+    let html = await renderToString(<PanelManual />)
+    assert.match(html, /&:focus-visible \{[^}]*box-shadow: var\(--focus-shadow\)[^}]*z-index: 1/)
+  })
 })

@@ -23,7 +23,6 @@ import {
   shareCalendarText,
 } from '../../domain/association-calendar.ts'
 import { routes } from '../../routes.ts'
-import { messageStyle } from '../../ui/message-style.ts'
 import { CALENDAR_ID } from './calendar-section.tsx'
 
 /** The field of the picked calendar, by Google's id. */
@@ -150,7 +149,7 @@ export function CalendarDialog(handle: Handle<CalendarDialogProps>) {
         <DialogTitle>{action} spolku</DialogTitle>
         <DialogBody>
           {error === null ? null : (
-            <div autofocus mix={messageStyle} tabIndex={-1}>
+            <div autofocus tabIndex={-1}>
               <Callout tone="error">{error}</Callout>
             </div>
           )}
