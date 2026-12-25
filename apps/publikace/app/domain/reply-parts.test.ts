@@ -9,6 +9,7 @@ function kindsOf(text: string): string[] | null {
   return replyParts(text)?.map(({ kind }) => kind) ?? null
 }
 
+/* As the mail script hands them over, with the marks it added. */
 const OUTLOOK = [
   '________________________________',
   'Od: Publikace Vedneměsíčník <publikace@vednemesicnik.test>',
@@ -52,30 +53,27 @@ describe('replyParts', () => {
     }
   })
 
-  it('knows the headers Outlook and Seznam write over a quote', () => {
-    for (let block of [OUTLOOK, SEZNAM, OUTLOOK.slice(1)]) {
-      let text = ['Souhlasím', '', ...block, '', '> Dobrý den', '', 'Ale bez třetího.'].join('\n')
-      assert.deepEqual(replyParts(text), [
+  it('knows a quote by the headers Outlook and Seznam write over it', () => {
+    for (let headers of [OUTLOOK, SEZNAM, OUTLOOK.slice(1), ['*Od:* Publikace']]) {
+      let marked = [...headers, 'Dobrý den'].map((line) => `> ${line}`)
+      assert.deepEqual(replyParts(['Souhlasím', '', ...marked, '', 'Ale ne.'].join('\n')), [
         { kind: 'own', text: 'Souhlasím' },
         {
           kind: 'quoted',
-          lineCount: block.length + 1,
-          text: [...block, '', 'Dobrý den'].join('\n'),
+          lineCount: headers.length + 1,
+          text: [...headers, 'Dobrý den'].join('\n'),
         },
-        { kind: 'own', text: 'Ale bez třetího.' },
+        { kind: 'own', text: 'Ale ne.' },
       ])
     }
   })
 
-  it('folds no headers with a line among them that may be the person’s', () => {
-    for (let typed of ['Ale bez třetího.', 'Komu: jen vám']) {
-      assert.equal(replyParts(['Ano', ...OUTLOOK, typed, '> Dobrý den', 'Díky'].join('\n')), null)
-      assert.equal(
-        replyParts(['Ano', ...OUTLOOK, '', typed, '', '> Dobrý den', 'Díky'].join('\n')),
-        null,
-      )
-    }
-    assert.equal(replyParts('Ano\nOd: třetího ne\nKomu: vám\n> Dobrý den\nDíky'), null)
+  it('hides no header the mail script left without a mark', () => {
+    let typed = 'Předmět: Žádost o potvrzení souhlasu [k3x9] – ale bez třetího'
+    let text = ['Souhlasím', ...OUTLOOK.slice(0, 4), typed, '> Dobrý den', 'Jana'].join('\n')
+    assert.equal(replyParts(text), null)
+    let between = ['Souhlasím', '> Od: Publikace', typed, '> Dobrý den', 'Jana'].join('\n')
+    assert.deepEqual(replyParts(between)?.[2], { kind: 'own', text: typed })
   })
 
   it('leaves an introduction in sight when it cannot tell where it begins', () => {

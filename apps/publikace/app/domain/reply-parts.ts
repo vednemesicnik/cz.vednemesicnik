@@ -4,7 +4,7 @@
  * `SCRIPT__Mail__Reply_Check` cuts the quote off a reply written above it. A reply with text under
  * the quote it hands over whole, and what stands there is often an objection to it. The lines it
  * knows to be quoted have a `>` each, from the mail client or, where Outlook and Seznam mark none,
- * from the script, which compared them with the e-mail that was sent.
+ * from the script, which compared them with the e-mail that was sent and marks their headers too.
  */
 
 export type ReplyPart =
@@ -30,17 +30,9 @@ const INTRO_START =
 const CLOCK_TIME = /\d{1,2}:\d{2}/
 const INTRO_VERB = /(?:napsala?|napsal\(a\)|wrote)\s?:$/i
 
-/** What Outlook and Seznam write over a quote instead: a header a line, each at most once. */
-const HEADER_LINES = [
-  /^\s*(?:od|from|von):\s*\S/i,
-  /^\s*(?:předmět|predmet|subject|betreff):\s*\S/i,
-  /^\s*(?:odesláno|datum|odoslané|dátum|sent|date|gesendet):.*\d/i,
-  /^\s*(?:komu|to|an):\s*\S/i,
-  /^\s*(?:kopie|kópia|cc):\s*\S/i,
-  /^\s*(?:důležitost|dôležitosť|importance|wichtigkeit|priorita|priority):\s*\S/i,
-]
-const HEADER_SEPARATOR =
-  /^\s*(?:_{5,}|-{2,}\s*(?:původní zpráva|původní e-mail|original message)\s*-{2,})\s*$/i
+/** The quoted e-mail's own headers („Od: …“), which Outlook and Seznam write instead, a rule above. */
+const QUOTED_HEADER = /^\s*>[\s*]*(?:od|from|von)\s?:/i
+const QUOTED_RULE = /^\s*>\s*(?:[-_]{2,}.*)?$/
 
 function isBlank(line: string): boolean {
   return line.trim() === ''
@@ -65,23 +57,10 @@ function introStart(lines: readonly string[], end: number): number | null {
   return null
 }
 
-/**
- * Where the block of headers ending on this line begins, its separator included, or -1. It has to
- * say whose e-mail follows and what about, and to hold nothing but headers: a line of another kind,
- * or a header for the second time, may be the person's.
- */
-function headerBlockStart(lines: readonly string[], end: number): number {
-  let seen = new Set<number>()
-  let start = end + 1
-  for (let index = end; index >= 0; index -= 1) {
-    let header = HEADER_LINES.findIndex((pattern) => pattern.test(lines[index] ?? ''))
-    if (header === -1 || seen.has(header)) break
-    seen.add(header)
-    start = index
-  }
-  if (seen.size < 3 || !seen.has(0) || !seen.has(1)) return -1
-  let above = lines.findLastIndex((line, index) => index < start && !isBlank(line))
-  return HEADER_SEPARATOR.test(lines[above] ?? '') ? above : start
+/** Whether the quote beginning on this line opens with the headers of the quoted e-mail. */
+function opensWithHeaders(lines: readonly string[], firstQuoted: number): boolean {
+  let opening = lines.find((line, index) => index >= firstQuoted && !QUOTED_RULE.test(line))
+  return opening !== undefined && QUOTED_HEADER.test(opening)
 }
 
 /** Continues the runs with these lines, by the mark alone. A blank line goes to the run after it. */
@@ -113,23 +92,21 @@ export function markedRuns(text: string): ReplyRun[] {
 
 /**
  * The runs of a reply, or `null` when it holds no quote known for certain: the first `>` line has
- * to stand under a line or a block of headers in which a mail client says whose e-mail follows, and
- * the person has to have written something below it. Whatever is not certain is the person's own,
- * since a line hidden by mistake may be the one that takes a consent back. Under a known quote every
- * line with `>` counts as quoted: the person's words on one cannot be told from the e-mail's.
+ * to stand under a line in which a mail client says whose e-mail follows, or open with that e-mail's
+ * headers, and the person has to have written something below it. Whatever is not certain is the
+ * person's own, since a line hidden by mistake may be the one that takes a consent back. Under a
+ * known quote every line with `>` counts as quoted: the person's words on one cannot be told from
+ * the e-mail's.
  */
 export function replyRuns(text: string): ReplyRun[] | null {
   let lines = text.split(/\r?\n/)
   let firstQuoted = lines.findIndex((line) => QUOTED_LINE.test(line))
   if (firstQuoted === -1) return null
   let introEnd = lines.findLastIndex((line, index) => index < firstQuoted && !isBlank(line))
-  if (introEnd === -1) return null
-  let start = headerBlockStart(lines, introEnd)
-  if (start === -1) {
-    if (!endsIntro(lines[introEnd] ?? '')) return null
-    start = introStart(lines, introEnd) ?? firstQuoted
-  }
+  let hasIntro = introEnd !== -1 && endsIntro(lines[introEnd] ?? '')
+  if (!hasIntro && !opensWithHeaders(lines, firstQuoted)) return null
 
+  let start = hasIntro ? (introStart(lines, introEnd) ?? firstQuoted) : firstQuoted
   let runs: ReplyRun[] = []
   if (start > 0) runs.push({ introLength: 0, kind: 'own', lines: lines.slice(0, start) })
   let quoted: ReplyRun = {

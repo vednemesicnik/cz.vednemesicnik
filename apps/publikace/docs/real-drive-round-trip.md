@@ -295,9 +295,9 @@ the person who runs this. It asks the real mailbox, so every request goes to a m
    line between them, and nothing is archived.
 8. From Outlook and from Seznam, which mark no line of the quote, answer one request each with „Souhlasím“ above the
    quote and nothing else, and another with „Ale bez třetího obrázku.“ under the quote as well. The first is
-   _Schváleno_; the second looks as in step 7. The first one in `/review` means that the client writes
-   something into the quote that `SCRIPT__Mail__Reply_Check` does not know: it is still safe, and the
-   shape of that reply goes into the script's tests.
+   _Schváleno_; the second looks as in step 7. A clean _Souhlasím_ in `/review` means that the client writes
+   something around the quote that `SCRIPT__Mail__Reply_Check` does not know. It is safe, and the shape of
+   that reply goes into the script's tests.
 9. With an open batch, take the secret's last character away, restart the app and run the job: it fails with
    _Reply check failed: unauthorized_, and no batch changes.
 
