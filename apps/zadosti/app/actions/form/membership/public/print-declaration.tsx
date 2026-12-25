@@ -77,7 +77,7 @@ export const PrintDeclaration = clientEntry(
       }
 
       return (
-        <div mix={[slotStyle, ref(() => handle.queueTask(start))]}>
+        <div mix={[slotStyle, ref(start)]}>
           {isRunning ? (
             <>
               <Button mix={on('click', print)} type="button" variant="outline">
