@@ -719,8 +719,10 @@ too and Schůzky will ([#1168](https://github.com/vednemesicnik/cz.vednemesicnik
 
 ### Connecting the app's account
 
-An admission is filed as `zadosti.app@`, which the administrator connects once in Settings › _Účet
-aplikace_ (`20z`). It exists where applications for membership do, so in production not until #1803.
+An admission is filed as `zadosti.app@`, which the administrator connects once in Settings › _Účty
+aplikace Žádosti_ (`20z`). The mailbox `zadosti@` stands beside it there, as in Publikace and
+Schůzky, with no state and no button. The account exists where applications for membership do, so in
+production not until #1803.
 The mechanism is the server kit's (`app-account/`), shared with Schůzky; the scope and the words are
 in `app/domain/app-account.ts`.
 
