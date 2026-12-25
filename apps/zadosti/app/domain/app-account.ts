@@ -5,8 +5,8 @@ import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
 /**
  * The account the app files an admission as: the permission it asks for and the words `20f` and
- * `20z` give it. Whether a return from Google may become the account is the server kit's
- * `decideConnection()`.
+ * `20z` give it (`ba7ou5xl`, the refusals `fxmhsx1r`). Whether a return from Google
+ * may become the account is the server kit's `decideConnection()`.
  */
 
 /**
@@ -17,9 +17,9 @@ export const APP_ACCOUNT_SCOPES = ['https://www.googleapis.com/auth/drive'] as c
 
 /** What the card says of the account in each of its states. */
 export const ACCOUNT_CARD_TEXTS = {
-  connected: tied`Pod tímto účtem aplikace ukládá prohlášení přijatých na sdílený disk a zapisuje je do tabulky členů.`,
-  disconnected: tied`Připojte účet znovu, aby aplikace mohla ukládat prohlášení přijatých na sdílený disk a zapisovat je do tabulky členů.`,
-  'not-connected': tied`Připojte účet, aby aplikace mohla ukládat prohlášení přijatých na sdílený disk a zapisovat je do tabulky členů.`,
+  connected: tied`Pod tímto účtem aplikace zapisuje nové členy do tabulky členů a ukládá jejich prohlášení na sdílený disk.`,
+  disconnected: tied`Připojte účet znovu, aby aplikace mohla zapisovat nové členy do tabulky členů a ukládat jejich prohlášení na sdílený disk.`,
+  'not-connected': tied`Připojte účet, aby aplikace mohla zapisovat nové členy do tabulky členů a ukládat jejich prohlášení na sdílený disk.`,
 } satisfies Record<AccountState['status'], string>
 
 /** Under the button in _Nepřipojeno_ and _Odpojeno_. */
