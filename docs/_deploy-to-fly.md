@@ -156,7 +156,8 @@ them, and the web's have to be read too: an older image fails on a column a late
 
    Reverting `20261226120000_membership_applications` deletes the applications for membership, but not
    their signed declarations in `/data/zadosti-scans`, which the older image does not sweep. Delete the
-   folder once production is right.
+   folder after step 7 and before step 8, never later: once a newer image runs, it holds new
+   applicants' declarations, and its hourly sweep clears the old ones by itself.
 
    A migration that failed left nothing behind and is not in the list, nor are those after it. An
    app whose first one failed says `no migrations to revert` and needs nothing.
