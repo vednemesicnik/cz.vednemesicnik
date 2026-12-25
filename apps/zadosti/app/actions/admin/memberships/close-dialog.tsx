@@ -37,7 +37,7 @@ export function CloseDialog(handle: Handle<CloseDialogProps>) {
             </DialogText>
             <DialogText>
               <strong>{tied`Přihláška se i s prohlášením hned smaže.`}</strong>{' '}
-              {tied`Smazání nejde vrátit. Žadateli aplikace nic nepošle.`}
+              {tied`Smazání nejde vrátit. Aplikace žadateli nic nepošle.`}
             </DialogText>
           </DialogBody>
           <DialogActions>

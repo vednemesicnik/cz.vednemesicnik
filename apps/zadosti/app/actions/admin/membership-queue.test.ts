@@ -310,7 +310,7 @@ describe('an application for membership in the queue', () => {
       assert.equal(gone.status, 404)
       assert.match(
         await wordsOf(gone),
-        /Žádost tu není .*Přihlášky do spolku se mažou po zapsání přijetí nebo uzavření, jinak 12 měsíců po odeslání\./,
+        /Žádost tu není .*Přihlášky do spolku tu po zapsání přijetí ani po uzavření bez přijetí nezůstávají\./,
       )
     }
 
@@ -321,7 +321,7 @@ describe('an application for membership in the queue', () => {
     assert.match(page, /<a [^>]*href="\/"/)
     assert.match(
       await wordsOf(new Response(page)),
-      /potvrzení o daru se mažou\. Přihlášky do spolku se mažou po zapsání přijetí/,
+      /potvrzení o daru se mažou\. Přihlášky do spolku tu po zapsání přijetí/,
     )
   })
 })

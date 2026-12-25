@@ -21,7 +21,7 @@ const WORDS: ReadonlyMap<string, string> = new Map([
   [ENROLMENT_KIND.id, tied`Přihlášky do redakce se mažou šest měsíců po rozhodnutí.`],
   [
     MEMBERSHIP_KIND.id,
-    tied`Přihlášky do spolku se mažou po zapsání přijetí nebo uzavření, jinak 12 měsíců po odeslání.`,
+    tied`Přihlášky do spolku tu po zapsání přijetí ani po uzavření bez přijetí nezůstávají. Jinak se smažou 12 měsíců po odeslání.`,
   ],
 ])
 
