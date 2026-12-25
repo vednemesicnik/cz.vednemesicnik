@@ -4,6 +4,8 @@ import { css } from 'remix/component'
 export type FileRowProps = {
   /** The one action, a small ghost `Button` or `ButtonLink`. */
   children?: RemixNode
+  /** A stored file among other facts, in place of one just chosen: only as tall as its text. */
+  isRecord?: boolean
   /** What is known of the file beside its name, such as its size. */
   meta: string
   name: string
@@ -27,6 +29,9 @@ const rowStyle = css({
   padding: '11px 16px',
 
   '& > button, & > a': { flex: 'none' },
+
+  '&[data-record]': { flexWrap: 'wrap', minHeight: 0 },
+  '&[data-record] > [data-file-row-text]': { flexBasis: '200px' },
 })
 
 const thumbnailStyle = css({
@@ -58,13 +63,13 @@ const metaStyle = css({ color: 'var(--text-secondary)', fontSize: '13px', lineHe
 /** One file by its name and size, with its picture and the one thing to do with it. */
 export function FileRow(handle: Handle<FileRowProps>) {
   return () => {
-    let { children, meta, name, thumbnail } = handle.props
+    let { children, isRecord = false, meta, name, thumbnail } = handle.props
     return (
-      <div data-file-row="" mix={rowStyle}>
+      <div data-file-row="" data-record={isRecord ? '' : undefined} mix={rowStyle}>
         {thumbnail === undefined ? null : (
           <img alt={thumbnail.alt} mix={thumbnailStyle} src={thumbnail.src} />
         )}
-        <div mix={textStyle}>
+        <div data-file-row-text="" mix={textStyle}>
           <span mix={nameStyle}>{name}</span>
           <span mix={metaStyle}>{meta}</span>
         </div>

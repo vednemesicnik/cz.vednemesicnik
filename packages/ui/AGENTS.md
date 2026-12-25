@@ -250,9 +250,9 @@ each after the source starting with a comma only a reader hears; `EmailAddress`,
 its ending, wherever a list, a table cell or a dialog shows one; the wait for the server, `WaitLine` (`data-wait-line`, its
 `data-place`, `edge` or `window`); the upload of a file: `DropZone` around a hidden file input
 (`data-over`, `data-invalid`, `data-wrapping`, `data-usable-without-script`) with `DropZoneDrop`, its
-words for a mouse, `FileRow` (`data-file-row`), a file by its name and size, and the island `FileField`,
+words for a mouse, `FileRow` (`data-file-row`, `data-record` for a stored one), a file by its name and size, and the island `FileField`,
 one file sent with its form, of both and `FileInput` (`public/file-size.ts` has the size's words), `UploadStatus` (`data-upload-status`) with its
-`UploadStatusCancel`, and `ImageTileFailText`, the sentence on a tile whose file failed; and the
+`UploadStatusCancel`, `PaperPhoto` (`data-paper`), the island of a photo of a sheet, whole on a tinted ground, with a sentence in its place when it does not load, and `ImageTileFailText`, the sentence on a tile whose file failed; and the
 queue
 of messages that wait for a decision, `Queue` (`data-queue`) of `QueueItem`s (`data-queue-item`,
 `data-settled`) with their parts `QueueItemHead` (`data-queue-item-head`, which `StatusTag`
