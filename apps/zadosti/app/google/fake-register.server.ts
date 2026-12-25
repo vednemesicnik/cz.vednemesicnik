@@ -41,6 +41,8 @@ export type FakeRegister = {
   /** The sheet's columns; a test moves them as a person would. */
   header: string[]
   readonly mode: FakeRegisterMode
+  /** The names of the files and folders made with the domain's own visibility. */
+  readonly openToDomain: readonly string[]
   /** The rows under the header; a test adds or deletes them as a person would. */
   rows: FakeRow[]
   setMode(mode: FakeRegisterMode): void
@@ -57,6 +59,7 @@ export function createFakeRegister(): FakeRegister {
   let mode: FakeRegisterMode = 'answers'
   let folders = new Map<string, string>()
   let uploads = new Map<string, Omit<FakeFile, 'isBinned' | 'size'>>()
+  let openToDomain: string[] = []
   let count = 0
   let register: FakeRegister = {
     fetch: (async (input, init) => {
@@ -66,10 +69,11 @@ export function createFakeRegister(): FakeRegister {
     }) satisfies typeof globalThis.fetch,
     files: [],
     folders,
-    header: [...REGISTER_COLUMNS],
+    header: [...REGISTER_COLUMNS, 'Členství ukončeno'],
     get mode() {
       return mode
     },
+    openToDomain,
     rows: [],
     setMode(next) {
       mode = next
@@ -82,6 +86,10 @@ export function createFakeRegister(): FakeRegister {
     if (mode === `${what}-lost-before`) return null
     let answer = write()
     return mode === `${what}-lost-after` ? null : answer
+  }
+
+  function noteVisibility(url: URL, name: string) {
+    if (url.searchParams.get('ignoreDefaultVisibility') !== 'true') openToDomain.push(name)
   }
 
   function answerDrive(url: URL, init: RequestInit): Response | null {
@@ -102,12 +110,14 @@ export function createFakeRegister(): FakeRegister {
     if (url.pathname === '/upload/drive/v3/files') {
       let { id, mimeType, name, parents } = JSON.parse(String(init.body))
       if (files.some((file) => file.id === id)) return refusal(409, 'fileIdInUse')
+      noteVisibility(url, name)
       uploads.set(id, { folderId: parents[0], id, name, type: mimeType })
       url.searchParams.set('upload_id', id)
       return new Response(null, { headers: { Location: url.href } })
     }
     if (url.pathname === '/drive/v3/files' && init.method === 'POST') {
       let { name } = JSON.parse(String(init.body))
+      noteVisibility(url, name)
       let id = `fake-folder-${++count}`
       folders.set(name, id)
       return Response.json({ id })
@@ -129,13 +139,18 @@ export function createFakeRegister(): FakeRegister {
     if (url.pathname.endsWith(':batchUpdate')) {
       return written('row', () => {
         let [insert, update, mark] = JSON.parse(String(init.body)).requests
-        let { metadataId } = mark.createDeveloperMetadata.developerMetadata
+        let { location, metadataId } = mark.createDeveloperMetadata.developerMetadata
+        let inserted = insert.insertDimension.range.startIndex
+        /* The header is the sheet's row 0, and `rows` begins under it. */
+        if (inserted < 1) throw new Error('A row was inserted over the header')
         if (rows.some((row) => row.mark === metadataId)) return refusal(400, 'badRequest')
         let cells: FakeCell[] = update.updateCells.rows[0].values
-        rows.splice(insert.insertDimension.range.startIndex - 1, 0, {
-          mark: metadataId,
-          values: cells.map((cell) => Object.values(cell.userEnteredValue ?? {})[0] ?? ''),
-        })
+        while (rows.length < inserted - 1) rows.push({ mark: null, values: [] })
+        rows.splice(inserted - 1, 0, { mark: null, values: [] })
+        rows[update.updateCells.start.rowIndex - 1]!.values = cells.map(
+          (cell) => Object.values(cell.userEnteredValue ?? {})[0] ?? '',
+        )
+        rows[location.dimensionRange.startIndex - 1]!.mark = metadataId
         return Response.json({ spreadsheetId: 'fake' })
       })
     }
@@ -153,19 +168,16 @@ export function createFakeRegister(): FakeRegister {
       let found = rows.some(({ mark }) => mark === wanted)
       return Response.json(found ? { matchedDeveloperMetadata: [{}] } : {})
     }
-    let range = /\/values\/'[^']*'!([A-Z]+)2:/.exec(decodeURIComponent(url.pathname))
-    if (range !== null) {
-      let column = [...range[1]!].reduce((sum, letter) => sum * 26 + letter.charCodeAt(0) - 64, 0)
-      let shown = rows.map(({ values }) => String(values[column - 1] ?? ''))
-      let last = shown.findLastIndex((value) => value !== '')
-      /* As Google: nothing after the last filled cell, and an empty one is an empty row. */
-      return Response.json(
-        last === -1
-          ? {}
-          : { values: shown.slice(0, last + 1).map((value) => (value === '' ? [] : [value])) },
+    if (decodeURIComponent(url.pathname).endsWith("/values/'Členové'")) {
+      /* As Google: nothing after a row's last filled cell, nor after the last filled row. */
+      let shown = [header, ...rows.map(({ values }) => values)].map((values) =>
+        values.slice(0, values.findLastIndex((value) => value !== '') + 1),
       )
+      return Response.json({
+        values: shown.slice(0, shown.findLastIndex((values) => values.length > 0) + 1),
+      })
     }
-    let names = mode === 'column-missing' ? header.filter((name) => name !== 'Schváleno') : header
+    let names = mode === 'column-missing' ? header.filter((name) => name !== 'Člen od') : header
     let values = names.map((formattedValue) => ({ formattedValue }))
     return Response.json({
       sheets: [{ data: [{ rowData: [{ values }] }], properties: { sheetId: TAB_ID } }],

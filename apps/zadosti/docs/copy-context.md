@@ -146,7 +146,9 @@ Je to něco jiného než přihláška do redakce: členství ve spolku má práv
   neslibuje. Skupině, která o přihláškách rozhoduje, jde upozornění jen s odkazem, bez jména a údajů.
 - **Jak dlouho údaje zůstávají**: když spolek do 12 měsíců od odeslání přijetí nezaznamená, přihláška
   se i s prohlášením smaže. Přihláška přijatého člena se uchovává bez omezení, i po skončení členství,
-  ale v evidenci členů na Disku spolku; v Žádostech se po zápisu přijetí smaže.
+  ale v evidenci členů, tabulce _Členové spolku_ na Disku spolku, kam lidé píšou i ručně;
+  v Žádostech se po zápisu přijetí smaže. Po dobu členství uvidí každý s účtem na doméně v seznamu členů
+  jen jméno a příjmení; ostatní údaje ne.
   V zálohách zůstává smazané nejdéle 5 dní. Dotazy ke zpracování osobních údajů chodí na `udaje@`.
 - **Přihlášku a sken vidí jen členové skupiny**, kterou správce nastaví v Nastavení; správce sám ne.
   Porovnají údaje s prohlášením a ověří podpis, u žadatele mladšího 18 let i podpis zákonného

@@ -2,7 +2,6 @@ import type { Admission, AdmissionStore } from '../data/admissions.server.ts'
 import type { MembershipStore } from '../data/memberships.server.ts'
 import type { VerifiedRequest } from '../data/requests.server.ts'
 import type { ScanFiles } from '../data/scan-files.server.ts'
-import { isMinorOn } from '../domain/age.ts'
 import { SCAN_EXTENSIONS, type ScanType } from '../domain/declaration-scan.ts'
 import { now, pragueDate } from '../domain/time.ts'
 import type { RegisterAnswer } from '../google/register-call.server.ts'
@@ -61,6 +60,8 @@ type Place = { folderId: string; layout: RegisterLayout }
 
 /** What an application gives to the register. */
 type Application = {
+  /** Names the declaration's file. */
+  code: string
   entry: Omit<RegisterEntry, 'decidedOn' | 'fileId'>
   scan: { bytes: Uint8Array<ArrayBuffer>; type: ScanType }
 }
@@ -72,11 +73,8 @@ type Noted = Pick<Admission, 'decidedOn' | 'fileId' | 'rowMark'>
 type Attempt = { personId: string; request: VerifiedRequest; signal: AbortSignal }
 
 /** What the declaration is called on the shared drive. */
-function declarationName(
-  { applicationCode, lastName }: Application['entry'],
-  type: ScanType,
-): string {
-  return `${applicationCode} ${lastName}.${SCAN_EXTENSIONS[type]}`
+function declarationName({ code, entry, scan }: Application): string {
+  return `${code} ${entry.lastName}.${SCAN_EXTENSIONS[scan.type]}`
 }
 
 /**
@@ -98,25 +96,15 @@ export function createAdmissionRecorder(dependencies: {
   let { files, sheet } = register
 
   async function readApplication(request: VerifiedRequest): Promise<Application> {
-    let { contactEmail, firstName, id, lastName, verifiedAt: sentAt } = request
+    let { contactEmail, firstName, id, lastName } = request
     let [membership, scan] = await Promise.all([memberships.find(id), memberships.findScan(id)])
     if (membership === null || scan === null) throw new Error('An application lacks its details')
     let bytes = await scanFiles.read(scan.id)
     if (bytes === null) throw new Error('A signed declaration has a row and no file')
     let { address, applicationCode, birthDate, phone } = membership
-    let isMinor = isMinorOn(birthDate, Temporal.PlainDate.from(pragueDate(sentAt)))
     return {
-      entry: {
-        address,
-        applicationCode,
-        birthDate,
-        email: contactEmail,
-        firstName,
-        isMinor,
-        lastName,
-        phone,
-        sentAt,
-      },
+      code: applicationCode,
+      entry: { address, birthDate, email: contactEmail, firstName, lastName, phone },
       scan: { bytes, type: scan.type },
     }
   }
@@ -159,12 +147,12 @@ export function createAdmissionRecorder(dependencies: {
       fileStoredAt,
       isUnanswered,
     }: Pick<Admission, 'fileId' | 'fileStoredAt' | 'isUnanswered'>,
-    { entry, scan }: Application,
+    application: Application,
     { folderId }: Place,
   ): Promise<AdmissionOutcome | null> {
     let { personId, request, signal } = attempt
-    let name = declarationName(entry, scan.type)
-    let stored = await files.store({ ...scan, folderId, id: fileId, name }, signal)
+    let name = declarationName(application)
+    let stored = await files.store({ ...application.scan, folderId, id: fileId, name }, signal)
     if (stored.status === 'unanswered') {
       await admissions.noteUnfinished(request.id, true, { at: now(), personId })
       return 'unconfirmed'
@@ -207,7 +195,7 @@ export function createAdmissionRecorder(dependencies: {
   async function relink(
     attempt: Attempt,
     admission: Admission,
-    { entry, scan }: Application,
+    application: Application,
     { folderId }: Place,
     standing: FileStanding,
   ): Promise<RegisterAnswer<null>> {
@@ -217,8 +205,8 @@ export function createAdmissionRecorder(dependencies: {
       let id = await idToStoreUnder(attempt, admission, standing)
       if (id.status !== 'ok') return id
       fileId = id.value
-      let name = declarationName(entry, scan.type)
-      let stored = await files.store({ ...scan, folderId, id: fileId, name }, signal)
+      let name = declarationName(application)
+      let stored = await files.store({ ...application.scan, folderId, id: fileId, name }, signal)
       if (stored.status !== 'ok') return stored
       if (stored.value !== 'stored') return { status: 'refused' }
     }

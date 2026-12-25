@@ -106,8 +106,9 @@ describe('recording an admission (23e, 23g, 23h)', () => {
     let cell = (name: (typeof REGISTER_COLUMNS)[number]) =>
       row?.values[REGISTER_COLUMNS.indexOf(name)]
     assert.equal(cell('Příjmení'), ADAM.lastName)
-    assert.equal(cell('Schváleno'), true)
-    assert.equal(cell('Kód přihlášky'), code)
+    assert.equal(cell('E-mail'), ADAM.email)
+    let sinceEpoch = Temporal.PlainDate.from('1899-12-30').until(today, { largestUnit: 'days' })
+    assert.equal(cell('Člen od'), sinceEpoch.days)
     assert.match(String(cell('Podepsané prohlášení')), new RegExp(file?.id ?? 'none'))
     assert.equal(admittedMails().length, 1)
     assert.equal(admittedMails()[0]?.to, ADAM.email)
@@ -140,23 +141,29 @@ describe('recording an admission (23e, 23g, 23h)', () => {
     assert.equal(zadosti.register.rows.length, 1)
   })
 
-  it('writes under the last row, whatever the order of the columns', async () => {
+  it('writes under the last row somebody added by hand, whatever it lacks', async () => {
     await connect()
     let { register } = zadosti
     register.header.reverse()
     register.header.unshift('Poznámka')
-    let sentAt = register.header.indexOf('Datum podání')
-    let older = (day: number) => ({
+    let byHand = (column: string, value: string) => ({
       mark: null,
-      values: register.header.map((_, index) => (index === sentAt ? day : '')),
+      values: register.header.map((name) => (name === column ? value : '')),
     })
-    register.rows.push(older(46_000), older(46_100), { mark: null, values: [] })
+    let rows = [
+      byHand('Příjmení', 'Malá'),
+      byHand('Poznámka', 'doplnit'),
+      { mark: null, values: [] },
+      byHand('E-mail', 'jan.novak@external.test'),
+    ]
+    register.rows.push(...structuredClone(rows), { mark: null, values: [] })
 
     await record(await zadosti.signedIn(VERA))
 
-    assert.equal(register.rows.length, 4)
-    assert.equal(register.rows[2]?.values[register.header.indexOf('Příjmení')], ADAM.lastName)
-    assert.equal(register.rows[2]?.values[0], '')
+    assert.equal(register.rows.length, 6)
+    assert.deepEqual(register.rows.slice(0, 4), rows)
+    assert.equal(register.rows[4]?.values[register.header.indexOf('Příjmení')], ADAM.lastName)
+    assert.equal(register.rows[4]?.values[0], '')
   })
 
   for (let mode of ['refused', 'silent', 'column-missing', 'file-refused'] as const) {

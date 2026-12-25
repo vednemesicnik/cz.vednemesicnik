@@ -613,7 +613,7 @@ sequenceDiagram
   A->>A: membership_admissions: the day, the file's ID, the row's mark
   A->>D: the declaration under that ID
   A->>A: file_stored_at
-  A->>S: the days in Datum podání, for the last row
+  A->>S: the whole tab, for the last row that is not empty
   A->>S: one batch: a new row, its cells, its mark
   A->>A: row_written_at
   A->>M: the admission, one idempotency key for the application
@@ -633,14 +633,16 @@ sequenceDiagram
 - **An attempt is noted before the first write**, so even a process that ended in the middle leaves an
   application that says its admission has to be finished. It is taken back when Google surely wrote
   nothing.
-- **Of the sheet the app reads** the first row, the column `Datum podání` and its own marks, never a
-  member. A column it has no value for stays empty; one that it needs and does not find refuses the
-  recording before anything is filed. A new row is inserted under the last one with a date.
+- **People write into the sheet too**, and a row of theirs may lack any cell. So the app asks for the
+  whole tab and takes the last row with anything in it, whichever column that is. Of the rest it uses only
+  the names of the columns: when somebody moved one while the declaration was on its way, the row is not
+  written and the admission waits to be finished. Its own row is inserted as a new one below, so it never lands on what somebody types
+  meanwhile, and the only row it changes later is its own, found by its mark.
+- **The columns are found by name**, in any order. One the app does not fill, as `Členství ukončeno`,
+  stays empty; one that it needs and does not find refuses the recording before anything is filed.
 - **One application is decided once at a time**: recording, finishing, closing and _Poslat znovu_ share a
   queue (`createDecisionQueue`), and one recording asks Google for 30 s at
   most before the row and 15 s for the row's write alone, so that no row is sent with a second left.
-- **`Potvrzení odesláno` says that Žádosti sends the e-mail**, so the script the sheet had before sends
-  no second one while it finishes the applications that waited in the sheet (#1809).
 - **`app/google/`** holds the calls: `register-call.server.ts` (what an answer means),
   `register-files.server.ts`, `register-sheet.server.ts` and `register-row.ts` (the columns). The HTTP
   layer is the server kit's `google/`.

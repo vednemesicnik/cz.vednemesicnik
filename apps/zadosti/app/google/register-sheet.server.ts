@@ -1,21 +1,14 @@
 import { randomInt } from 'node:crypto'
-import { columnLetters } from '@vednemesicnik/server-kit/google/column-letters.ts'
 import { recordIn, recordsIn } from '@vednemesicnik/server-kit/google/google-json.ts'
 
 import type { RegisterAnswer, RegisterCall } from './register-call.server.ts'
 import { registerFileUrl } from './register-files.server.ts'
-import {
-  FILE_COLUMN,
-  REGISTER_COLUMNS,
-  type RegisterEntry,
-  registerRow,
-  SENT_COLUMN,
-} from './register-row.ts'
+import { FILE_COLUMN, REGISTER_COLUMNS, type RegisterEntry, registerRow } from './register-row.ts'
 
 const SHEETS_ENDPOINT = 'https://sheets.googleapis.com/v4/spreadsheets'
 
 /** The tab the members are on. */
-const TAB = 'Přihlášky'
+const TAB = 'Členové'
 
 /**
  * The write of a row has a limit of its own: cut off just after it was sent, the row could land
@@ -30,8 +23,9 @@ const MARK_KEY = 'zadosti-admission'
 export type RegisterLayout = { header: readonly string[]; tabId: number }
 
 /**
- * The members' sheet. The app writes rows and never reads one back: it reads the names of the
- * columns, the days in `Datum podání` to find the last row, and its own marks on the rows.
+ * The members' sheet, which people write into too. The app adds rows and changes only its own, found
+ * by their marks. To add one it reads the whole tab, but only to see which row is the last
+ * and that no column has moved.
  */
 export type RegisterSheet = {
   /** Whether a row carries the mark. */
@@ -78,17 +72,21 @@ export function createRegisterSheet({
     { header }: RegisterLayout,
     signal: AbortSignal,
   ): Promise<RegisterAnswer<number>> {
-    let letters = columnLetters(header.indexOf(SENT_COLUMN))
-    let range = `'${TAB}'!${letters}2:${letters}`
-    let answer = await call.ask('a look for the last row', {
-      signal,
-      url: sheetUrl(`/values/${encodeURIComponent(range)}`),
-    })
+    let url = sheetUrl(`/values/${encodeURIComponent(`'${TAB}'`)}`)
+    url.searchParams.set('fields', 'values')
+    let answer = await call.ask('a look for the last row', { signal, url })
     if (answer.status !== 'ok') return answer
     let values = recordIn(answer.value.body)['values']
-    let days = Array.isArray(values) ? values : []
-    let last = days.findLastIndex((row) => Array.isArray(row) && String(row[0] ?? '').trim() !== '')
-    return { status: 'ok', value: last + 2 }
+    let rows = (Array.isArray(values) ? values : []).map((row) =>
+      (Array.isArray(row) ? row : []).map((cell) => String(cell ?? '').trim()),
+    )
+    /* Somebody may have moved a column since the layout was read; a repeat reads it anew. */
+    if (header.some((name, index) => name !== (rows[0]?.[index] ?? ''))) {
+      return { status: 'refused' }
+    }
+    /* A person may leave any cell of a row empty, so a row counts by whichever one is filled. */
+    let last = rows.findLastIndex((row) => row.some((cell) => cell !== ''))
+    return { status: 'ok', value: last + 1 }
   }
 
   return {
@@ -172,7 +170,7 @@ export function createRegisterSheet({
         { insertDimension: { inheritFromBefore: rowIndex > 1, range } },
         {
           updateCells: {
-            fields: 'userEnteredValue,userEnteredFormat.numberFormat,dataValidation',
+            fields: 'userEnteredValue,userEnteredFormat.numberFormat',
             rows: [{ values: registerRow(layout.header, entry) }],
             start: { columnIndex: 0, rowIndex, sheetId: layout.tabId },
           },

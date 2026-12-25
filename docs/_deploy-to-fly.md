@@ -628,8 +628,10 @@ steps come **before** it:
 
 1. **The account**: the user `zadosti.app@` in the Admin console, with 2-step verification and no
    administrator's role.
-2. **The shared drive** _Spolek – členství_: add it as a **Contributor**, and to no other drive. A
-   sheet of the register kept elsewhere is shared with it as an editor.
+2. **The shared drive** _Spolek – členství_: add it as a **Contributor**, and to no other drive. Create
+   the members' sheet _Členové spolku_ on it, with the tab and the columns described below. A sheet or a
+   folder made there by hand may be open to everybody in the domain who has its link: in its sharing
+   set **Restricted**, on the sheet, on the folder of the declarations and on any year's folder in it.
 3. **The OAuth client** of Žádosti: in its Google Cloud project enable the **Drive API** and the
    **Sheets API**, add the scope `https://www.googleapis.com/auth/drive` to the Internal consent
    screen, and add the redirect URI
@@ -640,18 +642,34 @@ steps come **before** it:
    ```
 
 5. **Where the register is**: the ID of the drive's folder that holds a folder for each year, and the ID
-   of the sheet _Přihlášky do spolku_, each copied from its address (what follows `/folders/`, or stands
+   of the sheet _Členové spolku_, each copied from its address (what follows `/folders/`, or stands
    between `/d/` and `/edit`). They are not secret, but the repository is public:
    ```bash
    fly secrets set ZADOSTI_MEMBERSHIP_FOLDER_ID="<folder>" ZADOSTI_MEMBERSHIP_SPREADSHEET_ID="<sheet>" --app cz-vednemesicnik
    ```
 
-The sheet's tab is _Přihlášky_, and its first row has to keep the names of the 14 columns in
-`apps/zadosti/app/google/register-row.ts`, in any order; a renamed one refuses every admission.
+The sheet's tab is _Členové_, and its first row holds the names of the columns, in any order: _Jméno_,
+_Příjmení_, _Datum narození_, _Adresa_, _E-mail_, _Telefon_, _Člen od_, _Podepsané prohlášení_ and
+_Členství ukončeno_. The app fills all but the last one, which is for people, and refuses every admission
+while one of those eight is missing or renamed. A column of your own does no harm.
 
-A member from before the app may be added to it by hand. Fill in _Datum podání_, since the app adds its own
-row under the last one that has it, and leave _Kód přihlášky_ empty, so that the old script (#1809) neither
-mails the member nor deletes the row.
+People write into the same sheet: members from before the app, corrections, the end of a membership. Any
+cell of such a row may stay empty; the app adds its own rows below and never changes one it did not write.
+Don't fill empty rows with checkboxes or formulas in advance, since a row that shows anything counts as
+the last one. _Přihlášky do spolku_, where the web's form writes until #1803, is another sheet, which goes
+with its script (#1809).
+
+The sheet has a second tab, _Seznam_, whose formula lists the first name and surname of everybody without
+_Členství ukončeno_. A separate sheet, _Seznam členů spolku_, reads that tab and is open to the domain for
+reading; nothing else of a member may get there. The app knows of neither.
+
+- **Only the drive's members may edit _Seznam členů spolku_.** `IMPORTRANGE` is allowed for the whole source
+  sheet, so whoever may edit the open one could pull addresses and birth dates into it. Readers can't.
+- **The formula takes whole columns** (`'Členové'!A:A`) and leaves the header out by a condition. A range from
+  the second row would miss a member: the first one the app writes is inserted as row 2, which pushes the
+  range down.
+- **It refers to the columns directly**, as `FILTER` does, never by a letter inside the text of a `QUERY`: a
+  moved column would then show another one's data to the whole domain. After moving a column, look at the list.
 
 After that release: sign in as `ZADOSTI_ADMIN_EMAIL`, Settings › _Účty aplikace Žádosti_, _Připojit účet_, and
 choose `zadosti.app@` in Google. A changed key disconnects the account, which is then connected again.

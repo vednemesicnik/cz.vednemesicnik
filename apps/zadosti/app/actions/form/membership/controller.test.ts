@@ -99,6 +99,10 @@ describe('the application for membership', () => {
     let page = await wordsOf(browser.get(membership.signature.href()))
     assert.match(page, /Adam Řezek/)
     assert.match(page, /14\. 5\. 2001/)
+    assert.match(
+      page,
+      /uvidí každý s účtem @vednemesicnik\.test v seznamu členů jen vaše jméno a příjmení\./,
+    )
     assert.match(page, /Pole označené \* hvězdičkou je povinné\./)
     assert.doesNotMatch(page, /zákonný zástupce/)
 
