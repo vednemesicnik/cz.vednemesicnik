@@ -246,6 +246,9 @@ again.
 - **Nobody leaves the roster by leaving the newsroom.** Whoever stops is marked as outside it and
   stays, so that a return changes one state (`16h`). The roster gives nobody access to the app and
   sends nothing: signing in is decided in Přístup alone.
+- **The roster has no copy on Drive.** The editors-in-chief read it in the app and everybody else on
+  the web's page. A file would show addresses to every member of the shared drive and keep an erased
+  person in its version history.
 - **The web's authors follow the roster.** The web takes over the names, the roles and who is in the
   newsroom within an hour, and nobody corrects them there. An address never goes with them. The web's
   page of the newsroom, `/editorial-board`, shows from it the names of those in the newsroom under
