@@ -17,8 +17,7 @@ vlastní frontou a vlastními pravidly:
 - **o účet** na doméně `@vednemesicnik.cz` (`/form/account`),
 - **o potvrzení o daru** (`/form/donation`), viz [Potvrzení o daru](#potvrzení-o-daru),
 - **o přijetí do redakce** (`/form/enrolment`), viz [Přihláška do redakce](#přihláška-do-redakce),
-- **o členství ve spolku** (`/form/membership`), viz [Přihláška do spolku](#přihláška-do-spolku);
-  veřejnost ji zatím nevidí a hlásí se na webu časopisu.
+- **o členství ve spolku** (`/form/membership`), viz [Přihláška do spolku](#přihláška-do-spolku).
 
 Rozcestník formulářů aplikace nemá: na každý vede odkaz odjinud. Přihlášku do spolku text jiného
 druhu nikde neslibuje.

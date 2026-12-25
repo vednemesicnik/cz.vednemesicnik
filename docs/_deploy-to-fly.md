@@ -368,27 +368,6 @@ every issued link. Procedure:
    with the issuer's name. After signing in, Settings suggests a passkey — the
    way out of the next outage.
 
-## Membership applications (Google Apps Script)
-
-A membership application is stored by a standalone web app in the applications sheet on
-the shared drive "Spolek – členství" (see the `SCRIPT__Membership__Applications` repo,
-#394, and log 0059). Required: the app fails at boot without them, so set them before
-the release that carries the form (#396). `GAS_MEMBERSHIP_SECRET` must equal the
-script's `OWN_SECRET` property.
-
-```shell
-fly secrets set GAS_MEMBERSHIP_URL="https://script.google.com/macros/s/.../exec" GAS_MEMBERSHIP_SECRET="…" --app cz-vednemesicnik
-```
-
-The code that confirms the applicant's address is made and checked by the app alone, with
-`MEMBERSHIP_VERIFICATION_SECRET`, a key used for nothing else and shared with no script
-(#972, log 0073). It is required as well, so set it before the release that carries the code
-(`scripts/generate-secret.sh`). Changing it makes every code on its way invalid, nothing more.
-
-```shell
-fly secrets set MEMBERSHIP_VERIFICATION_SECRET="…" --app cz-vednemesicnik
-```
-
 ## The newsroom's roster from Publikace
 
 The web's authors follow the newsroom's roster in Publikace (#1653). `ROSTER_SOURCE_URL`
@@ -533,13 +512,12 @@ certificate through the Fly origin, as the one for Publikace does.
 
 **Not secret, in the image** (`docker/fly/Dockerfile`): `ZADOSTI_APP_ORIGIN`,
 `ZADOSTI_AUTHORIZED_DOMAIN`, `ZADOSTI_DATABASE_PATH` (`/data/zadosti.sqlite`) and
-`ZADOSTI_APP_ACCOUNT_EMAIL`, read once #1803 turns the applications for membership on. That
-release also requires `ZADOSTI_TOKEN_KEY`, `ZADOSTI_MEMBERSHIP_FOLDER_ID` and
-`ZADOSTI_MEMBERSHIP_SPREADSHEET_ID` (§ The app's account).
+`ZADOSTI_APP_ACCOUNT_EMAIL`.
 
 **Secret, `fly secrets`, set at the go-live**: `ZADOSTI_GOOGLE_CLIENT_ID`,
-`ZADOSTI_GOOGLE_CLIENT_SECRET`, `ZADOSTI_SESSION_SECRET`, `ZADOSTI_ADMIN_EMAIL`, `ZADOSTI_GAS_MAIL_SEND_URL`
-and `ZADOSTI_GAS_MAIL_SEND_SECRET`, all required in production, and `ZADOSTI_PUBLIC_MAIL_PER_DAY`
+`ZADOSTI_GOOGLE_CLIENT_SECRET`, `ZADOSTI_SESSION_SECRET`, `ZADOSTI_ADMIN_EMAIL`, `ZADOSTI_GAS_MAIL_SEND_URL`,
+`ZADOSTI_GAS_MAIL_SEND_SECRET`, and `ZADOSTI_TOKEN_KEY`, `ZADOSTI_MEMBERSHIP_FOLDER_ID` and
+`ZADOSTI_MEMBERSHIP_SPREADSHEET_ID` (§ The app's account), all required in production, and `ZADOSTI_PUBLIC_MAIL_PER_DAY`
 keeps its default of 100 unless set. **Until they are set, Žádosti's start is refused and
 `zadosti.vednemesicnik.cz` answers 503**, with one `[zadosti] the start failed` line in the log and one Sentry event (`app: zadosti`, `area: startup`) at each machine start.
 `ZADOSTI_SOURCE_SECRET_PORTAL` is optional: it turns on the answer to Portál's question
@@ -622,9 +600,8 @@ names did not change when Žádosti moved off `oznameni@`'s mail service (#1288)
 ### The app's account
 
 Žádosti files an admission to the association as `zadosti.app@vednemesicnik.cz`
-(`ZADOSTI_APP_ACCOUNT_EMAIL`, in the image). Nothing of it is read in production until #1803 turns
-the applications for membership on; from that release the variables of steps 4 and 5 are required, so these hand
-steps come **before** it:
+(`ZADOSTI_APP_ACCOUNT_EMAIL`, in the image). Žádosti does not start without the
+variables of steps 4 and 5, so these steps by hand come **before** the release that carries #1803:
 
 1. **The account**: the user `zadosti.app@` in the Admin console, with 2-step verification and no
    administrator's role.
@@ -638,7 +615,7 @@ steps come **before** it:
    `https://zadosti.vednemesicnik.cz/settings/account/callback`.
 4. **The key of its token**, which restarts the machine:
    ```bash
-   fly secrets set ZADOSTI_TOKEN_KEY="$(openssl rand -base64 32)" --app cz-vednemesicnik
+   fly secrets set ZADOSTI_TOKEN_KEY="$(pnpm -s token:generate)" --app cz-vednemesicnik
    ```
 
 5. **Where the register is**: the ID of the drive's folder that holds a folder for each year, and the ID
@@ -656,8 +633,8 @@ while one of those eight is missing or renamed. A column of your own does no har
 People write into the same sheet: members from before the app, corrections, the end of a membership. Any
 cell of such a row may stay empty; the app adds its own rows below and never changes one it did not write.
 Don't fill empty rows with checkboxes or formulas in advance, since a row that shows anything counts as
-the last one. _Přihlášky do spolku_, where the web's form writes until #1803, is another sheet, which goes
-with its script (#1809).
+the last one. _Přihlášky do spolku_, where the web's form wrote, is another sheet, which goes with
+its script (#1809).
 
 The sheet has a second tab, _Seznam_, whose formula lists the first name and surname of everybody without
 _Členství ukončeno_. A separate sheet, _Seznam členů spolku_, reads that tab and is open to the domain for
@@ -671,8 +648,20 @@ reading; nothing else of a member may get there. The app knows of neither.
 - **It refers to the columns directly**, as `FILTER` does, never by a letter inside the text of a `QUERY`: a
   moved column would then show another one's data to the whole domain. After moving a column, look at the list.
 
-After that release: sign in as `ZADOSTI_ADMIN_EMAIL`, Settings › _Účty aplikace Žádosti_, _Připojit účet_, and
-choose `zadosti.app@` in Google. A changed key disconnects the account, which is then connected again.
+After that release:
+
+1. **Connect the account**: sign in as `ZADOSTI_ADMIN_EMAIL`, Settings › _Účty aplikace Žádosti_, _Připojit
+   účet_, and choose `zadosti.app@` in Google. A changed key disconnects the account, which is then
+   connected again.
+2. **Open the form**: Settings › _Přihlášky do spolku_, set the group that decides them. It must be in the membership
+   script's `allowedGroups` and take mail from `zadosti@`. Until then `/form/membership` answers 404, and
+   so does the web's old address, which leads there.
+3. **Look into the old sheet** _Přihlášky do spolku_ for an application sent before the release (#1809).
+4. **Delete the web's old secrets once going back to the image before this release is ruled out**: its web
+   refuses to start without them.
+   ```bash
+   fly secrets unset GAS_MEMBERSHIP_URL GAS_MEMBERSHIP_SECRET MEMBERSHIP_VERIFICATION_SECRET --app cz-vednemesicnik
+   ```
 
 ## Schůzky
 

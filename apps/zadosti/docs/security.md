@@ -208,9 +208,9 @@ A third public form, `/form/enrolment`, over the same code as the other two. Wha
 ### The application for membership
 
 A fourth public form, `/form/membership`, over the same code as the others, and the first that takes
-a file. Hidden in production until #1803, which ships with #1594. What is its own:
+a file. What is its own:
 
-- **It answers 404 everywhere** where the release gate hides the kind, or while it has no group.
+- **It answers 404 everywhere** while the kind has no group.
 - **Its cookie is its own**, `zadosti_membership` with `Path=/form/membership`, `HttpOnly` and signed.
   After the right code it lives as long as the draft, 30 days. It holds a random token and none of the
   details; whoever uses that browser meanwhile can open the draft. The page warns of it on a shared

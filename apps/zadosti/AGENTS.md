@@ -35,8 +35,8 @@ every form shares (`app/actions/form/code-flow.server.tsx`), and its queue and a
 where `ROSTER_SOURCE_URL` and `ROSTER_SOURCE_SECRET` name Publikace's roster, and accepting one (#1688,
 `app/actions/admin/enrolments/`) writes the person there through `app/roster/` before it is recorded
 here. The fourth, `membership` (#1593), is a form at `/form/membership` whose code leads to an A4
-declaration to print and sign, and whose upload sends it (#1801); it is behind the release gate until
-#1803. Its queue and the signed declaration's own address are in `app/actions/admin/memberships/` (#1802), for
+declaration to print and sign, and whose upload sends it (#1801). Its queue and the signed
+declaration's own address are in `app/actions/admin/memberships/` (#1802), for
 its group alone, which records an admission (#1808) or closes an application (#1806). An admission goes
 through `app/membership/` and `app/google/` to the shared drive and the members' sheet, then to the applicant,
 and only then is the application deleted. The host serves the app on
@@ -105,8 +105,8 @@ suite's `app/data/schema-conventions.server.test.ts` holds the migrated schema t
   `zadosti.app@` ever reaches the app.
 - **The app's account is for the membership register alone.** The administrator connects
   `zadosti.app@` in Settings (`app/actions/admin/settings/account/`, #1807), and an admission is
-  filed as it (#1808); the mechanism is the server kit's `app-account/`, and until #1803 it exists
-  only outside production. E-mails go from another account, the mailbox `zadosti@`, through the mail
+  filed as it (#1808); the mechanism is the server kit's `app-account/`. E-mails go
+  from another account, the mailbox `zadosti@`, through the mail
   service deployed under it (`GAS_MAIL_SEND_URL`), and the app asks the membership script
   (`GAS_GROUP_MEMBERSHIP_URL`) about groups, both in the estate's signed envelope.
 - **Two kinds of visitor, and other apps.** An applicant uses a public form (`/form/account`,

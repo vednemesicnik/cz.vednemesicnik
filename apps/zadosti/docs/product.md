@@ -35,7 +35,7 @@ home, on `zadosti.vednemesicnik.cz`. There:
   ([The enrolment to the newsroom](#the-enrolment-to-the-newsroom)); the editors-in-chief decide, and
   whoever they accept is written to the newsroom's roster in Publikace;
 - somebody applies for membership in the association, the fourth kind, with a signed declaration
-  ([The application for membership](#the-application-for-membership)); hidden in production for now;
+  ([The application for membership](#the-application-for-membership));
 - an administrator, or a member of the account group, checks who asks, creates the account in
   Google's Admin console and marks the request done, or declines it;
 - the applicant hears how it ended;
@@ -62,9 +62,8 @@ a person who hands the request to one. The app cannot tell, and does not need to
 administrator is not a member of any kind's group by being the administrator: another kind's
 requests reach them only through its group.
 
-The app's own Google account, `zadosti.app@`, is for filing admissions to the association alone and
-exists only outside production until #1803. For everything else the app calls no Google API beyond
-the sign-in. Its e-mails go through a mail service in Apps Script, and it asks the membership script
+The app's own Google account, `zadosti.app@`, is for filing admissions to the association alone.
+For everything else the app calls no Google API beyond the sign-in. Its e-mails go through a mail service in Apps Script, and it asks the membership script
 whether an address is in a group, like every app of the estate ([architecture.md](architecture.md#identities)).
 
 ## The journey
@@ -179,9 +178,6 @@ not recorded.
   would be false. Somebody unwanted is then moved _Mimo redakci_ in Publikace.
 
 ## The application for membership
-
-**Built, and hidden in production** (`isUnreleased`) until #1803 opens it; until then people apply on
-the web.
 
 Whoever wants to join the association applies at `/form/membership` (`10q`–`10y`). It is the one
 kind that the code does not send:
@@ -593,9 +589,8 @@ Decided on 30 Nov 2026 from the questions of the first draft; the canvas lists t
     database.** The draft waits on the server, not in a cookie as on the web, so that the details are
     typed once and the applicant can print elsewhere; the association does not see it. An application
     whose admission is not recorded within 12 months of sending is deleted with its declaration, and an
-    admitted one is kept without a limit, as #393 decided. The kind
-    is hidden in production until #1803 opens it: before #1808 an admission could not be recorded here, and
-    the web's form still takes the applications.
+    admitted one is kept without a limit, as #393 decided. The web's
+    old address of the form leads here (#1803).
     Decided 25 Dec 2026 (#1593, log 0208).
 19. **An admission is written to Google first, then the e-mail goes, then the application is deleted.**
     The members' sheet and the shared drive are the register the association has to keep, so nobody is

@@ -285,13 +285,12 @@ process, and so is every transaction: the app's one SQLite connection runs one a
 
 **The kinds of request are the code's** (`app/domain/request-kinds.ts`): an ID, the queue's
 words, whether the administrator always decides it, and the card Portál gets. The column holds
-the ID with no `CHECK`, so a kind is added without rebuilding the table. Two are always there,
-`account` and `donation`; the suite adds another through `createZadosti`'s host options, which
-production refuses. The third, `enrolment`, is there only when the deployment names a roster to write
+the ID with no `CHECK`, so a kind is added without rebuilding the table. Three are always there,
+`account`, `donation` and `membership`; the suite adds another through `createZadosti`'s host
+options, which production refuses. `enrolment` is there only when the deployment names a roster to write
 an accepted one to (`rosterSource`, § Configuration): `requestKinds` leaves it out otherwise, and its
-queue, its row in Settings and its form with it. The fourth, `membership`, is there only outside
-production (`isUnreleased`) until #1803. A kind's code is its own: its form in `app/actions/form/<kind>/` over the flow
-they all share (`app/actions/form/code-flow.server.tsx`: the honeypot, the limits, the code, the
+queue, its row in Settings and its form with it. A kind's code is its own: its
+form in `app/actions/form/<kind>/` over the flow they all share (`app/actions/form/code-flow.server.tsx`: the honeypot, the limits, the code, the
 outcome), and its screens and actions in `app/actions/admin/`. The queue and a request's page have
 one address for every kind and hand a donation to `app/actions/admin/donations/`, an enrolment to
 `app/actions/admin/enrolments/`, an application for membership to `app/actions/admin/memberships/`.
@@ -547,8 +546,6 @@ The uploaded backups leave enrolments out as they do donation requests, by the s
 
 ### An application for membership
 
-Everything here answers 404 in production until #1803.
-
 The shared flow lets a kind go on after the right code instead of sending (`prover` in
 `code-flow.server.tsx`). `address_verified_at` marks the draft, and the request's own `verified_at` is
 written only with the stored declaration, so queues, counts, Portál, the status API and the index of
@@ -707,8 +704,7 @@ which Publikace answers with too. What Žádosti decides is whom it tells:
   from the access rule (§ Data model): the administrator always gets the account card without
   Google being asked, a group member gets the card of each kind whose group answers yes. The
   account kind's card is `kind: "requests"`, the donations' `kind: "donations"`, the
-  enrolments' `kind: "enrolments"` and the applications' for membership `kind: "memberships"`, which
-  production does not answer until #1803:
+  enrolments' `kind: "enrolments"` and the applications' for membership `kind: "memberships"`:
 
   ```json
   {
@@ -790,8 +786,7 @@ too and Schůzky will ([#1168](https://github.com/vednemesicnik/cz.vednemesicnik
 
 An admission is filed as `zadosti.app@`, which the administrator connects once in Settings › _Účty
 aplikace Žádosti_ (`20z`). The mailbox `zadosti@` stands beside it there, as in Publikace and
-Schůzky, with no state and no button. The account exists where applications for membership do, so in
-production not until #1803.
+Schůzky, with no state and no button.
 The mechanism is the server kit's (`app-account/`), shared with Schůzky; the scope and the words are
 in `app/domain/app-account.ts`.
 
@@ -826,17 +821,17 @@ No Apps Script job talks to Žádosti.
 
 Each is `ZADOSTI_<name>` in production; `createZadosti` refuses to start without the required ones.
 
-| Group      | Variables                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Sign-in    | `APP_ORIGIN`, `AUTHORIZED_DOMAIN`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `SESSION_SECRET`, `ADMIN_EMAIL`                                                                                                                                                                                                                                                                                                             |
-| Mail       | `GAS_MAIL_SEND_URL`, `GAS_MAIL_SEND_SECRET` (the mail service of `zadosti@`), `PUBLIC_MAIL_PER_DAY` (100 unless set); the notice address is `ADMIN_EMAIL`                                                                                                                                                                                                                                                                  |
-| Membership | `GAS_GROUP_MEMBERSHIP_URL`, `GAS_GROUP_MEMBERSHIP_SECRET` (`SCRIPT__Auth__Group_Membership`), optional, both or neither; without them no group can be set, so the donation's and the enrolment's forms stay closed and the account requests are the administrator's alone                                                                                                                                                  |
-| Status API | `STATUS_SECRET_<CALLER>`, one per caller, optional; `<CALLER>` names the app in the log (`STATUS_SECRET_SCHUZKY` → `schuzky`), and a value shorter than 32 characters refuses the deployment                                                                                                                                                                                                                               |
-| Portál     | `SOURCE_SECRET_PORTAL`, optional; without it `/api/v1/portal/waiting` answers 404, and a value shorter than 32 characters refuses the deployment                                                                                                                                                                                                                                                                           |
-| Roster     | `ROSTER_SOURCE_URL`, `ROSTER_SOURCE_SECRET`, optional, both or neither: Publikace's address and the secret it holds as `SOURCE_SECRET_ZADOSTI`; without them the app takes no enrolments; a secret shorter than 32 characters, one variable without the other, or an address that is not `https://` in production refuses the deployment                                                                                   |
-| Account    | `APP_ACCOUNT_EMAIL`, `TOKEN_KEY` (base64 of 32 bytes, the key of its refresh token); and the register's `MEMBERSHIP_FOLDER_ID` (the folder with one for each year) and `MEMBERSHIP_SPREADSHEET_ID` (its sheet), both or neither outside production, where without them no admission can be recorded; read only where applications for membership are taken, so not in production until #1803, and required there from then |
-| Storage    | `DATABASE_PATH`                                                                                                                                                                                                                                                                                                                                                                                                            |
-| Build      | `VERSION`, `COMMIT`, set by the image                                                                                                                                                                                                                                                                                                                                                                                      |
+| Group      | Variables                                                                                                                                                                                                                                                                                                                                |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Sign-in    | `APP_ORIGIN`, `AUTHORIZED_DOMAIN`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `SESSION_SECRET`, `ADMIN_EMAIL`                                                                                                                                                                                                                           |
+| Mail       | `GAS_MAIL_SEND_URL`, `GAS_MAIL_SEND_SECRET` (the mail service of `zadosti@`), `PUBLIC_MAIL_PER_DAY` (100 unless set); the notice address is `ADMIN_EMAIL`                                                                                                                                                                                |
+| Membership | `GAS_GROUP_MEMBERSHIP_URL`, `GAS_GROUP_MEMBERSHIP_SECRET` (`SCRIPT__Auth__Group_Membership`), optional, both or neither; without them no group can be set, so the donation's and the enrolment's forms stay closed and the account requests are the administrator's alone                                                                |
+| Status API | `STATUS_SECRET_<CALLER>`, one per caller, optional; `<CALLER>` names the app in the log (`STATUS_SECRET_SCHUZKY` → `schuzky`), and a value shorter than 32 characters refuses the deployment                                                                                                                                             |
+| Portál     | `SOURCE_SECRET_PORTAL`, optional; without it `/api/v1/portal/waiting` answers 404, and a value shorter than 32 characters refuses the deployment                                                                                                                                                                                         |
+| Roster     | `ROSTER_SOURCE_URL`, `ROSTER_SOURCE_SECRET`, optional, both or neither: Publikace's address and the secret it holds as `SOURCE_SECRET_ZADOSTI`; without them the app takes no enrolments; a secret shorter than 32 characters, one variable without the other, or an address that is not `https://` in production refuses the deployment |
+| Account    | `APP_ACCOUNT_EMAIL`, `TOKEN_KEY` (base64 of 32 bytes, the key of its refresh token); and the register's `MEMBERSHIP_FOLDER_ID` (the folder with one for each year) and `MEMBERSHIP_SPREADSHEET_ID` (its sheet), both or neither outside production, where without them no admission can be recorded; all four are required in production |
+| Storage    | `DATABASE_PATH`                                                                                                                                                                                                                                                                                                                          |
+| Build      | `VERSION`, `COMMIT`, set by the image                                                                                                                                                                                                                                                                                                    |
 
 The Google OAuth client is Žádosti's own Internal client, not Publikace's with one more redirect
 URI, so a leak of one app's secret does not touch the other.
