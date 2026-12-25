@@ -633,6 +633,11 @@ const clauseErrorStyle = css({
     width: 'fit-content',
   },
   '& > summary:hover': { color: 'var(--link-hover)' },
+  '& > summary:focus-visible': {
+    borderRadius: 'var(--radius-sm)',
+    boxShadow: 'var(--focus-shadow)',
+    outline: 'none',
+  },
   '& > div': {
     display: 'flex',
     flexDirection: 'column',
