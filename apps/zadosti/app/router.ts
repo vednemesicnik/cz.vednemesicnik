@@ -222,7 +222,8 @@ export function createAppRouter(dependencies: AppDependencies) {
      *     as one sent empty is, rather than a 500 reported for every bot that sends one,
      *   - `session()` before `loadPerson()`, which reads who signed in out of it, and
      *     before `csrf()`, whose token lives in it,
-     *   - `loadPerson()` before `csrf()`, so a refused form can tell a lost sign-in apart.
+     *   - `loadPerson()` before `csrf()`, so a refused form can tell a lost sign-in apart, and
+     *     before `loadAccountStatus()`, which tells the administrator alone.
      *
      * The session, the sign-in and CSRF run everywhere but the public forms under `/form` and the
      * API under `/api` (`sessionless.server.ts`).

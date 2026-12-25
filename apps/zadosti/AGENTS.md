@@ -99,7 +99,8 @@ suite's `app/data/schema-conventions.server.test.ts` holds the migrated schema t
   and how its body looks is Žádosti's (`app/mail/`). The policy stays here.
 - **The app creates no account.** The administrator creates the user in Google's Admin console by
   hand and marks the request done; Google, not the app, delivers the first password. No password,
-  no Workspace administrator's right and no Google token of any account ever reaches the app.
+  no Workspace administrator's right and no Google token of any account but its own
+  `zadosti.app@` ever reaches the app.
 - **The app's account is for the membership register alone.** The administrator connects
   `zadosti.app@` in Settings (`app/actions/admin/settings/account/`, #1807), and an admission is
   filed as it (#1808); the mechanism is the server kit's `app-account/`, and until #1803 it exists

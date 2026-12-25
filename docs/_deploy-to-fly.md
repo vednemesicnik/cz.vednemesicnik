@@ -532,7 +532,9 @@ Publikace keep serving. After every deploy a third smoke test asks `/sign-in` on
 certificate through the Fly origin, as the one for Publikace does.
 
 **Not secret, in the image** (`docker/fly/Dockerfile`): `ZADOSTI_APP_ORIGIN`,
-`ZADOSTI_AUTHORIZED_DOMAIN` and `ZADOSTI_DATABASE_PATH` (`/data/zadosti.sqlite`).
+`ZADOSTI_AUTHORIZED_DOMAIN`, `ZADOSTI_DATABASE_PATH` (`/data/zadosti.sqlite`) and
+`ZADOSTI_APP_ACCOUNT_EMAIL`, read once #1803 turns the applications for membership on. That
+release also requires the secret `ZADOSTI_TOKEN_KEY` (§ The app's account).
 
 **Secret, `fly secrets`, set at the go-live**: `ZADOSTI_GOOGLE_CLIENT_ID`,
 `ZADOSTI_GOOGLE_CLIENT_SECRET`, `ZADOSTI_SESSION_SECRET`, `ZADOSTI_ADMIN_EMAIL`, `ZADOSTI_GAS_MAIL_SEND_URL`

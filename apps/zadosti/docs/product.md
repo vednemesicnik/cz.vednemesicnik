@@ -62,8 +62,9 @@ a person who hands the request to one. The app cannot tell, and does not need to
 administrator is not a member of any kind's group by being the administrator: another kind's
 requests reach them only through its group.
 
-The app has no Google account of its own in the first version: it calls no Google API beyond the
-sign-in. Its e-mails go through a mail service in Apps Script, and it asks the membership script
+The app's own Google account, `zadosti.app@`, is for filing admissions to the association alone and
+exists only outside production until #1803. For everything else the app calls no Google API beyond
+the sign-in. Its e-mails go through a mail service in Apps Script, and it asks the membership script
 whether an address is in a group, like every app of the estate ([architecture.md](architecture.md#identities)).
 
 ## The journey

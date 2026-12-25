@@ -71,12 +71,11 @@ describe('the account an admission is filed as (20f, 20z)', () => {
     let stored = await storedAccount()
     assert.equal(stored?.email, APP_ACCOUNT)
     assert.equal(stored?.connected_by, MARIE.email)
-    assert.equal(
-      Buffer.from(stored?.refresh_token ?? '', 'base64')
-        .toString()
-        .includes('fake-refresh-token'),
-      false,
-    )
+    let refreshToken = String(stored?.refresh_token ?? '')
+    assert.notEqual(refreshToken, '')
+    for (let shown of [refreshToken, Buffer.from(refreshToken, 'base64').toString()]) {
+      assert.equal(shown.includes('fake-refresh-token'), false)
+    }
   })
 
   it('refuses another account and an incomplete permission with the reason', async (testContext) => {
