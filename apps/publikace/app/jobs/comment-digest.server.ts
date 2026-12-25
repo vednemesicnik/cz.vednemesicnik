@@ -23,9 +23,9 @@ export type CommentDigestDependencies = {
 }
 
 /**
- * How many Docs are read at once: each comes whole as JSON. A run reads `ARTICLES_PER_RUN` of them
- * at most, which stays under the 300 readings a minute the Docs API gives an account, however fast
- * it answers.
+ * How many Docs are read at once, each for its comments and its suggestions. A run reads
+ * `ARTICLES_PER_RUN` of them at most, which stays under the 300 readings a minute the Docs API gives
+ * an account, however fast it answers.
  */
 const DOCS_AT_ONCE = 3
 
