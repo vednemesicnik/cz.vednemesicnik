@@ -41,6 +41,8 @@ export type FakeRegister = {
   /** The sheet's columns; a test moves them as a person would. */
   header: string[]
   readonly mode: FakeRegisterMode
+  /** The names of the files and folders made with the domain's own visibility. */
+  readonly openToDomain: readonly string[]
   /** The rows under the header; a test adds or deletes them as a person would. */
   rows: FakeRow[]
   setMode(mode: FakeRegisterMode): void
@@ -57,6 +59,7 @@ export function createFakeRegister(): FakeRegister {
   let mode: FakeRegisterMode = 'answers'
   let folders = new Map<string, string>()
   let uploads = new Map<string, Omit<FakeFile, 'isBinned' | 'size'>>()
+  let openToDomain: string[] = []
   let count = 0
   let register: FakeRegister = {
     fetch: (async (input, init) => {
@@ -70,6 +73,7 @@ export function createFakeRegister(): FakeRegister {
     get mode() {
       return mode
     },
+    openToDomain,
     rows: [],
     setMode(next) {
       mode = next
@@ -82,6 +86,10 @@ export function createFakeRegister(): FakeRegister {
     if (mode === `${what}-lost-before`) return null
     let answer = write()
     return mode === `${what}-lost-after` ? null : answer
+  }
+
+  function noteVisibility(url: URL, name: string) {
+    if (url.searchParams.get('ignoreDefaultVisibility') !== 'true') openToDomain.push(name)
   }
 
   function answerDrive(url: URL, init: RequestInit): Response | null {
@@ -102,12 +110,14 @@ export function createFakeRegister(): FakeRegister {
     if (url.pathname === '/upload/drive/v3/files') {
       let { id, mimeType, name, parents } = JSON.parse(String(init.body))
       if (files.some((file) => file.id === id)) return refusal(409, 'fileIdInUse')
+      noteVisibility(url, name)
       uploads.set(id, { folderId: parents[0], id, name, type: mimeType })
       url.searchParams.set('upload_id', id)
       return new Response(null, { headers: { Location: url.href } })
     }
     if (url.pathname === '/drive/v3/files' && init.method === 'POST') {
       let { name } = JSON.parse(String(init.body))
+      noteVisibility(url, name)
       let id = `fake-folder-${++count}`
       folders.set(name, id)
       return Response.json({ id })

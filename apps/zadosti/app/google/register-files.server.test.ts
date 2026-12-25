@@ -53,4 +53,13 @@ describe('the folder of the declarations', () => {
     fake.files[0]!.isBinned = true
     assert.deepEqual(await look(), { status: 'ok', value: 'binned' })
   })
+
+  it('opens neither a declaration nor a year’s folder to the whole domain', async () => {
+    let { fake, files } = register()
+    await files.yearFolder(2027, SIGNAL)
+    await files.store(DECLARATION, SIGNAL)
+    assert.equal(fake.folders.size, 1)
+    assert.equal(fake.files.length, 1)
+    assert.deepEqual(fake.openToDomain, [])
+  })
 })

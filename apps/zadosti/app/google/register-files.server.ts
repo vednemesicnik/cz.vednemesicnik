@@ -47,6 +47,14 @@ function filesUrl(address: string, parameters: Record<string, string>): URL {
   return url
 }
 
+/**
+ * The address of a call that makes a file or a folder, for the drive's members only: the domain may
+ * open new files to everybody in it who has the link.
+ */
+function newFileUrl(address: string, parameters: Record<string, string> = {}): URL {
+  return filesUrl(address, { fields: 'id', ignoreDefaultVisibility: 'true', ...parameters })
+}
+
 /** @param options.folderId The folder that holds a folder for each year. */
 export function createRegisterFiles({
   call,
@@ -79,7 +87,7 @@ export function createRegisterFiles({
       body: { mimeType: FOLDER_TYPE, name: String(year), parents: [folderId] },
       method: 'POST',
       signal,
-      url: filesUrl(FILES_ENDPOINT, { fields: 'id' }),
+      url: newFileUrl(FILES_ENDPOINT),
     })
     if (made.status !== 'ok') return made
     let id = textIn(recordIn(made.value.body)['id'])
@@ -121,7 +129,7 @@ export function createRegisterFiles({
           },
           method: 'POST',
           signal,
-          url: filesUrl(UPLOAD_ENDPOINT, { fields: 'id', uploadType: 'resumable' }),
+          url: newFileUrl(UPLOAD_ENDPOINT, { uploadType: 'resumable' }),
         },
         { accepted: [ID_TAKEN] },
       )

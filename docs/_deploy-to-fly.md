@@ -629,7 +629,9 @@ steps come **before** it:
 1. **The account**: the user `zadosti.app@` in the Admin console, with 2-step verification and no
    administrator's role.
 2. **The shared drive** _Spolek – členství_: add it as a **Contributor**, and to no other drive. The
-   members' sheet _Členové spolku_ is on it.
+   members' sheet _Členové spolku_ is on it. A sheet or a folder made there by hand may be open to
+   everybody in the domain who has its link: in its sharing set **Restricted**, on the sheet, on the
+   folder of the declarations and on any year's folder in it.
 3. **The OAuth client** of Žádosti: in its Google Cloud project enable the **Drive API** and the
    **Sheets API**, add the scope `https://www.googleapis.com/auth/drive` to the Internal consent
    screen, and add the redirect URI
