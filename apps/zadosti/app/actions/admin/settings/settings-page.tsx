@@ -1,8 +1,10 @@
 import type { Handle, RemixNode } from 'remix/component'
 import { css } from 'remix/component'
+import { accountDomain } from '@vednemesicnik/server-kit/app-account/account-address.ts'
 import type { AccountState } from '@vednemesicnik/server-kit/app-account/account-store.server.ts'
 import type { ConnectionRefusal } from '@vednemesicnik/server-kit/app-account/connection.ts'
 import { AppAccountCard } from '@vednemesicnik/ui/app-account-card/component.tsx'
+import { AccountList } from '@vednemesicnik/ui/public/account-list/component.tsx'
 import { AccessLead } from '@vednemesicnik/ui/public/access-lead/component.tsx'
 import { AccessList } from '@vednemesicnik/ui/public/access-list/component.tsx'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
@@ -35,6 +37,7 @@ import { MembershipUnsure } from '../../../ui/membership-unsure/component.tsx'
 import { Document } from '../../document.tsx'
 import { GroupDialog, type GroupQuestion } from './group-dialog.tsx'
 import { KindRow } from './kind-row.tsx'
+import { MailboxCard } from './mailbox-card.tsx'
 import { changeLine, KINDS_LEAD, NOT_CONNECTED_NOTE } from './settings-words.ts'
 
 /** The account's card: how it stands, and why the last return from Google was refused. */
@@ -302,24 +305,27 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
             </SettingsBox>
             {account === null ? null : (
               <SettingsBox id="accounts">
-                <SettingsBoxTitle>{tied`Účet aplikace`}</SettingsBoxTitle>
+                <SettingsBoxTitle>{tied`Účty Žádostí`}</SettingsBoxTitle>
                 <div mix={boxBodyStyle}>
-                  <AppAccountCard
-                    connectHref={routes.admin.settings.account.connect.href()}
-                    expectedEmail={account.expectedEmail}
-                    hint={connectHint(account.expectedEmail)}
-                    refusal={
-                      account.refusal === null
-                        ? null
-                        : refusalMessage(
-                            account.refusal,
-                            account.expectedEmail,
-                            account.status === 'connected',
-                          )
-                    }
-                    status={account.status}
-                    text={ACCOUNT_CARD_TEXTS[account.status]}
-                  />
+                  <AccountList>
+                    <AppAccountCard
+                      connectHref={routes.admin.settings.account.connect.href()}
+                      expectedEmail={account.expectedEmail}
+                      hint={connectHint(account.expectedEmail)}
+                      refusal={
+                        account.refusal === null
+                          ? null
+                          : refusalMessage(
+                              account.refusal,
+                              account.expectedEmail,
+                              account.status === 'connected',
+                            )
+                      }
+                      status={account.status}
+                      text={ACCOUNT_CARD_TEXTS[account.status]}
+                    />
+                    <MailboxCard email={`zadosti@${accountDomain(account.expectedEmail)}`} />
+                  </AccountList>
                 </div>
               </SettingsBox>
             )}

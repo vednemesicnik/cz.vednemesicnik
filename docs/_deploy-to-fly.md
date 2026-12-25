@@ -638,7 +638,7 @@ steps come **before** it:
    fly secrets set ZADOSTI_TOKEN_KEY="$(openssl rand -base64 32)" --app cz-vednemesicnik
    ```
 
-After that release: sign in as `ZADOSTI_ADMIN_EMAIL`, Settings › _Účet aplikace_, _Připojit účet_, and
+After that release: sign in as `ZADOSTI_ADMIN_EMAIL`, Settings › _Účty Žádostí_, _Připojit účet_, and
 choose `zadosti.app@` in Google. A changed key disconnects the account, which is then connected again.
 
 ## Schůzky

@@ -22,6 +22,12 @@ export const ACCOUNT_CARD_TEXTS = {
   'not-connected': tied`Připojte účet, aby aplikace mohla zapisovat nové členy do tabulky členů a ukládat jejich prohlášení na sdílený disk.`,
 } satisfies Record<AccountState['status'], string>
 
+/**
+ * The mailbox the e-mails go from (`zadosti@`), which the app never connects. It says nothing of
+ * replies: each e-mail names its own address for them.
+ */
+export const MAILBOX_CARD_TEXT = tied`Z této adresy odcházejí e-maily Žádostí. Aplikace se ke schránce nepřihlašuje ani ji nečte.`
+
 /** Under the button in _Nepřipojeno_ and _Odpojeno_. */
 export function connectHint(expectedEmail: string): string {
   return tied`V Googlu vyberte účet ${expectedEmail} a povolte aplikaci pracovat se soubory na Disku.`
