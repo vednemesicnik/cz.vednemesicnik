@@ -117,6 +117,10 @@ export const routes = route({
     memberships: {
       /* An application's signed declaration, the file as it was uploaded (`23b`). */
       scan: get('/requests/:id/scan'),
+      /* _Uzavřít bez přijetí_ (`23i`), a dialog at its own address over the application; it deletes
+         the application. */
+      askClose: get('/requests/:id/close'),
+      close: post('/requests/:id/close'),
     },
     signIn: get('/sign-in'),
     /* `POST` only: a link could be followed from somebody else's page or by a browser fetching

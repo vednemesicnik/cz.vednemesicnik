@@ -3,13 +3,17 @@ import { eraseDeletedRows, oneAtATime } from '@vednemesicnik/server-kit/database
 import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 
 import { newApplicationCode } from '../domain/application-code.server.ts'
+import { admissionDeadline } from '../domain/admission-deadline.ts'
 import type { ScanType } from '../domain/declaration-scan.ts'
+import { MEMBERSHIP_KIND } from '../domain/request-kinds.ts'
 import { optionalInstant, stamp } from '../domain/time.ts'
 import {
   codes,
+  limitEvents,
   membershipDetails,
   type MembershipDetailsRow,
   membershipScans,
+  requestOutcomes,
   requests,
   type RequestsRow,
 } from './schema.generated.ts'
@@ -83,6 +87,13 @@ export type StoredScan = { id: string; size: number; type: ScanType }
 
 export type MembershipStore = {
   /**
+   * Deletes an application that was sent, with everything it holds, and leaves nothing of it in the
+   * file. The declaration's own file is the caller's to remove (`ScanFiles`).
+   *
+   * @returns `false` when it ended meanwhile.
+   */
+  close(requestId: string): Promise<boolean>
+  /**
    * Changes a draft's details, all but the address its code proved.
    *
    * @returns `gone` when no draft has the id.
@@ -120,6 +131,13 @@ export type MembershipStore = {
     at: Temporal.Instant,
     keepFor: Browser,
   ): Promise<Submission>
+  /**
+   * Deletes the applications whose last day for recording an admission has passed.
+   *
+   * @param today The day on the association's clock.
+   * @returns How many went.
+   */
+  sweepUnadmitted(today: Temporal.PlainDate): Promise<number>
 }
 
 /** Writes a new request's application, in the transaction that creates the request. */
@@ -234,6 +252,29 @@ export function createMembershipStore(database: Database): MembershipStore {
   }
 
   return {
+    close(requestId) {
+      return oneAtATime(database, async () => {
+        let isClosed = await database.transaction(async (transaction) => {
+          let where = { id: requestId, kind: MEMBERSHIP_KIND.id }
+          let request = await transaction.findOne(requests, { where })
+          if (request === null || request.verified_at === null) return false
+          /* What `/sent` would still tell the applicant's browsers: that it was sent, or that it
+             waited when another came. Both name the address and when this one was sent. */
+          await transaction.deleteMany(requestOutcomes, {
+            where: { contact_email: request.contact_email, since: request.verified_at },
+          })
+          /* The codes sent to the address, which their limit counts for an hour. */
+          await transaction.deleteMany(limitEvents, {
+            where: { key: request.contact_email, kind: 'code' },
+          })
+          await transaction.deleteMany(requests, { where })
+          return true
+        })
+        if (isClosed) await eraseDeletedRows(database)
+        return isClosed
+      })
+    },
+
     correct(requestId, corrected) {
       let { address, birthDate, firstName, lastName, phone } = corrected
       return oneAtATime(database, async () => {
@@ -292,6 +333,20 @@ export function createMembershipStore(database: Database): MembershipStore {
 
     submit(applicant, scan, at, keepFor) {
       return oneAtATime(database, () => submitNow(applicant, scan, at, keepFor))
+    },
+
+    sweepUnadmitted(today) {
+      return oneAtATime(database, async () => {
+        let applications = await database.findMany(requests, {
+          where: { kind: MEMBERSHIP_KIND.id },
+        })
+        let expired = applications.filter((application) => {
+          let sentAt = optionalInstant(application.verified_at)
+          return sentAt !== null && Temporal.PlainDate.compare(today, admissionDeadline(sentAt)) > 0
+        })
+        for (let { id } of expired) await database.delete(requests, id)
+        return expired.length
+      })
     },
   }
 }

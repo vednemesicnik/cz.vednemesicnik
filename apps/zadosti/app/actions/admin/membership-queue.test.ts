@@ -6,6 +6,7 @@ import { createScanFiles } from '../../data/scan-files.server.ts'
 import {
   kindGroups,
   membershipDetails,
+  membershipScans,
   requestEvents,
   requests,
 } from '../../data/schema.generated.ts'
@@ -33,9 +34,10 @@ describe('an application for membership in the queue', () => {
   let minor: string
   let reading: 'answers' | 'fails' | 'gone' = 'answers'
   let reported: unknown[] = []
+  let isRemovalFailing = false
+  let stored = createScanFiles(':memory:')
 
   before(async () => {
-    let stored = createScanFiles(':memory:')
     zadosti = await startMemberships({
       reportError: (error) => void reported.push(error),
       scanFiles: {
@@ -43,6 +45,10 @@ describe('an application for membership in the queue', () => {
         read: async (id) => {
           if (reading === 'fails') throw new Error('the volume does not answer')
           return reading === 'gone' ? null : stored.read(id)
+        },
+        remove: async (id) => {
+          if (isRemovalFailing) throw new Error('the volume does not answer')
+          return stored.remove(id)
         },
       },
     })
@@ -229,6 +235,61 @@ describe('an application for membership in the queue', () => {
     assert.equal(await zadosti.database.count(requestEvents), 0)
   })
 
+  it('closes an application without an admission, and tells the applicant nothing', async () => {
+    let browser = await zadosti.signedIn(VERA)
+    await upload(await withDraft(zadosti, { email: 'uzavrena@external.test' }))
+    let { id } = (await requestFrom(zadosti, 'uzavrena@external.test'))!
+    let scan = (await zadosti.database.findOne(membershipScans, { where: { request_id: id } }))!
+    let sent = zadosti.mailer.sent.length
+    let href = memberships.close.href({ id })
+    let page = await (await browser.get(pages.show.href({ id }))).text()
+    assert.ok(page.includes(`href="${memberships.askClose.href({ id })}"`))
+
+    let dialog = await wordsOf(await browser.get(memberships.askClose.href({ id })))
+    assert.match(dialog, /Uzavřít přihlášku bez přijetí\? Žadatel: Adam Řezek/)
+    let marie = await zadosti.signedIn(MARIE)
+    let marieToken = await marie.csrfToken(`${pages.index.href()}?kind=account`)
+    assert.equal((await marie.get(memberships.askClose.href({ id }))).status, 404)
+    assert.equal((await marie.post(href, { _csrf: marieToken })).status, 404)
+    assert.notEqual(await requestFrom(zadosti, 'uzavrena@external.test'), null)
+
+    let _csrf = await browser.csrfToken(QUEUE)
+    let closed = await browser.post(href, { _csrf })
+    assert.equal(closed.status, 303)
+    let queue = await wordsOf(await browser.get(closed.headers.get('Location') ?? ''))
+    assert.match(queue, /Přihláška je smazaná\./)
+    assert.doesNotMatch(queue, /uzavrena@external/)
+    assert.equal(await requestFrom(zadosti, 'uzavrena@external.test'), null)
+    assert.equal(await stored.read(scan.id), null)
+    assert.equal(zadosti.mailer.sent.length, sent)
+
+    let late = await browser.post(href, { _csrf })
+    assert.equal(late.status, 303)
+    assert.match(
+      await wordsOf(await browser.get(late.headers.get('Location') ?? '')),
+      /Přihláška už je vyřízená\./,
+    )
+    assert.equal((await browser.get(memberships.askClose.href({ id }))).status, 404)
+  })
+
+  it('closes an application whose declaration cannot be removed, and reports it', async () => {
+    let browser = await zadosti.signedIn(VERA)
+    await upload(await withDraft(zadosti, { email: 'uzavrena@external.test' }))
+    let { id } = (await requestFrom(zadosti, 'uzavrena@external.test'))!
+    isRemovalFailing = true
+    reported = []
+    try {
+      let _csrf = await browser.csrfToken(QUEUE)
+      let closed = await browser.post(memberships.close.href({ id }), { _csrf })
+      assert.equal(closed.status, 303)
+      assert.equal(reported.length, 1)
+      assert.equal(await requestFrom(zadosti, 'uzavrena@external.test'), null)
+      assert.match(await wordsOf(await browser.get(QUEUE)), /Přihláška je smazaná\./)
+    } finally {
+      isRemovalFailing = false
+    }
+  })
+
   it('says which e-mail did not go, and how one that is gone went', async () => {
     let browser = await zadosti.signedIn(VERA)
     let applicant = await withDraft(zadosti, { email: 'bez.posty@external.test' })
@@ -249,7 +310,7 @@ describe('an application for membership in the queue', () => {
       assert.equal(gone.status, 404)
       assert.match(
         await wordsOf(gone),
-        /Žádost tu není .*Přihlášky do spolku se mažou 12 měsíců po odeslání/,
+        /Žádost tu není .*Přihlášky do spolku tu po zapsání přijetí ani po uzavření bez přijetí nezůstávají\./,
       )
     }
 
@@ -260,7 +321,7 @@ describe('an application for membership in the queue', () => {
     assert.match(page, /<a [^>]*href="\/"/)
     assert.match(
       await wordsOf(new Response(page)),
-      /potvrzení o daru se mažou\. Přihlášky do spolku se mažou 12 měsíců po odeslání/,
+      /potvrzení o daru se mažou\. Přihlášky do spolku tu po zapsání přijetí/,
     )
   })
 })

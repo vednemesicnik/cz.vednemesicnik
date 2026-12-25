@@ -14,14 +14,14 @@ const CHECK_ADDRESS = tied`Zkontrolujte adresu.`
 
 /**
  * The kinds that say why a request may be gone: a donation goes with its decision, an enrolment six
- * months after it, an application for membership twelve months after it was sent.
+ * months after it, an application for membership with its end, or twelve months after it was sent.
  */
 const WORDS: ReadonlyMap<string, string> = new Map([
   [DONATION_KIND.id, tied`Vyřízené žádosti o potvrzení o daru se mažou.`],
   [ENROLMENT_KIND.id, tied`Přihlášky do redakce se mažou šest měsíců po rozhodnutí.`],
   [
     MEMBERSHIP_KIND.id,
-    tied`Přihlášky do spolku se mažou 12 měsíců po odeslání, když do té doby není zapsané přijetí.`,
+    tied`Přihlášky do spolku tu po zapsání přijetí ani po uzavření bez přijetí nezůstávají. Jinak se smažou 12 měsíců po odeslání.`,
   ],
 ])
 

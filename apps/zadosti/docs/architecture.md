@@ -525,7 +525,7 @@ The uploaded backups leave enrolments out as they do donation requests, by the s
 
 ### An application for membership
 
-Everything here answers 404 in production until #1803. How an application ends is #1594.
+Everything here answers 404 in production until #1803. Recording an admission is #1808.
 
 The shared flow lets a kind go on after the right code instead of sending (`prover` in
 `code-flow.server.tsx`). `address_verified_at` marks the draft, and the request's own `verified_at` is
@@ -565,6 +565,9 @@ sequenceDiagram
   asks the access rule as the application's page does and answers the file's bytes with the type the
   upload was found to be. The page's photo is the same address. A file that has a row and cannot be read
   is a 500 with a page that says so, and is reported.
+- **Closing deletes the rows, then the file** (`close-application.ts`). A file that cannot be removed is
+  reported and left to the hourly sweep of the files no row names, which also takes the files of the
+  applications the nightly retention deletes.
 
 The uploaded backups leave the applications out by the same script, and never held the folder.
 
@@ -715,7 +718,7 @@ All in the app's process:
 | ------------------- | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Unverified requests | every hour  | deletes requests not verified within 24 hours, but for a draft of an application whose address was proved, which has 30 days from then, and their codes, the limits' counters older than 24 hours, and the outcomes kept for a lost answer older than an hour; then erases the deleted rows from the file |
 | Signed declarations | every hour  | deletes the files no row names, an hour old or more                                                                                                                                                                                                                                                       |
-| Retention           | every night | deletes decided account requests and enrolments 6 months after the decision (product decisions 7, 17); a decided donation request is gone already                                                                                                                                                         |
+| Retention           | every night | deletes decided account requests and enrolments 6 months after the decision (product decisions 7, 17), and applications for membership once their last day for recording an admission has passed on the association's clock (decision 18); a decided donation request is gone already                     |
 | Expired sessions    | every night | deletes them                                                                                                                                                                                                                                                                                              |
 
 No Apps Script job talks to Žádosti.

@@ -145,12 +145,16 @@ Je to něco jiného než přihláška do redakce: členství ve spolku má práv
   a přihláška platí i bez něj, proto stránka po odeslání e-mail neslibuje. Skupině, která o přihláškách
   rozhoduje, jde upozornění jen s odkazem, bez jména a údajů.
 - **Jak dlouho údaje zůstávají**: když spolek do 12 měsíců od odeslání přijetí nezaznamená, přihláška
-  se i s prohlášením smaže. Přihláška přijatého člena se uchovává bez omezení, i po skončení členství.
+  se i s prohlášením smaže. Přihláška přijatého člena se uchovává bez omezení, i po skončení členství,
+  ale v evidenci členů na Disku spolku: až půjde přijetí zapsat, v Žádostech se po zápisu smaže.
   V zálohách zůstává smazané nejdéle 5 dní. Dotazy ke zpracování osobních údajů chodí na `udaje@`.
 - **Přihlášku a sken vidí jen členové skupiny**, kterou správce nastaví v Nastavení; správce sám ne.
   Porovnají údaje s prohlášením a ověří podpis, u žadatele mladšího 18 let i podpis zákonného
-  zástupce. Věk se počítá ke dni odeslání. Přijetí v aplikaci zatím zapsat nejde a přihlášku tam nejde
-  ani změnit. Sken se otevírá v nové záložce v původní podobě.
+  zástupce. Věk se počítá ke dni odeslání. Přijetí v aplikaci zatím zapsat nejde a údaje v přihlášce tam nejde
+  změnit. Sken se otevírá v nové záložce v původní podobě.
+- **Uzavřít bez přijetí** může přihlášku kdokoli z té skupiny, třeba když přišla omylem nebo dvakrát.
+  Přihláška se hned smaže i s prohlášením a nejde to vzít zpět. Aplikace se neptá na důvod a žadateli
+  nic nepošle.
 - **Stavy** jsou zatím _Neověřená_ a _Čeká_.
 
 ## Termíny: co se nesmí přejmenovat

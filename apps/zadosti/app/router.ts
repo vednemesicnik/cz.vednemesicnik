@@ -396,6 +396,7 @@ export function createAppRouter(dependencies: AppDependencies) {
     createMembershipsController({
       access: requestAccess,
       memberships,
+      pages: membershipPages,
       reportError: dependencies.reportError ?? ignoreErrors,
       scanFiles: dependencies.scanFiles,
     }),

@@ -1,5 +1,6 @@
 import type { Handle } from 'remix/component'
 import { css } from 'remix/component'
+import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
 import { CopyButton } from '@vednemesicnik/ui/public/copy-button/component.tsx'
 import { DetailHeader } from '@vednemesicnik/ui/public/detail-header/component.tsx'
 import { History } from '@vednemesicnik/ui/public/history/component.tsx'
@@ -11,26 +12,35 @@ import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
 import type { StoredMembership, StoredScan } from '../../../data/memberships.server.ts'
 import type { RequestEvent, VerifiedRequest } from '../../../data/requests.server.ts'
+import { admissionDeadline } from '../../../domain/admission-deadline.ts'
 import { isMinorOn } from '../../../domain/age.ts'
 import { dialledNumber } from '../../../domain/phone-number.ts'
 import { MEMBERSHIP_KIND } from '../../../domain/request-kinds.ts'
 import { calendarDate, calendarDay, historyTime, pragueDate } from '../../../domain/time.ts'
+import { routes } from '../../../routes.ts'
 import type { AdminFrame } from '../../../ui/admin-frame.ts'
 import { Fact } from '../../../ui/fact/component.tsx'
 import { MEMBERSHIP_FAILED_MAIL_TEXT } from '../../../ui/failed-mail-text.ts'
 import { Layout } from '../../../ui/layout/component.tsx'
 import { MembershipUnsure } from '../../../ui/membership-unsure/component.tsx'
 import {
+  actionsStyle,
   boxStyle,
   columnStyle,
+  endSlotStyle,
   factsStyle,
   historyBoxStyle,
 } from '../../../ui/request-detail-style.ts'
 import { Document } from '../../document.tsx'
 import { listHref } from '../requests/list-href.ts'
+import { CloseDialog } from './close-dialog.tsx'
 import { DeclarationSection } from './declaration-section.tsx'
 
+/** A dialog standing over the page at its own address: _Uzavřít bez přijetí_ (`23i`). */
+export type MembershipDialog = 'close'
+
 export type MembershipRequestPageProps = {
+  dialog?: MembershipDialog
   frame: AdminFrame
   history: readonly RequestEvent[]
   membership: StoredMembership
@@ -50,23 +60,28 @@ const decisionStyle = css({
 
 /**
  * `23b`: one application for membership, its details in the declaration's own order so that the two
- * can be compared line by line, then the signed declaration and the history. Nothing on it changes
- * the application: the association decides, and the app cannot record that.
+ * can be compared line by line, then the signed declaration, how the application may end and the
+ * history.
  */
 export function MembershipRequestPage(handle: Handle<MembershipRequestPageProps>) {
   return () => {
-    let { frame, history, membership, request, scan } = handle.props
+    let { dialog, frame, history, membership, request, scan } = handle.props
     let { address, addressVerifiedAt, applicationCode, birthDate, phone } = membership
     let { contactEmail, id, verifiedAt: sentAt } = request
     let { id: kind, queueLabel } = MEMBERSHIP_KIND
     let name = `${request.firstName} ${request.lastName}`
     let sentOn = Temporal.PlainDate.from(pragueDate(sentAt))
     let isMinor = isMinorOn(birthDate, sentOn)
-    let deletedOn = calendarDay(sentOn.add({ months: 12 }))
+    let deadline = calendarDay(admissionDeadline(sentAt))
 
     return (
       <Document title={name}>
-        <Layout active={{ queue: kind }} frame={frame} title={queueLabel}>
+        <Layout
+          active={{ queue: kind }}
+          frame={frame}
+          isInert={dialog !== undefined}
+          title={queueLabel}
+        >
           <div mix={columnStyle}>
             <ParentLink href={listHref({ kind, state: 'waiting' })}>{queueLabel}</ParentLink>
             <DetailHeader>
@@ -108,8 +123,15 @@ export function MembershipRequestPage(handle: Handle<MembershipRequestPageProps>
             <DeclarationSection isMinor={isMinor} requestId={id} scan={scan} />
             <div mix={boxStyle}>
               <p mix={decisionStyle}>
-                {tied`O přijetí rozhoduje spolek. Když do ${deletedOn} nebude přijetí zapsané, přihláška se i s prohlášením smaže.`}
+                {tied`O přijetí rozhoduje spolek. Když do ${deadline} nebude přijetí zapsané, přihláška se i s prohlášením smaže.`}
               </p>
+              <div mix={actionsStyle}>
+                <span mix={endSlotStyle}>
+                  <ButtonLink href={routes.admin.memberships.askClose.href({ id })} variant="ghost">
+                    {tied`Uzavřít bez přijetí`}
+                  </ButtonLink>
+                </span>
+              </div>
             </div>
             <div mix={boxStyle}>
               <div mix={historyBoxStyle}>
@@ -134,6 +156,7 @@ export function MembershipRequestPage(handle: Handle<MembershipRequestPageProps>
             </div>
           </div>
         </Layout>
+        {dialog === 'close' ? <CloseDialog name={name} requestId={id} /> : null}
       </Document>
     )
   }
