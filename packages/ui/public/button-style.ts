@@ -225,6 +225,22 @@ export const buttonStyle = css({
     paddingInline: 0,
     width: '30px',
   },
+  /* The cross of a `RepeatedRowRemove` (`.vdm-repeat__remove`): a 44 px square level with the
+     row's fields, last in it whatever stands before, after the sizes so it outranks their
+     padding. */
+  '&[data-repeated-row-remove]': {
+    boxSizing: 'border-box',
+    gridColumn: '-2 / -1',
+    gridRow: 1,
+    height: '44px',
+    paddingBlock: 0,
+    paddingInline: 0,
+    width: '44px',
+  },
+  /* The buttons of `RepeatedRows` that only a script answers. */
+  '@media (scripting: none)': {
+    '[data-repeated-rows][data-needs-script] &': { display: 'none' },
+  },
   /* A `LinkRow`'s buttons on a touch screen: a 44 px tap area that moves nothing (Portál's
      `15d`). */
   '@media (pointer: coarse)': {
