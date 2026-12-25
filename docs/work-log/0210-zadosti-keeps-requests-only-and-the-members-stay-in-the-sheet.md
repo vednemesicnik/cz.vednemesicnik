@@ -13,7 +13,8 @@ roster is: in Publikace, not in Žádosti.
 ## Outcome
 
 - **Žádosti's database holds requests, and nothing a request led to.** An enrolment is handed over to the roster, an
-  admission to the members' sheet, and the app keeps neither the person nor their membership.
+  admission to the members' sheet. The app keeps no record of members: an admitted application is deleted at once,
+  and an accepted enrolment stays only as a decided request, for its 6 months.
 - **The members' sheet stays the register**, written as log 0209 says. The association also adds to it by hand the
   members from before the app, corrects them there and writes down who left.
 
