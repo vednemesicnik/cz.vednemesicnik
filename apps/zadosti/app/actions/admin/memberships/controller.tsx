@@ -68,6 +68,10 @@ export default function createMembershipsController({
           let bytes: Uint8Array<ArrayBuffer> | null = null
           try {
             bytes = await scanFiles.read(scan.id)
+            /* Closed since it was looked up: the file went with the application. */
+            if (bytes === null && (await memberships.findScan(found.id)) === null) {
+              return access.notFound(context)
+            }
             if (bytes === null) throw new Error('A signed declaration has a row and no file')
           } catch (error) {
             console.error('A signed declaration was not read', error)

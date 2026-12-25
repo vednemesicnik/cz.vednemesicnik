@@ -3,6 +3,7 @@ import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 import { afterEach, beforeEach, describe, it } from 'remix/test'
 
 import { hashSecret } from '../domain/code.ts'
+import { stamp } from '../domain/time.ts'
 import type { Database } from 'remix/data-table'
 
 import { migrateDatabase, openDatabase } from './database.server.ts'
@@ -165,6 +166,19 @@ describe('the applications for membership', () => {
     await store.proveAddress(applicant, codeId, AT, BROWSER)
     assert.equal(await store.close(applicant.id), false)
     await store.submit(applicant, scan(), AT, BROWSER)
+    // Another from the address gave way to it, in another browser.
+    let another = await draft()
+    let anotherBrowser = { tokenHash: hashSecret('another browser') }
+    await store.proveAddress(
+      another.applicant,
+      another.codeId,
+      AT.add({ minutes: 5 }),
+      anotherBrowser,
+    )
+    assert.equal(await database.count(requestOutcomes), 2)
+    for (let key of [EMAIL, 'eva.mala@external.test']) {
+      await database.create(limitEvents, { at: stamp(AT), id: newRowId(), key, kind: 'code' })
+    }
 
     assert.deepEqual(await Promise.all([store.close(applicant.id), store.close(applicant.id)]), [
       true,
@@ -174,7 +188,11 @@ describe('the applications for membership', () => {
     for (let table of [requests, membershipDetails, membershipScans, codes, requestOutcomes]) {
       assert.equal(await database.count(table), 0)
     }
-    assert.equal(await database.count(limitEvents, { where: { key: EMAIL } }), 0)
+    let counted = await database.findMany(limitEvents)
+    assert.deepEqual(
+      counted.map(({ key }) => key),
+      ['eva.mala@external.test'],
+    )
   })
 
   it('keeps an application to the end of its last day for an admission', async () => {

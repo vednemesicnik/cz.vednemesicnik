@@ -258,15 +258,10 @@ export function createMembershipStore(database: Database): MembershipStore {
           let where = { id: requestId, kind: MEMBERSHIP_KIND.id }
           let request = await transaction.findOne(requests, { where })
           if (request === null || request.verified_at === null) return false
-          let details = await transaction.findOne(membershipDetails, {
-            where: { request_id: requestId },
-          })
-          /* What `/sent` would still tell the applicant's browser names the address and the code. */
+          /* What `/sent` would still tell the applicant's browsers: that it was sent, or that it
+             waited when another came. Both name the address and when this one was sent. */
           await transaction.deleteMany(requestOutcomes, {
-            where: {
-              application_code: details?.application_code ?? null,
-              contact_email: request.contact_email,
-            },
+            where: { contact_email: request.contact_email, since: request.verified_at },
           })
           /* The codes sent to the address, which their limit counts for an hour. */
           await transaction.deleteMany(limitEvents, {
