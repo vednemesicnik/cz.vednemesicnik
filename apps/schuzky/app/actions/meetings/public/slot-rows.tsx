@@ -56,7 +56,7 @@ export type SlotRowsProps = {
   /** The rows the form is drawn with; one empty row when there are none. */
   rows: SlotRow[]
   /**
-   * The dates the meeting has, as rows. With them the table carries `data-dates-changed` while
+   * The dates the meeting has, as rows. With them the grid carries `data-dates-changed` while
    * its rows hold others, for the form's CSS to say what saving sends.
    */
   storedRows?: SlotRow[]
@@ -97,7 +97,8 @@ function areOthers(rows: readonly SlotRow[], stored: readonly SlotRow[]): boolea
 /**
  * The proposed dates (`12a`, `12c`): a native date and time per row, a cross that removes a row
  * and _Přidat termín_, whose new row takes the time of the one before and the day a week later,
- * the most common proposal. Each row's error stands under the field it is about.
+ * the most common proposal. The only date that has to stay has no cross, nor has an only empty row
+ * of new ones (`12f`, `14f`). Each row's error stands under the field it is about.
  *
  * Beside each date stands how many of the invitees are free by their calendars (`12d`, `12e`),
  * asked again whenever the dates, the length or the invitees change. Numbers go the moment they no

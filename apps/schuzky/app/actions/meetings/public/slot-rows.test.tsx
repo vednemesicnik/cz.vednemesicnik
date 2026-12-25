@@ -67,7 +67,7 @@ describe('SlotRows', () => {
     assert.doesNotMatch(await drawn({ rowErrors, rows }), /autofocus/)
   })
 
-  it('shows neither the buttons nor the estimate where no script runs', async () => {
+  it('marks the buttons and the estimate as needing a script', async () => {
     let html = await drawn({ rows: [{ day: '2026-12-13', time: '18:00' }] })
     assert.match(html, /<div data-needs-script="" data-repeated-rows=""/)
     /* The column's name goes; the word for a date that has begun stays. */
