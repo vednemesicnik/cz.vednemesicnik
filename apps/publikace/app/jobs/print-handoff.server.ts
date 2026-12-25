@@ -42,7 +42,7 @@ export function createPrintHandoff({
   return async (at) => {
     let deadline = now().add(STARTING_LIMIT)
     let hasTime = () => Temporal.Instant.compare(now(), deadline) < 0
-    let issues = await handoffs.listOpen(at)
+    let issues = await handoffs.listOpen()
     if (issues.length === 0) return { error: null, summary: null }
     let access = await token()
     if (!access.ok) return { error: `No access to Drive: ${access.reason}`, summary: null }

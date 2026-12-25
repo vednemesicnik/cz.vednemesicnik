@@ -1,19 +1,12 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { describe, it } from 'remix/test'
 
-import { stamp } from '../domain/time.ts'
 import { createTestApp, seedArticle, seedBatch, seedIssue } from '../test-app.server.ts'
 import { approveBatch, MARKED_AT, seedVersion } from '../seed-print.server.ts'
 import { testRowId } from '../test-row-id.ts'
 import { createIssueStore } from './issues.server.ts'
 import { type WantedIssue, createPrintHandoffStore } from './print-handoff.server.ts'
-import {
-  artworkBatches,
-  finalVersions,
-  printArticles,
-  printArtworks,
-  printHandoffs,
-} from './schema.generated.ts'
+import { artworkBatches, finalVersions, printArticles, printArtworks } from './schema.generated.ts'
 
 const AT = Temporal.Instant.from('2026-11-23T05:00:00Z')
 
@@ -41,7 +34,7 @@ describe('what the print folders should hold', () => {
       await approveBatch(app, both.id)
       await seedBatch(app, waiting, issueId, { count: 1 })
 
-      let issue = only(await createPrintHandoffStore(app.database).listOpen(AT), issueId)
+      let issue = only(await createPrintHandoffStore(app.database).listOpen(), issueId)
       assert.equal(issue.printFolderId, 'f-VDM_2026_6-print')
       assert.deepEqual(
         issue.articles.map((article) => [
@@ -80,7 +73,7 @@ describe('what the print folders should hold', () => {
         markedAt: MARKED_AT.add({ hours: 24 }),
       })
 
-      let issue = only(await createPrintHandoffStore(app.database).listOpen(AT), issueId)
+      let issue = only(await createPrintHandoffStore(app.database).listOpen(), issueId)
       assert.equal(issue.articles[0]?.text?.finalVersionId, older)
       assert.equal(issue.articles[0]?.text?.isStanding, false)
     } finally {
@@ -156,7 +149,7 @@ describe('what the print folders should hold', () => {
         consent_file_id: null,
       })
 
-      let issue = only(await store.listOpen(AT.add({ hours: 6 })), issueId)
+      let issue = only(await store.listOpen(), issueId)
       assert.equal(issue.sheetId, 'sheet-1')
       assert.deepEqual(issue.articles[0]?.artworks, [])
       assert.deepEqual(issue.articles[0]?.copy?.artworks, [
@@ -199,50 +192,29 @@ describe('what the print folders should hold', () => {
       )
       let issues = createIssueStore(app.database)
       await issues.close(issueId, AT)
-      assert.deepEqual(await store.listOpen(AT.add({ hours: 6 })), [])
+      assert.deepEqual(await store.listOpen(), [])
 
       await issues.reopen(issueId)
-      let issue = only(await store.listOpen(AT.add({ hours: 12 })), issueId)
+      let issue = only(await store.listOpen(), issueId)
       assert.equal(issue.articles[0]?.copy?.textFileId, 'text-copy')
     } finally {
       await app.close()
     }
   })
 
-  it('leaves an issue to a run of the script that took it a moment ago', async () => {
-    let app = await createTestApp()
-    try {
-      let issueId = await seedIssue(app)
-      await seedIssue(app, 'VDM_2026_7', { isComplete: false })
-      await app.database.create(printHandoffs, {
-        claim_key: 'run-of-the-script',
-        claimed_at: stamp(AT),
-        issue_id: issueId,
-      })
-      let store = createPrintHandoffStore(app.database)
-      assert.deepEqual(await store.listOpen(AT.add({ minutes: 5 })), [])
-      assert.deepEqual(
-        (await store.listOpen(AT.add({ minutes: 11 }))).map((issue) => issue.issueId),
-        [issueId],
-        'an unfinished issue is never listed',
-      )
-    } finally {
-      await app.close()
-    }
-  })
-
-  it('puts the issue gone through longest ago first, before all one no run got through', async () => {
+  it('puts the issue gone through longest ago first, before all one no run got through, and never an unfinished one', async () => {
     let app = await createTestApp()
     try {
       let first = await seedIssue(app)
       let second = await seedIssue(app, 'VDM_2026_7')
       let third = await seedIssue(app, 'VDM_2026_8')
+      await seedIssue(app, 'VDM_2026_9', { isComplete: false })
       let store = createPrintHandoffStore(app.database)
       let pass = { articles: [], groups: [], isComplete: true, revisions: [], sheetId: null }
       await store.record({ ...pass, issueId: first }, AT.add({ hours: 2 }))
       await store.record({ ...pass, issueId: second }, AT.add({ hours: 1 }))
       assert.deepEqual(
-        (await store.listOpen(AT.add({ hours: 3 }))).map((issue) => issue.issueId),
+        (await store.listOpen()).map((issue) => issue.issueId),
         [third, second, first],
       )
     } finally {

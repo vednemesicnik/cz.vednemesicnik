@@ -60,7 +60,7 @@ export function createArticleApprovals({
       console.error(`[jobs] article approvals: ${logLine(sendingError)}`)
     }
 
-    let requests = (await approvals.listOpen(at)).map(consentRequest)
+    let requests = (await approvals.listOpen()).map(consentRequest)
     let readingError = await readReplies(dependencies, approvals, requests, {
       hasTime: isBefore(ARCHIVING_LIMIT),
       log: { job: 'article approvals', request: 'clause' },
