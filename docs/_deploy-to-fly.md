@@ -649,6 +649,10 @@ steps come **before** it:
 The sheet's tab is _Přihlášky_, and its first row has to keep the names of the 14 columns in
 `apps/zadosti/app/google/register-row.ts`, in any order; a renamed one refuses every admission.
 
+A member from before the app may be added to it by hand. Fill in _Datum podání_, since the app adds its own
+row under the last one that has it, and leave _Kód přihlášky_ empty, so that the old script (#1809) neither
+mails the member nor deletes the row.
+
 After that release: sign in as `ZADOSTI_ADMIN_EMAIL`, Settings › _Účty aplikace Žádosti_, _Připojit účet_, and
 choose `zadosti.app@` in Google. A changed key disconnects the account, which is then connected again.
 
