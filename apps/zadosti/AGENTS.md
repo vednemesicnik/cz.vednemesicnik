@@ -35,7 +35,8 @@ where `ROSTER_SOURCE_URL` and `ROSTER_SOURCE_SECRET` name Publikace's roster, an
 `app/actions/admin/enrolments/`) writes the person there through `app/roster/` before it is recorded
 here. The fourth, `membership` (#1593), is a form at `/form/membership` whose code leads to an A4
 declaration to print and sign, and whose upload sends it (#1801); it is behind the release gate until
-#1803, which waits for #1594 to record an admission, and its queue is #1802. The host serves the app on
+#1803, which waits for #1594 to record an admission. Its queue and the signed declaration's own address are in
+`app/actions/admin/memberships/` (#1802), for its group alone. The host serves the app on
 `zadosti.vednemesicnik.cz` with its `ZADOSTI_` variables.
 
 ## Commands

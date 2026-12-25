@@ -23,7 +23,6 @@ import {
   shownDetails,
   startMemberships,
   upload,
-  VERA,
   withDraft,
 } from '../../../fixtures/memberships.ts'
 import { isInFiles, lastCodeTo, ORIGIN, type QueueApp } from '../../../fixtures/queue-app.ts'
@@ -131,15 +130,6 @@ describe('the application for membership', () => {
       notices[0]?.htmlBody.includes(ORIGIN + routes.admin.requests.show.href({ id: request!.id })),
     )
     assert.doesNotMatch(JSON.stringify(notices[0]), ADAM_DATA)
-
-    // Nobody decides one yet.
-    let vera = await zadosti.signedIn(VERA)
-    for (let path of [
-      routes.admin.requests.show.href({ id: request!.id }),
-      `${routes.admin.requests.index.href()}?kind=membership`,
-    ]) {
-      assert.equal((await vera.get(path)).status, 404)
-    }
   })
 
   it('sent twice makes one application with one code', async () => {

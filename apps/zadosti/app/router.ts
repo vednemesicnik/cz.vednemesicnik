@@ -38,6 +38,8 @@ import { createFindWaitingEnrolment } from './actions/admin/enrolments/waiting-e
 import { createDecideRequest } from './actions/admin/requests/decide-request.ts'
 import { createDecisionQueue } from './actions/admin/requests/decision-queue.ts'
 import { createDecisionSender } from './actions/admin/requests/decision-sender.ts'
+import createMembershipsController from './actions/admin/memberships/controller.tsx'
+import { createMembershipPages } from './actions/admin/memberships/pages.tsx'
 import { createDonationPages } from './actions/admin/donations/pages.tsx'
 import { createRequestAccess } from './actions/admin/requests/request-access.tsx'
 import createDonationFormController from './actions/form/donation/controller.tsx'
@@ -279,13 +281,14 @@ export function createAppRouter(dependencies: AppDependencies) {
     origin,
   })
   router.map(routes.form.enrolment, createEnrolmentFormController(enrollee))
+  let memberships = createMembershipStore(database)
   let candidate = createCandidate({
     ...codeFlow,
     cookie: createRequestCookie(environment, MEMBERSHIP_COOKIE),
     domain,
     isTaken: kinds.includes(MEMBERSHIP_KIND),
     kindGroups,
-    memberships: createMembershipStore(database),
+    memberships,
     origin,
     reportError: dependencies.reportError ?? ignoreErrors,
     scanFiles: dependencies.scanFiles,
@@ -330,6 +333,12 @@ export function createAppRouter(dependencies: AppDependencies) {
     requests,
     rosterHref: source === null ? null : `${source.origin}/newsroom`,
   })
+  let membershipPages = createMembershipPages({
+    access: requestAccess,
+    kindGroups,
+    memberships,
+    requests,
+  })
   let sendDecision = createDecisionSender({
     adminEmail: adminEmail(environment),
     domain,
@@ -350,6 +359,7 @@ export function createAppRouter(dependencies: AppDependencies) {
       enrolmentPages,
       enrolments,
       kinds,
+      membershipPages,
       oneDecisionAtATime: oneEnrolmentDecisionAtATime,
       requests,
       sendDecision,
@@ -379,6 +389,15 @@ export function createAppRouter(dependencies: AppDependencies) {
       mailer,
       pages: donationPages,
       requests,
+    }),
+  )
+  router.map(
+    routes.admin.memberships,
+    createMembershipsController({
+      access: requestAccess,
+      memberships,
+      reportError: dependencies.reportError ?? ignoreErrors,
+      scanFiles: dependencies.scanFiles,
     }),
   )
   router.map(

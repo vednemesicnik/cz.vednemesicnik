@@ -78,6 +78,9 @@ export type Submission =
   /** No draft has the id: it was sent, deleted or swept meanwhile. */
   | { outcome: 'gone' }
 
+/** The signed declaration of an application that was sent. */
+export type StoredScan = { id: string; size: number; type: ScanType }
+
 export type MembershipStore = {
   /**
    * Changes a draft's details, all but the address its code proved.
@@ -93,6 +96,8 @@ export type MembershipStore = {
   discard(requestId: string): Promise<'discarded' | 'gone'>
   /** What the application of the request with this id holds, or `null`. */
   find(requestId: string): Promise<StoredMembership | null>
+  /** What is known of the signed declaration of the request with this id, or `null` for none. */
+  findScan(requestId: string): Promise<StoredScan | null>
   /**
    * The right code was entered: the draft is kept for its signed declaration, unless an
    * application from the address waits, which deletes it (`10s`).
@@ -270,6 +275,11 @@ export function createMembershipStore(database: Database): MembershipStore {
         birthDate: details.birth_date,
         phone: details.phone ?? '',
       }
+    },
+
+    async findScan(requestId) {
+      let row = await database.findOne(membershipScans, { where: { request_id: requestId } })
+      return row === null ? null : { id: row.id, size: row.size, type: row.type }
     },
 
     proveAddress(applicant, codeId, at, keepFor) {

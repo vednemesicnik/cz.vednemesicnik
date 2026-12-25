@@ -19,6 +19,7 @@ import { requireDecider } from '../../../middleware/auth.server.ts'
 import { routes } from '../../../routes.ts'
 import type { DonationPages } from '../donations/pages.tsx'
 import type { EnrolmentPages } from '../enrolments/pages.tsx'
+import type { MembershipPages } from '../memberships/pages.tsx'
 import { UnsurePage } from '../unsure-page.tsx'
 import { backToRequest } from './back-to-request.ts'
 import { askCorrectName, correctName } from './correct-name.ts'
@@ -43,6 +44,8 @@ export type RequestsControllerDependencies = {
   enrolmentPages: EnrolmentPages
   enrolments: Pick<EnrolmentStore, 'find'>
   kinds: readonly RequestKind[]
+  /** The applications for membership, the same way. */
+  membershipPages: MembershipPages
   /** The enrolments' decisions, which a correction of a name waits for as they do for each other. */
   oneDecisionAtATime: DecisionQueue
   requests: RequestStore
@@ -56,10 +59,10 @@ const RESEND_FAILED_TOAST = tied`Zkuste e-mail poslat později. Ani tentokrát s
  * (`20k`), its decision (`20d`, `20e`) and _Poslat znovu_ (`20p`). Each reads the person's access
  * first (`app/auth/access.server.ts`): a kind they do not decide answers 404 on every page and
  * action, one whose group could not be asked shows only the strip of `20y`, and neither writes
- * anything. A donation request and an enrolment have pages and decisions of their own
- * (`../donations/`, `../enrolments/`): their list and detail are drawn here, at the addresses every
- * kind shares, and _Založeno_ and _Zamítnuto_ answer 404 for them. An enrolment's name is corrected
- * and its e-mail sent again here too; a donation request has neither.
+ * anything. The other kinds have pages and decisions of their own (`../donations/`,
+ * `../enrolments/`, `../memberships/`, which nobody decides yet): their list and detail are drawn
+ * here, at the addresses every kind shares, and _Založeno_ and _Zamítnuto_ answer 404 for them. An enrolment's name is corrected
+ * and its e-mail sent again here too; the others have neither.
  */
 export default function createRequestsController({
   access,
@@ -70,6 +73,7 @@ export default function createRequestsController({
   enrolmentPages,
   enrolments,
   kinds,
+  membershipPages,
   oneDecisionAtATime,
   requests,
   sendDecision,
@@ -77,7 +81,7 @@ export default function createRequestsController({
   let { allowedRequest, frameOf, notFound } = access
 
   /**
-   * The request at the address of an action donations do not have.
+   * The request at the address of an action donations and applications for membership do not have.
    *
    * @param options.hasEnrolments Whether enrolments have it.
    */
@@ -193,8 +197,7 @@ export default function createRequestsController({
           }
           if (kind.id === DONATION_KIND.id) return donationPages.list(context)
           if (kind.id === ENROLMENT_KIND.id) return enrolmentPages.list(context)
-          /* Not drawn yet: an application for membership is only sent (#1802). */
-          if (kind.id === MEMBERSHIP_KIND.id) return new Response('Not Found', { status: 404 })
+          if (kind.id === MEMBERSHIP_KIND.id) return membershipPages.list(context)
 
           let state = listedStateOf(context.url.searchParams.get('state'))
           let [counts, listed, frame] = await Promise.all([
@@ -222,7 +225,8 @@ export default function createRequestsController({
           if (found instanceof Response) return found
           if (found.kind.id === DONATION_KIND.id) return donationPages.request(context, found.id)
           if (found.kind.id === ENROLMENT_KIND.id) return enrolmentPages.request(context, found.id)
-          if (found.kind.id === MEMBERSHIP_KIND.id) return notFound(context)
+          if (found.kind.id === MEMBERSHIP_KIND.id)
+            return membershipPages.request(context, found.id)
           return requestPage(context, found)
         },
       },

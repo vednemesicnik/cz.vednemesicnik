@@ -272,7 +272,7 @@ production (`isUnreleased`) until #1803. A kind's code is its own: its form in `
 they all share (`app/actions/form/code-flow.server.tsx`: the honeypot, the limits, the code, the
 outcome), and its screens and actions in `app/actions/admin/`. The queue and a request's page have
 one address for every kind and hand a donation to `app/actions/admin/donations/`, an enrolment to
-`app/actions/admin/enrolments/`.
+`app/actions/admin/enrolments/`, an application for membership to `app/actions/admin/memberships/`.
 
 **Each kind's group is a row of `kind_groups`**, set in Settings by the administrator, and every
 change is a row of `group_changes`, kept for good: who could see a queue when is its record.
@@ -525,8 +525,7 @@ The uploaded backups leave enrolments out as they do donation requests, by the s
 
 ### An application for membership
 
-Everything here answers 404 in production until #1803. How an application ends is #1594; its queue is
-#1802, and until then an application's page answers 404 to everybody.
+Everything here answers 404 in production until #1803. How an application ends is #1594.
 
 The shared flow lets a kind go on after the right code instead of sending (`prover` in
 `code-flow.server.tsx`). `address_verified_at` marks the draft, and the request's own `verified_at` is
@@ -562,6 +561,10 @@ sequenceDiagram
   temporary one.
 - **The sheet is printed from a hidden frame** (`public/print-declaration.tsx`), so the page around it is
   never on paper; without a script the same control is a link to the sheet.
+- **The scan has an address of its own**, `/requests/:id/scan` (`app/actions/admin/memberships/`), which
+  asks the access rule as the application's page does and answers the file's bytes with the type the
+  upload was found to be. The page's photo is the same address. A file that has a row and cannot be read
+  is a 500 with a page that says so, and is reported.
 
 The uploaded backups leave the applications out by the same script, and never held the folder.
 

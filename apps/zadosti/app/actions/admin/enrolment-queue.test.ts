@@ -138,7 +138,10 @@ describe('an enrolment in the queue', () => {
       assert.equal(gone.status, 404)
       let page = await gone.text()
       assert.match(page, /href="\/requests\?kind=enrolment/)
-      assert.match(await wordsOf(new Response(page)), /Přihláška tu není/)
+      assert.match(
+        await wordsOf(new Response(page)),
+        /Žádost tu není .*Přihlášky se mažou šest měsíců/,
+      )
     }))
 
   it('is hidden from the administrator, who sets its group in Settings', () =>

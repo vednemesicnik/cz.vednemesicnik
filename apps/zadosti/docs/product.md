@@ -180,8 +180,7 @@ not recorded.
 ## The application for membership
 
 **Built, and hidden in production** (`isUnreleased`) until #1803 opens it together with #1594, which
-records an admission here; until then people apply on the web. Nobody can see an application here yet either: the leadership's
-queue is #1802.
+records an admission here; until then people apply on the web.
 
 Whoever wants to join the association applies at `/form/membership` (`10q`–`10y`). It is the one
 kind that the code does not send:
@@ -213,6 +212,19 @@ kind that the code does not send:
 - **Sending makes nobody a member**, and the page, the e-mail and the form say so. No page promises a
   date or mentions a refusal.
 - **Search engines leave the form out** and nothing links to it.
+
+**Only the leadership's group sees what was sent**, not the administrator, who sets the group.
+
+- **The queue** (`23a`) lists the applications that wait, the longest first, by the day they were sent.
+  Waiting is their only state, so there is no filter.
+- **An application** (`23b`) shows its details in the order the sheet has them, and the signed sheet
+  under them, to be compared line by line. A photo is shown on the page; a photo and a PDF both open in
+  a tab of their own, as they were uploaded. For an applicant who was under 18 on the day of sending it
+  says so, and that a guardian had to sign too.
+- **Nothing on the page changes the application.** It says until when an admission can be recorded
+  before the application is deleted; recording one is #1594. An e-mail that did not go is a line of the
+  history and nothing more, since the applicant saw the application's code on the page.
+- **An address of an application that is gone** says that they are deleted after 12 months (`23d`).
 
 ## States
 
@@ -325,7 +337,7 @@ stateDiagram-v2
 
 - **The draft is not a state of its own**: the request is unverified until the declaration comes, so
   no queue, count or other app hears of it.
-- How an application ends is #1594.
+- How an application ends, and its deletion 12 months after sending, is #1594.
 
 ## The address
 

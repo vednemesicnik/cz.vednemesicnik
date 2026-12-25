@@ -11,6 +11,12 @@ export const FAILED_MAIL_TEXT: Record<FailedMail, string> = {
   received: tied`Nepodařilo se odeslat potvrzení, že přihláška přišla`,
 }
 
+/** The same rows of an application for membership, which has no decision (`23c`). */
+export const MEMBERSHIP_FAILED_MAIL_TEXT: Record<FailedMail, string> = {
+  ...FAILED_MAIL_TEXT,
+  notice: tied`Nepodařilo se odeslat upozornění na přihlášku`,
+}
+
 /** The same rows of an enrolment (`22b`, `22h`). */
 export const ENROLMENT_FAILED_MAIL_TEXT: Record<FailedMail, string> = {
   ...FAILED_MAIL_TEXT,

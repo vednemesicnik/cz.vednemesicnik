@@ -7,6 +7,7 @@ import {
   createFakeMailer,
   type FakeMailer,
 } from '@vednemesicnik/server-kit/mail/fake-mailer.server.ts'
+import type { ReportError } from '@vednemesicnik/server-kit/report.ts'
 import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 import {
   createFakeGoogle,
@@ -63,6 +64,7 @@ export type QueueAppOptions = {
   environment?: Partial<Environment>
   hasGroup?: boolean
   membership?: FakeMembershipMode
+  reportError?: ReportError
   roster?: Roster
   scanFiles?: ScanFiles
 }
@@ -86,6 +88,7 @@ export async function startQueueApp(
       fakeGoogle: google,
       mailer: mailer.send,
       membership: membership.check,
+      reportError: options.reportError,
       roster: options.roster,
       scanFiles: options.scanFiles,
     },
