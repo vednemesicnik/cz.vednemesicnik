@@ -212,6 +212,8 @@ kind that the code does not send:
   signed. The leadership looks at that.
 - **Sending makes nobody a member**, and the page, the e-mail and the form say so. No page promises a
   date or mentions a refusal.
+- **The page says who will see the name**: once admitted, for as long as they are a member, everybody with
+  an account on the domain sees the first name and surname in the list of members, and nothing else.
 - **Search engines leave the form out** and nothing links to it.
 
 **Only the leadership's group sees what was sent**, not the administrator, who sets the group.
@@ -604,6 +606,7 @@ Decided on 30 Nov 2026 from the questions of the first draft; the canvas lists t
 20. **The database holds requests only, never what a request led to.** A member of the association is
     kept in the Google sheet _Členové spolku_, as a member of the newsroom is on Publikace's roster.
     People write into the sheet too: members from before the app, corrections, the end of a
-    membership. The app adds its rows below theirs and never changes one it did not write. The sheet
+    membership. The app adds its rows below theirs and never changes one it did not write. From it a
+    formula lists the members' names alone for everybody with an account on the domain. The sheet
     of applications the web's form writes to, _Přihlášky do spolku_, goes with its script (#1809).
     Decided 25 Dec 2026 (#1813, #1818, log 0211).

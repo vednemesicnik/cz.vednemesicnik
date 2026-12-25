@@ -107,7 +107,7 @@ export function UploadForm(
             {tied`O přijetí rozhodne spolek. Členství vzniká až přijetím. Pokud vás spolek přijme, pošle vám potvrzení e-mailem.`}
           </p>
           <p mix={noticeStyle}>
-            {tied`Vaše údaje a nahraný soubor zpracovává spolek ${ASSOCIATION_NAME}, IČO ${ASSOCIATION_ID}. Používá je k vyřízení přihlášky a po přijetí k vedení členských záznamů.`}
+            {tied`Vaše údaje a nahraný soubor zpracovává spolek ${ASSOCIATION_NAME}, IČO ${ASSOCIATION_ID}. Používá je k vyřízení přihlášky a po přijetí k vedení členských záznamů. Po dobu členství uvidí každý s účtem @${domain} v seznamu členů jen vaše jméno a příjmení.`}
           </p>
           <p mix={noticeStyle}>
             {tied`Pokud spolek do 12 měsíců od odeslání přihlášky zapíše vaše přijetí, uchová přihlášku i nahraný soubor bez časového omezení, a to i po skončení členství. Pokud do té doby přijetí nezapíše, oba dokumenty smaže, i kdyby přihlášku ještě neprojednal.`}

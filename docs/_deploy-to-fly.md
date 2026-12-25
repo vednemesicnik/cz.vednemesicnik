@@ -629,9 +629,9 @@ steps come **before** it:
 1. **The account**: the user `zadosti.app@` in the Admin console, with 2-step verification and no
    administrator's role.
 2. **The shared drive** _Spolek – členství_: add it as a **Contributor**, and to no other drive. Create
-   the members' sheet _Členové spolku_ on it, with the tab and the columns described below. A sheet or a folder made there by hand may be open to
-   everybody in the domain who has its link: in its sharing set **Restricted**, on the sheet, on the
-   folder of the declarations and on any year's folder in it.
+   the members' sheet _Členové spolku_ on it, with the tab and the columns described below. A sheet or a
+   folder made there by hand may be open to everybody in the domain who has its link: in its sharing
+   set **Restricted**, on the sheet, on the folder of the declarations and on any year's folder in it.
 3. **The OAuth client** of Žádosti: in its Google Cloud project enable the **Drive API** and the
    **Sheets API**, add the scope `https://www.googleapis.com/auth/drive` to the Internal consent
    screen, and add the redirect URI
@@ -658,6 +658,12 @@ cell of such a row may stay empty; the app adds its own rows below and never cha
 Don't fill empty rows with checkboxes or formulas in advance, since a row that shows anything counts as
 the last one. _Přihlášky do spolku_, where the web's form writes until #1803, is another sheet, which goes
 with its script (#1809).
+
+The sheet has a second tab, _Seznam_, whose formula lists the first name and surname of everybody without
+_Členství ukončeno_. A separate sheet, _Seznam členů spolku_, reads that tab and is open to the domain for
+reading; nothing else of a member may get there. The app knows of neither. The formula has to take whole
+columns (`A:A`), not a range from the second row: the first member the app writes is inserted as row 2, which
+would push the range down past them. After moving a column, check that the list still shows names.
 
 After that release: sign in as `ZADOSTI_ADMIN_EMAIL`, Settings › _Účty aplikace Žádosti_, _Připojit účet_, and
 choose `zadosti.app@` in Google. A changed key disconnects the account, which is then connected again.

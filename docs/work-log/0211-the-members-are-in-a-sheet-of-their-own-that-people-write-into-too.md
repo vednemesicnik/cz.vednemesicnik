@@ -20,6 +20,8 @@ rows. What the association wants is a list of its members, kept by the app and b
 - **The last row is the last one with anything in it.** A person may leave any cell empty, so no column can tell, and the
   app reads the whole tab. It uses only which rows are empty and
   the names of the columns.
+- **Everybody with an account on the domain may see the members' first names and surnames**, in a sheet of their own that
+  a formula fills. The app does not write it, and the application's form says so.
 
 The order of the steps, the numbers given beforehand and the finishing by a person hold as log 0209 says.
 

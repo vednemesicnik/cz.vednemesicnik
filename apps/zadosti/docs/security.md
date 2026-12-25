@@ -385,8 +385,13 @@ An acceptance leaves this app: it puts a name on the newsroom's roster, and from
   or of a backup does not hold it readable. A changed `TOKEN_KEY` disconnects the account. The access
   token is in memory only, and the log leaves out the query of Google's return.
 - **The members' data pass through the app when an admission is recorded, and stay nowhere.** To find the
-  last row it asks for the whole tab, since a row written by hand may lack any cell. It looks only at which
-  rows are empty: nothing of the answer is stored, logged or shown.
+  last row it asks for the whole tab, since a row written by hand may lack any cell. It looks only at the
+  names of the columns and at which rows are empty: nothing of the answer is stored, logged or shown.
+- **Everybody with an account on the domain may see a member's first name and surname, and nothing else.**
+  The names come from a sheet of their own, open to the domain for reading, which a formula fills from the
+  members' sheet without those whose membership ended. The members' sheet itself stays with the drive's
+  members, and the app writes neither the formula nor the names. The form says it before the application
+  is sent.
 - **What an applicant typed is written as a text, never as a formula**, and the declaration's link opens
   only for who can open the shared drive.
 - **The app asks Drive not to give what it stores the domain's own visibility** (`ignoreDefaultVisibility`),
