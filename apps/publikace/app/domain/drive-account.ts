@@ -30,7 +30,7 @@ export function disconnectedCardText(hasRegistry: boolean): string {
     : tied`Připojte účet znovu, aby aplikace mohla pracovat se soubory na Disku. Po připojení účtu aplikace do Evidence doplní všechny čekající změny.`
 }
 
-export const MAILBOX_CARD_TEXT = tied`Z této adresy odcházejí všechny e-maily Publikace. Chodí sem i odpovědi na žádosti o souhlas. Aplikace se ke schránce nepřihlašuje ani ji nečte. Pokud odpověď nezní přesně „Souhlasím“, dostane aplikace při kontrole i její znění.`
+export const MAILBOX_CARD_TEXT = tied`Z této adresy odcházejí všechny e-maily Publikace. Chodí sem i odpovědi na žádosti o souhlas. Aplikace se ke schránce nepřihlašuje ani ji nečte.`
 
 /** Under the button in _Nepřipojeno_ and _Odpojeno_. */
 export function connectHint(expectedEmail: string): string {
