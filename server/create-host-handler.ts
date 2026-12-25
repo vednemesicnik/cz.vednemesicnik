@@ -70,8 +70,8 @@ export function createHostHandler({
         cacheControl: REVALIDATE_CACHE_CONTROL,
         index: false,
       }),
-      // The pathname without the query: sign-in and re-confirmation links carry their
-      // token there, and morgan wrote it to the Fly log (log 0066).
+      // The pathname without the query: sign-in links carry their token there, and it must
+      // not reach the Fly log (log 0066).
       logger({
         colors: false,
         format: '%method %pathname %status %contentLength - %duration ms',
