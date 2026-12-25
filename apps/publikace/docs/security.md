@@ -330,9 +330,7 @@ starts of jobs by hand after 30 days, the addresses held back as proposals after
 
 **A request for erasure from the roster** is carried out by an administrator, in this order:
 
-1. Delete the person's row in the newsroom's sheet, for as long as the sheet is kept: it holds
-   the name, the addresses and a telephone number of its own.
-2. _Odebrat ze soupisky…_ in the person's „⋯“ on `/newsroom` (`16i`). It deletes the record with its
+1. _Odebrat ze soupisky…_ in the person's „⋯“ on `/newsroom` (`16i`). It deletes the record with its
    addresses and roles at once, and empties the name and address of who changed a record last wherever
    the name is this person's or the address one of theirs. An account with another name and address
    than the roster has is not recognised. `roster_removals` keeps only the ID the record had and when it went, so
@@ -354,7 +352,7 @@ starts of jobs by hand after 30 days, the addresses held back as proposals after
    (`eraseDeletedRows`). When another process holds the file, a `[database]` line in the log says that
    copies SQLite moved between pages may stay until the daily sweep, or the app's next start, writes
    the file anew.
-3. Decide about what stands elsewhere, since the roster does not reach it: the names under articles
+2. Decide about what stands elsewhere, since the roster does not reach it: the names under articles
    and artworks here, an editor's name on their steps and in Přístup, and the person's account on the
    web. Their author on the web goes with the web's next sync when nothing refers to it; one that stands
    under an article, in an approval or in a history, or has an account, stays, only no longer tied to
