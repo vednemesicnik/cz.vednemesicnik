@@ -1,3 +1,4 @@
+import { dialledNumber } from '../domain/phone-number.ts'
 import { registerFileUrl } from './register-files.server.ts'
 
 /** What the members' sheet keeps of an admission. */
@@ -11,7 +12,7 @@ export type RegisterEntry = {
   fileId: string
   firstName: string
   lastName: string
-  /** Empty for none. */
+  /** As the applicant typed it, empty for none. The sheet gets it without spaces. */
   phone: string
 }
 
@@ -67,7 +68,7 @@ function cellsByColumn(entry: RegisterEntry): Record<(typeof REGISTER_COLUMNS)[n
     Jméno: text(entry.firstName),
     [FILE_COLUMN]: text(registerFileUrl(entry.fileId)),
     Příjmení: text(entry.lastName),
-    Telefon: text(entry.phone),
+    Telefon: text(dialledNumber(entry.phone)),
   }
 }
 

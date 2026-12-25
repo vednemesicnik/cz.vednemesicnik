@@ -12,7 +12,7 @@ fly volume create data --count 1 --region fra --size 1 --app cz-vednemesicnik
 ```
 3. Set secrets for the app.
 ```shell
-fly secrets set SESSION_SECRET=$(openssl rand -hex 32) HONEYPOT_SECRET=$(openssl rand -hex 32) --app cz-vednemesicnik
+fly secrets set SESSION_SECRET="$(pnpm -s secret:generate)" HONEYPOT_SECRET="$(pnpm -s secret:generate)" --app cz-vednemesicnik
 ```
 4. Deploy the app.
 ```shell
@@ -406,7 +406,7 @@ can send that header there, so the app believes it only when the request carries
 secret that our Cloudflare zone adds (`getClientIp`, log 0058). Rate limits and the auth and
 audit logs all read that address. Required: the app fails at boot without the secret.
 
-1. Generate a value with `openssl rand -hex 32` and store it on Fly, staged so nothing
+1. Generate a value with `pnpm -s secret:generate` and store it on Fly, staged so nothing
    restarts. The next deploy picks it up.
    ```shell
    fly secrets set --stage CLOUDFLARE_ORIGIN_SECRET="…" --app cz-vednemesicnik
@@ -629,6 +629,10 @@ The sheet's tab is _Členové_, and its first row holds the names of the columns
 _Příjmení_, _Datum narození_, _Adresa_, _E-mail_, _Telefon_, _Člen od_, _Podepsané prohlášení_ and
 _Členství ukončeno_. The app fills all but the last one, which is for people, and refuses every admission
 while one of those eight is missing or renamed. A column of your own does no harm.
+
+A phone is written without spaces and with its country code, `+420604123456`, by the app and by people.
+Typing one by hand, start with an apostrophe, `'+420604123456`: Google Sheets takes a leading `+` for a
+formula even in a column of plain text. The apostrophe isn't shown.
 
 People write into the same sheet: members from before the app, corrections, the end of a membership. Any
 cell of such a row may stay empty; the app adds its own rows below and never changes one it did not write.
