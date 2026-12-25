@@ -232,8 +232,14 @@ a file. Hidden in production until #1803, which ships with #1594. What is its ow
 
 - **A folder beside the database** (`/data/zadosti-scans`), readable by the app's user alone, one file
   per application named by a CUID. Nothing in it says whose a file is; that is in the database.
-  No route serves it: the leadership's page comes with #1802, and until then nobody can read a
-  declaration through the app.
+- **Only a member of the kind's group reads it**, at `/requests/:id/scan`. Every request asks the access
+  rule, whose answer about a group is at most 10 minutes old; anybody else signed in, the administrator
+  included, gets the 404 of an application that is not there, and nobody signed in the sign-in.
+- **It is a stranger's file on the app's origin**, so it is served as the type its first bytes had, with
+  `nosniff` and a `Content-Security-Policy` that runs no script, loads nothing and lets no page frame it.
+  It is `no-store` and `noindex`, and its file name says nothing of the person. What the reader's own
+  browser or viewer keeps after that, a downloaded copy above all, is out of the app's reach.
+- **Reading one is not recorded**, as opening any other request is not.
 - **Together at most 200 MB**, because the folder shares the volume with every app's database, which a
   full volume would stop. Over it, an upload is refused as not saved and the error is reported.
 - **A file goes with its application.** It is written before the row and deleted when the row does not

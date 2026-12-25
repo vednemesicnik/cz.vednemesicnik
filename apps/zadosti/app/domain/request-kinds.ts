@@ -66,7 +66,7 @@ export const ENROLMENT_KIND: RequestKind = {
 export const MEMBERSHIP_KIND: RequestKind = {
   id: 'membership',
   isDecidedByAdministrator: false,
-  portalCard: null,
+  portalCard: 'memberships',
   queueLabel: keepOneLetterWords('Přihlášky do spolku'),
   queueObject: 'přijetí do spolku',
 }

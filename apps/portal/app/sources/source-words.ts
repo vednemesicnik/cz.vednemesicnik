@@ -42,6 +42,9 @@ export const DONATIONS_TITLE = tied`Žádosti o potvrzení o daru`
 /** What Žádosti's card for the editors-in-chief counts: who waits to be let into the newsroom. */
 export const ENROLMENTS_TITLE = tied`Přihlášky do redakce`
 
+/** What Žádosti's card for the leadership counts: who waits to be let into the association. */
+export const MEMBERSHIPS_TITLE = tied`Přihlášky do spolku`
+
 /** Schůzky's card: the source (copy thread `xpisjmu7`). */
 export const SCHUZKY_LABEL = 'Schůzky'
 

@@ -9,7 +9,7 @@ import type { AdminFrame } from '../../../ui/admin-frame.ts'
 import { retryHref } from '../../../ui/retry-href.ts'
 import { adminFrame } from '../admin-frame.ts'
 import { UnsurePage } from '../unsure-page.tsx'
-import { GONE_KINDS, GonePage } from './gone-page.tsx'
+import { goneKindsOf, GonePage } from './gone-page.tsx'
 
 /** What a page of a signed-in person draws with, whatever its route's params. */
 export type PageContext = Pick<AppContext, 'get' | 'render' | 'url'> & {
@@ -31,7 +31,7 @@ export type RequestAccess = {
   ): Promise<AllowedRequest | Response>
   frameOf(context: PageContext): Promise<AdminFrame>
   /**
-   * 404 for a request's address. Whoever decides donations or enrolments gets the page of `21e`,
+   * 404 for a request's address. Whoever decides a kind whose requests get deleted gets the page of `21e`,
    * since the request a notice led to may have been deleted; it is the same for a request of a
    * kind they do not decide, so it does not tell that there is one.
    */
@@ -51,10 +51,10 @@ export function createRequestAccess(dependencies: {
 
   function notFound(context: PageContext): Promise<Response> | Response {
     let { access } = context.auth.identity
-    let kindId = GONE_KINDS.find((id) => access.kinds.get(id) === 'decides')
-    return kindId === undefined
+    let kindIds = goneKindsOf((id) => access.kinds.get(id) === 'decides')
+    return kindIds.length === 0
       ? new Response('Not Found', { status: 404 })
-      : context.render(<GonePage kindId={kindId} />, { status: 404 })
+      : context.render(<GonePage kindIds={kindIds} />, { status: 404 })
   }
 
   return {

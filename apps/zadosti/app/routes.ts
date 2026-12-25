@@ -114,6 +114,10 @@ export const routes = route({
       askRefuse: get('/requests/:id/refuse'),
       refuse: post('/requests/:id/refuse'),
     },
+    memberships: {
+      /* An application's signed declaration, the file as it was uploaded (`23b`). */
+      scan: get('/requests/:id/scan'),
+    },
     signIn: get('/sign-in'),
     /* `POST` only: a link could be followed from somebody else's page or by a browser fetching
        ahead. */
