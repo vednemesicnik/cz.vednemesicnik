@@ -13,6 +13,8 @@ export type GoogleReply =
       isBusy: boolean
       /** The app's own trouble, such as an API that is not enabled, whatever was asked for. */
       isOwnFault: boolean
+      /** Where the next step of the call goes, as an upload's bytes; `null` for none. */
+      location: string | null
       /** Google's machine-readable reason of an error. */
       reason: string | null
       status: 'answered'
@@ -25,10 +27,10 @@ export type GoogleReply =
   | { status: 'not-sent' }
 
 export type GoogleRequest = {
-  /** Sent as JSON. */
+  /** Sent as JSON, or as it is when it is a file's bytes, whose type the headers then say. */
   body?: unknown
   headers?: Record<string, string>
-  method?: 'DELETE' | 'PATCH' | 'POST'
+  method?: 'DELETE' | 'PATCH' | 'POST' | 'PUT'
   signal: AbortSignal
   url: URL
 }
@@ -122,14 +124,15 @@ export function createGoogleCall({
     // The token's own log line, or the account's state in Settings, says why there is none.
     if (!token.ok) return { status: token.reason === 'unavailable' ? 'not-sent' : 'no-account' }
 
+    let isJson = body !== undefined && !(body instanceof Uint8Array)
     let response: Response
     let text: string
     try {
       response = await account.fetch(url, {
-        body: body === undefined ? undefined : JSON.stringify(body),
+        body: isJson ? JSON.stringify(body) : (body as BodyInit | undefined),
         headers: {
           Authorization: `Bearer ${token.accessToken}`,
-          ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
+          ...(isJson ? { 'Content-Type': 'application/json' } : {}),
           ...headers,
         },
         method,
@@ -149,6 +152,7 @@ export function createGoogleCall({
       code: response.status,
       isBusy: response.status === 429 || (reason !== null && BUSY.has(reason)),
       isOwnFault: reason !== null && OWN_FAULTS.has(reason),
+      location: response.headers.get('Location'),
       reason,
       status: 'answered',
     }

@@ -49,6 +49,26 @@ describe('createGoogleCall', () => {
     assert.equal(requests[0]?.init?.body, '{"name":"b"}')
   })
 
+  it('sends a file as it is and answers with where its upload continues', async () => {
+    let next = 'https://www.googleapis.com/upload/drive/v3/files?upload_id=1'
+    let { call, requests } = callWith(
+      () => new Response(null, { headers: { Location: next }, status: 200 }),
+    )
+    let bytes = new Uint8Array([1, 2, 3])
+
+    let reply = await call('an upload', {
+      body: bytes,
+      headers: { 'Content-Type': 'image/png' },
+      method: 'PUT',
+      signal: AbortSignal.timeout(1000),
+      url: ADDRESS,
+    })
+
+    assert.equal(reply.status === 'answered' ? reply.location : null, next)
+    assert.equal(requests[0]?.init?.body, bytes)
+    assert.equal(new Headers(requests[0]?.init?.headers).get('Content-Type'), 'image/png')
+  })
+
   it('tells the app’s own fault from being asked too often', async () => {
     let refusal = (error: object) => () => Response.json({ error }, { status: 403 })
     let ask = async (error: object) => {
