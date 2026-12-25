@@ -243,3 +243,4 @@ Code comments cite an entry by its number (`log 0022`).
 | [0209](0209-an-admission-is-written-to-google-first-and-the-register-is-never-read-back.md) | An admission is written to Google first, and the register is never read back | 2026-12-25 | [0211](0211-the-members-are-in-a-sheet-of-their-own-that-people-write-into-too.md) |
 | [0210](0210-zadosti-keeps-requests-only-and-the-members-stay-in-the-sheet.md) | Žádosti keeps requests only, and the members of the association stay in the sheet | 2026-12-25 | [0211](0211-the-members-are-in-a-sheet-of-their-own-that-people-write-into-too.md) |
 | [0211](0211-the-members-are-in-a-sheet-of-their-own-that-people-write-into-too.md) | The members are in a sheet of their own, that people write into too | 2026-12-25 |  |
+| [0212](0212-membership-applications-are-taken-in-zadosti-alone.md) | Applications for membership are taken in Žádosti alone | 2026-12-25 |  |

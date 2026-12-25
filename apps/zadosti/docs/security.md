@@ -396,8 +396,8 @@ An acceptance leaves this app: it puts a name on the newsroom's roster, and from
   access of its own: who may open it is the file's sharing, below.
 - **The app asks Drive not to give what it stores the domain's own visibility** (`ignoreDefaultVisibility`),
   by which a new file may be open to everybody in the domain who has its link. Google doesn't say
-  whether a shared drive honours it, so #1803 looks at the sharing of a filed declaration and of a year's
-  folder before the kind opens. A file also inherits the sharing of the folder it is in, so the folders
+  whether a shared drive honours it, so it was tried on one (log 0212): a filed declaration and a year's
+  folder are open to the drive's members only, while a file stored without it was open to the domain. A file also inherits the sharing of the folder it is in, so the folders
   are shared with nobody beyond the drive's members.
 - **An admission needs the group's member**, by the access rule, and the CSRF token; the administrator
   who connected the account cannot record one. Who recorded it is in the history until the application is
