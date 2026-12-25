@@ -53,10 +53,7 @@ import { FieldInput } from '@vednemesicnik/ui/public/field-input/component.tsx'
 import { FieldLabel } from '@vednemesicnik/ui/public/field-label/component.tsx'
 import { Field } from '@vednemesicnik/ui/public/field/component.tsx'
 import { AppAccountCard } from '@vednemesicnik/ui/app-account-card/component.tsx'
-import { AccountCardHead } from '@vednemesicnik/ui/public/account-card-head/component.tsx'
-import { AccountCardName } from '@vednemesicnik/ui/public/account-card-name/component.tsx'
-import { AccountCardText } from '@vednemesicnik/ui/public/account-card-text/component.tsx'
-import { AccountCard } from '@vednemesicnik/ui/public/account-card/component.tsx'
+import { MailboxCard } from '@vednemesicnik/ui/public/mailbox-card/component.tsx'
 import { AccountList } from '@vednemesicnik/ui/public/account-list/component.tsx'
 import { AccessEnd } from '@vednemesicnik/ui/public/access-end/component.tsx'
 import { AccessGroupIcon } from '@vednemesicnik/ui/public/access-group-icon/component.tsx'
@@ -441,18 +438,6 @@ function DriveAccountCard(handle: Handle<{ view: DriveAccountView }>) {
   }
 }
 
-/** The mailbox `publikace@`: the app never connects it, so it has no state (`14a`). */
-function MailboxCard(handle: Handle<{ email: string }>) {
-  return () => (
-    <AccountCard>
-      <AccountCardHead>
-        <AccountCardName email={handle.props.email} />
-      </AccountCardHead>
-      <AccountCardText>{MAILBOX_CARD_TEXT}</AccountCardText>
-    </AccountCard>
-  )
-}
-
 /* `14a`'s row of the address: what it is, the button at the far end. */
 const addressRowStyle = css({
   alignItems: 'center',
@@ -749,7 +734,10 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
               <DetailSectionTitle>Účty Publikace</DetailSectionTitle>
               <AccountList>
                 <DriveAccountCard view={driveAccount} />
-                <MailboxCard email={`publikace@${accountDomain(driveAccount.expectedEmail)}`} />
+                <MailboxCard
+                  email={`publikace@${accountDomain(driveAccount.expectedEmail)}`}
+                  text={MAILBOX_CARD_TEXT}
+                />
               </AccountList>
             </DetailSection>
 

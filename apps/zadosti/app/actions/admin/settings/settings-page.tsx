@@ -12,13 +12,19 @@ import { DetailSectionTitle } from '@vednemesicnik/ui/public/detail-section-titl
 import { EmailAddress } from '@vednemesicnik/ui/public/email-address/component.tsx'
 import { History } from '@vednemesicnik/ui/public/history/component.tsx'
 import { HistoryItem } from '@vednemesicnik/ui/public/history-item/component.tsx'
+import { MailboxCard } from '@vednemesicnik/ui/public/mailbox-card/component.tsx'
 import { PHONE } from '@vednemesicnik/ui/public/page-column.ts'
 import { PageTitle } from '@vednemesicnik/ui/public/page-title/component.tsx'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 import type { PageToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
 import { newsroomMailbox } from '@vednemesicnik/server-kit/mailboxes.ts'
 
-import { ACCOUNT_CARD_TEXTS, connectHint, refusalMessage } from '../../../domain/app-account.ts'
+import {
+  ACCOUNT_CARD_TEXTS,
+  connectHint,
+  MAILBOX_CARD_TEXT,
+  refusalMessage,
+} from '../../../domain/app-account.ts'
 import { routes } from '../../../routes.ts'
 import type { GroupChange } from '../../../data/kind-groups.server.ts'
 import { donationsMailbox } from '../../../domain/mailboxes.ts'
@@ -37,7 +43,6 @@ import { MembershipUnsure } from '../../../ui/membership-unsure/component.tsx'
 import { Document } from '../../document.tsx'
 import { GroupDialog, type GroupQuestion } from './group-dialog.tsx'
 import { KindRow } from './kind-row.tsx'
-import { MailboxCard } from './mailbox-card.tsx'
 import { changeLine, KINDS_LEAD, NOT_CONNECTED_NOTE } from './settings-words.ts'
 
 /** The account's card: how it stands, and why the last return from Google was refused. */
@@ -324,7 +329,10 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
                       status={account.status}
                       text={ACCOUNT_CARD_TEXTS[account.status]}
                     />
-                    <MailboxCard email={`zadosti@${accountDomain(account.expectedEmail)}`} />
+                    <MailboxCard
+                      email={`zadosti@${accountDomain(account.expectedEmail)}`}
+                      text={MAILBOX_CARD_TEXT}
+                    />
                   </AccountList>
                 </div>
               </SettingsBox>

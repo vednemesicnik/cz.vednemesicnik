@@ -2,13 +2,10 @@ import { accountDomain } from '@vednemesicnik/server-kit/app-account/account-add
 import type { AccountState } from '@vednemesicnik/server-kit/app-account/account-store.server.ts'
 import type { ConnectionRefusal } from '@vednemesicnik/server-kit/app-account/connection.ts'
 import { AppAccountCard } from '@vednemesicnik/ui/app-account-card/component.tsx'
-import { AccountCard } from '@vednemesicnik/ui/public/account-card/component.tsx'
-import { AccountCardHead } from '@vednemesicnik/ui/public/account-card-head/component.tsx'
-import { AccountCardName } from '@vednemesicnik/ui/public/account-card-name/component.tsx'
-import { AccountCardText } from '@vednemesicnik/ui/public/account-card-text/component.tsx'
 import { AccountList } from '@vednemesicnik/ui/public/account-list/component.tsx'
 import { DetailSection } from '@vednemesicnik/ui/public/detail-section/component.tsx'
 import { DetailSectionTitle } from '@vednemesicnik/ui/public/detail-section-title/component.tsx'
+import { MailboxCard } from '@vednemesicnik/ui/public/mailbox-card/component.tsx'
 import type { Handle, Props } from 'remix/component'
 
 import {
@@ -35,18 +32,6 @@ const CARD_TEXTS = {
   disconnected: DISCONNECTED_CARD_TEXT,
   'not-connected': NOT_CONNECTED_CARD_TEXT,
 } satisfies Record<AccountState['status'], string>
-
-/** The mailbox `schuzky@`: the app never connects it, so it has no state and no button (`16a`). */
-function MailboxCard(handle: Handle<{ email: string }>) {
-  return () => (
-    <AccountCard>
-      <AccountCardHead>
-        <AccountCardName email={handle.props.email} />
-      </AccountCardHead>
-      <AccountCardText>{MAILBOX_CARD_TEXT}</AccountCardText>
-    </AccountCard>
-  )
-}
 
 export type AccountsSectionProps = {
   account: AccountView
@@ -75,7 +60,7 @@ export function AccountsSection(handle: Handle<AccountsSectionProps>) {
             status={status}
             text={CARD_TEXTS[status]}
           />
-          <MailboxCard email={`schuzky@${accountDomain(expectedEmail)}`} />
+          <MailboxCard email={`schuzky@${accountDomain(expectedEmail)}`} text={MAILBOX_CARD_TEXT} />
         </AccountList>
       </DetailSection>
     )
