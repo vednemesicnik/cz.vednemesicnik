@@ -1,8 +1,22 @@
 import * as assert from 'remix/assert'
+import type { RemixNode } from 'remix/component'
 import { renderToString } from 'remix/component/server'
 import { describe, it } from 'remix/test'
 
 import { FileField, type FileFieldProps } from './component.tsx'
+
+/** The island set up once and drawn for each answer, whose props the runtime writes into one object. */
+async function drawnFor(answers: FileFieldProps[]): Promise<string[]> {
+  let props = { ...answers[0] } as FileFieldProps
+  let handle = { props, queueTask() {}, signal: new AbortController().signal, update() {} }
+  let render = (FileField as unknown as (from: typeof handle) => () => RemixNode)(handle)
+  let pages: string[] = []
+  for (let answer of answers) {
+    Object.assign(props, { error: undefined }, structuredClone(answer))
+    pages.push(await renderToString(render()))
+  }
+  return pages
+}
 
 const FIELD: FileFieldProps = {
   hint: 'PDF nebo PNG, nejvýš 8 MB.',
@@ -34,5 +48,12 @@ describe('FileField', () => {
     assert.match(html, /<input [^>]*aria-invalid="true"/)
     assert.match(html, /<input [^>]*autofocus/)
     assert.match(html, /Nahrajte podepsané prohlášení\./)
+  })
+  it('says a refusal that comes into the page already open, and drops it with the next answer', async () => {
+    let refused = { ...FIELD, error: 'Nahrajte podepsané prohlášení.' }
+    let [first, second, third] = await drawnFor([FIELD, refused, { ...FIELD, isEmptied: true }])
+    assert.doesNotMatch(first ?? '', /data-field-error=""/)
+    assert.match(second ?? '', /data-field-error=""[\s\S]*Nahrajte podepsané prohlášení\./)
+    assert.doesNotMatch(third ?? '', /data-field-error=""/)
   })
 })

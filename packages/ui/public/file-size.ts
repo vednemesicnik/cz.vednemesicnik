@@ -13,9 +13,11 @@ export function fileSize(bytes: number): string {
 
 /**
  * Why a file over the limit was refused. The size is rounded up, so a file just over never reads
- * as one that fits.
+ * as one that fits; `null` when nobody knows it.
  */
-export function tooLargeFileText(bytes: number, limit: number): string {
+export function tooLargeFileText(bytes: number | null, limit: number): string {
+  let rule = `Nahrajte soubor o${NBSP}velikosti nejvýš ${limit / MEGABYTE}${NBSP}MB.`
+  if (bytes === null) return rule
   let size = megabytes(Math.ceil((bytes / MEGABYTE) * 10) / 10)
-  return `Nahrajte soubor o${NBSP}velikosti nejvýš ${limit / MEGABYTE}${NBSP}MB. Vybraný soubor má ${size}.`
+  return `${rule} Vybraný soubor má ${size}.`
 }

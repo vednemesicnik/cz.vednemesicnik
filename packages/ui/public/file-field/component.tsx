@@ -13,12 +13,14 @@ import { LabelButton } from '../label-button/component.tsx'
 import { PENDING_WAIT_EVENT } from '../pending-submit/component.tsx'
 
 export type FileFieldProps = {
-  /** The server's last refusal of the file; the file chosen before it is let go. */
+  /** The server's last refusal of the file; the one chosen before it leaves the field. */
   error?: string
   /** The server's answer puts the focus here. */
   hasFocus?: boolean
   hint: string
-  id: string
+  id?: string
+  /** The server's answer asks for the file again and says why outside the field. */
+  isEmptied?: boolean
   isRequired?: boolean
   label: string
   /** The most bytes the file may have. */
@@ -26,7 +28,7 @@ export type FileFieldProps = {
   name: string
   /** Said in the page of a file whose type is none of `types`. */
   typeError: string
-  /** The media types the file may have. */
+  /** The media types the file may have; a new array with every answer (`answered`). */
   types: string[]
 }
 
@@ -39,7 +41,9 @@ export type FileFieldProps = {
 export const FileField = clientEntry(
   import.meta.url,
   function FileField(handle: Handle<FileFieldProps>) {
-    let shown = handle.props
+    /* The runtime writes a new answer into the same `handle.props`, so the answer is told by a value
+       it brings anew each time, the same refusal twice in a row included. */
+    let answered = handle.props.types
     let { error } = handle.props
     let isFromServer = error !== undefined
     let file: File | null = null
@@ -70,7 +74,7 @@ export const FileField = clientEntry(
       return chosen.size > limit ? tooLargeFileText(chosen.size, limit) : null
     }
 
-    function take(chosen: File | undefined): void {
+    function take(chosen: File | undefined, isChosenNow = true): void {
       isOver = false
       isFromServer = false
       let refusal = chosen === undefined ? null : refusalOf(chosen)
@@ -85,7 +89,7 @@ export const FileField = clientEntry(
       file = chosen
       if (chosen.type.startsWith('image/')) picture = URL.createObjectURL(chosen)
       handle.update()
-      handle.queueTask(() => removeButton?.focus())
+      if (isChosenNow) handle.queueTask(() => removeButton?.focus())
     }
 
     function drag(event: DragEvent, isEntering: boolean): void {
@@ -116,13 +120,15 @@ export const FileField = clientEntry(
     }
 
     return () => {
-      let { hasFocus, hint, id, isRequired, label, name, types } = handle.props
-      if (handle.props !== shown && handle.props.error !== undefined) {
-        error = handle.props.error
-        isFromServer = true
-        letGo()
+      let { hasFocus, hint, id, isEmptied, isRequired, label, name, types } = handle.props
+      if (types !== answered) {
+        answered = types
+        if (handle.props.error !== undefined || isEmptied === true) {
+          error = handle.props.error
+          isFromServer = true
+          letGo()
+        }
       }
-      shown = handle.props
 
       return (
         <Field
@@ -133,6 +139,10 @@ export const FileField = clientEntry(
           isRequired={isRequired}
         >
           <FieldLabel>{label}</FieldLabel>
+          {/* A refusal made in the page moves no focus, so a screen reader hears it from here. */}
+          <span class="vdm-sr-only" role="alert">
+            {isFromServer ? null : error}
+          </span>
           <DropZone
             hidden={file !== null}
             isInvalid={error !== undefined}
@@ -160,7 +170,7 @@ export const FileField = clientEntry(
                   input = node as HTMLInputElement
                   /* A browser that brings the form back keeps the file in the input. */
                   let kept = input.files?.[0]
-                  if (kept !== undefined && file === null) queueMicrotask(() => take(kept))
+                  if (kept !== undefined && file === null) queueMicrotask(() => take(kept, false))
                   document.addEventListener(
                     PENDING_WAIT_EVENT,
                     (event) => {
