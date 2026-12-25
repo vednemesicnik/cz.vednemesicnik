@@ -26,7 +26,7 @@ import {
 import { createAfterPress } from '../../../../ui/public/after-press.ts'
 
 export type AccountFieldsProps = {
-  /** The accounts as typed, one field each; at least one. */
+  /** The accounts as typed, one field each; at least one. A new array with every answer. */
   accounts: readonly string[]
   /** The place of the account the server's answer puts the focus on, or `null`. */
   focused: number | null
@@ -55,7 +55,8 @@ export const AccountFields = clientEntry(
   import.meta.url,
   function AccountFields(handle: Handle<AccountFieldsProps>) {
     let nextKey = 0
-    let shown = handle.props
+    /* The runtime writes a new answer into the same `handle.props`; the array is what is new. */
+    let shown = handle.props.accounts
     let rows = rowsOf(handle.props)
     let isLocked = false
     let list: HTMLElement | null = null
@@ -115,10 +116,9 @@ export const AccountFields = clientEntry(
     }
 
     return () => {
-      if (handle.props !== shown) {
-        let isAnswer = handle.props.accounts !== shown.accounts
-        shown = handle.props
-        if (isAnswer) rows = rowsOf(shown)
+      if (handle.props.accounts !== shown) {
+        shown = handle.props.accounts
+        rows = rowsOf(handle.props)
       }
       let { focused } = handle.props
 

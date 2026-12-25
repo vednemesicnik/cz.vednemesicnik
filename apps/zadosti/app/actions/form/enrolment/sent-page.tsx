@@ -7,15 +7,13 @@ import { SoloCardText } from '@vednemesicnik/ui/public/solo-card-text/component.
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
 import { Document } from '../../document.tsx'
+import { MAGAZINE_URL } from '../magazine.ts'
 
 export type EnrolmentSentPageProps = {
   email: string
   /** A new enrolment, or the one already waiting, with the date it started to. */
   outcome: { kind: 'sent' } | { kind: 'waiting'; since: string }
 }
-
-/* The magazine itself, which somebody who came by a leaflet may not know yet. */
-const MAGAZINE_URL = 'https://vednemesicnik.cz'
 
 /**
  * `10p`: after the right code. It says who decides and that the result comes either way, and

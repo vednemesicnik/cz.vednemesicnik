@@ -128,7 +128,8 @@ them, and the web's have to be read too: an older image fails on a column a late
    release, so the next push to it ships it again.
 3. **Without a migration of a Remix app**, go to step 6.
 4. **Take a snapshot of the volume.** It is the only copy of what is about to be deleted that holds
-   Žádosti's donation requests and enrolments, which `pnpm db:backup` leaves out
+   Žádosti's donation requests, enrolments and applications for membership with their signed
+   declarations (`/data/zadosti-scans`), which `pnpm db:backup` leaves out
    ([why](_manual-database-backup.md#automated-backups)). Wait until the list shows it; it is
    kept for 5 days.
    ```shell
@@ -152,6 +153,11 @@ them, and the web's have to be read too: an older image fails on a column a late
    When it lists the release's migrations and nothing else, run it without `--dry-run`. For the
    others the folder and the variable change: `zadosti` and `$ZADOSTI_DATABASE_PATH`, `schuzky` and
    `$SCHUZKY_DATABASE_PATH`, `portal` and `$PORTAL_DATABASE_PATH`.
+
+   Reverting `20261226120000_membership_applications` deletes the applications for membership, but not
+   their signed declarations in `/data/zadosti-scans`, which the older image does not sweep. Delete the
+   folder after step 7 and before step 8, never later: once a newer image runs, it holds new
+   applicants' declarations, and its hourly sweep clears the old ones by itself.
 
    A migration that failed left nothing behind and is not in the list, nor are those after it. An
    app whose first one failed says `no migrations to revert` and needs nothing.
@@ -246,7 +252,7 @@ twice took two, and the second may hold the new schema already, so before step 6
 `node_modules/.bin/remix db status` has to show the release's migrations as `pending`.
 
 It costs more than the revert: every write in that app since the deploy goes, not only what the
-migrations added, and Žádosti's backup holds no donation request and no enrolment at all. For
+migrations added, and Žádosti's backup holds no donation request, no enrolment and no application for membership at all. For
 Žádosti take the daily volume snapshot of before the deploy instead, when there is one:
 
 1. Make a volume of it, named apart from the app's `data`, and mount it on a temporary machine. The
@@ -265,7 +271,9 @@ migrations added, and Žádosti's backup holds no donation request and no enrolm
    rows may still be in the `-wal` file beside it. The volume holds the other apps' databases too;
    leave them.
 3. Take the copy over your computer to the app's machine and bring it back there with `.restore`, as
-   the restore guide does. Destroy the temporary machine, then go on with step 6.
+   the restore guide does. Take the folder `/rescue/zadosti-scans` over the same way to
+   `/data/zadosti-scans`, before the restart: it holds the signed declarations, and an application
+   without its file cannot be decided. Destroy the temporary machine, then go on with step 6.
 4. Once the data is checked, destroy the volume and delete every copy, since they hold people's data
    past the day it is to be deleted.
 

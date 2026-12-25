@@ -14,8 +14,9 @@ describe('DropZone', () => {
     assert.match(html, /<\/head><label class="rmxc-[^"]+"><input type="file" ?\/?><\/label>$/)
   })
 
-  it('marks files dragged over it and content that wraps', async () => {
-    let html = await renderToString(<DropZone isOver isWrapping />)
+  it('marks an error, files dragged over it and content that wraps', async () => {
+    let html = await renderToString(<DropZone isInvalid isOver isWrapping />)
+    assert.match(html, /data-invalid=""/)
     assert.match(html, /data-wrapping=""/)
     assert.match(html, /data-over=""/)
     assert.doesNotMatch(html.split('</head>')[1] ?? '', /class="vdm-/)

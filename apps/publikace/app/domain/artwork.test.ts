@@ -34,7 +34,6 @@ import {
   dropLine,
   EMPTY_PROVIDER_EMAIL_MESSAGE,
   EMPTY_PROVIDER_NAME_MESSAGE,
-  formatSize,
   LONG_ARTWORK_AUTHOR_MESSAGE,
   MAX_FILE_BYTES,
   NO_ARTWORKS_MESSAGE,
@@ -260,10 +259,6 @@ describe('choiceRefusal', () => {
   it('reads a HEIC the browser gives no type by its extension', () => {
     assert.equal(claimedType({ name: 'IMG_4471.HEIC', type: '' }), 'image/heic')
     assert.equal(claimedType({ name: 'IMG_4471.heic', type: 'text/plain' }), null)
-  })
-
-  it('formats a size the Czech way', () => {
-    assert.equal(formatSize(3.2 * 1024 * 1024), '3,2 MB')
   })
 })
 

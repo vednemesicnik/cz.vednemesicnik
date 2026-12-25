@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto'
+import { createBodySlots } from '@vednemesicnik/server-kit/body-slots.server.ts'
 
 import type { ArticleStore } from '../data/articles.server.ts'
 import type { GroupStore } from '../data/artwork-groups.server.ts'
@@ -189,22 +190,7 @@ const uploading = new Map<string, number>()
  * Bodies read at once, in the whole app. Each holds up to 15 MB in memory until Drive has it, and
  * the cap per link would let sixty run together; past this many, an upload waits its turn.
  */
-const BODIES_AT_ONCE = 4
-let bodiesReading = 0
-let waitingForBody: (() => void)[] = []
-
-async function withBodySlot<T>(run: () => Promise<T>): Promise<T> {
-  if (bodiesReading >= BODIES_AT_ONCE) {
-    await new Promise<void>((resolve) => waitingForBody.push(resolve))
-  }
-  bodiesReading += 1
-  try {
-    return await run()
-  } finally {
-    bodiesReading -= 1
-    waitingForBody.shift()?.()
-  }
-}
+const withBodySlot = createBodySlots(4)
 
 /**
  * The link, when it is a valid link of artworks to a committed article or group with its two

@@ -10,7 +10,12 @@ import { FORM_STAMP_PURPOSE } from './domain/request-form.ts'
 import { type Environment, sessionSecrets } from './environment.server.ts'
 import { createFakeApp, type FakeApp } from './fake-app.server.ts'
 import { CONTROLS_PATH } from './fake-controls-page.ts'
-import { FAKE_ACCOUNTS, FAKE_DONATION_GROUP, FAKE_ENROLMENT_GROUP } from './fake-people.ts'
+import {
+  FAKE_ACCOUNTS,
+  FAKE_DONATION_GROUP,
+  FAKE_ENROLMENT_GROUP,
+  FAKE_MEMBERSHIP_GROUP,
+} from './fake-people.ts'
 import { routes } from './routes.ts'
 
 const ENVIRONMENT: Environment = {
@@ -150,14 +155,15 @@ describe('the fake app', () => {
     assert.match(await (await fetchPath(CONTROLS_PATH)).text(), /&quot;pending&quot;:true/)
   })
 
-  for (let [kind, group, seeded] of [
-    ['donation', FAKE_DONATION_GROUP, 'papirna@external.test'],
-    ['enrolment', FAKE_ENROLMENT_GROUP, '@external.test'],
+  for (let [kind, group, seeded, control] of [
+    ['donation', FAKE_DONATION_GROUP, 'papirna@external.test', 'donation'],
+    ['enrolment', FAKE_ENROLMENT_GROUP, '@external.test', 'enrolment'],
+    ['membership', FAKE_MEMBERSHIP_GROUP, '@external.test', 'membership-application'],
   ] as const) {
     it(`seeds a waiting request of the kind ${kind} once Settings gave it a group`, async () => {
       let seed = async () => {
         await fakeApp.fetch(
-          new Request(`http://127.0.0.1:44210${CONTROLS_PATH}/${kind}`, { method: 'POST' }),
+          new Request(`http://127.0.0.1:44210${CONTROLS_PATH}/${control}`, { method: 'POST' }),
         )
         return (await fetchPath(CONTROLS_PATH)).text()
       }

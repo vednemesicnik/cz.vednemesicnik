@@ -100,7 +100,7 @@ const zadostiDatabase = (path: string, last = '9') => {
 }
 
 describe('backup-database.sh', () => {
-  it('leaves donation requests and enrolments out of the backup and in the live file', () => {
+  it('leaves donation requests, enrolments and membership applications out of the backup and in the live file', () => {
     const directory = temporaryDirectory()
     const web = join(directory, 'web.db')
     new DatabaseSync(web).exec('CREATE TABLE articles (id TEXT)')
@@ -123,6 +123,15 @@ describe('backup-database.sh', () => {
           'Korektury.', '${AT}', '${AT}');
       INSERT INTO enrolment_details (id, request_id, phone)
         VALUES ('phone', 'enrolment', '604 123 456');
+      INSERT INTO requests (id, kind, first_name, last_name, contact_email, created_at,
+          verified_at)
+        VALUES ('membership', 'membership', 'Adam', 'Řezek', 'adam.rezek@external.test', '${AT}',
+          '${AT}');
+      INSERT INTO membership_details (id, request_id, birth_date, address, address_verified_at,
+          application_code)
+        VALUES ('application', 'membership', '2009-03-02', 'Lipová 3', '${AT}', 'VDM-ABCD-EF');
+      INSERT INTO membership_scans (id, request_id, type, size)
+        VALUES ('scan', 'membership', 'application/pdf', 1000);
       INSERT INTO request_outcomes (token_hash, contact_email, outcome, since, created_at,
           donation_year)
         VALUES ('hash', 'jana.novotna@external.test', 'sent', '${AT}', '${AT}', 2025);
@@ -150,10 +159,12 @@ describe('backup-database.sh', () => {
       read.prepare('SELECT rowid, id FROM requests ORDER BY rowid').all(),
     ).toEqual([
       { id: 'account', rowid: 1 },
-      { id: 'later', rowid: 4 },
+      { id: 'later', rowid: 5 },
     ])
     expect(read.prepare('SELECT id FROM donation_accounts').all()).toEqual([])
     expect(read.prepare('SELECT id FROM enrolment_details').all()).toEqual([])
+    expect(read.prepare('SELECT id FROM membership_details').all()).toEqual([])
+    expect(read.prepare('SELECT id FROM membership_scans').all()).toEqual([])
     read.close()
     for (const text of [
       'Novotn',
@@ -164,6 +175,11 @@ describe('backup-database.sh', () => {
       'Kovář',
       'jan.kovar',
       '604 123 456',
+      'Řezek',
+      'adam.rezek',
+      '2009-03-02',
+      'Lipová',
+      'VDM-ABCD-EF',
     ]) {
       expect(copy?.includes(text), text).toBe(false)
     }
@@ -175,6 +191,7 @@ describe('backup-database.sh', () => {
       { id: 'donation' },
       { id: 'enrolment' },
       { id: 'later' },
+      { id: 'membership' },
     ])
     database.close()
   })

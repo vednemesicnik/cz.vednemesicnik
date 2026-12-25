@@ -70,8 +70,10 @@ administrator's right ([product.md](product.md#purpose)).
     tagged `app: zadosti`; `app/host-contract.test.ts` holds `createZadosti` to the shape the host
     loads;
   - its database is `/data/zadosti.sqlite`, beside the others, and the host's backup copies it too,
-    without the donation requests and the enrolments ([The donors' data](#the-donors-data),
-    [An enrolment](#an-enrolment));
+    without the donation requests, the enrolments and the applications for membership
+    ([The donors' data](#the-donors-data), [An enrolment](#an-enrolment),
+    [An application for membership](#an-application-for-membership)); the signed declarations are a
+    folder beside it, `/data/zadosti-scans`;
   - its DNS record is not proxied by Cloudflare, like Publikace's, so that the other apps' servers
     and the Apps Script fetches reach it;
   - it gets a version of its own in `scripts/release-version.ts` (semver, `zadosti-v1.0.0`);
@@ -124,6 +126,8 @@ erDiagram
   REQUEST ||--o{ DONATION_ACCOUNT : "a donation's"
   REQUEST ||--o| ENROLMENT_DETAIL : "an enrolment's"
   REQUEST ||--o{ ENROLMENT_ROLE : "an accepted enrolment's"
+  REQUEST ||--o| MEMBERSHIP_DETAIL : "an application's"
+  REQUEST ||--o| MEMBERSHIP_SCAN : "a sent application's"
   PERSON ||--o{ REQUEST_EVENT : "acted"
   PERSON ||--o{ REQUEST : "decided"
   PERSON ||--o{ GROUP_CHANGE : "changed"
@@ -135,8 +139,8 @@ erDiagram
     text first_name "null for a company, as last_name"
     text last_name
     text contact_email "lower case, unique among a kind's and scope's waiting requests"
-    text kind "the kind of request, from the code: account, donation or enrolment"
-    text scope "empty for an account and an enrolment; a donation's year and donor"
+    text kind "the kind of request, from the code: account, donation, enrolment or membership"
+    text scope "empty but for a donation: its year and donor"
     text account_role "member or editor_in_chief; set exactly on an account request"
     text message "plain text, optional"
     text source "from=…, only listed values"
@@ -179,6 +183,21 @@ erDiagram
     text request_id FK "deleted with the request"
     text name "a role chosen at the acceptance, as the roster called it then"
   }
+  MEMBERSHIP_DETAIL {
+    text id PK "a CUID"
+    text request_id FK "unique, deleted with the request"
+    text birth_date
+    text address
+    text phone "as typed, optional"
+    text application_code "unique, VDM-XXXX-XX"
+    instant address_verified_at "the right code; until the declaration comes, a draft"
+  }
+  MEMBERSHIP_SCAN {
+    text id PK "a CUID, the file's name in the folder"
+    text request_id FK "unique, deleted with the request"
+    text type "application/pdf, image/jpeg or image/png"
+    int size
+  }
   CODE {
     text id PK "a CUID"
     text request_id FK
@@ -196,13 +215,14 @@ erDiagram
     instant since "verified_at, or the waiting request's"
     text source
     int donation_year "a donation's"
+    text application_code "an application's"
     instant created_at "kept one hour"
   }
   REQUEST_EVENT {
     text id PK "a CUID"
     text request_id FK
     text kind "corrected, done, declined, mail_failed, unconfirmed"
-    text mail "notice, done, declined or ended: only on mail_failed"
+    text mail "notice, done, declined, ended or received: only on mail_failed"
     text person_id FK "empty on mail_failed"
     text previous_name "on an enrolment's corrected only"
     instant at
@@ -247,7 +267,8 @@ the ID with no `CHECK`, so a kind is added without rebuilding the table. Two are
 `account` and `donation`; the suite adds another through `createZadosti`'s host options, which
 production refuses. The third, `enrolment`, is there only when the deployment names a roster to write
 an accepted one to (`rosterSource`, § Configuration): `requestKinds` leaves it out otherwise, and its
-queue, its row in Settings and its form with it. A kind's code is its own: its form in `app/actions/form/<kind>/` over the flow
+queue, its row in Settings and its form with it. The fourth, `membership`, is there only outside
+production (`isUnreleased`) until #1803. A kind's code is its own: its form in `app/actions/form/<kind>/` over the flow
 they all share (`app/actions/form/code-flow.server.tsx`: the honeypot, the limits, the code, the
 outcome), and its screens and actions in `app/actions/admin/`. The queue and a request's page have
 one address for every kind and hand a donation to `app/actions/admin/donations/`, an enrolment to
@@ -502,6 +523,48 @@ sequenceDiagram
 
 The uploaded backups leave enrolments out as they do donation requests, by the same script.
 
+### An application for membership
+
+Everything here answers 404 in production until #1803. How an application ends is #1594; its queue is
+#1802, and until then an application's page answers 404 to everybody.
+
+The shared flow lets a kind go on after the right code instead of sending (`prover` in
+`code-flow.server.tsx`). `address_verified_at` marks the draft, and the request's own `verified_at` is
+written only with the stored declaration, so queues, counts, Portál, the status API and the index of
+waiting requests need to know nothing about drafts.
+
+```mermaid
+sequenceDiagram
+  actor K as Applicant
+  participant A as Žádosti
+  participant F as Declarations' folder
+  participant M as Mail service
+  K->>A: POST /form/membership, then the code
+  A->>A: address_verified_at, the cookie for 30 days
+  K->>A: GET /form/membership/declaration, printed and signed
+  K->>A: POST /form/membership/signature, the file
+  A->>A: the draft and the limit, then the body, its size and type
+  A->>F: the file under a new id
+  A->>A: one transaction: verified_at, the scan's row, the outcome
+  alt committed
+    A->>M: received, and the notice to the group
+    A-->>K: /form/membership/sent with the application's code
+  else already waiting, corrected meanwhile, or failed
+    A->>F: remove the file
+  end
+```
+
+- **The upload reads its own body** (`uploaded-declaration.server.ts`), so its path is left out of the
+  form parser, as the API's are (`outsideOwnBodies` in `app/middleware/outside-api.server.ts`).
+- **The files are not in the database** (`app/data/scan-files.server.ts`). The hourly
+  `eraseDeletedRows` writes the whole file anew, and with 8 MB declarations in it that would hold
+  up every app of the process. The folder is `<database>-scans` beside it; a database in memory gets a
+  temporary one.
+- **The sheet is printed from a hidden frame** (`public/print-declaration.tsx`), so the page around it is
+  never on paper; without a script the same control is a link to the sheet.
+
+The uploaded backups leave the applications out by the same script, and never held the folder.
+
 ## The status API
 
 What Schůzky asked for (`15e` in its canvas), open to any app of the estate that gets a secret.
@@ -644,11 +707,12 @@ too and Schůzky will ([#1168](https://github.com/vednemesicnik/cz.vednemesicnik
 
 All in the app's process:
 
-| Work                | When        | Does                                                                                                                                                                                                             |
-| ------------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Unverified requests | every hour  | deletes requests not verified within 24 hours, and their codes, the limits' counters older than 24 hours, and the outcomes kept for a lost answer older than an hour; then erases the deleted rows from the file |
-| Retention           | every night | deletes decided account requests and enrolments 6 months after the decision (product decisions 7, 17); a decided donation request is gone already                                                                |
-| Expired sessions    | every night | deletes them                                                                                                                                                                                                     |
+| Work                | When        | Does                                                                                                                                                                                                                                                                                                      |
+| ------------------- | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Unverified requests | every hour  | deletes requests not verified within 24 hours, but for a draft of an application whose address was proved, which has 30 days from then, and their codes, the limits' counters older than 24 hours, and the outcomes kept for a lost answer older than an hour; then erases the deleted rows from the file |
+| Signed declarations | every hour  | deletes the files no row names, an hour old or more                                                                                                                                                                                                                                                       |
+| Retention           | every night | deletes decided account requests and enrolments 6 months after the decision (product decisions 7, 17); a decided donation request is gone already                                                                                                                                                         |
+| Expired sessions    | every night | deletes them                                                                                                                                                                                                                                                                                              |
 
 No Apps Script job talks to Žádosti.
 
@@ -679,7 +743,8 @@ Schůzky would, under the fake deployment's own secret. The fake answers Portál
 the secret the fakes share (`FAKE_ENVELOPE_SECRET`), so a running Portál fake can ask it. The fake
 membership script knows the group `ucty-spravci@vednemesicnik.test` with Jana Nováková in it and
 `dary-vyrizeni@vednemesicnik.test` with Tomáš Dvořák and
-`sefredakce@vednemesicnik.test` with Eva Králová, and
+`sefredakce@vednemesicnik.test` with Eva Králová and
+`clenstvi-vyrizeni@vednemesicnik.test` with Věra Malá, and
 `/_fake` switches it to answer, to fail or to know no group. The fake roster
 (`app/roster/fake-roster.server.ts`) is in memory too, switched to each of the client's answers and to
 both ways an answer is lost, or to ask a fake Publikace running beside it, so the two apps can be

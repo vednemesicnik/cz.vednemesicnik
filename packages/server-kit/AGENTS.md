@@ -83,11 +83,16 @@ on it are [Publikace](../../apps/publikace/AGENTS.md), [Žádosti](../../apps/za
   (`@vednemesicnik/ui/public/form-stamp-fields/`) draws: `signFormStamp()` signs the instant the
   form was drawn and `isPersonsSend()` checks it and the hidden field, each for a purpose the app
   names, so one form's stamp never passes another's (Žádosti's request, Schůzky's open link).
-- **`mailboxes.ts`** — `newsroomMailbox(domain)` and `personalDataMailbox(domain)`, the
+- **`mailboxes.ts`** — `newsroomMailbox(domain)`, `personalDataMailbox(domain)` and `membershipMailbox(domain)`, the
   association's addresses more than one app sends people to; one an app has alone stays there.
 - **`capped-body.server.ts`** — `readCappedText(message, limit)`, a request another app sent or
   the answer of one an app asked, as text, or `null` past the limit, read no further than it;
-  `readCappedBytes` gives the bytes.
+  `readCappedBytes` gives the bytes, and `readUploadedBytes(request, { deadlineMs, limit })` a file a
+  person sends, `too-large` or `cut` when it stalls past its deadline (Publikace's artworks,
+  Žádosti's signed declarations).
+- **`body-slots.server.ts`** — `createBodySlots(count)`, how many uploads an app reads and stores at
+  once, the rest waiting their turn, since the apps share one process's memory (the same two). How
+  many stays in each app.
 - **`signed-envelope.server.ts`** — `signEnvelope()`, how an app signs a call to an Apps Script
   web app or another app's server: HMAC-SHA256 over `${timestamp}.${payload}`, which
   `Toolkit.readSignedRequest` checks in a script and `verifyEnvelope(body, callers, at)` on an

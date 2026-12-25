@@ -27,7 +27,6 @@ import {
   dropLine,
   FILE_NAME_HEADER,
   FORM_KEY_HEADER,
-  formatSize,
   INTERRUPTED_TEXT,
   LINK_GONE_AFTER_UPLOAD,
   NO_ANSWER_MESSAGE,
@@ -62,6 +61,7 @@ import { CalloutActions } from '@vednemesicnik/ui/public/callout-actions/compone
 import { CalloutList } from '@vednemesicnik/ui/public/callout-list/component.tsx'
 import { CalloutTitle } from '@vednemesicnik/ui/public/callout-title/component.tsx'
 import { DropZone } from '@vednemesicnik/ui/public/drop-zone/component.tsx'
+import { fileSize } from '@vednemesicnik/ui/public/file-size.ts'
 import { ImageTileFailText } from '@vednemesicnik/ui/public/image-tile-fail-text/component.tsx'
 import { LabelButton } from '@vednemesicnik/ui/public/label-button/component.tsx'
 import { NoAnswerCallout } from '@vednemesicnik/ui/public/no-answer-callout/component.tsx'
@@ -634,7 +634,7 @@ export const ArtworksForm = clientEntry(
           <div mix={fileStyle}>
             <b>{card.name}</b>
             <small>
-              {formatSize(card.size)}
+              {fileSize(card.size)}
               {isUploaded ? ` · ${UPLOADED_LABEL}` : null}
             </small>
           </div>

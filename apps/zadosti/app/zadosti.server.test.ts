@@ -8,6 +8,7 @@ import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { garbledForm } from '@vednemesicnik/server-kit/fixtures/garbled-form.ts'
 import { describe, it } from 'remix/test'
 
+import { createScanFiles } from './data/scan-files.server.ts'
 import type { Environment } from './environment.server.ts'
 import { createZadosti } from './zadosti.server.ts'
 import { routes } from './routes.ts'
@@ -137,6 +138,30 @@ describe('createZadosti', () => {
     }
   })
 
+  it('takes no application for membership in production, not even with a group', async () => {
+    await inTemporaryDirectory(async (directory) => {
+      let path = join(directory, 'zadosti.sqlite')
+      let app = await createZadosti({ ...PRODUCTION, DATABASE_PATH: path })
+      let connection = new DatabaseSync(path)
+      connection.exec(`INSERT INTO kind_groups (id, kind, group_email)
+        VALUES ('group', 'membership', 'vedeni@vednemesicnik.test')`)
+      connection.close()
+      try {
+        for (let route of Object.values(routes.form.membership)) {
+          let response = await app.fetch(
+            new Request(new URL(route.href(), 'https://zadosti.vednemesicnik.test'), {
+              headers: { Origin: 'https://zadosti.vednemesicnik.test' },
+              method: route.method,
+            }),
+          )
+          assert.equal(response.status, 404, `${route.method} ${route.href()}`)
+        }
+      } finally {
+        await app.close()
+      }
+    })
+  })
+
   it('treats a missing NODE_ENV as production', async () => {
     await assert.rejects(
       createZadosti({ ...PRODUCTION, NODE_ENV: undefined, ADMIN_EMAIL: '' }),
@@ -207,6 +232,15 @@ describe('createZadosti', () => {
       createZadosti(PRODUCTION, { membership: async () => ({ status: 'unavailable' }) }),
       /Falešné členství/,
     )
+  })
+
+  it('refuses a fake folder of declarations in production', async () => {
+    let scanFiles = createScanFiles(':memory:')
+    try {
+      await assert.rejects(createZadosti(PRODUCTION, { scanFiles }), /úložiště prohlášení/)
+    } finally {
+      scanFiles.close()
+    }
   })
 
   it("refuses kinds of request other than the code's in production", async () => {

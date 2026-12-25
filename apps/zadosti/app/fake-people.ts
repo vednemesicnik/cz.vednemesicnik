@@ -36,6 +36,12 @@ export const FAKE_ACCOUNTS = {
     hostedDomain: FAKE_DOMAIN,
     name: 'Eva Králová',
   },
+  /** Decides the applications for membership, once Settings give them `FAKE_MEMBERSHIP_GROUP`. */
+  membershipDecider: {
+    email: 'vera.mala@vednemesicnik.test',
+    hostedDomain: FAKE_DOMAIN,
+    name: 'Věra Malá',
+  },
   personal: { email: 'petr.maly@external.test', hostedDomain: null, name: 'Petr Malý' },
 } satisfies Record<string, FakeAccount>
 
@@ -43,6 +49,7 @@ export const FAKE_ACCOUNTS = {
 export const FAKE_ACCOUNT_GROUP = 'ucty-spravci@vednemesicnik.test'
 export const FAKE_DONATION_GROUP = 'dary-vyrizeni@vednemesicnik.test'
 export const FAKE_ENROLMENT_GROUP = 'sefredakce@vednemesicnik.test'
+export const FAKE_MEMBERSHIP_GROUP = 'clenstvi-vyrizeni@vednemesicnik.test'
 
 /** The groups the fake membership script knows, and who is in each. */
 export const FAKE_GROUPS = {
@@ -54,6 +61,10 @@ export const FAKE_GROUPS = {
   [FAKE_ENROLMENT_GROUP]: {
     members: [FAKE_ACCOUNTS.enrolmentDecider.email],
     name: 'Šéfredakce',
+  },
+  [FAKE_MEMBERSHIP_GROUP]: {
+    members: [FAKE_ACCOUNTS.membershipDecider.email],
+    name: 'Vedení spolku',
   },
 }
 
@@ -99,6 +110,41 @@ export const ENROLLEES: readonly {
     interest: 'Fotky z akcí.',
     lastName: 'Novotný',
     phone: '602 123 456',
+  },
+]
+
+/** Who applies for membership in the seeds, in turn: two adults and one who is not 18 yet. */
+export const CANDIDATES: readonly {
+  address: string
+  age: number
+  email: string
+  firstName: string
+  lastName: string
+  phone: string
+}[] = [
+  {
+    address: 'Květná 12, 370 01 České Budějovice',
+    age: 19,
+    email: 'adam.rezek',
+    firstName: 'Adam',
+    lastName: 'Řezek',
+    phone: '604 123 456',
+  },
+  {
+    address: 'Lipová 3, 373 41 Hluboká nad Vltavou',
+    age: 16,
+    email: 'nela.ticha',
+    firstName: 'Nela',
+    lastName: 'Tichá',
+    phone: '',
+  },
+  {
+    address: 'Horní 245/7, 381 01 Český Krumlov',
+    age: 22,
+    email: 'marie-magdalena.novakova-dvorakova',
+    firstName: 'Marie Magdaléna',
+    lastName: 'Nováková-Dvořáková',
+    phone: '+421 905 123 456',
   },
 ]
 

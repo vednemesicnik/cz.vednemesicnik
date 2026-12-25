@@ -219,8 +219,8 @@ export function DonationPage(handle: Handle<DonationPageProps>) {
             </DonorFields>
             <DonorFields types={['company', 'sole_trader']}>
               <CompanyNumberField
+                answer={{ problem: errors.companyNumber ?? null }}
                 hasFocus={firstInError === 'companyNumber'}
-                problem={errors.companyNumber ?? null}
                 value={values?.companyNumber ?? ''}
               />
             </DonorFields>

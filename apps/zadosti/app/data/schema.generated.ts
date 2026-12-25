@@ -123,6 +123,33 @@ export const limitEvents = table({
 
 export type LimitEventsRow = TableRow<typeof limitEvents>
 
+export const membershipDetails = table({
+  name: 'membership_details',
+  columns: {
+    id: column.text(),
+    request_id: column.text(),
+    birth_date: column.text(),
+    address: column.text(),
+    phone: column.text().nullable(),
+    application_code: column.text(),
+    address_verified_at: column.text().nullable(),
+  },
+})
+
+export type MembershipDetailsRow = TableRow<typeof membershipDetails>
+
+export const membershipScans = table({
+  name: 'membership_scans',
+  columns: {
+    id: column.text(),
+    request_id: column.text(),
+    type: column.enum(['application/pdf', 'image/jpeg', 'image/png'] as const),
+    size: column.integer(),
+  },
+})
+
+export type MembershipScansRow = TableRow<typeof membershipScans>
+
 export const people = table({
   name: 'people',
   columns: {
@@ -141,7 +168,7 @@ export const requestEvents = table({
     id: column.text(),
     request_id: column.text(),
     kind: column.enum(['corrected', 'done', 'declined', 'mail_failed', 'unconfirmed'] as const),
-    mail: column.enum(['notice', 'done', 'declined', 'ended'] as const).nullable(),
+    mail: column.enum(['notice', 'done', 'declined', 'ended', 'received'] as const).nullable(),
     person_id: column.text().nullable(),
     at: column.text(),
     previous_name: column.text().nullable(),
@@ -160,6 +187,7 @@ export const requestOutcomes = table({
     source: column.text().nullable(),
     created_at: column.text(),
     donation_year: column.integer().nullable(),
+    application_code: column.text().nullable(),
   },
   primaryKey: ['token_hash'],
 })

@@ -10,6 +10,8 @@ node_modules/
 db/*.sqlite
 db/*.sqlite-shm
 db/*.sqlite-wal
+# The signed declarations beside it, which hold people's data (`app/data/scan-files.server.ts`).
+db/*-scans/
 
 # Scratch drafts (/ask-copy questions, probes, saved design files).
 tmp/

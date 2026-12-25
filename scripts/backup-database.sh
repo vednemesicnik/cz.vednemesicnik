@@ -47,13 +47,13 @@ FLY_APP="${FLY_APP:-cz-vednemesicnik}"
 # The key carries a full timestamp (not just the date) so a second migration deploy
 # on the same day can't overwrite the morning's backup; the temp files are PID-scoped
 # ($$) so a concurrent quarterly + deploy run can't upload each other's torn file.
-# Žádosti's backup leaves the donation requests and the enrolments to the newsroom out: a donation
-# is deleted once decided and an enrolment 6 months later, which a copy kept for 2 years would
-# undo, so only the volume's own snapshots (5 days) ever hold them. They go from the temporary
+# Žádosti's backup leaves the donation requests, the enrolments to the newsroom and the applications
+# for membership out: a donation is deleted once decided, an enrolment 6 months later and an
+# application by whoever filled it in or 30 days unsent, which a copy kept for 2 years would undo, so only the volume's own snapshots (5 days) ever hold them. They go from the temporary
 # copy, never from the live file, with what else names the applicant (the outcomes a browser may
 # still ask for, the addresses the limits count), and VACUUM drops what the deleted rows left in
 # the pages. It keeps the rowids, as the test checks.
-# The kinds are spelled by their characters, "donation" and "enrolment", because the payload
+# The kinds are spelled by their characters, "donation", "enrolment" and "membership", because the payload
 # travels inside single quotes and so cannot hold a quoted SQL string.
 # The EXIT trap (0, dash-portable) removes the plaintext snapshots even on failure so
 # no unencrypted DB copy is ever left on the machine.
@@ -67,7 +67,8 @@ trap "rm -f $WEB $WEB.gz $PUBLIKACE $PUBLIKACE.gz $ZADOSTI $ZADOSTI.gz $ZADOSTI-
 STAMP=$(date +%F-%H%M%S)
 WITHOUT_APPLICANTS="PRAGMA foreign_keys = ON;
 DELETE FROM requests WHERE kind IN (char(100, 111, 110, 97, 116, 105, 111, 110),
-  char(101, 110, 114, 111, 108, 109, 101, 110, 116));
+  char(101, 110, 114, 111, 108, 109, 101, 110, 116),
+  char(109, 101, 109, 98, 101, 114, 115, 104, 105, 112));
 DELETE FROM request_outcomes;
 DELETE FROM limit_events;
 VACUUM;"

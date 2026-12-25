@@ -53,6 +53,28 @@ export const routes = route({
       resend: post('/form/enrolment/code/resend'),
       sent: get('/form/enrolment/sent'),
     },
+    /* An application for membership in the association (`10q`–`10y`): after the code comes the
+       signed declaration, and only that sends it. Every page of it answers 404 while the
+       deployment does not take the kind, or the kind has no group. */
+    membership: {
+      index: get('/form/membership'),
+      create: post('/form/membership'),
+      code: get('/form/membership/code'),
+      verify: post('/form/membership/code'),
+      resend: post('/form/membership/code/resend'),
+      /* The declaration to print, and the signed one uploaded with the application. */
+      signature: get('/form/membership/signature'),
+      submit: post('/form/membership/signature'),
+      /* The A4 sheet alone (`10y`), which the signature page prints. */
+      declaration: get('/form/membership/declaration'),
+      edit: get('/form/membership/edit'),
+      correct: post('/form/membership/edit'),
+      /* A dialog at its own address over the signature page (`10x`). */
+      askDiscard: get('/form/membership/discard'),
+      discard: post('/form/membership/discard'),
+      discarded: get('/form/membership/discarded'),
+      sent: get('/form/membership/sent'),
+    },
   },
 
   admin: {

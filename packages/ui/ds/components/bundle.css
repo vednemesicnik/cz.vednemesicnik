@@ -1295,6 +1295,35 @@ a.vdm-pagination__item:hover { background: var(--bg-tertiary); }
 .vdm-dropzone:has(input:disabled) { cursor: not-allowed; opacity: 0.5; }
 .vdm-dropzone__thumb { flex: none; width: 72px; height: 72px; object-fit: contain; border-radius: var(--radius-sm); background: repeating-conic-gradient(var(--bg-tertiary) 0% 25%, var(--bg-primary) 0% 50%) 0 0 / 12px 12px; }
 .vdm-dropzone__actions { display: flex; gap: 8px; margin-left: auto; }
+/* The field after a refused file: the line of a refused input, the sentence under it is .vdm-field__error. */
+.vdm-dropzone--error { border-color: var(--error); }
+.vdm-dropzone--error:has(input:focus-visible) { box-shadow: var(--focus-shadow-error); }
+/* The words about dragging: only where there is a mouse. A finger has nothing to drag. */
+@media (hover: none), (pointer: coarse) { .vdm-dropzone__drop { display: none; } }
+
+/* ---------- File ----------
+   One file with what is known of it and one action: the file chosen in a form that has not been
+   sent yet (Odebrat), or a file a record holds (open it). As tall as the drop zone it takes the place of, so
+   nothing under it moves. While it uploads on its own, the row is UploadStatus. */
+.vdm-file { box-sizing: border-box; display: flex; align-items: center; gap: 14px; min-height: 96px; padding: 11px 16px; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--bg-primary); font-family: var(--font-family); color: var(--text-primary); }
+.vdm-file__thumb { flex: none; width: 72px; height: 72px; object-fit: contain; border-radius: var(--radius-sm); background: var(--bg-tertiary); }
+.vdm-file__text { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.vdm-file__name { font-size: 15px; font-weight: var(--font-weight-medium); line-height: 1.4; overflow-wrap: anywhere; }
+.vdm-file__meta { font-size: 13px; line-height: 1.5; color: var(--text-secondary); }
+.vdm-file > .vdm-btn { flex: none; }
+/* A file a record holds: no drop zone to match in height, and on a phone the longer action goes under the text. */
+.vdm-file--record { min-height: 0; flex-wrap: wrap; }
+.vdm-file--record > .vdm-file__text { flex-basis: 200px; }
+
+/* ---------- Paper ----------
+   A sheet of paper shown on the page: a photo or a scan of a document, or a printed document in a frame. It
+   lies on a tinted ground, stays white in the dark theme and is shown whole. */
+.vdm-paper { box-sizing: border-box; margin: 0; display: flex; justify-content: center; padding: 20px; border-radius: var(--radius-lg); background: var(--bg-tertiary); }
+.vdm-paper__sheet { display: block; min-width: 0; max-width: 100%; max-height: 720px; object-fit: contain; background: var(--color-white); box-shadow: var(--shadow-md); }
+img.vdm-paper__sheet { width: auto; height: auto; }
+.vdm-paper a { display: block; min-width: 0; }
+.vdm-paper a:focus-visible { outline: none; box-shadow: var(--focus-shadow); }
+@media (max-width: 767.98px) { .vdm-paper { padding: 12px; } }
 
 /* ---------- Layer ----------
    The one surface for what stands above the page: popover (shadow-md), menu

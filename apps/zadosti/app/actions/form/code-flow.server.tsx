@@ -8,6 +8,7 @@ import {
   type RequestCookieValue,
 } from '../../auth/request-cookie.server.ts'
 import { type Limit, type LimitStore, WHOLE_APP } from '../../data/limits.server.ts'
+import type { AddressProof } from '../../data/memberships.server.ts'
 import {
   isCodeUsable,
   type NewUnverifiedRequest,
@@ -52,8 +53,33 @@ export type CodeFlowDependencies = {
   requests: RequestStore
 }
 
+/** What the right code does for a kind whose request it only proves the address of. */
+export type AddressProver = {
+  /** Whether the code was entered already, so the code step has nothing more to ask. */
+  isProven(request: UnverifiedRequest): Promise<boolean>
+  /** The step after the code. */
+  path: string
+  prove(
+    request: UnverifiedRequest,
+    codeId: string,
+    at: Temporal.Instant,
+    keepFor: { tokenHash: string },
+  ): Promise<AddressProof>
+}
+
 /** What one kind's form says and does on the way. */
-export type CodeFlowKind = {
+export type CodeFlowKind = CodeFlowWords &
+  (
+    | {
+        /** Tells the deciders that a request waits, once the right code was entered. */
+        notify(request: UnverifiedRequest, verifiedAt: Temporal.Instant): Promise<void>
+        prover?: undefined
+      }
+    /** The code sends nothing: the applicant goes on to another step. */
+    | { notify?: undefined; prover: AddressProver }
+  )
+
+type CodeFlowWords = {
   /** The browser's place in this form, a cookie of its own. */
   cookie: RequestCookie
   emailWords: CodeEmailWords
@@ -63,8 +89,6 @@ export type CodeFlowKind = {
    */
   formsPerHour?: number
   kind: RequestKind
-  /** Tells the deciders that a request waits, once the right code was entered. */
-  notify(request: UnverifiedRequest, verifiedAt: Temporal.Instant): Promise<void>
   paths: CodePaths & { sent: string }
   /** The address proposed to the deciders of an account. */
   proposedAddress?(request: UnverifiedRequest): string | null
@@ -113,18 +137,21 @@ export function createCodeFlow(
    * in, when its answer was lost on the way (`10g`), else back to the form. The cookie holds the
    * outcome when the redirect arrived and the page after it did not, or still the token when
    * nothing arrived.
+   *
+   * @param formPath The form, with what it says to somebody who comes back to it this way.
    */
-  async function noLongerPending(request: Request): Promise<Response> {
+  async function noLongerPending(request: Request, formPath = paths.index): Promise<Response> {
     let value = await cookie.read(request)
     if (value !== null && 'outcome' in value) return seeOther(paths.sent)
     let kept =
       value === null || !('token' in value)
         ? null
         : await requests.findOutcome(hashSecret(value.token), now())
-    if (kept === null) return seeOther(paths.index)
+    if (kept === null) return seeOther(formPath)
     return seeOther(
       paths.sent,
       await cookie.write({
+        ...(kept.applicationCode === null ? {} : { applicationCode: kept.applicationCode }),
         email: kept.email,
         outcome: kept.outcome,
         ...(kept.outcome === 'waiting' ? { since: calendarDate(kept.since) } : {}),
@@ -132,6 +159,49 @@ export function createCodeFlow(
         ...(kept.donationYear === null ? {} : { year: kept.donationYear }),
       }),
     )
+  }
+
+  /** On to the step after the code, for a browser that is past it; `null` for one that is not. */
+  async function pastCode(current: NonNullable<Awaited<ReturnType<typeof pending>>>) {
+    let { prover } = form
+    if (prover === undefined || !(await prover.isProven(current.request))) return null
+    let { token } = current.cookie
+    return seeOther(prover.path, await cookie.write({ isProven: true, token }))
+  }
+
+  /** What the right code ended in for a request that it does not send. */
+  async function afterProof(
+    request: Request,
+    prover: AddressProver,
+    current: NonNullable<Awaited<ReturnType<typeof pending>>>,
+    codeId: string,
+    at: Temporal.Instant,
+  ): Promise<Response> {
+    let { token } = current.cookie
+    let proof = await prover.prove(current.request, codeId, at, { tokenHash: hashSecret(token) })
+    switch (proof.outcome) {
+      case 'gone':
+        return noLongerPending(request)
+      case 'stale':
+        return seeOther(paths.code)
+      case 'proven':
+        return seeOther(prover.path, await cookie.write({ isProven: true, token }))
+      case 'waiting':
+        return seeOther(
+          paths.sent,
+          await cookie.write({
+            email: current.request.contactEmail,
+            outcome: 'waiting',
+            since: calendarDate(proof.since),
+            source: null,
+          }),
+        )
+    }
+  }
+
+  /** A place under the hourly limit of forms from the request's IP address. */
+  function reserveSend(request: Request, at: Temporal.Instant): Promise<boolean> {
+    return limits.reserve('form', clientAddress(request, environment), formLimit, at)
   }
 
   /** Sends a code that is already committed, and marks it sent when the mail service took it. */
@@ -173,6 +243,10 @@ export function createCodeFlow(
     async pendingRequest(context: AppContext): Promise<UnverifiedRequest | null> {
       return (await pending(context.request))?.request ?? null
     },
+
+    pending,
+    noLongerPending,
+    reserveSend,
 
     /** The signed instant a form is drawn at. */
     drawnAt(): string {
@@ -217,8 +291,7 @@ export function createCodeFlow(
       request: FormRequest,
     ): Promise<FormRefusal | Response> {
       let at = now()
-      let address = clientAddress(context.request, environment)
-      if (!(await limits.reserve('form', address, formLimit, at))) return { kind: 'network' }
+      if (!(await reserveSend(context.request, at))) return { kind: 'network' }
       let refusal = await reserveCode(request.contactEmail, at)
       if (refusal !== null) return refusal
 
@@ -256,6 +329,8 @@ export function createCodeFlow(
     async code(context: AppContext) {
       let current = await pending(context.request)
       if (current === null) return noLongerPending(context.request)
+      let onward = await pastCode(current)
+      if (onward !== null) return onward
 
       let { isUnsent, state } = await codeStateOf(current.request, now())
       let notice: 'resent' | 'unsent' | null = isUnsent
@@ -287,6 +362,8 @@ export function createCodeFlow(
     async verify(context: AppContext) {
       let current = await pending(context.request)
       if (current === null) return noLongerPending(context.request)
+      let onward = await pastCode(current)
+      if (onward !== null) return onward
 
       // Like a field of the form over its limit: refused before anything is stored.
       let sent = sentForm(context).get('code')
@@ -327,6 +404,10 @@ export function createCodeFlow(
         return refused(remaining > 0 ? { kind: 'wrong', remaining } : { kind: 'spent' })
       }
 
+      if (form.prover !== undefined) {
+        return afterProof(context.request, form.prover, current, code.id, at)
+      }
+
       // Read before the request goes: one that repeats a waiting request is deleted.
       let year = (await form.yearOf?.(current.request)) ?? null
       let { source } = current.request
@@ -335,7 +416,12 @@ export function createCodeFlow(
         code.id,
         form.proposedAddress?.(current.request) ?? null,
         at,
-        { donationYear: year, source, tokenHash: hashSecret(current.cookie.token) },
+        {
+          applicationCode: null,
+          donationYear: year,
+          source,
+          tokenHash: hashSecret(current.cookie.token),
+        },
       )
       if (verification.outcome === 'gone') return seeOther(paths.index)
       if (verification.outcome === 'stale') return seeOther(paths.code)
@@ -357,6 +443,8 @@ export function createCodeFlow(
     async resend(context: AppContext) {
       let current = await pending(context.request)
       if (current === null) return noLongerPending(context.request)
+      let onward = await pastCode(current)
+      if (onward !== null) return onward
 
       let at = now()
       let email = current.request.contactEmail

@@ -38,6 +38,8 @@ const rowStyle = css({
   maxWidth: '100%',
   textAlign: 'start',
   verticalAlign: 'middle',
+  /* A `SoloCard` centres what it holds. */
+  '[data-solo-card] &': { justifyContent: 'center' },
 })
 
 /* `.vdm-copybutton__value`; a link or a code in a monospace face that breaks anywhere (`12c`). */
@@ -88,6 +90,7 @@ const failedStyle = css({
   marginBlockStart: '4px',
   textAlign: 'start',
   wordBreak: 'normal',
+  '[data-solo-card] &': { textAlign: 'center' },
 })
 
 /**

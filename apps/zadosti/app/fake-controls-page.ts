@@ -10,6 +10,7 @@ import {
   FAKE_DONATION_GROUP,
   FAKE_ENROLMENT_GROUP,
   FAKE_GROUPS,
+  FAKE_MEMBERSHIP_GROUP,
 } from './fake-people.ts'
 import type { FakeRoster, FakeRosterMode } from './roster/fake-roster.server.ts'
 import { routes } from './routes.ts'
@@ -53,6 +54,10 @@ export const ANSWERS: readonly { key: AnswerKey; label: string }[] = [
     key: 'enrolmentDecider',
     label: `${FAKE_ACCOUNTS.enrolmentDecider.email} (in ${FAKE_ENROLMENT_GROUP}, not an administrator)`,
   },
+  {
+    key: 'membershipDecider',
+    label: `${FAKE_ACCOUNTS.membershipDecider.email} (in ${FAKE_MEMBERSHIP_GROUP}, not an administrator)`,
+  },
   { key: 'member', label: `${FAKE_ACCOUNTS.member.email} (on the domain, in no group)` },
   { key: 'personal', label: `${FAKE_ACCOUNTS.personal.email} (not on the domain)` },
   { key: 'fail', label: 'Google fails (the return does not finish)' },
@@ -70,6 +75,7 @@ export function controlsPage(
   mailer: FakeMailer,
   lastStatus: StatusCall | null,
   lastSeed: string | null,
+  areScansFailing: boolean,
 ): Response {
   let modes = MODES.map(
     ({ key, label }) =>
@@ -183,8 +189,10 @@ export function controlsPage(
           comes from another applicant and another IP address, so no limit stops the next one. The
           donors' are a person, a sole trader and a company in turn, at
           <code>${routes.form.donation.index.href()}</code>; an enrolment to the newsroom is sent at
-          <code>${routes.form.enrolment.index.href()}</code>. Those two forms answer 404 until
-          Settings give their kind a group.
+          <code>${routes.form.enrolment.index.href()}</code>. An application for membership is made
+          at <code>${routes.form.membership.index.href()}</code>, by an adult and by somebody under
+          18 in turn, with a PDF or a photo as the signed declaration. Those three forms answer 404
+          until Settings give their kind a group.
         </p>
         <form method="post" action="${CONTROLS_PATH}/request">
           <button type="submit">Seed a waiting request</button>
@@ -195,7 +203,26 @@ export function controlsPage(
         <form method="post" action="${CONTROLS_PATH}/enrolment">
           <button type="submit">Seed a waiting enrolment</button>
         </form>
+        <form method="post" action="${CONTROLS_PATH}/membership-application">
+          <button type="submit">Seed a waiting application for membership</button>
+        </form>
         ${lastSeed === null ? html`` : html`<p>${lastSeed}</p>`}
+      </section>
+      <section>
+        <h2>Signed declarations</h2>
+        <p>
+          ${
+            areScansFailing
+              ? html`Storing one <strong>fails</strong>, as on a full volume.`
+              : html`Each is stored in a temporary folder, gone when the process stops.`
+          }
+        </p>
+        <form method="post" action="${CONTROLS_PATH}/scans">
+          <input type="hidden" name="fail" value="${areScansFailing ? 'no' : 'yes'}" />
+          <button type="submit">
+            ${areScansFailing ? 'Store declarations' : 'Fail to store declarations'}
+          </button>
+        </form>
       </section>
       <section>
         <h2>The newsroom's roster</h2>
@@ -276,7 +303,8 @@ export function controlsPage(
             >The applicant's page from Schůzky</a
           >
           · <a href="${routes.form.donation.index.href()}">The donor's page</a> ·
-          <a href="${routes.form.enrolment.index.href()}">The enrolment's page</a>
+          <a href="${routes.form.enrolment.index.href()}">The enrolment's page</a> ·
+          <a href="${routes.form.membership.index.href()}">The membership's page</a>
         </p>
       </section>
     `,
