@@ -86,11 +86,10 @@ export default [
     // Organization routes
     route('organization', 'routes/organization/route.tsx'),
 
-    // The membership application: details, signature, sent (design 15d). Hidden:
-    // nothing on the site links to it.
+    // The membership application's form is in Žádosti, and so are its steps.
     route(
       'organization/membership/application/:stepName?',
-      'routes/organization/membership/application/route.tsx',
+      'routes/organization/membership/application/route.ts',
     ),
 
     // Support routes
@@ -391,11 +390,7 @@ export default [
   // Links route
   route('links', 'routes/links/route.tsx'),
 
-  // The membership application's documents, without the website around them
-  route(
-    'organization/membership/application/declaration',
-    'routes/organization/membership/application/declaration/route.tsx',
-  ),
+  // The association's statutes, a public document
   route(
     'organization/membership/statutes.pdf',
     'routes/organization/membership/statutes/route.ts',

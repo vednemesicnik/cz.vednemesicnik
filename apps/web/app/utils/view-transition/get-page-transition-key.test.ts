@@ -21,11 +21,8 @@ describe('getPageTransitionKey', () => {
 
   test("drops a step's intent", () => {
     expect(
-      getPageTransitionKey(
-        '/organization/membership/application/signature',
-        '?intent=verify-code',
-      ),
-    ).toBe('/organization/membership/application/signature')
+      getPageTransitionKey('/administration/sign-in', '?intent=verify-code'),
+    ).toBe('/administration/sign-in')
   })
 
   test('keeps the other parameters around them', () => {
