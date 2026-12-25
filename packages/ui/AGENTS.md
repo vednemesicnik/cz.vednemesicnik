@@ -192,7 +192,13 @@ its submit beside it in `FieldRowEnd`,
 `RepeatedFieldHead` (`data-repeated-field-head`), an item's label with its _Odebrat_,
 `RepeatedFieldsCard` (`data-repeated-fields-card`) with its `RepeatedFieldsCardTitle`
 (`data-repeated-fields-card-title`) for an item of more fields, and
-`RepeatedFieldsLimit` (`data-repeated-fields-limit`) in place of the button that adds, and
+`RepeatedFieldsLimit` (`data-repeated-fields-limit`) in place of the button that adds,
+`RepeatedRows` (`data-repeated-rows`, `needsScript` where its buttons work by a script only) for
+repeated fields that are compared down a column, with `RepeatedRowsGrid`
+(`data-repeated-rows-grid`), the tracks its rows share, `RepeatedRowsColumns`
+(`data-repeated-rows-columns`), their names, and `RepeatedRow` (`data-repeated-row`) with its
+`RepeatedRowFact` (`data-repeated-row-fact`), `RepeatedRowMore` (`data-repeated-row-more`) and
+`RepeatedRowRemove` (`data-repeated-row-remove`), and
 `RadioTileGroup` (`data-radio-tile-group`) and `RadioTile` (`data-radio-tile`, an answer's
 `data-tone`, `yes`, `maybe` or `no`, on the chosen tile), `RadioRowGroup`
 (`data-radio-row-group`) of `RadioRow`s (`data-radio-row`) with `RadioRowTag`

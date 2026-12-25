@@ -88,7 +88,11 @@ artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fo
   `public/field-group-legend/`; `.vdm-repeat` and `__add` into `public/repeated-fields/`, `__head` into
   `public/repeated-field-head/` and its rule on a focused name into
   `public/repeated-fields-card-title/`, `__item--card`, an item of several fields, into
-  `public/repeated-fields-card/`; `.vdm-radiogroup--tile` into `public/radio-tile-group/`, and
+  `public/repeated-fields-card/`; `.vdm-repeat--rows` into `public/repeated-rows/`, `__rows` into
+  `public/repeated-rows-grid/`, `__columns` into `public/repeated-rows-columns/`, `__row` into
+  `public/repeated-row/` and its rule for an input into `public/field-control-style.ts`, `__fact` into
+  `public/repeated-row-fact/`, `__more` into `public/repeated-row-more/` and `__remove`, which
+  `public/repeated-row-remove/` draws, into `public/button-style.ts`; `.vdm-radiogroup--tile` into `public/radio-tile-group/`, and
   `.vdm-radio`, `__input`, `--tile`, the locked choice and the tones `--yes`, `--maybe` and
   `--no` into `public/radio-tile/`; `.vdm-radiogroup--row` into `public/radio-row-group/`, `.vdm-radio`, `__input`,
   `--row`, `__body` and the locked choice into `public/radio-row/`, `__tag` into
@@ -148,5 +152,4 @@ artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fo
   `__actions`, every `.vdm-imagetile` rule but `__failtext`, the layout of `.vdm-detail`
   (`__grid`, `__col`, `__block`, `__aside`), `.vdm-detail-row--start`, `--list`, `__list-actions`,
   `.vdm-seg__result`, `.vdm-num--amount`, `.vdm-chipinput--focus`,
-  `.vdm-listbox__option--rich`, `__label`, `__note` and `__create-note`, and `.vdm-repeat--rows` with
-  `.vdm-repeat__rows`, `__columns`, `__row`, `__fact`, `__more` and `__remove`, which #1662 ports.
+  `.vdm-listbox__option--rich`, `__label`, `__note` and `__create-note`.

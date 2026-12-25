@@ -262,6 +262,24 @@ describe('Nová schůzka (12a–12c)', () => {
     assert.match(html, new RegExp(`value="${inDays(20)}"`))
   })
 
+  it('focuses the date’s own field, or the dates as a group when there is none (`12f`)', async () => {
+    let jakub = await organiser()
+    let refused = async (dates: Record<string, string[]>) => {
+      let response = await create(jakub, { group: [], invitee: [GUEST], ...dates })
+      assert.equal(response.status, 400)
+      let html = await textOf(response)
+      assert.equal(html.match(/autofocus/g)?.length, 1)
+      return html
+    }
+    let twice = await refused({
+      slot_day: [inDays(7), inDays(7)],
+      slot_time: ['18:00', '18:00'],
+    })
+    assert.match(twice, /<input(?=[^>]*id="slot-day-1")[^>]*autofocus/)
+    let without = await refused({ slot_day: [''], slot_time: [''] })
+    assert.match(without, /<fieldset(?=[^>]*id="slots")[^>]*autofocus/)
+  })
+
   it('refuses the eleventh meeting of the day with the warning over the form', async () => {
     let jakub = await organiser()
     for (let index = 0; index < 10; index += 1) {

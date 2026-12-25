@@ -227,15 +227,12 @@ export function EditMeetingPage(handle: Handle<EditMeetingPageProps>) {
                         name={EDIT_FIELDS.removeSlot}
                       />
                     </FieldGroup>
-                    <FieldGroup
-                      autofocus={firstInError === 'slotRows' || undefined}
-                      id="new-slots"
-                      tabIndex={-1}
-                    >
+                    <FieldGroup>
                       <FieldGroupLegend>Nové termíny</FieldGroupLegend>
                       <SlotRows
                         areOnlyNew
                         availability={availability}
+                        hasFocus={firstInError === 'slotRows'}
                         minDay={minDay}
                         now={at.epochMilliseconds}
                         rowErrors={errors.slotRows ?? {}}
@@ -252,9 +249,7 @@ export function EditMeetingPage(handle: Handle<EditMeetingPageProps>) {
                       values={values}
                     />
                     <FieldGroup
-                      autofocus={
-                        firstInError === 'slots' || firstInError === 'slotRows' || undefined
-                      }
+                      autofocus={firstInError === 'slots' || undefined}
                       error={errors.slots}
                       id="slots"
                       isRequired
@@ -263,6 +258,7 @@ export function EditMeetingPage(handle: Handle<EditMeetingPageProps>) {
                       <FieldGroupLegend>Navržené termíny</FieldGroupLegend>
                       <SlotRows
                         availability={availability}
+                        hasFocus={firstInError === 'slotRows'}
                         minDay={minDay}
                         now={at.epochMilliseconds}
                         rowErrors={errors.slotRows ?? {}}

@@ -213,6 +213,22 @@ describe('Editing a meeting while it votes (14f–14h, 14n)', () => {
     assert.ok((await drawn()).includes(`${plain(BEGUN_LABEL)} · 1 Můžu`))
   })
 
+  it('focuses the field of the date it refuses, before the first vote and after it', async () => {
+    let jakub = await organiser()
+    for (let isVoted of [false, true]) {
+      let key = keyOf(await create(jakub, { group: [], invitee: [EVA.email] }))
+      if (isVoted) await vote(await signedIn(EVA), key, ['yes', 'no'])
+      let refused = await saveEdit(jakub, key, await openEdit(jakub, key), {
+        slot_day: [inDays(20), inDays(21)],
+        slot_time: ['17:00', ''],
+      })
+      assert.equal(refused.status, 400)
+      let html = await textOf(refused)
+      assert.equal(html.match(/autofocus/g)?.length, 1)
+      assert.match(html, /<input(?=[^>]*id="slot-time-1")[^>]*autofocus/)
+    }
+  })
+
   it('draws the form again over the locks the first vote brought, and saves nothing', async () => {
     let jakub = await organiser()
     let key = keyOf(await create(jakub, { group: [], invitee: [EVA.email] }))
