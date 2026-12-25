@@ -305,8 +305,9 @@ on it are [Publikace](../../apps/publikace/AGENTS.md), [Žádosti](../../apps/za
   The scopes, the variables' names, the table and its migration, who may connect the account, the
   routes and every sentence stay in each app.
 
-- **`google/`** — `google-call.server.ts`: `createGoogleCall()`, one JSON call to a Google API as the
-  app's account, which tells _not sent_ from _no answer_ and an app's own fault from a busy Google,
+- **`google/`** — `google-call.server.ts`: `createGoogleCall()`, one call to a Google API as the
+  app's account, JSON or a file's raw bytes, which tells _not sent_ from _no answer_, gives the `Location` an
+  upload goes to, and an app's own fault from a busy Google,
   and `createLogFailure()`, which logs a failure without the address; `google-json.ts` reads an
   answer nobody typed. Which API and what its answers mean stay in each app.
 

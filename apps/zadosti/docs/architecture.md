@@ -101,7 +101,7 @@ administrator's right ([product.md](product.md#purpose)).
 | The membership script (signed envelope)              | whether an address is in a kind's group                     | anything else                           |
 | The applicant's contact address, proven by a code    | where the e-mails go; the key of a waiting request          | signing in; anything after the decision |
 | `zadosti@`, the sending mailbox (through its Mailer) | every e-mail                                                | — the app never holds its credentials   |
-| `zadosti.app@`, the app's Google account (#1807)     | Drive: filing an admission (#1808)                          | signing in; e-mails; the directory      |
+| `zadosti.app@`, the app's Google account (#1807)     | Drive and Sheets: filing an admission (#1808)               | signing in; e-mails; the directory      |
 | Each caller of the status API (its own secret)       | asking whether an account request from an address waits     | anything else                           |
 | Portál (its own secret)                              | asking what waits for an address: a count per decided queue | anything else                           |
 
@@ -127,6 +127,8 @@ erDiagram
   REQUEST ||--o{ ENROLMENT_ROLE : "an accepted enrolment's"
   REQUEST ||--o| MEMBERSHIP_DETAIL : "an application's"
   REQUEST ||--o| MEMBERSHIP_SCAN : "a sent application's"
+  REQUEST ||--o| MEMBERSHIP_ADMISSION : "an admission to finish"
+  PERSON ||--o{ MEMBERSHIP_ADMISSION : "began"
   PERSON ||--o{ REQUEST_EVENT : "acted"
   PERSON ||--o{ REQUEST : "decided"
   PERSON ||--o{ GROUP_CHANGE : "changed"
@@ -197,6 +199,19 @@ erDiagram
     text type "application/pdf, image/jpeg or image/png"
     int size
   }
+  MEMBERSHIP_ADMISSION {
+    text id PK "a CUID"
+    text request_id FK "unique, deleted with the request"
+    text person_id FK "who began it"
+    text decided_on "the assembly's day, the first one entered"
+    instant started_at
+    text drive_file_id "given out by Drive before the upload"
+    int row_mark "the app's number for the row, as its developer metadata"
+    instant file_stored_at "null until Drive confirmed the declaration"
+    instant row_written_at "null until Sheets confirmed the row; then only the e-mail is left"
+    instant attempted_at "the last attempt"
+    bool is_unanswered "whether Google left the last attempt without an answer"
+  }
   CODE {
     text id PK "a CUID"
     text request_id FK
@@ -220,7 +235,7 @@ erDiagram
   REQUEST_EVENT {
     text id PK "a CUID"
     text request_id FK
-    text kind "corrected, done, declined, mail_failed, unconfirmed"
+    text kind "corrected, done, declined, mail_failed, refused, unconfirmed"
     text mail "notice, done, declined, ended or received: only on mail_failed"
     text person_id FK "empty on mail_failed"
     text previous_name "on an enrolment's corrected only"
@@ -532,7 +547,7 @@ The uploaded backups leave enrolments out as they do donation requests, by the s
 
 ### An application for membership
 
-Everything here answers 404 in production until #1803. Recording an admission is #1808.
+Everything here answers 404 in production until #1803.
 
 The shared flow lets a kind go on after the right code instead of sending (`prover` in
 `code-flow.server.tsx`). `address_verified_at` marks the draft, and the request's own `verified_at` is
@@ -577,6 +592,52 @@ sequenceDiagram
   applications the nightly retention deletes.
 
 The uploaded backups leave the applications out by the same script, and never held the folder.
+
+### Recording an admission
+
+`app/membership/record-admission.server.ts` records an admission and finishes one that was cut short;
+both are `POST /requests/:id/admit`, with the day and without it. Google goes first, then the e-mail,
+then the deletion (product decision 19, log 0209).
+
+```mermaid
+sequenceDiagram
+  actor V as Leadership
+  participant A as Žádosti
+  participant D as Drive
+  participant S as Members' sheet
+  participant M as Mail service
+  V->>A: POST /requests/:id/admit, the day of the decision
+  A->>S: the names of the columns
+  A->>D: the year's folder, made when there is none, and an ID for a new file
+  Note over A: refused or no answer: nothing was written, the dialog stays
+  A->>A: membership_admissions: the day, the file's ID, the row's mark
+  A->>D: the declaration under that ID
+  A->>A: file_stored_at
+  A->>S: the days in Datum podání, for the last row
+  A->>S: one batch: a new row, its cells, its mark
+  A->>A: row_written_at
+  A->>M: the admission, one idempotency key for the application
+  A->>A: the application deleted, then the declaration's file
+  A-->>V: the queue
+```
+
+- **Every write can be repeated.** Drive takes a file under an ID it gave out once only and answers 409 to
+  the second, which counts as stored. The row, its cells and its mark (developer metadata with a number
+  of the app's) are one `spreadsheets.batchUpdate`, whole or not at all; a repeat looks for the mark
+  first.
+- **An attempt is noted before the first write**, so even a process that ended in the middle leaves an
+  application that says its admission has to be finished. It is taken back when Google surely wrote
+  nothing.
+- **Of the sheet the app reads** the first row, the column `Datum podání` and its own marks, never a
+  member. A column it has no value for stays empty; one that it needs and does not find refuses the
+  recording before anything is filed. A new row is inserted under the last one with a date.
+- **One application is decided once at a time**: recording, finishing, closing and _Poslat znovu_ share a
+  queue (`createDecisionQueue`), and all of one recording's calls to Google fit in 40 s.
+- **`Potvrzení odesláno` says that Žádosti sends the e-mail**, so the script the sheet had before sends
+  no second one while it finishes the applications that waited in the sheet (#1809).
+- **`app/google/`** holds the calls: `register-call.server.ts` (what an answer means),
+  `register-files.server.ts`, `register-sheet.server.ts` and `register-row.ts` (the columns). The HTTP
+  layer is the server kit's `google/`.
 
 ## The status API
 
@@ -757,17 +818,17 @@ No Apps Script job talks to Žádosti.
 
 Each is `ZADOSTI_<name>` in production; `createZadosti` refuses to start without the required ones.
 
-| Group      | Variables                                                                                                                                                                                                                                                                                                                                |
-| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Sign-in    | `APP_ORIGIN`, `AUTHORIZED_DOMAIN`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `SESSION_SECRET`, `ADMIN_EMAIL`                                                                                                                                                                                                                           |
-| Mail       | `GAS_MAIL_SEND_URL`, `GAS_MAIL_SEND_SECRET` (the mail service of `zadosti@`), `PUBLIC_MAIL_PER_DAY` (100 unless set); the notice address is `ADMIN_EMAIL`                                                                                                                                                                                |
-| Membership | `GAS_GROUP_MEMBERSHIP_URL`, `GAS_GROUP_MEMBERSHIP_SECRET` (`SCRIPT__Auth__Group_Membership`), optional, both or neither; without them no group can be set, so the donation's and the enrolment's forms stay closed and the account requests are the administrator's alone                                                                |
-| Status API | `STATUS_SECRET_<CALLER>`, one per caller, optional; `<CALLER>` names the app in the log (`STATUS_SECRET_SCHUZKY` → `schuzky`), and a value shorter than 32 characters refuses the deployment                                                                                                                                             |
-| Portál     | `SOURCE_SECRET_PORTAL`, optional; without it `/api/v1/portal/waiting` answers 404, and a value shorter than 32 characters refuses the deployment                                                                                                                                                                                         |
-| Roster     | `ROSTER_SOURCE_URL`, `ROSTER_SOURCE_SECRET`, optional, both or neither: Publikace's address and the secret it holds as `SOURCE_SECRET_ZADOSTI`; without them the app takes no enrolments; a secret shorter than 32 characters, one variable without the other, or an address that is not `https://` in production refuses the deployment |
-| Account    | `APP_ACCOUNT_EMAIL`, `TOKEN_KEY` (base64 of 32 bytes, the key of its refresh token); read only where applications for membership are taken, so not in production until #1803                                                                                                                                                             |
-| Storage    | `DATABASE_PATH`                                                                                                                                                                                                                                                                                                                          |
-| Build      | `VERSION`, `COMMIT`, set by the image                                                                                                                                                                                                                                                                                                    |
+| Group      | Variables                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Sign-in    | `APP_ORIGIN`, `AUTHORIZED_DOMAIN`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `SESSION_SECRET`, `ADMIN_EMAIL`                                                                                                                                                                                                                                                                                                             |
+| Mail       | `GAS_MAIL_SEND_URL`, `GAS_MAIL_SEND_SECRET` (the mail service of `zadosti@`), `PUBLIC_MAIL_PER_DAY` (100 unless set); the notice address is `ADMIN_EMAIL`                                                                                                                                                                                                                                                                  |
+| Membership | `GAS_GROUP_MEMBERSHIP_URL`, `GAS_GROUP_MEMBERSHIP_SECRET` (`SCRIPT__Auth__Group_Membership`), optional, both or neither; without them no group can be set, so the donation's and the enrolment's forms stay closed and the account requests are the administrator's alone                                                                                                                                                  |
+| Status API | `STATUS_SECRET_<CALLER>`, one per caller, optional; `<CALLER>` names the app in the log (`STATUS_SECRET_SCHUZKY` → `schuzky`), and a value shorter than 32 characters refuses the deployment                                                                                                                                                                                                                               |
+| Portál     | `SOURCE_SECRET_PORTAL`, optional; without it `/api/v1/portal/waiting` answers 404, and a value shorter than 32 characters refuses the deployment                                                                                                                                                                                                                                                                           |
+| Roster     | `ROSTER_SOURCE_URL`, `ROSTER_SOURCE_SECRET`, optional, both or neither: Publikace's address and the secret it holds as `SOURCE_SECRET_ZADOSTI`; without them the app takes no enrolments; a secret shorter than 32 characters, one variable without the other, or an address that is not `https://` in production refuses the deployment                                                                                   |
+| Account    | `APP_ACCOUNT_EMAIL`, `TOKEN_KEY` (base64 of 32 bytes, the key of its refresh token); and the register's `MEMBERSHIP_FOLDER_ID` (the folder with one for each year) and `MEMBERSHIP_SPREADSHEET_ID` (its sheet), both or neither outside production, where without them no admission can be recorded; read only where applications for membership are taken, so not in production until #1803, and required there from then |
+| Storage    | `DATABASE_PATH`                                                                                                                                                                                                                                                                                                                                                                                                            |
+| Build      | `VERSION`, `COMMIT`, set by the image                                                                                                                                                                                                                                                                                                                                                                                      |
 
 The Google OAuth client is Žádosti's own Internal client, not Publikace's with one more redirect
 URI, so a leak of one app's secret does not touch the other.

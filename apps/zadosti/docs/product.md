@@ -180,8 +180,8 @@ not recorded.
 
 ## The application for membership
 
-**Built, and hidden in production** (`isUnreleased`) until #1803 opens it together with #1594, which
-records an admission here; until then people apply on the web.
+**Built, and hidden in production** (`isUnreleased`) until #1803 opens it; until then people apply on
+the web.
 
 Whoever wants to join the association applies at `/form/membership` (`10q`–`10y`). It is the one
 kind that the code does not send:
@@ -222,8 +222,20 @@ kind that the code does not send:
   under them, to be compared line by line. A photo is shown on the page; a photo and a PDF both open in
   a tab of their own, as they were uploaded. For an applicant who was under 18 on the day of sending it
   says so, and that a guardian had to sign too.
-- **The page says until when an admission can be recorded** before the application is deleted;
-  recording one is #1808. An e-mail that did not go is a line of the
+- **The leadership records the admission** (`23e`) once the general assembly has decided: the day of the
+  decision, from the day of sending to today, and nothing else. The app files the declaration on the
+  shared drive, writes a row in the members' sheet, mails the applicant and deletes the application
+  here. An admission cannot be taken back in the app.
+- **When Google does not finish it** (`23g`), the application waits with a mark for anybody of the group
+  to finish it. The day entered first holds, nothing is filed or written twice, and until then the
+  application can neither be closed nor age out. When Google wrote nothing at all, the application waits
+  as before.
+- **When only the e-mail did not go** (`23h`), it can be sent again, or the application finished
+  without it once the applicant was told another way.
+- **Without the app's account** (`23f`) the page says whom to ask, and the application can only be closed.
+- **The queue and its empty state link to the members' sheet**, where whoever was admitted is found.
+- **The page says until when an admission can be recorded** before the application is deleted. An e-mail
+  about its receipt or to the group that did not go is a line of the
   history and nothing more, since the applicant saw the application's code on the page.
 - **The leadership may close an application without an admission** (`23i`), such as one sent by
   mistake or twice. It is deleted at once with its declaration, no reason is asked, and the applicant
@@ -332,6 +344,8 @@ stateDiagram-v2
   state "Neověřená" as unverified
   state "Neověřená, a draft" as draft
   state "Čeká" as waiting
+  state "Čeká, an admission to finish" as unfinished
+  state "Přijato" as admitted
 
   [*] --> unverified: details sent, code mailed
   unverified --> draft: the right code within 15 minutes
@@ -339,6 +353,11 @@ stateDiagram-v2
   draft --> [*]: deleted by the applicant, or after 30 days
   draft --> waiting: the signed declaration uploaded
   waiting --> [*]: closed without an admission, or 12 months after sending, deleted
+  waiting --> unfinished: Google stored or wrote only a part, or did not answer
+  waiting --> admitted: in the members' sheet
+  unfinished --> admitted: finished by anybody of the group
+  unfinished --> waiting: found out that nothing had been written
+  admitted --> [*]: the e-mail went, or finished without it, deleted
 ```
 
 - **The draft is not a state of its own**: the request is unverified until the declaration comes, so
@@ -346,7 +365,10 @@ stateDiagram-v2
 - **The deletion comes after the last day named on the page**, the same day 12 calendar months after
   sending on the association's clock, that day included. The nightly job deletes the application, so
   it goes within a day after.
-- Recording an admission is #1808.
+- **An admission under way is not a state of its own either**: the application still waits, with
+  _Přijetí není potvrzené_ (nobody knows whether the last step was done) or _Přijetí není dokončené_ (the
+  declaration is filed and the row is not) under its name in the queue. _Přijato_ is seen only while the
+  e-mail has not gone.
 
 ## The address
 
@@ -423,15 +445,16 @@ An enrolment's e-mails (`11i`–`11l`):
 
 The answers go to the newsroom's public address. The group only decides and gets the notice, so it can stay closed to mail from outside.
 
-An application's e-mails (`11m`–`11o`):
+An application's e-mails (`11m`–`11p`):
 
-| E-mail   | To                              | When                                                    | Carries                                                                                                                                                                     |
-| -------- | ------------------------------- | ------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Code     | the contact address             | the details are sent, or corrected with another address | the code, and nothing the form carried                                                                                                                                      |
-| Received | the contact address             | the declaration is stored                               | that the association decides and sending makes nobody a member, the application's code, that it is deleted when no admission is recorded in 12 months, Reply-To `clenstvi@` |
-| Notice   | the address of the kind's group | the declaration is stored                               | that an application waits and a link, nothing of the person and no Reply-To; the declaration is never attached                                                              |
+| E-mail   | To                              | When                                                    | Carries                                                                                                                                                                               |
+| -------- | ------------------------------- | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Code     | the contact address             | the details are sent, or corrected with another address | the code, and nothing the form carried                                                                                                                                                |
+| Received | the contact address             | the declaration is stored                               | that the association decides and sending makes nobody a member, the application's code, that it is deleted when no admission is recorded in 12 months, Reply-To `clenstvi@`           |
+| Notice   | the address of the kind's group | the declaration is stored                               | that an application waits and a link, nothing of the person and no Reply-To; the declaration is never attached                                                                        |
+| Admitted | the contact address             | the row is in the members' sheet                        | that the association admitted them, the application's code, that the application with its declaration is kept without a time limit, Reply-To `clenstvi@`; not the day of the decision |
 
-When _Received_ does not go, the application still holds; the page after sending therefore promises no
+When _Admitted_ does not go, the application stays until it does (`23h`). When _Received_ does not go, the application still holds; the page after sending therefore promises no
 e-mail, shows the code itself, and the history says what did not go.
 
 The notice goes once per request and is never repeated: the panel's count of waiting requests
@@ -541,7 +564,7 @@ Decided on 30 Nov 2026 from the questions of the first draft; the canvas lists t
 13. **Each kind owns its states, its actions and its notice.** The account's _Založeno_ and
     _Zamítnuto_, _Označit jako založené_ and _Zamítnout_ are the account's alone; another kind gets
     its own in its own issue (the donation confirmation's are decision 14, the enrolment's decision
-    17, the admission's come in #1594). The two columns of a decision, `done_at` and `declined_at`,
+    17, the admission's decision 19). The two columns of a decision, `done_at` and `declined_at`,
     are shared, and each kind says them in its own words. A new request's
     notice goes to its kind's group address; the account kind keeps `ADMIN_EMAIL`. Decided
     20 Dec 2026 (#1586).
@@ -569,6 +592,12 @@ Decided on 30 Nov 2026 from the questions of the first draft; the canvas lists t
     typed once and the applicant can print elsewhere; the association does not see it. An application
     whose admission is not recorded within 12 months of sending is deleted with its declaration, and an
     admitted one is kept without a limit, as #393 decided. The kind
-    stays hidden in production until an admission can be recorded (#1808), because an application nobody
-    can admit would be lost.
+    stayed hidden in production until an admission could be recorded (#1808), because an application nobody
+    can admit would be lost; #1803 opens it.
     Decided 25 Dec 2026 (#1593, log 0208).
+19. **An admission is written to Google first, then the e-mail goes, then the application is deleted.**
+    The members' sheet and the shared drive are the register the association has to keep, so nobody is
+    welcomed before they are in it, and nothing is deleted here before it is there. The app writes the
+    register and never reads a member back from it: an admission is corrected in the sheet, by a
+    person. Whatever was cut short is finished by a person, never by the app on its own. Decided
+    25 Dec 2026 (#1594, log 0209).

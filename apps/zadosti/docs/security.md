@@ -375,7 +375,7 @@ An acceptance leaves this app: it puts a name on the newsroom's roster, and from
 ### The app's Google account
 
 - **What it reaches is set in Workspace, not by the scope.** The app asks for `auth/drive`, all of
-  Drive, since nothing narrower writes into a folder the app did not create. The account is therefore
+  Drive and the sheets on it, since nothing narrower writes into a folder the app did not create. The account is therefore
   a member of the membership shared drive only, holds no administrator's role and is nobody's
   mailbox.
 - **Only the administrator connects it**, by a `POST` with the CSRF token, and Google's return is
@@ -384,6 +384,14 @@ An acceptance leaves this app: it puts a name on the newsroom's roster, and from
 - **The refresh token is encrypted at rest** with `TOKEN_KEY` (AES-256-GCM), so a copy of the database
   or of a backup does not hold it readable. A changed `TOKEN_KEY` disconnects the account. The access
   token is in memory only, and the log leaves out the query of Google's return.
+- **The app writes the register and never reads a member from it**: of the sheet it asks for the names of the
+  columns, the days in `Datum podání` and its own marks on rows. What an applicant typed is written as a
+  text, never as a formula, and the declaration's link opens only for who can open the shared drive.
+- **An admission needs the group's member**, by the access rule, and the CSRF token; the administrator
+  who connected the account cannot record one. Who recorded it is in the history until the application is
+  deleted; the sheet has the day of the decision, not the person.
+- **Nothing of an applicant is in the log or in Sentry**: a failed call is named by what was asked and by Google's
+  code, never by its address or its answer.
 - **A leak is ended in Google**: the account's access for the app is removed, or its password
   changed, and the administrator connects it again.
 
