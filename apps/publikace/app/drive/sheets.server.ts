@@ -1,3 +1,5 @@
+import { columnLetters } from '@vednemesicnik/server-kit/google/column-letters.ts'
+
 import {
   type Cell,
   DATE_TIME_PATTERN,
@@ -64,15 +66,6 @@ export type RecordSheetsOptions = {
 
 function failed(response: Response | null, body: Record<string, unknown> = {}): SheetsResult {
   return { error: response === null ? 'no answer' : describe(response, body), ok: false }
-}
-
-/** `N` for the 14th column: the last column a list has, so a clear stays inside its grid. */
-function columnLetter(count: number): string {
-  let letters = ''
-  for (let rest = count; rest > 0; rest = Math.floor((rest - 1) / 26)) {
-    letters = String.fromCharCode(65 + ((rest - 1) % 26)) + letters
-  }
-  return letters
 }
 
 /** `'Redakční doložky'!A1`: a list's name quoted for A1 notation. */
@@ -438,7 +431,7 @@ export function createRecordSheets(options: RecordSheetsOptions): RecordSheets {
       let cleared = await call('a record was not cleared', new URL(`${base}:batchClear`), {
         body: JSON.stringify({
           ranges: lists.map(({ layout, rows }) =>
-            rangeOf(layout.name, `A${rows.length + 2}:${columnLetter(layout.headers.length)}`),
+            rangeOf(layout.name, `A${rows.length + 2}:${columnLetters(layout.headers.length - 1)}`),
           ),
         }),
         headers: { 'Content-Type': 'application/json' },
