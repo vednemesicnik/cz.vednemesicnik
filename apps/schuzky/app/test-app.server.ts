@@ -16,7 +16,7 @@ import {
 } from '@vednemesicnik/server-kit/sign-in/fake-group-membership.server.ts'
 
 import { createFakeRequestStatus } from './accounts/fake-request-status.server.ts'
-import { createFakeConsent } from './app-account/fake-consent.server.ts'
+import { createFakeAccountConsent } from './fake-account-consent.server.ts'
 import { createFakeCalendar } from './calendar/fake-calendar.server.ts'
 import { createFakeCalendars } from './calendar/fake-calendars.server.ts'
 import {
@@ -88,7 +88,7 @@ export async function startTestApp(prefix: string, environment: Environment = {}
   let directory = await mkdtemp(join(tmpdir(), `schuzky-${prefix}-`))
   let databaseFile = join(directory, 'schuzky.sqlite')
   let google = createFakeGoogle(MARIE)
-  let consent = createFakeConsent(APP_ACCOUNT)
+  let consent = createFakeAccountConsent(APP_ACCOUNT)
   let membership = createFakeMembership(GROUPS)
   let fakeDirectory = createFakeDirectory(FAKE_DIRECTORY, DOMAIN)
   let notices = createFakeNotices()

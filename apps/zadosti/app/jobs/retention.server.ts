@@ -2,9 +2,10 @@ import type { Database } from 'remix/data-table'
 
 import type { ReportError } from '@vednemesicnik/server-kit/report.ts'
 
+import { createMembershipStore } from '../data/memberships.server.ts'
 import { createPersonStore } from '../data/people.server.ts'
 import { createRequestStore } from '../data/requests.server.ts'
-import { now } from '../domain/time.ts'
+import { now, pragueDate } from '../domain/time.ts'
 import {
   type PeriodicJob,
   startPeriodicJob,
@@ -15,18 +16,21 @@ import { SWEEP_INTERVAL_MS } from './session-sweep.server.ts'
 const KEPT_FOR = Temporal.Duration.from({ months: 6 })
 
 /**
- * Deletes the requests decided more than six months ago, with their history, and then everybody
- * who signed in whom no request, event, group change or session names any more. Months are
- * calendar months, counted in UTC. Answers how many requests went.
+ * Deletes the requests decided more than six months ago, with their history, the applications for
+ * membership nobody admitted by their last day, and then everybody who signed in whom no request,
+ * event, group change or session names any more. Months are calendar months; the six are counted in
+ * UTC, an application's last day on the association's clock. Answers how many requests went.
  */
-export async function sweepDecided(
+export async function deleteExpired(
   database: Database,
   at: Temporal.Instant = now(),
 ): Promise<number> {
   let before = at.toZonedDateTimeISO('UTC').subtract(KEPT_FOR).toInstant()
-  let deleted = await createRequestStore(database).sweepDecided(before)
+  let decided = await createRequestStore(database).sweepDecided(before)
+  let today = Temporal.PlainDate.from(pragueDate(at))
+  let unadmitted = await createMembershipStore(database).sweepUnadmitted(today)
   await createPersonStore(database).sweepUnnamed()
-  return deleted
+  return decided + unadmitted
 }
 
 /** The nightly retention (architecture § Background work): once at the start and then every day. */
@@ -34,8 +38,8 @@ export function startRetention(
   database: Database,
   { reportError }: { reportError: ReportError },
 ): PeriodicJob {
-  return startPeriodicJob(() => sweepDecided(database), {
-    failure: 'Decided requests were not deleted',
+  return startPeriodicJob(() => deleteExpired(database), {
+    failure: 'Requests past their time were not deleted',
     intervalMs: SWEEP_INTERVAL_MS,
     reportError,
   })

@@ -37,7 +37,6 @@ import { slotTotals } from '../../domain/votes.ts'
 import type { SignedInUser } from '../../middleware/auth.server.ts'
 import { routes } from '../../routes.ts'
 import { Layout } from '../../ui/layout/component.tsx'
-import { messageStyle } from '../../ui/message-style.ts'
 import { Document } from '../document.tsx'
 import { AboutSection } from './about-section.tsx'
 import { DeadlineField } from './deadline-field.tsx'
@@ -173,7 +172,7 @@ export function EditMeetingPage(handle: Handle<EditMeetingPageProps>) {
             </div>
 
             {formCallout === undefined ? null : (
-              <div autofocus mix={messageStyle} tabIndex={-1}>
+              <div autofocus tabIndex={-1}>
                 <Callout tone={formCallout.tone}>{formCallout.message}</Callout>
               </div>
             )}
@@ -228,15 +227,12 @@ export function EditMeetingPage(handle: Handle<EditMeetingPageProps>) {
                         name={EDIT_FIELDS.removeSlot}
                       />
                     </FieldGroup>
-                    <FieldGroup
-                      autofocus={firstInError === 'slotRows' || undefined}
-                      id="new-slots"
-                      tabIndex={-1}
-                    >
+                    <FieldGroup>
                       <FieldGroupLegend>Nové termíny</FieldGroupLegend>
                       <SlotRows
                         areOnlyNew
                         availability={availability}
+                        hasFocus={firstInError === 'slotRows'}
                         minDay={minDay}
                         now={at.epochMilliseconds}
                         rowErrors={errors.slotRows ?? {}}
@@ -253,9 +249,7 @@ export function EditMeetingPage(handle: Handle<EditMeetingPageProps>) {
                       values={values}
                     />
                     <FieldGroup
-                      autofocus={
-                        firstInError === 'slots' || firstInError === 'slotRows' || undefined
-                      }
+                      autofocus={firstInError === 'slots' || undefined}
                       error={errors.slots}
                       id="slots"
                       isRequired
@@ -264,6 +258,7 @@ export function EditMeetingPage(handle: Handle<EditMeetingPageProps>) {
                       <FieldGroupLegend>Navržené termíny</FieldGroupLegend>
                       <SlotRows
                         availability={availability}
+                        hasFocus={firstInError === 'slotRows'}
                         minDay={minDay}
                         now={at.epochMilliseconds}
                         rowErrors={errors.slotRows ?? {}}

@@ -19,7 +19,9 @@ export type CalloutProps = {
  * The design system's `.vdm-callout` (rmridl1f): a tinted fill and a 1 px border in the tone, no
  * leading bar and no shadow. A word with no space to break at breaks anywhere instead of running
  * out of the frame, in every part, so the rule sits on the root (pnmcwbca). A tone with an icon
- * lays the icon and the body out in a row, and gives the icon its ink.
+ * lays the icon and the body out in a row, and gives the icon its ink. Where a page focuses the
+ * wrapper around a message, the ring is drawn here, on the callout's own shape (`34b`);
+ * `public/styles.css` keeps the wrapper itself without an outline.
  */
 const calloutStyle = css({
   '--vdm-callout-icon': 'currentColor',
@@ -48,6 +50,10 @@ const calloutStyle = css({
     borderColor: 'var(--callout-error-border)',
   },
   '&:not([data-tone="info"])': { alignItems: 'flex-start', display: 'flex', gap: '8px' },
+  '&:focus-visible, [tabindex="-1"]:focus-visible > &:only-child': {
+    boxShadow: 'var(--focus-shadow)',
+    outline: 'none',
+  },
 })
 
 /* 16 px, centred on the first line in a box one line high. */

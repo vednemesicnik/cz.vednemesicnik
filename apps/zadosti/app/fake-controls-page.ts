@@ -1,4 +1,6 @@
-import { fakeControlsPage } from '@vednemesicnik/server-kit/fake-controls.server.ts'
+import { choiceList, fakeControlsPage } from '@vednemesicnik/server-kit/fake-controls.server.ts'
+import { appAccountSection } from '@vednemesicnik/server-kit/app-account/fake-consent-controls.server.ts'
+import type { FakeConsent } from '@vednemesicnik/server-kit/app-account/fake-consent.server.ts'
 import { type FakeMailer, SLOW_MAIL_MS } from '@vednemesicnik/server-kit/mail/fake-mailer.server.ts'
 import { FAKE_GOOGLE_SESSIONS } from '@vednemesicnik/server-kit/sign-in/fake-google.server.ts'
 import type { FakeMembershipMode } from '@vednemesicnik/server-kit/sign-in/fake-group-membership.server.ts'
@@ -10,7 +12,9 @@ import {
   FAKE_DONATION_GROUP,
   FAKE_ENROLMENT_GROUP,
   FAKE_GROUPS,
+  FAKE_MEMBERSHIP_GROUP,
 } from './fake-people.ts'
+import type { FakeRegister, FakeRegisterMode } from './google/fake-register.server.ts'
 import type { FakeRoster, FakeRosterMode } from './roster/fake-roster.server.ts'
 import { routes } from './routes.ts'
 
@@ -37,6 +41,19 @@ export const ROSTER_MODES: readonly { key: RosterKey; label: string }[] = [
   { key: 'publikace', label: 'Asks the running fake Publikace' },
 ]
 
+export const REGISTER_MODES: readonly { key: FakeRegisterMode; label: string }[] = [
+  { key: 'answers', label: 'Stores the declaration and writes the row' },
+  { key: 'refused', label: 'Refuses everything (no right to the drive)' },
+  { key: 'silent', label: 'Answers nothing' },
+  { key: 'column-missing', label: 'The sheet lacks a column' },
+  { key: 'file-refused', label: 'Refuses the declaration' },
+  { key: 'file-lost-before', label: 'Loses the declaration before storing it' },
+  { key: 'file-lost-after', label: 'Stores the declaration and loses the answer' },
+  { key: 'row-refused', label: 'Refuses the row' },
+  { key: 'row-lost-before', label: 'Loses the row before writing it' },
+  { key: 'row-lost-after', label: 'Writes the row and loses the answer' },
+]
+
 export type AnswerKey = keyof typeof FAKE_ACCOUNTS | 'fail'
 
 export const ANSWERS: readonly { key: AnswerKey; label: string }[] = [
@@ -52,6 +69,10 @@ export const ANSWERS: readonly { key: AnswerKey; label: string }[] = [
   {
     key: 'enrolmentDecider',
     label: `${FAKE_ACCOUNTS.enrolmentDecider.email} (in ${FAKE_ENROLMENT_GROUP}, not an administrator)`,
+  },
+  {
+    key: 'membershipDecider',
+    label: `${FAKE_ACCOUNTS.membershipDecider.email} (in ${FAKE_MEMBERSHIP_GROUP}, not an administrator)`,
   },
   { key: 'member', label: `${FAKE_ACCOUNTS.member.email} (on the domain, in no group)` },
   { key: 'personal', label: `${FAKE_ACCOUNTS.personal.email} (not on the domain)` },
@@ -70,6 +91,9 @@ export function controlsPage(
   mailer: FakeMailer,
   lastStatus: StatusCall | null,
   lastSeed: string | null,
+  areScansFailing: boolean,
+  consent: FakeConsent,
+  register: FakeRegister,
 ): Response {
   let modes = MODES.map(
     ({ key, label }) =>
@@ -183,8 +207,10 @@ export function controlsPage(
           comes from another applicant and another IP address, so no limit stops the next one. The
           donors' are a person, a sole trader and a company in turn, at
           <code>${routes.form.donation.index.href()}</code>; an enrolment to the newsroom is sent at
-          <code>${routes.form.enrolment.index.href()}</code>. Those two forms answer 404 until
-          Settings give their kind a group.
+          <code>${routes.form.enrolment.index.href()}</code>. An application for membership is made
+          at <code>${routes.form.membership.index.href()}</code>, by an adult and by somebody under
+          18 in turn, with a PDF or a photo as the signed declaration. Those three forms answer 404
+          until Settings give their kind a group.
         </p>
         <form method="post" action="${CONTROLS_PATH}/request">
           <button type="submit">Seed a waiting request</button>
@@ -195,7 +221,43 @@ export function controlsPage(
         <form method="post" action="${CONTROLS_PATH}/enrolment">
           <button type="submit">Seed a waiting enrolment</button>
         </form>
+        <form method="post" action="${CONTROLS_PATH}/membership-application">
+          <button type="submit">Seed a waiting application for membership</button>
+        </form>
         ${lastSeed === null ? html`` : html`<p>${lastSeed}</p>`}
+      </section>
+      <section>
+        <h2>Signed declarations</h2>
+        <p>
+          ${
+            areScansFailing
+              ? html`Storing one <strong>fails</strong>, as on a full volume.`
+              : html`Each is stored in a temporary folder, gone when the process stops.`
+          }
+        </p>
+        <form method="post" action="${CONTROLS_PATH}/scans">
+          <input type="hidden" name="fail" value="${areScansFailing ? 'no' : 'yes'}" />
+          <button type="submit">
+            ${areScansFailing ? 'Store declarations' : 'Fail to store declarations'}
+          </button>
+        </form>
+      </section>
+      ${appAccountSection(CONTROLS_PATH, consent)}
+      <section>
+        <h2>The members' sheet and drive</h2>
+        <p>
+          Where a recorded admission is written, once the app's account is connected. Its rows, then
+          the declarations stored.
+        </p>
+        <ul>
+          ${choiceList(`${CONTROLS_PATH}/register`, 'mode', REGISTER_MODES, register.mode)}
+        </ul>
+        <ul>
+          ${register.rows.map(({ values }) => html`<li>${values.join(' · ')}</li>`)}
+        </ul>
+        <ul>
+          ${register.files.map(({ id, name, size }) => html`<li>${name} (${size} B, <code>${id}</code>)</li>`)}
+        </ul>
       </section>
       <section>
         <h2>The newsroom's roster</h2>
@@ -276,7 +338,8 @@ export function controlsPage(
             >The applicant's page from Schůzky</a
           >
           · <a href="${routes.form.donation.index.href()}">The donor's page</a> ·
-          <a href="${routes.form.enrolment.index.href()}">The enrolment's page</a>
+          <a href="${routes.form.enrolment.index.href()}">The enrolment's page</a> ·
+          <a href="${routes.form.membership.index.href()}">The membership's page</a>
         </p>
       </section>
     `,

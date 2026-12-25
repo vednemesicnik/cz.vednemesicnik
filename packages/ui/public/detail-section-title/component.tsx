@@ -12,7 +12,8 @@ export type DetailSectionTitleProps = Omit<Props<'h2'>, 'class'> & {
 }
 
 /* The design system's `.vdm-detail-section__title`: 16/600 at every width, a clear step under the
-   page title even on a phone and above the 14 px rows. */
+   page title even on a phone and above the 14 px rows. It is as wide as its text, so the ring goes
+   round the words (`34b`). */
 const titleStyle = css({
   fontSize: 'var(--font-size-md)',
   fontWeight: 'var(--font-weight-semibold)',
@@ -20,6 +21,13 @@ const titleStyle = css({
   margin: 0,
   minWidth: 0,
   textWrap: 'pretty',
+  width: 'fit-content',
+
+  '&:focus-visible': {
+    borderRadius: 'var(--radius-sm)',
+    boxShadow: 'var(--focus-shadow)',
+    outline: 'none',
+  },
 })
 
 /**

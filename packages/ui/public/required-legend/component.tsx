@@ -11,6 +11,11 @@ const legendStyle = css({
   margin: 0,
 })
 
+export type RequiredLegendProps = {
+  /** The form has one field and no other, so the sentence is said of one. */
+  isOneField?: boolean
+}
+
 /* The asterisk in the label's colour and weight, as a field's label draws it. */
 const starStyle = css({
   color: 'var(--text-primary)',
@@ -23,15 +28,15 @@ const starStyle = css({
  * would skip it or read it in the wrong case, and the word _hvězdičkou_ stands in for it, so the
  * reader hears the whole sentence (copy thread n25ul4vh).
  */
-export function RequiredLegend(_handle: Handle) {
+export function RequiredLegend(handle: Handle<RequiredLegendProps>) {
   return () => (
     <p mix={legendStyle}>
-      {tied`Pole označená `}
+      {handle.props.isOneField ? tied`Pole označené ` : tied`Pole označená `}
       <span aria-hidden="true" mix={starStyle}>
         *
       </span>
       <span class="vdm-sr-only">{tied`hvězdičkou`}</span>
-      {tied` jsou povinná.`}
+      {handle.props.isOneField ? tied` je povinné.` : tied` jsou povinná.`}
     </p>
   )
 }

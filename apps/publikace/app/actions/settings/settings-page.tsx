@@ -52,12 +52,8 @@ import { CsrfField } from '@vednemesicnik/ui/csrf-field/component.tsx'
 import { FieldInput } from '@vednemesicnik/ui/public/field-input/component.tsx'
 import { FieldLabel } from '@vednemesicnik/ui/public/field-label/component.tsx'
 import { Field } from '@vednemesicnik/ui/public/field/component.tsx'
-import { AccountCardAction } from '@vednemesicnik/ui/public/account-card-action/component.tsx'
-import { AccountCardHead } from '@vednemesicnik/ui/public/account-card-head/component.tsx'
-import { AccountCardHint } from '@vednemesicnik/ui/public/account-card-hint/component.tsx'
-import { AccountCardName } from '@vednemesicnik/ui/public/account-card-name/component.tsx'
-import { AccountCardText } from '@vednemesicnik/ui/public/account-card-text/component.tsx'
-import { AccountCard } from '@vednemesicnik/ui/public/account-card/component.tsx'
+import { AppAccountCard } from '@vednemesicnik/ui/app-account-card/component.tsx'
+import { MailboxCard } from '@vednemesicnik/ui/public/mailbox-card/component.tsx'
 import { AccountList } from '@vednemesicnik/ui/public/account-list/component.tsx'
 import { AccessEnd } from '@vednemesicnik/ui/public/access-end/component.tsx'
 import { AccessGroupIcon } from '@vednemesicnik/ui/public/access-group-icon/component.tsx'
@@ -81,7 +77,6 @@ import { Layout } from '../../ui/layout/component.tsx'
 import { NewTabMark } from '@vednemesicnik/ui/public/new-tab-mark/component.tsx'
 import { ProofreadersCheck } from '../../ui/public/proofreaders-check/component.tsx'
 import type { ToastMessage } from '../../ui/toast/component.tsx'
-import { StatusTag } from '@vednemesicnik/ui/public/status-tag/component.tsx'
 import { Document } from '../document.tsx'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 import { DialogActions } from '@vednemesicnik/ui/public/dialog-actions/component.tsx'
@@ -416,80 +411,31 @@ function RemovalDialog(handle: Handle<{ question: RemovalQuestion }>) {
   }
 }
 
-const TAGS = {
-  connected: { label: 'Připojeno', tone: 'done' },
-  disconnected: { label: 'Odpojeno', tone: 'problem' },
-  'not-connected': { label: 'Nepřipojeno', tone: 'waiting' },
-} as const
-
 /**
  * The card of `publikace.app@` in its three states: _Nepřipojeno_ (`14g`), _Připojeno_ (`14a`)
- * and _Odpojeno_ (`14c`). A refused return from Google stands above the button (`14h`); while
- * the account is connected — somebody connected it meanwhile — under the head, as the card has
- * no button then.
+ * and _Odpojeno_ (`14c`), with a refused return from Google (`14h`).
  */
 function DriveAccountCard(handle: Handle<{ view: DriveAccountView }>) {
   return () => {
     let { expectedEmail, hasRegistry, refusal, state } = handle.props.view
-    let tag = TAGS[state.status]
+    let texts = {
+      connected: connectedCardText(hasRegistry),
+      disconnected: disconnectedCardText(hasRegistry),
+      'not-connected': NOT_CONNECTED_CARD_TEXT,
+    } satisfies Record<DriveAccountState['status'], string>
     let isConnected = state.status === 'connected'
-    let message = refusal === null ? null : refusalMessage(refusal, expectedEmail, isConnected)
 
     return (
-      <AccountCard>
-        <AccountCardHead>
-          <AccountCardName email={expectedEmail} />
-          <StatusTag tone={tag.tone}>{tag.label}</StatusTag>
-        </AccountCardHead>
-        {isConnected ? (
-          <>
-            {message === null ? null : (
-              <Callout tone="info">
-                <p style={{ margin: 0 }}>{message}</p>
-              </Callout>
-            )}
-            <AccountCardText>{connectedCardText(hasRegistry)}</AccountCardText>
-          </>
-        ) : (
-          <>
-            <AccountCardText>
-              {state.status === 'not-connected'
-                ? NOT_CONNECTED_CARD_TEXT
-                : disconnectedCardText(hasRegistry)}
-            </AccountCardText>
-            {message === null ? null : (
-              <Callout tone="error">
-                <p style={{ margin: 0 }}>{message}</p>
-              </Callout>
-            )}
-            {/* A whole-page navigation, like the sign-in: the answer sends the browser to
-                accounts.google.com, which the client runtime's fetch could not follow. */}
-            <AccountCardAction>
-              <form action={routes.settings.account.connect.href()} data-rmx-document method="post">
-                <CsrfField />
-                <Button size="sm" type="submit">
-                  {state.status === 'not-connected' ? 'Připojit účet' : 'Připojit znovu'}
-                </Button>
-              </form>
-            </AccountCardAction>
-            <AccountCardHint>{connectHint(expectedEmail)}</AccountCardHint>
-          </>
-        )}
-      </AccountCard>
+      <AppAccountCard
+        connectHref={routes.settings.account.connect.href()}
+        expectedEmail={expectedEmail}
+        hint={connectHint(expectedEmail)}
+        refusal={refusal === null ? null : refusalMessage(refusal, expectedEmail, isConnected)}
+        status={state.status}
+        text={texts[state.status]}
+      />
     )
   }
-}
-
-/** The mailbox `publikace@`: the app never connects it, so it has no state (`14a`). */
-function MailboxCard(handle: Handle<{ email: string }>) {
-  return () => (
-    <AccountCard>
-      <AccountCardHead>
-        <AccountCardName email={handle.props.email} />
-      </AccountCardHead>
-      <AccountCardText>{MAILBOX_CARD_TEXT}</AccountCardText>
-    </AccountCard>
-  )
 }
 
 /* `14a`'s row of the address: what it is, the button at the far end. */
@@ -788,7 +734,10 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
               <DetailSectionTitle>Účty Publikace</DetailSectionTitle>
               <AccountList>
                 <DriveAccountCard view={driveAccount} />
-                <MailboxCard email={`publikace@${accountDomain(driveAccount.expectedEmail)}`} />
+                <MailboxCard
+                  email={`publikace@${accountDomain(driveAccount.expectedEmail)}`}
+                  text={MAILBOX_CARD_TEXT}
+                />
               </AccountList>
             </DetailSection>
 

@@ -30,7 +30,7 @@ export function disconnectedCardText(hasRegistry: boolean): string {
     : tied`Připojte účet znovu, aby aplikace mohla pracovat se soubory na Disku. Po připojení účtu aplikace do Evidence doplní všechny čekající změny.`
 }
 
-export const MAILBOX_CARD_TEXT = tied`Schránka pro uvítání, žádosti o souhlas, připomínky a odpovědi. Aplikace zadává odeslání a dostává výsledky kontroly odpovědí; ke schránce se nepřihlašuje ani ji nečte.`
+export const MAILBOX_CARD_TEXT = tied`Z této adresy odcházejí všechny e-maily Publikace. Chodí sem i odpovědi na žádosti o souhlas. Aplikace se ke schránce nepřihlašuje ani ji nečte.`
 
 /** Under the button in _Nepřipojeno_ and _Odpojeno_. */
 export function connectHint(expectedEmail: string): string {
@@ -42,7 +42,7 @@ export function notConnectedBanner(expectedEmail: string): string {
 }
 
 export function disconnectedBanner(expectedEmail: string): string {
-  return `Účet ${shortAccount(expectedEmail)} je odpojený. Akce se soubory na Disku teď nejsou dostupné.`
+  return `Znovu připojte účet ${shortAccount(expectedEmail)}. Bez připojení nejde zakládat vydání ani pracovat se soubory na Disku.`
 }
 
 export function connectedToast(expectedEmail: string): string {

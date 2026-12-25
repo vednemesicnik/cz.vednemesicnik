@@ -54,4 +54,11 @@ describe('PanelVersion', () => {
   it('draws nothing when production has no version', async () => {
     assert.equal(await renderToString(<PanelVersion version={null} />), '')
   })
+
+  it('draws the focus ring over the row beside it', async () => {
+    let html = await renderToString(
+      <PanelVersion version={{ commit: '7a62267', kind: 'commit' }} />,
+    )
+    assert.match(html, /&:focus-visible \{[^}]*box-shadow: var\(--focus-shadow\)[^}]*z-index: 1/)
+  })
 })

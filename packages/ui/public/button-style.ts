@@ -190,8 +190,9 @@ export const buttonStyle = css({
     paddingBlock: '14px',
     paddingInline: '30px',
   },
-  /* The actions of a `SoloCard` span it, but those inside a Callout (wrwd8vx1). */
-  '&[data-full-width], [data-solo-card] &:not([data-callout] *)': {
+  /* The actions of a `SoloCard` span it, but those inside a Callout (wrwd8vx1) and the button of a
+     value to copy, which stands beside it. */
+  '&[data-full-width], [data-solo-card] &:not([data-callout] *, [data-copy-button] *)': {
     boxSizing: 'border-box',
     width: '100%',
   },
@@ -224,6 +225,22 @@ export const buttonStyle = css({
     flexShrink: 0,
     paddingInline: 0,
     width: '30px',
+  },
+  /* The cross of a `RepeatedRowRemove` (`.vdm-repeat__remove`): a 44 px square level with the
+     row's fields, last in it whatever stands before, after the sizes so it outranks their
+     padding. */
+  '&[data-repeated-row-remove]': {
+    boxSizing: 'border-box',
+    gridColumn: '-2 / -1',
+    gridRow: 1,
+    height: '44px',
+    paddingBlock: 0,
+    paddingInline: 0,
+    width: '44px',
+  },
+  /* The buttons of `RepeatedRows` that only a script answers. */
+  '@media (scripting: none)': {
+    '[data-repeated-rows][data-needs-script] &': { display: 'none' },
   },
   /* A `LinkRow`'s buttons on a touch screen: a 44 px tap area that moves nothing (Portál's
      `15d`). */

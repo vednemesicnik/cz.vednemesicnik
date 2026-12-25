@@ -10,6 +10,9 @@ import {
   type FakeAccount,
 } from '@vednemesicnik/server-kit/sign-in/fake-google.server.ts'
 import { createFakeMembership } from '@vednemesicnik/server-kit/sign-in/fake-group-membership.server.ts'
+import { changeAppAccount } from '@vednemesicnik/server-kit/app-account/fake-consent-controls.server.ts'
+import { createFakeRegister, withFakeRegister } from './google/fake-register.server.ts'
+import { createFakeAccountConsent } from './fake-account-consent.server.ts'
 import { DONATION_FORM_STAMP_PURPOSE } from './domain/donation-form.ts'
 import { ENROLMENT_FORM_STAMP_PURPOSE } from './domain/enrolment-form.ts'
 import { FORM_STAMP_PURPOSE } from './domain/request-form.ts'
@@ -20,6 +23,7 @@ import {
   CONTROLS_PATH,
   controlsPage,
   MODES,
+  REGISTER_MODES,
   ROSTER_MODES,
   type RosterKey,
   type StatusCall,
@@ -27,13 +31,18 @@ import {
 import { FAKE_DONORS } from './fake-donors.ts'
 import {
   APPLICANTS,
+  CANDIDATES,
   ENROLLEES,
   FAKE_ACCOUNTS,
   FAKE_DOMAIN,
   FAKE_GROUPS,
   FAKE_ROSTER,
 } from './fake-people.ts'
+import { DECLARATION_FIELD, DETAILS_FIELD } from './actions/form/membership/upload-form.tsx'
+import { createScanFiles, type ScanFiles } from './data/scan-files.server.ts'
+import { MEMBERSHIP_FORM_STAMP_PURPOSE } from './domain/membership-form.ts'
 import { now } from './domain/time.ts'
+import { fakePdf, fakePhoto, shownDetailsIn } from './fake-declarations.server.ts'
 import { createFakeRoster } from './roster/fake-roster.server.ts'
 import { createRoster } from './roster/roster.server.ts'
 import { routes } from './routes.ts'
@@ -43,8 +52,8 @@ import { createZadosti, type Zadosti } from './zadosti.server.ts'
  * The app on a `:memory:` database, for trying the pages in a browser (`pnpm app:fake`), with a
  * page of controls under `/_fake` that exists only here: `createAppRouter()` knows nothing of it,
  * and nothing in this file is reachable from `createZadosti`. Each fake of what the app calls has its
- * switches on this page: the Google sign-in, the membership script, the mail service and the
- * newsroom's roster. A fake caller of the status API
+ * switches on this page: the Google sign-in, the membership script, the mail service, the
+ * newsroom's roster and the members' sheet with its shared drive. A fake caller of the status API
  * asks it as Schůzky would.
  */
 
@@ -83,6 +92,8 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
   let current: AnswerKey = 'administrator'
   let lastStatus: StatusCall | null = null
   let google = createFakeGoogle(answerOf(current))
+  let consent = createFakeAccountConsent(`zadosti.app@${FAKE_DOMAIN}`)
+  let register = createFakeRegister()
   let mailer = createFakeMailer()
   let membership = createFakeMembership(FAKE_GROUPS)
   let fakeRoster = createFakeRoster(FAKE_ROSTER)
@@ -91,6 +102,15 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
     source: { origin: FAKE_ROSTER_URL, secret: FAKE_ENVELOPE_SECRET, url: FAKE_ROSTER_URL },
   })
   let rosterKey: RosterKey = 'answers'
+  let areScansFailing = false
+  let storedScans = createScanFiles(':memory:')
+  let scanFiles: ScanFiles = {
+    ...storedScans,
+    async write(id, bytes) {
+      if (areScansFailing) throw new Error('the fake folder of declarations is failing')
+      await storedScans.write(id, bytes)
+    },
+  }
   let asked = () => (rosterKey === 'publikace' ? publikace : fakeRoster.roster)
   let app: Zadosti = await createZadosti(
     {
@@ -98,6 +118,8 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
       ADMIN_EMAIL: FAKE_ACCOUNTS.administrator.email,
       ...environment,
       DATABASE_PATH: ':memory:',
+      MEMBERSHIP_FOLDER_ID: 'fake-membership-folder',
+      MEMBERSHIP_SPREADSHEET_ID: 'fake-membership-sheet',
       ROSTER_SOURCE_SECRET: FAKE_ENVELOPE_SECRET,
       ROSTER_SOURCE_URL: FAKE_ROSTER_URL,
       /* Portál's fake signs its question of what waits with the fakes' shared secret, so a
@@ -106,6 +128,7 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
       STATUS_SECRET_SCHUZKY: FAKE_STATUS_SECRET,
     },
     {
+      fakeConsent: withFakeRegister(consent, register),
       fakeGoogle: google,
       mailer: mailer.send,
       membership: membership.check,
@@ -113,6 +136,7 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
         accept: (question) => asked().accept(question),
         lookUp: (question) => asked().lookUp(question),
       },
+      scanFiles,
     },
   )
   let origin = environment.APP_ORIGIN ?? 'http://127.0.0.1'
@@ -142,9 +166,24 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
     return seed(routes.form.enrolment, ENROLMENT_FORM_STAMP_PURPOSE, email, fields)
   }
 
+  function seedMembership(): Promise<string> {
+    let candidate = CANDIDATES[seeds % CANDIDATES.length] ?? CANDIDATES[0]!
+    let { age, email, ...fields } = candidate
+    let born = Temporal.Now.plainDateISO('Europe/Prague').subtract({ days: 60, years: age })
+    let declaration = seeds % 2 === 0 ? fakePdf() : fakePhoto()
+    return seed(
+      routes.form.membership,
+      MEMBERSHIP_FORM_STAMP_PURPOSE,
+      email,
+      { ...fields, birthDate: `${born.day}. ${born.month}. ${born.year}` },
+      declaration,
+    )
+  }
+
   /**
    * Sends a form and the code it mailed, as its visitor's browser does; says how it ended.
    *
+   * @param declaration The signed declaration, which an application for membership ends with.
    * @param name What the address is before its `@`; past the first few it takes a number.
    */
   async function seed(
@@ -152,6 +191,7 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
     stampPurpose: string,
     name: string,
     fields: Record<string, string | readonly string[]>,
+    declaration?: Uint8Array<ArrayBuffer>,
   ): Promise<string> {
     let email = `${name}${seeds < APPLICANTS.length ? '' : seeds}@external.test`
     /* TEST-NET-1, one bucket a seed; outside production the app counts `X-Forwarded-For`. */
@@ -196,9 +236,29 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
         method: 'POST',
       }),
     )
-    return verified.status === 303
-      ? `The request from ${email} waits.`
-      : `The code from ${email} was refused (${verified.status}).`
+    if (verified.status !== 303) {
+      return `The code from ${email} was refused (${verified.status}).`
+    }
+    if (declaration !== undefined) {
+      /* The cookie of a proved draft carries the token the code step's did. */
+      let signature = await app.fetch(
+        new Request(new URL(routes.form.membership.signature.href(), origin), { headers }),
+      )
+      let upload = new FormData()
+      upload.set(DETAILS_FIELD, shownDetailsIn(await signature.text()))
+      upload.set(DECLARATION_FIELD, new File([declaration], 'declaration'))
+      let sentWhole = await app.fetch(
+        new Request(new URL(routes.form.membership.submit.href(), origin), {
+          body: upload,
+          headers,
+          method: 'POST',
+        }),
+      )
+      if (sentWhole.headers.get('Location') !== routes.form.membership.sent.href()) {
+        return `The declaration from ${email} was not stored (${sentWhole.status}).`
+      }
+    }
+    return `The request from ${email} waits.`
   }
 
   return {
@@ -221,6 +281,9 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
           mailer,
           lastStatus,
           lastSeed,
+          areScansFailing,
+          consent,
+          register,
         )
       }
       if (pathname === `${CONTROLS_PATH}/membership` && request.method === 'POST') {
@@ -238,6 +301,13 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
         if (found.key !== 'publikace') fakeRoster.setMode(found.key)
         return new Response(null, { headers: { Location: CONTROLS_PATH }, status: 303 })
       }
+      if (pathname === `${CONTROLS_PATH}/register` && request.method === 'POST') {
+        let chosen = (await request.formData()).get('mode')
+        let found = REGISTER_MODES.find((each) => each.key === chosen)
+        if (found === undefined) return new Response('Unknown mode', { status: 400 })
+        register.setMode(found.key)
+        return new Response(null, { headers: { Location: CONTROLS_PATH }, status: 303 })
+      }
       if (pathname === `${CONTROLS_PATH}/roster/erase` && request.method === 'POST') {
         fakeRoster.eraseAccepted()
         return new Response(null, { headers: { Location: CONTROLS_PATH }, status: 303 })
@@ -252,6 +322,14 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
       }
       if (pathname === `${CONTROLS_PATH}/enrolment` && request.method === 'POST') {
         lastSeed = await seedEnrolment()
+        return new Response(null, { headers: { Location: CONTROLS_PATH }, status: 303 })
+      }
+      if (pathname === `${CONTROLS_PATH}/membership-application` && request.method === 'POST') {
+        lastSeed = await seedMembership()
+        return new Response(null, { headers: { Location: CONTROLS_PATH }, status: 303 })
+      }
+      if (pathname === `${CONTROLS_PATH}/scans` && request.method === 'POST') {
+        areScansFailing = (await request.formData()).get('fail') === 'yes'
         return new Response(null, { headers: { Location: CONTROLS_PATH }, status: 303 })
       }
       if (pathname === `${CONTROLS_PATH}/status` && request.method === 'POST') {
@@ -295,6 +373,12 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
         return new Response(message.htmlBody, {
           headers: { 'Content-Type': 'text/html; charset=utf-8' },
         })
+      }
+      if (
+        request.method === 'POST' &&
+        (await changeAppAccount(CONTROLS_PATH, request, consent, app.refreshAccount))
+      ) {
+        return new Response(null, { headers: { Location: CONTROLS_PATH }, status: 303 })
       }
       if (pathname.startsWith(`${CONTROLS_PATH}/`))
         return new Response('Not Found', { status: 404 })

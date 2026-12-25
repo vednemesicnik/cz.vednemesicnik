@@ -49,6 +49,8 @@ export const inputStyle = css({
     textAlign: 'center',
     textTransform: 'uppercase',
   },
+  /* In a `RepeatedRow` it fills its track, as tall as the cross at the row's end. */
+  '[data-repeated-row] &': { boxSizing: 'border-box', height: '44px', minWidth: 0, width: '100%' },
 })
 
 /**

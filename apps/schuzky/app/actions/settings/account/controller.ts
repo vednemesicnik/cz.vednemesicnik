@@ -1,7 +1,7 @@
 import { createController } from 'remix/router'
 
-import type { AccountConsent } from '../../../app-account/consent.server.ts'
-import type { AppAccount } from '../../../middleware/app-account.server.ts'
+import type { AccountConsent } from '@vednemesicnik/server-kit/app-account/consent.server.ts'
+import type { AppAccount } from '@vednemesicnik/server-kit/app-account/connect-steps.server.ts'
 import { routes } from '../../../routes.ts'
 import { createConnectAccountAction } from './connect-account.ts'
 import { createFinishConnectionAction } from './finish-connection.ts'

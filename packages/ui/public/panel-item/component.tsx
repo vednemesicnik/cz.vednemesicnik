@@ -20,7 +20,8 @@ export type PanelItemProps = {
 /*
  * The design system's `.vdm-sidebar__item`, its `--active` read from `aria-current`, and the
  * menu's 44 px rows (`ds/components/bundle.css`). An item that counts is a row with the number at its
- * end, as `Panel.dc.html` draws it.
+ * end, as `Panel.dc.html` draws it. Items stand closer than the focus ring reaches, so the one in
+ * focus lies over its neighbours (`34b`).
  */
 const itemStyle = css({
   borderRadius: 'var(--radius-lg)',
@@ -30,6 +31,12 @@ const itemStyle = css({
   transition: 'background-color var(--transition-fast), color var(--transition-fast)',
 
   '&:hover': { backgroundColor: 'var(--bg-tertiary)', color: 'var(--text-primary)' },
+  '&:focus-visible': {
+    boxShadow: 'var(--focus-shadow)',
+    outline: 'none',
+    position: 'relative',
+    zIndex: 1,
+  },
   '&[aria-current="page"], &[aria-current="page"]:hover': {
     backgroundColor: 'var(--primary-light)',
     color: 'var(--link-strong)',

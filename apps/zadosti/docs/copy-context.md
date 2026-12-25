@@ -11,15 +11,16 @@ s tím, co ti přišlo v otázce, **je to nález**: řekni to, neopravuj to.
 ## Co je to za aplikaci
 
 Žádosti jsou aplikace spolku Vedneměsíčník na `zadosti.vednemesicnik.cz`, kde lidé spolek o něco
-žádají. Dřív se jmenovala Účty. Umí tři **druhy žádostí**, každý s vlastním veřejným formulářem,
+žádají. Dřív se jmenovala Účty. Umí čtyři **druhy žádostí**, každý s vlastním veřejným formulářem,
 vlastní frontou a vlastními pravidly:
 
 - **o účet** na doméně `@vednemesicnik.cz` (`/form/account`),
 - **o potvrzení o daru** (`/form/donation`), viz [Potvrzení o daru](#potvrzení-o-daru),
-- **o přijetí do redakce** (`/form/enrolment`), viz [Přihláška do redakce](#přihláška-do-redakce).
+- **o přijetí do redakce** (`/form/enrolment`), viz [Přihláška do redakce](#přihláška-do-redakce),
+- **o členství ve spolku** (`/form/membership`), viz [Přihláška do spolku](#přihláška-do-spolku).
 
-Rozcestník formulářů aplikace nemá: na každý vede odkaz odjinud. Přihlášky do spolku aplikace
-neumí a text je nikde neslibuje.
+Rozcestník formulářů aplikace nemá: na každý vede odkaz odjinud. Přihlášku do spolku text jiného
+druhu nikde neslibuje.
 
 Účet je pracovní identita spolku: e-mail, Disk, Kalendář a přihlášení do jeho aplikací. Mají ho
 **členové spolku** a **šéfredaktoři**, ať jsou členy, nebo ne. Nový člen dostane účet při přijetí,
@@ -119,30 +120,91 @@ doméně tím nedostane.
   o smazání člověk nepožádá; telefon v něm není.
 - **Stavy** jsou _Neověřená_, _Čeká_, _Přijato_, _Nepřijato_.
 
+## Přihláška do spolku
+
+Kdo se chce stát členem spolku, vyplní přihlášku, vytiskne prohlášení, podepíše ho rukou a nahraje.
+Je to něco jiného než přihláška do redakce: členství ve spolku má práva a povinnosti podle stanov.
+
+- **Žadatel** se nepřihlašuje. Vyplní jméno, příjmení, datum narození, adresu trvalého bydliště,
+  kontaktní e-mail a případně telefon. E-mail potvrdí kódem. Tím ještě nic neodeslal: spolek nevidí
+  nic, dokud nepřijde podepsané prohlášení.
+- **Prohlášení** je jeden list A4 s vyplněnými údaji. Žadatel ho vytiskne, nebo uloží jako PDF
+  a vytiskne jinde. Kdo ještě nemá 18 let, na listu najde i řádky pro zákonného zástupce, který
+  podepisuje s ním. Text prohlášení schválil spolek a nemění se.
+- **Nahrává se sken nebo fotka**, PDF, JPEG nebo PNG do 8 MB. Nahráním se přihláška odešle. Aplikace
+  pozná jen typ a velikost souboru, ne jestli je list podepsaný nebo čitelný.
+- **Rozepsaná přihláška** je jen v prohlížeči, ve kterém vznikla, a jinde ji otevřít nejde. Bez kódu
+  se smaže po 24 hodinách, s ověřeným e-mailem 30 dní od ověření, v přesný čas, který stránka ukazuje.
+  Žadatel ji může smazat sám.
+- **O přijetí rozhoduje spolek.** Odesláním přihlášky se nikdo členem nestává. Kdy spolek
+  rozhodne, aplikace neví a neslibuje; o možném nepřijetí text nemluví.
+- **Kód přihlášky** (`VDM-7K3Q-2P`) žadatel uvádí, když se spolku ptá na `clenstvi@`. Není to kód
+  z e-mailu, kterým potvrdil adresu.
+- **E-maily** dostane dva, kód a po odeslání potvrzení, že přihláška přišla; přijatý člen třetí,
+  o přijetí. Potvrzení nemusí odejít a přihláška platí i bez něj, proto stránka po odeslání e-mail
+  neslibuje. Skupině, která o přihláškách rozhoduje, jde upozornění jen s odkazem, bez jména a údajů.
+- **Jak dlouho údaje zůstávají**: když spolek do 12 měsíců od odeslání přijetí nezaznamená, přihláška
+  se i s prohlášením smaže. Přihláška přijatého člena se uchovává bez omezení, i po skončení členství,
+  ale v evidenci členů, tabulce _Členové spolku_ na Disku spolku, kam lidé píšou i ručně;
+  v Žádostech se po zápisu přijetí smaže. Po dobu členství uvidí každý s účtem na doméně v seznamu členů
+  jen jméno a příjmení; ostatní údaje ne.
+  V zálohách zůstává smazané nejdéle 5 dní. Dotazy ke zpracování osobních údajů chodí na `udaje@`.
+- **Přihlášku a sken vidí jen členové skupiny**, kterou správce nastaví v Nastavení; správce sám ne.
+  Porovnají údaje s prohlášením a ověří podpis, u žadatele mladšího 18 let i podpis zákonného
+  zástupce. Věk se počítá ke dni odeslání. Údaje v přihlášce v aplikaci nejde změnit. Sken se otevírá v nové záložce v původní podobě.
+- **Zapsat přijetí** může kdokoli z té skupiny po valném shromáždění. Zadá jen datum jeho rozhodnutí.
+  Aplikace uloží prohlášení na sdílený disk spolku, zapíše řádek do tabulky členů, pošle žadateli
+  e-mail a přihlášku u sebe smaže, v tomhle pořadí. V aplikaci to nejde vzít zpět; opravit údaje
+  člena jde jen ručně v tabulce.
+- **Když Google zápis nepřijme**, nic se nezměnilo a přihláška čeká dál. Když neodpoví, aplikace neví,
+  jestli se poslední krok povedl (_Přijetí není potvrzené_); když přijme prohlášení a řádek ne, ví to
+  (_Přijetí není dokončené_). Obojí může dokončit kdokoli ze skupiny, platí první zadané datum a nic
+  se nezapíše dvakrát. Do té doby přihlášku nejde uzavřít a sama se nesmaže.
+- **Když neodejde jen e-mail o přijetí**, člověk už členem v tabulce je. E-mail jde poslat znovu, nebo
+  přihlášku dokončit bez něj, a tím ji smazat.
+- **Uzavřít bez přijetí** může přihlášku kdokoli z té skupiny, třeba když přišla omylem nebo dvakrát.
+  Přihláška se hned smaže i s prohlášením a nejde to vzít zpět. Aplikace se neptá na důvod a žadateli
+  nic nepošle.
+- **Stavy** jsou _Neověřená_, _Čeká_ a _Přijato_; _Přijato_ je vidět jen do chvíle, než odejde e-mail
+  o přijetí.
+- **Účet aplikace `zadosti.app@`** je účet, pod kterým aplikace uloží prohlášení přijatého na sdílený
+  disk spolku a zapíše ho do tabulky členů. E-maily z něj nechodí. Připojí ho správce v Nastavení
+  přihlášením přes Google, jednou, a může to udělat dřív, než mají přihlášky svou skupinu. Stavy:
+  _Nepřipojeno_ (nikdy nebyl), _Připojeno_, _Odpojeno_ (Google ho přestal přijímat; proč, aplikace
+  neví). Odpojit ho jde jen v Googlu. Bez něj nejde jen zapsat přijetí: přihlášky chodí a uzavřít
+  je jde. Ostatních druhů žádostí se netýká.
+- **Schránka `zadosti@`** je druhý účet aplikace: odcházejí z ní všechny e-maily Žádostí. Aplikace se
+  k ní nepřihlašuje a nečte ji, a tak v Nastavení nemá stav ani tlačítko. Odpovědi na většinu e-mailů
+  chodí jinam, podle druhu žádosti; e-mail s kódem a upozornění
+  na žádost jiného druhu než o účet adresu pro odpověď nemají, a tak by odpověď přišla sem.
+
 ## Termíny: co se nesmí přejmenovat
 
-| Termín                           | Význam                                                                                                                     |
-| -------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| **žádost**                       | Co žadatel pošle formulářem. Ne „požadavek“. „Přihláška“ je jen žádost o přijetí do redakce.                               |
-| **účet**                         | Účet na doméně `@vednemesicnik.cz`. Ne „e-mail“, ne „schránka“, i když e-mail je jeho součást.                             |
-| **správce**                      | Jediný účet z nasazení: mění Nastavení a vždy může rozhodovat o žádostech o účet. Ne „admin“, ne „administrátor“.          |
-| **druh žádostí**                 | Žádosti o účet, o potvrzení o daru a o přijetí do redakce. Každý druh má v panelu svou položku a v Nastavení svou skupinu. |
-| **skupina**                      | Skupina Google na doméně; její členové vidí žádosti jednoho druhu a rozhodují o nich.                                      |
-| **přihláška do redakce**         | Žádost o přijetí do redakce. V seznamu, v e-mailech a v dialozích _přihláška_, ne _žádost_.                                |
-| **zájemce**                      | Kdo poslal přihlášku do redakce. Ne „uchazeč“, ne „žadatel“.                                                               |
-| **šéfredakce**                   | Kdo přihlášky do redakce rozhoduje.                                                                                        |
-| **přijmout**, **nepřijmout**     | Rozhodnutí o přihlášce do redakce. Ne „schválit“, ne „zamítnout“: jde o člověka.                                           |
-| **soupiska redakce**             | Seznam lidí v redakci i mimo ni, vede ho Publikace. Ne „databáze“, ne „evidence“.                                          |
-| **role**                         | Co člověk v redakci dělá, vždy v obou rodech: _Redaktorka/redaktor_.                                                       |
-| **člen spolku**                  | Jeden ze dvou druhů žadatele.                                                                                              |
-| **šéfredaktor(ka)**              | Druhý druh žadatele: vede redakci, členem být nemusí.                                                                      |
-| **kontaktní e-mail**             | Adresa žadatele, na kterou mu aplikace píše. Není to adresa účtu, o který žádá.                                            |
-| **kód**                          | Krátký kód z e-mailu, kterým žadatel potvrdí kontaktní e-mail.                                                             |
-| **dar**, **dárce**               | Peníze poslané spolku na účet a ten, kdo je poslal. Ne „příspěvek“, ne „sponzor“.                                          |
-| **potvrzení o daru**             | Listina pro daňové účely, kterou spolek dárci pošle z `dary@`. Ne „potvrzení o přijetí daru“, ne „doklad“.                 |
-| **číslo účtu**, **účty**         | U darů bankovní účet dárce. Kde by se spletl s účtem na doméně, píše se _číslo účtu_.                                      |
-| **přihlásit se**, **přihlášení** | Správce a členové skupin, přes Google. Žadatel se nepřihlašuje nikdy.                                                      |
-| **přístup do správy**            | Kdo se smí přihlásit: správce a členové skupin. Účet na doméně ho sám nedává. Ne „oprávnění“.                              |
+| Termín                           | Význam                                                                                                                                           |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **žádost**                       | Co žadatel pošle formulářem. Ne „požadavek“. „Přihláška“ je jen žádost o přijetí do redakce a o členství ve spolku.                              |
+| **účet**                         | Účet na doméně `@vednemesicnik.cz`. Ne „e-mail“, ne „schránka“, i když e-mail je jeho součást.                                                   |
+| **správce**                      | Jediný účet z nasazení: mění Nastavení a vždy může rozhodovat o žádostech o účet. Ne „admin“, ne „administrátor“.                                |
+| **druh žádostí**                 | Žádosti o účet, o potvrzení o daru, o přijetí do redakce a o členství ve spolku. Každý druh má v panelu svou položku a v Nastavení svou skupinu. |
+| **skupina**                      | Skupina Google na doméně; její členové vidí žádosti jednoho druhu a rozhodují o nich.                                                            |
+| **přihláška do redakce**         | Žádost o přijetí do redakce. V seznamu, v e-mailech a v dialozích _přihláška_, ne _žádost_.                                                      |
+| **zájemce**                      | Kdo poslal přihlášku do redakce. Ne „uchazeč“, ne „žadatel“.                                                                                     |
+| **přihláška do spolku**          | Žádost o členství ve spolku. V seznamu a v e-mailech _přihláška_. Kdo ji posílá, je _žadatel_, ne „zájemce“.                                     |
+| **prohlášení**                   | List A4 s údaji žadatele, který podepisuje a nahrává. Ne „formulář“, ne „sken“, dokud jde o papír.                                               |
+| **kód přihlášky**                | Označení odeslané přihlášky, `VDM-7K3Q-2P`. Nikdy jen _kód_: ten je z e-mailu.                                                                   |
+| **šéfredakce**                   | Kdo přihlášky do redakce rozhoduje.                                                                                                              |
+| **přijmout**, **nepřijmout**     | Rozhodnutí o přihlášce do redakce. Ne „schválit“, ne „zamítnout“: jde o člověka.                                                                 |
+| **soupiska redakce**             | Seznam lidí v redakci i mimo ni, vede ho Publikace. Ne „databáze“, ne „evidence“.                                                                |
+| **role**                         | Co člověk v redakci dělá, vždy v obou rodech: _Redaktorka/redaktor_.                                                                             |
+| **člen spolku**                  | Jeden ze dvou druhů žadatele.                                                                                                                    |
+| **šéfredaktor(ka)**              | Druhý druh žadatele: vede redakci, členem být nemusí.                                                                                            |
+| **kontaktní e-mail**             | Adresa žadatele, na kterou mu aplikace píše. Není to adresa účtu, o který žádá.                                                                  |
+| **kód**                          | Krátký kód z e-mailu, kterým žadatel potvrdí kontaktní e-mail.                                                                                   |
+| **dar**, **dárce**               | Peníze poslané spolku na účet a ten, kdo je poslal. Ne „příspěvek“, ne „sponzor“.                                                                |
+| **potvrzení o daru**             | Listina pro daňové účely, kterou spolek dárci pošle z `dary@`. Ne „potvrzení o přijetí daru“, ne „doklad“.                                       |
+| **číslo účtu**, **účty**         | U darů bankovní účet dárce. Kde by se spletl s účtem na doméně, píše se _číslo účtu_.                                                            |
+| **přihlásit se**, **přihlášení** | Správce a členové skupin, přes Google. Žadatel se nepřihlašuje nikdy.                                                                            |
+| **přístup do správy**            | Kdo se smí přihlásit: správce a členové skupin. Účet na doméně ho sám nedává. Ne „oprávnění“.                                                    |
 
 **Žadateli se neříká, že žádost vidí nebo vyřizuje _správce_**: o žádostech o účet rozhodují i
 členové skupiny. Text pro žadatele mluví o tom, _kdo může rozhodovat o žádostech o účet_, nebo
@@ -153,8 +215,8 @@ _Správce_ zůstává tam, kde jde o něj samotného: upozornění a odpovědi n
 
 Žádost o účet: _Neověřená_ (kód ještě nezadán), _Čeká_, _Založeno_, _Zamítnuto_. Žádost o potvrzení
 o daru: _Neověřená_ a _Čeká_, vyřízením se maže. Přihláška do redakce: _Neověřená_, _Čeká_, _Přijato_,
-_Nepřijato_. Ve správě neověřené žádosti nejsou; po dni se
-smažou.
+_Nepřijato_. Přihláška do spolku: _Neověřená_, dokud nepřijde podepsané prohlášení, _Čeká_ a _Přijato_,
+než odejde e-mail o přijetí; vyřízením se maže. Ve správě neověřené žádosti nejsou; po dni se smažou, přihláška do spolku s ověřeným e-mailem po 30 dnech.
 
 ## Jméno aplikace
 
@@ -168,7 +230,7 @@ Jméno _Žádosti_ se srazí s termínem _žádost_ (vlákno `w1a81ff0`). Proto:
 - **Uvnitř textu stačí _aplikace_** se slovesem v jednotném čísle: _Po vyřízení žádosti vám
   aplikace pošle výsledek._
 - Seznam žádostí se v panelu a v nadpisu jmenuje podle druhu: _Žádosti o účet_, _Potvrzení
-  o daru_ a _Přihlášky do redakce_.
+  o daru_, _Přihlášky do redakce_ a _Přihlášky do spolku_.
 
 ## Hlas
 

@@ -46,6 +46,7 @@ describe('the catalogue of sources', () => {
     let zadosti = CATALOGUE.find((source) => source.name === 'zadosti')
     assert.equal(zadosti?.kinds['donations']?.group, 'waiting')
     assert.equal(zadosti?.kinds['enrolments']?.group, 'waiting')
+    assert.equal(zadosti?.kinds['memberships']?.group, 'waiting')
     assert.equal(zadosti?.kinds['requests']?.group, 'waiting')
     assert.equal(zadosti?.isSlow, false)
   })

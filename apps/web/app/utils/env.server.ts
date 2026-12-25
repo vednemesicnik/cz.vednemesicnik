@@ -58,15 +58,6 @@ const schema = z
     // in production (see the superRefine below).
     [ENV_KEYS.GAS_USERS_NOTICE_URL]: z.string().optional(),
     [ENV_KEYS.GAS_USERS_NOTICE_SECRET]: z.string().optional(),
-    // Google Apps Script web app that stores a membership application (see the
-    // SCRIPT__Membership__Applications repo). Optional locally (the client logs
-    // instead of posting), required in production (see the superRefine below).
-    [ENV_KEYS.GAS_MEMBERSHIP_URL]: z.string().optional(),
-    [ENV_KEYS.GAS_MEMBERSHIP_SECRET]: z.string().optional(),
-    // Makes and checks the code that confirms a membership applicant's address
-    // (log 0073). Optional locally (no code is made, so the form stops at the
-    // details), required in production.
-    [ENV_KEYS.MEMBERSHIP_VERIFICATION_SECRET]: z.string().optional(),
     // WebAuthn relying-party settings for the passkey flow. Optional in the shape
     // so local development falls back gracefully, but required in production (see
     // the superRefine below) — an empty rpID/origin makes every passkey ceremony
@@ -124,10 +115,6 @@ const schema = z
           // Account notices — the invitation (Google Apps Script)
           ENV_KEYS.GAS_USERS_NOTICE_URL,
           ENV_KEYS.GAS_USERS_NOTICE_SECRET,
-          // Membership applications (Google Apps Script)
-          ENV_KEYS.GAS_MEMBERSHIP_URL,
-          ENV_KEYS.GAS_MEMBERSHIP_SECRET,
-          ENV_KEYS.MEMBERSHIP_VERIFICATION_SECRET,
           // Passkey / WebAuthn relying party
           ENV_KEYS.RELYING_PARTY_ID,
           ENV_KEYS.RELYING_PARTY_NAME,

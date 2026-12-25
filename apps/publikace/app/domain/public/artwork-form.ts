@@ -54,13 +54,6 @@ export function claimedType(file: { name: string; type: string }): string | null
   return file.type === '' || file.type === 'application/octet-stream' ? (fromName ?? null) : null
 }
 
-/** `3,2 MB`: the size on a card. */
-export function formatSize(bytes: number): string {
-  let megabytes = bytes / (1024 * 1024)
-  if (megabytes < 0.1) return '0,1 MB'
-  return `${megabytes.toFixed(1).replace('.', ',')} MB`
-}
-
 /* `21b`, refused at the choice. The size is rounded up, so a file just over the limit never reads
    as 15 MB. */
 export function tooLargeMessage(fileName: string, bytes: number): string {

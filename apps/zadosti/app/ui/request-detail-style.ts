@@ -67,4 +67,18 @@ export const actionsStyle = css({
    it wraps under the others. */
 export const endSlotStyle = css({ marginInlineStart: 'auto' })
 
+/* `.lead2` of `22-Prihlasky.dc.html`. */
+export const leadStyle = css({
+  color: 'var(--text-secondary)',
+  fontSize: '14px',
+  lineHeight: 1.55,
+  margin: 0,
+  padding: '16px 20px',
+  textWrap: 'pretty',
+})
+
+/* Actions under one another on a phone, each from the left: a waiting label is longer, and would
+   wrap the row mid-wait. */
+export const stackedStyle = css({ [PHONE]: { alignItems: 'flex-start', flexDirection: 'column' } })
+
 export const historyBoxStyle = css({ padding: '10px 20px' })

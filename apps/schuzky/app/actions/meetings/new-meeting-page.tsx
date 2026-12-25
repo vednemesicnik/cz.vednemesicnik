@@ -101,11 +101,12 @@ const FOCUS_ORDER = [
   'invitees',
   'duration',
   'slots',
+  'slotRows',
   'deadline',
 ] as const
 
 /**
- * _Nová schůzka_ (`12a`–`12e`): what it is about, whom it invites, when and who is free then, and
+ * _Nová schůzka_ (`12a`–`12f`): what it is about, whom it invites, when and who is free then, and
  * whether the invitees see each other's votes. A refused form comes back as it was sent, each error
  * at its field, and a daily cap as a warning over the form.
  */
@@ -113,13 +114,7 @@ export function NewMeetingPage(handle: Handle<NewMeetingPageProps>) {
   return () => {
     let { at, choices, domain, errors, formCallout, minDay, organiser, toast, user, values } =
       handle.props
-    /* A refused form comes back with focus on its first error in the page's order; a date row's
-       error focuses the dates as a group. */
-    let firstInError = FOCUS_ORDER.find((key) =>
-      key === 'slots'
-        ? errors.slots !== undefined || errors.slotRows !== undefined
-        : errors[key] !== undefined,
-    )
+    let firstInError = FOCUS_ORDER.find((key) => errors[key] !== undefined)
 
     return (
       <Document title="Nová schůzka">
@@ -201,6 +196,7 @@ export function NewMeetingPage(handle: Handle<NewMeetingPageProps>) {
                       href: routes.meetings.newAvailability.href(),
                       organiser: organiser.email,
                     }}
+                    hasFocus={firstInError === 'slotRows'}
                     minDay={minDay}
                     now={at.epochMilliseconds}
                     rowErrors={errors.slotRows ?? {}}

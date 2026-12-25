@@ -70,8 +70,10 @@ administrator's right ([product.md](product.md#purpose)).
     tagged `app: zadosti`; `app/host-contract.test.ts` holds `createZadosti` to the shape the host
     loads;
   - its database is `/data/zadosti.sqlite`, beside the others, and the host's backup copies it too,
-    without the donation requests and the enrolments ([The donors' data](#the-donors-data),
-    [An enrolment](#an-enrolment));
+    without the donation requests, the enrolments and the applications for membership
+    ([The donors' data](#the-donors-data), [An enrolment](#an-enrolment),
+    [An application for membership](#an-application-for-membership)); the signed declarations are a
+    folder beside it, `/data/zadosti-scans`;
   - its DNS record is not proxied by Cloudflare, like Publikace's, so that the other apps' servers
     and the Apps Script fetches reach it;
   - it gets a version of its own in `scripts/release-version.ts` (semver, `zadosti-v1.0.0`);
@@ -99,16 +101,15 @@ administrator's right ([product.md](product.md#purpose)).
 | The membership script (signed envelope)              | whether an address is in a kind's group                     | anything else                           |
 | The applicant's contact address, proven by a code    | where the e-mails go; the key of a waiting request          | signing in; anything after the decision |
 | `zadosti@`, the sending mailbox (through its Mailer) | every e-mail                                                | — the app never holds its credentials   |
+| `zadosti.app@`, the app's Google account (#1807)     | Drive and Sheets: filing an admission (#1808)               | signing in; e-mails; the directory      |
 | Each caller of the status API (its own secret)       | asking whether an account request from an address waits     | anything else                           |
 | Portál (its own secret)                              | asking what waits for an address: a count per decided queue | anything else                           |
 
-**No app account in the first version.** Žádosti reads no Drive, no directory and no calendar, so it
-needs no `zadosti.app@`. Its one account on the domain is the mailbox `zadosti@`, which holds nothing
-but its own `SCRIPT__Mail__Send`: each app sends from a mailbox of its own, so a mailbox's Apps
-Script quota (1 500 recipients a day) and its sender name are that app's alone (decided
-5 Dec 2026). An app account appears only if a later version checks that an address is free or
-that an applicant is a member, and then through scripts under `admin@`, as Schůzky's directory
-checks (product decisions 2 and 4).
+**The mailbox and the app's account are two.** The mailbox `zadosti@` holds nothing but its own
+`SCRIPT__Mail__Send`: each app sends from a mailbox of its own, so a mailbox's Apps Script quota
+(1 500 recipients a day) and its sender name are that app's alone (decided 5 Dec 2026).
+`zadosti.app@` sends nothing and exists for the membership register alone (#1594): it is a member of
+that shared drive and of nothing else ([Connecting the app's account](#connecting-the-apps-account)).
 
 ## Data model
 
@@ -124,6 +125,10 @@ erDiagram
   REQUEST ||--o{ DONATION_ACCOUNT : "a donation's"
   REQUEST ||--o| ENROLMENT_DETAIL : "an enrolment's"
   REQUEST ||--o{ ENROLMENT_ROLE : "an accepted enrolment's"
+  REQUEST ||--o| MEMBERSHIP_DETAIL : "an application's"
+  REQUEST ||--o| MEMBERSHIP_SCAN : "a sent application's"
+  REQUEST ||--o| MEMBERSHIP_ADMISSION : "an admission to finish"
+  PERSON ||--o{ MEMBERSHIP_ADMISSION : "began"
   PERSON ||--o{ REQUEST_EVENT : "acted"
   PERSON ||--o{ REQUEST : "decided"
   PERSON ||--o{ GROUP_CHANGE : "changed"
@@ -135,8 +140,8 @@ erDiagram
     text first_name "null for a company, as last_name"
     text last_name
     text contact_email "lower case, unique among a kind's and scope's waiting requests"
-    text kind "the kind of request, from the code: account, donation or enrolment"
-    text scope "empty for an account and an enrolment; a donation's year and donor"
+    text kind "the kind of request, from the code: account, donation, enrolment or membership"
+    text scope "empty but for a donation: its year and donor"
     text account_role "member or editor_in_chief; set exactly on an account request"
     text message "plain text, optional"
     text source "from=…, only listed values"
@@ -179,6 +184,34 @@ erDiagram
     text request_id FK "deleted with the request"
     text name "a role chosen at the acceptance, as the roster called it then"
   }
+  MEMBERSHIP_DETAIL {
+    text id PK "a CUID"
+    text request_id FK "unique, deleted with the request"
+    text birth_date
+    text address
+    text phone "as typed, optional"
+    text application_code "unique, VDM-XXXX-XX"
+    instant address_verified_at "the right code; until the declaration comes, a draft"
+  }
+  MEMBERSHIP_SCAN {
+    text id PK "a CUID, the file's name in the folder"
+    text request_id FK "unique, deleted with the request"
+    text type "application/pdf, image/jpeg or image/png"
+    int size
+  }
+  MEMBERSHIP_ADMISSION {
+    text id PK "a CUID"
+    text request_id FK "unique, deleted with the request"
+    text person_id FK "who began it"
+    text decided_on "the assembly's day, the first one entered"
+    instant started_at
+    text drive_file_id "given out by Drive before the upload"
+    int row_mark "the app's number for the row, as its developer metadata"
+    instant file_stored_at "null until Drive confirmed the declaration"
+    instant row_written_at "null until Sheets confirmed the row; then only the e-mail is left"
+    instant attempted_at "the last attempt"
+    bool is_unanswered "whether Google left the last attempt without an answer"
+  }
   CODE {
     text id PK "a CUID"
     text request_id FK
@@ -196,13 +229,14 @@ erDiagram
     instant since "verified_at, or the waiting request's"
     text source
     int donation_year "a donation's"
+    text application_code "an application's"
     instant created_at "kept one hour"
   }
   REQUEST_EVENT {
     text id PK "a CUID"
     text request_id FK
-    text kind "corrected, done, declined, mail_failed, unconfirmed"
-    text mail "notice, done, declined or ended: only on mail_failed"
+    text kind "corrected, done, declined, mail_failed, refused, unconfirmed"
+    text mail "notice, done, declined, ended or received: only on mail_failed"
     text person_id FK "empty on mail_failed"
     text previous_name "on an enrolment's corrected only"
     instant at
@@ -217,6 +251,14 @@ erDiagram
     text id PK "a CUID"
     text kind "unique"
     text group_email "on AUTHORIZED_DOMAIN"
+  }
+  APP_ACCOUNT {
+    int id PK "always 1"
+    text email
+    text refresh_token "AES-256-GCM"
+    instant connected_at
+    text connected_by "an administrator's address"
+    instant disconnected_at "Google stopped accepting the token"
   }
   GROUP_CHANGE {
     text id PK "a CUID"
@@ -243,21 +285,21 @@ process, and so is every transaction: the app's one SQLite connection runs one a
 
 **The kinds of request are the code's** (`app/domain/request-kinds.ts`): an ID, the queue's
 words, whether the administrator always decides it, and the card Portál gets. The column holds
-the ID with no `CHECK`, so a kind is added without rebuilding the table. Two are always there,
-`account` and `donation`; the suite adds another through `createZadosti`'s host options, which
-production refuses. The third, `enrolment`, is there only when the deployment names a roster to write
+the ID with no `CHECK`, so a kind is added without rebuilding the table. Three are always there,
+`account`, `donation` and `membership`; the suite adds another through `createZadosti`'s host
+options, which production refuses. `enrolment` is there only when the deployment names a roster to write
 an accepted one to (`rosterSource`, § Configuration): `requestKinds` leaves it out otherwise, and its
-queue, its row in Settings and its form with it. A kind's code is its own: its form in `app/actions/form/<kind>/` over the flow
-they all share (`app/actions/form/code-flow.server.tsx`: the honeypot, the limits, the code, the
+queue, its row in Settings and its form with it. A kind's code is its own: its
+form in `app/actions/form/<kind>/` over the flow they all share (`app/actions/form/code-flow.server.tsx`: the honeypot, the limits, the code, the
 outcome), and its screens and actions in `app/actions/admin/`. The queue and a request's page have
 one address for every kind and hand a donation to `app/actions/admin/donations/`, an enrolment to
-`app/actions/admin/enrolments/`.
+`app/actions/admin/enrolments/`, an application for membership to `app/actions/admin/memberships/`.
 
 **Each kind's group is a row of `kind_groups`**, set in Settings by the administrator, and every
 change is a row of `group_changes`, kept for good: who could see a queue when is its record.
 
 **`people` is everybody who signed in**, by address, with the name Google last gave. A decision,
-an event, a group change and a session name a person; the nightly retention deletes a person
+an event, an admission not yet finished, a group change and a session name a person; the nightly retention deletes a person
 nothing names any more. `administrators` stays only as the history of `ADMIN_EMAIL` below; who
 may sign in is never read from it.
 
@@ -502,6 +544,107 @@ sequenceDiagram
 
 The uploaded backups leave enrolments out as they do donation requests, by the same script.
 
+### An application for membership
+
+The shared flow lets a kind go on after the right code instead of sending (`prover` in
+`code-flow.server.tsx`). `address_verified_at` marks the draft, and the request's own `verified_at` is
+written only with the stored declaration, so queues, counts, Portál, the status API and the index of
+waiting requests need to know nothing about drafts.
+
+```mermaid
+sequenceDiagram
+  actor K as Applicant
+  participant A as Žádosti
+  participant F as Declarations' folder
+  participant M as Mail service
+  K->>A: POST /form/membership, then the code
+  A->>A: address_verified_at, the cookie for 30 days
+  K->>A: GET /form/membership/declaration, printed and signed
+  K->>A: POST /form/membership/signature, the file
+  A->>A: the draft and the limit, then the body, its size and type
+  A->>F: the file under a new id
+  A->>A: one transaction: verified_at, the scan's row, the outcome
+  alt committed
+    A->>M: received, and the notice to the group
+    A-->>K: /form/membership/sent with the application's code
+  else already waiting, corrected meanwhile, or failed
+    A->>F: remove the file
+  end
+```
+
+- **The upload reads its own body** (`uploaded-declaration.server.ts`), so its path is left out of the
+  form parser, as the API's are (`outsideOwnBodies` in `app/middleware/outside-api.server.ts`).
+- **The files are not in the database** (`app/data/scan-files.server.ts`). The hourly
+  `eraseDeletedRows` writes the whole file anew, and with 8 MB declarations in it that would hold
+  up every app of the process. The folder is `<database>-scans` beside it; a database in memory gets a
+  temporary one.
+- **The sheet is printed from a hidden frame** (`public/print-declaration.tsx`), so the page around it is
+  never on paper; without a script the same control is a link to the sheet.
+- **The scan has an address of its own**, `/requests/:id/scan` (`app/actions/admin/memberships/`), which
+  asks the access rule as the application's page does and answers the file's bytes with the type the
+  upload was found to be. The page's photo is the same address. A file that has a row and cannot be read
+  is a 500 with a page that says so, and is reported.
+- **Closing deletes the rows, then the file** (`close-application.ts`). A file that cannot be removed is
+  reported and left to the hourly sweep of the files no row names, which also takes the files of the
+  applications the nightly retention deletes.
+
+The uploaded backups leave the applications out by the same script, and never held the folder.
+
+### Recording an admission
+
+`app/membership/record-admission.server.ts` records an admission and finishes one that was cut short;
+both are `POST /requests/:id/admit`, with the day and without it. Google goes first, then the e-mail,
+then the deletion (product decision 19, log 0209).
+
+```mermaid
+sequenceDiagram
+  actor V as Leadership
+  participant A as Žádosti
+  participant D as Drive
+  participant S as Members' sheet
+  participant M as Mail service
+  V->>A: POST /requests/:id/admit, the day of the decision
+  A->>S: the names of the columns
+  A->>D: the year's folder, made when there is none, and an ID for a new file
+  Note over A: refused or no answer: nothing was written, the dialog stays
+  A->>A: membership_admissions: the day, the file's ID, the row's mark
+  A->>D: the declaration under that ID
+  A->>A: file_stored_at
+  A->>S: the whole tab, for the last row that is not empty
+  A->>S: one batch: a new row, its cells, its mark
+  A->>A: row_written_at
+  A->>M: the admission, one idempotency key for the application
+  A->>A: the application deleted, then the declaration's file
+  A-->>V: the queue
+```
+
+- **Every write can be repeated.** Drive takes a file under an ID it gave out once only and answers 409 to
+  the second; the app then looks whether the file is there, and takes no 409 for a stored one. The row, its cells and its mark (developer metadata with a number
+  of the app's) are one `spreadsheets.batchUpdate`, whole or not at all; a repeat looks for the mark
+  first.
+- **Finishing looks first, for the row and then for the file.** A declaration somebody binned before its row
+  was written is stored again under a new ID. Where the row is
+  there already, only its link is written anew, in the row found by its mark.
+- **The e-mail's key holds for three days**, as long as the Mailer remembers it. An e-mail that went out
+  while its answer was lost goes a second time when somebody presses _Poslat znovu_ later than that.
+- **An attempt is noted before the first write**, so even a process that ended in the middle leaves an
+  application that says its admission has to be finished. It is taken back when Google surely wrote
+  nothing.
+- **People write into the sheet too**, and a row of theirs may lack any cell. So the app asks for the
+  whole tab and takes the last row with anything in it, whichever column that is. Of the rest it uses only
+  the names of the columns: when somebody moved one while the declaration was on its way, the row is not
+  written and the admission waits to be finished. Its own row is inserted as a new one below, so it never lands on what somebody types
+  meanwhile, and the only row it changes later is its own, found by its mark.
+- **The columns are found by name**, in any order. One the app does not fill, as `Členství ukončeno`,
+  stays empty; one that it needs and does not find refuses the recording before anything is filed. The phone goes in as it is dialled,
+  `+420604123456`, without the spaces it was typed with.
+- **One application is decided once at a time**: recording, finishing, closing and _Poslat znovu_ share a
+  queue (`createDecisionQueue`), and one recording asks Google for 30 s at
+  most before the row and 15 s for the row's write alone, so that no row is sent with a second left.
+- **`app/google/`** holds the calls: `register-call.server.ts` (what an answer means),
+  `register-files.server.ts`, `register-sheet.server.ts` and `register-row.ts` (the columns). The HTTP
+  layer is the server kit's `google/`.
+
 ## The status API
 
 What Schůzky asked for (`15e` in its canvas), open to any app of the estate that gets a secret.
@@ -562,7 +705,7 @@ which Publikace answers with too. What Žádosti decides is whom it tells:
   from the access rule (§ Data model): the administrator always gets the account card without
   Google being asked, a group member gets the card of each kind whose group answers yes. The
   account kind's card is `kind: "requests"`, the donations' `kind: "donations"`, the
-  enrolments' `kind: "enrolments"`:
+  enrolments' `kind: "enrolments"` and the applications' for membership `kind: "memberships"`:
 
   ```json
   {
@@ -640,15 +783,38 @@ too and Schůzky will ([#1168](https://github.com/vednemesicnik/cz.vednemesicnik
   The applicant's pages say a send without an answer in their own words, so the code step's toast
   says only that _Opravit údaje_ did not open.
 
+### Connecting the app's account
+
+An admission is filed as `zadosti.app@`, which the administrator connects once in Settings › _Účty
+aplikace Žádosti_ (`20z`). The mailbox `zadosti@` stands beside it there, as in Publikace and
+Schůzky, with no state and no button.
+The mechanism is the server kit's (`app-account/`), shared with Schůzky; the scope and the words are
+in `app/domain/app-account.ts`.
+
+- **`POST /settings/account/connect` → Google's consent → `GET /settings/account/callback` →
+  `/settings#accounts`**, for the administrator only, both ways; anybody else gets a 404. How it
+  went travels in the session, never in the address. A sign-in that ran out meanwhile comes back to
+  Settings, since Google's code works once.
+- **One account and the scope, or nothing.** Only `APP_ACCOUNT_EMAIL` with `auth/drive` is stored;
+  any other return writes nothing and leaves a connected account as it was. A missing permission and
+  a cancelled consent get the same sentence.
+- **The state is the row**: none is _Nepřipojeno_, `disconnected_at` is _Odpojeno_. Google answering
+  `invalid_grant` to the stored token sets it, and so does a token that no longer decrypts. Any
+  other failure of Google changes nothing.
+- **The banner** over every screen of the administrator reads the state on each request
+  (`loadAccountStatus`), and only once the applications have a group: before that no application can
+  come. The card is in Settings sooner, so the account can be connected ahead.
+
 ## Background work
 
 All in the app's process:
 
-| Work                | When        | Does                                                                                                                                                                                                             |
-| ------------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Unverified requests | every hour  | deletes requests not verified within 24 hours, and their codes, the limits' counters older than 24 hours, and the outcomes kept for a lost answer older than an hour; then erases the deleted rows from the file |
-| Retention           | every night | deletes decided account requests and enrolments 6 months after the decision (product decisions 7, 17); a decided donation request is gone already                                                                |
-| Expired sessions    | every night | deletes them                                                                                                                                                                                                     |
+| Work                | When        | Does                                                                                                                                                                                                                                                                                                                                    |
+| ------------------- | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Unverified requests | every hour  | deletes requests not verified within 24 hours, but for a draft of an application whose address was proved, which has 30 days from then, and their codes, the limits' counters older than 24 hours, and the outcomes kept for a lost answer older than an hour; then erases the deleted rows from the file                               |
+| Signed declarations | every hour  | deletes the files no row names, an hour old or more                                                                                                                                                                                                                                                                                     |
+| Retention           | every night | deletes decided account requests and enrolments 6 months after the decision (product decisions 7, 17), and applications for membership once their last day for recording an admission has passed on the association's clock (decision 18), but for one whose admission waits to be finished; a decided donation request is gone already |
+| Expired sessions    | every night | deletes them                                                                                                                                                                                                                                                                                                                            |
 
 No Apps Script job talks to Žádosti.
 
@@ -660,10 +826,11 @@ Each is `ZADOSTI_<name>` in production; `createZadosti` refuses to start without
 | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Sign-in    | `APP_ORIGIN`, `AUTHORIZED_DOMAIN`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `SESSION_SECRET`, `ADMIN_EMAIL`                                                                                                                                                                                                                           |
 | Mail       | `GAS_MAIL_SEND_URL`, `GAS_MAIL_SEND_SECRET` (the mail service of `zadosti@`), `PUBLIC_MAIL_PER_DAY` (100 unless set); the notice address is `ADMIN_EMAIL`                                                                                                                                                                                |
-| Membership | `GAS_GROUP_MEMBERSHIP_URL`, `GAS_GROUP_MEMBERSHIP_SECRET` (`SCRIPT__Auth__Group_Membership`), optional, both or neither; without them no group can be set, so the donation's and the enrolment's forms stay closed and the account requests are the administrator's alone                                                                |
+| Membership | `GAS_GROUP_MEMBERSHIP_URL`, `GAS_GROUP_MEMBERSHIP_SECRET` (`SCRIPT__Auth__Group_Membership`), optional, both or neither; without them no group can be set, so the donation's, the enrolment's and the membership's forms stay closed and the account requests are the administrator's alone                                              |
 | Status API | `STATUS_SECRET_<CALLER>`, one per caller, optional; `<CALLER>` names the app in the log (`STATUS_SECRET_SCHUZKY` → `schuzky`), and a value shorter than 32 characters refuses the deployment                                                                                                                                             |
 | Portál     | `SOURCE_SECRET_PORTAL`, optional; without it `/api/v1/portal/waiting` answers 404, and a value shorter than 32 characters refuses the deployment                                                                                                                                                                                         |
 | Roster     | `ROSTER_SOURCE_URL`, `ROSTER_SOURCE_SECRET`, optional, both or neither: Publikace's address and the secret it holds as `SOURCE_SECRET_ZADOSTI`; without them the app takes no enrolments; a secret shorter than 32 characters, one variable without the other, or an address that is not `https://` in production refuses the deployment |
+| Account    | `APP_ACCOUNT_EMAIL`, `TOKEN_KEY` (base64 of 32 bytes, the key of its refresh token); and the register's `MEMBERSHIP_FOLDER_ID` (the folder with one for each year) and `MEMBERSHIP_SPREADSHEET_ID` (its sheet), both or neither outside production, where without them no admission can be recorded; all four are required in production |
 | Storage    | `DATABASE_PATH`                                                                                                                                                                                                                                                                                                                          |
 | Build      | `VERSION`, `COMMIT`, set by the image                                                                                                                                                                                                                                                                                                    |
 
@@ -679,8 +846,11 @@ Schůzky would, under the fake deployment's own secret. The fake answers Portál
 the secret the fakes share (`FAKE_ENVELOPE_SECRET`), so a running Portál fake can ask it. The fake
 membership script knows the group `ucty-spravci@vednemesicnik.test` with Jana Nováková in it and
 `dary-vyrizeni@vednemesicnik.test` with Tomáš Dvořák and
-`sefredakce@vednemesicnik.test` with Eva Králová, and
-`/_fake` switches it to answer, to fail or to know no group. The fake roster
+`sefredakce@vednemesicnik.test` with Eva Králová and
+`clenstvi-vyrizeni@vednemesicnik.test` with Věra Malá, and
+`/_fake` switches it to answer, to fail or to know no group. The fake
+consent for the app's account comes back as the right account, another one, without the permission,
+cancelled or failed, and can stop accepting the token. The fake roster
 (`app/roster/fake-roster.server.ts`) is in memory too, switched to each of the client's answers and to
 both ways an answer is lost, or to ask a fake Publikace running beside it, so the two apps can be
 tried against each other. The suite adds a test-only

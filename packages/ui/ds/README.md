@@ -4,7 +4,7 @@ These files are the design system of Vedneměsíčník, copied unchanged from th
 artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fonts/*.woff2` and
 `project/assets/og-share.jpg` of https://claude.ai/artifact/PqJtpBPrbbf3f9zEw3gMVD.
 
-**Copied from version `1798119254-192e`** on 24 December 2026.
+**Copied from version `1798205772-7452`** on 25 December 2026.
 
 - **One copy for every Remix app.** Publikace, Žádosti, Schůzky and Portál draw from it. A refresh is one
   PR that changes every app at once, as a token changed in the design system is meant to.
@@ -20,7 +20,7 @@ artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fo
   refresh run `pnpm ui:tokens`; `tokens/generate.test.ts` fails while the file is behind.
 - **Only the tokens and the fonts are served.** Each app's asset server mounts the package and
   links `public/styles.css` (`packages/server-kit/assets.server.ts`), which imports
-  `public/tokens.css` and carries the two rules of `components/bundle.css` that no component
+  `public/tokens.css` and carries the three rules of `components/bundle.css` that no component
   owns; the server rewrites its `@import` and `url()` references to the app's `/assets/ui/…`, the
   two fonts in `fonts/` included. `tokens.json` and `components/bundle.css` are never linked, nor
   served.
@@ -33,7 +33,8 @@ artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fo
   itself).
 - **A refresh is ported, not only copied.** Its diff of `components/bundle.css` is the list of blocks
   that changed, and each is ported by hand into the component that owns it, in the same PR:
-  `.vdm-sr-only` and the forced-colours `:focus-visible` rule into `public/styles.css`;
+  `.vdm-sr-only`, the rule for a focused wrapper around a `.vdm-callout` and the forced-colours
+  `:focus-visible` rule into `public/styles.css`;
   `.vdm-btn*` and `.vdm-spinner` into `public/button-style.ts` and `public/button/`; `.vdm-status`,
   its six tones, `--on-tint`, `--inline` and the container rules that name it into
   `public/status-tag/`; `.vdm-sidebar*` into `public/panel/` and the `panel-*/` part that draws each element, `__manual`
@@ -46,7 +47,8 @@ artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fo
   `.vdm-link` into `public/link/`; `.vdm-callout`, its tones, `--icon`, `__icon` and `__body`
   into `public/callout/`, `__title` into `public/callout-title/`, `__list` and its items' links
   into `public/callout-list/` and its rule for a `Link` into `public/link/`, `__group` into
-  `public/callout-group/`, `__actions` into `public/callout-actions-style.ts`, which
+  `public/callout-group/`, whose links are drawn by `public/link/`, `__details` into `job-detail/`,
+  `__actions` into `public/callout-actions-style.ts`, which
   `public/callout-actions/` and `callout-actions-form/` draw with; `.vdm-empty`, `__title` and `__text` into `public/empty-state/` and its two
   parts; `.vdm-list-header` and `__action` into `public/list-header/` and its parts; `.vdm-page-title`,
   with its rules under `.vdm-list-header` and `.vdm-detail-header`, into `public/page-title/`;
@@ -84,8 +86,13 @@ artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fo
   never in its place, and in a group after the legend and its hint; `.vdm-fieldgroup` into
   `public/field-group/`, `__legend` into
   `public/field-group-legend/`; `.vdm-repeat` and `__add` into `public/repeated-fields/`, `__head` into
-  `public/repeated-field-head/`, `__item--card`, an item of several fields, into
-  `public/repeated-fields-card/`; `.vdm-radiogroup--tile` into `public/radio-tile-group/`, and
+  `public/repeated-field-head/` and its rule on a focused name into
+  `public/repeated-fields-card-title/`, `__item--card`, an item of several fields, into
+  `public/repeated-fields-card/`; `.vdm-repeat--rows` into `public/repeated-rows/`, `__rows` into
+  `public/repeated-rows-grid/`, `__columns` into `public/repeated-rows-columns/`, `__row` into
+  `public/repeated-row/` and its rule for an input into `public/field-control-style.ts`, `__fact` into
+  `public/repeated-row-fact/`, `__more` into `public/repeated-row-more/` and `__remove`, which
+  `public/repeated-row-remove/` draws, into `public/button-style.ts`; `.vdm-radiogroup--tile` into `public/radio-tile-group/`, and
   `.vdm-radio`, `__input`, `--tile`, the locked choice and the tones `--yes`, `--maybe` and
   `--no` into `public/radio-tile/`; `.vdm-radiogroup--row` into `public/radio-row-group/`, `.vdm-radio`, `__input`,
   `--row`, `__body` and the locked choice into `public/radio-row/`, `__tag` into
@@ -105,7 +112,9 @@ artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fo
   `vdm-upload-slide` keyframes, copied as `vdm-upload-status-slide`, and the track's and the bar's
   rules in forced colours into `public/upload-status/`,
   `__cancel` into `public/upload-status-cancel/`; `.vdm-dropzone`, its rules on the file input,
-  `--over` and the locked zone into `public/drop-zone/`; `.vdm-imagetile__failtext` into
+  `--over`, `--error` and the locked zone into `public/drop-zone/`, `__drop` into
+  `public/drop-zone-drop/`; `.vdm-file`, `__thumb`, `__text`, `__name`, `__meta` and its rule for a
+  button into `public/file-row/`; `.vdm-imagetile__failtext` into
   `public/image-tile-fail-text/`; `.vdm-detail`, as the container of a detail's rows, into
   `public/detail-rows/`, `.vdm-detail-row` and its 480 px container rules into `public/detail-row/`,
   `__label` into `public/detail-row-label/`, `__value` into `public/detail-row-value/`, `__actions`
@@ -142,8 +151,7 @@ artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fo
   `.vdm-wordmark--gradient`, `.vdm-row__more`, `.vdm-callout__close`, `.vdm-actionmenu__chip`,
   the default and `--lg` widths of `.vdm-actionmenu__trigger`, `.vdm-menu--start`, `__item--active`, `.vdm-badge--outline`, `--preview`, `.vdm-copybutton__value--selected`, `__button--hover`,
   `__button--focus`, `.vdm-copybutton-icon*`, `.vdm-upload--compact`, `.vdm-dropzone__thumb` and
-  `__actions`, every `.vdm-imagetile` rule but `__failtext`, the layout of `.vdm-detail`
+  `__actions`, `.vdm-file--record`, `.vdm-paper`, every `.vdm-imagetile` rule but `__failtext`, the layout of `.vdm-detail`
   (`__grid`, `__col`, `__block`, `__aside`), `.vdm-detail-row--start`, `--list`, `__list-actions`,
   `.vdm-seg__result`, `.vdm-num--amount`, `.vdm-chipinput--focus`,
-  `.vdm-listbox__option--rich`, `__label`, `__note` and `__create-note`, and `.vdm-repeat--rows` with
-  `.vdm-repeat__rows`, `__columns`, `__row`, `__fact`, `__more` and `__remove`, which #1662 ports.
+  `.vdm-listbox__option--rich`, `__label`, `__note` and `__create-note`.

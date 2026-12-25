@@ -34,6 +34,8 @@ home, on `zadosti.vednemesicnik.cz`. There:
 - somebody asks to join the newsroom, the third kind
   ([The enrolment to the newsroom](#the-enrolment-to-the-newsroom)); the editors-in-chief decide, and
   whoever they accept is written to the newsroom's roster in Publikace;
+- somebody applies for membership in the association, the fourth kind, with a signed declaration
+  ([The application for membership](#the-application-for-membership));
 - an administrator, or a member of the account group, checks who asks, creates the account in
   Google's Admin console and marks the request done, or declines it;
 - the applicant hears how it ended;
@@ -45,22 +47,23 @@ The account itself is created by a person in Google's Admin console, never by th
 
 ## People
 
-| Who               | How they get in                                                                                                                 | What they can do                                                                                              |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| **Applicant**     | the public form `/form/account`, no sign-in; a code sent to the contact address proves it                                       | send a request, see that one from the same address is already waiting                                         |
-| **Donor**         | the public form `/form/donation`, no sign-in; a code sent to the contact address proves it                                      | ask for a confirmation of a donation, see that one for the same year is already waiting                       |
-| **Enrollee**      | the public form `/form/enrolment`, no sign-in; a code sent to the contact address proves it                                     | ask to join the newsroom, see that their enrolment is already waiting                                         |
-| **Administrator** | Google sign-in, the account on `AUTHORIZED_DOMAIN` that `ADMIN_EMAIL` names                                                     | always decide the account requests; set each kind's group in Settings, which only they see                    |
-| **Decider**       | Google sign-in, an account on `AUTHORIZED_DOMAIN` in a kind's group                                                             | see and decide that kind's requests, and no other's                                                           |
-| **Another app**   | a link to `/form/account?from=<app>`; a signed call to `/api/v1/requests/status` (Schůzky) or `/api/v1/portal/waiting` (Portál) | send a person here; ask whether an account request from an address is waiting; ask how many wait for a person |
+| Who                          | How they get in                                                                                                                    | What they can do                                                                                                                |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| **Applicant**                | the public form `/form/account`, no sign-in; a code sent to the contact address proves it                                          | send a request, see that one from the same address is already waiting                                                           |
+| **Donor**                    | the public form `/form/donation`, no sign-in; a code sent to the contact address proves it                                         | ask for a confirmation of a donation, see that one for the same year is already waiting                                         |
+| **Enrollee**                 | the public form `/form/enrolment`, no sign-in; a code sent to the contact address proves it                                        | ask to join the newsroom, see that their enrolment is already waiting                                                           |
+| **Applicant for membership** | the public form `/form/membership`, no sign-in; a code proves the contact address, then a signed declaration sends the application | apply for membership, delete a draft, see that an application is already waiting                                                |
+| **Administrator**            | Google sign-in, the account on `AUTHORIZED_DOMAIN` that `ADMIN_EMAIL` names                                                        | always decide the account requests; set each kind's group and connect the app's Google account in Settings, which only they see |
+| **Decider**                  | Google sign-in, an account on `AUTHORIZED_DOMAIN` in a kind's group                                                                | see and decide that kind's requests, and no other's                                                                             |
+| **Another app**              | a link to `/form/account?from=<app>`; a signed call to `/api/v1/requests/status` (Schůzky) or `/api/v1/portal/waiting` (Portál)    | send a person here; ask whether an account request from an address is waiting; ask how many wait for a person                   |
 
 Whoever decides the account requests should be a Workspace administrator who can create users, or
 a person who hands the request to one. The app cannot tell, and does not need to. The
 administrator is not a member of any kind's group by being the administrator: another kind's
 requests reach them only through its group.
 
-The app has no Google account of its own in the first version: it calls no Google API beyond the
-sign-in. Its e-mails go through a mail service in Apps Script, and it asks the membership script
+The app's own Google account, `zadosti.app@`, is for filing admissions to the association alone.
+For everything else the app calls no Google API beyond the sign-in. Its e-mails go through a mail service in Apps Script, and it asks the membership script
 whether an address is in a group, like every app of the estate ([architecture.md](architecture.md#identities)).
 
 ## The journey
@@ -174,6 +177,70 @@ not recorded.
   leads to finishing the acceptance: the person is on the roster, and an e-mail that says otherwise
   would be false. Somebody unwanted is then moved _Mimo redakci_ in Publikace.
 
+## The application for membership
+
+Whoever wants to join the association applies at `/form/membership` (`10q`–`10y`). It is the one
+kind that the code does not send:
+
+1. **The details**: first name and surname, date of birth, address of permanent residence, contact
+   address, and optionally a phone.
+2. **The code** proves the contact address. The association still sees nothing: this is the
+   applicant's **draft**.
+3. **The declaration** is a single A4 sheet with the details, the wording the association settled
+   (#393) and the lines to sign. It is printed from the page, or saved as a PDF and printed elsewhere.
+   An applicant under 18, by the day the sheet is opened, gets a guardian's lines too.
+4. **The signed sheet is uploaded**, as a scan or a photo, and that sends the application.
+
+- **A draft lives in the browser that made it** and nowhere else can it be opened. It is deleted 24
+  hours after it was made when no code came, and 30 days after the code otherwise; the page says when,
+  to the minute, and the applicant can delete it sooner (`10x`), which a shared computer needs.
+- **Correcting the details** with the same address changes the draft at once and asks for a new
+  printout. Another address is a new draft with a code of its own, which replaces the first at once.
+  A sheet sent from a page that still shows the old details is not taken: the applicant is asked to print
+  a new one.
+- **That an application already waits** is said only after the right code, or at the upload when it
+  came from another browser meanwhile.
+- **Sending twice makes one application**, with the same code. The code (`VDM-7K3Q-2P`) is what the
+  applicant names it by in a question to `clenstvi@`.
+- **What cannot be saved is said**: a file that is missing, too large, of another type or not stored
+  leaves the draft as it was, and nothing is recorded as sent.
+- **The app does not read the sheet.** It knows that a file came and of which type, not whether it is
+  signed. The leadership looks at that.
+- **Sending makes nobody a member**, and the page, the e-mail and the form say so. No page promises a
+  date or mentions a refusal.
+- **The page says who will see the name**: once admitted, for as long as they are a member, everybody with
+  an account on the domain sees the first name and surname in the list of members, and nothing else.
+- **Search engines leave the form out**, and no page of the web links to it: only the manual does, and the web's old address leads there.
+
+**Only the leadership's group sees what was sent**, not the administrator, who sets the group.
+
+- **The queue** (`23a`) lists the applications that wait, the longest first, by the day they were sent.
+  Waiting is their only state, so there is no filter.
+- **An application** (`23b`) shows its details in the order the declaration has them, and the signed sheet
+  under them, to be compared line by line. A photo is shown on the page; a photo and a PDF both open in
+  a tab of their own, as they were uploaded. For an applicant who was under 18 on the day of sending it
+  says so, and that a guardian had to sign too.
+- **The leadership records the admission** (`23e`) once the general assembly has decided: the day of the
+  decision, from the day of sending to today, and nothing else. The app files the declaration on the
+  shared drive, adds a row to the members' sheet, _Členové spolku_, mails the applicant and deletes the
+  application here. An admission cannot be taken back in the app.
+- **When Google does not finish it** (`23g`), the application waits with a mark for anybody of the group
+  to finish it. The day entered first holds, nothing is filed or written twice, and until then the
+  application can neither be closed nor age out. When Google wrote nothing at all, the application waits
+  as before.
+- **When only the e-mail did not go** (`23h`), it can be sent again, or the application finished
+  without it once the applicant was told another way.
+- **Without the app's account** (`23f`) the page says whom to ask, and the application can only be closed.
+- **The queue and its empty state link to the members' sheet**, where whoever was admitted is found.
+- **The page says until when an admission can be recorded** before the application is deleted. An e-mail
+  about its receipt or to the group that did not go is a line of the
+  history and nothing more, since the applicant saw the application's code on the page.
+- **The leadership may close an application without an admission** (`23i`), such as one sent by
+  mistake or twice. It is deleted at once with its declaration, no reason is asked, and the applicant
+  gets no message, since an application is never refused (#393).
+- **An address of an application that is gone** says the ways one goes: an admission recorded, closed,
+  or 12 months after sending (`23d`).
+
 ## States
 
 Each kind of request owns its states and its actions (decision 13).
@@ -268,6 +335,39 @@ stateDiagram-v2
   its name cannot be corrected, since Publikace may have written it. The mark goes once Publikace says
   that it did not and no longer can.
 
+### An application for membership
+
+```mermaid
+stateDiagram-v2
+  state "Neověřená" as unverified
+  state "Neověřená, a draft" as draft
+  state "Čeká" as waiting
+  state "Čeká, an admission to finish" as unfinished
+  state "Přijato" as admitted
+
+  [*] --> unverified: details sent, code mailed
+  unverified --> draft: the right code within 15 minutes
+  unverified --> [*]: no code within 24 hours, deleted
+  draft --> [*]: deleted by the applicant, or after 30 days
+  draft --> waiting: the signed declaration uploaded
+  waiting --> [*]: closed without an admission, or 12 months after sending, deleted
+  waiting --> unfinished: Google stored or wrote only a part, or did not answer
+  waiting --> admitted: in the members' sheet
+  unfinished --> admitted: finished by anybody of the group
+  unfinished --> waiting: found out that nothing had been written
+  admitted --> [*]: the e-mail went, or finished without it, deleted
+```
+
+- **The draft is not a state of its own**: the request is unverified until the declaration comes, so
+  no queue, count or other app hears of it.
+- **The deletion comes after the last day named on the page**, the same day 12 calendar months after
+  sending on the association's clock, that day included. The nightly job deletes the application, so
+  it goes within a day after.
+- **An admission under way is not a state of its own either**: the application still waits, with
+  _Přijetí není potvrzené_ (nobody knows whether the last step was done) or _Přijetí není dokončené_ (the
+  declaration is filed and the row is not) under its name in the queue. _Přijato_ is seen only while the
+  e-mail has not gone.
+
 ## The address
 
 The applicant does not choose the address (decided 23 Nov 2026). The app **proposes** one from
@@ -343,6 +443,18 @@ An enrolment's e-mails (`11i`–`11l`):
 
 The answers go to the newsroom's public address. The group only decides and gets the notice, so it can stay closed to mail from outside.
 
+An application's e-mails (`11m`–`11p`):
+
+| E-mail   | To                              | When                                                    | Carries                                                                                                                                                                               |
+| -------- | ------------------------------- | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Code     | the contact address             | the details are sent, or corrected with another address | the code, and nothing the form carried                                                                                                                                                |
+| Received | the contact address             | the declaration is stored                               | that the association decides and sending makes nobody a member, the application's code, that it is deleted when no admission is recorded in 12 months, Reply-To `clenstvi@`           |
+| Notice   | the address of the kind's group | the declaration is stored                               | that an application waits and a link, nothing of the person and no Reply-To; the declaration is never attached                                                                        |
+| Admitted | the contact address             | the row is in the members' sheet                        | that the association admitted them, the application's code, that the application with its declaration is kept without a time limit, Reply-To `clenstvi@`; not the day of the decision |
+
+When _Admitted_ does not go, the application stays until it does (`23h`). When _Received_ does not go, the application still holds; the page after sending therefore promises no
+e-mail, shows the code itself, and the history says what did not go.
+
 The notice goes once per request and is never repeated: the panel's count of waiting requests
 stands in for a reminder. When the mail service does not take it, the request still waits, the
 applicant still sees it sent, and its history says _Nepodařilo se odeslat upozornění na žádost_.
@@ -361,6 +473,8 @@ The wording goes through the copywriter (`/ask-copy`) once the canvas draws it.
 | Name                                                                                | first and last name, each up to 60 characters                                                                                                                                                     |
 | An enrolment's name                                                                 | first and last name, each up to 49 characters, so that the whole fits the roster's 100                                                                                                            |
 | An enrolment's phone                                                                | 9 digits, a Czech number, also after `+420` or `00420`; another country's with `+` or `00` and 8 to 15 digits, the country code included; spaces, dots, dashes, slashes and brackets between them |
+| An application for membership                                                       | first name and surname each up to 100 characters, the address up to 300, the phone as an enrolment's                                                                                              |
+| A signed declaration                                                                | one PDF, JPEG or PNG, up to 8 MB, received within 120 s; all of them together up to 200 MB                                                                                                        |
 | Message for the administrator, a donor's note, or what an enrollee would like to do | plain text, up to 1 000 characters                                                                                                                                                                |
 | A donation's year                                                                   | one of the last three that are over, by the clock in Prague; a form open over New Year may still send its oldest one                                                                              |
 | A donation's accounts                                                               | 1 to 10, each once                                                                                                                                                                                |
@@ -369,13 +483,14 @@ The wording goes through the copywriter (`/ask-copy`) once the canvas draws it.
 | Contact address                                                                     | for an account never on the association's domain                                                                                                                                                  |
 | Codes to one address                                                                | 3 in the last 60 minutes                                                                                                                                                                          |
 | A form sent                                                                         | not sooner than 1 s after it was drawn, with a valid stamp and the hidden field empty; otherwise it is answered as sent and does nothing                                                          |
-| Forms from one IP address                                                           | 10 in the last 60 minutes; 20 for an enrolment, since a class enrols from one school's network                                                                                                    |
+| Forms from one IP address                                                           | 10 in the last 60 minutes; 20 for an enrolment or an application for membership, since a class sends them from one school's network; each upload of a declaration counts as one                   |
 | E-mails started from the public page                                                | `PUBLIC_MAIL_PER_DAY` in any 24 hours for the whole app, 100 unless set; the notice to the administrator, one per verified request, is not counted                                                |
 | Reason for declining, or for ending a donation request                              | plain text, up to 1 000 characters                                                                                                                                                                |
 | A session (administrators)                                                          | 7 days from sign-in, fixed                                                                                                                                                                        |
 
-The limits on codes, forms and the daily e-mails are one count for all the forms: an enrolment
-is refused once 20 forms of any kind came from an address, the others once 10 did.
+The limits on codes, forms and the daily e-mails are one count for all the forms: an enrolment or an
+application for membership is refused once 20 forms of any kind came from an address, the others once
+10 did.
 
 ## Decisions
 
@@ -390,9 +505,9 @@ Decided on 30 Nov 2026 from the questions of the first draft; the canvas lists t
    (#1189) and 20 Dec 2026 (#1586).
 2. **Eligibility is not checked by the app.** The applicant chooses _člen spolku_ or
    _šéfredaktor(ka)_, the only two roles, and the administrator decides; the administrator can
-   open the membership sheet _Přihlášky do spolku_ and checks a member there. Requests from members
+   open the members' sheet _Členové spolku_ and checks a member there. Requests from members
    are the exceptions (a new member gets an account on admission), too few to earn two signed
-   calls into the membership sheet and Publikace's access list. A later version may show a hint
+   calls into the members' sheet and Publikace's access list. A later version may show a hint
    _v evidenci členů: ano / ne_.
 3. **Google delivers the first password.** The administrator creates the user in the Admin
    console and has Google send the sign-in details to the contact address, which works for an
@@ -415,7 +530,7 @@ Decided on 30 Nov 2026 from the questions of the first draft; the canvas lists t
    the code's), so the applicant answers the one who decided. Changing it is a deploy.
 7. **Retention.** A decided request is deleted 6 months after the decision, an unverified one
    after 24 hours. Six months answer _did I ask?_ and _who decided_; a request is no record of
-   admission, unlike a membership application, which is kept 12 months.
+   admission. An application for membership is one, so it has terms of its own (decision 18).
 8. **The role is recorded.** An account request keeps _member_ or _editor-in-chief_, its role, so
    the administrator can find the editors-in-chief's accounts later. What happens to an account when an
    editor-in-chief stops is the association's policy, decided outside this app.
@@ -440,14 +555,13 @@ Decided on 30 Nov 2026 from the questions of the first draft; the canvas lists t
     at `/form/account` with its code step and its result beneath it; the later kinds take
     `/form/donation`, `/form/enrolment` and `/form/membership`, each added with its kind. Only
     `/form/…` and `/api/…` run without a session, as only Publikace's shared links and its API do.
-    `/` offers no choice of form: the membership form must stay hidden until it is opened (#1593),
-    and every form is reached by a link that names it. The paths from before (`/admin/…`, `/code`,
+    `/` offers no choice of form: every form is reached by a link that names it. The paths from before (`/admin/…`, `/code`,
     `/sent`) answer 404: the form had not been used, so no old link had to keep working. Decided
     20 Dec 2026 (#1586).
 13. **Each kind owns its states, its actions and its notice.** The account's _Založeno_ and
     _Zamítnuto_, _Označit jako založené_ and _Zamítnout_ are the account's alone; another kind gets
     its own in its own issue (the donation confirmation's are decision 14, the enrolment's decision
-    17, the admission's come in #1594). The two columns of a decision, `done_at` and `declined_at`,
+    17, the admission's decision 19). The two columns of a decision, `done_at` and `declined_at`,
     are shared, and each kind says them in its own words. A new request's
     notice goes to its kind's group address; the account kind keeps `ADMIN_EMAIL`. Decided
     20 Dec 2026 (#1586).
@@ -470,3 +584,23 @@ Decided on 30 Nov 2026 from the questions of the first draft; the canvas lists t
     never finishes it by itself: least of all from _Nepřijmout_, where the e-mail would welcome
     somebody the editors-in-chief had just turned down. A decided enrolment is kept 6 months, as an
     account request is (decision 7), not the 12 of the sheet. Decided 22 Dec 2026 (#1688, log 0187).
+18. **An application for membership is a request here, and its signed declaration is a file beside the
+    database.** The draft waits on the server, not in a cookie as it was on the web, so that the details are
+    typed once and the applicant can print elsewhere; the association does not see it. An application
+    whose admission is not recorded within 12 months of sending is deleted with its declaration, and an
+    admitted one is kept without a limit, as #393 decided. The web's
+    old address of the form leads here (#1803).
+    Decided 25 Dec 2026 (#1593, log 0208).
+19. **An admission is written to Google first, then the e-mail goes, then the application is deleted.**
+    The members' sheet and the shared drive are the register the association has to keep, so nobody is
+    welcomed before they are in it, and nothing is deleted here before it is there. The app adds the
+    row and uses nothing that stands in the others: an admission is corrected in the sheet, by a
+    person. Whatever was cut short is finished by a person, never by the app on its own. Decided
+    25 Dec 2026 (#1594, log 0209).
+20. **The database holds requests only, never what a request led to.** A member of the association is
+    kept in the Google sheet _Členové spolku_, as a member of the newsroom is on Publikace's roster.
+    People write into the sheet too: members from before the app, corrections, the end of a
+    membership. The app adds its rows below theirs and never changes one it did not write. From it a
+    formula lists the members' names alone for everybody with an account on the domain. The sheet
+    of applications the web's form wrote to, _Přihlášky do spolku_, goes with its script (#1809).
+    Decided 25 Dec 2026 (#1813, #1818, log 0211).

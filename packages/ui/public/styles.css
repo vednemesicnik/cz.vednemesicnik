@@ -1,6 +1,6 @@
 /*
  * The one stylesheet every page of the Remix apps links (`Document`): the design system's tokens
- * and fonts, which `tokens.css` declares from the copy in `../ds/`, the two rules of its
+ * and fonts, which `tokens.css` declares from the copy in `../ds/`, the three rules of its
  * `components/bundle.css` that no component owns. The components carry their own styles in
  * `css()`, so `ds/components/bundle.css` is a reference and is never linked.
  */
@@ -8,7 +8,7 @@
 @import './tokens.css';
 
 /*
- * Both rules stay unlayered, as in the design system: they must win over every component's
+ * The three rules stay unlayered, as in the design system: they must win over every component's
  * `css()`, which sits in the cascade layer `rmx`.
  */
 
@@ -23,6 +23,14 @@
   clip: rect(0 0 0 0);
   white-space: nowrap;
   border: 0;
+}
+
+/*
+ * A message focus is brought to: the wrapper with tabindex="-1" around one Callout draws nothing,
+ * since the ring stands on the callout. Any page may write such a wrapper, so no component owns it.
+ */
+[tabindex='-1']:focus-visible:has(> [data-callout]:only-child) {
+  outline: none;
 }
 
 /*

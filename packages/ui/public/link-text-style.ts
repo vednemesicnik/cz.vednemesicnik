@@ -3,7 +3,8 @@ import { css } from 'remix/component'
 /*
  * The canvas's `.lk__t`, `.lk__d` and `.lk__h` (Portál's `11a`, `15a`): a link's label, a quieter
  * line of what it is, and where it leads in the quietest. A label a person wrote can be long, so
- * every line breaks anywhere rather than overflow.
+ * every line breaks anywhere rather than overflow. It is as wide as its text, so the focus ring goes
+ * round the words (`34b`).
  */
 
 export const linkLabelStyle = css({
@@ -13,6 +14,7 @@ export const linkLabelStyle = css({
   overflowWrap: 'anywhere',
   textDecoration: 'none',
   textWrap: 'pretty',
+  width: 'fit-content',
 
   '&:hover': { color: 'var(--link-strong)', textDecoration: 'underline' },
   '&:focus-visible': {

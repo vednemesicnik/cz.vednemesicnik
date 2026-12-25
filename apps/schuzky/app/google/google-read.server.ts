@@ -1,8 +1,11 @@
 import type { AccountToken } from '@vednemesicnik/server-kit/app-account/access-token.server.ts'
 import type { ReportError } from '@vednemesicnik/server-kit/report.ts'
 
-import { createGoogleCall, createLogFailure } from './google-call.server.ts'
-import { isRecord } from './google-json.ts'
+import {
+  createGoogleCall,
+  createLogFailure,
+} from '@vednemesicnik/server-kit/google/google-call.server.ts'
+import { isRecord } from '@vednemesicnik/server-kit/google/google-json.ts'
 
 /** What one read of Google's APIs came to. */
 export type GoogleAnswer =

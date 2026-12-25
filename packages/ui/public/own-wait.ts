@@ -42,8 +42,8 @@ export function watchOwnWaitEnd(
   handle: Pick<Handle, 'frame' | 'signal'>,
   options: { end: () => void; form: () => HTMLFormElement | null },
 ): void {
-  handle.frame.addEventListener('reloadComplete', options.end, { signal: handle.signal })
   if (typeof window === 'undefined') return
+  handle.frame.addEventListener('reloadComplete', options.end, { signal: handle.signal })
   window.addEventListener(
     'rmx:navigation',
     (event) => {

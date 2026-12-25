@@ -83,11 +83,16 @@ on it are [Publikace](../../apps/publikace/AGENTS.md), [Žádosti](../../apps/za
   (`@vednemesicnik/ui/public/form-stamp-fields/`) draws: `signFormStamp()` signs the instant the
   form was drawn and `isPersonsSend()` checks it and the hidden field, each for a purpose the app
   names, so one form's stamp never passes another's (Žádosti's request, Schůzky's open link).
-- **`mailboxes.ts`** — `newsroomMailbox(domain)` and `personalDataMailbox(domain)`, the
+- **`mailboxes.ts`** — `newsroomMailbox(domain)`, `personalDataMailbox(domain)` and `membershipMailbox(domain)`, the
   association's addresses more than one app sends people to; one an app has alone stays there.
 - **`capped-body.server.ts`** — `readCappedText(message, limit)`, a request another app sent or
   the answer of one an app asked, as text, or `null` past the limit, read no further than it;
-  `readCappedBytes` gives the bytes.
+  `readCappedBytes` gives the bytes, and `readUploadedBytes(request, { deadlineMs, limit })` a file a
+  person sends, `too-large` or `cut` when it stalls past its deadline (Publikace's artworks,
+  Žádosti's signed declarations).
+- **`body-slots.server.ts`** — `createBodySlots(count)`, how many uploads an app reads and stores at
+  once, the rest waiting their turn, since the apps share one process's memory (the same two). How
+  many stays in each app.
 - **`signed-envelope.server.ts`** — `signEnvelope()`, how an app signs a call to an Apps Script
   web app or another app's server: HMAC-SHA256 over `${timestamp}.${payload}`, which
   `Toolkit.readSignedRequest` checks in a script and `verifyEnvelope(body, callers, at)` on an
@@ -285,10 +290,26 @@ on it are [Publikace](../../apps/publikace/AGENTS.md), [Žádosti](../../apps/za
     next page to take once;
   - `access-token.server.ts` — `createAccountToken()`, the access token the app's calls carry:
     kept until five minutes before its expiry, one refresh for concurrent callers, dropped on a
-    `401`, and `invalid_grant` marks the account disconnected.
+    `401`, and `invalid_grant` marks the account disconnected;
+  - `consent.server.ts` — `createGoogleConsent()`, the way to Google's consent and back for the
+    app's own callback and scopes, and the `AccountConsent` it shares with the fake;
+  - `connect-steps.server.ts` — `startConnection()` and `finishConnection()`, what the two actions
+    of Settings do between the app's own access check and its redirect;
+  - `account-status.server.ts` — `loadAccountStatus(account, isShown)`, the account's state in the
+    request for the banner, for whom the app says;
+  - `fake-consent.server.ts` and `fake-consent-controls.server.ts` — `createFakeConsent()`, the
+    consent and the token endpoint of a suite and a fake app, and its section on `/_fake`.
+
+  Publikace connects over its own Drive context and uses neither the consent nor the steps.
 
   The scopes, the variables' names, the table and its migration, who may connect the account, the
   routes and every sentence stay in each app.
+
+- **`google/`** — `google-call.server.ts`: `createGoogleCall()`, one call to a Google API as the
+  app's account, JSON or a file's raw bytes, which tells _not sent_ from _no answer_, gives the `Location` an
+  upload goes to, and an app's own fault from a busy Google,
+  and `createLogFailure()`, which logs a failure without the address; `column-letters.ts` names a spreadsheet's column; `google-json.ts` reads an
+  answer nobody typed. Which API and what its answers mean stay in each app.
 
 - **`stamp.ts`** — `stamp()`, `parseStamp()` and `optionalInstant()`, an instant as the apps'
   databases, sessions and cookies keep it. `parseStamp()` answers `null` to what it cannot read,
@@ -346,7 +367,8 @@ on it are [Publikace](../../apps/publikace/AGENTS.md), [Žádosti](../../apps/za
   markup decides the look: an `<h1>` over the sheet, each group a `<section>` whose first child
   is its `<h2>`, an `<h3>` inside a panel, `<button>`s in their own `<form>`, a disabled button
   for the choice already made, `<ul>`, `<table>`, `<code>` and `<strong>` for a state. Only an
-  app's `fake-app.server.ts` imports it, never its router.
+  app's `fake-app.server.ts` imports it, never its router. `choiceList()` is its list of buttons
+  with the one that holds locked and marked.
 
 **A module belongs here** when two apps need the same mechanism and it knows no app's domain,
 routes, screens or policy. The policy stays in the app: who may sign in, how long a session

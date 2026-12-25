@@ -109,12 +109,22 @@ h4 {
   line-height: var(--subheadline-line-height);
 }
 
+/* `box-decoration-break` closes the focus ring on each line of a link that wraps. It stands without
+   focus too: set on focus alone, it makes Safari break the paragraph's lines anew. */
 a {
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
   color: var(--link);
 }
 
 a:hover {
   color: var(--link-hover);
+}
+
+a:focus-visible {
+  border-radius: var(--radius-sm);
+  outline: none;
+  box-shadow: var(--focus-shadow);
 }
 
 figure {

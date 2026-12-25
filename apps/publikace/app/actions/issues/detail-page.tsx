@@ -614,7 +614,8 @@ const clauseNoteStyle = css({
 /*
  * The job's technical text under an author's _Chyba_, closed: the editors-in-chief cannot mend it
  * in the app, so it waits to be read or copied for whoever runs the jobs, and the line above keeps
- * what the app knows for sure (`12b`). The summary is a 44 px target, as the drawing measures it.
+ * what the app knows for sure (`12b`). The summary is a 44 px target, as the drawing measures it, with
+ * the ring round its words: round the target it would run over the line above.
  */
 const clauseErrorStyle = css({
   color: 'var(--text-secondary)',
@@ -633,6 +634,11 @@ const clauseErrorStyle = css({
     width: 'fit-content',
   },
   '& > summary:hover': { color: 'var(--link-hover)' },
+  '& > summary:focus-visible': { outline: 'none' },
+  '& > summary:focus-visible > span': {
+    borderRadius: 'var(--radius-sm)',
+    boxShadow: 'var(--focus-shadow)',
+  },
   '& > div': {
     display: 'flex',
     flexDirection: 'column',
@@ -1048,7 +1054,9 @@ function ClauseBand(handle: Handle<{ clauses: ClausesView }>) {
                 </span>
                 {author.error === null ? null : (
                   <details mix={clauseErrorStyle}>
-                    <summary>{DETAILS_LABEL}</summary>
+                    <summary>
+                      <span>{DETAILS_LABEL}</span>
+                    </summary>
                     <div>
                       <pre>{author.error}</pre>
                       {author.link === null ? null : (

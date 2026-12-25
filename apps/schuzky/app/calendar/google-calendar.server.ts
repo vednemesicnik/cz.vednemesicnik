@@ -5,8 +5,8 @@ import {
   createGoogleCall,
   createLogFailure,
   type GoogleReply,
-} from '../google/google-call.server.ts'
-import { recordIn, textIn } from '../google/google-json.ts'
+} from '@vednemesicnik/server-kit/google/google-call.server.ts'
+import { recordIn, textIn } from '@vednemesicnik/server-kit/google/google-json.ts'
 import type { Calendar, EventReference } from './calendar.server.ts'
 import { WRITING_ROLES } from './google-calendars.server.ts'
 import {

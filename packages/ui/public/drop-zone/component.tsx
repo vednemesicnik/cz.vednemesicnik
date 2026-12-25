@@ -4,8 +4,15 @@ import { css } from 'remix/component'
 export type DropZoneProps = Omit<Props<'label'>, 'class'> & {
   /** Lets its text and its button wrap onto two rows, as on a narrow phone, in the same height. */
   isWrapping?: boolean
+  /** The file was refused or is missing; the sentence stands under the zone, as at every field. */
+  isInvalid?: boolean
   /** Files are being dragged over the zone. */
   isOver?: boolean
+  /**
+   * Its input sends the file with its form, so without script the browser's own chooser stands in
+   * the zone, which then says which file was chosen.
+   */
+  isUsableWithoutScript?: boolean
 }
 
 const dropZoneStyle = css({
@@ -30,7 +37,20 @@ const dropZoneStyle = css({
     position: 'absolute',
     width: '1px',
   },
+  '&[hidden]': { display: 'none' },
+  '@media (scripting: none)': {
+    '&[data-usable-without-script] input[type="file"]': {
+      height: 'auto',
+      opacity: 1,
+      pointerEvents: 'auto',
+      position: 'static',
+      width: '100%',
+    },
+    '&[data-usable-without-script] > :not(input)': { display: 'none' },
+  },
   '&:has(input:focus-visible)': { boxShadow: 'var(--focus-shadow)' },
+  '&[data-invalid]': { borderColor: 'var(--error)' },
+  '&[data-invalid]:has(input:focus-visible)': { boxShadow: 'var(--focus-shadow-error)' },
   '&[data-over]': {
     background: 'var(--bg-accent)',
     borderColor: 'var(--border-accent)',
@@ -51,10 +71,19 @@ const dropZoneStyle = css({
  */
 export function DropZone(handle: Handle<DropZoneProps>) {
   return () => {
-    let { isOver = false, isWrapping = false, mix, ...attributes } = handle.props
+    let {
+      isInvalid = false,
+      isOver = false,
+      isUsableWithoutScript = false,
+      isWrapping = false,
+      mix,
+      ...attributes
+    } = handle.props
     return (
       <label
         {...attributes}
+        data-invalid={isInvalid ? '' : undefined}
+        data-usable-without-script={isUsableWithoutScript ? '' : undefined}
         data-wrapping={isWrapping ? '' : undefined}
         data-over={isOver ? '' : undefined}
         mix={[dropZoneStyle, mix]}

@@ -12,6 +12,7 @@ import { type OpenDatabase, openDatabase } from '../../../data/database.server.t
 import { requests } from '../../../data/schema.generated.ts'
 import type { Environment } from '../../../environment.server.ts'
 import { askForConfirmation, startDonations, TOMAS } from '../../../fixtures/donations.ts'
+import { startMemberships, upload, VERA, withDraft } from '../../../fixtures/memberships.ts'
 import { routes } from '../../../routes.ts'
 import { createZadosti, type Zadosti } from '../../../zadosti.server.ts'
 
@@ -169,6 +170,25 @@ describe('the answer to Portál (POST /api/v1/portal/waiting)', () => {
       )
     } finally {
       await donations.stop()
+    }
+  })
+
+  it('tells the leadership how many applications for membership were sent, without the drafts', async () => {
+    let zadosti = await startMemberships({ environment: { SOURCE_SECRET_PORTAL: SECRET } })
+    try {
+      await upload(await withDraft(zadosti))
+      await withDraft(zadosti, { email: 'rozepsana@external.test' })
+      let cards = await cardsOf(await ask(zadosti.app, VERA.email))
+      /* `memberships` is the card's name in Portál's catalogue. */
+      assert.deepEqual(
+        cards.map((card) => {
+          let { count, href, kind } = card as Record<string, unknown>
+          return { count, href, kind }
+        }),
+        [{ count: 1, href: `${ORIGIN}/requests?kind=membership`, kind: 'memberships' }],
+      )
+    } finally {
+      await zadosti.stop()
     }
   })
 

@@ -7,6 +7,7 @@ import {
   createFakeMailer,
   type FakeMailer,
 } from '@vednemesicnik/server-kit/mail/fake-mailer.server.ts'
+import type { ReportError } from '@vednemesicnik/server-kit/report.ts'
 import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 import {
   createFakeGoogle,
@@ -18,7 +19,15 @@ import {
 } from '@vednemesicnik/server-kit/sign-in/fake-group-membership.server.ts'
 import type { Database } from 'remix/data-table'
 
+import type { FakeConsent } from '@vednemesicnik/server-kit/app-account/fake-consent.server.ts'
+import { createFakeAccountConsent } from '../fake-account-consent.server.ts'
+import {
+  createFakeRegister,
+  type FakeRegister,
+  withFakeRegister,
+} from '../google/fake-register.server.ts'
 import { openDatabase } from '../data/database.server.ts'
+import type { ScanFiles } from '../data/scan-files.server.ts'
 import { kindGroups } from '../data/schema.generated.ts'
 import type { Environment } from '../environment.server.ts'
 import type { Roster } from '../roster/roster.server.ts'
@@ -38,19 +47,29 @@ export const MARIE: FakeAccount = {
   hostedDomain: 'vednemesicnik.test',
   name: 'Marie Horáková',
 }
+
+/** The only account the app accepts as its own. */
+export const APP_ACCOUNT = 'zadosti.app@vednemesicnik.test'
+
 export const ENVIRONMENT: Environment = {
   ADMIN_EMAIL: MARIE.email,
   APP_ORIGIN: ORIGIN,
   AUTHORIZED_DOMAIN: 'vednemesicnik.test',
+  MEMBERSHIP_FOLDER_ID: 'fake-membership-folder',
+  MEMBERSHIP_SPREADSHEET_ID: 'fake-membership-sheet',
   NODE_ENV: 'test',
 }
 
 export type QueueApp = {
   app: Zadosti
+  /** Google's consent for the app's account. */
+  consent: FakeConsent
   database: Database
   /** The database's file. */
   databasePath: string
   mailer: FakeMailer
+  /** The members' sheet and the shared drive, once the account is connected. */
+  register: FakeRegister
   /** A browser on an IP address of its own, signed in as nobody. */
   browser(): ReturnType<typeof createTestBrowser>
   signedIn(person: FakeAccount): Promise<ReturnType<typeof createTestBrowser>>
@@ -62,7 +81,9 @@ export type QueueAppOptions = {
   environment?: Partial<Environment>
   hasGroup?: boolean
   membership?: FakeMembershipMode
+  reportError?: ReportError
   roster?: Roster
+  scanFiles?: ScanFiles
 }
 
 /** Starts the app with `group` set for `kind`, and `decider` in it. */
@@ -78,13 +99,18 @@ export async function startQueueApp(
   })
   membership.setMode(options.membership ?? 'answers')
   let mailer = createFakeMailer()
+  let consent = createFakeAccountConsent(APP_ACCOUNT)
+  let register = createFakeRegister()
   let app = await createZadosti(
     { ...ENVIRONMENT, ...options.environment, DATABASE_PATH: databasePath },
     {
+      fakeConsent: withFakeRegister(consent, register),
       fakeGoogle: google,
       mailer: mailer.send,
       membership: membership.check,
+      reportError: options.reportError,
       roster: options.roster,
+      scanFiles: options.scanFiles,
     },
   )
   let { close, database } = openDatabase(databasePath)
@@ -109,10 +135,12 @@ export async function startQueueApp(
 
   return {
     app,
+    consent,
     database,
     databasePath,
     browser,
     mailer,
+    register,
     async signedIn(person) {
       google.answerAs(person)
       let signing = browser()
@@ -138,8 +166,9 @@ export function lastCodeTo(mailer: FakeMailer, to: string): string {
 /** Whether the database's file or its log still holds `text`. */
 export async function isInFiles({ databasePath }: QueueApp, text: string): Promise<boolean> {
   let directory = dirname(databasePath)
-  for (let name of await readdir(directory)) {
-    if ((await readFile(join(directory, name))).includes(text)) return true
+  for (let entry of await readdir(directory, { withFileTypes: true })) {
+    if (!entry.isFile()) continue
+    if ((await readFile(join(directory, entry.name))).includes(text)) return true
   }
   return false
 }

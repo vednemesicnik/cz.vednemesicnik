@@ -40,6 +40,9 @@ repository's guide is the root [AGENTS.md](../../AGENTS.md); Publikace, the firs
   open, through a region `AppShell` draws there; `public/page-change-failure/` (`PageChangeFailure`),
   the toast that `PageToasts` draws unless a dialog stands over the page; and
   `public/page-change-failure-callout/` (`PageChangeFailureCallout`), which `DialogBody` starts with.
+  An island adds a listener to `handle.frame` only where `typeof window !== 'undefined'`: on the
+  server every island of a page shares one frame, and Node warns of a leak from the eleventh on
+  (`public/frame-listeners.test.tsx`).
   A dialog's form sent within the page names where its result shows with `returnMark()`
   (`public/page-change-failures.ts`), which `PendingSubmit`'s `cancel` does by itself.
   **A closed dialog gives the focus back** (log 0190): `public/dialog-return/` (`DialogReturn`),
@@ -56,8 +59,8 @@ repository's guide is the root [AGENTS.md](../../AGENTS.md); Publikace, the firs
   itself or after a reload in the background (log 0177), and `public/error-words.ts` holds the
   page's sentences.
   `public/styles.css` is the one stylesheet every page links: `public/tokens.css`, the tokens and
-  fonts of `ds/`, `vdm-sr-only` and the keyboard ring in forced colours, the two rules no
-  component owns. A custom property a component animates is registered by an `@property` key in
+  fonts of `ds/`, `vdm-sr-only`, the wrapper of a focused message left without an outline and the
+  keyboard ring in forced colours, the three rules no component owns. A custom property a component animates is registered by an `@property` key in
   that component's own `css()`, its descriptors written as strings (`inherits: 'false'`), since
   `css()` leaves a boolean out. An app's asset server allows `public/**`, `ds/fonts/**` and `ds/assets/**` of
   the package and denies its tests.
@@ -74,7 +77,10 @@ repository's guide is the root [AGENTS.md](../../AGENTS.md); Publikace, the firs
   (`Document`, the HTML shell every page stands in, handed the app's name and assets, which
   renders through the server's `ImportMap`), `csrf-field/` (`CsrfField`, which reads the request's
   token) and what draws it, `error-page/` (`ErrorPage`, the one page for 403, 404, 405 and 500,
-  which the server kit's `answerWithErrorPages()` draws), `access-add-form/`, `callout-actions-form/`, `dialog-actions-form/`, `job-detail/`, `jobs-table/`,
+  which the server kit's `answerWithErrorPages()` draws), `app-account-card/` (`AppAccountCard`, the
+  Google account an app works as in its three states, with the form that connects it; the banner over
+  the pages while it is not connected is `public/account-banner/`, the card of the mailbox beside it
+  `public/mailbox-card/`), `access-add-form/`, `callout-actions-form/`, `dialog-actions-form/`, `job-detail/`, `jobs-table/`,
   `order-form/`, `panel-sign-out/`, `toast-action-form/` and `page-toasts/`, which draws it for a toast that offers an action. `public-boundary.test.ts` holds both sides: a module under `public/`
   imports only from `public/` and the component runtime (`remix/component`), and nothing at the
   top could be loaded by a browser.
@@ -189,7 +195,13 @@ its submit beside it in `FieldRowEnd`,
 `RepeatedFieldHead` (`data-repeated-field-head`), an item's label with its _Odebrat_,
 `RepeatedFieldsCard` (`data-repeated-fields-card`) with its `RepeatedFieldsCardTitle`
 (`data-repeated-fields-card-title`) for an item of more fields, and
-`RepeatedFieldsLimit` (`data-repeated-fields-limit`) in place of the button that adds, and
+`RepeatedFieldsLimit` (`data-repeated-fields-limit`) in place of the button that adds,
+`RepeatedRows` (`data-repeated-rows`, `needsScript` where its buttons work by a script only) for
+repeated fields that are compared down a column, with `RepeatedRowsGrid`
+(`data-repeated-rows-grid`), the tracks its rows share, `RepeatedRowsColumns`
+(`data-repeated-rows-columns`), their names, and `RepeatedRow` (`data-repeated-row`) with its
+`RepeatedRowFact` (`data-repeated-row-fact`), `RepeatedRowMore` (`data-repeated-row-more`) and
+`RepeatedRowRemove` (`data-repeated-row-remove`), and
 `RadioTileGroup` (`data-radio-tile-group`) and `RadioTile` (`data-radio-tile`, an answer's
 `data-tone`, `yes`, `maybe` or `no`, on the chosen tile), `RadioRowGroup`
 (`data-radio-row-group`) of `RadioRow`s (`data-radio-row`) with `RadioRowTag`
@@ -240,8 +252,10 @@ card one link, its `data-state` `zero` or `unavailable`, its item's `data-wide`)
 each after the source starting with a comma only a reader hears; `EmailAddress`, an address drawn as text, which breaks before its `@`, then before
 its ending, wherever a list, a table cell or a dialog shows one; the wait for the server, `WaitLine` (`data-wait-line`, its
 `data-place`, `edge` or `window`); the upload of a file: `DropZone` around a hidden file input
-(`data-over`, `data-wrapping`), `UploadStatus` (`data-upload-status`) with its
-`UploadStatusCancel`, and `ImageTileFailText`, the sentence on a tile whose file failed; and the
+(`data-over`, `data-invalid`, `data-wrapping`, `data-usable-without-script`) with `DropZoneDrop`, its
+words for a mouse, `FileRow` (`data-file-row`, `data-record` for a stored one), a file by its name and size, and the island `FileField`,
+one file sent with its form, of both and `FileInput` (`public/file-size.ts` has the size's words), `UploadStatus` (`data-upload-status`) with its
+`UploadStatusCancel`, `PaperPhoto` (`data-paper`), the island of a photo of a sheet, whole on a tinted ground, with a sentence in its place when it does not load, and `ImageTileFailText`, the sentence on a tile whose file failed; and the
 queue
 of messages that wait for a decision, `Queue` (`data-queue`) of `QueueItem`s (`data-queue-item`,
 `data-settled`) with their parts `QueueItemHead` (`data-queue-item-head`, which `StatusTag`

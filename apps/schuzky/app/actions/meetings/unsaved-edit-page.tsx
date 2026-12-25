@@ -10,7 +10,6 @@ import { isArchived } from '../../domain/meeting-state.ts'
 import type { SignedInUser } from '../../middleware/auth.server.ts'
 import { routes } from '../../routes.ts'
 import { Layout } from '../../ui/layout/component.tsx'
-import { messageStyle } from '../../ui/message-style.ts'
 import { Document } from '../document.tsx'
 import { UNSAVED_TITLE } from './edit-text.ts'
 import { columnStyle, headStyle } from './form-style.ts'
@@ -77,7 +76,7 @@ export function UnsavedEditPage(handle: Handle<UnsavedEditPageProps>) {
               <ParentLink href={back}>{meeting.title}</ParentLink>
               <PageTitle>Upravit schůzku</PageTitle>
             </div>
-            <div autofocus mix={messageStyle} tabIndex={-1}>
+            <div autofocus tabIndex={-1}>
               <Callout tone="error">{message}</Callout>
             </div>
             <section aria-labelledby="unsaved" mix={boxStyle}>

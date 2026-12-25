@@ -1,8 +1,8 @@
 # AGENTS.md — Žádosti
 
 The association's app where people ask it for something, an account on `@vednemesicnik.cz`, a
-confirmation of a donation or a place in the newsroom, on `zadosti.vednemesicnik.cz`: `apps/zadosti` in the `cz.vednemesicnik`
-workspace. It was Účty until #1585 (epic #1584, every request of the association in one app). The repository's own
+confirmation of a donation, a place in the newsroom or membership, on
+`zadosti.vednemesicnik.cz`: `apps/zadosti` in the `cz.vednemesicnik` workspace. It was Účty until #1585 (epic #1584, every request of the association in one app). The repository's own
 guide — the layout, the host, CI, branching, releases, the workflow skills and the shared rules —
 is the root [AGENTS.md](../../AGENTS.md); this file is what holds for Žádosti alone, and paths below
 are relative to `apps/zadosti`. [README.md](README.md) explains what it does; the plan of how it
@@ -21,7 +21,8 @@ on the board [Žádosti (8)](https://github.com/orgs/vednemesicnik/projects/8) a
 the asset server on `packages/ui`, the applicant's form and code step at `/form/account` with the notice to the
 administrator, and the administrators' sign-in, the requests' list, one request's page with
 _Opravit jméno_, _Označit jako založené_ and _Zamítnout_ with the applicant's e-mail and _Poslat
-znovu_, the nightly deletion of requests decided six months ago, the status API Schůzky asks
+znovu_, the nightly deletion of requests decided six months ago and of applications for membership past
+their last day for an admission, the status API Schůzky asks
 (`/api/v1/requests/status`) and the answer to Portál's question of what waits
 (`/api/v1/portal/waiting`, a count per queue the person decides). Since #1586 every request has a
 **kind** (`app/domain/request-kinds.ts`), each kind is a queue decided by a
@@ -33,8 +34,13 @@ every form shares (`app/actions/form/code-flow.server.tsx`), and its queue and a
 (#1687), is a form at `/form/enrolment` for whoever wants to join the newsroom; the kind exists only
 where `ROSTER_SOURCE_URL` and `ROSTER_SOURCE_SECRET` name Publikace's roster, and accepting one (#1688,
 `app/actions/admin/enrolments/`) writes the person there through `app/roster/` before it is recorded
-here. The host serves it on
-`zadosti.vednemesicnik.cz` with its `ZADOSTI_` variables; the release gate that hid it is gone.
+here. The fourth, `membership` (#1593), is a form at `/form/membership` whose code leads to an A4
+declaration to print and sign, and whose upload sends it (#1801). Its queue and the signed
+declaration's own address are in `app/actions/admin/memberships/` (#1802), for
+its group alone, which records an admission (#1808) or closes an application (#1806). An admission goes
+through `app/membership/` and `app/google/` to the shared drive and the members' sheet, then to the applicant,
+and only then is the application deleted. The host serves the app on
+`zadosti.vednemesicnik.cz` with its `ZADOSTI_` variables.
 
 ## Commands
 
@@ -95,13 +101,16 @@ suite's `app/data/schema-conventions.server.test.ts` holds the migrated schema t
   and how its body looks is Žádosti's (`app/mail/`). The policy stays here.
 - **The app creates no account.** The administrator creates the user in Google's Admin console by
   hand and marks the request done; Google, not the app, delivers the first password. No password,
-  no Workspace administrator's right and no Google token of any account ever reaches the app.
-- **No app account in the first version.** Žádosti calls no Google API beyond the sign-in, so
-  there is no `zadosti.app@`; its e-mails go from its own mailbox, `zadosti@`, through the mail
-  service deployed under it (`GAS_MAIL_SEND_URL`), and it asks the membership script
+  no Workspace administrator's right and no Google token of any account but its own
+  `zadosti.app@` ever reaches the app.
+- **The app's account is for the membership register alone.** The administrator connects
+  `zadosti.app@` in Settings (`app/actions/admin/settings/account/`, #1807), and an admission is
+  filed as it (#1808); the mechanism is the server kit's `app-account/`. E-mails go
+  from another account, the mailbox `zadosti@`, through the mail
+  service deployed under it (`GAS_MAIL_SEND_URL`), and the app asks the membership script
   (`GAS_GROUP_MEMBERSHIP_URL`) about groups, both in the estate's signed envelope.
 - **Two kinds of visitor, and other apps.** An applicant uses a public form (`/form/account`,
-  `/form/donation`, `/form/enrolment`) with no sign-in and proves the contact address by a code. A decider signs in with Google on
+  `/form/donation`, `/form/enrolment`, `/form/membership`) with no sign-in and proves the contact address by a code. A decider signs in with Google on
   `AUTHORIZED_DOMAIN` and must decide at least one kind: the administrator `ADMIN_EMAIL` names,
   which the app lists at every start, or a member of a kind's group, asked of the membership
   script (`GAS_GROUP_MEMBERSHIP_URL`, optional) through the server kit. Only the administrator
@@ -110,7 +119,9 @@ suite's `app/data/schema-conventions.server.test.ts` holds the migrated schema t
   `/manual` (`static/manual/`) is a static page anybody reads, with no session.
 - **States come from timestamps**, never an enum: _Neověřená_, _Čeká_, _Založeno_, _Zamítnuto_
   ([docs/product.md § States](docs/product.md#states)). A donation request is _Neověřená_ or
-  _Čeká_, and gone once decided; an enrolment ends _Přijato_ or _Nepřijato_.
+  _Čeká_, and gone once decided; an enrolment ends _Přijato_ or _Nepřijato_. A draft of an application
+  for membership is _Neověřená_ until its signed declaration comes; an application is _Přijato_ from its row in the
+  members' sheet until the e-mail goes, and then gone.
 
 ## For the workflow skills
 
@@ -127,7 +138,8 @@ What the repository's workflow skills read for Žádosti. Their map is the repos
   (`marie.horakova@vednemesicnik.test`), Jana Nováková in the account group
   `ucty-spravci@vednemesicnik.test`, Tomáš Dvořák in the donations' group
   `dary-vyrizeni@vednemesicnik.test`, Eva Králová in the enrolments' group
-  `sefredakce@vednemesicnik.test` (Marie sets each in Settings first), a member on the domain who
+  `sefredakce@vednemesicnik.test`, Věra Malá in the membership applications' group
+  `clenstvi-vyrizeni@vednemesicnik.test` (Marie sets each in Settings first), a member on the domain who
   is in no group, an account off the
   domain, or a return that fails, and a silent sign-in meets that account alone or an answer that
   asks for a choice; the suite signs in through the same fake. The fake mail service
@@ -137,7 +149,10 @@ What the repository's workflow skills read for Žádosti. Their map is the repos
   waiting request_ sends the form and its code as an applicant does, so a request waits for the
   administrator without the steps by hand, and _Seed a waiting donation request_ does the same for a
   person, a sole trader and a company with ten accounts in turn, and _Seed a waiting enrolment_ for
-  somebody who would join the newsroom, once the kind's group is set;
+  somebody who would join the newsroom, once the kind's group is set, and _Seed a waiting
+  application for membership_ sends one with a declaration, for an adult and a minor, a PDF and a photo in turn; a
+  switch makes the declarations' folder refuse a file; the fake shared drive and members' sheet show what was
+  filed once the administrator connected the account, and their switch refuses or loses each write in turn;
   `/form/account?from=schuzky` opens the form as a guest from Schůzky reaches it, and the controls ask the
   status API as Schůzky would, signed with the fake app's own secret, and show the answer. A
   fake membership script answers, fails or knows no group by its switch on `/_fake`. The fake roster an
@@ -241,7 +256,8 @@ As Publikace's ([apps/publikace/AGENTS.md § House style](../publikace/AGENTS.md
   and PR titles.
 - The terms are fixed: _žádost_, _účet_, _správce_ (the administrator), _člen spolku_,
   _šéfredaktor(ka)_, and the states _Neověřená_, _Čeká_, _Založeno_, _Zamítnuto_; for an enrolment
-  _přihláška_, _zájemce_, _šéfredakce_, _soupiska_, _Přijato_, _Nepřijato_.
+  _přihláška_, _zájemce_, _šéfredakce_, _soupiska_, _Přijato_, _Nepřijato_; for an application for
+  membership _přihláška do spolku_, _prohlášení_, _kód přihlášky_.
 
 ## Things that will bite you
 
@@ -266,6 +282,15 @@ request (`ON DELETE CASCADE`) or into both deletions, and never into the notice 
 ([docs/security.md § The donors' data](docs/security.md#the-donors-data)). An enrolment's phone and
 name are held to the same, but for the deletion at the decision: the form promises that an enrolment
 is deleted 6 months after it, so its tables cascade and its kind stays out of the uploaded backups.
+
+**A signed declaration is a file, not a row.** It is in the folder beside the database
+(`app/data/scan-files.server.ts`), written before the transaction and removed when that fails, so
+deleting an application's row leaves the file to the hourly sweep, unless the action removes it, as
+closing does. Nothing under `app/` serves it without
+asking the access rule first, and it goes into no e-mail and no uploaded backup.
+
+**A route that reads its own body stays out of the form parser** (`outsideOwnBodies`), or the parser
+reads the whole upload before the limits are asked.
 
 **An e-mail goes only after the commit**, with an idempotency key; the one that ends a donation
 request goes before it, since the commit deletes what it says. A mail failure keeps the

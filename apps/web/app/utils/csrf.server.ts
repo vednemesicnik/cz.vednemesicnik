@@ -125,7 +125,7 @@ async function validate(formData: FormData, headers: Headers) {
   }
 }
 
-export const isValidCSRF = async (formData: FormData, headers: Headers) => {
+const isValidCSRF = async (formData: FormData, headers: Headers) => {
   try {
     await validate(formData, headers)
     return true
@@ -143,7 +143,7 @@ export const isValidCSRF = async (formData: FormData, headers: Headers) => {
  * @param message - What the form says.
  * @returns The response the action returns.
  */
-export const createFormRefusal = (formData: FormData, message: string) => {
+const createFormRefusal = (formData: FormData, message: string) => {
   const submission = parseWithZod(formData, { schema: z.object({}) })
   // The refused token and any password don't travel back with the kept values.
   const hiddenFields = [...new Set(formData.keys())].filter(

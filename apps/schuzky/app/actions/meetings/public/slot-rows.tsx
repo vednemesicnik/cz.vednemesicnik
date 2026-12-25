@@ -1,9 +1,15 @@
 import type { Handle } from 'remix/component'
-import { clientEntry, css, on, ref } from 'remix/component'
+import { clientEntry, on, ref } from 'remix/component'
 import { Button } from '@vednemesicnik/ui/public/button/component.tsx'
 import { Field } from '@vednemesicnik/ui/public/field/component.tsx'
 import { FieldInput } from '@vednemesicnik/ui/public/field-input/component.tsx'
-import { IconX } from '@vednemesicnik/ui/public/icon-x/component.tsx'
+import { RepeatedRow } from '@vednemesicnik/ui/public/repeated-row/component.tsx'
+import { RepeatedRowFact } from '@vednemesicnik/ui/public/repeated-row-fact/component.tsx'
+import { RepeatedRowMore } from '@vednemesicnik/ui/public/repeated-row-more/component.tsx'
+import { RepeatedRowRemove } from '@vednemesicnik/ui/public/repeated-row-remove/component.tsx'
+import { RepeatedRows } from '@vednemesicnik/ui/public/repeated-rows/component.tsx'
+import { RepeatedRowsColumns } from '@vednemesicnik/ui/public/repeated-rows-columns/component.tsx'
+import { RepeatedRowsGrid } from '@vednemesicnik/ui/public/repeated-rows-grid/component.tsx'
 import { TallyWho } from '@vednemesicnik/ui/public/tally-who/component.tsx'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
@@ -39,6 +45,8 @@ export type SlotRowsProps = {
     /** Everybody the meeting invites; without them the form's invitee picker says who it is. */
     people?: InvitedPerson[]
   }
+  /** A refused form came back with a row's error as its first: focus lands on that field (`12f`). */
+  hasFocus?: boolean
   /** The first day the date picker offers, today in Prague (`2026-12-09`). */
   minDay: string
   /** When the page was drawn, in milliseconds: which dates have begun, by the app's own clock. */
@@ -48,68 +56,11 @@ export type SlotRowsProps = {
   /** The rows the form is drawn with; one empty row when there are none. */
   rows: SlotRow[]
   /**
-   * The dates the meeting has, as rows. With them the table carries `data-dates-changed` while
+   * The dates the meeting has, as rows. With them the grid carries `data-dates-changed` while
    * its rows hold others, for the form's CSS to say what saving sends.
    */
   storedRows?: SlotRow[]
 }
-
-/* Den and Začátek side by side, the estimate in what they leave and the cross at the end, every row
-   on the same tracks (`12a`). Where the form is narrower than the longest estimate takes, on a phone
-   or beside the panel on a tablet, it stands under the fields (`12c`). Not the package's
-   `RepeatedFields`, whose item has its name and its button on a line over the field: here the dates
-   and their estimates are compared down the columns. */
-const frameStyle = css({ containerType: 'inline-size' })
-
-const tableStyle = css({
-  display: 'grid',
-  gap: '8px',
-  gridTemplateColumns: '11rem 8rem minmax(0, 1fr) 44px',
-  '@container (max-width: 634px)': {
-    gridTemplateColumns: 'minmax(0, 1fr) 7rem 44px',
-    rowGap: 0,
-  },
-})
-
-/* On the table's tracks; the names behind a count take a line of their own under the row. */
-const rowStyle = css({
-  alignItems: 'start',
-  display: 'grid',
-  gridColumn: '1 / -1',
-  gridTemplateColumns: 'subgrid',
-  rowGap: '8px',
-  /* A row of several lines is told from the next one by a hairline. */
-  '@container (max-width: 634px)': {
-    borderBottom: '1px solid var(--border)',
-    paddingBlock: '14px',
-    '&:first-of-type': { paddingTop: '8px' },
-  },
-})
-
-const headStyle = css({
-  color: 'var(--text-secondary)',
-  fontFamily: 'var(--font-family)',
-  fontSize: 'var(--font-size-xs)',
-  fontWeight: 'var(--font-weight-medium)',
-})
-
-/* Only where its column is. */
-const estimateHeadStyle = css({
-  '@container (max-width: 634px)': { display: 'none' },
-  '@media (scripting: none)': { display: 'none' },
-})
-
-const whoStyle = css({ gridColumn: '1 / -1' })
-
-/* Last in the row whatever stands in it, level with the inputs, whose box is 44 px tall. */
-const removeStyle = css({
-  gridColumn: '-2 / -1',
-  gridRow: 1,
-  justifySelf: 'center',
-  marginTop: '4px',
-})
-
-const addStyle = css({ alignSelf: 'flex-start', marginTop: '8px' })
 
 type Row = SlotRow & {
   /** How many times it has begun to wait for an estimate. */
@@ -146,7 +97,8 @@ function areOthers(rows: readonly SlotRow[], stored: readonly SlotRow[]): boolea
 /**
  * The proposed dates (`12a`, `12c`): a native date and time per row, a cross that removes a row
  * and _Přidat termín_, whose new row takes the time of the one before and the day a week later,
- * the most common proposal. Each row's error stands under the field it is about.
+ * the most common proposal. The only date that has to stay has no cross, nor has an only empty row
+ * of new ones (`12f`, `14f`). Each row's error stands under the field it is about.
  *
  * Beside each date stands how many of the invitees are free by their calendars (`12d`, `12e`),
  * asked again whenever the dates, the length or the invitees change. Numbers go the moment they no
@@ -157,7 +109,7 @@ function areOthers(rows: readonly SlotRow[], stored: readonly SlotRow[]): boolea
 export const SlotRows = clientEntry(
   import.meta.url,
   function SlotRows(handle: Handle<SlotRowsProps>) {
-    let { areOnlyNew = false, availability, now: drawnAt } = handle.props
+    let { areOnlyNew = false, availability, hasFocus = false, now: drawnAt } = handle.props
     let initial = handle.props.rows.length === 0 ? [{ day: '', time: '' }] : handle.props.rows
     /* An error belongs to its row and moves with it when a row above is removed. */
     let rows: Row[] = initial.map((row, index) => ({
@@ -168,6 +120,7 @@ export const SlotRows = clientEntry(
       key: index,
     }))
     let nextKey = rows.length
+    let focusedKey = hasFocus ? rows.find((row) => row.error !== undefined)?.key : undefined
 
     /* What the browser's clock showed when the page's own time was `drawnAt`. */
     let startedAt = Date.now()
@@ -371,101 +324,96 @@ export const SlotRows = clientEntry(
       let nameOfDate = (index: number) =>
         areOnlyNew ? `nového termínu ${index + 1}` : `${index + 1}. termínu`
       let shown = rows.map(estimateOf)
+      /* The only row stays, unless it is a new date beside those the meeting has. */
+      let canRemove = (row: Row) =>
+        rows.length > 1 || (areOnlyNew && (row.day !== '' || row.time !== ''))
+      let isFocused = (row: Row, field: SlotRowError['field']) =>
+        (row.key === focusedKey && row.error?.field === field) || undefined
 
       return (
-        <>
-          <div mix={frameStyle}>
-            <div
-              data-dates-changed={
-                storedRows !== undefined && areOthers(rows, storedRows) ? '' : undefined
-              }
-              mix={[tableStyle, ref(start)]}
-            >
-              <span aria-hidden="true" mix={headStyle}>
-                Den
-              </span>
-              <span aria-hidden="true" mix={headStyle}>
-                Začátek
-              </span>
-              <span aria-hidden="true" mix={[headStyle, estimateHeadStyle]}>
-                {tied`Odhad z kalendářů`}
-              </span>
-              {rows.map((row, index) => {
-                let estimate = shown[index]!
-                let busy = estimate.status === 'known' ? (estimate.said?.busy ?? []) : []
-                let whoId = `slot-busy-${row.key}`
-                return (
-                  <div key={row.key} mix={rowStyle}>
-                    <Field
-                      error={row.error?.field === 'day' ? row.error.message : undefined}
-                      id={`slot-day-${row.key}`}
-                    >
-                      <FieldInput
-                        aria-label={`Den ${nameOfDate(index)}`}
-                        defaultValue={row.day}
-                        min={minDay}
-                        mix={on('change', (event) =>
-                          edit(row.key, 'day', event.currentTarget.value),
-                        )}
-                        name="slot_day"
-                        type="date"
-                      />
-                    </Field>
-                    <Field
-                      describedBy={`slot-estimate-${row.key}`}
-                      error={row.error?.field === 'time' ? row.error.message : undefined}
-                      id={`slot-time-${row.key}`}
-                    >
-                      <FieldInput
-                        aria-label={`Začátek ${nameOfDate(index)}`}
-                        defaultValue={row.time}
-                        mix={on('change', (event) =>
-                          edit(row.key, 'time', event.currentTarget.value),
-                        )}
-                        name="slot_time"
-                        step={300}
-                        type="time"
-                      />
-                    </Field>
-                    <DateEstimateCell
-                      dateName={nameOf(index)}
-                      estimate={estimate}
-                      id={`slot-estimate-${row.key}`}
-                      isOpen={row.isOpen}
-                      onToggle={() => toggle(row.key)}
-                      waitKey={row.asked}
-                      whoId={whoId}
+        <RepeatedRows needsScript>
+          <RepeatedRowsGrid
+            columns="11rem 8rem minmax(0, 1fr)"
+            data-dates-changed={
+              storedRows !== undefined && areOthers(rows, storedRows) ? '' : undefined
+            }
+            mix={ref(start)}
+            narrowColumns="minmax(0, 1fr) 7rem"
+          >
+            <RepeatedRowsColumns>
+              <span>Den</span>
+              <span>Začátek</span>
+              <RepeatedRowFact needsScript>{tied`Odhad z kalendářů`}</RepeatedRowFact>
+            </RepeatedRowsColumns>
+            {rows.map((row, index) => {
+              let estimate = shown[index]!
+              let busy = estimate.status === 'known' ? (estimate.said?.busy ?? []) : []
+              let whoId = `slot-busy-${row.key}`
+              return (
+                <RepeatedRow key={row.key}>
+                  <Field
+                    error={row.error?.field === 'day' ? row.error.message : undefined}
+                    id={`slot-day-${row.key}`}
+                  >
+                    <FieldInput
+                      aria-label={`Den ${nameOfDate(index)}`}
+                      autofocus={isFocused(row, 'day')}
+                      defaultValue={row.day}
+                      min={minDay}
+                      mix={on('change', (event) => edit(row.key, 'day', event.currentTarget.value))}
+                      name="slot_day"
+                      type="date"
                     />
-                    {row.isOpen && busy.length > 0 ? (
-                      <TallyWho id={whoId} mix={whoStyle}>
-                        {whoText(busy)}
-                      </TallyWho>
-                    ) : null}
-                    <Button
-                      aria-label={`Odebrat ${nameOf(index)}`}
-                      disabled={
-                        rows.length === 1 && (!areOnlyNew || (row.day === '' && row.time === ''))
-                      }
-                      mix={[removeStyle, on('click', () => remove(row.key))]}
-                      size="sm"
-                      tone="neutral"
-                      variant="ghost"
-                    >
-                      <IconX />
-                    </Button>
-                  </div>
-                )
-              })}
-            </div>
-          </div>
+                  </Field>
+                  <Field
+                    describedBy={`slot-estimate-${row.key}`}
+                    error={row.error?.field === 'time' ? row.error.message : undefined}
+                    id={`slot-time-${row.key}`}
+                  >
+                    <FieldInput
+                      aria-label={`Začátek ${nameOfDate(index)}`}
+                      autofocus={isFocused(row, 'time')}
+                      defaultValue={row.time}
+                      mix={on('change', (event) =>
+                        edit(row.key, 'time', event.currentTarget.value),
+                      )}
+                      name="slot_time"
+                      step={300}
+                      type="time"
+                    />
+                  </Field>
+                  <DateEstimateCell
+                    dateName={nameOf(index)}
+                    estimate={estimate}
+                    id={`slot-estimate-${row.key}`}
+                    isOpen={row.isOpen}
+                    onToggle={() => toggle(row.key)}
+                    waitKey={row.asked}
+                    whoId={whoId}
+                  />
+                  {row.isOpen && busy.length > 0 ? (
+                    <RepeatedRowMore>
+                      <TallyWho id={whoId}>{whoText(busy)}</TallyWho>
+                    </RepeatedRowMore>
+                  ) : null}
+                  {canRemove(row) ? (
+                    <RepeatedRowRemove
+                      label={`Odebrat ${nameOf(index)}`}
+                      mix={on('click', () => remove(row.key))}
+                    />
+                  ) : null}
+                </RepeatedRow>
+              )
+            })}
+          </RepeatedRowsGrid>
           <RowNote kind={noteKind(shown)} />
           <span class="vdm-sr-only" role="status">
             {message}
           </span>
-          <Button mix={[addStyle, on('click', add)]} size="sm" tone="neutral" variant="outline">
+          <Button mix={on('click', add)} size="sm" variant="outline">
             Přidat termín
           </Button>
-        </>
+        </RepeatedRows>
       )
     }
   },

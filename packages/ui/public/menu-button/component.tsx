@@ -23,14 +23,16 @@ export const MenuButton = clientEntry(
        through that, so a menu left open would cover the page it led to. It closes once the page
        stands or the change failed, not when it starts: until then the menu stays where the person
        tapped, under the window's line (`32a`), and a failure's toast shows on the page under it. */
-    handle.frame.addEventListener(
-      'reloadComplete',
-      () => {
-        let dialog = document.getElementById(handle.props.controls)
-        if (dialog instanceof HTMLDialogElement && dialog.open) dialog.close()
-      },
-      { signal: handle.signal },
-    )
+    if (typeof window !== 'undefined') {
+      handle.frame.addEventListener(
+        'reloadComplete',
+        () => {
+          let dialog = document.getElementById(handle.props.controls)
+          if (dialog instanceof HTMLDialogElement && dialog.open) dialog.close()
+        },
+        { signal: handle.signal },
+      )
+    }
 
     return () => (
       <button

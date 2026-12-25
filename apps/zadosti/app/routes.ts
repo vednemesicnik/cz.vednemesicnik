@@ -53,6 +53,28 @@ export const routes = route({
       resend: post('/form/enrolment/code/resend'),
       sent: get('/form/enrolment/sent'),
     },
+    /* An application for membership in the association (`10q`–`10y`): after the code comes the
+       signed declaration, and only that sends it. Every page of it answers 404 while the
+       deployment does not take the kind, or the kind has no group. */
+    membership: {
+      index: get('/form/membership'),
+      create: post('/form/membership'),
+      code: get('/form/membership/code'),
+      verify: post('/form/membership/code'),
+      resend: post('/form/membership/code/resend'),
+      /* The declaration to print, and the signed one uploaded with the application. */
+      signature: get('/form/membership/signature'),
+      submit: post('/form/membership/signature'),
+      /* The A4 sheet alone (`10y`), which the signature page prints. */
+      declaration: get('/form/membership/declaration'),
+      edit: get('/form/membership/edit'),
+      correct: post('/form/membership/edit'),
+      /* A dialog at its own address over the signature page (`10x`). */
+      askDiscard: get('/form/membership/discard'),
+      discard: post('/form/membership/discard'),
+      discarded: get('/form/membership/discarded'),
+      sent: get('/form/membership/sent'),
+    },
   },
 
   admin: {
@@ -92,6 +114,21 @@ export const routes = route({
       askRefuse: get('/requests/:id/refuse'),
       refuse: post('/requests/:id/refuse'),
     },
+    memberships: {
+      /* An application's signed declaration, the file as it was uploaded (`23b`). */
+      scan: get('/requests/:id/scan'),
+      /* _Zapsat přijetí_ (`23e`), a dialog at its own address over the application. The `POST`
+         without a date finishes an admission that was begun (`23g`). */
+      askAdmit: get('/requests/:id/admit'),
+      admit: post('/requests/:id/admit'),
+      /* _Dokončit bez e-mailu_ (`23h`), a dialog too: the application goes, its e-mail unsent. */
+      askFinish: get('/requests/:id/finish'),
+      finish: post('/requests/:id/finish'),
+      /* _Uzavřít bez přijetí_ (`23i`), a dialog at its own address over the application; it deletes
+         the application. */
+      askClose: get('/requests/:id/close'),
+      close: post('/requests/:id/close'),
+    },
     signIn: get('/sign-in'),
     /* `POST` only: a link could be followed from somebody else's page or by a browser fetching
        ahead. */
@@ -106,6 +143,11 @@ export const routes = route({
       /* A kind's group (`20w`), a dialog at its own address over Settings. */
       askGroup: get('/settings/:kind/group'),
       setGroup: post('/settings/:kind/group'),
+      /* Connecting the account an admission is filed as (`20z`): to Google's consent and back. */
+      account: {
+        connect: post('/settings/account/connect'),
+        callback: get('/settings/account/callback'),
+      },
     },
   },
 

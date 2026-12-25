@@ -1,6 +1,6 @@
 import { TIME_ZONE } from '../domain/public/prague-clock.ts'
 import { pragueWallClock } from '../domain/time.ts'
-import { recordIn, textIn } from '../google/google-json.ts'
+import { recordIn, textIn } from '@vednemesicnik/server-kit/google/google-json.ts'
 import type { CalendarEvent, EventChange, StoredEvent } from './calendar.server.ts'
 
 /*

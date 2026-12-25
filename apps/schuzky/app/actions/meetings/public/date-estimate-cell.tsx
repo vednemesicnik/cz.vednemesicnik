@@ -1,5 +1,6 @@
 import type { Handle } from 'remix/component'
 import { css, on } from 'remix/component'
+import { RepeatedRowFact } from '@vednemesicnik/ui/public/repeated-row-fact/component.tsx'
 import { Tally } from '@vednemesicnik/ui/public/tally/component.tsx'
 import { TallyCount } from '@vednemesicnik/ui/public/tally-count/component.tsx'
 import { TallyNote } from '@vednemesicnik/ui/public/tally-note/component.tsx'
@@ -36,17 +37,6 @@ export type DateEstimateCellProps = {
   whoId: string
 }
 
-/* As tall as the fields, or a line under them in a narrow form, whatever it holds. With no script
-   nothing ever comes but the word for a date that has begun. */
-const cellStyle = css({
-  alignItems: 'center',
-  display: 'grid',
-  gridColumn: 3,
-  minHeight: '44px',
-  '@container (max-width: 634px)': { gridColumn: '1 / -1', gridRow: 2, minHeight: '32px' },
-  '@media (scripting: none)': { '&:not([data-estimate="begun"])': { display: 'none' } },
-})
-
 /* A question that is answered at once shows no line: it comes 300 ms after the app is asked. */
 const waitStyle = css({
   '@keyframes schuzky-wait': { from: { visibility: 'hidden' }, to: { visibility: 'hidden' } },
@@ -59,7 +49,12 @@ export function DateEstimateCell(handle: Handle<DateEstimateCellProps>) {
     let { dateName, estimate, id, isOpen, onToggle, waitKey, whoId } = handle.props
     let said = estimate.status === 'known' ? estimate.said : null
     return (
-      <div data-estimate={estimate.status} id={id} mix={cellStyle}>
+      <RepeatedRowFact
+        data-estimate={estimate.status}
+        id={id}
+        /* A date that has begun is the one thing said before any script. */
+        needsScript={estimate.status !== 'begun'}
+      >
         <Tally>
           {estimate.status === 'waiting' ? (
             <WaitLine key={waitKey} mix={waitStyle} place="edge" />
@@ -93,7 +88,7 @@ export function DateEstimateCell(handle: Handle<DateEstimateCellProps>) {
                 )
               })}
         </Tally>
-      </div>
+      </RepeatedRowFact>
     )
   }
 }

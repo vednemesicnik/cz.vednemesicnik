@@ -27,4 +27,16 @@ describe('CalloutList', () => {
     let html = await renderToString(<CalloutList aria-label="Chyby" />)
     assert.match(html, /<ul aria-label="Chyby" data-callout-list=""/)
   })
+
+  it('closes the focus ring on each line of a link that wraps', async () => {
+    let html = await renderToString(<CalloutList />)
+    assert.match(html, /[^-]box-decoration-break: clone[^}]*-webkit-box-decoration-break: clone/)
+    let focused = /& a:focus-visible \{([^}]*)\}/.exec(html)?.[1] ?? ''
+    assert.match(focused, /box-shadow: var\(--focus-shadow\)/)
+    assert.doesNotMatch(
+      focused,
+      /box-decoration-break/,
+      'set on focus, it moves the text in Safari',
+    )
+  })
 })

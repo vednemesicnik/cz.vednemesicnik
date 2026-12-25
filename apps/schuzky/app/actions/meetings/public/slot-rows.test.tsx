@@ -36,4 +36,41 @@ describe('SlotRows', () => {
     assert.match(html, /<div data-estimate="begun" id="slot-estimate-0"/)
     assert.match(html, /<div data-estimate="empty" id="slot-estimate-1"/)
   })
+
+  it('gives no cross to the only date, and one to each of two (`12f`)', async () => {
+    let first = { day: '2026-12-20', time: '18:00' }
+    assert.doesNotMatch(await drawn({ rows: [first] }), /Odebrat/)
+    let two = await drawn({ rows: [first, { day: '2026-12-27', time: '18:00' }] })
+    assert.match(two, /aria-label="Odebrat 1\. termín"/)
+    assert.match(two, /aria-label="Odebrat 2\. termín"/)
+  })
+
+  it('gives a cross to the only new date while it holds something (`14f`)', async () => {
+    let filled = await drawn({ areOnlyNew: true, rows: [{ day: '2026-12-20', time: '' }] })
+    assert.match(filled, /aria-label="Odebrat nový termín 1"/)
+    assert.doesNotMatch(await drawn({ areOnlyNew: true }), /Odebrat/)
+  })
+
+  it('focuses the first field with an error, and only when asked to', async () => {
+    let rows = [
+      { day: '2026-12-20', time: '18:00' },
+      { day: '2026-12-21', time: '' },
+      { day: '', time: '' },
+    ]
+    let rowErrors: SlotRowsProps['rowErrors'] = {
+      1: { field: 'time', message: 'Zvolte čas začátku.' },
+      2: { field: 'day', message: 'Zvolte den.' },
+    }
+    let html = await drawn({ hasFocus: true, rowErrors, rows })
+    assert.equal(html.match(/autofocus/g)?.length, 1)
+    assert.match(html, /<input(?=[^>]*id="slot-time-1")[^>]*autofocus/)
+    assert.doesNotMatch(await drawn({ rowErrors, rows }), /autofocus/)
+  })
+
+  it('marks the buttons and the estimate as needing a script', async () => {
+    let html = await drawn({ rows: [{ day: '2026-12-13', time: '18:00' }] })
+    assert.match(html, /<div data-needs-script="" data-repeated-rows=""/)
+    /* The column's name goes; the word for a date that has begun stays. */
+    assert.equal(html.match(/data-needs-script="" data-repeated-row-fact=""/g)?.length, 1)
+  })
 })

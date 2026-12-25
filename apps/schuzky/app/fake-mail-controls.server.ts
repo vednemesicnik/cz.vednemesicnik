@@ -1,6 +1,7 @@
 import { html } from 'remix/html-template'
 
-import { choiceList, CONTROLS_PATH } from './fake-controls.server.ts'
+import { choiceList } from '@vednemesicnik/server-kit/fake-controls.server.ts'
+import { CONTROLS_PATH } from './fake-controls.server.ts'
 import type { FakeNotices, FakeNoticesMode } from './mail/fake-notices.server.ts'
 
 /*

@@ -6,6 +6,7 @@ import type { PageToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
 import { PageToasts } from '@vednemesicnik/ui/page-toasts/component.tsx'
 import { TOAST_ROOM } from '@vednemesicnik/ui/public/toast-room.ts'
 
+import { AccountBanner } from '../account-banner/component.tsx'
 import type { AdminFrame } from '../admin-frame.ts'
 import { Panel, type PanelSection } from '../panel/component.tsx'
 import { TALLEST_TOAST } from '../tallest-toast.ts'
@@ -41,6 +42,7 @@ export function Layout(handle: Handle<LayoutProps>) {
         title={title}
       >
         <main mix={mainStyle}>
+          <AccountBanner />
           {children}
           <PageToasts
             isUnderDialog={isInert}

@@ -151,7 +151,7 @@ describe('the administrators’ sign-in', () => {
     for (let [, id] of body.matchAll(/<section aria-labelledby="([^"]+)"/g)) {
       assert.match(body, new RegExp(`<h2 id="${id}"[^>]*>`), id)
     }
-    assert.equal([...body.matchAll(/<section aria-labelledby=/g)].length, 3)
+    assert.equal([...body.matchAll(/<section aria-labelledby=/g)].length, 4)
   })
 
   it('leads / to the requests, and on to the sign-in for a visitor without a session', async () => {

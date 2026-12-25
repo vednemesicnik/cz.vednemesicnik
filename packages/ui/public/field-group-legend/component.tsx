@@ -9,8 +9,19 @@ import { fieldHintStyle } from '../field-note-style.ts'
 
 export type FieldGroupLegendProps = Omit<Props<'legend'>, 'class'>
 
-/* The design system's `.vdm-fieldgroup__legend` in the label's look. */
-const legendStyle = css({ ...FIELD_LABEL_LOOK, marginBottom: '6px', padding: 0 })
+/* The design system's `.vdm-fieldgroup__legend` in the label's look. It is as wide as its
+   text, so the ring of a focused group goes round the words (`34b`). */
+const legendStyle = css({
+  ...FIELD_LABEL_LOOK,
+  marginBottom: '6px',
+  padding: 0,
+  width: 'fit-content',
+
+  '[data-field-group]:focus-visible > &': {
+    borderRadius: 'var(--radius-sm)',
+    boxShadow: 'var(--focus-shadow)',
+  },
+})
 
 /**
  * The name of a `FieldGroup`, with its mark, and the group's hint and error right under it: the

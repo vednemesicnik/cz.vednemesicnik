@@ -1,5 +1,5 @@
 import type { Database } from 'remix/data-table'
-import { and, gte, isNull, lt, ne, notNull, or, sql } from 'remix/data-table'
+import { and, gte, isNull, lt, notNull, or, sql } from 'remix/data-table'
 
 import { CODE_ATTEMPTS, CODE_LIFETIME } from '../domain/code.ts'
 import { normalizeEmail } from '../domain/email.ts'
@@ -13,6 +13,7 @@ import { oneAtATime } from '@vednemesicnik/server-kit/database.server.ts'
 import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 import { readRow, readTableRows } from '@vednemesicnik/server-kit/row-reader.server.ts'
 import { createDonation } from './donations.server.ts'
+import { createMembership, type Membership } from './memberships.server.ts'
 import {
   createEnrolment,
   type Enrolment,
@@ -25,10 +26,17 @@ import {
   requestEvents,
   type RequestEventsRow,
   requestOutcomes,
-  type RequestOutcomesRow,
   requests,
   type RequestsRow,
 } from './schema.generated.ts'
+import {
+  IS_WAITING,
+  isUniqueViolation,
+  keepOutcome,
+  type KeptOutcome,
+  newestCode,
+  waitingSince,
+} from './verification.server.ts'
 
 /**
  * The applicants' requests and their codes (architecture § Data model). The state of a request
@@ -79,6 +87,8 @@ export type NewUnverifiedRequest = {
   formKeyHash: string | null
   kind: string
   lastName: string | null
+  /** What a request of the kind `membership` holds beside the common fields. */
+  membership?: Membership
   message: string
   /** The browser's earlier unverified request, which this one replaces. */
   replacesTokenHash: string | null
@@ -95,6 +105,8 @@ export type NewUnverifiedRequest = {
  * lost on the way: its cookie still carries the token the code step had.
  */
 export type RequestOutcome = {
+  /** What an application for membership is named by; `null` for another kind. */
+  applicationCode: string | null
   /** The year a donation confirmation was asked for; `null` for another kind. */
   donationYear: number | null
   email: string
@@ -102,13 +114,6 @@ export type RequestOutcome = {
   /** When the request that waits started waiting. */
   since: Temporal.Instant
   source: string | null
-}
-
-/** The browser an outcome is kept for, with what `/sent` says beside it. */
-export type KeptOutcome = {
-  donationYear: number | null
-  source: string | null
-  tokenHash: string
 }
 
 /** How long an outcome is kept, as long as the cookie keeps it once the answer arrives. */
@@ -180,10 +185,10 @@ export type ListedRequest = Pick<
 >
 
 /**
- * Which e-mail failed: the deciders' notice, the applicant's after a decision, or the one that
- * ends a donation request.
+ * Which e-mail failed: the deciders' notice, the applicant's after a decision, the one that ends a
+ * donation request, or the one that says an application for membership arrived.
  */
-export type FailedMail = 'declined' | 'done' | 'ended' | 'notice'
+export type FailedMail = 'declined' | 'done' | 'ended' | 'notice' | 'received'
 
 /** One line of a request's history, newest first (`20l`). */
 export type RequestEvent =
@@ -191,7 +196,7 @@ export type RequestEvent =
       administrator: string | null
       at: Temporal.Instant
       id: string
-      kind: 'unconfirmed' | DecidedState
+      kind: 'refused' | 'unconfirmed' | DecidedState
     }
   | {
       administrator: string | null
@@ -294,8 +299,11 @@ export type RequestStore = {
   sweepDecided(before: Temporal.Instant): Promise<number>
   /** Deletes the outcomes kept since before `before`. Answers how many went. */
   sweepOutcomes(before: Temporal.Instant): Promise<number>
-  /** Deletes requests not verified before `before`, and their codes. Answers how many went. */
-  sweepUnverified(before: Temporal.Instant): Promise<number>
+  /**
+   * Deletes requests not verified before `before`, and their codes; an application for membership
+   * whose address was proved stays until `provenBefore`. Answers how many went.
+   */
+  sweepUnverified(before: Temporal.Instant, provenBefore: Temporal.Instant): Promise<number>
   /**
    * The right code was entered. Unless a request of the same kind and scope from the same address
    * is already waiting, this one waits from now on with its proposed address; if one is, this one
@@ -331,19 +339,6 @@ export type RequestStore = {
 /** Whether the code can still be entered: not expired and with attempts left. */
 export function isCodeUsable(code: CurrentCode, at: Temporal.Instant): boolean {
   return code.attempts < CODE_ATTEMPTS && Temporal.Instant.compare(at, code.expiresAt) < 0
-}
-
-/* _Čeká_: verified, neither done nor declined. */
-const IS_WAITING = and(
-  notNull(requests.verified_at),
-  isNull(requests.done_at),
-  isNull(requests.declined_at),
-)
-
-/* `data-table` wraps SQLite's error, whose own message names the constraint, in its cause. */
-function isUniqueViolation(error: unknown): boolean {
-  let cause = error instanceof Error ? error.cause : undefined
-  return cause instanceof Error && cause.message.startsWith('UNIQUE constraint failed')
 }
 
 /* The same form key twice: a send that repeated its form while the first one was being stored. */
@@ -414,26 +409,6 @@ function listQuery(kind: string, state: Exclude<RequestState, 'unverified'>) {
 }
 
 export function createRequestStore(database: Database): RequestStore {
-  async function waitingSince(
-    asked: Pick<UnverifiedRequest, 'contactEmail' | 'kind' | 'scope'>,
-    exceptId?: string,
-  ): Promise<Temporal.Instant | null> {
-    let { contactEmail, kind, scope } = asked
-    let isAnother = exceptId === undefined ? and() : ne(requests.id, exceptId)
-    let row = await database.findOne(requests, {
-      where: and({ contact_email: contactEmail, kind, scope }, isAnother, IS_WAITING),
-    })
-    return optionalInstant(row?.verified_at ?? null)
-  }
-
-  /* The code written last, by `rowid`, which the builder lacks: a CUID says nothing about when. */
-  async function newestCode(requestId: string): Promise<CodesRow | null> {
-    let result = await database.exec(
-      sql`SELECT * FROM codes WHERE request_id = ${requestId} ORDER BY rowid DESC LIMIT 1`,
-    )
-    return readTableRows(codes, result)[0] ?? null
-  }
-
   async function createCode(
     connection: Database,
     requestId: string,
@@ -488,6 +463,9 @@ export function createRequestStore(database: Database): RequestStore {
           }
           if (request.enrolment !== undefined) {
             await createEnrolment(transaction, requestId, request.enrolment)
+          }
+          if (request.membership !== undefined) {
+            await createMembership(transaction, requestId, request.membership)
           }
           let codeId = await createCode(transaction, requestId, request.codeHash, at)
           return { codeId, requestId }
@@ -544,7 +522,7 @@ export function createRequestStore(database: Database): RequestStore {
     },
 
     async currentCode(requestId) {
-      let row = await newestCode(requestId)
+      let row = await newestCode(database, requestId)
       if (row === null) return null
       return {
         attempts: row.attempts,
@@ -628,6 +606,7 @@ export function createRequestStore(database: Database): RequestStore {
       })
       if (row === null) return null
       return {
+        applicationCode: row.application_code,
         donationYear: row.donation_year,
         email: row.contact_email,
         outcome: row.outcome,
@@ -756,14 +735,17 @@ export function createRequestStore(database: Database): RequestStore {
       })
     },
 
-    sweepUnverified(before) {
+    sweepUnverified(before, provenBefore) {
       return oneAtATime(database, async () => {
-        let unverifiedBefore = and(
-          isNull(requests.verified_at),
-          lt(requests.created_at, stamp(before)),
+        let { affectedRows } = await database.exec(
+          sql`DELETE FROM requests WHERE verified_at IS NULL AND id IN (
+                SELECT requests.id FROM requests
+                LEFT JOIN membership_details ON membership_details.request_id = requests.id
+                WHERE CASE WHEN membership_details.address_verified_at IS NULL
+                  THEN requests.created_at < ${stamp(before)}
+                  ELSE membership_details.address_verified_at < ${stamp(provenBefore)} END)`,
         )
-        let { affectedRows } = await database.deleteMany(requests, { where: unverifiedBefore })
-        return affectedRows
+        return affectedRows ?? 0
       })
     },
 
@@ -774,7 +756,11 @@ export function createRequestStore(database: Database): RequestStore {
     },
 
     waitingSince(contactEmail, kind) {
-      return waitingSince({ contactEmail: normalizeEmail(contactEmail), kind, scope: '' })
+      return waitingSince(database, {
+        contactEmail: normalizeEmail(contactEmail),
+        kind,
+        scope: '',
+      })
     },
 
     async waitingCounts() {
@@ -812,17 +798,8 @@ export function createRequestStore(database: Database): RequestStore {
       since: Temporal.Instant,
     ) {
       if (keepFor === undefined) return
-      let kept: RequestOutcomesRow = {
-        contact_email: request.contactEmail,
-        created_at: stamp(at),
-        donation_year: keepFor.donationYear,
-        outcome,
-        since: stamp(since),
-        source: keepFor.source,
-        token_hash: keepFor.tokenHash,
-      }
-      /* With nothing to update, the outcome already kept for the token stands. */
-      await transaction.query(requestOutcomes).upsert(kept, { update: {} })
+      let ended = { contactEmail: request.contactEmail, outcome, since }
+      await keepOutcome(transaction, ended, keepFor, at)
     }
 
     /* Read again in the queue: a second submit of the same code finds its request verified by
@@ -831,9 +808,10 @@ export function createRequestStore(database: Database): RequestStore {
     let verifiedAt = optionalInstant(row?.verified_at ?? null)
     if (verifiedAt !== null) return { isNew: false, outcome: 'sent', verifiedAt }
 
-    let since = await waitingSince(request, request.id)
+    let since = await waitingSince(database, request, request.id)
     if (since === null && row === null) return { outcome: 'gone' }
-    if (row !== null && (await newestCode(request.id))?.id !== codeId) return { outcome: 'stale' }
+    if (row !== null && (await newestCode(database, request.id))?.id !== codeId)
+      return { outcome: 'stale' }
     if (since === null) {
       try {
         await database.transaction(async (transaction) => {
@@ -851,7 +829,7 @@ export function createRequestStore(database: Database): RequestStore {
         /* The queue keeps two verifications apart; the index of waiting requests is the last word
            should anything else ever write one: the loser is the second request `10d` describes. */
         if (!isUniqueViolation(error)) throw error
-        since = await waitingSince(request, request.id)
+        since = await waitingSince(database, request, request.id)
         if (since === null) throw error
       }
     }

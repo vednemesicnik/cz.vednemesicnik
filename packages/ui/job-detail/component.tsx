@@ -65,9 +65,15 @@ const pageStyle = css({
   width: '100%',
 })
 
+/* The design system's `.vdm-callout__details`. */
 const detailsStyle = css({
   marginTop: '8px',
   '& > summary': { cursor: 'pointer', fontWeight: 500, width: 'fit-content' },
+  '& > summary:focus-visible': {
+    borderRadius: 'var(--radius-sm)',
+    boxShadow: 'var(--focus-shadow)',
+    outline: 'none',
+  },
   '& > pre': {
     fontSize: '13px',
     margin: '8px 0 0',

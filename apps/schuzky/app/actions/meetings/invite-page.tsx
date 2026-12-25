@@ -21,7 +21,6 @@ import {
 import type { SignedInUser } from '../../middleware/auth.server.ts'
 import { routes } from '../../routes.ts'
 import { Layout } from '../../ui/layout/component.tsx'
-import { messageStyle } from '../../ui/message-style.ts'
 import { Document } from '../document.tsx'
 import { actionsStyle, columnStyle, headStyle, noteStyle } from './form-style.ts'
 import { INVITE_TEXT } from './invitation-text.ts'
@@ -97,11 +96,7 @@ export function InvitePage(handle: Handle<InvitePageProps>) {
             </div>
 
             {instead === undefined ? null : (
-              <div
-                autofocus={isAfterSend || undefined}
-                mix={messageStyle}
-                tabIndex={isAfterSend ? -1 : undefined}
-              >
+              <div autofocus={isAfterSend || undefined} tabIndex={isAfterSend ? -1 : undefined}>
                 <Callout tone={instead.tone}>{instead.message}</Callout>
               </div>
             )}
@@ -117,7 +112,7 @@ export function InvitePage(handle: Handle<InvitePageProps>) {
             {instead === undefined ? (
               <>
                 {formCallout === undefined ? null : (
-                  <div autofocus mix={messageStyle} tabIndex={-1}>
+                  <div autofocus tabIndex={-1}>
                     <Callout tone={formCallout.tone}>{formCallout.message}</Callout>
                   </div>
                 )}

@@ -4,7 +4,7 @@ import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 
 import { migrateDatabase, openDatabase } from '../data/database.server.ts'
 import { groupChanges, people, requests, sessions } from '../data/schema.generated.ts'
-import { sweepDecided } from './retention.server.ts'
+import { deleteExpired } from './retention.server.ts'
 
 describe('the nightly retention', () => {
   it('deletes what was decided six calendar months ago and keeps the rest', async () => {
@@ -34,7 +34,7 @@ describe('the nightly retention', () => {
         })
       }
 
-      let deleted = await sweepDecided(database, Temporal.Instant.from('2026-12-01T08:00:00Z'))
+      let deleted = await deleteExpired(database, Temporal.Instant.from('2026-12-01T08:00:00Z'))
 
       assert.equal(deleted, 2)
       let left = await database.findMany(requests, { orderBy: ['form_token_hash', 'asc'] })
@@ -42,6 +42,29 @@ describe('the nightly retention', () => {
         left.map((row) => row.form_token_hash),
         ['declined-fresh', 'done-fresh', 'waiting'],
       )
+    } finally {
+      await opened.close()
+    }
+  })
+
+  it('counts the last day for an admission on the association’s clock', async () => {
+    let opened = openDatabase(':memory:')
+    try {
+      let database = opened.database
+      await migrateDatabase(database)
+      await database.create(requests, {
+        contact_email: 'adam.rezek@external.test',
+        created_at: '2026-11-02T08:00:00.000Z',
+        first_name: 'Adam',
+        id: newRowId(),
+        kind: 'membership',
+        last_name: 'Řezek',
+        verified_at: '2026-11-02T17:42:00.000Z',
+      })
+
+      assert.equal(await deleteExpired(database, Temporal.Instant.from('2027-11-02T22:59:00Z')), 0)
+      assert.equal(await deleteExpired(database, Temporal.Instant.from('2027-11-02T23:01:00Z')), 1)
+      assert.equal(await database.count(requests), 0)
     } finally {
       await opened.close()
     }
@@ -95,7 +118,7 @@ describe('the nightly retention', () => {
       // A session nobody is signed into has no address, and must not keep everybody.
       await database.create(sessions, { ...session, email: null, id: 'anonymous' })
 
-      await sweepDecided(database, Temporal.Instant.from('2026-12-01T08:00:00Z'))
+      await deleteExpired(database, Temporal.Instant.from('2026-12-01T08:00:00Z'))
 
       let left = await database.findMany(people, { orderBy: ['email', 'asc'] })
       assert.deepEqual(
