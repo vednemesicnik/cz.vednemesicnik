@@ -215,6 +215,14 @@ async function claimColumns({ rows }: MigrationTrial): Promise<unknown[]> {
     WHERE m.type = 'table' AND c.name IN ('claim_key', 'claimed_at')`)
 }
 
+/** The indexes and triggers with a definition of their own, which a rebuilt table loses. */
+async function indexesAndTriggers({ rows }: MigrationTrial): Promise<unknown[]> {
+  return rows(`SELECT type, name, tbl_name, sql FROM sqlite_schema
+    WHERE type IN ('index', 'trigger') AND sql IS NOT NULL
+      AND name NOT IN ('article_clauses_by_claim', 'artwork_batches_by_claim')
+    ORDER BY name`)
+}
+
 function tried(run: (trial: MigrationTrial) => Promise<void>): Promise<void> {
   return tryMigration(MIGRATIONS_DIRECTORY, MIGRATION, SEED, run)
 }
@@ -266,6 +274,17 @@ describe('the migration that drops the scripts’ claims (#1749, #1753, #1754, #
           table,
         )
       }
+    }))
+
+  it('drops the two indexes over the claims and no other index or trigger', () =>
+    tried(async (trial) => {
+      let before = await indexesAndTriggers(trial)
+      await trial.up()
+      assert.deepEqual(await indexesAndTriggers(trial), before)
+      assert.deepEqual(
+        await trial.rows("SELECT name FROM sqlite_schema WHERE name LIKE '%_by_claim'"),
+        [],
+      )
     }))
 
   it('leaves the triggers that mark the Evidence', () =>

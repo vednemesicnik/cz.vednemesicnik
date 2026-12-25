@@ -21,10 +21,10 @@ export const APPROVAL_SEND_JOB_NAME = tied`Žádosti a odpovědi u článků`
 export const APPROVAL_SEND_TIMES: ExactTimes = { every: 30, offset: 20, unit: 'minute' }
 
 /** The clauses one run takes to send: ten authors of ten articles, with room. */
-export const CLAIM_LIMIT = 100
+export const CLAUSES_PER_RUN = 100
 
 /** The clauses one run asks about, as many as one Reply_Check request carries. */
-export const REPLY_CLAIM_LIMIT = 100
+export const REPLIES_PER_RUN = 100
 
 /** More than any error text the Mailer returns; the rest is cut. */
 export const ERROR_TEXT_LIMIT = 2000

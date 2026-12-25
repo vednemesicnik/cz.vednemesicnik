@@ -6,7 +6,7 @@ import { sql } from 'remix/data-table'
 import { mayArchive } from '../domain/artwork.ts'
 import {
   type BatchReport,
-  CLAIM_LIMIT,
+  BATCHES_PER_RUN,
   decideReport,
   type DueArchive,
   type ReportDecision,
@@ -29,7 +29,7 @@ export type OpenBatch = ListedBatch & {
 
 export type ArtworkRepliesStore = {
   /**
-   * The batches to ask about, at most `CLAIM_LIMIT`, the least recently checked first: committed,
+   * The batches to ask about, at most `BATCHES_PER_RUN`, the least recently checked first: committed,
    * not yet approved, in an issue that is not closed, _Chyba_ and discarded ones included (`01b`).
    * A batch of a removed article is never asked about: its reply stays in `publikace@` (`12z`).
    */
@@ -85,7 +85,7 @@ export function createArtworkRepliesStore(database: Database): ArtworkRepliesSto
             AND (ar.id IS NULL OR ar.removed_at IS NULL)
             AND (g.id IS NULL OR g.removed_at IS NULL)
           ORDER BY coalesce(b.checked_at, ''), b.rowid
-          LIMIT ${CLAIM_LIMIT}`,
+          LIMIT ${BATCHES_PER_RUN}`,
       )
       let joined = (result.rows ?? []).map((row) => {
         let reader = readRow('artwork_batches', row)

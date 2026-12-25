@@ -5,10 +5,10 @@ import { oneAtATime } from '@vednemesicnik/server-kit/database.server.ts'
 import { readRow } from '@vednemesicnik/server-kit/row-reader.server.ts'
 
 import {
-  CLAIM_LIMIT,
+  CLAUSES_PER_RUN,
   type ClauseOutcome,
   ERROR_TEXT_LIMIT,
-  REPLY_CLAIM_LIMIT,
+  REPLIES_PER_RUN,
   sendKey,
 } from '../domain/approvals.ts'
 import { mayArchive } from '../domain/artwork.ts'
@@ -78,7 +78,7 @@ export type ArticleApprovalsStore = {
    */
   isStillToSend(clause: Pick<ClauseToSend, 'clauseKey' | 'sendKey'>): Promise<boolean>
   /**
-   * The clauses whose reply to ask about, at most `REPLY_CLAIM_LIMIT`, the least recently checked
+   * The clauses whose reply to ask about, at most `REPLIES_PER_RUN`, the least recently checked
    * first: sent, or not confirmed by the Mailer (a copy may have arrived after all), not yet
    * approved, of a standing marking in an open issue.
    */
@@ -100,7 +100,7 @@ export type ArticleApprovalsStore = {
   /** What became of a run's e-mails, written down together. */
   recordSendings(sendings: readonly ClauseSending[], at: Temporal.Instant): Promise<void>
   /**
-   * The clauses _K odeslání_ of standing markings in open issues, at most `CLAIM_LIMIT`, in the
+   * The clauses _K odeslání_ of standing markings in open issues, at most `CLAUSES_PER_RUN`, in the
    * order they were marked. Taking one ends its marking's way back for good (`15g`), before any
    * e-mail goes. The next run takes it again unless a result was written for it.
    */
@@ -212,7 +212,7 @@ export function createArticleApprovalsStore(database: Database): ArticleApproval
           JOIN issues i ON i.id = a.issue_id
           WHERE c.state != 'pending' AND c.approved_at IS NULL AND ${CURRENT_C}
           ORDER BY coalesce(c.checked_at, ''), c.rowid
-          LIMIT ${REPLY_CLAIM_LIMIT}`,
+          LIMIT ${REPLIES_PER_RUN}`,
       )
       return joinedRows(articleClauses, result).map(({ joined, row }) => ({
         articleName: joined.text('article_name'),
@@ -268,7 +268,7 @@ export function createArticleApprovalsStore(database: Database): ArticleApproval
     takeToSend(at) {
       return oneAtATime(database, () =>
         database.transaction(async (transaction) => {
-          let ids = await idsToSend(transaction, CLAIM_LIMIT)
+          let ids = await idsToSend(transaction, CLAUSES_PER_RUN)
           if (ids.length === 0) return []
           await transaction.updateMany(
             articleClauses,

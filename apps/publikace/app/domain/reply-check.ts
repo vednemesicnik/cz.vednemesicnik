@@ -32,7 +32,7 @@ export const REPLY_CHECK_TIMES: ExactTimes = { every: 30, offset: 10, unit: 'min
 export const EXPECTED_REPLY = 'Souhlasím'
 
 /** The batches one run asks about, as many as one Reply_Check request carries. */
-export const CLAIM_LIMIT = 100
+export const BATCHES_PER_RUN = 100
 
 export type ReplyState = 'failed' | 'no_reply' | 'other_reply' | 'reply_matches'
 
