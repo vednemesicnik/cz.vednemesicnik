@@ -3,7 +3,7 @@ import { css } from 'remix/component'
 import { CopyButton } from '@vednemesicnik/ui/public/copy-button/component.tsx'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
-/* `.codebox` in `10-Zadost-spolek.dc.html`. */
+/* `.codebox` in `10-Zadost-spolek.dc.html`, centred as the card around it is. */
 const boxStyle = css({
   border: '1px solid var(--border)',
   borderRadius: 'var(--radius-lg)',
@@ -11,7 +11,7 @@ const boxStyle = css({
   flexDirection: 'column',
   gap: '6px',
   padding: '14px 16px',
-  textAlign: 'start',
+  textAlign: 'center',
 })
 
 const smallStyle = css({ color: 'var(--text-secondary)', fontSize: '13px', lineHeight: 1.5 })

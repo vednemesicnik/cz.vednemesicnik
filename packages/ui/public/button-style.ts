@@ -190,8 +190,9 @@ export const buttonStyle = css({
     paddingBlock: '14px',
     paddingInline: '30px',
   },
-  /* The actions of a `SoloCard` span it, but those inside a Callout (wrwd8vx1). */
-  '&[data-full-width], [data-solo-card] &:not([data-callout] *)': {
+  /* The actions of a `SoloCard` span it, but those inside a Callout (wrwd8vx1) and the button of a
+     value to copy, which stands beside it. */
+  '&[data-full-width], [data-solo-card] &:not([data-callout] *, [data-copy-button] *)': {
     boxSizing: 'border-box',
     width: '100%',
   },
