@@ -80,7 +80,7 @@ Run the review exactly as [review-implementation](../review-implementation/SKILL
 describes: the design extracted here in the main session, then the diff read by the
 `implementation-reviewer` agent in a fresh context, given the issue number, the base (`dev`,
 or the parent branch when stacked), the app, the design file, the plan's **The twin**
-section and whether the change is gated, on the model and the effort that skill picks for the diff.
+section with any difference decided since, and whether the change is gated, on the model and the effort that skill picks for the diff.
 The brief also lists the requirements Phase 0 took from the issues that name this one, each with
 its issue, for the agent to check as acceptance criteria.
 Not the

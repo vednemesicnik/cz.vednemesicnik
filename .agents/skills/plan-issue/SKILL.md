@@ -60,7 +60,7 @@ You are the **planning stage** of the issue pipeline:
      review document it resolves, when the app has one. They are the plan the change has to
      fit or, where the issue says so, the plan it changes. A plan that departs from them
      without the issue saying why has found a question, not an answer: name it and offer
-     `/review-idea` on it.
+     `/review-idea` on it, unless the reason is the twin (below), which the plan settles itself.
    - **Manual** — when the app has one, the sections and screenshots that show the screens,
      steps or rules the change touches.
 
