@@ -895,7 +895,7 @@ export function createFakeDrive(now = () => Temporal.Now.instant()): FakeDrive {
       writeDoc(id, `${files.get(id)?.content ?? ''} Přijatý návrh.`, at)
     },
     rejectSuggestions(id, at) {
-      docComments.closeAll(id)
+      docComments.closeAll(id, 'REJECTED')
       recordRevision(id, at)
     },
     touch: (id, at) => void modifiedTimes.set(id, at),

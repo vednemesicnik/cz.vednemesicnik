@@ -2,8 +2,8 @@ import {
   type CommentEntry,
   type CommentThread,
   type DocNews,
+  hashSuggestionId,
   newItemIds,
-  suggestionHashesIn,
 } from '../domain/comment-news.ts'
 import { createAnswerReader } from './answer-reader.server.ts'
 import { createDriveCall, DOCS_ENDPOINT, FILES_ENDPOINT } from './http.server.ts'
@@ -11,8 +11,8 @@ import { type Json, list, text } from './strict-json.ts'
 
 /**
  * What is written beside the text of an article's Doc: its comments from the Drive API, its open
- * suggestions from the Docs API. Only IDs and hashes leave this module. The text of a comment and
- * of the document is in memory while an answer is read, and never in a log.
+ * suggestions from the Docs API. Only IDs and hashes leave this module. The text of a comment is in
+ * memory while an answer is read, and never in a log.
  */
 export type DocComments = {
   /**
@@ -33,12 +33,14 @@ const COMMENT_FIELDS =
   'nextPageToken,comments(id,content,createdTime,deleted,resolved,replies(id,content,createdTime,deleted))'
 
 /**
- * Every part of a tab a suggestion can stand in, and nothing else of the document. The parts
- * cannot be asked for by their suggestions alone: tables and tabs nest to any depth, and a mask
- * names each level.
+ * The document's ID beside the suggestions: a Doc without any answers without the list, and only the
+ * ID tells that answer from one Google left short. Google's summary of a suggestion quotes the text,
+ * so it is not asked for.
  */
-const DOCUMENT_FIELDS =
-  'tabs(childTabs,documentTab(body,dropdownDefinitions,footers,footnotes,headers,inlineObjects,lists,positionedObjects,suggestedDocumentStyleChanges,suggestedNamedStylesChanges))'
+const SUGGESTION_FIELDS = 'documentId,suggestions(suggestionId,status)'
+
+/** The list keeps a suggestion after somebody decided about it. A status not known here is open. */
+const CLOSED_STATUSES: ReadonlySet<unknown> = new Set(['ACCEPTED', 'REJECTED'])
 
 function commentEntry(entry: Json): CommentEntry {
   return {
@@ -93,16 +95,25 @@ export function createDocComments(options: DocCommentsOptions): DocComments {
     return threads
   }
 
+  /**
+   * The hashed ID of every open suggestion, whatever it touches. The API lists them only beside the
+   * comments, and those only with the tabs and the suggestions shown in the text (log 0206).
+   */
   function suggestionsOf(docId: string): Promise<string[] | null> {
     let url = new URL(`${DOCS_ENDPOINT}/${encodeURIComponent(docId)}`)
-    url.searchParams.set('fields', DOCUMENT_FIELDS)
+    url.searchParams.set('commentsViewMode', 'COMMENTS_VIEW_MODE_INCLUDED')
+    url.searchParams.set('fields', SUGGESTION_FIELDS)
     url.searchParams.set('includeTabsContent', 'true')
     url.searchParams.set('prettyPrint', 'false')
     url.searchParams.set('suggestionsViewMode', 'SUGGESTIONS_INLINE')
     return answerOf('the suggestions of a Doc were not read', url, (body) => {
-      /* A Doc always has a tab: an answer without one would read as every suggestion closed. */
-      if (!Array.isArray(body['tabs'])) throw new TypeError('expected tabs')
-      return suggestionHashesIn(body)
+      text(body['documentId'])
+      let open = list(body['suggestions']).filter(
+        (suggestion) => !CLOSED_STATUSES.has(suggestion['status']),
+      )
+      return [
+        ...new Set(open.map((suggestion) => hashSuggestionId(text(suggestion['suggestionId'])))),
+      ]
     })
   }
 

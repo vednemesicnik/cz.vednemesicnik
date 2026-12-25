@@ -57,30 +57,3 @@ export function hashSuggestionId(id: string): string {
   }
   return hash.toString(36)
 }
-
-/* `suggestedInsertionIds`, `suggestedInsertionId`, `suggestedTextStyleChanges` and their like. */
-const SUGGESTION_KEY = /^suggested\w*(?:Ids?|Changes)$/
-
-function idsUnder(value: unknown): string[] {
-  if (typeof value === 'string') return [value]
-  if (Array.isArray(value)) return value.map(String)
-  return typeof value === 'object' && value !== null ? Object.keys(value) : []
-}
-
-/**
- * The hashed ID of every open suggestion in a document of the Docs API, each once. The API lists
- * a suggestion nowhere: its ID stands wherever it touches the document, as a text, in a list, or
- * as the key of a map of changes.
- */
-export function suggestionHashesIn(document: unknown): string[] {
-  let ids = new Set<string>()
-  function visit(node: unknown): void {
-    if (typeof node !== 'object' || node === null) return
-    for (let [key, value] of Object.entries(node)) {
-      if (SUGGESTION_KEY.test(key)) for (let id of idsUnder(value)) ids.add(id)
-      visit(value)
-    }
-  }
-  visit(document)
-  return [...new Set([...ids].map(hashSuggestionId))]
-}

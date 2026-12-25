@@ -228,9 +228,9 @@ that needs a session belongs behind a guard instead.
   is the only thing left in memory until then.
 
 - **The Docs' comments and suggestions** are read by the comment digest, and the suggestions also when a
-  final version is marked, within the `drive` scope the account holds. The text of a comment, and of the
-  document, which the Docs API sends along with the suggestions, is in memory while an answer is read; only
-  the IDs and hashes of what is new, or that a suggestion is open, leave the module that reads it
+  final version is marked, within the `drive` scope the account holds. Of the suggestions
+  the app asks for their IDs and status alone, so no text of the document comes with them. The text of a
+  comment is in memory while an answer is read; only the IDs and hashes of what is new, or that a suggestion is open, leave the module that reads it
   (`drive/doc-comments.server.ts`). Neither the text nor who wrote it is stored, logged or reported to
   Sentry, not even in the message of an answer that could not be parsed. The e-mails go to the article's authors
   alone and say that something came, not what.

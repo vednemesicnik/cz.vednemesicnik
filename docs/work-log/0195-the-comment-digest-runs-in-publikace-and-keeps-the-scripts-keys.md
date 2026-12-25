@@ -2,6 +2,7 @@
 
 - Date: 2026-12-23
 - Issues: #1597, epic #1595
+- Later: 0206
 
 ## Context
 

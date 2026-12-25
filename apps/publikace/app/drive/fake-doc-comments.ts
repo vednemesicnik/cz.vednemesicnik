@@ -11,40 +11,25 @@ export type FakeDocComments = {
   /** The page of `comments.list` a call asks for. */
   answerComments(docId: string, url: URL): Response
   /**
-   * `documents.get` of a Doc with this text: beside its open suggestions, or without them, as the
-   * call asks.
+   * `documents.get` of a Doc with this text: the list of its suggestions, or the text without them,
+   * as the call asks.
    */
   answerDocument(docId: string, doc: { content: string; revisionId: string }, url: URL): Response
   /** A comment written at `at`; its ID. */
   comment(docId: string, content: string, at: Temporal.Instant): string
-  /** A suggestion taken or turned down: the Docs API stops naming it. */
-  close(docId: string, suggestionId: string): void
+  /** A suggestion taken or turned down, which the Docs API goes on listing with its status. */
+  close(docId: string, suggestionId: string, status?: 'ACCEPTED' | 'REJECTED'): void
   /** Every open suggestion of the Doc taken or turned down at once. */
-  closeAll(docId: string): void
+  closeAll(docId: string, status?: 'ACCEPTED' | 'REJECTED'): void
   /** Deletes a comment or a reply, which Drive then lists without its content. */
   delete(id: string): void
   reply(commentId: string, content: string, at: Temporal.Instant): string
   resolve(commentId: string): void
-  /** An open suggestion with this ID, in the text or in another part of the tab. */
-  suggest(docId: string, suggestionId: string, part?: TabPart): void
+  /** An open suggestion with this ID. */
+  suggest(docId: string, suggestionId: string): void
 }
 
-/** The parts of a tab a suggestion can stand in. */
-export const TAB_PARTS = [
-  'body',
-  'childTabs',
-  'dropdownDefinitions',
-  'footers',
-  'footnotes',
-  'headers',
-  'inlineObjects',
-  'lists',
-  'positionedObjects',
-  'suggestedDocumentStyleChanges',
-  'suggestedNamedStylesChanges',
-] as const
-
-export type TabPart = (typeof TAB_PARTS)[number]
+type FakeStatus = 'ACCEPTED' | 'OPEN' | 'REJECTED'
 
 /* Fewer than Drive's 100, so a test meets a second page with a handful of comments. */
 const PAGE_SIZE = 3
@@ -89,35 +74,18 @@ function refusal(message: string): Response {
   return Response.json({ error: { message } }, { status: 400 })
 }
 
-/** A tab with this text, which no suggestion touches, and each suggestion in its part. */
-function tabWith(content: string, suggested: ReadonlyMap<string, TabPart>): object {
-  let inPart = (part: TabPart) =>
-    [...suggested].filter(([, each]) => each === part).map(([id]) => id)
-  let touched = (ids: string[]) => ({ textRun: { content: 'text', suggestedInsertionIds: ids } })
-  let paragraph = (ids: string[]) => ({
-    paragraph: {
-      elements: [{ textRun: { content } }, ...(ids.length === 0 ? [] : [touched(ids)])],
-    },
-  })
-  let documentTab: Record<string, unknown> = { body: { content: [paragraph(inPart('body'))] } }
-  for (let part of TAB_PARTS) {
-    let ids = inPart(part)
-    if (part === 'body' || part === 'childTabs' || ids.length === 0) continue
-    documentTab[part] = part.startsWith('suggested')
-      ? Object.fromEntries(ids.map((id) => [id, {}]))
-      : { 'fake-part': { content: [paragraph(ids)] } }
-  }
-  let nested = inPart('childTabs')
+/** A tab with this text. */
+function tabWith(content: string): object {
   return {
-    childTabs: nested.map((id) => tabWith(content, new Map([[id, 'body']]))),
-    documentTab,
+    childTabs: [],
+    documentTab: { body: { content: [{ paragraph: { elements: [{ textRun: { content } }] } }] } },
     tabProperties: { title: 'Text' },
   }
 }
 
 export function createFakeDocComments(): FakeDocComments {
   let threads: FakeThread[] = []
-  let suggestions = new Map<string, Map<string, TabPart>>()
+  let suggestions = new Map<string, Map<string, FakeStatus>>()
   let next = 1
 
   function entry(content: string, at: Temporal.Instant): FakeEntry {
@@ -151,19 +119,35 @@ export function createFakeDocComments(): FakeDocComments {
       })
     },
     answerDocument(docId, { content, revisionId }, url) {
+      let hasList = url.searchParams.get('commentsViewMode') === 'COMMENTS_VIEW_MODE_INCLUDED'
       let mode = url.searchParams.get('suggestionsViewMode')
       if (
         url.searchParams.get('includeTabsContent') !== 'true' ||
-        (mode !== 'SUGGESTIONS_INLINE' && mode !== 'PREVIEW_WITHOUT_SUGGESTIONS')
+        mode !== (hasList ? 'SUGGESTIONS_INLINE' : 'PREVIEW_WITHOUT_SUGGESTIONS')
       ) {
-        return refusal('the fake shows tabs with their suggestions or without them')
+        return refusal('the fake gives the list of suggestions or the tabs without them')
       }
-      let shown = mode === 'SUGGESTIONS_INLINE' ? suggestions.get(docId) : undefined
-      let tabs = [tabWith(content, shown ?? new Map())]
-      return answer(url, { revisionId, tabs, title: docId })
+      let listed = [...(suggestions.get(docId) ?? [])].map(([suggestionId, status]) => ({
+        status,
+        suggestionId,
+        summaryText: `Přidat „${content}“`,
+      }))
+      return answer(url, {
+        documentId: docId,
+        revisionId,
+        suggestions: hasList && listed.length > 0 ? listed : undefined,
+        tabs: [tabWith(content)],
+        title: docId,
+      })
     },
-    close: (docId, suggestionId) => void suggestions.get(docId)?.delete(suggestionId),
-    closeAll: (docId) => void suggestions.delete(docId),
+    close(docId, suggestionId, status = 'ACCEPTED') {
+      let listed = suggestions.get(docId)
+      if (listed?.get(suggestionId) === 'OPEN') listed.set(suggestionId, status)
+    },
+    closeAll(docId, status = 'ACCEPTED') {
+      let listed = suggestions.get(docId) ?? new Map<string, FakeStatus>()
+      for (let [id, each] of listed) if (each === 'OPEN') listed.set(id, status)
+    },
     comment(docId, content, at) {
       let thread = { ...entry(content, at), docId, isResolved: false, replies: [] }
       threads.push(thread)
@@ -181,8 +165,8 @@ export function createFakeDocComments(): FakeDocComments {
     resolve(commentId) {
       for (let thread of threads) if (thread.id === commentId) thread.isResolved = true
     },
-    suggest(docId, suggestionId, part = 'body') {
-      suggestions.set(docId, (suggestions.get(docId) ?? new Map()).set(suggestionId, part))
+    suggest(docId, suggestionId) {
+      suggestions.set(docId, (suggestions.get(docId) ?? new Map()).set(suggestionId, 'OPEN'))
     },
   }
 }

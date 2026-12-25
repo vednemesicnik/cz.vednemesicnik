@@ -1,12 +1,7 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { describe, it } from 'remix/test'
 
-import {
-  type CommentThread,
-  hashSuggestionId,
-  newItemIds,
-  suggestionHashesIn,
-} from './comment-news.ts'
+import { type CommentThread, hashSuggestionId, newItemIds } from './comment-news.ts'
 
 const SINCE = Temporal.Instant.from('2026-12-14T08:00:00.123Z')
 const LATER = SINCE.add({ minutes: 1 })
@@ -55,69 +50,11 @@ describe('newItemIds', () => {
   })
 })
 
-describe('suggestionHashesIn', () => {
+describe('hashSuggestionId', () => {
   it('hashes an ID as the stored ones are hashed', () => {
     /* What `hash-text.gs` of `SCRIPT__Publication__Article_Comments` answers for the same texts. */
     assert.equal(hashSuggestionId('suggest.abc123'), '1bybuwh')
     assert.equal(hashSuggestionId('suggest.ido1x9'), '5ufuv7')
     assert.equal(hashSuggestionId('kix.návrh'), 'lyryoy')
-  })
-
-  it('finds a suggestion in every shape the Docs API names it in, each once', () => {
-    let document = {
-      tabs: [
-        {
-          childTabs: [
-            { documentTab: { footnotes: { note: { suggestedInsertionIds: ['in-child-tab'] } } } },
-          ],
-          documentTab: {
-            body: {
-              content: [
-                {
-                  table: {
-                    tableRows: [
-                      {
-                        suggestedDeletionIds: ['row'],
-                        tableCells: [{ suggestedTableCellStyleChanges: { cell: {} } }],
-                      },
-                    ],
-                  },
-                },
-                {
-                  paragraph: {
-                    elements: [
-                      { textRun: { content: 'a', suggestedInsertionIds: ['text', 'other'] } },
-                      { textRun: { content: 'b', suggestedInsertionIds: ['text'] } },
-                    ],
-                    suggestedParagraphStyleChanges: {
-                      paragraph: { paragraphStyle: { suggestedBulletChanges: { nested: {} } } },
-                    },
-                  },
-                },
-              ],
-            },
-            inlineObjects: { image: { suggestedInsertionId: 'object' } },
-            suggestedDocumentStyleChanges: { page: {} },
-          },
-        },
-      ],
-    }
-    assert.deepEqual(
-      suggestionHashesIn(document).sort(),
-      ['in-child-tab', 'row', 'cell', 'text', 'other', 'paragraph', 'nested', 'object', 'page']
-        .map(hashSuggestionId)
-        .sort(),
-    )
-  })
-
-  it('takes no other field for a suggestion', () => {
-    assert.deepEqual(
-      suggestionHashesIn({
-        headingId: 'h.1',
-        suggestedIdle: 'x',
-        tabs: [{ textRun: { content: 'suggestedInsertionIds' } }],
-      }),
-      [],
-    )
   })
 })
