@@ -45,8 +45,8 @@ sqlite3 "$PUBLIKACE_DATABASE_PATH" ".restore /srv/backup.db"
 ```
    For Žádosti, the same from a `db/zadosti-backup-…` key into its own file, and a restart after
    the console too; a backup from before the rename (#1585) is a `db/ucty-backup-…` key. Nothing outside the database belongs to it: an e-mail sent after the
-   backup stays sent. The backup holds no donation request and no
-   enrolment to the newsroom
+   backup stays sent. The backup holds no donation request, no
+   enrolment to the newsroom and no application for membership
    ([why](_manual-database-backup.md#automated-backups)): those waiting when the database was lost
    come back only from a Fly snapshot no older than 5 days. A snapshot can also bring back a
    request decided since, so go through the donations' queue after restoring one and end again

@@ -239,3 +239,4 @@ Code comments cite an entry by its number (`log 0022`).
 | [0205](0205-an-edit-in-a-doc-that-cannot-be-compared-counts-from-googles-time-of-the-reading.md) | In a Doc that cannot be compared, an edit counts from the time Google gives to the reading before the PDF | 2026-12-24 |  |
 | [0206](0206-the-suggestions-of-a-doc-are-read-as-a-list-without-its-text.md) | The suggestions of a Doc are read as a list, without its text | 2026-12-25 |  |
 | [0207](0207-a-quote-without-marks-is-compared-with-the-e-mail-it-answers.md) | A quote without marks is compared with the e-mail it answers, and must be whole | 2026-12-25 |  |
+| [0208](0208-a-signed-declaration-is-a-file-beside-the-database-and-a-draft-waits-on-the-server.md) | A signed declaration is a file beside the database, and a draft of an application waits on the server | 2026-12-25 |  |

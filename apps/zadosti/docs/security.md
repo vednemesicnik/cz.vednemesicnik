@@ -14,6 +14,7 @@ named here.
 | Personal data of applicants for an account: name, contact address, role, message                                                                                          | people who may never get an account, under GDPR                                                                                                             | the database, the notice e-mails, the sending mailbox's Sent folder                                                            |
 | Donors' data: name, date of birth or company number, address, contact address, bank accounts                                                                              | enough to pose as the donor or to profile them, and the most sensitive data the app takes from the public                                                   | the database until the request is decided, the volume's snapshots 5 days more; never the notice e-mail or the uploaded backups |
 | Enrolments: name, contact address, phone, what the person would like to do                                                                                                | people who want to join the newsroom, many of them minors, and a number that reaches them                                                                   | the database, the volume's snapshots 5 days more; never the notice e-mail or the uploaded backups                              |
+| Applications for membership: name, date of birth, address, contact address, phone, and the signed declaration                                                             | an identity whole on one sheet with a signature, often a minor's and a guardian's                                                                           | the database, the declarations' folder beside it, the volume's snapshots 5 days more; never an e-mail or the uploaded backups  |
 | Codes                                                                                                                                                                     | each one proves an address                                                                                                                                  | `codes`, as SHA-256 only                                                                                                       |
 | Sessions, the administrator and each kind's group                                                                                                                         | decide who sees which queue of requests and decides them                                                                                                    | `sessions`, `administrators`, `kind_groups`, the membership script                                                             |
 | `SESSION_SECRET`, `GOOGLE_CLIENT_SECRET`, `GAS_MAIL_SEND_SECRET`, `GAS_GROUP_MEMBERSHIP_SECRET`, `STATUS_SECRET_<CALLER>`, `SOURCE_SECRET_PORTAL`, `ROSTER_SOURCE_SECRET` | forge a session, send mail as the sending mailbox, ask about any address or group; the last puts people on the newsroom's roster, whose names the web shows | `.env` locally, `fly secrets` as `ZADOSTI_<name>` in production                                                                |
@@ -201,6 +202,45 @@ A third public form, `/form/enrolment`, over the same code as the other two. Wha
   typed into a form that was never verified goes with its request within 24 hours and is overwritten
   in the file.
 
+### The application for membership
+
+A fourth public form, `/form/membership`, over the same code as the others, and the first that takes
+a file. Hidden in production until #1803, which ships with #1594. What is its own:
+
+- **It answers 404 everywhere** where the release gate hides the kind, or while it has no group.
+- **Its cookie is its own**, `zadosti_membership` with `Path=/form/membership`, `HttpOnly` and signed.
+  After the right code it lives as long as the draft, 30 days. It holds a random token and none of the
+  details; whoever uses that browser meanwhile can open the draft. The page warns of it on a shared
+  device and offers to delete the draft, which deletes the row and the cookie.
+- **An upload is read only for a draft whose address was proved**, and after it took its place under the
+  limit of 20 forms an hour from one IP address. The form is left out of the app's form parser, so
+  nothing of a file is read before that. The body is read up to 8 MB, whatever `Content-Length` says,
+  and for 120 s at most.
+- **The type is told by the file's first bytes**: PDF, JPEG or PNG. The name and the type the browser
+  sent are dropped, so neither is stored or shown. The file is not opened, converted or scanned for
+  malware: whoever opens it does so in their own browser's viewer.
+- **That an application from the address waits** is said only after the right code.
+- **The sheet to print** is a page of its own for the draft's browser alone: `no-store`, a
+  `Content-Security-Policy` that runs no script and loads nothing, framed only by the app itself.
+  What the applicant typed is escaped in it.
+- **The notice carries a link only**, and _Received_ only the application's code and how long it is
+  kept: neither has the name, the date of birth, the address or the declaration.
+- **The application's code opens nothing.** It names an application in an e-mail to `clenstvi@`.
+
+### The signed declarations
+
+- **A folder beside the database** (`/data/zadosti-scans`), readable by the app's user alone, one file
+  per application named by a CUID. Nothing in it says whose a file is; that is in the database.
+  No route serves it: the leadership's page comes with #1802, and until then nobody can read a
+  declaration through the app.
+- **Together at most 200 MB**, because the folder shares the volume with every app's database, which a
+  full volume would stop. Over it, an upload is refused as not saved and the error is reported.
+- **A file goes with its application.** It is written before the row and deleted when the row does not
+  come about; an hourly sweep deletes any file that no row names.
+- **The uploaded backups have none**, neither the files nor the applications
+  (`scripts/backup-database.sh`), as with the donors' data. The volume's daily snapshots on Fly
+  hold them for 5 days.
+
 ### Accepting an enrolment
 
 An acceptance leaves this app: it puts a name on the newsroom's roster, and from there on the web.
@@ -350,36 +390,45 @@ tools or agents, and the repository holds only fictional data on the `.test` dom
 - **The notice e-mail copies personal data into the administrator's inbox**, where the app's
   retention does not reach. It carries what a decision needs and a link; the message is the only
   free text in it. Its Reply-To is the contact address, which the code proved, so an answer
-  reaches the person who asked and nobody a forged form named. A donation's notice and an enrolment's
+  reaches the person who asked and nobody a forged form named. A donation's notice, an enrolment's and an application's
   copy nothing.
 - **What a person sends stays in mailboxes.** The confirmation in `dary@`, and the e-mail that ends a
   donation request in the Sent folder of `zadosti@`, with the contact address, the year and the
   reason, outlive the request. The first is the association's record of what it issued; the second
   is the price of sending from a mailbox, and it carries no name, account or date of birth unless
   the person writes one into the reason.
-- **A restore older than the last snapshot loses the waiting donation requests and enrolments**, since
+- **A deleted declaration is not overwritten on the disk.** The database overwrites its rows
+  (`secure_delete`), but a file system only frees the file's space. Reading it would take the volume
+  itself, which also holds the live ones.
+- **A volume lost before a declaration is filed loses it.** Only the snapshots have it, so the
+  applicant would have to send it again.
+- **A restore older than the last snapshot loses the waiting donation requests, enrolments and applications for membership**, since
   the uploaded backups have none. The people ask again.
 
 ## Personal data
 
-| Data                                                                                                                          | Whose                                                           | Why it is kept                                                                                 | Kept until                                                                                                   |
-| ----------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| Unverified request and its code hash                                                                                          | anyone who filled the form                                      | to confirm the code                                                                            | 24 hours                                                                                                     |
-| Waiting request: name, address, role, message                                                                                 | applicants                                                      | the administrator's decision                                                                   | until decided                                                                                                |
-| Decided request, the reason                                                                                                   | applicants                                                      | a later question _did I ask?_; the record of who decided                                       | 6 months after the decision (product decision 7)                                                             |
-| Waiting donation request: name, date of birth or company number, address, contact address, accounts, note                     | donors                                                          | to find the payment and fill the confirmation in                                               | until decided, then deleted at once; 5 days more in the volume's snapshots                                   |
-| Enrolment: name, address, phone, what they would like to do; once decided the reason, or the roles and the name on the roster | people who want to join the newsroom                            | the editors-in-chief's decision, and to reach the person before it; then as an account request | until decided and 6 months more; 5 days more in the volume's snapshots; what the roster keeps is Publikace's |
-| Administrators: address, when listed                                                                                          | administrators                                                  | the history of `ADMIN_EMAIL`                                                                   | for good: the deployment's account, one row per change                                                       |
-| People: address, name from Google, first seen                                                                                 | everybody who signed in                                         | who decided, who acted, who changed a group                                                    | while a request, an event, a group change or a session names them                                            |
-| Group changes: kind, old and new group, who, when                                                                             | the association                                                 | who could decide a kind when                                                                   | for good                                                                                                     |
-| Outcome after the right code: address, waiting since, a donation's year                                                       | applicants, donors                                              | to answer a send whose answer was lost                                                         | 1 hour; a donation's goes with its request if that is sooner                                                 |
-| Limit counters (IP address, contact address)                                                                                  | anyone who filled the form                                      | the limits                                                                                     | 24 hours                                                                                                     |
-| The `zadosti_request`, `zadosti_donation` and `zadosti_enrolment` cookies, in the applicant's browser                         | the applicant                                                   | the token of the code step; then the address and the outcome                                   | 24 hours with the token; 1 hour with the outcome                                                             |
-| Sessions                                                                                                                      | people who sign in, and the address of an account refused there | sign-in; the refused address for the sign-in page's sentence                                   | deleted after they expire (7 days)                                                                           |
+| Data                                                                                                                          | Whose                                                           | Why it is kept                                                                                 | Kept until                                                                                                            |
+| ----------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| Unverified request and its code hash                                                                                          | anyone who filled the form                                      | to confirm the code                                                                            | 24 hours                                                                                                              |
+| Waiting request: name, address, role, message                                                                                 | applicants                                                      | the administrator's decision                                                                   | until decided                                                                                                         |
+| Decided request, the reason                                                                                                   | applicants                                                      | a later question _did I ask?_; the record of who decided                                       | 6 months after the decision (product decision 7)                                                                      |
+| Waiting donation request: name, date of birth or company number, address, contact address, accounts, note                     | donors                                                          | to find the payment and fill the confirmation in                                               | until decided, then deleted at once; 5 days more in the volume's snapshots                                            |
+| Enrolment: name, address, phone, what they would like to do; once decided the reason, or the roles and the name on the roster | people who want to join the newsroom                            | the editors-in-chief's decision, and to reach the person before it; then as an account request | until decided and 6 months more; 5 days more in the volume's snapshots; what the roster keeps is Publikace's          |
+| Draft of an application for membership: name, date of birth, address, contact address, phone                                  | whoever filled the form in                                      | to print the declaration and send it                                                           | 24 hours without the code, 30 days after it, or until the applicant deletes it; 5 days more in the volume's snapshots |
+| Application for membership: the same, and the signed declaration with a guardian's name and signature for a minor             | applicants and guardians                                        | the association's decision, then the record of members                                         | for good once admitted, otherwise 12 months from sending (#1594)                                                      |
+| Administrators: address, when listed                                                                                          | administrators                                                  | the history of `ADMIN_EMAIL`                                                                   | for good: the deployment's account, one row per change                                                                |
+| People: address, name from Google, first seen                                                                                 | everybody who signed in                                         | who decided, who acted, who changed a group                                                    | while a request, an event, a group change or a session names them                                                     |
+| Group changes: kind, old and new group, who, when                                                                             | the association                                                 | who could decide a kind when                                                                   | for good                                                                                                              |
+| Outcome after the right code: address, waiting since, a donation's year                                                       | applicants, donors                                              | to answer a send whose answer was lost                                                         | 1 hour; a donation's goes with its request if that is sooner                                                          |
+| Limit counters (IP address, contact address)                                                                                  | anyone who filled the form                                      | the limits                                                                                     | 24 hours                                                                                                              |
+| The `zadosti_request`, `zadosti_donation`, `zadosti_enrolment` and `zadosti_membership` cookies, in the applicant's browser   | the applicant                                                   | the token of the code step; then the address and the outcome                                   | 24 hours with the token, 30 days for a proved application for membership; 1 hour with the outcome                     |
+| Sessions                                                                                                                      | people who sign in, and the address of an account refused there | sign-in; the refused address for the sign-in page's sentence                                   | deleted after they expire (7 days)                                                                                    |
 
 Each form says, above the button, who receives the data and for how long, as the estate's public
 forms do; no separate privacy page. The enrolment's keeps to what somebody needs before sending: the
 purpose, the 6 months, the name on the web and the roster's record. The 24 hours of an
 unverified one, the snapshots' 5 days and what the roster holds are left to this document. The
 donation's and the enrolment's also name `udaje@`, the association's address for questions about
-personal data.
+personal data. The application for membership says all of it, since
+what it takes is an identity: the 24 hours, the 30 days, the 12 months and what is kept after an
+admission.
