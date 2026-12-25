@@ -159,7 +159,7 @@ describe('home, the banner of the Drive account', () => {
       await app.driveAccount.markDisconnected(Temporal.Now.instant())
       let disconnected = await (await browser.get('/')).text()
       assert.ok(disconnected.includes('data-callout="" data-tone="error"'))
-      assert.ok(disconnected.includes('Účet publikace.app@ je odpojený.'))
+      assert.ok(disconnected.includes('Znovu připojte účet publikace.app@.'))
     } finally {
       await app.close()
     }
@@ -570,7 +570,7 @@ describe('finishing an issue (12i)', () => {
       let html = await (await browser.get('/')).text()
       assert.equal(
         alertText(html),
-        'Účet publikace.app@ je odpojený. Akce se soubory na Disku teď nejsou dostupné.',
+        'Znovu připojte účet publikace.app@. Bez připojení nejde zakládat vydání ani pracovat se soubory na Disku.',
       )
       assert.equal(app.drive.calls.length, calls)
       assert.ok(textOf(html).includes('Nedokončené'))

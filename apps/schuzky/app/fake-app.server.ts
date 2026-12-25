@@ -17,7 +17,8 @@ import {
   createFakeRequestStatus,
   type FakeRequestStatus,
 } from './accounts/fake-request-status.server.ts'
-import { createFakeConsent, type FakeConsent } from './app-account/fake-consent.server.ts'
+import type { FakeConsent } from '@vednemesicnik/server-kit/app-account/fake-consent.server.ts'
+import { createFakeAccountConsent } from './fake-account-consent.server.ts'
 import { createFakeCalendar, type FakeCalendar } from './calendar/fake-calendar.server.ts'
 import { createFakeCalendars, type FakeCalendars } from './calendar/fake-calendars.server.ts'
 import {
@@ -29,14 +30,18 @@ import {
 } from './directory/fake-directory.server.ts'
 import type { Environment } from './environment.server.ts'
 import { accountsSection, changeAccounts } from './fake-accounts-controls.server.ts'
-import { appAccountSection, changeAppAccount } from './fake-app-account-controls.server.ts'
+import {
+  appAccountSection,
+  changeAppAccount,
+} from '@vednemesicnik/server-kit/app-account/fake-consent-controls.server.ts'
 import { calendarSection, changeCalendar } from './fake-calendar-controls.server.ts'
 import {
   changeSharedCalendars,
   SHARED_CALENDARS_PATH,
   sharedCalendarsSection,
 } from './fake-calendars-controls.server.ts'
-import { backToControls, choiceList, CONTROLS_PATH } from './fake-controls.server.ts'
+import { choiceList } from '@vednemesicnik/server-kit/fake-controls.server.ts'
+import { backToControls, CONTROLS_PATH } from './fake-controls.server.ts'
 import { changeJobs, type FakeJobFailures, jobsSection } from './fake-jobs-controls.server.ts'
 import { changeMail, mailSection, shownMail } from './fake-mail-controls.server.ts'
 import { createFakeNotices, type FakeNotices } from './mail/fake-notices.server.ts'
@@ -201,7 +206,7 @@ function controlsPage(
           ${choiceList(`${CONTROLS_PATH}/google-session`, 'as', FAKE_GOOGLE_SESSIONS, googleSession)}
         </ul>
       </section>
-      ${appAccountSection(consent)}
+      ${appAccountSection(CONTROLS_PATH, consent)}
       <section>
         <h2>Group membership</h2>
         <p>
@@ -248,7 +253,7 @@ async function formField(request: Request, name: string): Promise<string> {
 export async function createFakeApp(environment: Environment): Promise<FakeApp> {
   let current: AnswerKey = 'administrator'
   let google = createFakeGoogle(FAKE_ACCOUNTS.administrator)
-  let consent = createFakeConsent(`schuzky.app@${FAKE_DOMAIN}`)
+  let consent = createFakeAccountConsent(`schuzky.app@${FAKE_DOMAIN}`)
   let membership = createFakeMembership(FAKE_GROUPS)
   let directory = createFakeDirectory(FAKE_DIRECTORY, FAKE_DOMAIN)
   let notices = createFakeNotices()
@@ -328,7 +333,7 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
       }
 
       if (pathname.startsWith(`${CONTROLS_PATH}/account`) && request.method === 'POST') {
-        if (!(await changeAppAccount(pathname, request, consent, app.refreshAccount))) {
+        if (!(await changeAppAccount(CONTROLS_PATH, request, consent, app.refreshAccount))) {
           return new Response('Not Found', { status: 404 })
         }
         return backToControls()

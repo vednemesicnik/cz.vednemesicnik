@@ -547,7 +547,7 @@ describe('settings, Účty Publikace', () => {
       assert.ok(html.includes('data-callout="" data-tone="error"'))
       assert.ok(
         text.includes(
-          'Účet publikace.app@ je odpojený. Akce se soubory na Disku teď nejsou dostupné.',
+          'Znovu připojte účet publikace.app@. Bez připojení nejde zakládat vydání ani pracovat se soubory na Disku.',
         ),
       )
     } finally {

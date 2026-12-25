@@ -18,12 +18,13 @@ named here.
 | Codes                                                                                                                                                                     | each one proves an address                                                                                                                                  | `codes`, as SHA-256 only                                                                                                       |
 | Sessions, the administrator and each kind's group                                                                                                                         | decide who sees which queue of requests and decides them                                                                                                    | `sessions`, `administrators`, `kind_groups`, the membership script                                                             |
 | `SESSION_SECRET`, `GOOGLE_CLIENT_SECRET`, `GAS_MAIL_SEND_SECRET`, `GAS_GROUP_MEMBERSHIP_SECRET`, `STATUS_SECRET_<CALLER>`, `SOURCE_SECRET_PORTAL`, `ROSTER_SOURCE_SECRET` | forge a session, send mail as the sending mailbox, ask about any address or group; the last puts people on the newsroom's roster, whose names the web shows | `.env` locally, `fly secrets` as `ZADOSTI_<name>` in production                                                                |
+| Refresh token of `zadosti.app@`                                                                                                                                           | reads, changes and deletes whatever that account reaches on Drive: the members' register and the signed declarations                                        | `app_account`, encrypted; its key `TOKEN_KEY` in `fly secrets`                                                                 |
 | The mail budget                                                                                                                                                           | the sending mailbox's Gmail quota, which the administrator's e-mails need too                                                                               | the limit counters, `PUBLIC_MAIL_PER_DAY`                                                                                      |
 | The status API                                                                                                                                                            | answers whether an address has asked for an account                                                                                                         | `/api/v1/requests/status`                                                                                                      |
 | Portál's question                                                                                                                                                         | answers a person how many requests wait in each queue they decide                                                                                           | `/api/v1/portal/waiting`                                                                                                       |
 
 What the app does **not** hold is part of the design: no password, no administrator's right in
-Workspace, no Google token of any account.
+Workspace, no Google token of any account but its own `zadosti.app@`.
 
 ## Trust boundaries
 
@@ -44,6 +45,7 @@ flowchart TB
     OAUTH["Google sign-in"]
     MAIL["Mail service<br/>the sending mailbox"]
     MEMBER["Membership script<br/>SCRIPT__Auth__Group_Membership"]
+    DRIVE["Drive<br/>the membership shared drive"]
   end
   CONSOLE["Admin console<br/>(a person, by hand)"]
   ANON -- "form, code, /manual, no cookie" --> HOST
@@ -55,6 +57,7 @@ flowchart TB
   APP -- "code + PKCE, then userinfo" --> OAUTH
   APP -- "HMAC with a timestamp" --> MAIL
   APP -- "HMAC: is this address in this group?" --> MEMBER
+  APP -- "as zadosti.app@, not in production yet" --> DRIVE
   ADM -.-> CONSOLE
 ```
 
@@ -369,6 +372,21 @@ An acceptance leaves this app: it puts a name on the newsroom's roster, and from
   the outcome, never the asked address.
 - No rate limit: only Portál holds the secret, and the answer is one count.
 
+### The app's Google account
+
+- **What it reaches is set in Workspace, not by the scope.** The app asks for `auth/drive`, all of
+  Drive, since nothing narrower writes into a folder the app did not create. The account is therefore
+  a member of the membership shared drive only, holds no administrator's role and is nobody's
+  mailbox.
+- **Only the administrator connects it**, by a `POST` with the CSRF token, and Google's return is
+  checked by `state` and PKCE and taken only for `APP_ACCOUNT_EMAIL` with the whole permission.
+  Another account is refused by name and nothing of it is kept.
+- **The refresh token is encrypted at rest** with `TOKEN_KEY` (AES-256-GCM), so a copy of the database
+  or of a backup does not hold it readable. A changed `TOKEN_KEY` disconnects the account. The access
+  token is in memory only, and the log leaves out the query of Google's return.
+- **A leak is ended in Google**: the account's access for the app is removed, or its password
+  changed, and the administrator connects it again.
+
 ### Outbound calls
 
 - **The mail service** gets the estate's signed envelope; every e-mail carries an idempotency key,
@@ -385,8 +403,8 @@ tools or agents, and the repository holds only fictional data on the `.test` dom
 ## Accepted risks
 
 - **The web's process holds Žádosti's secrets**, as it holds Publikace's (log 0084). Žádosti adds little
-  to that reach: it holds no Google token, and its most sensitive secret sends e-mail through a
-  mail service that already caps and keys what it sends.
+  to that reach: a secret that sends e-mail through a mail service that already caps and keys what it
+  sends, and the key to the token of `zadosti.app@`, which reaches the members' register.
 - **A request can carry a false name.** The code proves the address, not the person; the
   administrator decides.
 - **The administrator can change who decides a kind**, including giving a group a kind they are
@@ -429,6 +447,7 @@ tools or agents, and the repository holds only fictional data on the `.test` dom
 | Outcome after the right code, or after the upload of an application for membership: address, waiting since, a donation's year, the application's code | applicants, donors                                              | to answer a send whose answer was lost                                                         | 1 hour; a donation's and an application's goes with its request if that is sooner                                     |
 | Limit counters (IP address, contact address)                                                                                                          | anyone who filled the form                                      | the limits                                                                                     | 24 hours                                                                                                              |
 | The `zadosti_request`, `zadosti_donation`, `zadosti_enrolment` and `zadosti_membership` cookies, in the applicant's browser                           | the applicant                                                   | the token of the code step; then the address and the outcome                                   | 24 hours with the token, 30 days for a proved application for membership; 1 hour with the outcome                     |
+| The app's account: its address, who connected it and when                                                                                             | the administrator                                               | whom to ask when it stops working                                                              | until another connection replaces it                                                                                  |
 | Sessions                                                                                                                                              | people who sign in, and the address of an account refused there | sign-in; the refused address for the sign-in page's sentence                                   | deleted after they expire (7 days)                                                                                    |
 
 Each form says, above the button, who receives the data and for how long, as the estate's public

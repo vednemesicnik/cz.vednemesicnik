@@ -2,7 +2,7 @@ import { createController } from 'remix/router'
 
 import type { InvitableGroupStore } from '../../../data/invitable-groups.server.ts'
 import type { Directory } from '../../../directory/directory.server.ts'
-import type { AppAccount } from '../../../middleware/app-account.server.ts'
+import type { AppAccount } from '@vednemesicnik/server-kit/app-account/connect-steps.server.ts'
 import { routes } from '../../../routes.ts'
 import type { RenderSettings } from '../render-settings.tsx'
 import { createAddGroupAction } from './add-group.ts'

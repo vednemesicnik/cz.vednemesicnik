@@ -101,16 +101,15 @@ administrator's right ([product.md](product.md#purpose)).
 | The membership script (signed envelope)              | whether an address is in a kind's group                     | anything else                           |
 | The applicant's contact address, proven by a code    | where the e-mails go; the key of a waiting request          | signing in; anything after the decision |
 | `zadosti@`, the sending mailbox (through its Mailer) | every e-mail                                                | — the app never holds its credentials   |
+| `zadosti.app@`, the app's Google account (#1807)     | Drive: filing an admission (#1808)                          | signing in; e-mails; the directory      |
 | Each caller of the status API (its own secret)       | asking whether an account request from an address waits     | anything else                           |
 | Portál (its own secret)                              | asking what waits for an address: a count per decided queue | anything else                           |
 
-**No app account in the first version.** Žádosti reads no Drive, no directory and no calendar, so it
-needs no `zadosti.app@`. Its one account on the domain is the mailbox `zadosti@`, which holds nothing
-but its own `SCRIPT__Mail__Send`: each app sends from a mailbox of its own, so a mailbox's Apps
-Script quota (1 500 recipients a day) and its sender name are that app's alone (decided
-5 Dec 2026). An app account appears only if a later version checks that an address is free or
-that an applicant is a member, and then through scripts under `admin@`, as Schůzky's directory
-checks (product decisions 2 and 4).
+**The mailbox and the app's account are two.** The mailbox `zadosti@` holds nothing but its own
+`SCRIPT__Mail__Send`: each app sends from a mailbox of its own, so a mailbox's Apps Script quota
+(1 500 recipients a day) and its sender name are that app's alone (decided 5 Dec 2026).
+`zadosti.app@` sends nothing and exists for the membership register alone (#1594): it is a member of
+that shared drive and of nothing else ([Connecting the app's account](#connecting-the-apps-account)).
 
 ## Data model
 
@@ -237,6 +236,14 @@ erDiagram
     text id PK "a CUID"
     text kind "unique"
     text group_email "on AUTHORIZED_DOMAIN"
+  }
+  APP_ACCOUNT {
+    int id PK "always 1"
+    text email
+    text refresh_token "AES-256-GCM"
+    instant connected_at
+    text connected_by "an administrator's address"
+    instant disconnected_at "Google stopped accepting the token"
   }
   GROUP_CHANGE {
     text id PK "a CUID"
@@ -710,6 +717,29 @@ too and Schůzky will ([#1168](https://github.com/vednemesicnik/cz.vednemesicnik
   The applicant's pages say a send without an answer in their own words, so the code step's toast
   says only that _Opravit údaje_ did not open.
 
+### Connecting the app's account
+
+An admission is filed as `zadosti.app@`, which the administrator connects once in Settings › _Účty
+aplikace Žádosti_ (`20z`). The mailbox `zadosti@` stands beside it there, as in Publikace and
+Schůzky, with no state and no button. The account exists where applications for membership do, so in
+production not until #1803.
+The mechanism is the server kit's (`app-account/`), shared with Schůzky; the scope and the words are
+in `app/domain/app-account.ts`.
+
+- **`POST /settings/account/connect` → Google's consent → `GET /settings/account/callback` →
+  `/settings#accounts`**, for the administrator only, both ways; anybody else gets a 404. How it
+  went travels in the session, never in the address. A sign-in that ran out meanwhile comes back to
+  Settings, since Google's code works once.
+- **One account and the scope, or nothing.** Only `APP_ACCOUNT_EMAIL` with `auth/drive` is stored;
+  any other return writes nothing and leaves a connected account as it was. A missing permission and
+  a cancelled consent get the same sentence.
+- **The state is the row**: none is _Nepřipojeno_, `disconnected_at` is _Odpojeno_. Google answering
+  `invalid_grant` to the stored token sets it, and so does a token that no longer decrypts. Any
+  other failure of Google changes nothing.
+- **The banner** over every screen of the administrator reads the state on each request
+  (`loadAccountStatus`), and only once the applications have a group: before that no application can
+  come. The card is in Settings sooner, so the account can be connected ahead.
+
 ## Background work
 
 All in the app's process:
@@ -735,6 +765,7 @@ Each is `ZADOSTI_<name>` in production; `createZadosti` refuses to start without
 | Status API | `STATUS_SECRET_<CALLER>`, one per caller, optional; `<CALLER>` names the app in the log (`STATUS_SECRET_SCHUZKY` → `schuzky`), and a value shorter than 32 characters refuses the deployment                                                                                                                                             |
 | Portál     | `SOURCE_SECRET_PORTAL`, optional; without it `/api/v1/portal/waiting` answers 404, and a value shorter than 32 characters refuses the deployment                                                                                                                                                                                         |
 | Roster     | `ROSTER_SOURCE_URL`, `ROSTER_SOURCE_SECRET`, optional, both or neither: Publikace's address and the secret it holds as `SOURCE_SECRET_ZADOSTI`; without them the app takes no enrolments; a secret shorter than 32 characters, one variable without the other, or an address that is not `https://` in production refuses the deployment |
+| Account    | `APP_ACCOUNT_EMAIL`, `TOKEN_KEY` (base64 of 32 bytes, the key of its refresh token); read only where applications for membership are taken, so not in production until #1803                                                                                                                                                             |
 | Storage    | `DATABASE_PATH`                                                                                                                                                                                                                                                                                                                          |
 | Build      | `VERSION`, `COMMIT`, set by the image                                                                                                                                                                                                                                                                                                    |
 
@@ -752,7 +783,9 @@ membership script knows the group `ucty-spravci@vednemesicnik.test` with Jana No
 `dary-vyrizeni@vednemesicnik.test` with Tomáš Dvořák and
 `sefredakce@vednemesicnik.test` with Eva Králová and
 `clenstvi-vyrizeni@vednemesicnik.test` with Věra Malá, and
-`/_fake` switches it to answer, to fail or to know no group. The fake roster
+`/_fake` switches it to answer, to fail or to know no group. The fake
+consent for the app's account comes back as the right account, another one, without the permission,
+cancelled or failed, and can stop accepting the token. The fake roster
 (`app/roster/fake-roster.server.ts`) is in memory too, switched to each of the client's answers and to
 both ways an answer is lost, or to ask a fake Publikace running beside it, so the two apps can be
 tried against each other. The suite adds a test-only

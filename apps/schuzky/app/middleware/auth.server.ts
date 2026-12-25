@@ -1,4 +1,5 @@
 import { Auth, auth, createSessionAuthScheme, requireAuth } from 'remix/middleware/auth'
+import type { RequestContext } from 'remix/router'
 import { redirect } from 'remix/response/redirect'
 import { appPages } from '@vednemesicnik/server-kit/sign-in/form-page.ts'
 import {
@@ -101,6 +102,12 @@ export function unauthorized(): Response {
   return new Response('Unauthorized', { status: 401 })
 }
 
+/** Whether the request is an administrator's; read under `loadUser()`. */
+export function isAdministrator(context: Pick<RequestContext, 'get'>): boolean {
+  let state = context.get(Auth)
+  return state?.ok === true && (state.identity as SignedInUser).isAdmin
+}
+
 /**
  * Protects Settings: anybody not signed in goes to the sign-in page, and a user who does not
  * administer goes to `/`, where nothing is said for a page asked for and a form they sent is
@@ -113,9 +120,7 @@ export function requireAdministrator(options: { returnTo?: string } = {}) {
   let signedIn = requireUser(options)
   let middleware: typeof signedIn = (context, next) =>
     signedIn(context, () => {
-      let state = context.get(Auth)
-      let user = state?.ok === true ? (state.identity as SignedInUser) : null
-      if (user?.isAdmin === true) return next()
+      if (isAdministrator(context)) return next()
       if (context.method !== 'GET' && context.method !== 'HEAD') {
         flashToast(context, { message: ROLE_LOST_MESSAGE, tone: 'error' })
       }

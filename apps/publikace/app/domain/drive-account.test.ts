@@ -49,7 +49,7 @@ describe('the words of 14g, 14h and 14c (fxmhsx1r)', () => {
     )
     assert.equal(
       disconnectedBanner(EXPECTED),
-      'Účet publikace.app@ je odpojený. Akce se soubory na Disku teď nejsou dostupné.',
+      'Znovu připojte účet publikace.app@. Bez připojení nejde zakládat vydání ani pracovat se soubory na Disku.',
     )
     assert.equal(connectedToast(EXPECTED), 'Účet publikace.app@ je připojený.')
   })

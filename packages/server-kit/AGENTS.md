@@ -290,10 +290,25 @@ on it are [Publikace](../../apps/publikace/AGENTS.md), [Žádosti](../../apps/za
     next page to take once;
   - `access-token.server.ts` — `createAccountToken()`, the access token the app's calls carry:
     kept until five minutes before its expiry, one refresh for concurrent callers, dropped on a
-    `401`, and `invalid_grant` marks the account disconnected.
+    `401`, and `invalid_grant` marks the account disconnected;
+  - `consent.server.ts` — `createGoogleConsent()`, the way to Google's consent and back for the
+    app's own callback and scopes, and the `AccountConsent` it shares with the fake;
+  - `connect-steps.server.ts` — `startConnection()` and `finishConnection()`, what the two actions
+    of Settings do between the app's own access check and its redirect;
+  - `account-status.server.ts` — `loadAccountStatus(account, isShown)`, the account's state in the
+    request for the banner, for whom the app says;
+  - `fake-consent.server.ts` and `fake-consent-controls.server.ts` — `createFakeConsent()`, the
+    consent and the token endpoint of a suite and a fake app, and its section on `/_fake`.
+
+  Publikace connects over its own Drive context and uses neither the consent nor the steps.
 
   The scopes, the variables' names, the table and its migration, who may connect the account, the
   routes and every sentence stay in each app.
+
+- **`google/`** — `google-call.server.ts`: `createGoogleCall()`, one JSON call to a Google API as the
+  app's account, which tells _not sent_ from _no answer_ and an app's own fault from a busy Google,
+  and `createLogFailure()`, which logs a failure without the address; `google-json.ts` reads an
+  answer nobody typed. Which API and what its answers mean stay in each app.
 
 - **`stamp.ts`** — `stamp()`, `parseStamp()` and `optionalInstant()`, an instant as the apps'
   databases, sessions and cookies keep it. `parseStamp()` answers `null` to what it cannot read,
@@ -351,7 +366,8 @@ on it are [Publikace](../../apps/publikace/AGENTS.md), [Žádosti](../../apps/za
   markup decides the look: an `<h1>` over the sheet, each group a `<section>` whose first child
   is its `<h2>`, an `<h3>` inside a panel, `<button>`s in their own `<form>`, a disabled button
   for the choice already made, `<ul>`, `<table>`, `<code>` and `<strong>` for a state. Only an
-  app's `fake-app.server.ts` imports it, never its router.
+  app's `fake-app.server.ts` imports it, never its router. `choiceList()` is its list of buttons
+  with the one that holds locked and marked.
 
 **A module belongs here** when two apps need the same mechanism and it knows no app's domain,
 routes, screens or policy. The policy stays in the app: who may sign in, how long a session

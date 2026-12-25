@@ -1,9 +1,5 @@
-import type {
-  AccessToken,
-  AccountToken,
-} from '@vednemesicnik/server-kit/app-account/access-token.server.ts'
-import type { ReportError } from '@vednemesicnik/server-kit/report.ts'
-
+import type { AccessToken, AccountToken } from '../app-account/access-token.server.ts'
+import type { ReportError } from '../report.ts'
 import { recordIn, recordsIn } from './google-json.ts'
 
 /** What one call to Google's APIs came to, before anybody decides what it means. */

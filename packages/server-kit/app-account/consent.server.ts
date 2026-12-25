@@ -1,13 +1,8 @@
-import {
-  type ConnectionReturn,
-  createAccountProvider,
-} from '@vednemesicnik/server-kit/app-account/connect.server.ts'
 import { finishExternalAuth, startExternalAuth } from 'remix/auth'
 import type { RequestContext } from 'remix/router'
 
-import { APP_ACCOUNT_SCOPES } from '../domain/app-account.ts'
-import type { GoogleCredentials } from '../environment.server.ts'
-import { routes } from '../routes.ts'
+import type { GoogleCredentials } from '../sign-in/environment.ts'
+import { type ConnectionReturn, createAccountProvider } from './connect.server.ts'
 
 /** How Google's consent ended, before anybody looks at whose account came back. */
 export type ConsentAnswer =
@@ -25,6 +20,8 @@ export type AccountConsent = {
 }
 
 export type ConsentClient = {
+  /** The path Google sends the browser back to, registered with the OAuth client. */
+  callbackPath: string
   /** The app's own OAuth client, or `null` outside production when none is configured. */
   credentials: GoogleCredentials | null
   /** Without the `@`. */
@@ -33,21 +30,20 @@ export type ConsentClient = {
   expectedEmail: string
   /** Where the app is reached. */
   origin: string
+  /** Everything the app does as the account, asked for at once so it is connected once. */
+  scopes: readonly string[]
 }
 
 /** Google's consent on the app's own client, with `state` and PKCE as the sign-in has them. */
 export function createGoogleConsent({
+  callbackPath,
   credentials,
   domain,
   expectedEmail,
   origin,
+  scopes,
 }: ConsentClient): AccountConsent {
-  let provider = createAccountProvider({
-    callbackPath: routes.settings.account.callback.href(),
-    credentials,
-    origin,
-    scopes: APP_ACCOUNT_SCOPES,
-  })
+  let provider = createAccountProvider({ callbackPath, credentials, origin, scopes })
 
   return {
     async finish(context) {

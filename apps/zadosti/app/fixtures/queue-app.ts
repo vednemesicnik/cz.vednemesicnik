@@ -19,6 +19,8 @@ import {
 } from '@vednemesicnik/server-kit/sign-in/fake-group-membership.server.ts'
 import type { Database } from 'remix/data-table'
 
+import type { FakeConsent } from '@vednemesicnik/server-kit/app-account/fake-consent.server.ts'
+import { createFakeAccountConsent } from '../fake-account-consent.server.ts'
 import { openDatabase } from '../data/database.server.ts'
 import type { ScanFiles } from '../data/scan-files.server.ts'
 import { kindGroups } from '../data/schema.generated.ts'
@@ -40,6 +42,10 @@ export const MARIE: FakeAccount = {
   hostedDomain: 'vednemesicnik.test',
   name: 'Marie Horáková',
 }
+
+/** The only account the app accepts as its own. */
+export const APP_ACCOUNT = 'zadosti.app@vednemesicnik.test'
+
 export const ENVIRONMENT: Environment = {
   ADMIN_EMAIL: MARIE.email,
   APP_ORIGIN: ORIGIN,
@@ -49,6 +55,8 @@ export const ENVIRONMENT: Environment = {
 
 export type QueueApp = {
   app: Zadosti
+  /** Google's consent for the app's account. */
+  consent: FakeConsent
   database: Database
   /** The database's file. */
   databasePath: string
@@ -82,9 +90,11 @@ export async function startQueueApp(
   })
   membership.setMode(options.membership ?? 'answers')
   let mailer = createFakeMailer()
+  let consent = createFakeAccountConsent(APP_ACCOUNT)
   let app = await createZadosti(
     { ...ENVIRONMENT, ...options.environment, DATABASE_PATH: databasePath },
     {
+      fakeConsent: consent,
       fakeGoogle: google,
       mailer: mailer.send,
       membership: membership.check,
@@ -115,6 +125,7 @@ export async function startQueueApp(
 
   return {
     app,
+    consent,
     database,
     databasePath,
     browser,

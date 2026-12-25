@@ -1,6 +1,8 @@
+import { accountEmail, accountTokenKey } from '@vednemesicnik/server-kit/app-account/environment.ts'
 import {
   type Environment,
   isProduction,
+  isUnreleased,
   optionalVariable,
   requiredVariable,
 } from '@vednemesicnik/server-kit/environment.ts'
@@ -25,7 +27,11 @@ import { isEmailShaped } from '@vednemesicnik/ui/public/email-shape.ts'
 import { databasePath } from './data/database.server.ts'
 import { emailDomain, normalizeEmail } from './domain/email.ts'
 
-export { type Environment, isProduction } from '@vednemesicnik/server-kit/environment.ts'
+export {
+  type Environment,
+  isProduction,
+  isUnreleased,
+} from '@vednemesicnik/server-kit/environment.ts'
 export { portalCallers } from '@vednemesicnik/server-kit/portal-waiting.server.ts'
 export {
   type MailSendEndpoint,
@@ -99,6 +105,19 @@ export function membershipEndpoint(environment: Environment): GroupMembershipEnd
   return { secret, url }
 }
 
+/** The key the app account's refresh token is encrypted with: base64 of 32 bytes. */
+export function tokenKey(environment: Environment): Buffer {
+  return accountTokenKey(environment, 'TOKEN_KEY')
+}
+
+/**
+ * The only account an admission is filed as, lower-cased; `zadosti.app@` on the configured domain
+ * outside production.
+ */
+export function appAccountEmail(environment: Environment): string {
+  return accountEmail(environment, 'APP_ACCOUNT_EMAIL', 'zadosti.app')
+}
+
 const STATUS_SECRET = /^STATUS_SECRET_([A-Z0-9_]+)$/
 
 /**
@@ -151,6 +170,12 @@ export function checkConfiguration(environment: Environment): void {
   portalCallers(environment)
   membershipEndpoint(environment)
   rosterSource(environment)
+  /* Read only where the applications for membership are taken, so production does not need them
+     before it takes them. */
+  if (isUnreleased(environment)) {
+    appAccountEmail(environment)
+    tokenKey(environment)
+  }
 
   /* An administrator off the domain could never sign in, and the app would list them at every
      start. */

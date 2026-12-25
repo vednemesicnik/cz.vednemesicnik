@@ -25,6 +25,9 @@ import { runningVersion } from '@vednemesicnik/server-kit/running-version.ts'
 import createAdminController from './actions/admin/controller.tsx'
 import createGoogleController from './actions/admin/google/controller.tsx'
 import createRequestsController from './actions/admin/requests/controller.tsx'
+import createAccountController from './actions/admin/settings/account/controller.ts'
+import { loadAccountStatus } from '@vednemesicnik/server-kit/app-account/account-status.server.ts'
+import type { ConnectedAccount } from './google/app-account.server.ts'
 import createSettingsController from './actions/admin/settings/controller.tsx'
 import createStatusController from './actions/api/controller.ts'
 import createPortalWaitingController from './actions/api/portal/controller.ts'
@@ -102,7 +105,7 @@ import {
 } from './environment.server.ts'
 import { outsideOwnBodies } from './middleware/outside-api.server.ts'
 import { withSession } from './middleware/sessionless.server.ts'
-import { loadPerson, signInRedirect } from './middleware/auth.server.ts'
+import { isAdministrator, loadPerson, signInRedirect } from './middleware/auth.server.ts'
 import { logRequests } from './middleware/request-log.server.ts'
 import { createRoster, type Roster, rosterUnavailable } from './roster/roster.server.ts'
 import { routes } from './routes.ts'
@@ -136,6 +139,8 @@ declare module 'remix' {
 
 export type AppDependencies = {
   assets: Assets
+  /** The account an admission is filed as, or `null` where no application for membership is taken. */
+  connectedAccount: ConnectedAccount | null
   database: Database
   environment: Environment
   /** The suite's and the fake app's Google, in place of Google itself. */
@@ -186,6 +191,13 @@ export function createAppRouter(dependencies: AppDependencies) {
     kinds,
   })
 
+  let appAccount = dependencies.connectedAccount?.account ?? null
+
+  /** The administrator, once an application can come: before that nothing rests on the account. */
+  async function isToldOfAccount(context: Pick<RequestContext, 'get'>): Promise<boolean> {
+    return isAdministrator(context) && (await kindGroups.all()).has(MEMBERSHIP_KIND.id)
+  }
+
   let router = createRouter({
     /*
      * Ordering matters:
@@ -210,7 +222,8 @@ export function createAppRouter(dependencies: AppDependencies) {
      *     as one sent empty is, rather than a 500 reported for every bot that sends one,
      *   - `session()` before `loadPerson()`, which reads who signed in out of it, and
      *     before `csrf()`, whose token lives in it,
-     *   - `loadPerson()` before `csrf()`, so a refused form can tell a lost sign-in apart.
+     *   - `loadPerson()` before `csrf()`, so a refused form can tell a lost sign-in apart, and
+     *     before `loadAccountStatus()`, which tells the administrator alone.
      *
      * The session, the sign-in and CSRF run everywhere but the public forms under `/form` and the
      * API under `/api` (`sessionless.server.ts`).
@@ -240,6 +253,7 @@ export function createAppRouter(dependencies: AppDependencies) {
               : signInRedirect(context as RequestContext),
         }),
       ),
+      ...(appAccount === null ? [] : [withSession(loadAccountStatus(appAccount, isToldOfAccount))]),
     ],
   })
 
@@ -309,6 +323,7 @@ export function createAppRouter(dependencies: AppDependencies) {
   router.map(
     routes.admin.settings,
     createSettingsController({
+      account: appAccount,
       adminEmail: adminEmail(environment),
       answers,
       domain,
@@ -318,6 +333,10 @@ export function createAppRouter(dependencies: AppDependencies) {
       requests,
     }),
   )
+  if (dependencies.connectedAccount !== null) {
+    let { account, consent } = dependencies.connectedAccount
+    router.map(routes.admin.settings.account, createAccountController(account, consent))
+  }
   let requestAccess = createRequestAccess({ kinds, requests })
   let donationPages = createDonationPages({
     access: requestAccess,

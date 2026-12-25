@@ -532,7 +532,9 @@ Publikace keep serving. After every deploy a third smoke test asks `/sign-in` on
 certificate through the Fly origin, as the one for Publikace does.
 
 **Not secret, in the image** (`docker/fly/Dockerfile`): `ZADOSTI_APP_ORIGIN`,
-`ZADOSTI_AUTHORIZED_DOMAIN` and `ZADOSTI_DATABASE_PATH` (`/data/zadosti.sqlite`).
+`ZADOSTI_AUTHORIZED_DOMAIN`, `ZADOSTI_DATABASE_PATH` (`/data/zadosti.sqlite`) and
+`ZADOSTI_APP_ACCOUNT_EMAIL`, read once #1803 turns the applications for membership on. That
+release also requires the secret `ZADOSTI_TOKEN_KEY` (§ The app's account).
 
 **Secret, `fly secrets`, set at the go-live**: `ZADOSTI_GOOGLE_CLIENT_ID`,
 `ZADOSTI_GOOGLE_CLIENT_SECRET`, `ZADOSTI_SESSION_SECRET`, `ZADOSTI_ADMIN_EMAIL`, `ZADOSTI_GAS_MAIL_SEND_URL`
@@ -605,7 +607,7 @@ is that deployment's `/exec` and `ZADOSTI_GAS_MAIL_SEND_SECRET` its shared secre
 names did not change when Žádosti moved off `oznameni@`'s mail service (#1288). To set it up:
 
 1. **The mailbox**: the user `zadosti@` in the Admin console, holding nothing but its Mailer, as
-   `publikace@` and `schuzky@` do. There is no `zadosti.app@`: Žádosti reads no Drive and no sheet.
+   `publikace@` and `schuzky@` do. `zadosti.app@` is a different account and never sends mail.
 2. **The Mailer**: deploy `SCRIPT__Mail__Send` under `zadosti@` as a new web app with a fresh
    secret, recipients off the domain allowed (the applicants' addresses).
 3. **The secrets**, which restart the machine:
@@ -615,6 +617,29 @@ names did not change when Žádosti moved off `oznameni@`'s mail service (#1288)
      ZADOSTI_GAS_MAIL_SEND_SECRET="…"
    ```
 4. **The round trip** above; the code's e-mail comes from `zadosti@`.
+
+### The app's account
+
+Žádosti files an admission to the association as `zadosti.app@vednemesicnik.cz`
+(`ZADOSTI_APP_ACCOUNT_EMAIL`, in the image). Nothing of it is read in production until #1803 turns
+the applications for membership on; from that release `ZADOSTI_TOKEN_KEY` is required, so these hand
+steps come **before** it:
+
+1. **The account**: the user `zadosti.app@` in the Admin console, with 2-step verification and no
+   administrator's role.
+2. **The shared drive** _Spolek – členství_: add it as a **Contributor**, and to no other drive. A
+   sheet of the register kept elsewhere is shared with it as an editor.
+3. **The OAuth client** of Žádosti: in its Google Cloud project enable the **Drive API** and the
+   **Sheets API**, add the scope `https://www.googleapis.com/auth/drive` to the Internal consent
+   screen, and add the redirect URI
+   `https://zadosti.vednemesicnik.cz/settings/account/callback`.
+4. **The key of its token**, which restarts the machine:
+   ```bash
+   fly secrets set ZADOSTI_TOKEN_KEY="$(openssl rand -base64 32)" --app cz-vednemesicnik
+   ```
+
+After that release: sign in as `ZADOSTI_ADMIN_EMAIL`, Settings › _Účty aplikace Žádosti_, _Připojit účet_, and
+choose `zadosti.app@` in Google. A changed key disconnects the account, which is then connected again.
 
 ## Schůzky
 

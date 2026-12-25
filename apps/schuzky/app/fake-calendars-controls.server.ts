@@ -6,7 +6,8 @@ import type {
   FakeSharedCalendar,
   FakeSharing,
 } from './calendar/fake-calendars.server.ts'
-import { choiceList, CONTROLS_PATH } from './fake-controls.server.ts'
+import { choiceList } from '@vednemesicnik/server-kit/fake-controls.server.ts'
+import { CONTROLS_PATH } from './fake-controls.server.ts'
 
 /*
  * The calendars shared with the app's account on the fake app's controls: what the dialog of

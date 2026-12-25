@@ -1,5 +1,10 @@
-import type { CallGoogle, LogFailure } from '../google/google-call.server.ts'
-import { isRecord, recordIn, recordsIn, textIn } from '../google/google-json.ts'
+import type { CallGoogle, LogFailure } from '@vednemesicnik/server-kit/google/google-call.server.ts'
+import {
+  isRecord,
+  recordIn,
+  recordsIn,
+  textIn,
+} from '@vednemesicnik/server-kit/google/google-json.ts'
 import {
   type BusyTime,
   type Calendar,

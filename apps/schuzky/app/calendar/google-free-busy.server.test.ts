@@ -1,7 +1,10 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { describe, it } from 'remix/test'
 
-import type { GoogleReply, GoogleRequest } from '../google/google-call.server.ts'
+import type {
+  GoogleReply,
+  GoogleRequest,
+} from '@vednemesicnik/server-kit/google/google-call.server.ts'
 import { createGoogleFreeBusy } from './google-free-busy.server.ts'
 
 const EVA = 'eva.dvorakova@vednemesicnik.test'

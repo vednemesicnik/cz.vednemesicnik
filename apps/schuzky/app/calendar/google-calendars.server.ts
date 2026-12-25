@@ -2,7 +2,7 @@ import type { AccountToken } from '@vednemesicnik/server-kit/app-account/access-
 import type { ReportError } from '@vednemesicnik/server-kit/report.ts'
 
 import { isOnDomainOf } from '../domain/public/invitees.ts'
-import { recordIn, recordsIn, textIn } from '../google/google-json.ts'
+import { recordIn, recordsIn, textIn } from '@vednemesicnik/server-kit/google/google-json.ts'
 import { createGoogleRead } from '../google/google-read.server.ts'
 import type { ListCalendars, SharedCalendar } from './shared-calendars.server.ts'
 

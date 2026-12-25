@@ -77,7 +77,10 @@ repository's guide is the root [AGENTS.md](../../AGENTS.md); Publikace, the firs
   (`Document`, the HTML shell every page stands in, handed the app's name and assets, which
   renders through the server's `ImportMap`), `csrf-field/` (`CsrfField`, which reads the request's
   token) and what draws it, `error-page/` (`ErrorPage`, the one page for 403, 404, 405 and 500,
-  which the server kit's `answerWithErrorPages()` draws), `access-add-form/`, `callout-actions-form/`, `dialog-actions-form/`, `job-detail/`, `jobs-table/`,
+  which the server kit's `answerWithErrorPages()` draws), `app-account-card/` (`AppAccountCard`, the
+  Google account an app works as in its three states, with the form that connects it; the banner over
+  the pages while it is not connected is `public/account-banner/`, the card of the mailbox beside it
+  `public/mailbox-card/`), `access-add-form/`, `callout-actions-form/`, `dialog-actions-form/`, `job-detail/`, `jobs-table/`,
   `order-form/`, `panel-sign-out/`, `toast-action-form/` and `page-toasts/`, which draws it for a toast that offers an action. `public-boundary.test.ts` holds both sides: a module under `public/`
   imports only from `public/` and the component runtime (`remix/component`), and nothing at the
   top could be loaded by a browser.

@@ -136,6 +136,11 @@ export const routes = route({
       /* A kind's group (`20w`), a dialog at its own address over Settings. */
       askGroup: get('/settings/:kind/group'),
       setGroup: post('/settings/:kind/group'),
+      /* Connecting the account an admission is filed as (`20z`): to Google's consent and back. */
+      account: {
+        connect: post('/settings/account/connect'),
+        callback: get('/settings/account/callback'),
+      },
     },
   },
 

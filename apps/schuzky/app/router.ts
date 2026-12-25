@@ -40,7 +40,7 @@ import createInvitableGroupsController from './actions/settings/invitable-groups
 import createJobsController from './actions/settings/jobs/controller.tsx'
 import createSettingsController from './actions/settings/controller.tsx'
 import { createRenderSettings } from './actions/settings/render-settings.tsx'
-import type { AccountConsent } from './app-account/consent.server.ts'
+import type { AccountConsent } from '@vednemesicnik/server-kit/app-account/consent.server.ts'
 import type { Assets } from './assets.ts'
 import { createGuestCookie } from './auth/guest-cookie.server.ts'
 import { provideOrganising } from './auth/organiser.server.ts'
@@ -80,8 +80,14 @@ import {
 } from './environment.server.ts'
 import type { JobKey } from './jobs/jobs.ts'
 import type { SendNotice } from './mail/send-notice.server.ts'
-import { type AppAccount, loadAccountStatus } from './middleware/app-account.server.ts'
-import { loadUser, signInRedirect, unauthorized } from './middleware/auth.server.ts'
+import type { AppAccount } from '@vednemesicnik/server-kit/app-account/connect-steps.server.ts'
+import { loadAccountStatus } from '@vednemesicnik/server-kit/app-account/account-status.server.ts'
+import {
+  isAdministrator,
+  loadUser,
+  signInRedirect,
+  unauthorized,
+} from './middleware/auth.server.ts'
 import { loadFailingJobs } from './middleware/failing-jobs.server.ts'
 import { logRequests } from './middleware/request-log.server.ts'
 import { markRequestStart } from './middleware/request-start.server.ts'
@@ -271,7 +277,7 @@ export function createAppRouter(dependencies: AppDependencies) {
         }),
       ),
       outsideApi(loadCurrentMeetings(meetings)),
-      outsideApi(loadAccountStatus(dependencies.account)),
+      outsideApi(loadAccountStatus(dependencies.account, isAdministrator)),
       outsideApi(loadFailingJobs(dependencies.jobRuns)),
     ],
   })

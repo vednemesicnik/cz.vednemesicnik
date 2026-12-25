@@ -156,6 +156,16 @@ Je to něco jiného než přihláška do redakce: členství ve spolku má práv
   Přihláška se hned smaže i s prohlášením a nejde to vzít zpět. Aplikace se neptá na důvod a žadateli
   nic nepošle.
 - **Stavy** jsou zatím _Neověřená_ a _Čeká_.
+- **Účet aplikace `zadosti.app@`** je účet, pod kterým aplikace uloží prohlášení přijatého na sdílený
+  disk spolku a zapíše ho do tabulky členů. E-maily z něj nechodí. Připojí ho správce v Nastavení
+  přihlášením přes Google, jednou, a může to udělat dřív, než mají přihlášky svou skupinu. Stavy:
+  _Nepřipojeno_ (nikdy nebyl), _Připojeno_, _Odpojeno_ (Google ho přestal přijímat; proč, aplikace
+  neví). Odpojit ho jde jen v Googlu. Bez něj nejde jen zapsat přijetí: přihlášky chodí a uzavřít
+  je jde. Ostatních druhů žádostí se netýká.
+- **Schránka `zadosti@`** je druhý účet aplikace: odcházejí z ní všechny e-maily Žádostí. Aplikace se
+  k ní nepřihlašuje a nečte ji, a tak v Nastavení nemá stav ani tlačítko. Odpovědi na většinu e-mailů
+  chodí jinam, podle druhu žádosti; e-mail s kódem a upozornění
+  na žádost jiného druhu než o účet adresu pro odpověď nemají, a tak by odpověď přišla sem.
 
 ## Termíny: co se nesmí přejmenovat
 

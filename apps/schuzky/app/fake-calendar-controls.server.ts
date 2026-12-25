@@ -2,7 +2,8 @@ import { html } from 'remix/html-template'
 
 import type { FakeCalendar, FakeCalendarMode } from './calendar/fake-calendar.server.ts'
 import { FAKE_DIRECTORY } from './directory/fake-directory.server.ts'
-import { choiceList, CONTROLS_PATH } from './fake-controls.server.ts'
+import { choiceList } from '@vednemesicnik/server-kit/fake-controls.server.ts'
+import { CONTROLS_PATH } from './fake-controls.server.ts'
 
 /*
  * The calendars on the fake app's controls: how they answer, the events of the association's
