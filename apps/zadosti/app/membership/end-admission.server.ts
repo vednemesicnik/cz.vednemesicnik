@@ -18,8 +18,7 @@ export function createEndAdmission({
 }): EndAdmission {
   return async (requestId) => {
     let scan = await memberships.findScan(requestId)
-    await admissions.end(requestId)
-    await removeScan(scan?.id ?? null)
+    if (await admissions.end(requestId)) await removeScan(scan?.id ?? null)
   }
 }
 

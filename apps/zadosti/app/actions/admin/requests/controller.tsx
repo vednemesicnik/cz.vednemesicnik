@@ -18,6 +18,7 @@ import { requireDecider } from '../../../middleware/auth.server.ts'
 import { routes } from '../../../routes.ts'
 import type { DonationPages } from '../donations/pages.tsx'
 import type { EnrolmentPages } from '../enrolments/pages.tsx'
+import { goneMeanwhile } from '../memberships/allowed-application.ts'
 import type { MembershipPages } from '../memberships/pages.tsx'
 import type { ResendAdmissionMail } from '../memberships/resend-admission-mail.ts'
 import { UnsurePage } from '../unsure-page.tsx'
@@ -93,7 +94,15 @@ export default function createRequestsController({
     { hasEnrolments }: { hasEnrolments: boolean },
   ): Promise<AllowedRequest | Response> {
     let found = await allowedRequest(context, param)
-    if (found instanceof Response) return found
+    return found instanceof Response ? found : withDecision(context, found, { hasEnrolments })
+  }
+
+  /** `notFound` for a request of a kind that is not decided here. */
+  function withDecision(
+    context: PageContext,
+    found: AllowedRequest,
+    { hasEnrolments }: { hasEnrolments: boolean },
+  ): AllowedRequest | Response | Promise<Response> {
     let isMissing =
       found.kind.id === DONATION_KIND.id ||
       found.kind.id === MEMBERSHIP_KIND.id ||
@@ -289,10 +298,9 @@ export default function createRequestsController({
         middleware: [requireDecider()],
         async handler(context) {
           let asked = await allowedRequest(context, context.params.id)
-          if (!(asked instanceof Response) && asked.kind.id === MEMBERSHIP_KIND.id) {
-            return resendAdmissionMail(context, asked.id)
-          }
-          let found = await decidableRequest(context, context.params.id, { hasEnrolments: true })
+          if (asked instanceof Response) return goneMeanwhile(context, asked)
+          if (asked.kind.id === MEMBERSHIP_KIND.id) return resendAdmissionMail(context, asked.id)
+          let found = await withDecision(context, asked, { hasEnrolments: true })
           if (found instanceof Response) return found
           let { id, request } = found
           let { decision } = request

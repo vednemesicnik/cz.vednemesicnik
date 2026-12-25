@@ -21,7 +21,7 @@ export type Admission = {
   decidedOn: Temporal.PlainDate
   /** The ID the declaration has on the shared drive, or will have. */
   fileId: string
-  /** When Google confirmed the declaration; `null` until then. */
+  /** When Google confirmed the declaration; `null` until then, and so no row was sent either. */
   fileStoredAt: Temporal.Instant | null
   /** Whether Google left the last attempt without an answer, so that nobody knows how it went. */
   isUnanswered: boolean
@@ -57,12 +57,14 @@ export type AdmissionStore = {
    * Deletes the application whose admission stands in the sheet, and leaves nothing of it in the
    * file. The declaration's own file is the caller's to remove (`ScanFiles`).
    *
-   * @returns `false` when there is none.
+   * @returns `false` when there is none, or its row is not known to be written.
    */
   end(requestId: string): Promise<boolean>
   find(requestId: string): Promise<Admission | null>
   /** Google has the declaration. */
   noteFile(requestId: string, at: Temporal.Instant): Promise<void>
+  /** The declaration has to be stored anew, under another ID. */
+  noteNewFile(requestId: string, fileId: string): Promise<void>
   /** Google has the row: the applicant is a member. */
   noteRow(requestId: string, by: Deed): Promise<void>
   /** An attempt ended before the row stood in the sheet. */
@@ -137,9 +139,13 @@ export function createAdmissionStore(database: Database): AdmissionStore {
 
     end(requestId) {
       return oneAtATime(database, async () => {
-        let isEnded = await database.transaction((transaction) =>
-          deleteApplication(transaction, requestId),
-        )
+        let isEnded = await database.transaction(async (transaction) => {
+          let admission = await transaction.findOne(membershipAdmissions, {
+            where: { request_id: requestId },
+          })
+          if (admission === null || admission.row_written_at === null) return false
+          return deleteApplication(transaction, requestId)
+        })
         if (isEnded) await eraseDeletedRows(database)
         return isEnded
       })
@@ -168,6 +174,10 @@ export function createAdmissionStore(database: Database): AdmissionStore {
 
     noteFile(requestId, at) {
       return inTurn((transaction) => change(transaction, requestId, { file_stored_at: stamp(at) }))
+    },
+
+    noteNewFile(requestId, fileId) {
+      return inTurn((transaction) => change(transaction, requestId, { drive_file_id: fileId }))
     },
 
     noteRow(requestId, by) {

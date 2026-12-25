@@ -16,10 +16,11 @@ import {
   boxStyle,
   endSlotStyle,
   factsStyle,
+  leadStyle,
 } from '../../../ui/request-detail-style.ts'
 import { AccountNeeded } from './account-needed.tsx'
 import { FINISH_LABEL, OPEN_SHEET_LABEL } from './admission-words.ts'
-import { calloutSlotStyle, leadStyle, ruledStyle, stackedEndStyle } from './decision-styles.ts'
+import { calloutSlotStyle, ruledStyle, stackedEndStyle } from './decision-styles.ts'
 import type { Readiness } from './pages.tsx'
 
 export type AdmissionBoxProps = {

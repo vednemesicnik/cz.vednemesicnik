@@ -1,4 +1,5 @@
 import { randomInt } from 'node:crypto'
+import { columnLetters } from '@vednemesicnik/server-kit/google/column-letters.ts'
 import { recordIn, recordsIn } from '@vednemesicnik/server-kit/google/google-json.ts'
 
 import type { RegisterAnswer, RegisterCall } from './register-call.server.ts'
@@ -38,12 +39,6 @@ export function newRowMark(): number {
 /** Where the sheet opens for a person. */
 export function registerSheetUrl(spreadsheetId: string): string {
   return `https://docs.google.com/spreadsheets/d/${encodeURIComponent(spreadsheetId)}/edit`
-}
-
-/** `A`, `Z`, `AA`: the letters of a column counted from 0. */
-export function columnLetters(index: number): string {
-  let letter = String.fromCharCode(65 + (index % 26))
-  return index < 26 ? letter : `${columnLetters(Math.floor(index / 26) - 1)}${letter}`
 }
 
 export function createRegisterSheet({

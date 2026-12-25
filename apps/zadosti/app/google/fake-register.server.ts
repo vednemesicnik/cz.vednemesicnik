@@ -22,13 +22,20 @@ type FakeCell = { userEnteredValue?: Record<string, boolean | number | string> }
 /** A row of the fake sheet: a person's own, or one the app wrote with its mark. */
 export type FakeRow = { mark: number | null; values: (boolean | number | string)[] }
 
-export type FakeFile = { folderId: string; id: string; name: string; size: number; type: string }
+export type FakeFile = {
+  folderId: string
+  id: string
+  isBinned: boolean
+  name: string
+  size: number
+  type: string
+}
 
 export type FakeRegister = {
   /** Google's Drive and Sheets, as the app calls them. */
   fetch: typeof globalThis.fetch
-  /** Every declaration stored, in order. */
-  readonly files: readonly FakeFile[]
+  /** Every declaration stored, in order; a test bins or deletes one as a person would. */
+  files: FakeFile[]
   /** The year folders by their names, a person's own among them. */
   readonly folders: ReadonlyMap<string, string>
   /** The sheet's columns; a test moves them as a person would. */
@@ -48,9 +55,8 @@ function refusal(code: number, reason: string): Response {
 /** The members' sheet and the shared drive for the suite and the fake app, in memory. */
 export function createFakeRegister(): FakeRegister {
   let mode: FakeRegisterMode = 'answers'
-  let files: FakeFile[] = []
   let folders = new Map<string, string>()
-  let uploads = new Map<string, Omit<FakeFile, 'size'>>()
+  let uploads = new Map<string, Omit<FakeFile, 'isBinned' | 'size'>>()
   let count = 0
   let register: FakeRegister = {
     fetch: (async (input, init) => {
@@ -58,7 +64,7 @@ export function createFakeRegister(): FakeRegister {
       if (answer === null) throw new TypeError('The fake Google did not answer on purpose')
       return answer
     }) satisfies typeof globalThis.fetch,
-    files,
+    files: [],
     folders,
     header: [...REGISTER_COLUMNS],
     get mode() {
@@ -79,6 +85,7 @@ export function createFakeRegister(): FakeRegister {
   }
 
   function answerDrive(url: URL, init: RequestInit): Response | null {
+    let { files } = register
     if (url.pathname === '/drive/v3/files/generateIds') {
       return Response.json({ ids: [`fake-file-${++count}`] })
     }
@@ -88,7 +95,7 @@ export function createFakeRegister(): FakeRegister {
         let begun = uploads.get(upload)
         if (begun === undefined) return refusal(404, 'notFound')
         if (files.some(({ id }) => id === begun.id)) return refusal(409, 'fileIdInUse')
-        files.push({ ...begun, size: (init.body as Uint8Array).byteLength })
+        files.push({ ...begun, isBinned: false, size: (init.body as Uint8Array).byteLength })
         return Response.json({ id: begun.id })
       })
     }
@@ -111,7 +118,10 @@ export function createFakeRegister(): FakeRegister {
       return Response.json({ files: id === undefined ? [] : [{ id }] })
     }
     let id = url.pathname.split('/').at(-1)
-    return files.some((file) => file.id === id) ? Response.json({ id }) : refusal(404, 'notFound')
+    let file = files.find((each) => each.id === id)
+    return file === undefined
+      ? refusal(404, 'notFound')
+      : Response.json({ id, trashed: file.isBinned })
   }
 
   function answerSheets(url: URL, init: RequestInit): Response | null {

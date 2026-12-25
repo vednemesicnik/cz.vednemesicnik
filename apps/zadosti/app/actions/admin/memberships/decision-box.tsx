@@ -4,9 +4,15 @@ import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
 import { calendarDay } from '../../../domain/time.ts'
 import { routes } from '../../../routes.ts'
-import { actionsStyle, boxStyle, endSlotStyle } from '../../../ui/request-detail-style.ts'
+import {
+  actionsStyle,
+  boxStyle,
+  endSlotStyle,
+  leadStyle,
+  stackedStyle,
+} from '../../../ui/request-detail-style.ts'
 import { AccountNeeded } from './account-needed.tsx'
-import { calloutSlotStyle, leadStyle, stackedEndStyle, stackedStyle } from './decision-styles.ts'
+import { calloutSlotStyle, stackedEndStyle } from './decision-styles.ts'
 import type { Readiness } from './pages.tsx'
 
 export type DecisionBoxProps = {

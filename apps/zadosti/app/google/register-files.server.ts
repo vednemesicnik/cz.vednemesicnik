@@ -20,14 +20,18 @@ export type RegisterFile = {
   type: ScanType
 }
 
+/** What Drive has under an ID: a file in the bin is `binned`, since the bin empties by itself. */
+export type FileStanding = 'binned' | 'missing' | 'stored'
+
 /** The folder of the members' signed declarations on the shared drive. */
 export type RegisterFiles = {
-  /** Whether Drive holds a file under the ID. */
-  has(id: string, signal: AbortSignal): Promise<RegisterAnswer<boolean>>
+  look(id: string, signal: AbortSignal): Promise<RegisterAnswer<FileStanding>>
   /** An ID for a file that is not stored yet. */
   newId(signal: AbortSignal): Promise<RegisterAnswer<string>>
-  /** Stores the file; one its ID already has counts as stored. */
-  store(file: RegisterFile, signal: AbortSignal): Promise<RegisterAnswer<null>>
+  /** Reports a member whose row links a declaration that is in the bin or gone. */
+  reportLinkedMissing(): void
+  /** Stores the file under its ID; `taken` says that Drive refused the ID as a used one. */
+  store(file: RegisterFile, signal: AbortSignal): Promise<RegisterAnswer<'stored' | 'taken'>>
   /** The year's folder, made when there is none; one a person made is used. */
   yearFolder(year: number, signal: AbortSignal): Promise<RegisterAnswer<string>>
 }
@@ -53,11 +57,47 @@ export function createRegisterFiles({
   call: RegisterCall
   folderId: string
 }): RegisterFiles {
+  /* The year's first two declarations may be filed at once, and would make a folder each. */
+  let pendingFolders = new Map<number, Promise<RegisterAnswer<string>>>()
+
+  async function findOrMakeFolder(
+    year: number,
+    signal: AbortSignal,
+  ): Promise<RegisterAnswer<string>> {
+    let listed = await call.ask('a look for a year’s folder', {
+      signal,
+      url: filesUrl(FILES_ENDPOINT, {
+        fields: 'files(id)',
+        includeItemsFromAllDrives: 'true',
+        orderBy: 'createdTime',
+        q: `'${folderId}' in parents and name = '${year}' and mimeType = '${FOLDER_TYPE}' and trashed = false`,
+      }),
+    })
+    if (listed.status !== 'ok') return listed
+    let found = textIn(recordsIn(recordIn(listed.value.body)['files'])[0]?.['id'])
+    if (found !== null) return { status: 'ok', value: found }
+
+    let made = await call.ask('a new folder for a year', {
+      body: { mimeType: FOLDER_TYPE, name: String(year), parents: [folderId] },
+      method: 'POST',
+      signal,
+      url: filesUrl(FILES_ENDPOINT, { fields: 'id' }),
+    })
+    if (made.status !== 'ok') return made
+    let id = textIn(recordIn(made.value.body)['id'])
+    return id === null
+      ? call.refuse('Google gave no ID of a new folder')
+      : { status: 'ok', value: id }
+  }
+
   return {
-    async has(id, signal) {
-      let url = filesUrl(`${FILES_ENDPOINT}/${encodeURIComponent(id)}`, { fields: 'id' })
+    async look(id, signal) {
+      let url = filesUrl(`${FILES_ENDPOINT}/${encodeURIComponent(id)}`, { fields: 'id,trashed' })
       let answer = await call.ask('a look at a declaration', { signal, url }, { accepted: [404] })
-      return answer.status === 'ok' ? { status: 'ok', value: answer.value.code !== 404 } : answer
+      if (answer.status !== 'ok') return answer
+      if (answer.value.code === 404) return { status: 'ok', value: 'missing' }
+      let isBinned = recordIn(answer.value.body)['trashed'] === true
+      return { status: 'ok', value: isBinned ? 'binned' : 'stored' }
     },
 
     async newId(signal) {
@@ -70,6 +110,10 @@ export function createRegisterFiles({
       return id === null
         ? call.refuse('Google gave no ID for a new file')
         : { status: 'ok', value: id }
+    },
+
+    reportLinkedMissing() {
+      call.refuse('A row of the members’ sheet links a declaration in the bin or gone')
     },
 
     async store({ bytes, folderId: parent, id, name, type }, signal) {
@@ -92,7 +136,7 @@ export function createRegisterFiles({
         return { status: 'refused' }
       }
       if (begun.status !== 'ok') return begun
-      if (begun.value.code === ID_TAKEN) return { status: 'ok', value: null }
+      if (begun.value.code === ID_TAKEN) return { status: 'ok', value: 'taken' }
       let session = URL.parse(begun.value.location ?? '')
       if (session?.origin !== new URL(UPLOAD_ENDPOINT).origin) {
         return call.refuse('Google gave no address to upload a declaration to')
@@ -103,34 +147,16 @@ export function createRegisterFiles({
         { body: bytes, headers: { 'Content-Type': type }, method: 'PUT', signal, url: session },
         { accepted: [ID_TAKEN] },
       )
-      return stored.status === 'ok' ? { status: 'ok', value: null } : stored
+      if (stored.status !== 'ok') return stored
+      return { status: 'ok', value: stored.value.code === ID_TAKEN ? 'taken' : 'stored' }
     },
 
     async yearFolder(year, signal) {
-      let listed = await call.ask('a look for a year’s folder', {
-        signal,
-        url: filesUrl(FILES_ENDPOINT, {
-          fields: 'files(id)',
-          includeItemsFromAllDrives: 'true',
-          orderBy: 'createdTime',
-          q: `'${folderId}' in parents and name = '${year}' and mimeType = '${FOLDER_TYPE}' and trashed = false`,
-        }),
-      })
-      if (listed.status !== 'ok') return listed
-      let found = textIn(recordsIn(recordIn(listed.value.body)['files'])[0]?.['id'])
-      if (found !== null) return { status: 'ok', value: found }
-
-      let made = await call.ask('a new folder for a year', {
-        body: { mimeType: FOLDER_TYPE, name: String(year), parents: [folderId] },
-        method: 'POST',
-        signal,
-        url: filesUrl(FILES_ENDPOINT, { fields: 'id' }),
-      })
-      if (made.status !== 'ok') return made
-      let id = textIn(recordIn(made.value.body)['id'])
-      return id === null
-        ? call.refuse('Google gave no ID of a new folder')
-        : { status: 'ok', value: id }
+      let pending = pendingFolders.get(year)
+      if (pending !== undefined) return pending
+      let asked = findOrMakeFolder(year, signal).finally(() => pendingFolders.delete(year))
+      pendingFolders.set(year, asked)
+      return asked
     },
   }
 }

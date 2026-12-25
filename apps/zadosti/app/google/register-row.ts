@@ -34,8 +34,8 @@ export const SENT_COLUMN = 'Datum podání'
 const SHEET_EPOCH = Temporal.PlainDateTime.from('1899-12-30T00:00')
 
 /*
- * What the script that wrote the sheet before the app sends its own e-mail about the admission
- * without, if somebody unticks and ticks the row again.
+ * The script that wrote the sheet before the app mails a member whose row is ticked while this cell
+ * is empty, so a filled one keeps it from mailing the app's.
  */
 const MAILED_BY_APP = 'aplikace Žádosti (odeslání se zde neeviduje)'
 

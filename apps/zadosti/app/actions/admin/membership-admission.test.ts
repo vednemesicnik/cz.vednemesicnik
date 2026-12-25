@@ -1,7 +1,9 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { afterEach, beforeEach, describe, it, type TestContext } from 'remix/test'
 
+import { createMembershipStore } from '../../data/memberships.server.ts'
 import {
+  appAccount,
   membershipAdmissions,
   membershipDetails,
   membershipScans,
@@ -171,7 +173,9 @@ describe('recording an admission (23e, 23g, 23h)', () => {
       assert.ok(html.includes(`value="${today}"`))
       let words = await wordsOf(new Response(html))
       assert.match(words, /Přijetí se nezapsalo Zkuste to znovu\. Google zápis nepřijal\./)
-      assert.match(words, /Google zápis přijetí odmítl/)
+      let history =
+        mode === 'silent' ? /Google zápis přijetí nepotvrdil/ : /Google zápis přijetí odmítl/
+      assert.match(words, history)
       assert.equal(await admission(), null)
       assert.equal(admittedMails().length, 0)
       zadosti.register.setMode('answers')
@@ -201,11 +205,13 @@ describe('recording an admission (23e, 23g, 23h)', () => {
       assert.match(await wordsOf(await vera.get(QUEUE)), title)
       assert.equal(admittedMails().length, 0)
 
-      /* Once more in vain, and then through. */
-      await finish(vera)
+      /* What was done before its answer was lost is found by the first finish; the rest is lost once
+         more, and then goes through. */
+      let isDone = mode === 'file-lost-after' || mode === 'row-lost-after'
+      let first = await wordsAfter(vera, await finish(vera))
+      assert.equal(/přihláška je smazaná/.test(first), isDone)
       zadosti.register.setMode('answers')
-      /* A lost file of which Google now says there is none is stored by the first finish. */
-      if ((await requestFrom(zadosti)) !== null) {
+      if (!isDone) {
         assert.match(await wordsAfter(vera, await finish(vera)), /přihláška je smazaná/)
       }
 
@@ -215,6 +221,60 @@ describe('recording an admission (23e, 23g, 23h)', () => {
       assert.equal(await requestFrom(zadosti), null)
     })
   }
+
+  it('takes the attempt back once Google says that nothing was written', async (testContext) => {
+    quiet(testContext)
+    await connect()
+    let vera = await zadosti.signedIn(VERA)
+    zadosti.register.setMode('file-lost-before')
+    await record(vera)
+    zadosti.register.setMode('file-refused')
+
+    let page = await wordsAfter(vera, await finish(vera))
+
+    assert.match(page, /Zapište přijetí znovu\. Napoprvé se nic nezapsalo\./)
+    assert.match(page, /Uzavřít bez přijetí/)
+    assert.equal(await admission(), null)
+  })
+
+  it('files the declaration again when somebody binned it before the row', async (testContext) => {
+    quiet(testContext)
+    await connect()
+    let vera = await zadosti.signedIn(VERA)
+    zadosti.register.setMode('row-refused')
+    await record(vera)
+    let [binned] = zadosti.register.files
+    binned!.isBinned = true
+
+    /* The second upload is refused: the row's mark and the day stay. */
+    zadosti.register.setMode('file-refused')
+    await finish(vera)
+    assert.equal((await admission())?.decided_on, today.toString())
+    zadosti.register.setMode('answers')
+
+    assert.match(await wordsAfter(vera, await finish(vera)), /přihláška je smazaná/)
+    let kept = zadosti.register.files.filter(({ isBinned }) => !isBinned)
+    assert.equal(kept.length, 1)
+    assert.match(JSON.stringify(zadosti.register.rows), new RegExp(kept[0]!.id))
+  })
+
+  it('keeps the application while its row links a declaration in the bin', async (testContext) => {
+    quiet(testContext)
+    await connect()
+    let vera = await zadosti.signedIn(VERA)
+    zadosti.register.setMode('row-lost-after')
+    await record(vera)
+    zadosti.register.setMode('answers')
+    zadosti.register.files[0]!.isBinned = true
+
+    assert.match(await wordsAfter(vera, await finish(vera)), /Přijetí není potvrzené/)
+    assert.equal(await zadosti.database.count(membershipScans), 1)
+    assert.equal(admittedMails().length, 0)
+
+    zadosti.register.files[0]!.isBinned = false
+    assert.match(await wordsAfter(vera, await finish(vera)), /přihláška je smazaná/)
+    assert.equal(zadosti.register.rows.length, 1)
+  })
 
   it('keeps the first day, and neither closes nor ages out while it is unfinished', async (testContext) => {
     quiet(testContext)
@@ -236,6 +296,8 @@ describe('recording an admission (23e, 23g, 23h)', () => {
     }
     let early = await send(vera, memberships.finish.href({ id }))
     assert.equal(early.headers.get('Location'), pageHref())
+    let store = createMembershipStore(zadosti.database)
+    assert.equal(await store.sweepUnadmitted(today.add({ years: 2 })), 0)
     assert.notEqual(await requestFrom(zadosti), null)
   })
 
@@ -255,7 +317,7 @@ describe('recording an admission (23e, 23g, 23h)', () => {
     assert.equal(told.filter((words) => /Přijetí je zapsané/.test(words)).length, 1)
   })
 
-  it('sends a failed e-mail again, the account connected or not', async () => {
+  it('sends a failed e-mail again, even with the account disconnected', async () => {
     await connect()
     let vera = await zadosti.signedIn(VERA)
     zadosti.mailer.fail(true)
@@ -267,7 +329,8 @@ describe('recording an admission (23e, 23g, 23h)', () => {
     let resend = () => send(vera, pages.resendMail.href({ id }))
     assert.match(await wordsAfter(vera, await resend()), /Ani tentokrát se ho nepodařilo odeslat/)
     zadosti.mailer.fail(false)
-    zadosti.consent.revokeTokens()
+    let another = await zadosti.signedIn(VERA)
+    await zadosti.database.update(appAccount, 1, { disconnected_at: '2026-12-01T00:00:00Z' })
 
     let queue = await wordsAfter(vera, await resend())
 
@@ -275,6 +338,8 @@ describe('recording an admission (23e, 23g, 23h)', () => {
     assert.equal(admittedMails().length, 1)
     assert.equal(zadosti.register.rows.length, 1)
     assert.equal(await requestFrom(zadosti), null)
+    let late = await send(another, pages.resendMail.href({ id }))
+    assert.match(await wordsAfter(another, late), /Přihláška už je vyřízená\./)
   })
 
   it('finishes without the e-mail after a confirmation', async () => {
@@ -292,7 +357,7 @@ describe('recording an admission (23e, 23g, 23h)', () => {
     assert.equal(zadosti.register.rows.length, 1)
   })
 
-  it('says whom to ask while no account is connected, and still closes', async (testContext) => {
+  it('says whom to ask while no account is connected', async (testContext) => {
     quiet(testContext)
     let vera = await zadosti.signedIn(VERA)
     let page = await wordsOf(await vera.get(pageHref()))
@@ -326,6 +391,12 @@ describe('recording an admission (23e, 23g, 23h)', () => {
 
   it('logs and reports nothing of the applicant', async (testContext) => {
     let logged: string[] = []
+    await zadosti.stop()
+    zadosti = await startMemberships({
+      reportError: (error) => logged.push(`reported ${String(error)}`),
+    })
+    await upload(await withDraft(zadosti))
+    id = (await requestFrom(zadosti))!.id
     testContext.mock.method(console, 'error', (...parts: unknown[]) => {
       logged.push(parts.map(String).join(' '))
     })
@@ -336,6 +407,7 @@ describe('recording an admission (23e, 23g, 23h)', () => {
       await record(vera)
     }
     assert.ok(logged.length >= 5)
+    assert.ok(logged.some((line) => line.startsWith('reported')))
     assert.doesNotMatch(logged.join('\n'), ADAM_DATA)
     assert.ok((await zadosti.database.count(requestEvents)) >= 5)
   })

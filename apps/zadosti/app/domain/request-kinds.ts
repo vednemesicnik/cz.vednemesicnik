@@ -76,7 +76,7 @@ export const MEMBERSHIP_KIND: RequestKind = {
  * nowhere: no form, no queue, no row in Settings.
  *
  * @param options.hasMembership Whether applications for membership are out: hidden in production
- *   until an admission can be recorded here (#1594).
+ *   until the web's form sends people here (#1803).
  * @param options.hasRoster Whether there is a roster of Publikace's for an enrolment to end on.
  */
 export function requestKinds(options: {
