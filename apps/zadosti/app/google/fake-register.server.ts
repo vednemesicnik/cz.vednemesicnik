@@ -66,7 +66,7 @@ export function createFakeRegister(): FakeRegister {
     }) satisfies typeof globalThis.fetch,
     files: [],
     folders,
-    header: [...REGISTER_COLUMNS],
+    header: [...REGISTER_COLUMNS, 'Členství ukončeno'],
     get mode() {
       return mode
     },
@@ -153,19 +153,16 @@ export function createFakeRegister(): FakeRegister {
       let found = rows.some(({ mark }) => mark === wanted)
       return Response.json(found ? { matchedDeveloperMetadata: [{}] } : {})
     }
-    let range = /\/values\/'[^']*'!([A-Z]+)2:/.exec(decodeURIComponent(url.pathname))
-    if (range !== null) {
-      let column = [...range[1]!].reduce((sum, letter) => sum * 26 + letter.charCodeAt(0) - 64, 0)
-      let shown = rows.map(({ values }) => String(values[column - 1] ?? ''))
-      let last = shown.findLastIndex((value) => value !== '')
-      /* As Google: nothing after the last filled cell, and an empty one is an empty row. */
-      return Response.json(
-        last === -1
-          ? {}
-          : { values: shown.slice(0, last + 1).map((value) => (value === '' ? [] : [value])) },
+    if (decodeURIComponent(url.pathname).endsWith("/values/'Členové'")) {
+      /* As Google: nothing after a row's last filled cell, nor after the last filled row. */
+      let shown = [header, ...rows.map(({ values }) => values)].map((values) =>
+        values.slice(0, values.findLastIndex((value) => value !== '') + 1),
       )
+      return Response.json({
+        values: shown.slice(0, shown.findLastIndex((values) => values.length > 0) + 1),
+      })
     }
-    let names = mode === 'column-missing' ? header.filter((name) => name !== 'Schváleno') : header
+    let names = mode === 'column-missing' ? header.filter((name) => name !== 'Člen od') : header
     let values = names.map((formattedValue) => ({ formattedValue }))
     return Response.json({
       sheets: [{ data: [{ rowData: [{ values }] }], properties: { sheetId: TAB_ID } }],

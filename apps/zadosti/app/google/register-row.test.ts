@@ -5,16 +5,13 @@ import { REGISTER_COLUMNS, type RegisterEntry, registerRow } from './register-ro
 
 const ENTRY: RegisterEntry = {
   address: '=HYPERLINK("https://external.test")',
-  applicationCode: 'VDM-ABCD-EF',
   birthDate: '2009-05-14',
   decidedOn: Temporal.PlainDate.from('2026-12-12'),
   email: 'adam.rezek@external.test',
   fileId: 'fake-file',
   firstName: 'Adam',
-  isMinor: true,
   lastName: 'Řezek',
   phone: '+420 604 123 456',
-  sentAt: Temporal.Instant.from('2026-11-02T11:00:00Z'),
 }
 
 describe('a row of the members’ sheet', () => {
@@ -24,17 +21,17 @@ describe('a row of the members’ sheet', () => {
     assert.deepEqual(phone?.userEnteredValue, { stringValue: ENTRY.phone })
   })
 
-  it('writes days as the sheet counts them, in Prague', () => {
-    let [sent, decided] = registerRow(['Datum podání', 'Schváleno dne'], ENTRY)
-    assert.deepEqual(sent?.userEnteredValue, { numberValue: 46_328.5 })
-    assert.deepEqual(decided?.userEnteredValue, { numberValue: 46_368 })
+  it('writes days as the sheet counts them', () => {
+    let [born, admitted] = registerRow(['Datum narození', 'Člen od'], ENTRY)
+    assert.deepEqual(born?.userEnteredValue, { numberValue: 39_947 })
+    assert.deepEqual(admitted?.userEnteredValue, { numberValue: 46_368 })
   })
 
-  it('follows the sheet’s own order and leaves a column it does not know empty', () => {
-    let row = registerRow(['Poznámka', 'Příjmení', 'Jméno'], ENTRY)
+  it('follows the sheet’s own order and leaves a person’s columns empty', () => {
+    let row = registerRow(['Členství ukončeno', 'Příjmení', 'Poznámka', 'Jméno'], ENTRY)
     assert.deepEqual(
       row.map(({ userEnteredValue }) => userEnteredValue),
-      [undefined, { stringValue: 'Řezek' }, { stringValue: 'Adam' }],
+      [undefined, { stringValue: 'Řezek' }, undefined, { stringValue: 'Adam' }],
     )
   })
 
