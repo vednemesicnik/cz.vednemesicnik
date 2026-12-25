@@ -1112,11 +1112,13 @@ a.vdm-pagination__item:hover { background: var(--bg-tertiary); }
 .vdm-check__hint { font-size: var(--font-size-xs); color: var(--text-secondary); }
 
 /* ---------- Link ---------- */
-.vdm-link { font-weight: var(--font-weight-medium); color: var(--link-strong); text-decoration: underline; text-underline-offset: 2px; }
+.vdm-link { font-weight: var(--font-weight-medium); color: var(--link-strong); text-decoration: underline; text-underline-offset: 2px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 .vdm-link:hover { text-decoration-thickness: 2px; }
 /* A link in running text that wraps: each line has a closed ring of its own, never one cut open at the line's end.
+   box-decoration-break stands on the link always, not only in focus, or Safari wraps
+   the paragraph again and the link jumps; without a background, border or padding it draws nothing by itself.
    Rozhodnuto 25. 12. 2026 (z Publikace, #1725) */
-.vdm-link:focus-visible { outline: none; box-shadow: var(--focus-shadow); border-radius: var(--radius-sm); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.vdm-link:focus-visible { outline: none; box-shadow: var(--focus-shadow); border-radius: var(--radius-sm); }
 /* A link inside heavier text keeps that text's weight, so a sentence does not thin out halfway: a Callout title (600), strong text, a heading.
    In running text at 400 it stays 500. Rozhodnuto 25. 11. 2026, z Publikace. */
 :where(.vdm-callout__title, strong, b, h1, h2, h3, h4) .vdm-link { font-weight: inherit; }
@@ -1383,8 +1385,11 @@ a.vdm-pagination__item:hover { background: var(--bg-tertiary); }
 .vdm-callout__list a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
 /* Keyboard focus in a callout is violet in every tone: the tone says what the message is, the ring where one is. A link in
    the list or in its group's line stays inline and has a closed ring on each of its lines, so a link that is a part of a sentence does not reflow
-   it and a list's bullet stays on the first line. Rozhodnuto 25. 12. 2026 (z Publikace, #1725) */
-:is(.vdm-callout__list, .vdm-callout__group) a:focus-visible { outline: none; border-radius: var(--radius-sm); box-shadow: var(--focus-shadow); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+   it and a list's bullet stays on the first line. box-decoration-break stands on the link always, not only in focus, or Safari wraps
+   the paragraph again and the link jumps; without a background, border or padding it draws nothing by itself.
+   Rozhodnuto 25. 12. 2026 (z Publikace, #1725) */
+:is(.vdm-callout__list, .vdm-callout__group) a { -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+:is(.vdm-callout__list, .vdm-callout__group) a:focus-visible { outline: none; border-radius: var(--radius-sm); box-shadow: var(--focus-shadow); }
 /* What the service answered, word for word, under a line that opens it (a job's error). The line is as wide as its text. */
 .vdm-callout__details { margin-top: 8px; }
 .vdm-callout__details > summary { width: fit-content; font-weight: var(--font-weight-medium); cursor: pointer; }
@@ -1662,9 +1667,10 @@ a.vdm-dashcard:focus-visible { outline: none; box-shadow: var(--focus-shadow); }
 .vdm-prose ul, .vdm-prose ol { padding-left: 1.5em; }
 .vdm-prose li + li { margin-top: 6px; }
 .vdm-prose strong { font-weight: var(--font-weight-semibold); }
-.vdm-prose a { font-weight: var(--font-weight-medium); color: var(--link-strong); text-decoration: underline; text-underline-offset: 2px; }
+/* The closed ring on each line, always on the link as on .vdm-link. */
+.vdm-prose a { font-weight: var(--font-weight-medium); color: var(--link-strong); text-decoration: underline; text-underline-offset: 2px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 .vdm-prose a:hover { text-decoration-thickness: 2px; }
-.vdm-prose a:focus-visible { outline: none; box-shadow: var(--focus-shadow); border-radius: var(--radius-sm); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.vdm-prose a:focus-visible { outline: none; box-shadow: var(--focus-shadow); border-radius: var(--radius-sm); }
 .vdm-prose :where(strong, b, h2, h3) a { font-weight: inherit; }
 .vdm-prose__table { overflow-x: auto; overscroll-behavior-x: contain; }
 .vdm-prose table { width: 100%; border-collapse: collapse; font-size: var(--font-size-sm); line-height: 1.5; }
