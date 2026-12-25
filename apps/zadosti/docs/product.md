@@ -602,5 +602,5 @@ Decided on 30 Nov 2026 from the questions of the first draft; the canvas lists t
     People write into the sheet too: members from before the app, corrections, the end of a
     membership. The app adds its rows below theirs and never changes one it did not write. From it a
     formula lists the members' names alone for everybody with an account on the domain. The sheet
-    of applications the web's form wrote to, _Přihlášky do spolku_, goes with its script (#1809).
+    of applications the web's form wrote to, _Přihlášky do spolku_, went with its script (#1809).
     Decided 25 Dec 2026 (#1813, #1818, log 0211).
