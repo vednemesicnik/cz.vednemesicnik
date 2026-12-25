@@ -249,7 +249,10 @@ describe('recording an admission (23e, 23g, 23h)', () => {
     )
     assert.equal(zadosti.register.rows.length, 1)
     assert.equal(admittedMails().length, 1)
-    assert.match(await wordsOf(await another.get(QUEUE)), /Přihláška už je vyřízená\./)
+    /* Whichever of them came second is told. */
+    let told = [await wordsOf(await one.get(QUEUE)), await wordsOf(await another.get(QUEUE))]
+    assert.equal(told.filter((words) => /Přihláška už je vyřízená\./.test(words)).length, 1)
+    assert.equal(told.filter((words) => /Přijetí je zapsané/.test(words)).length, 1)
   })
 
   it('sends a failed e-mail again, the account connected or not', async () => {
