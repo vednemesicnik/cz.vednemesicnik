@@ -241,3 +241,4 @@ Code comments cite an entry by its number (`log 0022`).
 | [0207](0207-a-quote-without-marks-is-compared-with-the-e-mail-it-answers.md) | A quote without marks is compared with the e-mail it answers, and must be whole | 2026-12-25 |  |
 | [0208](0208-a-signed-declaration-is-a-file-beside-the-database-and-a-draft-waits-on-the-server.md) | A signed declaration is a file beside the database, and a draft of an application waits on the server | 2026-12-25 |  |
 | [0209](0209-an-admission-is-written-to-google-first-and-the-register-is-never-read-back.md) | An admission is written to Google first, and the register is never read back | 2026-12-25 |  |
+| [0210](0210-zadosti-keeps-requests-only-and-the-members-stay-in-the-sheet.md) | Žádosti keeps requests only, and the members of the association stay in the sheet | 2026-12-25 |  |

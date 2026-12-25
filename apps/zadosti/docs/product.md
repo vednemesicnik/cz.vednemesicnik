@@ -601,3 +601,7 @@ Decided on 30 Nov 2026 from the questions of the first draft; the canvas lists t
     register and never reads a member back from it: an admission is corrected in the sheet, by a
     person. Whatever was cut short is finished by a person, never by the app on its own. Decided
     25 Dec 2026 (#1594, log 0209).
+20. **The database holds requests only, never what a request led to.** A member of the association is
+    kept in the members' sheet, as a member of the newsroom is on Publikace's roster: whoever was
+    admitted leaves this app. The members from before the app are added to the sheet by hand, which the
+    app does not mind. Decided 25 Dec 2026 (#1813, log 0210).
