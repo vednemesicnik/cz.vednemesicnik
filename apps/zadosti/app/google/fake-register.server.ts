@@ -139,13 +139,18 @@ export function createFakeRegister(): FakeRegister {
     if (url.pathname.endsWith(':batchUpdate')) {
       return written('row', () => {
         let [insert, update, mark] = JSON.parse(String(init.body)).requests
-        let { metadataId } = mark.createDeveloperMetadata.developerMetadata
+        let { location, metadataId } = mark.createDeveloperMetadata.developerMetadata
+        let inserted = insert.insertDimension.range.startIndex
+        /* The header is the sheet's row 0, and `rows` begins under it. */
+        if (inserted < 1) throw new Error('A row was inserted over the header')
         if (rows.some((row) => row.mark === metadataId)) return refusal(400, 'badRequest')
         let cells: FakeCell[] = update.updateCells.rows[0].values
-        rows.splice(insert.insertDimension.range.startIndex - 1, 0, {
-          mark: metadataId,
-          values: cells.map((cell) => Object.values(cell.userEnteredValue ?? {})[0] ?? ''),
-        })
+        while (rows.length < inserted - 1) rows.push({ mark: null, values: [] })
+        rows.splice(inserted - 1, 0, { mark: null, values: [] })
+        rows[update.updateCells.start.rowIndex - 1]!.values = cells.map(
+          (cell) => Object.values(cell.userEnteredValue ?? {})[0] ?? '',
+        )
+        rows[location.dimensionRange.startIndex - 1]!.mark = metadataId
         return Response.json({ spreadsheetId: 'fake' })
       })
     }

@@ -634,8 +634,9 @@ sequenceDiagram
   application that says its admission has to be finished. It is taken back when Google surely wrote
   nothing.
 - **People write into the sheet too**, and a row of theirs may lack any cell. So the app asks for the
-  whole tab and takes the last row with anything in it, whichever column that is; it uses nothing else
-  of the answer. Its own row is inserted as a new one below, so it never lands on what somebody types
+  whole tab and takes the last row with anything in it, whichever column that is. Of the rest it uses only
+  the names of the columns: when somebody moved one while the declaration was on its way, the row is not
+  written and the admission waits to be finished. Its own row is inserted as a new one below, so it never lands on what somebody types
   meanwhile, and the only row it changes later is its own, found by its mark.
 - **The columns are found by name**, in any order. One the app does not fill, as `Členství ukončeno`,
   stays empty; one that it needs and does not find refuses the recording before anything is filed.

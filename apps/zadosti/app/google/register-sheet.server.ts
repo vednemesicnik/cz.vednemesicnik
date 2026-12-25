@@ -67,19 +67,25 @@ export function createRegisterSheet({
     new URL(`${SHEETS_ENDPOINT}/${encodeURIComponent(spreadsheetId)}${path}`)
 
   /** The number of the first row under the last filled one, counted from 0. */
-  async function nextRow(signal: AbortSignal): Promise<RegisterAnswer<number>> {
+  async function nextRow(
+    { header }: RegisterLayout,
+    signal: AbortSignal,
+  ): Promise<RegisterAnswer<number>> {
     let url = sheetUrl(`/values/${encodeURIComponent(`'${TAB}'`)}`)
     url.searchParams.set('fields', 'values')
     let answer = await call.ask('a look for the last row', { signal, url })
     if (answer.status !== 'ok') return answer
     let values = recordIn(answer.value.body)['values']
-    let rows = Array.isArray(values) ? values : []
-    /* A person may leave any cell of a row empty, so a row counts by whichever one is filled. */
-    let last = rows.findLastIndex(
-      (row) => Array.isArray(row) && row.some((cell) => String(cell ?? '').trim() !== ''),
+    let rows = (Array.isArray(values) ? values : []).map((row) =>
+      (Array.isArray(row) ? row : []).map((cell) => String(cell ?? '').trim()),
     )
-    /* Never the first row, which has the names of the columns. */
-    return { status: 'ok', value: Math.max(last, 0) + 1 }
+    /* Somebody may have moved a column since the layout was read; a repeat reads it anew. */
+    if (header.some((name, index) => name !== (rows[0]?.[index] ?? ''))) {
+      return { status: 'refused' }
+    }
+    /* A person may leave any cell of a row empty, so a row counts by whichever one is filled. */
+    let last = rows.findLastIndex((row) => row.some((cell) => cell !== ''))
+    return { status: 'ok', value: last + 1 }
   }
 
   return {
@@ -147,7 +153,7 @@ export function createRegisterSheet({
     },
 
     async write({ entry, layout, mark }, signal) {
-      let next = await nextRow(signal)
+      let next = await nextRow(layout, signal)
       /* Only a read went unanswered, so the row is not written. */
       if (next.status === 'unanswered') return { status: 'refused' }
       if (next.status !== 'ok') return next

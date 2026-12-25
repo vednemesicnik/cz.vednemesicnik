@@ -61,7 +61,19 @@ describe('a new row of the members’ sheet', () => {
 
       assert.deepEqual(register.rows[0], { mark: null, values }, header[column])
       assert.equal(register.rows[1]?.mark, 1, header[column])
+      assert.equal(register.rows[1]?.values[0], ENTRY.firstName, header[column])
     }
+  })
+
+  it('is not written once somebody has moved a column', async () => {
+    let register = createFakeRegister()
+    let layout = { header: [...register.header], tabId: 7 }
+    register.header.unshift('Poznámka')
+
+    let written = await sheetOn(register).write({ entry: ENTRY, layout, mark: 1 }, SIGNAL)
+
+    assert.equal(written.status, 'refused')
+    assert.deepEqual(register.rows, [])
   })
 })
 

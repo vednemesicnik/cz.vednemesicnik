@@ -18,7 +18,8 @@ rows. What the association wants is a list of its members, kept by the app and b
 - **People write there as well**: members from before the app, corrections, and `Členství ukončeno`, which the app
   leaves empty and does not ask for. The app adds rows and changes only its own.
 - **The last row is the last one with anything in it.** A person may leave any cell empty, so no column can tell, and the
-  app reads the whole tab. It uses only which rows are empty.
+  app reads the whole tab. It uses only which rows are empty and
+  the names of the columns.
 
 The order of the steps, the numbers given beforehand and the finishing by a person hold as log 0209 says.
 
