@@ -127,6 +127,9 @@ export const FileField = clientEntry(
           error = handle.props.error
           isFromServer = true
           letGo()
+        } else if (isFromServer) {
+          error = undefined
+          isFromServer = false
         }
       }
 

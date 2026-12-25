@@ -51,9 +51,11 @@ describe('FileField', () => {
   })
   it('says a refusal that comes into the page already open, and drops it with the next answer', async () => {
     let refused = { ...FIELD, error: 'Nahrajte podepsané prohlášení.' }
-    let [first, second, third] = await drawnFor([FIELD, refused, { ...FIELD, isEmptied: true }])
+    let pages = await drawnFor([FIELD, refused, FIELD, refused, { ...FIELD, isEmptied: true }])
+    let [first, second, third, , fifth] = pages
     assert.doesNotMatch(first ?? '', /data-field-error=""/)
     assert.match(second ?? '', /data-field-error=""[\s\S]*Nahrajte podepsané prohlášení\./)
     assert.doesNotMatch(third ?? '', /data-field-error=""/)
+    assert.doesNotMatch(fifth ?? '', /data-field-error=""/)
   })
 })
