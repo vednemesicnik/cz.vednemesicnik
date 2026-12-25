@@ -1,17 +1,7 @@
 import type { MailMessage } from '@vednemesicnik/server-kit/mail/mailer.server.ts'
 
-import {
-  escapeHtml,
-  houseEnding,
-  htmlDocument,
-  LABEL_STYLE,
-  paragraph,
-  SENDER_NAME,
-} from './html.server.ts'
-
-/* Spaced less than the code that is typed over by hand: this one is only quoted. */
-const APPLICATION_CODE_STYLE =
-  "margin:0 0 16px;font-family:ui-monospace,'SFMono-Regular',Menlo,Consolas,monospace;font-size:22px;font-weight:700;letter-spacing:0.04em"
+import { applicationCodeLine } from './application-code-line.server.ts'
+import { houseEnding, htmlDocument, paragraph, SENDER_NAME } from './html.server.ts'
 
 /**
  * Tells whoever applied for membership that the application arrived with its signed declaration
@@ -33,8 +23,7 @@ export function membershipReceivedEmail(details: {
     paragraph(
       'O přijetí rozhodne spolek. Odesláním přihlášky členství nevzniká. Pokud vás přijmeme, pošleme vám potvrzení na tuto adresu.',
     ),
-    paragraph('Kód přihlášky:', LABEL_STYLE),
-    `<p style="${APPLICATION_CODE_STYLE}">${escapeHtml(applicationCode)}</p>`,
+    applicationCodeLine(applicationCode),
     paragraph('Při případném dotazu nám kód pomůže najít vaši přihlášku.'),
     houseEnding({
       question: 'Máte dotaz? Odpovězte na tento e-mail.',

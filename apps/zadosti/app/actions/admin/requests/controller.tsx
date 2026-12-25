@@ -1,6 +1,5 @@
 import { createController } from 'remix/router'
 import { flashToast, takeToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
-import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
 import type { EnrolmentStore } from '../../../data/enrolments.server.ts'
 import type { RequestStore } from '../../../data/requests.server.ts'
@@ -20,13 +19,14 @@ import { routes } from '../../../routes.ts'
 import type { DonationPages } from '../donations/pages.tsx'
 import type { EnrolmentPages } from '../enrolments/pages.tsx'
 import type { MembershipPages } from '../memberships/pages.tsx'
+import type { ResendAdmissionMail } from '../memberships/resend-admission-mail.ts'
 import { UnsurePage } from '../unsure-page.tsx'
 import { backToRequest } from './back-to-request.ts'
 import { askCorrectName, correctName } from './correct-name.ts'
 import type { DecideRequest } from './decide-request.ts'
 import type { DecisionQueue } from './decision-queue.ts'
 import type { SendDecision } from './decision-sender.ts'
-import { alreadyDecidedToast, decisionWords } from './decision-words.ts'
+import { alreadyDecidedToast, decisionWords, RESEND_FAILED_TOAST } from './decision-words.ts'
 import { ListPage } from './list-page.tsx'
 import type { AllowedRequest, PageContext, RequestAccess } from './request-access.tsx'
 import { type RequestDialog, RequestPage } from './request-page.tsx'
@@ -49,10 +49,10 @@ export type RequestsControllerDependencies = {
   /** The enrolments' decisions, which a correction of a name waits for as they do for each other. */
   oneDecisionAtATime: DecisionQueue
   requests: RequestStore
+  /** _Poslat znovu_ of an application for membership, which it ends. */
+  resendAdmissionMail: ResendAdmissionMail
   sendDecision: SendDecision
 }
-
-const RESEND_FAILED_TOAST = tied`Zkuste e-mail poslat později. Ani tentokrát se ho nepodařilo odeslat.`
 
 /**
  * The queues: one kind's list (`20b`, `20x`), one request (`20c`), the correction of its name
@@ -60,9 +60,9 @@ const RESEND_FAILED_TOAST = tied`Zkuste e-mail poslat později. Ani tentokrát s
  * first (`app/auth/access.server.ts`): a kind they do not decide answers 404 on every page and
  * action, one whose group could not be asked shows only the strip of `20y`, and neither writes
  * anything. The other kinds have pages and decisions of their own (`../donations/`,
- * `../enrolments/`, `../memberships/`, which nobody decides yet): their list and detail are drawn
- * here, at the addresses every kind shares, and _Založeno_ and _Zamítnuto_ answer 404 for them. An enrolment's name is corrected
- * and its e-mail sent again here too; the others have neither.
+ * `../enrolments/`, `../memberships/`): their list and detail are drawn here, at the addresses every
+ * kind shares, and _Založeno_ and _Zamítnuto_ answer 404 for them. An enrolment's name is corrected
+ * here too, and _Poslat znovu_ is shared by every kind but the donations.
  */
 export default function createRequestsController({
   access,
@@ -76,12 +76,14 @@ export default function createRequestsController({
   membershipPages,
   oneDecisionAtATime,
   requests,
+  resendAdmissionMail,
   sendDecision,
 }: RequestsControllerDependencies) {
   let { allowedRequest, frameOf, notFound } = access
 
   /**
-   * The request at the address of an action donations and applications for membership do not have.
+   * The request at the address of an action donations and applications for membership do not have
+   * here.
    *
    * @param options.hasEnrolments Whether enrolments have it.
    */
@@ -286,6 +288,10 @@ export default function createRequestsController({
       resendMail: {
         middleware: [requireDecider()],
         async handler(context) {
+          let asked = await allowedRequest(context, context.params.id)
+          if (!(asked instanceof Response) && asked.kind.id === MEMBERSHIP_KIND.id) {
+            return resendAdmissionMail(context, asked.id)
+          }
           let found = await decidableRequest(context, context.params.id, { hasEnrolments: true })
           if (found instanceof Response) return found
           let { id, request } = found

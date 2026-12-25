@@ -24,7 +24,7 @@ export type PersonStore = {
   find(email: string): Promise<Person | null>
   /** Lists a person at their sign-in, or keeps the name Google gives now. Answers the row. */
   record(email: string, displayName: string | null, at: Temporal.Instant): Promise<Person>
-  /** Deletes the people no request, event or group change names. Answers how many went. */
+  /** Deletes the people no request, event, admission or group change names. Answers how many went. */
   sweepUnnamed(): Promise<number>
 }
 
@@ -64,6 +64,7 @@ export function createPersonStore(database: Database): PersonStore {
               WHERE id NOT IN (SELECT decided_by FROM requests WHERE decided_by IS NOT NULL)
                 AND id NOT IN (SELECT person_id FROM request_events WHERE person_id IS NOT NULL)
                 AND id NOT IN (SELECT person_id FROM group_changes)
+                AND id NOT IN (SELECT person_id FROM membership_admissions)
                 AND NOT EXISTS (SELECT 1 FROM sessions WHERE sessions.email = people.email)`,
         )
         return result.affectedRows ?? 0

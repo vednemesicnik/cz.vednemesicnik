@@ -21,6 +21,11 @@ import type { Database } from 'remix/data-table'
 
 import type { FakeConsent } from '@vednemesicnik/server-kit/app-account/fake-consent.server.ts'
 import { createFakeAccountConsent } from '../fake-account-consent.server.ts'
+import {
+  createFakeRegister,
+  type FakeRegister,
+  withFakeRegister,
+} from '../google/fake-register.server.ts'
 import { openDatabase } from '../data/database.server.ts'
 import type { ScanFiles } from '../data/scan-files.server.ts'
 import { kindGroups } from '../data/schema.generated.ts'
@@ -50,6 +55,8 @@ export const ENVIRONMENT: Environment = {
   ADMIN_EMAIL: MARIE.email,
   APP_ORIGIN: ORIGIN,
   AUTHORIZED_DOMAIN: 'vednemesicnik.test',
+  MEMBERSHIP_FOLDER_ID: 'fake-membership-folder',
+  MEMBERSHIP_SPREADSHEET_ID: 'fake-membership-sheet',
   NODE_ENV: 'test',
 }
 
@@ -61,6 +68,8 @@ export type QueueApp = {
   /** The database's file. */
   databasePath: string
   mailer: FakeMailer
+  /** The members' sheet and the shared drive, once the account is connected. */
+  register: FakeRegister
   /** A browser on an IP address of its own, signed in as nobody. */
   browser(): ReturnType<typeof createTestBrowser>
   signedIn(person: FakeAccount): Promise<ReturnType<typeof createTestBrowser>>
@@ -91,10 +100,11 @@ export async function startQueueApp(
   membership.setMode(options.membership ?? 'answers')
   let mailer = createFakeMailer()
   let consent = createFakeAccountConsent(APP_ACCOUNT)
+  let register = createFakeRegister()
   let app = await createZadosti(
     { ...ENVIRONMENT, ...options.environment, DATABASE_PATH: databasePath },
     {
-      fakeConsent: consent,
+      fakeConsent: withFakeRegister(consent, register),
       fakeGoogle: google,
       mailer: mailer.send,
       membership: membership.check,
@@ -130,6 +140,7 @@ export async function startQueueApp(
     databasePath,
     browser,
     mailer,
+    register,
     async signedIn(person) {
       google.answerAs(person)
       let signing = browser()
@@ -155,8 +166,9 @@ export function lastCodeTo(mailer: FakeMailer, to: string): string {
 /** Whether the database's file or its log still holds `text`. */
 export async function isInFiles({ databasePath }: QueueApp, text: string): Promise<boolean> {
   let directory = dirname(databasePath)
-  for (let name of await readdir(directory)) {
-    if ((await readFile(join(directory, name))).includes(text)) return true
+  for (let entry of await readdir(directory, { withFileTypes: true })) {
+    if (!entry.isFile()) continue
+    if ((await readFile(join(directory, entry.name))).includes(text)) return true
   }
   return false
 }

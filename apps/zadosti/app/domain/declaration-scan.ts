@@ -4,6 +4,13 @@ export const SCAN_TYPES = ['application/pdf', 'image/jpeg', 'image/png'] as cons
 
 export type ScanType = (typeof SCAN_TYPES)[number]
 
+/** What a stored declaration's name ends with. */
+export const SCAN_EXTENSIONS: Record<ScanType, string> = {
+  'application/pdf': 'pdf',
+  'image/jpeg': 'jpg',
+  'image/png': 'png',
+}
+
 /** The most bytes the file may have. */
 export const SCAN_LIMIT = 8 * 1024 * 1024
 

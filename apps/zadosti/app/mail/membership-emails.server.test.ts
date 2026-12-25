@@ -1,6 +1,7 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { describe, it } from 'remix/test'
 
+import { membershipAdmittedEmail } from './membership-admitted-email.server.ts'
 import { membershipNoticeEmail } from './membership-notice-email.server.ts'
 import { membershipReceivedEmail } from './membership-received-email.server.ts'
 
@@ -24,6 +25,22 @@ describe('the e-mails of an application for membership', () => {
     assert.match(body, /VDM-ABCD-EF/)
     assert.match(body, /Odesláním přihlášky členství nevzniká/)
     assert.match(body, /do 12 měsíců od odeslání/)
+    assert.doesNotMatch(body, /adam\.rezek/)
+  })
+
+  it('welcomes a member without the day of the decision, answered by the leadership', () => {
+    let message = membershipAdmittedEmail({
+      applicationCode: 'VDM-ABCD-EF',
+      replyTo: 'clenstvi@vednemesicnik.test',
+      requestId: 'request',
+      to: 'adam.rezek@external.test',
+    })
+
+    assert.equal(message.subject, 'Přijali jsme vás do spolku Vedneměsíčník')
+    assert.equal(message.replyTo, 'clenstvi@vednemesicnik.test')
+    assert.equal(message.idempotencyKey, 'zadosti-admitted:request')
+    let body = plain(message.htmlBody)
+    assert.match(body, /VDM-ABCD-EF/)
     assert.doesNotMatch(body, /adam\.rezek/)
   })
 

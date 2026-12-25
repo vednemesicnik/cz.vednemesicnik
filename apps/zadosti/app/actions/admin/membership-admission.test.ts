@@ -1,0 +1,334 @@
+import * as assert from '@vednemesicnik/server-kit/assert.ts'
+import { afterEach, beforeEach, describe, it, type TestContext } from 'remix/test'
+
+import {
+  membershipAdmissions,
+  membershipDetails,
+  membershipScans,
+  requestEvents,
+  requests,
+} from '../../data/schema.generated.ts'
+import { wordsOf } from '../../fixtures/enrolments.ts'
+import {
+  ADAM,
+  ADAM_DATA,
+  requestFrom,
+  startMemberships,
+  upload,
+  VERA,
+  withDraft,
+} from '../../fixtures/memberships.ts'
+import { isInFiles, MARIE, type QueueApp } from '../../fixtures/queue-app.ts'
+import type { FakeRegisterMode } from '../../google/fake-register.server.ts'
+import { REGISTER_COLUMNS } from '../../google/register-row.ts'
+import { routes } from '../../routes.ts'
+
+const { memberships, requests: pages, settings } = routes.admin
+const QUEUE = `${pages.index.href()}?kind=membership`
+
+type Browser = Awaited<ReturnType<QueueApp['signedIn']>>
+
+let zadosti: QueueApp
+let id: string
+let today: Temporal.PlainDate
+
+let pageHref = () => pages.show.href({ id })
+let admission = () => zadosti.database.findOne(membershipAdmissions, { where: { request_id: id } })
+let admittedMails = () =>
+  zadosti.mailer.sent.filter(({ subject }) => subject.startsWith('Přijali jsme vás'))
+
+async function connect() {
+  let marie = await zadosti.signedIn(MARIE)
+  let _csrf = await marie.csrfToken(settings.index.href())
+  let toGoogle = await marie.post(settings.account.connect.href(), { _csrf })
+  await marie.get(toGoogle.headers.get('Location') ?? '')
+}
+
+async function send(browser: Browser, href: string, fields: Record<string, string> = {}) {
+  return browser.post(href, { _csrf: await browser.csrfToken(QUEUE), ...fields })
+}
+
+/** _Zapsat a poslat e-mail_ with a day, today's unless said otherwise. */
+function record(browser: Browser, decidedOn = today.toString()) {
+  return send(browser, memberships.admit.href({ id }), { decidedOn })
+}
+
+/** _Dokončit přijetí_. */
+function finish(browser: Browser) {
+  return send(browser, memberships.admit.href({ id }))
+}
+
+/** What the page an action led to says. */
+async function wordsAfter(browser: Browser, answer: Response): Promise<string> {
+  assert.equal(answer.status, 303)
+  return wordsOf(await browser.get(answer.headers.get('Location') ?? ''))
+}
+
+/** Moves the sending back, so there are days to choose from. */
+async function sentDaysAgo(days: number) {
+  let sentAt = Temporal.Now.instant().subtract({ hours: 24 * days })
+  await zadosti.database.update(requests, id, { verified_at: sentAt.toString() })
+}
+
+function quiet(testContext: TestContext) {
+  testContext.mock.method(console, 'error', () => {})
+}
+
+describe('recording an admission (23e, 23g, 23h)', () => {
+  beforeEach(async () => {
+    zadosti = await startMemberships()
+    await upload(await withDraft(zadosti))
+    id = (await requestFrom(zadosti))!.id
+    today = Temporal.Now.plainDateISO('Europe/Prague')
+  })
+
+  afterEach(() => zadosti.stop())
+
+  it('files the declaration, writes the row, mails the applicant and leaves nothing here', async () => {
+    await connect()
+    let vera = await zadosti.signedIn(VERA)
+    let details = await zadosti.database.findOne(membershipDetails, { where: { request_id: id } })
+    let code = details?.application_code
+    let dialog = await wordsOf(await vera.get(memberships.askAdmit.href({ id })))
+    assert.match(dialog, /Zapsat přijetí do spolku Žadatel: Adam Řezek/)
+
+    let queue = await wordsAfter(vera, await record(vera))
+
+    assert.match(queue, /Přijetí je zapsané, e-mail byl odeslán a přihláška je smazaná\./)
+    let [file, ...otherFiles] = zadosti.register.files
+    assert.equal(otherFiles.length, 0)
+    assert.equal(file?.name, `${code} Řezek.pdf`)
+    assert.equal(file?.folderId, zadosti.register.folders.get(String(today.year)))
+    let [row, ...otherRows] = zadosti.register.rows
+    assert.equal(otherRows.length, 0)
+    let cell = (name: (typeof REGISTER_COLUMNS)[number]) =>
+      row?.values[REGISTER_COLUMNS.indexOf(name)]
+    assert.equal(cell('Příjmení'), ADAM.lastName)
+    assert.equal(cell('Schváleno'), true)
+    assert.equal(cell('Kód přihlášky'), code)
+    assert.match(String(cell('Podepsané prohlášení')), new RegExp(file?.id ?? 'none'))
+    assert.equal(admittedMails().length, 1)
+    assert.equal(admittedMails()[0]?.to, ADAM.email)
+    assert.equal(await requestFrom(zadosti), null)
+    assert.equal(await zadosti.database.count(membershipScans), 0)
+    assert.equal(await zadosti.database.count(membershipAdmissions), 0)
+    assert.equal(await isInFiles(zadosti, ADAM.email), false)
+  })
+
+  it('takes a day from the sending to today, and says which one it needs', async () => {
+    await connect()
+    await sentDaysAgo(3)
+    let vera = await zadosti.signedIn(VERA)
+    let refused = [
+      ['', /Zadejte datum rozhodnutí valného shromáždění\./],
+      [today.subtract({ days: 4 }).toString(), /Zadejte datum od .* Dřív žadatel přihlášku/],
+      [today.add({ days: 1 }).toString(), /Zadejte dnešní nebo dřívější datum\./],
+    ] as const
+    for (let [day, reason] of refused) {
+      let answer = await record(vera, day)
+      assert.equal(answer.status, 422, day)
+      assert.match(await wordsOf(answer), reason)
+    }
+    assert.equal(zadosti.register.files.length, 0)
+    assert.equal(await admission(), null)
+    assert.equal((await record(vera, today.subtract({ days: 3 }).toString())).status, 303)
+    assert.equal(zadosti.register.rows.length, 1)
+  })
+
+  it('writes under the last row, whatever the order of the columns', async () => {
+    await connect()
+    let { register } = zadosti
+    register.header.reverse()
+    register.header.unshift('Poznámka')
+    let sentAt = register.header.indexOf('Datum podání')
+    let older = (day: number) => ({
+      mark: null,
+      values: register.header.map((_, index) => (index === sentAt ? day : '')),
+    })
+    register.rows.push(older(46_000), older(46_100), { mark: null, values: [] })
+
+    await record(await zadosti.signedIn(VERA))
+
+    assert.equal(register.rows.length, 4)
+    assert.equal(register.rows[2]?.values[register.header.indexOf('Příjmení')], ADAM.lastName)
+    assert.equal(register.rows[2]?.values[0], '')
+  })
+
+  for (let mode of ['refused', 'silent', 'column-missing', 'file-refused'] as const) {
+    it(`leaves the application waiting when Google wrote nothing (${mode})`, async (testContext) => {
+      quiet(testContext)
+      await connect()
+      let vera = await zadosti.signedIn(VERA)
+      zadosti.register.setMode(mode)
+
+      let answer = await record(vera)
+
+      assert.equal(answer.status, 200)
+      let html = await answer.text()
+      assert.ok(html.includes(`value="${today}"`))
+      let words = await wordsOf(new Response(html))
+      assert.match(words, /Přijetí se nezapsalo Zkuste to znovu\. Google zápis nepřijal\./)
+      assert.match(words, /Google zápis přijetí odmítl/)
+      assert.equal(await admission(), null)
+      assert.equal(admittedMails().length, 0)
+      zadosti.register.setMode('answers')
+      assert.equal((await record(vera)).status, 303)
+      assert.equal(zadosti.register.files.length, 1)
+      assert.equal(zadosti.register.rows.length, 1)
+    })
+  }
+
+  let unfinished: [FakeRegisterMode, RegExp, RegExp][] = [
+    ['file-lost-before', /Přijetí není potvrzené/, /zda se prohlášení uložilo/],
+    ['file-lost-after', /Přijetí není potvrzené/, /zda se prohlášení uložilo/],
+    ['row-lost-before', /Přijetí není potvrzené/, /zda se řádek zapsal/],
+    ['row-lost-after', /Přijetí není potvrzené/, /zda se řádek zapsal/],
+    ['row-refused', /Přijetí není dokončené/, /přijal prohlášení, ale řádek do tabulky ne/],
+  ]
+  for (let [mode, title, reason] of unfinished) {
+    it(`is finished without a second file, row or e-mail (${mode})`, async (testContext) => {
+      quiet(testContext)
+      await connect()
+      let vera = await zadosti.signedIn(VERA)
+      zadosti.register.setMode(mode)
+      let page = await wordsAfter(vera, await record(vera))
+      assert.match(page, title)
+      assert.match(page, reason)
+      assert.doesNotMatch(page, /Uzavřít bez přijetí|Zapsat přijetí/)
+      assert.match(await wordsOf(await vera.get(QUEUE)), title)
+      assert.equal(admittedMails().length, 0)
+
+      /* Once more in vain, and then through. */
+      await finish(vera)
+      zadosti.register.setMode('answers')
+      /* A lost file of which Google now says there is none is stored by the first finish. */
+      if ((await requestFrom(zadosti)) !== null) {
+        assert.match(await wordsAfter(vera, await finish(vera)), /přihláška je smazaná/)
+      }
+
+      assert.equal(zadosti.register.files.length, 1)
+      assert.equal(zadosti.register.rows.length, 1)
+      assert.equal(admittedMails().length, 1)
+      assert.equal(await requestFrom(zadosti), null)
+    })
+  }
+
+  it('keeps the first day, and neither closes nor ages out while it is unfinished', async (testContext) => {
+    quiet(testContext)
+    await connect()
+    await sentDaysAgo(3)
+    let vera = await zadosti.signedIn(VERA)
+    let first = today.subtract({ days: 2 })
+    zadosti.register.setMode('row-lost-before')
+    await record(vera, first.toString())
+    zadosti.register.setMode('answers')
+
+    assert.match(await wordsAfter(vera, await record(vera)), /Platí datum rozhodnutí .* zadal dřív/)
+    assert.equal((await admission())?.decided_on, first.toString())
+    assert.equal(zadosti.register.rows.length, 0)
+    let closed = await send(vera, memberships.close.href({ id }))
+    assert.match(await wordsAfter(vera, closed), /Přihlášku teď nejde uzavřít/)
+    for (let dialog of [memberships.askClose, memberships.askAdmit, memberships.askFinish]) {
+      assert.equal((await vera.get(dialog.href({ id }))).headers.get('Location'), pageHref())
+    }
+    let early = await send(vera, memberships.finish.href({ id }))
+    assert.equal(early.headers.get('Location'), pageHref())
+    assert.notEqual(await requestFrom(zadosti), null)
+  })
+
+  it('records once when two people press at once', async () => {
+    await connect()
+    let [one, another] = [await zadosti.signedIn(VERA), await zadosti.signedIn(VERA)]
+    let answers = await Promise.all([record(one), record(another)])
+    assert.deepEqual(
+      answers.map(({ status }) => status),
+      [303, 303],
+    )
+    assert.equal(zadosti.register.rows.length, 1)
+    assert.equal(admittedMails().length, 1)
+    assert.match(await wordsOf(await another.get(QUEUE)), /Přihláška už je vyřízená\./)
+  })
+
+  it('sends a failed e-mail again, the account connected or not', async () => {
+    await connect()
+    let vera = await zadosti.signedIn(VERA)
+    zadosti.mailer.fail(true)
+    let page = await wordsAfter(vera, await record(vera))
+    assert.match(page, /Přijato ?od/)
+    assert.match(page, /E-mail o přijetí do spolku se nepodařilo odeslat Přijetí je zapsané/)
+    assert.match(page, /Přijetí zapsáno do tabulky členů/)
+    assert.match(await wordsOf(await vera.get(QUEUE)), /E-mail o přijetí neodešel/)
+    let resend = () => send(vera, pages.resendMail.href({ id }))
+    assert.match(await wordsAfter(vera, await resend()), /Ani tentokrát se ho nepodařilo odeslat/)
+    zadosti.mailer.fail(false)
+    zadosti.consent.revokeTokens()
+
+    let queue = await wordsAfter(vera, await resend())
+
+    assert.match(queue, /E-mail o přijetí byl odeslán a přihláška je smazaná\./)
+    assert.equal(admittedMails().length, 1)
+    assert.equal(zadosti.register.rows.length, 1)
+    assert.equal(await requestFrom(zadosti), null)
+  })
+
+  it('finishes without the e-mail after a confirmation', async () => {
+    await connect()
+    let vera = await zadosti.signedIn(VERA)
+    zadosti.mailer.fail(true)
+    await record(vera)
+    let dialog = await wordsOf(await vera.get(memberships.askFinish.href({ id })))
+    assert.match(dialog, /Dokončit bez e-mailu\? Žadatel: Adam Řezek/)
+
+    let done = await send(vera, memberships.finish.href({ id }))
+
+    assert.match(await wordsAfter(vera, done), /Přihláška je smazaná\./)
+    assert.equal(await requestFrom(zadosti), null)
+    assert.equal(zadosti.register.rows.length, 1)
+  })
+
+  it('says whom to ask while no account is connected, and still closes', async (testContext) => {
+    quiet(testContext)
+    let vera = await zadosti.signedIn(VERA)
+    let page = await wordsOf(await vera.get(pageHref()))
+    assert.match(page, /Přijetí teď nejde zapsat Požádejte správce marie\.horakova@/)
+    assert.equal((await vera.get(memberships.askAdmit.href({ id }))).status, 303)
+    assert.equal((await record(vera)).headers.get('Location'), pageHref())
+
+    await connect()
+    zadosti.register.setMode('row-refused')
+    await record(vera)
+    zadosti.consent.revokeTokens()
+    zadosti.register.setMode('answers')
+    assert.equal((await finish(vera)).headers.get('Location'), pageHref())
+    assert.match(await wordsOf(await vera.get(pageHref())), /Přijetí teď nejde dokončit/)
+    assert.notEqual(await admission(), null)
+  })
+
+  it('is refused to everybody outside the group, the administrator included', async () => {
+    await connect()
+    let marie = await zadosti.signedIn(MARIE)
+    let _csrf = await marie.csrfToken(settings.index.href())
+    for (let route of [memberships.admit, memberships.finish, pages.resendMail]) {
+      let answer = await marie.post(route.href({ id }), { _csrf, decidedOn: today.toString() })
+      assert.equal(answer.status, 404)
+    }
+    assert.equal((await marie.get(memberships.askAdmit.href({ id }))).status, 404)
+    assert.equal(zadosti.register.rows.length, 0)
+  })
+
+  it('logs and reports nothing of the applicant', async (testContext) => {
+    let logged: string[] = []
+    testContext.mock.method(console, 'error', (...parts: unknown[]) => {
+      logged.push(parts.map(String).join(' '))
+    })
+    await connect()
+    let vera = await zadosti.signedIn(VERA)
+    for (let mode of ['refused', 'silent', 'column-missing', 'file-refused', 'row-refused']) {
+      zadosti.register.setMode(mode as FakeRegisterMode)
+      await record(vera)
+    }
+    assert.ok(logged.length >= 5)
+    assert.doesNotMatch(logged.join('\n'), ADAM_DATA)
+    assert.ok((await zadosti.database.count(requestEvents)) >= 5)
+  })
+})

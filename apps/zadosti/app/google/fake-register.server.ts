@@ -1,0 +1,179 @@
+import type { ConsentAnswers } from './app-account.server.ts'
+import { REGISTER_COLUMNS } from './register-row.ts'
+
+/**
+ * How the fake Drive and Sheets answer a recording. A write that is `lost` gets no answer: one lost
+ * `before` it was done, the other `after`.
+ */
+export type FakeRegisterMode =
+  | 'answers'
+  | 'column-missing'
+  | 'file-lost-after'
+  | 'file-lost-before'
+  | 'file-refused'
+  | 'refused'
+  | 'row-lost-after'
+  | 'row-lost-before'
+  | 'row-refused'
+  | 'silent'
+
+type FakeCell = { userEnteredValue?: Record<string, boolean | number | string> }
+
+/** A row of the fake sheet: a person's own, or one the app wrote with its mark. */
+export type FakeRow = { mark: number | null; values: (boolean | number | string)[] }
+
+export type FakeFile = { folderId: string; id: string; name: string; size: number; type: string }
+
+export type FakeRegister = {
+  /** Google's Drive and Sheets, as the app calls them. */
+  fetch: typeof globalThis.fetch
+  /** Every declaration stored, in order. */
+  readonly files: readonly FakeFile[]
+  /** The year folders by their names, a person's own among them. */
+  readonly folders: ReadonlyMap<string, string>
+  /** The sheet's columns; a test moves them as a person would. */
+  header: string[]
+  readonly mode: FakeRegisterMode
+  /** The rows under the header; a test adds or deletes them as a person would. */
+  rows: FakeRow[]
+  setMode(mode: FakeRegisterMode): void
+}
+
+const TAB_ID = 7
+
+function refusal(code: number, reason: string): Response {
+  return Response.json({ error: { code, errors: [{ reason }] } }, { status: code })
+}
+
+/** The members' sheet and the shared drive for the suite and the fake app, in memory. */
+export function createFakeRegister(): FakeRegister {
+  let mode: FakeRegisterMode = 'answers'
+  let files: FakeFile[] = []
+  let folders = new Map<string, string>()
+  let uploads = new Map<string, Omit<FakeFile, 'size'>>()
+  let count = 0
+  let register: FakeRegister = {
+    fetch: (async (input, init) => {
+      let answer = await answerTo(new URL(String(input)), init ?? {})
+      if (answer === null) throw new TypeError('The fake Google did not answer on purpose')
+      return answer
+    }) satisfies typeof globalThis.fetch,
+    files,
+    folders,
+    header: [...REGISTER_COLUMNS],
+    get mode() {
+      return mode
+    },
+    rows: [],
+    setMode(next) {
+      mode = next
+    },
+  }
+
+  /** Does the write unless the mode keeps it from being done; `null` for no answer. */
+  function written(what: 'file' | 'row', write: () => Response): Response | null {
+    if (mode === `${what}-refused`) return refusal(403, 'forbidden')
+    if (mode === `${what}-lost-before`) return null
+    let answer = write()
+    return mode === `${what}-lost-after` ? null : answer
+  }
+
+  function answerDrive(url: URL, init: RequestInit): Response | null {
+    if (url.pathname === '/drive/v3/files/generateIds') {
+      return Response.json({ ids: [`fake-file-${++count}`] })
+    }
+    let upload = url.searchParams.get('upload_id')
+    if (upload !== null) {
+      return written('file', () => {
+        let begun = uploads.get(upload)
+        if (begun === undefined) return refusal(404, 'notFound')
+        if (files.some(({ id }) => id === begun.id)) return refusal(409, 'fileIdInUse')
+        files.push({ ...begun, size: (init.body as Uint8Array).byteLength })
+        return Response.json({ id: begun.id })
+      })
+    }
+    if (url.pathname === '/upload/drive/v3/files') {
+      let { id, mimeType, name, parents } = JSON.parse(String(init.body))
+      if (files.some((file) => file.id === id)) return refusal(409, 'fileIdInUse')
+      uploads.set(id, { folderId: parents[0], id, name, type: mimeType })
+      url.searchParams.set('upload_id', id)
+      return new Response(null, { headers: { Location: url.href } })
+    }
+    if (url.pathname === '/drive/v3/files' && init.method === 'POST') {
+      let { name } = JSON.parse(String(init.body))
+      let id = `fake-folder-${++count}`
+      folders.set(name, id)
+      return Response.json({ id })
+    }
+    if (url.pathname === '/drive/v3/files') {
+      let name = /name = '([^']*)'/.exec(url.searchParams.get('q') ?? '')?.[1] ?? ''
+      let id = folders.get(name)
+      return Response.json({ files: id === undefined ? [] : [{ id }] })
+    }
+    let id = url.pathname.split('/').at(-1)
+    return files.some((file) => file.id === id) ? Response.json({ id }) : refusal(404, 'notFound')
+  }
+
+  function answerSheets(url: URL, init: RequestInit): Response | null {
+    let { header, rows } = register
+    if (url.pathname.endsWith(':batchUpdate')) {
+      return written('row', () => {
+        let [insert, update, mark] = JSON.parse(String(init.body)).requests
+        let { metadataId } = mark.createDeveloperMetadata.developerMetadata
+        if (rows.some((row) => row.mark === metadataId)) return refusal(400, 'badRequest')
+        let cells: FakeCell[] = update.updateCells.rows[0].values
+        rows.splice(insert.insertDimension.range.startIndex - 1, 0, {
+          mark: metadataId,
+          values: cells.map((cell) => Object.values(cell.userEnteredValue ?? {})[0] ?? ''),
+        })
+        return Response.json({ spreadsheetId: 'fake' })
+      })
+    }
+    if (url.pathname.endsWith('/developerMetadata:search')) {
+      let wanted = JSON.parse(String(init.body)).dataFilters[0].developerMetadataLookup.metadataId
+      let found = rows.some(({ mark }) => mark === wanted)
+      return Response.json(found ? { matchedDeveloperMetadata: [{}] } : {})
+    }
+    let range = /\/values\/'[^']*'!([A-Z]+)2:/.exec(decodeURIComponent(url.pathname))
+    if (range !== null) {
+      let column = [...range[1]!].reduce((sum, letter) => sum * 26 + letter.charCodeAt(0) - 64, 0)
+      let shown = rows.map(({ values }) => String(values[column - 1] ?? ''))
+      let last = shown.findLastIndex((value) => value !== '')
+      /* As Google: nothing after the last filled cell, and an empty one is an empty row. */
+      return Response.json(
+        last === -1
+          ? {}
+          : { values: shown.slice(0, last + 1).map((value) => (value === '' ? [] : [value])) },
+      )
+    }
+    let names = mode === 'column-missing' ? header.filter((name) => name !== 'Schváleno') : header
+    let values = names.map((formattedValue) => ({ formattedValue }))
+    return Response.json({
+      sheets: [{ data: [{ rowData: [{ values }] }], properties: { sheetId: TAB_ID } }],
+    })
+  }
+
+  async function answerTo(url: URL, init: RequestInit): Promise<Response | null> {
+    if (mode === 'silent') return null
+    if (mode === 'refused') return refusal(403, 'forbidden')
+    return url.hostname === 'sheets.googleapis.com'
+      ? answerSheets(url, init)
+      : answerDrive(url, init)
+  }
+
+  return register
+}
+
+const REGISTER_HOSTS = new Set(['sheets.googleapis.com', 'www.googleapis.com'])
+
+/** The fake consent whose account also reaches the fake Drive and Sheets. */
+export function withFakeRegister(consent: ConsentAnswers, register: FakeRegister): ConsentAnswers {
+  return {
+    consent: consent.consent,
+    credentials: consent.credentials,
+    fetch: async (input, init) => {
+      let { hostname } = new URL(String(input))
+      return (REGISTER_HOSTS.has(hostname) ? register.fetch : consent.fetch)(input, init)
+    },
+  }
+}

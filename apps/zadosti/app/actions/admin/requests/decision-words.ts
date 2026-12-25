@@ -63,6 +63,11 @@ export function alreadyDecidedToast(kindId: string): string {
     : tied`Žádost už je vyřízená.`
 }
 
+/** Under the title of the callout while the e-mail has not gone (`20p`, `22h`). */
+export const DECISION_STANDS = tied`Rozhodnutí platí.`
+
+export const RESEND_FAILED_TOAST = tied`Zkuste e-mail poslat později. Ani tentokrát se ho nepodařilo odeslat.`
+
 /**
  * What a submit says while its form waits on the mail service alone, since the decision is
  * written first (09150jo4).

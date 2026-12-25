@@ -164,7 +164,7 @@ describe('the applications for membership', () => {
   it('closes an application that was sent with everything it holds, once', async () => {
     let { applicant, codeId } = await draft()
     await store.proveAddress(applicant, codeId, AT, BROWSER)
-    assert.equal(await store.close(applicant.id), false)
+    assert.equal(await store.close(applicant.id), 'gone')
     await store.submit(applicant, scan(), AT, BROWSER)
     // Another from the address gave way to it, in another browser.
     let another = await draft()
@@ -181,8 +181,8 @@ describe('the applications for membership', () => {
     }
 
     assert.deepEqual(await Promise.all([store.close(applicant.id), store.close(applicant.id)]), [
-      true,
-      false,
+      'closed',
+      'gone',
     ])
 
     for (let table of [requests, membershipDetails, membershipScans, codes, requestOutcomes]) {

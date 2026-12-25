@@ -196,7 +196,7 @@ export type RequestEvent =
       administrator: string | null
       at: Temporal.Instant
       id: string
-      kind: 'unconfirmed' | DecidedState
+      kind: 'refused' | 'unconfirmed' | DecidedState
     }
   | {
       administrator: string | null
