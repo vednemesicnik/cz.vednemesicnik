@@ -731,8 +731,8 @@ however late.
   for _Ke kontrole_ never waits for Drive. What to archive is read from the batches as they stand after that
   write: an exact „Souhlasím“ of a batch that is not discarded, or a reply a person recorded as a consent.
 - **What counts as an exact „Souhlasím“ the checker decides**, since only it holds the whole conversation. A quote
-  its client did not mark, as Outlook and Seznam write it, is compared with the e-mails of the thread, and one
-  that is not whole goes to a person (log 0207). Only a signature under `-- `, the line of a phone's
+  its client did not mark, as Outlook and Seznam write it, is compared with the newsroom's e-mails in the
+  thread, and one that is not whole goes to a person (log 0207). Only a signature under `-- `, the line of a phone's
   footer and lines the client itself marks as quoted are taken on trust. The text of a reply for a person comes with `> ` before the lines known to be
   quoted, by which the card folds them.
 - **The PDF is made on Drive**: the conversation goes into `Licence` as a temporary Doc, which Drive exports,

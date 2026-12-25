@@ -28,11 +28,12 @@ lost on the way: the numbers in „Souhlasím 1, 2“, and what stands under a p
 
 ## What follows
 
-- A real consent goes to a person when the quote was shortened, when a mail server put a banner into it, or when a
-  company's footer stands under it.
+- A real consent goes to a person when the quote was shortened, when a mail server put a banner into it, when a
+  company's footer stands under it, or when its headers hold a name the thread does not, such as the one the client has
+  for somebody in its contacts.
 - Not found: words on a line the client itself marks with `>`, text under a signature's `-- `, words that go on in a
-  phone's footer („Odesláno z iPhonu bez obrázku“), a picture in a reply that is only HTML, and formatting such as a
-  clause struck through.
+  phone's footer („Odesláno z iPhonu bez obrázku“), a link alone on a line inside the quote, a picture in a reply that is
+  only HTML, and formatting such as a clause struck through.
 - The comparison works on any e-mail the newsroom sent into the thread, so a change to the words of a request needs no
   change there.
 - **A client whose clean _Souhlasím_ ends in `/review`** is a reason to extend the rule, with the shape of its reply in
