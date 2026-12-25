@@ -27,11 +27,11 @@ They divide by what each one takes in hand.
 | `/ship-issue`      | issue number      | a merged PR — after a question you answer                                      |
 | `/next-issue`      | next issue number | a handoff, and a clean context window                                          |
 
-One stands above that line, when an epic or several issues are worked on at once:
+One stands above that line, when a project, an epic or several issues are worked on at once:
 
-| Skill         | Takes                               | Ends with                                                                              |
-| ------------- | ----------------------------------- | -------------------------------------------------------------------------------------- |
-| `/run-issues` | an epic's number, or several issues | a session started for each issue you agreed to, or the reason nothing should start yet |
+| Skill         | Takes                                                 | Ends with                                                                              |
+| ------------- | ----------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| `/run-issues` | a project's title, an epic's number or several issues | a session started for each issue you agreed to, or the reason nothing should start yet |
 
 Two stand outside both, called whenever something in the path is missing:
 
@@ -326,6 +326,18 @@ by side: a top session starts a session for each, in its own worktree. It is wor
 the sessions stay out of each other's files and the top one adds no work of its own.
 `/run-issues` is that top session: it reads the limits from this section and holds to them.
 
+A top session stands over a GitHub project (`/run-issues Publikace`), an epic or a list of issues,
+and several can be open at once:
+
+- **A project's session** is titled `Projekt <title>`, takes the project's open issues outside
+  epics and stays open, since a project has no last issue.
+- **An epic has a top session of its own**, beside the project's, which only reports the epic and
+  links that session.
+- **An issue in two projects** is led by the top session that started it. The other one reports it.
+- **The limits count across all top sessions together**, not for each of them.
+
+What every top session holds to:
+
 - **The top session only directs.** It picks the issues, compares the files they will touch,
   starts the sessions and keeps the order of the merges. It reads no code, plans nothing and
   repeats no check a session has passed: of a finished one it reads the PR's state and the
@@ -335,8 +347,9 @@ the sessions stay out of each other's files and the top one adds no work of its 
   aftermath of `/next-issue`, while what comes next is the top session's to propose. Its brief
   names the issue and those skills, not their steps, and planning and building are not split
   between two sessions. The plan and the merge are still approved by you, in that session.
-- **Three at a time at most.** Each application's test suite takes every core, and the
-  plans, the copy and the merges all wait for you.
+- **Three issues at a time at most**, whichever top sessions started them. Each
+  application's test suite takes every core, and the plans, the copy and the merges all wait for
+  you.
 - **Side by side across applications, one after another inside an epic.** The issues of an epic
   usually change the same routes, environment and documents, so the next one starts once the
   previous one is on `dev`. When it cannot wait, it is stacked
