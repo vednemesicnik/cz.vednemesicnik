@@ -44,8 +44,12 @@ sqlite3 $DATABASE_URL ".restore /srv/backup.db"
 sqlite3 "$PUBLIKACE_DATABASE_PATH" ".restore /srv/backup.db"
 ```
    For Žádosti, the same from a `db/zadosti-backup-…` key into its own file, and a restart after
-   the console too; a backup from before the rename (#1585) is a `db/ucty-backup-…` key. Nothing outside the database belongs to it: an e-mail sent after the
-   backup stays sent. The backup holds no donation request, no
+   the console too; a backup from before the rename (#1585) is a `db/ucty-backup-…` key. An e-mail sent after the
+   backup stays sent. The folder `zadosti-scans` beside the database holds the signed declarations
+   of the applications for membership, and an hourly job deletes every file there that the database
+   does not know. The backup knows none, so **move the folder aside before the restart**:
+   `mv /data/zadosti-scans /data/zadosti-scans-kept`. Put it back when the database comes from a
+   snapshot after all, and delete it when it does not, since it holds people's data. The backup holds no donation request, no
    enrolment to the newsroom and no application for membership
    ([why](_manual-database-backup.md#automated-backups)): those waiting when the database was lost
    come back only from a Fly snapshot no older than 5 days. A snapshot can also bring back a

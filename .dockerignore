@@ -23,6 +23,7 @@ apps/publikace/db/*.sqlite-wal
 apps/zadosti/db/*.sqlite
 apps/zadosti/db/*.sqlite-shm
 apps/zadosti/db/*.sqlite-wal
+apps/zadosti/db/*-scans
 apps/schuzky/db/*.sqlite
 apps/schuzky/db/*.sqlite-shm
 apps/schuzky/db/*.sqlite-wal
