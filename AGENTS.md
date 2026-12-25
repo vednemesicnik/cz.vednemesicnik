@@ -357,6 +357,7 @@ Read `.agents/rules/self-review-before-pr/RULE.md` before acting.
 ### Decide and Inform
 
 Applies when about to ask the user an architecture, product, security or process question,
-or which of several approaches to take.
+or which of several approaches to take, and before recommending or deciding where data lives, how
+a process ends or how a screen is built: look first at how another app solves it.
 
 Read `.agents/rules/decide-and-inform/RULE.md` before acting.

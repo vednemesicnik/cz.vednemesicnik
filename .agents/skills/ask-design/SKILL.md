@@ -213,6 +213,7 @@ system too. Read the files, not the agent's report. Report:
 - **every claim about today's app checked against the code** — the designer's are unverified until
   then;
 - which code the answer moves, with paths — the list from step 3, now with a verdict;
+- each difference from how another app solves the same thing, with the designer's reason;
 - a pattern the answer took into the design system that another canvas still draws its own way,
   with the app it belongs to. The answer is retired later, so the difference lasts only in an
   issue of that app, a running or an open one before a new one
