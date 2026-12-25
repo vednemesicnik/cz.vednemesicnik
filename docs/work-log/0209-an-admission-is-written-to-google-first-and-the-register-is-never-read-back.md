@@ -32,10 +32,11 @@ work and lose the answer, and then a deletion that cannot be undone.
 - The columns are found by name. Renaming one refuses every admission before anything is written; moving one or adding
   one does no harm.
 - The script is switched off once no row waits for it (#1809).
-- Two things rest on Google's documentation until the real account is connected: that a shared drive takes an ID given
-  out beforehand, and that the sheet refuses a mark that is taken. A finish looks for the mark first, so the second
+- Three things rest on Google's documentation until the real account is connected: that a shared drive takes an ID given
+  out beforehand, that the sheet refuses a mark that is taken, and that a new link written into a row leaves its other
+  cells alone. A finish looks for the mark first, so the second
   matters only to a row that lands after the look: the row has a time limit of its own to make that rare, and #1803
-  tries both on the real sheet before the kind opens.
+  tries all three on the real sheet before the kind opens.
 - **A finish trusts Drive, not its own note, that the declaration is there**: the copy here is the last one, and
   somebody may have binned the other.
 - `app/google/` stays in the app beside Publikace's Drive code. The two share the HTTP call and the letters of a

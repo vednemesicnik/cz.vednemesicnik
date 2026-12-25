@@ -21,7 +21,7 @@ export type Admission = {
   decidedOn: Temporal.PlainDate
   /** The ID the declaration has on the shared drive, or will have. */
   fileId: string
-  /** When Google confirmed the declaration; `null` until then, and so no row was sent either. */
+  /** When Google confirmed the declaration under `fileId`; `null` until then. */
   fileStoredAt: Temporal.Instant | null
   /** Whether Google left the last attempt without an answer, so that nobody knows how it went. */
   isUnanswered: boolean
@@ -63,7 +63,7 @@ export type AdmissionStore = {
   find(requestId: string): Promise<Admission | null>
   /** Google has the declaration. */
   noteFile(requestId: string, at: Temporal.Instant): Promise<void>
-  /** The declaration has to be stored anew, under another ID. */
+  /** The declaration has to be stored anew, under another ID, which no row links yet. */
   noteNewFile(requestId: string, fileId: string): Promise<void>
   /** Google has the row: the applicant is a member. */
   noteRow(requestId: string, by: Deed): Promise<void>
@@ -177,7 +177,9 @@ export function createAdmissionStore(database: Database): AdmissionStore {
     },
 
     noteNewFile(requestId, fileId) {
-      return inTurn((transaction) => change(transaction, requestId, { drive_file_id: fileId }))
+      return inTurn((transaction) =>
+        change(transaction, requestId, { drive_file_id: fileId, file_stored_at: null }),
+      )
     },
 
     noteRow(requestId, by) {

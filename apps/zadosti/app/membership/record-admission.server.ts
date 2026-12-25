@@ -188,27 +188,6 @@ export function createAdmissionRecorder(dependencies: {
     return null
   }
 
-  /**
-   * Stores the declaration anew for a row whose link leads into the bin or nowhere. The new ID is
-   * noted only once the row links it: until then a repeat has to do both again.
-   */
-  async function refile(
-    { request, signal }: Attempt,
-    { rowMark }: Noted,
-    { entry, scan }: Application,
-    { folderId, layout }: Place,
-  ): Promise<RegisterAnswer<null>> {
-    let fresh = await files.newId(signal)
-    if (fresh.status !== 'ok') return fresh
-    let name = declarationName(entry, scan.type)
-    let stored = await files.store({ ...scan, folderId, id: fresh.value, name }, signal)
-    if (stored.status !== 'ok') return stored
-    if (stored.value !== 'stored') return { status: 'refused' }
-    let linked = await sheet.linkFile({ fileId: fresh.value, layout, mark: rowMark }, signal)
-    if (linked.status === 'ok') await admissions.noteNewFile(request.id, fresh.value)
-    return linked
-  }
-
   /** The ID a missing declaration is stored under; one Drive had a file under is not used again. */
   async function idToStoreUnder(
     { request, signal }: Attempt,
@@ -219,6 +198,33 @@ export function createAdmissionRecorder(dependencies: {
     let fresh = await files.newId(signal)
     if (fresh.status === 'ok') await admissions.noteNewFile(request.id, fresh.value)
     return fresh
+  }
+
+  /**
+   * Sees to it that the row, which stands in the sheet, links a declaration Drive has: one that was
+   * binned meanwhile is stored anew. A repeat goes on from the ID noted before.
+   */
+  async function relink(
+    attempt: Attempt,
+    admission: Admission,
+    { entry, scan }: Application,
+    { folderId, layout }: Place,
+    standing: FileStanding,
+  ): Promise<RegisterAnswer<null>> {
+    let { request, signal } = attempt
+    let { fileId } = admission
+    if (standing !== 'stored') {
+      let id = await idToStoreUnder(attempt, admission, standing)
+      if (id.status !== 'ok') return id
+      fileId = id.value
+      let name = declarationName(entry, scan.type)
+      let stored = await files.store({ ...scan, folderId, id: fileId, name }, signal)
+      if (stored.status !== 'ok') return stored
+      if (stored.value !== 'stored') return { status: 'refused' }
+    }
+    let linked = await sheet.linkFile({ fileId, layout, mark: admission.rowMark }, signal)
+    if (linked.status === 'ok') await admissions.noteFile(request.id, now())
+    return linked
   }
 
   async function writeRow(
@@ -259,10 +265,11 @@ export function createAdmissionRecorder(dependencies: {
       if (file.status !== 'ok') return noteFailedLook(attempt, admission, file.status)
 
       if (row.value) {
-        if (file.value !== 'stored') {
-          let refiled = await refile(attempt, admission, application, place.value)
-          if (refiled.status === 'no-account') return 'no-account'
-          if (refiled.status !== 'ok') return noteFailedLook(attempt, admission, refiled.status)
+        /* The row links the ID it was written with, which is noted as stored. */
+        if (file.value !== 'stored' || admission.fileStoredAt === null) {
+          let linked = await relink(attempt, admission, application, place.value, file.value)
+          if (linked.status === 'no-account') return 'no-account'
+          if (linked.status !== 'ok') return noteFailedLook(attempt, admission, linked.status)
         }
         return tell(request, personId)
       }

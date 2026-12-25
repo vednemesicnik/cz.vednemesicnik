@@ -250,6 +250,7 @@ describe('recording an admission (23e, 23g, 23h)', () => {
     zadosti.register.setMode('file-refused')
     await finish(vera)
     assert.equal((await admission())?.decided_on, today.toString())
+    assert.equal((await admission())?.file_stored_at, null)
     zadosti.register.setMode('answers')
 
     assert.match(await wordsAfter(vera, await finish(vera)), /přihláška je smazaná/)
@@ -278,6 +279,7 @@ describe('recording an admission (23e, 23g, 23h)', () => {
     let link = String(row?.values[REGISTER_COLUMNS.indexOf('Podepsané prohlášení')])
     let linked = zadosti.register.files.find((file) => link.includes(`/${file.id}/`))
     assert.equal(linked?.isBinned, false)
+    assert.equal(zadosti.register.files.filter(({ isBinned }) => !isBinned).length, 1)
     assert.equal(row?.values[REGISTER_COLUMNS.indexOf('Příjmení')], ADAM.lastName)
   })
 
