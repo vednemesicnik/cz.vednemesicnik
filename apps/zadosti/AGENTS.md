@@ -1,8 +1,8 @@
 # AGENTS.md — Žádosti
 
 The association's app where people ask it for something, an account on `@vednemesicnik.cz`, a
-confirmation of a donation, a place in the newsroom or, not in production yet, membership, on `zadosti.vednemesicnik.cz`: `apps/zadosti` in the `cz.vednemesicnik`
-workspace. It was Účty until #1585 (epic #1584, every request of the association in one app). The repository's own
+confirmation of a donation, a place in the newsroom or membership, on
+`zadosti.vednemesicnik.cz`: `apps/zadosti` in the `cz.vednemesicnik` workspace. It was Účty until #1585 (epic #1584, every request of the association in one app). The repository's own
 guide — the layout, the host, CI, branching, releases, the workflow skills and the shared rules —
 is the root [AGENTS.md](../../AGENTS.md); this file is what holds for Žádosti alone, and paths below
 are relative to `apps/zadosti`. [README.md](README.md) explains what it does; the plan of how it
