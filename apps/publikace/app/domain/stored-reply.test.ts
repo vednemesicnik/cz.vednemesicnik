@@ -71,10 +71,23 @@ describe('storedReplyText', () => {
     assert.equal(storedReplyText(text), `${INTRO}\n> Dobrý den\n\nAle bez třetího.`)
   })
 
-  it('cuts at the limit what has no quote, and words longer than the limit', () => {
-    let words = 'a'.repeat(REPLY_TEXT_LIMIT + 10)
-    assert.equal(storedReplyText(words), words.slice(0, REPLY_TEXT_LIMIT))
-    let stored = storedReplyText(`${INTRO}\n> Dobrý den\n${words}`)
-    assert.equal(stored.length, REPLY_TEXT_LIMIT)
+  it('keeps the headers of a quote answered in many places', () => {
+    let headers = ['> ________________', '', '> Od: Publikace <publikace@vednemesicnik.test>']
+    let answered = LONG_QUOTE.slice(0, 110).flatMap((line, index) => [
+      `${line}, ${'zdroj '.repeat(12)}`,
+      `${index + 1} ano`,
+    ])
+    let stored = storedReplyText(['Souhlasím', ...headers, ...answered, 'Poslední ne.'].join('\n'))
+    assert.ok(stored.length <= REPLY_TEXT_LIMIT)
+    assert.equal(replyParts(stored)?.at(-1)?.text, '110 ano\nPoslední ne.')
+  })
+
+  it('leaves out the middle of what has no quote, and of words longer than the limit', () => {
+    let words = `Souhlasím ${'a'.repeat(REPLY_TEXT_LIMIT)} ale bez třetího.`
+    for (let text of [words, `${INTRO}\n> Dobrý den\n${words}`]) {
+      let stored = storedReplyText(text)
+      assert.ok(stored.length <= REPLY_TEXT_LIMIT)
+      assert.match(stored, /Souhlasím a+\n…\na+ ale bez třetího\.$/)
+    }
   })
 })

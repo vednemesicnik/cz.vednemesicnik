@@ -19,17 +19,18 @@ words lost on the way: the numbers in „Souhlasím 1, 2“, and what stands und
 - **The headers above it are checked word by word**: the thread's people and subject, a date. Words typed among them are
   the person's.
 - **The script hands such a reply over with `> ` before the lines it recognised, the headers too.** Only it holds the
-  conversation, so only it can tell them. The app needs nothing new to keep the objection when it shortens a long
-  reply, and the card folds a quote that opens with „> Od:“.
+  conversation, so only it can tell them. The app shortens the marked lines of a long reply first and, when that
+  is not enough, leaves out its middle, so the objection at its end is kept. The card folds a quote that opens with
+  „> Od:“.
 - **A quote marked with `>` is read by its marks**, as before.
 
 ## What follows
 
 - A real consent goes to a person when the quote was shortened, when a mail server put a banner into it, or when a
   company's footer stands under it.
-- Not found: words on a line the client itself marks with `>`, text under a signature's `-- `, a picture in a reply that
-  is only HTML, and formatting such as a clause struck through.
-- The comparison works on any message of the thread, so a change to the words of a request needs no change there.
+- Not found: words on a line the client itself marks with `>`, text under a signature's `-- `, words that
+  go on in a phone's footer („Odesláno z iPhonu bez obrázku“), a picture in a reply that is only HTML, and formatting such as a clause struck through.
+- The comparison works on any message of the sender it names, so a change to the words of a request needs no change there.
 - **A client whose clean _Souhlasím_ ends in `/review`** is a reason to extend the rule, with the shape of its reply in
   the script's `scripts/reply-reading.test.mjs`.
 - It changes direction from log 0203, which turned down comparing the quote with the e-mail that was sent. There a wrong

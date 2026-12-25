@@ -57,10 +57,15 @@ function introStart(lines: readonly string[], end: number): number | null {
   return null
 }
 
-/** Whether the quote beginning on this line opens with the headers of the quoted e-mail. */
-function opensWithHeaders(lines: readonly string[], firstQuoted: number): boolean {
-  let opening = lines.find((line, index) => index >= firstQuoted && !QUOTED_RULE.test(line))
-  return opening !== undefined && QUOTED_HEADER.test(opening)
+/**
+ * How many lines from here say whose e-mail is quoted when the quote opens with that e-mail's
+ * headers: a rule and „Od: …“. Zero when it does not.
+ */
+function headerLength(lines: readonly string[], firstQuoted: number): number {
+  let opening = lines.findIndex(
+    (line, index) => index >= firstQuoted && !isBlank(line) && !QUOTED_RULE.test(line),
+  )
+  return QUOTED_HEADER.test(lines[opening] ?? '') ? opening - firstQuoted + 1 : 0
 }
 
 /** Continues the runs with these lines, by the mark alone. A blank line goes to the run after it. */
@@ -104,13 +109,14 @@ export function replyRuns(text: string): ReplyRun[] | null {
   if (firstQuoted === -1) return null
   let introEnd = lines.findLastIndex((line, index) => index < firstQuoted && !isBlank(line))
   let hasIntro = introEnd !== -1 && endsIntro(lines[introEnd] ?? '')
-  if (!hasIntro && !opensWithHeaders(lines, firstQuoted)) return null
+  let headers = hasIntro ? 0 : headerLength(lines, firstQuoted)
+  if (!hasIntro && headers === 0) return null
 
   let start = hasIntro ? (introStart(lines, introEnd) ?? firstQuoted) : firstQuoted
   let runs: ReplyRun[] = []
   if (start > 0) runs.push({ introLength: 0, kind: 'own', lines: lines.slice(0, start) })
   let quoted: ReplyRun = {
-    introLength: start === firstQuoted ? 0 : introEnd - start + 1,
+    introLength: start === firstQuoted ? headers : introEnd - start + 1,
     kind: 'quoted',
     lines: lines.slice(start, firstQuoted),
   }
