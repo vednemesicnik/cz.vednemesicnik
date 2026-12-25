@@ -94,7 +94,7 @@ function AdmissionStatus(
     return (
       <>
         {admission.rowWrittenAt === null ? (
-          <UnfinishedCallout admission={admission} />
+          <UnfinishedCallout admission={admission} isReady={readiness.isReady} />
         ) : (
           <UnsentCallout
             requestId={requestId}

@@ -40,7 +40,7 @@ const dayStyle = css({ maxWidth: '200px' })
 function problemText(problem: DecidedOnProblem, { first }: DecisionDays): string {
   switch (problem) {
     case 'early':
-      return tied`Zadejte datum od ${calendarDay(first)}. Dřív žadatel přihlášku neodeslal.`
+      return tied`Zadejte datum od ${calendarDay(first)}, kdy byla přihláška odeslána.`
     case 'late':
       return tied`Zadejte dnešní nebo dřívější datum.`
     case 'missing':
@@ -86,7 +86,7 @@ export function AdmitDialog(handle: Handle<AdmitDialogProps>) {
             </DialogText>
             <Field
               error={problem === undefined ? undefined : problemText(problem, days)}
-              hint={tied`Nejdřív ${calendarDay(days.first)}, kdy žadatel přihlášku odeslal, nejpozději dnes.`}
+              hint={tied`Nejdřív v den odeslání přihlášky (${calendarDay(days.first)}), nejpozději dnes.`}
               id="membership-decided-on"
               isRequired
             >

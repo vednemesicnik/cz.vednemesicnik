@@ -141,17 +141,16 @@ Je to něco jiného než přihláška do redakce: členství ve spolku má práv
   rozhodne, aplikace neví a neslibuje; o možném nepřijetí text nemluví.
 - **Kód přihlášky** (`VDM-7K3Q-2P`) žadatel uvádí, když se spolku ptá na `clenstvi@`. Není to kód
   z e-mailu, kterým potvrdil adresu.
-- **E-maily** dostane dva, kód a po odeslání potvrzení, že přihláška přišla; přijatý člen třetí, o přijetí. Potvrzení nemusí odejít
-  a přihláška platí i bez něj, proto stránka po odeslání e-mail neslibuje. Skupině, která o přihláškách
-  rozhoduje, jde upozornění jen s odkazem, bez jména a údajů.
+- **E-maily** dostane dva, kód a po odeslání potvrzení, že přihláška přišla; přijatý člen třetí,
+  o přijetí. Potvrzení nemusí odejít a přihláška platí i bez něj, proto stránka po odeslání e-mail
+  neslibuje. Skupině, která o přihláškách rozhoduje, jde upozornění jen s odkazem, bez jména a údajů.
 - **Jak dlouho údaje zůstávají**: když spolek do 12 měsíců od odeslání přijetí nezaznamená, přihláška
   se i s prohlášením smaže. Přihláška přijatého člena se uchovává bez omezení, i po skončení členství,
   ale v evidenci členů na Disku spolku; v Žádostech se po zápisu přijetí smaže.
   V zálohách zůstává smazané nejdéle 5 dní. Dotazy ke zpracování osobních údajů chodí na `udaje@`.
 - **Přihlášku a sken vidí jen členové skupiny**, kterou správce nastaví v Nastavení; správce sám ne.
   Porovnají údaje s prohlášením a ověří podpis, u žadatele mladšího 18 let i podpis zákonného
-  zástupce. Věk se počítá ke dni odeslání. Údaje v přihlášce v aplikaci nejde
-  změnit. Sken se otevírá v nové záložce v původní podobě.
+  zástupce. Věk se počítá ke dni odeslání. Údaje v přihlášce v aplikaci nejde změnit. Sken se otevírá v nové záložce v původní podobě.
 - **Zapsat přijetí** může kdokoli z té skupiny po valném shromáždění. Zadá jen datum jeho rozhodnutí.
   Aplikace uloží prohlášení na sdílený disk spolku, zapíše řádek do tabulky členů, pošle žadateli
   e-mail a přihlášku u sebe smaže, v tomhle pořadí. V aplikaci to nejde vzít zpět; opravit údaje
@@ -215,8 +214,8 @@ _Správce_ zůstává tam, kde jde o něj samotného: upozornění a odpovědi n
 
 Žádost o účet: _Neověřená_ (kód ještě nezadán), _Čeká_, _Založeno_, _Zamítnuto_. Žádost o potvrzení
 o daru: _Neověřená_ a _Čeká_, vyřízením se maže. Přihláška do redakce: _Neověřená_, _Čeká_, _Přijato_,
-_Nepřijato_. Přihláška do spolku: _Neověřená_, dokud nepřijde podepsané prohlášení, a _Čeká_. Ve správě
-neověřené žádosti nejsou; po dni se smažou, přihláška do spolku s ověřeným e-mailem po 30 dnech.
+_Nepřijato_. Přihláška do spolku: _Neověřená_, dokud nepřijde podepsané prohlášení, _Čeká_ a _Přijato_,
+než odejde e-mail o přijetí; vyřízením se maže. Ve správě neověřené žádosti nejsou; po dni se smažou, přihláška do spolku s ověřeným e-mailem po 30 dnech.
 
 ## Jméno aplikace
 

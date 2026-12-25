@@ -27,7 +27,7 @@ export function DecisionBox(handle: Handle<DecisionBoxProps>) {
     return (
       <section aria-label="Rozhodnutí" mix={boxStyle}>
         <p mix={leadStyle}>
-          {tied`Zapište přijetí po valném shromáždění, nejpozději ${calendarDay(deadline)}. Potom se přihláška i s prohlášením smaže.`}
+          {tied`Přijetí zapište po valném shromáždění, nejpozději ${calendarDay(deadline)}. Jinak se přihláška i s prohlášením smaže.`}
         </p>
         {readiness.isReady ? null : (
           <div mix={calloutSlotStyle}>

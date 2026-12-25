@@ -121,7 +121,10 @@ describe('recording an admission (23e, 23g, 23h)', () => {
     let vera = await zadosti.signedIn(VERA)
     let refused = [
       ['', /Zadejte datum rozhodnutí valného shromáždění\./],
-      [today.subtract({ days: 4 }).toString(), /Zadejte datum od .* Dřív žadatel přihlášku/],
+      [
+        today.subtract({ days: 4 }).toString(),
+        /Zadejte datum od [\d. ]+, kdy byla přihláška odeslána/,
+      ],
       [today.add({ days: 1 }).toString(), /Zadejte dnešní nebo dřívější datum\./],
     ] as const
     for (let [day, reason] of refused) {
@@ -290,7 +293,7 @@ describe('recording an admission (23e, 23g, 23h)', () => {
     quiet(testContext)
     let vera = await zadosti.signedIn(VERA)
     let page = await wordsOf(await vera.get(pageHref()))
-    assert.match(page, /Přijetí teď nejde zapsat Požádejte správce marie\.horakova@/)
+    assert.match(page, /Přijetí teď nejde zapsat Požádejte správce \(marie\.horakova@/)
     assert.equal((await vera.get(memberships.askAdmit.href({ id }))).status, 303)
     assert.equal((await record(vera)).headers.get('Location'), pageHref())
 
@@ -300,7 +303,9 @@ describe('recording an admission (23e, 23g, 23h)', () => {
     zadosti.consent.revokeTokens()
     zadosti.register.setMode('answers')
     assert.equal((await finish(vera)).headers.get('Location'), pageHref())
-    assert.match(await wordsOf(await vera.get(pageHref())), /Přijetí teď nejde dokončit/)
+    let cutShort = await wordsOf(await vera.get(pageHref()))
+    assert.match(cutShort, /Po připojení účtu aplikace můžete přijetí dokončit\./)
+    assert.match(cutShort, /Přijetí teď nejde dokončit/)
     assert.notEqual(await admission(), null)
   })
 

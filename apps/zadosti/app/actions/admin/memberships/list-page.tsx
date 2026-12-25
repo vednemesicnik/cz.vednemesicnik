@@ -130,7 +130,7 @@ export function MembershipListPage(handle: Handle<MembershipListPageProps>) {
           )}
           {sheetHref === null ? null : (
             <p mix={afterStyle}>
-              {tied`Přijaté najdete v `}
+              {tied`Nové členy najdete v `}
               <Link href={sheetHref} rel="noopener" target="_blank">
                 {tied`tabulce členů`}
                 <NewTabMark />

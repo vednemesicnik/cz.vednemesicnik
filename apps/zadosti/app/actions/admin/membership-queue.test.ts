@@ -97,7 +97,7 @@ describe('an application for membership in the queue', () => {
     assert.match(words, /Dokument PDF/)
     assert.match(words, /Přihláška odeslána s prohlášením.*ověřen kódem/)
     assert.ok(
-      words.includes(`nejpozději ${deletedOn.day}. ${deletedOn.month}. ${deletedOn.year}. Potom`),
+      words.includes(`nejpozději ${deletedOn.day}. ${deletedOn.month}. ${deletedOn.year}. Jinak`),
     )
     assert.doesNotMatch(words, /mladší 18 let|zákonného zástupce/)
   })

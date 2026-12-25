@@ -35,10 +35,10 @@ export function FinishDialog(handle: Handle<FinishDialogProps>) {
               <strong>{name}</strong>
             </DialogText>
             <DialogText>
-              {tied`Dejte žadateli vědět jinak, aplikace mu e-mail o přijetí nepošle. Přijetí zůstane zapsané v tabulce členů.`}
+              {tied`Dejte žadateli vědět jinak. Aplikace mu e-mail o přijetí nepošle. Přijetí zůstane v tabulce členů a prohlášení na sdíleném disku.`}
             </DialogText>
             <DialogText>
-              <strong>{tied`Přihláška se tu smaže i s prohlášením.`}</strong>{' '}
+              <strong>{tied`V aplikaci se smaže přihláška i kopie prohlášení.`}</strong>{' '}
               {tied`Smazání nejde vrátit.`}
             </DialogText>
           </DialogBody>

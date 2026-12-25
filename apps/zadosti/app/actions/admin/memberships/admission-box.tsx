@@ -84,7 +84,7 @@ export function AdmissionBox(handle: Handle<AdmissionBoxProps>) {
         <p mix={[leadStyle, ruledStyle]}>
           {isWritten
             ? tied`Přihláška se tu smaže, až e-mail odejde, nebo až ji dokončíte bez něj.`
-            : tied`Dokončit může kdokoli, kdo přihlášky rozhoduje. Do té doby přihlášku nejde uzavřít a sama se nesmaže.`}
+            : tied`Zápis může dokončit kdokoli ze skupiny, která vyřizuje přihlášky do spolku. Do té doby přihlášku nejde uzavřít a sama se nesmaže.`}
         </p>
         {isWritten ? (
           <div mix={actionsStyle}>

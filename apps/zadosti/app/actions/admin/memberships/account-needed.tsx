@@ -25,9 +25,9 @@ export function AccountNeeded(handle: Handle<AccountNeededProps>) {
             tied`Připojte v Nastavení účet aplikace. Přihláška čeká dál.`
           ) : (
             <>
-              {tied`Požádejte správce `}
+              {tied`Požádejte správce (`}
               <EmailAddress email={administrator} />
-              {tied`, aby v Nastavení připojil účet aplikace. Přihláška čeká dál.`}
+              {tied`) o připojení účtu aplikace v Nastavení. Přihláška čeká dál.`}
             </>
           )}
         </span>

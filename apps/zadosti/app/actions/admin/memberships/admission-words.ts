@@ -18,7 +18,7 @@ export const FINISH_LABEL = tied`Dokončit přijetí`
 
 /** What a recording came to, for the page it leaves the person on (`23e`, `23g`, `23h`). */
 export const ADMISSION_TOASTS = {
-  incomplete: { message: tied`Přijetí se nepodařilo dokončit.`, tone: 'error' },
+  incomplete: { message: tied`Přijetí není dokončené.`, tone: 'error' },
   'not-written': {
     message: tied`Zapište přijetí znovu. Napoprvé se nic nezapsalo.`,
     tone: 'error',
@@ -31,7 +31,7 @@ export const ADMISSION_TOASTS = {
     message: tied`E-mail o přijetí byl odeslán a přihláška je smazaná.`,
     tone: 'neutral',
   },
-  unconfirmed: { message: tied`Přijetí se nepodařilo potvrdit.`, tone: 'error' },
+  unconfirmed: { message: tied`Přijetí není potvrzené.`, tone: 'error' },
   unmailed: {
     message: tied`Přijetí je zapsané, ale e-mail se nepodařilo odeslat.`,
     tone: 'error',
@@ -40,7 +40,7 @@ export const ADMISSION_TOASTS = {
 
 /** An application whose admission has to be finished cannot be closed. */
 export const CLOSE_WAITS_TOAST: PageToast = {
-  message: tied`Přihlášku teď nejde uzavřít. Čeká na dokončení přijetí.`,
+  message: tied`Přihlášku teď nejde uzavřít bez přijetí. Zápis přijetí už začal.`,
   tone: 'error',
 }
 

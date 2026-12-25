@@ -15,16 +15,20 @@ function whatHappened({ attemptedAt, fileStoredAt, isUnanswered }: Admission): s
     : tied`Google ${at} neodpověděl, takže není jasné, zda se řádek zapsal.`
 }
 
-/** The state that lasts until somebody finishes the admission, whoever it happened to (`23g`). */
-export function UnfinishedCallout(handle: Handle<{ admission: Admission }>) {
+/** The state that lasts until somebody finishes the admission, whoever it happened to (`23g`).
+ * Without the app's account there is no button to call for. */
+export function UnfinishedCallout(handle: Handle<{ admission: Admission; isReady: boolean }>) {
   return () => {
-    let { admission } = handle.props
+    let { admission, isReady } = handle.props
     return (
       <Callout tone="warning">
         <CalloutTitle>
           {STANDING_LABELS[admission.isUnanswered ? 'unconfirmed' : 'incomplete']}
         </CalloutTitle>
-        {tied`Dokončete přijetí. Druhý soubor ani řádek nevznikne. `}
+        {isReady
+          ? tied`Dokončete přijetí. `
+          : tied`Po připojení účtu aplikace můžete přijetí dokončit. `}
+        {tied`Druhý soubor ani řádek nevznikne. `}
         {whatHappened(admission)}
       </Callout>
     )

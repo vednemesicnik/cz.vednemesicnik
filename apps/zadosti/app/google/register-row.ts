@@ -37,7 +37,7 @@ const SHEET_EPOCH = Temporal.PlainDateTime.from('1899-12-30T00:00')
  * What the script that wrote the sheet before the app sends its own e-mail about the admission
  * without, if somebody unticks and ticks the row again.
  */
-const MAILED_BY_APP = 'posílá aplikace Žádosti'
+const MAILED_BY_APP = 'aplikace Žádosti (odeslání se zde neeviduje)'
 
 function digits(value: number): string {
   return String(value).padStart(2, '0')
