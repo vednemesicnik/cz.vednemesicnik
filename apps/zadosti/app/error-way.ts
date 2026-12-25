@@ -20,7 +20,7 @@ export function errorWay({ status, url }: PageFailure): WayOn {
   if (form === undefined) return {}
   /* A form is not found itself while nobody handles its requests. Every kind is looked through: one
      the deployment does not take is closed as well. */
-  let kind = kindById(requestKinds({ hasMembership: true, hasRoster: true }), kindId)
+  let kind = kindById(requestKinds({ hasRoster: true }), kindId)
   let isNeverClosed = kind !== null && canHaveNoGroup(kind)
   if (status === 404 && !isNeverClosed) return {}
 

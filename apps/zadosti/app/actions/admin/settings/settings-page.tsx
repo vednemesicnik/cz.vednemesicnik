@@ -54,8 +54,8 @@ export type AccountView = {
 }
 
 export type SettingsPageProps = {
-  /** The account an admission is filed as, or `null` where no application for membership is taken. */
-  account: AccountView | null
+  /** The account an admission is filed as. */
+  account: AccountView
   /** `ADMIN_EMAIL`: the administrator and the notice address. */
   adminEmail: string
   /** Every change of a group, newest first. */
@@ -308,35 +308,33 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
                 </SettingsRowValue>
               </SettingsRow>
             </SettingsBox>
-            {account === null ? null : (
-              <SettingsBox id="accounts">
-                <SettingsBoxTitle>{tied`Účty aplikace Žádosti`}</SettingsBoxTitle>
-                <div mix={boxBodyStyle}>
-                  <AccountList>
-                    <AppAccountCard
-                      connectHref={routes.admin.settings.account.connect.href()}
-                      expectedEmail={account.expectedEmail}
-                      hint={connectHint(account.expectedEmail)}
-                      refusal={
-                        account.refusal === null
-                          ? null
-                          : refusalMessage(
-                              account.refusal,
-                              account.expectedEmail,
-                              account.status === 'connected',
-                            )
-                      }
-                      status={account.status}
-                      text={ACCOUNT_CARD_TEXTS[account.status]}
-                    />
-                    <MailboxCard
-                      email={`zadosti@${accountDomain(account.expectedEmail)}`}
-                      text={MAILBOX_CARD_TEXT}
-                    />
-                  </AccountList>
-                </div>
-              </SettingsBox>
-            )}
+            <SettingsBox id="accounts">
+              <SettingsBoxTitle>{tied`Účty aplikace Žádosti`}</SettingsBoxTitle>
+              <div mix={boxBodyStyle}>
+                <AccountList>
+                  <AppAccountCard
+                    connectHref={routes.admin.settings.account.connect.href()}
+                    expectedEmail={account.expectedEmail}
+                    hint={connectHint(account.expectedEmail)}
+                    refusal={
+                      account.refusal === null
+                        ? null
+                        : refusalMessage(
+                            account.refusal,
+                            account.expectedEmail,
+                            account.status === 'connected',
+                          )
+                    }
+                    status={account.status}
+                    text={ACCOUNT_CARD_TEXTS[account.status]}
+                  />
+                  <MailboxCard
+                    email={`zadosti@${accountDomain(account.expectedEmail)}`}
+                    text={MAILBOX_CARD_TEXT}
+                  />
+                </AccountList>
+              </div>
+            </SettingsBox>
             <SettingsBox>
               <SettingsBoxTitle>{tied`Upozornění na žádosti`}</SettingsBoxTitle>
               {kinds.map((kind) => (

@@ -45,8 +45,6 @@ export type CandidateDependencies = CodeFlowDependencies & {
   cookie: RequestCookie
   /** The association's domain, without the `@`. */
   domain: string
-  /** Whether the deployment takes applications for membership at all (`requestKinds`). */
-  isTaken: boolean
   kindGroups: Pick<KindGroupStore, 'all'>
   memberships: MembershipStore
   /** `APP_ORIGIN`, for the link in the notice. */
@@ -79,16 +77,16 @@ function todayInPrague(): Temporal.PlainDate {
  * code step of the flow every public form shares (`code-flow.server.tsx`), and then what no other
  * kind has: a declaration to print and sign, whose upload sends the application.
  *
- * All of them answer 404 while the deployment takes no applications or the kind has no group in
- * Settings: nobody would see the application, and the form would only collect a birth date and an
- * address. Only the right code says that an application from the address already waits.
+ * All of them answer 404 while the kind has no group in Settings: nobody would see the
+ * application, and the form would only collect a birth date and an address. Only the right code
+ * says that an application from the address already waits.
  */
 export function createCandidate(dependencies: CandidateDependencies) {
-  let { cookie, domain, isTaken, kindGroups, memberships, reportError } = dependencies
+  let { cookie, domain, kindGroups, memberships, reportError } = dependencies
   let { membership: paths } = routes.form
 
   async function group(): Promise<string | undefined> {
-    return isTaken ? (await kindGroups.all()).get(MEMBERSHIP_KIND.id) : undefined
+    return (await kindGroups.all()).get(MEMBERSHIP_KIND.id)
   }
 
   function whileOpen(action: Action): Action {

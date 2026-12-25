@@ -2,7 +2,7 @@ import type { AppAccount } from '@vednemesicnik/server-kit/app-account/connect-s
 import { takeConnectionRefusal } from '@vednemesicnik/server-kit/app-account/connection-refusal.server.ts'
 import { Session } from 'remix/session'
 import { redirect } from 'remix/response/redirect'
-import { createController } from 'remix/router'
+import { createController, type RequestContext } from 'remix/router'
 import { flashToast, takeToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
 import type { GroupAnswers } from '@vednemesicnik/server-kit/sign-in/group-answers.server.ts'
 
@@ -20,8 +20,8 @@ import { type AccountView, SettingsPage } from './settings-page.tsx'
 import { savedToast } from './settings-words.ts'
 
 export type SettingsControllerDependencies = {
-  /** The account an admission is filed as, or `null` where no application for membership is taken. */
-  account: AppAccount | null
+  /** The account an admission is filed as. */
+  account: AppAccount
   /** The administrator and the notice address, from the deployment. */
   adminEmail: string
   answers: GroupAnswers
@@ -35,9 +35,10 @@ export type SettingsControllerDependencies = {
 }
 
 /** What a page of Settings draws with, whatever its route's params. */
-type PageContext = Pick<AppContext, 'get' | 'render' | 'url'> & {
-  auth: { identity: SignedInPerson }
-}
+type PageContext = Pick<AppContext, 'render' | 'url'> &
+  Pick<RequestContext, 'get'> & {
+    auth: { identity: SignedInPerson }
+  }
 
 const NOT_FOUND = () => new Response('Not Found', { status: 404 })
 
@@ -81,14 +82,11 @@ export default function createSettingsController({
         if (answer.status === 'unknown-group') unknownGroups.add(kind)
       }
     }
-    let accountView: AccountView | null =
-      account === null
-        ? null
-        : {
-            expectedEmail: account.expectedEmail,
-            refusal: takeConnectionRefusal(context.get(Session)),
-            status: (await account.store.state()).status,
-          }
+    let accountView: AccountView = {
+      expectedEmail: account.expectedEmail,
+      refusal: takeConnectionRefusal(context.get(Session)),
+      status: (await account.store.state()).status,
+    }
     return context.render(
       <SettingsPage
         account={accountView}

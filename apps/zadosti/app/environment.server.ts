@@ -2,7 +2,6 @@ import { accountEmail, accountTokenKey } from '@vednemesicnik/server-kit/app-acc
 import {
   type Environment,
   isProduction,
-  isUnreleased,
   optionalVariable,
   requiredVariable,
 } from '@vednemesicnik/server-kit/environment.ts'
@@ -27,11 +26,7 @@ import { isEmailShaped } from '@vednemesicnik/ui/public/email-shape.ts'
 import { databasePath } from './data/database.server.ts'
 import { emailDomain, normalizeEmail } from './domain/email.ts'
 
-export {
-  type Environment,
-  isProduction,
-  isUnreleased,
-} from '@vednemesicnik/server-kit/environment.ts'
+export { type Environment, isProduction } from '@vednemesicnik/server-kit/environment.ts'
 export { portalCallers } from '@vednemesicnik/server-kit/portal-waiting.server.ts'
 export {
   type MailSendEndpoint,
@@ -197,13 +192,9 @@ export function checkConfiguration(environment: Environment): void {
   portalCallers(environment)
   membershipEndpoint(environment)
   rosterSource(environment)
-  /* Read only where the applications for membership are taken, so production does not need them
-     before it takes them. */
-  if (isUnreleased(environment)) {
-    appAccountEmail(environment)
-    tokenKey(environment)
-    registerIds(environment)
-  }
+  appAccountEmail(environment)
+  tokenKey(environment)
+  registerIds(environment)
 
   /* An administrator off the domain could never sign in, and the app would list them at every
      start. */

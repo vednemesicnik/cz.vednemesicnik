@@ -36,7 +36,7 @@ export type MembershipAdmissions = {
 
 /** @param dependencies.registerIds The members' sheet and folder, or `null` for none. */
 export function createMembershipAdmissions(dependencies: {
-  connectedAccount: ConnectedAccount | null
+  connectedAccount: ConnectedAccount
   database: Database
   /** `AUTHORIZED_DOMAIN`, without the `@`. */
   domain: string
@@ -61,7 +61,7 @@ export function createMembershipAdmissions(dependencies: {
   })
 
   let recorder: AdmissionRecorder | null = null
-  if (connectedAccount !== null && registerIds !== null) {
+  if (registerIds !== null) {
     let call = createRegisterCall({ account: connectedAccount.token, reportError })
     recorder = createAdmissionRecorder({
       admissions: store,
@@ -78,7 +78,7 @@ export function createMembershipAdmissions(dependencies: {
   return {
     end,
     async isReady() {
-      if (connectedAccount === null || recorder === null) return false
+      if (recorder === null) return false
       return (await connectedAccount.account.store.state()).status === 'connected'
     },
     recorder,
