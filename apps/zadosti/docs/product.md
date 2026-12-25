@@ -592,8 +592,8 @@ Decided on 30 Nov 2026 from the questions of the first draft; the canvas lists t
     typed once and the applicant can print elsewhere; the association does not see it. An application
     whose admission is not recorded within 12 months of sending is deleted with its declaration, and an
     admitted one is kept without a limit, as #393 decided. The kind
-    stayed hidden in production until an admission could be recorded (#1808), because an application nobody
-    can admit would be lost; #1803 opens it.
+    is hidden in production until #1803 opens it: before #1808 an admission could not be recorded here, and
+    the web's form still takes the applications.
     Decided 25 Dec 2026 (#1593, log 0208).
 19. **An admission is written to Google first, then the e-mail goes, then the application is deleted.**
     The members' sheet and the shared drive are the register the association has to keep, so nobody is

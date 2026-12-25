@@ -16,7 +16,8 @@ work and lose the answer, and then a deletion that cannot be undone.
   register, and nothing is deleted before it is there.
 - **Every write has its number before it is sent**: the file an ID Drive gave out, the row a mark of the app's as
   developer metadata, the e-mail an idempotency key. The attempt is stored with them first, so whatever is cut short
-  can be repeated without a second file, row or e-mail.
+  can be repeated without a second file, row or e-mail. The e-mail's key holds for the three days the Mailer
+  remembers it.
 - **A person finishes what was cut short**, not a job. The first day entered holds, and until it is finished the
   application is neither closed nor aged out.
 - **Of the sheet the app reads** the names of the columns, the days in `Datum podání`, to find the last row, and its
@@ -32,9 +33,13 @@ work and lose the answer, and then a deletion that cannot be undone.
   one does no harm.
 - The script is switched off once no row waits for it (#1809).
 - Two things rest on Google's documentation until the real account is connected: that a shared drive takes an ID given
-  out beforehand, and what the sheet says to a mark that is taken. The look for the file and the mark before each repeat
-  does not depend on the second.
-- A second app that files into a sheet is the reason to move `app/google/` into the server kit.
+  out beforehand, and that the sheet refuses a mark that is taken. A finish looks for the mark first, so the second
+  matters only to a row that lands after the look: the row has a time limit of its own to make that rare, and #1803
+  tries both on the real sheet before the kind opens.
+- **A finish trusts Drive, not its own note, that the declaration is there**: the copy here is the last one, and
+  somebody may have binned the other.
+- `app/google/` stays in the app beside Publikace's Drive code. The two share the HTTP call and the letters of a
+  column; Publikace writes whole lists into its own spreadsheets, and this app adds one row to a sheet of people's.
 
 ## Turned down
 

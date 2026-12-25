@@ -120,7 +120,8 @@ suite's `app/data/schema-conventions.server.test.ts` holds the migrated schema t
 - **States come from timestamps**, never an enum: _Neověřená_, _Čeká_, _Založeno_, _Zamítnuto_
   ([docs/product.md § States](docs/product.md#states)). A donation request is _Neověřená_ or
   _Čeká_, and gone once decided; an enrolment ends _Přijato_ or _Nepřijato_. A draft of an application
-  for membership is _Neověřená_ until its signed declaration comes.
+  for membership is _Neověřená_ until its signed declaration comes; an application is _Přijato_ from its row in the
+  members' sheet until the e-mail goes, and then gone.
 
 ## For the workflow skills
 

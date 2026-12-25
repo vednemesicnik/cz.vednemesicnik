@@ -300,7 +300,7 @@ one address for every kind and hand a donation to `app/actions/admin/donations/`
 change is a row of `group_changes`, kept for good: who could see a queue when is its record.
 
 **`people` is everybody who signed in**, by address, with the name Google last gave. A decision,
-an event, a group change and a session name a person; the nightly retention deletes a person
+an event, an admission not yet finished, a group change and a session name a person; the nightly retention deletes a person
 nothing names any more. `administrators` stays only as the history of `ADMIN_EMAIL` below; who
 may sign in is never read from it.
 
@@ -622,9 +622,14 @@ sequenceDiagram
 ```
 
 - **Every write can be repeated.** Drive takes a file under an ID it gave out once only and answers 409 to
-  the second, which counts as stored. The row, its cells and its mark (developer metadata with a number
+  the second; the app then looks whether the file is there, and takes no 409 for a stored one. The row, its cells and its mark (developer metadata with a number
   of the app's) are one `spreadsheets.batchUpdate`, whole or not at all; a repeat looks for the mark
   first.
+- **Finishing looks first, for the row and then for the file.** A declaration somebody binned before its row
+  was written is stored again under a new ID. A row that links one in the bin keeps the application here
+  and is reported: a person puts the file back, or deletes the row and has it all written again.
+- **The e-mail's key holds for three days**, as long as the Mailer remembers it. An e-mail that went out
+  while its answer was lost goes a second time when somebody presses _Poslat znovu_ later than that.
 - **An attempt is noted before the first write**, so even a process that ended in the middle leaves an
   application that says its admission has to be finished. It is taken back when Google surely wrote
   nothing.
@@ -632,7 +637,8 @@ sequenceDiagram
   member. A column it has no value for stays empty; one that it needs and does not find refuses the
   recording before anything is filed. A new row is inserted under the last one with a date.
 - **One application is decided once at a time**: recording, finishing, closing and _Poslat znovu_ share a
-  queue (`createDecisionQueue`), and all of one recording's calls to Google fit in 40 s.
+  queue (`createDecisionQueue`), and one recording asks Google for 30 s at
+  most before the row and 15 s for the row, so that no row is sent with a second left.
 - **`Potvrzení odesláno` says that Žádosti sends the e-mail**, so the script the sheet had before sends
   no second one while it finishes the applications that waited in the sheet (#1809).
 - **`app/google/`** holds the calls: `register-call.server.ts` (what an answer means),
@@ -805,12 +811,12 @@ in `app/domain/app-account.ts`.
 
 All in the app's process:
 
-| Work                | When        | Does                                                                                                                                                                                                                                                                                                      |
-| ------------------- | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Unverified requests | every hour  | deletes requests not verified within 24 hours, but for a draft of an application whose address was proved, which has 30 days from then, and their codes, the limits' counters older than 24 hours, and the outcomes kept for a lost answer older than an hour; then erases the deleted rows from the file |
-| Signed declarations | every hour  | deletes the files no row names, an hour old or more                                                                                                                                                                                                                                                       |
-| Retention           | every night | deletes decided account requests and enrolments 6 months after the decision (product decisions 7, 17), and applications for membership once their last day for recording an admission has passed on the association's clock (decision 18); a decided donation request is gone already                     |
-| Expired sessions    | every night | deletes them                                                                                                                                                                                                                                                                                              |
+| Work                | When        | Does                                                                                                                                                                                                                                                                                                                                    |
+| ------------------- | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Unverified requests | every hour  | deletes requests not verified within 24 hours, but for a draft of an application whose address was proved, which has 30 days from then, and their codes, the limits' counters older than 24 hours, and the outcomes kept for a lost answer older than an hour; then erases the deleted rows from the file                               |
+| Signed declarations | every hour  | deletes the files no row names, an hour old or more                                                                                                                                                                                                                                                                                     |
+| Retention           | every night | deletes decided account requests and enrolments 6 months after the decision (product decisions 7, 17), and applications for membership once their last day for recording an admission has passed on the association's clock (decision 18), but for one whose admission waits to be finished; a decided donation request is gone already |
+| Expired sessions    | every night | deletes them                                                                                                                                                                                                                                                                                                                            |
 
 No Apps Script job talks to Žádosti.
 
