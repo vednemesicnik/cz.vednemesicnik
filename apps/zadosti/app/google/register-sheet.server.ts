@@ -24,7 +24,8 @@ export type RegisterLayout = { header: readonly string[]; tabId: number }
 
 /**
  * The members' sheet, which people write into too. The app adds rows and changes only its own, found
- * by their marks. To add one it reads the whole tab, but only to see which row is the last.
+ * by their marks. To add one it reads the whole tab, but only to see which row is the last
+ * and that no column has moved.
  */
 export type RegisterSheet = {
   /** Whether a row carries the mark. */

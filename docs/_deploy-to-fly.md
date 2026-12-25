@@ -661,9 +661,15 @@ with its script (#1809).
 
 The sheet has a second tab, _Seznam_, whose formula lists the first name and surname of everybody without
 _Členství ukončeno_. A separate sheet, _Seznam členů spolku_, reads that tab and is open to the domain for
-reading; nothing else of a member may get there. The app knows of neither. The formula has to take whole
-columns (`A:A`), not a range from the second row: the first member the app writes is inserted as row 2, which
-would push the range down past them. After moving a column, check that the list still shows names.
+reading; nothing else of a member may get there. The app knows of neither.
+
+- **Only the drive's members may edit _Seznam členů spolku_.** `IMPORTRANGE` is allowed for the whole source
+  sheet, so whoever may edit the open one could pull addresses and birth dates into it. Readers can't.
+- **The formula takes whole columns** (`'Členové'!A:A`) and leaves the header out by a condition. A range from
+  the second row would miss a member: the first one the app writes is inserted as row 2, which pushes the
+  range down.
+- **It refers to the columns directly**, as `FILTER` does, never by a letter inside the text of a `QUERY`: a
+  moved column would then show another one's data to the whole domain. After moving a column, look at the list.
 
 After that release: sign in as `ZADOSTI_ADMIN_EMAIL`, Settings › _Účty aplikace Žádosti_, _Připojit účet_, and
 choose `zadosti.app@` in Google. A changed key disconnects the account, which is then connected again.

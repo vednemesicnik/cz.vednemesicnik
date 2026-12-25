@@ -392,8 +392,8 @@ An acceptance leaves this app: it puts a name on the newsroom's roster, and from
   members' sheet without those whose membership ended. The members' sheet itself stays with the drive's
   members, and the app writes neither the formula nor the names. The form says it before the application
   is sent.
-- **What an applicant typed is written as a text, never as a formula**, and the declaration's link opens
-  only for who can open the shared drive.
+- **What an applicant typed is written as a text, never as a formula.** The declaration's link carries no
+  access of its own: who may open it is the file's sharing, below.
 - **The app asks Drive not to give what it stores the domain's own visibility** (`ignoreDefaultVisibility`),
   by which a new file may be open to everybody in the domain who has its link. Google doesn't say
   whether a shared drive honours it, so #1803 looks at the sharing of a filed declaration and of a year's
