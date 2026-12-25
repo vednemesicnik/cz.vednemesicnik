@@ -19,7 +19,7 @@ import { askedInRun } from '../../seed-replies.server.ts'
 
 /**
  * Correcting and removing an artwork group (cz.vednemesicnik.publikace#154, `12f`): the dialogs over the detail, the group
- * folder and `_meta.json` on Drive, the row, the link, the claims, and every race `12f` draws. And
+ * folder and `_meta.json` on Drive, the row, the link, the lists the jobs read, and every race `12f` draws. And
  * a new link for the group (cz.vednemesicnik.publikace#169, `02g`), which sits in the same „⋯“.
  */
 
@@ -407,7 +407,7 @@ describe('removing a group (12f)', () => {
       )
     }))
 
-  it('bins the folder, leaves every list and claim, frees the name, and sends nothing', () =>
+  it('bins the folder, leaves every list, frees the name, and sends nothing', () =>
     withGroup(async (context) => {
       let group = await groupOf(context)
       let key = await linkKeyOf(context)

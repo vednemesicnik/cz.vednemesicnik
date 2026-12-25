@@ -332,7 +332,7 @@ describe('removing an article (12z)', () => {
       )
     }))
 
-  it('says what happens to replies to discarded batches, and then claims none of them', () =>
+  it('says what happens to replies to discarded batches, and then asks about none of them', () =>
     withArticle(async (context) => {
       await discardedBatch(context)
       let html = await (await context.editor.get(removePath(context))).text()

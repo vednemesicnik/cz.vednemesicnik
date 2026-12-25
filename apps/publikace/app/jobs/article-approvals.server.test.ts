@@ -170,12 +170,8 @@ describe('reading the replies about final versions', () => {
     assert.deepEqual(consents(), [])
   })
 
-  it('leaves a clause to the run of the script that took it, and one of a closed issue alone', async () => {
+  it('leaves a clause of a closed issue alone, and reads it once the issue is open again', async () => {
     app.mailbox.reply(clauseKey, 'Souhlasím')
-    await app.database
-      .query(articleClauses)
-      .update({ claimed_at: stamp(AT.subtract({ minutes: 9 })) })
-    await runApprovals(app, { at: AT })
     await app.database.update(issues, issueId, { closed_at: stamp(AT) })
     await runApprovals(app, { at: AT.add({ minutes: 30 }) })
     assert.deepEqual(app.mailbox.asked, [])

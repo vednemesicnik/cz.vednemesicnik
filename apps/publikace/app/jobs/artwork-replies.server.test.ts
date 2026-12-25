@@ -8,6 +8,7 @@ import { batchState } from '../domain/artwork.ts'
 import { stamp } from '../domain/time.ts'
 import type { FakeFile } from '../drive/fake-drive.server.ts'
 import { replyCheckUnavailable } from '../mail/reply-check.server.ts'
+import { seedGroup } from '../seed-print.server.ts'
 import { askedInRun, runReplies } from '../seed-replies.server.ts'
 import {
   createTestApp,
@@ -106,6 +107,16 @@ describe('a run of the reply check of artworks', () => {
     assert.ok(page.includes('Prosíme o souhlas s užitím děl.'), 'the request is in it too')
     assert.ok(!page.includes('ručně posouzena'))
     assert.deepEqual(await askedInRun(app), [])
+  })
+
+  it('names an artwork group as one in the consent it files', async () => {
+    let group = await seedGroup(app, issueId, { name: 'Mapa obce', note: '' })
+    app.drive.seedFolder(`licences-folder-${group.groupId}`, 'Licence', '')
+    app.mailbox.reply((await seedBatch(app, group, issueId)).id, 'Souhlasím')
+    assert.deepEqual(await runReplies(app), NOTHING)
+    let page = lastPage()
+    assert.ok(page.includes('Skupina obrazových děl: <b>Mapa obce</b>'))
+    assert.ok(!page.includes('Článek:'))
   })
 
   it('files a consent a person recorded, with the note, and never a discarded one by itself', async () => {
@@ -253,17 +264,6 @@ describe('a run of the reply check of artworks', () => {
     assert.equal(await stateOf(), 'review')
     assert.equal((await store.findBatch(batchId))?.consentVerifiedAt, null)
     assert.deepEqual(pdfs(), [])
-  })
-
-  it('leaves a batch to the run of the script that took it, for ten minutes', async () => {
-    await app.database
-      .query(artworkBatches)
-      .update({ claim_key: 'run-1', claimed_at: stamp(AT.subtract({ minutes: 9 })) })
-    app.mailbox.reply(batchId, 'Souhlasím')
-    assert.deepEqual(await runReplies(app, { at: AT }), NOTHING)
-    assert.deepEqual(app.mailbox.asked, [])
-    await runReplies(app, { at: AT.add({ minutes: 2 }) })
-    assert.equal(await stateOf(), 'approved')
   })
 
   it('begins no archive once its time is up, and files the rest in the next run', async () => {

@@ -716,8 +716,7 @@ past, away from the two digests, and a missed time is made up for however late.
   issue counts as gone through only once all of it was.
 - **What fails holds up no other** article, artwork or issue, and makes the run a failed one. The log names it by
   its ID.
-- **Each issue is written down in one short transaction** after its sheet. An issue a run of the script took
-  less than ten minutes ago (`print_handoffs.claimed_at`) is left for the next run.
+- **Each issue is written down in one short transaction** after its sheet.
 
 **The artworks' reply check reads the mailbox and files the consents** (`app/jobs/artwork-replies.server.ts`).
 A run takes 100 open batches at most, those checked longest ago first, and asks `SCRIPT__Mail__Reply_Check`
@@ -746,9 +745,6 @@ however late.
   again. Without access to Drive the replies are still written, nothing is archived and the run fails.
 - **The run has a time limit.** It begins no archive after seven minutes, and every call still going on is cut
   off after nine. The mailbox has four minutes to answer.
-- **A batch a run of `SCRIPT__Publication__Artwork_Replies` took less than ten minutes ago**
-  (`artwork_batches.claimed_at`) is left for the next run. A PDF that script made without reporting it is not
-  known to the app, since Drive shows a tag only to the application that wrote it.
 
 **The article approvals send the final versions and file the authors' consents**
 (`app/jobs/article-approvals.server.ts`). A run sends first (`send-clauses.server.ts`), 100 e-mails at most in the
@@ -779,8 +775,6 @@ A missed time is made up for however late.
   was replaced meanwhile counts for nothing, and its PDF goes to the bin.
 - **The run has a time limit.** It begins no e-mail after three minutes and no archive after seven, and every call
   still going on is cut off after nine. What it did not reach waits for the next run and is not a failure.
-- **A clause a run of `SCRIPT__Publication__Article_Approvals` took less than ten minutes ago**
-  (`article_clauses.claimed_at`) is left for the next run.
 
 **What a run costs is measured in production** (the kit's `run-meter.server.ts`), for every job in
 `APP_JOBS`, because every application on the machine shares the process. `job_runs.measurement`

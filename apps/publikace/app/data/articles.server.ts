@@ -1635,7 +1635,7 @@ export function createArticleStore(database: Database): ArticleStore {
             return { kind: 'nothing' }
           }
           /* `isResendable` on the rows: sent or not confirmed, with no reply, consent or failed
-             archive. The lease goes too, so the next run takes it. */
+             archive. */
           let clauses = await transaction.findMany(articleClauses, {
             where: and(
               eq(articleClauses.final_version_id, version.id),
@@ -1647,7 +1647,6 @@ export function createArticleStore(database: Database): ArticleStore {
           })
           for (let clause of clauses) {
             await transaction.update(articleClauses, clause.id, {
-              claimed_at: null,
               error: null,
               send_attempt: clause.send_attempt + 1,
               sent_at: null,
@@ -1941,15 +1940,14 @@ export function createArticleStore(database: Database): ArticleStore {
             let { email, name } = correction
             if (clause.author_name === name && clause.author_email === email) continue
             let { position } = clause
-            /* The claim key stays: `first_claimed_at` needs it, and says an e-mail may have gone,
-               which still forbids cancelling the marking (`15g`). */
+            /* `first_claimed_at` stays: an e-mail may have gone, which still forbids cancelling the
+               marking (`15g`). */
             await transaction.update(articleClauses, clause.id, {
               answered_at: null,
               answered_message_id: null,
               author_email: email,
               author_name: name,
               checked_at: null,
-              claimed_at: null,
               clause_key: correctedClauseKey(input.id, position, input.markedAt, input.at),
               consent_verified_at: null,
               consent_verified_by_email: null,

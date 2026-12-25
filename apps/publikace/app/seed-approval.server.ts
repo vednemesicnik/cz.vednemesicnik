@@ -56,7 +56,6 @@ export async function approveClauses(
   for (let { id } of clauses) {
     await app.database.update(articleClauses, id, {
       approved_at: at,
-      claim_key: `run-${articleId}`,
       consent_file_id: `c-${id}`,
       first_claimed_at: at,
       is_exact_consent: true,

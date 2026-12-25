@@ -3,7 +3,6 @@ import { afterEach, beforeEach, describe, it } from 'remix/test'
 
 import { createPrintHandoffStore } from '../data/print-handoff.server.ts'
 import { printArticles, printArtworks, printHandoffs } from '../data/schema.generated.ts'
-import { stamp } from '../domain/time.ts'
 import {
   approveBatch,
   printed,
@@ -117,16 +116,6 @@ describe('a run of the print handoff', () => {
     assert.ok(before.includes(text?.id ?? ''), 'the designer’s link stays')
     assert.equal(text?.content, 'druhé znění')
     assert.deepEqual(await summaryOf(issueId), { artworks: 2, filledAt: AT, texts: 1 })
-  })
-
-  it('leaves an issue a run of the script holds', async () => {
-    let { issueId } = await fullIssue('VDM_2026_6')
-    await app.database.create(printHandoffs, {
-      claim_key: 'run-of-the-script',
-      claimed_at: stamp(AT.subtract({ minutes: 3 })),
-      issue_id: issueId,
-    })
-    assert.deepEqual(await runHandoff(app, { at: AT }), { calls: [], error: null })
   })
 
   it('names what failed by its ID, never by a name', async (testContext) => {

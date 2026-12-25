@@ -99,7 +99,7 @@ async function sentToOne(): Promise<{
   /* One clause only, as if the run had stopped before the second. */
   await app.database.updateMany(
     articleClauses,
-    { claim_key: null, first_claimed_at: null, sent_at: null, state: 'pending' },
+    { first_claimed_at: null, sent_at: null, state: 'pending' },
     { where: { article_id: articleId, position: 2 } },
   )
   let editor = app.browser()
@@ -178,7 +178,7 @@ describe('a new final version before every author agreed (12r, 12s)', () => {
 
       /* Both authors are asked, and only the one who may have had the earlier e-mail is told it
          is replaced; the earlier clause still to send never goes. */
-      let asked = await createArticleApprovalsStore(app.database).listOpen(Temporal.Now.instant())
+      let asked = await createArticleApprovalsStore(app.database).listOpen()
       let clauses = await sendWaiting(app)
       assert.deepEqual(
         clauses.map((clause) => [clause.authorEmail, clause.replacesEarlier]),
@@ -210,7 +210,7 @@ describe('a new final version before every author agreed (12r, 12s)', () => {
       assert.equal(article?.finalVersion?.pdfFileId, 'pdf-old')
       assert.equal(app.drive.files().find((file) => file.id === newPdf)?.isTrashed, true)
       assert.deepEqual(await createArticleStore(app.database).replacedVersions(articleId), [])
-      let asked = await createArticleApprovalsStore(app.database).listOpen(Temporal.Now.instant())
+      let asked = await createArticleApprovalsStore(app.database).listOpen()
       let clauses = await sendWaiting(app)
       assert.deepEqual(
         clauses.map((clause) => [clause.authorEmail, clause.replacesEarlier]),
@@ -255,7 +255,6 @@ describe('a new final version before every author agreed (12r, 12s)', () => {
         articleClauses,
         {
           approved_at: stamp(MARKED_AT),
-          claim_key: 'run-1',
           consent_file_id: 'consent-1',
           first_claimed_at: stamp(MARKED_AT),
           sent_at: stamp(MARKED_AT),
@@ -342,7 +341,7 @@ describe('a new final version before every author agreed (12r, 12s)', () => {
     try {
       let articles = createArticleStore(app.database)
       let at = MARKED_AT.add({ hours: 2 })
-      let [held] = await createArticleApprovalsStore(app.database).listOpen(at)
+      let [held] = await createArticleApprovalsStore(app.database).listOpen()
       assert.ok(held !== undefined)
       let text = 'V druhém odstavci je špatně jméno paní ředitelky.'
       let reply = { at, messageId: 'm-1' }

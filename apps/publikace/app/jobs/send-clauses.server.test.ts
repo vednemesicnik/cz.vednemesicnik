@@ -131,19 +131,6 @@ describe('sending the final versions', () => {
     assert.deepEqual(await states(), ['sent', 'sent'])
   })
 
-  it('leaves a clause to the run of the script that took it, for ten minutes', async () => {
-    await app.database.query(articleClauses).update({
-      claim_key: 'run-1',
-      claimed_at: stamp(AT.subtract({ minutes: 9 })),
-      first_claimed_at: stamp(AT.subtract({ minutes: 9 })),
-    })
-    assert.deepEqual(await run(), NOTHING)
-    assert.equal(asked, 0)
-    await run(AT.add({ minutes: 2 }))
-    assert.deepEqual(await states(), ['sent', 'sent'])
-    assert.equal((await clauses())[0]?.claim_key, 'run-1')
-  })
-
   it('sends nothing to who stopped waiting for it while the others were mailed', async () => {
     onMail = async () => {
       await app.database.update(issues, issueId, { closed_at: stamp(AT) })

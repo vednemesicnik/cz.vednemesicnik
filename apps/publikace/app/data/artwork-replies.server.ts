@@ -6,13 +6,11 @@ import { sql } from 'remix/data-table'
 import { mayArchive } from '../domain/artwork.ts'
 import {
   type BatchReport,
-  CLAIM_LIMIT,
-  CLAIM_MINUTES,
+  BATCHES_PER_RUN,
   decideReport,
   type DueArchive,
   type ReportDecision,
 } from '../domain/reply-check.ts'
-import { stamp } from '../domain/time.ts'
 import { batchById, type ListedBatch, listed } from './artworks.server.ts'
 import { applyConsentPatch } from './consent-patch.server.ts'
 
@@ -31,13 +29,11 @@ export type OpenBatch = ListedBatch & {
 
 export type ArtworkRepliesStore = {
   /**
-   * The batches to ask about, at most `CLAIM_LIMIT`, the least recently checked first: committed,
+   * The batches to ask about, at most `BATCHES_PER_RUN`, the least recently checked first: committed,
    * not yet approved, in an issue that is not closed, _Chyba_ and discarded ones included (`01b`).
    * A batch of a removed article is never asked about: its reply stays in `publikace@` (`12z`).
-   *
-   * One a run of the script took in the last `CLAIM_MINUTES` waits: that run may be archiving it.
    */
-  listOpen(at: Temporal.Instant): Promise<OpenBatch[]>
+  listOpen(): Promise<OpenBatch[]>
   /** What one report does to its batch; `null` for a batch that is gone. */
   record(
     batchId: string,
@@ -69,8 +65,7 @@ async function recordOne(
 
 export function createArtworkRepliesStore(database: Database): ArtworkRepliesStore {
   return {
-    async listOpen(at) {
-      let lease = stamp(at.subtract({ minutes: CLAIM_MINUTES }))
+    async listOpen() {
       /* In SQL, for the left joins and the order by an expression and `rowid`. */
       let result = await database.exec(
         sql`SELECT b.*, coalesce(ar.name, g.name) AS holder_name, NULL AS holder_folder_id,
@@ -89,9 +84,8 @@ export function createArtworkRepliesStore(database: Database): ArtworkRepliesSto
           WHERE b.created_at IS NOT NULL AND b.approved_at IS NULL AND i.closed_at IS NULL
             AND (ar.id IS NULL OR ar.removed_at IS NULL)
             AND (g.id IS NULL OR g.removed_at IS NULL)
-            AND (b.claimed_at IS NULL OR b.claimed_at < ${lease})
           ORDER BY coalesce(b.checked_at, ''), b.rowid
-          LIMIT ${CLAIM_LIMIT}`,
+          LIMIT ${BATCHES_PER_RUN}`,
       )
       let joined = (result.rows ?? []).map((row) => {
         let reader = readRow('artwork_batches', row)

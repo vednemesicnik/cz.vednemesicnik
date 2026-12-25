@@ -533,7 +533,7 @@ the fake Drive; what is left is what only the real one shows.
    Upload and send: the request's subject says _ze skupiny „‹název›“_, the licences land in the
    group's `Licence`, the artworks in its `Obrazová díla`.
 3. Reply „Souhlasím“ and let the reply check run: the archived PDF lands in the group's `Licence`.
-   Its header says _Článek_, as in every consent of a group archived before.
+   Its header names the group under _Skupina obrazových děl_.
 4. The Evidence's _Obrazová díla_ has the group's rows with its name and folder within a minute.
 
 ## The record
