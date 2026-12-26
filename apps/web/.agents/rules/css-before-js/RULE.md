@@ -12,8 +12,7 @@ description: |
   - Server code: loaders, actions, utilities that render nothing
   - Behaviour with no CSS form (the list under "Where JS stays")
 paths:
-  - "apps/web/app/**/*.{tsx,css}"
-  - "apps/web/app/**/use-*.ts"
+  - "apps/web/app/**/*.{ts,tsx,css}"
 ---
 
 # CSS Before JS

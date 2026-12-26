@@ -12,7 +12,7 @@ description: |
   - Commit messages, PR bodies and issue text, which are exactly where history belongs
   - UI strings, which stay Czech and are not comments
 paths:
-  - "apps/web/**/*.{ts,tsx,css}"
+  - "apps/web/**/*.{ts,tsx,css,prisma}"
 ---
 
 # Comments

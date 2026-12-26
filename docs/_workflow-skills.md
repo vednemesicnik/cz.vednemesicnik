@@ -396,10 +396,10 @@ style — are tracked in **`apps/<app>/.agents/skills/`**: the web's `react-rout
 `general-guidance` and `component-authoring`; Publikace's `remix`, which is not tracked but copied
 from the installed `@remix-run/cli` template, since the published package is its only source.
 
-Claude Code looks in **`.claude/skills/`**, whose links at the root are not tracked.
+Claude Code looks in **`.claude/skills/`**, whose links Git ignores, but for the web's.
 `pnpm claude:link`, run from the root, joins the two: one symlink per skill,
 `.claude/skills/<name> → ../../.agents/skills/<name>`, at the root and in each application. It
-is run once per clone, after `pnpm install`, and again after adding or renaming a skill. For each
+is run once per clone, after `pnpm install`, and again after adding, renaming or removing one. For each
 skill it writes a missing link, removes a link whose skill is gone, and leaves a **real
 directory** of that name alone, naming it in the output — so an experiment of your own can sit
 in `.claude/skills/` uncommitted. The same command links the rules (root

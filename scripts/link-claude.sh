@@ -16,7 +16,7 @@
 # Publikace's `remix` skill is the scaffolder's, not tracked: it is copied from the
 # installed @remix-run/cli's template (run `pnpm install` first) on every run.
 #
-# One link per skill and rule rather than one link for the whole directory, so personal ones can
+# One link per skill and rule rather than one link for the whole directory, so personal skills can
 # sit next to the project ones. Idempotent: a correct link is left alone, a link pointing
 # elsewhere is replaced, a dangling link to a removed one is deleted, and a real file or
 # directory is never clobbered (it is reported and skipped).
@@ -49,12 +49,12 @@ copy_scaffold_skill() {
   cp -R "$TEMPLATE/.agents/skills/$NAME" "$APP/.agents/skills/$NAME"
 }
 
-# Removes the links in the folder $1 whose target, starting with $2, is gone.
+# Removes the links in the folder $1 that lead into a folder $2 (/.agents/rules/) and are dangling.
 remove_dangling() {
   for LINK in "$1"/*; do
     [ -L "$LINK" ] && [ ! -e "$LINK" ] || continue
     case "$(readlink "$LINK")" in
-      "$2"*) rm "$LINK" && echo "Removed dangling $LINK" ;;
+      *"$2"*) rm "$LINK" && echo "Removed dangling $LINK" ;;
     esac
   done
 }
@@ -82,7 +82,7 @@ link_skills() {
   [ -d "$SOURCE" ] || return 0
 
   mkdir -p "$TARGET"
-  remove_dangling "$TARGET" "../../.agents/skills/"
+  remove_dangling "$TARGET" "/.agents/skills/"
 
   for SKILL in "$SOURCE"/*/; do
     [ -f "${SKILL}SKILL.md" ] || continue
@@ -106,7 +106,6 @@ link_rules() {
   [ -d "$SOURCE" ] || return 0
 
   mkdir -p "$TARGET"
-  remove_dangling "$TARGET" "$TO_ROOT/$SOURCE/"
 
   for RULE in "$SOURCE"/*/; do
     [ -f "${RULE}RULE.md" ] || continue
@@ -125,6 +124,11 @@ link_rules() {
 link_skills .
 for APP in apps/*/; do
   link_skills "${APP%/}"
+done
+
+# Every folder of links, not only those that still have rules to link.
+for TARGET in .claude/rules .claude/rules/*/; do
+  remove_dangling "${TARGET%/}" "/.agents/rules/"
 done
 
 link_rules .agents/rules .claude/rules ../..

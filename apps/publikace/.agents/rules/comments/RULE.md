@@ -12,7 +12,7 @@ description: |
   - Commit messages, PR bodies and issue text, which are exactly where history belongs
 paths:
   - 'apps/{publikace,zadosti,schuzky,portal}/**/*.{ts,tsx,sql}'
-  - 'packages/{ui,server-kit}/**/*.{ts,tsx}'
+  - 'packages/{ui,server-kit}/**/*.{ts,tsx,css}'
 ---
 
 # Comments

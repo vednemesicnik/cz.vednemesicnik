@@ -13,6 +13,8 @@ description: |
 paths:
   - 'apps/{publikace,zadosti,schuzky,portal}/**/*.tsx'
   - 'packages/ui/**/*.tsx'
+  - 'apps/{publikace,zadosti,schuzky,portal}/app/ui/**/*.ts'
+  - 'packages/ui/public/**/*.ts'
 ---
 
 # Component Files
