@@ -4,8 +4,6 @@ import { EmailAddress } from '@vednemesicnik/ui/public/email-address/component.t
 import { EmptyState } from '@vednemesicnik/ui/public/empty-state/component.tsx'
 import { EmptyStateText } from '@vednemesicnik/ui/public/empty-state-text/component.tsx'
 import { EmptyStateTitle } from '@vednemesicnik/ui/public/empty-state-title/component.tsx'
-import { ListHeader } from '@vednemesicnik/ui/public/list-header/component.tsx'
-import { PageTitle } from '@vednemesicnik/ui/public/page-title/component.tsx'
 import { StateFilter } from '@vednemesicnik/ui/public/state-filter/component.tsx'
 import { StatusTag } from '@vednemesicnik/ui/public/status-tag/component.tsx'
 import { Table } from '@vednemesicnik/ui/public/table/component.tsx'
@@ -22,6 +20,7 @@ import { routes } from '../../../routes.ts'
 import type { AdminFrame } from '../../../ui/admin-frame.ts'
 import { Layout } from '../../../ui/layout/component.tsx'
 import { MembershipUnsure } from '../../../ui/membership-unsure/component.tsx'
+import { QueueHeader } from '../../../ui/queue-header/component.tsx'
 import { Document } from '../../document.tsx'
 import { listHref } from '../requests/list-href.ts'
 import type { ListedState } from '../requests/request-status.tsx'
@@ -36,6 +35,8 @@ export type EnrolmentListPageProps = {
   frame: AdminFrame
   /** The kind's group, which the notice of a new enrolment goes to. */
   noticeTo: string | null
+  /** Žádosti's own address, which the link to the form is built from. */
+  origin: string
   state: ListedState
 }
 
@@ -109,15 +110,13 @@ function RowSub(handle: Handle<{ enrolment: ListedEnrolment; state: ListedState 
 /** `22a`: the enrolments of one state, the one waiting longest first, or the newest decision. */
 export function EnrolmentListPage(handle: Handle<EnrolmentListPageProps>) {
   return () => {
-    let { at, counts, enrolments, frame, noticeTo, state } = handle.props
+    let { at, counts, enrolments, frame, noticeTo, origin, state } = handle.props
     let { id: kind, queueLabel } = ENROLMENT_KIND
 
     return (
       <Document title={queueLabel}>
         <Layout active={{ queue: kind }} frame={frame} title={queueLabel}>
-          <ListHeader>
-            <PageTitle>{queueLabel}</PageTitle>
-          </ListHeader>
+          <QueueHeader kind={ENROLMENT_KIND} origin={origin} />
           {frame.isUnsure ? <MembershipUnsure about="queues" retryHref={frame.retryHref} /> : null}
           {/* In a plain block: straight in the page's column it would stretch across it. */}
           <div>

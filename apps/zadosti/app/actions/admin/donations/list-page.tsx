@@ -4,8 +4,6 @@ import { EmailAddress } from '@vednemesicnik/ui/public/email-address/component.t
 import { EmptyState } from '@vednemesicnik/ui/public/empty-state/component.tsx'
 import { EmptyStateText } from '@vednemesicnik/ui/public/empty-state-text/component.tsx'
 import { EmptyStateTitle } from '@vednemesicnik/ui/public/empty-state-title/component.tsx'
-import { ListHeader } from '@vednemesicnik/ui/public/list-header/component.tsx'
-import { PageTitle } from '@vednemesicnik/ui/public/page-title/component.tsx'
 import { Table } from '@vednemesicnik/ui/public/table/component.tsx'
 import { TableRow } from '@vednemesicnik/ui/public/table-row/component.tsx'
 import { TableRowTitle } from '@vednemesicnik/ui/public/table-row-title/component.tsx'
@@ -20,6 +18,7 @@ import { routes } from '../../../routes.ts'
 import type { AdminFrame } from '../../../ui/admin-frame.ts'
 import { Layout } from '../../../ui/layout/component.tsx'
 import { MembershipUnsure } from '../../../ui/membership-unsure/component.tsx'
+import { QueueHeader } from '../../../ui/queue-header/component.tsx'
 import { Document } from '../../document.tsx'
 
 export type DonationListPageProps = {
@@ -29,6 +28,8 @@ export type DonationListPageProps = {
   frame: AdminFrame
   /** The kind's group, which the notice of a new request goes to. */
   noticeTo: string | null
+  /** Žádosti's own address, which the link to the form is built from. */
+  origin: string
   /** The report a decision left, the only trace of a deleted request. */
   toast?: PageToast
 }
@@ -46,15 +47,13 @@ const ageStyle = css({ color: 'var(--text-secondary)', fontSize: 'var(--font-siz
  */
 export function DonationListPage(handle: Handle<DonationListPageProps>) {
   return () => {
-    let { at, donations, frame, noticeTo, toast } = handle.props
+    let { at, donations, frame, noticeTo, origin, toast } = handle.props
     let { id, queueLabel } = DONATION_KIND
 
     return (
       <Document title={queueLabel}>
         <Layout active={{ queue: id }} frame={frame} title={queueLabel} toast={toast}>
-          <ListHeader>
-            <PageTitle>{queueLabel}</PageTitle>
-          </ListHeader>
+          <QueueHeader kind={DONATION_KIND} origin={origin} />
           {frame.isUnsure ? <MembershipUnsure about="queues" retryHref={frame.retryHref} /> : null}
           {donations.length === 0 ? (
             <EmptyState>

@@ -6,9 +6,7 @@ import { EmptyState } from '@vednemesicnik/ui/public/empty-state/component.tsx'
 import { EmptyStateText } from '@vednemesicnik/ui/public/empty-state-text/component.tsx'
 import { EmptyStateTitle } from '@vednemesicnik/ui/public/empty-state-title/component.tsx'
 import { Link } from '@vednemesicnik/ui/public/link/component.tsx'
-import { ListHeader } from '@vednemesicnik/ui/public/list-header/component.tsx'
 import { NewTabMark } from '@vednemesicnik/ui/public/new-tab-mark/component.tsx'
-import { PageTitle } from '@vednemesicnik/ui/public/page-title/component.tsx'
 import { StatusTag } from '@vednemesicnik/ui/public/status-tag/component.tsx'
 import { Table } from '@vednemesicnik/ui/public/table/component.tsx'
 import { TableRow } from '@vednemesicnik/ui/public/table-row/component.tsx'
@@ -24,6 +22,7 @@ import { routes } from '../../../routes.ts'
 import type { AdminFrame } from '../../../ui/admin-frame.ts'
 import { Layout } from '../../../ui/layout/component.tsx'
 import { MembershipUnsure } from '../../../ui/membership-unsure/component.tsx'
+import { QueueHeader } from '../../../ui/queue-header/component.tsx'
 import { Document } from '../../document.tsx'
 import { STANDING_LABELS } from './admission-words.ts'
 
@@ -34,6 +33,8 @@ export type MembershipListPageProps = {
   frame: AdminFrame
   /** The kind's group, which the notice of a new application goes to. */
   noticeTo: string | null
+  /** Žádosti's own address, which the link to the form is built from. */
+  origin: string
   /** The members' sheet, or `null` where the deployment has none. */
   sheetHref: string | null
   /** What is left of the admissions that are not finished, by their application. */
@@ -84,15 +85,13 @@ function RowSub(handle: Handle<{ email: string; standing: AdmissionStanding | un
  */
 export function MembershipListPage(handle: Handle<MembershipListPageProps>) {
   return () => {
-    let { applications, at, frame, noticeTo, sheetHref, standings, toast } = handle.props
+    let { applications, at, frame, noticeTo, origin, sheetHref, standings, toast } = handle.props
     let { id: kind, queueLabel } = MEMBERSHIP_KIND
 
     return (
       <Document title={queueLabel}>
         <Layout active={{ queue: kind }} frame={frame} title={queueLabel} toast={toast}>
-          <ListHeader>
-            <PageTitle>{queueLabel}</PageTitle>
-          </ListHeader>
+          <QueueHeader kind={MEMBERSHIP_KIND} origin={origin} />
           {frame.isUnsure ? <MembershipUnsure about="queues" retryHref={frame.retryHref} /> : null}
           {applications.length === 0 ? (
             <EmptyState>

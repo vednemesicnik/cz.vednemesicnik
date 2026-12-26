@@ -244,3 +244,4 @@ Code comments cite an entry by its number (`log 0022`).
 | [0210](0210-zadosti-keeps-requests-only-and-the-members-stay-in-the-sheet.md) | Žádosti keeps requests only, and the members of the association stay in the sheet | 2026-12-25 | [0211](0211-the-members-are-in-a-sheet-of-their-own-that-people-write-into-too.md) |
 | [0211](0211-the-members-are-in-a-sheet-of-their-own-that-people-write-into-too.md) | The members are in a sheet of their own, that people write into too | 2026-12-25 |  |
 | [0212](0212-membership-applications-are-taken-in-zadosti-alone.md) | Applications for membership are taken in Žádosti alone | 2026-12-25 |  |
+| [0213](0213-whoever-decides-a-kind-sends-the-link-to-its-form-from-the-queue.md) | Whoever decides a kind sends the link to its form from the queue | 2026-12-25 |  |

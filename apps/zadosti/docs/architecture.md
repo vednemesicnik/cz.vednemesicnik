@@ -284,7 +284,8 @@ empty for the cap) and its time, kept 24 hours. Counting and adding is one step 
 process, and so is every transaction: the app's one SQLite connection runs one at a time.
 
 **The kinds of request are the code's** (`app/domain/request-kinds.ts`): an ID, the queue's
-words, whether the administrator always decides it, and the card Portál gets. The column holds
+words, whether the administrator always decides it, the card Portál gets, and the path of its public
+form with the sentence that shares it. A queue's header joins that path to `APP_ORIGIN`. The column holds
 the ID with no `CHECK`, so a kind is added without rebuilding the table. Three are always there,
 `account`, `donation` and `membership`; the suite adds another through `createZadosti`'s host
 options, which production refuses. `enrolment` is there only when the deployment names a roster to write

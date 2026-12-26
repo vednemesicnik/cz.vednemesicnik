@@ -340,12 +340,14 @@ export function createAppRouter(dependencies: AppDependencies) {
     domain,
     donations,
     kindGroups,
+    origin,
     requests,
   })
   let enrolmentPages = createEnrolmentPages({
     access: requestAccess,
     enrolments,
     kindGroups,
+    origin,
     requests,
     rosterHref: source === null ? null : `${source.origin}/newsroom`,
   })
@@ -367,6 +369,7 @@ export function createAppRouter(dependencies: AppDependencies) {
     admissions,
     kindGroups,
     memberships,
+    origin,
     requests,
   })
   let sendDecision = createDecisionSender({
@@ -391,6 +394,7 @@ export function createAppRouter(dependencies: AppDependencies) {
       kinds,
       membershipPages,
       oneDecisionAtATime: oneEnrolmentDecisionAtATime,
+      origin,
       requests,
       resendAdmissionMail: createResendAdmissionMail({
         admissions,

@@ -62,6 +62,12 @@ a person who hands the request to one. The app cannot tell, and does not need to
 administrator is not a member of any kind's group by being the administrator: another kind's
 requests reach them only through its group.
 
+**Whoever decides a kind passes its form on.** Every queue has a button in its header, with every
+filter and when nothing waits, that copies the whole address of the kind's form; on a phone _Sdílet_
+beside it hands over a sentence with it (`24a`). The address is permanent and the same for
+everybody, and nothing records who copied it or where it went. The administrator has it for the
+account requests, and for another kind only as a member of its group. Settings and Portál have none.
+
 The app's own Google account, `zadosti.app@`, is for filing admissions to the association alone.
 For everything else the app calls no Google API beyond the sign-in. Its e-mails go through a mail service in Apps Script, and it asks the membership script
 whether an address is in a group, like every app of the estate ([architecture.md](architecture.md#identities)).
@@ -210,7 +216,7 @@ kind that the code does not send:
   date or mentions a refusal.
 - **The page says who will see the name**: once admitted, for as long as they are a member, everybody with
   an account on the domain sees the first name and surname in the list of members, and nothing else.
-- **Search engines leave the form out**, and no page of the web links to it: only the manual does, and the web's old address leads there.
+- **Search engines leave the form out**, and no page of the web links to it: a person gets the address from whoever decides the applications, who copies it from their queue, or from the manual, and the web's old address leads there.
 
 **Only the leadership's group sees what was sent**, not the administrator, who sets the group.
 
@@ -539,8 +545,9 @@ Decided on 30 Nov 2026 from the questions of the first draft; the canvas lists t
 10. **Only Schůzky links here** (`13b`), as Schůzky's own issue. Not the membership approval
     e-mail, since a new member gets an account on admission; not the website's membership page;
     not Publikace, whose users already have one. An editor-in-chief learns the address from
-    another editor-in-chief or from the member of the association who looks after the
-    communication with the editors-in-chief.
+    another editor-in-chief, from the member of the association who looks after the
+    communication with the editors-in-chief, or from whoever decides the account requests, who
+    copies it from the queue.
 11. **Each kind of request is decided by its Google group.** The kinds live in the code, with their
     words; each kind's group lives in Settings, where the administrator sets it, and every change
     is kept with who made it. Membership is asked of the membership script

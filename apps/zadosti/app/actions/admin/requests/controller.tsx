@@ -49,6 +49,8 @@ export type RequestsControllerDependencies = {
   membershipPages: MembershipPages
   /** The enrolments' decisions, which a correction of a name waits for as they do for each other. */
   oneDecisionAtATime: DecisionQueue
+  /** Žádosti's own address, which a queue's link to its form is built from. */
+  origin: string
   requests: RequestStore
   /** _Poslat znovu_ of an application for membership, which it ends. */
   resendAdmissionMail: ResendAdmissionMail
@@ -76,6 +78,7 @@ export default function createRequestsController({
   kinds,
   membershipPages,
   oneDecisionAtATime,
+  origin,
   requests,
   resendAdmissionMail,
   sendDecision,
@@ -222,6 +225,7 @@ export default function createRequestsController({
               frame={frame}
               kind={kind}
               noticeTo={kind.id === ACCOUNT_KIND.id ? adminEmail : null}
+              origin={origin}
               requests={listed}
               state={state}
             />,
