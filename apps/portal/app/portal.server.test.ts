@@ -173,6 +173,15 @@ describe('createPortal', () => {
     await assert.rejects(createPortal(PRODUCTION, { sources: [] }), /Falešné zdroje/)
   })
 
+  it('sends its referrer to no other site, from a page and a redirect alike', async () => {
+    await withApp({ DATABASE_PATH: ':memory:', NODE_ENV: 'test' }, async (fetch) => {
+      for (let path of ['/sign-in', '/']) {
+        let response = await fetch(path)
+        assert.equal(response.headers.get('Referrer-Policy'), 'same-origin', path)
+      }
+    })
+  })
+
   it('closes once, however often it is asked', async () => {
     let app = await createPortal({ DATABASE_PATH: ':memory:', NODE_ENV: 'test' })
     let first = app.close()

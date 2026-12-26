@@ -11,6 +11,7 @@ import type { logger } from 'remix/middleware/logger'
 import { session } from 'remix/middleware/session'
 import { createRouter, type MiddlewareContext, type RequestContext } from 'remix/router'
 import { readForm } from '@vednemesicnik/server-kit/middleware/read-form.server.ts'
+import { referrerPolicy } from '@vednemesicnik/server-kit/middleware/referrer-policy.ts'
 import { render } from '@vednemesicnik/server-kit/middleware/render.ts'
 import { provideRunningVersion } from '@vednemesicnik/server-kit/middleware/running-version.ts'
 import { serveAssets } from '@vednemesicnik/server-kit/middleware/serve-assets.server.ts'
@@ -119,6 +120,7 @@ export function createAppRouter(dependencies: AppDependencies) {
      *   - `logRequests()` outermost, so what it reports is the status and duration the browser
      *     saw, a refusal and a static file included; Google's callback and the sign-in lose their
      *     query there,
+     *   - `referrerPolicy()` right under it, so every answer carries the header, a refusal too,
      *   - `cop()` before anything that acts on a POST: a form sent from another site is refused
      *     by its `Sec-Fetch-Site`, else its `Origin`,
      *   - `compression()` above the files, because the stylesheet and the fonts are the
@@ -141,6 +143,7 @@ export function createAppRouter(dependencies: AppDependencies) {
      */
     middleware: [
       logRequests(),
+      referrerPolicy(),
       cop(),
       compression({ brotli: { params: { [constants.BROTLI_PARAM_QUALITY]: 4 } } }),
       serveFavicons(),

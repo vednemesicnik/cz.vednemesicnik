@@ -19,7 +19,8 @@ mechanism of your own; paths are relative to the package. The rules are in
   `/manual/ui/` (`packages/ui/manual/`), `readForm({ maxTotalSize })`, the form parser of an app
   that takes no uploads, which answers a form over its limit 413, and `logRequests()`, Remix's logger with what the
   app's `redaction` says left out of the line (`withoutQueryOf()` a callback's query, `withPath()` a
-  shared link's key), and
+  shared link's key), `referrerPolicy()`, which sends `Referrer-Policy: same-origin` with every
+  answer that has no such header of its own, so a linked site never learns a page's address, and
   `provideRunningVersion()`, which leaves the app's `RunningVersion` in every request's context
   under `RunningVersionKey` for the panel's foot, and `path-scope.ts`: `outsideSegments()`, which
   keeps a middleware off the paths of a route group by their first segment, decoded as the router
