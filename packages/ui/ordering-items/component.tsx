@@ -35,8 +35,8 @@ export type OrderingItemsProps = {
 /**
  * The items of an `OrderingList`, each with its grip, its place, its name and its `OrderForm`. After
  * a button focus is on that button of the same item, after a drag on the item's row; an item that
- * moved is on the tint of a change and a screen reader hears its new place. When the item is gone,
- * the page puts focus on the link that ends the ordering.
+ * moved is on the tint of a change and a screen reader hears its new place. When the item is gone
+ * (`isMovedItemGone()`), the page puts focus on the link that ends the ordering.
  */
 export function OrderingItems(handle: Handle<OrderingItemsProps>) {
   return () => {

@@ -31,10 +31,10 @@ const PLACE_ID = 'order-place'
 
 /**
  * _Výš_ and _Níž_ of one item of a list being ordered, one form that works without script and sends
- * the order the person saw, for the server kit's `moveOf()`. The list's `OrderDrag` sends the place of
- * a drag with it and draws its wait. Updated in place, the page keeps its
- * scroll and the pressed button its focus, so the next press moves the same item on; the row around
- * it is keyed by the item, so the button moves with it, and a button at the end stays focusable.
+ * the order the person saw, for the server kit's `moveOf()`. The list's `OrderDrag` sends the place
+ * of a drag with it and draws its wait. Updated in place, the page keeps its scroll and the pressed
+ * button its focus, so the next press moves the same item on; the row around it is keyed by the
+ * item, so the button moves with it, and a button at the end stays focusable.
  */
 export function OrderForm(handle: Handle<OrderFormProps>) {
   return () => {

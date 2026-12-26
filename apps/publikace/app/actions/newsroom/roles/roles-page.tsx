@@ -15,7 +15,7 @@ import { Link } from '@vednemesicnik/ui/public/link/component.tsx'
 import { ListHeaderAction } from '@vednemesicnik/ui/public/list-header-action/component.tsx'
 import { ListHeader } from '@vednemesicnik/ui/public/list-header/component.tsx'
 import { NewTabMark } from '@vednemesicnik/ui/public/new-tab-mark/component.tsx'
-import type { OrderMove } from '@vednemesicnik/ui/public/order-marks.ts'
+import { isMovedItemGone, type OrderMove } from '@vednemesicnik/ui/public/order-marks.ts'
 import { OrderList } from '@vednemesicnik/ui/public/order-list/component.tsx'
 import { OrderRowDetail } from '@vednemesicnik/ui/public/order-row-detail/component.tsx'
 import { OrderRowEnd } from '@vednemesicnik/ui/public/order-row-end/component.tsx'
@@ -146,7 +146,7 @@ export function RolesPage(handle: Handle<RolesPageProps>) {
     let { dialog, driveAccount, isOrdering, mark, move, person, roles, toasts } = handle.props
     let hasRoles = roles.length > 0
     let isRoleGone = mark !== null && mark.id === null
-    let isMovedRoleGone = move !== null && !roles.some(({ id }) => id === move.id)
+    let isMovedRoleGone = isMovedItemGone(move, roles)
 
     return (
       <Document title={ROLES_TITLE}>

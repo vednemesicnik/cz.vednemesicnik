@@ -17,7 +17,7 @@ import {
   ORDER_LABEL,
   orderingTitle,
 } from '@vednemesicnik/ui/public/order-words.ts'
-import type { OrderMove } from '@vednemesicnik/ui/public/order-marks.ts'
+import { isMovedItemGone, type OrderMove } from '@vednemesicnik/ui/public/order-marks.ts'
 import { PageTitle } from '@vednemesicnik/ui/public/page-title/component.tsx'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 import type { PageToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
@@ -87,8 +87,9 @@ const partStyle = css({ borderTop: '1px solid var(--border)', paddingTop: '24px'
  * Nastavení (`20a`–`20d`): the sections with their groups and _Pro všechny_, then the
  * administrators with their add form; while no section carries the mark, the warning of `20c` over
  * them. In the sections' order mode each section is moved by a button or a drag, without its buttons
- * and notes, and a sentence stands in place of _Pro všechny_, which no order moves. A section's dialog or a removal's
- * question stands over the page at its own address (`20b`). Only an administrator reaches it.
+ * and notes, and a sentence stands in place of _Pro všechny_, which no order moves. A section's
+ * dialog or a removal's question stands over the page at its own address (`20b`). Only an
+ * administrator reaches it.
  */
 export function SettingsPage(handle: Handle<SettingsPageProps>) {
   return () => {
@@ -111,7 +112,7 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
     let isLast = administrators.length <= 1
     let isOrdering = isOrderAsked && sections.length > 1
     let hasMove = isOrderAsked && move !== null
-    let isMovedGone = hasMove && !sections.some(({ id }) => id === move?.id)
+    let isMovedGone = isOrderAsked && isMovedItemGone(move, sections)
 
     return (
       <Document title="Nastavení">

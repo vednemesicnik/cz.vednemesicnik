@@ -120,6 +120,32 @@ describe('the order of the sections in Settings', () => {
     assert.match(ordered, new RegExp(`<li autofocus[^>]*id="section-${vybor}"`))
   })
 
+  it('puts focus on Hotovo when the section was removed, and on the heading when one is left', async () => {
+    await addSection({ group: 'sefredaktorstvo@vednemesicnik.test', name: 'Redakce' })
+    await addSection({ group: 'vybor@vednemesicnik.test', name: 'Výbor' })
+    let page = await orderMode()
+    let [, redakce, vybor] = sectionIds(page)
+    let _csrf = hiddenValue(page, routes.settings.sections.move.href({ id: vybor! }), '_csrf')
+    let moveUp = (id: string) =>
+      marie.post(routes.settings.sections.move.href({ id }), {
+        _csrf,
+        direction: 'up',
+        seen: sectionIds(page).join(','),
+      })
+
+    await marie.post(routes.settings.sections.remove.href({ id: vybor! }), { _csrf })
+    await orderMode()
+    await moveUp(vybor!)
+    assert.match(await orderMode(), /<a [^>]*autofocus[^>]*>Hotovo</)
+
+    await marie.post(routes.settings.sections.remove.href({ id: redakce! }), { _csrf })
+    await orderMode()
+    await moveUp(redakce!)
+    let single = await orderMode()
+    assert.doesNotMatch(single, /Hotovo<|Seřadit</)
+    assert.match(single, /<h2 [^>]*autofocus[^>]*>Sekce</)
+  })
+
   it('answers a move without its fields with 400, and refuses somebody who does not administer', async () => {
     await addSection({ group: 'sefredaktorstvo@vednemesicnik.test', name: 'Redakce' })
     let page = await orderMode()

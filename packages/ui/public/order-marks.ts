@@ -12,3 +12,8 @@ export const ORDER_PLACE_FIELD = 'to'
 
 /** By which button an item was to move, or by a drag, and whether it did. */
 export type OrderMove = { by: 'down' | 'drag' | 'up'; id: string; isDone: boolean }
+
+/** Whether the item moved is no longer among `items`, so focus goes to the link that ends the ordering. */
+export function isMovedItemGone(move: OrderMove | null, items: readonly { id: string }[]): boolean {
+  return move !== null && !items.some(({ id }) => id === move.id)
+}

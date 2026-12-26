@@ -13,7 +13,7 @@ import { LinkRowText } from '@vednemesicnik/ui/public/link-row-text/component.ts
 import { ListBox } from '@vednemesicnik/ui/public/list-box/component.tsx'
 import { PageTitle } from '@vednemesicnik/ui/public/page-title/component.tsx'
 import { OrderingItems } from '@vednemesicnik/ui/ordering-items/component.tsx'
-import type { OrderMove } from '@vednemesicnik/ui/public/order-marks.ts'
+import { isMovedItemGone, type OrderMove } from '@vednemesicnik/ui/public/order-marks.ts'
 import {
   ORDER_DONE_LABEL,
   ORDER_LABEL,
@@ -121,7 +121,7 @@ function GroupSection(handle: Handle<GroupSectionProps>) {
     let { canKeep, key, links } = group
     let isOrdering = isOrderAsked && canKeep && links.length > 1
     let hasMove = isOrderAsked && move !== null
-    let isMovedGone = hasMove && !links.some(({ id }) => id === move?.id)
+    let isMovedGone = isOrderAsked && isMovedItemGone(move, links)
 
     return (
       <DetailSection id={`section-${key}`} titleId={`section-${key}-title`}>

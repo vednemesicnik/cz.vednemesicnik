@@ -26,7 +26,9 @@ days (#1708, `17b`), on an island of its own in `packages/ui` that sends the sam
 ## What follows
 
 Another list to be ordered hands `OrderingItems` its items and answers the move with `backToOrder()`;
-it draws no buttons or grip of its own. The web's `ReorderableList` stays the web's. A list too long
+it draws no buttons or grip of its own. The page around the list says where focus goes when the mode
+ends under the person: to _Hotovo_ when the item is gone, and when one item is left to the heading in
+Portál, whose rows take no focus, and to the role's row in Publikace. The web's `ReorderableList` stays the web's. A list too long
 for a step at a time from the keyboard would be a reason to add a way to say the place.
 The current state is in `apps/portal/docs/architecture.md` § What it keeps.
 

@@ -14,7 +14,7 @@ import { CHANGED_MESSAGE } from './link-words.ts'
 /**
  * One move in a section's order mode (`15c`), by a button or a drag, from the order the person saw:
  * when somebody changed it first, nothing moves and the mode shows the order as it is now. Either
- * way the page comes back to the same mode, at the link.
+ * way the page comes back to the mode of the section the link is in, at the link.
  */
 export function createMoveLinkAction({ links }: Pick<LinkActionDependencies, 'links'>) {
   return createAction(routes.links.move, {
