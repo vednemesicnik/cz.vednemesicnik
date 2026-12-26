@@ -26,9 +26,15 @@ export function UnsureBoardPage(handle: Handle<UnsureBoardPageProps>) {
     return (
       <Document>
         <Layout boards={boards} person={person} title="Úkoly">
-          <MembershipUnsure about="board" retryHref={retryHref} sent={unsaved?.form}>
-            {unsaved?.text}
-          </MembershipUnsure>
+          {unsaved === undefined ? (
+            <MembershipUnsure about="board" retryHref={retryHref} />
+          ) : (
+            <div autofocus tabIndex={-1}>
+              <MembershipUnsure about="board" retryHref={retryHref} sent={unsaved.form}>
+                {unsaved.text}
+              </MembershipUnsure>
+            </div>
+          )}
         </Layout>
       </Document>
     )

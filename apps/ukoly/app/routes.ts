@@ -23,11 +23,13 @@ export const routes = route({
 
   /* A board, named by the key its administrator gave it. */
   board: get('/boards/:key'),
-  /* The tasks of a board (`13a`, `15a`), each named by its number there, which it keeps for good. */
+  /* The tasks of a board (`13a`, `15a`, `15c`), each named by its number there, which it keeps for good. */
   tasks: {
     add: get('/boards/:key/tasks/new'),
     create: post('/boards/:key/tasks/new'),
     show: get('/boards/:key/tasks/:number'),
+    edit: get('/boards/:key/tasks/:number/edit'),
+    update: post('/boards/:key/tasks/:number/edit'),
   },
 
   /* Nastavení (`20a`), an administrator's only, with its dialogs at their own addresses (`20b`,

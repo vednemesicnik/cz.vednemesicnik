@@ -23,17 +23,36 @@ export function addedMessage(number: number, isReady: boolean): string {
     : tied`Úkol #${number} byl přidán do zásobníku.`
 }
 
+/** The toast over a task just edited (`13b`). */
+export function savedMessage(number: number): string {
+  return tied`Změny úkolu #${number} se uložily.`
+}
+
 /** Over the button that adds a task: who will read it, and what does not belong in it. */
 export function visibilityNotice(groupEmail: string): string {
   return tied`Úkol uvidí všichni ve skupině ${groupEmail} i správci aplikace. Nepište sem osobní údaje lidí mimo spolek, třeba telefonní čísla nebo adresy.`
 }
 
-/** The board was closed while the task was being written (`15b`). */
-export function closedMeanwhile(closedAt: Temporal.Instant, at: Temporal.Instant): string {
+/** What a change of a task that did not go through came to. */
+export const NOT_ADDED = 'Úkol se neuložil.'
+export const NOT_EDITED = 'Změny se neuložily.'
+
+/** `15c`: under what somebody else changed first, over the form with the task as it is now. */
+export const NOT_EDITED_FORM = tied`Vaše změny se neuložily. Ve formuláři je aktuální znění.`
+
+/** `13g`: the same on the task's own page. */
+export const NOT_CHANGED = tied`Změna se neuložila. Na stránce vidíte aktuální stav.`
+
+/** The board was closed while the form was being written (`15b`), and what came of the form. */
+export function closedMeanwhile(
+  closedAt: Temporal.Instant,
+  at: Temporal.Instant,
+  outcome: string,
+): string {
   let since = pragueDay(closedAt).equals(pragueDay(at))
     ? `dnešních ${clockTime(closedAt)}`
     : calendarDate(closedAt)
-  return tied`Nástěnka je od ${since} zavřená. Úkol se neuložil.`
+  return tied`Nástěnka je od ${since} zavřená. ${outcome}`
 }
 
 /** `13e`, `11e`: why a page of a closed board offers nothing to do. */

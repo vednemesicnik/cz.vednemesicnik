@@ -48,21 +48,23 @@ import {
   DESTINATION_FIELD,
   type Destination,
   fieldId,
-  FORM_KEY_FIELD,
 } from './task-form-fields.ts'
 
 export type TaskFormProps = {
   action: string
-  /** Why the board takes no task any more (`15b`); its button is locked then. */
+  /** What the form sends back as it got it: its one-time key, or the version it edits. */
+  carried: { name: string; value: string }
+  /** Why the board takes no change any more (`15b`); its button is locked then. */
   closedNote: string | null
   csrfToken: string
-  destination: Destination
+  /** `null` in an edit, which leaves the task where it is. */
+  destination: Destination | null
   errors: readonly TaskFieldError[]
   /** What the server's answer starts on after it added a card or took one away. */
   focus: 'add-link' | { card: number; part: 'title' | 'url' } | null
-  formKey: string
-  /** Who sees the task, over the button. */
-  notice: string
+  /** Who sees the task, over the button; `null` where it is seen already. */
+  notice: string | null
+  submit: { label: string; pendingLabel: string }
   values: TaskInput
 }
 
@@ -95,7 +97,8 @@ function hasUnfinishedDate(form: HTMLFormElement): boolean {
 }
 
 /**
- * The form of a new task (`15a`, `15d`), with its errors (`15b`).
+ * The form of a task, a new one (`15a`, `15d`) or one being edited (`15c`), with its errors
+ * (`15b`).
  *
  * In the browser it checks the fields by the server's own rules before anything is sent, counts
  * what is typed, and adds and removes the cards of the links without a round trip. Without the
@@ -196,7 +199,7 @@ export const TaskForm = clientEntry(
             type="submit"
           />
           <input name="_csrf" type="hidden" value={props.csrfToken} />
-          <input name={FORM_KEY_FIELD} type="hidden" value={props.formKey} />
+          <input name={props.carried.name} type="hidden" value={props.carried.value} />
           {hasMessage ? (
             <div
               autofocus={props.closedNote !== null || props.errors.length > 0 ? true : undefined}
@@ -329,33 +332,35 @@ export const TaskForm = clientEntry(
               type="date"
             />
           </Field>
-          <FieldGroup>
-            <FieldGroupLegend>Kam</FieldGroupLegend>
-            <RadioRowGroup>
-              <RadioRow
-                defaultChecked={props.destination === 'backlog'}
-                name={DESTINATION_FIELD}
-                value="backlog"
-              >
-                Do zásobníku
-                <RadioRowDetail>{tied`Zatím to není potřeba, nebo to není připravené.`}</RadioRowDetail>
-              </RadioRow>
-              <RadioRow
-                defaultChecked={props.destination === 'ready'}
-                name={DESTINATION_FIELD}
-                value="ready"
-              >
-                {tied`Rovnou do sloupce K řešení`}
-                <RadioRowDetail>{tied`Je to potřeba teď. Úkol přijde na konec sloupce.`}</RadioRowDetail>
-              </RadioRow>
-            </RadioRowGroup>
-          </FieldGroup>
-          <p mix={noticeStyle}>{props.notice}</p>
+          {props.destination === null ? null : (
+            <FieldGroup>
+              <FieldGroupLegend>Kam</FieldGroupLegend>
+              <RadioRowGroup>
+                <RadioRow
+                  defaultChecked={props.destination === 'backlog'}
+                  name={DESTINATION_FIELD}
+                  value="backlog"
+                >
+                  Do zásobníku
+                  <RadioRowDetail>{tied`Zatím to není potřeba, nebo to není připravené.`}</RadioRowDetail>
+                </RadioRow>
+                <RadioRow
+                  defaultChecked={props.destination === 'ready'}
+                  name={DESTINATION_FIELD}
+                  value="ready"
+                >
+                  {tied`Rovnou do sloupce K řešení`}
+                  <RadioRowDetail>{tied`Je to potřeba teď. Úkol přijde na konec sloupce.`}</RadioRowDetail>
+                </RadioRow>
+              </RadioRowGroup>
+            </FieldGroup>
+          )}
+          {props.notice === null ? null : <p mix={noticeStyle}>{props.notice}</p>}
           {props.closedNote === null ? (
-            <PendingSubmit label="Přidat úkol" pendingLabel="Přidává se…" size="full-width" />
+            <PendingSubmit {...props.submit} size="full-width" />
           ) : (
             <Button disabled isFullWidth type="submit">
-              Přidat úkol
+              {props.submit.label}
             </Button>
           )}
         </form>
