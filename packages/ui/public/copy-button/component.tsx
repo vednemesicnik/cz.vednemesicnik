@@ -31,6 +31,8 @@ const rowStyle = css({
   verticalAlign: 'middle',
   /* A `SoloCard` centres what it holds. */
   '[data-solo-card] &': { justifyContent: 'center' },
+  /* In a `SendLinkRow` the value and the button are items of that row, beside _Sdílet_. */
+  '[data-send-link-row] > &': { display: 'contents' },
 })
 
 /* `.vdm-copybutton__value`; a link or a code in a monospace face that breaks anywhere (`12c`). */
@@ -59,6 +61,8 @@ const failedStyle = css({
   textAlign: 'start',
   wordBreak: 'normal',
   '[data-solo-card] &': { textAlign: 'center' },
+  /* The last line of a `SendLinkRow`, whose gap is above it already. */
+  '[data-send-link-row] > &': { flex: '1 0 100%', marginBlockStart: '-4px', order: 1 },
 })
 
 /**

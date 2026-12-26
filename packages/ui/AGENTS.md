@@ -185,6 +185,7 @@ form that wraps the whole dialog or `DialogActionsForm` as a form of its own
 presses through the island `DialogDismiss` the dialog draws first in its backdrop, `ActionMenu` (a
 `<details data-action-menu>`, so it opens before and without the runtime, its items'
 `data-tone`; `keepsScroll` leaves the window where it is after an action), `Badge` (`data-tone`, `outline` for a property such as _Sdílený_), `CopyButton` (`data-copy-button`, `data-code`) and `CopyButtonFace`, its label and _Zkopírováno_ in one width (a cell's `data-off`), which `CopyLinkHeader` draws too,
+`SendLinkRow` (`data-send-link-row`), the row where a `CopyButton`'s value and button stand beside a `ShareButton`,
 `RequiredLegend` and the field: `Field` (`data-field`) with its parts `FieldLabel`
 (`data-field-label`), `FieldInput` and `FieldTextarea` (`data-invalid`, `data-locked`, the
 input's `data-code`; the lock is `public/field-lock.ts`, which a redraw during a wait keeps), its hint and its error, `FieldError` with the design system's icon
