@@ -5,17 +5,27 @@ import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { PAGE_REQUEST } from '@vednemesicnik/server-kit/fixtures/error-page.ts'
+import { createFakeGoogle } from '@vednemesicnik/server-kit/sign-in/fake-google.server.ts'
+import { createFakeMembership } from '@vednemesicnik/server-kit/sign-in/fake-group-membership.server.ts'
 import { describe, it } from 'remix/test'
 
 import { createAssets } from './assets.ts'
 import type { Environment } from './environment.server.ts'
+import { routes } from './routes.ts'
 import { createUkoly } from './ukoly.server.ts'
 
 /** Every variable production requires, fictional. */
 const PRODUCTION: Environment = {
   APP_ORIGIN: 'https://ukoly.vednemesicnik.test',
+  AUTHORIZED_DOMAIN: 'vednemesicnik.test',
   DATABASE_PATH: ':memory:',
+  GAS_GROUP_MEMBERSHIP_SECRET: 'fake-membership-secret',
+  GAS_GROUP_MEMBERSHIP_URL: 'https://script.google.test/macros/s/membership/exec',
+  GOOGLE_CLIENT_ID: 'fake-client-id',
+  GOOGLE_CLIENT_SECRET: 'fake-client-secret',
+  INITIAL_ADMIN_EMAIL: 'marie.horakova@vednemesicnik.test',
   NODE_ENV: 'production',
+  SESSION_SECRET: 'fake-session-secret',
 }
 
 async function inTemporaryDirectory(run: (directory: string) => Promise<void>): Promise<void> {
@@ -65,14 +75,14 @@ describe('createUkoly', () => {
     })
   })
 
-  it('draws the placeholder with the design system stylesheet outside production', async () => {
+  it('draws the sign-in with the design system stylesheet outside production', async () => {
     await withApp({ DATABASE_PATH: ':memory:', NODE_ENV: 'test' }, async (fetch) => {
-      let response = await fetch('/')
+      let response = await fetch(routes.signIn.href())
       let body = await response.text()
 
       assert.equal(response.status, 200)
       assert.match(body, /<link rel="stylesheet" href="\/assets\/ui\/public\/[^"]+"/)
-      assert.match(body, /<title>Úkoly<\/title>/)
+      assert.match(body, /<title>Přihlášení · Úkoly<\/title>/)
       assert.equal((await fetch('/favicon.svg')).status, 200)
     })
   })
@@ -84,7 +94,14 @@ describe('createUkoly', () => {
     await assets.close()
 
     await withApp(PRODUCTION, async (fetch) => {
-      for (let path of ['/', '/favicon.svg', stylesheetHref, scriptEntry.href, '/anything']) {
+      for (let path of [
+        '/',
+        routes.signIn.href(),
+        '/favicon.svg',
+        stylesheetHref,
+        scriptEntry.href,
+        '/anything',
+      ]) {
         let response = await fetch(path)
         assert.equal(response.status, 404, path)
       }
@@ -106,15 +123,43 @@ describe('createUkoly', () => {
     })
   })
 
-  it('refuses production without APP_ORIGIN before it opens the database', async () => {
+  it('refuses production without a variable it requires before it opens the database', async () => {
     await inTemporaryDirectory(async (directory) => {
       let path = join(directory, 'ukoly.sqlite')
-      await assert.rejects(
-        createUkoly({ ...PRODUCTION, APP_ORIGIN: undefined, DATABASE_PATH: path }),
-        /APP_ORIGIN/,
-      )
+      for (let name of [
+        'APP_ORIGIN',
+        'AUTHORIZED_DOMAIN',
+        'GAS_GROUP_MEMBERSHIP_SECRET',
+        'GAS_GROUP_MEMBERSHIP_URL',
+        'GOOGLE_CLIENT_ID',
+        'GOOGLE_CLIENT_SECRET',
+        'SESSION_SECRET',
+      ]) {
+        await assert.rejects(
+          createUkoly({ ...PRODUCTION, DATABASE_PATH: path, [name]: undefined }),
+          new RegExp(name),
+          name,
+        )
+      }
       assert.equal(existsSync(path), false)
     })
+  })
+
+  it('refuses production without an administrator to start from', async () => {
+    await assert.rejects(
+      createUkoly({ ...PRODUCTION, INITIAL_ADMIN_EMAIL: undefined }),
+      /INITIAL_ADMIN_EMAIL/,
+    )
+  })
+
+  it('refuses the fakes in production', async () => {
+    let fakeGoogle = createFakeGoogle(new Error('nobody'))
+    let { check } = createFakeMembership({})
+    await assert.rejects(createUkoly(PRODUCTION, { fakeGoogle }), /nikdy neběží jako produkce/)
+    await assert.rejects(
+      createUkoly(PRODUCTION, { checkMembership: check }),
+      /nikdy neběží jako produkce/,
+    )
   })
 
   it('closes once, however often it is asked', async () => {

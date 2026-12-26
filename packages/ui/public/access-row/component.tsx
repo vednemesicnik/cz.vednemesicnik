@@ -5,8 +5,7 @@ import { css } from 'remix/component'
 export type AccessRowProps = Omit<Props<'li'>, 'class'>
 
 /* The design system's `.vdm-access__row`: who on the left, the one action or tag on the right,
-   under a hairline. With an `AccessNote` the row wraps, the note on a line of its own, and who and
-   the end keep the first line. */
+   under a hairline. With an `AccessNote` the row wraps, the note on a line of its own. */
 const rowStyle = css({
   alignItems: 'center',
   borderBottom: '1px solid var(--border)',
@@ -17,7 +16,6 @@ const rowStyle = css({
   padding: '10px 0',
 
   '&:has(> [data-access-note])': { flexWrap: 'wrap', rowGap: '8px' },
-  '&:has(> [data-access-note]) > [data-access-who]': { flexBasis: 0 },
 })
 
 /**

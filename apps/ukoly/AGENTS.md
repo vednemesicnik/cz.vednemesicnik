@@ -42,10 +42,10 @@ pnpm format:check
 **Node 26 or newer**: `Temporal`, `node:sqlite` and the runtime's own TypeScript stripping.
 **The database is `DATABASE_PATH`, `./db/ukoly.sqlite` by default**; `createUkoly` applies
 pending migrations from `db/migrations` before its first request, and its migrations follow the
-server kit's [docs/migrations.md](../../packages/server-kit/docs/migrations.md) whole. There is no
-table yet: the first migration (#1845) also brings `app/data/schema.generated.ts` (`pnpm db:types`)
-and the test that holds it to the migrations, as Portál's
-`app/data/schema-generated.server.test.ts`. `remix.json` is plain JSON with the same settings as
+server kit's [docs/migrations.md](../../packages/server-kit/docs/migrations.md) whole. Its tables are
+`people`, `administrators`, `sessions` and `boards`; `app/data/schema.generated.ts` is written from
+the migrations (`pnpm db:types`), and `app/data/schema-generated.server.test.ts` holds it to them.
+`remix.json` is plain JSON with the same settings as
 Publikace's, whose reasons are in [apps/publikace/AGENTS.md](../publikace/AGENTS.md) § Commands.
 
 ## What the app is
@@ -75,8 +75,10 @@ What the repository's workflow skills read for Úkoly. Their map is the reposito
   (`.github/workflows/ukoly.yml`). A change in `packages/ui` or `packages/server-kit` runs the
   package's own too (`pnpm ui:<name>`, `pnpm server-kit:<name>`) and Úkoly's typecheck and suite.
 - **Seeing a change** — `pnpm app:fake` (`http://127.0.0.1:44510/_fake`): the app on a database
-  in memory, and the page of controls, where each fake of what the app calls has its switches. It
-  listens on 127.0.0.1 alone.
+  in memory, and the page of controls, where each fake of what the app calls has its switches: who
+  Google signs in, and how the membership check answers. A person's answers are kept for 10 minutes,
+  so set the check before they first sign in. The people and the boards are in `app/fake-people.ts`
+  and `app/seed-boards.server.ts`. It listens on 127.0.0.1 alone.
 - **Written design** — [docs/product.md](docs/product.md),
   [docs/architecture.md](docs/architecture.md) and [docs/security.md](docs/security.md). They
   change in the PR that changes what they describe.
@@ -171,8 +173,14 @@ that transaction and rolls back with it. Every write of Úkoly's stores goes thr
 database. Nothing inside it waits on another call of it, nor on anything but the database. Portál's
 § Things that will bite you has the traps of the typed queries.
 
-**The request log writes addresses as they are.** `app/router.ts` uses Remix's `logger()`; the first
-route with a secret in its address (Google's callback) switches it to the kit's `logRequests()`.
+**A request that needs a board asks `boardAccess()`, never the group alone.** Membership has three
+answers, yes, no and _not known now_, and an administrator reads a board without being in its group
+(`app/domain/membership.ts`). A board the person may not read answers the same as a key nobody
+has: a 404, or the page of `10c` while any group cannot be checked.
+
+**The request log leaves Google's return address without its query**
+(`app/middleware/request-log.server.ts`). A route whose address carries something private, such as a
+search, is added there.
 
 **No design-system class is written by hand, from the first screen.** The lint rule
 `vdm/no-design-system-class` fails on one: a screen draws the design system through

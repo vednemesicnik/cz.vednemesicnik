@@ -32,7 +32,8 @@ the app's error page after a page change, except over a page that says a failed 
 after a reload in the background (log 0177), and `public/error-words.ts` holds the page's
 sentences.
 
-`public/signed-out-card/` (`SignedOutCard`) is the sign-in page after _Odhlásit se_: the time, a
+`public/sign-in-card/` (`SignInCard`) is the card that leads into an app through Google, with a
+refusal or an expired sign-in above the button. `public/signed-out-card/` (`SignedOutCard`) is the sign-in page after _Odhlásit se_: the time, a
 word about the Google account still signed in, the way back in and Google's own sign-out.
 
 ## Text, forms and other shared modules
@@ -257,11 +258,14 @@ hears once the list has changed.
 
 The access list of a Settings: `AccessHeading` (`data-access-heading`, which `AccessLead` follows
 closely), `AccessLead`, `AccessList` of `AccessRow`s with `AccessWho` (`data-access-who`),
-`AccessGroupIcon` (`isEveryone` for a row everybody signed in shares), `AccessText`, `AccessName`,
+`AccessGroupIcon` (`isEveryone` for a row everybody signed in shares), `AccessText`, `AccessName` (`href`
+for a row of something with a page of its own),
 `AccessYou`, `AccessMeta`, `AccessEnd` and `AccessNote` (`data-access-note`, a sentence on a line
 of its own under the row), and at the top `access-add-form/` (`AccessAddForm`, the Účet/Skupinu
 switch whose labels and hints follow `data-kind`, or the account field alone with
-`isAccountOnly`); the cards of the accounts an app works with: `AccountList` of `AccountCard`s
+`isAccountOnly`); `AdministratorRow`, one administrator of such a list with who added them and when,
+and at the top `administrator-removal-dialog/` (`AdministratorRemovalDialog`), the question before one
+is removed, whose first sentence every app says and whose `whatStays` is the app's; the cards of the accounts an app works with: `AccountList` of `AccountCard`s
 with `AccountCardHead`, `AccountCardName`, which divides the address at its `@`,
 `AccountCardText`, `AccountCardAction` and `AccountCardHint`.
 

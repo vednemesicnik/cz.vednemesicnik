@@ -134,8 +134,8 @@ artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fo
   `public/access-row/`, `__who` into `public/access-who/`, `__icon` into
   `public/access-group-icon/`, `__text` into `public/access-text/`, `__name` into
   `public/access-name/`, `__you` into `public/access-you/`, `__meta` into `public/access-meta/`,
-  `__end` into `public/access-end/`, `__note` into `public/access-note/` and its rules on the row
-  into `public/access-row/`, and the add form under the list into `access-add-form/`;
+  `__end` into `public/access-end/`, `__note` into `public/access-note/`, its rule on the row
+  into `public/access-row/` and its rule on `__who` into `public/access-who/`, and the add form under the list into `access-add-form/`;
   `.vdm-email-address` and its `__domain` into `public/email-address/`; `.vdm-accounts` into
   `public/account-list/`, `.vdm-account` into `public/account-card/`, `__head` into
   `public/account-card-head/`, `__name` and `__domain` into `public/account-card-name/`, `__text` and

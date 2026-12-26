@@ -80,7 +80,8 @@ other answer ends on the sign-in screen without a message.
 - **Every query is scoped by the board.** A task is found by board key and number, and the
   board's membership is checked before the task is read; there is no route by a task's database id.
   A task, its archive entry or its history on a board the person is not a member of answers 404,
-  the same as a task that does not exist, so its existence leaks nothing.
+  the same as a task that does not exist, so its existence leaks nothing. While some board's group
+  cannot be checked, both get the same page that says so (`10c`).
 - **A closed board is read only** for its members and for administrators; the server refuses every
   change on it, not only the screen.
 - **Administrators read every board**, because they set the boards up and delete what must not

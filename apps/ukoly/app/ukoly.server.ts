@@ -1,5 +1,12 @@
 import { answerWithErrorPages } from '@vednemesicnik/server-kit/error-pages.server.tsx'
 import { ignoreErrors, type ReportError } from '@vednemesicnik/server-kit/report.ts'
+import { seedInitialAdministrator } from '@vednemesicnik/server-kit/sign-in/administrators.server.ts'
+import type { FakeGoogle } from '@vednemesicnik/server-kit/sign-in/fake-google.server.ts'
+import {
+  createMembershipCheck,
+  type MembershipCheck,
+  membershipUnavailable,
+} from '@vednemesicnik/server-kit/sign-in/group-membership.server.ts'
 
 import { type Assets, createAssets } from './assets.ts'
 import {
@@ -8,7 +15,13 @@ import {
   type OpenDatabase,
   openDatabase,
 } from './data/database.server.ts'
-import { checkConfiguration, type Environment } from './environment.server.ts'
+import { now } from './domain/time.ts'
+import {
+  checkConfiguration,
+  type Environment,
+  groupMembershipEndpoint,
+  isProduction,
+} from './environment.server.ts'
 import { errorWay } from './error-way.ts'
 import { releaseGate } from './release-gate.server.ts'
 import { createAppRouter } from './router.ts'
@@ -31,14 +44,26 @@ export type Ukoly = {
  *
  * @param host.reportError The host's error tracking, handed a 500 beside its log line. Without it
  *   the log line is all there is.
+ * @param host.checkMembership The suite's and the fake app's membership service; never in production.
+ * @param host.fakeGoogle The suite's and the fake app's Google; never in production.
  */
 export async function createUkoly(
   environment: Environment,
-  host: { reportError?: ReportError } = {},
+  host: {
+    checkMembership?: MembershipCheck
+    fakeGoogle?: FakeGoogle
+    reportError?: ReportError
+  } = {},
 ): Promise<Ukoly> {
   let reportError = host.reportError ?? ignoreErrors
 
   checkConfiguration(environment)
+  if (host.fakeGoogle !== undefined && isProduction(environment)) {
+    throw new Error('Falešné přihlášení Googlem nikdy neběží jako produkce.')
+  }
+  if (host.checkMembership !== undefined && isProduction(environment)) {
+    throw new Error('Falešná služba členství nikdy neběží jako produkce.')
+  }
 
   let database: OpenDatabase = openDatabase(databasePath(environment))
   let assets: Assets | null = null
@@ -49,9 +74,21 @@ export async function createUkoly(
      * the whole deployment, which is what makes migrating at startup safe.
      */
     await migrateDatabase(database.database)
+    await seedInitialAdministrator(database.database, environment, now())
+
+    let endpoint = groupMembershipEndpoint(environment)
+    let checkMembership =
+      host.checkMembership ??
+      (endpoint === null ? membershipUnavailable : createMembershipCheck(endpoint, { reportError }))
 
     assets = await createAssets(environment)
-    let router = createAppRouter({ assets })
+    let router = createAppRouter({
+      assets,
+      checkMembership,
+      database: database.database,
+      environment,
+      fakeGoogle: host.fakeGoogle,
+    })
 
     let openAssets = assets
     let closing: Promise<void> | null = null

@@ -1,9 +1,9 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 import { after, beforeEach, describe, it } from 'remix/test'
+import { createAdministratorStore } from '@vednemesicnik/server-kit/sign-in/administrators.server.ts'
 
 import { stamp } from '../domain/time.ts'
-import { createAdministratorStore } from './administrators.server.ts'
 import { migrateDatabase, type OpenDatabase, openDatabase } from './database.server.ts'
 import { createPeopleStore, type PeopleStore } from './people.server.ts'
 import * as schema from './schema.generated.ts'

@@ -2,6 +2,8 @@ import type { AccessKind } from '@vednemesicnik/ui/access-add-form/component.tsx
 import { isEmailShaped } from '@vednemesicnik/ui/public/email-shape.ts'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
+import type { MembershipAnswer } from './group-membership.server.ts'
+
 export type { AccessKind }
 
 /**
@@ -44,6 +46,16 @@ export function duplicateMessage(kind: AccessKind, email: string): string {
   return kind === 'account' ? `Účet ${email} už je přidaný.` : `Skupina ${email} už je přidaná.`
 }
 
+/** The hint under the field that adds an administrator, `domain` given without the `@`. */
+export function administratorHint(domain: string): string {
+  return tied`Jen adresa @${domain}. Přidaný účet bude správcem.`
+}
+
+/** The toast after adding an administrator, in every app whose Settings lists them. */
+export function administratorAddedMessage(email: string): string {
+  return `${email} je správcem.`
+}
+
 /** The membership service does not know the group (`unknown_group`). */
 export function unknownGroupMessage(email: string): string {
   return tied`Požádejte člověka, který spravuje Google Workspace, o povolení skupiny ${email} pro ověřování členství.`
@@ -52,6 +64,18 @@ export function unknownGroupMessage(email: string): string {
 /** The membership service did not answer while a group was being added. */
 export const MEMBERSHIP_UNAVAILABLE_MESSAGE =
   'Zkuste skupinu přidat za chvíli znovu. Členství teď nelze ověřit.'
+
+/**
+ * Why a group cannot be saved, from what the membership service answers about it; `undefined` for
+ * one it knows. Settings ask on every save, also when the group stays, so a group missing from the
+ * service's `allowedGroups` shows at the field and not as something nobody can open. Whether the
+ * account asked about is a member does not matter.
+ */
+export function groupRefusal(answer: MembershipAnswer, email: string): string | undefined {
+  if (answer.status === 'unknown-group') return unknownGroupMessage(email)
+  if (answer.status === 'unavailable') return MEMBERSHIP_UNAVAILABLE_MESSAGE
+  return undefined
+}
 
 /**
  * The toast after adding a group, with its name when the service gave one. It says the group was

@@ -3,7 +3,7 @@
 Tenhle text je jediná věc, kterou copywriter o aplikaci ví, aniž by se ho někdo ptal. Je **jen ke
 čtení** — je to popis toho, co aplikace dělá, a přepsat ho znamená přepsat aplikaci, ne text.
 Úkoly jsou navržené a nakreslené, ale zatím neběží: popis říká, co bude umět první verze. Slova v kresbách
-prošla copywriterem 26. 12. 2026.
+prošla copywriterem 26. 12. 2026, nebo je říká jiná aplikace spolku (§ Co je už rozhodnuté jinde).
 
 Vede se v repozitáři jako `docs/copy-context.md` a copywriter ho dostává **celý v otevíracím tahu
 každého vlákna**: jeho nástroje `ask_*` neotevírají soubory. Když si všimneš, že něco tady nesedí
@@ -148,22 +148,48 @@ _Ukončit řazení_, ne _Hotovo_ jako v ostatních aplikacích.
 
 ## Co je už rozhodnuté jinde
 
-Některé věty sdílí Úkoly s ostatními aplikacemi spolku a copywriter je už prošel; v otázce se
-objeví jen jako kontext:
+Tyhle věty říkají ostatní aplikace spolku v provozu a Úkoly je přebírají doslova. Stojí tu celé,
+aby šlo poznat, když kresba nebo otázka říká totéž jinak: **pak je to nález** a platí znění odsud.
+Úkoly v nich mění jen podstatné jméno (_nástěnka_ místo _sekce_).
 
-- karta přihlášení a stránka po odhlášení (Portál, Schůzky, Žádosti);
-- pruh, když nejde ověřit členství ve všech skupinách, a tlačítko _Zkusit znovu_ (Portál);
-- věta pro člověka bez skupiny, který má napsat na `admin@` (Portál);
-- chybové stránky a odkaz _Na přehled_ (všechny aplikace);
-- správci v Nastavení, chyby jejich adresy a chyby skupiny, kterou ověřování nezná nebo kterou
-  teď nejde ověřit (Portál, Schůzky);
-- režim řazení: _Seřadit_, _Výš_, _Níž_, věta _Přesunuto: … Pozice 2, celkem 8._ a _Změna se
-  neuložila. Na stránce vidíte aktuální stav._ (Portál, Publikace).
+- **Přihlášení** (Portál, Schůzky): _S účtem @vednemesicnik.test._ · a všude, i v Publikaci a Žádostech: _Vyberte účet Google,
+  který spolek založil na doméně @vednemesicnik.test._ · _Přihlášení vypršelo. Přihlaste se znovu
+  a pokračujte tam, kde jste skončili._ · _Zkuste přihlášení přes Google znovu._ · _Jste odhlášeni_ /
+  _Odhlášeno ve 14:38. Na sdíleném počítači se ještě odhlaste z účtu Google._
+- **Neověřené členství** (Portál): _Na přehledu mohou chybět sekce_ / _Zkuste to za chvíli znovu.
+  Členství se nepodařilo ověřit u všech skupin._ a tlačítko _Zkusit znovu_.
+- **Člověk bez skupiny** (Portál): _Nejste v žádné skupině, která tu má sekci. O přidání do skupiny
+  požádejte správce domény na adrese admin@vednemesicnik.test._
+- **Správci v Nastavení** (Portál, Schůzky): pod polem _Jen adresa @vednemesicnik.test. Přidaný účet
+  bude správcem._ · po přidání _tomas.dvorak@vednemesicnik.test je správcem._ · chyby _Použijte adresu
+  na doméně spolku._, _Zadejte platnou e-mailovou adresu._, _Účet tomas.dvorak@vednemesicnik.test už
+  je přidaný._ · řádek (Portál) _První správce_ nebo _Oprávnění uděleno 1. 12. 2026 · od účtu Marie
+  Horáková_ · dialog _Odebrat správce?_ začíná větou _Účet hned přijde o možnost měnit Nastavení._ · kdo mezitím
+  o roli přišel: _Už nemáte oprávnění správce. Změna se neuložila._
+- **Skupina v Nastavení** (Portál, Schůzky, Publikace): _Požádejte člověka, který spravuje Google
+  Workspace, o povolení skupiny vybor@vednemesicnik.test pro ověřování členství._ · _Zkuste skupinu
+  přidat za chvíli znovu. Členství teď nelze ověřit._ · když ji ověřování přestane znát (Portál):
+  _Požádejte správce domény o povolení ověřování členství ve skupině vybor@vednemesicnik.test. Bez
+  ověření členství se sekce na přehledu nezobrazí._
+- **Přidání a úprava v Nastavení** (Portál): _Zadejte název sekce._ · _Zkraťte název na nejvýš
+  40 znaků._ · _Zvolte jiný název. Sekce Redakce už existuje._ · _Zadejte jinou skupinu. Tato skupina
+  už má sekci Spolek._ · _Přidána sekce Redakce._ · _Sekce Redakce je uložená._ · _Sekce Redakce je
+  odebraná._
+- **Odkazy** (Portál): _Zadejte adresu, která začíná na https:// a obsahuje doménu._ · _Použijte kratší
+  adresu, nejvýš 2 000 znaků._ (zkrácením by se adresa rozbila) · _Zkraťte popisek na nejvýš
+  80 znaků._
+- **Řazení** (Portál, Publikace): _Seřadit_, _Výš_, _Níž_, _Přesunuto: … Pozice 2, celkem 8._ a _Změna
+  se neuložila. Na stránce vidíte aktuální stav._
+- **Povinná pole** (všechny aplikace): _Pole označená * jsou povinná._
+- **Chybové stránky** a odkaz _Na přehled_ (všechny aplikace).
 
 ## Formáty a typografie
 
 - **Termín a lhůta** dnem v týdnu a měsícem slovem, kde je místo (_do čtvrtka 10. prosince_), na
   kartě a na telefonu krátce (_do 15. 12._, _do čt 10. 12._). Letošní rok se nepíše, jiný ano.
+- **V detailu úkolu** má rok každé datum, které je hotová věc nebo lhůta (_Hotovo 28. listopadu 2026_,
+  _Přidáno … 3. listopadu 2026_, _do 31. prosince 2026_), protože úkol jde číst až tři roky po dokončení.
+  Trvající stav letošní rok nemá (_od 20. listopadu_, dnešní _dnes od 14:02_).
 - **Datum záznamu** číslem (_1. 12. 2026, 9:40_), čas _ve 14:02_, _v 8:00_ (konvence Publikace).
 - **Číslo úkolu** s křížkem bez mezery: _#12_, s nástěnkou _Spolek #12_, v řádku údajů
   _Spolek · #12_.

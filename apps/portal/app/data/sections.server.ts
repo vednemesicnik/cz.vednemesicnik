@@ -4,9 +4,9 @@ import { oneAtATime } from '@vednemesicnik/server-kit/database.server.ts'
 import { type MoveTarget, moveTo } from '@vednemesicnik/server-kit/order.server.ts'
 import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 import { readTableRows } from '@vednemesicnik/server-kit/row-reader.server.ts'
+import { administers } from '@vednemesicnik/server-kit/sign-in/administrators.server.ts'
 
 import { stamp } from '../domain/time.ts'
-import { administers } from './administrators.server.ts'
 import { type ChangeResult, DONE, REFUSED } from './change-result.ts'
 import { links, sections, type SectionsRow } from './schema.generated.ts'
 

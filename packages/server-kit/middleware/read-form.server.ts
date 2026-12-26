@@ -7,11 +7,6 @@ import {
 } from 'remix/form-data-parser'
 import { formData } from 'remix/middleware/form-data'
 
-/* The largest form Portál reads: a link, whose address of 2 000 characters, label of 80 and
-   description of 160 take up to 12 bytes each once URL-encoded, with room to spare. Portál takes
-   no uploads. */
-const FORM_MAX_SIZE = 64 * 1024
-
 function isLimitError(error: unknown): boolean {
   return (
     error instanceof MaxFileSizeExceededError ||
@@ -23,12 +18,14 @@ function isLimitError(error: unknown): boolean {
 }
 
 /**
- * The submitted form, read up to `FORM_MAX_SIZE`. A body that will not parse reads as an empty
- * form; one over a limit, which the parser throws even then, is answered 413 before anything
- * else reads it.
+ * The submitted form of an app that takes no uploads, read up to `maxTotalSize` bytes. A body that
+ * will not parse reads as an empty form; one over a limit, which the parser throws even then, is
+ * answered 413 before anything else reads it.
+ *
+ * @param options.maxTotalSize The app's largest form: up to 12 bytes a character once URL-encoded.
  */
-export function readForm(): ReturnType<typeof formData> {
-  let read = formData({ maxTotalSize: FORM_MAX_SIZE, suppressErrors: true })
+export function readForm({ maxTotalSize }: { maxTotalSize: number }): ReturnType<typeof formData> {
+  let read = formData({ maxTotalSize, suppressErrors: true })
   return async (context, next) => {
     try {
       return await read(context, next)

@@ -1,4 +1,4 @@
-import { get, route } from 'remix/routes'
+import { get, post, route } from 'remix/routes'
 
 /**
  * The URL contract, shared by the router, links, redirects and tests. Paths are English; the
@@ -8,6 +8,39 @@ import { get, route } from 'remix/routes'
  * nothing here names `/assets`.
  */
 export const routes = route({
-  /* A placeholder where the overview will be. */
+  /* The overview, where a sign-in lands. `?retry=1` is _Zkusit znovu_ (`10c`), here and on a
+     board. */
   home: get('/'),
+
+  signIn: get('/sign-in'),
+  /* `POST` only: a link could be followed from somebody else's page or by a browser fetching
+     ahead. */
+  signOut: post('/sign-out'),
+  google: {
+    start: get('/sign-in/google'),
+    callback: get('/sign-in/google/callback'),
+  },
+
+  /* A board, named by the key its administrator gave it. */
+  board: get('/boards/:key'),
+
+  /* Nastavení (`20a`), an administrator's only, with its dialogs at their own addresses (`20b`,
+     `20c`). An administrator is named by the row's id, so no address reaches a URL or the request
+     log. */
+  settings: {
+    index: get('/admin/settings'),
+    boards: {
+      add: get('/admin/settings/boards/new'),
+      create: post('/admin/settings/boards/new'),
+      edit: get('/admin/settings/boards/:key/edit'),
+      update: post('/admin/settings/boards/:key/edit'),
+      askClose: get('/admin/settings/boards/:key/close'),
+      close: post('/admin/settings/boards/:key/close'),
+    },
+    admins: {
+      add: post('/admin/settings/admins'),
+      askRemove: get('/admin/settings/admins/:id/remove'),
+      remove: post('/admin/settings/admins/:id/remove'),
+    },
+  },
 })

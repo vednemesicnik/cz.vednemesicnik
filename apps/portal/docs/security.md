@@ -160,7 +160,8 @@ As Publikace: production is the default and never falls back, `createPortal` ref
 without a required variable, the fake app binds only to `127.0.0.1`, `.env` is never opened by
 tools or agents, and the repository holds only fictional data on the `.test` domains.
 
-Portál reads no form over 64 KiB (`readForm()`, `app/middleware/form-data.server.ts`): its largest
+Portál reads no form over 64 KiB (`readForm()` of the server kit,
+`FORM_MAX_SIZE` in `app/router.ts`): its largest
 form, a link of an address of 2 000 characters, a label of 80 and a description of 160, takes far
 less URL-encoded, and a request over the limit is answered 413 before anything reads it. Portál
 takes no uploads.

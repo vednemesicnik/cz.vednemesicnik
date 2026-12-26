@@ -3,6 +3,7 @@ import { createController } from 'remix/router'
 import {
   type AccessKind,
   addedGroupMessage,
+  administratorAddedMessage,
   checkAddress,
   duplicateMessage,
   MEMBERSHIP_UNAVAILABLE_MESSAGE,
@@ -95,7 +96,7 @@ export default function createSettingsController({
         flashToast(context, {
           message:
             kind === 'account'
-              ? `${address.email} je správcem.`
+              ? administratorAddedMessage(address.email)
               : addedGroupMessage(address.email, groupName),
           tone: 'neutral',
         })
