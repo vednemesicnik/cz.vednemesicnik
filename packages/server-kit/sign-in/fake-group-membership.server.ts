@@ -16,12 +16,14 @@ export type FakeMembershipMode = 'answers' | 'unavailable' | 'unknown-group'
  */
 export function createFakeMembership(groups: Readonly<Record<string, FakeGroup>>) {
   let mode: FakeMembershipMode = 'answers'
+  let groupModes = new Map<string, FakeMembershipMode>()
   let known = new Map(Object.entries(groups))
 
   let check: MembershipCheck = async (email, group): Promise<MembershipAnswer> => {
-    if (mode === 'unavailable') return { status: 'unavailable' }
+    let answersAs = groupModes.get(group) ?? mode
+    if (answersAs === 'unavailable') return { status: 'unavailable' }
     let found = known.get(group)
-    if (mode === 'unknown-group' || found === undefined) return { status: 'unknown-group' }
+    if (answersAs === 'unknown-group' || found === undefined) return { status: 'unknown-group' }
     if (!found.members.includes(email)) return { groupName: found.name, status: 'not-member' }
     return { displayName: null, groupName: found.name, status: 'member' }
   }
@@ -34,6 +36,11 @@ export function createFakeMembership(groups: Readonly<Record<string, FakeGroup>>
     /** Who is in a group the service knows, from its next answer on. */
     setMembers(group: string, members: readonly string[]) {
       known.set(group, { members, name: known.get(group)?.name ?? null })
+    },
+    /** How the service answers about one group, whatever its mode; `null` leaves it to the mode. */
+    setGroupMode(group: string, next: FakeMembershipMode | null) {
+      if (next === null) groupModes.delete(group)
+      else groupModes.set(group, next)
     },
     setMode(next: FakeMembershipMode) {
       mode = next
