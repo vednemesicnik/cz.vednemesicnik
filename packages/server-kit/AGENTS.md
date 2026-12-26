@@ -5,7 +5,8 @@ first screen, and later the mechanisms more than one app needs. A private worksp
 never deployed or tagged on its own: each app imports it from its sources, as it imports
 `@vednemesicnik/ui`. The repository's guide is the root [AGENTS.md](../../AGENTS.md); the apps
 on it are [Publikace](../../apps/publikace/AGENTS.md), [Žádosti](../../apps/zadosti/AGENTS.md),
-[Schůzky](../../apps/schuzky/AGENTS.md) and [Portál](../../apps/portal/AGENTS.md).
+[Schůzky](../../apps/schuzky/AGENTS.md), [Portál](../../apps/portal/AGENTS.md) and
+[Úkoly](../../apps/ukoly/AGENTS.md).
 
 ## What lives here
 
@@ -67,5 +68,5 @@ Publikace's rules bind this package too; read the one that applies before acting
 **One `remix`.** `remix` is a peer dependency at the apps' version, so `requestAssets()` reads
 the app's async context and not a copy of its own. It is a dependency at the same version too,
 because the image installs with `--prod`, which links no peer of a workspace package. A test at
-the root (`server/shared-dependency-versions.test.ts`) holds the version, and each app's
-`app/shared-packages.test.ts` holds that both packages resolve to the app's copy.
+the root (`server/shared-dependency-versions.test.ts`) holds the version, and that every app
+and both packages resolve to one copy.

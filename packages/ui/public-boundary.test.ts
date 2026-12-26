@@ -15,11 +15,12 @@ const PACKAGE = dirname(fileURLToPath(import.meta.url))
 const PUBLIC = join(PACKAGE, 'public')
 
 /**
- * The only package a module under `public/` may load: the component runtime. A browser cannot run
- * `node:`, the request's context, the server renderer or the disk; a package joins this list when
- * an island needs it and a browser can run it.
+ * The only packages a module under `public/` may load: the component runtime, and the polyfill
+ * the browser entry loads modules through. A browser cannot run `node:`, the request's context, the
+ * server renderer or the disk; a package joins this list when an island needs it and a browser can
+ * run it.
  */
-const BROWSER = /^remix\/component$/
+const BROWSER = /^remix\/(component|multiple-import-maps-polyfill)$/
 
 /**
  * Folders at the top that hold no code of the package's own, and `lint/`, the plugin oxlint loads,

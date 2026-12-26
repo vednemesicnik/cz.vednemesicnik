@@ -1,4 +1,5 @@
-import { readdir, readFile } from 'node:fs/promises'
+import { readdir, readFile, realpath } from 'node:fs/promises'
+import { fileURLToPath } from 'node:url'
 
 import { expect, test } from 'vitest'
 
@@ -36,36 +37,44 @@ test('the host and the web declare every shared package at the same version', as
   expect(hostVersions).toEqual(webVersions)
 })
 
+const packageNames = ['ui', 'server-kit']
+
+/** Every app that declares `remix`, by its folder, with the version it names. */
+const readRemixApps = async (): Promise<Map<string, string>> => {
+  const apps = await readdir(new URL('../apps/', import.meta.url))
+  const versions = await Promise.all(
+    apps.map(async (app) => {
+      const manifest = await readManifest(`../apps/${app}/package.json`).catch(
+        () => undefined,
+      )
+      return [app, manifest && allDependencies(manifest).remix] as const
+    }),
+  )
+  return new Map(
+    versions.filter(
+      (entry): entry is readonly [string, string] => entry[1] !== undefined,
+    ),
+  )
+}
+
+// By name, so an app whose manifest went missing cannot pass by not being read.
+const REMIX_APPS = ['portal', 'publikace', 'schuzky', 'ukoly', 'zadosti']
+
 // The Remix apps draw their pages with the components of @vednemesicnik/ui, whose islands
 // hydrate on the apps' component runtime, and run on the server code of
 // @vednemesicnik/server-kit, which reads their request context. Every app that declares `remix`,
 // and each package as a dependency and a peer, name one version, so no package runs on a
 // runtime of its own.
 test('the Remix apps and the shared packages declare one remix version', async () => {
-  const apps = await readdir(new URL('../apps/', import.meta.url))
-  const manifests = await Promise.all(
-    apps.map((app) =>
-      readManifest(`../apps/${app}/package.json`).catch(() => undefined),
-    ),
-  )
-  const remixApps = apps.filter(
-    (_app, index) =>
-      manifests[index] && allDependencies(manifests[index]).remix,
-  )
-  const appVersions = manifests
-    .map((manifest) => manifest && allDependencies(manifest).remix)
-    .filter((version) => version !== undefined)
-  const packageNames = ['ui', 'server-kit']
+  const remixApps = await readRemixApps()
+  const appVersions = [...remixApps.values()]
   const packages = await Promise.all(
     packageNames.map((name) =>
       readManifest(`../packages/${name}/package.json`),
     ),
   )
 
-  // By name, so an app whose manifest went missing cannot pass by not being read.
-  expect(remixApps).toEqual(
-    expect.arrayContaining(['portal', 'publikace', 'schuzky', 'zadosti']),
-  )
+  expect([...remixApps.keys()]).toEqual(expect.arrayContaining(REMIX_APPS))
   expect(
     new Set([
       ...appVersions,
@@ -75,4 +84,27 @@ test('the Remix apps and the shared packages declare one remix version', async (
       ]),
     ]),
   ).toEqual(new Set([appVersions[0]]))
+})
+
+// One version is not enough: pnpm links a second store directory when a package's peers differ.
+// The UI package's components would then load another `remix`, and `CsrfField` would read the
+// async context of a copy the app's middleware never filled; so would the server kit's
+// `requestAssets()`.
+test('the Remix apps and the shared packages run on the same copy of remix', async () => {
+  const remixApps = await readRemixApps()
+  const folders = [
+    ...[...remixApps.keys()].map((app) => `apps/${app}`),
+    ...packageNames.map((name) => `packages/${name}`),
+  ]
+  const copies = await Promise.all(
+    folders.map(async (folder) => {
+      const link = new URL(`../${folder}/node_modules/remix`, import.meta.url)
+      return [folder, await realpath(fileURLToPath(link))]
+    }),
+  )
+
+  expect([...remixApps.keys()]).toEqual(expect.arrayContaining(REMIX_APPS))
+  expect(Object.fromEntries(copies)).toEqual(
+    Object.fromEntries(folders.map((folder) => [folder, copies[0][1]])),
+  )
 })

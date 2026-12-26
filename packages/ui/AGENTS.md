@@ -33,8 +33,8 @@ the change that adds it here.
 - **The top holds only what a browser cannot load**, which is never served: the HTML shell
   (`document/`), the error page and whatever draws a form with the request's token (`csrf-field/`).
   `public-boundary.test.ts` holds both sides: a module under `public/`
-  imports only from `public/` and the component runtime (`remix/component`), and nothing at the
-  top could be loaded by a browser.
+  imports only from `public/`, the component runtime (`remix/component`) and the polyfill of the
+  browser entry (`public/entry.ts`), and nothing at the top could be loaded by a browser.
 - **`favicon/`** — the magazine's `favicon.svg` and `favicon.ico`, one copy for every app, which
   the server kit's `serveFavicons()` answers at each app's root. The folder holds nothing else,
   since all of it is served.
@@ -134,5 +134,5 @@ Publikace's rules bind this package too; read the one that applies before acting
 app's component runtime and `CsrfField` reads the app's request context. It is a dependency at
 the same version too, because the image installs with `--prod`, which links no peer of a
 workspace package: without it the package's imports of `remix` find nothing in production. A
-test at the root (`server/shared-dependency-versions.test.ts`) holds the version, and each
-app's `app/shared-packages.test.ts` holds that the app and the package resolve to the same copy.
+test at the root (`server/shared-dependency-versions.test.ts`) holds the version, and that
+every app and both packages resolve to one copy.

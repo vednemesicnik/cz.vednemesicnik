@@ -16,6 +16,9 @@ application has its own guide, read when the work is inside it:
 - **Portál** — [apps/portal/AGENTS.md](apps/portal/AGENTS.md): the association's intranet, what
   waits for a person and their groups' links, Remix 3 on `packages/ui`; first released as
   `portal-v1.0.0` (#1497).
+- **Úkoly** — [apps/ukoly/AGENTS.md](apps/ukoly/AGENTS.md): a board per Google group where people take
+  the association's tasks on themselves, Remix 3 on `packages/ui`; being built for `ukoly-v1.0.0`
+  (#1842).
 
 ## Repository Layout
 
@@ -39,6 +42,9 @@ A pnpm workspace (`pnpm-workspace.yaml`, `packages: ['apps/*', 'packages/*']`), 
 - **Portál lives in `apps/portal`** (package `portal`): a Remix 3 app on the same stack and
   tools, first released as `portal-v1.0.0` (#1497). The host serves it
   on `portal.vednemesicnik.cz` from its sources, with its variables prefixed `PORTAL_` (#1507).
+- **Úkoly lives in `apps/ukoly`** (package `ukoly`): a Remix 3 app on the same stack and tools,
+  being built behind its release gate for `ukoly-v1.0.0` (#1842). The host will serve it on
+  `ukoly.vednemesicnik.cz` from its sources, with its variables prefixed `UKOLY_` (#1854).
 - **What the Remix apps share lives in `packages/`.** `packages/ui` (`@vednemesicnik/ui`,
   private) holds the design system's copy (`ds/`) and the generic components that write its
   `vdm-*` markup, as sources each app loads and serves through a mount of its own asset server,
@@ -60,13 +66,13 @@ A pnpm workspace (`pnpm-workspace.yaml`, `packages: ['apps/*', 'packages/*']`), 
 
 Run commands from the root: its scripts forward to the web (`pnpm app:dev` runs
 `pnpm --filter web app:dev`) and to Publikace (`pnpm publikace:test` runs
-`pnpm --filter publikace test`), to Žádosti (`pnpm zadosti:test`), to Schůzky (`pnpm schuzky:test`), to Portál (`pnpm portal:test`) and to the shared packages
+`pnpm --filter publikace test`), to Žádosti (`pnpm zadosti:test`), to Schůzky (`pnpm schuzky:test`), to Portál (`pnpm portal:test`), to Úkoly (`pnpm ukoly:test`) and to the shared packages
 (`pnpm ui:test`, `pnpm server-kit:test`), and each application's
 scripts run with its own folder as the working directory. In the image the repository sits
 under `/srv` (`/srv/server.ts`, `/srv/apps/web`, `/srv/packages/ui`).
 
 **Which app a change belongs to** is decided by its files: `apps/web/**` is the web's,
-`apps/publikace/**` is Publikace's, `apps/zadosti/**` is Žádosti's, `apps/schuzky/**` is Schůzky's, `apps/portal/**` is Portál's, `packages/ui/**` and
+`apps/publikace/**` is Publikace's, `apps/zadosti/**` is Žádosti's, `apps/schuzky/**` is Schůzky's, `apps/portal/**` is Portál's, `apps/ukoly/**` is Úkoly's, `packages/ui/**` and
 `packages/server-kit/**` are the shared packages' and are checked by the apps that use them too, and anything else (the host, CI, Docker, the agent setup, the repository
 docs) is the repository's own. An application's tools bind its folder only; its rules, § Agent Rules.
 
@@ -111,10 +117,11 @@ what it checks. `.github/workflows/web.yml` checks the web: `web-lint`, `web-typ
 `zadosti-typecheck`, `zadosti-test`, `zadosti-doctor`. `.github/workflows/schuzky.yml` checks Schůzky:
 `schuzky-lint`, `schuzky-format`, `schuzky-typecheck`, `schuzky-test`, `schuzky-doctor`.
 `.github/workflows/portal.yml` checks Portál: `portal-lint`, `portal-format`, `portal-typecheck`,
-`portal-test`, `portal-doctor`. `.github/workflows/ui.yml` checks the UI package:
+`portal-test`, `portal-doctor`. `.github/workflows/ukoly.yml` checks Úkoly: `ukoly-lint`,
+`ukoly-format`, `ukoly-typecheck`, `ukoly-test`, `ukoly-doctor`. `.github/workflows/ui.yml` checks the UI package:
 `ui-lint`, `ui-format`, `ui-typecheck`, `ui-test`; `.github/workflows/server-kit.yml` checks the
 server kit: `server-kit-lint`, `server-kit-format`, `server-kit-typecheck`, `server-kit-test`.
-Publikace's, Žádosti's, Schůzky's and Portál's jobs run on a change in either package too.
+Publikace's, Žádosti's, Schůzky's, Portál's and Úkoly's jobs run on a change in either package too.
 `.github/workflows/repo.yml` checks what belongs to no application: `repo-lint` (the lockfile,
 Biome outside `apps/` and `packages/`), `host-typecheck`, `host-test` and `image` (the one
 Docker image). On a pull request each of these jobs runs only when its files change: a
