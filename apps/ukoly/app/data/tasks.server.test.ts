@@ -1,4 +1,5 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
+import { newKey } from '@vednemesicnik/server-kit/key.server.ts'
 import { createAdministratorStore } from '@vednemesicnik/server-kit/sign-in/administrators.server.ts'
 import { sql } from 'remix/data-table'
 import { after, beforeEach, describe, it } from 'remix/test'
@@ -14,12 +15,17 @@ const AT = Temporal.Instant.from('2026-12-17T10:00:00Z')
 const MARIE = 'marie.horakova@vednemesicnik.test'
 const JANA = 'jana.novakova@vednemesicnik.test'
 
-const DRAFT: TaskDraft = {
-  description: null,
-  dueOn: null,
-  isReady: false,
-  links: [],
-  title: 'Zaplatit doménu',
+/** A form filled in with a title alone, but for `changes`; each its own form. */
+function draft(changes: Partial<TaskDraft> = {}): TaskDraft {
+  return {
+    description: null,
+    dueOn: null,
+    formKey: newKey(),
+    isReady: false,
+    links: [],
+    title: 'Zaplatit doménu',
+    ...changes,
+  }
 }
 
 let opened: OpenDatabase
@@ -69,7 +75,7 @@ describe('the task store', () => {
     let added = await tasks.add(
       marieId,
       spolek,
-      { ...DRAFT, description: 'Do konce roku.', dueOn: '2026-12-31', isReady: true, links },
+      draft({ description: 'Do konce roku.', dueOn: '2026-12-31', isReady: true, links }),
       AT,
     )
     assert.deepEqual(added, { number: 1, ok: true })
@@ -92,8 +98,8 @@ describe('the task store', () => {
 
   it('numbers the tasks of each board by themselves, also when they are added at once', async () => {
     let added = await Promise.all([
-      ...Array.from({ length: 5 }, () => tasks.add(marieId, spolek, DRAFT, AT)),
-      tasks.add(marieId, redakce, DRAFT, AT),
+      ...Array.from({ length: 5 }, () => tasks.add(marieId, spolek, draft(), AT)),
+      tasks.add(marieId, redakce, draft(), AT),
     ])
 
     assert.deepEqual(
@@ -109,18 +115,35 @@ describe('the task store', () => {
     )
   })
 
+  it('adds one task for a form sent twice, and another for another person or board', async () => {
+    let form = draft()
+    let added = await Promise.all([
+      tasks.add(marieId, spolek, form, AT),
+      tasks.add(marieId, spolek, form, AT),
+    ])
+    assert.deepEqual(added, [
+      { number: 1, ok: true },
+      { number: 1, ok: true },
+    ])
+    assert.equal(await count(), 1)
+    assert.equal((await opened.database.find(boardsTable, spolek))?.next_number, 2)
+
+    assert.deepEqual(await tasks.add(janaId, spolek, form, AT), { number: 2, ok: true })
+    assert.deepEqual(await tasks.add(marieId, redakce, form, AT), { number: 1, ok: true })
+  })
+
   it('never gives a number again once its task is gone', async () => {
-    await tasks.add(marieId, spolek, DRAFT, AT)
+    await tasks.add(marieId, spolek, draft(), AT)
     await opened.database.deleteMany(tasksTable, { where: { board_id: spolek } })
 
-    assert.deepEqual(await tasks.add(marieId, spolek, DRAFT, AT), { number: 2, ok: true })
+    assert.deepEqual(await tasks.add(marieId, spolek, draft(), AT), { number: 2, ok: true })
     assert.equal(await tasks.find(spolek, 1), null)
   })
 
   it('puts a task at the end of its own column', async () => {
-    await tasks.add(marieId, spolek, DRAFT, AT)
-    await tasks.add(marieId, spolek, { ...DRAFT, isReady: true }, AT)
-    await tasks.add(marieId, spolek, DRAFT, AT)
+    await tasks.add(marieId, spolek, draft(), AT)
+    await tasks.add(marieId, spolek, draft({ isReady: true }), AT)
+    await tasks.add(marieId, spolek, draft(), AT)
 
     let rows = await opened.database.findMany(tasksTable, { orderBy: ['number', 'asc'] })
     assert.deepEqual(
@@ -132,7 +155,7 @@ describe('the task store', () => {
   it('takes no task on a closed board, and does not use up a number', async () => {
     await boards.close(MARIE, 'spolek', AT)
 
-    assert.deepEqual(await tasks.add(marieId, spolek, DRAFT, AT), { ok: false, reason: 'closed' })
+    assert.deepEqual(await tasks.add(marieId, spolek, draft(), AT), { ok: false, reason: 'closed' })
     assert.equal(await count(), 0)
     assert.equal((await opened.database.find(boardsTable, spolek))?.next_number, 1)
   })
@@ -142,13 +165,13 @@ describe('the task store', () => {
       sql`CREATE TRIGGER no_events BEFORE INSERT ON task_events BEGIN SELECT RAISE(ABORT, 'no'); END`,
     )
 
-    await assert.rejects(tasks.add(marieId, spolek, DRAFT, AT))
+    await assert.rejects(tasks.add(marieId, spolek, draft(), AT))
     assert.equal(await count(), 0)
     assert.equal((await opened.database.find(boardsTable, spolek))?.next_number, 1)
   })
 
   it('finds no task of another board under its number', async () => {
-    await tasks.add(marieId, spolek, DRAFT, AT)
+    await tasks.add(marieId, spolek, draft(), AT)
 
     assert.equal(await tasks.find(redakce, 1), null)
     assert.equal(await tasks.find(spolek, 2), null)
@@ -156,7 +179,7 @@ describe('the task store', () => {
 
   it('counts a task in the backlog since it last came there', async () => {
     let later = AT.add({ hours: 5 })
-    await tasks.add(marieId, spolek, { ...DRAFT, isReady: true }, AT)
+    await tasks.add(marieId, spolek, draft({ isReady: true }), AT)
     let { id } = (await tasks.find(spolek, 1))!
     await opened.database.update(tasksTable, id, { ready_at: null })
     let detail = { solverIds: [janaId, marieId] }
@@ -170,7 +193,7 @@ describe('the task store', () => {
 
   it('takes its links and its history with it when a task is deleted', async () => {
     let links = [{ label: null, url: 'https://web.external.test/a' }]
-    await tasks.add(marieId, spolek, { ...DRAFT, links }, AT)
+    await tasks.add(marieId, spolek, draft({ links }), AT)
     await opened.database.deleteMany(tasksTable, { where: { board_id: spolek } })
 
     assert.deepEqual(await opened.database.findMany(taskEvents), [])
@@ -197,7 +220,7 @@ describe('the task store', () => {
 
   for (let [name, change] of Object.entries(refusals)) {
     it(`cannot hold ${name}`, async () => {
-      await tasks.add(marieId, spolek, DRAFT, AT)
+      await tasks.add(marieId, spolek, draft(), AT)
       let { id } = (await tasks.find(spolek, 1))!
       let error = await opened.database.update(tasksTable, id, change).then(
         () => null,

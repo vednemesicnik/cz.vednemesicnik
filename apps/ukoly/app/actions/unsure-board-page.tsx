@@ -1,4 +1,4 @@
-import type { Handle } from 'remix/component'
+import type { Handle, RemixNode } from 'remix/component'
 
 import type { Board } from '../data/boards.server.ts'
 import type { SignedInPerson } from '../middleware/auth.server.ts'
@@ -11,6 +11,8 @@ export type UnsureBoardPageProps = {
   boards: readonly Board[]
   person: SignedInPerson
   retryHref: string
+  /** What the person sent and the app did not save. */
+  unsaved?: RemixNode
 }
 
 /**
@@ -20,11 +22,13 @@ export type UnsureBoardPageProps = {
  */
 export function UnsureBoardPage(handle: Handle<UnsureBoardPageProps>) {
   return () => {
-    let { boards, person, retryHref } = handle.props
+    let { boards, person, retryHref, unsaved } = handle.props
     return (
       <Document>
         <Layout boards={boards} person={person} title="Úkoly">
-          <MembershipUnsure about="board" retryHref={retryHref} />
+          <MembershipUnsure about="board" retryHref={retryHref}>
+            {unsaved}
+          </MembershipUnsure>
         </Layout>
       </Document>
     )

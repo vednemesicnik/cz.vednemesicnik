@@ -4,7 +4,8 @@
 -- timestamps by precedence: cancelled, done, started, ready, and with none of them the backlog.
 -- `position` orders the backlog and the tasks that are ready, each by itself; the other states are
 -- ordered by time. `due_on` is a day in Prague (`2026-12-31`). Every change of the task but its
--- order raises `version`, which a form carries to tell that somebody was first.
+-- order raises `version`, which a form carries to tell that somebody was first. `form_key` is the
+-- one-time key of the form it was added with, so that a form sent twice adds one task.
 CREATE TABLE tasks (
   id TEXT PRIMARY KEY NOT NULL,
   board_id TEXT NOT NULL REFERENCES boards (id),
@@ -15,6 +16,7 @@ CREATE TABLE tasks (
   position INTEGER,
   created_by TEXT NOT NULL REFERENCES people (id),
   created_at TEXT NOT NULL,
+  form_key TEXT NOT NULL,
   ready_at TEXT,
   started_at TEXT,
   done_at TEXT,
@@ -23,6 +25,7 @@ CREATE TABLE tasks (
   cancel_reason TEXT,
   version INTEGER NOT NULL DEFAULT 1,
   UNIQUE (board_id, number),
+  UNIQUE (created_by, board_id, form_key),
   CHECK (started_at IS NULL OR ready_at IS NOT NULL),
   CHECK (done_at IS NULL OR started_at IS NOT NULL),
   CHECK (cancelled_at IS NULL OR done_at IS NULL),
@@ -30,8 +33,6 @@ CREATE TABLE tasks (
   CHECK (cancel_reason IS NULL OR cancelled_at IS NOT NULL),
   CHECK ((position IS NULL) = (started_at IS NOT NULL OR cancelled_at IS NOT NULL))
 ) STRICT;
-
-CREATE INDEX tasks_created_by ON tasks (created_by);
 
 -- Who has taken a task on, one row for each; letting go deletes it.
 CREATE TABLE solvers (

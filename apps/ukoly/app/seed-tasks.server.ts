@@ -1,3 +1,4 @@
+import { newKey } from '@vednemesicnik/server-kit/key.server.ts'
 import type { Database } from 'remix/data-table'
 
 import { createBoardStore } from './data/boards.server.ts'
@@ -196,6 +197,7 @@ export async function seedTasks(
           task.dueInDays === undefined
             ? null
             : pragueDay(now()).add({ days: task.dueInDays }).toString(),
+        formKey: newKey(),
         isReady: task.isReady === true,
         links: task.links ?? [],
         title: task.title,

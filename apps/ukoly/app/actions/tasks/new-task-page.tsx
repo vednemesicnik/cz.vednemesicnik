@@ -24,6 +24,7 @@ export type NewTaskPageProps = {
   destination: Destination
   errors: readonly TaskFieldError[]
   focus: TaskFormProps['focus']
+  formKey: string
   person: SignedInPerson
   values: TaskInput
 }
@@ -40,7 +41,7 @@ const columnStyle = css({
 /** _Nový úkol_ (`15a`): the form alone, under the way back to its board. */
 export function NewTaskPage(handle: Handle<NewTaskPageProps>) {
   return () => {
-    let { board, boards, destination, errors, focus, person, values } = handle.props
+    let { board, boards, destination, errors, focus, formKey, person, values } = handle.props
     let boardHref = routes.board.href({ key: board.key })
 
     return (
@@ -56,6 +57,7 @@ export function NewTaskPage(handle: Handle<NewTaskPageProps>) {
               destination={destination}
               errors={errors}
               focus={focus}
+              formKey={formKey}
               notice={visibilityNotice(board.groupEmail)}
               values={values}
             />

@@ -45,6 +45,8 @@ export type Task = {
 
 /** What a member adds a task with. */
 export type TaskDraft = TaskContent & {
+  /** The form's one-time key: a second send of the form answers with the task of the first. */
+  formKey: string
   /** Straight to _K řešení_ rather than to the backlog. */
   isReady: boolean
 }
@@ -53,7 +55,7 @@ export type AddResult = { number: number; ok: true } | { ok: false; reason: 'clo
 
 export type TaskStore = {
   /**
-   * Adds a task at the end of its column, under the board's next number.
+   * Adds a task at the end of its column, under the board's next number, once for each form.
    *
    * @param actorId The `id` of the person's row in `people`.
    */
@@ -134,6 +136,11 @@ export function createTaskStore(database: Database): TaskStore {
     add(actorId, boardId, draft, when) {
       return oneAtATime(database, () =>
         database.transaction(async (transaction): Promise<AddResult> => {
+          let earlier = await transaction.findOne(tasks, {
+            where: { board_id: boardId, created_by: actorId, form_key: draft.formKey },
+          })
+          if (earlier !== null) return { number: earlier.number, ok: true }
+
           let board = await transaction.find(boards, boardId)
           if (board === null || board.closed_at !== null) return { ok: false, reason: 'closed' }
 
@@ -146,6 +153,7 @@ export function createTaskStore(database: Database): TaskStore {
             created_by: actorId,
             description: draft.description,
             due_on: draft.dueOn,
+            form_key: draft.formKey,
             id,
             number,
             position: await endOfColumn(transaction, board.id, draft.isReady),

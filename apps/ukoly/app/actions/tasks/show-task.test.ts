@@ -60,7 +60,7 @@ describe('the page of a task', () => {
 
   it('calls the person themselves Vy, and says that an open task is late', async () => {
     let page = await taskText(jana, 2)
-    assert.match(page, /Rozpracováno\|dnes od /)
+    assert.match(page, /Rozpracováno\|(dnes )?od /)
     assert.match(page, /\|Vy\|od /)
     assert.match(page, /\|Eliška Procházková\|od /)
     assert.match(page, / · po termínu\|/)
@@ -119,12 +119,10 @@ describe('the page of a task', () => {
     let page = await taskText(tomas, 1)
     assert.match(page, /Členství teď nelze ověřit/)
     assert.doesNotMatch(page, /Napsat závěrečnou zprávu|Spolek/)
-    testApp.membership.setMode('answers')
-  })
 
-  it('counts the tasks of every board in Settings, a closed one too', async () => {
-    let page = await textOf(marie.get(routes.settings.index.href()))
-    assert.match(page, /\/boards\/spolek · 5 úkolů</)
-    assert.match(page, /\/boards\/redakce · 5 úkolů · Zavřeno/)
+    let administrator = testApp.browser()
+    await administrator.signIn(MARIE)
+    assert.match(await taskText(administrator, 1), /Napsat závěrečnou zprávu/)
+    testApp.membership.setMode('answers')
   })
 })

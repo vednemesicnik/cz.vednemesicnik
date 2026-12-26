@@ -7,6 +7,9 @@ export type Destination = 'backlog' | 'ready'
 
 export const DESTINATION_FIELD = 'destination'
 
+/** The form's one-time key: sent twice, it adds one task. */
+export const FORM_KEY_FIELD = 'form-key'
+
 /** What a button sends as `intent` without the browser's runtime, to have the form drawn again. */
 export const ADD_LINK_INTENT = 'add-link'
 

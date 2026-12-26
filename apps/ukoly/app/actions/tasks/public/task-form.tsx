@@ -27,6 +27,8 @@ import {
   checkTask,
   DEADLINE_INVALID,
   DESCRIPTION_MAX_LENGTH,
+  EARLIEST_DEADLINE,
+  lineLength,
   type LinkInput,
   LINKS_LIMIT,
   LINKS_MAX,
@@ -46,6 +48,7 @@ import {
   DESTINATION_FIELD,
   type Destination,
   fieldId,
+  FORM_KEY_FIELD,
 } from './task-form-fields.ts'
 
 export type TaskFormProps = {
@@ -57,6 +60,7 @@ export type TaskFormProps = {
   errors: readonly TaskFieldError[]
   /** What the server's answer starts on after it added a card or took one away. */
   focus: 'add-link' | { card: number; part: 'title' | 'url' } | null
+  formKey: string
   /** Who sees the task, over the button. */
   notice: string
   values: TaskInput
@@ -104,7 +108,7 @@ export const TaskForm = clientEntry(
     let { values } = handle.props
     let cards: Card[] = values.links.map((link, index) => ({ ...link, key: index + 1 }))
     let nextKey = cards.length + 1
-    let titleLength = textLength(values.title)
+    let titleLength = lineLength(values.title)
     let descriptionLength = textLength(values.description)
     let errors = handle.props.errors
     let shownErrors = handle.props.errors
@@ -192,6 +196,7 @@ export const TaskForm = clientEntry(
             type="submit"
           />
           <input name="_csrf" type="hidden" value={props.csrfToken} />
+          <input name={FORM_KEY_FIELD} type="hidden" value={props.formKey} />
           {hasMessage ? (
             <div
               autofocus={props.closedNote !== null || props.errors.length > 0 ? true : undefined}
@@ -234,7 +239,7 @@ export const TaskForm = clientEntry(
               autocomplete="off"
               defaultValue={props.values.title}
               mix={on<HTMLInputElement, 'input'>('input', (event) => {
-                titleLength = textLength(event.currentTarget.value)
+                titleLength = lineLength(event.currentTarget.value)
                 handle.update()
               })}
               name={TASK_FIELDS.title}
@@ -318,6 +323,7 @@ export const TaskForm = clientEntry(
             <FieldLabel>Termín</FieldLabel>
             <FieldInput
               defaultValue={props.values.dueOn}
+              min={EARLIEST_DEADLINE}
               mix={dayStyle}
               name={TASK_FIELDS.dueOn}
               type="date"

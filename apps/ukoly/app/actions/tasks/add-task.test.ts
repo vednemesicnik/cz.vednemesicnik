@@ -11,6 +11,7 @@ import {
   startTestApp,
   type TestApp,
   textOf,
+  TOMAS,
 } from '../../test-app.server.ts'
 
 let testApp: TestApp
@@ -77,6 +78,43 @@ describe('a new task', () => {
     assert.match(page, /Přidáno rovnou do sloupce K řešení/)
     assert.match(page, /do 31\. prosince 2099/)
     assert.match(page, /href="https:\/\/web\.external\.test\/navod"[^>]*rel="noopener noreferrer"/)
+  })
+
+  it('is added once when its form is sent twice', async () => {
+    let [formKey = ''] = valuesOf(await textOf(jana.get(NEW_TASK)), 'form-key')
+    let fields = { 'form-key': formKey, title: 'Obnovit doménu' }
+    let answers = [await send(fields), await send(fields)]
+
+    assert.deepEqual(
+      answers.map((answer) => answer.headers.get('Location')),
+      [FIRST_TASK, FIRST_TASK],
+    )
+    let second = routes.tasks.show.href({ key: 'spolek', number: '2' })
+    assert.equal((await jana.get(second)).status, 404)
+  })
+
+  it('comes back as text while the group cannot be checked, and names no board', async () => {
+    testApp.membership.setMode('unavailable')
+    let tomas = testApp.browser()
+    await tomas.signIn(TOMAS)
+    let answer = await send(
+      {
+        description: 'Do konce roku.',
+        'due-on': '2026-12-31',
+        'link-label': 'Tabulka',
+        'link-url': 'https://web.external.test/1',
+        title: 'Obnovit doménu',
+      },
+      tomas,
+    )
+
+    assert.equal(answer.status, 503)
+    let page = (await textOf(answer)).replaceAll('\u00a0', ' ')
+    assert.match(page, /Členství teď nelze ověřit/)
+    assert.match(page, /<summary>Vaše neuložené znění<\/summary>/)
+    assert.match(page, /<b>Obnovit doménu\n<\/b>Do konce roku\.\nTabulka: https:\/\/web\./)
+    assert.match(page, /Termín: 31\. 12\. 2026</)
+    assert.doesNotMatch(page, /Spolek/)
   })
 
   it('goes to the backlog unless told otherwise', async () => {

@@ -13,14 +13,17 @@ const BRACKETS: Record<string, string> = { ')': '(', ']': '[' }
  * bracket it stands in.
  */
 function withoutTrailing(address: string): string {
+  let counts = new Map<string, number>()
+  for (let character of address) counts.set(character, (counts.get(character) ?? 0) + 1)
+  let countOf = (character: string) => counts.get(character) ?? 0
   let end = address.length
   while (end > 0) {
     let last = address.charAt(end - 1)
     let opening = BRACKETS[last]
-    let kept = address.slice(0, end)
     if (opening !== undefined) {
-      if (kept.split(opening).length >= kept.split(last).length) break
-    } else if (!".,;:!?'’*_".includes(last)) break
+      if (countOf(opening) >= countOf(last)) break
+      counts.set(last, countOf(last) - 1)
+    } else if (!".,;:!?…'’”*_".includes(last)) break
     end -= 1
   }
   return address.slice(0, end)

@@ -1,5 +1,6 @@
 import { createAction } from 'remix/router'
 import { redirect } from 'remix/response/redirect'
+import { isFormKey, newKey } from '@vednemesicnik/server-kit/key.server.ts'
 import { flashToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
 
 import { checkTask, readTaskInput, type TaskInput } from '../../domain/public/task-form.ts'
@@ -10,8 +11,9 @@ import { notFound, visitBoard } from '../board-visit.tsx'
 import type { TaskActionDependencies } from './controller.ts'
 import { NewTaskPage, type NewTaskPageProps } from './new-task-page.tsx'
 import { readLinkChange } from './link-change.ts'
-import { DESTINATION_FIELD, type Destination } from './public/task-form-fields.ts'
+import { DESTINATION_FIELD, type Destination, FORM_KEY_FIELD } from './public/task-form-fields.ts'
 import { addedMessage } from './task-words.ts'
+import { UnsavedText } from './unsaved-text.tsx'
 
 const EMPTY: TaskInput = { description: '', dueOn: '', links: [], title: '' }
 
@@ -32,6 +34,7 @@ export function createShowAddTaskAction({ boards }: TaskActionDependencies) {
           destination="backlog"
           errors={[]}
           focus={null}
+          formKey={newKey()}
           person={person}
           values={EMPTY}
         />,
@@ -50,13 +53,16 @@ export function createAddTaskAction({ boards, tasks }: TaskActionDependencies) {
     async handler(context) {
       let person = context.auth.identity
       let { key } = context.params
-      let visit = await visitBoard(context, person, { boards, key, needs: 'member' })
+      let form = context.get(FormData)
+      let values = readTaskInput(form)
+      let unsaved = <UnsavedText values={values} />
+      let visit = await visitBoard(context, person, { boards, key, needs: 'member', unsaved })
       if (!visit.ok) return visit.response
 
       let { board } = visit
-      let form = context.get(FormData)
       let destination: Destination = form.get(DESTINATION_FIELD) === 'ready' ? 'ready' : 'backlog'
-      let values = readTaskInput(form)
+      let sentKey = form.get(FORM_KEY_FIELD)
+      let formKey = isFormKey(sentKey) ? sentKey : newKey()
       let draw = (
         changes: Partial<Pick<NewTaskPageProps, 'board' | 'errors' | 'focus' | 'values'>>,
         status: number,
@@ -68,6 +74,7 @@ export function createAddTaskAction({ boards, tasks }: TaskActionDependencies) {
             destination={destination}
             errors={[]}
             focus={null}
+            formKey={formKey}
             person={person}
             values={values}
             {...changes}
@@ -82,7 +89,12 @@ export function createAddTaskAction({ boards, tasks }: TaskActionDependencies) {
       if (!check.ok) return draw({ errors: check.errors }, 400)
 
       let isReady = destination === 'ready'
-      let added = await tasks.add(person.id, board.id, { ...check.content, isReady }, now())
+      let added = await tasks.add(
+        person.id,
+        board.id,
+        { ...check.content, formKey, isReady },
+        now(),
+      )
       if (!added.ok) return draw({ board: (await boards.findByKey(key)) ?? board }, 409)
 
       flashToast(context, { message: addedMessage(added.number, isReady), tone: 'neutral' })

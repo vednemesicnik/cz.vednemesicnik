@@ -1,3 +1,4 @@
+import type { RemixNode } from 'remix/component'
 import type { RequestContext } from 'remix/router'
 
 import { membership, retryHref } from '../auth/membership.server.ts'
@@ -25,12 +26,17 @@ export function notFound(): Response {
  * The board at an address under `/boards/{key}`, for its group and for an administrator, or for its
  * group alone where the page changes something (`needs`). Anybody else gets what an unknown key
  * gets: a 404 or, while some group cannot be checked, a page that says so and names no board
- * (`10c`).
+ * (`10c`), with `unsaved`, what the person sent and would lose, handed back to them.
  */
 export async function visitBoard(
   context: Pick<RequestContext, 'get' | 'url'> & Pick<AppContext, 'render'>,
   person: SignedInPerson,
-  { boards, key, needs }: { boards: BoardStore; key: string; needs: 'member' | 'reader' },
+  {
+    boards,
+    key,
+    needs,
+    unsaved,
+  }: { boards: BoardStore; key: string; needs: 'member' | 'reader'; unsaved?: RemixNode },
 ): Promise<BoardVisit | { ok: false; response: Response }> {
   let [board, groups] = await Promise.all([boards.findByKey(key), membership(context, person)])
   /* An administrator has no say in who changes a board: there they are asked for as anybody. */
@@ -43,7 +49,9 @@ export async function visitBoard(
           boards={groups.boards}
           person={person}
           retryHref={retryHref(context.url.pathname)}
+          unsaved={unsaved}
         />,
+        { status: unsaved === undefined ? 200 : 503 },
       ),
     }
   }

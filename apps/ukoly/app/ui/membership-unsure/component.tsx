@@ -1,4 +1,4 @@
-import type { Handle } from 'remix/component'
+import type { Handle, RemixNode } from 'remix/component'
 import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
 import { CalloutActions } from '@vednemesicnik/ui/public/callout-actions/component.tsx'
@@ -8,6 +8,8 @@ import { tied } from '@vednemesicnik/ui/public/typography.ts'
 export type MembershipUnsureProps = {
   /** What cannot be shown: some of the boards on the overview, or the one board a page is about. */
   about: 'board' | 'overview'
+  /** What belongs under the sentence, over _Zkusit znovu_. */
+  children?: RemixNode
   /** The same page, asked again past the kept answers (`retryHref`). */
   retryHref: string
 }
@@ -19,7 +21,7 @@ export type MembershipUnsureProps = {
  */
 export function MembershipUnsure(handle: Handle<MembershipUnsureProps>) {
   return () => {
-    let { about, retryHref } = handle.props
+    let { about, children, retryHref } = handle.props
     return (
       <Callout tone="warning">
         {about === 'overview' ? (
@@ -33,6 +35,7 @@ export function MembershipUnsure(handle: Handle<MembershipUnsureProps>) {
             {tied`Zkuste to za chvíli znovu.`}
           </>
         )}
+        {children}
         <CalloutActions>
           <ButtonLink href={retryHref} size="sm" variant="outline">
             Zkusit znovu

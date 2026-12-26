@@ -1,7 +1,14 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { describe, it } from 'remix/test'
 
-import { checkTask, summaryMessage, summaryTitle, type TaskInput, textLength } from './task-form.ts'
+import {
+  checkTask,
+  lineLength,
+  summaryMessage,
+  summaryTitle,
+  type TaskInput,
+  textLength,
+} from './task-form.ts'
 
 const URL_START = 'https://web.external.test/'
 
@@ -46,6 +53,7 @@ describe('checkTask', () => {
   it('counts characters and not bytes, and a line end once', () => {
     assert.equal(textLength('Žluť 🎉'), 6)
     assert.equal(textLength('a\r\nb'), 3)
+    assert.equal(lineLength(' a   b '), 3)
     assert.deepEqual(errorKeys({ title: 'ž'.repeat(120) }), [])
   })
 
@@ -74,7 +82,7 @@ describe('checkTask', () => {
 
   it('refuses a day that does not exist', () => {
     assert.deepEqual(errorKeys({ dueOn: '2026-12-31' }), [])
-    for (let dueOn of ['2026-02-31', '31. 12. 2026', '2026-13-01']) {
+    for (let dueOn of ['2026-02-31', '31. 12. 2026', '2026-13-01', '0026-12-31']) {
       assert.deepEqual(errorKeys({ dueOn }), ['due-on'], dueOn)
     }
   })

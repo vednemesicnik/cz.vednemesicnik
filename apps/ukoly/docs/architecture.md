@@ -143,6 +143,7 @@ erDiagram
     int position "order in Zásobník and in K řešení; null elsewhere"
     text created_by FK "a person"
     instant created_at
+    text form_key "the add form's one-time key: sent twice, it adds one task"
     instant ready_at "null: Zásobník"
     instant started_at "Rozpracováno"
     instant done_at "Hotovo"
@@ -280,7 +281,8 @@ administrator. A board's pages ask `boardAccess()`: its members and every admini
 board the person may not read, a task on it and Settings for anybody else answer 404, not 403, the
 same as an address that does not exist (`31a`). While some board's group cannot be checked, a
 board's address the person has no right to that holds now, an unknown key included, gets a page that
-says so and names no board (`10c`), so an outage does not tell which keys exist. An administrator
+says so and names no board (`10c`), so an outage does not tell which keys exist; a form sent then
+comes back on it as text to copy. An administrator
 who is not a member reads a board and deletes from it; every other change needs membership.
 
 ## The source API for Portál

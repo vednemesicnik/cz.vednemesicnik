@@ -27,6 +27,13 @@ describe('descriptionParts', () => {
       'https://web.external.test/a',
     ])
     assert.deepEqual(links('„https://web.external.test/a“'), ['https://web.external.test/a'])
+    assert.deepEqual(links('“https://web.external.test/a” a https://web.external.test/b…'), [
+      'https://web.external.test/a',
+      'https://web.external.test/b',
+    ])
+    assert.deepEqual(links('((https://web.external.test/a_(b)))'), [
+      'https://web.external.test/a_(b)',
+    ])
     assert.deepEqual(links('https://web.external.test/Mercury_(planet)'), [
       'https://web.external.test/Mercury_(planet)',
     ])

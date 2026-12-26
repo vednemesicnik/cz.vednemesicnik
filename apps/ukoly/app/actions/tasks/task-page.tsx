@@ -79,8 +79,12 @@ export function TaskPage(handle: Handle<TaskPageProps>) {
             <ReadOnlyNote board={board} standing={standing} />
             <div mix={headStyle}>
               <PageTitle mix={titleStyle}>{task.title}</PageTitle>
-              <StatusTag {...tag} detail={full} mix={wideStyle} />
-              <StatusTag {...tag} detail={short} isInline mix={narrowStyle} />
+              <span mix={wideStyle}>
+                <StatusTag {...tag} detail={full} />
+              </span>
+              <span mix={narrowStyle}>
+                <StatusTag {...tag} detail={short} isInline />
+              </span>
             </div>
             <DetailLayout>
               <TaskFacts at={at} boardName={board.name} personId={person.id} task={task} />
