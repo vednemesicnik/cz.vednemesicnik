@@ -249,3 +249,4 @@ Code comments cite an entry by its number (`log 0022`).
 | [0215](0215-the-agent-rules-stay-in-agents-and-claude-code-gets-links-to-them.md) | The agent rules stay in `.agents/rules/`, and Claude Code gets links to them | 2026-12-26 |  |
 | [0216](0216-ukoly-names-a-person-by-an-id-and-stores-the-order-as-portal-does.md) | Úkoly names a person by an ID, and stores the order of its tasks as Portál does | 2026-12-26 |  |
 | [0217](0217-the-remix-apps-share-one-browser-entry-and-a-first-versions-gate-stands-outside-the-error-pages.md) | The Remix apps share one browser entry, and a first version's gate stands outside the error pages | 2026-12-26 |  |
+| [0218](0218-the-administrators-of-an-app-and-the-reading-of-its-forms-live-in-the-packages.md) | The administrators of an app and the reading of its forms live in the packages | 2026-12-26 |  |

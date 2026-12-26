@@ -180,7 +180,7 @@ aby šlo poznat, když kresba nebo otázka říká totéž jinak: **pak je to n�
   80 znaků._
 - **Řazení** (Portál, Publikace): _Seřadit_, _Výš_, _Níž_, _Přesunuto: … Pozice 2, celkem 8._ a _Změna
   se neuložila. Na stránce vidíte aktuální stav._
-- **Povinná pole** (všechny aplikace): _Pole označená * jsou povinná._ · _Všechna pole jsou povinná._
+- **Povinná pole** (všechny aplikace): _Pole označená * jsou povinná._
 - **Chybové stránky** a odkaz _Na přehled_ (všechny aplikace).
 
 ## Formáty a typografie

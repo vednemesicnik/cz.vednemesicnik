@@ -36,7 +36,7 @@ export type SignedInPerson = {
 
 /**
  * Resolves the person from the session, with their row, the name Google last gave and whether they
- * administer, all read on every request (`security.md` § Who sees what). A session whose person
+ * administer, all read on every request (`security.md` § Who sees which board). A session whose person
  * has no row any more is a session of nobody.
  */
 export function loadPerson(

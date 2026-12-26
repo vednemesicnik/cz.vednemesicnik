@@ -7,7 +7,7 @@ export type BoardStanding = MembershipAnswer['status']
 
 /**
  * What a person's groups open, from the service's answer for each board's group
- * (`security.md` § Who sees what). Fail-closed: only _member_ makes a person a member, and a group
+ * (`security.md` § Who sees which board). Fail-closed: only _member_ makes a person a member, and a group
  * the service does not know opens nothing, for that board alone.
  */
 export type Membership = {
