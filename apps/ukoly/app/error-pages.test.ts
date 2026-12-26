@@ -26,10 +26,8 @@ describe('the error pages of Úkoly', () => {
     assert.deepEqual(page.links, [OVERVIEW])
   })
 
-  it('draws a form sent to an address that takes none', async () => {
-    let page = await readErrorPage(
-      ask(routes.home.href(), { headers: PAGE_REQUEST, method: 'POST' }),
-    )
+  it('draws an address only a form is sent to, opened as a page', async () => {
+    let page = await readErrorPage(ask(routes.signOut.href(), { headers: PAGE_REQUEST }))
     assert.equal(page.status, 405)
     assert.deepEqual(page.links, [OVERVIEW])
   })

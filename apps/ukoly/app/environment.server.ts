@@ -1,14 +1,32 @@
 import type { Environment } from '@vednemesicnik/server-kit/environment.ts'
-import { appOrigin as originOr } from '@vednemesicnik/server-kit/sign-in/environment.ts'
+import {
+  authorizedDomain,
+  googleCredentials,
+  groupMembershipEndpoint,
+  initialDomainAdminEmail,
+  appOrigin as originOr,
+  sessionSecrets,
+} from '@vednemesicnik/server-kit/sign-in/environment.ts'
 
 import { databasePath } from './data/database.server.ts'
 
-export { type Environment, isUnreleased } from '@vednemesicnik/server-kit/environment.ts'
+export {
+  type Environment,
+  isProduction,
+  isUnreleased,
+} from '@vednemesicnik/server-kit/environment.ts'
+export {
+  authorizedDomain,
+  type GoogleCredentials,
+  googleCredentials,
+  groupMembershipEndpoint,
+} from '@vednemesicnik/server-kit/sign-in/environment.ts'
 
 /*
  * The app's configuration is the record `createUkoly` was handed, never `process.env`
- * (`@vednemesicnik/server-kit/environment.ts` holds the rule for every Remix app). A variable is
- * read here, from that record.
+ * (`@vednemesicnik/server-kit/environment.ts` holds the rule for every Remix app,
+ * `@vednemesicnik/server-kit/sign-in/environment.ts` the sign-in's variables). A variable is read
+ * here, from that record.
  */
 
 /** Where the app is reached; `http://localhost:44500` outside production without `APP_ORIGIN`. */
@@ -24,4 +42,9 @@ export function appOrigin(environment: Environment): string {
 export function checkConfiguration(environment: Environment): void {
   databasePath(environment)
   appOrigin(environment)
+  authorizedDomain(environment)
+  googleCredentials(environment)
+  sessionSecrets(environment)
+  groupMembershipEndpoint(environment)
+  initialDomainAdminEmail(environment)
 }
