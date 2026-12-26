@@ -6,6 +6,8 @@ import type { RequestStore } from '../../../data/requests.server.ts'
 import { donationsMailbox } from '../../../domain/mailboxes.ts'
 import { DONATION_KIND } from '../../../domain/request-kinds.ts'
 import { now } from '../../../domain/time.ts'
+import { queuePage } from '../requests/queue-page.ts'
+import { queueViewOf } from '../requests/queue-view.ts'
 import type { PageContext, RequestAccess } from '../requests/request-access.tsx'
 import { DonationListPage } from './list-page.tsx'
 import { type DonationDialog, DonationRequestPage } from './request-page.tsx'
@@ -33,9 +35,11 @@ export function createDonationPages(dependencies: {
   domain: string
   donations: Pick<DonationStore, 'find' | 'listWaiting'>
   kindGroups: Pick<KindGroupStore, 'all'>
+  /** Žádosti's own address. */
+  origin: string
   requests: Pick<RequestStore, 'findVerified' | 'history'>
 }): DonationPages {
-  let { access, domain, donations, kindGroups, requests } = dependencies
+  let { access, domain, donations, kindGroups, origin, requests } = dependencies
 
   return {
     async list(context) {
@@ -44,12 +48,19 @@ export function createDonationPages(dependencies: {
         access.frameOf(context),
         kindGroups.all(),
       ])
+      let queue = await queuePage(context, requests, {
+        kind: DONATION_KIND.id,
+        listed,
+        sinceOf: ({ verifiedAt }) => verifiedAt,
+        state: 'waiting',
+      })
       return context.render(
         <DonationListPage
           at={now()}
-          donations={listed}
           frame={frame}
           noticeTo={groups.get(DONATION_KIND.id) ?? null}
+          origin={origin}
+          queue={queue}
           toast={takeToast(context)}
         />,
       )
@@ -72,6 +83,7 @@ export function createDonationPages(dependencies: {
           history={history}
           mailbox={donationsMailbox(domain)}
           request={request}
+          view={queueViewOf(context)}
         />,
         { status: options?.status ?? 200 },
       )

@@ -6,6 +6,8 @@ import { keepOneLetterWords } from '@vednemesicnik/ui/public/typography.ts'
  * request's `kind` column holds the `id`.
  */
 export type RequestKind = {
+  /** The path of the kind's public form, as `routes.ts` has it: what its queue gives to send on. */
+  formPath: string
   /** What the `kind` column, `?kind=` and the Settings' dialog path carry. */
   id: string
   /** The panel item, the list's heading and the Settings' row (`20x`, `20f`). */
@@ -22,15 +24,19 @@ export type RequestKind = {
    * part of Portál's contract; a queue Portál has no card for is left out of its answer.
    */
   portalCard: string | null
+  /** The sentence a phone's _Sdílet_ prefills before the form's address (`24b`). */
+  shareSentence: string
 }
 
 /** Requests for an account on the domain: the administrator decides them, with their group. */
 export const ACCOUNT_KIND: RequestKind = {
+  formPath: '/form/account',
   id: 'account',
   isDecidedByAdministrator: true,
   portalCard: 'requests',
   queueLabel: keepOneLetterWords('Žádosti o účet'),
   queueObject: 'účet',
+  shareSentence: 'O účet na doméně spolku Vedneměsíčník požádáte tady:',
 }
 
 /**
@@ -38,11 +44,13 @@ export const ACCOUNT_KIND: RequestKind = {
  * donor's identification and accounts.
  */
 export const DONATION_KIND: RequestKind = {
+  formPath: '/form/donation',
   id: 'donation',
   isDecidedByAdministrator: false,
   portalCard: 'donations',
   queueLabel: keepOneLetterWords('Potvrzení o daru'),
   queueObject: 'potvrzení o daru',
+  shareSentence: 'O potvrzení o daru pro spolek Vedneměsíčník požádáte tady:',
 }
 
 /**
@@ -51,11 +59,13 @@ export const DONATION_KIND: RequestKind = {
  * _přihlášky do redakce_.
  */
 export const ENROLMENT_KIND: RequestKind = {
+  formPath: '/form/enrolment',
   id: 'enrolment',
   isDecidedByAdministrator: false,
   portalCard: 'enrolments',
   queueLabel: keepOneLetterWords('Přihlášky do redakce'),
   queueObject: 'přijetí do redakce',
+  shareSentence: 'Přihlášku do redakce Vedneměsíčníku vyplníte tady:',
 }
 
 /**
@@ -64,11 +74,13 @@ export const ENROLMENT_KIND: RequestKind = {
  * kinds they are _žádosti o přijetí do spolku_, everywhere else _přihlášky do spolku_.
  */
 export const MEMBERSHIP_KIND: RequestKind = {
+  formPath: '/form/membership',
   id: 'membership',
   isDecidedByAdministrator: false,
   portalCard: 'memberships',
   queueLabel: keepOneLetterWords('Přihlášky do spolku'),
   queueObject: 'přijetí do spolku',
+  shareSentence: 'Přihlášku do spolku Vedneměsíčník vyplníte tady:',
 }
 
 /**

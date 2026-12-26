@@ -637,8 +637,7 @@ formula even in a column of plain text. The apostrophe isn't shown.
 People write into the same sheet: members from before the app, corrections, the end of a membership. Any
 cell of such a row may stay empty; the app adds its own rows below and never changes one it did not write.
 Don't fill empty rows with checkboxes or formulas in advance, since a row that shows anything counts as
-the last one. _Přihlášky do spolku_, where the web's form wrote, is another sheet, which goes with
-its script (#1809).
+the last one.
 
 The sheet has a second tab, _Seznam_, whose formula lists the first name and surname of everybody without
 _Členství ukončeno_. A separate sheet, _Seznam členů spolku_, reads that tab and is open to the domain for
@@ -660,9 +659,9 @@ After that release:
 2. **Open the form**: Settings › _Přihlášky do spolku_, set the group that decides them. It must be in the membership
    script's `allowedGroups` and take mail from `zadosti@`. Until then `/form/membership` answers 404, and
    so does the web's old address, which leads there.
-3. **Look into the old sheet** _Přihlášky do spolku_ for an application sent before the release (#1809).
-4. **Delete the web's old secrets once going back to the image before this release is ruled out**: its web
-   refuses to start without them.
+3. **Delete the web's old secrets once going back to the image before this release is ruled out**: its web
+   refuses to start without them. The script they name was retired on 25 Dec 2026 (#1809), so after going
+   back the web's old form would not send until the script is deployed again.
    ```bash
    fly secrets unset GAS_MEMBERSHIP_URL GAS_MEMBERSHIP_SECRET MEMBERSHIP_VERIFICATION_SECRET --app cz-vednemesicnik
    ```

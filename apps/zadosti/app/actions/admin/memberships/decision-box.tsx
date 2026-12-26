@@ -14,12 +14,13 @@ import {
 import { AccountNeeded } from './account-needed.tsx'
 import { calloutSlotStyle, stackedEndStyle } from './decision-styles.ts'
 import type { Readiness } from './pages.tsx'
+import { type OpenedRequest, requestHref } from '../requests/queue-view.ts'
 
 export type DecisionBoxProps = {
   /** The last day an admission can be recorded. */
   deadline: Temporal.PlainDate
   readiness: Readiness
-  requestId: string
+  opened: OpenedRequest
 }
 
 /**
@@ -28,7 +29,7 @@ export type DecisionBoxProps = {
  */
 export function DecisionBox(handle: Handle<DecisionBoxProps>) {
   return () => {
-    let { deadline, readiness, requestId } = handle.props
+    let { deadline, readiness, opened } = handle.props
     let { askAdmit, askClose } = routes.admin.memberships
     return (
       <section aria-label="Rozhodnutí" mix={boxStyle}>
@@ -42,10 +43,10 @@ export function DecisionBox(handle: Handle<DecisionBoxProps>) {
         )}
         <div mix={[actionsStyle, stackedStyle]}>
           {readiness.isReady ? (
-            <ButtonLink href={askAdmit.href({ id: requestId })}>{tied`Zapsat přijetí`}</ButtonLink>
+            <ButtonLink href={requestHref(opened, askAdmit)}>{tied`Zapsat přijetí`}</ButtonLink>
           ) : null}
           <span mix={[endSlotStyle, stackedEndStyle]}>
-            <ButtonLink href={askClose.href({ id: requestId })} variant="ghost">
+            <ButtonLink href={requestHref(opened, askClose)} variant="ghost">
               {tied`Uzavřít bez přijetí`}
             </ButtonLink>
           </span>

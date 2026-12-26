@@ -10,8 +10,9 @@ import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
 import { routes } from '../../../routes.ts'
 import { dialogFormStyle } from '../../../ui/dialog-form-style.ts'
+import { type OpenedRequest, requestHref } from '../requests/queue-view.ts'
 
-export type CloseDialogProps = { name: string; requestId: string }
+export type CloseDialogProps = { name: string; opened: OpenedRequest }
 
 /**
  * `23i`: the last check before an application is deleted without an admission. It repeats the
@@ -20,12 +21,12 @@ export type CloseDialogProps = { name: string; requestId: string }
  */
 export function CloseDialog(handle: Handle<CloseDialogProps>) {
   return () => {
-    let { name, requestId } = handle.props
+    let { name, opened } = handle.props
     return (
       <Dialog maxWidth="480px">
         <DialogTitle>{tied`Uzavřít přihlášku bez přijetí?`}</DialogTitle>
         <form
-          action={routes.admin.memberships.close.href({ id: requestId })}
+          action={requestHref(opened, routes.admin.memberships.close)}
           method="post"
           mix={dialogFormStyle}
         >
@@ -44,7 +45,7 @@ export function CloseDialog(handle: Handle<CloseDialogProps>) {
             <PendingSubmit
               cancel={{
                 hasFocus: true,
-                href: routes.admin.requests.show.href({ id: requestId }),
+                href: requestHref(opened),
                 label: 'Zrušit',
               }}
               label={tied`Uzavřít a smazat`}

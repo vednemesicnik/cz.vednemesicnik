@@ -23,6 +23,7 @@ import {
   OUTCOME_LABELS,
   ROSTER_LABEL,
 } from './roster-words.ts'
+import { type OpenedRequest, requestHref } from '../requests/queue-view.ts'
 
 export type FinishDialogProps = {
   acceptance: Acceptance
@@ -31,7 +32,7 @@ export type FinishDialogProps = {
   contactEmail: string
   /** The person came to refuse the enrolment, which is no longer possible (`22m`). */
   isFromRefusal: boolean
-  requestId: string
+  opened: OpenedRequest
 }
 
 /**
@@ -41,12 +42,12 @@ export type FinishDialogProps = {
  */
 export function FinishDialog(handle: Handle<FinishDialogProps>) {
   return () => {
-    let { acceptance, attemptedAt, contactEmail, isFromRefusal, requestId } = handle.props
+    let { acceptance, attemptedAt, contactEmail, isFromRefusal, opened } = handle.props
     return (
       <Dialog maxWidth="480px">
         <DialogTitle>{tied`Dokončit přijetí`}</DialogTitle>
         <form
-          action={routes.admin.enrolments.accept.href({ id: requestId })}
+          action={requestHref(opened, routes.admin.enrolments.accept)}
           method="post"
           mix={dialogFormStyle}
         >
@@ -79,7 +80,7 @@ export function FinishDialog(handle: Handle<FinishDialogProps>) {
             <PendingSubmit
               cancel={{
                 hasFocus: true,
-                href: routes.admin.requests.show.href({ id: requestId }),
+                href: requestHref(opened),
                 label: 'Zrušit',
               }}
               label={tied`Dokončit a poslat e-mail`}

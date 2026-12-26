@@ -1,7 +1,7 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { describe, it } from 'remix/test'
 
-import { placeOfPerson, placeOfSuccessor } from './roster-return.ts'
+import { placeOfNextPerson, placeOfPerson } from './roster-return.ts'
 import { ROSTER_PAGE_SIZE, type RosterPerson } from './roster.ts'
 
 /** People named by their place, so their order is that of their numbers. */
@@ -48,20 +48,20 @@ describe('placeOfPerson', () => {
   })
 })
 
-describe('placeOfSuccessor', () => {
+describe('placeOfNextPerson', () => {
   it('is the next one, also when they moved over from the next page', () => {
-    assert.deepEqual(placeOfSuccessor(without(45, 5), personAt(5)), { id: nameAt(6), page: 1 })
+    assert.deepEqual(placeOfNextPerson(without(45, 5), personAt(5)), { id: nameAt(6), page: 1 })
     let last = ROSTER_PAGE_SIZE - 1
-    assert.deepEqual(placeOfSuccessor(without(45, last), personAt(last)), {
+    assert.deepEqual(placeOfNextPerson(without(45, last), personAt(last)), {
       id: nameAt(last + 1),
       page: 1,
     })
   })
 
   it('is the one above at the end of the list, on the page before when theirs is gone', () => {
-    assert.deepEqual(placeOfSuccessor(without(45, 44), personAt(44)), { id: nameAt(43), page: 3 })
+    assert.deepEqual(placeOfNextPerson(without(45, 44), personAt(44)), { id: nameAt(43), page: 3 })
     let alone = 2 * ROSTER_PAGE_SIZE
-    assert.deepEqual(placeOfSuccessor(without(alone + 1, alone), personAt(alone)), {
+    assert.deepEqual(placeOfNextPerson(without(alone + 1, alone), personAt(alone)), {
       id: nameAt(alone - 1),
       page: 2,
     })
@@ -74,11 +74,11 @@ describe('placeOfSuccessor', () => {
       name: index < 2 ? 'Eva Nová' : 'Eva Nováková',
     }))
     let [first, second, next] = listed
-    assert.deepEqual(placeOfSuccessor([first, next], second), { id: '2', page: 1 })
-    assert.deepEqual(placeOfSuccessor([second, next], first), { id: '1', page: 1 })
+    assert.deepEqual(placeOfNextPerson([first, next], second), { id: '2', page: 1 })
+    assert.deepEqual(placeOfNextPerson([second, next], first), { id: '1', page: 1 })
   })
 
   it('is nobody on an empty list', () => {
-    assert.equal(placeOfSuccessor([], personAt(0)), null)
+    assert.equal(placeOfNextPerson([], personAt(0)), null)
   })
 })

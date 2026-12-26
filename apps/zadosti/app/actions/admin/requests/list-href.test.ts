@@ -12,4 +12,12 @@ describe('the address of a tab of a queue', () => {
       '/requests?kind=test&state=declined',
     )
   })
+  it('names the page from the second one on, and the request the person comes back from', () => {
+    let list = { kind: 'account', state: 'done' } as const
+    assert.equal(listHref({ ...list, page: 1 }), '/requests?kind=account&state=done')
+    assert.equal(
+      listHref({ ...list, from: 'abc', page: 2 }),
+      '/requests?kind=account&state=done&page=2&from=abc',
+    )
+  })
 })

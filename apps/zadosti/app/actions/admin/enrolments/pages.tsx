@@ -6,6 +6,8 @@ import type { RequestStore } from '../../../data/requests.server.ts'
 import { ENROLMENT_KIND } from '../../../domain/request-kinds.ts'
 import { listedStateOf } from '../../../domain/request-state.ts'
 import { now } from '../../../domain/time.ts'
+import { queuePage } from '../requests/queue-page.ts'
+import { queueViewOf } from '../requests/queue-view.ts'
 import type { PageContext, RequestAccess } from '../requests/request-access.tsx'
 import { EnrolmentListPage } from './list-page.tsx'
 import { type EnrolmentDialog, EnrolmentRequestPage } from './request-page.tsx'
@@ -31,11 +33,13 @@ export function createEnrolmentPages(dependencies: {
   access: RequestAccess
   enrolments: Pick<EnrolmentStore, 'find' | 'listByState'>
   kindGroups: Pick<KindGroupStore, 'all'>
+  /** Žádosti's own address. */
+  origin: string
   requests: Pick<RequestStore, 'countByState' | 'findVerified' | 'history'>
   /** Publikace's roster as a person opens it, or `null` where no roster is set. */
   rosterHref: string | null
 }): EnrolmentPages {
-  let { access, enrolments, kindGroups, requests, rosterHref } = dependencies
+  let { access, enrolments, kindGroups, origin, requests, rosterHref } = dependencies
 
   return {
     async list(context) {
@@ -46,14 +50,20 @@ export function createEnrolmentPages(dependencies: {
         access.frameOf(context),
         kindGroups.all(),
       ])
+      let queue = await queuePage(context, requests, {
+        kind: ENROLMENT_KIND.id,
+        listed,
+        sinceOf: ({ since }) => since,
+        state,
+      })
       return context.render(
         <EnrolmentListPage
           at={now()}
           counts={counts}
-          enrolments={listed}
           frame={frame}
           noticeTo={groups.get(ENROLMENT_KIND.id) ?? null}
-          state={state}
+          origin={origin}
+          queue={queue}
         />,
       )
     },
@@ -75,6 +85,7 @@ export function createEnrolmentPages(dependencies: {
           request={request}
           rosterHref={rosterHref}
           toast={options === undefined ? takeToast(context) : undefined}
+          view={queueViewOf(context)}
         />,
         { status: options?.status ?? 200 },
       )

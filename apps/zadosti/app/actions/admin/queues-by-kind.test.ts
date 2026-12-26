@@ -49,11 +49,13 @@ const TEST_GROUP = 'testeri@vednemesicnik.test'
 
 /** A kind that only the suite has, decided by its group alone. */
 const TEST_KIND: RequestKind = {
+  formPath: '/form/test',
   id: 'test',
   isDecidedByAdministrator: false,
   portalCard: 'tests',
   queueLabel: 'Zkušební žádosti',
   queueObject: 'zkoušku',
+  shareSentence: 'O zkoušku požádáte tady:',
 }
 
 function account(email: string, name: string): FakeAccount {

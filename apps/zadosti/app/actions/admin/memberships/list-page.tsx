@@ -6,9 +6,7 @@ import { EmptyState } from '@vednemesicnik/ui/public/empty-state/component.tsx'
 import { EmptyStateText } from '@vednemesicnik/ui/public/empty-state-text/component.tsx'
 import { EmptyStateTitle } from '@vednemesicnik/ui/public/empty-state-title/component.tsx'
 import { Link } from '@vednemesicnik/ui/public/link/component.tsx'
-import { ListHeader } from '@vednemesicnik/ui/public/list-header/component.tsx'
 import { NewTabMark } from '@vednemesicnik/ui/public/new-tab-mark/component.tsx'
-import { PageTitle } from '@vednemesicnik/ui/public/page-title/component.tsx'
 import { StatusTag } from '@vednemesicnik/ui/public/status-tag/component.tsx'
 import { Table } from '@vednemesicnik/ui/public/table/component.tsx'
 import { TableRow } from '@vednemesicnik/ui/public/table-row/component.tsx'
@@ -20,20 +18,25 @@ import type { ListedRequest } from '../../../data/requests.server.ts'
 import { MEMBERSHIP_KIND } from '../../../domain/request-kinds.ts'
 import { calendarDate } from '../../../domain/time.ts'
 import { waitingAge } from '../../../domain/waiting-age.ts'
-import { routes } from '../../../routes.ts'
 import type { AdminFrame } from '../../../ui/admin-frame.ts'
 import { Layout } from '../../../ui/layout/component.tsx'
 import { MembershipUnsure } from '../../../ui/membership-unsure/component.tsx'
+import { QueueHeader } from '../../../ui/queue-header/component.tsx'
 import { Document } from '../../document.tsx'
+import type { QueuePage } from '../requests/queue-page.ts'
+import { QueuePagination } from '../requests/queue-pagination.tsx'
+import { requestHref } from '../requests/queue-view.ts'
 import { STANDING_LABELS } from './admission-words.ts'
 
 export type MembershipListPageProps = {
-  applications: readonly ListedRequest[]
+  queue: QueuePage<ListedRequest>
   /** When the page is drawn, for the days each application has waited. */
   at: Temporal.Instant
   frame: AdminFrame
   /** The kind's group, which the notice of a new application goes to. */
   noticeTo: string | null
+  /** Žádosti's own address, which the link to the form is built from. */
+  origin: string
   /** The members' sheet, or `null` where the deployment has none. */
   sheetHref: string | null
   /** What is left of the admissions that are not finished, by their application. */
@@ -84,17 +87,16 @@ function RowSub(handle: Handle<{ email: string; standing: AdmissionStanding | un
  */
 export function MembershipListPage(handle: Handle<MembershipListPageProps>) {
   return () => {
-    let { applications, at, frame, noticeTo, sheetHref, standings, toast } = handle.props
+    let { at, frame, noticeTo, origin, queue, sheetHref, standings, toast } = handle.props
+    let { focusedId, shown, view } = queue
     let { id: kind, queueLabel } = MEMBERSHIP_KIND
 
     return (
       <Document title={queueLabel}>
         <Layout active={{ queue: kind }} frame={frame} title={queueLabel} toast={toast}>
-          <ListHeader>
-            <PageTitle>{queueLabel}</PageTitle>
-          </ListHeader>
+          <QueueHeader kind={MEMBERSHIP_KIND} origin={origin} />
           {frame.isUnsure ? <MembershipUnsure about="queues" retryHref={frame.retryHref} /> : null}
-          {applications.length === 0 ? (
+          {shown.length === 0 ? (
             <EmptyState>
               <EmptyStateTitle>{tied`Žádná přihláška nečeká`}</EmptyStateTitle>
               <EmptyStateText>
@@ -113,10 +115,11 @@ export function MembershipListPage(handle: Handle<MembershipListPageProps>) {
                 <span role="columnheader">Žadatel</span>
                 <span role="columnheader">Čeká od</span>
               </TableRow>
-              {applications.map(({ contactEmail, firstName, id, lastName, verifiedAt }, index) => (
-                <TableRow columns={COLUMNS} isLast={index === applications.length - 1} key={id}>
+              {shown.map(({ contactEmail, firstName, id, lastName, verifiedAt }, index) => (
+                <TableRow columns={COLUMNS} isLast={index === shown.length - 1} key={id}>
                   <TableRowTitle
-                    href={routes.admin.requests.show.href({ id })}
+                    href={requestHref({ id: id, view })}
+                    isFocused={id === focusedId}
                     sub={<RowSub email={contactEmail} standing={standings.get(id)} />}
                     title={`${firstName} ${lastName}`}
                   />
@@ -128,6 +131,7 @@ export function MembershipListPage(handle: Handle<MembershipListPageProps>) {
               ))}
             </Table>
           )}
+          <QueuePagination kind={kind} queue={queue} />
           {sheetHref === null ? null : (
             <p mix={afterStyle}>
               {tied`Nové členy najdete v `}

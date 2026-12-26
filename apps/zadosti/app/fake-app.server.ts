@@ -26,6 +26,7 @@ import {
   REGISTER_MODES,
   ROSTER_MODES,
   type RosterKey,
+  SEED_MANY,
   type StatusCall,
 } from './fake-controls-page.ts'
 import { FAKE_DONORS } from './fake-donors.ts'
@@ -116,6 +117,8 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
     {
       AUTHORIZED_DOMAIN: FAKE_DOMAIN,
       ADMIN_EMAIL: FAKE_ACCOUNTS.administrator.email,
+      /* Every seeded request takes one e-mail of the day. */
+      PUBLIC_MAIL_PER_DAY: '10000',
       ...environment,
       DATABASE_PATH: ':memory:',
       MEMBERSHIP_FOLDER_ID: 'fake-membership-folder',
@@ -178,6 +181,14 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
       { ...fields, birthDate: `${born.day}. ${born.month}. ${born.year}` },
       declaration,
     )
+  }
+
+  /** Seeds one, or as many as the button says; the report is of the last one. */
+  async function seedAsked(request: Request, seedOne: () => Promise<string>): Promise<string> {
+    let isMany = new URL(request.url).searchParams.get('count') === String(SEED_MANY)
+    let report = ''
+    for (let left = isMany ? SEED_MANY : 1; left > 0; left -= 1) report = await seedOne()
+    return report
   }
 
   /**
@@ -313,19 +324,19 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
         return new Response(null, { headers: { Location: CONTROLS_PATH }, status: 303 })
       }
       if (pathname === `${CONTROLS_PATH}/request` && request.method === 'POST') {
-        lastSeed = await seedRequest()
+        lastSeed = await seedAsked(request, seedRequest)
         return new Response(null, { headers: { Location: CONTROLS_PATH }, status: 303 })
       }
       if (pathname === `${CONTROLS_PATH}/donation` && request.method === 'POST') {
-        lastSeed = await seedDonation()
+        lastSeed = await seedAsked(request, seedDonation)
         return new Response(null, { headers: { Location: CONTROLS_PATH }, status: 303 })
       }
       if (pathname === `${CONTROLS_PATH}/enrolment` && request.method === 'POST') {
-        lastSeed = await seedEnrolment()
+        lastSeed = await seedAsked(request, seedEnrolment)
         return new Response(null, { headers: { Location: CONTROLS_PATH }, status: 303 })
       }
       if (pathname === `${CONTROLS_PATH}/membership-application` && request.method === 'POST') {
-        lastSeed = await seedMembership()
+        lastSeed = await seedAsked(request, seedMembership)
         return new Response(null, { headers: { Location: CONTROLS_PATH }, status: 303 })
       }
       if (pathname === `${CONTROLS_PATH}/scans` && request.method === 'POST') {

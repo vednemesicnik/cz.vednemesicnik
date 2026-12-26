@@ -2,6 +2,7 @@ import { createController } from 'remix/router'
 import type { ReportError } from '@vednemesicnik/server-kit/report.ts'
 
 import type { MembershipStore } from '../../../data/memberships.server.ts'
+import type { RequestStore } from '../../../data/requests.server.ts'
 import type { ScanFiles } from '../../../data/scan-files.server.ts'
 import { SCAN_EXTENSIONS } from '../../../domain/declaration-scan.ts'
 import { MEMBERSHIP_KIND } from '../../../domain/request-kinds.ts'
@@ -24,6 +25,7 @@ export type MembershipsControllerDependencies = {
   oneDecisionAtATime: DecisionQueue
   pages: MembershipPages
   reportError: ReportError
+  requests: Pick<RequestStore, 'listByState'>
   scanFiles: Pick<ScanFiles, 'read'>
 }
 

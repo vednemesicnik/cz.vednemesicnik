@@ -22,6 +22,9 @@ import { routes } from './routes.ts'
 
 export const CONTROLS_PATH = '/_fake'
 
+/** More than a page of a queue holds, for trying its pages. */
+export const SEED_MANY = 25
+
 export const MODES: readonly { key: FakeMembershipMode; label: string }[] = [
   { key: 'answers', label: 'Answers as its groups say' },
   { key: 'unavailable', label: 'Does not answer (unavailable)' },
@@ -214,15 +217,30 @@ export function controlsPage(
         </p>
         <form method="post" action="${CONTROLS_PATH}/request">
           <button type="submit">Seed a waiting request</button>
+          <button formaction="${CONTROLS_PATH}/request?count=${SEED_MANY}" type="submit">
+            Seed ${SEED_MANY}
+          </button>
         </form>
         <form method="post" action="${CONTROLS_PATH}/donation">
           <button type="submit">Seed a waiting donation request</button>
+          <button formaction="${CONTROLS_PATH}/donation?count=${SEED_MANY}" type="submit">
+            Seed ${SEED_MANY}
+          </button>
         </form>
         <form method="post" action="${CONTROLS_PATH}/enrolment">
           <button type="submit">Seed a waiting enrolment</button>
+          <button formaction="${CONTROLS_PATH}/enrolment?count=${SEED_MANY}" type="submit">
+            Seed ${SEED_MANY}
+          </button>
         </form>
         <form method="post" action="${CONTROLS_PATH}/membership-application">
           <button type="submit">Seed a waiting application for membership</button>
+          <button
+            formaction="${CONTROLS_PATH}/membership-application?count=${SEED_MANY}"
+            type="submit"
+          >
+            Seed ${SEED_MANY}
+          </button>
         </form>
         ${lastSeed === null ? html`` : html`<p>${lastSeed}</p>`}
       </section>

@@ -4,8 +4,6 @@ import { EmailAddress } from '@vednemesicnik/ui/public/email-address/component.t
 import { EmptyState } from '@vednemesicnik/ui/public/empty-state/component.tsx'
 import { EmptyStateText } from '@vednemesicnik/ui/public/empty-state-text/component.tsx'
 import { EmptyStateTitle } from '@vednemesicnik/ui/public/empty-state-title/component.tsx'
-import { ListHeader } from '@vednemesicnik/ui/public/list-header/component.tsx'
-import { PageTitle } from '@vednemesicnik/ui/public/page-title/component.tsx'
 import { Table } from '@vednemesicnik/ui/public/table/component.tsx'
 import { TableRow } from '@vednemesicnik/ui/public/table-row/component.tsx'
 import { TableRowTitle } from '@vednemesicnik/ui/public/table-row-title/component.tsx'
@@ -16,19 +14,24 @@ import type { ListedDonation } from '../../../data/donations.server.ts'
 import { DONATION_KIND } from '../../../domain/request-kinds.ts'
 import { calendarDate } from '../../../domain/time.ts'
 import { waitingAge } from '../../../domain/waiting-age.ts'
-import { routes } from '../../../routes.ts'
 import type { AdminFrame } from '../../../ui/admin-frame.ts'
 import { Layout } from '../../../ui/layout/component.tsx'
 import { MembershipUnsure } from '../../../ui/membership-unsure/component.tsx'
+import { QueueHeader } from '../../../ui/queue-header/component.tsx'
 import { Document } from '../../document.tsx'
+import type { QueuePage } from '../requests/queue-page.ts'
+import { QueuePagination } from '../requests/queue-pagination.tsx'
+import { requestHref } from '../requests/queue-view.ts'
 
 export type DonationListPageProps = {
   /** When the page is drawn, for the days each request has waited. */
   at: Temporal.Instant
-  donations: readonly ListedDonation[]
+  queue: QueuePage<ListedDonation>
   frame: AdminFrame
   /** The kind's group, which the notice of a new request goes to. */
   noticeTo: string | null
+  /** Žádosti's own address, which the link to the form is built from. */
+  origin: string
   /** The report a decision left, the only trace of a deleted request. */
   toast?: PageToast
 }
@@ -46,17 +49,16 @@ const ageStyle = css({ color: 'var(--text-secondary)', fontSize: 'var(--font-siz
  */
 export function DonationListPage(handle: Handle<DonationListPageProps>) {
   return () => {
-    let { at, donations, frame, noticeTo, toast } = handle.props
+    let { at, frame, noticeTo, origin, queue, toast } = handle.props
+    let { focusedId, shown, view } = queue
     let { id, queueLabel } = DONATION_KIND
 
     return (
       <Document title={queueLabel}>
         <Layout active={{ queue: id }} frame={frame} title={queueLabel} toast={toast}>
-          <ListHeader>
-            <PageTitle>{queueLabel}</PageTitle>
-          </ListHeader>
+          <QueueHeader kind={DONATION_KIND} origin={origin} />
           {frame.isUnsure ? <MembershipUnsure about="queues" retryHref={frame.retryHref} /> : null}
-          {donations.length === 0 ? (
+          {shown.length === 0 ? (
             <EmptyState>
               <EmptyStateTitle>{tied`Žádná žádost nečeká`}</EmptyStateTitle>
               <EmptyStateText>
@@ -74,14 +76,11 @@ export function DonationListPage(handle: Handle<DonationListPageProps>) {
                 <span role="columnheader">Rok</span>
                 <span role="columnheader">Čeká od</span>
               </TableRow>
-              {donations.map((donation, index) => (
-                <TableRow
-                  columns={COLUMNS}
-                  isLast={index === donations.length - 1}
-                  key={donation.id}
-                >
+              {shown.map((donation, index) => (
+                <TableRow columns={COLUMNS} isLast={index === shown.length - 1} key={donation.id}>
                   <TableRowTitle
-                    href={routes.admin.requests.show.href({ id: donation.id })}
+                    href={requestHref({ id: donation.id, view })}
+                    isFocused={donation.id === focusedId}
                     sub={<EmailAddress email={donation.contactEmail} />}
                     title={donation.name}
                   />
@@ -94,6 +93,7 @@ export function DonationListPage(handle: Handle<DonationListPageProps>) {
               ))}
             </Table>
           )}
+          <QueuePagination kind={id} queue={queue} />
         </Layout>
       </Document>
     )

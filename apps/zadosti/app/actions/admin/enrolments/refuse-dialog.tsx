@@ -20,6 +20,7 @@ import { routes } from '../../../routes.ts'
 import { dialogFormStyle } from '../../../ui/dialog-form-style.ts'
 import { SENDING_MAIL } from '../requests/decision-words.ts'
 import { CHECKING_ACCEPTANCE, REFUSAL_OBSTRUCTED, type RefusalObstacle } from './roster-words.ts'
+import { type OpenedRequest, requestHref } from '../requests/queue-view.ts'
 
 export type RefuseDialogProps = {
   contactEmail: string
@@ -28,7 +29,7 @@ export type RefuseDialogProps = {
   isUnconfirmed: boolean
   /** What kept the refusal that was sent from being written; the reason stands. */
   obstacle: RefusalObstacle | null
-  requestId: string
+  opened: OpenedRequest
 }
 
 const PROBLEMS = {
@@ -39,7 +40,7 @@ const PROBLEMS = {
 /** _Nepřijmout_ (`22f`): the reason, sent to the applicant word for word once it is stored. */
 export function RefuseDialog(handle: Handle<RefuseDialogProps>) {
   return () => {
-    let { contactEmail, form, isUnconfirmed, obstacle, requestId } = handle.props
+    let { contactEmail, form, isUnconfirmed, obstacle, opened } = handle.props
     let problem = form.errors.reason
 
     return (
@@ -48,7 +49,7 @@ export function RefuseDialog(handle: Handle<RefuseDialogProps>) {
         {/* A whole page loads (`data-rmx-document`), so that after an error page the browser's step
             back finds the reason written: within the page, the send leaves no step to go back to. */}
         <form
-          action={routes.admin.enrolments.refuse.href({ id: requestId })}
+          action={requestHref(opened, routes.admin.enrolments.refuse)}
           data-rmx-document
           method="post"
           mix={dialogFormStyle}
@@ -88,7 +89,7 @@ export function RefuseDialog(handle: Handle<RefuseDialogProps>) {
           </DialogBody>
           <DialogActions>
             <PendingSubmit
-              cancel={{ href: routes.admin.requests.show.href({ id: requestId }), label: 'Zrušit' }}
+              cancel={{ href: requestHref(opened), label: 'Zrušit' }}
               label={tied`Nepřijmout a poslat e-mail`}
               pendingLabel={isUnconfirmed ? CHECKING_ACCEPTANCE : SENDING_MAIL}
               tone="danger"

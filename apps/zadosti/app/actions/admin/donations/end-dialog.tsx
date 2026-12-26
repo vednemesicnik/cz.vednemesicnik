@@ -17,6 +17,7 @@ import { tied } from '@vednemesicnik/ui/public/typography.ts'
 import type { DeclineForm } from '../../../domain/decision-form.ts'
 import { routes } from '../../../routes.ts'
 import { dialogFormStyle } from '../../../ui/dialog-form-style.ts'
+import { type OpenedRequest, requestHref } from '../requests/queue-view.ts'
 
 export type EndDialogProps = {
   contactEmail: string
@@ -25,7 +26,7 @@ export type EndDialogProps = {
   isUnsent: boolean
   /** Where the donor's answer comes. */
   mailbox: string
-  requestId: string
+  opened: OpenedRequest
 }
 
 const PROBLEMS = {
@@ -40,14 +41,14 @@ const PROBLEMS = {
  */
 export function EndDialog(handle: Handle<EndDialogProps>) {
   return () => {
-    let { contactEmail, form, isUnsent, mailbox, requestId } = handle.props
+    let { contactEmail, form, isUnsent, mailbox, opened } = handle.props
     let problem = form.errors.reason
 
     return (
       <Dialog maxWidth="480px">
         <DialogTitle>{tied`Ukončit žádost bez potvrzení?`}</DialogTitle>
         <form
-          action={routes.admin.donations.end.href({ id: requestId })}
+          action={requestHref(opened, routes.admin.donations.end)}
           method="post"
           mix={dialogFormStyle}
           noValidate
@@ -88,7 +89,7 @@ export function EndDialog(handle: Handle<EndDialogProps>) {
           </DialogBody>
           <DialogActions>
             <PendingSubmit
-              cancel={{ href: routes.admin.requests.show.href({ id: requestId }), label: 'Zrušit' }}
+              cancel={{ href: requestHref(opened), label: 'Zrušit' }}
               label={tied`Odeslat důvod a smazat`}
               pendingLabel={tied`Odesílá se e-mail…`}
               tone="danger"

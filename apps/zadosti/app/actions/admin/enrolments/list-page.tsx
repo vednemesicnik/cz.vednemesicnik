@@ -4,8 +4,6 @@ import { EmailAddress } from '@vednemesicnik/ui/public/email-address/component.t
 import { EmptyState } from '@vednemesicnik/ui/public/empty-state/component.tsx'
 import { EmptyStateText } from '@vednemesicnik/ui/public/empty-state-text/component.tsx'
 import { EmptyStateTitle } from '@vednemesicnik/ui/public/empty-state-title/component.tsx'
-import { ListHeader } from '@vednemesicnik/ui/public/list-header/component.tsx'
-import { PageTitle } from '@vednemesicnik/ui/public/page-title/component.tsx'
 import { StateFilter } from '@vednemesicnik/ui/public/state-filter/component.tsx'
 import { StatusTag } from '@vednemesicnik/ui/public/status-tag/component.tsx'
 import { Table } from '@vednemesicnik/ui/public/table/component.tsx'
@@ -18,11 +16,14 @@ import { ENROLMENT_KIND } from '../../../domain/request-kinds.ts'
 import { LISTED_STATES } from '../../../domain/request-state.ts'
 import { calendarDate } from '../../../domain/time.ts'
 import { waitingAge } from '../../../domain/waiting-age.ts'
-import { routes } from '../../../routes.ts'
 import type { AdminFrame } from '../../../ui/admin-frame.ts'
 import { Layout } from '../../../ui/layout/component.tsx'
 import { MembershipUnsure } from '../../../ui/membership-unsure/component.tsx'
+import { QueueHeader } from '../../../ui/queue-header/component.tsx'
 import { Document } from '../../document.tsx'
+import type { QueuePage } from '../requests/queue-page.ts'
+import { QueuePagination } from '../requests/queue-pagination.tsx'
+import { requestHref } from '../requests/queue-view.ts'
 import { listHref } from '../requests/list-href.ts'
 import type { ListedState } from '../requests/request-status.tsx'
 import { ENROLMENT_STATE_LABELS } from './enrolment-status.tsx'
@@ -32,11 +33,12 @@ export type EnrolmentListPageProps = {
   /** When the page is drawn, for the days each enrolment has waited. */
   at: Temporal.Instant
   counts: Record<ListedState, number>
-  enrolments: readonly ListedEnrolment[]
+  queue: QueuePage<ListedEnrolment>
   frame: AdminFrame
   /** The kind's group, which the notice of a new enrolment goes to. */
   noticeTo: string | null
-  state: ListedState
+  /** Žádosti's own address, which the link to the form is built from. */
+  origin: string
 }
 
 /* The same tracks at every width, so the table never scrolls sideways (`22a`). */
@@ -109,15 +111,15 @@ function RowSub(handle: Handle<{ enrolment: ListedEnrolment; state: ListedState 
 /** `22a`: the enrolments of one state, the one waiting longest first, or the newest decision. */
 export function EnrolmentListPage(handle: Handle<EnrolmentListPageProps>) {
   return () => {
-    let { at, counts, enrolments, frame, noticeTo, state } = handle.props
+    let { at, counts, frame, noticeTo, origin, queue } = handle.props
+    let { focusedId, shown, view } = queue
+    let { state } = view
     let { id: kind, queueLabel } = ENROLMENT_KIND
 
     return (
       <Document title={queueLabel}>
         <Layout active={{ queue: kind }} frame={frame} title={queueLabel}>
-          <ListHeader>
-            <PageTitle>{queueLabel}</PageTitle>
-          </ListHeader>
+          <QueueHeader kind={ENROLMENT_KIND} origin={origin} />
           {frame.isUnsure ? <MembershipUnsure about="queues" retryHref={frame.retryHref} /> : null}
           {/* In a plain block: straight in the page's column it would stretch across it. */}
           <div>
@@ -132,7 +134,7 @@ export function EnrolmentListPage(handle: Handle<EnrolmentListPageProps>) {
               label="Stav"
             />
           </div>
-          {enrolments.length === 0 ? (
+          {shown.length === 0 ? (
             <Empty noticeTo={noticeTo} state={state} />
           ) : (
             <Table label={queueLabel}>
@@ -140,14 +142,11 @@ export function EnrolmentListPage(handle: Handle<EnrolmentListPageProps>) {
                 <span role="columnheader">Zájemce</span>
                 <span role="columnheader">{DAY_HEADS[state]}</span>
               </TableRow>
-              {enrolments.map((enrolment, index) => (
-                <TableRow
-                  columns={COLUMNS}
-                  isLast={index === enrolments.length - 1}
-                  key={enrolment.id}
-                >
+              {shown.map((enrolment, index) => (
+                <TableRow columns={COLUMNS} isLast={index === shown.length - 1} key={enrolment.id}>
                   <TableRowTitle
-                    href={routes.admin.requests.show.href({ id: enrolment.id })}
+                    href={requestHref({ id: enrolment.id, view })}
+                    isFocused={enrolment.id === focusedId}
                     sub={<RowSub enrolment={enrolment} state={state} />}
                     title={enrolment.name}
                   />
@@ -161,6 +160,7 @@ export function EnrolmentListPage(handle: Handle<EnrolmentListPageProps>) {
               ))}
             </Table>
           )}
+          <QueuePagination kind={kind} queue={queue} />
         </Layout>
       </Document>
     )

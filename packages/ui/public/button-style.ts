@@ -238,6 +238,12 @@ export const buttonStyle = css({
     paddingInline: 0,
     width: '44px',
   },
+  /* The buttons of a `ListHeader` that wraps, narrower so that two share a row on a phone of 360 px
+     (`.vdm-list-header--wrap`), after the sizes so it outranks their padding. */
+  '[data-list-header][data-wraps] &[data-size="sm"]': {
+    alignSelf: 'stretch',
+    paddingInline: '12px',
+  },
   /* The buttons of `RepeatedRows` that only a script answers. */
   '@media (scripting: none)': {
     '[data-repeated-rows][data-needs-script] &': { display: 'none' },
@@ -262,8 +268,9 @@ export const buttonStyle = css({
   },
   /* _Kopírovat_ of a `CopyButton` (`.vdm-copybutton__button`): it keeps the site's type wherever
      the value's box sets its own (15d, 28e, 29c), and its tap area is 44 px high without moving
-     anything, the 8 px gap keeping it off the value (17b). */
-  '[data-copy-button] > &': {
+     anything, the 8 px gap keeping it off the value (17b). The button of a `CopyLinkHeader` is the
+     same one without a value beside it. */
+  '[data-copy-button] > &, &[data-copy-link]': {
     flex: 'none',
     fontVariantNumeric: 'normal',
     letterSpacing: 'normal',

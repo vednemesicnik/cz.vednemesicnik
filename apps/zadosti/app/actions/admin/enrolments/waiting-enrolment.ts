@@ -42,7 +42,7 @@ export function createFindWaitingEnrolment(dependencies: {
       if (isDecision) {
         flashToast(context, { message: alreadyDecidedToast(kind.id), tone: 'neutral' })
       }
-      return backToRequest(id)
+      return backToRequest(context, id)
     }
     let { contactEmail, firstName, lastName } = request
     return {

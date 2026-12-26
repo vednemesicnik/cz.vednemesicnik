@@ -7,6 +7,8 @@ import { MEMBERSHIP_KIND } from '../../../domain/request-kinds.ts'
 import { now } from '../../../domain/time.ts'
 import type { MembershipAdmissions } from '../../../membership/membership-admissions.server.ts'
 import { isAdministrator } from '../../../middleware/auth.server.ts'
+import { queuePage } from '../requests/queue-page.ts'
+import { queueViewOf } from '../requests/queue-view.ts'
 import type { PageContext, RequestAccess } from '../requests/request-access.tsx'
 import { MembershipListPage } from './list-page.tsx'
 import { type MembershipDialog, MembershipRequestPage } from './request-page.tsx'
@@ -41,9 +43,11 @@ export function createMembershipPages(dependencies: {
   admissions: Pick<MembershipAdmissions, 'isReady' | 'sheetHref' | 'store'>
   kindGroups: Pick<KindGroupStore, 'all'>
   memberships: Pick<MembershipStore, 'find' | 'findScan'>
+  /** Žádosti's own address. */
+  origin: string
   requests: Pick<RequestStore, 'findVerified' | 'history' | 'listByState'>
 }): MembershipPages {
-  let { access, adminEmail, admissions, kindGroups, memberships, requests } = dependencies
+  let { access, adminEmail, admissions, kindGroups, memberships, origin, requests } = dependencies
 
   return {
     async list(context) {
@@ -53,12 +57,19 @@ export function createMembershipPages(dependencies: {
         kindGroups.all(),
         admissions.store.standings(),
       ])
+      let queue = await queuePage(context, requests, {
+        kind: MEMBERSHIP_KIND.id,
+        listed,
+        sinceOf: ({ verifiedAt }) => verifiedAt,
+        state: 'waiting',
+      })
       return context.render(
         <MembershipListPage
-          applications={listed}
           at={now()}
           frame={frame}
           noticeTo={groups.get(MEMBERSHIP_KIND.id) ?? null}
+          origin={origin}
+          queue={queue}
           sheetHref={admissions.sheetHref}
           standings={standings}
           toast={takeToast(context)}
@@ -89,6 +100,7 @@ export function createMembershipPages(dependencies: {
           scan={scan}
           sheetHref={admissions.sheetHref}
           toast={options === undefined ? takeToast(context) : undefined}
+          view={queueViewOf(context)}
         />,
         { status: options?.status ?? 200 },
       )

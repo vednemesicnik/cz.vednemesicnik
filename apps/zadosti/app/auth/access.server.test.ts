@@ -12,11 +12,13 @@ import { createAccess, decidedKinds, isUnsure, signInStanding } from './access.s
 
 /* A second kind only the suite has, decided by its group alone. */
 const TEST_KIND: RequestKind = {
+  formPath: '/form/test',
   id: 'test',
   isDecidedByAdministrator: false,
   portalCard: null,
   queueLabel: 'Testovací žádosti',
   queueObject: 'test',
+  shareSentence: 'O test požádáte tady:',
 }
 const KINDS = [ACCOUNT_KIND, TEST_KIND]
 

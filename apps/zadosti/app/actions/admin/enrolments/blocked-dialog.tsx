@@ -12,6 +12,7 @@ import { tied } from '@vednemesicnik/ui/public/typography.ts'
 import { clockTime } from '../../../domain/time.ts'
 import { routes } from '../../../routes.ts'
 import { earlierAcceptance, REFUSAL_OBSTRUCTED, type RefusalObstacle } from './roster-words.ts'
+import { type OpenedRequest, requestHref } from '../requests/queue-view.ts'
 
 /** Why the decision cannot be made now, with no form to send. */
 export type Block =
@@ -60,9 +61,9 @@ function wordsOf(block: Block): { text: string; title: string; warning: string }
  * A decision's dialog without its form. _Zkusit znovu_ asks the roster again by opening the same
  * address, and focus starts on it, since it writes nothing.
  */
-export function BlockedDialog(handle: Handle<{ block: Block; requestId: string }>) {
+export function BlockedDialog(handle: Handle<{ block: Block; opened: OpenedRequest }>) {
   return () => {
-    let { block, requestId } = handle.props
+    let { block, opened } = handle.props
     let { text, title, warning } = wordsOf(block)
     let { askAccept, askRefuse } = routes.admin.enrolments
     let hasRetry = block.kind !== 'erased'
@@ -76,16 +77,13 @@ export function BlockedDialog(handle: Handle<{ block: Block; requestId: string }
           </Callout>
         </DialogBody>
         <DialogActions>
-          <DialogCancel
-            autofocus={hasRetry ? undefined : true}
-            href={routes.admin.requests.show.href({ id: requestId })}
-          >
+          <DialogCancel autofocus={hasRetry ? undefined : true} href={requestHref(opened)}>
             Zrušit
           </DialogCancel>
           {hasRetry ? (
             <ButtonLink
               autofocus
-              href={(block.kind === 'refuse' ? askRefuse : askAccept).href({ id: requestId })}
+              href={requestHref(opened, block.kind === 'refuse' ? askRefuse : askAccept)}
               size="sm"
             >
               Zkusit znovu

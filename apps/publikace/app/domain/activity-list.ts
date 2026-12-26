@@ -1,5 +1,7 @@
 /** The list of _Kdo pokračuje_ (`18a`–`18c`): its five filters, their order and their pages. */
 
+import { type ListPage, listPage } from '@vednemesicnik/server-kit/list-pages.ts'
+
 import { type ActivityState, isWarned, type OverviewEntry } from './activity-overview.ts'
 import { byPlace, ROSTER_PAGE_SIZE } from './roster.ts'
 
@@ -77,12 +79,8 @@ export function listedEntries(
     .toSorted((one, other) => compareIn(filter, one, other) || byPlace(one.person, other.person))
 }
 
-export type ActivityListView = {
+export type ActivityListView = ListPage<OverviewEntry> & {
   counts: Record<ActivityFilter, number>
-  /** The page shown, the last one where the page asked for is gone. */
-  page: number
-  pages: number
-  shown: OverviewEntry[]
   /** The filters whose count waits on an editor: a final warning runs, or a round reaches nobody. */
   urgent: readonly ActivityFilter[]
 }
@@ -90,15 +88,13 @@ export type ActivityListView = {
 /** One page of the list as the filter shows it. */
 export function viewActivity(
   entries: readonly OverviewEntry[],
-  { filter, page: asked }: { filter: ActivityFilter; page: number },
+  { filter, page }: { filter: ActivityFilter; page: number },
 ): ActivityListView {
   let lists = Object.fromEntries(
     ACTIVITY_FILTERS.map((each) => [each, listedEntries(entries, each)]),
   ) as Record<ActivityFilter, OverviewEntry[]>
   let listed = lists[filter]
   let size = WHOLE.includes(filter) ? Math.max(1, listed.length) : ROSTER_PAGE_SIZE
-  let pages = Math.max(1, Math.ceil(listed.length / size))
-  let page = Math.min(asked, pages)
   let isUrgent: Partial<Record<ActivityFilter, boolean>> = {
     unreachable: lists.unreachable.some(({ roundId }) => roundId !== null),
     waiting: lists.waiting.some(({ state }) => isWarned(state)),
@@ -107,9 +103,7 @@ export function viewActivity(
     counts: Object.fromEntries(
       ACTIVITY_FILTERS.map((each) => [each, lists[each].length]),
     ) as Record<ActivityFilter, number>,
-    page,
-    pages,
-    shown: listed.slice((page - 1) * size, page * size),
+    ...listPage(listed, page, size),
     urgent: ACTIVITY_FILTERS.filter((each) => isUrgent[each] === true),
   }
 }

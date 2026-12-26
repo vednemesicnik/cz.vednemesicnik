@@ -284,7 +284,8 @@ empty for the cap) and its time, kept 24 hours. Counting and adding is one step 
 process, and so is every transaction: the app's one SQLite connection runs one at a time.
 
 **The kinds of request are the code's** (`app/domain/request-kinds.ts`): an ID, the queue's
-words, whether the administrator always decides it, and the card Portál gets. The column holds
+words, whether the administrator always decides it, the card Portál gets, and the path of its public
+form with the sentence that shares it. A queue's header joins that path to `APP_ORIGIN`. The column holds
 the ID with no `CHECK`, so a kind is added without rebuilding the table. Three are always there,
 `account`, `donation` and `membership`; the suite adds another through `createZadosti`'s host
 options, which production refuses. `enrolment` is there only when the deployment names a roster to write
@@ -294,6 +295,17 @@ form in `app/actions/form/<kind>/` over the flow they all share (`app/actions/fo
 outcome), and its screens and actions in `app/actions/admin/`. The queue and a request's page have
 one address for every kind and hand a donation to `app/actions/admin/donations/`, an enrolment to
 `app/actions/admin/enrolments/`, an application for membership to `app/actions/admin/memberships/`.
+
+**A request's address carries the place it was opened from**: the filter and the page of its queue
+(`?page=2&state=waiting`, `app/actions/admin/requests/queue-view.ts`). Its dialogs, its forms and the
+redirects after them keep both, so the way back survives a refused form and works without a script.
+It leads to the queue with the request's ID (`from`), and the queue opens the page where that request
+stands now and gives it the focus. For a request that left the list, the queue goes by how long it had
+waited; a deleted one is not there to ask, so the action that deletes it names its successor. All
+three only build a way back inside the app: a value that is no filter, page or request of the queue is
+ignored. An address without them, from an e-mail or from Portál, leads to the first page of the filter the
+request is in. The queues are read whole and the code picks the page
+(`packages/server-kit/list-pages.ts`), as Publikace's roster does.
 
 **Each kind's group is a row of `kind_groups`**, set in Settings by the administrator, and every
 change is a row of `group_changes`, kept for good: who could see a queue when is its record.

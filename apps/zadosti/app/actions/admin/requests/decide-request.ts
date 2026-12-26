@@ -35,7 +35,7 @@ export function createDecideRequest(dependencies: {
     if (record.outcome === 'gone') return access.notFound(context)
     if (record.outcome === 'decided') {
       flashToast(context, { message: alreadyDecidedToast(request.kind), tone: 'neutral' })
-      return backToRequest(request.id)
+      return backToRequest(context, request.id)
     }
     let isSent = await sendDecision(request, {
       ...input,
@@ -51,6 +51,6 @@ export function createDecideRequest(dependencies: {
           ? { message: words.sentToast, tone: 'neutral' }
           : { message: words.failedToast, tone: 'error' }),
     )
-    return backToRequest(request.id)
+    return backToRequest(context, request.id)
   }
 }
