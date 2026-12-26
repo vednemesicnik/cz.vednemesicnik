@@ -257,7 +257,8 @@ hears once the list has changed.
 
 The access list of a Settings: `AccessHeading` (`data-access-heading`, which `AccessLead` follows
 closely), `AccessLead`, `AccessList` of `AccessRow`s with `AccessWho` (`data-access-who`),
-`AccessGroupIcon` (`isEveryone` for a row everybody signed in shares), `AccessText`, `AccessName`,
+`AccessGroupIcon` (`isEveryone` for a row everybody signed in shares), `AccessText`, `AccessName` (`href`
+for a row of something with a page of its own),
 `AccessYou`, `AccessMeta`, `AccessEnd` and `AccessNote` (`data-access-note`, a sentence on a line
 of its own under the row), and at the top `access-add-form/` (`AccessAddForm`, the Účet/Skupinu
 switch whose labels and hints follow `data-kind`, or the account field alone with
