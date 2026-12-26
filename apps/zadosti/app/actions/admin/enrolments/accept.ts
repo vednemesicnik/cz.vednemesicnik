@@ -18,6 +18,7 @@ import { routes } from '../../../routes.ts'
 import { backToRequest } from '../requests/back-to-request.ts'
 import type { DecideRequest } from '../requests/decide-request.ts'
 import type { DecisionQueue } from '../requests/decision-queue.ts'
+import { type OpenedRequest, viewParameters } from '../requests/queue-view.ts'
 import type { PageContext } from '../requests/request-access.tsx'
 import type { EnrolmentPages } from './pages.tsx'
 import type { EnrolmentDialog } from './request-page.tsx'
@@ -38,10 +39,10 @@ export type AcceptDependencies = {
 const FROM_PARAM = 'from'
 const FROM_REFUSAL = 'refuse'
 
-export function finishInsteadOfRefusingHref(id: string): string {
+export function finishInsteadOfRefusingHref({ id, view }: OpenedRequest): string {
   return routes.admin.enrolments.askAccept.href(
     { id },
-    { searchParams: { [FROM_PARAM]: FROM_REFUSAL } },
+    { searchParams: { ...viewParameters(view), [FROM_PARAM]: FROM_REFUSAL } },
   )
 }
 
@@ -162,7 +163,7 @@ export function accept(dependencies: AcceptDependencies) {
           message: tied`Přijetí není potvrzené.`,
           tone: 'error',
         })
-        return backToRequest(id)
+        return backToRequest(context, id)
       /* This attempt wrote nothing; an earlier unconfirmed one stays unconfirmed. */
       case 'refused':
         await enrolments.noteAttempt(id, earlierAttempt)

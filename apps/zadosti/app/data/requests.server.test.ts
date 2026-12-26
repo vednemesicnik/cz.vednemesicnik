@@ -477,6 +477,24 @@ describe('the requests as the administrator reads them', () => {
     assert.deepEqual(await requests.listByState('account', 'done'), [])
   })
 
+  it('lists the decided requests with the newest decision first', async () => {
+    let ids: string[] = []
+    for (let name of ['prvni', 'druha', 'treti']) {
+      ids.push(await waiting({ contactEmail: `${name}@external.test` }, AT))
+    }
+    let [first, second, third] = ids as [string, string, string]
+    await requests.decide(second, { kind: 'done' }, deciderId, AT.add({ hours: 1 }))
+    await requests.decide(first, { kind: 'done' }, deciderId, AT.add({ hours: 2 }))
+    /* At the same moment as the one before, and written after it. */
+    await requests.decide(third, { kind: 'done' }, deciderId, AT.add({ hours: 2 }))
+
+    assert.deepEqual(
+      (await requests.listByState('account', 'done')).map(({ id }) => id),
+      [third, first, second],
+    )
+    for (let id of ids) await opened.database.delete(requestsTable, id)
+  })
+
   it('keeps each kind of request to its own list, count, summary and waiting address', async () => {
     let email = 'iva.mala@external.test'
     let other = newRowId()

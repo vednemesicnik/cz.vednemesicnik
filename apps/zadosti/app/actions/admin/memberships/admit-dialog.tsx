@@ -24,6 +24,7 @@ import {
 import { calendarDay } from '../../../domain/time.ts'
 import { routes } from '../../../routes.ts'
 import { dialogFormStyle } from '../../../ui/dialog-form-style.ts'
+import { type OpenedRequest, requestHref } from '../requests/queue-view.ts'
 
 export type AdmitDialogProps = {
   applicant: { email: string; name: string }
@@ -31,7 +32,7 @@ export type AdmitDialogProps = {
   form: AdmissionForm
   /** Google wrote nothing of the recording that was sent; the date stands. */
   isRefused: boolean
-  requestId: string
+  opened: OpenedRequest
 }
 
 /* `.day` in `23-Prihlasky-spolek-rozhodnuti.dc.html`. */
@@ -54,7 +55,7 @@ function problemText(problem: DecidedOnProblem, { first }: DecisionDays): string
  */
 export function AdmitDialog(handle: Handle<AdmitDialogProps>) {
   return () => {
-    let { applicant, days, form, isRefused, requestId } = handle.props
+    let { applicant, days, form, isRefused, opened } = handle.props
     let problem = form.errors.decidedOn
     return (
       <Dialog maxWidth="480px">
@@ -62,7 +63,7 @@ export function AdmitDialog(handle: Handle<AdmitDialogProps>) {
         {/* A whole page loads (`data-rmx-document`), so that after an error page the browser's step
             back finds the date entered: within the page, the send leaves no step to go back to. */}
         <form
-          action={routes.admin.memberships.admit.href({ id: requestId })}
+          action={requestHref(opened, routes.admin.memberships.admit)}
           data-rmx-document
           method="post"
           mix={dialogFormStyle}
@@ -110,7 +111,7 @@ export function AdmitDialog(handle: Handle<AdmitDialogProps>) {
           </DialogBody>
           <DialogActions>
             <PendingSubmit
-              cancel={{ href: routes.admin.requests.show.href({ id: requestId }), label: 'Zrušit' }}
+              cancel={{ href: requestHref(opened), label: 'Zrušit' }}
               label={tied`Zapsat a poslat e-mail`}
               pendingLabel={tied`Zapisuje se přijetí…`}
             />

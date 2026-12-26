@@ -5,11 +5,11 @@ import type { RequestStore, VerifiedRequest } from '../../../data/requests.serve
 import { kindById, type RequestKind } from '../../../domain/request-kinds.ts'
 import type { SignedInPerson } from '../../../middleware/auth.server.ts'
 import type { AppContext } from '../../../router.ts'
-import { routes } from '../../../routes.ts'
 import type { AdminFrame } from '../../../ui/admin-frame.ts'
 import { retryHref } from '../../../ui/retry-href.ts'
 import { adminFrame } from '../admin-frame.ts'
 import { UnsurePage } from '../unsure-page.tsx'
+import { queueViewOf, requestHref } from './queue-view.ts'
 import { goneKindsOf, GonePage } from './gone-page.tsx'
 
 /** What a page of a signed-in person draws with, whatever its route's params. */
@@ -68,7 +68,7 @@ export function createRequestAccess(dependencies: {
       let standing = kind === null ? 'not' : context.auth.identity.access.kinds.get(kind.id)
       if (kind !== null && standing === 'unknown') {
         /* An action answers with this page too, and only the request's page is there to open again. */
-        let pageHref = routes.admin.requests.show.href({ id })
+        let pageHref = requestHref({ id, view: queueViewOf(context) })
         return context.render(
           <UnsurePage
             about="request"

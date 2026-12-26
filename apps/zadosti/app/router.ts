@@ -439,6 +439,7 @@ export function createAppRouter(dependencies: AppDependencies) {
       oneDecisionAtATime: oneAdmissionAtATime,
       pages: membershipPages,
       reportError: dependencies.reportError ?? ignoreErrors,
+      requests,
       scanFiles: dependencies.scanFiles,
     }),
   )

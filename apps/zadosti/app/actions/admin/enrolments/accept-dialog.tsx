@@ -25,6 +25,7 @@ import { OtherNameFacts } from './other-name-facts.tsx'
 import { PersonChoice } from './person-choice.tsx'
 import { RoleChoice } from './role-choice.tsx'
 import { currentRoles, standingText } from './roster-words.ts'
+import { type OpenedRequest, requestHref } from '../requests/queue-view.ts'
 
 /** Why the dialog is here again, or not for the first time; in each nothing was written. */
 export type AcceptNotice =
@@ -42,7 +43,7 @@ export type AcceptDialogProps = {
   isFinishing: boolean
   lookup: RosterLookup
   notice: AcceptNotice | null
-  requestId: string
+  opened: OpenedRequest
   /** Publikace's roster, or `null` where no roster is set. */
   rosterHref: string | null
 }
@@ -82,7 +83,7 @@ function Notice(handle: Handle<{ notice: AcceptNotice }>) {
  */
 export function AcceptDialog(handle: Handle<AcceptDialogProps>) {
   return () => {
-    let { applicant, form, isFinishing, lookup, notice, requestId, rosterHref } = handle.props
+    let { applicant, form, isFinishing, lookup, notice, opened, rosterHref } = handle.props
     let { errors, values } = form
     let { ids, only } = acceptChoices(lookup)
     let onlyPerson = lookup.people.find(({ id }) => id === only) ?? null
@@ -102,7 +103,7 @@ export function AcceptDialog(handle: Handle<AcceptDialogProps>) {
         {/* A whole page loads (`data-rmx-document`): drawn within the page, the dialog that asks again
             would keep the person chosen before, whom the server no longer has chosen. */}
         <form
-          action={routes.admin.enrolments.accept.href({ id: requestId })}
+          action={requestHref(opened, routes.admin.enrolments.accept)}
           data-rmx-document
           method="post"
           mix={dialogFormStyle}
@@ -173,7 +174,7 @@ export function AcceptDialog(handle: Handle<AcceptDialogProps>) {
           </DialogBody>
           <DialogActions>
             <PendingSubmit
-              cancel={{ href: routes.admin.requests.show.href({ id: requestId }), label: 'Zrušit' }}
+              cancel={{ href: requestHref(opened), label: 'Zrušit' }}
               label={tied`Přijmout a poslat e-mail`}
               pendingLabel={tied`Zapisuje se přijetí…`}
             />

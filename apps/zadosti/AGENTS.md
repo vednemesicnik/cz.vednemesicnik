@@ -150,7 +150,8 @@ What the repository's workflow skills read for Žádosti. Their map is the repos
   administrator without the steps by hand, and _Seed a waiting donation request_ does the same for a
   person, a sole trader and a company with ten accounts in turn, and _Seed a waiting enrolment_ for
   somebody who would join the newsroom, once the kind's group is set, and _Seed a waiting
-  application for membership_ sends one with a declaration, for an adult and a minor, a PDF and a photo in turn; a
+  application for membership_ sends one with a declaration, for an adult and a minor, a PDF and a photo in turn;
+  _Seed 25_ beside each fills more than a page of the queue; a
   switch makes the declarations' folder refuse a file; the fake shared drive and members' sheet show what was
   filed once the administrator connected the account, and their switch refuses or loses each write in turn;
   `/form/account?from=schuzky` opens the form as a guest from Schůzky reaches it, and the controls ask the

@@ -15,12 +15,13 @@ import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
 import type { NameForm, NameProblem } from '../../../domain/request-form.ts'
 import { routes } from '../../../routes.ts'
+import { type OpenedRequest, requestHref } from './queue-view.ts'
 
 export type NameDialogProps = {
   form: NameForm
   /** The most characters each of the two may have. */
   maxLength: number
-  requestId: string
+  opened: OpenedRequest
   /** What the correction changes beyond the request. */
   text: string
 }
@@ -40,7 +41,7 @@ function nameProblemText(
 /** `20k`, `22c`: the name and the surname over the request, each with its own error. */
 export function NameDialog(handle: Handle<NameDialogProps>) {
   return () => {
-    let { form, maxLength, requestId, text } = handle.props
+    let { form, maxLength, opened, text } = handle.props
     let firstError = (['firstName', 'lastName'] as const).find((field) => form.errors[field])
 
     function field(name: 'firstName' | 'lastName', label: string) {
@@ -68,7 +69,7 @@ export function NameDialog(handle: Handle<NameDialogProps>) {
             back returns to this dialog. The name is typed again: a browser does not restore a field
             with `autocomplete="off"`. */}
         <form
-          action={routes.admin.requests.correctName.href({ id: requestId })}
+          action={requestHref(opened, routes.admin.requests.correctName)}
           data-rmx-document
           method="post"
           noValidate
@@ -81,9 +82,7 @@ export function NameDialog(handle: Handle<NameDialogProps>) {
             {field('lastName', 'Příjmení')}
           </DialogBody>
           <DialogActions>
-            <DialogCancel href={routes.admin.requests.show.href({ id: requestId })}>
-              Zrušit
-            </DialogCancel>
+            <DialogCancel href={requestHref(opened)}>Zrušit</DialogCancel>
             <Button size="sm" type="submit">
               Uložit jméno
             </Button>

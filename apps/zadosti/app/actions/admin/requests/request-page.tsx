@@ -52,10 +52,10 @@ import {
 } from '../../../ui/request-detail-style.ts'
 import { Document } from '../../document.tsx'
 import { DECISION_STANDS, decisionWords, SENDING_MAIL } from './decision-words.ts'
-import { listHref } from './list-href.ts'
 import { NameDialog } from './name-dialog.tsx'
 import { RequestStatus } from './request-status.tsx'
 import { UnsentCallout } from './unsent-callout.tsx'
+import { type OpenedRequest, type QueueView, requestHref, wayBackHref } from './queue-view.ts'
 
 /** A dialog standing over the page at its own address, with what was typed and what is wrong. */
 export type RequestDialog =
@@ -75,6 +75,8 @@ export type RequestPageProps = {
   request: VerifiedRequest
   /** The report the previous request left (`20l`, `20n`, `20p`). */
   toast?: PageToast
+  /** Where the person opened the request, or `null` from an e-mail or Portál. */
+  view: QueueView | null
 }
 
 /* Google's Admin console, where the administrator creates the user (decision 2). */
@@ -109,10 +111,10 @@ function reasonProblemText(problem: ReasonProblem): string {
 }
 
 /** The two steps in the order the administrator takes them (`20c`; `20m` without an address). */
-function Steps(handle: Handle<{ request: VerifiedRequest }>) {
+function Steps(handle: Handle<{ opened: OpenedRequest; request: VerifiedRequest }>) {
   return () => {
-    let { contactEmail, proposedAddress } = handle.props.request
-    let id = handle.props.request.id
+    let { opened, request } = handle.props
+    let { contactEmail, proposedAddress } = request
     let numbered = proposedAddress === null ? null : `${proposedAddress.split('@')[0]}2`
 
     return (
@@ -134,12 +136,12 @@ function Steps(handle: Handle<{ request: VerifiedRequest }>) {
             Otevřít Admin konzoli
             <NewTabMark />
           </ButtonLink>
-          <ButtonLink href={routes.admin.requests.askMarkDone.href({ id })}>
+          <ButtonLink href={requestHref(opened, routes.admin.requests.askMarkDone)}>
             {tied`Označit jako založené`}
           </ButtonLink>
           <span mix={endSlotStyle}>
             <ButtonLink
-              href={routes.admin.requests.askDecline.href({ id })}
+              href={requestHref(opened, routes.admin.requests.askDecline)}
               tone="danger"
               variant="ghost"
             >
@@ -184,14 +186,14 @@ function ReasonField(handle: Handle<DecisionFieldProps>) {
  * decision's e-mail goes, both are locked: the decision is already written, and _Zrušit_ would
  * open the request's `20p` callout about an e-mail still on its way (09150jo4).
  */
-function DoneDialog(handle: Handle<{ contactEmail: string; requestId: string }>) {
+function DoneDialog(handle: Handle<{ contactEmail: string; opened: OpenedRequest }>) {
   return () => {
-    let { contactEmail, requestId } = handle.props
+    let { contactEmail, opened } = handle.props
 
     return (
       <Dialog maxWidth="480px">
         <DialogTitle>{tied`Označit jako založené`}</DialogTitle>
-        <form action={routes.admin.requests.markDone.href({ id: requestId })} method="post">
+        <form action={requestHref(opened, routes.admin.requests.markDone)} method="post">
           <CsrfField />
           <DialogBody>
             <DialogText>{tied`Rozhodnutí nejde později změnit.`}</DialogText>
@@ -203,7 +205,7 @@ function DoneDialog(handle: Handle<{ contactEmail: string; requestId: string }>)
             <PendingSubmit
               cancel={{
                 hasFocus: true,
-                href: routes.admin.requests.show.href({ id: requestId }),
+                href: requestHref(opened),
                 label: 'Zrušit',
               }}
               label={tied`Označit a poslat e-mail`}
@@ -218,10 +220,10 @@ function DoneDialog(handle: Handle<{ contactEmail: string; requestId: string }>)
 
 /** `20e`: the reason, sent to the applicant word for word once it is stored. */
 function DeclineDialog(
-  handle: Handle<{ contactEmail: string; form: DeclineForm; requestId: string }>,
+  handle: Handle<{ contactEmail: string; form: DeclineForm; opened: OpenedRequest }>,
 ) {
   return () => {
-    let { contactEmail, form, requestId } = handle.props
+    let { contactEmail, form, opened } = handle.props
     let problem = form.errors.reason
 
     return (
@@ -230,7 +232,7 @@ function DeclineDialog(
         {/* A whole page loads (`data-rmx-document`), so that after an error page the browser's step
             back finds the reason written: within the page, the send leaves no step to go back to. */}
         <form
-          action={routes.admin.requests.decline.href({ id: requestId })}
+          action={requestHref(opened, routes.admin.requests.decline)}
           data-rmx-document
           method="post"
           noValidate
@@ -248,7 +250,7 @@ function DeclineDialog(
           </DialogBody>
           <DialogActions>
             <PendingSubmit
-              cancel={{ href: routes.admin.requests.show.href({ id: requestId }), label: 'Zrušit' }}
+              cancel={{ href: requestHref(opened), label: 'Zrušit' }}
               label={tied`Zamítnout a poslat e-mail`}
               pendingLabel={SENDING_MAIL}
               tone="danger"
@@ -291,9 +293,9 @@ function DecisionFacts(handle: Handle<{ decision: Decision }>) {
  */
 export function RequestPage(handle: Handle<RequestPageProps>) {
   return () => {
-    let { dialog, frame, history, kind, request, toast } = handle.props
+    let { dialog, frame, history, kind, request, toast, view } = handle.props
     let { decision } = request
-    let id = request.id
+    let opened = { id: request.id, view }
     let name = `${request.firstName} ${request.lastName}`
     let isWaiting = request.state === 'waiting'
     let since = request.decision?.at ?? request.verifiedAt
@@ -309,8 +311,7 @@ export function RequestPage(handle: Handle<RequestPageProps>) {
           toast={toast}
         >
           <div mix={columnStyle}>
-            {/* The tab the request is listed in, so going through declined ones stays there. */}
-            <ParentLink href={listHref({ kind: kind.id, state: request.state })}>
+            <ParentLink href={wayBackHref(opened, { kind: kind.id, state: request.state })}>
               {kind.queueLabel}
             </ParentLink>
             {/* The name and its state on one row at every width; the name wraps (`20r`). */}
@@ -323,7 +324,7 @@ export function RequestPage(handle: Handle<RequestPageProps>) {
             ) : null}
             {decision !== null && decision.mailedAt === null ? (
               <UnsentCallout
-                requestId={id}
+                opened={opened}
                 text={DECISION_STANDS}
                 title={decisionWords(kind.id, decision.kind).unsent}
               />
@@ -355,7 +356,7 @@ export function RequestPage(handle: Handle<RequestPageProps>) {
               {isWaiting ? (
                 <div mix={correctStyle}>
                   <ButtonLink
-                    href={routes.admin.requests.askCorrectName.href({ id })}
+                    href={requestHref(opened, routes.admin.requests.askCorrectName)}
                     size="sm"
                     variant="ghost"
                   >
@@ -364,7 +365,7 @@ export function RequestPage(handle: Handle<RequestPageProps>) {
                 </div>
               ) : null}
             </section>
-            {decision === null ? <Steps request={request} /> : null}
+            {decision === null ? <Steps opened={opened} request={request} /> : null}
             {decision === null ? null : <DecisionFacts decision={decision} />}
             <div mix={boxStyle}>
               <div mix={historyBoxStyle}>
@@ -399,15 +400,15 @@ export function RequestPage(handle: Handle<RequestPageProps>) {
           <NameDialog
             form={dialog.form}
             maxLength={NAME_MAX_LENGTH}
-            requestId={id}
+            opened={opened}
             text={tied`Oprava jména může změnit i navrženou adresu.`}
           />
         ) : null}
         {dialog?.kind === 'done' ? (
-          <DoneDialog contactEmail={request.contactEmail} requestId={id} />
+          <DoneDialog contactEmail={request.contactEmail} opened={opened} />
         ) : null}
         {dialog?.kind === 'decline' ? (
-          <DeclineDialog contactEmail={request.contactEmail} form={dialog.form} requestId={id} />
+          <DeclineDialog contactEmail={request.contactEmail} form={dialog.form} opened={opened} />
         ) : null}
       </Document>
     )

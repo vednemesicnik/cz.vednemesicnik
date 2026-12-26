@@ -33,7 +33,6 @@ import {
 } from '../../../ui/request-detail-style.ts'
 import { Document } from '../../document.tsx'
 import { DECISION_STANDS, decisionWords } from '../requests/decision-words.ts'
-import { listHref } from '../requests/list-href.ts'
 import { NameDialog } from '../requests/name-dialog.tsx'
 import { UnsentCallout } from '../requests/unsent-callout.tsx'
 import { AcceptDialog, type AcceptNotice } from './accept-dialog.tsx'
@@ -45,6 +44,12 @@ import { EnrolmentStatus } from './enrolment-status.tsx'
 import { FinishDialog } from './finish-dialog.tsx'
 import { RefuseDialog } from './refuse-dialog.tsx'
 import { type RefusalObstacle, UNCONFIRMED_LABEL } from './roster-words.ts'
+import {
+  type OpenedRequest,
+  type QueueView,
+  requestHref,
+  wayBackHref,
+} from '../requests/queue-view.ts'
 
 /** A dialog standing over the page at its own address. */
 export type EnrolmentDialog =
@@ -68,6 +73,8 @@ export type EnrolmentRequestPageProps = {
   /** Publikace's roster, or `null` where no roster is set. */
   rosterHref: string | null
   toast?: PageToast
+  /** Where the person opened the request, or `null` from an e-mail or Portál. */
+  view: QueueView | null
 }
 
 const correctStyle = css({ display: 'flex', justifyContent: 'flex-end', padding: '0 20px 14px' })
@@ -108,11 +115,17 @@ function dialogOver(
   dialog: EnrolmentDialog,
   {
     enrolment,
+    opened,
     request,
     rosterHref,
-  }: { enrolment: StoredEnrolment; request: VerifiedRequest; rosterHref: string | null },
+  }: {
+    enrolment: StoredEnrolment
+    opened: OpenedRequest
+    request: VerifiedRequest
+    rosterHref: string | null
+  },
 ): RemixNode {
-  let { contactEmail, id } = request
+  let { contactEmail } = request
   let isUnconfirmed = enrolment.attemptedAt !== null
   switch (dialog.kind) {
     case 'accept':
@@ -123,12 +136,12 @@ function dialogOver(
           isFinishing={isUnconfirmed || dialog.notice === 'not-written'}
           lookup={dialog.lookup}
           notice={dialog.notice}
-          requestId={id}
+          opened={opened}
           rosterHref={rosterHref}
         />
       )
     case 'blocked':
-      return <BlockedDialog block={dialog.block} requestId={id} />
+      return <BlockedDialog block={dialog.block} opened={opened} />
     case 'finish':
       return (
         <FinishDialog
@@ -136,7 +149,7 @@ function dialogOver(
           attemptedAt={enrolment.attemptedAt}
           contactEmail={contactEmail}
           isFromRefusal={dialog.isFromRefusal}
-          requestId={id}
+          opened={opened}
         />
       )
     case 'name':
@@ -144,7 +157,7 @@ function dialogOver(
         <NameDialog
           form={dialog.form}
           maxLength={ENROLMENT_NAME_MAX_LENGTH}
-          requestId={id}
+          opened={opened}
           text={NAME_TEXT}
         />
       )
@@ -155,7 +168,7 @@ function dialogOver(
           form={dialog.form}
           isUnconfirmed={isUnconfirmed}
           obstacle={dialog.obstacle}
-          requestId={id}
+          opened={opened}
         />
       )
   }
@@ -168,9 +181,10 @@ function dialogOver(
  */
 export function EnrolmentRequestPage(handle: Handle<EnrolmentRequestPageProps>) {
   return () => {
-    let { dialog, enrolment, frame, history, request, rosterHref, toast } = handle.props
+    let { dialog, enrolment, frame, history, request, rosterHref, toast, view } = handle.props
     let { contactEmail, decision, id, message, state, verifiedAt } = request
     let { id: kind, queueLabel } = ENROLMENT_KIND
+    let opened = { id, view }
     let name = `${request.firstName} ${request.lastName}`
     let unconfirmedSince = decision === null ? enrolment.attemptedAt : null
 
@@ -184,7 +198,7 @@ export function EnrolmentRequestPage(handle: Handle<EnrolmentRequestPageProps>) 
           toast={toast}
         >
           <div mix={columnStyle}>
-            <ParentLink href={listHref({ kind, state })}>{queueLabel}</ParentLink>
+            <ParentLink href={wayBackHref(opened, { kind, state })}>{queueLabel}</ParentLink>
             <DetailHeader>
               <PageTitle>{name}</PageTitle>
               <EnrolmentStatus
@@ -197,7 +211,7 @@ export function EnrolmentRequestPage(handle: Handle<EnrolmentRequestPageProps>) 
             ) : null}
             {decision !== null && decision.mailedAt === null ? (
               <UnsentCallout
-                requestId={id}
+                opened={opened}
                 text={DECISION_STANDS}
                 title={decisionWords(kind, decision.kind).unsent}
               />
@@ -216,7 +230,7 @@ export function EnrolmentRequestPage(handle: Handle<EnrolmentRequestPageProps>) 
               {decision === null && unconfirmedSince === null ? (
                 <div mix={correctStyle}>
                   <ButtonLink
-                    href={routes.admin.requests.askCorrectName.href({ id })}
+                    href={requestHref(opened, routes.admin.requests.askCorrectName)}
                     size="sm"
                     variant="ghost"
                   >
@@ -226,7 +240,7 @@ export function EnrolmentRequestPage(handle: Handle<EnrolmentRequestPageProps>) 
               ) : null}
             </section>
             {decision === null ? (
-              <DecisionBox isUnconfirmed={unconfirmedSince !== null} requestId={id} />
+              <DecisionBox isUnconfirmed={unconfirmedSince !== null} opened={opened} />
             ) : (
               <DecidedFacts
                 acceptance={enrolment.acceptance}
@@ -264,7 +278,9 @@ export function EnrolmentRequestPage(handle: Handle<EnrolmentRequestPageProps>) 
             </div>
           </div>
         </Layout>
-        {dialog === undefined ? null : dialogOver(dialog, { enrolment, request, rosterHref })}
+        {dialog === undefined
+          ? null
+          : dialogOver(dialog, { enrolment, opened, request, rosterHref })}
       </Document>
     )
   }

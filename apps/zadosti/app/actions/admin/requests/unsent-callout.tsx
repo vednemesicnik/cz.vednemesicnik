@@ -6,20 +6,23 @@ import { PendingSubmit } from '@vednemesicnik/ui/public/pending-submit/component
 
 import { routes } from '../../../routes.ts'
 import { SENDING_MAIL } from './decision-words.ts'
+import { type OpenedRequest, requestHref } from './queue-view.ts'
 
 /**
  * `20p`, `22h`, `23h`: the decision stands, its e-mail has not gone. It stays on every visit until the
  * mail service takes it; _Poslat znovu_ sends the same e-mail with the same key, and waits as the
  * dialogs' submits do.
  */
-export function UnsentCallout(handle: Handle<{ requestId: string; text: string; title: string }>) {
+export function UnsentCallout(
+  handle: Handle<{ opened: OpenedRequest; text: string; title: string }>,
+) {
   return () => {
-    let { requestId, text, title } = handle.props
+    let { opened, text, title } = handle.props
     return (
       <Callout tone="error">
         <CalloutTitle>{title}</CalloutTitle>
         <span>{text}</span>
-        <CalloutActionsForm action={routes.admin.requests.resendMail.href({ id: requestId })}>
+        <CalloutActionsForm action={requestHref(opened, routes.admin.requests.resendMail)}>
           <PendingSubmit label="Poslat znovu" pendingLabel={SENDING_MAIL} variant="outline" />
         </CalloutActionsForm>
       </Callout>

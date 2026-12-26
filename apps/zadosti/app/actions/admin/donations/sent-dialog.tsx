@@ -11,8 +11,9 @@ import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
 import { routes } from '../../../routes.ts'
 import { dialogFormStyle } from '../../../ui/dialog-form-style.ts'
+import { type OpenedRequest, requestHref } from '../requests/queue-view.ts'
 
-export type SentDialogProps = { contactEmail: string; requestId: string; year: number }
+export type SentDialogProps = { contactEmail: string; opened: OpenedRequest; year: number }
 
 /**
  * `21c`: the last check before the request is deleted. Only the person knows that the confirmation
@@ -21,12 +22,12 @@ export type SentDialogProps = { contactEmail: string; requestId: string; year: n
  */
 export function SentDialog(handle: Handle<SentDialogProps>) {
   return () => {
-    let { contactEmail, requestId, year } = handle.props
+    let { contactEmail, opened, year } = handle.props
     return (
       <Dialog maxWidth="480px">
         <DialogTitle>{tied`Označit potvrzení jako odeslané?`}</DialogTitle>
         <form
-          action={routes.admin.donations.markSent.href({ id: requestId })}
+          action={requestHref(opened, routes.admin.donations.markSent)}
           method="post"
           mix={dialogFormStyle}
         >
@@ -46,7 +47,7 @@ export function SentDialog(handle: Handle<SentDialogProps>) {
             <PendingSubmit
               cancel={{
                 hasFocus: true,
-                href: routes.admin.requests.show.href({ id: requestId }),
+                href: requestHref(opened),
                 label: 'Zrušit',
               }}
               label={tied`Označit a smazat žádost`}

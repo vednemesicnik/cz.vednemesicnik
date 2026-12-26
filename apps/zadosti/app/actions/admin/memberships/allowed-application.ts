@@ -2,8 +2,8 @@ import type { PageToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
 import { MEMBERSHIP_KIND } from '../../../domain/request-kinds.ts'
+import { backToQueue } from '../requests/back-to-queue.ts'
 import type { AllowedRequest, PageContext, RequestAccess } from '../requests/request-access.tsx'
-import { backToQueue } from './back-to-queue.ts'
 
 /* Somebody else ended the application first, and so deleted it: nothing is written. */
 export const ALREADY_ENDED_TOAST: PageToast = {
@@ -28,7 +28,9 @@ export async function allowedApplication(
  */
 export function goneMeanwhile(context: PageContext, refusal: Response): Response {
   let isDecider = context.auth.identity.access.kinds.get(MEMBERSHIP_KIND.id) === 'decides'
-  return refusal.status === 404 && isDecider ? backToQueue(context, ALREADY_ENDED_TOAST) : refusal
+  return refusal.status === 404 && isDecider
+    ? backToQueue(context, { kind: MEMBERSHIP_KIND, toast: ALREADY_ENDED_TOAST })
+    : refusal
 }
 
 /**

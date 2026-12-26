@@ -29,6 +29,8 @@ import type { DecisionQueue } from './decision-queue.ts'
 import type { SendDecision } from './decision-sender.ts'
 import { alreadyDecidedToast, decisionWords, RESEND_FAILED_TOAST } from './decision-words.ts'
 import { ListPage } from './list-page.tsx'
+import { queuePage } from './queue-page.ts'
+import { queueViewOf } from './queue-view.ts'
 import type { AllowedRequest, PageContext, RequestAccess } from './request-access.tsx'
 import { type RequestDialog, RequestPage } from './request-page.tsx'
 
@@ -131,6 +133,7 @@ export default function createRequestsController({
         kind={kind}
         request={request}
         toast={dialog === undefined ? takeToast(context) : undefined}
+        view={queueViewOf(context)}
       />,
       {
         status:
@@ -149,7 +152,7 @@ export default function createRequestsController({
   ): Promise<AllowedRequest | Response> {
     let found = await decidableRequest(context, param, { hasEnrolments: false })
     if (found instanceof Response) return found
-    if (found.request.state !== 'waiting') return backToRequest(found.id)
+    if (found.request.state !== 'waiting') return backToRequest(context, found.id)
     return found
   }
 
@@ -219,6 +222,12 @@ export default function createRequestsController({
             requests.listByState(kind.id, state),
             frameOf(context),
           ])
+          let queue = await queuePage(context, requests, {
+            kind: kind.id,
+            listed,
+            sinceOf: ({ verifiedAt }) => verifiedAt,
+            state,
+          })
           return context.render(
             <ListPage
               counts={counts}
@@ -226,8 +235,7 @@ export default function createRequestsController({
               kind={kind}
               noticeTo={kind.id === ACCOUNT_KIND.id ? adminEmail : null}
               origin={origin}
-              requests={listed}
-              state={state}
+              queue={queue}
             />,
           )
         },
@@ -308,13 +316,13 @@ export default function createRequestsController({
           if (found instanceof Response) return found
           let { id, request } = found
           let { decision } = request
-          if (decision === null) return backToRequest(id)
+          if (decision === null) return backToRequest(context, id)
           if (decision.mailedAt !== null) {
             flashToast(context, {
               message: decisionWords(found.kind.id, decision.kind).resentToast,
               tone: 'neutral',
             })
-            return backToRequest(id)
+            return backToRequest(context, id)
           }
           let isSent = await sendDecision(request, decision)
           flashToast(
@@ -326,7 +334,7 @@ export default function createRequestsController({
                 }
               : { message: RESEND_FAILED_TOAST, tone: 'error' },
           )
-          return backToRequest(id)
+          return backToRequest(context, id)
         },
       },
     },
