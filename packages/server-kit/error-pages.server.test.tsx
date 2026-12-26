@@ -48,7 +48,7 @@ describe('answerWithErrorPages', () => {
     assert.match(await response.text(), />404 \/gone<\/a>/)
   })
 
-  it('sends the referrer policy with a page the router never answered, a stricter one kept', async () => {
+  it('sends the referrer policy with every page, a stricter one kept', async () => {
     let refusal = new Response('Not Found', {
       headers: { 'Referrer-Policy': 'no-referrer' },
       status: 404,
@@ -59,7 +59,12 @@ describe('answerWithErrorPages', () => {
     )
     let strict = await appAnswering(async () => refusal).fetch(request)
 
+    let thrown = await appAnswering(async () => {
+      throw new Error('The router broke.')
+    }).fetch(request)
+
     assert.equal(plain.headers.get('Referrer-Policy'), 'same-origin')
+    assert.equal(thrown.headers.get('Referrer-Policy'), 'same-origin')
     assert.equal(strict.headers.get('Referrer-Policy'), 'no-referrer')
   })
 
