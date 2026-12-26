@@ -50,7 +50,8 @@ The board, the task card and the row of avatars are in the design system as `.vd
 `.vdm-taskcard` and `.vdm-avatars` (`components/bundle.css`, preview `components/Board/preview.html`),
 the tabs as `.vdm-tabs` and the filter's choice of people as `.vdm-statefilter__pick`. Their
 components come to `packages/ui` with the board (#1847), and what the order mode needs beyond
-the shared one with #1849. What the package holds already is in
+the shared one with #1849. The history's second row and fold (`.vdm-history__detail`,
+`.vdm-history__more`, `13d`) come with #1846. What the package holds already is in
 [its components](../../../packages/ui/docs/components.md).
 
 URL paths in the drawings are English (`/boards/spolek`), the text of the app is Czech and has been
