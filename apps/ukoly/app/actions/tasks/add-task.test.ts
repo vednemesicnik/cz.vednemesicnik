@@ -108,7 +108,7 @@ describe('a new task', () => {
       tomas,
     )
 
-    assert.equal(answer.status, 503)
+    assert.equal(answer.status, 409)
     let page = (await textOf(answer)).replaceAll('\u00a0', ' ')
     assert.match(page, /Členství teď nelze ověřit/)
     assert.match(page, /<summary>Vaše neuložené znění<\/summary>/)

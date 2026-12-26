@@ -51,7 +51,8 @@ export async function visitBoard(
           retryHref={retryHref(context.url.pathname)}
           unsaved={unsaved}
         />,
-        { status: unsaved === undefined ? 200 : 503 },
+        /* Never a 5xx: the browser's runtime would keep the old page and show none of `unsaved`. */
+        { status: unsaved === undefined ? 200 : 409 },
       ),
     }
   }
