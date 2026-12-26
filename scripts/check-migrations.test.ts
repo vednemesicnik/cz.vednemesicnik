@@ -34,18 +34,7 @@ function write(file: string, content: string) {
 
 function commit() {
   git('add', '--all')
-  git(
-    '-c',
-    'user.name=Test',
-    '-c',
-    'user.email=test@vednemesicnik.test',
-    '-c',
-    'commit.gpgsign=false',
-    'commit',
-    '--quiet',
-    '--no-verify',
-    '--message=test',
-  )
+  git('commit', '--quiet', '--no-verify', '--message=test')
 }
 
 function check() {
@@ -60,6 +49,10 @@ function check() {
 beforeEach(() => {
   repository = mkdtempSync(join(tmpdir(), 'check-migrations-'))
   git('init', '--quiet')
+  // A CI runner has no identity of its own, and a merge asks for one as a commit does.
+  git('config', 'user.name', 'Test')
+  git('config', 'user.email', 'test@vednemesicnik.test')
+  git('config', 'commit.gpgsign', 'false')
   write(REMIX_MIGRATION, 'CREATE TABLE a (id TEXT) STRICT;')
   write(REMIX_MIGRATION.replace('up.sql', 'down.sql'), 'DROP TABLE a;')
   write(PRISMA_MIGRATION, 'CREATE TABLE b (id TEXT);')
