@@ -10,9 +10,9 @@ import { BoardPage } from './board-page.tsx'
 import { UnsureBoardPage } from './unsure-board-page.tsx'
 
 /**
- * `/boards/{key}`: the board, for its group and for an administrator. Anybody else gets the 404 an
- * unknown key gets; while the group cannot be checked, a page that says so and names no board
- * (`10c`).
+ * `/boards/{key}`: the board, for its group and for an administrator. Anybody else gets what an
+ * unknown key gets: a 404 or, while some group cannot be checked, a page that says so and names no
+ * board (`10c`).
  */
 export function createShowBoardAction({ boards }: { boards: BoardStore }) {
   return createAction(routes.board, {
@@ -23,18 +23,17 @@ export function createShowBoardAction({ boards }: { boards: BoardStore }) {
         boards.findByKey(context.params.key),
         membership(context, person),
       ])
-      let access = board === null ? 'none' : boardAccess(groups, board, person)
-      if (board === null || access === 'none') return new Response('Not Found', { status: 404 })
-
+      let access = boardAccess(groups, board, person)
       if (access === 'unsure') {
         return context.render(
           <UnsureBoardPage
             boards={groups.boards}
             person={person}
-            retryHref={retryHref(routes.board.href({ key: board.key }))}
+            retryHref={retryHref(routes.board.href({ key: context.params.key }))}
           />,
         )
       }
+      if (board === null || access === 'none') return new Response('Not Found', { status: 404 })
       return context.render(
         <BoardPage
           board={board}

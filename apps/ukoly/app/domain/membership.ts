@@ -38,15 +38,18 @@ export function membershipOf(
 export type BoardAccess = 'none' | 'open' | 'unsure'
 
 /**
- * Whether the person may read the board: its members, and every administrator. A group that could
- * not be checked is said to be so rather than taken for a no.
+ * Whether the person may read the board at an address: its members, and every administrator. While
+ * any group cannot be checked, everybody else gets _unsure_ at every address, whether a board has
+ * it or not, so the answer never tells which keys exist.
+ *
+ * @param board `null` for a key no board has.
  */
 export function boardAccess(
   membership: Membership,
-  board: Board,
+  board: Board | null,
   person: { isAdmin: boolean },
 ): BoardAccess {
-  let standing = membership.standings.get(board.id)
-  if (standing === 'member' || person.isAdmin) return 'open'
-  return standing === 'unavailable' ? 'unsure' : 'none'
+  if (person.isAdmin) return board === null ? 'none' : 'open'
+  if (board !== null && membership.standings.get(board.id) === 'member') return 'open'
+  return membership.isUnsettled ? 'unsure' : 'none'
 }

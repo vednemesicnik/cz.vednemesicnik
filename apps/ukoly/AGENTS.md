@@ -175,8 +175,8 @@ database. Nothing inside it waits on another call of it, nor on anything but the
 
 **A request that needs a board asks `boardAccess()`, never the group alone.** Membership has three
 answers, yes, no and _not known now_, and an administrator reads a board without being in its group
-(`app/domain/membership.ts`). A board the person may not read answers the same 404 as a key nobody
-has.
+(`app/domain/membership.ts`). A board the person may not read answers the same as a key nobody
+has: a 404, or the page of `10c` while any group cannot be checked.
 
 **The request log leaves Google's return address without its query**
 (`app/middleware/request-log.server.ts`). A route whose address carries something private, such as a

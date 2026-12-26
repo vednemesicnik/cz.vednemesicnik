@@ -64,7 +64,16 @@ describe('boardAccess', () => {
     assert.equal(boardAccess(membershipOf([SPOLEK], [UNKNOWN_GROUP]), SPOLEK, READER), 'none')
   })
 
-  it('knows nothing of a board nobody asked about', () => {
-    assert.equal(boardAccess(membershipOf([], []), SPOLEK, READER), 'none')
+  it('tells a foreign board from an unknown key neither way', () => {
+    for (let [answer, access] of [
+      [NOT_MEMBER, 'none'],
+      [UNAVAILABLE, 'unsure'],
+    ] as const) {
+      let membership = membershipOf([REDAKCE, SPOLEK], [answer, NOT_MEMBER])
+      for (let board of [REDAKCE, SPOLEK, null]) {
+        assert.equal(boardAccess(membership, board, READER), access)
+      }
+      assert.equal(boardAccess(membership, null, ADMINISTRATOR), 'none')
+    }
   })
 })

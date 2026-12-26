@@ -231,6 +231,23 @@ describe('a group that cannot be checked (10c)', () => {
     })
   })
 
+  it('answers a foreign board and an unknown key alike', async () => {
+    await whileUnavailable(['sefredaktorstvo@vednemesicnik.test'], async () => {
+      let eva = await signedIn(EVA)
+      let pages = await Promise.all(
+        ['sefredakce', 'spolek', 'nic'].map(async (key) => {
+          let response = await eva.get(routes.board.href({ key }))
+          assert.equal(response.status, 200, key)
+          /* The ids of islands and gradients are random in every answer. */
+          return (await textOf(response))
+            .replaceAll(key, 'KEY')
+            .replace(/\b[hs][\da-f]{8}\b/g, 'ID')
+        }),
+      )
+      assert.equal(new Set(pages).size, 1)
+    })
+  })
+
   it('names no board on its page, and lets an administrator in', async () => {
     await whileUnavailable(['sefredaktorstvo@vednemesicnik.test'], async () => {
       let page = await textOf((await signedIn(JANA)).get(SEFREDAKCE))
