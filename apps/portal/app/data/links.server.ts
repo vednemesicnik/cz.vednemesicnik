@@ -4,6 +4,7 @@ import { oneAtATime } from '@vednemesicnik/server-kit/database.server.ts'
 import { type MoveTarget, moveTo } from '@vednemesicnik/server-kit/order.server.ts'
 import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 import { readTableRows } from '@vednemesicnik/server-kit/row-reader.server.ts'
+import { isHttpsUrl } from '@vednemesicnik/ui/public/https-url.ts'
 
 import { stamp } from '../domain/time.ts'
 import { type ChangeResult, DONE, REFUSED } from './change-result.ts'
@@ -77,16 +78,6 @@ function toLink(row: LinksRow): Link {
     url: row.url,
     version: row.version,
   }
-}
-
-/**
- * Whether `url` is an `https:` address with a host, as the form checks it (`security.md` § The
- * links): the store refuses anything else too, so no caller can write a `javascript:` link.
- */
-export function isHttpsUrl(url: string): boolean {
-  if (!URL.canParse(url)) return false
-  let parsed = new URL(url)
-  return parsed.protocol === 'https:' && parsed.hostname !== ''
 }
 
 async function findIn(database: Database, id: string): Promise<Link | null> {
