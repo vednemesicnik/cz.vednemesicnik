@@ -17,62 +17,17 @@ disagrees is in [docs/review-2026-11-24.md](docs/review-2026-11-24.md).
 
 ## Where the project stands
 
-**The first screens on a finished design.** The app is drawn in the design canvas
-([docs/design-project.md](docs/design-project.md)) and the open decisions are on its page
-`03 K rozhodnutí`. Built so far, on Remix 3 with a SQLite database that migrates on startup:
-Google sign-in and Přístup in `/settings` with the `publikace.app@` account, the issues (`/`,
-`/issues/new`, `/issues/{name}`) with their folders on Drive, and the newsroom's link, whose
-public page `/l/{key}/article` creates an article with its Doc and mails its authors, and the
-handover to proofreading in the issue detail, which the proofreaders hear of in one digest a
-morning, and the page `/proofreading`, where they sign in to take a text, give it back, and mark
-its final version: a PDF in the article folder and one clause per author, which
-the article approvals mail to the author and read the reply to, so that one not exactly „Souhlasím“ reaches _Ke kontrole_ beside
-the artworks' (cz.vednemesicnik.publikace#89); the article's row in the issue detail opens to each author's clause, and
-_Poslat žádost znovu_ hands one back to the job under a new Mailer key (cz.vednemesicnik.publikace#92); once the job took the
-clauses and before every author agreed, _Označit novou finální verzi…_ in the row's „⋯“ puts a new
-PDF and new requests in place of the old ones, which stop counting (cz.vednemesicnik.publikace#90); and once every author
-agreed, a change of the Doc's text or formatting after its PDF, which the issue detail asks Drive about once it stands,
-makes the article _Upraveno po schválení_ with _Označit novou verzi…_ in its row (cz.vednemesicnik.publikace#101); and an
-issue closed from either „⋯“, which takes its links from the newsroom and its articles from the
-jobs, and reopened with the same links (cz.vednemesicnik.publikace#106); and the record, an issue's row in the Registr and
-its Evidence in the scripts' columns, rewritten by a queue in the app's process every 30 s after
-the database changes and in full once a day, with _Otevřít Evidenci_ in the issue's „⋯“ (cz.vednemesicnik.publikace#111); and the print folder, which
-the app fills with the approved texts and the artworks with consent every hour, and which the issue
-detail's _Podklady pro tisk_ says the fill of
-(cz.vednemesicnik.publikace#110, #1598); and a reply in _Ke kontrole_ answered from its card, which the Mailer sends inside the
-thread of the request and which puts the provider or the author on the move until they write
-again (cz.vednemesicnik.publikace#31); and Nastavení › _Soubory na Disku_, which links the issues folder, the Registr and
-the article template from the deployment's IDs and says when no Registr is written (cz.vednemesicnik.publikace#116); and an
-issue's artwork groups, which the editors-in-chief create in its detail and whose link uploads
-like an article's, its batches going to _Ke kontrole_, the record and the print folder (cz.vednemesicnik.publikace#133); and
-_Přejmenovat vydání…_ and _Odebrat vydání…_ in an issue's „⋯“, which rename its folder and every
-`_meta.json` in it, or bin an empty issue's folder and free its name (cz.vednemesicnik.publikace#151); and
-_Přejmenovat článek…_ and _Upravit autory…_ in an article's „⋯“, which rename its Doc, folder and
-`_meta.json`, or correct its authors there and in the database, a welcome going to each new
-address before the final version and a corrected request after it (cz.vednemesicnik.publikace#152); and
-_Odebrat článek…_ in an article's „⋯“, which bins its folder, and _Zahodit dávku_ also after its
-request went (cz.vednemesicnik.publikace#153); and _Upravit název a poznámku…_ and _Odebrat skupinu…_ in a group's „⋯“,
-which rename its folder and `_meta.json` or save a note alone, or bin a group without artworks
-(cz.vednemesicnik.publikace#154); and the comment digest, which reads each Doc's new comments, replies
-and suggestions and mails each author one e-mail, _Připomínky ke článkům_ in `/settings/jobs`
-(cz.vednemesicnik.publikace#170, #1597); and the newsroom's roster at `/newsroom`, which the
-editors-in-chief keep (#1652), with its roles, which an administrator keeps (#1706), and which
-proposes whoever sent an article or artworks and is not on it (#1590), or is outside the newsroom
-and sent something after they left (#1680), and which takes the enrolments accepted in Žádosti
-through `/api/v1/zadosti/enrolment/…` (#1686); and _Kdo pokračuje_ at `/newsroom/activity`, which shows
-the editors-in-chief how everybody stands in the round of the activity question and lets them answer for
-somebody (#1734).
-The app runs on `publikace.vednemesicnik.cz` and runs its background jobs itself: the article approvals
-(#1599), the artworks' reply check (#1752), the print folder (#1598), the comment digest (#1597), the
-proofreaders' digest (#1596) and the activity question (#1734). The scripts still
-read the sheets for the issues made before the app. The jobs' runs
-`/settings/jobs` shows, with a banner over every screen once two in a row failed (once, for the
-proofreaders' digest). What the app does on Drive and through the Mailer
-is tried against the real services by hand, as
+**Served on `publikace.vednemesicnik.cz`, before the cutover.** The app runs its background jobs
+itself, and the scripts serve only the issues made before it, until none of them is open
+([docs/product.md](docs/product.md) § Old issues and the cutover). What the app does on Drive and
+through the Mailer is tried against the real services by hand, as
 [docs/real-drive-round-trip.md](docs/real-drive-round-trip.md) lays out, before the scripts are
-switched off. Beside it sits the setup shared with `cz.vednemesicnik` and
-`cz.vednemesicnik.billing`: the workflow skills, the agent rules, the designer agent, the PR and
-issue templates, CI and the hooks.
+switched off.
+
+What the app does is in [docs/product.md](docs/product.md), its paths are in `app/routes.ts`, and
+its screens are drawn in the design canvas ([docs/design-project.md](docs/design-project.md)), with
+the open decisions on the page `03 K rozhodnutí`. This guide lists no features: what a change adds
+goes into those documents.
 
 ## Commands
 
@@ -128,7 +83,7 @@ that touches Publikace, and the `branch-protection` ruleset requires them. Relea
 repository's; Publikace's versions are its tags `publikace-vX.Y.Z`. See
 [docs/branching-model.md](docs/branching-model.md).
 
-## What the app will be
+## What the app is
 
 - **Remix 3 on Fly.io, the stack of Fakturace.** Node 26, `node:sqlite`, one more host behind
   the repository's front server in the Fly app `cz-vednemesicnik`, its own SQLite file on that
@@ -526,7 +481,7 @@ app's accounts in tests) and `external.test` for everybody outside it (authors, 
 that is refused). The app's own accounts are the one exception where a screen names them:
 `publikace.app@vednemesicnik.cz` and `publikace@vednemesicnik.cz`.
 
-**Never open `.env`.** It will hold live secrets (the Google OAuth client, the key the token of
+**Never open `.env`.** It holds live secrets (the Google OAuth client, the key the token of
 `publikace.app@` is encrypted with, the secrets for the Mailer and the scripts); on Fly.io they are
 `fly secrets`. The token itself is in the database, encrypted: an editor-in-chief connects the
 account in Settings, so a revoked token is mended there and not by a deployment.

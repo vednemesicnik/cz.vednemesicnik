@@ -10,7 +10,7 @@ title: ''
 
      A proposal goes through /review-idea before it gets here, and its answers become this body.
      Check first that no open issue would carry it, and that it is the size of one PR. Give it
-     its type, its app's label (`web`, `publikace`) and the issue fields Priority and Effort —
+     its type, its app's label (`web`, `portal`, …) and the issue fields Priority and Effort —
      docs/_workflow-skills.md § Filing an issue, § Priority and effort.
      Headings are a skeleton, not a form — rename, merge or drop them when the issue reads
      better without. -->

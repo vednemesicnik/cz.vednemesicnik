@@ -67,8 +67,8 @@ document disagree, the document wins. **Two human gates** exist — respect them
    `gh issue list --state open --search "<number> in:body" --limit 100`, and from each hit's
    sentences that name `#<number>` take what it asks of this issue: those requirements are
    acceptance criteria too, unless the plan moved one elsewhere with a reason.
-2. **Decide the app** by the files in "Diff vs dev" (`apps/web/**`, `apps/publikace/**`, or
-   the repository's own outside `apps/`) and read that app's `AGENTS.md` § For the workflow
+2. **Decide the app** by the files in "Diff vs dev" (`apps/<app>/**`, or the repository's
+   own outside `apps/`) and read that app's `AGENTS.md` § For the workflow
    skills; a diff across several reads each.
 3. **Guard the branch.** On `dev` or `main`, stop. Note uncommitted changes; Phase B commits
    them. A PR an earlier session opened is picked up where it stands: carry on from the
