@@ -2,7 +2,8 @@
 
 What Úkoly protects, from whom, and how. Read it with [architecture.md](architecture.md).
 
-**Status: designed, nothing built** (drafted on 1 Dec 2026, revised on 26 Dec 2026). Where Úkoly does
+**Status: being built behind its release gate** (#1842; designed on 1 and 26 Dec 2026): what is
+written here is the first version, and [AGENTS.md](../AGENTS.md) says how far it is. Where Úkoly does
 what Publikace, Žádosti or Portál does, the control is theirs
 ([../../publikace/docs/security.md](../../publikace/docs/security.md),
 [../../zadosti/docs/security.md](../../zadosti/docs/security.md),
@@ -11,12 +12,12 @@ the sign-in and the manual at `/manual` answers a person without a session.**
 
 ## What is worth protecting
 
-| Asset                                                                                    | Why it matters                                                                                          | Where it lives                                                        |
-| ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
-| The tasks of a board                                                                     | the association's internal matters: money, partners, people, plans; a board's group only should read them | `tasks`, `task_links`, `task_events`                                  |
-| The record of who did what                                                               | a solver, a cancellation, a deletion: the history the members trust                                      | `solvers`, `task_events`, `deleted_tasks`                             |
-| Sessions, administrators, the boards' groups                                             | decide who reads and changes every board                                                                 | `sessions`, `administrators`, `boards`                                |
-| `SESSION_SECRET`, `GOOGLE_CLIENT_SECRET`, `GAS_GROUP_MEMBERSHIP_SECRET`, `SOURCE_SECRET_PORTAL` | forge a session, ask about group membership, ask what waits for any address                       | `.env` locally, `fly secrets` as `UKOLY_<name>` in production         |
+| Asset                                                                                           | Why it matters                                                                                            | Where it lives                                                |
+| ----------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| The tasks of a board                                                                            | the association's internal matters: money, partners, people, plans; a board's group only should read them | `tasks`, `task_links`, `task_events`                          |
+| The record of who did what                                                                      | a solver, a cancellation, a deletion: the history the members trust                                       | `solvers`, `task_events`, `deleted_tasks`                     |
+| Sessions, administrators, the boards' groups                                                    | decide who reads and changes every board                                                                  | `sessions`, `administrators`, `boards`                        |
+| `SESSION_SECRET`, `GOOGLE_CLIENT_SECRET`, `GAS_GROUP_MEMBERSHIP_SECRET`, `SOURCE_SECRET_PORTAL` | forge a session, ask about group membership, ask what waits for any address                               | `.env` locally, `fly secrets` as `UKOLY_<name>` in production |
 
 What the app does **not** hold is part of the design: no Google token, no password, no right in
 Workspace, no field for a person outside the domain, no mail it could send.
@@ -165,14 +166,14 @@ data on the `.test` domains.
 
 ## Personal data
 
-| Data                                       | Whose                                  | Why it is kept                         | Kept until                                          |
-| ------------------------------------------ | -------------------------------------- | -------------------------------------- | --------------------------------------------------- |
-| Address and Google name                    | members and editors-in-chief on the domain | who added, took on and changed a task | while anything kept names them: a task, a solver, an event, a deleted-task row, a board, an administrator or a session |
-| Solvers and history                        | the same                               | the record of who did what             | with the task: 3 years after done or cancelled      |
-| Deleted-task rows, a board's author        | administrators                         | who deleted a task and why, who added a board | with the board: 3 years after it was closed         |
-| What members write into a task             | the association; sometimes about people | the task                               | with the task                                       |
-| Sessions                                   | anyone who signed in                   | sign-in                                | deleted after they expire                           |
-| Logs                                       | operations                             | errors and deletions                   | 30 days, no session ids, addresses masked           |
+| Data                                | Whose                                      | Why it is kept                                | Kept until                                                                                                             |
+| ----------------------------------- | ------------------------------------------ | --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Address and Google name             | members and editors-in-chief on the domain | who added, took on and changed a task         | while anything kept names them: a task, a solver, an event, a deleted-task row, a board, an administrator or a session |
+| Solvers and history                 | the same                                   | the record of who did what                    | with the task: 3 years after done or cancelled                                                                         |
+| Deleted-task rows, a board's author | administrators                             | who deleted a task and why, who added a board | with the board: 3 years after it was closed                                                                            |
+| What members write into a task      | the association; sometimes about people    | the task                                      | with the task                                                                                                          |
+| Sessions                            | anyone who signed in                       | sign-in                                       | deleted after they expire                                                                                              |
+| Logs                                | operations                                 | errors and deletions                          | 30 days, no session ids, addresses masked                                                                              |
 
 The association is the controller; the people whose data it is are on its domain and work with
 it. No separate privacy page: the add form says what not to write into a task.

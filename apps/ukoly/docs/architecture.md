@@ -3,7 +3,8 @@
 How Úkoly will be built and how it talks to Google and the other apps. What it does:
 [product.md](product.md); what it protects: [security.md](security.md).
 
-**Status: designed, nothing built** (drafted on 1 Dec 2026, revised on 26 Dec 2026). It follows
+**Status: being built behind its release gate** (#1842; designed on 1 and 26 Dec 2026): what is
+written here is the first version, and [AGENTS.md](../AGENTS.md) says how far it is. It follows
 Portál ([../../portal/docs/architecture.md](../../portal/docs/architecture.md)) wherever Úkoly needs
 the same thing, and Žádosti where it says so, so what is said there about the host holds here unless
 this document says otherwise. The shared code it names is described in
@@ -51,7 +52,8 @@ As Portál:
   and the kit draws the page; `app/error-way.ts` sends everybody to _Na přehled_, since every reader
   has an account.
 - **Semver**, `ukoly-v1.0.0` first (`scripts/release-version.ts`), the whole app behind its release
-  gate until then.
+  gate until then: every path answers a bare 404 in production, outside the error pages, whose
+  stylesheet the gate holds back too.
 - **Islands only where the server cannot do it**: dragging, and the filter that does not reload the
   board. Every move and every order works as a form post without them.
 - **The order mode is the shared one** (log 0214): `ordering-items/` and `public/order-drag/` of
@@ -61,11 +63,11 @@ As Portál:
 
 ## Identities
 
-| Identity                                   | Used for                                                                | Never used for          |
-| ------------------------------------------ | ----------------------------------------------------------------------- | ----------------------- |
-| The signed-in member (code flow + PKCE)    | proving who they are; their address and Google name on what they change | any Google API call     |
-| The group-membership script (its secret)   | which of the boards' groups the address is in                          | anything else           |
-| Portál (`SOURCE_SECRET_PORTAL`)            | asking what waits for an address                                        | anything else           |
+| Identity                                 | Used for                                                                | Never used for      |
+| ---------------------------------------- | ----------------------------------------------------------------------- | ------------------- |
+| The signed-in member (code flow + PKCE)  | proving who they are; their address and Google name on what they change | any Google API call |
+| The group-membership script (its secret) | which of the boards' groups the address is in                           | anything else       |
+| Portál (`SOURCE_SECRET_PORTAL`)          | asking what waits for an address                                        | anything else       |
 
 **No app account.** Úkoly reads no directory, Drive or calendar and sends no mail, so there is no
 `ukoly.app@` and no Workspace seat. Its own Internal OAuth client, not another app's, so a leak of
@@ -246,25 +248,25 @@ in.
 
 ## Routes
 
-| Path                                                  | What                                                                            |
-| ----------------------------------------------------- | ------------------------------------------------------------------------------- |
-| `/sign-in`                                            | the sign-in card (`10a`)                                                        |
-| `/sign-in/google`, `/sign-in/google/callback`         | to Google and back                                                              |
-| `POST /sign-out`                                      | ends the session                                                                |
-| `/`                                                   | the overview: what the person works on and their boards, closed ones last (`10d`) |
-| `/my`                                                 | _Moje úkoly_ (`16a`)                                                            |
-| `/boards/{key}`                                       | the board (`11a`); `?solver=` filters it, `?order=1` is the order mode (`12a`)  |
-| `/boards/{key}/archive`                               | the archive (`17a`), searched by `?q=`, in pages by `?page=`                    |
-| `/boards/{key}/tasks/new`                             | add a task (`15a`)                                                              |
-| `/boards/{key}/tasks/{number}`                        | a task with its history (`13a`)                                                 |
-| `/boards/{key}/tasks/{number}/edit`                   | edit it (`15c`)                                                                 |
-| `…/finish`, `…/cancel`, `…/remove-solver`, `…/delete`, `…/backlog` | a dialog at its own address (`14a`–`14e`) and the form it sends    |
-| `POST …/take`, `…/let-go`, `…/ready`, `…/start`, `…/stop`, `…/reopen`, `…/restore`, `…/move` | the changes that ask nothing, and an ordering move |
-| `/admin/settings`                                     | boards and administrators (`20a`)                                               |
-| `/admin/settings/boards/new`, `/admin/settings/boards/{key}/edit`, `…/close` | the boards' dialogs (`20b`, `20c`)                       |
-| `POST /admin/settings/admins`, `/admin/settings/admins/{id}/remove` | add an administrator, remove one (`20c`)                          |
-| `/api/v1/portal/waiting`                              | the source answer for Portál, signed                                            |
-| `/manual`, `/favicon.svg`, `/favicon.ico`             | the kit's `serveManual()` and `serveFavicons()`, above the session              |
+| Path                                                                                         | What                                                                              |
+| -------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| `/sign-in`                                                                                   | the sign-in card (`10a`)                                                          |
+| `/sign-in/google`, `/sign-in/google/callback`                                                | to Google and back                                                                |
+| `POST /sign-out`                                                                             | ends the session                                                                  |
+| `/`                                                                                          | the overview: what the person works on and their boards, closed ones last (`10d`) |
+| `/my`                                                                                        | _Moje úkoly_ (`16a`)                                                              |
+| `/boards/{key}`                                                                              | the board (`11a`); `?solver=` filters it, `?order=1` is the order mode (`12a`)    |
+| `/boards/{key}/archive`                                                                      | the archive (`17a`), searched by `?q=`, in pages by `?page=`                      |
+| `/boards/{key}/tasks/new`                                                                    | add a task (`15a`)                                                                |
+| `/boards/{key}/tasks/{number}`                                                               | a task with its history (`13a`)                                                   |
+| `/boards/{key}/tasks/{number}/edit`                                                          | edit it (`15c`)                                                                   |
+| `…/finish`, `…/cancel`, `…/remove-solver`, `…/delete`, `…/backlog`                           | a dialog at its own address (`14a`–`14e`) and the form it sends                   |
+| `POST …/take`, `…/let-go`, `…/ready`, `…/start`, `…/stop`, `…/reopen`, `…/restore`, `…/move` | the changes that ask nothing, and an ordering move                                |
+| `/admin/settings`                                                                            | boards and administrators (`20a`)                                                 |
+| `/admin/settings/boards/new`, `/admin/settings/boards/{key}/edit`, `…/close`                 | the boards' dialogs (`20b`, `20c`)                                                |
+| `POST /admin/settings/admins`, `/admin/settings/admins/{id}/remove`                          | add an administrator, remove one (`20c`)                                          |
+| `/api/v1/portal/waiting`                                                                     | the source answer for Portál, signed                                              |
+| `/manual`, `/favicon.svg`, `/favicon.ico`                                                    | the kit's `serveManual()` and `serveFavicons()`, above the session                |
 
 `?solver=` holds `me`, `none` alone, or a person's ID, repeated for more people; an ID that names
 nobody is skipped. `me` is whoever opens the address, so it can be sent to somebody else.
@@ -307,11 +309,11 @@ what it counts are Úkoly's:
 All in the app's process, by the kit's `startPeriodicJob()`: once at the start and then every 24
 hours, as in Portál. There is no page of jobs.
 
-| Work             | Does                                                                                                                                 |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Work             | Does                                                                                                                                                           |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Retention        | deletes the tasks done or cancelled more than 3 years ago with their links, solvers and events, and a board closed more than 3 years ago with everything on it |
-| Expired sessions | deletes them                                                                                                                         |
-| People           | deletes a person no task, solver, event, deleted row, board, administrator or session names                                          |
+| Expired sessions | deletes them                                                                                                                                                   |
+| People           | deletes a person no task, solver, event, deleted row, board, administrator or session names                                                                    |
 
 No Apps Script job talks to Úkoly.
 
@@ -319,14 +321,14 @@ No Apps Script job talks to Úkoly.
 
 `UKOLY_<name>` in production; `createUkoly` refuses to start without the required ones.
 
-| Group      | Variables                                                                                                                                   |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| Sign-in    | `APP_ORIGIN`, `AUTHORIZED_DOMAIN`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `SESSION_SECRET`, `INITIAL_ADMIN_EMAIL`                      |
-| Groups     | `GAS_GROUP_MEMBERSHIP_URL`, `GAS_GROUP_MEMBERSHIP_SECRET`                                                                                   |
-| Source API | `SOURCE_SECRET_PORTAL`, at least 32 characters; while it is unset the path answers 404                                                      |
-| Storage    | `DATABASE_PATH`, `./db/ukoly.sqlite` by default                                                                           |
-| Host       | `NODE_ENV`, the host's own; `PORT` only where `server.ts` serves the app alone                                                               |
-| Build      | `VERSION`, `COMMIT`, set by the image as `UKOLY_VERSION` and `UKOLY_COMMIT`                                                                  |
+| Group      | Variables                                                                                                              |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Sign-in    | `APP_ORIGIN`, `AUTHORIZED_DOMAIN`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `SESSION_SECRET`, `INITIAL_ADMIN_EMAIL` |
+| Groups     | `GAS_GROUP_MEMBERSHIP_URL`, `GAS_GROUP_MEMBERSHIP_SECRET`                                                              |
+| Source API | `SOURCE_SECRET_PORTAL`, at least 32 characters; while it is unset the path answers 404                                 |
+| Storage    | `DATABASE_PATH`, `./db/ukoly.sqlite` by default                                                                        |
+| Host       | `NODE_ENV`, the host's own; `PORT` only where `server.ts` serves the app alone                                         |
+| Build      | `VERSION`, `COMMIT`, set by the image as `UKOLY_VERSION` and `UKOLY_COMMIT`                                            |
 
 On Portál's side the source is `SOURCE_URL_UKOLY` and `SOURCE_SECRET_UKOLY`.
 

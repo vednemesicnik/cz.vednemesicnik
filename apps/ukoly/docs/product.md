@@ -4,8 +4,8 @@ What Úkoly does, for whom, and the rules every screen follows. How it is built:
 [architecture.md](architecture.md); what it protects: [security.md](security.md). The screens are
 in the design canvas ([design-project.md](design-project.md)); anchors such as `11a` point there.
 
-**Status: designed, nothing built** (drafted on 1 Dec 2026, revised on 26 Dec 2026). The epic is
-#1842. The words the app uses are in [copy-context.md](copy-context.md).
+**Status: being built behind its release gate** (#1842; designed on 1 and 26 Dec 2026): what is
+written here is the first version, and [AGENTS.md](../AGENTS.md) says how far it is. The words the app uses are in [copy-context.md](copy-context.md).
 
 ## Purpose
 
@@ -38,12 +38,12 @@ leaves out everything that tracks more than the state of a task.
 
 ## People
 
-| Who                         | How they get in                                                   | What they can do                                                                 |
-| --------------------------- | ----------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| **Anybody on the domain**   | Google sign-in, an account on `AUTHORIZED_DOMAIN`                 | see the boards of the groups they are in; with none, a page that says so and names `admin@` on the domain, whom to write to (decision 12) |
-| **Member of a board**       | in the Google group the board belongs to                          | add, edit and order tasks, take one on or let it go, move what they solve, cancel |
-| **Solver** (_řešitel_)      | a member who has taken the task on                                | move the task to _Rozpracováno_ and to _Hotovo_                                  |
-| **Administrator**           | a named account in Settings, the first from `INITIAL_ADMIN_EMAIL` | the boards and their groups, the administrators; read every board; delete a task; on a board of their own group, also what a member does |
+| Who                       | How they get in                                                   | What they can do                                                                                                                          |
+| ------------------------- | ----------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| **Anybody on the domain** | Google sign-in, an account on `AUTHORIZED_DOMAIN`                 | see the boards of the groups they are in; with none, a page that says so and names `admin@` on the domain, whom to write to (decision 12) |
+| **Member of a board**     | in the Google group the board belongs to                          | add, edit and order tasks, take one on or let it go, move what they solve, cancel                                                         |
+| **Solver** (_řešitel_)    | a member who has taken the task on                                | move the task to _Rozpracováno_ and to _Hotovo_                                                                                           |
+| **Administrator**         | a named account in Settings, the first from `INITIAL_ADMIN_EMAIL` | the boards and their groups, the administrators; read every board; delete a task; on a board of their own group, also what a member does  |
 
 A person in several groups sees several boards. When a group cannot be checked (the
 membership service does not answer), the page shows the boards it could check, says that some may
@@ -93,18 +93,18 @@ ones with the nearest deadline first (`16a`).
 
 ## A task
 
-| Field          | Rule                                                                                       |
-| -------------- | ------------------------------------------------------------------------------------------ |
-| Number         | per board, from 1, never reused: `spolek #12`                                              |
-| Title          | one line, required, at most 120 characters                                                 |
-| Description    | plain text, optional, at most 4 000 characters; addresses `https://…` become links         |
-| Links          | up to 5, each an `https://` address of at most 2 000 characters with an optional label of at most 80: the Slack thread, the Doc, the folder |
-| Deadline       | optional, a day (Europe/Prague), shown as _do 15. 12._, flagged once it has passed         |
-| Solvers        | zero or more members of the board, each of whom took it on themselves                      |
-| Result         | optional, plain text, at most 1 000 characters, written when finishing: what came of it    |
-| Cancel reason  | optional, plain text, at most 1 000 characters                                             |
-| Who added it   | the member who wrote it, and when                                                          |
-| History        | every change of the task and its state, who made it and when; not its moves within a column |
+| Field         | Rule                                                                                                                                        |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| Number        | per board, from 1, never reused: `spolek #12`                                                                                               |
+| Title         | one line, required, at most 120 characters                                                                                                  |
+| Description   | plain text, optional, at most 4 000 characters; addresses `https://…` become links                                                          |
+| Links         | up to 5, each an `https://` address of at most 2 000 characters with an optional label of at most 80: the Slack thread, the Doc, the folder |
+| Deadline      | optional, a day (Europe/Prague), shown as _do 15. 12._, flagged once it has passed                                                          |
+| Solvers       | zero or more members of the board, each of whom took it on themselves                                                                       |
+| Result        | optional, plain text, at most 1 000 characters, written when finishing: what came of it                                                     |
+| Cancel reason | optional, plain text, at most 1 000 characters                                                                                              |
+| Who added it  | the member who wrote it, and when                                                                                                           |
+| History       | every change of the task and its state, who made it and when; not its moves within a column                                                 |
 
 ## States
 
@@ -124,13 +124,13 @@ stateDiagram-v2
   Cancelled --> Backlog: restored
 ```
 
-| State       | Shown as                | Means                                                      | Who moves it on                     |
-| ----------- | ----------------------- | ---------------------------------------------------------- | ----------------------------------- |
-| Backlog     | _Zásobník_              | written down, not needed yet or not ready                  | any member                          |
-| ToDo        | _K řešení_              | needed now; free to take, or taken and not started         | any member takes it; a solver starts |
-| InProgress  | _Rozpracováno_          | a solver is working on it                                  | a solver                            |
-| Done        | _Hotovo_                | a solver says it is done, with an optional result          | any member may reopen it            |
-| Cancelled   | _Zrušeno_               | not needed any more, with an optional reason               | any member may restore it           |
+| State      | Shown as       | Means                                              | Who moves it on                      |
+| ---------- | -------------- | -------------------------------------------------- | ------------------------------------ |
+| Backlog    | _Zásobník_     | written down, not needed yet or not ready          | any member                           |
+| ToDo       | _K řešení_     | needed now; free to take, or taken and not started | any member takes it; a solver starts |
+| InProgress | _Rozpracováno_ | a solver is working on it                          | a solver                             |
+| Done       | _Hotovo_       | a solver says it is done, with an optional result  | any member may reopen it             |
+| Cancelled  | _Zrušeno_      | not needed any more, with an optional reason       | any member may restore it            |
 
 **The solvers follow the state.** Moving a task back to the backlog or cancelling it lets every
 solver go, since nobody works on a task that is not needed now; the history keeps who had it.
