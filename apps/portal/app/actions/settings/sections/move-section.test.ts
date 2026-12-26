@@ -71,6 +71,7 @@ describe('the order of the sections in Settings', () => {
     assert.equal(page.match(/action="\/admin\/settings\/sections\/[0-9a-z]{24}\/move"/g)?.length, 2)
     assert.equal(page.match(/data-order-grip=""/g)?.length, 2)
     assert.doesNotMatch(page, /každý přihlášený/)
+    assert.match(page, /Část Pro všechny se neřadí\./)
   })
 
   it('moves a section from the order seen, and refuses an order that changed', async () => {

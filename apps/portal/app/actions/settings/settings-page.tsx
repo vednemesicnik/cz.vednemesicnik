@@ -34,6 +34,7 @@ import { SectionDialog, type SectionQuestion } from './section-dialog.tsx'
 import { EveryoneRow, SectionRow } from './section-row.tsx'
 import {
   ADMINISTRATORS_LEAD,
+  EVERYONE_NOT_ORDERED,
   NO_KEEPER_TEXT,
   NO_KEEPER_TITLE,
   SECTIONS_TITLE,
@@ -86,7 +87,7 @@ const partStyle = css({ borderTop: '1px solid var(--border)', paddingTop: '24px'
  * Nastavení (`20a`–`20d`): the sections with their groups and _Pro všechny_, then the
  * administrators with their add form; while no section carries the mark, the warning of `20c` over
  * them. In the sections' order mode each section is moved by a button or a drag, without its buttons
- * and notes, and _Pro všechny_, which no order moves, is not in the list. A section's dialog or a removal's
+ * and notes, and a sentence stands in place of _Pro všechny_, which no order moves. A section's dialog or a removal's
  * question stands over the page at its own address (`20b`). Only an administrator reaches it.
  */
 export function SettingsPage(handle: Handle<SettingsPageProps>) {
@@ -174,18 +175,21 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
               </DetailSectionHead>
               <AccessLead>{sectionsLead(keeperName)}</AccessLead>
               {isOrdering ? (
-                <OrderingItems
-                  id="sections-order"
-                  items={sections.map(({ groupEmail, id, name }) => ({
-                    action: routes.settings.sections.move.href({ id }),
-                    anchor: `section-${id}`,
-                    detail: <EmailAddress email={groupEmail} />,
-                    id,
-                    name,
-                  }))}
-                  label={SECTIONS_TITLE}
-                  move={move}
-                />
+                <>
+                  <OrderingItems
+                    id="sections-order"
+                    items={sections.map(({ groupEmail, id, name }) => ({
+                      action: routes.settings.sections.move.href({ id }),
+                      anchor: `section-${id}`,
+                      detail: <EmailAddress email={groupEmail} />,
+                      id,
+                      name,
+                    }))}
+                    label={SECTIONS_TITLE}
+                    move={move}
+                  />
+                  <AccessLead>{EVERYONE_NOT_ORDERED}</AccessLead>
+                </>
               ) : (
                 <AccessList>
                   {sections.map((section) => (

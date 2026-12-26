@@ -28,7 +28,7 @@ import { Layout } from '../../ui/layout/component.tsx'
 import { Document } from '../document.tsx'
 import { LinkDialog, type LinkQuestion } from './link-dialog.tsx'
 import { linkAnchor, orderHref } from './link-steps.ts'
-import { destinationOf, LINKS_TITLE, NO_LINK_YET } from './link-words.ts'
+import { destinationOf, LINKS_TITLE, NO_LINK_YET, orderedDetail } from './link-words.ts'
 
 /** One section of the page, or _Pro všechny_, as the person may see and keep it. */
 export type LinkGroup = {
@@ -165,12 +165,12 @@ function GroupSection(handle: Handle<GroupSectionProps>) {
         ) : isOrdering ? (
           <OrderingItems
             id="links-order"
-            items={links.map(({ id, label, url }) => ({
-              action: routes.links.move.href({ id }),
-              anchor: linkAnchor(id),
-              detail: destinationOf(url),
-              id,
-              name: label,
+            items={links.map((link) => ({
+              action: routes.links.move.href({ id: link.id }),
+              anchor: linkAnchor(link.id),
+              detail: orderedDetail(link, links),
+              id: link.id,
+              name: link.label,
             }))}
             label={group.name}
             move={move}

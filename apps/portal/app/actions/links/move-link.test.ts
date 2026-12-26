@@ -74,6 +74,28 @@ describe('the order of the links', () => {
     await testApp.close()
   })
 
+  it('names where a link leads, and its description too when another would read the same', async () => {
+    let url = 'https://drive.external.test/'
+    for (let description of ['Výbor', 'Valné hromady']) {
+      await send(routes.links.create.href(), {
+        description,
+        label: 'Zápisy',
+        section: redakce,
+        url,
+      })
+    }
+    await send(routes.links.create.href(), {
+      description: 'Kde se domlouváme',
+      label: 'Slack',
+      section: redakce,
+      url,
+    })
+    let page = await orderMode()
+    assert.match(page, />Výbor · drive\.external\.test</)
+    assert.match(page, />Valné hromady · drive\.external\.test</)
+    assert.doesNotMatch(page, /Kde se domlouváme/)
+  })
+
   it('has a mode with a grip, a place and both buttons for each link', async () => {
     let page = await orderMode()
     assert.match(page, /Redakce · řazení/)
