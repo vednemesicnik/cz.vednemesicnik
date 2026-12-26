@@ -55,7 +55,7 @@ export function createAddTaskAction({ boards, tasks }: TaskActionDependencies) {
       let { key } = context.params
       let form = context.get(FormData)
       let values = readTaskInput(form)
-      let unsaved = <UnsavedText values={values} />
+      let unsaved = { form, text: <UnsavedText values={values} /> }
       let visit = await visitBoard(context, person, { boards, key, needs: 'member', unsaved })
       if (!visit.ok) return visit.response
 

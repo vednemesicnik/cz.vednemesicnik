@@ -100,7 +100,7 @@ ones with the nearest deadline first (`16a`).
 | Title         | one line, required, at most 120 characters                                                                                                  |
 | Description   | plain text, optional, at most 4 000 characters; addresses `https://…` become links                                                          |
 | Links         | up to 5, each an `https://` address of at most 2 000 characters with an optional label of at most 80: the Slack thread, the Doc, the folder |
-| Deadline      | optional, a day (Europe/Prague), shown as _do 15. 12._, flagged once it has passed                                                          |
+| Deadline      | optional, a day (Europe/Prague) from 2000 on, shown as _do 15. 12._, flagged once it has passed                                             |
 | Solvers       | zero or more members of the board, each of whom took it on themselves                                                                       |
 | Result        | optional, plain text, at most 1 000 characters, written when finishing: what came of it                                                     |
 | Cancel reason | optional, plain text, at most 1 000 characters                                                                                              |

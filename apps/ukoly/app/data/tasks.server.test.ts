@@ -115,7 +115,7 @@ describe('the task store', () => {
     )
   })
 
-  it('adds one task for a form sent twice, and another for another person or board', async () => {
+  it('adds one task for a form sent twice, and another for other words, another person or board', async () => {
     let form = draft()
     let added = await Promise.all([
       tasks.add(marieId, spolek, form, AT),
@@ -129,6 +129,9 @@ describe('the task store', () => {
     assert.equal((await opened.database.find(boardsTable, spolek))?.next_number, 2)
 
     assert.deepEqual(await tasks.add(janaId, spolek, form, AT), { number: 2, ok: true })
+    /* The browser's Back, the form written over and sent. */
+    let writtenOver = { ...form, title: 'Prodloužit hosting' }
+    assert.deepEqual(await tasks.add(marieId, spolek, writtenOver, AT), { number: 3, ok: true })
     assert.deepEqual(await tasks.add(marieId, redakce, form, AT), { number: 1, ok: true })
   })
 

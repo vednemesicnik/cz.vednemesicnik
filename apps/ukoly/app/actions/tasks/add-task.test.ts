@@ -115,6 +115,26 @@ describe('a new task', () => {
     assert.match(page, /<b>Obnovit doménu\n<\/b>Do konce roku\.\nTabulka: https:\/\/web\./)
     assert.match(page, /Termín: 31\. 12\. 2026</)
     assert.doesNotMatch(page, /Spolek/)
+
+    /* _Zkusit znovu_ sends the form it was given. */
+    testApp.membership.setMode('answers')
+    assert.match(page, new RegExp(`action="${NEW_TASK}\\?retry=1"`))
+    let again = Object.fromEntries(
+      [...page.matchAll(/<input[^>]*type="hidden"[^>]*>/g)].map(([tag]) => [
+        /name="([^"]*)"/.exec(tag)?.[1] ?? '',
+        /value="([^"]*)"/.exec(tag)?.[1] ?? '',
+      ]),
+    )
+    assert.equal(again['title'], 'Obnovit doménu')
+    assert.equal(again['due-on'], '2026-12-31')
+  })
+
+  it('comes back as text with a date that does not exist too', async () => {
+    testApp.membership.setMode('unavailable')
+    let tomas = testApp.browser()
+    await tomas.signIn(TOMAS)
+    let page = await textOf(send({ 'due-on': '2026-02-31', title: 'Úkol' }, tomas))
+    assert.match(page, /2026-02-31<\/p>/)
   })
 
   it('goes to the backlog unless told otherwise', async () => {

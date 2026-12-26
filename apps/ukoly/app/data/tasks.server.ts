@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import type { Database } from 'remix/data-table'
 import { sql } from 'remix/data-table'
 import { oneAtATime } from '@vednemesicnik/server-kit/database.server.ts'
@@ -45,7 +46,7 @@ export type Task = {
 
 /** What a member adds a task with. */
 export type TaskDraft = TaskContent & {
-  /** The form's one-time key: a second send of the form answers with the task of the first. */
+  /** The form's one-time key: the same form sent again answers with the task of the first send. */
   formKey: string
   /** Straight to _K řešení_ rather than to the backlog. */
   isReady: boolean
@@ -78,6 +79,19 @@ function instantOf(value: string): Temporal.Instant {
   let instant = parseStamp(value)
   if (instant === null) throw new Error('A timestamp of a task is not a stamp.')
   return instant
+}
+
+/** What one send of the form is known by, when the same one comes again. */
+function formHash({ description, dueOn, formKey, isReady, links, title }: TaskDraft): string {
+  let written = [
+    formKey,
+    title,
+    description,
+    links.map(({ label, url }) => [label, url]),
+    dueOn,
+    isReady,
+  ]
+  return createHash('sha256').update(JSON.stringify(written)).digest('hex')
 }
 
 /** Since when a task has been in its state: the backlog has no timestamp of its own. */
@@ -137,7 +151,7 @@ export function createTaskStore(database: Database): TaskStore {
       return oneAtATime(database, () =>
         database.transaction(async (transaction): Promise<AddResult> => {
           let earlier = await transaction.findOne(tasks, {
-            where: { board_id: boardId, created_by: actorId, form_key: draft.formKey },
+            where: { board_id: boardId, created_by: actorId, form_hash: formHash(draft) },
           })
           if (earlier !== null) return { number: earlier.number, ok: true }
 
@@ -153,7 +167,7 @@ export function createTaskStore(database: Database): TaskStore {
             created_by: actorId,
             description: draft.description,
             due_on: draft.dueOn,
-            form_key: draft.formKey,
+            form_hash: formHash(draft),
             id,
             number,
             position: await endOfColumn(transaction, board.id, draft.isReady),

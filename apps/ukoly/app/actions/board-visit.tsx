@@ -1,4 +1,3 @@
-import type { RemixNode } from 'remix/component'
 import type { RequestContext } from 'remix/router'
 
 import { membership, retryHref } from '../auth/membership.server.ts'
@@ -6,7 +5,7 @@ import type { Board, BoardStore } from '../data/boards.server.ts'
 import { boardAccess, type BoardStanding } from '../domain/membership.ts'
 import type { SignedInPerson } from '../middleware/auth.server.ts'
 import type { AppContext } from '../router.ts'
-import { UnsureBoardPage } from './unsure-board-page.tsx'
+import { UnsureBoardPage, type UnsureBoardPageProps } from './unsure-board-page.tsx'
 
 /** A person at a board they may read. */
 export type BoardVisit = {
@@ -26,7 +25,8 @@ export function notFound(): Response {
  * The board at an address under `/boards/{key}`, for its group and for an administrator, or for its
  * group alone where the page changes something (`needs`). Anybody else gets what an unknown key
  * gets: a 404 or, while some group cannot be checked, a page that says so and names no board
- * (`10c`), with `unsaved`, what the person sent and would lose, handed back to them.
+ * (`10c`), with `unsaved`, the form the person sent and would lose, handed back to
+ * them to be sent again.
  */
 export async function visitBoard(
   context: Pick<RequestContext, 'get' | 'url'> & Pick<AppContext, 'render'>,
@@ -36,7 +36,12 @@ export async function visitBoard(
     key,
     needs,
     unsaved,
-  }: { boards: BoardStore; key: string; needs: 'member' | 'reader'; unsaved?: RemixNode },
+  }: {
+    boards: BoardStore
+    key: string
+    needs: 'member' | 'reader'
+    unsaved?: UnsureBoardPageProps['unsaved']
+  },
 ): Promise<BoardVisit | { ok: false; response: Response }> {
   let [board, groups] = await Promise.all([boards.findByKey(key), membership(context, person)])
   /* An administrator has no say in who changes a board: there they are asked for as anybody. */

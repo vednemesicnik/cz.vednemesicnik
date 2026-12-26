@@ -120,7 +120,7 @@ export const tasks = table({
     position: column.integer().nullable(),
     created_by: column.text(),
     created_at: column.text(),
-    form_key: column.text(),
+    form_hash: column.text(),
     ready_at: column.text().nullable(),
     started_at: column.text().nullable(),
     done_at: column.text().nullable(),

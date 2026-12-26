@@ -102,7 +102,7 @@ export function lineLength(text: string): number {
  * Whether a date field's value is a day that exists. One before 2000 is a year typed in two digits,
  * which the field sends as `0026`.
  */
-function isDay(value: string): boolean {
+export function isDay(value: string): boolean {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || value < EARLIEST_DEADLINE) return false
   let day = new Date(`${value}T00:00:00Z`)
   return !Number.isNaN(day.getTime()) && day.toISOString().startsWith(value)

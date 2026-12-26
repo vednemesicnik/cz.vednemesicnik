@@ -3,7 +3,7 @@ import { css } from 'remix/component'
 import { formatPlainDate } from '@vednemesicnik/server-kit/prague-time.ts'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
-import type { TaskInput } from '../../domain/public/task-form.ts'
+import { isDay, type TaskInput } from '../../domain/public/task-form.ts'
 
 const foldStyle = css({
   marginTop: '8px',
@@ -36,8 +36,7 @@ const textStyle = css({
 /** `Termín: 31. 12. 2026`; what is no date stands as it was sent. */
 function deadlineLine(dueOn: string): string {
   if (dueOn === '') return 'Bez termínu'
-  let isDay = /^\d{4}-\d{2}-\d{2}$/.test(dueOn) && !Number.isNaN(Date.parse(dueOn))
-  return tied`Termín: ${isDay ? formatPlainDate(Temporal.PlainDate.from(dueOn)) : dueOn}`
+  return tied`Termín: ${isDay(dueOn) ? formatPlainDate(Temporal.PlainDate.from(dueOn)) : dueOn}`
 }
 
 /** What a person wrote into a task's form and the app did not save, open for them to copy (`15c`). */

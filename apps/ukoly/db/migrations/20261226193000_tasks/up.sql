@@ -4,8 +4,9 @@
 -- timestamps by precedence: cancelled, done, started, ready, and with none of them the backlog.
 -- `position` orders the backlog and the tasks that are ready, each by itself; the other states are
 -- ordered by time. `due_on` is a day in Prague (`2026-12-31`). Every change of the task but its
--- order raises `version`, which a form carries to tell that somebody was first. `form_key` is the
--- one-time key of the form it was added with, so that a form sent twice adds one task.
+-- order raises `version`, which a form carries to tell that somebody was first. `form_hash` is a
+-- SHA-256 of the form it was added with, its one-time key and what was written in it: the same form
+-- sent twice adds one task, and one that came back and was written over adds another.
 CREATE TABLE tasks (
   id TEXT PRIMARY KEY NOT NULL,
   board_id TEXT NOT NULL REFERENCES boards (id),
@@ -16,7 +17,7 @@ CREATE TABLE tasks (
   position INTEGER,
   created_by TEXT NOT NULL REFERENCES people (id),
   created_at TEXT NOT NULL,
-  form_key TEXT NOT NULL,
+  form_hash TEXT NOT NULL,
   ready_at TEXT,
   started_at TEXT,
   done_at TEXT,
@@ -25,7 +26,7 @@ CREATE TABLE tasks (
   cancel_reason TEXT,
   version INTEGER NOT NULL DEFAULT 1,
   UNIQUE (board_id, number),
-  UNIQUE (created_by, board_id, form_key),
+  UNIQUE (created_by, board_id, form_hash),
   CHECK (started_at IS NULL OR ready_at IS NOT NULL),
   CHECK (done_at IS NULL OR started_at IS NOT NULL),
   CHECK (cancelled_at IS NULL OR done_at IS NULL),

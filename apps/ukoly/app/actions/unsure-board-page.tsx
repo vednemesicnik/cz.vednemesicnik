@@ -11,8 +11,8 @@ export type UnsureBoardPageProps = {
   boards: readonly Board[]
   person: SignedInPerson
   retryHref: string
-  /** What the person sent and the app did not save. */
-  unsaved?: RemixNode
+  /** The form the person sent and the app did not save, and its text for them to copy. */
+  unsaved?: { form: FormData; text: RemixNode }
 }
 
 /**
@@ -26,8 +26,8 @@ export function UnsureBoardPage(handle: Handle<UnsureBoardPageProps>) {
     return (
       <Document>
         <Layout boards={boards} person={person} title="Úkoly">
-          <MembershipUnsure about="board" retryHref={retryHref}>
-            {unsaved}
+          <MembershipUnsure about="board" retryHref={retryHref} sent={unsaved?.form}>
+            {unsaved?.text}
           </MembershipUnsure>
         </Layout>
       </Document>
