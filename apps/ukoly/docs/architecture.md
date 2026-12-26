@@ -266,9 +266,9 @@ come with #1846.
 | `/boards/{key}/tasks/{number}/edit`                                                          | edit it (`15c`)                                                                                                        |
 | `…/finish`, `…/cancel`, `…/remove-solver`, `…/delete`, `…/backlog`                           | a dialog at its own address (`14a`–`14e`) and the form it sends                                                        |
 | `POST …/take`, `…/let-go`, `…/ready`, `…/start`, `…/stop`, `…/reopen`, `…/restore`, `…/move` | the changes that ask nothing, and an ordering move                                                                     |
-| `/admin/settings`                                                                            | boards and administrators (`20a`)                                                                                      |
-| `/admin/settings/boards/new`, `/admin/settings/boards/{key}/edit`, `…/close`                 | the boards' dialogs (`20b`, `20c`)                                                                                     |
-| `POST /admin/settings/admins`, `/admin/settings/admins/{id}/remove`                          | add an administrator, remove one (`20c`)                                                                               |
+| `/settings`                                                                                  | boards and administrators (`20a`)                                                                                      |
+| `/settings/boards/new`, `/settings/boards/{key}/edit`, `…/close`                             | the boards' dialogs (`20b`, `20c`)                                                                                     |
+| `POST /settings/admins`, `/settings/admins/{id}/remove`                                      | add an administrator, remove one (`20c`)                                                                               |
 | `/api/v1/portal/waiting`                                                                     | the source answer for Portál, signed                                                                                   |
 | `/manual`, `/favicon.svg`, `/favicon.ico`                                                    | the kit's `serveManual()` and `serveFavicons()`, above the session                                                     |
 

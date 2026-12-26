@@ -62,7 +62,7 @@ describe('the order of the links', () => {
     await addSection({ group: 'sefredaktorstvo@vednemesicnik.test', name: 'Redakce' })
     await addSection({ group: 'vsichni@vednemesicnik.test', keepsContent: 'on', name: 'Spolek' })
     let settings = await textOf(marie.get(routes.settings.index.href()))
-    redakce = /\/admin\/settings\/sections\/([0-9a-z]{24})\/edit/.exec(settings)![1]!
+    redakce = /\/settings\/sections\/([0-9a-z]{24})\/edit/.exec(settings)![1]!
     for (let label of ['Jedna', 'Dva', 'Tři']) {
       let url = 'https://zapisy.external.test/'
       await send(routes.links.create.href(), { description: '', label, section: redakce, url })

@@ -28,19 +28,19 @@ export const routes = route({
      `20c`). An administrator is named by the row's id, so no address reaches a URL or the request
      log. */
   settings: {
-    index: get('/admin/settings'),
+    index: get('/settings'),
     boards: {
-      add: get('/admin/settings/boards/new'),
-      create: post('/admin/settings/boards/new'),
-      edit: get('/admin/settings/boards/:key/edit'),
-      update: post('/admin/settings/boards/:key/edit'),
-      askClose: get('/admin/settings/boards/:key/close'),
-      close: post('/admin/settings/boards/:key/close'),
+      add: get('/settings/boards/new'),
+      create: post('/settings/boards/new'),
+      edit: get('/settings/boards/:key/edit'),
+      update: post('/settings/boards/:key/edit'),
+      askClose: get('/settings/boards/:key/close'),
+      close: post('/settings/boards/:key/close'),
     },
     admins: {
-      add: post('/admin/settings/admins'),
-      askRemove: get('/admin/settings/admins/:id/remove'),
-      remove: post('/admin/settings/admins/:id/remove'),
+      add: post('/settings/admins'),
+      askRemove: get('/settings/admins/:id/remove'),
+      remove: post('/settings/admins/:id/remove'),
     },
   },
 })
