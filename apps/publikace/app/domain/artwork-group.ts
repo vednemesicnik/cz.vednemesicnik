@@ -32,7 +32,7 @@ export const LONG_GROUP_NAME_MESSAGE = 'Zkraťte název na nejvýš 200 znaků.'
 export const LONG_GROUP_NOTE_MESSAGE = 'Zkraťte poznámku na nejvýš 500 znaků.'
 
 export function duplicateGroupMessage(existingName: string): string {
-  return tied`Skupina ${existingName} už ve vydání je. Zvolte jiný název.`
+  return tied`Zvolte jiný název. Skupina ${existingName} už ve vydání je.`
 }
 
 export type GroupInput = { name: string; note: string }

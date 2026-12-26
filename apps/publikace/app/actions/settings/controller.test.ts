@@ -272,7 +272,7 @@ describe('settings, Přístup', () => {
       assert.equal(response.status, 403)
       assert.ok(
         text.includes(
-          'Obraťte se na správce uvedeného níže. Změna se neuložila, protože už nemáte roli správce. Přístup mění správce: Marie Horáková.',
+          'Obraťte se na správce uvedeného níže. Změna se neuložila, protože už nemáte oprávnění správce. Přístup mění správce: Marie Horáková.',
         ),
       )
       assert.equal(await app.directory.findAccount('jan@vednemesicnik.test'), null)

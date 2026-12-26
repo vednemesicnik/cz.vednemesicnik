@@ -261,7 +261,7 @@ describe('renaming an issue (12v)', () => {
       assert.equal(taken.status, 400)
       assert.ok(
         visibleTextOf(await taken.text()).includes(
-          'Zvolte jiný název — vydání VDM_2026_4 už v aplikaci existuje.',
+          'Zvolte jiný název. Vydání VDM_2026_4 už existuje.',
         ),
       )
 
