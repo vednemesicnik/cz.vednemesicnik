@@ -102,6 +102,7 @@ export const CopyLinkHeader = clientEntry(
             <ListHeaderAction needsScript>
               <button
                 {...buttonAttributes({ size: 'sm', variant: 'outline' })}
+                data-copy-link=""
                 mix={[
                   buttonStyle,
                   on('click', () => void copying.copy()),
@@ -114,7 +115,7 @@ export const CopyLinkHeader = clientEntry(
                 <span class="vdm-sr-only">{label}</span>
                 <CopyButtonFace isCopied={status === 'copied'} label={label} />
               </button>
-              <ShareButton about={shareAbout} label="Sdílet" text={shareText} />
+              <ShareButton about={shareAbout} isPlaceKept label="Sdílet" text={shareText} />
             </ListHeaderAction>
           </ListHeader>
           {/* Beside the frame, since a region that appears with its text is not read out. */}

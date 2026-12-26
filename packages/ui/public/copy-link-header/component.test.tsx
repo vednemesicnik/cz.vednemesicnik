@@ -27,8 +27,15 @@ describe('CopyLinkHeader', () => {
       /<div data-list-header="" data-wraps="" class="[^"]+"><h1 class="[^"]+">Žádosti o účet<\/h1><div data-needs-script="" class="[^"]+"><button/,
     )
     assert.match(html, /<span class="vdm-sr-only">Kopírovat odkaz na formulář<\/span>/)
+    assert.match(html, /<button[^>]* data-copy-link=""/)
     assert.match(html, /<span role="status" class="vdm-sr-only"><\/span>/)
     assert.doesNotMatch(html, /class="[^"]*vdm-(?!sr-only)/)
+  })
+
+  it('keeps the place of Sdílet on a touch screen until the browser says whether it shares', async () => {
+    let html = await drawn()
+    assert.match(html, /<span data-waiting="" class="[^"]+"><button[^>]*>Sdílet/)
+    assert.match(html, /@media \(hover: none\) \{[^@]*visibility: hidden/)
   })
 
   it('keeps the whole address for a page without a script, breaking only before a slash', async () => {

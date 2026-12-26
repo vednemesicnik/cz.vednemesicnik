@@ -27,7 +27,7 @@ export function copyReport(status: CopyStatus): string {
 /**
  * The copying an island does behind its button: after a copy the status is `copied` for 2 s, and
  * when the clipboard refuses, the shown value is selected and the status stays until the person
- * copies it by hand or presses the button again.
+ * copies it by hand or presses the button again. Another value starts idle.
  *
  * @param handle The island's own handle, updated with every change of the status.
  * @param parts.button The pressed button, which keeps the focus while the value is selected.
@@ -43,6 +43,9 @@ export function createCopying(
   },
 ): { copy: () => Promise<void>; status: () => CopyStatus } {
   let status: CopyStatus = 'idle'
+  /* What the status is about: the island may stay while the page under it changes, and another
+     value has been neither copied nor refused. */
+  let statusValue = ''
   let timer: ReturnType<typeof setTimeout> | undefined
   handle.signal.addEventListener('abort', () => clearTimeout(timer), { once: true })
 
@@ -66,11 +69,13 @@ export function createCopying(
     async copy() {
       clearTimeout(timer)
       status = 'idle'
+      let value = parts.value()
+      statusValue = value
       try {
-        await navigator.clipboard.writeText(parts.value())
+        await navigator.clipboard.writeText(value)
       } catch {
         /* After the update, since the value may be shown only now. */
-        handle.queueTask(selectShown)
+        if (parts.value() === value) handle.queueTask(selectShown)
         change(window.matchMedia('(any-pointer: fine)').matches ? 'fine' : 'touch')
         document.addEventListener('copy', () => change('idle'), {
           once: true,
@@ -81,6 +86,6 @@ export function createCopying(
       change('copied')
       timer = setTimeout(() => change('idle'), COPIED_MS)
     },
-    status: () => status,
+    status: () => (statusValue === parts.value() ? status : 'idle'),
   }
 }
