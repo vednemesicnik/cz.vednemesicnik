@@ -184,6 +184,16 @@ describe('the link store', () => {
     assert.deepEqual(await labels(spolekId), ['A', 'C', 'B'])
   })
 
+  it('moves a link to the place it was dragged to, from the order seen', async () => {
+    for (let label of ['A', 'B', 'C']) await links.add(BOTH, draft(label, spolekId), AT)
+    let seen = await Promise.all(['A', 'B', 'C'].map(idOf))
+
+    assert.deepEqual(await links.move(BOTH, seen[2]!, seen, 0), { ok: true })
+    assert.deepEqual(await labels(spolekId), ['C', 'A', 'B'])
+    assert.equal((await links.move(BOTH, seen[0]!, seen, 2)).ok, false)
+    assert.deepEqual(await labels(spolekId), ['C', 'A', 'B'])
+  })
+
   it('leaves the order as it is at its ends', async () => {
     for (let label of ['A', 'B']) await links.add(BOTH, draft(label, null), AT)
     let seen = await Promise.all(['A', 'B'].map(idOf))

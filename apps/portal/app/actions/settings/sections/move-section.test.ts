@@ -60,7 +60,7 @@ describe('the order of the sections in Settings', () => {
     assert.match(await settings(), new RegExp(`href="/admin/settings\\${ORDER_SECTIONS_QUERY}`))
   })
 
-  it('draws Výš and Níž for every section and none for Pro všechny', async () => {
+  it('draws a grip, Výš and Níž for every section and leaves Pro všechny out of the list', async () => {
     await addSection({ group: 'sefredaktorstvo@vednemesicnik.test', name: 'Redakce' })
     let page = await orderMode()
 
@@ -69,7 +69,8 @@ describe('the order of the sections in Settings', () => {
     assert.doesNotMatch(page, /Přidat sekci/)
     assert.equal(page.match(/aria-label="Výš: /g)?.length, 2)
     assert.equal(page.match(/action="\/admin\/settings\/sections\/[0-9a-z]{24}\/move"/g)?.length, 2)
-    assert.match(page, /Pro všechny/)
+    assert.equal(page.match(/data-order-grip=""/g)?.length, 2)
+    assert.doesNotMatch(page, /každý přihlášený/)
   })
 
   it('moves a section from the order seen, and refuses an order that changed', async () => {
@@ -82,22 +83,40 @@ describe('the order of the sections in Settings', () => {
 
     let moved = await marie.post(move, { _csrf: token, direction: 'up', seen })
     assert.equal(moved.status, 303)
-    assert.equal(
-      moved.headers.get('Location'),
-      `/admin/settings${ORDER_SECTIONS_QUERY}#section-${redakce}`,
-    )
-    assert.deepEqual(sectionIds(await orderMode()), [redakce, spolek])
+    assert.equal(moved.headers.get('Location'), `/admin/settings${ORDER_SECTIONS_QUERY}`)
+    let ordered = await orderMode()
+    assert.deepEqual(sectionIds(ordered), [redakce, spolek])
+    assert.match(ordered, /Přesunuto: Redakce\. Pozice\s1, celkem\s2\./)
+    assert.match(ordered, /<button[^>]*autofocus[^>]*aria-label="Výš: Redakce"/)
     assert.deepEqual(await linksOrder(), [redakce, spolek, 'everyone'])
 
     let stale = await marie.post(move, { _csrf: token, direction: 'down', seen })
     assert.equal(stale.status, 303)
-    assert.equal(
-      stale.headers.get('Location'),
-      `/admin/settings${ORDER_SECTIONS_QUERY}#sections-title`,
-    )
     let after = await orderMode()
     assert.deepEqual(sectionIds(after), [redakce, spolek])
     assert.match(after, /Změna se neuložila\. Na stránce vidíte aktuální stav\./)
+    assert.doesNotMatch(after, /Přesunuto: /)
+  })
+
+  it('puts a dragged section where it was let go and leaves focus on its row', async () => {
+    await addSection({ group: 'sefredaktorstvo@vednemesicnik.test', name: 'Redakce' })
+    await addSection({ group: 'vybor@vednemesicnik.test', name: 'Výbor' })
+    let page = await orderMode()
+    let [spolek, redakce, vybor] = sectionIds(page)
+    let move = routes.settings.sections.move.href({ id: vybor! })
+
+    let moved = await marie.post(move, {
+      _csrf: hiddenValue(page, move, '_csrf'),
+      seen: hiddenValue(page, move, 'seen'),
+      to: '0',
+    })
+    assert.equal(
+      moved.headers.get('Location'),
+      `/admin/settings${ORDER_SECTIONS_QUERY}#section-${vybor}`,
+    )
+    let ordered = await orderMode()
+    assert.deepEqual(sectionIds(ordered), [vybor, spolek, redakce])
+    assert.match(ordered, new RegExp(`<li autofocus[^>]*id="section-${vybor}"`))
   })
 
   it('answers a move without its fields with 400, and refuses somebody who does not administer', async () => {

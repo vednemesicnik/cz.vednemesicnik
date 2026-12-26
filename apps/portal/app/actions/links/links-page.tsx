@@ -12,7 +12,8 @@ import { LinkRowActions } from '@vednemesicnik/ui/public/link-row-actions/compon
 import { LinkRowText } from '@vednemesicnik/ui/public/link-row-text/component.tsx'
 import { ListBox } from '@vednemesicnik/ui/public/list-box/component.tsx'
 import { PageTitle } from '@vednemesicnik/ui/public/page-title/component.tsx'
-import { OrderForm } from '@vednemesicnik/ui/order-form/component.tsx'
+import { OrderingItems } from '@vednemesicnik/ui/ordering-items/component.tsx'
+import type { OrderMove } from '@vednemesicnik/ui/public/order-marks.ts'
 import {
   ORDER_DONE_LABEL,
   ORDER_LABEL,
@@ -26,6 +27,7 @@ import { routes } from '../../routes.ts'
 import { Layout } from '../../ui/layout/component.tsx'
 import { Document } from '../document.tsx'
 import { LinkDialog, type LinkQuestion } from './link-dialog.tsx'
+import { linkAnchor, orderHref } from './link-steps.ts'
 import { destinationOf, LINKS_TITLE, NO_LINK_YET } from './link-words.ts'
 
 /** One section of the page, or _Pro všechny_, as the person may see and keep it. */
@@ -40,6 +42,8 @@ export type LinkGroup = {
 export type LinksPageProps = {
   dialog?: LinkQuestion
   groups: readonly LinkGroup[]
+  /** The move that brought the page here, for this one load. */
+  move: OrderMove | null
   /** The key of the section being ordered (`15c`), if one is. */
   orderKey?: string
   person: SignedInPerson
@@ -66,16 +70,12 @@ const emptyStyle = css({
 
 const actionsStyle = css({ alignItems: 'center', display: 'flex', flexWrap: 'wrap', gap: '8px' })
 
-function linkAnchor(link: Link): string {
-  return `link-${link.id}`
-}
-
 function KeptRow(handle: Handle<{ canKeep: boolean; link: Link }>) {
   return () => {
     let { canKeep, link } = handle.props
     let id = String(link.id)
     return (
-      <LinkRow id={linkAnchor(link)}>
+      <LinkRow id={linkAnchor(link.id)}>
         <LinkRowText
           description={link.description}
           destination={destinationOf(link.url)}
@@ -108,44 +108,32 @@ function KeptRow(handle: Handle<{ canKeep: boolean; link: Link }>) {
   }
 }
 
-function OrderedRow(
-  handle: Handle<{ index: number; link: Link; seen: readonly string[]; total: number }>,
-) {
-  return () => {
-    let { index, link, seen, total } = handle.props
-    return (
-      <LinkRow id={linkAnchor(link)}>
-        <LinkRowText href={link.url}>{link.label}</LinkRowText>
-        <LinkRowActions>
-          <OrderForm
-            action={routes.links.move.href({ id: String(link.id) })}
-            isFirst={index === 0}
-            isLast={index === total - 1}
-            name={link.label}
-            seen={seen}
-          />
-        </LinkRowActions>
-      </LinkRow>
-    )
-  }
+type GroupSectionProps = {
+  group: LinkGroup
+  /** Whether the address asks to order this section. */
+  isOrderAsked: boolean
+  move: OrderMove | null
 }
 
-function GroupSection(handle: Handle<{ group: LinkGroup; isOrdering: boolean }>) {
+function GroupSection(handle: Handle<GroupSectionProps>) {
   return () => {
-    let { group, isOrdering } = handle.props
+    let { group, isOrderAsked, move } = handle.props
     let { canKeep, key, links } = group
-    let seen = links.map(({ id }) => id)
+    let isOrdering = isOrderAsked && canKeep && links.length > 1
+    let hasMove = isOrderAsked && move !== null
+    let isMovedGone = hasMove && !links.some(({ id }) => id === move?.id)
 
     return (
       <DetailSection id={`section-${key}`} titleId={`section-${key}-title`}>
         <DetailSectionHead>
-          <DetailSectionTitle>
+          <DetailSectionTitle isFocused={hasMove && !isOrdering}>
             {isOrdering ? orderingTitle(group.name) : group.name}
           </DetailSectionTitle>
           {canKeep ? (
             <DetailSectionActions>
               {isOrdering ? (
                 <ButtonLink
+                  autofocus={isMovedGone ? true : undefined}
                   href={`${routes.links.index.href()}#section-${key}`}
                   size="sm"
                   variant="outline"
@@ -155,11 +143,7 @@ function GroupSection(handle: Handle<{ group: LinkGroup; isOrdering: boolean }>)
               ) : (
                 <span mix={actionsStyle}>
                   {links.length > 1 ? (
-                    <ButtonLink
-                      href={`${routes.links.index.href()}?order=${key}#section-${key}`}
-                      size="sm"
-                      variant="ghost"
-                    >
+                    <ButtonLink href={`${orderHref(key)}#section-${key}`} size="sm" variant="ghost">
                       {ORDER_LABEL}
                     </ButtonLink>
                   ) : null}
@@ -178,15 +162,24 @@ function GroupSection(handle: Handle<{ group: LinkGroup; isOrdering: boolean }>)
         </DetailSectionHead>
         {links.length === 0 ? (
           <p mix={emptyStyle}>{NO_LINK_YET}</p>
+        ) : isOrdering ? (
+          <OrderingItems
+            id="links-order"
+            items={links.map(({ id, label, url }) => ({
+              action: routes.links.move.href({ id }),
+              anchor: linkAnchor(id),
+              detail: destinationOf(url),
+              id,
+              name: label,
+            }))}
+            label={group.name}
+            move={move}
+          />
         ) : (
           <ListBox>
-            {links.map((link, index) =>
-              isOrdering ? (
-                <OrderedRow index={index} link={link} seen={seen} total={links.length} />
-              ) : (
-                <KeptRow canKeep={canKeep} link={link} />
-              ),
-            )}
+            {links.map((link) => (
+              <KeptRow canKeep={canKeep} link={link} />
+            ))}
           </ListBox>
         )}
       </DetailSection>
@@ -203,7 +196,7 @@ function GroupSection(handle: Handle<{ group: LinkGroup; isOrdering: boolean }>)
  */
 export function LinksPage(handle: Handle<LinksPageProps>) {
   return () => {
-    let { dialog, groups, orderKey, person, toast } = handle.props
+    let { dialog, groups, move, orderKey, person, toast } = handle.props
     let shown = groups.filter((group) => group.canKeep || group.links.length > 0)
 
     return (
@@ -218,7 +211,7 @@ export function LinksPage(handle: Handle<LinksPageProps>) {
           <div mix={columnStyle}>
             <PageTitle>{LINKS_TITLE}</PageTitle>
             {shown.map((group) => (
-              <GroupSection group={group} isOrdering={group.canKeep && group.key === orderKey} />
+              <GroupSection group={group} isOrderAsked={group.key === orderKey} move={move} />
             ))}
           </div>
         </Layout>

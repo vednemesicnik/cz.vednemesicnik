@@ -1,3 +1,4 @@
+import { takeMove } from '@vednemesicnik/server-kit/order.server.ts'
 import { takeToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
 
 import type { LinkStore } from '../../data/links.server.ts'
@@ -73,6 +74,7 @@ export function createRenderLinks({ links }: { links: LinkStore }): RenderLinks 
       <LinksPage
         dialog={state.dialog}
         groups={groups}
+        move={takeMove(context)}
         orderKey={state.orderKey}
         person={person}
         toast={takeToast(context)}

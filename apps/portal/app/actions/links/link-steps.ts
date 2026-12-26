@@ -6,10 +6,20 @@ import { CHANGED_MESSAGE } from './link-words.ts'
 
 /* The answers of the links' actions that do not draw the page. */
 
+/** The anchor of a link's row. */
+export function linkAnchor(id: string): string {
+  return `link-${id}`
+}
+
+/** Odkazy with the section `key` being ordered (`15c`). */
+export function orderHref(key: string): string {
+  return `${routes.links.index.href()}?order=${key}`
+}
+
 /** Back to Odkazy, at `anchor` when given (`section-3`, `link-12`). */
-export function backToLinks(anchor?: string, query = ''): Response {
+export function backToLinks(anchor?: string): Response {
   let hash = anchor === undefined ? '' : `#${anchor}`
-  return redirect(`${routes.links.index.href()}${query}${hash}`, 303)
+  return redirect(`${routes.links.index.href()}${hash}`, 303)
 }
 
 /**
@@ -21,14 +31,13 @@ export function notFound(): Response {
 }
 
 /**
- * A change refused because somebody changed the link, its section's order or the person's right
- * to it first: the page as it is now, with why (product decision 12).
+ * A change refused because somebody changed the link or the person's right to it first: the page as
+ * it is now, with why (product decision 12).
  */
 export function changedMeanwhile(
   context: { get(key: unknown): unknown },
   anchor?: string,
-  query = '',
 ): Response {
   flashToast(context, { message: CHANGED_MESSAGE, tone: 'error' })
-  return backToLinks(anchor, query)
+  return backToLinks(anchor)
 }

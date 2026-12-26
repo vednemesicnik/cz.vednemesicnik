@@ -221,8 +221,10 @@ is as in Úkoly, and the last one cannot be removed.
   cannot be removed (`20a`).
 - **_Pro všechny_ is no row.** A link with no section is for everybody.
 - **The order** is a plain `position`, rewritten for the few rows of one section when a link
-  moves up or down (`15c`), and for the sections when an administrator moves one in Settings
-  (`20a`); links and sections are few. _Pro všechny_ is no row and stays last.
+  is moved (`15c`), and for the sections when an administrator moves one in Settings (`20a`); links
+  and sections are few. Both are moved by _Výš_ and _Níž_ or dragged by a grip, in the packages'
+  order mode (`ordering-items/` in `packages/ui`, `order.server.ts` in `packages/server-kit`), and
+  each move is saved at once. _Pro všechny_ is no row and stays last.
 - **A removed link** keeps its row with `removed_at`, so _Vrátit_ in the toast clears it; it is
   deleted the next night, once the day it was removed on is over in Prague.
 - **A save carries the `version` it was made on.** A link's edit and removal are one statement
