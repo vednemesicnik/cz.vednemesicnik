@@ -43,14 +43,16 @@ A pnpm workspace (`pnpm-workspace.yaml`, `packages: ['apps/*', 'packages/*']`), 
   private) holds the design system's copy (`ds/`) and the generic components that write its
   `vdm-*` markup, as sources each app loads and serves through a mount of its own asset server,
   and the apps' favicons, which the server kit answers at each app's root
-  ([packages/ui/AGENTS.md](packages/ui/AGENTS.md)). It has its own tools (oxlint, oxfmt,
+  ([packages/ui/AGENTS.md](packages/ui/AGENTS.md); what there is already,
+  [docs/components.md](packages/ui/docs/components.md)). It has its own tools (oxlint, oxfmt,
   `remix test`), is never deployed or tagged on its own, and its change counts as a change of
   every app that depends on it. `packages/server-kit` (`@vednemesicnik/server-kit`, private)
   holds the server code the Remix apps share, the same way: the asset server's factory, the
   database's opening and migrating, the environment rule, the release gate, the shape of
   error reporting, the mechanism of the Google sign-in and the session (`sign-in/`), the Google
   account an app works as with its token (`app-account/`) and the background jobs' runner, records, schedules and words (`jobs/`)
-  ([packages/server-kit/AGENTS.md](packages/server-kit/AGENTS.md)). It is
+  ([packages/server-kit/AGENTS.md](packages/server-kit/AGENTS.md); what there is already,
+  [docs/modules.md](packages/server-kit/docs/modules.md)). It is
   mounted by no asset server; an app keeps what is its own (routes, policy, defaults).
   A generic component goes into `packages/ui` from the start, as its guide says. **Code written
   for one app moves into a package when a second Remix app needs it**, in the change that needs
