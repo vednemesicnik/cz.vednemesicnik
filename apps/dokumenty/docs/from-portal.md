@@ -154,8 +154,7 @@ same string differently. A library that renders a string (`markdown-it`, `marked
 second sanitiser to parse its output again; DOMPurify needs a DOM, which the server has not.
 
 The six packages come from one collective (unified's `syntax-tree` and `micromark`), are plain
-ESM with no install scripts, and are added with exact versions
-([.agents/rules/package-versions/RULE.md](../../../.agents/rules/package-versions/RULE.md)) by
+ESM with no install scripts, and are added with exact versions by
 the issue that first renders a guide (#1502).
 
 **Before any of it**, Portál reads no form over 1 MB (`readForm()`,

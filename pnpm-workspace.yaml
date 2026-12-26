@@ -4,6 +4,10 @@ packages:
   - 'apps/*'
   - 'packages/*'
 
+# `pnpm add` writes an exact version, never a range, so every install resolves the same tree
+# (server/exact-dependency-versions.test.ts).
+saveExact: true
+
 # pnpm 11 enforces a ~24h minimum-release-age supply-chain policy by default.
 # Disabled to preserve pnpm 10 install behavior (no release-age gating in CI/dev).
 minimumReleaseAge: 0

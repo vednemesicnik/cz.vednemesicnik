@@ -101,7 +101,12 @@ A rollback reverts the release's migrations first, so a `down.sql` is written to
 
 A change to the schema is therefore a new migration, never an edit of an old one. The one
 exception is a migration that has not left its branch: roll it back locally with
-`pnpm db:rollback`, edit it, migrate again. Once it is on `dev`, other databases have run it.
+`pnpm db:rollback`, edit it, migrate again. Once it is on `dev`, other databases have run it,
+and the pre-commit hook refuses a change of its `up.sql` (`scripts/check-migrations.ts`).
+
+A migration on `dev` that fails to apply everywhere has run nowhere, and a new one after it cannot
+help. That one is mended in place, once a person has confirmed no database's journal has it:
+`LEFTHOOK_EXCLUDE=migrations git commit` leaves out that check alone.
 
 ## Writing the SQL
 

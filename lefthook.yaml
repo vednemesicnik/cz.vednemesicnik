@@ -183,6 +183,9 @@ pre-push:
 pre-commit:
   parallel: true
   commands:
+    # No glob: lefthook matches one against files that exist, and a deleted migration does not.
+    migrations:
+      run: node scripts/check-migrations.ts
     # `biome check` = formatter + linter + assists (incl. useSortedKeys) in one
     # pass, so auto-fixable assists are applied and staged at commit time instead
     # of only surfacing as a hard failure at the pre-push gate.
