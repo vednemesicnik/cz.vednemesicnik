@@ -42,7 +42,5 @@ export function calendarMoment(instant: Temporal.Instant): string {
   return `${calendarDate(instant)} ${atTime(instant)}`
 }
 
-/** `30. 11. 2026, 21:14`, a history's time (`20l`). */
-export function historyTime(instant: Temporal.Instant): string {
-  return `${calendarDate(instant)}, ${clockTime(instant)}`
-}
+/** `30. 11. 2026, 21:14`, a history's time (`20l`): the kit's, as every Remix app writes it. */
+export { formatDateTime as historyTime } from '@vednemesicnik/server-kit/prague-time.ts'
