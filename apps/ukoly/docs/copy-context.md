@@ -190,6 +190,8 @@ aby šlo poznat, když kresba nebo otázka říká totéž jinak: **pak je to n�
 - **V detailu úkolu** má rok každé datum, které je hotová věc nebo lhůta (_Hotovo 28. listopadu 2026_,
   _Přidáno … 3. listopadu 2026_, _do 31. prosince 2026_), protože úkol jde číst až tři roky po dokončení.
   Trvající stav letošní rok nemá (_od 20. listopadu_, dnešní _dnes od 14:02_).
+- **V historii** má termín rok jen tehdy, když je jiný než rok záznamu (_Upraveno: termín 15. 12. → 31. 12._,
+  _termín nově 31. 12._, _termín 15. 12. odebrán_): řádek začíná časem záznamu i s rokem.
 - **Datum záznamu** číslem (_1. 12. 2026, 9:40_), čas _ve 14:02_, _v 8:00_ (konvence Publikace).
 - **Číslo úkolu** s křížkem bez mezery: _#12_, s nástěnkou _Spolek #12_, v řádku údajů
   _Spolek · #12_.

@@ -19,8 +19,8 @@ function deadlineChange(
   at: Temporal.Instant,
 ): string {
   let day = (value: string) => shortDate(Temporal.PlainDate.from(value), pragueDay(at))
-  if (from === null) return to === null ? 'termín' : `přidán termín ${day(to)}`
-  return to === null ? `odebrán termín ${day(from)}` : `termín ${day(from)} → ${day(to)}`
+  if (from === null) return to === null ? 'termín' : `termín nově ${day(to)}`
+  return to === null ? `termín ${day(from)} odebrán` : `termín ${day(from)} → ${day(to)}`
 }
 
 /** `Upraveno: název, popis`. */
