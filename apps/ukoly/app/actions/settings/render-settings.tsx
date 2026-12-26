@@ -3,6 +3,7 @@ import type { AdministratorStore } from '@vednemesicnik/server-kit/sign-in/admin
 
 import { membership } from '../../auth/membership.server.ts'
 import type { BoardStore } from '../../data/boards.server.ts'
+import type { TaskStore } from '../../data/tasks.server.ts'
 import type { SignedInPerson } from '../../middleware/auth.server.ts'
 import type { PageContext } from './change-steps.ts'
 import type { SettingsQuestion } from './settings-dialog.tsx'
@@ -32,6 +33,7 @@ export function createRenderSettings({
   boards,
   domain,
   host,
+  tasks,
 }: {
   administrators: AdministratorStore
   boards: BoardStore
@@ -39,12 +41,14 @@ export function createRenderSettings({
   domain: string
   /** The app's own host, which a board's address is shown on. */
   host: string
+  tasks: TaskStore
 }): RenderSettings {
   return async (context, person, state = {}, init) => {
-    let [admins, listed, groups] = await Promise.all([
+    let [admins, listed, groups, taskCounts] = await Promise.all([
       administrators.list(),
       boards.list(),
       membership(context as Parameters<typeof membership>[0], person),
+      tasks.countByBoard(),
     ])
 
     return context.render(
@@ -57,6 +61,7 @@ export function createRenderSettings({
         membership={groups}
         person={person}
         question={state.question}
+        taskCounts={taskCounts}
         toast={takeToast(context)}
       />,
       init,

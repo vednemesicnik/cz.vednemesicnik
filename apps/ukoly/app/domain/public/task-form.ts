@@ -12,6 +12,15 @@ export const LINKS_MAX = 5
 export const LINK_URL_MAX_LENGTH = 2000
 export const LINK_LABEL_MAX_LENGTH = 80
 
+/** The names of the form's fields; the two of a link stand in it once for each card. */
+export const TASK_FIELDS = {
+  description: 'description',
+  dueOn: 'due-on',
+  linkLabel: 'link-label',
+  linkUrl: 'link-url',
+  title: 'title',
+} as const
+
 /** One card of a link as it was typed. */
 export type LinkInput = { label: string; url: string }
 
@@ -53,6 +62,20 @@ export const LINK_URL_MISSING = 'Doplňte adresu, nebo popisek smažte.'
 export const LINK_LABEL_TOO_LONG = `Zkraťte popisek na nejvýš ${LINK_LABEL_MAX_LENGTH} znaků.`
 export const LINKS_LIMIT = `Úkol může mít nejvýš ${LINKS_MAX} odkazů.`
 export const DEADLINE_INVALID = 'Zadejte platné datum.'
+
+/** The form as it was sent, or as it stands in the browser. */
+export function readTaskInput(form: FormData): TaskInput {
+  let text = (name: string) => String(form.get(name) ?? '')
+  let labels = form.getAll(TASK_FIELDS.linkLabel).map(String)
+  return {
+    description: text(TASK_FIELDS.description),
+    dueOn: text(TASK_FIELDS.dueOn),
+    links: form
+      .getAll(TASK_FIELDS.linkUrl)
+      .map((url, index) => ({ label: labels[index] ?? '', url: String(url) })),
+    title: text(TASK_FIELDS.title),
+  }
+}
 
 /** A text as the task keeps it: its line ends as one character, whatever the browser sent. */
 function asKept(text: string): string {

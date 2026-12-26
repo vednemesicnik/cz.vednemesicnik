@@ -27,6 +27,7 @@ import createAdministratorsController from './actions/settings/admins/controller
 import createBoardsController from './actions/settings/boards/controller.ts'
 import createSettingsController from './actions/settings/controller.tsx'
 import { createRenderSettings } from './actions/settings/render-settings.tsx'
+import createTasksController from './actions/tasks/controller.ts'
 import type { Assets } from './assets.ts'
 import { provideGroups } from './auth/membership.server.ts'
 import {
@@ -37,6 +38,7 @@ import {
 } from './auth/session.server.ts'
 import { createBoardStore } from './data/boards.server.ts'
 import { createPeopleStore } from './data/people.server.ts'
+import { createTaskStore } from './data/tasks.server.ts'
 import { now } from './domain/time.ts'
 import {
   appOrigin,
@@ -99,6 +101,7 @@ export function createAppRouter(dependencies: AppDependencies) {
   let administrators = createAdministratorStore(database)
   let people = createPeopleStore(database)
   let boards = createBoardStore(database)
+  let tasks = createTaskStore(database)
   let answers = createGroupAnswers(dependencies.checkMembership, now)
   let groups = { answers, boards }
 
@@ -167,11 +170,14 @@ export function createAppRouter(dependencies: AppDependencies) {
     }),
   )
 
+  router.map(routes.tasks, createTasksController({ boards, tasks }))
+
   let renderSettings = createRenderSettings({
     administrators,
     boards,
     domain,
     host: new URL(origin).host,
+    tasks,
   })
   router.map(routes.settings, createSettingsController({ renderSettings }))
   router.map(

@@ -1,6 +1,7 @@
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import type { Database } from 'remix/data-table'
 import {
   createTestBrowser,
   type TestBrowser,
@@ -50,9 +51,16 @@ export async function startTestApp(prefix: string) {
   let databaseFile = join(directory, 'ukoly.sqlite')
   let google = createFakeGoogle(MARIE)
   let membership = createFakeMembership(FAKE_GROUPS)
+  let database: Database | undefined
   let app: Ukoly = await createUkoly(
     { ...ENVIRONMENT, DATABASE_PATH: databaseFile },
-    { checkMembership: membership.check, fakeGoogle: google },
+    {
+      checkMembership: membership.check,
+      fakeGoogle: google,
+      lendDatabase: (lent) => {
+        database = lent
+      },
+    },
   )
 
   return {
@@ -67,6 +75,8 @@ export async function startTestApp(prefix: string) {
       await app.close()
       await rm(directory, { force: true, recursive: true })
     },
+    /** The app's own database, for what no form of it can write. */
+    database: database!,
     databaseFile,
     google,
     membership,

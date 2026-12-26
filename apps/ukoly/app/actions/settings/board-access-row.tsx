@@ -21,6 +21,8 @@ export type BoardAccessRowProps = {
   board: Board
   /** What the membership service says of the administrator and the board's group. */
   standing: BoardStanding | undefined
+  /** How many tasks the board has, whatever their state. */
+  taskCount: number
 }
 
 /**
@@ -30,7 +32,7 @@ export type BoardAccessRowProps = {
  */
 export function BoardAccessRow(handle: Handle<BoardAccessRowProps>) {
   return () => {
-    let { board, standing } = handle.props
+    let { board, standing, taskCount } = handle.props
     let { closedAt, groupEmail, key, name } = board
 
     return (
@@ -42,7 +44,7 @@ export function BoardAccessRow(handle: Handle<BoardAccessRowProps>) {
             <AccessMeta>
               <EmailAddress email={groupEmail} />
             </AccessMeta>
-            <AccessMeta>{boardLine(board, standing)}</AccessMeta>
+            <AccessMeta>{boardLine(board, standing, taskCount)}</AccessMeta>
           </AccessText>
         </AccessWho>
         <AccessEnd>

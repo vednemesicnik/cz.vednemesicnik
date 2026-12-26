@@ -1,0 +1,21 @@
+import type { TaskFieldKey } from '../../../domain/public/task-form.ts'
+
+/* The names and the ids the form of a task and the server that reads it share. */
+
+/** Where a new task goes: the backlog, or straight to _K řešení_ (`15a`). */
+export type Destination = 'backlog' | 'ready'
+
+export const DESTINATION_FIELD = 'destination'
+
+/** What a button sends as `intent` without the browser's runtime, to have the form drawn again. */
+export const ADD_LINK_INTENT = 'add-link'
+
+/** `remove-link-2`, the same of the card with this number. */
+export function removeLinkIntent(number: number): string {
+  return `remove-link-${number}`
+}
+
+/** The id of a field, which an error's link leads to. */
+export function fieldId(key: TaskFieldKey): string {
+  return `task-${key}`
+}

@@ -1,3 +1,4 @@
+import type { Database } from 'remix/data-table'
 import { html } from 'remix/html-template'
 import { choiceList, fakeControlsPage } from '@vednemesicnik/server-kit/fake-controls.server.ts'
 import {
@@ -11,6 +12,7 @@ import type { Environment } from './environment.server.ts'
 import { FAKE_ACCOUNTS, FAKE_DOMAIN, FAKE_GROUPS } from './fake-people.ts'
 import { routes } from './routes.ts'
 import { FAKE_FOUNDER, seedBoards } from './seed-boards.server.ts'
+import { seedTasks, SPOLEK_TASKS } from './seed-tasks.server.ts'
 import { createUkoly, type Ukoly } from './ukoly.server.ts'
 
 /*
@@ -64,6 +66,15 @@ function controlsPage(
     ([email, { members, name }]) =>
       html`<li><code>${email}</code> (${name}): ${members.join(', ') || 'nobody'}</li>`,
   )
+  /* `seedBoards` and `SPOLEK_TASKS` fill the board, so its tasks have these numbers. */
+  let taskLinks = SPOLEK_TASKS.map(
+    ({ title }, index) =>
+      html`<a
+        href="${routes.tasks.show.href({ key: 'spolek', number: String(index + 1) })}"
+        title="${title}"
+        >#${index + 1}</a
+      > `,
+  )
   return fakeControlsPage(
     'Úkoly',
     html`<h1>Úkoly on fakes</h1>
@@ -104,6 +115,8 @@ function controlsPage(
           <a href="${routes.signIn.href()}">Sign in</a> ·
           <a href="${routes.home.href()}">The overview</a> ·
           <a href="${routes.board.href({ key: 'spolek' })}">A board</a> ·
+          <a href="${routes.tasks.add.href({ key: 'spolek' })}">A new task</a> · its tasks
+          ${taskLinks} ·
           <a href="${routes.settings.index.href()}">Settings</a>
         </p>
       </section>`,
@@ -126,7 +139,7 @@ async function sentKey<Key extends string>(
 
 /**
  * Starts the app on the variables given, with its database in memory whatever `DATABASE_PATH`
- * says and its boards in it, the fake Google signing in as an administrator and the fake script
+ * says and its boards and tasks in it, the fake Google signing in as an administrator and the fake script
  * answering by its groups until the controls say otherwise, and the controls in front of it.
  */
 export async function createFakeApp(environment: Environment): Promise<FakeApp> {
@@ -135,6 +148,7 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
   let google = createFakeGoogle(answerOf(current))
   let membership = createFakeMembership(FAKE_GROUPS)
   let origin = environment.APP_ORIGIN ?? 'http://127.0.0.1'
+  let database: Database | undefined
   let app: Ukoly = await createUkoly(
     {
       ...environment,
@@ -142,10 +156,18 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
       DATABASE_PATH: ':memory:',
       INITIAL_ADMIN_EMAIL: FAKE_FOUNDER.email,
     },
-    { checkMembership: membership.check, fakeGoogle: google },
+    {
+      checkMembership: membership.check,
+      fakeGoogle: google,
+      lendDatabase: (lent) => {
+        database = lent
+      },
+    },
   )
   try {
     await seedBoards({ fetch: (request) => app.fetch(request), google, membership, origin })
+    await seedTasks(database!, 'spolek', SPOLEK_TASKS)
+    await seedTasks(database!, 'sefredakce', SPOLEK_TASKS.slice(4))
   } catch (error) {
     await app.close()
     throw error
