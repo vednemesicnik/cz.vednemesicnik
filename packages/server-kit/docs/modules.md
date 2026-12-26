@@ -6,7 +6,7 @@ mechanism of your own; paths are relative to the package. The rules are in
 
 ## Serving, requests and pages
 
-- **`assets.server.ts`** — `createAppAssets({ environment, rootDir, scriptEntry })`, an app's
+- **`assets.server.ts`** — `createAppAssets({ environment, rootDir })`, an app's
   asset server: its `app/`, its `node_modules/`, and `packages/ui` mounted at `/assets/ui/…`
   with only `public/**`, `ds/fonts/**` and `ds/assets/**` allowed, compiled for the app's
   `.browserslistrc`, and the stylesheet every page links, the package's `public/styles.css`; the

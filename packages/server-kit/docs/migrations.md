@@ -1,6 +1,6 @@
 # Migrations
 
-How every Remix app of the repository (Publikace, Žádosti, Schůzky, Portál) shapes and changes its
+How every Remix app of the repository (Publikace, Žádosti, Schůzky, Portál, Úkoly) shapes and changes its
 SQLite database. It binds each of them whole: an app's guide adds only its own defaults, the
 file its database is opened from and the name of its `create<App>`.
 

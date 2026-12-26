@@ -12,13 +12,9 @@ export { type Assets, requestAssets } from '@vednemesicnik/server-kit/assets.ser
 const ROOT_DIR = fileURLToPath(new URL('..', import.meta.url))
 
 /**
- * Publikace's asset server (`@vednemesicnik/server-kit/assets.server.ts`): its `app/`, its
- * browser floor and its runtime entry. Called once per running app.
+ * Publikace's asset server (`@vednemesicnik/server-kit/assets.server.ts`): its `app/` and its browser
+ * floor. Called once per running app.
  */
 export function createAssets(environment: Environment): Promise<Assets> {
-  return createAppAssets({
-    environment,
-    rootDir: ROOT_DIR,
-    scriptEntry: 'app/actions/public/entry.ts',
-  })
+  return createAppAssets({ environment, rootDir: ROOT_DIR })
 }

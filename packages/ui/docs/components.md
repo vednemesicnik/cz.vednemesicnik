@@ -25,7 +25,9 @@ browser draws there takes the same room; each app's `Layout` and `Panel` fill th
 fonts of `ds/`, `vdm-sr-only`, the wrapper of a focused message left without an outline and the
 keyboard ring in forced colours, the three rules no component owns.
 
-`public/resolve-page.ts` is the browser runtime's `resolveFrame` every app hands `run()`: it shows
+`public/entry.ts` starts the browser runtime on every page of every app; the server kit's
+`createAppAssets()` names it as the script entry, so an app writes none (log 0217). Its
+`resolveFrame` is `public/resolve-page.ts`: it shows
 the app's error page after a page change, except over a page that says a failed send itself or
 after a reload in the background (log 0177), and `public/error-words.ts` holds the page's
 sentences.
