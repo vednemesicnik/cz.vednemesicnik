@@ -55,7 +55,7 @@ be missing and offers to try again; it never pretends the person has no board. T
 A **board** (_nástěnka_) is the tasks of one group: _Spolek_ for `vsichni@`, the members of the
 association; _Redakce_ for `sefredaktorstvo@`, the editors-in-chief. An administrator adds a board
 in Settings with its name (at most 40 characters), its short key (`spolek`, used in addresses:
-lower-case letters without diacritics, digits and hyphens) and the address of its group. The key
+at most 40 lower-case letters without diacritics, digits and hyphens) and the address of its group. The key
 never changes, since links point at it; the name and the group can, so a group renamed or replaced
 in Google needs no new board. One group has at most one open board, and no two open boards share a
 name. **A group the membership service does not know is refused at the field**, at every save, so no
@@ -162,10 +162,11 @@ did each but the ordering, which changes no task (decision 4).
 - **Each person sees only the boards of their groups.** A task's address on another board answers
   as if it did not exist.
 - **Nobody is assigned.** A person is a solver only because they took the task on (decision 2).
-- **Nothing is lost silently.** A cancelled task is restorable; an edit keeps the previous title
-  and description in the history; the result of a task reopened later and the reason of one restored
+- **Nothing is lost silently.** A cancelled task is restorable; an edit keeps the previous title,
+  description and deadline in the history; the result of a task reopened later and the reason of one restored
   later stay in it too; only an administrator deletes a task, for one added by mistake or carrying
-  what must not be there, and the board keeps a line that its number was deleted, by whom and why.
+  what must not be there, and the board keeps a line that its number was deleted, by whom and why: the
+  reason is required, at most 1 000 characters.
 - **A change made meanwhile is never overwritten.** When somebody else changed the task since the
   page was loaded, the change is refused and the page shows the task as it is now, with the text the
   person wrote (`13g`, `15c`). A move made on an order that changed meanwhile is refused the same

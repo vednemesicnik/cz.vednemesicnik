@@ -127,7 +127,7 @@ other answer ends on the sign-in screen without a message.
   its description and five links, takes at most about 170 KiB once URL-encoded, at 12 bytes for a
   character. Úkoly takes no uploads.
 - **Personal data of outsiders** has no field, and the add form says not to write it into a task;
-  a task that carries it anyway is the administrator's to delete.
+  a task that carries it anyway is the administrator's to delete while its board is open.
 
 ### The source API
 
@@ -147,17 +147,20 @@ data on the `.test` domains.
 ## Accepted risks
 
 - **Every member may cancel or edit any task of their board.** A volunteer group without a
-  coordinator; the history names who did it, keeps the title and description an edit replaced,
+  coordinator; the history names who did it, keeps the title, description and deadline an edit replaced,
   and cancelling is undone by restoring.
 - **A member sees a board for up to 10 minutes after leaving its group**, as in Publikace.
 - **The web's process holds Úkoly's secrets**, as it holds the other apps' (log 0084).
   Úkoly adds little to that reach: no Google token and no mail.
 - **What members write is theirs to keep sensible.** The app caps sizes and escapes everything; it
   cannot stop a member writing a sensitive thing into a task their group then reads.
-- **A deleted task stays in the backups.** In the database its rows are overwritten
-  (`isErasingDeleted`); Fly's snapshots hold them 5 days more and an uploaded backup up to 2 years
-  (`docs/_manual-database-backup.md`). Žádosti leaves what outsiders sent it out of the uploaded
-  backups; Úkoly cannot, since the tasks are all it has to restore. The add form is what keeps
+- **Nobody deletes a task on a closed board from the app**, administrators included, until the board
+  goes 3 years later. What must not be there is deleted before the board is closed, or by hand in the
+  database.
+- **A deleted task stays in the backups.** In the database's files nothing of it is left
+  (`isErasingDeleted`, `eraseDeletedRows()`); Fly's snapshots hold them 5 days more and an uploaded backup up to 2 years
+  (`docs/_manual-database-backup.md`). Žádosti leaves donation requests, enrolments and
+  membership applications out of the uploaded backups; Úkoly cannot, since the tasks are all it has to restore. The add form is what keeps
   outsiders' data out.
 
 ## Personal data

@@ -120,7 +120,7 @@ erDiagram
 
   BOARD {
     text id PK "a CUID"
-    text key "spolek; unique, closed boards included; used in URLs, never changed"
+    text key "spolek; at most 40, unique, closed boards included; used in URLs, never changed"
     text name "Spolek; at most 40, unique among open boards"
     text group_email "vsichni@…; unique among open boards, changeable"
     int next_number "numbers are never reused"
@@ -140,8 +140,10 @@ erDiagram
     instant created_at
     instant ready_at "null: Zásobník"
     instant started_at "Rozpracováno"
-    instant done_at "Hotovo, with done_note"
-    instant cancelled_at "Zrušeno, with cancel_reason"
+    instant done_at "Hotovo"
+    text done_note "the result; optional, at most 1 000"
+    instant cancelled_at "Zrušeno"
+    text cancel_reason "optional, at most 1 000"
     int version "raised by every change of the task"
   }
   SOLVER {
@@ -169,7 +171,7 @@ erDiagram
     text board_id FK
     int number "unique per board"
     text deleted_by FK "a person"
-    text reason
+    text reason "required, at most 1 000"
     instant deleted_at
   }
   PERSON {
@@ -198,8 +200,8 @@ in.
   (stopping, or losing the last solver by letting go or by being taken off, clears `started_at`;
   reopening `done_at`, `done_note` and `started_at`, back to the
   backlog `ready_at` and the solvers); cancelling keeps the others and deletes the solvers;
-  restoring clears all four and `cancel_reason`, so the task returns to the backlog. Every change of state or solver
-  writes its `task_events` row in the same transaction.
+  restoring clears all four and `cancel_reason`, so the task returns to the backlog. Every change of
+  state or solver writes its `task_events` row in the same transaction.
 - **The order is a plain `position`**, as Portál's links have it, rewritten to 1…n for one column
   when a task in it moves; a column holds tens of tasks. Only the backlog and _K řešení_ have one:
   a `CHECK` holds it `NULL` exactly while `started_at` or `cancelled_at` is set. A task that comes
@@ -207,8 +209,8 @@ in.
   restored, the lowest minus one. _Rozpracováno_ is ordered by `started_at`, _Hotovo_ by `done_at`,
   newest first.
 - **A move carries the order the person saw**: the IDs of the column's tasks, top to bottom, in the
-  form (`order-form/`), which is empty for an empty column. `moveTo()` compares them with the column as it is inside the transaction
-  that writes, and nothing is written when they differ (log 0162). A move in the order mode or a
+  form (`order-form/`), which is empty for an empty column. `moveTo()` compares them with the column
+  as it is inside the transaction that writes, and nothing is written when they differ (log 0162). A move in the order mode or a
   drag into the other ordered column carries the order of both; a drag from _Rozpracováno_ or
   _Hotovo_ into _K řešení_ the order of that column and the place. When such a move stops at a
   dialog (`14e`), the dialog's form carries them on. A move whose place is fixed, a
@@ -223,8 +225,8 @@ in.
   name the address.
 - **An event's `detail`** holds the fields an edit changed, with the previous title, description and
   deadline; the result a task was finished with and the reason it was cancelled for, which outlive
-  `done_note` and `cancel_reason`; the people a cancellation or a return to the backlog let go, and whom a removal took
-  off, by ID; and whether a task was added as ready. What an act causes by itself is told by its own
+  `done_note` and `cancel_reason`; the people a cancellation or a return to the backlog let go, and
+  whom a removal took off, by ID; and whether a task was added as ready. What an act causes by itself is told by its own
   event: a task taken from the backlog, or one that lost its last solver, moves without a second one.
   Every ID in a `detail` is a solver's, whose `taken` event of the same task names them in
   `person_id`, so nobody a history shows is ever swept.
@@ -236,8 +238,11 @@ in.
   raise the version, since they can move the task.
 - **A deleted task leaves a `deleted_tasks` row**: its board, number, who deleted it, when and why,
   nothing of its content. The board's archive shows it, so a number missing from the sequence is
-  explained. It goes with the board. The database is opened with `isErasingDeleted`, as Žádosti's,
-  so what a deleted task held is overwritten in the file.
+  explained. It goes with the board.
+- **What is deleted leaves the files too**, as in Žádosti and Publikace: the database is opened with
+  `isErasingDeleted`, and `eraseDeletedRows()` writes the file anew and empties the write-ahead log
+  after an administrator deletes a task and after the nightly retention, which tries again when
+  something was left.
 
 ## Routes
 
