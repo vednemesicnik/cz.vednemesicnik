@@ -15,6 +15,7 @@ import { Link } from '@vednemesicnik/ui/public/link/component.tsx'
 import { ListHeaderAction } from '@vednemesicnik/ui/public/list-header-action/component.tsx'
 import { ListHeader } from '@vednemesicnik/ui/public/list-header/component.tsx'
 import { NewTabMark } from '@vednemesicnik/ui/public/new-tab-mark/component.tsx'
+import { isMovedItemGone, type OrderMove } from '@vednemesicnik/ui/public/order-marks.ts'
 import { OrderList } from '@vednemesicnik/ui/public/order-list/component.tsx'
 import { OrderRowDetail } from '@vednemesicnik/ui/public/order-row-detail/component.tsx'
 import { OrderRowEnd } from '@vednemesicnik/ui/public/order-row-end/component.tsx'
@@ -78,6 +79,8 @@ export type RolesPageProps = {
   isOrdering: boolean
   /** What the previous request changed, for this one load; `null` when it changed nothing. */
   mark: RoleMark | null
+  /** The move that brought the page here, for this one load. */
+  move: OrderMove | null
   person: PanelPerson
   roles: readonly HeldRole[]
   toasts: readonly ToastMessage[]
@@ -140,10 +143,10 @@ function RoleRow(handle: Handle<{ isChanged: boolean; isFocused: boolean; role: 
  */
 export function RolesPage(handle: Handle<RolesPageProps>) {
   return () => {
-    let { dialog, driveAccount, isOrdering, mark, person, roles, toasts } = handle.props
+    let { dialog, driveAccount, isOrdering, mark, move, person, roles, toasts } = handle.props
     let hasRoles = roles.length > 0
     let isRoleGone = mark !== null && mark.id === null
-    let isMovedRoleGone = mark?.move !== undefined && !roles.some(({ id }) => id === mark.id)
+    let isMovedRoleGone = isMovedItemGone(move, roles)
 
     return (
       <Document title={ROLES_TITLE}>
@@ -197,13 +200,13 @@ export function RolesPage(handle: Handle<RolesPageProps>) {
                 ) : null}
               </DetailSectionHead>
               {isOrdering ? (
-                <RolesInOrder mark={mark} roles={roles} />
+                <RolesInOrder move={move} roles={roles} />
               ) : (
                 <OrderList label={ROLES_TITLE}>
                   {roles.map((role) => (
                     <RoleRow
-                      isChanged={role.id === mark?.id && mark.move?.isDone !== false}
-                      isFocused={role.id === mark?.id}
+                      isChanged={role.id === (move?.isDone === true ? move.id : mark?.id)}
+                      isFocused={role.id === (move ?? mark)?.id}
                       role={role}
                     />
                   ))}

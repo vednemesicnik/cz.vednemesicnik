@@ -81,7 +81,7 @@ repository's guide is the root [AGENTS.md](../../AGENTS.md); Publikace, the firs
   Google account an app works as in its three states, with the form that connects it; the banner over
   the pages while it is not connected is `public/account-banner/`, the card of the mailbox beside it
   `public/mailbox-card/`), `access-add-form/`, `callout-actions-form/`, `dialog-actions-form/`, `job-detail/`, `jobs-table/`,
-  `order-form/`, `panel-sign-out/`, `toast-action-form/` and `page-toasts/`, which draws it for a toast that offers an action. `public-boundary.test.ts` holds both sides: a module under `public/`
+  `order-form/`, `ordering-items/`, `panel-sign-out/`, `toast-action-form/` and `page-toasts/`, which draws it for a toast that offers an action. `public-boundary.test.ts` holds both sides: a module under `public/`
   imports only from `public/` and the component runtime (`remix/component`), and nothing at the
   top could be loaded by a browser.
 - **`favicon/`** — the magazine's `favicon.svg` and `favicon.ico`, one copy for every app, which
@@ -238,7 +238,7 @@ card whose width a `LinkRow` reads) with its `ListBoxHead` and `ListBoxTitle`, `
 with a `badge` at that line's end, `data-link-list-item-row`),
 `LinkRow` (`data-link-row`, keyed by its `id`) with its `LinkRowText` and `LinkRowActions`
 (`data-link-row-actions`, which drop under the label below 480 px), and `OrderButton`
-(`data-order-button`), _Výš_ or _Níž_ of a list ordered without script, which stays focusable at
+(`data-order-button`), _Výš_ or _Níž_ of a list being ordered, which stays focusable at
 the list's end (`isAtEnd`, `aria-disabled`); the short list whose order somebody decides:
 `OrderList` of `OrderRow`s (keyed by their `id`, `data-changed`) with `OrderRowText`, whose
 `OrderRowTitle` breaks after a slash and `OrderRowDetail` stands under it, `OrderRowFact`
@@ -248,7 +248,9 @@ each of an `OrderRowLead`, the text and `OrderRowMoves` (`data-order-row-moves`)
 (`order-form/`, at the top), whose _Výš_ and _Níž_ work without script and whose move the server kit's
 `order.server.ts` reads; over them the island `OrderDrag` drags a row by its grip, for a pointer alone,
 and sends that same form with the place it was let go at (`data-dragging`, `data-lifted`,
-`data-order-slot`); the cards of a dashboard: `Dashcards`
+`data-order-slot`); an app draws all of it with `OrderingItems` (`ordering-items/`, at the top) from its items
+and the move the server kit's `takeMove()` hands it, which says where focus lands and what a screen reader hears
+(log 0214); the cards of a dashboard: `Dashcards`
 (`data-dashcards`, the grid a wide card's span reads) of `Dashcard`s (`data-dashcard`, the whole
 card one link, its `data-state` `zero` or `unavailable`, its item's `data-wide`) with
 `DashcardSource`, `DashcardCount` (`isMissing`, a dash only the eye reads) and its `DashcardUnit`,

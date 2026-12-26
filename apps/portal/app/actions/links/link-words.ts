@@ -1,5 +1,7 @@
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
+import type { Link } from '../../data/links.server.ts'
+
 /* The sentences of the links (`15a`–`15d`, `11a`), as the copywriter settled them (thread
    qmguc3yh). */
 
@@ -31,6 +33,19 @@ export function destinationOf(url: string): string {
   if (!URL.canParse(url)) return url
   let host = new URL(url).hostname.replace(/^www\./, '')
   return host === 'drive.google.com' || host === 'docs.google.com' ? 'Disk Google' : host
+}
+
+/**
+ * The line under a link's label in the order mode (`15c`): where it leads, after its description
+ * when another of `links` would read the same without it.
+ */
+export function orderedDetail(link: Link, links: readonly Link[]): string {
+  let destination = destinationOf(link.url)
+  let hasTwin = links.some(
+    ({ id, label, url }) =>
+      id !== link.id && label === link.label && destinationOf(url) === destination,
+  )
+  return hasTwin && link.description !== null ? `${link.description} · ${destination}` : destination
 }
 
 export function addedMessage(label: string): string {

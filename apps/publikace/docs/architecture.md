@@ -302,9 +302,9 @@ person that names a role removed meanwhile is answered at its roles instead of f
 
 **The order of the roles is moved against the order the page showed.** A move, by a button or a drag,
 is one form with the IDs in the order the person saw and where the role goes. Its transaction writes
-`position` of every role anew, or nothing when that order is no longer there. The form, the drag and the
-rule are the packages' (`order-form/` and `order-drag/` in `packages/ui`, `order.server.ts` in
-`packages/server-kit`), as Portál's links use them; that only an administrator moves a role is this app's.
+`position` of every role anew, or nothing when that order is no longer there. The list with its
+form and drag and the rule are the packages' (`ordering-items/` in `packages/ui`, `order.server.ts` in
+`packages/server-kit`), as Portál's links and sections use them; that only an administrator moves a role is this app's.
 
 **An enrolment accepted in Žádosti is written once.** `roster_enrolments` keeps the enrolment's ID in
 Žádosti with the person it reached, how it reached them (`new`, `returned`, `member`) and the roles

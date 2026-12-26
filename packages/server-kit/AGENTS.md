@@ -182,7 +182,8 @@ on it are [Publikace](../../apps/publikace/AGENTS.md), [Žádosti](../../apps/za
 - **`order.server.ts`** — a list whose order somebody decides (Portál's links and sections,
   Publikace's roles): `moveOf(context)`, the move a form of `@vednemesicnik/ui/order-form` sent, one
   place on or to the place a drag ended at, and `moveTo()`, the order after it, or `null` when the order
-  is no longer the one the person saw. Who may move what and where the order is stored stay in each app.
+  is no longer the one the person saw. `backToOrder()` answers a move with the order mode again and
+  `takeMove()` hands that page the move for `@vednemesicnik/ui/ordering-items`. Who may move what and where the order is stored stay in each app.
 
 - **`prague-time.ts`** — the dates and times the apps write, on the Prague clock.
 

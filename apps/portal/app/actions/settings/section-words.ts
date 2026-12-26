@@ -38,6 +38,9 @@ export function sectionsLead(keeperName: string | null): string {
     : tied`${lead} Za členy spolku považuje Portál členy skupiny u sekce ${keeperName}. V každé sekci mohou odkazy upravovat jen členové spolku, kteří ji vidí. Odkazy v části Pro všechny mohou upravovat všichni členové spolku.`
 }
 
+/** Under the sections being ordered (`20a`): why _Pro všechny_ is not among them. */
+export const EVERYONE_NOT_ORDERED = tied`Část Pro všechny se neřadí. Na přehledu i na stránce Odkazy je vždy poslední.`
+
 export const ADMINISTRATORS_LEAD = tied`Správci mění Nastavení. Samotné oprávnění správce jim nedává přístup k sekcím ani právo upravovat odkazy.`
 
 /** The mark, as the dialog's checkbox and the marked section's row say it (`20a`, `20b`). */

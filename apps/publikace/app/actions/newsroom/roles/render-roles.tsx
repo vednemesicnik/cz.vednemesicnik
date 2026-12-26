@@ -1,3 +1,5 @@
+import { takeMove } from '@vednemesicnik/server-kit/order.server.ts'
+
 import type { Person } from '../../../middleware/auth.server.ts'
 import { Toasts } from '../../../middleware/toasts.server.ts'
 import type { ToastMessage } from '../../../ui/toast/component.tsx'
@@ -21,6 +23,7 @@ export async function renderRoles(
       driveAccount={driveAccount}
       isOrdering={isOrdering(context) && roles.length > 1}
       mark={takeRoleChanged(sessionOf(context))}
+      move={takeMove(context)}
       person={editor}
       roles={roles}
       toasts={context.get(Toasts) as readonly ToastMessage[]}
