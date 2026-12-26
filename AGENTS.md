@@ -89,6 +89,9 @@ pnpm env:sync                      # Bring every .env up to date with its .env.e
 
 Each application's own commands are in its guide.
 
+Every dependency is named by its exact version, never a range: `saveExact` in `pnpm-workspace.yaml`
+makes `pnpm add` write it so, and `server/exact-dependency-versions.test.ts` fails on a range.
+
 When the dedupe check fails, often on a Dependabot PR, run `pnpm dedupe` and commit the
 lockfile: two copies of a package such as ProseMirror break at runtime.
 
@@ -128,6 +131,8 @@ its own tools. The root `postinstall` runs `lefthook install` (lefthook's own in
 refused in `pnpm-workspace.yaml`); `pnpm lefthook:install` does it by hand.
 On push, a Remix app's typecheck and suite run once when the app or a shared package changes, and
 the suites run one after another, since each already takes every core.
+On commit, `scripts/check-migrations.ts` refuses a change of a migration that is already on `dev` or
+`main`.
 
 ### Claude Code Skills and Rules
 
@@ -264,6 +269,11 @@ web's Prisma CLI) and Docker Compose are not compared. It prints the example's n
 numbers, never values. An agent never runs it and never opens `.env.backup` either: both hold the
 live secrets.
 
+`.claude/settings.json` denies Claude Code every `.env` and `.env.*` but the example, for its file
+tools and for a command that names the file (`cat`). It does not stop a command that reads the file
+without naming it, such as `grep -r` from the root, or a script: search with `git grep`. A session
+started inside an application's folder may not load the file.
+
 ## Agent Skills
 
 Load only the skills that apply to your current task. The repository's skills are below; each
@@ -315,16 +325,10 @@ Mandatory conventions. Read the relevant rule file before acting, unless it has 
 convention with a single trigger; guidance made of several references for one body of work,
 such as building UI, is a skill (log 0014).
 
-**A rule binds the folder it sits in.** The five below, in `.agents/rules/`, bind the whole
+**A rule binds the folder it sits in.** The four below, in `.agents/rules/`, bind the whole
 repository. The web's, in `apps/web/.agents/rules/` (`one-function-per-file`, `functional-style`,
 …), bind the web alone. Publikace's, in `apps/publikace/.agents/rules/`, bind every Remix app and
 the shared packages, never the web. Each guide lists the rules that bind its folder.
-
-### Package Versions
-
-Applies when installing or updating packages, or editing any `package.json` dependencies directly.
-
-Read `.agents/rules/package-versions/RULE.md` before acting.
 
 ### Generic Guidance Examples
 
