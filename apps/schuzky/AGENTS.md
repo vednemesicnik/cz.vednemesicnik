@@ -61,7 +61,7 @@ in [apps/publikace/AGENTS.md](../publikace/AGENTS.md) § Commands.
 ## What the app is
 
 - **Remix 3 on the repository's host.** One more host behind the front server in the Fly app
-  `cz-vednemesicnik`, in the same process as the web, Publikace and Žádosti, with its own SQLite file
+  `cz-vednemesicnik`, in the same process as the other applications, with its own SQLite file
   and variables `SCHUZKY_<name>`
   ([docs/architecture.md § The stack](docs/architecture.md#the-stack)). Refer to the `remix`
   skill (`../publikace/.agents/skills/remix/SKILL.md`, linked by `pnpm claude:skills:link`).

@@ -28,7 +28,7 @@ here.
 
 ## The designer
 
-Artifacts have no chat of their own, so [.claude/agents/ux-designer.md](../../../.claude/agents/ux-designer.md) (the repository's one designer, for both applications; the brief names this canvas and this document)
+Artifacts have no chat of their own, so [.claude/agents/ux-designer.md](../../../.claude/agents/ux-designer.md) (the repository's one designer, for every application; the brief names this canvas and this document)
 does the design work: it takes a brief, decides the UX, draws and publishes. Nobody pastes a
 prompt anywhere. The session that asked writes the brief under `questions/` and checks the result;
 the pages and the drawings are the agent's.

@@ -66,7 +66,7 @@ under `/srv` (`/srv/server.ts`, `/srv/apps/web`, `/srv/packages/ui`).
 **Which app a change belongs to** is decided by its files: `apps/web/**` is the web's,
 `apps/publikace/**` is Publikace's, `apps/zadosti/**` is Žádosti's, `apps/schuzky/**` is Schůzky's, `apps/portal/**` is Portál's, `packages/ui/**` and
 `packages/server-kit/**` are the shared packages' and are checked by the apps that use them too, and anything else (the host, CI, Docker, the agent setup, the repository
-docs) is the repository's own. An application's rules and tools bind its folder only.
+docs) is the repository's own. An application's tools bind its folder only; its rules, § Agent Rules.
 
 ## Code Editing Workflow
 
@@ -305,10 +305,9 @@ convention with a single trigger; guidance made of several references for one bo
 such as building UI, is a skill (log 0014).
 
 **A rule binds the folder it sits in.** The five below, in `.agents/rules/`, bind the whole
-repository. Each application's own rules sit in `apps/<app>/.agents/rules/` and bind its code
-only — the web's (`one-function-per-file`, `functional-style`, …) never apply to Publikace, nor
-Publikace's to the web. Each application's guide lists its rules. The shared packages, Žádosti,
-Schůzky and Portál have none of their own: Publikace's rules bind them, as their guides list.
+repository. The web's, in `apps/web/.agents/rules/` (`one-function-per-file`, `functional-style`,
+…), bind the web alone. Publikace's, in `apps/publikace/.agents/rules/`, bind every Remix app and
+the shared packages, never the web. Each guide lists the rules that bind its folder.
 
 ### Package Versions
 

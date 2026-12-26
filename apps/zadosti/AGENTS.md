@@ -19,12 +19,13 @@ features: what a change adds goes into those documents.
 **Every request has a kind** (`app/domain/request-kinds.ts`), and each kind is a queue decided by a
 Google group set in Settings. The administrator always decides the account queue, and who sees which
 queue is decided in one place, `app/auth/access.server.ts`. The forms share one flow,
-`app/actions/form/code-flow.server.tsx`:
+`app/actions/form/code-flow.server.tsx`, and every form but the account's answers 404 while its kind
+has no group:
 
 - **`account`** — `/form/account`, decided in `app/actions/admin/requests/`.
-- **`donation`** — `/form/donation`, open only while the kind has a group; decided in
-  `app/actions/admin/donations/`, which deletes the request.
-- **`enrolment`** — `/form/enrolment`, there only where `ROSTER_SOURCE_URL` and
+- **`donation`** — `/form/donation`, decided in `app/actions/admin/donations/`, which deletes the
+  request.
+- **`enrolment`** — `/form/enrolment`, and only where `ROSTER_SOURCE_URL` and
   `ROSTER_SOURCE_SECRET` name Publikace's roster. Accepting one (`app/actions/admin/enrolments/`)
   writes the person there through `app/roster/` before it is recorded here.
 - **`membership`** — `/form/membership`, whose code leads to an A4 declaration to print and sign, and
@@ -67,7 +68,7 @@ suite's `app/data/schema-conventions.server.test.ts` holds the migrated schema t
 ## What the app is
 
 - **Remix 3 on the repository's host.** One more host behind the front server in the Fly app
-  `cz-vednemesicnik`, in the same process as the web and Publikace, with its own SQLite file
+  `cz-vednemesicnik`, in the same process as the other applications, with its own SQLite file
   (`/data/zadosti.sqlite`) and variables `ZADOSTI_<name>`
   ([docs/architecture.md § The stack](docs/architecture.md#the-stack-and-where-it-runs)). Refer
   to the `remix` skill (`../publikace/.agents/skills/remix/SKILL.md`, linked by
