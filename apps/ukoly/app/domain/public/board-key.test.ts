@@ -1,7 +1,7 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { describe, it } from 'remix/test'
 
-import { hasKeyCharacters, KEY_MAX_LENGTH, suggestedKey } from './board-key.ts'
+import { createKeySuggestion, hasKeyCharacters, KEY_MAX_LENGTH, suggestedKey } from './board-key.ts'
 
 describe('the key a name suggests', () => {
   it('drops diacritics and joins words with one hyphen', () => {
@@ -26,5 +26,38 @@ describe('hasKeyCharacters', () => {
     for (let text of ['', 'Vybor', 'výbor', 'ples 2026', 'ples/2026', 'ples_2026']) {
       assert.equal(hasKeyCharacters(text), false, text)
     }
+  })
+})
+
+describe('the key while the name is typed', () => {
+  const NOTHING_SENT = { isKeyRefused: false, key: '', name: '' }
+
+  it('follows the name until a key of one’s own, and again once that is cleared', () => {
+    let suggestion = createKeySuggestion(NOTHING_SENT)
+    suggestion.follow('Výbor', '')
+    assert.equal(suggestion.key(), 'vybor')
+    suggestion.write('rada')
+    suggestion.follow('Výbor spolku', 'rada')
+    assert.equal(suggestion.key(), 'rada')
+    suggestion.write('')
+    suggestion.follow('Výbor', '')
+    assert.equal(suggestion.key(), 'vybor')
+  })
+
+  it('keeps a key written before the script came', () => {
+    let suggestion = createKeySuggestion(NOTHING_SENT)
+    suggestion.follow('Výbor', 'rada')
+    suggestion.follow('Výbor spolku', 'rada')
+    assert.equal(suggestion.key(), 'rada')
+  })
+
+  it('goes on after a refusal elsewhere, never over a refused key', () => {
+    let sent = { isKeyRefused: false, key: 'vybor', name: 'Výbor' }
+    let elsewhere = createKeySuggestion(sent)
+    elsewhere.follow('Rada', 'vybor')
+    assert.equal(elsewhere.key(), 'rada')
+    let refused = createKeySuggestion({ ...sent, isKeyRefused: true })
+    refused.follow('Rada', 'vybor')
+    assert.equal(refused.key(), 'vybor')
   })
 })

@@ -152,7 +152,7 @@ Tyhle věty říkají ostatní aplikace spolku v provozu a Úkoly je přebíraj�
 aby šlo poznat, když kresba nebo otázka říká totéž jinak: **pak je to nález** a platí znění odsud.
 Úkoly v nich mění jen podstatné jméno (_nástěnka_ místo _sekce_).
 
-- **Přihlášení** (Portál, Schůzky, Žádosti): _S účtem @vednemesicnik.test._ · _Vyberte účet Google,
+- **Přihlášení** (Portál, Schůzky): _S účtem @vednemesicnik.test._ · a všude, i v Publikaci a Žádostech: _Vyberte účet Google,
   který spolek založil na doméně @vednemesicnik.test._ · _Přihlášení vypršelo. Přihlaste se znovu
   a pokračujte tam, kde jste skončili._ · _Zkuste přihlášení přes Google znovu._ · _Jste odhlášeni_ /
   _Odhlášeno ve 14:38. Na sdíleném počítači se ještě odhlaste z účtu Google._

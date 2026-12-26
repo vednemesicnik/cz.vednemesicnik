@@ -54,11 +54,11 @@ export function boardLine(board: Board, standing: BoardStanding | undefined): st
       `Zavřeno ${calendarDate(board.closedAt)}`,
       `smaže se ${deletionDate(board.closedAt)}`,
     )
-    return tied`${parts.join(' · ')}`
+    return parts.join(' · ')
   }
   parts.push(`Přidáno ${calendarDate(board.addedAt)}`, `od účtu ${board.addedBy}`)
-  if (standing === 'not-member') parts.push('nejste ve skupině, úkoly můžete číst a mazat')
-  return tied`${parts.join(' · ')}`
+  if (standing === 'not-member') parts.push(tied`nejste ve skupině, úkoly můžete číst a mazat`)
+  return parts.join(' · ')
 }
 
 /** `20d`: the note under a board whose group the membership service no longer knows. */

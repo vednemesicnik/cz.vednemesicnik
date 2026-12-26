@@ -19,12 +19,18 @@ administrators' texts in other words than Portál and Schůzky do.
   the app: 64 KiB in Portál, 256 KiB in Úkoly.
 - **`packages/ui` draws the administrator's row and the question before a removal**
   (`AdministratorRow`, `AdministratorRemovalDialog`), whose first sentence is the same everywhere; an
-  app adds only what is true of it.
-- **The toast after adding one is `administratorAddedMessage()`** for Portál, Schůzky and Úkoly.
+  app adds only what is true of it. Schůzky draws the question too.
+- **The hint under the field and the toast after adding one are the kit's**
+  (`administratorHint()`, `administratorAddedMessage()`) for Portál, Schůzky and Úkoly.
+- **What a save says about a group the membership service refuses is the kit's `groupRefusal()`**,
+  for Portál, Žádosti and Úkoly; Publikace and Schůzky go on to read the group's name from the
+  answer and keep the two checks.
+- **The card that leads into an app through Google is `SignInCard` of `packages/ui`** for all five
+  Remix apps; an app gives its name, its note and its refusals.
 
 ## What follows
 
-- A sentence of the administrators changes in one place, for every app that says it.
+- A shared sentence of the administrators changes in one place, for every app that says it.
 - Each app keeps its table, in a migration of its own, its routes and what an administrator may do.
 - Úkoly's copy context quotes the sentences the apps share in full, so a drawing that says one
   otherwise is found before the code.

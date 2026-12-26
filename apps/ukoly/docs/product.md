@@ -173,7 +173,8 @@ did each but the ordering, which changes no task (decision 4).
   person wrote (`13g`, `15c`). A move made on an order that changed meanwhile is refused the same
   way.
 - **The app works without script.** Moving, ordering and filtering are forms and links; dragging,
-  and a filter that does not reload the board, are what script adds on top.
+  a filter that does not reload the board, and a new board's key suggested from its name are what
+  script adds on top.
 - **Texts carry only the next step.**
 
 ## Notifications

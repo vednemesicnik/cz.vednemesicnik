@@ -21,26 +21,24 @@ export function MembershipUnsure(handle: Handle<MembershipUnsureProps>) {
   return () => {
     let { about, retryHref } = handle.props
     return (
-      <div role="status">
-        <Callout tone="warning">
-          {about === 'overview' ? (
-            <>
-              <CalloutTitle>Na přehledu mohou chybět nástěnky</CalloutTitle>
-              {tied`Zkuste to za chvíli znovu. Členství se nepodařilo ověřit u všech skupin.`}
-            </>
-          ) : (
-            <>
-              <CalloutTitle>Členství teď nelze ověřit</CalloutTitle>
-              {tied`Zkuste to za chvíli znovu.`}
-            </>
-          )}
-          <CalloutActions>
-            <ButtonLink href={retryHref} size="sm" variant="outline">
-              Zkusit znovu
-            </ButtonLink>
-          </CalloutActions>
-        </Callout>
-      </div>
+      <Callout tone="warning">
+        {about === 'overview' ? (
+          <>
+            <CalloutTitle>Na přehledu mohou chybět nástěnky</CalloutTitle>
+            {tied`Zkuste to za chvíli znovu. Členství se nepodařilo ověřit u všech skupin.`}
+          </>
+        ) : (
+          <>
+            <CalloutTitle>Členství teď nelze ověřit</CalloutTitle>
+            {tied`Zkuste to za chvíli znovu.`}
+          </>
+        )}
+        <CalloutActions>
+          <ButtonLink href={retryHref} size="sm" variant="outline">
+            Zkusit znovu
+          </ButtonLink>
+        </CalloutActions>
+      </Callout>
     )
   }
 }

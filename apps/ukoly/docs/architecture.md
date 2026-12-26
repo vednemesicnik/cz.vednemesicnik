@@ -54,8 +54,9 @@ As Portál:
 - **Semver**, `ukoly-v1.0.0` first (`scripts/release-version.ts`), the whole app behind its release
   gate until then: every path answers a bare 404 in production, outside the error pages, whose
   stylesheet the gate holds back too.
-- **Islands only where the server cannot do it**: dragging, and the filter that does not reload the
-  board. Every move and every order works as a form post without them.
+- **Islands only where the server cannot do it**: dragging, the filter that does not reload the
+  board, and the key a new board's name suggests. Every move and every order works as a form post
+  without them, and a key is written by hand.
 - **The order mode is the shared one** (log 0214): `ordering-items/` and `public/order-drag/` of
   `packages/ui`, `order.server.ts` of `packages/server-kit`. A move to the start, a move into the
   other list and a drag between two lists are added there, since no other app needs them yet but
@@ -274,11 +275,13 @@ come with #1846.
 `?solver=` holds `me`, `none` alone, or a person's ID, repeated for more people; an ID that names
 nobody is skipped. `me` is whoever opens the address, so it can be sent to somebody else.
 
-Every page but the sign-in, the manual and the API needs a session, and a board's pages
-`requireMember(board)` or an administrator; Settings needs `requireAdministrator()`. A board the
-person may not read, a task on it and Settings for anybody else answer 404, not 403, the same as an
-address that does not exist (`31a`). An administrator who is not a member reads a board and deletes
-from it; every other change needs membership.
+Every page but the sign-in, the manual and the API needs a session, and Settings needs an
+administrator. A board's pages ask `boardAccess()`: its members and every administrator read it. A
+board the person may not read, a task on it and Settings for anybody else answer 404, not 403, the
+same as an address that does not exist (`31a`). While some board's group cannot be checked, a
+board's address the person has no right to that holds now, an unknown key included, gets a page that
+says so and names no board (`10c`), so an outage does not tell which keys exist. An administrator
+who is not a member reads a board and deletes from it; every other change needs membership.
 
 ## The source API for Portál
 

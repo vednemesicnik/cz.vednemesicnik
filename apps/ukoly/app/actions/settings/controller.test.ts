@@ -1,3 +1,4 @@
+import { DatabaseSync } from 'node:sqlite'
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { readDialogReturn } from '@vednemesicnik/server-kit/fixtures/dialog-return.ts'
 import type { TestBrowser } from '@vednemesicnik/server-kit/fixtures/test-browser.ts'
@@ -226,18 +227,32 @@ describe('Settings of Úkoly', () => {
   it('keeps the last administrator, whoever sends the form', async () => {
     let page = await settingsPage()
     assert.doesNotMatch(page, /\/admin\/settings\/admins\/[^"]+\/remove/)
+
+    let database = new DatabaseSync(testApp.databaseFile, { readOnly: true })
+    let row = database.prepare('SELECT id FROM administrators').get() as { id: string }
+    database.close()
+    await send(routes.settings.admins.remove.href({ id: row.id }))
+    assert.equal((await marie.get(SETTINGS)).status, 200)
   })
 
   it('sends a form of somebody who lost the role home with a toast', async () => {
-    let jana = testApp.browser()
-    await jana.signIn(JANA)
-    let token = await jana.csrfToken(routes.home.href())
+    await send(routes.settings.admins.add.href(), { email: TOMAS.email })
+    let tomas = testApp.browser()
+    await tomas.signIn(TOMAS)
+    let token = await tomas.csrfToken(routes.settings.boards.add.href())
+    let [, remove = ''] =
+      /href="(\/admin\/settings\/admins\/[^"]+\/remove)"/.exec(await settingsPage()) ?? []
+    await send(remove)
 
-    let response = await jana.post(routes.settings.boards.create.href(), {
+    let response = await tomas.post(routes.settings.boards.create.href(), {
       _csrf: token,
       ...SPOLEK,
     })
     assert.equal(response.status, 303)
     assert.equal(response.headers.get('Location'), routes.home.href())
+    assert.match(
+      await textOf(tomas.get(routes.home.href())),
+      /Už nemáte oprávnění správce\. Změna se neuložila\./,
+    )
   })
 })
