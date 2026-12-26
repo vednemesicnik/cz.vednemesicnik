@@ -4,6 +4,9 @@ import * as assert from '../assert.ts'
 import {
   addedGroupMessage,
   administratorAddedMessage,
+  administratorHint,
+  groupRefusal,
+  MEMBERSHIP_UNAVAILABLE_MESSAGE,
   checkAddress,
   duplicateMessage,
 } from './access-address.ts'
@@ -58,7 +61,18 @@ describe('the words of an access list', () => {
     )
   })
 
-  it('says who became an administrator', () => {
+  it('refuses a group the service does not know or cannot answer about, member or not', () => {
+    let group = 'vybor@vednemesicnik.test'
+    assert.match(groupRefusal({ status: 'unknown-group' }, group) ?? '', /vybor@vednemesicnik/)
+    assert.equal(groupRefusal({ status: 'unavailable' }, group), MEMBERSHIP_UNAVAILABLE_MESSAGE)
+    assert.equal(groupRefusal({ groupName: null, status: 'not-member' }, group), undefined)
+  })
+
+  it('says who becomes an administrator, before and after', () => {
+    assert.equal(
+      administratorHint('vednemesicnik.test'),
+      'Jen adresa @vednemesicnik.test. Přidaný účet bude správcem.',
+    )
     assert.equal(
       administratorAddedMessage('eva@vednemesicnik.test'),
       'eva@vednemesicnik.test je správcem.',

@@ -1,6 +1,7 @@
 import type { Handle, RemixNode } from 'remix/component'
 import { css } from 'remix/component'
 import { AccessAddForm, type AccessKind } from '@vednemesicnik/ui/access-add-form/component.tsx'
+import { AdministratorRemovalDialog } from '@vednemesicnik/ui/administrator-removal-dialog/component.tsx'
 import { DialogActionsForm } from '@vednemesicnik/ui/dialog-actions-form/component.tsx'
 import { AccessEnd } from '@vednemesicnik/ui/public/access-end/component.tsx'
 import { AccessHeading } from '@vednemesicnik/ui/public/access-heading/component.tsx'
@@ -32,6 +33,7 @@ import { PageTitle } from '@vednemesicnik/ui/public/page-title/component.tsx'
 import type { SummaryPart } from '@vednemesicnik/server-kit/jobs/jobs-summary.ts'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 import type { PageToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
+import { administratorHint } from '@vednemesicnik/server-kit/sign-in/access-address.ts'
 
 import type { InvitableGroup } from '../../data/invitable-groups.server.ts'
 import type { OrganiserGroup } from '../../data/organiser-groups.server.ts'
@@ -114,7 +116,7 @@ const introStyle = css({
   margin: 0,
 })
 
-/* `16b`: who is removed, the name over the address as they are, in the ink of the dialog's
+/* `16b`: which group is removed, the name over the address as they are, in the ink of the dialog's
    title. */
 const removalNameStyle = css({
   color: 'var(--text-primary)',
@@ -192,11 +194,8 @@ function RemoveLink(handle: Handle<{ href: string }>) {
   )
 }
 
-function removalText(question: RemovalQuestion): string {
-  if (question.kind === 'administrator') {
-    return tied`Účet hned přijde o možnost měnit Nastavení. Přihlásit se a hlasovat může dál. Schůzky, které organizuje, zůstanou.`
-  }
-  return question.isLast
+function groupRemovalText(isLast: boolean): string {
+  return isLast
     ? tied`Odebíráte poslední skupinu v seznamu. Nejpozději do 10 minut už nebude moct zakládat schůzky nikdo, ani správce. Schůzky půjde znovu zakládat po přidání skupiny do seznamu. Dosavadní schůzky i samotná skupina v Google Workspace zůstanou.`
     : tied`Členové skupiny nejpozději do 10 minut ztratí možnost zakládat schůzky. Kdo je členem další skupiny v tomto seznamu, může je zakládat dál. Dosavadní schůzky i samotná skupina v Google Workspace zůstanou.`
 }
@@ -205,32 +204,35 @@ function removalText(question: RemovalQuestion): string {
 function RemovalDialog(handle: Handle<{ question: RemovalQuestion }>) {
   return () => {
     let { question } = handle.props
-    let isAdministrator = question.kind === 'administrator'
-    let { action, email, name } =
-      question.kind === 'administrator'
-        ? {
-            action: routes.settings.removeAdmin.href({ id: String(question.administrator.id) }),
-            email: question.administrator.email,
-            name: question.administrator.displayName,
-          }
-        : {
-            action: routes.settings.removeGroup.href({ id: String(question.group.id) }),
-            email: question.group.email,
-            name: question.group.name,
-          }
+    if (question.kind === 'administrator') {
+      let { displayName, email, id } = question.administrator
+      return (
+        <AdministratorRemovalDialog
+          action={routes.settings.removeAdmin.href({ id: String(id) })}
+          backHref={routes.settings.index.href()}
+          displayName={displayName}
+          email={email}
+          whatStays={tied`Přihlásit se a hlasovat může dál. Schůzky, které organizuje, zůstanou.`}
+        />
+      )
+    }
 
+    let { email, id, name } = question.group
     return (
       <Dialog maxWidth="360px">
-        <DialogTitle>{isAdministrator ? 'Odebrat správce?' : 'Odebrat skupinu?'}</DialogTitle>
+        <DialogTitle>Odebrat skupinu?</DialogTitle>
         <DialogBody>
           <DialogText>
             <strong mix={removalNameStyle}>{name ?? <EmailAddress email={email} />}</strong>
             {name === null ? null : <EmailAddress email={email} mix={removalAddressStyle} />}
           </DialogText>
-          <DialogText>{removalText(question)}</DialogText>
+          <DialogText>{groupRemovalText(question.isLast)}</DialogText>
         </DialogBody>
-        <DialogActionsForm action={action} {...returnMark(routes.settings.index.href())}>
-          {/* Focus starts on the way back, so Enter on arrival never removes anybody. */}
+        <DialogActionsForm
+          action={routes.settings.removeGroup.href({ id: String(id) })}
+          {...returnMark(routes.settings.index.href())}
+        >
+          {/* Focus starts on the way back, so Enter on arrival never removes anything. */}
           <DialogCancel autofocus href={routes.settings.index.href()}>
             Zpět
           </DialogCancel>
@@ -329,7 +331,7 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
                 ))}
               </AccessList>
               <AccessAddForm
-                accountHint={tied`Jen adresa @${domain}. Přidaný účet bude správcem.`}
+                accountHint={administratorHint(domain)}
                 action={routes.settings.addAccess.href()}
                 domain={domain}
                 error={addForm?.error}

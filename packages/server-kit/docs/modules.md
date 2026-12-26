@@ -263,7 +263,7 @@ mechanism of your own; paths are relative to the package. The rules are in
   - `access-address.ts` — the address typed into a Settings' access list: `checkAddress()`,
     `normalizeEmail()`, `isOnDomain()` and the field errors and toasts every app's list words
     the same way (`OFF_DOMAIN_MESSAGE`, `duplicateMessage()`, `unknownGroupMessage()`,
-    `MEMBERSHIP_UNAVAILABLE_MESSAGE`, `addedGroupMessage()`, `administratorAddedMessage()`);
+    `MEMBERSHIP_UNAVAILABLE_MESSAGE`, `groupRefusal()`, `addedGroupMessage()`, `administratorHint()`, `administratorAddedMessage()`);
   - `administrators.server.ts` — `createAdministratorStore()`, the named accounts that administer an
     app, in its `administrators` table (its shape is in the module): who may add and remove whom,
     the first from `INITIAL_ADMIN_EMAIL` (`seedInitialAdministrator()`), and `administers()` for a store's own transaction

@@ -1,6 +1,7 @@
 import type { Handle } from 'remix/component'
 import { css } from 'remix/component'
 import type { PageToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
+import { administratorHint } from '@vednemesicnik/server-kit/sign-in/access-address.ts'
 import type { Administrator } from '@vednemesicnik/server-kit/sign-in/administrators.server.ts'
 import { AccessAddForm } from '@vednemesicnik/ui/access-add-form/component.tsx'
 import { AccessLead } from '@vednemesicnik/ui/public/access-lead/component.tsx'
@@ -12,7 +13,6 @@ import { DetailSectionActions } from '@vednemesicnik/ui/public/detail-section-ac
 import { DetailSectionHead } from '@vednemesicnik/ui/public/detail-section-head/component.tsx'
 import { DetailSectionTitle } from '@vednemesicnik/ui/public/detail-section-title/component.tsx'
 import { PageTitle } from '@vednemesicnik/ui/public/page-title/component.tsx'
-import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
 import type { Board } from '../../data/boards.server.ts'
 import type { Membership } from '../../domain/membership.ts'
@@ -126,7 +126,7 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
                 ))}
               </AccessList>
               <AccessAddForm
-                accountHint={tied`Jen adresa @${domain}. Přidaný účet bude správcem.`}
+                accountHint={administratorHint(domain)}
                 action={routes.settings.admins.add.href()}
                 domain={domain}
                 error={adminForm?.error}

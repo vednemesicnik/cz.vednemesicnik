@@ -1,8 +1,4 @@
-import {
-  checkAddress,
-  MEMBERSHIP_UNAVAILABLE_MESSAGE,
-  unknownGroupMessage,
-} from '@vednemesicnik/server-kit/sign-in/access-address.ts'
+import { checkAddress, groupRefusal } from '@vednemesicnik/server-kit/sign-in/access-address.ts'
 import type { GroupAnswers } from '@vednemesicnik/server-kit/sign-in/group-answers.server.ts'
 
 import type { Board, BoardClash, BoardDraft } from '../../../data/boards.server.ts'
@@ -86,8 +82,7 @@ export async function checkBoard(
   /* Asked only once everything else holds, so a refused name costs no call to the service. */
   if (!isRefused()) {
     let answer = await input.answers.ask(input.actor, groupEmail, { retry: true })
-    if (answer.status === 'unknown-group') errors.group = unknownGroupMessage(groupEmail)
-    if (answer.status === 'unavailable') errors.group = MEMBERSHIP_UNAVAILABLE_MESSAGE
+    errors.group = groupRefusal(answer, groupEmail)
   }
 
   if (isRefused()) return { errors, ok: false, values: { groupEmail, key, name } }
