@@ -3,11 +3,11 @@
  */
 
 /**
- * Whether `url` is an `https:` address with a host. A store checks it as well as the form, so no
- * caller can write a `javascript:` link.
+ * Whether `url` is an `https://` address with a host. A store checks it as well as the form, so no
+ * caller can write a `javascript:` link. `URL` alone is not enough: it reads `https:/web.cz` as a
+ * whole address, which a link on an `https:` page leads to a path of that page's own site.
  */
 export function isHttpsUrl(url: string): boolean {
-  if (!URL.canParse(url)) return false
-  let parsed = new URL(url)
-  return parsed.protocol === 'https:' && parsed.hostname !== ''
+  if (!/^https:\/\//i.test(url) || !URL.canParse(url)) return false
+  return new URL(url).hostname !== ''
 }

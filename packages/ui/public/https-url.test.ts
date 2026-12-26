@@ -15,6 +15,10 @@ describe('isHttpsUrl', () => {
       'data:text/html,ahoj',
       'docs.external.test',
       'https://',
+      'https:docs.external.test',
+      'https:/docs.external.test',
+      'https:\\\\docs.external.test',
+      '\u0001https://docs.external.test',
       '',
     ]) {
       assert.equal(isHttpsUrl(url), false, url)

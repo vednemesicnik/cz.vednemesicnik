@@ -162,3 +162,6 @@ artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fo
   `__options`, `__option` and `__submit`, every `.vdm-board` and `.vdm-taskcard` rule, `.vdm-order__steps`,
   `__moves--across`, `__across` and `__across-lead`, `.vdm-num--amount`, `.vdm-chipinput--focus`,
   `.vdm-listbox__option--rich`, `__label`, `__note` and `__create-note`.
+- **Two looks are the package's own**, with no block here to compare them with after a refresh:
+  `DetailList`'s `hasShortTerms` (`public/detail-list/`) and `CharacterCount`
+  (`public/character-count/`), both drawn on Úkoly's canvas (`13a`, `15a`).
