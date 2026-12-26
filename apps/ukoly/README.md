@@ -12,10 +12,11 @@ The interface is Czech, because the people using it are. The code is English.
 written design and the link to its canvas. Its issues carry the label `ukoly` and sit on the board
 [Úkoly (3)](https://github.com/orgs/vednemesicnik/projects/3). When code arrives it becomes the
 package `ukoly`, with its own `AGENTS.md`, a CI workflow with `ukoly-…` jobs and variables
-prefixed `UKOLY_`, as Žádosti has.
+prefixed `UKOLY_`, as the other Remix apps have. The epic of the first version is #1842.
 
 The written design: [product](docs/product.md), [architecture](docs/architecture.md),
-[security](docs/security.md) and the [design project](docs/design-project.md).
+[security](docs/security.md), the [design project](docs/design-project.md) and the
+[copy context](docs/copy-context.md).
 
 Fictional data only, as in every vednemesicnik repository: `vednemesicnik.test` for the
 association, `external.test` for everybody else.

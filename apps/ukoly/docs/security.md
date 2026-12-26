@@ -2,21 +2,24 @@
 
 What Úkoly protects, from whom, and how. Read it with [architecture.md](architecture.md).
 
-**Status: draft of 1 Dec 2026**, nothing built. Where Úkoly does what Publikace or Žádosti does, the
-control is theirs ([../../publikace/docs/security.md](../../publikace/docs/security.md),
-[../../zadosti/docs/security.md](../../zadosti/docs/security.md)) and is only named here.
+**Status: designed, nothing built** (drafted on 1 Dec 2026, revised on 26 Dec 2026). Where Úkoly does
+what Publikace, Žádosti or Portál does, the control is theirs
+([../../publikace/docs/security.md](../../publikace/docs/security.md),
+[../../zadosti/docs/security.md](../../zadosti/docs/security.md),
+[../../portal/docs/security.md](../../portal/docs/security.md)) and is only named here. **No path but
+the sign-in and the manual at `/manual` answers a person without a session.**
 
 ## What is worth protecting
 
 | Asset                                                                                    | Why it matters                                                                                          | Where it lives                                                        |
 | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
 | The tasks of a board                                                                     | the association's internal matters: money, partners, people, plans; a board's group only should read them | `tasks`, `task_links`, `task_events`                                  |
-| The record of who did what                                                               | a solver, a cancellation, a deletion: the history the members trust                                      | `solvers`, `task_events`                                              |
+| The record of who did what                                                               | a solver, a cancellation, a deletion: the history the members trust                                      | `solvers`, `task_events`, `deleted_tasks`                             |
 | Sessions, administrators, the boards' groups                                             | decide who reads and changes every board                                                                 | `sessions`, `administrators`, `boards`                                |
 | `SESSION_SECRET`, `GOOGLE_CLIENT_SECRET`, `GAS_GROUP_MEMBERSHIP_SECRET`, `SOURCE_SECRET_PORTAL` | forge a session, ask about group membership, ask what waits for any address                       | `.env` locally, `fly secrets` as `UKOLY_<name>` in production         |
 
 What the app does **not** hold is part of the design: no Google token, no password, no right in
-Workspace, no address outside the domain, no mail it could send.
+Workspace, no field for a person outside the domain, no mail it could send.
 
 ## Trust boundaries
 
@@ -35,7 +38,7 @@ flowchart TB
     OAUTH["Google sign-in"]
     GM["Group-membership script"]
   end
-  MEM -- "session cookie, CSRF" --> HOST
+  MEM -- "session cookie, CSRF; /sign-in, /manual without one" --> HOST
   PORTAL -- "HMAC envelope" --> HOST
   HOST -- "ukoly.vednemesicnik.cz" --> APP
   APP --> DB
@@ -47,21 +50,32 @@ flowchart TB
 
 ### Signing in
 
-As Publikace and Žádosti: Google's code flow with `state` and PKCE (S256), userinfo over the back
-channel, `email_verified` and `hd` equal to `AUTHORIZED_DOMAIN`. A session lasts 7 days from
-sign-in, fixed; the cookie is `HttpOnly`, `SameSite=Lax`, `Secure`; the id is rotated at sign-in
-and sign-out, and sign-out is a `POST`. The domain is enough to sign in and gives nothing: what a
-person sees comes from their groups.
+As Portál, by the kit: Google's code flow with `state` and PKCE (S256), userinfo over the back
+channel, `email_verified` and `hd` equal to `AUTHORIZED_DOMAIN`, Úkoly's own Internal OAuth client. A
+session lasts 7 days from sign-in, fixed; the cookie is `HttpOnly`, `SameSite=Lax`, `Secure`,
+host-only on `ukoly.vednemesicnik.cz`; the id is rotated at sign-in and sign-out, and sign-out is a
+`POST`. The domain is enough to sign in and gives nothing: what a person sees comes from their
+groups.
+
+**Silent sign-in**, as in every app (log 0171). A request that needs a sign-in and has none goes to
+Google first with `prompt=none` and `hd`, through the same client and the same checks. The request
+that finds the sign-in expired goes to the sign-in screen with that message, and only a later one may
+sign in silently. None is made in the 7 days after a sign-out here, until a sign-in by choice, and at
+most one in 10 minutes; both are kept by one signed `HttpOnly` cookie, `ukoly_choose_account`. Every
+other answer ends on the sign-in screen without a message.
 
 ### Who sees which board
 
 - **Membership is the group's, asked again every 10 minutes**, fail-closed: an unreachable script
   denies the boards, never grants them, and the page says the check failed rather than that the
   person has none. The script takes the address, one group and its secret in the body over
-  HTTPS, the contract Publikace uses; its `allowedGroups` bounds what a leaked secret could ask.
+  HTTPS, the contract every app uses; its `allowedGroups` bounds what a leaked secret could ask.
   A person removed from a group loses the board within
   10 minutes, a suspended or deleted account at the end of its session at the latest, since it
   cannot sign in again.
+- **Settings refuses a group the script does not know**, at every save, and one it cannot answer
+  about now, so no board is saved that opens to nobody. A group it stops knowing later is flagged on
+  the board's row (`20d`).
 - **Every query is scoped by the board.** A task is found by board key and number, and the
   board's membership is checked before the task is read; there is no route by a task's database id.
   A task, its archive entry or its history on a board the person is not a member of answers 404,
@@ -72,7 +86,14 @@ person sees comes from their groups.
   be there; on a board whose group they are not in they change nothing else. Their list is read
   on every request, so a removed administrator loses the right at the next one.
 - **The group addresses are not secret, the groups' members are.** The app never lists a group's
-  members; it only asks whether one address is in it.
+  members; it only asks whether one address is in it. The filter by solver (`11c`) offers only people
+  whose names already stand on the board's tasks.
+- **No address in a URL.** A person and an administrator are named by their row's ID, in the filter,
+  in every dialog and in every form, so an address reaches neither the request log, nor the
+  browser's history, nor a link somebody sends. The archive's search is left out of the request log,
+  since people search by names (the app's `redaction` for the kit's `logRequests()`).
+- **`/manual` is open to anybody**: a static page with screenshots of fictional data, served above
+  the session, so it sets no cookie and reads nothing from the database.
 
 ### Who may change what
 
@@ -85,8 +106,11 @@ person sees comes from their groups.
   lose the deletion itself.
 - **Taking a solver off is allowed only for one who left the group**, asked of the membership
   service at that moment; an unavailable answer refuses it.
-- **Every change writes its event** in the same transaction, so the history cannot fall behind
-  what it records.
+- **Every change of a task writes its event** in the same transaction, so the history cannot fall
+  behind what it records. Ordering is no change of a task and leaves none (product decision 14).
+- **A change made on an older state is refused**: an edit and an action carry the task's `version`,
+  an ordering move the order the person saw. Taking on and letting go carry neither; the transaction
+  checks that the task's state still allows them.
 - **CSRF**: `Origin` against `APP_ORIGIN` and a token in the session, on every form and on the
   posts the dragging island makes.
 
@@ -99,17 +123,20 @@ person sees comes from their groups.
   `http://` are refused. Every link opens with `rel="noopener noreferrer"`, and the app sets
   `Referrer-Policy: same-origin`, so a linked site never learns a task's address.
 - **Sizes are capped** before anything is stored (product § A task); a form over the cap is
-  refused whole.
+  refused whole. No form over 256 KiB is read at all and it answers 413: the largest, a task with
+  its description and five links, takes at most about 170 KiB once URL-encoded, at 12 bytes for a
+  character. Úkoly takes no uploads.
 - **Personal data of outsiders** has no field, and the add form says not to write it into a task;
   a task that carries it anyway is the administrator's to delete.
 
 ### The source API
 
-As Žádosti's status API: an HMAC-SHA256 envelope over the timestamp and the payload, compared in
-constant time, older than 5 minutes refused, the secret checked before the body is parsed, a body
-over 4 KiB refused. One secret per caller. It answers counts, a day and a link, never a title, and
-the boards are those of the asked address's groups, so Portál learns nothing the person could not
-see. The log names the caller, never the asked address in the clear.
+The kit's `answerPortalWaiting()`, as in every source: an HMAC-SHA256 envelope over the timestamp and
+the payload, compared in constant time, more than 5 minutes off refused, the signature checked before
+the payload is parsed, a body over 4 KiB refused, and 404 while `SOURCE_SECRET_PORTAL` is unset. It
+answers counts, a day and a link, never a title, and the boards are those of the asked address's
+groups, so Portál learns nothing the person could not see. The log names the caller and the outcome,
+never the asked address.
 
 ### Startup and configuration
 
@@ -123,18 +150,23 @@ data on the `.test` domains.
   coordinator; the history names who did it, keeps the title and description an edit replaced,
   and cancelling is undone by restoring.
 - **A member sees a board for up to 10 minutes after leaving its group**, as in Publikace.
-- **The web's process holds Úkoly's secrets**, as it holds Publikace's and Žádosti's (log 0084).
+- **The web's process holds Úkoly's secrets**, as it holds the other apps' (log 0084).
   Úkoly adds little to that reach: no Google token and no mail.
 - **What members write is theirs to keep sensible.** The app caps sizes and escapes everything; it
   cannot stop a member writing a sensitive thing into a task their group then reads.
+- **A deleted task stays in the backups.** In the database its rows are overwritten
+  (`isErasingDeleted`); Fly's snapshots hold them 5 days more and an uploaded backup up to 2 years
+  (`docs/_manual-database-backup.md`). Žádosti leaves what outsiders sent it out of the uploaded
+  backups; Úkoly cannot, since the tasks are all it has to restore. The add form is what keeps
+  outsiders' data out.
 
 ## Personal data
 
 | Data                                       | Whose                                  | Why it is kept                         | Kept until                                          |
 | ------------------------------------------ | -------------------------------------- | -------------------------------------- | --------------------------------------------------- |
-| Address and Google name                    | members and editors-in-chief on the domain | who added, took on and changed a task | while a task, a solver, an event or a session names them |
+| Address and Google name                    | members and editors-in-chief on the domain | who added, took on and changed a task | while anything kept names them: a task, a solver, an event, a deleted-task row, a board, an administrator or a session |
 | Solvers and history                        | the same                               | the record of who did what             | with the task: 3 years after done or cancelled      |
-| Deleted-task rows                          | administrators                         | who deleted a task and why             | with the board: 3 years after it was closed         |
+| Deleted-task rows, a board's author        | administrators                         | who deleted a task and why, who added a board | with the board: 3 years after it was closed         |
 | What members write into a task             | the association; sometimes about people | the task                               | with the task                                       |
 | Sessions                                   | anyone who signed in                   | sign-in                                | deleted after they expire                           |
 | Logs                                       | operations                             | errors and deletions                   | 30 days, no session ids, addresses masked           |
