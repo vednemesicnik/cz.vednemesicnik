@@ -232,33 +232,6 @@ describe('Links', () => {
     assert.match(page, /data-toast/)
   })
 
-  it('moves a link within its section from the order seen, and refuses an order that changed', async () => {
-    for (let label of ['Jedna', 'Dva', 'Tři']) {
-      await addLink(marie, {
-        label,
-        section: redakce,
-        url: `https://${label.toLowerCase()}.external.test/`,
-      })
-    }
-    let ordering = await linksPage(marie, `?order=${redakce}`)
-    let [first, second] = linkIds(ordering)
-    let move = routes.links.move.href({ id: first! })
-    let token = hiddenValue(ordering, move, '_csrf')
-    let seen = hiddenValue(ordering, move, 'seen')
-
-    let moved = await marie.post(move, { _csrf: token, direction: 'down', seen })
-    assert.equal(moved.status, 303)
-    assert.match(
-      moved.headers.get('Location') ?? '',
-      new RegExp(`\\?order=${redakce}#link-${first}`),
-    )
-    assert.deepEqual(linkIds(await linksPage(marie)).slice(0, 2), [second, first])
-
-    let stale = await marie.post(move, { _csrf: token, direction: 'down', seen })
-    assert.equal(stale.status, 303)
-    assert.deepEqual(linkIds(await linksPage(marie)).slice(0, 2), [second, first])
-  })
-
   it('removes a link without a question, and brings it back from the toast', async () => {
     await addLink(marie, {
       label: 'Publikace',

@@ -9,3 +9,11 @@ export const ORDER_POSITION_MARK = { [ORDER_POSITION_ATTRIBUTE]: '' }
 
 /** The hidden field of an `OrderForm` for the place a drag ended at, empty for a press of a button. */
 export const ORDER_PLACE_FIELD = 'to'
+
+/** By which button an item was to move, or by a drag, and whether it did. */
+export type OrderMove = { by: 'down' | 'drag' | 'up'; id: string; isDone: boolean }
+
+/** Whether the item moved is no longer among `items`, so focus goes to the link that ends the ordering. */
+export function isMovedItemGone(move: OrderMove | null, items: readonly { id: string }[]): boolean {
+  return move !== null && !items.some(({ id }) => id === move.id)
+}

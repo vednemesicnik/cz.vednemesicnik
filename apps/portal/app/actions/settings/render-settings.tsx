@@ -1,3 +1,4 @@
+import { takeMove } from '@vednemesicnik/server-kit/order.server.ts'
 import { takeToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
 
 import type { GroupAnswers } from '@vednemesicnik/server-kit/sign-in/group-answers.server.ts'
@@ -74,8 +75,9 @@ export function createRenderSettings({
         adminForm={state.adminForm}
         administrators={admins}
         domain={domain}
-        isOrdering={state.isOrdering === true}
+        isOrderAsked={state.isOrdering === true}
         linkCounts={linkCounts}
+        move={takeMove(context)}
         person={person}
         question={state.question}
         sectionQuestion={state.sectionQuestion}

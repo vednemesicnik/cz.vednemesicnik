@@ -56,6 +56,11 @@ describe('The open link (17a, 17b, 17g)', () => {
     assert.match(page, /zatím se přes něj nikdo nepřidal/)
     assert.match(page, /data-changed=""/)
     assert.match(page, /Kopírovat/)
+    /* The address, _Kopírovat_ and the place kept for _Sdílet_ share one row (`17b`). */
+    assert.match(
+      page,
+      /<div data-send-link-row=""(?:(?!<\/div>).)*Kopírovat(?:(?!<\/div>).)*Sdílet/s,
+    )
     assert.match(page, new RegExp(`127\\.0\\.0\\.1:44310/m/${key}/o/`))
     /* Tinted until the next load only. */
     assert.doesNotMatch(

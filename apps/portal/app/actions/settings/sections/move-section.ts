@@ -1,18 +1,18 @@
 import { createAction } from 'remix/router'
-import { moveOf } from '@vednemesicnik/server-kit/order.server.ts'
+import { backToOrder, moveOf } from '@vednemesicnik/server-kit/order.server.ts'
 import { flashToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
 
 import { requireAdministrator } from '../../../middleware/auth.server.ts'
 import { ORDER_SECTIONS_QUERY, routes } from '../../../routes.ts'
 import { CHANGED_MESSAGE } from '../../links/link-words.ts'
-import { backToSettings, rowIdParam, roleLost } from '../change-steps.ts'
+import { rowIdParam, roleLost } from '../change-steps.ts'
 import type { SectionActionDependencies } from './add-section.tsx'
 
 /**
- * _Výš_ and _Níž_ in the sections' order mode (`20a`), from the order the administrator saw: when
- * somebody changed it first, nothing moves and the mode shows the order as it is now, with the
- * links' sentence for a change refused. Either way the page comes back to the same mode, at the
- * moved section.
+ * One move in the sections' order mode (`20a`), by a button or a drag, from the order the
+ * administrator saw: when somebody changed it first, nothing moves and the mode shows the order as
+ * it is now, with the links' sentence for a change refused. Either way the page comes back to the
+ * same mode, at the section.
  */
 export function createMoveSectionAction({ sections }: Pick<SectionActionDependencies, 'sections'>) {
   return createAction(routes.settings.sections.move, {
@@ -26,9 +26,14 @@ export function createMoveSectionAction({ sections }: Pick<SectionActionDependen
       if (!result.ok) {
         if (result.reason === 'not-admin') return roleLost(context)
         flashToast(context, { message: CHANGED_MESSAGE, tone: 'error' })
-        return backToSettings(ORDER_SECTIONS_QUERY, 'sections-title')
       }
-      return backToSettings(ORDER_SECTIONS_QUERY, `section-${id}`)
+      return backToOrder(context, {
+        anchor: `section-${id}`,
+        href: `${routes.settings.index.href()}${ORDER_SECTIONS_QUERY}`,
+        id,
+        isRefused: !result.ok,
+        move,
+      })
     },
   })
 }

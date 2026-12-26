@@ -10,11 +10,14 @@ import { DetailSection } from '@vednemesicnik/ui/public/detail-section/component
 import { DetailSectionActions } from '@vednemesicnik/ui/public/detail-section-actions/component.tsx'
 import { DetailSectionHead } from '@vednemesicnik/ui/public/detail-section-head/component.tsx'
 import { DetailSectionTitle } from '@vednemesicnik/ui/public/detail-section-title/component.tsx'
+import { EmailAddress } from '@vednemesicnik/ui/public/email-address/component.tsx'
+import { OrderingItems } from '@vednemesicnik/ui/ordering-items/component.tsx'
 import {
   ORDER_DONE_LABEL,
   ORDER_LABEL,
   orderingTitle,
 } from '@vednemesicnik/ui/public/order-words.ts'
+import { isMovedItemGone, type OrderMove } from '@vednemesicnik/ui/public/order-marks.ts'
 import { PageTitle } from '@vednemesicnik/ui/public/page-title/component.tsx'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 import type { PageToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
@@ -28,10 +31,10 @@ import { Document } from '../document.tsx'
 import { AdminRow } from './admin-row.tsx'
 import { RemovalDialog, type RemovalQuestion } from './removal-dialog.tsx'
 import { SectionDialog, type SectionQuestion } from './section-dialog.tsx'
-import { SectionOrderRow } from './section-order-row.tsx'
 import { EveryoneRow, SectionRow } from './section-row.tsx'
 import {
   ADMINISTRATORS_LEAD,
+  EVERYONE_NOT_ORDERED,
   NO_KEEPER_TEXT,
   NO_KEEPER_TITLE,
   SECTIONS_TITLE,
@@ -46,8 +49,10 @@ export type SettingsPageProps = {
   administrators: readonly Administrator[]
   /** Without the `@`. */
   domain: string
-  /** The sections' order mode (`20a`): _Výš_ and _Níž_ on each section, _Hotovo_ in the head. */
-  isOrdering: boolean
+  /** Whether the address asks to order the sections, a mode of two sections at least (`20a`). */
+  isOrderAsked: boolean
+  /** The move that brought the page here, for this one load. */
+  move: OrderMove | null
   person: SignedInPerson
   question?: RemovalQuestion
   sectionQuestion?: SectionQuestion
@@ -81,9 +86,10 @@ const partStyle = css({ borderTop: '1px solid var(--border)', paddingTop: '24px'
 /**
  * Nastavení (`20a`–`20d`): the sections with their groups and _Pro všechny_, then the
  * administrators with their add form; while no section carries the mark, the warning of `20c` over
- * them. In the sections' order mode each section has _Výš_ and _Níž_ in place of its buttons and
- * notes, and _Pro všechny_, which no order moves, stays last. A section's dialog or a removal's
- * question stands over the page at its own address (`20b`). Only an administrator reaches it.
+ * them. In the sections' order mode each section is moved by a button or a drag, without its buttons
+ * and notes, and a sentence stands in place of _Pro všechny_, which no order moves. A section's
+ * dialog or a removal's question stands over the page at its own address (`20b`). Only an
+ * administrator reaches it.
  */
 export function SettingsPage(handle: Handle<SettingsPageProps>) {
   return () => {
@@ -91,7 +97,8 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
       adminForm,
       administrators,
       domain,
-      isOrdering,
+      isOrderAsked,
+      move,
       person,
       question,
       sectionQuestion,
@@ -103,7 +110,9 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
     let keeper = sections.find((section) => section.keepsContent)
     let keeperName = keeper?.name ?? null
     let isLast = administrators.length <= 1
-    let seen = sections.map(({ id }) => id)
+    let isOrdering = isOrderAsked && sections.length > 1
+    let hasMove = isOrderAsked && move !== null
+    let isMovedGone = isOrderAsked && isMovedItemGone(move, sections)
 
     return (
       <Document title="Nastavení">
@@ -129,12 +138,13 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
 
             <DetailSection mix={partStyle} titleId="sections-title">
               <DetailSectionHead>
-                <DetailSectionTitle>
+                <DetailSectionTitle isFocused={hasMove && !isOrdering}>
                   {isOrdering ? orderingTitle(SECTIONS_TITLE) : SECTIONS_TITLE}
                 </DetailSectionTitle>
                 <DetailSectionActions>
                   {isOrdering ? (
                     <ButtonLink
+                      autofocus={isMovedGone ? true : undefined}
                       href={`${routes.settings.index.href()}#sections-title`}
                       size="sm"
                       variant="outline"
@@ -165,25 +175,34 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
                 </DetailSectionActions>
               </DetailSectionHead>
               <AccessLead>{sectionsLead(keeperName)}</AccessLead>
-              <AccessList>
-                {sections.map((section, index) =>
-                  isOrdering ? (
-                    <SectionOrderRow
-                      index={index}
-                      section={section}
-                      seen={seen}
-                      total={sections.length}
-                    />
-                  ) : (
+              {isOrdering ? (
+                <>
+                  <OrderingItems
+                    id="sections-order"
+                    items={sections.map(({ groupEmail, id, name }) => ({
+                      action: routes.settings.sections.move.href({ id }),
+                      anchor: `section-${id}`,
+                      detail: <EmailAddress email={groupEmail} />,
+                      id,
+                      name,
+                    }))}
+                    label={SECTIONS_TITLE}
+                    move={move}
+                  />
+                  <AccessLead>{EVERYONE_NOT_ORDERED}</AccessLead>
+                </>
+              ) : (
+                <AccessList>
+                  {sections.map((section) => (
                     <SectionRow
                       isUnknownGroup={unknownGroups.has(section.id)}
                       links={linkCounts.get(section.id) ?? 0}
                       section={section}
                     />
-                  ),
-                )}
-                <EveryoneRow links={linkCounts.get(null) ?? 0} />
-              </AccessList>
+                  ))}
+                  <EveryoneRow links={linkCounts.get(null) ?? 0} />
+                </AccessList>
+              )}
             </DetailSection>
 
             <DetailSection mix={partStyle} titleId="admins-title">

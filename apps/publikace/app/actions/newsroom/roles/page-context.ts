@@ -6,7 +6,7 @@ import { RosterRoles } from '../../../middleware/roster.server.ts'
 import { routes } from '../../../routes.ts'
 import type { PageContext } from '../../issues/render.tsx'
 import { rosterOf, sessionOf } from '../page-context.ts'
-import { flashRoleChanged, flashRoleMoved, type RoleMove } from './role-mark.ts'
+import { flashRoleChanged } from './role-mark.ts'
 
 export function roleStoreOf(context: PageContext): RosterRoleStore {
   return context.get(RosterRoles) as RosterRoleStore
@@ -36,14 +36,4 @@ export function backToRoles(context: PageContext, changedId: string | null): Res
   flashRoleChanged(sessionOf(context), changedId)
   let href = routes.newsroom.roles.index.href()
   return redirect(changedId === null ? href : `${href}#${roleAnchor(changedId)}`, 303)
-}
-
-/**
- * Back to the order mode, at the role that was to move. After a button the address names no row: a
- * page loaded anew would focus it and leave out the `autofocus` of the pressed button.
- */
-export function backToOrder(context: PageContext, id: string, move: RoleMove): Response {
-  flashRoleMoved(sessionOf(context), id, move)
-  let href = ORDER_ROLES_HREF
-  return redirect(move.by === 'drag' ? `${href}#${roleAnchor(id)}` : href, 303)
 }

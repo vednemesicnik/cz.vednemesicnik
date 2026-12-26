@@ -108,6 +108,8 @@ export const OrderDrag = clientEntry(
     let drag: Drag | null = null
     /* The form of the move being saved. */
     let form: HTMLFormElement | null = null
+    /* The page change that saves it. */
+    let saving: Promise<unknown> = Promise.resolve()
     /* Takes back what a drag did to the list before its answer came. */
     let putBack: (() => void) | null = null
     let isWaiting = false
@@ -238,9 +240,16 @@ export const OrderDrag = clientEntry(
     function showWhereFocusIs(): void {
       let focused = document.activeElement
       if (isInList(focused)) focused?.scrollIntoView({ block: 'nearest' })
-      /* The item went meanwhile: focus lands where the page marked it, which a form that keeps its
-         focus over the page change turns off (`data-rmx-reset-focus`). */
-      if (focused === document.body) document.querySelector<HTMLElement>('[autofocus]')?.focus()
+      focusMarked()
+    }
+
+    /**
+     * When the item with focus went meanwhile, focus lands where the page marked it, which a form
+     * that keeps its focus over the page change turns off (`data-rmx-reset-focus`).
+     */
+    function focusMarked(): void {
+      if (document.activeElement !== document.body) return
+      document.querySelector<HTMLElement>('[autofocus]')?.focus()
     }
 
     watchOwnWaitEnd(handle, { end, form: () => form })
@@ -318,6 +327,7 @@ export const OrderDrag = clientEntry(
         'rmx:navigation',
         (event) => {
           release()
+          if (form !== null && event.element === form) saving = event.finished
           let undo = putBack
           putBack = null
           if (undo === null || event.element !== form) return
@@ -330,6 +340,8 @@ export const OrderDrag = clientEntry(
       signal.addEventListener('abort', () => {
         clearTimeout(timer)
         release()
+        /* The answer has no list any more, so this island goes before its page stands. */
+        if (form !== null) saving.then(focusMarked, focusMarked)
       })
     }
 

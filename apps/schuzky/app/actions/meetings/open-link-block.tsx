@@ -4,6 +4,7 @@ import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
 import { ChangeTint } from '@vednemesicnik/ui/public/change-tint/component.tsx'
 import { CopyButton } from '@vednemesicnik/ui/public/copy-button/component.tsx'
 import { PHONE } from '@vednemesicnik/ui/public/page-column.ts'
+import { SendLinkRow } from '@vednemesicnik/ui/public/send-link-row/component.tsx'
 import { ShareButton } from '@vednemesicnik/ui/public/share-button/component.tsx'
 import { NBSP, tied } from '@vednemesicnik/ui/public/typography.ts'
 
@@ -78,7 +79,7 @@ const textStyle = css({
   textWrap: 'pretty',
 })
 
-const rowStyle = css({ display: 'flex', flexWrap: 'wrap', gap: '8px' })
+const actionsStyle = css({ display: 'flex', flexWrap: 'wrap', gap: '8px' })
 
 /**
  * The open link on the meeting's page, for its organiser (`17b`): under the meeting's details,
@@ -106,16 +107,16 @@ export function OpenLinkBlock(handle: Handle<OpenLinkBlockProps>) {
         <p mix={textStyle}>
           {tied`Bez přihlášení lidé vyplní jméno a e-mail a u každého termínu uvedou, zda mohou. Hlas se zaznamená, až otevřou odkaz z e-mailu.`}
         </p>
-        <div mix={rowStyle}>
+        <SendLinkRow>
           <CopyButton
             isCode
             isFocused={isFresh}
             shown={url.replace(/^https?:\/\//, '')}
             value={url}
           />
-          <ShareButton label="Sdílet" text={shareText(meetingTitle, url)} />
-        </div>
-        <div mix={rowStyle}>
+          <ShareButton isPlaceKept label="Sdílet" text={shareText(meetingTitle, url)} />
+        </SendLinkRow>
+        <div mix={actionsStyle}>
           <ButtonLink
             data-rmx-document
             href={routes.meetings.askSharedNew.href({ key: meetingKey })}

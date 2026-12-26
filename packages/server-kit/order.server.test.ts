@@ -1,7 +1,8 @@
+import { createSession, Session } from 'remix/session'
 import { describe, it } from 'remix/test'
 
 import * as assert from './assert.ts'
-import { moveOf, moveTo } from './order.server.ts'
+import { backToOrder, moveOf, moveTo, takeMove } from './order.server.ts'
 import { newRowId } from './row-id.server.ts'
 
 const ORDER = ['a', 'b', 'c', 'd']
@@ -62,5 +63,47 @@ describe('moveOf', () => {
     assert.equal(sent({ direction: 'up', to: '-1' }), null)
     assert.equal(sent({ direction: 'up', seen: 'a,b' }), null)
     assert.equal(sent({ direction: 'up', seen: '' }), null)
+  })
+})
+
+describe('backToOrder and takeMove', () => {
+  let contextOf = (session: Session) => ({
+    get: (key: unknown) => (key === Session ? session : undefined),
+  })
+  let moved = (to: 'down' | 'up' | number, isRefused = false) => {
+    let session = createSession()
+    let answer = backToOrder(contextOf(session), {
+      anchor: 'link-b',
+      href: '/links?order=s',
+      id: 'b',
+      isRefused,
+      move: { seen: ORDER, to },
+    })
+    return { answer, next: createSession(session.id, session.data) }
+  }
+
+  it('comes back to the page after a button, and to the row after a drag', () => {
+    let { answer } = moved('up')
+    assert.equal(answer.status, 303)
+    assert.equal(answer.headers.get('Location'), '/links?order=s')
+    assert.equal(moved(0).answer.headers.get('Location'), '/links?order=s#link-b')
+  })
+
+  it('tells the next page of the move once', () => {
+    let { next } = moved('down')
+    assert.deepEqual(takeMove(contextOf(next)), { by: 'down', id: 'b', isDone: true })
+    assert.equal(takeMove(contextOf(createSession(next.id, next.data))), null)
+  })
+
+  it('tells a move that was refused, or that led nowhere, as not done', () => {
+    let drag = { by: 'drag', id: 'b', isDone: false }
+    assert.deepEqual(takeMove(contextOf(moved(2, true).next)), drag)
+    assert.deepEqual(takeMove(contextOf(moved(1).next)), drag)
+  })
+
+  it('reads nothing else as a move', () => {
+    let session = createSession()
+    session.set('orderMove', { by: 'sideways', id: 'a', isDone: true })
+    assert.equal(takeMove(contextOf(session)), null)
   })
 })
