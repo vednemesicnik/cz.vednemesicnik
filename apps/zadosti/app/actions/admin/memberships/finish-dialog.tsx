@@ -10,8 +10,9 @@ import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
 import { routes } from '../../../routes.ts'
 import { dialogFormStyle } from '../../../ui/dialog-form-style.ts'
+import { type OpenedRequest, requestHref } from '../requests/queue-view.ts'
 
-export type FinishDialogProps = { name: string; requestId: string }
+export type FinishDialogProps = { name: string; opened: OpenedRequest }
 
 /**
  * _Dokončit bez e-mailu_ (`23h`): the last check before an admitted application is deleted though
@@ -19,12 +20,12 @@ export type FinishDialogProps = { name: string; requestId: string }
  */
 export function FinishDialog(handle: Handle<FinishDialogProps>) {
   return () => {
-    let { name, requestId } = handle.props
+    let { name, opened } = handle.props
     return (
       <Dialog maxWidth="480px">
         <DialogTitle>{tied`Dokončit bez e-mailu?`}</DialogTitle>
         <form
-          action={routes.admin.memberships.finish.href({ id: requestId })}
+          action={requestHref(opened, routes.admin.memberships.finish)}
           method="post"
           mix={dialogFormStyle}
         >
@@ -46,7 +47,7 @@ export function FinishDialog(handle: Handle<FinishDialogProps>) {
             <PendingSubmit
               cancel={{
                 hasFocus: true,
-                href: routes.admin.requests.show.href({ id: requestId }),
+                href: requestHref(opened),
                 label: 'Zrušit',
               }}
               label={tied`Dokončit a smazat`}

@@ -10,6 +10,7 @@ import { routes } from '../../../routes.ts'
 import type { DecideRequest } from '../requests/decide-request.ts'
 import type { DecisionQueue } from '../requests/decision-queue.ts'
 import { finishInsteadOfRefusingHref } from './accept.ts'
+import { queueViewOf } from '../requests/queue-view.ts'
 import type { EnrolmentPages } from './pages.tsx'
 import type { RefusalObstacle } from './roster-words.ts'
 import { settleAttempt } from './settle-attempt.ts'
@@ -59,7 +60,11 @@ export function askRefuse(dependencies: RefuseDependencies) {
       let found = await findWaiting(context, { isDecision: false })
       if (found instanceof Response) return found
       let standing = await standingOf(dependencies, found)
-      if (standing.kind === 'accepted') return redirect(finishInsteadOfRefusingHref(found.id), 303)
+      if (standing.kind === 'accepted')
+        return redirect(
+          finishInsteadOfRefusingHref({ id: found.id, view: queueViewOf(context) }),
+          303,
+        )
       if (standing.kind === 'unsettled') {
         return pages.request(context, found.id, {
           dialog: { block: { kind: 'refuse', obstacle: standing.obstacle }, kind: 'blocked' },
@@ -94,7 +99,10 @@ export function refuse(dependencies: RefuseDependencies) {
         }
         let standing = await standingOf(dependencies, found)
         if (standing.kind === 'accepted') {
-          return redirect(finishInsteadOfRefusingHref(found.id), 303)
+          return redirect(
+            finishInsteadOfRefusingHref({ id: found.id, view: queueViewOf(context) }),
+            303,
+          )
         }
         if (standing.kind === 'unsettled') {
           return pages.request(context, found.id, {

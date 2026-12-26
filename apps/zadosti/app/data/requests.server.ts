@@ -270,7 +270,7 @@ export type RequestStore = {
   findUnverified(tokenHash: string, kind: string): Promise<UnverifiedRequest | null>
   /** What happened to a request after its code, newest first; the verification is not in it. */
   history(id: string): Promise<RequestEvent[]>
-  /** The requests of a kind in a state, the one waiting longest first (`20b`). */
+  /** The waiting ones of a kind with the one waiting longest first, the decided ones with the newest first. */
   listByState(kind: string, state: Exclude<RequestState, 'unverified'>): Promise<ListedRequest[]>
   /** The mail service took the e-mail about the decision; the first time is the one kept. */
   markDecisionMailed(id: string, at: Temporal.Instant): Promise<void>
@@ -386,8 +386,8 @@ function eventOf(row: RequestEventsRow, administrator: string | null): RequestEv
 }
 
 /*
- * The ordering column of each state: the one waiting longest, or decided longest ago, first, and
- * of two at the same moment the one written first. In SQL, because the builder has no `rowid`.
+ * The order of each state: the one waiting longest first, a decided one with the newest first, and
+ * two at the same moment as they were written, in the same direction. In SQL, because the builder has no `rowid`.
  */
 function listQuery(kind: string, state: Exclude<RequestState, 'unverified'>) {
   switch (state) {
@@ -395,11 +395,11 @@ function listQuery(kind: string, state: Exclude<RequestState, 'unverified'>) {
       return sql`SELECT * FROM requests
         WHERE kind = ${kind} AND verified_at IS NOT NULL AND declined_at IS NOT NULL
           AND done_at IS NULL
-        ORDER BY declined_at, rowid`
+        ORDER BY declined_at DESC, rowid DESC`
     case 'done':
       return sql`SELECT * FROM requests
         WHERE kind = ${kind} AND verified_at IS NOT NULL AND done_at IS NOT NULL
-        ORDER BY done_at, rowid`
+        ORDER BY done_at DESC, rowid DESC`
     case 'waiting':
       return sql`SELECT * FROM requests
         WHERE kind = ${kind} AND verified_at IS NOT NULL AND done_at IS NULL

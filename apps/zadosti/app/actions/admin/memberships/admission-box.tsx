@@ -22,11 +22,12 @@ import { AccountNeeded } from './account-needed.tsx'
 import { FINISH_LABEL, OPEN_SHEET_LABEL } from './admission-words.ts'
 import { calloutSlotStyle, ruledStyle, stackedEndStyle } from './decision-styles.ts'
 import type { Readiness } from './pages.tsx'
+import { type OpenedRequest, requestHref } from '../requests/queue-view.ts'
 
 export type AdmissionBoxProps = {
   admission: Admission
   readiness: Readiness
-  requestId: string
+  opened: OpenedRequest
   /** The members' sheet, or `null` where the deployment has none. */
   sheetHref: string | null
 }
@@ -53,7 +54,7 @@ function rowText({ isUnanswered, rowWrittenAt }: Admission): string {
  */
 export function AdmissionBox(handle: Handle<AdmissionBoxProps>) {
   return () => {
-    let { admission, readiness, requestId, sheetHref } = handle.props
+    let { admission, readiness, opened, sheetHref } = handle.props
     let { decidedOn, person, rowWrittenAt, startedAt } = admission
     let isWritten = rowWrittenAt !== null
     let { admit, askFinish } = routes.admin.memberships
@@ -89,13 +90,13 @@ export function AdmissionBox(handle: Handle<AdmissionBoxProps>) {
         {isWritten ? (
           <div mix={actionsStyle}>
             <span mix={[endSlotStyle, stackedEndStyle]}>
-              <ButtonLink href={askFinish.href({ id: requestId })} variant="ghost">
+              <ButtonLink href={requestHref(opened, askFinish)} variant="ghost">
                 {tied`Dokončit bez e-mailu`}
               </ButtonLink>
             </span>
           </div>
         ) : readiness.isReady ? (
-          <form action={admit.href({ id: requestId })} method="post" mix={actionsStyle}>
+          <form action={requestHref(opened, admit)} method="post" mix={actionsStyle}>
             <CsrfField />
             <PendingSubmit
               label={FINISH_LABEL}

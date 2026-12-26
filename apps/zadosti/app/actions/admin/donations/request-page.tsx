@@ -36,10 +36,15 @@ import {
   stepsStyle,
 } from '../../../ui/request-detail-style.ts'
 import { Document } from '../../document.tsx'
-import { listHref } from '../requests/list-href.ts'
 import { RequestStatus } from '../requests/request-status.tsx'
 import { EndDialog } from './end-dialog.tsx'
 import { SentDialog } from './sent-dialog.tsx'
+import {
+  type OpenedRequest,
+  type QueueView,
+  requestHref,
+  wayBackHref,
+} from '../requests/queue-view.ts'
 
 /** A dialog standing over the page at its own address. */
 export type DonationDialog =
@@ -56,6 +61,8 @@ export type DonationRequestPageProps = {
   /** The mailbox the confirmation is sent from. */
   mailbox: string
   request: VerifiedRequest
+  /** Where the person opened the request, or `null` from an e-mail or Portál. */
+  view: QueueView | null
 }
 
 const accountsStyle = css({
@@ -109,9 +116,9 @@ function donorFacts(donor: Donor): RemixNode {
 }
 
 /** The three steps in the order they are taken, two of them outside the app (`21b`). */
-function Steps(handle: Handle<{ contactEmail: string; mailbox: string; requestId: string }>) {
+function Steps(handle: Handle<{ contactEmail: string; mailbox: string; opened: OpenedRequest }>) {
   return () => {
-    let { contactEmail, mailbox, requestId } = handle.props
+    let { contactEmail, mailbox, opened } = handle.props
     return (
       <section aria-label="Postup" mix={boxStyle}>
         <ol mix={stepsStyle}>
@@ -130,14 +137,11 @@ function Steps(handle: Handle<{ contactEmail: string; mailbox: string; requestId
           </li>
         </ol>
         <div mix={actionsStyle}>
-          <ButtonLink href={routes.admin.donations.askSent.href({ id: requestId })}>
+          <ButtonLink href={requestHref(opened, routes.admin.donations.askSent)}>
             {tied`Označit jako odeslané`}
           </ButtonLink>
           <span mix={endSlotStyle}>
-            <ButtonLink
-              href={routes.admin.donations.askEnd.href({ id: requestId })}
-              variant="ghost"
-            >
+            <ButtonLink href={requestHref(opened, routes.admin.donations.askEnd)} variant="ghost">
               {tied`Ukončit bez potvrzení`}
             </ButtonLink>
           </span>
@@ -155,10 +159,11 @@ function Steps(handle: Handle<{ contactEmail: string; mailbox: string; requestId
  */
 export function DonationRequestPage(handle: Handle<DonationRequestPageProps>) {
   return () => {
-    let { dialog, donation, frame, history, mailbox, request } = handle.props
+    let { dialog, donation, frame, history, mailbox, request, view } = handle.props
     let { accounts, donor, year } = donation
     let { contactEmail, id, message, verifiedAt } = request
     let { id: kind, queueLabel } = DONATION_KIND
+    let opened = { id, view }
     let name = donorName(donor)
     let address = donorAddress(donation)
 
@@ -171,7 +176,9 @@ export function DonationRequestPage(handle: Handle<DonationRequestPageProps>) {
           title={queueLabel}
         >
           <div mix={columnStyle}>
-            <ParentLink href={listHref({ kind, state: 'waiting' })}>{queueLabel}</ParentLink>
+            <ParentLink href={wayBackHref(opened, { kind, state: 'waiting' })}>
+              {queueLabel}
+            </ParentLink>
             <DetailHeader>
               <PageTitle>{name}</PageTitle>
               <RequestStatus detail={`od ${calendarDate(verifiedAt)}`} state="waiting" />
@@ -203,7 +210,7 @@ export function DonationRequestPage(handle: Handle<DonationRequestPageProps>) {
                 <CopyButton shown={contactEmail} value={contactEmail} />
               </Fact>
             </Facts>
-            <Steps contactEmail={contactEmail} mailbox={mailbox} requestId={id} />
+            <Steps contactEmail={contactEmail} mailbox={mailbox} opened={opened} />
             <div mix={boxStyle}>
               <div mix={historyBoxStyle}>
                 <History label="Historie žádosti">
@@ -223,7 +230,7 @@ export function DonationRequestPage(handle: Handle<DonationRequestPageProps>) {
           </div>
         </Layout>
         {dialog?.kind === 'sent' ? (
-          <SentDialog contactEmail={contactEmail} requestId={id} year={year} />
+          <SentDialog contactEmail={contactEmail} opened={opened} year={year} />
         ) : null}
         {dialog?.kind === 'end' ? (
           <EndDialog
@@ -231,7 +238,7 @@ export function DonationRequestPage(handle: Handle<DonationRequestPageProps>) {
             form={dialog.form}
             isUnsent={dialog.isUnsent}
             mailbox={mailbox}
-            requestId={id}
+            opened={opened}
           />
         ) : null}
       </Document>

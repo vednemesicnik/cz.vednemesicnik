@@ -68,6 +68,14 @@ beside it hands over a sentence with it (`24a`). The address is permanent and th
 everybody, and nothing records who copied it or where it went. The administrator has it for the
 account requests, and for another kind only as a member of its group. Settings and Portál have none.
 
+**A queue shows twenty requests a page** (`24c`), under every filter, with the page numbers under the
+last row once there is a second page. The counts beside the filters and in the panel are those of the
+whole queue. What waits stands with the longest waiting first, what was decided with the newest
+decision first. The way back from a request leads to the filter and the page it was opened from, with
+the focus on its name; when the request has left the list, the focus is on the one that took its
+place, or on the last one above it. A request opened from an e-mail or from Portál leads back to the
+first page of the filter it is in. A page that is gone opens the last one.
+
 The app's own Google account, `zadosti.app@`, is for filing admissions to the association alone.
 For everything else the app calls no Google API beyond the sign-in. Its e-mails go through a mail service in Apps Script, and it asks the membership script
 whether an address is in a group, like every app of the estate ([architecture.md](architecture.md#identities)).
@@ -492,6 +500,7 @@ The wording goes through the copywriter (`/ask-copy`) once the canvas draws it.
 | Forms from one IP address                                                           | 10 in the last 60 minutes; 20 for an enrolment or an application for membership, since a class sends them from one school's network; each upload of a declaration counts as one                   |
 | E-mails started from the public page                                                | `PUBLIC_MAIL_PER_DAY` in any 24 hours for the whole app, 100 unless set; the notice to the administrator, one per verified request, is not counted                                                |
 | Reason for declining, or for ending a donation request                              | plain text, up to 1 000 characters                                                                                                                                                                |
+| A queue's page                                                                      | 20 requests; a shorter list has no page numbers                                                                                                                                                   |
 | A session (administrators)                                                          | 7 days from sign-in, fixed                                                                                                                                                                        |
 
 The limits on codes, forms and the daily e-mails are one count for all the forms: an enrolment or an

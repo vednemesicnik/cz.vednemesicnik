@@ -30,7 +30,6 @@ import {
   historyBoxStyle,
 } from '../../../ui/request-detail-style.ts'
 import { Document } from '../../document.tsx'
-import { listHref } from '../requests/list-href.ts'
 import { UnsentCallout } from '../requests/unsent-callout.tsx'
 import { AdmissionBox } from './admission-box.tsx'
 import { AdmitDialog } from './admit-dialog.tsx'
@@ -41,6 +40,7 @@ import { DeclarationSection } from './declaration-section.tsx'
 import { FinishDialog } from './finish-dialog.tsx'
 import type { Readiness } from './pages.tsx'
 import { UnfinishedCallout } from './unfinished-callout.tsx'
+import { type OpenedRequest, type QueueView, wayBackHref } from '../requests/queue-view.ts'
 
 /** A dialog standing over the page at its own address (`23e`, `23h`, `23i`). */
 export type MembershipDialog =
@@ -61,6 +61,8 @@ export type MembershipRequestPageProps = {
   /** The members' sheet, or `null` where the deployment has none. */
   sheetHref: string | null
   toast?: PageToast
+  /** Where the person opened the request, or `null` from an e-mail or Portál. */
+  view: QueueView | null
 }
 
 function eventText(event: RequestEvent): string | null {
@@ -85,19 +87,19 @@ function AdmissionStatus(
   handle: Handle<{
     admission: Admission
     readiness: Readiness
-    requestId: string
+    opened: OpenedRequest
     sheetHref: string | null
   }>,
 ) {
   return () => {
-    let { admission, readiness, requestId, sheetHref } = handle.props
+    let { admission, readiness, opened, sheetHref } = handle.props
     return (
       <>
         {admission.rowWrittenAt === null ? (
           <UnfinishedCallout admission={admission} isReady={readiness.isReady} />
         ) : (
           <UnsentCallout
-            requestId={requestId}
+            opened={opened}
             text={tied`Přijetí je zapsané v tabulce členů.`}
             title={tied`E-mail o přijetí do spolku se nepodařilo odeslat`}
           />
@@ -105,7 +107,7 @@ function AdmissionStatus(
         <AdmissionBox
           admission={admission}
           readiness={readiness}
-          requestId={requestId}
+          opened={opened}
           sheetHref={sheetHref}
         />
       </>
@@ -121,10 +123,11 @@ function AdmissionStatus(
 export function MembershipRequestPage(handle: Handle<MembershipRequestPageProps>) {
   return () => {
     let { admission, dialog, frame, history, membership, readiness, request } = handle.props
-    let { scan, sheetHref, toast } = handle.props
+    let { scan, sheetHref, toast, view } = handle.props
     let { address, addressVerifiedAt, applicationCode, birthDate, phone } = membership
     let { contactEmail, id, verifiedAt: sentAt } = request
     let { id: kind, queueLabel } = MEMBERSHIP_KIND
+    let opened = { id, view }
     let name = `${request.firstName} ${request.lastName}`
     let sentOn = Temporal.PlainDate.from(pragueDate(sentAt))
     let isMinor = isMinorOn(birthDate, sentOn)
@@ -140,7 +143,9 @@ export function MembershipRequestPage(handle: Handle<MembershipRequestPageProps>
           toast={toast}
         >
           <div mix={columnStyle}>
-            <ParentLink href={listHref({ kind, state: 'waiting' })}>{queueLabel}</ParentLink>
+            <ParentLink href={wayBackHref(opened, { kind, state: 'waiting' })}>
+              {queueLabel}
+            </ParentLink>
             <DetailHeader>
               <PageTitle>{name}</PageTitle>
               <StatusTag
@@ -157,7 +162,7 @@ export function MembershipRequestPage(handle: Handle<MembershipRequestPageProps>
               <AdmissionStatus
                 admission={admission}
                 readiness={readiness}
-                requestId={id}
+                opened={opened}
                 sheetHref={sheetHref}
               />
             )}
@@ -193,7 +198,7 @@ export function MembershipRequestPage(handle: Handle<MembershipRequestPageProps>
               <DecisionBox
                 deadline={admissionDeadline(sentAt)}
                 readiness={readiness}
-                requestId={id}
+                opened={opened}
               />
             ) : null}
             <div mix={boxStyle}>
@@ -225,15 +230,15 @@ export function MembershipRequestPage(handle: Handle<MembershipRequestPageProps>
             </div>
           </div>
         </Layout>
-        {dialog?.kind === 'close' ? <CloseDialog name={name} requestId={id} /> : null}
-        {dialog?.kind === 'finish' ? <FinishDialog name={name} requestId={id} /> : null}
+        {dialog?.kind === 'close' ? <CloseDialog name={name} opened={opened} /> : null}
+        {dialog?.kind === 'finish' ? <FinishDialog name={name} opened={opened} /> : null}
         {dialog?.kind === 'admit' ? (
           <AdmitDialog
             applicant={{ email: contactEmail, name }}
             days={decisionDays(sentAt)}
             form={dialog.form}
             isRefused={dialog.isRefused}
-            requestId={id}
+            opened={opened}
           />
         ) : null}
       </Document>

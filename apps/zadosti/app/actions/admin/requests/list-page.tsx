@@ -13,13 +13,15 @@ import { ACCOUNT_ROLE_LABELS } from '../../../domain/request-form.ts'
 import { ACCOUNT_KIND, type RequestKind } from '../../../domain/request-kinds.ts'
 import { LISTED_STATES } from '../../../domain/request-state.ts'
 import { calendarDate } from '../../../domain/time.ts'
-import { routes } from '../../../routes.ts'
 import type { AdminFrame } from '../../../ui/admin-frame.ts'
 import { Layout } from '../../../ui/layout/component.tsx'
 import { MembershipUnsure } from '../../../ui/membership-unsure/component.tsx'
 import { QueueHeader } from '../../../ui/queue-header/component.tsx'
 import { Document } from '../../document.tsx'
 import { listHref } from './list-href.ts'
+import type { QueuePage } from './queue-page.ts'
+import { QueuePagination } from './queue-pagination.tsx'
+import { requestHref } from './queue-view.ts'
 import { type ListedState, RequestStatus } from './request-status.tsx'
 
 export type ListPageProps = {
@@ -30,8 +32,7 @@ export type ListPageProps = {
   noticeTo: string | null
   /** Žádosti's own address, which the link to the form is built from. */
   origin: string
-  requests: readonly ListedRequest[]
-  state: ListedState
+  queue: QueuePage<ListedRequest>
 }
 
 const FILTER_LABELS: Record<ListedState, string> = {
@@ -86,11 +87,13 @@ function Empty(handle: Handle<{ noticeTo: string | null; state: ListedState }>) 
 
 /**
  * `20b`: one kind's verified requests of one state, the one waiting longest first, so whoever
- * waits longest is next. An unverified request never appears.
+ * waits longest is next, or the newest decision. An unverified request never appears.
  */
 export function ListPage(handle: Handle<ListPageProps>) {
   return () => {
-    let { counts, frame, kind, noticeTo, origin, requests, state } = handle.props
+    let { counts, frame, kind, noticeTo, origin, queue } = handle.props
+    let { focusedId, shown, view } = queue
+    let { state } = view
     let hasRole = kind.id === ACCOUNT_KIND.id
     let columns = hasRole ? COLUMNS : COLUMNS_WITHOUT_ROLE
 
@@ -112,7 +115,7 @@ export function ListPage(handle: Handle<ListPageProps>) {
               label="Stav"
             />
           </div>
-          {requests.length === 0 ? (
+          {shown.length === 0 ? (
             <Empty noticeTo={noticeTo} state={state} />
           ) : (
             <Table label={kind.queueLabel}>
@@ -122,10 +125,11 @@ export function ListPage(handle: Handle<ListPageProps>) {
                 <span role="columnheader">Podáno</span>
                 <span role="columnheader">Stav</span>
               </TableRow>
-              {requests.map((request, index) => (
-                <TableRow columns={columns} isLast={index === requests.length - 1} key={request.id}>
+              {shown.map((request, index) => (
+                <TableRow columns={columns} isLast={index === shown.length - 1} key={request.id}>
                   <TableRowTitle
-                    href={routes.admin.requests.show.href({ id: request.id })}
+                    href={requestHref({ id: request.id, view })}
+                    isFocused={request.id === focusedId}
                     sub={request.contactEmail}
                     title={`${request.firstName} ${request.lastName}`}
                   />
@@ -142,6 +146,7 @@ export function ListPage(handle: Handle<ListPageProps>) {
               ))}
             </Table>
           )}
+          <QueuePagination kind={kind.id} queue={queue} />
         </Layout>
       </Document>
     )

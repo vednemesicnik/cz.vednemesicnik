@@ -373,6 +373,32 @@ describe('recording an admission (23e, 23g, 23h)', () => {
     assert.equal(zadosti.register.rows.length, 1)
   })
 
+  it('leads to the application in its place, however the admission ends (24c)', async () => {
+    await connect()
+    let vera = await zadosti.signedIn(VERA)
+    let endings = {
+      admit: () => memberships.admit.href({ id }),
+      finish: () => memberships.finish.href({ id }),
+      resend: () => pages.resendMail.href({ id }),
+    }
+    for (let [ending, hrefOf] of Object.entries(endings)) {
+      let email = `${ending}@external.test`
+      await upload(await withDraft(zadosti, { email }))
+      let next = (await requestFrom(zadosti, email))!.id
+      if (ending !== 'admit') {
+        zadosti.mailer.fail(true)
+        await record(vera)
+        zadosti.mailer.fail(false)
+      }
+      let fields: Record<string, string> = ending === 'admit' ? { decidedOn: today.toString() } : {}
+
+      let ended = await send(vera, `${hrefOf()}?state=waiting`, fields)
+
+      assert.equal(ended.headers.get('Location'), `${QUEUE}&from=${next}`, ending)
+      id = next
+    }
+  })
+
   it('says whom to ask while no account is connected', async (testContext) => {
     quiet(testContext)
     let vera = await zadosti.signedIn(VERA)

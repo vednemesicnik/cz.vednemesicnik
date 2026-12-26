@@ -102,6 +102,12 @@ describe('refusing an enrolment', () => {
       assert.match(await wordsOf(await browser.get(finish)), /Nepřijmout už nejde/)
 
       assert.equal((await refuse()).headers.get('Location'), finish)
+      /* Opened from the second page of the queue, it keeps the way back there (`24c`). */
+      let paged = await browser.get(`${enrolments.askRefuse.href({ id })}?page=2&state=waiting`)
+      assert.equal(
+        paged.headers.get('Location'),
+        `${enrolments.askAccept.href({ id })}?page=2&state=waiting&from=refuse`,
+      )
       let request = await zadosti.database.find(requests, id)
       assert.equal(request?.declined_at, null)
       assert.equal(request?.done_at, null)

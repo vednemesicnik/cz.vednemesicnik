@@ -1,11 +1,10 @@
-import { redirect } from 'remix/response/redirect'
 import { createController } from 'remix/router'
 import type { Mailer } from '@vednemesicnik/server-kit/mail/mailer.server.ts'
-import { flashToast, type PageToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
+import type { PageToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
 import type { DonationStore } from '../../../data/donations.server.ts'
-import type { RequestStore } from '../../../data/requests.server.ts'
+import type { RequestStore, VerifiedRequest } from '../../../data/requests.server.ts'
 import { parseDeclineForm } from '../../../domain/decision-form.ts'
 import { donationsMailbox } from '../../../domain/mailboxes.ts'
 import { hasErrors } from '../../../domain/request-form.ts'
@@ -14,8 +13,8 @@ import { now } from '../../../domain/time.ts'
 import { donationEndedEmail } from '../../../mail/donation-ended-email.server.ts'
 import { requireDecider } from '../../../middleware/auth.server.ts'
 import { routes } from '../../../routes.ts'
+import { backToQueue, nextWaitingId } from '../requests/back-to-queue.ts'
 import { createDecisionQueue } from '../requests/decision-queue.ts'
-import { listHref } from '../requests/list-href.ts'
 import type { AllowedRequest, PageContext, RequestAccess } from '../requests/request-access.tsx'
 import type { DonationPages } from './pages.tsx'
 
@@ -27,7 +26,7 @@ export type DonationsControllerDependencies = {
   /** The mail service of `zadosti@`, for the e-mail about an ended request. */
   mailer: Mailer
   pages: DonationPages
-  requests: Pick<RequestStore, 'recordMailFailed'>
+  requests: Pick<RequestStore, 'listByState' | 'recordMailFailed'>
 }
 
 const SENT_TOAST: PageToast = { message: tied`Žádost je smazaná.`, tone: 'neutral' }
@@ -39,11 +38,6 @@ const ENDED_TOAST: PageToast = {
 const ALREADY_DECIDED_TOAST: PageToast = {
   message: tied`Žádost už je vyřízená.`,
   tone: 'neutral',
-}
-
-function backToQueue(context: PageContext, toast: PageToast): Response {
-  flashToast(context, toast)
-  return redirect(listHref({ kind: DONATION_KIND.id, state: 'waiting' }), 303)
 }
 
 /**
@@ -81,8 +75,18 @@ export default function createDonationsController({
     let found = await allowedDonation(context, context.params.id)
     let isDecider = context.auth.identity.access.kinds.get(DONATION_KIND.id) === 'decides'
     return found instanceof Response && found.status === 404 && isDecider
-      ? backToQueue(context, ALREADY_DECIDED_TOAST)
+      ? backToQueue(context, { kind: DONATION_KIND, toast: ALREADY_DECIDED_TOAST })
       : found
+  }
+
+  /** The queue once the request is deleted, at the one in its place (`24c`). */
+  async function leave(
+    context: PageContext,
+    request: VerifiedRequest,
+    toast: PageToast,
+  ): Promise<Response> {
+    let nextId = await nextWaitingId(requests, request)
+    return backToQueue(context, { kind: DONATION_KIND, nextId, toast })
   }
 
   return createController(routes.admin.donations, {
@@ -103,7 +107,7 @@ export default function createDonationsController({
             let found = await decidedDonation(context)
             if (found instanceof Response) return found
             let isDeleted = await donations.deleteWaiting(found.id)
-            return backToQueue(context, isDeleted ? SENT_TOAST : ALREADY_DECIDED_TOAST)
+            return leave(context, found.request, isDeleted ? SENT_TOAST : ALREADY_DECIDED_TOAST)
           })
         },
       },
@@ -141,7 +145,7 @@ export default function createDonationsController({
               })
             }
             let donation = await donations.find(id)
-            if (donation === null) return backToQueue(context, ALREADY_DECIDED_TOAST)
+            if (donation === null) return leave(context, request, ALREADY_DECIDED_TOAST)
 
             let result = await mailer(
               donationEndedEmail({
@@ -160,7 +164,7 @@ export default function createDonationsController({
               })
             }
             await donations.deleteWaiting(id)
-            return backToQueue(context, ENDED_TOAST)
+            return leave(context, request, ENDED_TOAST)
           })
         },
       },

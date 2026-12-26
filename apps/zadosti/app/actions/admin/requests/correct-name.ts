@@ -44,7 +44,7 @@ async function nameDialog(
   let { id, kind } = found
   if (kind.id !== ENROLMENT_KIND.id) return requestPage(context, found, { form, kind: 'name' })
   /* The roster may already have the person under this name (`22k`). */
-  if ((await enrolments.find(id))?.attemptedAt != null) return backToRequest(id)
+  if ((await enrolments.find(id))?.attemptedAt != null) return backToRequest(context, id)
   return enrolmentPages.request(context, id, {
     dialog: { form, kind: 'name' },
     status: hasErrors(form.errors) ? 422 : 200,
@@ -58,7 +58,7 @@ export function askCorrectName(dependencies: CorrectNameDependencies) {
     async handler(context) {
       let found = await dependencies.correctable(context, context.params.id)
       if (found instanceof Response) return found
-      if (found.request.state !== 'waiting') return backToRequest(found.id)
+      if (found.request.state !== 'waiting') return backToRequest(context, found.id)
       let { firstName, lastName } = found.request
       return nameDialog(dependencies, context, found, {
         errors: {},
@@ -110,7 +110,7 @@ export function correctName(dependencies: CorrectNameDependencies) {
         tone: 'error',
       })
     }
-    return backToRequest(id)
+    return backToRequest(context, id)
   }
 
   return createAction(routes.admin.requests.correctName, {

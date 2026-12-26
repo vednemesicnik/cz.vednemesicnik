@@ -1,11 +1,12 @@
 import { redirect } from 'remix/response/redirect'
 import { Session } from 'remix/session'
 
+import type { ListPlace } from '@vednemesicnik/server-kit/list-pages.ts'
 import { isRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 import { ROLE_LOST_MESSAGE } from '@vednemesicnik/server-kit/settings-change.server.ts'
 import type { RosterEditor } from '../../data/roster-people.server.ts'
 import type { RosterStore } from '../../data/roster.server.ts'
-import { type ListPlace, placeOfPerson, placeOfSuccessor } from '../../domain/roster-return.ts'
+import { placeOfNextPerson, placeOfPerson } from '../../domain/roster-return.ts'
 import { listedPeople, type RosterPerson } from '../../domain/roster.ts'
 import type { Person } from '../../middleware/auth.server.ts'
 import { Roster } from '../../middleware/roster.server.ts'
@@ -52,7 +53,7 @@ export async function backToPerson(
   let listed = await listedOf(context)
   let place = placeOfPerson(listed, id)
   return place === null
-    ? backToPlace(context, placeOfSuccessor(listed, { id, name }), null)
+    ? backToPlace(context, placeOfNextPerson(listed, { id, name }), null)
     : backToPlace(context, place, id)
 }
 
