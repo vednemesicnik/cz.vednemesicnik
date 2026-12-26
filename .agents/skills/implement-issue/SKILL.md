@@ -58,11 +58,10 @@ before pushing and before the PR — that is `/ship-issue`.
    (`feat/247-…` → `247`) and `gh issue view <number> --comments`; else `Closes #<n>` in
    `gh pr view --json body`; else show the "Open issues" list and ask. Do not guess.
 
-2. **Decide the app** the issue belongs to by the files the plan touches (`apps/web/**`,
-   `apps/publikace/**`, or the repository's own outside `apps/`), and read that app's
-   `AGENTS.md` § For the workflow skills. Every app-specific step below names the item it uses.
+2. **Decide the app** the issue belongs to by the files the plan touches (`apps/<app>/**`,
+   or the repository's own outside `apps/`), and read that app's `AGENTS.md` § For the workflow skills. Every app-specific step below names the item it uses.
 
-3. **Check the runtime.** "Node version" must be **26 or newer**; on an older one both apps
+3. **Check the runtime.** "Node version" must be **26 or newer**; on an older one the apps
    fail in ways that read as broken code. Read the app's **Traps** for what else breaks the
    tooling before the code does (a hook that loses `node` after an `nvm` switch, a generate
    step on a fresh checkout). Fix the runtime before believing any failure.

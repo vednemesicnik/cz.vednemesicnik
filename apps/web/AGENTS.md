@@ -57,8 +57,9 @@ What the repository's workflow skills (`/plan-issue`, `/implement-issue`, `/ship
     data or SEO with no visible payoff.
 
   Priority decides, age breaks a tie, and a real blocker still holds. The skill filing an issue
-  sets its Priority and Effort itself. The web has no project and no milestones, since it is
-  tagged by date.
+  sets its Priority and Effort itself and adds it to the board
+  [Web (2)](https://github.com/orgs/vednemesicnik/projects/2), which holds no priority. The web
+  has no milestones, since it is tagged by date.
 - **Release gate** — `isUnreleased()` in `app/utils/is-unreleased.ts`, true unless `NODE_ENV`
   is `production`, the one call that hides unreleased work in production and makes its loader
   or action answer 404 ([docs/\_branching-model.md](../../docs/_branching-model.md)
@@ -354,14 +355,11 @@ the root's `pnpm claude:skills:link`. Claude Code loads them once it reads or ed
   shift; reusing existing components.
 - **React Router** — `.agents/skills/react-router/SKILL.md`. Load when configuring routes,
   route modules, loaders, actions, forms, fetchers, navigation, pending UI, SSR, or middleware.
-- **Prisma** — this project uses **SQLite**, so the CLI and Client API skills are the primary
-  ones; the Postgres/Compute skills rarely apply.
+- **Prisma** — upstream's skills, of which the web keeps the three it can use on **SQLite**; a
+  Postgres or Compute skill they point to is not here.
   - `.agents/skills/prisma-cli/SKILL.md` — CLI commands (`init`, `generate`, `migrate`, `db`, `studio`, `validate`, `format`).
   - `.agents/skills/prisma-client-api/SKILL.md` — Client API for queries, filters, CRUD, and `$transaction`.
-  - `.agents/skills/prisma-database-setup/SKILL.md` — configuring database providers and troubleshooting connections.
-  - `.agents/skills/prisma-driver-adapter-implementation/SKILL.md` — required reference when implementing or modifying Prisma v7 driver adapters.
-  - `.agents/skills/prisma-upgrade-v7/SKILL.md` — migration guide from Prisma ORM v6 to v7.
-  - `.agents/skills/prisma-postgres/SKILL.md`, `.agents/skills/prisma-postgres-setup/SKILL.md`, `.agents/skills/prisma-compute/SKILL.md` — not used by this project (SQLite).
+  - `.agents/skills/prisma-driver-adapter-implementation/SKILL.md` — the driver adapter's contract, for a change to `app/utils/create-database-adapter.server.ts`.
 
 `modern-web-guidance` is the repository's, at the root, and applies to the web's HTML, CSS and
 client-side JS.

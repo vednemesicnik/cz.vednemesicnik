@@ -11,41 +11,21 @@ works, with diagrams, is [docs/product.md](docs/product.md),
 
 ## Where the project stands
 
-**Built, and released as `schuzky-v1.0.0`.** The written design was settled on 5 Dec 2026, every
-open question of [docs/review-2026-11-23.md](docs/review-2026-11-23.md) decided, and the canvas
-carries the v1 wording ([docs/design-project.md](docs/design-project.md)). The work is the epic
-[#1303](https://github.com/vednemesicnik/cz.vednemesicnik/issues/1303), on the board
-[Schůzky (6)](https://github.com/orgs/vednemesicnik/projects/6) and in the milestone
-`schuzky-v1.0.0`; its sub-issues are filed in build order. This folder is the workspace package
-`schuzky`: `createSchuzky`, its SQLite database, the asset server on `packages/ui`, the fake app,
-the Google sign-in of domain users, the panel and Settings › _Přístup_ (administrators and
-organiser groups, #1299), _Skupiny k pozvání_, the groups a meeting may invite (#1441),
-_Účty Schůzek_, where an administrator connects `schuzky.app@` (#1440), as which the directory of
-people and groups is read (#1441), and _Kalendář spolku_, where one picks the calendar confirmed
-meetings are written into (#1442), the overview of one's meetings at `/` and the archive at `/past`
-(#1353), and _Nová schůzka_ (#1350): an organiser creates a
-meeting, its invitations go to the mail interface, and `/m/{key}` shows it, where an invitee on
-the domain votes and sees the others' votes, unless the organiser hid them (#1351), and a guest
-opens it through the personal link from the invitation, votes under a name and can have the link
-sent again (#1352); the organiser can share one open link, through which a signed-in member joins
-(#1371) and anybody else votes once the confirmation e-mail's link is opened (#1375); the
-organiser reads every vote, reminds who has not voted and extends voting once its deadline has
-passed, edits the meeting and invites more people while it votes (#1356), cancels it before its date
-is confirmed (#1383) or after, together with its event (#1396), and a meeting moves
-between its states through one transition table (#1354); the organiser confirms a date, which creates the event in the association's calendar first and
-confirms the meeting second, and a confirmed meeting follows its event when it is moved or deleted
-there (#1355); the organiser moves a confirmed meeting, and the same event with it, to another of its
-proposed dates (#1381), and changes its title, description and place in the event and the meeting
-alike (#1386). Until a member votes, the organiser sees what that member's calendar says of each date,
-and so does everybody invited who is signed in on the domain unless the organiser hid the votes; the
-voter can fill the form in by their own (#1412); while creating or editing a meeting the organiser
-sees beside each date how many are free and who is busy (#1413). A guest is pointed to Žádosti to ask for
-an account, and sees since when their request waits there (#1359). The background jobs run in the app's process and Settings › _Úlohy
-na pozadí_ shows how (#1301); they are the morning reminders (#1428), the nightly event check, closing and deletion (#1429) and session sweep, and the hourly limit sweep. The core is built on
-fakes first and the real Google adapters last (re-ordered 9 Dec 2026); the app renders its e-mails and
-sends them through the mail service of `schuzky@` (#1302), events and free/busy go to the real Google
-Calendar, events into the picked one (#1449), and what guests and colleagues see of an event is tried with
-the real Google (#1450). The host serves it on `schuzky.vednemesicnik.cz` with its `SCHUZKY_` variables (#1297), set up for production in #1467, and every deploy asks its sign-in through the Fly origin (#1468). Portál asks it what waits for a member, and its dashboard shows the count (#1568).
+**Live on `schuzky.vednemesicnik.cz`.** What the app does is in [docs/product.md](docs/product.md),
+its paths are in `app/routes.ts`, and its screens are drawn in the canvas
+([docs/design-project.md](docs/design-project.md)). This guide lists no features: what a change adds
+goes into those documents.
+
+What a change to a meeting has to keep:
+
+- **A meeting moves between its states through one transition table**
+  (`app/domain/meeting-state.ts`), and every move is written by the one guarded `UPDATE` in
+  `app/data/meeting-moves.server.ts`.
+- **The calendar goes first, the meeting second**: confirming a date creates the event before the
+  meeting is confirmed, and moving or cancelling a confirmed one changes the event before the
+  meeting. A confirmed meeting follows its event when somebody moves or deletes it in the calendar.
+- **The background jobs run in the app's process**, and Settings › _Úlohy na pozadí_ shows how they
+  went.
 
 ## Commands
 
@@ -81,7 +61,7 @@ in [apps/publikace/AGENTS.md](../publikace/AGENTS.md) § Commands.
 ## What the app is
 
 - **Remix 3 on the repository's host.** One more host behind the front server in the Fly app
-  `cz-vednemesicnik`, in the same process as the web, Publikace and Žádosti, with its own SQLite file
+  `cz-vednemesicnik`, in the same process as the other applications, with its own SQLite file
   and variables `SCHUZKY_<name>`
   ([docs/architecture.md § The stack](docs/architecture.md#the-stack)). Refer to the `remix`
   skill (`../publikace/.agents/skills/remix/SKILL.md`, linked by `pnpm claude:skills:link`).
@@ -129,7 +109,7 @@ What the repository's workflow skills read for Schůzky. Their map is the reposi
   or no answer, and whom the app asked about), Portál (how its fake asks this one), and the background jobs (each runs at once as its
   schedule would, also as if some days later, and can be made to fail; two failures in a row show the banner). Marie Horáková (`marie.horakova@vednemesicnik.test`) is the first
   administrator; to create a meeting she lists _Výbor spolku_ in Settings, and its member signs in
-  as the organiser. _Skupiny k pozvání_ takes a group only once she has connected the app's account. The fake app listens on 127.0.0.1 alone. `pnpm app:dev` will sign in with the real Google,
+  as the organiser. _Skupiny k pozvání_ takes a group only once she has connected the app's account. The fake app listens on 127.0.0.1 alone. `pnpm app:dev` signs in with the real Google,
   which an agent cannot drive: say so and hand that check to the user.
 - **Written design** — [docs/product.md](docs/product.md),
   [docs/architecture.md](docs/architecture.md), [docs/security.md](docs/security.md) and
@@ -293,7 +273,7 @@ the design. Names and addresses are fictional, on two reserved `.test` domains:
 `vednemesicnik.test` for the association (organisers, invited members, groups, the app's own
 accounts in tests) and `external.test` for everybody outside it (guests).
 
-**Never open `.env`.** It will hold live secrets (the Google OAuth client, the token key, the
+**Never open `.env`.** It holds live secrets (the Google OAuth client, the token key, the
 session secret, the scripts' secrets); on Fly.io they are `fly secrets` as `SCHUZKY_<name>`.
 `.env.example` documents every variable by name and purpose — read that instead, and beware of
 `grep -r` from the repository root, which reads `.env` before you can filter it out.

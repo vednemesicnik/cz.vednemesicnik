@@ -19,8 +19,8 @@ The prompt gives you:
 
 - **the issue number** — none means a branch without an issue; skip the conformance layer;
 - **the base** — `dev`, or the parent branch when the branch is stacked;
-- **the app** — `apps/web`, `apps/publikace`, or the repository's own files outside `apps/`
-  (the host, CI, Docker, the agent setup); a diff across several says which paths are whose;
+- **the app** — `apps/<app>`, or the repository's own files outside `apps/` (the host, CI,
+  Docker, the agent setup); a diff across several says which paths are whose;
 - **design notes**, optionally — a path to the text of the designed screens the issue touches.
   The main session extracts them; never read the design project yourself;
 - **the twin**, optionally — the plan's section of that name: the app that solves the same thing,
@@ -37,9 +37,9 @@ doing the same thing (add and edit, list and detail), the loader that feeds the 
 
 - the checklist in `.agents/rules/self-review-before-pr/RULE.md`;
 - the repository's shared rules in `.agents/rules/*/RULE.md` and the root `AGENTS.md`;
-- the app's own `AGENTS.md` and every rule its § For the workflow skills lists
-  (`apps/<app>/.agents/rules/*/RULE.md`): a rule binds only the app it sits in, so the web's
-  rules never apply to Publikace's code, nor Publikace's to the web's;
+- the app's own `AGENTS.md` and every rule it lists: the web's rules bind the web
+  alone, and Publikace's (`apps/publikace/.agents/rules/`) bind every Remix app and the shared
+  packages, never the web;
 - the app's own guidance skills for the file types in the diff — for the web,
   `apps/web/.agents/skills/general-guidance/` (CSS modules, stories) and
   `apps/web/.agents/skills/component-authoring/` (markup and components: API, semantic

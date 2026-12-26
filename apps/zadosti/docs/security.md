@@ -38,7 +38,7 @@ flowchart TB
   subgraph Host["Fly.io machine, one process"]
     HOST["The host<br/>routes by Host"]
     APP["Žádosti<br/>createZadosti(environment)"]
-    OTHER["The web, Publikace"]
+    OTHER["The other applications"]
     DB[("SQLite<br/>on the volume")]
   end
   subgraph Google["Google"]

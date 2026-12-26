@@ -60,7 +60,7 @@ administrator's right ([product.md](product.md#purpose)).
   it owns no process and refuses a misconfiguration before anything is opened. `server.ts` is the
   host for working on the app alone.
 - **Production**: `zadosti.vednemesicnik.cz`, one more host behind the front server in the Fly app
-  `cz-vednemesicnik`, in the same process as the web and Publikace:
+  `cz-vednemesicnik`, in the same process as the other applications:
   - its variables are `ZADOSTI_<name>`, handed over without the prefix by the host's one rule for
     every app (`server/app-environment.ts`), with the host's own `NODE_ENV`; on Fly anything but
     `production` is refused;

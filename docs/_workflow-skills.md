@@ -56,11 +56,12 @@ Every issue carries a type from the organisation: _Bug_ when the app does someth
 it should, _Feature_ when it does not yet do what the design draws, _Task_ for a deployment, a
 job to set up or anything else that is work rather than behaviour.
 
-Every issue also carries the **label of its application**, `web` or `publikace`, and both when
-the work is the host's or the repository's own (CI, Docker, the agent setup). Type and label go
-on in the same command, `gh issue create --type Feature --label publikace`, and an issue opened
-without them gets them at once with `gh issue edit <n> --type … --add-label …`. A skill that
-lists or picks issues keeps the ones of the app it works in: `gh issue list --label publikace`.
+Every issue also carries the **label of its application**, named after its folder in `apps/`
+(`web`, `portal`, …), or `repo` when the work is the host's or the repository's own (CI, Docker,
+the agent setup). Work on several applications carries the label of each. Type and label go on in the same command,
+`gh issue create --type Feature --label <app>`, and an issue opened without them gets them at
+once with `gh issue edit <n> --type … --add-label …`. A skill that lists or picks issues keeps
+the ones of the app it works in: `gh issue list --label <app>`.
 
 Every issue carries the organisation's two issue fields as well, **Priority** and **Effort**
 (§ Priority and effort).

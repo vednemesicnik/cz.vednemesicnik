@@ -11,23 +11,13 @@ model in its [§ What it keeps](docs/architecture.md#what-it-keeps), and
 
 ## Where the project stands
 
-**Built, and released as `portal-v1.0.0`.** The written design was settled on 1 and 2 Dec 2026
-(decisions 1–16 of [docs/product.md](docs/product.md)), the security document and the data model
-on 17 Dec 2026 (#1498, decisions 17–19), and the screens are drawn in the canvas
-([docs/design-project.md](docs/design-project.md)). The work is the epic
-[#1497](https://github.com/vednemesicnik/cz.vednemesicnik/issues/1497), on the board
-[Portál (9)](https://github.com/orgs/vednemesicnik/projects/9) and in the milestone
-`portal-v1.0.0`; its sub-issues are filed in build order. This folder is the workspace package
-`portal`: `createPortal`, its SQLite database, the asset server on `packages/ui` and the fake app
-(#1499); the Google sign-in, the groups asked of the membership script, the panel, Settings and a
-placeholder overview listing the person's sections (#1500); the links on their page `/links` and
-on the overview (#1501). The guides, built by #1502, left on 18 Dec 2026 for an app of their own,
-Dokumenty (#1546, deferred), and are parked in `apps/dokumenty` (#1547). The dashboard's sources
-are built on Portál's side, with fake sources in place of the real ones (#1504); Publikace answers
-first (#1505), then Žádosti (#1567) and Schůzky (#1568), and Publikace what waits for
-editors-in-chief and proofreaders (#1573). The manual sits at `/manual` (#1553), and Settings orders the sections (#1555).
-The host serves it on `portal.vednemesicnik.cz` with its `PORTAL_` variables (#1507), set up for
-production in #1508, and every deploy asks its sign-in and its manual through the Fly origin.
+**Live on `portal.vednemesicnik.cz`.** What the app does is in [docs/product.md](docs/product.md),
+its paths are in `app/routes.ts`, and its screens are drawn in the canvas
+([docs/design-project.md](docs/design-project.md)). This guide lists no features: what a change adds
+goes into those documents.
+
+**Portál keeps no texts.** The guides it once had are parked in `apps/dokumenty` until it is decided
+whether Dokumenty, an app of their own, is built (#1546).
 
 ## Commands
 
@@ -111,7 +101,7 @@ What the repository's workflow skills read for Portál. Their map is the reposit
   Horáková is the administrator, and with `SOURCE_URL_SCHUZKY=http://127.0.0.1:44310` a running
   `pnpm schuzky:app:fake`, where Marie Horáková is the first administrator and the meetings are
   those made there. It
-  listens on 127.0.0.1 alone. `pnpm app:dev` will sign in with the real Google,
+  listens on 127.0.0.1 alone. `pnpm app:dev` signs in with the real Google,
   which an agent cannot drive: say so and hand that check to the user.
 - **Written design** — [docs/product.md](docs/product.md),
   [docs/architecture.md](docs/architecture.md) and [docs/security.md](docs/security.md). They
@@ -253,7 +243,7 @@ the design. Names and addresses are fictional, on two reserved `.test` domains:
 accounts in tests) and `external.test` for everybody outside it (the address of a link
 elsewhere).
 
-**Never open `.env`.** It will hold live secrets (the Google OAuth client, the session secret, the
+**Never open `.env`.** It holds live secrets (the Google OAuth client, the session secret, the
 sources' secrets); on Fly.io they are `fly secrets` as `PORTAL_<name>`. `.env.example` documents
 every variable by name and purpose — read that instead, and beware of `grep -r` from the
 repository root, which reads `.env` before you can filter it out.

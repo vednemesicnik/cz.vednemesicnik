@@ -6,8 +6,8 @@
 
 A pnpm workspace. The root is the host server (`server.ts`, `server/`) that serves every
 application on the Fly machine, with the Docker, Fly and CI setup. The web, a React Router app,
-lives in [`apps/web`](./apps/web), and Publikace, a Remix 3 app, in
-[`apps/publikace`](./apps/publikace). The root scripts forward to them (`pnpm app:dev` for the
+lives in [`apps/web`](./apps/web); Publikace, Žádosti, Schůzky and Portál, Remix 3 apps, each in
+their own folder of [`apps/`](./apps), with the code they share in [`packages/`](./packages). The root scripts forward to them (`pnpm app:dev` for the
 web, `pnpm publikace:app:dev` for Publikace), so the commands below run from the root.
 
 ## Development

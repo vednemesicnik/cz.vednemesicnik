@@ -11,36 +11,27 @@ works, with diagrams, is [docs/product.md](docs/product.md),
 
 ## Where the project stands
 
-**Built, and released as Účty, `ucty-v1.0.0` to `ucty-v1.4.0`; renamed Žádosti in #1585, whose
-release is `zadosti-v1.0.0`.** The written design and the canvas were settled on
-30 Nov 2026 ([docs/design-project.md](docs/design-project.md)); the decisions are in
-[docs/product.md § Decisions](docs/product.md#decisions) and on the canvas page `03 K rozhodnutí`.
-The work to build it is the epic [#1174](https://github.com/vednemesicnik/cz.vednemesicnik/issues/1174),
-on the board [Žádosti (8)](https://github.com/orgs/vednemesicnik/projects/8) and in the milestone
-`ucty-v1.0.0`. This folder is the workspace package `zadosti`: `createZadosti`, its SQLite database,
-the asset server on `packages/ui`, the applicant's form and code step at `/form/account` with the notice to the
-administrator, and the administrators' sign-in, the requests' list, one request's page with
-_Opravit jméno_, _Označit jako založené_ and _Zamítnout_ with the applicant's e-mail and _Poslat
-znovu_, the nightly deletion of requests decided six months ago and of applications for membership past
-their last day for an admission, the status API Schůzky asks
-(`/api/v1/requests/status`) and the answer to Portál's question of what waits
-(`/api/v1/portal/waiting`, a count per queue the person decides). Since #1586 every request has a
-**kind** (`app/domain/request-kinds.ts`), each kind is a queue decided by a
-Google group set in Settings, the administrator always decides the account queue, and who sees
-which queue is decided in one place, `app/auth/access.server.ts`. The second kind, `donation`
-(#1587), is a donor's form at `/form/donation`, open only while the kind has a group, over the flow
-every form shares (`app/actions/form/code-flow.server.tsx`), and its queue and actions in
-`app/actions/admin/donations/`; deciding such a request deletes it. The third, `enrolment`
-(#1687), is a form at `/form/enrolment` for whoever wants to join the newsroom; the kind exists only
-where `ROSTER_SOURCE_URL` and `ROSTER_SOURCE_SECRET` name Publikace's roster, and accepting one (#1688,
-`app/actions/admin/enrolments/`) writes the person there through `app/roster/` before it is recorded
-here. The fourth, `membership` (#1593), is a form at `/form/membership` whose code leads to an A4
-declaration to print and sign, and whose upload sends it (#1801). Its queue and the signed
-declaration's own address are in `app/actions/admin/memberships/` (#1802), for
-its group alone, which records an admission (#1808) or closes an application (#1806). An admission goes
-through `app/membership/` and `app/google/` to the shared drive and the members' sheet, then to the applicant,
-and only then is the application deleted. The host serves the app on
-`zadosti.vednemesicnik.cz` with its `ZADOSTI_` variables.
+**Live on `zadosti.vednemesicnik.cz`.** What the app does is in [docs/product.md](docs/product.md),
+with its [decisions](docs/product.md#decisions), its paths are in `app/routes.ts`, and its screens
+are drawn in the canvas ([docs/design-project.md](docs/design-project.md)). This guide lists no
+features: what a change adds goes into those documents.
+
+**Every request has a kind** (`app/domain/request-kinds.ts`), and each kind is a queue decided by a
+Google group set in Settings. The administrator always decides the account queue, and who sees which
+queue is decided in one place, `app/auth/access.server.ts`. The forms share one flow,
+`app/actions/form/code-flow.server.tsx`, and every form but the account's answers 404 while its kind
+has no group:
+
+- **`account`** — `/form/account`, decided in `app/actions/admin/requests/`.
+- **`donation`** — `/form/donation`, decided in `app/actions/admin/donations/`, which deletes the
+  request.
+- **`enrolment`** — `/form/enrolment`, and only where `ROSTER_SOURCE_URL` and
+  `ROSTER_SOURCE_SECRET` name Publikace's roster. Accepting one (`app/actions/admin/enrolments/`)
+  writes the person there through `app/roster/` before it is recorded here.
+- **`membership`** — `/form/membership`, whose code leads to an A4 declaration to print and sign, and
+  whose upload sends it. Its queue is in `app/actions/admin/memberships/`, for its group alone. An
+  admission goes through `app/membership/` and `app/google/` to the shared drive and the members'
+  sheet, then to the applicant, and only then is the application deleted.
 
 ## Commands
 
@@ -74,10 +65,10 @@ suite's `app/data/schema-conventions.server.test.ts` holds the migrated schema t
 `remix.json` is plain JSON with the same settings as Publikace's, whose reasons are in
 [apps/publikace/AGENTS.md](../publikace/AGENTS.md) § Commands.
 
-## What the app will be
+## What the app is
 
 - **Remix 3 on the repository's host.** One more host behind the front server in the Fly app
-  `cz-vednemesicnik`, in the same process as the web and Publikace, with its own SQLite file
+  `cz-vednemesicnik`, in the same process as the other applications, with its own SQLite file
   (`/data/zadosti.sqlite`) and variables `ZADOSTI_<name>`
   ([docs/architecture.md § The stack](docs/architecture.md#the-stack-and-where-it-runs)). Refer
   to the `remix` skill (`../publikace/.agents/skills/remix/SKILL.md`, linked by
@@ -365,7 +356,7 @@ the design. Names and addresses are fictional, on two reserved `.test` domains:
 address) and `external.test` for everybody outside it (applicants' contact addresses). A proposed
 address in a test is `petr.maly@vednemesicnik.test`, never on the real domain.
 
-**Never open `.env`.** It will hold live secrets (the Google OAuth client, the session secret, the
+**Never open `.env`.** It holds live secrets (the Google OAuth client, the session secret, the
 mail service's secret, the status API's secrets); on Fly.io they are `fly secrets` as
 `ZADOSTI_<name>`. `.env.example` documents every variable by name and purpose — read that instead,
 and beware of `grep -r` from the repository root, which reads `.env` before you can filter it out.

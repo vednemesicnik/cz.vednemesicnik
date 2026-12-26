@@ -67,8 +67,8 @@ document disagree, the document wins. **Two human gates** exist — respect them
    `gh issue list --state open --search "<number> in:body" --limit 100`, and from each hit's
    sentences that name `#<number>` take what it asks of this issue: those requirements are
    acceptance criteria too, unless the plan moved one elsewhere with a reason.
-2. **Decide the app** by the files in "Diff vs dev" (`apps/web/**`, `apps/publikace/**`, or
-   the repository's own outside `apps/`) and read that app's `AGENTS.md` § For the workflow
+2. **Decide the app** by the files in "Diff vs dev" (`apps/<app>/**`, or the repository's
+   own outside `apps/`) and read that app's `AGENTS.md` § For the workflow
    skills; a diff across several reads each.
 3. **Guard the branch.** On `dev` or `main`, stop. Note uncommitted changes; Phase B commits
    them. A PR an earlier session opened is picked up where it stands: carry on from the
@@ -133,7 +133,7 @@ Drive the `commit-push-pr` skill (`commit-commands:commit-push-pr`) with the rep
     comments post under their account.
   - `--label` the application of every folder the diff changes (`web`, `publikace`, `zadosti`, …).
     A change in `packages/` counts as one of each application that uses the package. The
-    repository's own work (CI, the host, the agent setup) takes the issue's labels.
+    repository's own work (CI, the host, the agent setup) counts as `repo`.
   - `--milestone` the issue's, when it has one: the major its work is part of
     (`gh issue view <n> --json milestone --jq .milestone.title`).
   - _Development_ fills itself from `Closes #<n>` in the body. A PR that closes nothing, such as

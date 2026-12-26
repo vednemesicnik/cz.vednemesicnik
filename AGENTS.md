@@ -66,7 +66,7 @@ under `/srv` (`/srv/server.ts`, `/srv/apps/web`, `/srv/packages/ui`).
 **Which app a change belongs to** is decided by its files: `apps/web/**` is the web's,
 `apps/publikace/**` is Publikace's, `apps/zadosti/**` is Žádosti's, `apps/schuzky/**` is Schůzky's, `apps/portal/**` is Portál's, `packages/ui/**` and
 `packages/server-kit/**` are the shared packages' and are checked by the apps that use them too, and anything else (the host, CI, Docker, the agent setup, the repository
-docs) is the repository's own. An application's rules and tools bind its folder only.
+docs) is the repository's own. An application's tools bind its folder only; its rules, § Agent Rules.
 
 ## Code Editing Workflow
 
@@ -191,11 +191,12 @@ See `docs/_branching-model.md` for the full flow and merge-method conventions.
 
 ### Issues
 
-One repository holds the issues of every application, told apart by labels: `web` for the web,
-`publikace` for Publikace, both for the host or the repository's own work (CI, Docker, the agent
-setup). Every issue is opened with its organisation type and its label in one command
-(`gh issue create --type Bug|Feature|Task --label web|publikace`), and work on an app lists its
-own (`gh issue list --label publikace`). A new application gets a label of its own.
+One repository holds the issues of every application, told apart by labels named after the
+application's folder (`web`, `portal`, …); the host's and the repository's own work (CI, Docker,
+the agent setup) carries `repo`. Every issue is opened with its
+organisation type and its label in one command
+(`gh issue create --type Bug|Feature|Task --label <app>`), and work on an app lists its
+own (`gh issue list --label <app>`). A new application gets a label of its own.
 Every issue also carries the organisation's issue fields **Priority** (Urgent, High, Medium,
 Low) and **Effort** (Low, Medium, High), set by whoever files it: Priority decides the order, age
 breaks a tie, and each application's **Issue weighing** in its `AGENTS.md` says what its
@@ -263,7 +264,7 @@ application lists its own (stack and guidance skills) in its guide.
 From an idea to a merged PR, one issue per context window:
 `/discover-idea` → `/review-idea` → `/plan-issue` → `/implement-issue` → `/ship-issue` → `/next-issue`.
 
-One copy serves both applications. A skill decides which app the issue belongs to and reads
+One copy serves every application. A skill decides which app the issue belongs to and reads
 that app's `AGENTS.md` § For the workflow skills for everything that differs: its gates, its
 product and design documents, its design canvas, its copy context, its commit scopes, how to
 see a change and the rules that bind its code.
@@ -278,7 +279,7 @@ see a change and the rules that bind its code.
 - `.agents/skills/run-issues/SKILL.md` — the top session over a GitHub project, an epic or several issues: what may run side by side, a session for each on the user's yes; reads no code.
 - `.agents/skills/release-pr/SKILL.md` — cut a release: the `dev → main` PR, the deploy, the back-merge.
 
-What the work settles that later work should know gets an entry in `docs/work-log/`, for either
+What the work settles that later work should know gets an entry in `docs/work-log/`, for any
 application:
 
 - `.agents/skills/log-work/SKILL.md` — write a numbered work-log entry, or log a change of direction from an earlier one; `/plan-issue`, `/review-idea` and `/next-issue` ask whether one is due.
@@ -295,27 +296,7 @@ own design canvas, design project document and copy context, named in its guide.
 
 ### Modern Web Guidance
 
-A search tool for modern web development best practices, for both applications. **Execute first** for all HTML/CSS and client-side JS tasks — web APIs evolve rapidly and training weights contain obsolete patterns.
-
-**Trigger for:** UI/layout (modals, dialogs, popovers, anchor positioning, container queries, `:has()`), scroll/motion (View Transitions, scroll-driven animations), performance (CWV, image optimization), forms/autofill, passkeys, and general frontend patterns.
-
-**Do not trigger for:** backend (SQL, ORMs, API routes), CI/CD pipelines, or generic scripts.
-
-**Usage — two steps:**
-
-```sh
-# Step 1: search for relevant use cases
-npx -y modern-web-guidance@latest search "<query>" --skill-version 2026_11_26-0b45137d
-
-# Step 2: retrieve the full guide by id from step 1
-npx -y modern-web-guidance@latest retrieve "<id>"
-```
-
-If search returns no matches or low similarity scores, list all available guides:
-
-```sh
-npx -y modern-web-guidance@latest list
-```
+- `.agents/skills/modern-web-guidance/SKILL.md` — a search tool for current web platform practice, for every application. Load it before writing HTML, CSS or client-side JS; it says how to search and when it does not apply.
 
 ## Agent Rules
 
@@ -324,10 +305,9 @@ convention with a single trigger; guidance made of several references for one bo
 such as building UI, is a skill (log 0014).
 
 **A rule binds the folder it sits in.** The five below, in `.agents/rules/`, bind the whole
-repository. Each application's own rules sit in `apps/<app>/.agents/rules/` and bind its code
-only — the web's (`one-function-per-file`, `functional-style`, …) never apply to Publikace, nor
-Publikace's to the web. Each application's guide lists its rules. The shared packages, Žádosti,
-Schůzky and Portál have none of their own: Publikace's rules bind them, as their guides list.
+repository. The web's, in `apps/web/.agents/rules/` (`one-function-per-file`, `functional-style`,
+…), bind the web alone. Publikace's, in `apps/publikace/.agents/rules/`, bind every Remix app and
+the shared packages, never the web. Each guide lists the rules that bind its folder.
 
 ### Package Versions
 
