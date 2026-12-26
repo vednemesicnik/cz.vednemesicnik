@@ -11,20 +11,23 @@ design files; the `ux-designer` agent decides and draws in between. Nobody paste
 anywhere.
 
 $ARGUMENTS names the subject. `check [code]` (or `--check`) reads an answer back: skip to step 6.
-`tidy [#<n>]` asks nothing and retires settled questions, for one issue where it names one: follow
-[tidy.md](tidy.md) alone.
+`tidy [#<n>]` asks nothing and retires settled questions, for one issue where it names one: after
+the session view and the choice of the app below, follow [tidy.md](tidy.md), which names the steps
+here it needs.
 
 **Session view.** In the Claude desktop app, set this session's transcript view to `thinking`
 (`mcp__ccd_view__set_transcript_view`), since the user weighs the reasoning here, and rename the
 session (`self`, `mcp__ccd_session_mgmt__set_session_title`) to `Design: <the subject in a few
 words>`. Load the tools through ToolSearch; where they do not exist, skip this.
 
-**First decide which app asks**, by the screens or files the question concerns, and read the
-document its `AGENTS.md` § For the workflow skills → **Design project** names: the links, what each
-artifact holds, how to read a screen cheaply, how to write, what `questions/_index.json` holds and
-the screen cutter command (`<screen cutter>` below). It names the calls of the `Artifact` tool; in a
-session that has `mcp__claude-artifacts__*` instead,
-[ux-designer.md](../../../.claude/agents/ux-designer.md) § Your tools says which call is which.
+**First decide which app asks**, by the screens or files the question concerns, and read its
+`AGENTS.md` § For the workflow skills → **Design project**: the screen cutter command (`<screen
+cutter>` below), the canvas and the design-project document. Read that document first: the links,
+what each artifact holds, how to read a screen cheaply, how to write and what
+`questions/_index.json` holds. It names the calls of the `Artifact` tool; in a session that has
+`mcp__claude-artifacts__*` instead, [ux-designer.md](../../../.claude/agents/ux-designer.md) § Your
+tools says which call is which. Where it has no § Writing or § The questions index, those of
+[Publikace's document](../../../apps/publikace/docs/design-project.md) hold for its canvas too.
 
 **A question is named by its code**, eight lowercase letters and digits:
 `questions/<code>-question.md`, `-answer.md`, and `-reply.md` for a follow-up from a later session.
@@ -33,9 +36,10 @@ documents and closed issues cite them by that path.
 
 ## 1. Read before writing a word
 
-List the files of the app's canvas and read the documents the question touches, one screen at a
-time with `<screen cutter> "<saved file>" <anchor>`. For a component or a token read the design
-system too: `README.md`, `components/`, `tokens.json`, `guidelines/`.
+List the files of the app's canvas and read the documents the question touches, in this session and
+never in a subagent, one screen at a time with `<screen cutter> "<saved file>" <anchor>`. For a
+component or a token read the design system too: `README.md`, `components/`, `tokens.json`,
+`guidelines/`.
 
 **Then look at how the other apps solve it.** Every app's design-project document
 (`apps/*/docs/*design-project.md`) names its canvas: search their saved pages for the same pattern
@@ -126,10 +130,10 @@ Položeno <datum>, k #<issue>.
 ```
 
 Without something in the last section the question does not belong in the design project. **The
-designer starts each run with no memory and works from this file**: carry what an issue or an earlier
-decision decides, not just its number. Its data are fictional like everything in the design:
-`vednemesicnik.test` for the newsroom, `external.test` for everybody outside it, no real person,
-address, Drive ID or link.
+designer starts each run with no memory and works from this file**: carry what an issue or an
+earlier decision decides, not just its number. Its data are fictional like everything in the
+design: `vednemesicnik.test` for the newsroom, `external.test` for everybody outside it, no real
+person, address, Drive ID or link.
 
 ## 4. Upload it
 
@@ -183,9 +187,9 @@ too. **Read the files, not the agent's report.** Report:
 - which code the answer moves, with paths: the brief's last section, now with a verdict;
 - each difference from how another app solves the same thing, with the designer's reason;
 - a pattern the answer took into the design system that another canvas still draws its own way, with
-  the app it belongs to. It lasts only in an issue of that app, a running or an open one before a new
-  one ([docs/\_workflow-skills.md](../../../docs/_workflow-skills.md) § Filing an issue), or in a line
-  saying why it needs none;
+  the app it belongs to. Put the difference into an issue of that app, a running or an open one before
+  a new one ([docs/\_workflow-skills.md](../../../docs/_workflow-skills.md) § Filing an issue), or say
+  why it needs none: the answer itself is retired later;
 - whether anyone has seen it rendered. The browser pane can't open the artifact, so say when only the
   markup was checked;
 - the strings now due for copy, or why there are none (below).
@@ -193,22 +197,23 @@ too. **Read the files, not the agent's report.** Report:
 What the agent flagged as a product call is yours to decide first, per the decide-and-inform rule.
 Ask the user nothing unless the answer needs a decision from them.
 
-**Then complete the pair's index entry**: `answered`, `names` (every `#n` it mentions,
-`grep -o '#[0-9]\+'`), and `wroteTo` with a **witness** per screen, a short literal that stands there
-because of this decision, checked with `<screen cutter>` against a copy read just now (with `grep -F`
-over the saved file where the cutter cannot cut it). A witness that is not found is a finding: report
-it instead of indexing it.
+**Then complete the pair's index entry**: `answered`, `names` (every `#n` it mentions, `grep -o
+'#[0-9]\+'`), and `wroteTo` with a **witness** per screen, a short literal that stands there
+because of this decision, checked with `<screen cutter>` against a copy read just now (with `grep
+-F` over the saved file where the cutter cannot cut it). A witness that is not found is a finding:
+report it instead of indexing it.
 
 **A split document is a rename, and nothing fails on the design side.** When the file listing no
-longer holds a document that the index or the code names, find the file that now holds the screen, in
-the canvas's map of files where there is one. Rewrite `doc` in every `wroteTo` entry that points at the
-old name, checking each witness again. Code that cites its anchors in a test gets the rename in a PR
-of its own.
+longer holds a document that the index or the code names, find the file that now holds the screen,
+in the canvas's map of files where there is one. Rewrite `doc` in every `wroteTo` entry that points
+at the old name, checking each witness again. Code that cites its anchors in a test gets the rename
+in a PR of its own.
 
-**A correction or a new decision** goes in this session to the same agent, which has the context, and
-comes back through this step: the answer ends up current, not a history of corrections. From a later
-session, write `questions/<code>-reply.md`, upload it and spawn a new agent on its path through step
-5; the index entry waits until this step runs again. It is written as a brief is.
+**A correction or a new decision** goes in this session to the same agent, which has the context,
+and comes back through this step: the answer ends up current, not a history of corrections. From a
+later session, write `questions/<code>-reply.md`, upload it and spawn a new agent on its path
+through step 5; the index entry waits until this step runs again. Either one states the need and
+the given decision, as a brief does, and leaves the UX to the designer.
 
 ### What design drew goes through copy
 
@@ -222,10 +227,10 @@ implemented**:
 - **an answer that changed no wording** — nothing;
 - **a screen still waiting on a correction or a `reply`** — not yet.
 
-Give the copywriter what the app will do, who sees the string and when, and which points of the app's
-copy context document (§ For the workflow skills → **Copy context**) the drawing no longer matches.
-The settled wording goes back to the designer as a new question through steps 3–5, and implementation
-takes the words from the drawing.
+Give the copywriter what the app will do, who sees the string and when, and which points of the
+app's copy context document (§ For the workflow skills → **Copy context**) the drawing no longer
+matches. The settled wording goes back to the designer as a new question through steps 3–5, and
+implementation takes the words from the drawing.
 
 ### Implementing the answer
 
