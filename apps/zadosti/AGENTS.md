@@ -35,8 +35,8 @@ has no group:
 
 ## Commands
 
-Run them here in `apps/zadosti`, or from the root as `pnpm zadosti:<name>`. `pnpm install` and
-`pnpm claude:link` run once at the root.
+Run them here in `apps/zadosti`, or from the root as `pnpm zadosti:<name>`. `pnpm install` runs
+once at the root.
 
 ```sh
 pnpm app:dev          # http://localhost:44200, restarts on change

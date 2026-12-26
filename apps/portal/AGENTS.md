@@ -21,8 +21,8 @@ whether Dokumenty, an app of their own, is built (#1546).
 
 ## Commands
 
-Run them here in `apps/portal`, or from the root as `pnpm portal:<name>`. `pnpm install` and
-`pnpm claude:link` run once at the root.
+Run them here in `apps/portal`, or from the root as `pnpm portal:<name>`. `pnpm install` runs
+once at the root.
 
 ```sh
 pnpm app:dev          # http://localhost:44400, restarts on change

@@ -32,7 +32,7 @@ it is installed.
 ## Turned down
 
 - **Tracking the links in Git**: every new rule would need its link committed beside it, and the
-  skills' links are not tracked either.
+  root's skills are not tracked that way either.
 - **Moving the rules into `.claude/rules/`**: they are for every agent, not for one tool's folder.
 - **Linking the rules by `pnpm claude:skills:link`**: a command named after skills must not do
   something else too. It became `pnpm claude:link`; two commands would leave one to be forgotten.

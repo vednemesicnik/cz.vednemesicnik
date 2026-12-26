@@ -145,7 +145,7 @@ renaming or removing one; where `CI` is set the install leaves it out, so a Clau
 environment's setup script may have to run it. It is idempotent, removes links to what is gone, and never replaces a real file or directory, so
 personal skills can sit next to the linked ones.
 
-The links are gitignored. Worktrees under `.claude/worktrees/` pick up the main checkout's skills but
+The links are gitignored, but for the web's skills. Worktrees under `.claude/worktrees/` pick up the main checkout's skills but
 not its rules, since a rule's paths are read from the folder its `.claude/` is in: a worktree has
 its rules once `pnpm install` has run there.
 

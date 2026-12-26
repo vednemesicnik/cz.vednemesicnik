@@ -32,8 +32,8 @@ goes into those documents.
 ## Commands
 
 Run them here in `apps/publikace`, or from the repository root as `pnpm publikace:<name>`
-(`pnpm publikace:test`). `pnpm install` and `pnpm claude:link` (the skill links, the Remix
-skill) run once at the root.
+(`pnpm publikace:test`). `pnpm install` runs once at the root, and links the agent skills and
+rules and copies the Remix skill at its end.
 
 ```sh
 pnpm app:dev          # http://localhost:44100, restarts on change
