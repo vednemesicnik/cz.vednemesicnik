@@ -56,7 +56,9 @@ export function createRequestAccess(dependencies: {
     let kindIds = goneKindsOf((id) => access.kinds.get(id) === 'decides')
     return kindIds.length === 0
       ? new Response('Not Found', { status: 404 })
-      : context.render(<GonePage kindIds={kindIds} />, { status: 404 })
+      : context.render(<GonePage kindIds={kindIds} page={queueViewOf(context)?.page} />, {
+          status: 404,
+        })
   }
 
   return {

@@ -73,7 +73,8 @@ last row once there is a second page. The counts beside the filters and in the p
 whole queue. What waits stands with the longest waiting first, what was decided with the newest
 decision first. The way back from a request leads to the filter and the page it was opened from, with
 the focus on its name; when the request has left the list, the focus is on the one that took its
-place, or on the last one above it. A page that is gone opens the last one.
+place, or on the last one above it. A request opened from an e-mail or from Portál leads back to the
+first page of the filter it is in. A page that is gone opens the last one.
 
 The app's own Google account, `zadosti.app@`, is for filing admissions to the association alone.
 For everything else the app calls no Google API beyond the sign-in. Its e-mails go through a mail service in Apps Script, and it asks the membership script

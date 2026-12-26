@@ -37,10 +37,11 @@ export function goneKindsOf(decides: (kindId: string) => boolean): string[] {
  * which kind the address led to, so it says how each kind the person decides goes.
  *
  * @param props.kindIds From `goneKindsOf`, one at least.
+ * @param props.page The page of the queue the address came from, the first one by default.
  */
-export function GonePage(handle: Handle<{ kindIds: readonly string[] }>) {
+export function GonePage(handle: Handle<{ kindIds: readonly string[]; page?: number }>) {
   return () => {
-    let { kindIds } = handle.props
+    let { kindIds, page } = handle.props
     let [onlyKind, ...others] = kindIds
     let sentences = kindIds.map((id) => WORDS.get(id))
     let title = 'Žádost tu není'
@@ -53,7 +54,7 @@ export function GonePage(handle: Handle<{ kindIds: readonly string[] }>) {
               data-rmx-document
               href={
                 onlyKind !== undefined && others.length === 0
-                  ? listHref({ kind: onlyKind, state: 'waiting' })
+                  ? listHref({ kind: onlyKind, page, state: 'waiting' })
                   : routes.admin.index.href()
               }
             >

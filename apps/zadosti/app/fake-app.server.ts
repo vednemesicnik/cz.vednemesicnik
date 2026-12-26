@@ -117,6 +117,8 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
     {
       AUTHORIZED_DOMAIN: FAKE_DOMAIN,
       ADMIN_EMAIL: FAKE_ACCOUNTS.administrator.email,
+      /* Every seeded request takes one e-mail of the day. */
+      PUBLIC_MAIL_PER_DAY: '10000',
       ...environment,
       DATABASE_PATH: ':memory:',
       MEMBERSHIP_FOLDER_ID: 'fake-membership-folder',

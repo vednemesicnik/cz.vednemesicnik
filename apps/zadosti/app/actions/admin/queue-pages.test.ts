@@ -203,7 +203,11 @@ describe('the way back from a request', () => {
           )
         for (let { href, isGet, name } of own) {
           assert.ok(href.endsWith('?page=2&state=waiting'), `${path} → ${href}`)
-          if (isGet) assert.match(html, /<input[^>]*name="page"[^>]*value="2"/)
+          if (isGet) {
+            /* A browser drops the query of a `GET` form's address, so its fields carry the view. */
+            assert.match(html, /<input[^>]*name="page"[^>]*value="2"/)
+            assert.match(html, /<input[^>]*name="state"[^>]*value="waiting"/)
+          }
           if ((name === 'a' || isGet) && !paths.includes(href)) paths.push(href)
         }
       }
@@ -247,6 +251,32 @@ describe('the way back from a request', () => {
     }
   })
 
+  it('survives a form that is refused', async () => {
+    let actions = {
+      donation: (id: string) => routes.admin.donations.end.href({ id }),
+      enrolment: (id: string) => routes.admin.enrolments.refuse.href({ id }),
+    }
+    for (let kind of ['donation', 'enrolment'] as const) {
+      let { browser, ids } = await queueOf(kind, 25)
+      let view = '?page=2&state=waiting'
+      let action = `${actions[kind](ids[22]!)}${view}`
+      let _csrf = await browser.csrfToken(routes.admin.requests.index.href())
+      let refused = await browser.post(action, { _csrf, reason: ' ' })
+      assert.equal(refused.status, 422, kind)
+      let html = (await refused.text()).replaceAll('&amp;', '&')
+      assert.ok(html.includes(`action="${action}"`), kind)
+      assert.ok(html.includes(`href="/requests/${ids[22]}${view}"`), kind)
+    }
+  })
+
+  it('leads from the page of a request that is gone to the page it was opened from', async () => {
+    let { browser } = await queueOf('donation', 25)
+    let gone = await browser.get(`/requests/${newRowId()}?page=2&state=waiting`)
+    assert.equal(gone.status, 404)
+    let html = (await gone.text()).replaceAll('&amp;', '&')
+    assert.ok(html.includes(`href="${queuePath('donation', '&page=2')}"`))
+  })
+
   it('leads to the request in its place once the donation or the application is deleted', async () => {
     let decisions = {
       donation: (id: string) => routes.admin.donations.markSent.href({ id }),
@@ -267,6 +297,11 @@ describe('the way back from a request', () => {
       /* Pressed again in another window: nothing says where it stood. */
       let again = await post(browser, `${decisions[kind](ids[5]!)}?page=1&state=waiting`)
       assert.equal(again, queuePath(kind))
+
+      if (kind === 'membership') continue
+      let end = `${routes.admin.donations.end.href({ id: ids[7]! })}?page=1&state=waiting`
+      let ended = await readQueue(browser, await post(browser, end, { reason: 'Nenašli jsme ji.' }))
+      assert.deepEqual(ended.focused, [ids[8]])
     }
   })
 
