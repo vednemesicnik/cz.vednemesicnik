@@ -32,7 +32,7 @@ export function openDatabase(path: string): OpenDatabase {
 
 /**
  * Applies every pending migration in `db/migrations`. Called by `createUkoly` before the first
- * request, so no request meets an old schema. The folder may hold no migration yet.
+ * request, so no request meets an old schema.
  */
 export function migrateDatabase(database: Database): Promise<void> {
   return migrateFrom(database, MIGRATIONS_DIRECTORY)
