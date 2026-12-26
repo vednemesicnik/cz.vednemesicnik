@@ -9,7 +9,8 @@ mechanism of your own; paths are relative to the package. The rules are in
 - **`assets.server.ts`** — `createAppAssets({ environment, rootDir })`, an app's
   asset server: its `app/`, its `node_modules/`, and `packages/ui` mounted at `/assets/ui/…`
   with only `public/**`, `ds/fonts/**` and `ds/assets/**` allowed, compiled for the app's
-  `.browserslistrc`, and the stylesheet every page links, the package's `public/styles.css`; the
+  `.browserslistrc`; the script entry every page starts, `packages/ui`'s `public/entry.ts`, so an
+  app writes none; and the stylesheet every page links, the package's `public/styles.css`; the
   `AppAssets` context key and `requestAssets()` for the page shell.
 - **`middleware/`** — `serveAssets()` and `render()`, the two middlewares every app's router
   puts above its pages, `serveFavicons()`, which answers `/favicon.svg` and `/favicon.ico` from

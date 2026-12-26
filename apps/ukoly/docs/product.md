@@ -5,7 +5,8 @@ What Úkoly does, for whom, and the rules every screen follows. How it is built:
 in the design canvas ([design-project.md](design-project.md)); anchors such as `11a` point there.
 
 **Status: being built behind its release gate** (#1842; designed on 1 and 26 Dec 2026): what is
-written here is the first version, and [AGENTS.md](../AGENTS.md) says how far it is. The words the app uses are in [copy-context.md](copy-context.md).
+written here is the first version, and [AGENTS.md](../AGENTS.md) says how far it is. The words
+the app uses are in [copy-context.md](copy-context.md).
 
 ## Purpose
 

@@ -12,8 +12,8 @@ export { type Assets, requestAssets } from '@vednemesicnik/server-kit/assets.ser
 const ROOT_DIR = fileURLToPath(new URL('..', import.meta.url))
 
 /**
- * Žádosti's asset server (`@vednemesicnik/server-kit/assets.server.ts`): its `app/` and its browser
- * floor. Called once per running app.
+ * Žádosti's asset server (`@vednemesicnik/server-kit/assets.server.ts`): its `app/` and its
+ * browser floor. Called once per running app.
  */
 export function createAssets(environment: Environment): Promise<Assets> {
   return createAppAssets({ environment, rootDir: ROOT_DIR })

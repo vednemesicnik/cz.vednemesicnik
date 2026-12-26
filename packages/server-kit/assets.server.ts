@@ -21,9 +21,9 @@ type ScriptEntry = Awaited<ReturnType<AssetServer['getScriptEntry']>>
 export type Assets = {
   close(): Promise<void>
   /**
-   * The browser runtime's entry, the UI package's `public/entry.ts`: its URL and the import map its graph resolves through. The
-   * document carries the map even on a page with no island, because the entry itself imports
-   * `remix/component` bare.
+   * The browser runtime's entry, the UI package's `public/entry.ts`: its URL and the import map
+   * its graph resolves through. The document carries the map even on a page with no island,
+   * because the entry itself imports `remix/component` bare.
    */
   scriptEntry: ScriptEntry
   server: AssetServer
