@@ -90,6 +90,10 @@ describe('AccessRow', () => {
       html,
       new RegExp(`${STYLE}:has\\(> \\[data-access-note\\]\\)[^{]*\\{[^}]*flex-wrap: wrap`),
     )
+    assert.match(
+      html,
+      new RegExp(`${STYLE}:has\\(~ \\[data-access-note\\]\\)[^{]*\\{[^}]*flex-basis: 0`),
+    )
     assert.match(html, new RegExp(`${STYLE}padding-inline-start: 42px`))
   })
 })
