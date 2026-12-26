@@ -199,7 +199,12 @@ describe('the task store', () => {
     it(`cannot hold ${name}`, async () => {
       await tasks.add(marieId, spolek, DRAFT, AT)
       let { id } = (await tasks.find(spolek, 1))!
-      await assert.rejects(opened.database.update(tasksTable, id, change), /CHECK/)
+      let error = await opened.database.update(tasksTable, id, change).then(
+        () => null,
+        (reason: unknown) => reason,
+      )
+      assert.ok(error instanceof Error)
+      assert.match(String(error.cause), /CHECK constraint failed/)
     })
   }
 })
