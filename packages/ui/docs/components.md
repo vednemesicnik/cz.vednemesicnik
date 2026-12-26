@@ -167,7 +167,8 @@ is `public/detail-column-style.ts`.
 
 `DetailRows` (`data-detail-rows`, the container their 480 px break reads) of `DetailRow`s
 (`data-detail-row`) with `DetailRowLabel`, `DetailRowValue` and `DetailRowActions`, the facts
-inside a card, `DetailList` (`data-detail-list`) of bare `<dt>`s and `<dd>`s, `BlockFoot`
+inside a card, `DetailList` (`data-detail-list`) of bare `<dt>`s and `<dd>`s, whose terms of a word
+stay beside their values with `hasShortTerms`, `BlockFoot`
 (`data-block-foot`), the quiet line under a block, `ChangeTint` (`data-changed`, `data-overhang`),
 a block that just changed.
 
