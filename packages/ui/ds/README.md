@@ -77,7 +77,9 @@ artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fo
   `dialog-actions-form/` draw with; `.vdm-actionmenu`, `.vdm-menu`, `--end`, `__item`, `__item--danger` and `__sep` into
   `public/action-menu/`, the small `__trigger` into `public/button-style.ts`; `.vdm-copybutton`, `__value`
   and `__failed` into `public/copy-button/`, `__content`, `__cell` and `__off` into `public/copy-button-face/`; `.vdm-sendlink` and its
-  `__row` into `public/copy-link-header/`; `.vdm-paper`, `__sheet` and `--fixed` into `public/paper-photo/`; `.vdm-copybutton__button` into
+  `__row` into `public/copy-link-header/`, `__row` around a `CopyButton` into `public/send-link-row/` and its
+  rules on that button into `public/copy-button/`, all but the value's `line-height`, which would make the
+  block taller on a computer; `.vdm-paper`, `__sheet` and `--fixed` into `public/paper-photo/`; `.vdm-copybutton__button` into
   `public/button-style.ts`; `.vdm-form__legend` and its `.vdm-field__required` into
   `public/required-legend/`; `.vdm-field` into `public/field/`, `__label` into
   `public/field-label-style.ts`, which `public/field-label/` and `public/field-group-legend/` draw
