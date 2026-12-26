@@ -194,6 +194,11 @@ on it are [Publikace](../../apps/publikace/AGENTS.md), [Žádosti](../../apps/za
   page (Schůzky's archive, Publikace's roster). What a page that is none or past the last gets stays in
   each app.
 
+- **`list-pages.ts`** — `listPage(listed, asked, size)`, one page of a list read whole, the last one for
+  a page past it; `placeOf(…)` and `placeOfSuccessor(…)`, the page and the row an item stands on, or the one
+  that took its place (Publikace's roster, Žádosti's queues). The order, the filters and the addresses
+  stay in each app.
+
 - **`sign-in/`** — the mechanism of a Google sign-in, without its policy:
   - `environment.ts` — `sessionSecrets()`, `appOrigin(environment, developmentOrigin)`,
     `googleCredentials()`, `authorizedDomain()`, `initialAdminEmail()`,
