@@ -7,8 +7,8 @@
 #
 # One file for the repository; each application's commands check its own files with its
 # own tools. Biome covers the root and the web (biome.json leaves apps/publikace, apps/zadosti,
-# apps/schuzky, apps/portal and packages/ out), Publikace's, Žádosti's, Schůzky's and Portál's
-# commands run inside their folders with oxfmt, oxlint, tsc, `remix test` and `remix doctor`, and the shared packages'
+# apps/schuzky, apps/portal, apps/ukoly and packages/ out), Publikace's, Žádosti's, Schůzky's,
+# Portál's and Úkoly's commands run inside their folders with oxfmt, oxlint, tsc, `remix test` and `remix doctor`, and the shared packages'
 # inside packages/ui and packages/server-kit with the same tools but doctor.
 
 pre-push:
@@ -110,6 +110,27 @@ pre-push:
       root: apps/portal/
       glob: "apps/portal/**"
       run: pnpm app:doctor
+    # Úkoly's gates, only when the push touches it.
+    ukoly-format:
+      root: apps/ukoly/
+      glob: "apps/ukoly/**"
+      run: pnpm format:check
+    ukoly-lint:
+      root: apps/ukoly/
+      glob: "apps/ukoly/**"
+      run: pnpm lint
+    ukoly-typecheck:
+      glob:
+        - "apps/ukoly/**"
+        - "packages/ui/**"
+        - "packages/server-kit/**"
+        - "server/start-app.ts"
+        - "server/app-environment.ts"
+      run: pnpm --filter ukoly typecheck
+    ukoly-doctor:
+      root: apps/ukoly/
+      glob: "apps/ukoly/**"
+      run: pnpm app:doctor
     # The server kit's gates, only when the push touches it.
     server-kit-format:
       root: packages/server-kit/
@@ -170,6 +191,12 @@ pre-push:
               - "packages/ui/**"
               - "packages/server-kit/**"
             run: pnpm --filter portal test
+          - name: ukoly-test
+            glob:
+              - "apps/ukoly/**"
+              - "packages/ui/**"
+              - "packages/server-kit/**"
+            run: pnpm --filter ukoly test
           # The kit's asset tests read the design system in packages/ui.
           - name: server-kit-test
             glob:
@@ -253,6 +280,20 @@ pre-commit:
       glob:
         - "apps/portal/*.{js,ts,cjs,mjs,jsx,tsx}"
         - "apps/portal/**/*.{js,ts,cjs,mjs,jsx,tsx}"
+      run: pnpm exec oxlint {staged_files} --fix --max-warnings=0
+      stage_fixed: true
+    ukoly-format:
+      root: apps/ukoly/
+      glob:
+        - "apps/ukoly/*.{js,ts,cjs,mjs,jsx,tsx,json,jsonc}"
+        - "apps/ukoly/**/*.{js,ts,cjs,mjs,jsx,tsx,json,jsonc}"
+      run: pnpm exec oxfmt {staged_files} --write
+      stage_fixed: true
+    ukoly-lint:
+      root: apps/ukoly/
+      glob:
+        - "apps/ukoly/*.{js,ts,cjs,mjs,jsx,tsx}"
+        - "apps/ukoly/**/*.{js,ts,cjs,mjs,jsx,tsx}"
       run: pnpm exec oxlint {staged_files} --fix --max-warnings=0
       stage_fixed: true
     server-kit-format:
