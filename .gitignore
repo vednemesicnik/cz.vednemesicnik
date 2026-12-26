@@ -25,6 +25,7 @@ node_modules/
 
 /.claude/*
 !/.claude/agents/
+!/.claude/rules/
 !/.claude/settings.json
 *storybook.log
 

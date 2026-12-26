@@ -9,6 +9,8 @@ description: |
 
   DO NOT trigger for:
   - Third-party libraries that require `class` (e.g. extending a framework base class)
+paths:
+  - "apps/web/**/*.{ts,tsx}"
 ---
 
 # Functional Style

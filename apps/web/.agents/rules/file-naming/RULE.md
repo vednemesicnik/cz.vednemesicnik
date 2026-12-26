@@ -9,6 +9,8 @@ description: |
 
   DO NOT trigger for:
   - Files whose names are dictated by a framework convention (e.g. `route.tsx`, `+types/`, `_action.ts`, `_middleware.ts`, `RULE.md`)
+paths:
+  - "apps/web/**"
 ---
 
 # File Naming

@@ -22,7 +22,7 @@ whether Dokumenty, an app of their own, is built (#1546).
 ## Commands
 
 Run them here in `apps/portal`, or from the root as `pnpm portal:<name>`. `pnpm install` and
-`pnpm claude:skills:link` run once at the root.
+`pnpm claude:link` run once at the root.
 
 ```sh
 pnpm app:dev          # http://localhost:44400, restarts on change
@@ -56,7 +56,7 @@ in [apps/publikace/AGENTS.md](../publikace/AGENTS.md) § Commands.
   and variables `PORTAL_<name>`
   ([docs/architecture.md § The stack and where it runs](docs/architecture.md#the-stack-and-where-it-runs)).
   Refer to the `remix` skill (`../publikace/.agents/skills/remix/SKILL.md`, linked by
-  `pnpm claude:skills:link`).
+  `pnpm claude:link`).
 - **It draws with `packages/ui`.** `@vednemesicnik/ui` holds the design system's copy, the
   generic components and the favicons ([packages/ui/AGENTS.md](../../packages/ui/AGENTS.md)).
   Portál declares it as `workspace:*` and `remix` at the same version the packages and the other

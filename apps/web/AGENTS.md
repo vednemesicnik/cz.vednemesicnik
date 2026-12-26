@@ -344,7 +344,7 @@ Prisma run with `apps/web` as the working directory.
 ## Agent Skills
 
 The web's own skills live in `.agents/skills/` here and are linked into `.claude/skills/` by
-the root's `pnpm claude:skills:link`. Claude Code loads them once it reads or edits a file in
+the root's `pnpm claude:link`. Claude Code loads them once it reads or edits a file in
 `apps/web`. Load only the ones that apply.
 
 - **General Guidance** — `.agents/skills/general-guidance/SKILL.md`. Load when writing or

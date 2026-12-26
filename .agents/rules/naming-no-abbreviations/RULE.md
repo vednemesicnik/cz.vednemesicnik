@@ -10,6 +10,8 @@ description: |
   DO NOT trigger for:
   - Framework- or library-dictated names you don't control (e.g. `req`/`res` only if a signature forces them)
   - Established domain acronyms that are clearer than their expansion (e.g. `id`, `url`, `html`, `csrf`, `seo`)
+paths:
+  - "**/*.{ts,tsx,js,mjs}"
 ---
 
 # Naming: no abbreviations

@@ -36,7 +36,7 @@ has no group:
 ## Commands
 
 Run them here in `apps/zadosti`, or from the root as `pnpm zadosti:<name>`. `pnpm install` and
-`pnpm claude:skills:link` run once at the root.
+`pnpm claude:link` run once at the root.
 
 ```sh
 pnpm app:dev          # http://localhost:44200, restarts on change
@@ -72,7 +72,7 @@ suite's `app/data/schema-conventions.server.test.ts` holds the migrated schema t
   (`/data/zadosti.sqlite`) and variables `ZADOSTI_<name>`
   ([docs/architecture.md § The stack](docs/architecture.md#the-stack-and-where-it-runs)). Refer
   to the `remix` skill (`../publikace/.agents/skills/remix/SKILL.md`, linked by
-  `pnpm claude:skills:link`).
+  `pnpm claude:link`).
 - **It draws with `packages/ui`.** `@vednemesicnik/ui` holds the design system's copy and the
   generic components ([packages/ui/AGENTS.md](../../packages/ui/AGENTS.md), log 0101). Žádosti
   declares it as `workspace:*` and `remix` at the same version the package and Publikace do; its

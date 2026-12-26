@@ -32,7 +32,7 @@ goes into those documents.
 ## Commands
 
 Run them here in `apps/publikace`, or from the repository root as `pnpm publikace:<name>`
-(`pnpm publikace:test`). `pnpm install` and `pnpm claude:skills:link` (the skill links, the Remix
+(`pnpm publikace:test`). `pnpm install` and `pnpm claude:link` (the skill links, the Remix
 skill) run once at the root.
 
 ```sh
@@ -89,7 +89,7 @@ repository's; Publikace's versions are its tags `publikace-vX.Y.Z`. See
   the repository's front server in the Fly app `cz-vednemesicnik`, its own SQLite file on that
   machine's volume, and the same patterns for the repository, migrations and backups
   ([docs/architecture.md](docs/architecture.md#the-stack-and-where-it-runs)). Refer to
-  `./.agents/skills/remix/SKILL.md` (the `remix` skill) once the root's `pnpm claude:skills:link` has copied
+  `./.agents/skills/remix/SKILL.md` (the `remix` skill) once the root's `pnpm claude:link` has copied
   it.
 - **The app's SQLite database is the source of truth** for issues, articles, editorial clauses,
   artworks and their groups, consent states, shared links, job runs and the newsroom's roster. The

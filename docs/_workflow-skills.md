@@ -396,13 +396,14 @@ style — are tracked in **`apps/<app>/.agents/skills/`**: the web's `react-rout
 `general-guidance` and `component-authoring`; Publikace's `remix`, which is not tracked but copied
 from the installed `@remix-run/cli` template, since the published package is its only source.
 
-Claude Code looks in **`.claude/skills/`**, and `.claude/` is ignored apart from `agents/`.
-`pnpm claude:skills:link`, run from the root, joins the two: one symlink per skill,
+Claude Code looks in **`.claude/skills/`**, whose links at the root are not tracked.
+`pnpm claude:link`, run from the root, joins the two: one symlink per skill,
 `.claude/skills/<name> → ../../.agents/skills/<name>`, at the root and in each application. It
 is run once per clone, after `pnpm install`, and again after adding or renaming a skill. For each
 skill it writes a missing link, removes a link whose skill is gone, and leaves a **real
 directory** of that name alone, naming it in the output — so an experiment of your own can sit
-in `.claude/skills/` uncommitted.
+in `.claude/skills/` uncommitted. The same command links the rules (root
+[AGENTS.md](../AGENTS.md) § Claude Code Skills and Rules).
 
 A session started at the root sees the root's skills at once and an application's once it reads
 or edits a file in that folder; a session started inside an application sees both. An
@@ -427,7 +428,7 @@ Skill tool at all, only by you typing its name. `user-invocable: false` does the
 
 Claude Code picks up edits during a session, without a restart, and follows the symlink to do it
 — editing `.agents/skills/<name>/SKILL.md` is enough. A **new** skill is seen only once it has a
-link, so `pnpm claude:skills:link` is the step that publishes it. Creating the top-level
+link, so `pnpm claude:link` is the step that publishes it. Creating the top-level
 `.claude/skills/` when it did not exist at startup is the one case that needs a new session
 before it is watched.
 

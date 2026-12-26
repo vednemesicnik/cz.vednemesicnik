@@ -46,6 +46,11 @@ jobs:
               - 'instrument.server.ts'
               - 'instrument.server.test.ts'
               - 'scripts/**/*.ts'
+              # The links to the agent rules are checked against the rules and the apps they name.
+              - 'scripts/link-claude.sh'
+              - '.claude/rules/**'
+              - '**/.agents/rules/**'
+              - 'apps/*/remix.json'
               # The backup's test runs the script over Žádosti's migrated database.
               - 'scripts/backup-database.sh'
               - 'apps/zadosti/db/migrations/**'

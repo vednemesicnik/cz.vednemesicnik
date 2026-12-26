@@ -18,7 +18,7 @@ tmp/
 .coverage/
 
 # The scaffold's own Remix skill, copied rather than carried: the root's
-# `pnpm claude:skills:link` copies it from `@remix-run/cli`'s `template/`, pinned by the lockfile.
+# `pnpm claude:link` copies it from `@remix-run/cli`'s `template/`, pinned by the lockfile.
 .agents/skills/remix/
 
 # Editors and OS noise.
@@ -26,7 +26,7 @@ tmp/
 .DS_Store
 
 # Claude Code's own directory: `skills/` is symlinks into `.agents/skills/`, written by the
-# root's `pnpm claude:skills:link`. Subagents live in the root's `.claude/agents/`.
+# root's `pnpm claude:link`. Subagents live in the root's `.claude/agents/`.
 .claude/
 
 # Session notes of the Remember plugin.
