@@ -1,8 +1,8 @@
 import { takeMove } from '@vednemesicnik/server-kit/order.server.ts'
 import { takeToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
+import type { AdministratorStore } from '@vednemesicnik/server-kit/sign-in/administrators.server.ts'
 
 import type { GroupAnswers } from '@vednemesicnik/server-kit/sign-in/group-answers.server.ts'
-import type { AdministratorStore } from '../../data/administrators.server.ts'
 import type { LinkStore } from '../../data/links.server.ts'
 import type { SectionStore } from '../../data/sections.server.ts'
 import type { SignedInPerson } from '../../middleware/auth.server.ts'

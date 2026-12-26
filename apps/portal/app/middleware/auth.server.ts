@@ -7,9 +7,9 @@ import {
   createSignInRedirect,
   type SignInSetup,
 } from '@vednemesicnik/server-kit/sign-in/sign-in-redirect.server.ts'
+import type { AdministratorStore } from '@vednemesicnik/server-kit/sign-in/administrators.server.ts'
 
 import { PERSON_SESSION_KEY, type StoredPerson } from '../auth/session.server.ts'
-import type { AdministratorStore } from '../data/administrators.server.ts'
 import type { PeopleStore } from '../data/people.server.ts'
 import { routes } from '../routes.ts'
 

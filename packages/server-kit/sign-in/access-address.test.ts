@@ -1,7 +1,12 @@
 import { describe, it } from 'remix/test'
 
 import * as assert from '../assert.ts'
-import { addedGroupMessage, checkAddress, duplicateMessage } from './access-address.ts'
+import {
+  addedGroupMessage,
+  administratorAddedMessage,
+  checkAddress,
+  duplicateMessage,
+} from './access-address.ts'
 
 describe('checkAddress', () => {
   it('normalises an address on the domain', () => {
@@ -50,6 +55,13 @@ describe('the words of an access list', () => {
     assert.equal(
       addedGroupMessage('vybor@vednemesicnik.test', null),
       'Přidána skupina vybor@vednemesicnik.test.',
+    )
+  })
+
+  it('says who became an administrator', () => {
+    assert.equal(
+      administratorAddedMessage('eva@vednemesicnik.test'),
+      'eva@vednemesicnik.test je správcem.',
     )
   })
 })

@@ -16,7 +16,8 @@ mechanism of your own; paths are relative to the package. The rules are in
   puts above its pages, `serveFavicons()`, which answers `/favicon.svg` and `/favicon.ico` from
   `packages/ui/favicon/` at the app's root, `serveManual(root)`, which answers `/manual` from the
   app's own `static/manual/` without a session, with the stylesheet every manual shares under
-  `/manual/ui/` (`packages/ui/manual/`), and `logRequests()`, Remix's logger with what the
+  `/manual/ui/` (`packages/ui/manual/`), `readForm({ maxTotalSize })`, the form parser of an app
+  that takes no uploads, which answers a form over its limit 413, and `logRequests()`, Remix's logger with what the
   app's `redaction` says left out of the line (`withoutQueryOf()` a callback's query, `withPath()` a
   shared link's key), and
   `provideRunningVersion()`, which leaves the app's `RunningVersion` in every request's context
@@ -223,7 +224,7 @@ mechanism of your own; paths are relative to the package. The rules are in
 
 - **`sign-in/`** — the mechanism of a Google sign-in, without its policy:
   - `environment.ts` — `sessionSecrets()`, `appOrigin(environment, developmentOrigin)`,
-    `googleCredentials()`, `authorizedDomain()`, `initialAdminEmail()`,
+    `googleCredentials()`, `authorizedDomain()`, `initialAdminEmail()`, `initialDomainAdminEmail()`,
     `groupMembershipEndpoint()` (`GAS_GROUP_MEMBERSHIP_URL`/`_SECRET`, required in production);
   - `cookies.ts` — the session cookie, the signed-in-until marker and the choose-account marker,
     named by the app's prefix, as long as its lifetime and sent under its `path` (`/` unless the
@@ -262,7 +263,11 @@ mechanism of your own; paths are relative to the package. The rules are in
   - `access-address.ts` — the address typed into a Settings' access list: `checkAddress()`,
     `normalizeEmail()`, `isOnDomain()` and the field errors and toasts every app's list words
     the same way (`OFF_DOMAIN_MESSAGE`, `duplicateMessage()`, `unknownGroupMessage()`,
-    `MEMBERSHIP_UNAVAILABLE_MESSAGE`, `addedGroupMessage()`);
+    `MEMBERSHIP_UNAVAILABLE_MESSAGE`, `addedGroupMessage()`, `administratorAddedMessage()`);
+  - `administrators.server.ts` — `createAdministratorStore()`, the named accounts that administer an
+    app, in its `administrators` table (its shape is in the module): who may add and remove whom,
+    the first from `INITIAL_ADMIN_EMAIL` (`seedInitialAdministrator()`), and `administers()` for a store's own transaction
+    (Portál, Úkoly);
   - `fake-google.server.ts` — the fake Google an app's fake and suite sign in through
     (`createFakeGoogle()`), its accounts and what a silent attempt meets (`FAKE_GOOGLE_SESSIONS`)
     switched on `/_fake`;

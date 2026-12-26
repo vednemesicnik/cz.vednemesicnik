@@ -57,7 +57,7 @@ import {
   type Environment,
   googleCredentials,
   groupMembershipEndpoint,
-  initialAdminEmail,
+  initialDomainAdminEmail,
   isProduction,
   mailSendEndpoint,
   tokenKey,
@@ -393,7 +393,7 @@ function failingWork(work: JobWork, fails: ((job: JobKey) => boolean) | undefine
  */
 async function seedAdministrator(database: OpenDatabase, environment: Environment): Promise<void> {
   let users = createUserStore(database.database)
-  let email = initialAdminEmail(environment)
+  let email = initialDomainAdminEmail(environment)
   if (email !== '') {
     await users.seedInitialAdmin(email, now())
     return

@@ -44,6 +44,11 @@ export function duplicateMessage(kind: AccessKind, email: string): string {
   return kind === 'account' ? `Účet ${email} už je přidaný.` : `Skupina ${email} už je přidaná.`
 }
 
+/** The toast after adding an administrator, in every app whose Settings lists them. */
+export function administratorAddedMessage(email: string): string {
+  return `${email} je správcem.`
+}
+
 /** The membership service does not know the group (`unknown_group`). */
 export function unknownGroupMessage(email: string): string {
   return tied`Požádejte člověka, který spravuje Google Workspace, o povolení skupiny ${email} pro ověřování členství.`

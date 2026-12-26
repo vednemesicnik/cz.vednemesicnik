@@ -4,6 +4,7 @@ import {
   optionalVariable as optional,
   requiredVariable as required,
 } from '../environment.ts'
+import { checkAddress, normalizeEmail } from './access-address.ts'
 
 /*
  * The variables of a Google sign-in, as every Remix app reads them.
@@ -61,6 +62,22 @@ export function authorizedDomain(environment: Environment): string {
 /** The first administrator, read only while the app's list of administrators is empty. */
 export function initialAdminEmail(environment: Environment): string {
   return optional(environment, 'INITIAL_ADMIN_EMAIL')
+}
+
+/**
+ * `initialAdminEmail()`, trimmed and lower-cased, for an app that signs in by the domain alone. A
+ * value that is not an address on `AUTHORIZED_DOMAIN` refuses the deployment: that account could
+ * never sign in to use the role. Without a domain nobody signs in, so there is nothing to check it
+ * by.
+ */
+export function initialDomainAdminEmail(environment: Environment): string {
+  let value = normalizeEmail(initialAdminEmail(environment))
+  let domain = authorizedDomain(environment)
+  if (value === '' || domain === '') return value
+  if (!checkAddress(value, domain).ok) {
+    throw new Error('INITIAL_ADMIN_EMAIL musí být adresa na doméně AUTHORIZED_DOMAIN.')
+  }
+  return value
 }
 
 export type GroupMembershipEndpoint = { secret: string; url: string }

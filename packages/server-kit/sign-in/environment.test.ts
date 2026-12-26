@@ -6,6 +6,7 @@ import {
   authorizedDomain,
   googleCredentials,
   groupMembershipEndpoint,
+  initialDomainAdminEmail,
   sessionSecrets,
 } from './environment.ts'
 
@@ -58,5 +59,14 @@ describe('sign-in variables', () => {
       authorizedDomain({ AUTHORIZED_DOMAIN: 'VedneMesicnik.test', NODE_ENV: 'production' }),
       'vednemesicnik.test',
     )
+  })
+
+  it('take the first administrator lower-cased, and only from the domain', () => {
+    let environment = { AUTHORIZED_DOMAIN: 'vednemesicnik.test', NODE_ENV: 'test' }
+    let read = (address?: string) =>
+      initialDomainAdminEmail({ ...environment, INITIAL_ADMIN_EMAIL: address })
+    assert.equal(read(' Marie@Vednemesicnik.test '), 'marie@vednemesicnik.test')
+    assert.equal(read(), '')
+    assert.throws(() => read('petr@external.test'), /INITIAL_ADMIN_EMAIL/)
   })
 })

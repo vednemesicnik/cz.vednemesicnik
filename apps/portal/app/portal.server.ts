@@ -6,6 +6,7 @@ import {
   type MembershipCheck,
   membershipUnavailable,
 } from '@vednemesicnik/server-kit/sign-in/group-membership.server.ts'
+import { seedInitialAdministrator } from '@vednemesicnik/server-kit/sign-in/administrators.server.ts'
 
 import { type Assets, createAssets } from './assets.ts'
 import {
@@ -14,14 +15,12 @@ import {
   type OpenDatabase,
   openDatabase,
 } from './data/database.server.ts'
-import { createAdministratorStore } from './data/administrators.server.ts'
 import { createSourceAnswerStore } from './data/source-answers.server.ts'
 import { now } from './domain/time.ts'
 import {
   checkConfiguration,
   type Environment,
   groupMembershipEndpoint,
-  initialAdminEmail,
   isProduction,
   sourceEndpoints,
 } from './environment.server.ts'
@@ -91,7 +90,7 @@ export async function createPortal(
      * the whole deployment, which is what makes migrating at startup safe.
      */
     await migrateDatabase(database.database)
-    await seedAdministrator(database, environment)
+    await seedInitialAdministrator(database.database, environment, now())
 
     let endpoint = groupMembershipEndpoint(environment)
     let checkMembership =
@@ -151,21 +150,5 @@ export async function createPortal(
   } catch (error) {
     await Promise.allSettled([assets?.close(), database.close()])
     throw error
-  }
-}
-
-/**
- * The first administrator, from `INITIAL_ADMIN_EMAIL` while the app has none. In production an app
- * with neither refuses to start: nobody could ever open Settings to name one.
- */
-async function seedAdministrator(database: OpenDatabase, environment: Environment): Promise<void> {
-  let administrators = createAdministratorStore(database.database)
-  let email = initialAdminEmail(environment)
-  if (email !== '') {
-    await administrators.seedFirst(email, now())
-    return
-  }
-  if (isProduction(environment) && (await administrators.list()).length === 0) {
-    throw new Error('Správci nemají žádný účet a chybí INITIAL_ADMIN_EMAIL.')
   }
 }
