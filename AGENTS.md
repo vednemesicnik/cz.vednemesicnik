@@ -139,15 +139,15 @@ root, each application's own in `apps/<app>/.agents/`. Claude Code looks in `.cl
 pnpm claude:link                   # Link the skills and the rules from .agents/ into .claude/
 ```
 
-Run it from the root after cloning, after `pnpm install` (Publikace's `remix` skill is copied
-from the installed Remix CLI), after a pull that adds a skill, and after adding, renaming or
-removing a skill or a rule; in a Claude Code cloud environment, have the setup script run it. It is
-idempotent, removes links to what is gone, and never replaces a real file or directory, so
+`pnpm install` runs it at its end (Publikace's `remix` skill is copied from the installed Remix
+CLI). Run it from the root by hand after a pull that adds a skill or a rule, and after adding,
+renaming or removing one; where `CI` is set the install leaves it out, so a Claude Code cloud
+environment's setup script may have to run it. It is idempotent, removes links to what is gone, and never replaces a real file or directory, so
 personal skills can sit next to the linked ones.
 
-The links to the root's skills are gitignored, and worktrees under `.claude/worktrees/` pick up the
-main checkout's. The links to the rules are tracked, since a rule's paths are read from the folder
-its `.claude/` is in: a worktree needs its own. Commit them with the rule.
+The links are gitignored. Worktrees under `.claude/worktrees/` pick up the main checkout's skills but
+not its rules, since a rule's paths are read from the folder its `.claude/` is in: a worktree has
+its rules once `pnpm install` has run there.
 
 **An application's skills load on demand.** A session started at the root sees the root's
 skills at once and an application's (`apps/web/.claude/skills/`, `apps/publikace/.claude/skills/`)

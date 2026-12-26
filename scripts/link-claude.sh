@@ -11,7 +11,9 @@
 # (.claude/rules/web/comments). Claude Code reads a rule's `paths:` from the folder that holds
 # .claude, so all of them sit at the root and Publikace's can name the other Remix apps. A rule
 # without `paths:` is about a situation, not a file, and would load into every session: it is
-# not linked. These links are tracked in Git, because a session in a worktree reads its own.
+# not linked. A session in a worktree reads the worktree's own links, not the main checkout's.
+#
+# The links are gitignored, and the root's postinstall runs this, so an install writes them.
 #
 # Publikace's `remix` skill is the scaffolder's, not tracked: it is copied from the
 # installed @remix-run/cli's template (run `pnpm install` first) on every run.

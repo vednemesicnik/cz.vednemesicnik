@@ -68,7 +68,7 @@
     "portal:lint:fix": "pnpm --filter portal lint:fix",
     "portal:test": "pnpm --filter portal test",
     "portal:typecheck": "pnpm --filter portal typecheck",
-    "postinstall": "case \"$CI\" in \"\"|0|false) if [ -e .git ]; then lefthook install || echo \"lefthook install failed; run pnpm lefthook:install by hand\"; fi;; esac",
+    "postinstall": "case \"$CI\" in \"\"|0|false) if [ -e .git ]; then lefthook install || echo \"lefthook install failed; run pnpm lefthook:install by hand\"; sh ./scripts/link-claude.sh || echo \"linking the agent skills and rules failed; run pnpm claude:link by hand\"; fi;; esac",
     "prisma:db:push": "pnpm --filter web prisma:db:push",
     "prisma:db:seed": "pnpm --filter web prisma:db:seed",
     "prisma:format": "pnpm --filter web prisma:format",

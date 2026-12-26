@@ -9,13 +9,12 @@ import {
   readdirSync,
   readFileSync,
   readlinkSync,
-  realpathSync,
   rmSync,
   symlinkSync,
   writeFileSync,
 } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { basename, dirname, join, matchesGlob, relative } from 'node:path'
+import { dirname, join, matchesGlob, relative } from 'node:path'
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
@@ -41,32 +40,9 @@ function pathsOf(rule: string): string[] {
   return paths
 }
 
-/** Where `pnpm claude:link` puts the link to a rule. */
-function linkOf(rule: string): string {
-  const [folder, app] = rule.split('/')
-  const base = folder === 'apps' ? `.claude/rules/${app}` : '.claude/rules'
-  return `${base}/${basename(rule)}`
-}
-
-describe('the links to the rules', () => {
-  it.each(RULES)('%s is linked exactly when it names its files', (rule) => {
-    const link = linkOf(rule)
-    const isLinked = lstatSync(link, { throwIfNoEntry: false }) !== undefined
-
-    expect(isLinked).toBe(pathsOf(rule).length > 0)
-    if (isLinked) expect(realpathSync(link)).toBe(realpathSync(rule))
-  })
-
-  it('no link is left without a rule', () => {
-    const links = globSync(['.claude/rules/*', '.claude/rules/*/*']).filter(
-      (path) => lstatSync(path).isSymbolicLink(),
-    )
-
-    expect(links.sort()).toEqual(
-      RULES.filter((rule) => pathsOf(rule).length > 0)
-        .map(linkOf)
-        .sort(),
-    )
+describe('the paths of the rules', () => {
+  it.each(RULES)('%s lists them in a form the tools read', (rule) => {
+    expect(() => pathsOf(rule)).not.toThrow()
   })
 
   it("Publikace's rules name every Remix app", () => {

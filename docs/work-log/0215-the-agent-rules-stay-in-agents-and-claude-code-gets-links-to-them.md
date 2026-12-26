@@ -17,18 +17,22 @@ a file has none and is not linked.
 
 All links are in the root's `.claude/rules/`, an application's in a folder of its own, because
 `paths:` are read from the folder that holds `.claude/`, and Publikace's rules bind the other Remix
-apps and the shared packages too. They are tracked in Git, so that a worktree has its own.
+apps and the shared packages too. They are gitignored, as
+the root's skills are, and the root's `postinstall` writes them, so that a worktree has its own once
+it is installed.
 
 ## What follows
 
-- `scripts/link-claude.test.ts` fails when a rule with `paths:` has no link, or when a Remix app is
-  missing from the `paths:` of Publikace's rules.
+- `scripts/link-claude.test.ts` fails when a Remix app is missing from the `paths:` of Publikace's
+  rules, and tries the script on a fixture.
 - A session started inside an application's folder loaded that application's rules but not the
   repository's shared ones when it was tried. The lists in the guides stay for that, and for tools that do not read `.claude/`.
 - The current state is in the root [AGENTS.md](../../AGENTS.md) § Claude Code Skills and Rules.
 
 ## Turned down
 
+- **Tracking the links in Git**: every new rule would need its link committed beside it, and the
+  skills' links are not tracked either.
 - **Moving the rules into `.claude/rules/`**: they are for every agent, not for one tool's folder.
 - **Linking the rules by `pnpm claude:skills:link`**: a command named after skills must not do
   something else too. It became `pnpm claude:link`; two commands would leave one to be forgotten.
