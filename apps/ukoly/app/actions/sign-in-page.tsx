@@ -3,12 +3,9 @@ import {
   domainSignInMessage,
   type DomainSignInError,
 } from '@vednemesicnik/server-kit/sign-in/domain-decision.ts'
-import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
-import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
 import { CardPage } from '@vednemesicnik/ui/public/card-page/component.tsx'
+import { SignInCard } from '@vednemesicnik/ui/public/sign-in-card/component.tsx'
 import { SignedOutCard } from '@vednemesicnik/ui/public/signed-out-card/component.tsx'
-import { SoloCard } from '@vednemesicnik/ui/public/solo-card/component.tsx'
-import { SoloCardNote } from '@vednemesicnik/ui/public/solo-card-note/component.tsx'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
 import { routes } from '../routes.ts'
@@ -27,9 +24,7 @@ export type SignInPageProps = {
 
 /**
  * `10a`: the way in for every account on the domain, with a refusal after the return from Google
- * or the expiry of a sign-in, and the signed-out card after _Odhlásit se_. The way to Google is a
- * whole-page navigation (`data-rmx-document`): the client runtime would otherwise fetch it within
- * the page, and the browser refuses to follow that fetch to accounts.google.com.
+ * or the expiry of a sign-in, and the signed-out card after _Odhlásit se_.
  */
 export function SignInPage(handle: Handle<SignInPageProps>) {
   return () => {
@@ -52,17 +47,13 @@ export function SignInPage(handle: Handle<SignInPageProps>) {
     return (
       <Document title="Přihlášení">
         <CardPage>
-          <SoloCard hasWordmark title="Přihlášení do Úkolů">
-            {error === undefined ? null : (
-              <Callout tone={error === 'expired' ? 'info' : 'error'}>
-                {domainSignInMessage(error, domain)}
-              </Callout>
-            )}
-            <ButtonLink data-rmx-document href={start}>
-              Přihlásit se přes Google
-            </ButtonLink>
-            <SoloCardNote isQuiet>{tied`S účtem @${domain}.`}</SoloCardNote>
-          </SoloCard>
+          <SignInCard
+            isExpired={error === 'expired'}
+            message={error === undefined ? undefined : domainSignInMessage(error, domain)}
+            note={tied`S účtem @${domain}.`}
+            signInHref={start}
+            title="Přihlášení do Úkolů"
+          />
         </CardPage>
       </Document>
     )

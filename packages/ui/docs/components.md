@@ -32,7 +32,8 @@ the app's error page after a page change, except over a page that says a failed 
 after a reload in the background (log 0177), and `public/error-words.ts` holds the page's
 sentences.
 
-`public/signed-out-card/` (`SignedOutCard`) is the sign-in page after _Odhlásit se_: the time, a
+`public/sign-in-card/` (`SignInCard`) is the card that leads into an app through Google, with a
+refusal or an expired sign-in above the button. `public/signed-out-card/` (`SignedOutCard`) is the sign-in page after _Odhlásit se_: the time, a
 word about the Google account still signed in, the way back in and Google's own sign-out.
 
 ## Text, forms and other shared modules
