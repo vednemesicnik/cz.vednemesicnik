@@ -7,6 +7,7 @@ import { after, describe, it } from 'remix/test'
 import {
   donationDetails,
   enrolmentDetails,
+  kindGroups,
   membershipDetails,
   membershipScans,
   requests,
@@ -270,11 +271,30 @@ describe('the way back from a request', () => {
   })
 
   it('leads from the page of a request that is gone to the page it was opened from', async () => {
-    let { browser } = await queueOf('donation', 25)
-    let gone = await browser.get(`/requests/${newRowId()}?page=2&state=waiting`)
-    assert.equal(gone.status, 404)
+    let backs = { donation: '&page=2', enrolment: '&state=done&page=2' }
+    for (let [kind, state] of [
+      ['donation', 'waiting'],
+      ['enrolment', 'done'],
+    ] as const) {
+      let { browser } = await queueOf(kind, 1)
+      let gone = await browser.get(`/requests/${newRowId()}?page=2&state=${state}`)
+      assert.equal(gone.status, 404)
+      let html = (await gone.text()).replaceAll('&amp;', '&')
+      assert.ok(html.includes(`href="${queuePath(kind, backs[kind])}"`), kind)
+    }
+  })
+
+  it('names no page once the request that is gone may have been of another queue', async () => {
+    let { zadosti } = await queueOf('donation', 1)
+    await zadosti.database.create(kindGroups, {
+      group_email: GROUP,
+      id: newRowId(),
+      kind: 'account',
+    })
+    let browser = await zadosti.signedIn(JANA)
+    let gone = await browser.get(`/requests/${newRowId()}?page=2&state=done`)
     let html = (await gone.text()).replaceAll('&amp;', '&')
-    assert.ok(html.includes(`href="${queuePath('donation', '&page=2')}"`))
+    assert.ok(html.includes(`href="${queuePath('donation')}"`))
   })
 
   it('leads to the request in its place once the donation or the application is deleted', async () => {

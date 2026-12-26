@@ -54,11 +54,11 @@ export function createRequestAccess(dependencies: {
   function notFound(context: PageContext): Promise<Response> | Response {
     let { access } = context.auth.identity
     let kindIds = goneKindsOf((id) => access.kinds.get(id) === 'decides')
-    return kindIds.length === 0
-      ? new Response('Not Found', { status: 404 })
-      : context.render(<GonePage kindIds={kindIds} page={queueViewOf(context)?.page} />, {
-          status: 404,
-        })
+    if (kindIds.length === 0) return new Response('Not Found', { status: 404 })
+    /* With a second queue the address may have come from either, and the page does not tell. */
+    let isOnlyQueue = [...access.kinds.values()].filter((each) => each !== 'not').length === 1
+    let view = isOnlyQueue ? queueViewOf(context) : null
+    return context.render(<GonePage kindIds={kindIds} view={view} />, { status: 404 })
   }
 
   return {

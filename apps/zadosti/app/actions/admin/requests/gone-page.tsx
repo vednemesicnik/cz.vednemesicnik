@@ -9,6 +9,7 @@ import { DONATION_KIND, ENROLMENT_KIND, MEMBERSHIP_KIND } from '../../../domain/
 import { routes } from '../../../routes.ts'
 import { Document } from '../../document.tsx'
 import { listHref } from './list-href.ts'
+import type { QueueView } from './queue-view.ts'
 
 const CHECK_ADDRESS = tied`Zkontrolujte adresu.`
 
@@ -37,11 +38,11 @@ export function goneKindsOf(decides: (kindId: string) => boolean): string[] {
  * which kind the address led to, so it says how each kind the person decides goes.
  *
  * @param props.kindIds From `goneKindsOf`, one at least.
- * @param props.page The page of the queue the address came from, the first one by default.
+ * @param props.view Where in the queue the address came from, when it can be no other queue.
  */
-export function GonePage(handle: Handle<{ kindIds: readonly string[]; page?: number }>) {
+export function GonePage(handle: Handle<{ kindIds: readonly string[]; view?: QueueView | null }>) {
   return () => {
-    let { kindIds, page } = handle.props
+    let { kindIds, view } = handle.props
     let [onlyKind, ...others] = kindIds
     let sentences = kindIds.map((id) => WORDS.get(id))
     let title = 'Žádost tu není'
@@ -54,7 +55,7 @@ export function GonePage(handle: Handle<{ kindIds: readonly string[]; page?: num
               data-rmx-document
               href={
                 onlyKind !== undefined && others.length === 0
-                  ? listHref({ kind: onlyKind, page, state: 'waiting' })
+                  ? listHref({ kind: onlyKind, ...(view ?? { state: 'waiting' }) })
                   : routes.admin.index.href()
               }
             >
