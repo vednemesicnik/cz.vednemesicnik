@@ -33,22 +33,31 @@ sentences.
 `public/signed-out-card/` (`SignedOutCard`) is the sign-in page after _Odhlásit se_: the time, a
 word about the Google account still signed in, the way back in and Google's own sign-out.
 
-## Copying, sharing and what the islands use
+## Text, forms and other shared modules
 
-The islands of copying and sharing are `public/copy-button/component.tsx`, `public/share-button/`,
-`public/copy-link-header/`, over the copying in `public/copying.ts`. The modules are
-`public/typography.ts` (`` tied`…` ``, `keepOneLetterWords` and `atClock`, a time with its _ve_ or
-_v_), `public/email-shape.ts` (`isEmailShaped`, `EMAIL_MAX_LENGTH`), the check of an address's
-shape for the server and the browser alike, and `public/own-wait.ts`, the threshold, the mark and
-the end of a write's own wait, which every app's islands share. `public/search-form.ts` holds the
-mark a list's `GET` search form carries to be sent while it is typed into, and the pause before
-it.
-
-`public/marked-block.ts` is what `DialogReturn` and `MarkedInView` share: bringing the whole row
-of a focused control into sight.
+`public/typography.ts` ties the Czech of a screen (`` tied`…` ``, `keepOneLetterWords` and
+`atClock`, a time with its _ve_ or _v_). `public/email-shape.ts` (`isEmailShaped`,
+`EMAIL_MAX_LENGTH`) is the check of an address's shape for the server and the browser alike.
 
 `public/form-stamp-fields/` (`FormStampFields`, `HONEYPOT_FIELD`, `STAMP_FIELD`) draws a public
 form's honeypot, which the server kit's `form-stamp.server.ts` checks.
+
+`public/search-form.ts` holds the mark a list's `GET` search form carries to be sent while it is
+typed into, and the pause before it.
+
+`public/own-wait.ts` is the threshold, the mark and the end of a write's own wait, which every
+app's islands share. `public/marked-block.ts` is what `DialogReturn` and `MarkedInView` share:
+bringing the whole row of a focused control into sight.
+
+## Copying and sharing
+
+The islands `public/copy-button/component.tsx`, `public/share-button/` and
+`public/copy-link-header/`, over the copying in `public/copying.ts`.
+
+`CopyButton` (`data-copy-button`, `data-code`) and `CopyButtonFace`, its label and _Zkopírováno_
+in one width (a cell's `data-off`), which `CopyLinkHeader` draws too, `SendLinkRow`
+(`data-send-link-row`), the row where a `CopyButton`'s value and button stand beside a
+`ShareButton`.
 
 ## A page change that waits or fails
 
@@ -65,6 +74,8 @@ A dialog's form sent within the page names where its result shows with `returnMa
 
 `public/no-answer-callout/` (`NoAnswerCallout`) is the message of a link page whose send got no
 answer: an error callout inside the form, so its action is one more submit button of that form.
+`public/no-answer-message/` (`NoAnswerMessage`) is the same for a server-drawn page: an island
+that says it above the form, by the address the form was sent to.
 
 ## Focus after a dialog
 
@@ -87,7 +98,7 @@ card of the mailbox beside it `public/mailbox-card/`), `access-add-form/`,
 `ordering-items/`, `panel-sign-out/`, `toast-action-form/` and `page-toasts/`, which draws it for
 a toast that offers an action.
 
-## Links, buttons and the status tag
+## Links, buttons, tags and icons
 
 A link that is not a part of another component is one of three: `public/link/` (a text link),
 `public/button-link/` (a link drawn as a button) and `public/parent-link/` (the way one level up).
@@ -104,7 +115,11 @@ design system's card _Button — provedení × tón_ draws them. They write them
 what a screen reader hears of it.
 
 The tag of a state is `public/status-tag/` (`StatusTag`: `data-tone`, `data-on-tint`,
-`data-inline`).
+`data-inline`), a property is a `Badge` (`data-tone`, `outline`
+for one such as _Sdílený_).
+
+**An icon** is a component of its own in `public/icon-<lucide name>/`, so those folders are the list
+of icons in use; how one is added is in [AGENTS.md](../AGENTS.md) § Writing a component.
 
 ## Panel, top bar and cards
 
@@ -184,11 +199,10 @@ form that wraps the whole dialog or `DialogActionsForm` as a form of its own
 `DialogCancel` (`data-dialog-cancel`, which `PendingSubmit`'s `cancel` carries too) that Esc
 presses through the island `DialogDismiss` the dialog draws first in its backdrop, `ActionMenu` (a
 `<details data-action-menu>`, so it opens before and without the runtime, its items' `data-tone`;
-`keepsScroll` leaves the window where it is after an action), `Badge` (`data-tone`, `outline` for
-a property such as _Sdílený_), `CopyButton` (`data-copy-button`, `data-code`) and
-`CopyButtonFace`, its label and _Zkopírováno_ in one width (a cell's `data-off`), which
-`CopyLinkHeader` draws too, `SendLinkRow` (`data-send-link-row`), the row where a `CopyButton`'s
-value and button stand beside a `ShareButton`.
+`keepsScroll` leaves the window where it is after an action).
+
+`public/pending-submit/` (`PendingSubmit`) is the submit of a form that says it is on its way and
+locks the form meanwhile, with the way back beside it (`cancel`).
 
 ## Fields
 
@@ -210,6 +224,10 @@ that are compared down a column, with `RepeatedRowsGrid` (`data-repeated-rows-gr
 its rows share, `RepeatedRowsColumns` (`data-repeated-rows-columns`), their names, and
 `RepeatedRow` (`data-repeated-row`) with its `RepeatedRowFact` (`data-repeated-row-fact`),
 `RepeatedRowMore` (`data-repeated-row-more`) and `RepeatedRowRemove` (`data-repeated-row-remove`).
+
+A caller passes `Field` its hint and its error as props, the hint whether there is an error or
+not, and gives an `id` of its own to each of two inputs that a message can appear above. Why is in
+[AGENTS.md](../AGENTS.md) § Writing a component.
 
 ## Choices, votes, chips and search
 

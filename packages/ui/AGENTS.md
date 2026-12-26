@@ -81,6 +81,10 @@ Lucide's shapes, in the change that first draws it, and never an `<svg>` in plac
 server every island of a page shares one frame, and Node warns of a leak from the eleventh on
 (`public/frame-listeners.test.tsx`).
 
+**A form sent from a dialog names where its result shows** with `returnMark()`
+(`public/page-change-failures.ts`), which `PendingSubmit`'s `cancel` does by itself, and a page a
+dialog stands over has an `<h1>` in its `<main>`, where the focus may return.
+
 **The error never replaces the hint**, as the design system decided on 7 Dec 2026: a field draws
 its label, the control, the error and then the hint, which a caller passes whether there is an
 error or not; a group draws its legend, its hint, its error and then its fields or choices, so the
