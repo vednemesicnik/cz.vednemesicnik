@@ -6,6 +6,7 @@ import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 import { after, beforeEach, describe, it } from 'remix/test'
 
 import { routes } from '../../routes.ts'
+import { seedTasks, SPOLEK_TASKS } from '../../seed-tasks.server.ts'
 import {
   addBoard,
   JANA,
@@ -254,5 +255,17 @@ describe('Settings of Úkoly', () => {
       await textOf(tomas.get(routes.home.href())),
       /Už nemáte oprávnění správce\. Změna se neuložila\./,
     )
+  })
+
+  it('counts the tasks of each board, a closed one too', async () => {
+    await addBoard(marie, SPOLEK)
+    await addBoard(marie, { group: 'redakce', key: 'redakce', name: 'Redakce' })
+    await seedTasks(testApp.database, 'spolek', SPOLEK_TASKS.slice(0, 2))
+    await seedTasks(testApp.database, 'redakce', SPOLEK_TASKS.slice(0, 1))
+    await send(routes.settings.boards.close.href({ key: 'redakce' }))
+
+    let page = await settingsPage()
+    assert.match(page, /\/boards\/spolek · 2 úkoly</)
+    assert.match(page, /\/boards\/redakce · 1 úkol · Zavřeno/)
   })
 })

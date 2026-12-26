@@ -42,13 +42,24 @@ export const CLOSING_TEXT = tied`Úkoly půjde jen číst. Nové už nepřidáte
 /** What a removed administrator may still do, after the sentence every app says. */
 export const REMOVED_ADMINISTRATOR_KEEPS = tied`Přihlásit se může dál a uvidí jen nástěnky svých skupin.`
 
+/** `bez úkolů`, `1 úkol`, `3 úkoly`, `25 úkolů`. */
+function taskCountText(count: number): string {
+  if (count === 0) return 'bez úkolů'
+  if (count === 1) return '1 úkol'
+  return `${count} ${count < 5 ? 'úkoly' : 'úkolů'}`
+}
+
 /**
- * The line of a board's row (`20a`): its path, its tasks, and who added it and when or, once it is
- * closed, when it closed and when it goes. An open board of a group the administrator is not in
- * says what they may do on it.
+ * The line of a board's row (`20a`): its path and its tasks; for one without any, who added it and
+ * when, and for a closed one, when it closed and when it goes. An open board of a group the
+ * administrator is not in says what they may do on it.
  */
-export function boardLine(board: Board, standing: BoardStanding | undefined): string {
-  let parts = [routes.board.href({ key: board.key }), 'bez úkolů']
+export function boardLine(
+  board: Board,
+  standing: BoardStanding | undefined,
+  taskCount: number,
+): string {
+  let parts = [routes.board.href({ key: board.key }), taskCountText(taskCount)]
   if (board.closedAt !== null) {
     parts.push(
       `Zavřeno ${calendarDate(board.closedAt)}`,
@@ -56,7 +67,9 @@ export function boardLine(board: Board, standing: BoardStanding | undefined): st
     )
     return parts.join(' · ')
   }
-  parts.push(`Přidáno ${calendarDate(board.addedAt)}`, `od účtu ${board.addedBy}`)
+  if (taskCount === 0) {
+    parts.push(`Přidáno ${calendarDate(board.addedAt)}`, `od účtu ${board.addedBy}`)
+  }
   if (standing === 'not-member') parts.push(tied`nejste ve skupině, úkoly můžete číst a mazat`)
   return parts.join(' · ')
 }

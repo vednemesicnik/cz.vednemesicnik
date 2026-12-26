@@ -43,7 +43,8 @@ pnpm format:check
 **The database is `DATABASE_PATH`, `./db/ukoly.sqlite` by default**; `createUkoly` applies
 pending migrations from `db/migrations` before its first request, and its migrations follow the
 server kit's [docs/migrations.md](../../packages/server-kit/docs/migrations.md) whole. Its tables are
-`people`, `administrators`, `sessions` and `boards`; `app/data/schema.generated.ts` is written from
+`people`, `administrators`, `sessions`, `boards`, `tasks`, `solvers`, `task_links` and
+`task_events`; `app/data/schema.generated.ts` is written from
 the migrations (`pnpm db:types`), and `app/data/schema-generated.server.test.ts` holds it to them.
 `remix.json` is plain JSON with the same settings as
 Publikace's, whose reasons are in [apps/publikace/AGENTS.md](../publikace/AGENTS.md) § Commands.
@@ -77,8 +78,8 @@ What the repository's workflow skills read for Úkoly. Their map is the reposito
 - **Seeing a change** — `pnpm app:fake` (`http://127.0.0.1:44510/_fake`): the app on a database
   in memory, and the page of controls, where each fake of what the app calls has its switches: who
   Google signs in, and how the membership check answers. A person's answers are kept for 10 minutes,
-  so set the check before they first sign in. The people and the boards are in `app/fake-people.ts`
-  and `app/seed-boards.server.ts`. It listens on 127.0.0.1 alone.
+  so set the check before they first sign in. The people, the boards and the tasks are in `app/fake-people.ts`,
+  `app/seed-boards.server.ts` and `app/seed-tasks.server.ts`. It listens on 127.0.0.1 alone.
 - **Written design** — [docs/product.md](docs/product.md),
   [docs/architecture.md](docs/architecture.md) and [docs/security.md](docs/security.md). They
   change in the PR that changes what they describe.

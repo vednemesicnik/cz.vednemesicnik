@@ -19,4 +19,14 @@ describe('DetailList', () => {
     assert.match(html, /container-type: inline-size/)
     assert.match(html, /@container \(width < 480px\)[^<]*grid-column: 1 \/ -1/)
   })
+
+  it('keeps short terms beside their values however narrow the list is', async () => {
+    let html = await renderToString(
+      <DetailList hasShortTerms>
+        <dt>Číslo</dt>
+        <dd>12</dd>
+      </DetailList>,
+    )
+    assert.match(html, /<dl data-detail-list="" data-short-terms=""/)
+  })
 })

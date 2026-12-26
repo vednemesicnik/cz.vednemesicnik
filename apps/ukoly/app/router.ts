@@ -10,6 +10,7 @@ import type { logger } from 'remix/middleware/logger'
 import { session } from 'remix/middleware/session'
 import { createRouter, type MiddlewareContext, type RequestContext } from 'remix/router'
 import { readForm } from '@vednemesicnik/server-kit/middleware/read-form.server.ts'
+import { referrerPolicy } from '@vednemesicnik/server-kit/middleware/referrer-policy.ts'
 import { render } from '@vednemesicnik/server-kit/middleware/render.ts'
 import { provideRunningVersion } from '@vednemesicnik/server-kit/middleware/running-version.ts'
 import { serveAssets } from '@vednemesicnik/server-kit/middleware/serve-assets.server.ts'
@@ -26,6 +27,7 @@ import createAdministratorsController from './actions/settings/admins/controller
 import createBoardsController from './actions/settings/boards/controller.ts'
 import createSettingsController from './actions/settings/controller.tsx'
 import { createRenderSettings } from './actions/settings/render-settings.tsx'
+import createTasksController from './actions/tasks/controller.ts'
 import type { Assets } from './assets.ts'
 import { provideGroups } from './auth/membership.server.ts'
 import {
@@ -36,6 +38,7 @@ import {
 } from './auth/session.server.ts'
 import { createBoardStore } from './data/boards.server.ts'
 import { createPeopleStore } from './data/people.server.ts'
+import { createTaskStore } from './data/tasks.server.ts'
 import { now } from './domain/time.ts'
 import {
   appOrigin,
@@ -98,6 +101,7 @@ export function createAppRouter(dependencies: AppDependencies) {
   let administrators = createAdministratorStore(database)
   let people = createPeopleStore(database)
   let boards = createBoardStore(database)
+  let tasks = createTaskStore(database)
   let answers = createGroupAnswers(dependencies.checkMembership, now)
   let groups = { answers, boards }
 
@@ -107,6 +111,7 @@ export function createAppRouter(dependencies: AppDependencies) {
      *   - `logRequests()` outermost, so what it reports is the status and duration the browser
      *     saw, a refusal and a static file included; Google's callback and the sign-in lose their
      *     query there,
+     *   - `referrerPolicy()` right under it, so every answer carries the header, a refusal too,
      *   - `cop()` before anything that acts on a POST: a form sent from another site is refused
      *     by its `Sec-Fetch-Site`, else its `Origin`,
      *   - `compression()` above the files, because the stylesheet and the fonts are the
@@ -128,6 +133,7 @@ export function createAppRouter(dependencies: AppDependencies) {
      */
     middleware: [
       logRequests(),
+      referrerPolicy(),
       cop(),
       compression({ brotli: { params: { [constants.BROTLI_PARAM_QUALITY]: 4 } } }),
       serveFavicons(),
@@ -164,11 +170,14 @@ export function createAppRouter(dependencies: AppDependencies) {
     }),
   )
 
+  router.map(routes.tasks, createTasksController({ boards, tasks }))
+
   let renderSettings = createRenderSettings({
     administrators,
     boards,
     domain,
     host: new URL(origin).host,
+    tasks,
   })
   router.map(routes.settings, createSettingsController({ renderSettings }))
   router.map(

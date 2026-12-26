@@ -30,6 +30,11 @@ export function formatDate(instant: Temporal.Instant): string {
   return formatPlainDate(inPrague(instant).toPlainDate())
 }
 
+/** `30. 11. 2026, 21:14`: when something happened, in a history. */
+export function formatDateTime(instant: Temporal.Instant): string {
+  return `${formatDate(instant)}, ${clockTime(instant)}`
+}
+
 /** `14. 9.`: the date without its year, where a short line has no room for it. */
 export function formatDayMonth(instant: Temporal.Instant): string {
   let date = inPrague(instant)

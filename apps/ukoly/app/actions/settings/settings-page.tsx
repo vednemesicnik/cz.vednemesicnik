@@ -41,6 +41,8 @@ export type SettingsPageProps = {
   membership: Membership
   person: SignedInPerson
   question?: SettingsQuestion
+  /** How many tasks each board has, by its `id`; one without any is not there. */
+  taskCounts: ReadonlyMap<string, number>
   toast?: PageToast
 }
 
@@ -64,8 +66,18 @@ const partStyle = css({ borderTop: '1px solid var(--border)', paddingTop: '24px'
  */
 export function SettingsPage(handle: Handle<SettingsPageProps>) {
   return () => {
-    let { adminForm, administrators, boards, domain, host, membership, person, question, toast } =
-      handle.props
+    let {
+      adminForm,
+      administrators,
+      boards,
+      domain,
+      host,
+      membership,
+      person,
+      question,
+      taskCounts,
+      toast,
+    } = handle.props
     let isLast = administrators.length <= 1
 
     return (
@@ -100,7 +112,11 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
               {boards.length === 0 ? null : (
                 <AccessList>
                   {boards.map((board) => (
-                    <BoardAccessRow board={board} standing={membership.standings.get(board.id)} />
+                    <BoardAccessRow
+                      board={board}
+                      standing={membership.standings.get(board.id)}
+                      taskCount={taskCounts.get(board.id) ?? 0}
+                    />
                   ))}
                 </AccessList>
               )}

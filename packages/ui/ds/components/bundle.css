@@ -760,6 +760,30 @@ a.vdm-sidebar__version:hover { background: var(--bg-tertiary); color: var(--text
    exactly and lies over the neighbours 2px away. Rozhodnuto 25. 12. 2026 (z Publikace, #1725) */
 .vdm-statefilter__item:focus-visible { position: relative; z-index: 1; outline: none; box-shadow: var(--focus-shadow); }
 .vdm-statefilter__count { color: var(--text-tertiary); font-weight: var(--font-weight-regular); }
+/* The last item may open a pick of several values (z Úkolů, řešitelé): a <details> whose summary is an
+   item of the same track, so one item is chosen at a time and the summary then says who (Tomáš Dvořák
+   a 2 další). __panel is the surface of .vdm-menu on the track's left edge, never on the item's, so it
+   needs no script to stay on a phone. Inside a GET form: __options scrolls, each __option is a checkbox,
+   the whole name and its count, the button under them stays in view. The track keeps position: relative
+   for the panel. Rozhodnuto 26. 12. 2026. */
+.vdm-statefilter:has(> .vdm-statefilter__pick) { position: relative; }
+.vdm-statefilter__pick { min-width: 0; max-width: 100%; }
+.vdm-statefilter__pick > summary { box-sizing: border-box; min-width: 0; max-width: 100%; list-style: none; text-align: start; }
+.vdm-statefilter__pick > summary::-webkit-details-marker { display: none; }
+.vdm-statefilter__pick > summary > svg { flex: none; width: 14px; height: 14px; }
+.vdm-statefilter__pick[open] > summary { color: var(--text-primary); }
+.vdm-statefilter__pick[open] > summary > svg { rotate: 180deg; }
+.vdm-statefilter__panel { position: absolute; inset-block-start: calc(100% + 6px); inset-inline-start: 0; z-index: var(--z-nav-dropdown); box-sizing: border-box; width: 320px; max-width: calc(100vw - 40px); display: flex; flex-direction: column; background: var(--card-bg); border: 1px solid var(--border); border-radius: 10px; box-shadow: var(--shadow-lg); color: var(--text-primary); font-size: var(--font-size-sm); }
+.vdm-statefilter__options { min-width: 0; max-height: min(328px, 50vh); margin: 0; padding: 6px; border: 0; overflow-y: auto; overscroll-behavior: contain; }
+.vdm-statefilter__option { box-sizing: border-box; display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; align-items: start; gap: 10px; padding: 8px 10px; border-radius: var(--radius-md); line-height: 1.4; cursor: pointer; overflow-wrap: anywhere; }
+.vdm-statefilter__option:hover { background: var(--bg-tertiary); }
+.vdm-statefilter__option .vdm-check__input { margin-top: 2px; }
+.vdm-statefilter__option:has(:focus-visible) { position: relative; z-index: 1; box-shadow: var(--focus-shadow); }
+.vdm-statefilter__option .vdm-check__input:focus-visible { box-shadow: none; }
+.vdm-statefilter__option .vdm-statefilter__count { font-variant-numeric: tabular-nums; }
+.vdm-statefilter__submit { padding: 10px; border-top: 1px solid var(--border); }
+.vdm-statefilter__submit > .vdm-btn { width: 100%; }
+@media (pointer: coarse) { .vdm-statefilter__option { min-height: 44px; padding-block: 12px; } }
 
 /* ---------- Waiting count ----------
    What waits for the person who looks at the screen: a count or a short phrase
@@ -1495,13 +1519,22 @@ img.vdm-paper__sheet { width: auto; height: auto; }
    What happened to a record: newest on top, one line one event, the verb
    first, a change as old → new, the person after a middle dot. Time in a
    fixed 170 px column; under 480 px of width the time goes above the event.
-   The foot says the history cannot be deleted. */
+   The foot says the history cannot be deleted. __detail is a second line of
+   the same event: whom else it touched (Dosavadní řešitel: Tomáš Dvořák), so
+   that name is never read as the person after the dot. __more is a <details>,
+   closed, for a text the event carries (a former wording, a result, a reason);
+   its summary names the text. Rozhodnuto 26. 12. 2026, z Úkolů. */
 .vdm-history { margin: 0; padding: 0; list-style: none; container-type: inline-size; font-family: var(--font-family); font-size: var(--font-size-sm); line-height: 1.5; }
 .vdm-history__item { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 12px; padding: 6px 0; }
 .vdm-history__time { font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--text-tertiary); }
 .vdm-history__event { min-width: 0; color: var(--text-primary); text-wrap: pretty; overflow-wrap: anywhere; }
 /* overflow-wrap: anywhere as in Callout: a word with no space (a person shown by address, up to 254 characters; an address or value in the sentence) breaks anywhere instead of running out of the row; the line still breaks at a space first, so the sentence keeps its line and the address starts on the next. Rozhodnuto 4. 12. 2026. */
 .vdm-history__who { color: var(--text-secondary); }
+.vdm-history__detail { display: block; margin-top: 2px; color: var(--text-secondary); }
+.vdm-history__more > summary { width: fit-content; padding-block: 6px; cursor: pointer; color: var(--text-secondary); font-weight: var(--font-weight-medium); }
+.vdm-history__more > summary:focus-visible { outline: none; border-radius: var(--radius-sm); box-shadow: var(--focus-shadow); }
+.vdm-history__text { margin: 0 0 6px; padding: 10px 12px; background: var(--bg-secondary); border-radius: var(--radius-md); color: var(--text-secondary); white-space: pre-line; }
+@media (max-width: 767.98px) { .vdm-history__more > summary { padding-block: 12px; } }
 @container (max-width: 479.98px) { .vdm-history__item { grid-template-columns: minmax(0, 1fr); gap: 0; } }
 
 /* ---------- Queue item ----------
@@ -1580,11 +1613,12 @@ a.vdm-queue-item__title:focus-visible { outline: none; border-radius: var(--radi
    script adds it: --target on the column that takes the card, __drop the
    2 px line where it lands, __refuse at the top of the list of a column that
    will not take it, saying why in words; the dragged card is
-   .vdm-taskcard--lifted, the place it left --away. A board that moves by
-   drag keeps a way without it (WCAG 2.5.7): the order mode, each card with
-   __order: three __step icon buttons (Lucide arrow-up-to-line, arrow-up,
-   arrow-down at 16 px, each with aria-label and Tooltip: Na začátek, Výš,
-   Níž) and the move across in words (outline sm). Rozhodnuto 1. 12. 2026. */
+   .vdm-taskcard--lifted, the place it left --away. On the board the mouse
+   takes the whole card; a finger scrolls and drags only in the order mode.
+   A board that moves by drag keeps a way without it (WCAG 2.5.7): the order
+   mode shows only the columns whose order people decide, and in each __list
+   one .vdm-order with __moves--across instead of cards. Rozhodnuto 1. 12.
+   2026, režim řazení 26. 12. 2026. */
 .vdm-board { container-type: inline-size; min-width: 0; min-height: 0; display: flex; flex-direction: column; font-family: var(--font-family); color: var(--text-primary); }
 .vdm-board__cols { flex: 1 1 auto; min-height: 0; display: flex; align-items: stretch; gap: 12px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; }
 .vdm-board__col { box-sizing: border-box; flex: 1 0 216px; min-width: 0; min-height: 0; display: flex; flex-direction: column; scroll-snap-align: start; background: var(--bg-secondary); border: 1px solid var(--border); border-radius: var(--radius-lg); }
@@ -1595,6 +1629,8 @@ a.vdm-queue-item__title:focus-visible { outline: none; border-radius: var(--radi
 .vdm-board__tool { flex: none; padding: 6px 4px; border-radius: var(--radius-sm); font-size: 13px; font-weight: var(--font-weight-medium); color: var(--link-strong); text-decoration: underline; text-underline-offset: 2px; white-space: nowrap; }
 .vdm-board__tool:focus-visible { outline: none; box-shadow: var(--focus-shadow); }
 .vdm-board__list { flex: 1 1 auto; min-height: 0; margin: 0; padding: 0 8px 8px; list-style: none; display: flex; flex-direction: column; gap: 8px; overflow-y: auto; overscroll-behavior-y: contain; }
+/* The empty column says so right under its head, not at its foot. */
+.vdm-board__list:has(+ .vdm-board__empty) { flex: none; padding: 0; }
 .vdm-board__empty { margin: 0; padding: 2px 12px 14px; font-size: 13px; line-height: 1.45; color: var(--text-tertiary); text-wrap: pretty; }
 .vdm-board__foot { padding: 10px 12px; border-top: 1px solid var(--border); font-size: 13px; line-height: 1.45; color: var(--text-secondary); }
 .vdm-board__col--target { background: var(--bg-accent); border-color: var(--border-accent); }
@@ -1618,15 +1654,12 @@ a.vdm-taskcard__title:focus-visible { outline: none; border-radius: var(--radius
 .vdm-taskcard__people { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 12px; line-height: 1.4; color: var(--text-secondary); }
 .vdm-taskcard__people > span:last-child { min-width: 0; }
 .vdm-taskcard__actions { display: flex; flex-wrap: wrap; gap: 6px; }
-.vdm-taskcard__order { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding-top: 8px; border-top: 1px solid var(--border); }
-.vdm-taskcard__step { width: 30px; padding-inline: 0; }
-.vdm-taskcard__step svg { width: 16px; height: 16px; flex: none; }
 .vdm-taskcard--lifted { border-color: var(--border-accent); box-shadow: var(--shadow-lg); cursor: grabbing; }
 .vdm-taskcard--away { opacity: 0.4; box-shadow: none; }
 /* Below 768 px every button on a card takes a 44 px tap area without moving anything, as CopyButton. */
 @media (max-width: 767.98px) {
-  .vdm-taskcard__actions .vdm-btn, .vdm-taskcard__order .vdm-btn { position: relative; }
-  .vdm-taskcard__actions .vdm-btn::after, .vdm-taskcard__order .vdm-btn::after { content: ""; position: absolute; inset: -7px 0; }
+  .vdm-taskcard__actions .vdm-btn { position: relative; }
+  .vdm-taskcard__actions .vdm-btn::after { content: ""; position: absolute; inset: -7px 0; }
 }
 
 /* Avatar stack: the people on a record, overlapping by 6 px, each ringed in
@@ -1991,7 +2024,14 @@ a.vdm-dashcard:focus-visible { outline: none; box-shadow: var(--focus-shadow); }
    and gone where scripts do not run. While a row is dragged it is __row--lifted,
    __slot is the place it lands, and the numbers already say the new order. The
    buttons keep one column at every width, so a repeated press never chases
-   them. Under 480px of the list's own width __fact goes under the text. */
+   them. Under 480px of the list's own width __fact goes under the text.
+   A list too long to climb by one, or one that gives items to the list beside
+   it, has __moves--across: __steps holds Na začátek, Výš and Níž, and __across
+   under them says in words where the item goes (Do sloupce K řešení). Under
+   360px of the list's own width they take one line under the text, over the
+   whole row, and the title keeps the width; __across-lead, the start of a label
+   too long for that line (Do sloupce), is then left to the screen reader and
+   the rest is seen (K řešení). Rozhodnuto 26. 12. 2026, z Úkolů. */
 .vdm-order { container: vdm-order / inline-size; position: relative; box-sizing: border-box; margin: 0; padding: 0; list-style: none; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--bg-primary); font-family: var(--font-family); font-size: var(--font-size-sm); line-height: 1.45; color: var(--text-primary); }
 .vdm-order__row { box-sizing: border-box; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 16px; min-height: 64px; padding: 10px 16px; border-bottom: 1px solid var(--border); }
 .vdm-order__row:has(> .vdm-order__fact) { grid-template-columns: minmax(0, 1fr) 132px auto; }
@@ -2016,6 +2056,9 @@ a.vdm-order__title:focus-visible { outline: none; border-radius: var(--radius-sm
 .vdm-order__moves .vdm-btn { position: relative; box-sizing: border-box; flex: none; width: 30px; padding-inline: 0; }
 .vdm-order__moves .vdm-btn svg { width: 16px; height: 16px; }
 .vdm-order__moves .vdm-btn[aria-disabled="true"] { cursor: not-allowed; opacity: 0.5; }
+.vdm-order__steps { display: flex; align-items: center; gap: 8px; }
+.vdm-order__moves--across { flex-direction: column; align-items: flex-end; align-self: start; }
+.vdm-order__moves .vdm-btn.vdm-order__across { width: auto; padding-inline: 10px; }
 .vdm-order__slot { box-sizing: border-box; min-height: 64px; margin: 0; border-radius: var(--radius-md); outline: 1px dashed var(--border-accent); outline-offset: -5px; background: var(--bg-accent); }
 .vdm-order__row--lifted { position: absolute; inset-inline: -1px; z-index: 1; border: 1px solid var(--border-accent); border-radius: var(--radius-md); background: var(--bg-primary); box-shadow: var(--shadow-lg); cursor: grabbing; }
 /* A dragged row is on its own surface, without the tint. */
@@ -2026,8 +2069,13 @@ a.vdm-order__title:focus-visible { outline: none; border-radius: var(--radius-sm
   .vdm-order__row:has(> .vdm-order__fact) { grid-template-columns: minmax(0, 1fr) auto; }
   .vdm-order__row > .vdm-order__fact { grid-column: 1; grid-row: 2; flex-flow: row wrap; gap: 2px 16px; }
 }
+@container vdm-order (width < 360px) {
+  .vdm-order__row:has(> .vdm-order__moves--across) { grid-template-columns: auto minmax(0, 1fr); row-gap: 10px; }
+  .vdm-order__row > .vdm-order__moves--across { grid-column: 1 / -1; flex-direction: row; align-items: center; justify-content: space-between; }
+  .vdm-order__across-lead { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); }
+}
 @media (pointer: coarse) {
-  .vdm-order__moves { gap: 14px; }
+  .vdm-order__moves, .vdm-order__steps { gap: 14px; }
   .vdm-order__moves .vdm-btn::after, .vdm-order__grip::after { content: ""; position: absolute; inset: calc((100% - 44px) / 2); }
   .vdm-order__moves .vdm-btn::after { inset: -9px; }
 }

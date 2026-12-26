@@ -1,5 +1,6 @@
+import { isHttpsUrl } from '@vednemesicnik/ui/public/https-url.ts'
+
 import type { LinkDraft } from '../../data/links.server.ts'
-import { isHttpsUrl } from '../../data/links.server.ts'
 import { formText } from '../settings/change-steps.ts'
 import { parseSectionKey } from './link-access.ts'
 import {

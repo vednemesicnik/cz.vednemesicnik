@@ -40,7 +40,8 @@ word about the Google account still signed in, the way back in and Google's own 
 
 `public/typography.ts` ties the Czech of a screen (`` tied`…` ``, `keepOneLetterWords` and
 `atClock`, a time with its _ve_ or _v_). `public/email-shape.ts` (`isEmailShaped`,
-`EMAIL_MAX_LENGTH`) is the check of an address's shape for the server and the browser alike.
+`EMAIL_MAX_LENGTH`) is the check of an address's shape for the server and the browser alike, and
+`public/https-url.ts` (`isHttpsUrl`) of a link's.
 
 `public/form-stamp-fields/` (`FormStampFields`, `HONEYPOT_FIELD`, `STAMP_FIELD`) draws a public
 form's honeypot, which the server kit's `form-stamp.server.ts` checks.
@@ -157,11 +158,17 @@ Markdown writes) with `ProseTable` (`data-prose-table`, the scrolling frame of a
 focusable region with its name) and `PreviewFrame` (`data-preview-frame`, the dashed line of
 `.vdm-preview` around what is not saved yet).
 
-## A detail's rows
+## A detail's columns and rows
+
+`DetailLayout` (`data-detail-layout`) seats the texts of a thing, `DetailMain`
+(`data-detail-main`), beside its facts, `DetailAside` (`data-detail-aside`), from 732 px of its own
+width, and under that in one column in the order they are written; the look the two columns share
+is `public/detail-column-style.ts`.
 
 `DetailRows` (`data-detail-rows`, the container their 480 px break reads) of `DetailRow`s
 (`data-detail-row`) with `DetailRowLabel`, `DetailRowValue` and `DetailRowActions`, the facts
-inside a card, `DetailList` (`data-detail-list`) of bare `<dt>`s and `<dd>`s, `BlockFoot`
+inside a card, `DetailList` (`data-detail-list`) of bare `<dt>`s and `<dd>`s, whose terms of a word
+stay beside their values with `hasShortTerms`, `BlockFoot`
 (`data-block-foot`), the quiet line under a block, `ChangeTint` (`data-changed`, `data-overhang`),
 a block that just changed.
 
@@ -182,7 +189,9 @@ table: `Table` (`data-table`, which its rows and bands select as their container
 `TableActionsHeader`; `MarkedInView`, the island that brings the row of a focused title into sight
 after a page change (`data-marked-block` on a block that is no `TableRow`, with
 `MARKED_BLOCK_ROOM` in its style on a phone); `History` (`data-history`) and `HistoryItem`
-(`data-history-item`, `data-history-time`, `data-history-event`, `data-history-who`).
+(`data-history-item`, `data-history-time`, `data-history-event`, `data-history-who`), with a second
+line for whom else the event touched (`data-history-detail`) and a text it carries, closed under a
+summary (`data-history-more`).
 
 ## Toasts
 
@@ -214,6 +223,7 @@ locks the form meanwhile, with the way back beside it (`cancel`).
 `data-code`; the lock is `public/field-lock.ts`, which a redraw during a wait keeps), its hint and
 its error, `FieldError` with the design system's icon (`data-field-hint`, `data-field-error`,
 `data-replaced-by-no-answer`) and its marks (`data-field-required`, `data-field-optional`),
+`CharacterCount` (`data-character-count`), a hint with how much of a limited text is written,
 `SharedHint` for one hint under two fields (`data-shared-hint`), `FieldRow` (`data-field-row`,
 which `Field` selects as its container) for a form of one field with its submit beside it in
 `FieldRowEnd`, `FieldGroup` (`data-field-group`) and `FieldGroupLegend`

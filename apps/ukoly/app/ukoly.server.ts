@@ -1,4 +1,5 @@
 import { answerWithErrorPages } from '@vednemesicnik/server-kit/error-pages.server.tsx'
+import type { Database } from 'remix/data-table'
 import { ignoreErrors, type ReportError } from '@vednemesicnik/server-kit/report.ts'
 import { seedInitialAdministrator } from '@vednemesicnik/server-kit/sign-in/administrators.server.ts'
 import type { FakeGoogle } from '@vednemesicnik/server-kit/sign-in/fake-google.server.ts'
@@ -46,12 +47,15 @@ export type Ukoly = {
  *   the log line is all there is.
  * @param host.checkMembership The suite's and the fake app's membership service; never in production.
  * @param host.fakeGoogle The suite's and the fake app's Google; never in production.
+ * @param host.lendDatabase Hands the migrated database to the suite and the fake app, for what no
+ *   form of the app can write; never in production.
  */
 export async function createUkoly(
   environment: Environment,
   host: {
     checkMembership?: MembershipCheck
     fakeGoogle?: FakeGoogle
+    lendDatabase?: (database: Database) => void
     reportError?: ReportError
   } = {},
 ): Promise<Ukoly> {
@@ -64,6 +68,9 @@ export async function createUkoly(
   if (host.checkMembership !== undefined && isProduction(environment)) {
     throw new Error('Falešná služba členství nikdy neběží jako produkce.')
   }
+  if (host.lendDatabase !== undefined && isProduction(environment)) {
+    throw new Error('Databáze se v produkci nikomu nepůjčuje.')
+  }
 
   let database: OpenDatabase = openDatabase(databasePath(environment))
   let assets: Assets | null = null
@@ -75,6 +82,7 @@ export async function createUkoly(
      */
     await migrateDatabase(database.database)
     await seedInitialAdministrator(database.database, environment, now())
+    host.lendDatabase?.(database.database)
 
     let endpoint = groupMembershipEndpoint(environment)
     let checkMembership =
