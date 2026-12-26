@@ -80,7 +80,7 @@ other answer ends on the sign-in screen without a message.
   board's membership is checked before the task is read; there is no route by a task's database id.
   A task, its archive entry or its history on a board the person is not a member of answers 404,
   the same as a task that does not exist, so its existence leaks nothing.
-- **A closed board is read only** for its members; the server refuses every change on it, not
+- **A closed board is read only** for its members and for administrators; the server refuses every change on it, not
   only the screen.
 - **Administrators read every board**, because they set the boards up and delete what must not
   be there; on a board whose group they are not in they change nothing else. Their list is read

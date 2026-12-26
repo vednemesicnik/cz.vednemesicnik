@@ -2,7 +2,8 @@
 
 Tenhle text je jediná věc, kterou copywriter o aplikaci ví, aniž by se ho někdo ptal. Je **jen ke
 čtení** — je to popis toho, co aplikace dělá, a přepsat ho znamená přepsat aplikaci, ne text.
-Úkoly jsou navržené a nakreslené, ale zatím neběží: popis říká, co bude umět první verze.
+Úkoly jsou navržené a nakreslené, ale zatím neběží: popis říká, co bude umět první verze. Slova v kresbách
+prošla copywriterem 26. 12. 2026.
 
 Vede se v repozitáři jako `docs/copy-context.md` a copywriter ho dostává **celý v otevíracím tahu
 každého vlákna**: jeho nástroje `ask_*` neotevírají soubory. Když si všimneš, že něco tady nesedí
@@ -26,7 +27,7 @@ na něm dobrovolníci. Mluví se o něm jinde, na Slacku nebo na schůzi; aplika
   začne, přestane na něm pracovat a dokončí ho.
 - **Správce** je jmenovaný účet, který spravuje Nastavení: nástěnky, jejich skupiny a správce. Čte
   každou nástěnku a jako jediný smí úkol smazat. Na nástěnce, v jejíž skupině je, dělá i všechno,
-  co člen; na ostatních jen čte a maže.
+  co člen; na ostatních jen čte a maže. Zavřenou nástěnku jen čte i on.
 
 Bez přihlášení aplikace neukáže nic: přihlášení nechce jen samo přihlášení a manuál na `/manual`.
 
@@ -53,7 +54,8 @@ Bez přihlášení aplikace neukáže nic: přihlášení nechce jen samo přihl
 | posune ho v pořadí             | člen                        | jen v zásobníku a v _K řešení_; nahoře je nejdůležitější úkol. V historii to není                                                                          |
 
 Každá změna úkolu zůstává v jeho **historii**: co se stalo, kdo to udělal a kdy. U úpravy drží
-historie i předchozí název, popis a termín.
+historie i předchozí název, popis a termín, u dokončení výsledek a u zrušení důvod, i když se úkol
+později znovu otevře nebo obnoví. Hotový a zrušený úkol si nikdo vzít ani pustit nemůže.
 
 **Co aplikace neví a neslibuje:**
 
@@ -85,7 +87,7 @@ historie i předchozí název, popis a termín.
 | **řešitel**                  | Kdo si úkol vzal. Ne „přiřazený“, ne „vlastník“: nikdo nikoho nepřiřazuje. Aplikace nezná rod: ne „řešitelka“.                                                 |
 | **člen**                     | Kdo je ve skupině nástěnky.                                                                                                                                    |
 | **skupina**                  | Skupina Google (`vsichni@`, `sefredaktorstvo@`). Ne „tým“, ne „role“.                                                                                          |
-| **volný úkol**               | Úkol v _K řešení_, který nikdo neřeší. O úkolu v zásobníku se to neříká: ten řešitele nemá nikdy.                                                              |
+| **volný úkol**               | Úkol v _K řešení_, který nikdo neřeší; na kartě _Volný_. O úkolu v zásobníku se to neříká: ten řešitele nemá nikdy.                                           |
 | **termín**                   | Den, do kdy má být úkol hotový. Prošlý je až následující den.                                                                                                  |
 | **výsledek**                 | Co z úkolu vzešlo; píše se při dokončení, nepovinně.                                                                                                           |
 | **historie**                 | Seznam změn jednoho úkolu.                                                                                                                                     |
@@ -104,7 +106,8 @@ historie i předchozí název, popis a termín.
 
 _Zásobník_ (zapsané, zatím to není potřeba nebo to není připravené), _K řešení_ (je to potřeba teď),
 _Rozpracováno_ (řešitel na tom pracuje), _Hotovo_ a _Zrušeno_. První čtyři jsou zároveň názvy sloupců
-nástěnky; ve větě stojí _v zásobníku_, _v K řešení_, _do K řešení_.
+nástěnky; ve větě stojí _v zásobníku_, _ve sloupci K řešení_, _do sloupce K řešení_, nikdy _do K řešení_:
+dvě předložky za sebou se zadrhnou. Jen na telefonu v řazení stačí tlačítku _K řešení_.
 
 _Hotovo_ je sloupec, stav i tlačítko, které úkol dokončí. Proto se režim řazení končí tlačítkem
 _Ukončit řazení_, ne _Hotovo_ jako v ostatních aplikacích.
@@ -115,9 +118,12 @@ _Ukončit řazení_, ne _Hotovo_ jako v ostatních aplikacích.
   archiv, Nastavení (jen správce). Panel vlevo, na telefonu horní lišta s nabídkou.
 - **Karta úkolu** na nástěnce je úzká: ve sloupci je na text asi 216 px. Má nejvýš jedno tlačítko.
 - **Dialogy** mají vlastní adresu a fungují bez skriptu. Nadpis dialogu nese název úkolu, protože
-  přijde i z karty.
-- **Toast** je jedna věta po změně, zmizí s dalším načtením.
-- **Historie** je seznam řádků: čas, co se stalo a za tečkou jméno (_Začato · Jana Nováková_).
+  přijde i z karty. Lidi, kterých se krok týká, vypíše za dvojtečkou (_Teď řeší: Vy, Eliška Procházková_).
+- **Toast** je jedna věta po změně, zmizí s dalším načtením. Začíná číslem úkolu a říká, co teď platí
+  (_Úkol #11 je zrušený._), protože na nástěnce úkol z očí může zmizet.
+- **Historie** je seznam řádků: čas, co se stalo a za tečkou jméno toho, kdo to udělal (_Začato · Jana
+  Nováková_). Kdo tím o úkol přišel, stojí na druhém řádku (_Dosavadní řešitel: Tomáš Dvořák_), aby se
+  ti dva nezaměnili.
 - **Karty v Portálu** kreslí Portál: velké číslo a pod ním krátké pojmenování, které se s číslem
   neshoduje (_Žádosti o účet_, _Schůzky k vyřízení_).
 - **Manuál** na `/manual`: statická stránka se snímky smyšlených údajů.
@@ -132,7 +138,10 @@ _Ukončit řazení_, ne _Hotovo_ jako v ostatních aplikacích.
   ověřuje skupiny, je _ověřování členství_ nebo _služba skupin_, ne skript.
 - **Aplikace nezná rod.** O člověku ví jen adresu a jméno z Googlu. Věta o něm nesmí rod ani pád
   jména odhadovat: _změnil(a)_ se nepíše, sloveso stojí ve tvaru, který rod nepotřebuje, nebo věta
-  stojí jinak; jméno stojí v prvním pádě, třeba za dvojtečkou nebo tečkou.
+  stojí jinak; jméno stojí v prvním pádě, třeba za dvojtečkou nebo tečkou. Ani _začali jste_
+  neprojde: k jednomu člověku se vyká _začal jste_ nebo _začala jste_.
+- **„Vy“** o tom, kdo se dívá, stojí samo s velkým písmenem; za jménem _(vy)_ malým, jako v ostatních
+  aplikacích.
 - **O úkolu se mluví bez výčitky.** Pracují na něm dobrovolníci: _po termínu_ je údaj, ne
   napomenutí, a pustit úkol je v pořádku.
 - Kratší vyhrává, ale nikdy za cenu tvrzení, které není pravda.

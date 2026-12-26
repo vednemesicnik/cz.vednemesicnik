@@ -60,7 +60,8 @@ never changes, since links point at it; the name and the group can, so a group r
 in Google needs no new board. One group has at most one open board, and no two open boards share a
 name. **A group the membership service does not know is refused at the field**, at every save, so no
 board comes to be that nobody could see; one it stops knowing later is told in the board's row
-(`20d`). Closing a board is final: it stays read only with its tasks and is deleted 3 years later.
+(`20d`). Closing a board is final: it stays read only with its tasks, for administrators too, and is
+deleted 3 years later.
 Its key stays taken until then, so an old link never opens another board.
 
 **The group decides who is a member** (decision 1). Nobody is added to a board in the app; a new
@@ -149,8 +150,7 @@ _K řešení_ too. A done or cancelled task is neither taken on nor let go.
 A new task goes to the backlog unless its author says it is ready. What comes into a column comes to
 its end; what goes back to the backlog, moved back or restored, goes to its top, since it was needed
 a moment ago; a drag into the backlog or _K řešení_ puts a task where it is dropped, whichever column
-it comes from. A cancelled task cannot be edited until it is
-restored; a done one can.
+it comes from. A cancelled task cannot be edited until it is restored; a done one can.
 
 **Starting and finishing are a solver's.** A member who is not a solver takes the task on first;
 the record of who did the work stays true. Ordering, editing, cancelling, restoring and reopening
@@ -164,9 +164,8 @@ did each but the ordering, which changes no task (decision 4).
 - **Nobody is assigned.** A person is a solver only because they took the task on (decision 2).
 - **Nothing is lost silently.** A cancelled task is restorable; an edit keeps the previous title
   and description in the history; the result of a task reopened later and the reason of one restored
-later stay in it too; only an administrator deletes a task, for one added by mistake
-  or carrying what must not be there, and the board keeps a line that its number was deleted, by
-  whom and why.
+  later stay in it too; only an administrator deletes a task, for one added by mistake or carrying
+  what must not be there, and the board keeps a line that its number was deleted, by whom and why.
 - **A change made meanwhile is never overwritten.** When somebody else changed the task since the
   page was loaded, the change is refused and the page shows the task as it is now, with the text the
   person wrote (`13g`, `15c`). A move made on an order that changed meanwhile is refused the same
