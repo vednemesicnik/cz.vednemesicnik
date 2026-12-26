@@ -55,7 +55,7 @@ describe('checkGroup', () => {
     )
     assert.equal(
       check.ok ? null : plain(check.errors.name ?? ''),
-      'Skupina Mapa obce k rozhovoru i reportáži už ve vydání je. Zvolte jiný název.',
+      'Zvolte jiný název. Skupina Mapa obce k rozhovoru i reportáži už ve vydání je.',
     )
   })
 })

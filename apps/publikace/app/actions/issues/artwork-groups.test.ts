@@ -160,7 +160,7 @@ describe('a new artwork group (12e)', () => {
       assert.equal(duplicate.status, 400)
       assert.ok(
         textOf(await duplicate.text()).includes(
-          'Skupina Mapa obce k rozhovoru i reportáži už ve vydání je. Zvolte jiný název.',
+          'Zvolte jiný název. Skupina Mapa obce k rozhovoru i reportáži už ve vydání je.',
         ),
       )
       assert.equal(context.app.drive.calls.length, calls)
