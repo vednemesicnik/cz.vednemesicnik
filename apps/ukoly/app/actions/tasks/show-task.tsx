@@ -5,12 +5,8 @@ import { requirePerson } from '../../middleware/auth.server.ts'
 import { routes } from '../../routes.ts'
 import { notFound, visitBoard } from '../board-visit.tsx'
 import type { TaskActionDependencies } from './controller.ts'
+import { findTask } from './find-task.ts'
 import { TaskPage } from './task-page.tsx'
-
-/** The number an address names a task by, or `null` for what no task can have. */
-function taskNumber(value: string): number | null {
-  return /^[1-9]\d{0,8}$/.test(value) ? Number(value) : null
-}
 
 /** `/boards/{key}/tasks/{number}`: a task, for everybody who may read its board. */
 export function createShowTaskAction({ boards, tasks }: TaskActionDependencies) {
@@ -22,8 +18,7 @@ export function createShowTaskAction({ boards, tasks }: TaskActionDependencies) 
       let visit = await visitBoard(context, person, { boards, key, needs: 'reader' })
       if (!visit.ok) return visit.response
 
-      let named = taskNumber(number)
-      let task = named === null ? null : await tasks.find(visit.board.id, named)
+      let task = await findTask(tasks, visit.board.id, number)
       if (task === null) return notFound()
       return context.render(
         <TaskPage

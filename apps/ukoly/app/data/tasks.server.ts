@@ -6,6 +6,7 @@ import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 import { readRow } from '@vednemesicnik/server-kit/row-reader.server.ts'
 
 import type { TaskContent } from '../domain/public/task-form.ts'
+import { editedDetail } from '../domain/task-event.ts'
 import { type TaskState, taskState } from '../domain/task-state.ts'
 import { parseStamp, stamp } from '../domain/time.ts'
 import { boards, people, taskLinks, tasks, type TasksRow } from './schema.generated.ts'
@@ -54,6 +55,11 @@ export type TaskDraft = TaskContent & {
 
 export type AddResult = { number: number; ok: true } | { ok: false; reason: 'closed' }
 
+/** `changed` is a version older than the task's, which somebody changed first. */
+export type EditResult =
+  | { isChanged: boolean; ok: true }
+  | { ok: false; reason: 'cancelled' | 'changed' | 'closed' | 'missing' }
+
 export type TaskStore = {
   /**
    * Adds a task at the end of its column, under the board's next number, once for each form.
@@ -68,6 +74,19 @@ export type TaskStore = {
   ): Promise<AddResult>
   /** How many tasks each board has, whatever their state; a board without any is not there. */
   countByBoard(): Promise<Map<string, number>>
+  /**
+   * Writes the task's content over, where it still has the version the person saw. What the task
+   * holds already writes nothing and is no refusal, so a form sent twice is saved once.
+   *
+   * @param actorId The `id` of the person's row in `people`.
+   */
+  edit(
+    actorId: string,
+    taskId: string,
+    version: number,
+    content: TaskContent,
+    when: Temporal.Instant,
+  ): Promise<EditResult>
   find(boardId: string, number: number): Promise<Task | null>
 }
 
@@ -109,6 +128,31 @@ function stateSince(
   }[state]
   if (reached !== null) return instantOf(reached)
   return history.find(({ kind }) => TO_BACKLOG.includes(kind))?.at ?? instantOf(row.created_at)
+}
+
+/** The links of a task, in the order they were written. */
+async function linksOf(database: Database, taskId: string): Promise<Task['links']> {
+  let rows = await database.findMany(taskLinks, {
+    orderBy: ['position', 'asc'],
+    where: { task_id: taskId },
+  })
+  return rows.map(({ label, url }) => ({ label, url }))
+}
+
+async function writeLinks(
+  transaction: Database,
+  taskId: string,
+  links: Task['links'],
+): Promise<void> {
+  for (let [index, { label, url }] of links.entries()) {
+    await transaction.create(taskLinks, {
+      id: newRowId(),
+      label,
+      position: index + 1,
+      task_id: taskId,
+      url,
+    })
+  }
 }
 
 /** Who has the task, in the order they took it on. */
@@ -174,15 +218,7 @@ export function createTaskStore(database: Database): TaskStore {
             ready_at: draft.isReady ? stamp(when) : null,
             title: draft.title,
           })
-          for (let [index, link] of draft.links.entries()) {
-            await transaction.create(taskLinks, {
-              id: newRowId(),
-              label: link.label,
-              position: index + 1,
-              task_id: id,
-              url: link.url,
-            })
-          }
+          await writeLinks(transaction, id, draft.links)
           await recordTaskEvent(
             transaction,
             id,
@@ -207,16 +243,49 @@ export function createTaskStore(database: Database): TaskStore {
       )
     },
 
+    edit(actorId, taskId, version, content, when) {
+      return oneAtATime(database, () =>
+        database.transaction(async (transaction): Promise<EditResult> => {
+          let row = await transaction.find(tasks, taskId)
+          if (row === null) return { ok: false, reason: 'missing' }
+          let board = await transaction.find(boards, row.board_id)
+          if (board === null || board.closed_at !== null) return { ok: false, reason: 'closed' }
+          if (row.cancelled_at !== null) return { ok: false, reason: 'cancelled' }
+
+          let before: TaskContent = {
+            description: row.description,
+            dueOn: row.due_on,
+            links: await linksOf(transaction, taskId),
+            title: row.title,
+          }
+          let detail = editedDetail(before, content)
+          if (detail === null) return { isChanged: false, ok: true }
+          if (row.version !== version) return { ok: false, reason: 'changed' }
+
+          /* Before the version, so nobody reads the new one with the old links. */
+          if (detail.changed.includes('links')) {
+            await transaction.deleteMany(taskLinks, { where: { task_id: taskId } })
+            await writeLinks(transaction, taskId, content.links)
+          }
+          await transaction.update(tasks, taskId, {
+            description: content.description,
+            due_on: content.dueOn,
+            title: content.title,
+            version: version + 1,
+          })
+          await recordTaskEvent(transaction, taskId, actorId, { detail, kind: 'edited' }, when)
+          return { isChanged: true, ok: true }
+        }),
+      )
+    },
+
     async find(boardId, number) {
       let row = await database.findOne(tasks, { where: { board_id: boardId, number } })
       if (row === null) return null
 
       let [author, links, solvers, history] = await Promise.all([
         database.find(people, row.created_by),
-        database.findMany(taskLinks, {
-          orderBy: ['position', 'asc'],
-          where: { task_id: row.id },
-        }),
+        linksOf(database, row.id),
         solversOf(database, row.id),
         taskHistory(database, row.id),
       ])
@@ -234,7 +303,7 @@ export function createTaskStore(database: Database): TaskStore {
         dueOn: row.due_on === null ? null : Temporal.PlainDate.from(row.due_on),
         history,
         id: row.id,
-        links: links.map(({ label, url }) => ({ label, url })),
+        links,
         number: row.number,
         result: row.done_note,
         solvers,

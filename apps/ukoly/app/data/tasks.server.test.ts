@@ -5,6 +5,7 @@ import { sql } from 'remix/data-table'
 import { after, beforeEach, describe, it } from 'remix/test'
 
 import { type BoardStore, createBoardStore } from './boards.server.ts'
+import { stamp } from '../domain/time.ts'
 import { migrateDatabase, type OpenDatabase, openDatabase } from './database.server.ts'
 import { createPeopleStore } from './people.server.ts'
 import { boards as boardsTable, taskEvents, tasks as tasksTable } from './schema.generated.ts'
@@ -40,6 +41,22 @@ let redakce: string
 async function count(): Promise<number> {
   let rows = await opened.database.findMany(tasksTable)
   return rows.length
+}
+
+/** What a test edits the task of `addDomain()` to, an hour later. */
+const EDITED = {
+  description: 'Do konce roku.',
+  dueOn: '2026-12-31',
+  links: [{ label: null, url: 'https://web.external.test/b' }],
+  title: 'Prodloužit doménu',
+}
+const LATER = AT.add({ hours: 1 })
+
+/** Adds a task with one link to _Spolek_ as Marie, and answers with its `id`. */
+async function addDomain(): Promise<string> {
+  let links = [{ label: 'Tabulka', url: 'https://web.external.test/a' }]
+  await tasks.add(marieId, spolek, draft({ links }), AT)
+  return (await tasks.find(spolek, 1))!.id
 }
 
 describe('the task store', () => {
@@ -233,4 +250,75 @@ describe('the task store', () => {
       assert.match(String(error.cause), /CHECK constraint failed/)
     })
   }
+
+  it('writes an edited task over, raises its version and keeps what it replaced', async () => {
+    let id = await addDomain()
+    assert.deepEqual(await tasks.edit(janaId, id, 1, EDITED, LATER), { isChanged: true, ok: true })
+
+    let task = await tasks.find(spolek, 1)
+    assert.equal(task?.title, 'Prodloužit doménu')
+    assert.equal(task?.description, 'Do konce roku.')
+    assert.equal(task?.dueOn?.toString(), '2026-12-31')
+    assert.deepEqual(task?.links, EDITED.links)
+    assert.equal(task?.version, 2)
+    assert.equal(task?.addedBy, 'Marie Horáková')
+    let [edited, created] = task!.history
+    assert.equal(created?.kind, 'created')
+    assert.equal(edited?.by, JANA)
+    assert.deepEqual(edited?.detail, {
+      changed: ['title', 'description', 'links', 'deadline'],
+      deadline: { from: null, to: '2026-12-31' },
+      previous: { description: null, title: 'Zaplatit doménu' },
+    })
+  })
+
+  it('refuses an edit of a version somebody changed first, and overwrites nothing', async () => {
+    let id = await addDomain()
+    let edits = await Promise.all([
+      tasks.edit(janaId, id, 1, EDITED, LATER),
+      tasks.edit(marieId, id, 1, { ...EDITED, title: 'Jiný název' }, LATER),
+    ])
+    assert.deepEqual(edits, [
+      { isChanged: true, ok: true },
+      { ok: false, reason: 'changed' },
+    ])
+    let task = await tasks.find(spolek, 1)
+    assert.equal(task?.title, 'Prodloužit doménu')
+    assert.equal(task?.history.length, 2)
+  })
+
+  it('writes nothing for an edit the task holds already, also when sent twice', async () => {
+    let id = await addDomain()
+    await tasks.edit(janaId, id, 1, EDITED, LATER)
+    assert.deepEqual(await tasks.edit(janaId, id, 1, EDITED, LATER), { isChanged: false, ok: true })
+    let task = await tasks.find(spolek, 1)
+    assert.equal(task?.version, 2)
+    assert.equal(task?.history.length, 2)
+  })
+
+  it('refuses an edit of a cancelled task, on a closed board and of one that is gone', async () => {
+    let id = await addDomain()
+    let refusal = async () => {
+      let edited = await tasks.edit(janaId, id, 1, EDITED, LATER)
+      return edited.ok ? null : edited.reason
+    }
+    await opened.database.update(tasksTable, id, { cancelled_at: stamp(AT), position: null })
+    assert.equal(await refusal(), 'cancelled')
+    await boards.close(MARIE, 'spolek', AT)
+    assert.equal(await refusal(), 'closed')
+    await opened.database.deleteMany(tasksTable, { where: { id } })
+    assert.equal(await refusal(), 'missing')
+  })
+
+  it('leaves a task as it was when the event of its edit cannot be written', async () => {
+    let id = await addDomain()
+    await opened.database.exec(
+      sql`CREATE TRIGGER no_events BEFORE INSERT ON task_events BEGIN SELECT RAISE(ABORT, 'no'); END`,
+    )
+    await assert.rejects(tasks.edit(janaId, id, 1, EDITED, LATER))
+    let task = await tasks.find(spolek, 1)
+    assert.equal(task?.title, 'Zaplatit doménu')
+    assert.equal(task?.version, 1)
+    assert.equal(task?.links[0]?.label, 'Tabulka')
+  })
 })

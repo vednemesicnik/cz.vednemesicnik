@@ -116,17 +116,22 @@ describe('a new task', () => {
     assert.match(page, /Termín: 31\. 12\. 2026</)
     assert.doesNotMatch(page, /Spolek/)
 
-    /* _Zkusit znovu_ sends the form it was given. */
+    /* _Zkusit znovu_ sends the form it was given; Jana's own membership was never unchecked. */
     testApp.membership.setMode('answers')
     assert.match(page, new RegExp(`action="${NEW_TASK}\\?retry=1"`))
-    let again = Object.fromEntries(
+    /* Tomáš's token stays out, since the form goes from Jana's session. */
+    let { _csrf: _tomas, ...given } = Object.fromEntries(
       [...page.matchAll(/<input[^>]*type="hidden"[^>]*>/g)].map(([tag]) => [
         /name="([^"]*)"/.exec(tag)?.[1] ?? '',
         /value="([^"]*)"/.exec(tag)?.[1] ?? '',
       ]),
     )
-    assert.equal(again['title'], 'Obnovit doménu')
-    assert.equal(again['due-on'], '2026-12-31')
+    assert.equal((await send(given)).status, 303)
+    let task = (await textOf(jana.get(FIRST_TASK))).replaceAll('\u00a0', ' ')
+    assert.match(task, /<h1[^>]*>Obnovit doménu</)
+    assert.match(task, /Do konce roku\./)
+    assert.match(task, /href="https:\/\/web\.external\.test\/1"[^>]*>Tabulka/)
+    assert.match(task, /do 31\. prosince 2026/)
   })
 
   it('comes back as text with a date that does not exist too', async () => {

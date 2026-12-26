@@ -237,12 +237,14 @@ in. The first migration makes `people`, `administrators`, `sessions` and `boards
   event: a task taken from the backlog, or one that lost its last solver, moves without a second one.
   Every ID in a `detail` is a solver's, whose `taken` event of the same task names them in
   `person_id`, so nobody a history shows is ever swept.
-- **A change carries the `version` it was made on.** The update is one statement with
-  `WHERE version = ?`; no row changed means somebody was first, and the page shows the task as it
-  is now. Taking on and letting go carry none, since two people taking a task at once are both
-  right: they are idempotent, and the transaction refuses them, the same way, when the task's state
-  no longer allows them (_Hotovo_, _Zrušeno_; letting go in _Zásobník_ has nobody to let go). They
-  raise the version, since they can move the task.
+- **A change carries the `version` it was made on.** The transaction reads the task first and writes
+  only on the same version; another one means somebody was first, and the page shows the task as it
+  is now, its form keyed by the task and the version so that nothing typed over an older one is left
+  in a field. An edit that says what the task holds already writes nothing and is not refused.
+  Taking on and letting go carry none, since two people taking a task at once are both right: they
+  are idempotent, and the transaction refuses them, the same way, when the task's state no longer
+  allows them (_Hotovo_, _Zrušeno_; letting go in _Zásobník_ has nobody to let go). They raise the
+  version, since they can move the task.
 - **A deleted task leaves a `deleted_tasks` row**: its board, number, who deleted it, when and why,
   nothing of its content. The board's archive shows it, so a number missing from the sequence is
   explained. It goes with the board.
