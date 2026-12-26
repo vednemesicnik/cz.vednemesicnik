@@ -193,7 +193,7 @@ See `docs/_branching-model.md` for the full flow and merge-method conventions.
 
 One repository holds the issues of every application, told apart by labels named after the
 application's folder (`web`, `portal`, …); the host's and the repository's own work (CI, Docker,
-the agent setup) carries `web` and `publikace` together. Every issue is opened with its
+the agent setup) carries `repo`. Every issue is opened with its
 organisation type and its label in one command
 (`gh issue create --type Bug|Feature|Task --label <app>`), and work on an app lists its
 own (`gh issue list --label <app>`). A new application gets a label of its own.

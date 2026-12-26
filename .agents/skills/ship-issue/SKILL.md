@@ -133,7 +133,7 @@ Drive the `commit-push-pr` skill (`commit-commands:commit-push-pr`) with the rep
     comments post under their account.
   - `--label` the application of every folder the diff changes (`web`, `publikace`, `zadosti`, …).
     A change in `packages/` counts as one of each application that uses the package. The
-    repository's own work (CI, the host, the agent setup) takes the issue's labels.
+    repository's own work (CI, the host, the agent setup) counts as `repo`.
   - `--milestone` the issue's, when it has one: the major its work is part of
     (`gh issue view <n> --json milestone --jq .milestone.title`).
   - _Development_ fills itself from `Closes #<n>` in the body. A PR that closes nothing, such as

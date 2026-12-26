@@ -57,8 +57,8 @@ it should, _Feature_ when it does not yet do what the design draws, _Task_ for a
 job to set up or anything else that is work rather than behaviour.
 
 Every issue also carries the **label of its application**, named after its folder in `apps/`
-(`web`, `portal`, …), and `web` and `publikace` together when the work is the host's or the
-repository's own (CI, Docker, the agent setup). Type and label go on in the same command,
+(`web`, `portal`, …), or `repo` when the work is the host's or the repository's own (CI, Docker,
+the agent setup). Work on several applications carries the label of each. Type and label go on in the same command,
 `gh issue create --type Feature --label <app>`, and an issue opened without them gets them at
 once with `gh issue edit <n> --type … --add-label …`. A skill that lists or picks issues keeps
 the ones of the app it works in: `gh issue list --label <app>`.

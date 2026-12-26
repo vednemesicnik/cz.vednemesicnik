@@ -129,7 +129,7 @@ the evidence leaves the call open, do not hand it to the user: get a second opin
   English): 1–2 the motivation, the twin the shape to start from, 4 the mechanism, 6 what
   each surface gets, 7 the design citations, 8–9 its security section, plus
   acceptance-criteria checkboxes. It names its type — _Bug_, _Feature_ or _Task_ — and
-  carries its app's label (`web` and `publikace` together for the host or the repository), in the
+  carries its app's label (`repo` for the host or the repository), in the
   same `gh issue create`; it gets the Priority you weigh by the
   app's **Issue weighing** and the Effort its size gives, each with its reason in a sentence, the
   milestone of the major its work is part of, if any, and the board when the weighing names one
