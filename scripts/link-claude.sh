@@ -48,6 +48,7 @@ copy_scaffold_skill() {
     return
   fi
   rm -rf "$APP/.agents/skills/$NAME"
+  mkdir -p "$APP/.agents/skills"
   cp -R "$TEMPLATE/.agents/skills/$NAME" "$APP/.agents/skills/$NAME"
 }
 
@@ -121,7 +122,7 @@ link_rules() {
   done
 }
 
-[ -d apps/publikace/.agents/skills ] && copy_scaffold_skill apps/publikace remix
+[ -f apps/publikace/package.json ] && copy_scaffold_skill apps/publikace remix
 
 link_skills .
 for APP in apps/*/; do
