@@ -247,3 +247,4 @@ Code comments cite an entry by its number (`log 0022`).
 | [0213](0213-whoever-decides-a-kind-sends-the-link-to-its-form-from-the-queue.md) | Whoever decides a kind sends the link to its form from the queue | 2026-12-25 |  |
 | [0214](0214-the-remix-apps-order-every-list-in-one-mode-by-buttons-and-by-a-pointers-drag.md) | The Remix apps order every list in one mode, by buttons and by a pointer's drag | 2026-12-26 |  |
 | [0215](0215-the-agent-rules-stay-in-agents-and-claude-code-gets-links-to-them.md) | The agent rules stay in `.agents/rules/`, and Claude Code gets links to them | 2026-12-26 |  |
+| [0216](0216-ukoly-names-a-person-by-an-id-and-stores-the-order-as-portal-does.md) | Úkoly names a person by an ID, and stores the order of its tasks as Portál does | 2026-12-26 |  |
