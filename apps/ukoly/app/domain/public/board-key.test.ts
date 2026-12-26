@@ -59,5 +59,7 @@ describe('the key while the name is typed', () => {
     let refused = createKeySuggestion({ ...sent, isKeyRefused: true })
     refused.follow('Rada', 'vybor')
     assert.equal(refused.key(), 'vybor')
+    refused.follow('Rada spolku', 'nova-rada')
+    assert.equal(refused.key(), 'nova-rada', 'corrected before the script came')
   })
 })

@@ -50,9 +50,8 @@ export function createKeySuggestion(sent: { isKeyRefused: boolean; key: string; 
      *   wrote it before the script took the field over, so it is kept.
      */
     follow(typedName: string, keyInField: string): void {
-      if (!isFollowing) return
-      if (keyInField === key) key = suggestedKey(typedName)
-      else write(keyInField)
+      if (keyInField !== key) write(keyInField)
+      if (isFollowing) key = suggestedKey(typedName)
     },
     key: () => key,
     /** The key was typed. */
