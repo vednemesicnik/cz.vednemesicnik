@@ -11,7 +11,7 @@ export type LinkRowTextProps = {
   /** The label. */
   children?: RemixNode
   description?: string | null
-  /** Where the link leads, under the label; left out while the row is being ordered. */
+  /** Where the link leads, under the label. */
   destination?: string
   href: string
 }

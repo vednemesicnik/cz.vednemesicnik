@@ -5,7 +5,7 @@ import { OrderDrag } from '../order-drag/component.tsx'
 import { OrderList } from '../order-list/component.tsx'
 
 export type OrderingListProps = {
-  /** An `OrderRow` with `isOrdered` for each item, its `OrderForm` with `isDragged`. */
+  /** An `OrderRow` with `isOrdered` for each item, around its `OrderForm`. */
   children?: RemixNode
   /** The list's id, which its drag finds it by. */
   id: string

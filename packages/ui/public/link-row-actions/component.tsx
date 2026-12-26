@@ -15,7 +15,7 @@ const actionsStyle = css({
   '@container (width < 480px)': { justifyContent: 'flex-start' },
 })
 
-/** A `LinkRow`'s buttons: _Upravit_ and _Odebrat_, or the order's. */
+/** A `LinkRow`'s buttons: _Upravit_ and _Odebrat_. */
 export function LinkRowActions(handle: Handle<LinkRowActionsProps>) {
   return () => {
     let { mix, ...attributes } = handle.props

@@ -18,8 +18,6 @@ export type OrderFormProps = {
   arrival?: { direction: 'down' | 'up'; place: string }
   isFirst: boolean
   isLast: boolean
-  /** In an `OrderingList`: its `OrderDrag` sends the place of a drag with this form and draws its wait. */
-  isDragged?: boolean
   /** The item's name, which the buttons say to a screen reader. */
   name: string
   /** The ids of the list in the order the page shows. */
@@ -33,16 +31,16 @@ const PLACE_ID = 'order-place'
 
 /**
  * _Výš_ and _Níž_ of one item of a list being ordered, one form that works without script and sends
- * the order the person saw, for the server kit's `moveOf()`. Updated in place, the page keeps its
+ * the order the person saw, for the server kit's `moveOf()`. The list's `OrderDrag` sends the place of
+ * a drag with it and draws its wait. Updated in place, the page keeps its
  * scroll and the pressed button its focus, so the next press moves the same item on; the row around
  * it is keyed by the item, so the button moves with it, and a button at the end stays focusable.
  */
 export function OrderForm(handle: Handle<OrderFormProps>) {
   return () => {
-    let { action, arrival, isDragged = false, isFirst, isLast, name, seen } = handle.props
+    let { action, arrival, isFirst, isLast, name, seen } = handle.props
     let arrivalAt = (direction: 'down' | 'up') =>
       arrival?.direction === direction ? { 'aria-describedby': PLACE_ID, autofocus: true } : {}
-    let waitMark = isDragged ? OWN_WAIT_MARK : {}
     return (
       <form
         action={action}
@@ -53,10 +51,10 @@ export function OrderForm(handle: Handle<OrderFormProps>) {
       >
         <CsrfField />
         <input name="seen" type="hidden" value={seen.join(',')} />
-        {isDragged ? <input name={ORDER_PLACE_FIELD} type="hidden" value="" /> : null}
+        <input name={ORDER_PLACE_FIELD} type="hidden" value="" />
         <OrderButton
           {...arrivalAt('up')}
-          {...waitMark}
+          {...OWN_WAIT_MARK}
           direction="up"
           isAtEnd={isFirst}
           label={moveUpLabel(name)}
@@ -65,7 +63,7 @@ export function OrderForm(handle: Handle<OrderFormProps>) {
         />
         <OrderButton
           {...arrivalAt('down')}
-          {...waitMark}
+          {...OWN_WAIT_MARK}
           direction="down"
           isAtEnd={isLast}
           label={moveDownLabel(name)}

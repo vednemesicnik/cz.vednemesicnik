@@ -20,7 +20,7 @@ export type OrderButtonProps = Omit<
 }
 
 /**
- * _Výš_ or _Níž_ of an item in a list being ordered without script (Portál's `15c`): a submit
+ * _Výš_ or _Níž_ of an item in a list being ordered, which works without script: a submit
  * button with an arrow, square and outlined. Its form says what moves; `isAtEnd` at the list's
  * end, where the item cannot go further. Its other attributes (`name`, `value`) reach the button.
  */
