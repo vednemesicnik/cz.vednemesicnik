@@ -15,12 +15,15 @@ const nameStyle = css({
   lineHeight: 1.4,
 })
 
-/* Underlined at rest, since nothing else in the row says that the name leads somewhere. */
+/* Underlined at rest, since nothing else in the row says that the name leads somewhere. A long one
+   has a closed ring on each of its lines, as `Link` has (`34b`). */
 const linkStyle = css({
+  boxDecorationBreak: 'clone',
   color: 'inherit',
   overflowWrap: 'anywhere',
   textDecoration: 'underline',
   textUnderlineOffset: '2px',
+  WebkitBoxDecorationBreak: 'clone',
   '&:hover': { color: 'var(--link-strong)' },
   '&:focus-visible': {
     borderRadius: 'var(--radius-sm)',

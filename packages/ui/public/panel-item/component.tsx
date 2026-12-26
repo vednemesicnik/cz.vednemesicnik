@@ -20,12 +20,14 @@ export type PanelItemProps = {
 /*
  * The design system's `.vdm-sidebar__item`, its `--active` read from `aria-current`, and the
  * menu's 44 px rows (`ds/components/bundle.css`). An item that counts is a row with the number at its
- * end, as `Panel.dc.html` draws it. Items stand closer than the focus ring reaches, so the one in
+ * end, as `Panel.dc.html` draws it. A name somebody typed breaks anywhere rather than leave the
+ * panel. Items stand closer than the focus ring reaches, so the one in
  * focus lies over its neighbours (`34b`).
  */
 const itemStyle = css({
   borderRadius: 'var(--radius-lg)',
   color: 'var(--text-secondary)',
+  overflowWrap: 'anywhere',
   padding: '8px 10px',
   textDecoration: 'none',
   transition: 'background-color var(--transition-fast), color var(--transition-fast)',
