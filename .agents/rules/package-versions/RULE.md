@@ -10,6 +10,9 @@ description: |
   DO NOT trigger for:
   - Reading or auditing existing packages
   - Non-package-related tasks
+paths:
+  - "**/package.json"
+  - "pnpm-workspace.yaml"
 ---
 
 # Package Versions

@@ -13,6 +13,9 @@ description: |
   - Which token a length comes from, which the design system's copy in `packages/ui/ds/` owns
   - Markup the design system already lays out: a `packages/ui` component's own `css()`, ported
     from the design system's `components/bundle.css`
+paths:
+  - 'apps/{publikace,zadosti,schuzky,portal}/**/*.tsx'
+  - 'packages/ui/**/*.tsx'
 ---
 
 # Layout

@@ -76,7 +76,7 @@ Change existing files with the Edit tool, so every change reaches the user as a 
 
 ```bash
 pnpm install                       # One install for the whole workspace (pnpm 12.18)
-pnpm claude:skills:link            # Link the agent skills (see Claude Code Skills)
+pnpm claude:link                   # Link the agent skills and rules (see Claude Code Skills and Rules)
 pnpm lefthook:install              # Install the Git hooks (postinstall does it too)
 pnpm biome:check                   # Lint and format check of the root and the web (Biome)
 pnpm dedupe --check                # Fail on duplicate versions pnpm dedupe can collapse (CI)
@@ -129,27 +129,37 @@ refused in `pnpm-workspace.yaml`); `pnpm lefthook:install` does it by hand.
 On push, a Remix app's typecheck and suite run once when the app or a shared package changes, and
 the suites run one after another, since each already takes every core.
 
-### Claude Code Skills
+### Claude Code Skills and Rules
 
-Claude Code discovers project skills only in `.claude/skills/`, which is gitignored. The
-skills live in `.agents/skills/` — the repository's at the root, each application's own in
-`apps/<app>/.agents/skills/` — and are linked in one symlink per skill:
+The skills and rules live in `.agents/skills/` and `.agents/rules/` — the repository's at the
+root, each application's own in `apps/<app>/.agents/`. Claude Code looks in `.claude/skills/` and
+`.claude/rules/`, so one command links them there, one symlink each:
 
 ```bash
-pnpm claude:skills:link            # Link every .agents/skills/* into the .claude/skills next to it
+pnpm claude:link                   # Link the skills and the rules from .agents/ into .claude/
 ```
 
-Run it from the root after cloning, after `pnpm install` (Publikace's `remix` skill is copied
-from the installed Remix CLI) and after a pull that adds a skill; in a Claude Code cloud
-environment, have the setup script run it. It is idempotent, removes links to deleted skills,
-and never replaces a real file or directory in `.claude/skills`, so personal skills can sit
-next to the linked ones. Git worktrees under `.claude/worktrees/` pick up the main checkout's
-links.
+`pnpm install` runs it at its end (Publikace's `remix` skill is copied from the installed Remix
+CLI). Run it from the root by hand after a pull that adds a skill or a rule, and after adding,
+renaming or removing one; where `CI` is set the install leaves it out, so a Claude Code cloud
+environment's setup script may have to run it. It is idempotent, removes links to what is gone, and never replaces a real file or directory, so
+personal skills can sit next to the linked ones.
+
+The links are gitignored, but for the web's skills. Worktrees under `.claude/worktrees/` pick up the main checkout's skills but
+not its rules, since a rule's paths are read from the folder its `.claude/` is in: a worktree has
+its rules once `pnpm install` has run there.
 
 **An application's skills load on demand.** A session started at the root sees the root's
 skills at once and an application's (`apps/web/.claude/skills/`, `apps/publikace/.claude/skills/`)
 once it reads or edits a file in that folder; a session started inside an application sees both.
 The application's `CLAUDE.md` loads the same way.
+
+**A rule loads with the files it names.** Its frontmatter lists them under `paths:`, as globs from
+the root, and Claude Code loads it once it reads or edits a matching file. `description` is for
+everybody else: Claude Code reads `paths:` alone. A rule about a situation rather than a file
+(`decide-and-inform`, `self-review-before-pr`) has no `paths:` and is not linked, since it would
+load into every session; the lists in § Agent Rules name it. A new Remix app is added to the
+`paths:` of Publikace's rules.
 
 ### Claude Code Hooks
 
@@ -300,7 +310,8 @@ own design canvas, design project document and copy context, named in its guide.
 
 ## Agent Rules
 
-Mandatory conventions. Read the relevant rule file before acting. A rule is one short
+Mandatory conventions. Read the relevant rule file before acting, unless it has loaded by itself
+(§ Claude Code Skills and Rules). A rule is one short
 convention with a single trigger; guidance made of several references for one body of work,
 such as building UI, is a skill (log 0014).
 

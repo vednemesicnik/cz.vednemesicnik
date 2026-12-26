@@ -13,6 +13,9 @@ description: |
   DO NOT trigger for:
   - Where the files go, which is `component-files`
   - Domain functions and pure helpers, which are not components
+paths:
+  - 'apps/{publikace,zadosti,schuzky,portal}/**/*.tsx'
+  - 'packages/ui/**/*.tsx'
 ---
 
 # Component API

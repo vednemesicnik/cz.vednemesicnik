@@ -11,6 +11,9 @@ description: |
   DO NOT trigger for:
   - A move the person caused and expects: opening a disclosure, expanding a row
   - Which mechanism holds the layout, which is `layout`
+paths:
+  - 'apps/{publikace,zadosti,schuzky,portal}/**/*.tsx'
+  - 'packages/ui/**/*.tsx'
 ---
 
 # No Layout Shift

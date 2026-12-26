@@ -11,6 +11,8 @@ description: |
   DO NOT trigger for:
   - Server code: loaders, actions, utilities that render nothing
   - Behaviour with no CSS form (the list under "Where JS stays")
+paths:
+  - "apps/web/app/**/*.{ts,tsx,css}"
 ---
 
 # CSS Before JS

@@ -29,8 +29,8 @@ What a change to a meeting has to keep:
 
 ## Commands
 
-Run them here in `apps/schuzky`, or from the root as `pnpm schuzky:<name>`. `pnpm install` and
-`pnpm claude:skills:link` run once at the root.
+Run them here in `apps/schuzky`, or from the root as `pnpm schuzky:<name>`. `pnpm install` runs
+once at the root.
 
 ```sh
 pnpm app:dev          # http://localhost:44300, restarts on change
@@ -64,7 +64,7 @@ in [apps/publikace/AGENTS.md](../publikace/AGENTS.md) § Commands.
   `cz-vednemesicnik`, in the same process as the other applications, with its own SQLite file
   and variables `SCHUZKY_<name>`
   ([docs/architecture.md § The stack](docs/architecture.md#the-stack)). Refer to the `remix`
-  skill (`../publikace/.agents/skills/remix/SKILL.md`, linked by `pnpm claude:skills:link`).
+  skill (`../publikace/.agents/skills/remix/SKILL.md`, linked by `pnpm claude:link`).
 - **It draws with `packages/ui`.** `@vednemesicnik/ui` holds the design system's copy, the
   generic components and the favicons ([packages/ui/AGENTS.md](../../packages/ui/AGENTS.md)).
   Schůzky declares it as `workspace:*` and `remix` at the same version the packages, Publikace and
