@@ -6,7 +6,7 @@ import { CopyButton } from '../copy-button/component.tsx'
 import { SendLinkRow } from './component.tsx'
 
 describe('SendLinkRow', () => {
-  it('takes the address and _Kopírovat_ as items of its own row, a refusal last', async () => {
+  it('takes the address and _Kopírovat_ as items of its own row', async () => {
     let html = await renderToString(
       <SendLinkRow>
         <CopyButton isCode shown="schuzky.test/m/abc" value="https://schuzky.test/m/abc" />
