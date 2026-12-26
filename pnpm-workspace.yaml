@@ -51,7 +51,12 @@ allowBuilds:
 # GHSA-7589-6fvf-x4pw: effect <= 3.22.0 compiles Schema.TemplateLiteral into a regex open to
 # ReDoS. @prisma/config 7.10.1 (the web's Prisma CLI) pins effect 3.20.0 exactly. Drop this
 # once Prisma ships a version that pins 3.22.1 or later (#1180).
+#
+# GHSA-f763-mv98-7rv9: mysql2 <= 3.24.6 escapes a quote wrongly under a MySQL server's
+# NO_BACKSLASH_ESCAPES mode, which opens a query to SQL injection. prisma 7.10.1 pins 3.24.4
+# exactly; no application here connects to MySQL. Drop this once Prisma pins 3.25.0 or later.
 overrides:
   esbuild: '0.28.2'
   'glob@13': '14.0.7'
   '@prisma/config>effect': '3.22.1'
+  mysql2: '3.25.0'
