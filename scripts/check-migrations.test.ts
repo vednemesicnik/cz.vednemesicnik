@@ -120,6 +120,21 @@ it('lets a down.sql change, and a migration be put back as dev has it', () => {
   expect(check().status).toBe(0)
 })
 
+it('refuses a migration that a merge brings from dev and changes', () => {
+  const file = 'apps/kiosk/db/migrations/20260102000000_second/up.sql'
+  git('switch', '--quiet', '--create', 'feature')
+  git('switch', '--quiet', '--detach')
+  write(file, 'CREATE TABLE c (id TEXT) STRICT;')
+  commit()
+  git('update-ref', 'refs/remotes/origin/dev', 'HEAD')
+  git('switch', '--quiet', 'feature')
+  git('merge', '--quiet', '--no-commit', '--no-ff', 'origin/dev')
+  expect(check().status).toBe(0)
+
+  write(file, 'CREATE TABLE changed (id TEXT) STRICT;')
+  expect(check().status).toBe(1)
+})
+
 it('passes where neither branch is known', () => {
   git('update-ref', '-d', 'refs/remotes/origin/dev')
   write(REMIX_MIGRATION, 'CREATE TABLE changed (id TEXT) STRICT;')

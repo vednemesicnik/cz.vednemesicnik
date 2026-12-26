@@ -25,13 +25,14 @@ function contentAt(revision: string, file: string): string | undefined {
   return status === 0 ? stdout.trim() : undefined
 }
 
+// Added files too: in a merge commit, a migration that arrives from `dev` is new to the branch.
 const changed = execFileSync(
   'git',
   [
     'diff',
     '--cached',
     '--no-renames',
-    '--diff-filter=MDT',
+    '--diff-filter=AMDT',
     '--name-only',
     '-z',
   ],
