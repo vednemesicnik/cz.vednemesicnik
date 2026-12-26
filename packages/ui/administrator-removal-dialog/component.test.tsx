@@ -22,8 +22,8 @@ async function drawn(displayName: string | null): Promise<string> {
   })
   let dialog = (
     <AdministratorRemovalDialog
-      action="/admin/settings/admins/1/remove"
-      backHref="/admin/settings"
+      action="/settings/admins/1/remove"
+      backHref="/settings"
       displayName={displayName}
       email="tomas.dvorak@vednemesicnik.test"
       whatStays="Přihlásit se může dál."
@@ -39,7 +39,7 @@ describe('AdministratorRemovalDialog', () => {
     let html = await drawn('Tomáš Dvořák')
     assert.match(html, /Účet hned přijde o možnost měnit Nastavení\. Přihlásit se může dál\./)
     assert.match(html, /<strong[^>]*>Tomáš Dvořák<\/strong>/)
-    assert.match(html, /<form [^>]*action="\/admin\/settings\/admins\/1\/remove"/)
+    assert.match(html, /<form [^>]*action="\/settings\/admins\/1\/remove"/)
     assert.match(html, /<a [^>]*autofocus[^>]*>Zpět<\/a>/)
   })
 

@@ -33,13 +33,13 @@ describe('AdministratorRow', () => {
       displayName: null,
       email: 'tomas.dvorak@vednemesicnik.test',
       isSelf: false,
-      removeHref: '/admin/settings/admins/1/remove',
+      removeHref: '/settings/admins/1/remove',
     }
     let text = await textOf(tomas)
     assert.equal(text.split('tomas.dvorak@vednemesicnik.test').length, 2)
     assert.match(text, /Oprávnění uděleno 1\. 12\. 2026 · od účtu Marie Horáková/)
 
     let html = await renderToString(<AdministratorRow {...tomas} />)
-    assert.match(html, /<a [^>]*href="\/admin\/settings\/admins\/1\/remove"[^>]*>Odebrat<\/a>/)
+    assert.match(html, /<a [^>]*href="\/settings\/admins\/1\/remove"[^>]*>Odebrat<\/a>/)
   })
 })

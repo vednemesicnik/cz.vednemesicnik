@@ -47,7 +47,7 @@ describe('sign-in and the overview', () => {
     assert.equal(response.status, 303)
     assert.equal(
       response.headers.get('Location'),
-      `${routes.google.start.href()}?${new URLSearchParams({ silent: '1', redirectTo: '/admin/settings' })}`,
+      `${routes.google.start.href()}?${new URLSearchParams({ silent: '1', redirectTo: '/settings' })}`,
     )
   })
 
@@ -92,7 +92,7 @@ describe('sign-in and the overview', () => {
     browser.keepCookie(await createSignedInUntilCookie(ENVIRONMENT).serialize(stamp(past)))
 
     let response = await browser.get(routes.settings.index.href())
-    let location = `${routes.signIn.href()}?${new URLSearchParams({ redirectTo: '/admin/settings', error: 'expired' })}`
+    let location = `${routes.signIn.href()}?${new URLSearchParams({ redirectTo: '/settings', error: 'expired' })}`
     assert.equal(response.headers.get('Location'), location)
     assert.match(await textOf(browser.get(location)), /Přihlášení vypršelo\./)
 

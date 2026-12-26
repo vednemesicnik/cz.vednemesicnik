@@ -205,7 +205,7 @@ describe('Settings of Úkoly', () => {
 
     let page = await settingsPage()
     assert.match(page, /tomas\.dvorak@vednemesicnik\.test je správcem\./)
-    let removals = [...page.matchAll(/href="(\/admin\/settings\/admins\/[^"]+\/remove)"/g)]
+    let removals = [...page.matchAll(/href="(\/settings\/admins\/[^"]+\/remove)"/g)]
     assert.equal(removals.length, 1)
     let [[, remove = ''] = []] = removals
     assert.match(
@@ -226,7 +226,7 @@ describe('Settings of Úkoly', () => {
 
   it('keeps the last administrator, whoever sends the form', async () => {
     let page = await settingsPage()
-    assert.doesNotMatch(page, /\/admin\/settings\/admins\/[^"]+\/remove/)
+    assert.doesNotMatch(page, /\/settings\/admins\/[^"]+\/remove/)
 
     let database = new DatabaseSync(testApp.databaseFile, { readOnly: true })
     let row = database.prepare('SELECT id FROM administrators').get() as { id: string }
@@ -241,7 +241,7 @@ describe('Settings of Úkoly', () => {
     await tomas.signIn(TOMAS)
     let token = await tomas.csrfToken(routes.settings.boards.add.href())
     let [, remove = ''] =
-      /href="(\/admin\/settings\/admins\/[^"]+\/remove)"/.exec(await settingsPage()) ?? []
+      /href="(\/settings\/admins\/[^"]+\/remove)"/.exec(await settingsPage()) ?? []
     await send(remove)
 
     let response = await tomas.post(routes.settings.boards.create.href(), {
