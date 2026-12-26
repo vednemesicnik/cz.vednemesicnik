@@ -48,9 +48,10 @@ export function EditTaskPage(handle: Handle<EditTaskPageProps>) {
         {unsaved === null ? null : (
           <ChangedMeanwhile outcome={NOT_EDITED_FORM} task={task} unsaved={unsaved} />
         )}
-        {/* The runtime updates the page in place and would leave what was typed over the older
-            version in the fields, to be saved over the newer one. Another key is another form. */}
-        <div data-rmx-key={`version-${version}`}>
+        {/* The runtime updates the page in place and would leave what was typed over an older version,
+            or over another task the browser's Back came from, in the fields, to be saved over this
+            one. Another key is another form. */}
+        <div data-rmx-key={`${task.id}-${version}`}>
           <TaskForm
             action={routes.tasks.update.href(address)}
             carried={{ name: VERSION_FIELD, value: String(version) }}

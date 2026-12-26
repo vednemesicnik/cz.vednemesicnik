@@ -262,16 +262,17 @@ export function createTaskStore(database: Database): TaskStore {
           if (detail === null) return { isChanged: false, ok: true }
           if (row.version !== version) return { ok: false, reason: 'changed' }
 
+          /* Before the version, so nobody reads the new one with the old links. */
+          if (detail.changed.includes('links')) {
+            await transaction.deleteMany(taskLinks, { where: { task_id: taskId } })
+            await writeLinks(transaction, taskId, content.links)
+          }
           await transaction.update(tasks, taskId, {
             description: content.description,
             due_on: content.dueOn,
             title: content.title,
             version: version + 1,
           })
-          if (detail.changed.includes('links')) {
-            await transaction.deleteMany(taskLinks, { where: { task_id: taskId } })
-            await writeLinks(transaction, taskId, content.links)
-          }
           await recordTaskEvent(transaction, taskId, actorId, { detail, kind: 'edited' }, when)
           return { isChanged: true, ok: true }
         }),

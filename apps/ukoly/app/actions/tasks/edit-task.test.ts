@@ -155,7 +155,14 @@ describe('an edit of a task', () => {
     assert.deepEqual(valuesOf(page, 'title'), ['Zpráva pro grant'])
     assert.deepEqual(valuesOf(page, 'version'), ['2'])
     /* Another key than the form on the screen had, so nothing typed there is left in this one. */
-    assert.match(page, /data-rmx-key="version-2"/)
+    let keyOf = (drawn: string) => /<div data-rmx-key="([^"]+-\d+)"/.exec(drawn)?.[1]
+    let key = keyOf(page)
+    assert.match(key ?? '', /-2$/)
+    /* Nor in the form of another task at the same version. */
+    await send(jana, DONE, { title: 'Zaplatit hosting' }, '1')
+    let other = keyOf(await pageOf(jana.get(editHref(DONE))))
+    assert.match(other ?? '', /-2$/)
+    assert.notEqual(other, key)
 
     assert.equal((await send(jana, READY, { title: 'Můj název' }, '2')).status, 303)
   })

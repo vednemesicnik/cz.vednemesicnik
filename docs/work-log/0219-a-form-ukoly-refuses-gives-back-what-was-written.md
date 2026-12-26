@@ -10,17 +10,21 @@ cannot see: somebody else changed the task, the board was closed, the membership
 answer. Portál redirects such an edit to the list and drops what was typed, which costs little for a
 link's name. Two things the build ran into made the text easy to lose without a word:
 
-- the shared browser runtime (`packages/ui/public/resolve-page.ts`) never draws an answer of 5xx and
-  keeps the old page, so a form handed back with 503 was not seen;
+- the shared browser runtime (`packages/ui/public/resolve-page.ts`) draws an answer of 5xx only
+  when it is the app's error page and otherwise keeps the old one, so a form handed back with 503 was
+  not seen;
 - it updates a page in place, so a field somebody had typed in kept that text under the newer version
   the server drew beside it, and the next save would have overwritten the other person's change.
 
 ## Outcome
 
-- **Every refusal of a task's form draws what was written**: in the fields where it can be sent again,
-  as text to copy where it cannot (`UnsavedText`).
+- **A task's form comes back with what was written** after an error, on a board closed meanwhile (in
+  its fields), on a newer version, on a cancelled task and while the membership cannot be checked (as
+  text to copy, `UnsavedText`). It does not after the session ran out, for a task or a board that is
+  no longer there for the person, and over the size limit, which every app answers alike.
 - **A refused form answers 400 or 409, never 5xx**, also when the reason is a service that is down.
-- **An edit's form is keyed by the version it holds** (`data-rmx-key`), so a newer version is a new form.
+- **An edit's form is keyed by its task and the version it holds** (`data-rmx-key`), so another
+  version, or another task, is another form.
 - **While the membership cannot be checked, _Zkusit znovu_ sends the form again**; the page names no
   board, since the person is not known to be allowed it.
 - **A new task sent twice is told by the form's one-time key and by what was written.** Schůzky and
