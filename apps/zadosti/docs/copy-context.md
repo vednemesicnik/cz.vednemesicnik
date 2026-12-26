@@ -19,7 +19,9 @@ vlastní frontou a vlastními pravidly:
 - **o přijetí do redakce** (`/form/enrolment`), viz [Přihláška do redakce](#přihláška-do-redakce),
 - **o členství ve spolku** (`/form/membership`), viz [Přihláška do spolku](#přihláška-do-spolku).
 
-Rozcestník formulářů aplikace nemá: na každý vede odkaz odjinud. Přihlášku do spolku text jiného
+Rozcestník formulářů aplikace nemá: na každý vede odkaz odjinud. Kdo o druhu rozhoduje, zkopíruje
+odkaz na jeho formulář v hlavičce seznamu a pošle ho sám, čím chce; aplikace ho nikomu neposílá
+a neví, kdo ho dostal. Adresa je pro všechny stejná a nemění se. Přihlášku do spolku text jiného
 druhu nikde neslibuje.
 
 Účet je pracovní identita spolku: e-mail, Disk, Kalendář a přihlášení do jeho aplikací. Mají ho

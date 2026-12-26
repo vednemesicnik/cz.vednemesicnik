@@ -1,10 +1,9 @@
 import type { Handle } from 'remix/component'
 import { clientEntry, css, on, ref } from 'remix/component'
 import { buttonAttributes, buttonStyle } from '../button-style.ts'
-import { IconCheck } from '../icon-check/component.tsx'
-import { IconCopy } from '../icon-copy/component.tsx'
+import { CopyButtonFace } from '../copy-button-face/component.tsx'
+import { copyReport, createCopying } from '../copying.ts'
 import { Link } from '../link/component.tsx'
-import { tied } from '../typography.ts'
 
 export type CopyButtonProps = {
   /** Where the value leads when it is a link too: `tel:` for a number, `mailto:` for an address. */
@@ -19,14 +18,6 @@ export type CopyButtonProps = {
 }
 
 const LABEL = 'Kopírovat'
-const COPIED_LABEL = 'Zkopírováno'
-const COPIED_MS = 2000
-
-/* When the clipboard refuses, by pointer, as the design system words it for the administration
-   (u7ok7g8f, uvjknd7d, zs8dklyw). */
-const FAILED_FINE =
-  'Zkopírujte označený text pomocí Ctrl+C, na Macu ⌘C — kopírování tlačítkem se nepodařilo.'
-const FAILED_TOUCH = tied`Označte celý text a zkopírujte ho — kopírování tlačítkem se nepodařilo.`
 
 /* The design system's `.vdm-copybutton`: the value and its button in a row that wraps. The
    button takes its look from `buttonStyle`, which reads `data-copy-button`. */
@@ -51,29 +42,6 @@ const valueStyle = css({
     fontSize: '13px',
     overflowWrap: 'anywhere',
   },
-})
-
-/* `.vdm-copybutton__content`. */
-const contentStyle = css({
-  alignItems: 'center',
-  display: 'inline-flex',
-  gap: '8px',
-  whiteSpace: 'nowrap',
-})
-
-/* `.vdm-copybutton__cell`: two states in one cell, the copy and the check icon, _Kopírovat_ and
-   _Zkopírováno_; the cell is as wide as the longer. */
-const cellStyle = css({ display: 'inline-grid', justifyItems: 'center' })
-
-/* One state of a cell; `data-off` hides it (`.vdm-copybutton__off`). */
-const stateStyle = css({
-  gridArea: '1 / 1',
-  '&[data-off]': { opacity: 0 },
-})
-
-const iconStyle = css({
-  gridArea: '1 / 1',
-  '&[data-off]': { opacity: 0 },
 })
 
 /* `.vdm-copybutton__failed`: the clipboard refused, grey, not an error, from the value's first
@@ -103,52 +71,17 @@ const failedStyle = css({
 export const CopyButton = clientEntry(
   import.meta.url,
   function CopyButton(handle: Handle<CopyButtonProps>) {
-    let status: 'copied' | 'fine' | 'idle' | 'touch' = 'idle'
-    let timer: ReturnType<typeof setTimeout> | undefined
     let button: HTMLButtonElement | null = null
     let valueNode: HTMLElement | null = null
-    handle.signal.addEventListener('abort', () => clearTimeout(timer), { once: true })
-
-    function selectValue(): void {
-      let selection = window.getSelection()
-      if (valueNode === null || selection === null) return
-      button?.focus({ preventScroll: true })
-      let range = document.createRange()
-      range.selectNodeContents(valueNode)
-      selection.removeAllRanges()
-      selection.addRange(range)
-    }
-
-    async function copy(): Promise<void> {
-      clearTimeout(timer)
-      status = 'idle'
-      try {
-        await navigator.clipboard.writeText(handle.props.value)
-      } catch {
-        selectValue()
-        status = window.matchMedia('(any-pointer: fine)').matches ? 'fine' : 'touch'
-        handle.update()
-        document.addEventListener(
-          'copy',
-          () => {
-            status = 'idle'
-            handle.update()
-          },
-          { once: true, signal: handle.signal },
-        )
-        return
-      }
-      status = 'copied'
-      handle.update()
-      timer = setTimeout(() => {
-        status = 'idle'
-        handle.update()
-      }, COPIED_MS)
-    }
+    let copying = createCopying(handle, {
+      button: () => button,
+      shown: () => valueNode,
+      value: () => handle.props.value,
+    })
 
     return () => {
       let { href, isCode = false, isFocused = false, shown, value } = handle.props
-      let isCopied = status === 'copied'
+      let status = copying.status()
       let isFailed = status === 'fine' || status === 'touch'
 
       return (
@@ -169,7 +102,7 @@ export const CopyButton = clientEntry(
               {...buttonAttributes({ size: 'sm', variant: 'outline' })}
               mix={[
                 buttonStyle,
-                on('click', () => void copy()),
+                on('click', () => void copying.copy()),
                 ref((node) => {
                   button = node as HTMLButtonElement
                   if (isFocused) button.focus()
@@ -178,20 +111,7 @@ export const CopyButton = clientEntry(
               type="button"
             >
               <span class="vdm-sr-only">{`${LABEL} ${value}`}</span>
-              <span aria-hidden="true" mix={contentStyle}>
-                <span mix={cellStyle}>
-                  <IconCopy data-off={isCopied ? '' : undefined} mix={iconStyle} />
-                  <IconCheck data-off={isCopied ? undefined : ''} mix={iconStyle} />
-                </span>
-                <span mix={cellStyle}>
-                  <span data-off={isCopied ? '' : undefined} mix={stateStyle}>
-                    {LABEL}
-                  </span>
-                  <span data-off={isCopied ? undefined : ''} mix={stateStyle}>
-                    {COPIED_LABEL}
-                  </span>
-                </span>
-              </span>
+              <CopyButtonFace isCopied={status === 'copied'} label={LABEL} />
             </button>
           </span>
           <span
@@ -199,13 +119,7 @@ export const CopyButton = clientEntry(
             mix={isFailed ? failedStyle : null}
             role="status"
           >
-            {isCopied
-              ? COPIED_LABEL
-              : status === 'fine'
-                ? FAILED_FINE
-                : isFailed
-                  ? FAILED_TOUCH
-                  : ''}
+            {copyReport(status)}
           </span>
         </>
       )

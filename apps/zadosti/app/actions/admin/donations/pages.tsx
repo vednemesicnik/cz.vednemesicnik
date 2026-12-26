@@ -33,9 +33,11 @@ export function createDonationPages(dependencies: {
   domain: string
   donations: Pick<DonationStore, 'find' | 'listWaiting'>
   kindGroups: Pick<KindGroupStore, 'all'>
+  /** Žádosti's own address. */
+  origin: string
   requests: Pick<RequestStore, 'findVerified' | 'history'>
 }): DonationPages {
-  let { access, domain, donations, kindGroups, requests } = dependencies
+  let { access, domain, donations, kindGroups, origin, requests } = dependencies
 
   return {
     async list(context) {
@@ -50,6 +52,7 @@ export function createDonationPages(dependencies: {
           donations={listed}
           frame={frame}
           noticeTo={groups.get(DONATION_KIND.id) ?? null}
+          origin={origin}
           toast={takeToast(context)}
         />,
       )

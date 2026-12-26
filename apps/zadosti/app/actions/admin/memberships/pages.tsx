@@ -41,9 +41,11 @@ export function createMembershipPages(dependencies: {
   admissions: Pick<MembershipAdmissions, 'isReady' | 'sheetHref' | 'store'>
   kindGroups: Pick<KindGroupStore, 'all'>
   memberships: Pick<MembershipStore, 'find' | 'findScan'>
+  /** Žádosti's own address. */
+  origin: string
   requests: Pick<RequestStore, 'findVerified' | 'history' | 'listByState'>
 }): MembershipPages {
-  let { access, adminEmail, admissions, kindGroups, memberships, requests } = dependencies
+  let { access, adminEmail, admissions, kindGroups, memberships, origin, requests } = dependencies
 
   return {
     async list(context) {
@@ -59,6 +61,7 @@ export function createMembershipPages(dependencies: {
           at={now()}
           frame={frame}
           noticeTo={groups.get(MEMBERSHIP_KIND.id) ?? null}
+          origin={origin}
           sheetHref={admissions.sheetHref}
           standings={standings}
           toast={takeToast(context)}

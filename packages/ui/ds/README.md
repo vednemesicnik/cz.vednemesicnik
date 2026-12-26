@@ -4,7 +4,7 @@ These files are the design system of Vedneměsíčník, copied unchanged from th
 artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fonts/*.woff2` and
 `project/assets/og-share.jpg` of https://claude.ai/artifact/PqJtpBPrbbf3f9zEw3gMVD.
 
-**Copied from version `1798205772-7452`** on 25 December 2026.
+**Copied from version `1798234865-512d`** on 26 December 2026.
 
 - **One copy for every Remix app.** Publikace, Žádosti, Schůzky and Portál draw from it. A refresh is one
   PR that changes every app at once, as a token changed in the design system is meant to.
@@ -50,7 +50,8 @@ artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fo
   `public/callout-group/`, whose links are drawn by `public/link/`, `__details` into `job-detail/`,
   `__actions` into `public/callout-actions-style.ts`, which
   `public/callout-actions/` and `callout-actions-form/` draw with; `.vdm-empty`, `__title` and `__text` into `public/empty-state/` and its two
-  parts; `.vdm-list-header` and `__action` into `public/list-header/` and its parts; `.vdm-page-title`,
+  parts; `.vdm-list-header` and `__action` into `public/list-header/` and its parts, `--wrap` into `ListHeader`'s `isWrapping`
+  and `public/list-header-action/`; `.vdm-page-title`,
   with its rules under `.vdm-list-header` and `.vdm-detail-header`, into `public/page-title/`;
   `.vdm-page-lead` into `public/page-lead/`; `.vdm-detail-header` into `public/detail-header/`,
   its rules on `.vdm-status` into `public/status-tag/`; `.vdm-detail-section` into
@@ -74,8 +75,9 @@ artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fo
   `public/dialog-title/`, `__body` into `public/dialog-body/`, `__text` into `public/dialog-text/`,
   `__actions` into `public/dialog-actions-style.ts`, which `public/dialog-actions/` and
   `dialog-actions-form/` draw with; `.vdm-actionmenu`, `.vdm-menu`, `--end`, `__item`, `__item--danger` and `__sep` into
-  `public/action-menu/`, the small `__trigger` into `public/button-style.ts`; `.vdm-copybutton`, `__value`,
-  `__content`, `__cell`, `__off` and `__failed` into `public/copy-button/`, `__button` into
+  `public/action-menu/`, the small `__trigger` into `public/button-style.ts`; `.vdm-copybutton`, `__value`
+  and `__failed` into `public/copy-button/`, `__content`, `__cell` and `__off` into `public/copy-button-face/`; `.vdm-sendlink` and its
+  `__row` into `public/copy-link-header/`; `.vdm-paper`, `__sheet` and `--fixed` into `public/paper-photo/`; `.vdm-copybutton__button` into
   `public/button-style.ts`; `.vdm-form__legend` and its `.vdm-field__required` into
   `public/required-legend/`; `.vdm-field` into `public/field/`, `__label` into
   `public/field-label-style.ts`, which `public/field-label/` and `public/field-group-legend/` draw
@@ -144,14 +146,14 @@ artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fo
   `__row--lifted` with its `::before` into `public/order-row/`, `__lead`, `__grip` and `__position` into
   `public/order-row-lead/`, `__moves` into `public/order-row-moves/` and its rules on the buttons into
   `public/button-style.ts`, `__slot` and `--dragging` into `public/order-list/`. A block
-  no component draws is ported nowhere until one does: the plain `.vdm-radio` and `.vdm-radiogroup`
+  no component draws is ported nowhere until one does: `.vdm-sendlink__head`, `__title`, `__meta`, `__text` and `__acts`, the plain `.vdm-radio` and `.vdm-radiogroup`
   without `--tile` or `--row`, `.vdm-field--grow`, `__hint--error`,
   `__clear`, `__search` and `__search-icon`, the input's `--sm`, `--bare`, `--search` and `--focus`, `.vdm-sidebar__site`, `__account--active`, the rows' `__row + __row` and
   `__row + __form`, `.vdm-signin--page` and `--card`, `.vdm-avatar img`, `.vdm-avatars`,
   `.vdm-wordmark--gradient`, `.vdm-row__more`, `.vdm-callout__close`, `.vdm-actionmenu__chip`,
   the default and `--lg` widths of `.vdm-actionmenu__trigger`, `.vdm-menu--start`, `__item--active`, `.vdm-badge--outline`, `--preview`, `.vdm-copybutton__value--selected`, `__button--hover`,
   `__button--focus`, `.vdm-copybutton-icon*`, `.vdm-upload--compact`, `.vdm-dropzone__thumb` and
-  `__actions`, `.vdm-file--record`, `.vdm-paper`, every `.vdm-imagetile` rule but `__failtext`, the layout of `.vdm-detail`
+  `__actions`, `.vdm-file--record`, every `.vdm-imagetile` rule but `__failtext`, the layout of `.vdm-detail`
   (`__grid`, `__col`, `__block`, `__aside`), `.vdm-detail-row--start`, `--list`, `__list-actions`,
   `.vdm-seg__result`, `.vdm-num--amount`, `.vdm-chipinput--focus`,
   `.vdm-listbox__option--rich`, `__label`, `__note` and `__create-note`.

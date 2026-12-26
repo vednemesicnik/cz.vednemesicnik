@@ -2,8 +2,6 @@ import type { Handle } from 'remix/component'
 import { EmptyState } from '@vednemesicnik/ui/public/empty-state/component.tsx'
 import { EmptyStateText } from '@vednemesicnik/ui/public/empty-state-text/component.tsx'
 import { EmptyStateTitle } from '@vednemesicnik/ui/public/empty-state-title/component.tsx'
-import { ListHeader } from '@vednemesicnik/ui/public/list-header/component.tsx'
-import { PageTitle } from '@vednemesicnik/ui/public/page-title/component.tsx'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 import { StateFilter } from '@vednemesicnik/ui/public/state-filter/component.tsx'
 import { Table } from '@vednemesicnik/ui/public/table/component.tsx'
@@ -19,6 +17,7 @@ import { routes } from '../../../routes.ts'
 import type { AdminFrame } from '../../../ui/admin-frame.ts'
 import { Layout } from '../../../ui/layout/component.tsx'
 import { MembershipUnsure } from '../../../ui/membership-unsure/component.tsx'
+import { QueueHeader } from '../../../ui/queue-header/component.tsx'
 import { Document } from '../../document.tsx'
 import { listHref } from './list-href.ts'
 import { type ListedState, RequestStatus } from './request-status.tsx'
@@ -29,6 +28,8 @@ export type ListPageProps = {
   kind: RequestKind
   /** Where the notice of a new request of this kind goes, or `null` when none is sent. */
   noticeTo: string | null
+  /** Žádosti's own address, which the link to the form is built from. */
+  origin: string
   requests: readonly ListedRequest[]
   state: ListedState
 }
@@ -89,16 +90,14 @@ function Empty(handle: Handle<{ noticeTo: string | null; state: ListedState }>) 
  */
 export function ListPage(handle: Handle<ListPageProps>) {
   return () => {
-    let { counts, frame, kind, noticeTo, requests, state } = handle.props
+    let { counts, frame, kind, noticeTo, origin, requests, state } = handle.props
     let hasRole = kind.id === ACCOUNT_KIND.id
     let columns = hasRole ? COLUMNS : COLUMNS_WITHOUT_ROLE
 
     return (
       <Document title={kind.queueLabel}>
         <Layout active={{ queue: kind.id }} frame={frame} title={kind.queueLabel}>
-          <ListHeader>
-            <PageTitle>{kind.queueLabel}</PageTitle>
-          </ListHeader>
+          <QueueHeader kind={kind} origin={origin} />
           {frame.isUnsure ? <MembershipUnsure about="queues" retryHref={frame.retryHref} /> : null}
           {/* In a plain block: straight in the page's column it would stretch across it. */}
           <div>

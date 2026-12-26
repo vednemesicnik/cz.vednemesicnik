@@ -31,11 +31,13 @@ export function createEnrolmentPages(dependencies: {
   access: RequestAccess
   enrolments: Pick<EnrolmentStore, 'find' | 'listByState'>
   kindGroups: Pick<KindGroupStore, 'all'>
+  /** Žádosti's own address. */
+  origin: string
   requests: Pick<RequestStore, 'countByState' | 'findVerified' | 'history'>
   /** Publikace's roster as a person opens it, or `null` where no roster is set. */
   rosterHref: string | null
 }): EnrolmentPages {
-  let { access, enrolments, kindGroups, requests, rosterHref } = dependencies
+  let { access, enrolments, kindGroups, origin, requests, rosterHref } = dependencies
 
   return {
     async list(context) {
@@ -53,6 +55,7 @@ export function createEnrolmentPages(dependencies: {
           enrolments={listed}
           frame={frame}
           noticeTo={groups.get(ENROLMENT_KIND.id) ?? null}
+          origin={origin}
           state={state}
         />,
       )
