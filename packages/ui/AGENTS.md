@@ -28,7 +28,7 @@ repository's guide is the root [AGENTS.md](../../AGENTS.md); Publikace, the firs
   a toast in the slot rather than on a prop, so a toast the browser draws there takes the same
   room; each app's `Layout` and `Panel` fill them. `pairScrollPadding` there is the room of that
   toast above the server's. The islands (`public/copy-button/component.tsx`,
-  `public/share-button/`) stand beside them, with `public/typography.ts` (`` tied`…` ``,
+  `public/share-button/`, `public/copy-link-header/`, over the copying in `public/copying.ts`) stand beside them, with `public/typography.ts` (`` tied`…` ``,
   `keepOneLetterWords` and `atClock`, a time with its _ve_ or _v_), `public/email-shape.ts`
   (`isEmailShaped`, `EMAIL_MAX_LENGTH`), the check of an address's shape for the server and the
   browser alike, and `public/own-wait.ts`, the threshold, the mark and the end of a write's own wait,
@@ -143,7 +143,10 @@ sentences `SoloCardText` (`data-solo-card-text`) and `SoloCardNote` (`data-solo-
 (`data-callout-list`), `CalloutGroup` (`data-callout-group`) and the action row,
 `CalloutActions` or `CalloutActionsForm` as a form of its own (`data-callout-actions`, one style
 in `public/callout-actions-style.ts`), `EmptyState` and its parts (`data-empty-state`,
-`data-empty-state-text`), `ListHeader` and its parts (`data-list-header`), the page's
+`data-empty-state-text`), `ListHeader` and its parts (`data-list-header`; `isWrapping` lets a long action stand under the
+title, `data-wraps`, and an action that `needsScript` is not drawn without one, `data-needs-script`),
+`CopyLinkHeader`, the island that is such a header with a button that copies one permanent address and
+_Sdílet_, the address standing under it when the clipboard refuses or there is no script, the page's
 `PageTitle` and `PageLead`, `DetailHeader` (`data-detail-header`, which `PageTitle` and
 `StatusTag` select as their container), the detail section: `DetailSection`, named by its `DetailSectionTitle` through
 context, `DetailSectionHead` and `DetailSectionActions`, the counts
@@ -181,7 +184,7 @@ form that wraps the whole dialog or `DialogActionsForm` as a form of its own
 `DialogCancel` (`data-dialog-cancel`, which `PendingSubmit`'s `cancel` carries too) that Esc
 presses through the island `DialogDismiss` the dialog draws first in its backdrop, `ActionMenu` (a
 `<details data-action-menu>`, so it opens before and without the runtime, its items'
-`data-tone`; `keepsScroll` leaves the window where it is after an action), `Badge` (`data-tone`, `outline` for a property such as _Sdílený_), `CopyButton` (`data-copy-button`, `data-code`, a cell's `data-off`),
+`data-tone`; `keepsScroll` leaves the window where it is after an action), `Badge` (`data-tone`, `outline` for a property such as _Sdílený_), `CopyButton` (`data-copy-button`, `data-code`) and `CopyButtonFace`, its label and _Zkopírováno_ in one width (a cell's `data-off`), which `CopyLinkHeader` draws too,
 `RequiredLegend` and the field: `Field` (`data-field`) with its parts `FieldLabel`
 (`data-field-label`), `FieldInput` and `FieldTextarea` (`data-invalid`, `data-locked`, the
 input's `data-code`; the lock is `public/field-lock.ts`, which a redraw during a wait keeps), its hint and its error, `FieldError` with the design system's icon

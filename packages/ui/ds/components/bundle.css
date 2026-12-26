@@ -1324,6 +1324,13 @@ img.vdm-paper__sheet { width: auto; height: auto; }
 .vdm-paper a { display: block; min-width: 0; }
 .vdm-paper a:focus-visible { outline: none; box-shadow: var(--focus-shadow); }
 @media (max-width: 767.98px) { .vdm-paper { padding: 12px; } }
+/* A photo whose shape is not known until it loads: the room is that of an upright page, whatever
+   comes, so nothing under it moves. What is in it (the link, or the room holding the Callout of a
+   photo that did not load) covers the frame and centres. */
+.vdm-paper--fixed { position: relative; width: 100%; aspect-ratio: 3 / 4; max-height: 760px; padding: 0; }
+.vdm-paper--fixed > a, .vdm-paper--fixed > .vdm-paper__room { position: absolute; inset: 0; box-sizing: border-box; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; padding: 20px; border-radius: inherit; }
+.vdm-paper--fixed .vdm-paper__sheet { max-height: 100%; }
+@media (max-width: 767.98px) { .vdm-paper--fixed > a, .vdm-paper--fixed > .vdm-paper__room { padding: 12px; } }
 
 /* ---------- Layer ----------
    The one surface for what stands above the page: popover (shadow-md), menu
@@ -2025,3 +2032,31 @@ a.vdm-order__title:focus-visible { outline: none; border-radius: var(--radius-sm
   .vdm-order__moves .vdm-btn::after { inset: -9px; }
 }
 @media (scripting: none) { .vdm-order__grip { display: none; } }
+
+/* ---------- Link to send (z Publikace, Schůzek a Žádostí) ----------
+   A public address the app gives a person to send on: a frame on the card with a title, a sentence on what the
+   link does, the address in full with Kopírovat and, where the browser shares by finger, Sdílet. In __row the
+   parts of CopyButton (display: contents) and Sdílet stand in one wrapping row: beside the address where they
+   fit, otherwise under it, both on one line; the sentence of a refused clipboard takes the last line.
+   __acts is only for a link that can be renewed or turned off. A block that was just issued takes .vdm-changed.
+   Rozhodnuto 25. 12. 2026. */
+.vdm-sendlink { box-sizing: border-box; display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 16px; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--card-bg); font-family: var(--font-family); color: var(--text-primary); }
+.vdm-sendlink__head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+.vdm-sendlink__title { margin: 0; font-size: 15px; line-height: 1.4; font-weight: var(--font-weight-semibold); color: var(--text-primary); }
+.vdm-sendlink__meta { font-size: var(--font-size-sm); line-height: 1.5; color: var(--text-secondary); }
+.vdm-sendlink__text { margin: 0; font-size: var(--font-size-sm); line-height: 1.5; color: var(--text-secondary); text-wrap: pretty; }
+.vdm-sendlink__row, .vdm-sendlink__acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.vdm-sendlink__row .vdm-copybutton { display: contents; }
+.vdm-sendlink__row .vdm-copybutton__value { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; }
+.vdm-sendlink__row .vdm-copybutton__failed { order: 1; flex: 1 0 100%; margin-block-start: -4px; }
+.vdm-sendlink__row > .vdm-btn { align-self: stretch; }
+
+/* ---------- Copy a link from the list header (ze Žádostí) ----------
+   A list whose public form people come to send: one outline button in the header's action copies the address,
+   beside it Sdílet where the browser shares by finger. --wrap lets the action stand under the title when the two
+   do not fit on a row; a header without it stays on one row. When the clipboard refuses, .vdm-sendlink stands
+   under the header with the address selected and the sentence of CopyButton. Rozhodnuto 25. 12. 2026. */
+.vdm-list-header--wrap { flex-wrap: wrap; row-gap: 12px; }
+.vdm-list-header--wrap > .vdm-list-header__action { flex: 0 1 auto; flex-wrap: wrap; }
+/* 12 px instead of 14 px, so both buttons share a row on a phone of 360 px. */
+.vdm-list-header--wrap .vdm-btn--sm { align-self: stretch; padding-inline: 12px; }

@@ -3,6 +3,8 @@ import { clientEntry, on } from 'remix/component'
 import { Button } from '../button/component.tsx'
 
 export type ShareButtonProps = {
+  /** What is shared, for a screen reader, where nothing beside the button says it. */
+  about?: string
   label: string
   /** The message the system's share sheet prefills, which stands alone without a preview. */
   text: string
@@ -29,7 +31,7 @@ export const ShareButton = clientEntry(
 
     return () => {
       if (!isAvailable) return null
-      let { label, text } = handle.props
+      let { about, label, text } = handle.props
 
       return (
         <Button
@@ -41,6 +43,7 @@ export const ShareButton = clientEntry(
           variant="outline"
         >
           {label}
+          {about === undefined ? null : <span class="vdm-sr-only">{` ${about}`}</span>}
         </Button>
       )
     }

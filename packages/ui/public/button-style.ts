@@ -238,6 +238,12 @@ export const buttonStyle = css({
     paddingInline: 0,
     width: '44px',
   },
+  /* The buttons of a `ListHeader` that wraps, narrower so that two share a row on a phone of 360 px
+     (`.vdm-list-header--wrap`), after the sizes so it outranks their padding. */
+  '[data-list-header][data-wraps] &[data-size="sm"]': {
+    alignSelf: 'stretch',
+    paddingInline: '12px',
+  },
   /* The buttons of `RepeatedRows` that only a script answers. */
   '@media (scripting: none)': {
     '[data-repeated-rows][data-needs-script] &': { display: 'none' },
