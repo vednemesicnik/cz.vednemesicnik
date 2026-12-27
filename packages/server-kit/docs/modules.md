@@ -364,6 +364,8 @@ mechanism of your own; paths are relative to the package. The rules are in
 - **`fixtures/dialog-return.ts`** — `readDialogReturn(html, address)`, what a page under a dialog
   offers the focus once the dialog is closed: what leads to its address, the heading and the
   island.
+- **`fixtures/section-headings.ts`** — `readSectionHeadings(html)`, the headings that name a page's
+  sections in its order; it throws on a section no heading names.
 - **`fixtures/garbled-form.ts`** — `garbledForm(url)`, a form posted as a scanner posts it, one
   field whose bytes are not UTF-8, for each app's suite to hold that its router refuses it
   without a 500 or a report.

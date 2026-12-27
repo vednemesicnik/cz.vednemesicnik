@@ -1,5 +1,6 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { readDialogReturn } from '@vednemesicnik/server-kit/fixtures/dialog-return.ts'
+import { readSectionHeadings } from '@vednemesicnik/server-kit/fixtures/section-headings.ts'
 import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 import { after, beforeEach, describe, it } from 'remix/test'
 
@@ -42,8 +43,16 @@ describe('Settings', () => {
     assert.equal((await marie.get('/admin/settings')).status, 404)
   })
 
+  it('has the sections of who gets in, each named by its heading', async () => {
+    assert.deepEqual(readSectionHeadings(await settingsPage()), ['Sekce', 'Správci'])
+  })
+
   it('warns while no section keeps the links, until one is marked', async () => {
-    assert.match(await settingsPage(), /Odkazy zatím nikdo nemůže upravovat/)
+    // What concerns the whole page stands over its title (`20c`).
+    assert.match(
+      await settingsPage(),
+      /Odkazy zatím nikdo nemůže upravovat[\s\S]*<h1[^>]*>Nastavení</,
+    )
 
     let saved = await addSection({
       group: 'vsichni@vednemesicnik.test',

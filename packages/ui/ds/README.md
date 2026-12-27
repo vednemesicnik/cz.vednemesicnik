@@ -57,6 +57,8 @@ artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fo
   its rules on `.vdm-status` into `public/status-tag/`; `.vdm-detail-section` into
   `public/detail-section/`, `__head` into `public/detail-section-head/`, `__title` into
   `public/detail-section-title/`, `__actions` into `public/detail-section-actions/`;
+  `.vdm-settings` into `public/settings/`, its rule on a section into `public/detail-section/` and
+  `__listhead`, its margin as a padding, into `public/settings-list-head/`;
   `.vdm-heading-count` into `public/heading-count/`; the waiting ink shared by
   `.vdm-waiting-count` and `.vdm-statefilter__count--attention` into `public/waiting-ink.ts`,
   which `public/waiting-count/`, `public/state-filter-style.ts` and the panel's count in
@@ -171,7 +173,7 @@ artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fo
   and the rules on an empty `__aside`, `.vdm-detail-row--start`, `--list`, `__list-actions`,
   `.vdm-seg__result`, `.vdm-statefilter > .vdm-tooltip-anchor`, `.vdm-board__list:has(+ .vdm-board__empty)`, `__tool`, `__foot`, `__drop`, `__refuse` and `--target`,
   `.vdm-taskcard__people > span:last-child`, `--movable`, `--lifted` and `--away`, `.vdm-tabs`, `.vdm-num--amount`, `.vdm-chipinput--focus`,
-  `.vdm-checks`, `.vdm-settings` and its `__listhead`, `.vdm-detail-rows`, `.vdm-detail-row__text`,
+  `.vdm-checks`, `.vdm-detail-rows`, `.vdm-detail-row__text`,
   `.vdm-access--actions`, `.vdm-dialog__subject`, `.vdm-listbox__option--rich`, `__label`, `__note` and `__create-note`.
 - **One look is the package's own**, with no block here to compare it with after a refresh:
   `DetailList`'s `hasShortTerms` (`public/detail-list/`), drawn on Úkoly's canvas (`13a`).

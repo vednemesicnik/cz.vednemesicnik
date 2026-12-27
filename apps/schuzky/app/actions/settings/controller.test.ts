@@ -1,4 +1,5 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
+import { readSectionHeadings } from '@vednemesicnik/server-kit/fixtures/section-headings.ts'
 import { afterEach, beforeEach, describe, it } from 'remix/test'
 
 import { routes } from '../../routes.ts'
@@ -51,6 +52,16 @@ describe('Settings › Přístup (16a, 16b)', () => {
     // No group is listed yet, and the list they would stand in is there all the same.
     assert.match(html, /Skupiny Google/)
     assert.match(html, /Členové těchto skupin mohou zakládat schůzky\./)
+  })
+
+  it('has its sections in the order of every app, each named by its heading', async () => {
+    assert.deepEqual(readSectionHeadings(await settingsHtml(await signedIn())), [
+      'Přístup',
+      'Skupiny k pozvání',
+      'Kalendář spolku',
+      'Účty Schůzek',
+      'Úlohy na pozadí',
+    ])
   })
 
   it('sends a signed-in user who does not administer to /, without a word', async () => {

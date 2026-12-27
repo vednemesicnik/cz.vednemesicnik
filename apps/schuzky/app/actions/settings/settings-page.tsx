@@ -28,8 +28,9 @@ import { returnMark } from '@vednemesicnik/ui/public/page-change-failures.ts'
 import { EmptyState } from '@vednemesicnik/ui/public/empty-state/component.tsx'
 import { EmptyStateText } from '@vednemesicnik/ui/public/empty-state-text/component.tsx'
 import { JobsSummary } from '@vednemesicnik/ui/public/jobs-summary/component.tsx'
-import { PageLead } from '@vednemesicnik/ui/public/page-lead/component.tsx'
 import { PageTitle } from '@vednemesicnik/ui/public/page-title/component.tsx'
+import { Settings } from '@vednemesicnik/ui/public/settings/component.tsx'
+import { SettingsListHead } from '@vednemesicnik/ui/public/settings-list-head/component.tsx'
 import type { SummaryPart } from '@vednemesicnik/server-kit/jobs/jobs-summary.ts'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 import type { PageToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
@@ -77,8 +78,6 @@ export type SettingsPageProps = {
   user: SignedInUser
 }
 
-const SETTINGS_LEAD = tied`Kdo může zakládat schůzky, kdo spravuje Nastavení a které skupiny lze pozvat. Najdete tu také účty Schůzek, kalendář spolku a úlohy na pozadí.`
-
 /* `16f`: the code holds no group and the first administrator comes with the deployment, so this is
    how the part stands until somebody adds one. */
 const NO_ORGANISER_GROUP = tied`Zatím žádná. Dokud nějakou nepřidáte, nemůže schůzku založit nikdo, ani správce.`
@@ -86,35 +85,6 @@ const NO_ORGANISER_GROUP = tied`Zatím žádná. Dokud nějakou nepřidáte, nem
 function accessIntro(domain: string): string {
   return tied`Přihlásit se může každý s účtem @${domain}. Uvidí schůzky, které organizuje nebo na které má pozvánku. Schůzky mohou zakládat členové níže uvedených skupin. Přístup mění správci.`
 }
-
-/* The page column and the parts of Nastavení, as Publikace's: a form, so the design system's
-   form measure at the page's left edge. */
-const columnStyle = css({
-  display: 'flex',
-  flexDirection: 'column',
-  gap: '28px',
-  maxInlineSize: 'var(--editor-main-width)',
-  width: '100%',
-})
-
-/* The page sets the 8 px between the title and its lead, since neither carries a margin. */
-const headStyle = css({ display: 'flex', flexDirection: 'column', gap: '8px' })
-
-/* The hairline between the parts, as the design system's detail column draws it. */
-const partStyle = css({
-  borderTop: '1px solid var(--border)',
-  paddingTop: '24px',
-})
-
-/* Each access list stands 8 px further from what is above it than the section's gap. */
-const listHeadStyle = css({ marginTop: '8px' })
-
-const introStyle = css({
-  color: 'var(--text-secondary)',
-  fontSize: '13px',
-  lineHeight: 1.5,
-  margin: 0,
-})
 
 /* `16b`: which group is removed, the name over the address as they are, in the ink of the dialog's
    title. */
@@ -247,8 +217,8 @@ function RemovalDialog(handle: Handle<{ question: RemovalQuestion }>) {
 
 /**
  * Nastavení (`16a`): _Přístup_, which is the organiser groups, the administrators and the add form,
- * with the removal's question over it (`16b`), _Skupiny k pozvání_, _Účty Schůzek_, _Kalendář
- * spolku_ with its dialog (`16i`), and the sentence of _Úlohy na pozadí_. Only an administrator
+ * with the removal's question over it (`16b`), _Skupiny k pozvání_, _Kalendář spolku_ with its
+ * dialog (`16i`), _Účty Schůzek_, and the sentence of _Úlohy na pozadí_. Only an administrator
  * reaches it.
  */
 export function SettingsPage(handle: Handle<SettingsPageProps>) {
@@ -282,23 +252,20 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
           toast={toast}
           user={user}
         >
-          <div mix={columnStyle}>
-            <div mix={headStyle}>
-              <PageTitle>Nastavení</PageTitle>
-              <PageLead>{SETTINGS_LEAD}</PageLead>
-            </div>
+          <Settings>
+            <PageTitle>Nastavení</PageTitle>
 
-            <DetailSection mix={partStyle} titleId="access-title">
+            <DetailSection titleId="access-title">
               <DetailSectionTitle>Přístup</DetailSectionTitle>
-              <p mix={introStyle}>{accessIntro(domain)}</p>
+              <AccessLead>{accessIntro(domain)}</AccessLead>
               {/* Shown with no group too: the code holds none, and the intro and Správci's lead
                   point at this list, the only way anybody may create a meeting. */}
-              <div mix={listHeadStyle}>
+              <SettingsListHead>
                 <AccessHeading>Skupiny Google</AccessHeading>
                 <AccessLead>
                   {tied`Členové těchto skupin mohou zakládat schůzky. Členství se ověřuje při přihlášení. Dokud je člověk přihlášený, ověřuje se každých 10 minut.`}
                 </AccessLead>
-              </div>
+              </SettingsListHead>
               {groups.length === 0 ? (
                 <EmptyState>
                   <EmptyStateText>{NO_ORGANISER_GROUP}</EmptyStateText>
@@ -314,12 +281,12 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
                   ))}
                 </AccessList>
               )}
-              <div mix={listHeadStyle}>
+              <SettingsListHead>
                 <AccessHeading>Správci</AccessHeading>
                 <AccessLead>
                   {tied`Správci mění Nastavení. Schůzky mohou zakládat, pokud jsou členy některé z výše uvedených skupin.`}
                 </AccessLead>
-              </div>
+              </SettingsListHead>
               <AccessList>
                 {administrators.map((administrator) => (
                   <AdministratorRow
@@ -345,20 +312,15 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
               account={account}
               domain={domain}
               groups={invitableGroups}
-              mix={partStyle}
               refused={refusedInvitable}
             />
 
-            <AccountsSection account={account} mix={partStyle} />
+            <CalendarSection account={account} calendar={calendar} />
 
-            <CalendarSection account={account} calendar={calendar} mix={partStyle} />
+            <AccountsSection account={account} />
 
-            <JobsSummary
-              href={routes.settings.jobs.index.href()}
-              mix={partStyle}
-              parts={jobsSummary}
-            />
-          </div>
+            <JobsSummary href={routes.settings.jobs.index.href()} parts={jobsSummary} />
+          </Settings>
         </Layout>
         {question === undefined ? null : <RemovalDialog question={question} />}
         {calendarQuestion === undefined ? null : (

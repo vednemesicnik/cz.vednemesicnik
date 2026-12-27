@@ -1,5 +1,4 @@
 import type { Handle } from 'remix/component'
-import { css } from 'remix/component'
 import type { PageToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
 import { administratorHint } from '@vednemesicnik/server-kit/sign-in/access-address.ts'
 import type { Administrator } from '@vednemesicnik/server-kit/sign-in/administrators.server.ts'
@@ -13,6 +12,7 @@ import { DetailSectionActions } from '@vednemesicnik/ui/public/detail-section-ac
 import { DetailSectionHead } from '@vednemesicnik/ui/public/detail-section-head/component.tsx'
 import { DetailSectionTitle } from '@vednemesicnik/ui/public/detail-section-title/component.tsx'
 import { PageTitle } from '@vednemesicnik/ui/public/page-title/component.tsx'
+import { Settings } from '@vednemesicnik/ui/public/settings/component.tsx'
 
 import type { Board } from '../../data/boards.server.ts'
 import type { Membership } from '../../domain/membership.ts'
@@ -46,19 +46,6 @@ export type SettingsPageProps = {
   toast?: PageToast
 }
 
-/* The page column and the parts of Nastavení, as the other apps': a form, so the design system's
-   form measure at the page's left edge. */
-const columnStyle = css({
-  display: 'flex',
-  flexDirection: 'column',
-  gap: '28px',
-  maxInlineSize: 'var(--editor-main-width)',
-  width: '100%',
-})
-
-/* The hairline between the parts, as the design system's detail column draws it. */
-const partStyle = css({ borderTop: '1px solid var(--border)', paddingTop: '24px' })
-
 /**
  * Nastavení (`20a`–`20d`): the boards with their groups, then the administrators with their add
  * form. A board's dialog or a removal's question stands over the page at its own address. Only an
@@ -91,10 +78,10 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
           title="Nastavení"
           toast={toast}
         >
-          <div mix={columnStyle}>
+          <Settings>
             <PageTitle>Nastavení</PageTitle>
 
-            <DetailSection mix={partStyle} titleId="boards-title">
+            <DetailSection titleId="boards-title">
               <DetailSectionHead>
                 <DetailSectionTitle>Nástěnky</DetailSectionTitle>
                 <DetailSectionActions>
@@ -122,7 +109,7 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
               )}
             </DetailSection>
 
-            <DetailSection mix={partStyle} titleId="admins-title">
+            <DetailSection titleId="admins-title">
               <DetailSectionTitle>Správci</DetailSectionTitle>
               <AccessLead>{ADMINISTRATORS_LEAD}</AccessLead>
               <AccessList>
@@ -150,7 +137,7 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
                 value={adminForm?.value}
               />
             </DetailSection>
-          </div>
+          </Settings>
         </Layout>
         {question === undefined ? null : (
           <SettingsDialog domain={domain} host={host} question={question} />

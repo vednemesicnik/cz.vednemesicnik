@@ -4,7 +4,7 @@ import { AccessLead } from '@vednemesicnik/ui/public/access-lead/component.tsx'
 import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
 import { DetailSection } from '@vednemesicnik/ui/public/detail-section/component.tsx'
 import { DetailSectionTitle } from '@vednemesicnik/ui/public/detail-section-title/component.tsx'
-import type { Handle, Props } from 'remix/component'
+import type { Handle } from 'remix/component'
 import { css } from 'remix/component'
 
 import type { AssociationCalendar } from '../../data/association-calendar.server.ts'
@@ -54,8 +54,6 @@ const labelStyle = css({ color: 'var(--text-secondary)' })
 export type CalendarSectionProps = {
   account: Pick<AccountView, 'expectedEmail' | 'status'>
   calendar: CalendarView
-  /** Lays the section out among the page's others. */
-  mix?: Props<'section'>['mix']
 }
 
 /**
@@ -65,11 +63,11 @@ export type CalendarSectionProps = {
  */
 export function CalendarSection(handle: Handle<CalendarSectionProps>) {
   return () => {
-    let { account, calendar, mix } = handle.props
+    let { account, calendar } = handle.props
     let { checkLoad, picked } = calendar
     let isConnected = account.status === 'connected'
     return (
-      <DetailSection id={CALENDAR_ID} mix={mix} titleId="calendar-title">
+      <DetailSection id={CALENDAR_ID} titleId="calendar-title">
         <DetailSectionTitle>Kalendář spolku</DetailSectionTitle>
         <AccessLead>{CALENDAR_LEAD}</AccessLead>
         <div mix={rowStyle}>

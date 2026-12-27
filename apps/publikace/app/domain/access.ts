@@ -80,9 +80,6 @@ export function checkProofreadersAddress(value: string, domain: string): Address
 export const PROOFREADERS_TITLE = 'Korektura'
 export const PROOFREADERS_LABEL = 'Adresa korektorů'
 
-/** Under the title of Nastavení (`14a`). */
-export const SETTINGS_LEAD = tied`Přístup do Publikace, soubory, účty aplikace a adresa korektorů.`
-
 /** The intro of Přístup an administrator reads (`14a`); proofreaders come in through Korektura. */
 export function accessIntro(domain: string): string {
   return tied`Přihlásit se mohou účty @${domain} přidané jmenovitě nebo přes skupinu. Přístup mění jen správci, ostatní části aplikace může používat celá šéfredakce. Přístup ke korektuře určuje adresa v části Korektura. Redakce dostává odkazy.`

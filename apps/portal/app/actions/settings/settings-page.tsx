@@ -1,5 +1,4 @@
 import type { Handle } from 'remix/component'
-import { css } from 'remix/component'
 import { AccessAddForm } from '@vednemesicnik/ui/access-add-form/component.tsx'
 import { AccessLead } from '@vednemesicnik/ui/public/access-lead/component.tsx'
 import { AccessList } from '@vednemesicnik/ui/public/access-list/component.tsx'
@@ -20,6 +19,7 @@ import {
 } from '@vednemesicnik/ui/public/order-words.ts'
 import { isMovedItemGone, type OrderMove } from '@vednemesicnik/ui/public/order-marks.ts'
 import { PageTitle } from '@vednemesicnik/ui/public/page-title/component.tsx'
+import { Settings } from '@vednemesicnik/ui/public/settings/component.tsx'
 import type { PageToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
 import { administratorHint } from '@vednemesicnik/server-kit/sign-in/access-address.ts'
 import type { Administrator } from '@vednemesicnik/server-kit/sign-in/administrators.server.ts'
@@ -65,31 +65,12 @@ export type SettingsPageProps = {
   unknownGroups: ReadonlySet<string>
 }
 
-/* The page column and the parts of Nastavení, as Schůzky's: a form, so the design system's form
-   measure at the page's left edge. */
-const columnStyle = css({
-  display: 'flex',
-  flexDirection: 'column',
-  gap: '28px',
-  maxInlineSize: 'var(--editor-main-width)',
-  width: '100%',
-})
-
-/* The page sets the 8 px between the title and its lead, since neither carries a margin. */
-const headStyle = css({ display: 'flex', flexDirection: 'column', gap: '8px' })
-
-/* The head's buttons side by side, as on Odkazy. */
-const actionsStyle = css({ alignItems: 'center', display: 'flex', flexWrap: 'wrap', gap: '8px' })
-
-/* The hairline between the parts, as the design system's detail column draws it. */
-const partStyle = css({ borderTop: '1px solid var(--border)', paddingTop: '24px' })
-
 /**
  * Nastavení (`20a`–`20d`): the sections with their groups and _Pro všechny_, then the
  * administrators with their add form; while no section carries the mark, the warning of `20c` over
- * them. In the sections' order mode each section is moved by a button or a drag, without its buttons
- * and notes, and a sentence stands in place of _Pro všechny_, which no order moves. A section's
- * dialog or a removal's question stands over the page at its own address (`20b`). Only an
+ * the title. In the sections' order mode each section is moved by a button or a drag, without its
+ * buttons and notes, and a sentence stands in place of _Pro všechny_, which no order moves. A
+ * section's dialog or a removal's question stands over the page at its own address (`20b`). Only an
  * administrator reaches it.
  */
 export function SettingsPage(handle: Handle<SettingsPageProps>) {
@@ -125,11 +106,7 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
           title="Nastavení"
           toast={toast}
         >
-          <div mix={columnStyle}>
-            <div mix={headStyle}>
-              <PageTitle>Nastavení</PageTitle>
-            </div>
-
+          <Settings>
             {keeper === undefined ? (
               <Callout tone="warning">
                 <CalloutTitle>{NO_KEEPER_TITLE}</CalloutTitle>
@@ -137,7 +114,9 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
               </Callout>
             ) : null}
 
-            <DetailSection mix={partStyle} titleId="sections-title">
+            <PageTitle>Nastavení</PageTitle>
+
+            <DetailSection titleId="sections-title">
               <DetailSectionHead>
                 <DetailSectionTitle isFocused={hasMove && !isOrdering}>
                   {isOrdering ? orderingTitle(SECTIONS_TITLE) : SECTIONS_TITLE}
@@ -153,7 +132,7 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
                       {ORDER_DONE_LABEL}
                     </ButtonLink>
                   ) : (
-                    <span mix={actionsStyle}>
+                    <>
                       {sections.length > 1 ? (
                         <ButtonLink
                           href={`${routes.settings.index.href()}${ORDER_SECTIONS_QUERY}#sections-title`}
@@ -171,7 +150,7 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
                       >
                         Přidat sekci
                       </ButtonLink>
-                    </span>
+                    </>
                   )}
                 </DetailSectionActions>
               </DetailSectionHead>
@@ -206,7 +185,7 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
               )}
             </DetailSection>
 
-            <DetailSection mix={partStyle} titleId="admins-title">
+            <DetailSection titleId="admins-title">
               <DetailSectionTitle>Správci</DetailSectionTitle>
               <AccessLead>{ADMINISTRATORS_LEAD}</AccessLead>
               <AccessList>
@@ -234,7 +213,7 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
                 value={adminForm?.value}
               />
             </DetailSection>
-          </div>
+          </Settings>
         </Layout>
         {question === undefined ? null : <RemovalDialog question={question} />}
         {sectionQuestion === undefined ? null : (

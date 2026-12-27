@@ -1,6 +1,7 @@
 import { DatabaseSync } from 'node:sqlite'
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { readDialogReturn } from '@vednemesicnik/server-kit/fixtures/dialog-return.ts'
+import { readSectionHeadings } from '@vednemesicnik/server-kit/fixtures/section-headings.ts'
 import type { TestBrowser } from '@vednemesicnik/server-kit/fixtures/test-browser.ts'
 import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 import { after, beforeEach, describe, it } from 'remix/test'
@@ -50,6 +51,10 @@ describe('Settings of Úkoly', () => {
 
   after(async () => {
     await testApp.close()
+  })
+
+  it('has the sections of who gets in, each named by its heading', async () => {
+    assert.deepEqual(readSectionHeadings(await settingsPage()), ['Nástěnky', 'Správci'])
   })
 
   it('answers 404 to somebody who does not administer', async () => {
