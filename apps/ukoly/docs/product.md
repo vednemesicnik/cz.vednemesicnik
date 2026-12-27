@@ -208,7 +208,8 @@ the signed-in address (decision 13):
   overview.
 
 Counts only, no titles. When a board's group cannot be checked, that board is left out of the cards,
-and with none checked there is no card: never a count of nothing.
+and a card that would then say 0 is not shown: while the check does not answer, Portál never says that
+nothing waits. A group the check does not know counts as one the person is not in, as on the overview and in _Moje úkoly_.
 
 ## The manual
 

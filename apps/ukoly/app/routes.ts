@@ -77,4 +77,13 @@ export const routes = route({
       remove: post('/settings/admins/:id/remove'),
     },
   },
+
+  api: {
+    /* Portál's question of what waits for an address (`apps/portal/docs/architecture.md`
+       § Sources): another app's server, so the call carries an envelope signed with
+       `SOURCE_SECRET_PORTAL` instead of a session. */
+    portal: {
+      waiting: post('/api/v1/portal/waiting'),
+    },
+  },
 })

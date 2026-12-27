@@ -1,6 +1,7 @@
 import type { Database } from 'remix/data-table'
 import { html } from 'remix/html-template'
 import { choiceList, fakeControlsPage } from '@vednemesicnik/server-kit/fake-controls.server.ts'
+import { FAKE_ENVELOPE_SECRET } from '@vednemesicnik/server-kit/fake-envelope-secret.ts'
 import {
   createFakeGoogle,
   FAKE_GOOGLE_SESSIONS,
@@ -61,6 +62,7 @@ function controlsPage(
   current: AnswerKey,
   googleSession: GoogleSessionKey,
   membership: MembershipKey,
+  origin: string,
 ): Response {
   let groups = Object.entries(FAKE_GROUPS).map(
     ([email, { members, name }]) =>
@@ -110,6 +112,14 @@ function controlsPage(
         </ul>
       </section>
       <section>
+        <h2>Portál</h2>
+        <p>
+          Portál's fake asks this app for its two cards when it is started with
+          <code>SOURCE_URL_UKOLY=${origin} pnpm portal:app:fake</code>. Its Marie, Jana, Tomáš and
+          Eva are the ones above, and nobody has to sign in here first.
+        </p>
+      </section>
+      <section>
         <h2>Pages</h2>
         <p>
           <a href="${routes.signIn.href()}">Sign in</a> ·
@@ -152,6 +162,8 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
   let database: Database | undefined
   let app: Ukoly = await createUkoly(
     {
+      /* Portál's fake signs its question of what waits with the same secret. */
+      SOURCE_SECRET_PORTAL: FAKE_ENVELOPE_SECRET,
       ...environment,
       AUTHORIZED_DOMAIN: FAKE_DOMAIN,
       DATABASE_PATH: ':memory:',
@@ -223,6 +235,7 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
           current,
           session instanceof Error ? 'login_required' : session,
           membershipKey,
+          origin,
         )
       }
       if (!pathname.startsWith(`${CONTROLS_PATH}/`)) return app.fetch(request)

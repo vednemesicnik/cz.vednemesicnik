@@ -15,7 +15,7 @@ export type MyTask = BoardTask & {
   takenAt: Temporal.Instant
 }
 
-/** The boards a person's tasks are on, of those whose group they are in. */
+/** The open ones of these boards, the only ones a person's tasks are counted on. */
 export function boardsOfMyTasks(boards: readonly Board[]): Board[] {
   return boards.filter(({ closedAt }) => closedAt === null)
 }

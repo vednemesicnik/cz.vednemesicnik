@@ -1,17 +1,22 @@
 import {
   DONATIONS_TITLE,
   ENROLMENTS_TITLE,
+  FREE_TASKS_FOOT,
+  FREE_TASKS_TITLE,
   ISSUE_PROGRESS_LABEL,
   ISSUE_PROGRESS_TITLE,
   ISSUE_PROGRESS_UNIT,
   MEETINGS_TITLE,
   MEMBERSHIPS_TITLE,
+  MY_TASKS_FOOT,
+  MY_TASKS_TITLE,
   PROOFREADING_TITLE,
   PUBLIKACE_LABEL,
   REQUESTS_TITLE,
   REVIEW_TITLE,
   SCHUZKY_LABEL,
   type DueWords,
+  UKOLY_LABEL,
   ZADOSTI_LABEL,
   VOTING_DUE,
 } from './source-words.ts'
@@ -35,6 +40,8 @@ export type SourceKind = {
   unit?: string
   /** Its own foot for a due day, where the general _termín …_ would read wrong. */
   due?: DueWords
+  /** What its foot says while the answer gives it no day and no time to say. */
+  foot?: string
   /** Its own first line, where the source's would not be true of what this card counts. */
   label?: string
 }
@@ -94,5 +101,15 @@ export const CATALOGUE: Catalogue = [
     kinds: { meetings: { group: 'waiting', due: VOTING_DUE, title: MEETINGS_TITLE } },
     label: SCHUZKY_LABEL,
     name: 'schuzky',
+  },
+  {
+    freshFor: Temporal.Duration.from({ seconds: 30 }),
+    isSlow: false,
+    kinds: {
+      'free-tasks': { foot: FREE_TASKS_FOOT, group: 'progress', title: FREE_TASKS_TITLE },
+      'my-tasks': { foot: MY_TASKS_FOOT, group: 'waiting', title: MY_TASKS_TITLE },
+    },
+    label: UKOLY_LABEL,
+    name: 'ukoly',
   },
 ]
