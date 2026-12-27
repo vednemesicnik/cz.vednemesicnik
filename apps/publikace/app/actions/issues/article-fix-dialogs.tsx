@@ -30,7 +30,7 @@ import { AuthorsForm, type AuthorsFormProps } from './public/authors-form.tsx'
 import { DialogBody } from '@vednemesicnik/ui/public/dialog-body/component.tsx'
 
 /**
- * _Přejmenovat článek_ (`12x`) over the detail: where it is sent and where _Zrušit_ leads, the
+ * _Přejmenovat článek_ (`12x`) over the detail: where it is sent and where _Zpět_ leads, the
  * name in the field as typed, and the name the dialog showed, which the answer checks.
  */
 export type RenameArticleView = {
@@ -99,7 +99,7 @@ function RenameArticleDialog(handle: Handle<{ view: RenameArticleView }>) {
           </DialogBody>
           <DialogActions>
             <PendingSubmit
-              cancel={{ href: cancelHref, label: 'Zrušit' }}
+              cancel={{ href: cancelHref, label: 'Zpět' }}
               label={RENAME_ARTICLE_CONFIRM_LABEL}
               pendingLabel={RENAME_ARTICLE_PENDING_LABEL}
             />
@@ -129,7 +129,7 @@ function RemoveArticleDialog(handle: Handle<{ view: RemoveArticleView }>) {
         </DialogBody>
         <DialogActionsForm action={action} {...returnMark(cancelHref)}>
           <DialogCancel autofocus href={cancelHref}>
-            Zrušit
+            Zpět
           </DialogCancel>
           <Button size="sm" tone="danger" type="submit">
             {REMOVE_ARTICLE_CONFIRM_LABEL}

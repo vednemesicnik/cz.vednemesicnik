@@ -1644,7 +1644,7 @@ function RenewDialog(handle: Handle<{ issue: Issue; shownKey: string }>) {
           <input name="shownKey" type="hidden" value={shownKey} />
           {/* Focus starts on the way back, so Enter on arrival never takes the link away. */}
           <DialogCancel autofocus href={routes.issues.show.href({ name: issue.name })}>
-            Zrušit
+            Zpět
           </DialogCancel>
           <Button size="sm" tone="danger" type="submit">
             {RENEW_CONFIRM_LABEL}

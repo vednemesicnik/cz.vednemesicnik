@@ -163,7 +163,7 @@ export const RoleForm = clientEntry(
           </DialogBody>
           <DialogActions>
             <PendingSubmit
-              cancel={{ href: props.cancelHref, label: 'Zrušit' }}
+              cancel={{ href: props.cancelHref, label: 'Zpět' }}
               label={props.confirmLabel}
               pendingLabel={props.pendingLabel}
             />

@@ -433,7 +433,7 @@ export const PersonForm = clientEntry(
           <DialogActions>
             {/* No `intent`: the server takes a save without one. */}
             <PendingSubmit
-              cancel={{ href: props.cancelHref, label: 'Zrušit' }}
+              cancel={{ href: props.cancelHref, label: 'Zpět' }}
               label={props.confirmLabel}
               pendingLabel={props.pendingLabel}
             />

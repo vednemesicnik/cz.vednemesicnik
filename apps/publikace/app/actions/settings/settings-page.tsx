@@ -279,7 +279,7 @@ function GroupRow(handle: Handle<{ group: AccessGroup }>) {
           </AccessText>
         </AccessWho>
         <AccessEnd>
-          {/* A whole page, since `autofocus` on _Zrušit_ in the question only takes effect when
+          {/* A whole page, since `autofocus` on _Zpět_ in the question only takes effect when
               a document loads. */}
           <ButtonLink
             data-rmx-document
@@ -400,7 +400,7 @@ function RemovalDialog(handle: Handle<{ question: RemovalQuestion }>) {
         <DialogActionsForm action={action} {...returnMark(routes.settings.index.href())}>
           {/* Focus starts on the way back, so Enter on arrival never removes anybody. */}
           <DialogCancel autofocus href={routes.settings.index.href()}>
-            Zrušit
+            Zpět
           </DialogCancel>
           <Button size="sm" tone="danger" type="submit">
             Odebrat
@@ -525,7 +525,7 @@ function ProofreadersPart(
   }
 }
 
-/** `14f`: one field, its error kept in the dialog; _Zrušit_ changes nothing. */
+/** `14f`: one field, its error kept in the dialog; _Zpět_ changes nothing. */
 function ProofreadersDialog(handle: Handle<{ domain: string; form: ProofreadersForm }>) {
   return () => {
     let { domain, form } = handle.props
@@ -556,7 +556,7 @@ function ProofreadersDialog(handle: Handle<{ domain: string; form: ProofreadersF
             </Field>
           </DialogBody>
           <DialogActions>
-            <DialogCancel href={routes.settings.index.href()}>Zrušit</DialogCancel>
+            <DialogCancel href={routes.settings.index.href()}>Zpět</DialogCancel>
             <Button size="sm" type="submit">
               Uložit
             </Button>

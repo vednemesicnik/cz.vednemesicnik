@@ -169,7 +169,7 @@ export function AssignDialog(handle: Handle<{ view: AssignDialogView }>) {
           <DialogActionsForm action={action} id={FORM_ID} {...returnMark(cancelHref)}>
             <input name={SUGGESTION_EMAIL_FIELD} type="hidden" value={email} />
             <PendingSubmit
-              cancel={{ href: cancelHref, label: 'Zrušit' }}
+              cancel={{ href: cancelHref, label: 'Zpět' }}
               label={ASSIGN_SUBMIT_LABEL}
               pendingLabel={ASSIGN_PENDING_LABEL}
             />

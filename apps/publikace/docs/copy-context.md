@@ -141,6 +141,7 @@ nenavrhne, obrazová díla ano. Návrh nikomu nic neposílá a dotyčný o něm 
 | **označení na webu**            | Nadpis oddílu na stránce redakce na webu, pod kterým stojí lidé s danou rolí: _Redakce_. Víc rolí smí mít stejné.                                                                                                                       |
 | **návrh**                       | Adresa, ze které něco přišlo a kterou v soupisce nemá nikdo, kdo je v redakci: nový člověk, nebo návrat. Dotyčný o nic nežádal.                                                                                                         |
 | **odebrat ze soupisky**         | Trvalý výmaz záznamu, jen na žádost. Odchod z redakce se jím neřeší. Adresa od nedávného příspěvku se drží ještě 12 měsíců, aby Publikace člověka nenavrhla kvůli tomu, co poslal před výmazem. Co pošle potom, ho navrhne jako nového. |
+| **Zrušit**, **Zpět**            | Z formuláře nebo potvrzovacího dialogu se bez uložení vracíte tlačítkem _Zpět_. Totéž platí pro rozepsanou odpověď před odesláním. _Zrušit_ lze předání, korekturu, finální verzi, nahrávání nebo hledání.                              |
 
 **Podklady pro tisk** plní úloha na pozadí _Podklady pro tisk_, každou hodinu v půl. Text o podkladech
 slibuje jen to, co úloha dělá: při každém běhu aktuální názvy, poznámky pro grafika a díla se souhlasem. Do složky kopíruje
