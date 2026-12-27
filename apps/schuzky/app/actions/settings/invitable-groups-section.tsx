@@ -1,5 +1,6 @@
 import type { Handle } from 'remix/component'
 import { css } from 'remix/component'
+import type { AccountView } from '@vednemesicnik/server-kit/app-account/account-card.ts'
 import { AccessGroupWho } from '@vednemesicnik/ui/public/access-group-who/component.tsx'
 import { AccessEnd } from '@vednemesicnik/ui/public/access-end/component.tsx'
 import { AccessRow } from '@vednemesicnik/ui/public/access-row/component.tsx'
@@ -30,7 +31,6 @@ import {
   NO_INVITABLE_GROUP,
 } from '../../domain/invitable-group.ts'
 import { routes } from '../../routes.ts'
-import type { AccountView } from './accounts-section.tsx'
 
 /** What the form was sent with, when the server refused it (`16g`). */
 export type RefusedInvitableGroup = { refusal: GroupRefusal; value: string }

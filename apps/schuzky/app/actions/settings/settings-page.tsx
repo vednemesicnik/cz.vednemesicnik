@@ -1,45 +1,46 @@
-import type { Handle, RemixNode } from 'remix/component'
+import type { Handle } from 'remix/component'
 import { AccessGroupWho } from '@vednemesicnik/ui/public/access-group-who/component.tsx'
 import { SettingsAction } from '@vednemesicnik/ui/public/settings-action/component.tsx'
 import { QuestionDialog } from '@vednemesicnik/ui/question-dialog/component.tsx'
 import { AccessAddForm, type AccessKind } from '@vednemesicnik/ui/access-add-form/component.tsx'
+import { AppAccountCard } from '@vednemesicnik/ui/app-account-card/component.tsx'
 import { AdministratorRemovalDialog } from '@vednemesicnik/ui/administrator-removal-dialog/component.tsx'
 import { AccessEnd } from '@vednemesicnik/ui/public/access-end/component.tsx'
 import { AccessHeading } from '@vednemesicnik/ui/public/access-heading/component.tsx'
 import { AccessLead } from '@vednemesicnik/ui/public/access-lead/component.tsx'
 import { AccessList } from '@vednemesicnik/ui/public/access-list/component.tsx'
-import { AccessMeta } from '@vednemesicnik/ui/public/access-meta/component.tsx'
-import { AccessName } from '@vednemesicnik/ui/public/access-name/component.tsx'
 import { AccessRow } from '@vednemesicnik/ui/public/access-row/component.tsx'
-import { AccessText } from '@vednemesicnik/ui/public/access-text/component.tsx'
-import { AccessWho } from '@vednemesicnik/ui/public/access-who/component.tsx'
-import { AccessYou } from '@vednemesicnik/ui/public/access-you/component.tsx'
-import { Avatar } from '@vednemesicnik/ui/public/avatar/component.tsx'
-import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
+import { AccountsSection } from '@vednemesicnik/ui/public/accounts-section/component.tsx'
+import { AdministratorRow } from '@vednemesicnik/ui/public/administrator-row/component.tsx'
 import { DetailSection } from '@vednemesicnik/ui/public/detail-section/component.tsx'
 import { DetailSectionTitle } from '@vednemesicnik/ui/public/detail-section-title/component.tsx'
 import { DialogText } from '@vednemesicnik/ui/public/dialog-text/component.tsx'
-import { EmailAddress } from '@vednemesicnik/ui/public/email-address/component.tsx'
 import { EmptyState } from '@vednemesicnik/ui/public/empty-state/component.tsx'
 import { EmptyStateText } from '@vednemesicnik/ui/public/empty-state-text/component.tsx'
 import { JobsSummary } from '@vednemesicnik/ui/public/jobs-summary/component.tsx'
+import { MailboxCard } from '@vednemesicnik/ui/public/mailbox-card/component.tsx'
 import { PageTitle } from '@vednemesicnik/ui/public/page-title/component.tsx'
 import { Settings } from '@vednemesicnik/ui/public/settings/component.tsx'
 import { SettingsListHead } from '@vednemesicnik/ui/public/settings-list-head/component.tsx'
+import {
+  accountCard,
+  type AccountView,
+} from '@vednemesicnik/server-kit/app-account/account-card.ts'
+import { accountDomain } from '@vednemesicnik/server-kit/app-account/account-address.ts'
 import type { SummaryPart } from '@vednemesicnik/server-kit/jobs/jobs-summary.ts'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 import type { PageToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
 import { administratorHint } from '@vednemesicnik/server-kit/sign-in/access-address.ts'
+import { administratorRows } from '@vednemesicnik/server-kit/sign-in/administrator-rows.ts'
 
 import type { InvitableGroup } from '../../data/invitable-groups.server.ts'
 import type { OrganiserGroup } from '../../data/organiser-groups.server.ts'
 import type { Administrator } from '../../data/users.server.ts'
-import { calendarDate, dayOf } from '../../domain/time.ts'
+import { ACCOUNT_WORDS, MAILBOX_CARD_TEXT } from '../../domain/app-account.ts'
 import type { SignedInUser } from '../../middleware/auth.server.ts'
 import { routes } from '../../routes.ts'
 import { Layout } from '../../ui/layout/component.tsx'
 import { Document } from '../document.tsx'
-import { AccountsSection, type AccountView } from './accounts-section.tsx'
 import { CalendarDialog, type CalendarQuestion } from './calendar-dialog.tsx'
 import { CalendarSection, type CalendarView } from './calendar-section.tsx'
 import { InvitableGroupsSection, type RefusedInvitableGroup } from './invitable-groups-section.tsx'
@@ -68,7 +69,6 @@ export type SettingsPageProps = {
   question?: RemovalQuestion
   refusedInvitable?: RefusedInvitableGroup
   toast?: PageToast
-  today: Temporal.Instant
   user: SignedInUser
 }
 
@@ -78,74 +78,6 @@ const NO_ORGANISER_GROUP = tied`Zatím žádná. Dokud nějakou nepřidáte, nem
 
 function accessIntro(domain: string): string {
   return tied`Přihlásit se může každý s účtem @${domain}. Uvidí schůzky, které organizuje nebo na které má pozvánku. Schůzky mohou zakládat členové níže uvedených skupin. Přístup mění správci.`
-}
-
-type AdministratorRowProps = {
-  administrator: Administrator
-  /** Only one administrator: their row has no _Odebrat_ either. */
-  isLast: boolean
-  isSelf: boolean
-  today: Temporal.Instant
-}
-
-/**
- * `16a`, _Správci_: one administrator. A named account in Schůzky is always an administrator, so
- * the row carries no badge and no menu, only _Odebrat_, which one's own row and the last
- * administrator's lack.
- */
-function AdministratorRow(handle: Handle<AdministratorRowProps>) {
-  return () => {
-    let { administrator, isLast, isSelf, today } = handle.props
-    let { displayName, email, lastSignedInAt } = administrator
-    let name = displayName ?? email
-
-    let meta: RemixNode
-    if (lastSignedInAt === null) {
-      meta = `účet přidán ${calendarDate(administrator.adminSince)} · zatím bez přihlášení`
-    } else if (isSelf) {
-      meta = <EmailAddress email={email} />
-    } else {
-      meta = (
-        <>
-          <EmailAddress email={email} /> · poslední přihlášení {dayOf(lastSignedInAt, today)}
-        </>
-      )
-    }
-
-    return (
-      <AccessRow>
-        <AccessWho>
-          <Avatar name={name} size={32} />
-          <AccessText>
-            <AccessName>
-              {displayName === null ? <EmailAddress email={email} /> : name}
-              {isSelf ? <AccessYou /> : null}
-            </AccessName>
-            <AccessMeta>{meta}</AccessMeta>
-          </AccessText>
-        </AccessWho>
-        {isSelf || isLast ? null : (
-          <AccessEnd>
-            <RemoveLink
-              href={routes.settings.askRemoveAdmin.href({ id: String(administrator.id) })}
-            />
-          </AccessEnd>
-        )}
-      </AccessRow>
-    )
-  }
-}
-
-/**
- * The way to the question of an administrator's removal. A whole page (`data-rmx-document`), since
- * `autofocus` on _Zpět_ in the question only takes effect when a document loads.
- */
-function RemoveLink(handle: Handle<{ href: string }>) {
-  return () => (
-    <ButtonLink data-rmx-document href={handle.props.href} size="sm" tone="danger" variant="ghost">
-      Odebrat
-    </ButtonLink>
-  )
 }
 
 function groupRemovalText(isLast: boolean): string {
@@ -206,10 +138,16 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
       question,
       refusedInvitable,
       toast,
-      today,
       user,
     } = handle.props
-    let isLast = administrators.length <= 1
+    let administratorList = administratorRows(
+      // Who made them an administrator is not stored.
+      administrators.map((administrator) => ({
+        ...administrator,
+        addedAt: administrator.adminSince,
+      })),
+      { removeHref: (id) => routes.settings.askRemoveAdmin.href({ id }), self: user.email },
+    )
     let isRefused = addForm !== undefined || refusedInvitable !== undefined
 
     return (
@@ -265,13 +203,8 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
                 </AccessLead>
               </SettingsListHead>
               <AccessList>
-                {administrators.map((administrator) => (
-                  <AdministratorRow
-                    administrator={administrator}
-                    isLast={isLast}
-                    isSelf={administrator.email === user.email}
-                    today={today}
-                  />
+                {administratorList.map((administrator) => (
+                  <AdministratorRow {...administrator} />
                 ))}
               </AccessList>
               <AccessAddForm
@@ -294,7 +227,16 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
 
             <CalendarSection account={account} calendar={calendar} />
 
-            <AccountsSection account={account} />
+            <AccountsSection title="Účty Schůzek">
+              <AppAccountCard
+                {...accountCard(account, ACCOUNT_WORDS)}
+                connectHref={routes.settings.account.connect.href()}
+              />
+              <MailboxCard
+                email={`schuzky@${accountDomain(account.expectedEmail)}`}
+                text={MAILBOX_CARD_TEXT}
+              />
+            </AccountsSection>
 
             <JobsSummary href={routes.settings.jobs.index.href()} parts={jobsSummary} />
           </Settings>

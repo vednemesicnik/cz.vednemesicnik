@@ -6,7 +6,7 @@ import type { AccountConsent } from '@vednemesicnik/server-kit/app-account/conse
 import { createAction } from 'remix/router'
 
 import { ACCOUNT_AREA } from '../../../data/app-account.server.ts'
-import { APP_ACCOUNT_SCOPES, connectedToast } from '../../../domain/app-account.ts'
+import { APP_ACCOUNT_SCOPES } from '../../../domain/app-account.ts'
 import { now } from '../../../domain/time.ts'
 import { requireAdministrator } from '../../../middleware/auth.server.ts'
 import { routes } from '../../../routes.ts'
@@ -24,7 +24,6 @@ export function createFinishConnectionAction(account: AppAccount, consent: Accou
         area: ACCOUNT_AREA,
         at: now(),
         by: context.auth.identity.email,
-        connectedToast: connectedToast(account.expectedEmail),
         consent,
         scopes: APP_ACCOUNT_SCOPES,
       })

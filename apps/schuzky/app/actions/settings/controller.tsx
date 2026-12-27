@@ -9,6 +9,7 @@ import {
   MEMBERSHIP_UNAVAILABLE_MESSAGE,
   unknownGroupMessage,
 } from '@vednemesicnik/server-kit/sign-in/access-address.ts'
+import { askedAdministrator } from '@vednemesicnik/server-kit/sign-in/administrator-steps.server.ts'
 import type { MembershipCheck } from '@vednemesicnik/server-kit/sign-in/group-membership.server.ts'
 import { flashToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
 
@@ -105,18 +106,12 @@ export default function createSettingsController({
 
       async askRemoveAdmin(context) {
         let user = context.auth.identity
-        let id = rowIdParam(context.params.id)
-        if (id === null) return backToSettings()
-
-        let administrators = await users.listAdministrators()
-        let administrator = administrators.find((candidate) => candidate.id === id)
-        if (
-          administrator === undefined ||
-          administrator.email === user.email ||
-          administrators.length <= 1
-        ) {
-          return backToSettings()
-        }
+        let administrator = await askedAdministrator({
+          administrators: { list: () => users.listAdministrators() },
+          id: context.params.id,
+          self: user.email,
+        })
+        if (administrator === null) return backToSettings()
 
         return renderSettings(context, user, {
           question: { administrator, kind: 'administrator' },

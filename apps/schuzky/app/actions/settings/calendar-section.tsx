@@ -1,5 +1,6 @@
 import { getContext } from 'remix/middleware/async-context'
 import { getCsrfToken } from 'remix/middleware/csrf'
+import type { AccountView } from '@vednemesicnik/server-kit/app-account/account-card.ts'
 import { DetailRowActions } from '@vednemesicnik/ui/public/detail-row-actions/component.tsx'
 import { DetailRowLabel } from '@vednemesicnik/ui/public/detail-row-label/component.tsx'
 import { DetailRowValue } from '@vednemesicnik/ui/public/detail-row-value/component.tsx'
@@ -18,7 +19,6 @@ import {
   pickNeedsAccountText,
 } from '../../domain/association-calendar.ts'
 import { routes } from '../../routes.ts'
-import type { AccountView } from './accounts-section.tsx'
 import { CalendarCheck } from './public/calendar-check.tsx'
 
 /** The section's id, where the dialog leads back to. */

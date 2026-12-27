@@ -12,14 +12,12 @@ export { parseStamp, stamp } from '@vednemesicnik/server-kit/stamp.ts'
 
 /*
  * The times and dates every Remix app's screens write alike: `clockTime` (`21:40`), `atTime`
- * (`ve 14:38`), `calendarDate` (`1. 12. 2026`), `calendarDay` (the same of a Prague day) and
- * `dayOf` (_dnes_, _včera_ or the date).
+ * (`ve 14:38`), `calendarDate` (`1. 12. 2026`) and `calendarDay` (the same of a Prague day).
  */
 export {
   atTime,
   clockTime,
   formatDate as calendarDate,
-  formatDay as dayOf,
   formatPlainDate as calendarDay,
 } from '@vednemesicnik/server-kit/prague-time.ts'
 
