@@ -2,6 +2,7 @@ import type { Handle, RemixNode } from 'remix/component'
 import { css } from 'remix/component'
 import type { PageToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
 import { ByWidth } from '@vednemesicnik/ui/public/by-width/component.tsx'
+import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
 import { DetailLayout } from '@vednemesicnik/ui/public/detail-layout/component.tsx'
 import { PHONE } from '@vednemesicnik/ui/public/page-column.ts'
@@ -127,7 +128,26 @@ export function TaskPage(handle: Handle<TaskPageProps>) {
                 wide={<StatusTag {...tag} detail={full} />}
               />
             </div>
-            {canAct ? <TaskActions boardKey={board.key} personId={person.id} task={task} /> : null}
+            {canAct ? (
+              <TaskActions
+                boardKey={board.key}
+                canDelete={person.isAdmin}
+                personId={person.id}
+                task={task}
+              />
+            ) : person.isAdmin && board.closedAt === null ? (
+              /* `13e`: all an administrator can do on a board whose group they are not in. */
+              <div>
+                <ButtonLink
+                  data-rmx-document
+                  href={routes.tasks.askDelete.href(address)}
+                  tone="danger"
+                  variant="ghost"
+                >
+                  Smazat úkol
+                </ButtonLink>
+              </div>
+            ) : null}
             <DetailLayout>
               <TaskFacts
                 at={at}

@@ -58,6 +58,9 @@ export const routes = route({
     /* The place of a task in the order of its column, `?order=backlog` or `?order=ready` as in the
        address of the order mode (`12a`), from the board with the drag's `?from=board&by=drag`. */
     order: post('/boards/:key/tasks/:number/move'),
+    /* An administrator's alone, with the question at the same address (`14d`). */
+    askDelete: get('/boards/:key/tasks/:number/delete'),
+    delete: post('/boards/:key/tasks/:number/delete'),
   },
 
   /* Nastavení (`20a`), an administrator's only, with its dialogs at their own addresses (`20b`,

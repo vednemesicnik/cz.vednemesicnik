@@ -19,8 +19,12 @@ export type TaskDialogProps = {
   children?: RemixNode
   /** Whether the focus starts elsewhere than on _Zpět_, on what was refused. */
   isBodyFocused?: boolean
+  /** Whether the submit takes the task away for good, in the design system's danger colour. */
+  isDestructive?: boolean
   /** The page under the dialog is a list, which stays where it is scrolled to. */
   isOverList?: boolean
+  /** The server words what is missing, not the browser. */
+  noValidate?: boolean
   /** What the submit says while it waits on more than the app, as the membership service. */
   pendingLabel?: string
   submitLabel: string
@@ -44,7 +48,9 @@ export function TaskDialog(handle: Handle<TaskDialogProps>) {
       backHref,
       children,
       isBodyFocused,
+      isDestructive = false,
       isOverList = false,
+      noValidate,
       pendingLabel,
       submitLabel,
       title,
@@ -59,6 +65,7 @@ export function TaskDialog(handle: Handle<TaskDialogProps>) {
           data-rmx-reset-scroll={isOverList ? 'false' : undefined}
           method="post"
           mix={formStyle}
+          noValidate={noValidate}
         >
           <CsrfField />
           <input name={VERSION_FIELD} type="hidden" value={String(version)} />
@@ -70,7 +77,7 @@ export function TaskDialog(handle: Handle<TaskDialogProps>) {
                 <DialogCancel autofocus={isBodyFocused === true ? undefined : true} href={backHref}>
                   Zpět
                 </DialogCancel>
-                <Button size="sm" type="submit">
+                <Button size="sm" tone={isDestructive ? 'danger' : undefined} type="submit">
                   {submitLabel}
                 </Button>
               </>
