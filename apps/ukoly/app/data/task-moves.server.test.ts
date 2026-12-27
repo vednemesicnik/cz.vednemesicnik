@@ -237,6 +237,7 @@ describe('a move of a task', () => {
     assert.deepEqual(await move(marie, id, both), CHANGED)
     await moveAll(id, [[marie, 'take']])
 
+    assert.deepEqual(await move(marie, id, { move: 'remove-solvers', solverIds: [] }), CHANGED)
     let removed = await move(marie, id, both)
     assert.equal(removed.ok && removed.isBack, true)
     let task = await read(id)

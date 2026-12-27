@@ -235,13 +235,13 @@ describe('a move of a task', () => {
   })
 
   it('gives a text that is too long back in its dialog', async () => {
-    let answer = await send(jana, 'finish', STARTED, { outcome: 'a'.repeat(1001), version: '4' })
+    let answer = await send(jana, 'finish', STARTED, { outcome: 'a'.repeat(1001), version: '3' })
     assert.equal(answer.status, 400)
     let page = plain(await answer.text())
     assert.match(page, /Zkraťte výsledek na nejvýš 1 000 znaků\./)
     assert.match(page, /<textarea (?=[^>]*autofocus)[^>]*>a{1001}</)
     assert.match(page, /1 001 \/ 1 000/)
-    assert.equal(versionOf(page.slice(page.lastIndexOf('<form'))), '4')
+    assert.equal(versionOf(page.slice(page.lastIndexOf('<form'))), '3')
   })
 
   it('is refused on an older version, and the task’s page says once what happened', async () => {
@@ -263,6 +263,16 @@ describe('a move of a task', () => {
     assert.match(page, /<summary>Váš neuložený výsledek<\/summary>[\s\S]*Má &lt;práce&gt;\./)
     assert.match(page, /Rozpracováno/)
     assert.doesNotMatch(page, /data-dialog-cancel/)
+  })
+
+  it('hands back a text that is too long as well when somebody was first', async () => {
+    let tooLong = 'a'.repeat(1001)
+    let answer = await send(jana, 'finish', STARTED, { outcome: tooLong, version: '2' })
+    assert.equal(answer.status, 409)
+    let page = plain(await answer.text())
+    assert.match(page, /Úkol se mezitím změnil/)
+    assert.match(page, /Váš neuložený výsledek<\/summary>[\s\S]*a{1001}/)
+    assert.doesNotMatch(page, /Zkraťte|data-dialog-cancel/)
   })
 
   it('is refused to somebody whose task it is not', async () => {

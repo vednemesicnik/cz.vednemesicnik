@@ -5,14 +5,15 @@ import { checkOutcome } from '../../domain/outcome-text.ts'
 import { requirePerson } from '../../middleware/auth.server.ts'
 import { routes } from '../../routes.ts'
 import type { TaskActionDependencies } from './controller.ts'
-import { makeMove, sentVersion, visitTask } from './move-steps.tsx'
+import { isAskable, makeMove, refuseMove, sentVersion, visitTask } from './move-steps.tsx'
 import { UNSAVED_REASON, UNSAVED_RESULT } from './move-words.ts'
 import { OUTCOME_FIELD } from './public/task-form-fields.ts'
 import { TaskPage } from './task-page.tsx'
 
 /**
  * _Hotovo_ with the result (`14a`) and _Zrušit úkol_ with the reason (`14b`), neither of which has
- * to be written. One too long comes back in its dialog; one the task did not take is handed back.
+ * to be written. One the task does not take is handed back, however long it is; one only too long
+ * comes back in its dialog.
  */
 export function createEndTaskAction(
   name: 'cancel' | 'finish',
@@ -36,6 +37,9 @@ export function createEndTaskAction(
       let version = sentVersion(form, context.url)
       let check = checkOutcome(text)
       if (!check.ok) {
+        if (visit.task.version !== version || !isAskable(name, visit)) {
+          return refuseMove(context, visit, dependencies, written)
+        }
         return context.render(
           <TaskPage
             board={visit.board.board}

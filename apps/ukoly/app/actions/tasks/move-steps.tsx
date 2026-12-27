@@ -3,6 +3,7 @@ import { redirect } from 'remix/response/redirect'
 import { flashToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
 
 import type { Task } from '../../data/tasks.server.ts'
+import { canMove, type TaskMove } from '../../domain/task-moves.ts'
 import { now } from '../../domain/time.ts'
 import type { SignedInPerson } from '../../middleware/auth.server.ts'
 import { routes } from '../../routes.ts'
@@ -43,6 +44,12 @@ export async function visitTask(
   return { address: { key, number }, board, ok: true, person, task }
 }
 
+/** Whether the person can be asked about the move over the task's page (`14a`, `14b`, `14e`). */
+export function isAskable(move: TaskMove, { board, person, task }: TaskVisit): boolean {
+  let isSolver = task.solvers.some(({ id }) => id === person.id)
+  return board.board.closedAt === null && canMove(move, task.state, isSolver)
+}
+
 /** The version the person saw, from the form or from the address of a toast's action. */
 export function sentVersion(form: FormData, { searchParams }: URL): number {
   return Number(form.get(VERSION_FIELD) ?? searchParams.get(VERSION_FIELD)) || 0
@@ -50,19 +57,17 @@ export function sentVersion(form: FormData, { searchParams }: URL): number {
 
 /**
  * Makes the move and answers it: with the task's page under the toast of `13b`, or the board's for
- * a cancelled task, which the toast can bring back. One that was refused leads to the task as it is
- * now with why (`13g`), and where the person wrote something (`written`), the page is the answer
- * itself, with the text for them to copy.
+ * a cancelled task, which the toast can bring back. One the task does not take is refused.
  */
 export async function makeMove(
   context: VisitContext,
-  { address, board, person, task }: TaskVisit,
-  { boards, tasks }: TaskActionDependencies,
+  visit: TaskVisit,
+  dependencies: TaskActionDependencies,
   request: PlainMoveRequest,
   written: RemixNode = null,
 ): Promise<Response> {
-  let taskHref = routes.tasks.show.href(address)
-  let result = await tasks.move(person.id, task.id, request, now())
+  let { address, person, task } = visit
+  let result = await dependencies.tasks.move(person.id, task.id, request, now())
   if (result.ok) {
     let isCancelled = request.move === 'cancel'
     flashToast(context, {
@@ -75,9 +80,27 @@ export async function makeMove(
       message: movedMessage(request.move, task.number, result),
       tone: 'neutral',
     })
-    return redirect(isCancelled ? routes.board.href({ key: address.key }) : taskHref, 303)
+    return redirect(
+      isCancelled ? routes.board.href({ key: address.key }) : routes.tasks.show.href(address),
+      303,
+    )
   }
-  if (result.reason === 'missing') return notFound()
+  return result.reason === 'missing'
+    ? notFound()
+    : refuseMove(context, visit, dependencies, written)
+}
+
+/**
+ * Leads to the task as it is now with why it did not take the move (`13g`). Where the person wrote
+ * something, the page is the answer itself, with the text for them to copy.
+ */
+export async function refuseMove(
+  context: VisitContext,
+  { address, board, person, task }: TaskVisit,
+  { boards, tasks }: TaskActionDependencies,
+  written: RemixNode,
+): Promise<Response> {
+  let taskHref = routes.tasks.show.href(address)
   if (written === null) {
     flashRefusal(context, task.id)
     return redirect(taskHref, 303)

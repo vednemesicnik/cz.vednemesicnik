@@ -7,7 +7,6 @@ import { DialogActions } from '@vednemesicnik/ui/public/dialog-actions/component
 import { DialogBody } from '@vednemesicnik/ui/public/dialog-body/component.tsx'
 import { DialogCancel } from '@vednemesicnik/ui/public/dialog-cancel/component.tsx'
 import { DialogTitle } from '@vednemesicnik/ui/public/dialog-title/component.tsx'
-import { returnMark } from '@vednemesicnik/ui/public/page-change-failures.ts'
 
 import { VERSION_FIELD } from './public/task-form-fields.ts'
 
@@ -37,13 +36,7 @@ export function TaskDialog(handle: Handle<TaskDialogProps>) {
     let { action, backHref, children, isBodyFocused, submitLabel, title, version } = handle.props
     return (
       <Dialog maxWidth="480px">
-        <form
-          action={action}
-          data-rmx-document
-          method="post"
-          mix={formStyle}
-          {...returnMark(backHref)}
-        >
+        <form action={action} data-rmx-document method="post" mix={formStyle}>
           <CsrfField />
           <input name={VERSION_FIELD} type="hidden" value={String(version)} />
           <DialogTitle>{title}</DialogTitle>

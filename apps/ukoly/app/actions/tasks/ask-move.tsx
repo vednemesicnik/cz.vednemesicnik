@@ -1,11 +1,10 @@
 import { createAction } from 'remix/router'
 import { redirect } from 'remix/response/redirect'
 
-import { canMove } from '../../domain/task-moves.ts'
 import { requirePerson } from '../../middleware/auth.server.ts'
 import { routes } from '../../routes.ts'
 import type { TaskActionDependencies } from './controller.ts'
-import { visitTask } from './move-steps.tsx'
+import { isAskable, visitTask } from './move-steps.tsx'
 import { TaskPage } from './task-page.tsx'
 
 const QUESTIONS = { askBacklog: 'backlog', askCancel: 'cancel', askFinish: 'finish' } as const
@@ -26,12 +25,7 @@ export function createAskMoveAction(
       if (!visit.ok) return visit.response
       let { address, board, task } = visit
       let move = QUESTIONS[name]
-      let isSolver = task.solvers.some(({ id }) => id === person.id)
-      if (
-        board.board.closedAt !== null ||
-        !canMove(move, task.state, isSolver) ||
-        (move === 'backlog' && task.solvers.length === 0)
-      ) {
+      if (!isAskable(move, visit) || (move === 'backlog' && task.solvers.length === 0)) {
         return redirect(routes.tasks.show.href(address))
       }
       return context.render(

@@ -236,7 +236,10 @@ export function moveTask(
         }
       }
 
-      if (request.move === 'remove-solvers' && !request.solverIds.every((id) => had.includes(id))) {
+      if (
+        request.move === 'remove-solvers' &&
+        (request.solverIds.length === 0 || !request.solverIds.every((id) => had.includes(id)))
+      ) {
         return { ok: false, reason: 'changed' }
       }
 

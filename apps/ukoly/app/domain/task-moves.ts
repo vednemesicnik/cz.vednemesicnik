@@ -40,8 +40,8 @@ export function takesMove(move: TaskMove, state: TaskState): boolean {
 }
 
 /**
- * Whether a member of the board may make the move. The page and the card offer by it what the
- * store's transaction then checks by it, so neither knows a rule the other does not.
+ * Whether a member of the board may make the move. The page offers by it what the store's
+ * transaction then checks by it, so neither knows a rule the other does not.
  *
  * @param isSolver Whether the member has the task.
  */
