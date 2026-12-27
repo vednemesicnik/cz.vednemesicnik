@@ -96,4 +96,26 @@ describe('AccessRow', () => {
     )
     assert.match(html, new RegExp(`${STYLE}padding-inline-start: 42px`))
   })
+
+  it('stacks the buttons of a list that asks for it, measured by the list', async () => {
+    let row = (
+      <AccessRow>
+        <AccessWho>
+          <AccessGroupIcon />
+        </AccessWho>
+        <AccessEnd>
+          <a href="/settings/boards/vybor/edit">Upravit</a>
+        </AccessEnd>
+      </AccessRow>
+    )
+    let stacked = await renderToString(<AccessList stacksActions>{row}</AccessList>)
+    assert.match(stacked, /<ul data-stacks-actions="" class="rmxc-[^"]+">/)
+    assert.match(stacked, /<span data-access-end="" class="rmxc-[^"]+">/)
+    assert.match(stacked, new RegExp(`${STYLE}container: access-list / inline-size`))
+    assert.match(
+      stacked,
+      new RegExp(`${STYLE}@container access-list \\(width < 480px\\)[^}]*flex-wrap: wrap`),
+    )
+    assert.doesNotMatch(await renderToString(<AccessList>{row}</AccessList>), /<ul data-stacks/)
+  })
 })

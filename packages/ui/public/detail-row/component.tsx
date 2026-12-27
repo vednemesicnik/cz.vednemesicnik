@@ -5,11 +5,12 @@ import { css } from 'remix/component'
 export type DetailRowProps = Omit<Props<'div'>, 'class'>
 
 /*
- * The design system's `.vdm-detail-row` (`AdminDetailRow`): the name, the value and the actions
- * on one grid, under a hairline. Narrower than 480 px of its `DetailRows`, the name stands above.
+ * The design system's `.vdm-detail-row` in `.vdm-detail-rows`: the label, the value's first line and
+ * the actions on one baseline, under a hairline. Narrower than 480 px of its `DetailRows`, the label
+ * stands above.
  */
 const rowStyle = css({
-  alignItems: 'center',
+  alignItems: 'baseline',
   borderBottom: '1px solid var(--border)',
   columnGap: '12px',
   display: 'grid',
@@ -22,7 +23,10 @@ const rowStyle = css({
   '@container (width < 480px)': { gridTemplateColumns: 'minmax(0, 1fr) auto' },
 })
 
-/** One row of a detail: a `DetailRowLabel`, a `DetailRowValue` and `DetailRowActions`. */
+/**
+ * One label and its value: a `DetailRowLabel`, a `DetailRowValue` and, where something can be done with
+ * it, `DetailRowActions`.
+ */
 export function DetailRow(handle: Handle<DetailRowProps>) {
   return () => {
     let { mix, ...attributes } = handle.props

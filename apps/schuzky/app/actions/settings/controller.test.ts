@@ -226,7 +226,9 @@ describe('Settings › Přístup (16a, 16b)', () => {
   it('removes an organiser group through its dialog', async () => {
     let browser = await signedIn()
     await add(browser, 'group', 'vybor@vednemesicnik.test')
-    let path = removalPath(await settingsHtml(browser), 'organiser-groups', 'Výbor spolku')
+    let settings = await settingsHtml(browser)
+    assert.match(settings, />Odebrat<span class="vdm-sr-only"> skupinu Výbor spolku<\/span>/)
+    let path = removalPath(settings, 'organiser-groups', 'Výbor spolku')
 
     let question = await textOf(browser.get(path))
     assert.match(question, /Odebrat skupinu\?/)

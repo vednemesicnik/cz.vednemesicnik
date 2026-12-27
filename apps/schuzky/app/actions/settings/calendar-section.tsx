@@ -1,11 +1,15 @@
 import { getContext } from 'remix/middleware/async-context'
 import { getCsrfToken } from 'remix/middleware/csrf'
+import { DetailRowActions } from '@vednemesicnik/ui/public/detail-row-actions/component.tsx'
+import { DetailRowLabel } from '@vednemesicnik/ui/public/detail-row-label/component.tsx'
+import { DetailRowValue } from '@vednemesicnik/ui/public/detail-row-value/component.tsx'
+import { DetailRow } from '@vednemesicnik/ui/public/detail-row/component.tsx'
+import { DetailRows } from '@vednemesicnik/ui/public/detail-rows/component.tsx'
+import { SettingsAction } from '@vednemesicnik/ui/public/settings-action/component.tsx'
 import { AccessLead } from '@vednemesicnik/ui/public/access-lead/component.tsx'
-import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
 import { DetailSection } from '@vednemesicnik/ui/public/detail-section/component.tsx'
 import { DetailSectionTitle } from '@vednemesicnik/ui/public/detail-section-title/component.tsx'
 import type { Handle } from 'remix/component'
-import { css } from 'remix/component'
 
 import type { AssociationCalendar } from '../../data/association-calendar.server.ts'
 import {
@@ -29,28 +33,6 @@ export type CalendarView = {
   picked: AssociationCalendar | null
 }
 
-/* `16h`: what is set and where it is changed, framed as the proofreaders' address in Publikace. */
-const rowStyle = css({
-  alignItems: 'center',
-  borderBottom: '1px solid var(--border)',
-  borderTop: '1px solid var(--border)',
-  display: 'flex',
-  fontSize: '14px',
-  gap: '12px',
-  justifyContent: 'space-between',
-  lineHeight: 1.5,
-  padding: '12px 0',
-})
-
-const textStyle = css({
-  display: 'flex',
-  flexDirection: 'column',
-  minWidth: 0,
-  overflowWrap: 'anywhere',
-})
-
-const labelStyle = css({ color: 'var(--text-secondary)' })
-
 export type CalendarSectionProps = {
   account: Pick<AccountView, 'expectedEmail' | 'status'>
   calendar: CalendarView
@@ -70,32 +52,32 @@ export function CalendarSection(handle: Handle<CalendarSectionProps>) {
       <DetailSection id={CALENDAR_ID} titleId="calendar-title">
         <DetailSectionTitle>Kalendář spolku</DetailSectionTitle>
         <AccessLead>{CALENDAR_LEAD}</AccessLead>
-        <div mix={rowStyle}>
-          <span mix={textStyle}>
-            <span mix={labelStyle}>Kalendář</span>
-            {picked === null ? (
-              <span>
-                {NO_CALENDAR}
-                {isConnected ? null : ` ${pickNeedsAccountText(account.expectedEmail)}`}
-              </span>
-            ) : (
-              <span id={NAME_ID}>{picked.name}</span>
-            )}
-          </span>
-          {/* A whole page (`data-rmx-document`), since `autofocus` in the dialog only takes effect
-              when a document loads. */}
-          {isConnected ? (
-            <ButtonLink
-              data-rmx-document
-              href={routes.settings.calendar.ask.href()}
-              size="sm"
-              variant={picked === null ? 'outline' : 'ghost'}
-            >
-              {picked === null ? 'Vybrat' : 'Změnit'}
-              <span class="vdm-sr-only"> kalendář spolku</span>
-            </ButtonLink>
-          ) : null}
-        </div>
+        <DetailRows>
+          <DetailRow>
+            <DetailRowLabel>Kalendář</DetailRowLabel>
+            <DetailRowValue>
+              {picked === null ? (
+                <span>
+                  {NO_CALENDAR}
+                  {isConnected ? null : ` ${pickNeedsAccountText(account.expectedEmail)}`}
+                </span>
+              ) : (
+                <span id={NAME_ID}>{picked.name}</span>
+              )}
+            </DetailRowValue>
+            {isConnected ? (
+              <DetailRowActions>
+                <SettingsAction
+                  href={routes.settings.calendar.ask.href()}
+                  thing="kalendář spolku"
+                  variant={picked === null ? 'outline' : 'ghost'}
+                >
+                  {picked === null ? 'Vybrat' : 'Změnit'}
+                </SettingsAction>
+              </DetailRowActions>
+            ) : null}
+          </DetailRow>
+        </DetailRows>
         {checkLoad === null ? null : (
           <CalendarCheck
             csrfToken={getCsrfToken(getContext())}

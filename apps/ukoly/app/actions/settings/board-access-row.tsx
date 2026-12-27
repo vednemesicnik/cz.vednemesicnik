@@ -1,15 +1,11 @@
 import type { Handle } from 'remix/component'
+import { AccessGroupWho } from '@vednemesicnik/ui/public/access-group-who/component.tsx'
+import { SettingsAction } from '@vednemesicnik/ui/public/settings-action/component.tsx'
 import { AccessEnd } from '@vednemesicnik/ui/public/access-end/component.tsx'
-import { AccessGroupIcon } from '@vednemesicnik/ui/public/access-group-icon/component.tsx'
 import { AccessMeta } from '@vednemesicnik/ui/public/access-meta/component.tsx'
-import { AccessName } from '@vednemesicnik/ui/public/access-name/component.tsx'
 import { AccessNote } from '@vednemesicnik/ui/public/access-note/component.tsx'
 import { AccessRow } from '@vednemesicnik/ui/public/access-row/component.tsx'
-import { AccessText } from '@vednemesicnik/ui/public/access-text/component.tsx'
-import { AccessWho } from '@vednemesicnik/ui/public/access-who/component.tsx'
-import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
-import { EmailAddress } from '@vednemesicnik/ui/public/email-address/component.tsx'
 import { StatusTag } from '@vednemesicnik/ui/public/status-tag/component.tsx'
 
 import type { Board } from '../../data/boards.server.ts'
@@ -34,39 +30,22 @@ export function BoardAccessRow(handle: Handle<BoardAccessRowProps>) {
   return () => {
     let { board, standing, taskCount } = handle.props
     let { closedAt, groupEmail, key, name } = board
+    let thing = `nástěnku ${name}`
 
     return (
       <AccessRow>
-        <AccessWho>
-          <AccessGroupIcon />
-          <AccessText>
-            <AccessName href={routes.board.href({ key })}>{name}</AccessName>
-            <AccessMeta>
-              <EmailAddress email={groupEmail} />
-            </AccessMeta>
-            <AccessMeta>{boardLine(board, standing, taskCount)}</AccessMeta>
-          </AccessText>
-        </AccessWho>
+        <AccessGroupWho email={groupEmail} href={routes.board.href({ key })} name={name}>
+          <AccessMeta>{boardLine(board, standing, taskCount)}</AccessMeta>
+        </AccessGroupWho>
         <AccessEnd>
           {closedAt === null ? (
             <>
-              {/* Whole pages: the dialog's `autofocus` only takes effect when a document loads. */}
-              <ButtonLink
-                data-rmx-document
-                href={routes.settings.boards.edit.href({ key })}
-                size="sm"
-                variant="ghost"
-              >
+              <SettingsAction href={routes.settings.boards.edit.href({ key })} thing={thing}>
                 Upravit
-              </ButtonLink>
-              <ButtonLink
-                data-rmx-document
-                href={routes.settings.boards.askClose.href({ key })}
-                size="sm"
-                variant="ghost"
-              >
+              </SettingsAction>
+              <SettingsAction href={routes.settings.boards.askClose.href({ key })} thing={thing}>
                 Zavřít
-              </ButtonLink>
+              </SettingsAction>
             </>
           ) : (
             <StatusTag tone="neutral">Zavřená</StatusTag>

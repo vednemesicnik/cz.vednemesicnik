@@ -12,8 +12,8 @@ const metaStyle = css({
 })
 
 /**
- * The quiet text under or beside a name or a value in Settings: the address with one fact about
- * the account, a group's address, or who may change the value.
+ * The quiet text under or beside a name in an access list: its address, or one more fact about it.
+ * A sentence under a set value is `DetailRowText`.
  */
 export function AccessMeta(handle: Handle<AccessMetaProps>) {
   return () => {

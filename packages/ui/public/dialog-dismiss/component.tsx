@@ -36,7 +36,7 @@ export function isDialogEscape(event: DialogKey): boolean {
 
 /**
  * Esc in a `Dialog` presses the dialog's way out, the link `DialogCancel` or `PendingSubmit`'s
- * `cancel` draws, so it goes where _Zrušit_ goes, by the same page change, with focus landing as
+ * `cancel` draws, so it goes where _Zpět_ goes, by the same page change, with focus landing as
  * after a click. Without that link, which a waiting `PendingSubmit` draws as a locked button, Esc
  * does nothing; so too from a submit of the dialog until its answer stands, since following the
  * link then would replace the write's page change. It listens on `document`, because focus may

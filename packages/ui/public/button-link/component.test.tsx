@@ -16,7 +16,7 @@ describe('ButtonLink', () => {
   it('adds the size and the full width', async () => {
     let small = await renderToString(
       <ButtonLink href="/" size="sm" variant="ghost">
-        Zrušit
+        Zpět
       </ButtonLink>,
     )
     assert.match(small, /data-size="sm" data-tone="neutral" data-variant="ghost"/)

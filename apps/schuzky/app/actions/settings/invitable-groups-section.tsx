@@ -1,5 +1,8 @@
 import type { Handle } from 'remix/component'
 import { css } from 'remix/component'
+import { AccessGroupWho } from '@vednemesicnik/ui/public/access-group-who/component.tsx'
+import { AccessEnd } from '@vednemesicnik/ui/public/access-end/component.tsx'
+import { AccessRow } from '@vednemesicnik/ui/public/access-row/component.tsx'
 import { CsrfField } from '@vednemesicnik/ui/csrf-field/component.tsx'
 import { AccessLead } from '@vednemesicnik/ui/public/access-lead/component.tsx'
 import { AccessList } from '@vednemesicnik/ui/public/access-list/component.tsx'
@@ -28,7 +31,6 @@ import {
 } from '../../domain/invitable-group.ts'
 import { routes } from '../../routes.ts'
 import type { AccountView } from './accounts-section.tsx'
-import { GroupRow } from './group-row.tsx'
 
 /** What the form was sent with, when the server refused it (`16g`). */
 export type RefusedInvitableGroup = { refusal: GroupRefusal; value: string }
@@ -161,9 +163,12 @@ export function InvitableGroupsSection(handle: Handle<InvitableGroupsSectionProp
         ) : (
           <AccessList>
             {groups.map((group) => (
-              <GroupRow group={group}>
-                <RemoveGroupForm group={group} />
-              </GroupRow>
+              <AccessRow>
+                <AccessGroupWho email={group.email} name={group.name} />
+                <AccessEnd>
+                  <RemoveGroupForm group={group} />
+                </AccessEnd>
+              </AccessRow>
             ))}
           </AccessList>
         )}

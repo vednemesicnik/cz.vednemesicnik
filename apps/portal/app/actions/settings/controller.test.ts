@@ -86,6 +86,9 @@ describe('Settings', () => {
     assert.equal(ids.length, 2)
     assert.doesNotMatch(page, new RegExp(`/settings/sections/${ids[0]}/remove`))
     assert.match(page, new RegExp(`/settings/sections/${ids[1]}/remove`))
+    assert.match(page, />Upravit<span class="vdm-sr-only"> sekci Spolek<\/span>/)
+    assert.match(page, />Odebrat<span class="vdm-sr-only"> sekci Redakce<\/span>/)
+    assert.match(page, /<ul data-stacks-actions=""/)
 
     let token = await marie.csrfToken(routes.settings.index.href())
     await marie.post(routes.settings.sections.remove.href({ id: ids[0]! }), { _csrf: token })

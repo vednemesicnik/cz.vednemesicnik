@@ -97,7 +97,7 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
               </DetailSectionHead>
               <AccessLead>{BOARDS_LEAD}</AccessLead>
               {boards.length === 0 ? null : (
-                <AccessList>
+                <AccessList stacksActions>
                   {boards.map((board) => (
                     <BoardAccessRow
                       board={board}

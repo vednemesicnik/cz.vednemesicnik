@@ -2,12 +2,12 @@ import type { NavigationEvent } from 'remix/component'
 
 /**
  * Set on a form at a dialog's own address: where the page leads after its write went unanswered,
- * the address of the dialog's _Zrušit_, because the result shows on the page under the dialog and
+ * the address of the dialog's _Zpět_, because the result shows on the page under the dialog and
  * not in the dialog (Publikace's `32c`).
  */
 export const RETURN_ATTRIBUTE = 'data-return'
 
-/** `RETURN_ATTRIBUTE` with the _Zrušit_ address, to spread onto the dialog's form or its button. */
+/** `RETURN_ATTRIBUTE` with the _Zpět_ address, to spread onto the dialog's form or its button. */
 export function returnMark(cancelHref: string): Record<string, string> {
   return { [RETURN_ATTRIBUTE]: cancelHref }
 }
@@ -27,7 +27,7 @@ export type PageChangeFailure = { kind: 'page' } | { href: string | null; kind: 
 
 /**
  * A write gets the step that looks at the result, the page it was sent from, or the dialog's
- * _Zrušit_ when the form names one; reloading would ask for the form's own address, which only
+ * _Zpět_ when the form names one; reloading would ask for the form's own address, which only
  * takes a `POST`. Anything else gets the step that tries again (Publikace's `32c`).
  */
 export function failureOf(change: {

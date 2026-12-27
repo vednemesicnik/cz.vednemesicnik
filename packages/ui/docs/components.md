@@ -88,7 +88,7 @@ that says it above the form, by the address the form was sent to.
 
 **A closed dialog gives the focus back** (log 0190): `public/dialog-return/` (`DialogReturn`), the
 island `AppShell` draws, remembers the link or the `GET` form that opened a dialog and, after
-_Zrušit_, Esc or the browser's Back, focuses it, its „⋯“ or the page's `<h1>`, so a page a dialog
+_Zpět_, Esc or the browser's Back, focuses it, its „⋯“ or the page's `<h1>`, so a page a dialog
 stands over needs that heading in its `<main>` and nothing else. Its rules are
 `public/dialog-opener.ts`. A page that marks a place with `autofocus` keeps it.
 
@@ -169,9 +169,9 @@ focusable region with its name) and `PreviewFrame` (`data-preview-frame`, the da
 width, and under that in one column in the order they are written; the look the two columns share
 is `public/detail-column-style.ts`.
 
-`DetailRows` (`data-detail-rows`, the container their 480 px break reads) of `DetailRow`s
-(`data-detail-row`) with `DetailRowLabel`, `DetailRowValue` and `DetailRowActions`, the facts
-inside a card, `DetailList` (`data-detail-list`) of bare `<dt>`s and `<dd>`s, whose terms of a word
+`DetailRows` (`data-detail-rows`, the container their 480 px break reads), a `<dl>` of
+`DetailRow`s (`data-detail-row`) with `DetailRowLabel`, `DetailRowValue`, a sentence under the value,
+`DetailRowText`, and `DetailRowActions`, the facts inside a card, `DetailList` (`data-detail-list`) of bare `<dt>`s and `<dd>`s, whose terms of a word
 stay beside their values with `hasShortTerms`, `BlockFoot`
 (`data-block-foot`), the quiet line under a block, `ChangeTint` (`data-changed`, `data-overhang`),
 a block that just changed.
@@ -239,6 +239,10 @@ presses through the island `DialogDismiss` the dialog draws first in its backdro
 for one at the end of a page's buttons, inside an `ActionMenuGroup` with the last of them,
 `data-action-menu-group`).
 
+`DialogSubject` is the first thing in a question's body: the name of what it asks about over its
+address. `form-dialog/` (`FormDialog`), at the top, is a dialog that is one form, 480 px wide; its
+title, body and actions go between its tags.
+
 `public/pending-submit/` (`PendingSubmit`) is the submit of a form that says it is on its way and
 locks the form meanwhile, with the way back beside it (`cancel`).
 
@@ -253,7 +257,8 @@ its error, `FieldError` with the design system's icon (`data-field-hint`, `data-
 `CountedTextarea`, an island of a whole field that counts while a person types, for a form the
 server draws (the length is `public/kept-text.ts`, which the server checks by too), `SharedHint` for one hint under two fields (`data-shared-hint`), `FieldRow` (`data-field-row`,
 which `Field` selects as its container) for a form of one field with its submit beside it in
-`FieldRowEnd`, `FieldGroup` (`data-field-group`) and `FieldGroupLegend`
+`FieldRowEnd`, `GroupAddressField`, the address of a Google group in a dialog of Settings,
+`FieldGroup` (`data-field-group`) and `FieldGroupLegend`
 (`data-field-group-legend`), `RepeatedFields` (`data-repeated-fields`), the same field several
 times over, with `RepeatedFieldHead` (`data-repeated-field-head`), an item's label with its
 _Odebrat_, `RepeatedFieldsCard` (`data-repeated-fields-card`) with its `RepeatedFieldsCardTitle`
@@ -307,16 +312,33 @@ under it, so a page or a component around a section passes no `mix` for it. In a
 `DetailSectionTitle`, in a `DetailSectionHead` when `DetailSectionActions` stand beside it, one
 `AccessLead` under it, and the content. A section with more lists than one heads each with
 `SettingsListHead`, an `<hgroup>`, around an `AccessHeading` and, where the list needs a word, its `AccessLead`.
+
+**What a section holds is one of these**, and an app gives them only words, addresses and actions:
+
+- a **Google group**, or something that has one: an `AccessRow` with `AccessGroupWho`, further
+  `AccessMeta` lines as its children, then `AccessEnd` with its actions and, when something is to be
+  said about the group, an `AccessNote` with a `Callout`. A list whose rows may have two actions is
+  `AccessList stacksActions`;
+- **one value** set for the app: a `DetailRow` in `DetailRows`, its action `outline` while the value
+  is missing and `ghost` once it is set. A `Callout` about the value stands under the list;
+- the **action** of either is `SettingsAction`, one word on the screen and the thing after it for a
+  screen reader (_Upravit_ and _sekci Redakce_).
+
+Its dialogs are of two kinds. `question-dialog/` (`QuestionDialog`, 360 px) asks before something is
+taken away: its `act` (_Odebrat skupinu_) is both the title and the red button, and the name stands in
+its body. `FormDialog` (480 px) sets something, with `GroupAddressField` where that is a group.
+
 Each app's suite holds the order and that every section is named by its heading, with
 `readSectionHeadings` of the server kit.
 
 ## A Settings' access list and accounts
 
 The access list of a Settings: `AccessHeading` (`data-access-heading`, which `AccessLead` follows
-closely), `AccessLead`, `AccessList` of `AccessRow`s with `AccessWho` (`data-access-who`),
-`AccessGroupIcon` (`isEveryone` for a row everybody signed in shares), `AccessText`, `AccessName` (`href`
+closely), `AccessLead`, `AccessList` (`data-stacks-actions`) of `AccessRow`s with `AccessWho` (`data-access-who`),
+`AccessGroupWho` (`public/access-group-who/`), the
+whole of it for a Google group, `AccessGroupIcon` (`isEveryone` for a row everybody signed in shares), `AccessText`, `AccessName` (`href`
 for a row of something with a page of its own),
-`AccessYou`, `AccessMeta`, `AccessEnd` and `AccessNote` (`data-access-note`, a sentence on a line
+`AccessYou`, `AccessMeta`, `AccessEnd` (`data-access-end`) and `AccessNote` (`data-access-note`, a sentence on a line
 of its own under the row), and at the top `access-add-form/` (`AccessAddForm`, the Účet/Skupinu
 switch whose labels and hints follow `data-kind`, or the account field alone with
 `isAccountOnly`); `AdministratorRow`, one administrator of such a list with who added them and when,

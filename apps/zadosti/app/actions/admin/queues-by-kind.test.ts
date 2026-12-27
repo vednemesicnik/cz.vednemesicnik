@@ -425,6 +425,10 @@ describe('the groups in Settings', () => {
       let browser = await signedIn(setup, MARIE)
       let settings = await (await browser.get(routes.admin.settings.index.href())).text()
       assert.match(settings, /bez skupiny/)
+      assert.match(
+        settings,
+        />Upravit<span class="vdm-sr-only"> výběr skupiny pro žádosti o\u00a0účet<\/span>/,
+      )
       assert.doesNotMatch(settings, /Změny skupin/)
       let token = await browser.csrfToken(routes.admin.settings.index.href())
       let save = (kind: string, group: string) =>

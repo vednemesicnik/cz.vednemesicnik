@@ -1,19 +1,15 @@
 import type { Handle } from 'remix/component'
+import { AccessGroupWho } from '@vednemesicnik/ui/public/access-group-who/component.tsx'
+import { SettingsAction } from '@vednemesicnik/ui/public/settings-action/component.tsx'
 import { AccessEnd } from '@vednemesicnik/ui/public/access-end/component.tsx'
-import { AccessGroupIcon } from '@vednemesicnik/ui/public/access-group-icon/component.tsx'
 import { AccessMeta } from '@vednemesicnik/ui/public/access-meta/component.tsx'
-import { AccessName } from '@vednemesicnik/ui/public/access-name/component.tsx'
 import { AccessNote } from '@vednemesicnik/ui/public/access-note/component.tsx'
 import { AccessRow } from '@vednemesicnik/ui/public/access-row/component.tsx'
-import { AccessText } from '@vednemesicnik/ui/public/access-text/component.tsx'
-import { AccessWho } from '@vednemesicnik/ui/public/access-who/component.tsx'
-import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
-import { EmailAddress } from '@vednemesicnik/ui/public/email-address/component.tsx'
 
 import type { RequestKind } from '../../../domain/request-kinds.ts'
 import { routes } from '../../../routes.ts'
-import { deciderLine, NO_GROUP_LINE, unknownGroupNote } from './settings-words.ts'
+import { deciderLine, editedGroup, NO_GROUP_LINE, unknownGroupNote } from './settings-words.ts'
 
 export type KindRowProps = {
   /** _Upravit_ is offered: the deployment names the membership service. */
@@ -33,30 +29,28 @@ export function KindRow(handle: Handle<KindRowProps>) {
   return () => {
     let { canEdit, group, isUnknownGroup, kind } = handle.props
     let decider = deciderLine(kind, group !== null)
+    let deciderMeta = decider === null ? null : <AccessMeta>{decider}</AccessMeta>
 
     return (
       <AccessRow>
-        <AccessWho>
-          <AccessGroupIcon />
-          <AccessText>
-            <AccessName>{kind.queueLabel}</AccessName>
-            <AccessMeta>
-              {group === null ? NO_GROUP_LINE : <EmailAddress email={group} />}
-            </AccessMeta>
-            {decider === null ? null : <AccessMeta>{decider}</AccessMeta>}
-          </AccessText>
-        </AccessWho>
+        {group === null ? (
+          <AccessGroupWho email={null} name={kind.queueLabel}>
+            <AccessMeta>{NO_GROUP_LINE}</AccessMeta>
+            {deciderMeta}
+          </AccessGroupWho>
+        ) : (
+          <AccessGroupWho email={group} name={kind.queueLabel}>
+            {deciderMeta}
+          </AccessGroupWho>
+        )}
         {canEdit ? (
           <AccessEnd>
-            {/* A whole page: the dialog's `autofocus` only takes effect when a document loads. */}
-            <ButtonLink
-              data-rmx-document
+            <SettingsAction
               href={routes.admin.settings.askGroup.href({ kind: kind.id })}
-              size="sm"
-              variant="ghost"
+              thing={editedGroup(kind)}
             >
               Upravit
-            </ButtonLink>
+            </SettingsAction>
           </AccessEnd>
         ) : null}
         {isUnknownGroup && group !== null ? (

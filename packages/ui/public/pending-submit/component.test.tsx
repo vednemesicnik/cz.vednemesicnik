@@ -24,10 +24,10 @@ describe('PendingSubmit', () => {
     assert.match(submitOf(html), /aria-label="Předat ke korektuře článek Úvodník"/)
   })
 
-  it('marks the submit with where _Zrušit_ leads, and _Zrušit_ as the way out Esc presses', async () => {
+  it('marks the submit with where _Zpět_ leads, and _Zpět_ as the way out Esc presses', async () => {
     let html = await renderToString(
       <PendingSubmit
-        cancel={{ href: '/vydani', label: 'Zrušit' }}
+        cancel={{ href: '/vydani', label: 'Zpět' }}
         label="Vytvořit vydání"
         pendingLabel="Vydání se vytváří…"
       />,
@@ -35,7 +35,7 @@ describe('PendingSubmit', () => {
     assert.match(submitOf(html), /data-return="\/vydani"/)
     assert.match(
       html,
-      /<a href="\/vydani" data-dialog-cancel="" data-size="sm"[^>]*data-variant="ghost"[^>]*>Zrušit<\/a>/,
+      /<a href="\/vydani" data-dialog-cancel="" data-size="sm"[^>]*data-variant="ghost"[^>]*>Zpět<\/a>/,
     )
   })
 

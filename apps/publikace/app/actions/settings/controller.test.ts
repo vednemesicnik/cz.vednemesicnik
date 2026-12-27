@@ -90,10 +90,13 @@ describe('settings, Přístup', () => {
         ),
       )
       // A named group stands by its name with the address under it, the other by its address.
-      assert.ok(text.includes('Šéfredakce 2026 sefredakce@vednemesicnik.test Odebrat'))
-      assert.ok(text.includes('vybor@vednemesicnik.test Odebrat'))
+      assert.ok(text.includes('Šéfredakce 2026 sefredakce@vednemesicnik.test Odebrat skupinu'))
+      assert.ok(text.includes('vybor@vednemesicnik.test Odebrat skupinu vybor@vednemesicnik.test'))
       // Removing a group is a ghost in the danger tone (`14b`).
-      assert.match(html, /data-tone="danger" data-variant="ghost"[^>]*>Odebrat<\/a>/)
+      assert.match(
+        html,
+        /data-tone="danger" data-variant="ghost"[^>]*>Odebrat<span class="vdm-sr-only"> skupinu Šéfredakce 2026<\/span><\/a>/,
+      )
       assert.ok(!text.includes('a pak každých 10 minut'))
       assert.ok(text.includes('Marie Horáková (vy)'))
       assert.ok(text.includes('jakub@vednemesicnik.test · poslední přihlášení dnes'))
@@ -596,7 +599,7 @@ describe('settings, Korektura (14a, 14f)', () => {
       let page = textOf(await (await browser.get('/settings')).text()).replaceAll(' ', ' ')
       assert.ok(page.includes('Korektura'))
       assert.ok(page.includes('Zatím žádná. Přístup přes adresu korektorů není nastavený'))
-      assert.ok(page.includes('Nastavit'))
+      assert.ok(page.includes('Nastavit adresu korektorů'))
 
       let dialog = textOf(await (await browser.get(PATH)).text()).replaceAll(' ', ' ')
       assert.ok(dialog.includes('Adresa korektorů'))
@@ -607,7 +610,7 @@ describe('settings, Korektura (14a, 14f)', () => {
       let after = textOf(await (await browser.get('/settings')).text())
       assert.ok(after.includes('korektori@vednemesicnik.test'))
       assert.ok(after.includes('Adresa korektorů je uložená.'))
-      assert.ok(after.includes('Změnit'))
+      assert.ok(after.includes('Změnit adresu korektorů'))
     } finally {
       await app.close()
     }
