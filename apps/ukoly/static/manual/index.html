@@ -32,7 +32,7 @@
         <ol>
           <li><a href="#vzit">Vzít si úkol</a></li>
           <li><a href="#dokoncit">Začít a&nbsp;dokončit</a></li>
-          <li><a href="#pustit">Pustit úkol</a></li>
+          <li><a href="#pustit">Přerušit práci nebo pustit úkol</a></li>
           <li><a href="#vratit">Vrátit, zrušit a&nbsp;znovu otevřít</a></li>
         </ol>
         <p><a href="#archiv">Archiv</a></p>
@@ -94,8 +94,8 @@
           <h3 id="ktere-nastenky">Které nástěnky uvidíte</h3>
           <p>
             Každá nástěnka patří jedné skupině Google. Uvidíte všechny nástěnky, do jejichž skupin
-            patříte, a&nbsp;na otevřených můžete úkoly přidávat i&nbsp;řešit. Všichni členové
-            nástěnky na ní mohou totéž.
+            patříte. Na otevřených může každý člen úkoly přidávat, brát si je, upravovat
+            a&nbsp;měnit jejich pořadí. Začít a&nbsp;dokončit úkol může jen jeho řešitel.
           </p>
           <ul>
             <li>Změna členství ve skupině se projeví <strong>do 10 minut</strong>.</li>
@@ -142,15 +142,15 @@
 
         <section aria-labelledby="nastenka">
           <h2 id="nastenka">Nástěnka</h2>
-          <p>Nástěnka má čtyři sloupce. Úkol jimi prochází zleva doprava:</p>
+          <p>Podle sloupce poznáte, jak je na tom úkol.</p>
           <ul>
             <li>
               <strong>Zásobník:</strong> úkol je zapsaný, ale zatím není potřeba nebo není
               připravený. Řešitele nemá.
             </li>
             <li>
-              <strong>K&nbsp;řešení:</strong> úkol je potřeba udělat teď. Pokud ho ještě nikdo
-              neřeší, je na kartě <span class="ui">Volný</span>.
+              <strong>K&nbsp;řešení:</strong> úkol je potřeba udělat teď. Na otevřené nástěnce
+              poznáte úkol bez řešitele podle značky <span class="ui">Volný</span>.
             </li>
             <li><strong>Rozpracováno:</strong> řešitel na úkolu pracuje.</li>
             <li>
@@ -207,14 +207,15 @@
 
           <h3 id="presun">Přesun mezi sloupci</h3>
           <p>
-            Úkol posunete tlačítkem na kartě nebo v&nbsp;detailu, který otevřete kliknutím na jeho
-            název. Tlačítko na kartě nabízí jen nejbližší krok, v&nbsp;detailu jsou všechny. Ze
-            zásobníku do sloupce K&nbsp;řešení může úkol poslat každý člen nástěnky, i&nbsp;když ho
-            sám řešit nebude.
+            Detail úkolu otevřete přes jeho název. Najdete v&nbsp;něm všechny kroky, které můžete
+            udělat. Někdy je tlačítko pro nejbližší krok i&nbsp;přímo na kartě. Ze zásobníku do
+            sloupce K&nbsp;řešení může úkol poslat každý člen nástěnky, i&nbsp;když ho sám řešit
+            nebude.
           </p>
           <p>
             Myší můžete kartu i&nbsp;přetáhnout. Pokud ji sloupec nemůže přijmout, napíše, které
-            úkoly do něj patří. Třeba do sloupce Rozpracováno přetáhnete jen úkol, který řešíte.
+            úkoly do něj patří. Třeba do sloupce Rozpracováno můžete ze sloupce K&nbsp;řešení
+            přetáhnout úkol, který řešíte.
           </p>
 
           <h3 id="poradi">Pořadí úkolů</h3>
@@ -227,9 +228,10 @@
             <li>Myší přetáhněte kartu na nové místo ve sloupci.</li>
             <li>
               Na telefonu nebo klávesnicí zvolte v&nbsp;záhlaví sloupce
-              <span class="ui">Seřadit</span>. Šipkami posunete úkol o&nbsp;jedno místo, šipkou
-              s&nbsp;čárkou rovnou na začátek. Můžete ho také přetáhnout za úchyt se šesti tečkami.
-              Každý přesun se hned uloží. Skončíte tlačítkem <span class="ui">Ukončit řazení</span>.
+              <span class="ui">Seřadit</span>. Šipkou nahoru nebo dolů posunete úkol o&nbsp;jedno
+              místo, šipkou nahoru k&nbsp;čárce rovnou na začátek. Za úchyt se šesti tečkami můžete
+              úkol přetáhnout i&nbsp;prstem. Každý přesun se hned uloží. Skončíte tlačítkem
+              <span class="ui">Ukončit řazení</span>.
             </li>
           </ul>
           <p>
@@ -255,13 +257,13 @@
 
           <h3 id="vzit">Vzít si úkol</h3>
           <p>
-            Úkoly nikdo nepřiděluje. Vyberte si úkol a&nbsp;zvolte
-            <span class="ui">Vezmu si to</span>. Stanete se jeho řešitelem. Pokud byl
-            v&nbsp;zásobníku, přesune se do sloupce K&nbsp;řešení.
+            U&nbsp;volného úkolu zvolte <span class="ui">Vezmu si to</span>. Stanete se jeho
+            řešitelem.
           </p>
           <p>
-            Jeden úkol může mít víc řešitelů. K&nbsp;úkolu, který už někdo řeší, se přidáte stejným
-            tlačítkem v&nbsp;jeho detailu.
+            Pokud si chcete vzít úkol ze zásobníku nebo se přidat k&nbsp;někomu, kdo už úkol řeší,
+            najdete <span class="ui">Vezmu si to</span> jen v&nbsp;detailu úkolu. Ze zásobníku se
+            tím úkol přesune do sloupce K&nbsp;řešení.
           </p>
           <figure>
             <a href="/manual/img/ukol.webp" title="Zobrazit v plné velikosti"
@@ -299,20 +301,21 @@
             <figcaption>Dokončení úkolu s&nbsp;výsledkem.</figcaption>
           </figure>
 
-          <h3 id="pustit">Pustit úkol</h3>
+          <h3 id="pustit">Přerušit práci nebo pustit úkol</h3>
           <ul>
             <li>
-              Pokud úkol nechcete dál řešit, zvolte <span class="ui">Pustím to</span>. Ostatním
-              řešitelům zůstane. Když rozpracovaný úkol pustí poslední řešitel, vrátí se do sloupce
-              K&nbsp;řešení.
+              Pokud práci na úkolu přerušujete <strong>pro všechny</strong>, zvolte
+              <span class="ui">Přestat</span>. Úkol se vrátí do sloupce K&nbsp;řešení. Všichni
+              včetně vás zůstávají řešiteli.
             </li>
             <li>
-              Pokud práci jen přerušujete, zvolte <span class="ui">Přestat</span>. Úkol se vrátí do
-              sloupce K&nbsp;řešení a&nbsp;jeho řešitelé zůstanou stejní.
+              Pokud už úkol nechcete řešit <strong>vy</strong>, zvolte
+              <span class="ui">Pustím to</span>. Ostatním řešitelům úkol zůstane. Do sloupce
+              K&nbsp;řešení se rozpracovaný úkol vrátí, až když ho pustí poslední řešitel.
             </li>
             <li>
-              Nikdo nemůže úkol pustit za jiného. Výjimkou je řešitel, který už ve skupině není:
-              toho odebere kterýkoli člen v&nbsp;detailu úkolu pod odkazem
+              Úkol můžete pustit jen za sebe. Řešitele, kteří už nejsou ve skupině, může odebrat
+              každý člen nástěnky. V&nbsp;detailu úkolu zvolte
               <span class="ui">Řešitel už ve skupině není?</span>.
             </li>
           </ul>
@@ -331,15 +334,18 @@
             <li>
               <span class="ui">Zrušit úkol</span> je pro úkol, který už není potřeba. Přesune se do
               archivu a&nbsp;přijde o&nbsp;řešitele. Tlačítkem <span class="ui">Obnovit</span> ho
-              vrátíte na začátek zásobníku.
+              vrátíte na začátek zásobníku bez řešitelů.
             </li>
             <li>
               <span class="ui">Znovu otevřít</span> vrátí hotový úkol do sloupce K&nbsp;řešení
-              i&nbsp;s&nbsp;jeho řešiteli. Do sloupce Rozpracováno se rovnou vrátit nedá. Až na něm
-              někdo z&nbsp;řešitelů začne znovu pracovat, zvolí <span class="ui">Začít</span>.
+              i&nbsp;s&nbsp;jeho řešiteli. Do sloupce Rozpracováno se úkol vrátí až ve chvíli, kdy
+              některý z&nbsp;jeho řešitelů zvolí <span class="ui">Začít</span>.
             </li>
           </ul>
-          <p>Kdo co s&nbsp;úkolem udělal, najdete v&nbsp;jeho historii.</p>
+          <p>
+            V&nbsp;historii úkolu najdete i&nbsp;výsledek dokončení nebo důvod zrušení, pokud je
+            někdo uvedl. Zůstanou tam i&nbsp;po opětovném otevření nebo obnovení úkolu.
+          </p>
         </section>
 
         <section aria-labelledby="archiv">
@@ -367,7 +373,7 @@
                 width="2560"
                 height="1428"
                 loading="lazy"
-                alt="Archiv nástěnky se zrušenými, hotovými a smazanými úkoly a s hledáním."
+                alt="V archivu je vyhledávací pole, hotové a zrušené úkoly a řádky se záznamy o smazání."
             /></a>
             <figcaption>Archiv nástěnky.</figcaption>
           </figure>
@@ -379,7 +385,7 @@
               Když ho mezitím znovu otevřete nebo obnovíte, lhůta začne běžet až po dalším dokončení
               nebo zrušení.
             </li>
-            <li>Úkol, který není hotový ani zrušený, zůstává, dokud je nástěnka otevřená.</li>
+            <li>Úkol, který není hotový ani zrušený, se na otevřené nástěnce sám nesmaže.</li>
             <li>Zavřená nástěnka se smaže i&nbsp;se všemi úkoly tři roky po zavření.</li>
           </ul>
           <div class="note">
@@ -394,7 +400,7 @@
           <h2 id="spravci">Správci</h2>
           <p>
             Správci mají navíc stránku <span class="ui">Nastavení</span> a&nbsp;mohou číst všechny
-            nástěnky. Přidávat a&nbsp;řešit úkoly mohou jen na nástěnkách svých skupin.
+            nástěnky. Přidávat a&nbsp;řešit úkoly mohou jen na otevřených nástěnkách svých skupin.
           </p>
           <figure>
             <a href="/manual/img/nastaveni.webp" title="Zobrazit v plné velikosti"
@@ -425,8 +431,9 @@
               aby pro ni ověřování povolil.
             </li>
             <li>
-              <span class="ui">Zavřít</span> je konečné. Nástěnku nejde znovu otevřít, její úkoly
-              jde už jen číst a&nbsp;po třech letech se smaže.
+              Po volbě <span class="ui">Zavřít</span> už nástěnku nejde znovu otevřít. Úkoly můžete
+              jen číst. Tři roky po zavření se nástěnka i&nbsp;s&nbsp;úkoly smaže. Klíč do adresy
+              zůstane obsazený.
             </li>
           </ul>
 
@@ -480,8 +487,9 @@
 
           <h3 id="neulozilo-se">Změna se neuložila</h3>
           <p>
-            Úkol mezitím nejspíš změnil někdo jiný. Stránka ukazuje, jak je na tom teď. Podívejte se
-            do historie úkolu, a&nbsp;pokud je změna pořád potřeba, udělejte ji znovu.
+            Úkol mezitím změnil někdo jiný. Na stránce vidíte poslední změnu i&nbsp;aktuální podobu
+            úkolu. Najdete tam i&nbsp;svůj neuložený text, pokud nějaký byl. Pokud je vaše změna
+            pořád potřeba, udělejte ji znovu.
           </p>
 
           <h3 id="nejde-prihlasit">Nejde se přihlásit</h3>
