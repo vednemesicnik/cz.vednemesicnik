@@ -1743,6 +1743,44 @@ a.vdm-taskcard__title:focus-visible { outline: none; border-radius: var(--radius
 .vdm-avatars > * + * { margin-left: -6px; }
 .vdm-avatars__more { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; min-width: 24px; height: 24px; padding: 0 5px; border-radius: var(--radius-full); background: var(--bg-tertiary); color: var(--text-secondary); font-family: var(--font-family); font-size: 11px; font-weight: var(--font-weight-semibold); font-variant-numeric: tabular-nums; }
 
+/* ---------- Record row (ze Schůzek a Úkolů) ----------
+   One record in a short list on an overview or in an archive: its title, the
+   line of facts under it and, where the list needs it, a StatusTag at the end.
+   Schůzky lists its meetings with it, Úkoly the tasks in progress and the
+   boards. .vdm-recordlist is the framed list (a <ul>), .vdm-recordrow the row,
+   wholly one link with nothing else to press inside; a row with a button is a
+   .vdm-queue-item.
+   The tag is optional and earns its place: it stands where the rows of a list
+   differ by it. A group whose heading already names the state (Rozpracované)
+   leaves it out, and the row is two lines, the title over the facts, the whole
+   width of the list; no room is kept for the missing tag.
+   __title 16/600 and __meta 13 wrap whole, nothing is cut. The fact that
+   decides whether to open the row now comes first in __meta (a due day, the
+   day of a meeting). __late is a due day that has passed: problem ink, 600 and
+   its own word (po termínu), as .vdm-taskcard__due--late, and it moves to the
+   next line whole. __note is a sentence of its own under the facts (why a
+   meeting was cancelled).
+   From 768 px the tag is centred beside both lines. Below it the row folds:
+   the tag beside the title, on its first line, and the facts under both; a long
+   title wraps beside the tag, the tag never drops between the title and the
+   facts. The window decides, not the list's width, because the app writes the
+   short dates (do čt 10. 12.) at the same width. Rozhodnuto 27. 12. 2026. */
+.vdm-recordlist { min-width: 0; margin: 0; padding: 0; list-style: none; background: var(--card-bg); border: 1px solid var(--border); border-radius: var(--radius-lg); font-family: var(--font-family); }
+.vdm-recordlist > li + li { border-top: 1px solid var(--border); }
+.vdm-recordrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "title tag" "meta tag"; row-gap: 6px; align-items: center; padding: 16px 20px; color: inherit; text-decoration: none; overflow-wrap: anywhere; }
+.vdm-recordrow__title { grid-area: title; min-width: 0; font-size: var(--font-size-md); font-weight: var(--font-weight-semibold); line-height: 1.4; color: var(--text-primary); }
+.vdm-recordrow:hover .vdm-recordrow__title { text-decoration: underline; text-underline-offset: 2px; }
+.vdm-recordrow:focus-visible { outline: none; border-radius: var(--radius-lg); box-shadow: var(--focus-shadow); }
+.vdm-recordrow__meta { grid-area: meta; min-width: 0; font-size: 13px; line-height: 1.5; color: var(--text-secondary); }
+.vdm-recordrow__late { display: inline-block; max-width: 100%; font-weight: var(--font-weight-semibold); color: var(--state-problem-text); }
+.vdm-recordrow__note { display: block; }
+.vdm-recordrow__tag { grid-area: tag; justify-self: end; margin-inline-start: 24px; }
+@media (max-width: 767.98px) {
+  .vdm-recordrow { grid-template-areas: "title tag" "meta meta"; row-gap: 4px; align-items: start; padding: 14px 16px; }
+  .vdm-recordrow__title { font-size: 15px; }
+  .vdm-recordrow__tag { margin-inline-start: 12px; }
+}
+
 /* ---------- Overview card (z Portálu) ----------
    One figure another tool owns, on an overview: how many things wait for the
    person (or how something stands), since when, and the way to where the work

@@ -10,9 +10,14 @@ type Made = Extract<MoveResult, { ok: true }>
 /** A move of the task as a whole, or of the person themself. */
 export type PlainMoveRequest = Exclude<MoveRequest, { move: 'remove-solvers' }>
 
-/** The toast over the page a move leads to (`13b`): what became of the task, by its number. */
-export function movedMessage(move: PlainMoveRequest['move'], number: number, made: Made): string {
-  let task = `Úkol #${number}`
+/**
+ * The toast over the page a move leads to (`13b`): what became of the task.
+ *
+ * @param named The task as that page tells it from others: `#11`, or `Spolek #11` where it lists the
+ *   tasks of more boards, whose numbers repeat.
+ */
+export function movedMessage(move: PlainMoveRequest['move'], named: string, made: Made): string {
+  let task = `Úkol ${named}`
   switch (move) {
     case 'backlog':
       return tied`${task} je zpět na začátku zásobníku.`
@@ -37,7 +42,7 @@ export function movedMessage(move: PlainMoveRequest['move'], number: number, mad
         ? tied`${task} je zpět ve sloupci K řešení a všichni ho dál řešíte.`
         : tied`${task} je zpět ve sloupci K řešení a dál ho řešíte.`
     case 'take':
-      return made.wasMade ? tied`Teď řešíte úkol #${number}.` : tied`${task} už řešíte.`
+      return made.wasMade ? tied`Teď řešíte úkol ${named}.` : tied`${task} už řešíte.`
   }
 }
 

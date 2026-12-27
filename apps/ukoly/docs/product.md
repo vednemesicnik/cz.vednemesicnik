@@ -101,6 +101,11 @@ same decides between two of one day. Each has the person's next step, which lead
 A task they solve on a board whose group they have left is not among them, nor one on a board an
 administrator only reads. The panel shows how many there are.
 
+**The overview** at `/` says where to go first (`10d`): the tasks of _Moje úkoly_ the person has
+started, in the same order, then the boards of their groups. An open board has the number of its tasks
+in _K řešení_, in _Rozpracováno_ and in the backlog, and of the free ones when there are some; what is
+done is not counted. A closed board is last, without counts.
+
 ## A task
 
 | Field         | Rule                                                                                                                                        |
@@ -188,7 +193,7 @@ did each but the ordering, which changes no task (decision 4).
 
 ## Notifications
 
-None in the first version (decision 5). A task is seen on the board, in _Moje úkoly_ and as a count
+None in the first version (decision 5). A task is seen on the board, in _Moje úkoly_, on the overview and as a count
 on Portál's dashboard. The app sends no e-mail and posts nothing to Slack.
 
 ## Portál

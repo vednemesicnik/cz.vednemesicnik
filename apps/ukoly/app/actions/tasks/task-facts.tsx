@@ -1,6 +1,7 @@
 import type { Handle } from 'remix/component'
 import { css } from 'remix/component'
 import { Avatar } from '@vednemesicnik/ui/public/avatar/component.tsx'
+import { ByWidth } from '@vednemesicnik/ui/public/by-width/component.tsx'
 import { DetailAside } from '@vednemesicnik/ui/public/detail-aside/component.tsx'
 import { DetailList } from '@vednemesicnik/ui/public/detail-list/component.tsx'
 import { DetailSection } from '@vednemesicnik/ui/public/detail-section/component.tsx'
@@ -13,7 +14,6 @@ import { longDate, pragueDay, shortSinceText, sinceText } from '../../domain/tim
 import { MoveForm } from './move-form.tsx'
 import { NOBODY, NOBODY_ANY_MORE } from './task-words.ts'
 import { linkTouchStyle, touchStyle } from './touch-style.ts'
-import { narrowStyle, wideStyle } from './width-style.ts'
 
 export type TaskFactsProps = {
   /** The moment the page is drawn for: what is late, and what is of today. */
@@ -102,8 +102,7 @@ export function TaskFacts(handle: Handle<TaskFactsProps>) {
                     <span mix={personStyle}>
                       {id === personId ? 'Vy' : name}
                       <span mix={sinceStyle}>
-                        <span mix={wideStyle}>{sinceText(since, at)}</span>
-                        <span mix={narrowStyle}>{shortSinceText(since, at)}</span>
+                        <ByWidth narrow={shortSinceText(since, at)} wide={sinceText(since, at)} />
                       </span>
                     </span>
                   </li>
@@ -131,8 +130,10 @@ export function TaskFacts(handle: Handle<TaskFactsProps>) {
             <>
               <dt>Termín</dt>
               <dd data-late={isOverdue ? '' : undefined} mix={deadlineStyle}>
-                <span mix={wideStyle}>{deadlineText(task.dueOn) + late}</span>
-                <span mix={narrowStyle}>{shortDeadlineText(task.dueOn, today) + late}</span>
+                <ByWidth
+                  narrow={shortDeadlineText(task.dueOn, today) + late}
+                  wide={deadlineText(task.dueOn) + late}
+                />
               </dd>
             </>
           )}

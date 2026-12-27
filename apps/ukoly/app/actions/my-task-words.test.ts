@@ -16,12 +16,12 @@ function due(day: string | null) {
 describe('what a card of Moje úkoly says (16a, 16c)', () => {
   it('tells the deadline, in words too once it has passed, or that there is none', () => {
     assert.deepEqual(due('2026-12-10'), {
-      full: 'do 10. prosince 2026',
+      full: 'do čtvrtka 10. prosince',
       isLate: false,
       short: 'do čt 10. 12.',
     })
     assert.deepEqual(due('2026-11-30'), {
-      full: 'do 30. listopadu 2026 · po termínu',
+      full: 'do pondělí 30. listopadu · po termínu',
       isLate: true,
       short: 'do po 30. 11. · po termínu',
     })

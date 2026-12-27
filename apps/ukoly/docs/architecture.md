@@ -269,25 +269,25 @@ in. The first migration makes `people`, `administrators`, `sessions` and `boards
 
 ## Routes
 
-| Path                                                                                         | What                                                                                                                   |
-| -------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `/sign-in`                                                                                   | the sign-in card (`10a`)                                                                                               |
-| `/sign-in/google`, `/sign-in/google/callback`                                                | to Google and back                                                                                                     |
-| `POST /sign-out`                                                                             | ends the session                                                                                                       |
-| `/`                                                                                          | the overview: what the person works on and their boards, closed ones last (`10d`); until #1850 the boards' names alone |
-| `/my`                                                                                        | _Moje úkoly_ (`16a`)                                                                                                   |
-| `/boards/{key}`                                                                              | the board (`11a`); `?solver=` filters it, `?order=backlog` or `=ready` orders it (`12a`)                               |
-| `/boards/{key}/archive`                                                                      | the archive (`17a`), searched by `?q=`, in pages by `?page=`                                                           |
-| `/boards/{key}/tasks/new`                                                                    | add a task (`15a`), which then opens                                                                                   |
-| `/boards/{key}/tasks/{number}`                                                               | a task with its history (`13a`)                                                                                        |
-| `/boards/{key}/tasks/{number}/edit`                                                          | edit it (`15c`)                                                                                                        |
-| `…/finish`, `…/cancel`, `…/remove-solver`, `…/delete`, `…/backlog`                           | a dialog at its own address (`14a`–`14e`) and the form it sends                                                        |
-| `POST …/take`, `…/let-go`, `…/ready`, `…/start`, `…/stop`, `…/reopen`, `…/restore`, `…/move` | the changes that ask nothing, and an ordering move                                                                     |
-| `/settings`                                                                                  | boards and administrators (`20a`)                                                                                      |
-| `/settings/boards/new`, `/settings/boards/{key}/edit`, `…/close`                             | the boards' dialogs (`20b`, `20c`)                                                                                     |
-| `POST /settings/admins`, `/settings/admins/{id}/remove`                                      | add an administrator, remove one (`20c`)                                                                               |
-| `/api/v1/portal/waiting`                                                                     | the source answer for Portál, signed                                                                                   |
-| `/manual`, `/favicon.svg`, `/favicon.ico`                                                    | the kit's `serveManual()` and `serveFavicons()`, above the session                                                     |
+| Path                                                                                         | What                                                                                                                                  |
+| -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `/sign-in`                                                                                   | the sign-in card (`10a`)                                                                                                              |
+| `/sign-in/google`, `/sign-in/google/callback`                                                | to Google and back                                                                                                                    |
+| `POST /sign-out`                                                                             | ends the session                                                                                                                      |
+| `/`                                                                                          | the overview: what the person works on and their boards with how many tasks wait on each, closed ones last and without counts (`10d`) |
+| `/my`                                                                                        | _Moje úkoly_ (`16a`)                                                                                                                  |
+| `/boards/{key}`                                                                              | the board (`11a`); `?solver=` filters it, `?order=backlog` or `=ready` orders it (`12a`)                                              |
+| `/boards/{key}/archive`                                                                      | the archive (`17a`), searched by `?q=`, in pages by `?page=`                                                                          |
+| `/boards/{key}/tasks/new`                                                                    | add a task (`15a`), which then opens                                                                                                  |
+| `/boards/{key}/tasks/{number}`                                                               | a task with its history (`13a`)                                                                                                       |
+| `/boards/{key}/tasks/{number}/edit`                                                          | edit it (`15c`)                                                                                                                       |
+| `…/finish`, `…/cancel`, `…/remove-solver`, `…/delete`, `…/backlog`                           | a dialog at its own address (`14a`–`14e`) and the form it sends                                                                       |
+| `POST …/take`, `…/let-go`, `…/ready`, `…/start`, `…/stop`, `…/reopen`, `…/restore`, `…/move` | the changes that ask nothing, and an ordering move                                                                                    |
+| `/settings`                                                                                  | boards and administrators (`20a`)                                                                                                     |
+| `/settings/boards/new`, `/settings/boards/{key}/edit`, `…/close`                             | the boards' dialogs (`20b`, `20c`)                                                                                                    |
+| `POST /settings/admins`, `/settings/admins/{id}/remove`                                      | add an administrator, remove one (`20c`)                                                                                              |
+| `/api/v1/portal/waiting`                                                                     | the source answer for Portál, signed                                                                                                  |
+| `/manual`, `/favicon.svg`, `/favicon.ico`                                                    | the kit's `serveManual()` and `serveFavicons()`, above the session                                                                    |
 
 `…/restore` takes the task's version from its form or, from the toast over the board, from
 `?version=`: the toast holds an address and no fields.

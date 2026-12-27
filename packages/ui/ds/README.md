@@ -4,7 +4,7 @@ These files are the design system of Vedneměsíčník, copied unchanged from th
 artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fonts/*.woff2` and
 `project/assets/og-share.jpg` of https://claude.ai/artifact/PqJtpBPrbbf3f9zEw3gMVD.
 
-**Copied from version `1798369419-20d5`** on 27 December 2026.
+**Copied from version `1798375721-d906`** on 27 December 2026.
 
 - **One copy for every Remix app.** Publikace, Žádosti, Schůzky, Portál and Úkoly draw from it. A refresh is one
   PR that changes every app at once, as a token changed in the design system is meant to.
@@ -77,7 +77,10 @@ artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fo
   `__due--late`, `__people` and `__actions` into `public/task-card-title/`, `public/task-card-meta/`,
   `public/task-card-number/`, `public/task-card-due/`, `public/task-card-people/` and
   `public/task-card-actions/`, the tap area of its buttons into `public/button-style.ts`, `__free` drawn by
-  `public/waiting-count/`; `.vdm-avatars` and `__more` into `public/avatar-stack/`, its rules on a face into
+  `public/waiting-count/`; `.vdm-recordlist` into `public/record-list/`, its rule on a row's `<li>` and `.vdm-recordrow` into
+  `public/record-row/`, `__title` with its hover, `__meta`, `__late`, `__note` and `__tag`, made a flex box, into
+  `public/record-row-title/`, `public/record-row-meta/`, `public/record-row-late/`, `public/record-row-note/`
+  and `public/record-row-tag/`; `.vdm-avatars` and `__more` into `public/avatar-stack/`, its rules on a face into
   `public/avatar/`; `.vdm-toast` into
   `public/toast/`, `__text`, `__detail` and `__icon` into `public/toast-text/`,
   `public/toast-detail/` and `public/toast-error-icon/`, `__action` into

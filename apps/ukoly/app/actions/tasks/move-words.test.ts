@@ -7,7 +7,7 @@ import { movedMessage, type PlainMoveRequest, solverNames } from './move-words.t
 const MADE = { isBack: false, ok: true, solverCount: 1, version: 2, wasMade: true } as const
 
 function said(move: PlainMoveRequest['move'], changes: Partial<typeof MADE | object> = {}): string {
-  return movedMessage(move, 11, { ...MADE, ...changes }).replaceAll(NBSP, ' ')
+  return movedMessage(move, '#11', { ...MADE, ...changes }).replaceAll(NBSP, ' ')
 }
 
 describe('the toast of a move (13b)', () => {
