@@ -171,25 +171,36 @@ async function columnsOf(
   }
 }
 
-/** Whether the request is the one the task was last changed by: a form sent twice. */
-async function isSentAgain(
+/**
+ * What the request did when it is the one the task was last changed by, a form sent twice, or
+ * `null` for any other. Of what it did, a report needs only whether the task went back to
+ * _K řešení_ with the solvers it lost: they share one stamp then.
+ */
+async function sentBefore(
   transaction: Database,
   request: MoveRequest,
   actorId: string,
   row: TasksRow,
   had: readonly string[],
-): Promise<boolean> {
-  if (!('version' in request) || row.version !== request.version + 1) return false
+): Promise<{ isBack: boolean } | null> {
+  if (!('version' in request) || row.version !== request.version + 1) return null
   let result = await transaction.exec(
-    sql`SELECT kind, person_id FROM task_events WHERE task_id = ${row.id}
+    sql`SELECT at, kind, person_id FROM task_events WHERE task_id = ${row.id}
       ORDER BY rowid DESC LIMIT 1`,
   )
   let last = result.rows?.[0]
-  if (last?.person_id !== actorId || last.kind !== EVENT_KINDS[request.move]) return false
-  if (request.move === 'finish') return row.done_note === request.result
-  if (request.move === 'cancel') return row.cancel_reason === request.reason
-  if (request.move === 'remove-solvers') return !request.solverIds.some((id) => had.includes(id))
-  return true
+  if (last?.person_id !== actorId || last.kind !== EVENT_KINDS[request.move]) return null
+  switch (request.move) {
+    case 'finish':
+      return row.done_note === request.result ? { isBack: false } : null
+    case 'cancel':
+      return row.cancel_reason === request.reason ? { isBack: false } : null
+    case 'remove-solvers':
+      if (request.solverIds.some((id) => had.includes(id))) return null
+      return { isBack: had.length === 0 && row.ready_at === last.at }
+    default:
+      return { isBack: false }
+  }
 }
 
 /**
@@ -230,7 +241,8 @@ export function moveTask(
         if (!takesMove(move, state)) return { ok: false, reason: 'changed' }
         if (isSolver === (move === 'take')) return asItStands
       } else {
-        if (await isSentAgain(transaction, request, actorId, row, had)) return asItStands
+        let before = await sentBefore(transaction, request, actorId, row, had)
+        if (before !== null) return { ...asItStands, ...before }
         if (row.version !== request.version || !canMove(move, state, isSolver)) {
           return { ok: false, reason: 'changed' }
         }

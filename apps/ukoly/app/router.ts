@@ -93,7 +93,7 @@ export type AppDependencies = {
 
 /** The app's router, on what `createUkoly` hands it. */
 export function createAppRouter(dependencies: AppDependencies) {
-  let { database, environment } = dependencies
+  let { checkMembership, database, environment } = dependencies
   let origin = appOrigin(environment)
   let domain = authorizedDomain(environment)
   let signedInUntil = createSignedInUntilCookie(environment)
@@ -102,7 +102,7 @@ export function createAppRouter(dependencies: AppDependencies) {
   let people = createPeopleStore(database)
   let boards = createBoardStore(database)
   let tasks = createTaskStore(database)
-  let answers = createGroupAnswers(dependencies.checkMembership, now)
+  let answers = createGroupAnswers(checkMembership, now)
   let groups = { answers, boards }
 
   let router = createRouter({
@@ -170,7 +170,7 @@ export function createAppRouter(dependencies: AppDependencies) {
     }),
   )
 
-  router.map(routes.tasks, createTasksController({ boards, tasks }))
+  router.map(routes.tasks, createTasksController({ boards, checkMembership, people, tasks }))
 
   let renderSettings = createRenderSettings({
     administrators,

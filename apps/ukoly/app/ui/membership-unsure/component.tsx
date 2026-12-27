@@ -14,7 +14,10 @@ export type MembershipUnsureProps = {
   children?: RemixNode
   /** The same page, asked again past the kept answers (`retryHref`). */
   retryHref: string
-  /** A form the page was asked with, which _Zkusit znovu_ sends again. */
+  /**
+   * A form the page was asked with, which _Zkusit znovu_ sends again. A whole page loads then, since
+   * the focus starts on what the form was refused for only when a document loads.
+   */
   sent?: FormData
 }
 
@@ -54,7 +57,7 @@ export function MembershipUnsure(handle: Handle<MembershipUnsureProps>) {
             </ButtonLink>
           </CalloutActions>
         ) : (
-          <CalloutActionsForm action={retryHref}>
+          <CalloutActionsForm action={retryHref} data-rmx-document>
             {textFields(sent).map(([name, value]) => (
               <input name={name} type="hidden" value={value} />
             ))}

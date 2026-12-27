@@ -107,8 +107,12 @@ other answer ends on the sign-in screen without a message.
 - **Deleting is an administrator's.** The task's rows go, and a deleted-task row keeps the board,
   the number, who deleted it, when and why — nothing of the content — so the record does not
   lose the deletion itself.
-- **Taking a solver off is allowed only for one who left the group**, asked of the membership
-  service at that moment; an unavailable answer refuses it.
+- **Only solvers who have left the group can be taken off**, one or several at once. The membership
+  service is asked about each of them at that moment, never the answers kept for the pages, which may
+  be ten minutes old and outlive a failure of the service. One who is still in the group, or one the
+  service does not answer about, stops the whole removal. Only the task's own solvers can be asked
+  about, each named in the form by the ID of their row, so the dialog is no way to try other
+  addresses (log 0223).
 - **Every change of a task writes its event** in the same transaction, so the history cannot fall
   behind what it records. Ordering is no change of a task and leaves none (product decision 14).
 - **A change made on an older state is refused**: an edit and an action carry the task's `version`,

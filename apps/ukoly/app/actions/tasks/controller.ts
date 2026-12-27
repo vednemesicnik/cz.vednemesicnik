@@ -8,12 +8,13 @@ import { createAskMoveAction } from './ask-move.tsx'
 import { createEditTaskAction, createShowEditTaskAction } from './edit-task.tsx'
 import { createEndTaskAction } from './end-task.tsx'
 import { createMoveTaskAction } from './move-task.ts'
+import { createRemoveSolversAction, type RemoveSolversDependencies } from './remove-solvers.tsx'
 import { createShowTaskAction } from './show-task.tsx'
 
 export type TaskActionDependencies = { boards: BoardStore; tasks: TaskStore }
 
 /** The tasks of a board: a new one (`15a`), the page of each (`13a`), its edit (`15c`) and its moves. */
-export default function createTasksController(dependencies: TaskActionDependencies) {
+export default function createTasksController(dependencies: RemoveSolversDependencies) {
   return createController(routes.tasks, {
     actions: {
       add: createShowAddTaskAction(dependencies),
@@ -32,6 +33,8 @@ export default function createTasksController(dependencies: TaskActionDependenci
       finish: createEndTaskAction('finish', dependencies),
       askCancel: createAskMoveAction('askCancel', dependencies),
       cancel: createEndTaskAction('cancel', dependencies),
+      askRemoveSolvers: createAskMoveAction('askRemoveSolvers', dependencies),
+      removeSolvers: createRemoveSolversAction(dependencies),
       askBacklog: createAskMoveAction('askBacklog', dependencies),
       backlog: createMoveTaskAction('backlog', dependencies),
     },

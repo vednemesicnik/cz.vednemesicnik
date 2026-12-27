@@ -5,6 +5,7 @@ import { DetailAside } from '@vednemesicnik/ui/public/detail-aside/component.tsx
 import { DetailList } from '@vednemesicnik/ui/public/detail-list/component.tsx'
 import { DetailSection } from '@vednemesicnik/ui/public/detail-section/component.tsx'
 import { DetailSectionTitle } from '@vednemesicnik/ui/public/detail-section-title/component.tsx'
+import { Link } from '@vednemesicnik/ui/public/link/component.tsx'
 import { PHONE } from '@vednemesicnik/ui/public/page-column.ts'
 
 import type { Task } from '../../data/tasks.server.ts'
@@ -22,6 +23,8 @@ export type TaskFactsProps = {
   letGoHref: string | null
   /** The `id` of the person the page is for, who is _Vy_ among the solvers. */
   personId: string
+  /** Where solvers who have left the group are taken off (`14c`), or `null` where nobody can be. */
+  removeHref: string | null
   task: Task
 }
 
@@ -55,12 +58,25 @@ const deadlineStyle = css({
   },
 })
 
+/* `.solveracts` of `13-Ukol.dc.html`. */
+const solverActionsStyle = css({
+  alignItems: 'center',
+  display: 'flex',
+  flexWrap: 'wrap',
+  fontSize: '13px',
+  gap: '8px 16px',
+})
+
 /* A small button is 30 px high, and a finger gets 44 (`13f`). */
 const touchStyle = css({
   [PHONE]: {
     position: 'relative',
     '&::after': { content: '""', inset: '-8px', position: 'absolute' },
   },
+})
+
+const linkTouchStyle = css({
+  [PHONE]: { alignItems: 'center', display: 'inline-flex', minHeight: '44px' },
 })
 
 const valueStyle = css({ overflowWrap: 'anywhere' })
@@ -78,7 +94,7 @@ function lostSolvers({ history, state }: Task): boolean {
  */
 export function TaskFacts(handle: Handle<TaskFactsProps>) {
   return () => {
-    let { at, boardName, letGoHref, personId, task } = handle.props
+    let { at, boardName, letGoHref, personId, removeHref, task } = handle.props
     let today = pragueDay(at)
     let isOverdue = isLate(task.dueOn, task.state, today)
     let late = isOverdue ? ' · po termínu' : ''
@@ -106,10 +122,19 @@ export function TaskFacts(handle: Handle<TaskFactsProps>) {
                 ))}
               </ul>
             )}
-            {letGoHref === null ? null : (
-              <MoveForm action={letGoHref} mix={touchStyle} size="sm" variant="outline">
-                Pustím to
-              </MoveForm>
+            {letGoHref === null && removeHref === null ? null : (
+              <div mix={solverActionsStyle}>
+                {letGoHref === null ? null : (
+                  <MoveForm action={letGoHref} mix={touchStyle} size="sm" variant="outline">
+                    Pustím to
+                  </MoveForm>
+                )}
+                {removeHref === null ? null : (
+                  <Link href={removeHref} mix={linkTouchStyle}>
+                    Řešitel už ve skupině není?
+                  </Link>
+                )}
+              </div>
             )}
           </DetailSection>
         )}

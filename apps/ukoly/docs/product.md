@@ -145,11 +145,11 @@ again by their own act.
 Publikace: it adds them to the solvers and, from the backlog, moves the task to _K řešení_.
 Several people can take one task, each on their own, and the board shows all of them
 (decision 2). **Letting it go** (_Pustím to_) removes only oneself; when the last solver of a
-task in _Rozpracováno_ lets it go, the task goes back to _K řešení_, free. **A solver who has
-left** the board's group can be taken off by any member: the app asks the membership service
-first and refuses while the person is still in the group, so a volunteer who left in June does
-not hold a task for good. When that was the last solver of a task in _Rozpracováno_, it goes back to
-_K řešení_ too. A done or cancelled task is neither taken on nor let go.
+task in _Rozpracováno_ lets it go, the task goes back to _K řešení_, free. **Solvers who have
+left** the board's group can be taken off by any member, one or several at once: the app asks the
+membership service about each of them at that moment and takes off nobody while one of them is still
+in the group, so a volunteer who left in June does not hold a task for good. When a task in
+_Rozpracováno_ loses its last solver by it, it goes back to _K řešení_ too. A done or cancelled task is neither taken on nor let go.
 
 A new task goes to the backlog unless its author says it is ready. What comes into a column comes to
 its end; what goes back to the backlog, moved back or restored, goes to its top, since it was needed

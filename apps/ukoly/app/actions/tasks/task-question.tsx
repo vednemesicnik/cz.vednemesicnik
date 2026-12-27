@@ -16,17 +16,22 @@ import {
   solverNames,
 } from './move-words.ts'
 import { OUTCOME_FIELD } from './public/task-form-fields.ts'
+import { type RefusedRemoval, RemoveSolversDialog } from './remove-solvers-dialog.tsx'
 import { TaskDialog } from './task-dialog.tsx'
 
 /** Which move of the task the page asks about, and what was written, when it was refused. */
-export type TaskQuestion = {
-  /** The text of the refused form, which is too long. */
-  refused?: { text: string; version: number }
-  move: 'backlog' | 'cancel' | 'finish'
-}
+export type TaskQuestion =
+  | {
+      /** The text of the refused form, which is too long. */
+      refused?: { text: string; version: number }
+      move: 'backlog' | 'cancel' | 'finish'
+    }
+  | { move: 'remove-solvers'; refused?: RefusedRemoval }
 
 export type TaskQuestionDialogProps = {
   boardKey: string
+  /** The board's Google group, which somebody taken off has to have left. */
+  groupEmail: string
   personId: string
   question: TaskQuestion
   task: Task
@@ -44,10 +49,25 @@ function SolversLine(handle: Handle<{ names: string }>) {
   )
 }
 
-/** The dialog over the task's page: _Hotovo_ (`14a`), _Zrušit úkol_ (`14b`), the backlog (`14e`). */
+/**
+ * The dialog over the task's page: _Hotovo_ (`14a`), _Zrušit úkol_ (`14b`), taking solvers off
+ * (`14c`), the backlog (`14e`).
+ */
 export function TaskQuestionDialog(handle: Handle<TaskQuestionDialogProps>) {
   return () => {
-    let { boardKey, personId, question, task } = handle.props
+    let { boardKey, groupEmail, personId, question, task } = handle.props
+    if (question.move === 'remove-solvers') {
+      return (
+        <RemoveSolversDialog
+          boardKey={boardKey}
+          groupEmail={groupEmail}
+          personId={personId}
+          refused={question.refused}
+          task={task}
+        />
+      )
+    }
+
     let { move, refused } = question
     let address = { key: boardKey, number: String(task.number) }
     let names = solverNames(task, personId)

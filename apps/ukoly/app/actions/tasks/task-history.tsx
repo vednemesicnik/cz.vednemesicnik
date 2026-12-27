@@ -50,7 +50,7 @@ export function eventText(event: TaskEvent): string {
     case 'readied':
       return 'Přesunuto do sloupce K řešení'
     case 'removed':
-      return 'Odebrání řešitele'
+      return event.lostBy.length > 1 ? 'Odebrání řešitelů' : 'Odebrání řešitele'
     case 'reopened':
       return 'Znovu otevřeno'
     case 'restored':
@@ -68,7 +68,9 @@ export function eventText(event: TaskEvent): string {
 function lostByText({ kind, lostBy }: TaskEvent): string | undefined {
   if (lostBy.length === 0) return undefined
   let names = lostBy.join(', ')
-  if (kind === 'removed') return `Řešitel mimo skupinu: ${names}`
+  if (kind === 'removed') {
+    return `${lostBy.length === 1 ? 'Řešitel' : 'Řešitelé'} mimo skupinu: ${names}`
+  }
   return `${lostBy.length === 1 ? 'Dosavadní řešitel' : 'Dosavadní řešitelé'}: ${names}`
 }
 

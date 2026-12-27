@@ -16,6 +16,9 @@ export const VERSION_FIELD = 'version'
 /** What came of a task, or why it was cancelled, in the dialog of either (`14a`, `14b`). */
 export const OUTCOME_FIELD = 'outcome'
 
+/** Whom to take off a task, each by the `id` of their row, never by address (`14c`). */
+export const SOLVER_FIELD = 'solver'
+
 /** What a button sends as `intent` without the browser's runtime, to have the form drawn again. */
 export const ADD_LINK_INTENT = 'add-link'
 
