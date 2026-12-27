@@ -32,6 +32,36 @@ describe('serveManual', () => {
     }
   })
 
+  it('keeps an answer without a body, an unchanged one and a part of one as they are, with the header on each', async () => {
+    let root = mkdtempSync(join(tmpdir(), 'manual-'))
+    try {
+      mkdirSync(join(root, 'manual'))
+      writeFileSync(join(root, 'manual', 'board.webp'), '0123456789')
+      let router = createRouter({ middleware: [serveManual(root)] })
+      let address = 'http://localhost/manual/board.webp'
+
+      let head = await router.fetch(address, { method: 'HEAD' })
+      assert.equal(head.status, 200)
+      assert.equal(head.headers.get('Content-Length'), '10')
+      assert.equal(head.headers.get('X-Robots-Tag'), 'noindex')
+      assert.equal(await head.text(), '')
+
+      let tag = head.headers.get('ETag')
+      assert.ok(tag)
+      let unchanged = await router.fetch(address, { headers: { 'If-None-Match': tag } })
+      assert.equal(unchanged.status, 304)
+      assert.equal(unchanged.headers.get('X-Robots-Tag'), 'noindex')
+
+      let part = await router.fetch(address, { headers: { Range: 'bytes=2-4' } })
+      assert.equal(part.status, 206)
+      assert.equal(part.headers.get('Content-Range'), 'bytes 2-4/10')
+      assert.equal(part.headers.get('X-Robots-Tag'), 'noindex')
+      assert.equal(await part.text(), '234')
+    } finally {
+      rmSync(root, { force: true, recursive: true })
+    }
+  })
+
   it('serves the shared stylesheet with the tokens and fonts it pulls in, and nothing else of the UI package', async () => {
     let root = mkdtempSync(join(tmpdir(), 'manual-'))
     try {
