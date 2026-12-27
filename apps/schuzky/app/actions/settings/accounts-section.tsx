@@ -6,7 +6,7 @@ import { AccountList } from '@vednemesicnik/ui/public/account-list/component.tsx
 import { DetailSection } from '@vednemesicnik/ui/public/detail-section/component.tsx'
 import { DetailSectionTitle } from '@vednemesicnik/ui/public/detail-section-title/component.tsx'
 import { MailboxCard } from '@vednemesicnik/ui/public/mailbox-card/component.tsx'
-import type { Handle, Props } from 'remix/component'
+import type { Handle } from 'remix/component'
 
 import {
   CONNECTED_CARD_TEXT,
@@ -35,17 +35,15 @@ const CARD_TEXTS = {
 
 export type AccountsSectionProps = {
   account: AccountView
-  /** Lays the section out among the page's others. */
-  mix?: Props<'section'>['mix']
 }
 
 /** _Účty Schůzek_ (`16a`), where the banner and the return from Google lead by `#accounts`. */
 export function AccountsSection(handle: Handle<AccountsSectionProps>) {
   return () => {
-    let { account, mix } = handle.props
+    let { account } = handle.props
     let { expectedEmail, refusal, status } = account
     return (
-      <DetailSection id="accounts" mix={mix} titleId="accounts-title">
+      <DetailSection id="accounts" titleId="accounts-title">
         <DetailSectionTitle>Účty Schůzek</DetailSectionTitle>
         <AccountList>
           <AppAccountCard

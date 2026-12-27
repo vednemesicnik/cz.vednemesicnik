@@ -1,4 +1,4 @@
-import type { Handle, Props } from 'remix/component'
+import type { Handle } from 'remix/component'
 import { css } from 'remix/component'
 import { CsrfField } from '@vednemesicnik/ui/csrf-field/component.tsx'
 import { AccessLead } from '@vednemesicnik/ui/public/access-lead/component.tsx'
@@ -136,8 +136,6 @@ export type InvitableGroupsSectionProps = {
   /** Without the `@`. */
   domain: string
   groups: readonly InvitableGroup[]
-  /** Lays the section out among the page's others. */
-  mix?: Props<'section'>['mix']
   refused?: RefusedInvitableGroup
 }
 
@@ -149,11 +147,11 @@ export type InvitableGroupsSectionProps = {
  */
 export function InvitableGroupsSection(handle: Handle<InvitableGroupsSectionProps>) {
   return () => {
-    let { account, domain, groups, mix, refused } = handle.props
+    let { account, domain, groups, refused } = handle.props
     let canAdd = account.status === 'connected' || refused !== undefined
 
     return (
-      <DetailSection id={INVITABLE_GROUPS_ID} mix={mix} titleId="invitable-groups-title">
+      <DetailSection id={INVITABLE_GROUPS_ID} titleId="invitable-groups-title">
         <DetailSectionTitle>Skupiny k pozvání</DetailSectionTitle>
         <AccessLead>{INVITABLE_LEAD}</AccessLead>
         {groups.length === 0 ? (
