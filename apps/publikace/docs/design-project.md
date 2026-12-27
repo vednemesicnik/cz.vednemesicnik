@@ -7,7 +7,7 @@ back, and the `ux-designer` agent answers them.
 | What              | Artifact                                          | Holds                                                                                                                                   |
 | ----------------- | ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
 | **Design canvas** | https://claude.ai/artifact/SKvozjKupKyCU2wHDZE3Qg | _VDM_PUBLIKACE_APP_ — the pages (`Main.dc.html` is `00 Úvod a mapa`, then `01`…`30`), `navrh.css`, the design-system copy, `questions/` |
-| **Design system** | https://claude.ai/artifact/PqJtpBPrbbf3f9zEw3gMVD | _cz.vednemesicnik design system_ — tokens and components, shared with the magazine and with Fakturace                                   |
+| **Design system** | https://claude.ai/artifact/PqJtpBPrbbf3f9zEw3gMVD | _VDM_DESIGN_SYSTEM_ — tokens and components, shared with the magazine and with Fakturace                                                |
 
 Each artifact keeps its content under `project/`. Paths in this document and in the skills are
 relative to that folder unless they say otherwise; the tool wants the whole path
