@@ -166,8 +166,8 @@ artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fo
   `__actions`, `.vdm-file--record`, every `.vdm-imagetile` rule but `__failtext`, `.vdm-detail__grid--single`, `__block`
   and the rules on an empty `__aside`, `.vdm-detail-row--start`, `--list`, `__list-actions`,
   `.vdm-seg__result`, `.vdm-statefilter__pick`, `__panel`,
-  `__options`, `__option` and `__submit`, `.vdm-board__tool`, `__foot`, `__drop`, `__refuse` and `--target`,
-  `.vdm-taskcard__actions`, `--lifted` and `--away`, `.vdm-tabs`, `.vdm-order__steps`,
+  `__options`, `__option` and `__submit`, `.vdm-board__list:has(+ .vdm-board__empty)`, `__tool`, `__foot`, `__drop`, `__refuse` and `--target`,
+  `.vdm-taskcard__people > span:last-child`, `__actions`, `--lifted` and `--away`, `.vdm-tabs`, `.vdm-order__steps`,
   `__moves--across`, `__across` and `__across-lead`, `.vdm-num--amount`, `.vdm-chipinput--focus`,
   `.vdm-listbox__option--rich`, `__label`, `__note` and `__create-note`.
 - **Two looks are the package's own**, with no block here to compare them with after a refresh:

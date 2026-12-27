@@ -74,13 +74,15 @@ _Rozpracováno_ and _Hotovo_. It has:
 
 - the backlog and _K řešení_ in an order the members keep, the top being what matters most;
 - in each task on the board: its title, its number, its solvers, its deadline if it has one, and
-  whether it is free to take;
+  whether it is free to take, which nothing on a closed board is;
 - a filter to the viewer's own tasks, to the tasks nobody has taken, and to the tasks of one or
   more chosen solvers (`11c`), one of the three at a time. It offers the people who solve a task
   shown on the board, never the group's members, since the app does not list them;
 - _Hotovo_ showing the last 30 days; the board's archive holds every cancelled task at once and
   the done ones older than that, listed by date and searchable by title, with a line for each
-  deleted task.
+  deleted task;
+- on a board that shows no task, why: none was added yet, none ever was before it closed, or those
+  it had are cancelled, long finished or deleted (`11d`, `11h`).
 
 **The order is set in a mode of its own** (`12a`), which shows the two ordered columns alone and has
 a button for every move: to the start, one place up or down, and to the other column. **Dragging is

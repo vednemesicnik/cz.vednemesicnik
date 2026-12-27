@@ -11,6 +11,17 @@ let testApp: TestApp
 let jana: TestBrowser
 let marie: TestBrowser
 
+function doneTask(daysAgo: number): SeededTask {
+  return {
+    addedBy: 'marie',
+    addedDaysAgo: 50,
+    done: { daysAgo, result: null },
+    readyDaysAgo: 49,
+    startedDaysAgo: 48,
+    title: `Hotový před ${daysAgo} dny`,
+  }
+}
+
 /** What a board says, its markup left out, one bar for any run of it. */
 async function boardText(browser: TestBrowser, key: string): Promise<string> {
   let page = await textOf(browser.get(routes.board.href({ key })))
@@ -34,7 +45,7 @@ describe('a board (11a)', () => {
     ]
     let open: Seeded[] = [
       ['vsichni', 'spolek', 'Spolek', SPOLEK_TASKS],
-      ['sefredaktorstvo', 'sefredakce', 'Šéfredakce', SPOLEK_TASKS.slice(5, 6)],
+      ['sefredaktorstvo', 'sefredakce', 'Šéfredakce', [doneTask(29), doneTask(32)]],
       ['redakce', 'archiv', 'Archiv', [SPOLEK_TASKS[3]!, SPOLEK_TASKS[7]!]],
       ['vybor', 'vybor', 'Výbor', []],
       ['grafika', 'grafika', 'Grafika', []],
@@ -71,6 +82,12 @@ describe('a board (11a)', () => {
   it('leaves out a cancelled task and one finished over 30 days ago', async () => {
     let page = await boardText(jana, 'spolek')
     assert.doesNotMatch(page, /Zajistit autobus|Vyúčtovat podzimní číslo/)
+  })
+
+  it('holds a done task for 30 days', async () => {
+    let page = await boardText(marie, 'sefredakce')
+    assert.match(page, /\|Hotovo\|1\|Hotový před 29 dny\|/)
+    assert.doesNotMatch(page, /před 32 dny/)
   })
 
   it('says on a card by when the task is, that it has passed and that it is free (11b)', async () => {

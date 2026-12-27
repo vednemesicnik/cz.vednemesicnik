@@ -15,8 +15,7 @@ const boardStyle = css({
   minWidth: 0,
 })
 
-/* `.vdm-board__cols`. Positioned, so that an absolute `.vdm-sr-only` in a card stays inside the
-   scroller instead of widening the whole page. */
+/* `.vdm-board__cols`. */
 const columnsStyle = css({
   alignItems: 'stretch',
   display: 'flex',
@@ -25,7 +24,6 @@ const columnsStyle = css({
   minHeight: 0,
   overflowX: 'auto',
   overscrollBehaviorX: 'contain',
-  position: 'relative',
   scrollSnapType: 'x mandatory',
 })
 

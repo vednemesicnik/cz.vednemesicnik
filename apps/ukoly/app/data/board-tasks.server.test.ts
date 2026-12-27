@@ -1,8 +1,10 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { createAdministratorStore } from '@vednemesicnik/server-kit/sign-in/administrators.server.ts'
+import { sql } from 'remix/data-table'
 import { after, before, describe, it } from 'remix/test'
 
-import { now } from '../domain/time.ts'
+import { now, pragueDay } from '../domain/time.ts'
+import { doneShownSince } from '../domain/done-period.ts'
 import { FAKE_ACCOUNTS } from '../fake-people.ts'
 import { type SeededTask, seedTasks } from '../seed-tasks.server.ts'
 import { createBoardStore } from './boards.server.ts'
@@ -32,7 +34,7 @@ const TASKS: readonly SeededTask[] = [
   task('Začatý později', { readyDaysAgo: 49, startedDaysAgo: 2 }),
   task('Zrušený', { ...ready, cancelled: { daysAgo: 1, reason: null } }),
   task('Hotový dávno', {
-    done: { daysAgo: 31, result: null },
+    done: { daysAgo: 32, result: null },
     readyDaysAgo: 49,
     startedDaysAgo: 48,
   }),
@@ -42,6 +44,7 @@ const TASKS: readonly SeededTask[] = [
     readyDaysAgo: 49,
     startedDaysAgo: 40,
   }),
+  task('K řešení druhý', ready),
 ]
 
 describe('the tasks a board shows', () => {
@@ -67,6 +70,9 @@ describe('the tasks a board shows', () => {
       spolek: await idOf('spolek', 'Spolek'),
     }
     await seedTasks(database, 'spolek', TASKS)
+    /* Places that go against the order the tasks were added in, as somebody has moved them. */
+    await database.exec(sql`UPDATE tasks SET position = -1
+      WHERE title IN ('Zásobník druhý', 'K řešení druhý')`)
     await seedTasks(database, 'redakce', [task('Jiná nástěnka')])
   })
 
@@ -75,7 +81,7 @@ describe('the tasks a board shows', () => {
   function listed() {
     return createTaskStore(opened.database).listOnBoard(
       boardIds.spolek,
-      now().subtract({ hours: 24 * 30 }),
+      doneShownSince(pragueDay(now())),
     )
   }
 
@@ -84,15 +90,15 @@ describe('the tasks a board shows', () => {
       listed().then((tasks) =>
         tasks.filter((shown) => shown.state === state).map(({ title }) => title),
       )
-    assert.deepEqual(await titles('backlog'), ['Zásobník první', 'Zásobník druhý'])
-    assert.deepEqual(await titles('ready'), ['K řešení první'])
+    assert.deepEqual(await titles('backlog'), ['Zásobník druhý', 'Zásobník první'])
+    assert.deepEqual(await titles('ready'), ['K řešení druhý', 'K řešení první'])
     assert.deepEqual(await titles('started'), ['Začatý později', 'Začatý dřív'])
     assert.deepEqual(await titles('done'), ['Hotový později', 'Hotový dřív'])
   })
 
   it('leaves out a cancelled task, one finished before the period and another board’s', async () => {
     let titles = (await listed()).map(({ title }) => title)
-    assert.equal(titles.length, 7)
+    assert.equal(titles.length, 8)
     for (let absent of ['Zrušený', 'Hotový dávno', 'Jiná nástěnka']) {
       assert.equal(titles.includes(absent), false, absent)
     }
@@ -100,7 +106,7 @@ describe('the tasks a board shows', () => {
 
   it('reads the solvers of each task in the order they took it on', async () => {
     let tasks = await listed()
-    let { doneAt, dueOn, number, solvers } = tasks.find(({ state }) => state === 'ready')!
+    let { doneAt, dueOn, number, solvers } = tasks.find(({ title }) => title === 'K řešení první')!
     assert.deepEqual(
       solvers.map(({ name }) => name),
       ['Jana Nováková', 'Tomáš Dvořák'],
