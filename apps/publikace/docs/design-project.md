@@ -81,6 +81,10 @@ page, the way the magazine's design project is laid out:
 Portál's canvas, `31a`–`31f` ([its design project](../../portal/docs/design-project.md)), draws the error page
 of all four Remix apps, this one's ways on included.
 
+The Settings page (its frame, the order of its sections, the rows and the dialogs every app shares) is
+drawn once, in the design system: `components/Settings/`, `preview.html` for the drawing and
+`README.md` for the rules. Page 14 draws what is Publikace's own on it, and why where it differs.
+
 Every screen has an **anchor** (`11d`, `12b`) that never gets renumbered. A screen is a
 `<section id="12b" class="sec">`; its decisions are the `.dec` paragraphs under it, its notes that
 do not print are `.anno`. Page chrome lives in `project/navrh.css`. URL paths in the drawings are

@@ -4,7 +4,7 @@ These files are the design system of Vedneměsíčník, copied unchanged from th
 artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fonts/*.woff2` and
 `project/assets/og-share.jpg` of https://claude.ai/artifact/PqJtpBPrbbf3f9zEw3gMVD.
 
-**Copied from version `1798365979-7cdf`** on 27 December 2026.
+**Copied from version `1798367583-3626`** on 27 December 2026.
 
 - **One copy for every Remix app.** Publikace, Žádosti, Schůzky, Portál and Úkoly draw from it. A refresh is one
   PR that changes every app at once, as a token changed in the design system is meant to.
@@ -169,8 +169,8 @@ artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fo
   `__actions`, `.vdm-file--record`, every `.vdm-imagetile` rule but `__failtext`, `.vdm-detail__grid--single`, `__block`
   and the rules on an empty `__aside`, `.vdm-detail-row--start`, `--list`, `__list-actions`,
   `.vdm-seg__result`, `.vdm-statefilter > .vdm-tooltip-anchor`, `.vdm-board__list:has(+ .vdm-board__empty)`, `__tool`, `__foot`, `__drop`, `__refuse` and `--target`,
-  `.vdm-taskcard__people > span:last-child`, `__actions`, `--lifted` and `--away`, `.vdm-tabs`, `.vdm-order__steps`,
-  `__moves--across`, `__across` and `__across-lead`, `.vdm-num--amount`, `.vdm-chipinput--focus`,
-  `.vdm-checks`, `.vdm-listbox__option--rich`, `__label`, `__note` and `__create-note`.
+  `.vdm-taskcard__people > span:last-child`, `__actions`, `--movable`, `--lifted` and `--away`, `.vdm-tabs`, `.vdm-num--amount`, `.vdm-chipinput--focus`,
+  `.vdm-checks`, `.vdm-settings` and its `__listhead`, `.vdm-detail-rows`, `.vdm-detail-row__text`,
+  `.vdm-access--actions`, `.vdm-dialog__subject`, `.vdm-listbox__option--rich`, `__label`, `__note` and `__create-note`.
 - **One look is the package's own**, with no block here to compare it with after a refresh:
   `DetailList`'s `hasShortTerms` (`public/detail-list/`), drawn on Úkoly's canvas (`13a`).
