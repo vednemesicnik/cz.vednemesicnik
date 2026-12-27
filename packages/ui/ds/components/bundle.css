@@ -1791,16 +1791,24 @@ a.vdm-taskcard__title:focus-visible { outline: none; border-radius: var(--radius
    the tag beside the title, on its first line, and the facts under both; a long
    title wraps beside the tag, the tag never drops between the title and the
    facts. The window decides, not the list's width, because the app writes the
-   short dates (do čt 10. 12.) at the same width. Rozhodnuto 27. 12. 2026. */
+   short dates (do čt 10. 12.) at the same width. Rozhodnuto 27. 12. 2026.
+   A record that leads nowhere (a deleted task, of which only its number is
+   left) is a <div class="vdm-recordrow vdm-recordrow--unlinked"> in the same
+   list: the title in secondary ink, no underline under a mouse, no tab stop.
+   __note keeps the line breaks of a text somebody wrote. In a linked row it is
+   the text's beginning, cut by the app and not by CSS, since the row leads to
+   the whole of it and its text is the link's name; in an unlinked row it is
+   whole. Rozhodnuto 27. 12. 2026 (z Úkolů). */
 .vdm-recordlist { min-width: 0; margin: 0; padding: 0; list-style: none; background: var(--card-bg); border: 1px solid var(--border); border-radius: var(--radius-lg); font-family: var(--font-family); }
 .vdm-recordlist > li + li { border-top: 1px solid var(--border); }
 .vdm-recordrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "title tag" "meta tag"; row-gap: 6px; align-items: center; padding: 16px 20px; color: inherit; text-decoration: none; overflow-wrap: anywhere; }
 .vdm-recordrow__title { grid-area: title; min-width: 0; font-size: var(--font-size-md); font-weight: var(--font-weight-semibold); line-height: 1.4; color: var(--text-primary); }
-.vdm-recordrow:hover .vdm-recordrow__title { text-decoration: underline; text-underline-offset: 2px; }
+a.vdm-recordrow:hover .vdm-recordrow__title { text-decoration: underline; text-underline-offset: 2px; }
+.vdm-recordrow--unlinked .vdm-recordrow__title { color: var(--text-secondary); }
 .vdm-recordrow:focus-visible { outline: none; border-radius: var(--radius-lg); box-shadow: var(--focus-shadow); }
 .vdm-recordrow__meta { grid-area: meta; min-width: 0; font-size: 13px; line-height: 1.5; color: var(--text-secondary); }
 .vdm-recordrow__late { display: inline-block; max-width: 100%; font-weight: var(--font-weight-semibold); color: var(--state-problem-text); }
-.vdm-recordrow__note { display: block; }
+.vdm-recordrow__note { display: block; white-space: pre-line; }
 .vdm-recordrow__tag { grid-area: tag; justify-self: end; margin-inline-start: 24px; }
 @media (max-width: 767.98px) {
   .vdm-recordrow { grid-template-areas: "title tag" "meta meta"; row-gap: 4px; align-items: start; padding: 14px 16px; }

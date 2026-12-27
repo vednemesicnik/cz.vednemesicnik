@@ -14,8 +14,9 @@ import { RecordRowTitle } from '@vednemesicnik/ui/public/record-row-title/compon
 import { SEARCH_WHILE_TYPING_MARK } from '@vednemesicnik/ui/public/search-form.ts'
 import { SearchField } from '@vednemesicnik/ui/public/search-field/component.tsx'
 import { StatusTag } from '@vednemesicnik/ui/public/status-tag/component.tsx'
+import { UnlinkedRecordRow } from '@vednemesicnik/ui/public/unlinked-record-row/component.tsx'
 
-import type { ArchivedTask, ArchivePart } from '../data/archived-tasks.server.ts'
+import type { ArchivedTask, ArchivePart, DeletedTask } from '../data/archived-tasks.server.ts'
 import type { Board } from '../data/boards.server.ts'
 import type { BoardStanding } from '../domain/membership.ts'
 import { STATE_NAMES } from '../domain/task-state.ts'
@@ -28,6 +29,9 @@ import {
   archivedTaskFacts,
   archivedTaskNote,
   archiveTitle,
+  DELETED,
+  deletedTaskFacts,
+  deletedTaskTitle,
   emptyArchive,
   emptySearch,
   foundText,
@@ -77,8 +81,30 @@ function ArchivedRow(handle: Handle<{ boardKey: string; task: ArchivedTask }>) {
   }
 }
 
+/** What is left of a deleted task, its reason whole, since it is nowhere else (`17a`). */
+function DeletedRow(handle: Handle<{ task: DeletedTask }>) {
+  return () => {
+    let { task } = handle.props
+    return (
+      <UnlinkedRecordRow>
+        <RecordRowTitle>{deletedTaskTitle(task)}</RecordRowTitle>
+        <RecordRowMeta>
+          {deletedTaskFacts(task)}
+          <RecordRowNote>{task.text}</RecordRowNote>
+        </RecordRowMeta>
+        <RecordRowTag>
+          <StatusTag detail={calendarDate(task.at)} tone="neutral">
+            {DELETED}
+          </StatusTag>
+        </RecordRowTag>
+      </UnlinkedRecordRow>
+    )
+  }
+}
+
 /**
- * A board's archive (`17a`): the tasks that are over, the newest first, each leading to its page. An
+ * A board's archive (`17a`): the tasks that are over, the newest first, each leading to its page,
+ * and between them what is left of the deleted ones, so that a missing number is explained. An
  * empty one offers no search, whatever its address asks for (`17d`).
  */
 export function ArchivePage(handle: Handle<ArchivePageProps>) {
@@ -94,7 +120,7 @@ export function ArchivePage(handle: Handle<ArchivePageProps>) {
           person={person}
           title={board.name}
         >
-          <BoardHeader board={board} standing={standing} />
+          <BoardHeader board={board} shows="archive" standing={standing} />
           {part.hasTasks ? (
             <form
               action={archiveHref(board.key)}
@@ -126,9 +152,13 @@ export function ArchivePage(handle: Handle<ArchivePageProps>) {
           ) : (
             <>
               <RecordList aria-label={title}>
-                {part.tasks.map((task) => (
-                  <ArchivedRow boardKey={board.key} key={task.number} task={task} />
-                ))}
+                {part.rows.map((row) =>
+                  row.state === 'deleted' ? (
+                    <DeletedRow key={row.number} task={row} />
+                  ) : (
+                    <ArchivedRow boardKey={board.key} key={row.number} task={row} />
+                  ),
+                )}
               </RecordList>
               <Pagination
                 current={part.page}

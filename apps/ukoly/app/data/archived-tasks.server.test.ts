@@ -6,7 +6,7 @@ import { doneShownSince } from '../domain/done-period.ts'
 import { now, pragueDay } from '../domain/time.ts'
 import { FAKE_ACCOUNTS } from '../fake-people.ts'
 import { type SeededTask, seedTasks, workOf } from '../seed-tasks.server.ts'
-import type { ArchiveRequest } from './archived-tasks.server.ts'
+import type { ArchivedTask, ArchivePart, ArchiveRequest } from './archived-tasks.server.ts'
 import { createBoardStore } from './boards.server.ts'
 import { migrateDatabase, type OpenDatabase, openDatabase } from './database.server.ts'
 import { createPeopleStore } from './people.server.ts'
@@ -47,7 +47,7 @@ const TASKS: readonly SeededTask[] = [
 
 describe('the archive of a board', () => {
   let opened: OpenDatabase
-  let boardIds: Record<'plna' | 'redakce' | 'spolek' | 'vybor', string>
+  let boardIds: Record<'plna' | 'redakce' | 'spolek' | 'uklid' | 'vybor', string>
 
   before(async () => {
     opened = openDatabase(':memory:')
@@ -67,10 +67,18 @@ describe('the archive of a board', () => {
       plna: await idOf('plna', 'Plná'),
       redakce: await idOf('redakce', 'Redakce'),
       spolek: await idOf('spolek', 'Spolek'),
+      uklid: await idOf('uklid', 'Úklid'),
       vybor: await idOf('vybor', 'Výbor'),
     }
     await seedTasks(database, 'spolek', TASKS)
-    await seedTasks(database, 'redakce', [cancelled('Jiná nástěnka', 2)])
+    await seedTasks(database, 'redakce', [
+      cancelled('Starší', 20),
+      task('Zavolat dárcům', { deleted: { by: 'marie', daysAgo: 10, reason: 'První.\nDruhý.' } }),
+      cancelled('Jiná nástěnka', 2),
+    ])
+    await seedTasks(database, 'uklid', [
+      task('Omyl', { deleted: { by: 'marie', daysAgo: 1, reason: 'Přidáno omylem.' } }),
+    ])
     await seedTasks(
       database,
       'plna',
@@ -89,10 +97,15 @@ describe('the archive of a board', () => {
     })
   }
 
+  /** The rows of the tasks themselves, without what is left of the deleted ones. */
+  function tasksOf({ rows }: ArchivePart): ArchivedTask[] {
+    return rows.filter((row) => row.state !== 'deleted')
+  }
+
   it('holds the cancelled and the long finished tasks, the newest first', async () => {
     let part = await archive('spolek')
     assert.deepEqual(
-      part.tasks.map(({ number, state, text, title }) => ({ number, state, text, title })),
+      tasksOf(part).map(({ number, state, text, title }) => ({ number, state, text, title })),
       [
         { number: 4, state: 'cancelled', text: 'Podruhé.', title: 'Autobus' },
         { number: 3, state: 'done', text: 'Vytištěno.', title: 'Tisk plakátů' },
@@ -104,7 +117,7 @@ describe('the archive of a board', () => {
   })
 
   it('names who has a finished task, and who had a cancelled one when it was cancelled', async () => {
-    let { tasks } = await archive('spolek')
+    let tasks = tasksOf(await archive('spolek'))
     assert.deepEqual(
       tasks.map(({ solvers }) => solvers),
       [
@@ -118,11 +131,11 @@ describe('the archive of a board', () => {
   it('takes a finished task over from the board on the day the board leaves it', async () => {
     let { database } = opened
     let store = createTaskStore(database)
-    let { at } = (await archive('spolek')).tasks[1]!
+    let { at } = tasksOf(await archive('spolek'))[1]!
     let left = doneShownSince(pragueDay(at).add({ days: 31 }))
     let kept = doneShownSince(pragueDay(at).add({ days: 30 }))
     let isArchived = async (doneSince: Temporal.Instant) =>
-      (await archive('spolek', { doneSince })).tasks.some(({ number }) => number === 3)
+      tasksOf(await archive('spolek', { doneSince })).some(({ number }) => number === 3)
     let isOnBoard = async (doneSince: Temporal.Instant) =>
       (await store.listOnBoard(boardIds.spolek, doneSince)).some(({ number }) => number === 3)
     assert.deepEqual([await isOnBoard(kept), await isArchived(kept)], [true, false])
@@ -131,7 +144,7 @@ describe('the archive of a board', () => {
 
   it('is searched by title, whatever the case and the diacritics', async () => {
     let titles = async (query: string) =>
-      (await archive('spolek', { query })).tasks.map(({ title }) => title)
+      tasksOf(await archive('spolek', { query })).map(({ title }) => title)
     assert.deepEqual(await titles('TISK'), ['Tisk plakátů', 'Tiskárna'])
     assert.deepEqual(await titles('plakatu'), ['Tisk plakátů'])
     assert.deepEqual(await titles('nedávno'), [])
@@ -140,28 +153,63 @@ describe('the archive of a board', () => {
   })
 
   it('says what a search that finds nothing left out', async () => {
-    let nothing = { found: 0, page: 1, pages: 1, tasks: [] }
+    let nothing = { found: 0, page: 1, pages: 1, rows: [] }
     assert.deepEqual(await archive('spolek', { query: 'nic' }), {
       ...nothing,
+      hasDeleted: false,
       hasDoneOnBoard: true,
       hasTasks: true,
     })
     assert.deepEqual(await archive('vybor'), {
       ...nothing,
+      hasDeleted: false,
       hasDoneOnBoard: false,
       hasTasks: false,
     })
   })
 
+  it('has a line of a deleted task by the day it was deleted, with the reason whole', async () => {
+    let part = await archive('redakce')
+    assert.deepEqual(
+      part.rows.map(({ number, state }) => [number, state]),
+      [
+        [3, 'cancelled'],
+        [2, 'deleted'],
+        [1, 'cancelled'],
+      ],
+    )
+    let { at, ...line } = part.rows[1]!
+    assert.deepEqual(line, {
+      deletedBy: FAKE_ACCOUNTS.administrator.name,
+      number: 2,
+      state: 'deleted',
+      text: 'První.\nDruhý.',
+    })
+    assert.equal(pragueDay(at).toString(), pragueDay(now()).subtract({ days: 10 }).toString())
+    assert.deepEqual([part.found, part.hasDeleted], [3, true])
+  })
+
+  it('leaves the deleted tasks out of a search, and is not searched when it has no other', async () => {
+    for (let query of ['zavolat', '2']) {
+      let { found, hasDeleted, hasTasks } = await archive('redakce', { query })
+      assert.deepEqual(
+        { found, hasDeleted, hasTasks },
+        { found: 0, hasDeleted: true, hasTasks: true },
+      )
+    }
+    let { found, hasTasks } = await archive('uklid', { query: 'cokoli' })
+    assert.deepEqual({ found, hasTasks }, { found: 1, hasTasks: false })
+  })
+
   it('comes in pages of 20, a page past the last being the last', async () => {
     let first = await archive('plna')
-    assert.equal(first.tasks.length, 20)
-    assert.equal(first.tasks[0]!.title, 'Úkol 21')
+    assert.equal(first.rows.length, 20)
+    assert.equal(tasksOf(first)[0]!.title, 'Úkol 21')
     assert.deepEqual([first.found, first.pages], [21, 2])
     let last = await archive('plna', { page: 9 })
     assert.equal(last.page, 2)
     assert.deepEqual(
-      last.tasks.map(({ title }) => title),
+      tasksOf(last).map(({ title }) => title),
       ['Úkol 1'],
     )
   })

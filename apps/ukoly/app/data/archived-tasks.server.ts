@@ -20,18 +20,32 @@ export type ArchivedTask = {
   title: string
 }
 
+/** What the archive has of a task an administrator deleted, by when they did. */
+export type DeletedTask = {
+  /** The day it is listed by. */
+  at: Temporal.Instant
+  /** Who deleted it. */
+  deletedBy: string
+  number: number
+  state: 'deleted'
+  /** Why, whole. */
+  text: string
+}
+
 /** One page of the archive. */
 export type ArchivePart = {
   /** Whether the board's _Hotovo_ still holds a task, which comes to the archive later. */
   hasDoneOnBoard: boolean
-  /** Whether the archive holds a task, whatever was searched for. */
+  /** Whether a task of the board was deleted; a search leaves those out, since they have no title. */
+  hasDeleted: boolean
+  /** Whether the archive holds a task with a title to be searched by, whatever was searched for. */
   hasTasks: boolean
-  /** How many tasks the search found; every one of the archive without a search. */
+  /** How many rows the archive has, or how many of its tasks the search found. */
   found: number
   /** The page shown, the last one where the page asked for is gone. */
   page: number
   pages: number
-  tasks: ArchivedTask[]
+  rows: (ArchivedTask | DeletedTask)[]
 }
 
 export type ArchiveRequest = {
@@ -70,21 +84,50 @@ async function solversOfCancelled(
   return solvers
 }
 
+/** What is left of the board's deleted tasks. */
+async function deletedTasks(database: Database, boardId: string): Promise<DeletedTask[]> {
+  let result = await database.exec(
+    sql`SELECT deleted_tasks.number, deleted_tasks.reason, deleted_tasks.deleted_at,
+        people.display_name, people.email
+      FROM deleted_tasks JOIN people ON people.id = deleted_tasks.deleted_by
+      WHERE deleted_tasks.board_id = ${boardId}`,
+  )
+  return (result.rows ?? []).map((joined) => {
+    let row = readRow('deleted_tasks', joined)
+    return {
+      at: row.stamp('deleted_at'),
+      deletedBy: row.optionalText('display_name') || row.text('email'),
+      number: row.integer('number'),
+      state: 'deleted',
+      text: row.text('reason'),
+    }
+  })
+}
+
+type Listed = { at: Temporal.Instant; number: number }
+
+function byNewest(one: Listed, other: Listed): number {
+  return Temporal.Instant.compare(other.at, one.at) || other.number - one.number
+}
+
 /**
- * A page of a board's archive, the newest first: every cancelled task and those finished before
- * `doneSince`. Between it and the board no task is missing and none is on both. The titles are read
- * whole to be searched, since SQLite does not fold diacritics.
+ * A page of a board's archive, the newest first: every cancelled task, those finished before
+ * `doneSince` and a line of each deleted one. Between it and the board no number is missing and none
+ * is on both. A search looks in the titles, so it leaves the deleted ones out, and an archive with
+ * no title is not searched. The titles are read whole for it, since SQLite does not fold diacritics.
  */
 export async function archivedTasks(
   database: Database,
   boardId: string,
   { doneSince, page: asked, query }: ArchiveRequest,
 ): Promise<ArchivePart> {
-  let result = await database.exec(
-    sql`SELECT id, number, title, done_at, done_note, cancelled_at, cancel_reason FROM tasks
-      WHERE board_id = ${boardId} AND (cancelled_at IS NOT NULL OR done_at IS NOT NULL)
-      ORDER BY coalesce(cancelled_at, done_at) DESC, number DESC`,
-  )
+  let [result, deleted] = await Promise.all([
+    database.exec(
+      sql`SELECT id, number, title, done_at, done_note, cancelled_at, cancel_reason FROM tasks
+        WHERE board_id = ${boardId} AND (cancelled_at IS NOT NULL OR done_at IS NOT NULL)`,
+    ),
+    deletedTasks(database, boardId),
+  ])
   let over = (result.rows ?? []).map((selected) => {
     let row = readRow('tasks', selected)
     let cancelledAt = row.optionalStamp('cancelled_at')
@@ -101,10 +144,14 @@ export async function archivedTasks(
     ({ at, state }) => state === 'cancelled' || Temporal.Instant.compare(at, doneSince) < 0,
   )
   let looked = folded(query)
-  let found = archived.filter(({ title }) => folded(title).includes(looked))
+  let isSearched = looked !== '' && archived.length > 0
+  let found = [
+    ...archived.filter(({ title }) => !isSearched || folded(title).includes(looked)),
+    ...(isSearched ? [] : deleted),
+  ].sort(byNewest)
   let { page, pages, shown } = listPage(found, asked, ARCHIVE_PAGE_SIZE)
 
-  let shownIds = shown.map(({ id }) => id)
+  let shownIds = shown.flatMap((row) => (row.state === 'deleted' ? [] : [row.id]))
   let [solvers, lost] = await Promise.all([
     solversByTask(
       database,
@@ -114,17 +161,19 @@ export async function archivedTasks(
   ])
   return {
     found: found.length,
+    hasDeleted: deleted.length > 0,
     hasDoneOnBoard: over.length > archived.length,
     hasTasks: archived.length > 0,
     page,
     pages,
-    tasks: shown.map(({ id, ...task }) => ({
-      ...task,
-      solvers: inNameOrder(
+    rows: shown.map((row) => {
+      if (row.state === 'deleted') return row
+      let { id, ...task } = row
+      let names =
         task.state === 'cancelled'
           ? (lost.get(id) ?? [])
-          : (solvers.get(id) ?? []).map(({ name }) => name),
-      ),
-    })),
+          : (solvers.get(id) ?? []).map(({ name }) => name)
+      return { ...task, solvers: inNameOrder(names) }
+    }),
   }
 }

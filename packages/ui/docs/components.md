@@ -149,7 +149,8 @@ in `public/callout-actions-style.ts`), `EmptyState` and its parts (`data-empty-s
 action stand under the title, `data-wraps`, and an action that `needsScript` is not drawn without
 one, `data-needs-script`), `CopyLinkHeader`, the island that is such a header with a button that
 copies one permanent address and _Sdílet_, the address standing under it when the clipboard
-refuses or there is no script, the page's `PageTitle` and `PageLead`, `DetailHeader`
+refuses or there is no script, the page's `PageTitle` and `PageLead`, `Tabs` (`data-tabs`) of `Tab`s,
+the pages of one thing as links under its heading, `DetailHeader`
 (`data-detail-header`, which `PageTitle` and `StatusTag` select as their container), the detail
 section: `DetailSection`, named by its `DetailSectionTitle` through context, `DetailSectionHead`
 and `DetailSectionActions`, the counts `HeadingCount` and `WaitingCount`, whose ink `StateFilter`
@@ -208,7 +209,8 @@ where they do not fit; its page is `WIDE_PAGE_COLUMN` (`public/page-column.ts`),
 caller's `mix`. A `BoardColumn` is named by its `BoardColumnTitle` through context, in a
 `BoardColumnHead` that stays in sight over the scrolling `BoardList`, or over `BoardEmpty`, the
 sentence of a column without a card; its count is a `HeadingCount`, and what can be done with the
-whole column a `BoardColumnTool`, a link at the head's end.
+whole column a `BoardColumnTool`, a link at the head's end. `BoardColumnFoot` is a line that stays in
+sight at its end.
 
 `TaskCard` with its parts `TaskCardTitle`, the link to the task, `TaskCardMeta` of a
 `TaskCardNumber` and a `TaskCardDue` (`data-late`), where a `WaitingCount` says that the task waits
@@ -262,7 +264,7 @@ its error, `FieldError` with the design system's icon (`data-field-hint`, `data-
 `data-replaced-by-no-answer`) and its marks (`data-field-required`, `data-field-optional`),
 `CharacterCount` (`data-character-count`), a hint with how much of a limited text is written,
 `CountedTextarea`, an island of a whole field that counts while a person types, for a form the
-server draws (the length is `public/kept-text.ts`, which the server checks by too), `SharedHint` for one hint under two fields (`data-shared-hint`), `FieldRow` (`data-field-row`,
+server draws, optional or required (the length is `public/kept-text.ts`, which the server checks by too), `SharedHint` for one hint under two fields (`data-shared-hint`), `FieldRow` (`data-field-row`,
 which `Field` selects as its container) for a form of one field with its submit beside it in
 `FieldRowEnd`, `GroupAddressField`, the address of a Google group in a dialog of Settings,
 `FieldGroup` (`data-field-group`) and `FieldGroupLegend`
@@ -380,8 +382,9 @@ stays focusable at the list's end (`isAtEnd`, `aria-disabled`).
 
 The few records of one person under a heading: `RecordList` (`data-record-list`) of `RecordRow`s
 (`data-record-row`), each wholly one link, with `RecordRowTitle`, `RecordRowMeta` (its passed due day
-`RecordRowLate`, a sentence under the facts `RecordRowNote`) and, only where the rows differ by it,
-`RecordRowTag` around a `StatusTag`.
+`RecordRowLate`, a text under the facts `RecordRowNote`, which keeps its line breaks) and, only where
+the rows differ by it, `RecordRowTag` around a `StatusTag`. A record that leads nowhere, of which
+nothing more is left, is an `UnlinkedRecordRow` (`data-unlinked`) of the same parts.
 
 ## A list whose order somebody decides
 

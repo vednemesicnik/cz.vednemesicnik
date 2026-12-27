@@ -4,7 +4,7 @@ These files are the design system of Vedneměsíčník, copied unchanged from th
 artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fonts/*.woff2` and
 `project/assets/og-share.jpg` of https://claude.ai/artifact/PqJtpBPrbbf3f9zEw3gMVD.
 
-**Copied from version `1798383549-3578`** on 27 December 2026.
+**Copied from version `1798394209-0015`** on 27 December 2026.
 
 - **One copy for every Remix app.** Publikace, Žádosti, Schůzky, Portál and Úkoly draw from it. A refresh is one
   PR that changes every app at once, as a token changed in the design system is meant to.
@@ -72,7 +72,7 @@ artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fo
   `public/history/`, `__item`, `__time`, `__event`, `__who`, `__detail`, `__more`, `__text` and the 480 px container query into
   `public/history-item/`; `.vdm-board` and `__cols` into `public/board/`, `__col` with its container query into
   `public/board-column/`, with `--target`, `--refusing` and `__wait` into the same file, `__head`, `__title`, `__tool`, `__list` and `__empty` into `public/board-column-head/`,
-  `public/board-column-title/`, `public/board-column-tool/`, `public/board-list/` and `public/board-empty/`, `__drop` into
+  `public/board-column-title/`, `public/board-column-tool/`, `public/board-list/` and `public/board-empty/`, `__foot` into `public/board-column-foot/`, `__drop` into
   `public/board-list/` and, where the card lands first, `public/board-column-head/`, `__refuse` into `public/board-refusal/`, `--dragging` into
   `public/board/`, `__count` drawn by
   `public/heading-count/`; `.vdm-taskcard` with `--movable`, `--lifted`, `--away` and what `--saving` does to it into `public/task-card/`, `__title`, `__meta`, `__num`,
@@ -80,7 +80,8 @@ artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fo
   `public/task-card-number/`, `public/task-card-due/`, `public/task-card-people/` and
   `public/task-card-actions/`, the tap area of its buttons into `public/button-style.ts`, `__free` drawn by
   `public/waiting-count/`; `.vdm-recordlist` into `public/record-list/`, its rule on a row's `<li>` and `.vdm-recordrow` into
-  `public/record-row/`, `__title` with its hover, `__meta`, `__late`, `__note` and `__tag`, made a flex box, into
+  `public/record-row-style.ts`, which `public/record-row/` and, for `--unlinked`, `public/unlinked-record-row/` draw
+  with, `__title` with its hover and its ink under `--unlinked`, `__meta`, `__late`, `__note` and `__tag`, made a flex box, into
   `public/record-row-title/`, `public/record-row-meta/`, `public/record-row-late/`, `public/record-row-note/`
   and `public/record-row-tag/`; `.vdm-avatars` and `__more` into `public/avatar-stack/`, its rules on a face into
   `public/avatar/`; `.vdm-toast` into
@@ -147,7 +148,7 @@ artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fo
   input into `public/segmented-choice-option/`; `.vdm-waitline`, `--window`, their forced-colors
   rule and the `vdm-upload-slide` keyframes, copied as `vdm-wait-line-slide`, into
   `public/wait-line/`; `.vdm-foot`, without its outer margin, into `public/block-foot/`;
-  `.vdm-num` into `public/tabular-figure/`; `.vdm-changed` with its `::before` and `> *` into
+  `.vdm-tabs` into `public/tabs/` and `__tab` into `public/tab/`; `.vdm-num` into `public/tabular-figure/`; `.vdm-changed` with its `::before` and `> *` into
   `public/change-slab.ts`, which `public/change-tint/`, `public/table-row/`, `public/order-row/` and `public/task-card/` draw with,
   `--overhang` into `public/change-tint/` and its rules on an outline button into `public/button-style.ts`; `.vdm-access` into `public/access-list/`, `__heading` into
   `public/access-heading/`, `__lead` into `public/access-lead/`, `__row` into
@@ -179,8 +180,9 @@ artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fo
   `__button--focus`, `.vdm-copybutton-icon*`, `.vdm-upload--compact`, `.vdm-dropzone__thumb` and
   `__actions`, `.vdm-file--record`, every `.vdm-imagetile` rule but `__failtext`, `.vdm-detail__grid--single`, `__block`
   and the rules on an empty `__aside`, `.vdm-detail-row--start`, `--list`, `__list-actions`,
-  `.vdm-seg__result`, `.vdm-statefilter > .vdm-tooltip-anchor`, `.vdm-board__list:has(+ .vdm-board__empty)`, `__foot`,
-  `.vdm-taskcard__people > span:last-child`, `.vdm-tabs`, `.vdm-num--amount`, `.vdm-chipinput--focus`,
+  `.vdm-seg__result`, `.vdm-statefilter > .vdm-tooltip-anchor`, `.vdm-board__list:has(+ .vdm-board__empty)`,
+  `.vdm-taskcard__people > span:last-child`, `.vdm-num--amount`, `.vdm-chipinput--focus`,
   `.vdm-checks`, `.vdm-listbox__option--rich`, `__label`, `__note` and `__create-note`.
-- **One look is the package's own**, with no block here to compare it with after a refresh:
-  `DetailList`'s `hasShortTerms` (`public/detail-list/`), drawn on Úkoly's canvas (`13a`).
+- **These looks are the package's own**, with no block here to compare them with after a refresh:
+  `DetailList`'s `hasShortTerms` (`public/detail-list/`), drawn on Úkoly's canvas (`13a`), and the
+  focus ring and the forced colours of `Tab` (`public/tab/`), which `.vdm-tabs__tab` lacks.

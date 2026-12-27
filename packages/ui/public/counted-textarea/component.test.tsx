@@ -23,6 +23,22 @@ describe('CountedTextarea', () => {
     assert.doesNotMatch(html, /maxlength/i)
   })
 
+  it('draws a required field with its mark', async () => {
+    let html = await renderToString(
+      <CountedTextarea
+        defaultValue=""
+        hint="Uvidí ho každý."
+        isRequired
+        label="Důvod"
+        limit={1000}
+        name="reason"
+        rows={3}
+      />,
+    )
+    assert.match(html, /data-field-required/)
+    assert.match(html, /<textarea (?=[^>]*name="reason")(?=[^>]*required)/)
+  })
+
   it('describes the field by its error before the hint', async () => {
     let html = await renderToString(
       <CountedTextarea
