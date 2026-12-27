@@ -5,6 +5,7 @@ import { Board as BoardColumns } from '@vednemesicnik/ui/public/board/component.
 import { BoardColumn } from '@vednemesicnik/ui/public/board-column/component.tsx'
 import { BoardColumnHead } from '@vednemesicnik/ui/public/board-column-head/component.tsx'
 import { BoardColumnTitle } from '@vednemesicnik/ui/public/board-column-title/component.tsx'
+import { BoardColumnTool } from '@vednemesicnik/ui/public/board-column-tool/component.tsx'
 import { BoardEmpty } from '@vednemesicnik/ui/public/board-empty/component.tsx'
 import { BoardList } from '@vednemesicnik/ui/public/board-list/component.tsx'
 import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
@@ -14,12 +15,14 @@ import { EmptyStateTitle } from '@vednemesicnik/ui/public/empty-state-title/comp
 import { HeadingCount } from '@vednemesicnik/ui/public/heading-count/component.tsx'
 import { ListHeader } from '@vednemesicnik/ui/public/list-header/component.tsx'
 import { ListHeaderAction } from '@vednemesicnik/ui/public/list-header-action/component.tsx'
+import { ORDER_LABEL } from '@vednemesicnik/ui/public/order-words.ts'
 import { PageTitle } from '@vednemesicnik/ui/public/page-title/component.tsx'
 
 import type { Board } from '../data/boards.server.ts'
 import type { BoardTask } from '../data/task-rows.server.ts'
 import { inColumns } from '../domain/board-columns.ts'
-import type { BoardStanding } from '../domain/membership.ts'
+import { hasOrder, isOrderedColumn, orderSearch } from '../domain/column-order.ts'
+import { type BoardStanding, canActOn } from '../domain/membership.ts'
 import { filterTasks, type SolverFilter, type SolverPerson } from '../domain/solver-filter.ts'
 import { stepSearch } from '../domain/step-return.ts'
 import { STATE_NAMES } from '../domain/task-state.ts'
@@ -29,6 +32,7 @@ import { Layout } from '../ui/layout/component.tsx'
 import { BoardCard } from './board-card.tsx'
 import { BoardFilter } from './board-filter.tsx'
 import { emptyBoard, emptyColumn, notInBoardGroupNote } from './board-page-words.ts'
+import { columnAnchor } from './column-anchor.ts'
 import { Document } from './document.tsx'
 import { ReadOnlyNote } from './read-only-note.tsx'
 
@@ -40,6 +44,8 @@ export type BoardPageProps = {
   dialog?: RemixNode
   /** Whose tasks the board shows (`11c`). */
   filter: SolverFilter
+  /** A move in the order mode led here, its column having nothing left to order; focus is on the heading. */
+  isAfterMove?: boolean
   /** Whom the board names beside its solvers, when the address chooses somebody. */
   known: readonly SolverPerson[]
   person: SignedInPerson
@@ -58,15 +64,28 @@ const boardStyle = css({ flex: '1 0 420px' })
 /** A board's page (`11a`): its tasks in columns by their state, or why it shows none (`11d`, `11h`). */
 export function BoardPage(handle: Handle<BoardPageProps>) {
   return () => {
-    let { board, boards, dialog, filter, known, person, standing, tasks, toast, today } =
-      handle.props
-    let canAct = board.closedAt === null && standing === 'member'
+    let {
+      board,
+      boards,
+      dialog,
+      filter,
+      isAfterMove,
+      known,
+      person,
+      standing,
+      tasks,
+      toast,
+      today,
+    } = handle.props
+    let boardHref = routes.board.href({ key: board.key })
+    let canAct = canActOn(board, standing)
+    let canOrder = canAct && filter === 'all'
     let empty = emptyBoard(board, canAct)
     let search = canAct ? stepSearch({ filter, list: 'board' }, person.id) : null
     return (
       <Document title={board.name}>
         <Layout
-          activePath={routes.board.href({ key: board.key })}
+          activePath={boardHref}
           boards={boards}
           isInert={dialog !== undefined}
           isWide
@@ -75,7 +94,7 @@ export function BoardPage(handle: Handle<BoardPageProps>) {
           toast={toast}
         >
           <ListHeader>
-            <PageTitle>{board.name}</PageTitle>
+            <PageTitle isFocused={isAfterMove}>{board.name}</PageTitle>
             {canAct ? (
               <ListHeaderAction>
                 <ButtonLink href={routes.tasks.add.href({ key: board.key })}>
@@ -105,12 +124,20 @@ export function BoardPage(handle: Handle<BoardPageProps>) {
               />
               <BoardColumns mix={boardStyle}>
                 {inColumns(filterTasks(tasks, filter)).map((column) => (
-                  <BoardColumn key={column.state}>
+                  <BoardColumn id={columnAnchor(column.state)} key={column.state}>
                     <BoardColumnHead>
                       <BoardColumnTitle>
                         {STATE_NAMES[column.state]}
                         <HeadingCount>{column.tasks.length}</HeadingCount>
                       </BoardColumnTitle>
+                      {canOrder &&
+                      isOrderedColumn(column.state) &&
+                      hasOrder(column.tasks.length) ? (
+                        <BoardColumnTool href={boardHref + orderSearch(column.state)}>
+                          {ORDER_LABEL}
+                          <span class="vdm-sr-only">{`: ${STATE_NAMES[column.state]}`}</span>
+                        </BoardColumnTool>
+                      ) : null}
                     </BoardColumnHead>
                     {column.tasks.length === 0 ? (
                       <BoardEmpty>{emptyColumn(column.state, filter, person.id)}</BoardEmpty>

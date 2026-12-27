@@ -11,7 +11,7 @@ import { StatusTag } from '@vednemesicnik/ui/public/status-tag/component.tsx'
 
 import type { Board } from '../../data/boards.server.ts'
 import type { Task } from '../../data/tasks.server.ts'
-import type { BoardStanding } from '../../domain/membership.ts'
+import { type BoardStanding, canActOn } from '../../domain/membership.ts'
 import { removableSolvers } from '../../domain/solver-removal.ts'
 import { canMove } from '../../domain/task-moves.ts'
 import { STATE_NAMES } from '../../domain/task-state.ts'
@@ -85,7 +85,7 @@ export function TaskPage(handle: Handle<TaskPageProps>) {
     let boardHref = routes.board.href({ key: board.key })
     let address = { key: board.key, number: String(task.number) }
     let at = now()
-    let canAct = board.closedAt === null && standing === 'member'
+    let canAct = canActOn(board, standing)
     let isSolver = task.solvers.some(({ id }) => id === person.id)
     let { full, short } = stateDetail(task, at)
     let tag = { children: STATE_NAMES[task.state], tone: STATE_TONES[task.state] }

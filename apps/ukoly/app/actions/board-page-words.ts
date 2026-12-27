@@ -2,7 +2,12 @@ import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
 import type { Board } from '../data/boards.server.ts'
 import type { ColumnState } from '../domain/board-columns.ts'
-import { isMine, type SolverFilter } from '../domain/solver-filter.ts'
+import {
+  inCardOrder,
+  isMine,
+  type SolverFilter,
+  type SolverPerson,
+} from '../domain/solver-filter.ts'
 
 /* The sentences of a board (`11a`–`11h`), as the drawings have them. The strip of a closed one is
    its tasks' too (`tasks/task-words.ts`). */
@@ -48,6 +53,22 @@ export function emptyColumn(state: ColumnState, filter: SolverFilter, viewerId: 
 /** `11e`: what an administrator may do on a board whose group they are not in. */
 export function notInBoardGroupNote(groupEmail: string): string {
   return tied`Nejste ve skupině ${groupEmail}. Úkoly můžete jen číst a mazat. Úkol smažete v jeho detailu.`
+}
+
+/** `12a`: under the heading of a column being ordered. */
+export const ORDER_LEAD = tied`Nahoře je nejdůležitější úkol.`
+
+/** Ends the ordering; the other apps say _Hotovo_, which is a column and a button here. */
+export const ORDER_OVER_LABEL = tied`Ukončit řazení`
+
+/** `peopleText()` of the solvers in the order of the card, the viewer as _Vy_; at least one. */
+export function solversText(
+  solvers: readonly SolverPerson[],
+  filter: SolverFilter,
+  viewerId: string,
+): string {
+  let ordered = inCardOrder(solvers, filter, viewerId)
+  return peopleText(ordered.map(({ id, name }) => (id === viewerId ? 'Vy' : name)))
 }
 
 /**

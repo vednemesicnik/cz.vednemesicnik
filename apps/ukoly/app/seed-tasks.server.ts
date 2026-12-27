@@ -176,6 +176,27 @@ export const SPOLEK_TASKS: readonly SeededTask[] = [
   { addedBy: 'tomas', addedDaysAgo: 4, dueInDays: 400, title: 'Objednat samolepky na veletrh' },
 ]
 
+/** What the backlog of the first board holds besides, so that it is longer than the window (`12a`). */
+export const LONG_BACKLOG: readonly SeededTask[] = [
+  'Doplnit plakátky na nástěnky fakult',
+  'Domluvit prostory na jarní setkání',
+  'Projít seznam odběratelů newsletteru',
+  'Sepsat pravidla pro půjčování techniky',
+  'Vyměnit baterie v diktafonech',
+  'Najít nového dodavatele samolepek',
+  'Připravit anketu mezi čtenáři',
+  'Roztřídit fotky z letního výletu',
+  'Obnovit předplatné fotobanky',
+  'Zeptat se knihovny na výměnu čísel',
+  'Napsat medailonky nových redaktorů',
+  'Sehnat stojan na časopisy do menzy',
+].map((title, index) => ({
+  addedBy: index % 2 === 0 ? 'marie' : 'tomas',
+  addedDaysAgo: 3,
+  dueInDays: index % 3 === 0 ? 20 + index : undefined,
+  title,
+}))
+
 /** A second board of the member's, whose tasks have no deadline: one started, one still to start. */
 export const WEB_TASKS: readonly SeededTask[] = [
   {

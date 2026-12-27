@@ -110,7 +110,8 @@ nástěnky; ve větě stojí _v zásobníku_, _ve sloupci K řešení_, _do slou
 dvě předložky za sebou se zadrhnou. Jen na telefonu v řazení stačí tlačítku _K řešení_.
 
 _Hotovo_ je sloupec, stav i tlačítko, které úkol dokončí. Proto se režim řazení končí tlačítkem
-_Ukončit řazení_, ne _Hotovo_ jako v ostatních aplikacích.
+_Ukončit řazení_, ne _Hotovo_ jako v ostatních aplikacích. Navíc má tlačítko _Na začátek_, protože
+zásobník bývá dlouhý.
 
 ## Povrchy
 

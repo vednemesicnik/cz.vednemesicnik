@@ -2,10 +2,12 @@ import { createHash } from 'node:crypto'
 import type { Database } from 'remix/data-table'
 import { sql } from 'remix/data-table'
 import { oneAtATime } from '@vednemesicnik/server-kit/database.server.ts'
+import type { MoveTarget } from '@vednemesicnik/server-kit/order.server.ts'
 import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 import { readRow } from '@vednemesicnik/server-kit/row-reader.server.ts'
 
 import type { TaskContent } from '../domain/public/task-form.ts'
+import type { OrderedColumn } from '../domain/column-order.ts'
 import type { MyTask } from '../domain/my-tasks.ts'
 import type { SolverPerson } from '../domain/solver-filter.ts'
 import { editedDetail } from '../domain/task-event.ts'
@@ -18,6 +20,7 @@ import { boards, people, taskLinks, tasks, type TasksRow } from './schema.genera
 import { tasksOfSolver } from './solver-tasks.server.ts'
 import { recordTaskEvent, type TaskEvent, taskHistory } from './task-events.server.ts'
 import { type MoveRequest, type MoveResult, moveTask } from './task-moves.server.ts'
+import { type OrderResult, orderTask } from './task-order.server.ts'
 import type { BoardTask } from './task-rows.server.ts'
 
 /**
@@ -122,6 +125,17 @@ export type TaskStore = {
     request: MoveRequest,
     when: Temporal.Instant,
   ): Promise<MoveResult>
+  /**
+   * Moves a task within the column it is in (`12a`), or refuses it.
+   *
+   * @param seen The ids of the column's tasks in the order the person saw.
+   */
+  order(
+    taskId: string,
+    column: OrderedColumn,
+    seen: readonly string[],
+    to: MoveTarget,
+  ): Promise<OrderResult>
   /** Everybody the history of some task on the board names. */
   peopleOfBoard(boardId: string): Promise<SolverPerson[]>
 }
@@ -341,6 +355,8 @@ export function createTaskStore(database: Database): TaskStore {
     listOfSolver: (personId, boardIds) => tasksOfSolver(database, personId, boardIds),
 
     move: (actorId, taskId, request, when) => moveTask(database, actorId, taskId, request, when),
+
+    order: (taskId, column, seen, to) => orderTask(database, taskId, column, seen, to),
 
     peopleOfBoard: (boardId) => boardPeople(database, boardId),
   }

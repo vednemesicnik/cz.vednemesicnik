@@ -8,6 +8,7 @@ import { createAskMoveAction } from './ask-move.tsx'
 import { createEditTaskAction, createShowEditTaskAction } from './edit-task.tsx'
 import { createEndTaskAction } from './end-task.tsx'
 import { createMoveTaskAction } from './move-task.ts'
+import { createOrderTaskAction } from './order-task.ts'
 import { createRemoveSolversAction, type RemoveSolversDependencies } from './remove-solvers.tsx'
 import { createShowTaskAction } from './show-task.tsx'
 
@@ -42,6 +43,7 @@ export default function createTasksController(dependencies: RemoveSolversDepende
       removeSolvers: createRemoveSolversAction(dependencies),
       askBacklog: createAskMoveAction('askBacklog', dependencies),
       backlog: createMoveTaskAction('backlog', dependencies),
+      order: createOrderTaskAction(dependencies),
     },
   })
 }
