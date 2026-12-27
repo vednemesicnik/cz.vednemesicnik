@@ -146,6 +146,13 @@ describe('the retention of tasks and boards', () => {
     assert.deepEqual(await titles(), ['den poté'])
   })
 
+  it('takes the day of its run in Prague', async () => {
+    await addDone('ten den', A_DAY_AFTER)
+    /* 0:30 on 15 December in Prague, still the 14th in UTC. */
+    await deleteExpiredTasks(opened.database, Temporal.Instant.from('2029-12-14T23:30:00Z'))
+    assert.deepEqual(await titles(), [])
+  })
+
   it('takes the links, the solvers and the history with the task, and no other task’s', async () => {
     await addDone('zůstane', A_DAY_AFTER)
     let kept = await counts()

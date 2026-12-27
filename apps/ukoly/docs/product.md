@@ -270,7 +270,7 @@ and 15 of 27 Dec 2026.
    task board inside the portal, where it was first planned.
 8. **The deadline is optional and only shown.** No reminder in the first version (decision 5).
 9. **Done and cancelled tasks are kept 3 years.** Long enough to answer _did we already do that
-   last year?_ across the editors-in-chief's terms; open tasks stay as long as they are open.
+   last year?_ across the editors-in-chief's terms; open tasks stay as long as their board is open.
 10. **Finishing may say what came of it.** With no comments, the optional result is where "what
     got done in the end" is written. Turned down: a required result, which would keep small tasks
     from being closed.
