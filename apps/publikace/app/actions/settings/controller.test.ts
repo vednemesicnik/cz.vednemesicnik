@@ -147,6 +147,10 @@ describe('settings, Přístup', () => {
           'Skupiny Šéfredakce, 2026 · sefredakce@vednemesicnik.test vybor@vednemesicnik.test',
         ),
       )
+      assert.match(
+        html,
+        /<ul aria-labelledby="read-only-groups-title"[^>]*><li>.*?<\/li><li>.*?<\/li><\/ul>/s,
+      )
       assert.ok(text.includes('Účty · 3'))
       assert.ok(!html.includes('name="email"'), 'no field')
       assert.ok(!html.includes('Další akce'), 'no menu')

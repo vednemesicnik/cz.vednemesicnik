@@ -152,6 +152,17 @@ const readOnlyListStyle = css({
   overflowWrap: 'anywhere',
 })
 
+const readOnlyGroupsStyle = css({
+  display: 'flex',
+  flexDirection: 'column',
+  gap: '2px',
+  listStyle: 'none',
+  margin: 0,
+  padding: '2px 0 0',
+})
+
+const READ_ONLY_GROUPS_TITLE_ID = 'read-only-groups-title'
+
 function accountName(account: AccessAccount): string {
   return account.displayName ?? account.email
 }
@@ -288,21 +299,27 @@ function ReadOnlyAccess(handle: Handle<ReadOnlyAccessProps>) {
         <div mix={readOnlyListStyle}>
           {/* A group to a line, since a name may hold a comma (`ooltisq0`). */}
           {groups.length === 0 ? null : (
-            <span style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
-              <strong style={{ fontWeight: 600 }}>Skupiny</strong>
-              {groups.map((group) =>
-                group.name === null ? (
-                  <EmailAddress email={group.email} />
-                ) : (
-                  <span>
-                    {group.name}{' '}
-                    <AccessMeta>
-                      · <EmailAddress email={group.email} />
-                    </AccessMeta>
-                  </span>
-                ),
-              )}
-            </span>
+            <div>
+              <strong id={READ_ONLY_GROUPS_TITLE_ID} style={{ fontWeight: 600 }}>
+                Skupiny
+              </strong>
+              <ul aria-labelledby={READ_ONLY_GROUPS_TITLE_ID} mix={readOnlyGroupsStyle} role="list">
+                {groups.map((group) => (
+                  <li>
+                    {group.name === null ? (
+                      <EmailAddress email={group.email} />
+                    ) : (
+                      <>
+                        {group.name}{' '}
+                        <AccessMeta>
+                          · <EmailAddress email={group.email} />
+                        </AccessMeta>
+                      </>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </div>
           )}
           <span>
             <strong style={{ fontWeight: 600 }}>Účty</strong> · {accounts.length}
