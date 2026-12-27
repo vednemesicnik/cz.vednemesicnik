@@ -21,7 +21,7 @@ import { PageTitle } from '@vednemesicnik/ui/public/page-title/component.tsx'
 import type { Board } from '../data/boards.server.ts'
 import type { BoardTask } from '../data/task-rows.server.ts'
 import { inColumns } from '../domain/board-columns.ts'
-import { hasOrder, isOrderedColumn, orderSearch } from '../domain/column-order.ts'
+import { hasOrderMode, isOrderedColumn, orderSearch } from '../domain/column-order.ts'
 import { type BoardStanding, canActOn } from '../domain/membership.ts'
 import { filterTasks, type SolverFilter, type SolverPerson } from '../domain/solver-filter.ts'
 import { stepSearch } from '../domain/step-return.ts'
@@ -79,7 +79,6 @@ export function BoardPage(handle: Handle<BoardPageProps>) {
     } = handle.props
     let boardHref = routes.board.href({ key: board.key })
     let canAct = canActOn(board, standing)
-    let canOrder = canAct && filter === 'all'
     let empty = emptyBoard(board, canAct)
     let search = canAct ? stepSearch({ filter, list: 'board' }, person.id) : null
     return (
@@ -130,9 +129,8 @@ export function BoardPage(handle: Handle<BoardPageProps>) {
                         {STATE_NAMES[column.state]}
                         <HeadingCount>{column.tasks.length}</HeadingCount>
                       </BoardColumnTitle>
-                      {canOrder &&
-                      isOrderedColumn(column.state) &&
-                      hasOrder(column.tasks.length) ? (
+                      {isOrderedColumn(column.state) &&
+                      hasOrderMode({ board, filter, standing }, column.tasks.length) ? (
                         <BoardColumnTool href={boardHref + orderSearch(column.state)}>
                           {ORDER_LABEL}
                           <span class="vdm-sr-only">{`: ${STATE_NAMES[column.state]}`}</span>

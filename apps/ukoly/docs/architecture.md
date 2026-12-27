@@ -235,7 +235,7 @@ in. The first migration makes `people`, `administrators`, `sessions` and `boards
   dialog (`14e`), the dialog's form carries them on. A move whose place is fixed, a
   button on the task's page or a drag on a filtered board, carries none: the end or the top is the
   same whatever the order.
-- **The order mode is offered by the rule that draws it** (`actions/render-board.tsx`): an open board without a
+- **The order mode is offered by the rule that draws it** (`hasOrderMode()` in `domain/column-order.ts`): an open board without a
   filter, to a member, for a column of two tasks or more. Anybody else sees the board at the same address, so an old
   link never fails. A task that left the column while it was being ordered cannot be moved, and its place takes the
   link that ends the mode.

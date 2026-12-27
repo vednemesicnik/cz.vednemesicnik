@@ -186,6 +186,16 @@ describe('the order mode of a column (12a)', () => {
     let href = routes.board.href({ key: 'sefredakce' }) + orderSearch('backlog')
     assert.match(await pageOf(tomas, href), /Ukončit řazení/)
     assert.doesNotMatch(await pageOf(marie, href), /Ukončit řazení|Seřadit/)
+    let refused = await marie.post(
+      routes.tasks.order.href({ key: 'sefredakce', number: '1' }) + orderSearch('backlog'),
+      {
+        _csrf: await marie.csrfToken(routes.home.href()),
+        direction: 'down',
+        seen: seenOf(await pageOf(tomas, href)),
+      },
+    )
+    assert.equal(refused.status, 404)
+    assert.equal(namesOf(await pageOf(tomas, href)), 'Doména Samolepky Krabice')
 
     await marie.post(routes.settings.boards.close.href({ key: 'spolek' }), {
       _csrf: await marie.csrfToken(routes.settings.index.href()),

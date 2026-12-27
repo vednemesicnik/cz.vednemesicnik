@@ -3,9 +3,8 @@ import type { PageToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
 import type { OrderMove } from '@vednemesicnik/ui/public/order-marks.ts'
 
 import type { TaskStore } from '../data/tasks.server.ts'
-import { hasOrder, type OrderedColumn } from '../domain/column-order.ts'
+import { hasOrderMode, type OrderedColumn } from '../domain/column-order.ts'
 import { doneShownSince } from '../domain/done-period.ts'
-import { canActOn } from '../domain/membership.ts'
 import { knownSolvers, type SolverFilter } from '../domain/solver-filter.ts'
 import { now, pragueDay } from '../domain/time.ts'
 import type { SignedInPerson } from '../middleware/auth.server.ts'
@@ -48,9 +47,9 @@ export async function renderBoard(
   let known = typeof asked === 'string' ? [] : await tasks.peopleOfBoard(board.id)
   let viewer = { id: person.id, name: person.displayName }
   let filter = knownSolvers(asked, [...known, viewer, ...shown.flatMap(({ solvers }) => solvers)])
-  if (ordering !== undefined && filter === 'all' && canActOn(board, standing)) {
+  if (ordering !== undefined) {
     let column = shown.filter(({ state }) => state === ordering.column)
-    if (hasOrder(column.length)) {
+    if (hasOrderMode({ board, filter, standing }, column.length)) {
       return context.render(
         <OrderPage
           {...ordering}
