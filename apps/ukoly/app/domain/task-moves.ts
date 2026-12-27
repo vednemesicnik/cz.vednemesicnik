@@ -2,7 +2,7 @@ import type { TaskState } from './task-state.ts'
 
 /**
  * What a member can do with a task beside editing it (`product.md` § States). `remove-solvers`
- * takes off people who have left the group.
+ * takes off people who have left the group (`solver-removal.ts`).
  */
 export type TaskMove =
   | 'backlog'

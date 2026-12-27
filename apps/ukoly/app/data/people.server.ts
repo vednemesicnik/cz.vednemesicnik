@@ -18,6 +18,8 @@ export type Person = {
 }
 
 export type PeopleStore = {
+  /** The address of each of these people who has a row, by their `id`. */
+  emailsOf(ids: readonly string[]): Promise<Map<string, string>>
   /** The person with this address, or `null` for one who never signed in. */
   find(email: string): Promise<Person | null>
   /** Writes a sign-in: the row if there is none, and the name Google gave now. */
@@ -26,6 +28,11 @@ export type PeopleStore = {
 
 export function createPeopleStore(database: Database): PeopleStore {
   return {
+    async emailsOf(ids) {
+      let rows = await Promise.all(ids.map((id) => database.find(people, id)))
+      return new Map(rows.flatMap((row) => (row === null ? [] : [[row.id, row.email]])))
+    },
+
     async find(email) {
       let row = await database.findOne(people, { where: { email } })
       if (row === null) return null

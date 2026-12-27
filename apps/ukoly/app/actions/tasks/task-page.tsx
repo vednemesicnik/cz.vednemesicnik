@@ -11,6 +11,7 @@ import { StatusTag } from '@vednemesicnik/ui/public/status-tag/component.tsx'
 import type { Board } from '../../data/boards.server.ts'
 import type { Task } from '../../data/tasks.server.ts'
 import type { BoardStanding } from '../../domain/membership.ts'
+import { removableSolvers } from '../../domain/solver-removal.ts'
 import { canMove } from '../../domain/task-moves.ts'
 import { STATE_NAMES } from '../../domain/task-state.ts'
 import { now } from '../../domain/time.ts'
@@ -82,6 +83,7 @@ export function TaskPage(handle: Handle<TaskPageProps>) {
   return () => {
     let { board, boards, pageHref, person, question, refusal, standing, task, toast } = handle.props
     let boardHref = routes.board.href({ key: board.key })
+    let address = { key: board.key, number: String(task.number) }
     let at = now()
     let canAct = board.closedAt === null && standing === 'member'
     let isSolver = task.solvers.some(({ id }) => id === person.id)
@@ -134,10 +136,17 @@ export function TaskPage(handle: Handle<TaskPageProps>) {
                 boardName={board.name}
                 letGoHref={
                   canAct && canMove('let-go', task.state, isSolver)
-                    ? routes.tasks.letGo.href({ key: board.key, number: String(task.number) })
+                    ? routes.tasks.letGo.href(address)
                     : null
                 }
                 personId={person.id}
+                removeHref={
+                  canAct &&
+                  canMove('remove-solvers', task.state, isSolver) &&
+                  removableSolvers(task.solvers, person.id).length > 0
+                    ? routes.tasks.askRemoveSolvers.href(address)
+                    : null
+                }
                 task={task}
               />
               <TaskTexts task={task} />
@@ -147,6 +156,7 @@ export function TaskPage(handle: Handle<TaskPageProps>) {
         {question === undefined ? null : (
           <TaskQuestionDialog
             boardKey={board.key}
+            groupEmail={board.groupEmail}
             personId={person.id}
             question={question}
             task={task}

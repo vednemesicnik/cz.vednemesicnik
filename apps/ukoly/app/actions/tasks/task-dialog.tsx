@@ -7,6 +7,7 @@ import { DialogActions } from '@vednemesicnik/ui/public/dialog-actions/component
 import { DialogBody } from '@vednemesicnik/ui/public/dialog-body/component.tsx'
 import { DialogCancel } from '@vednemesicnik/ui/public/dialog-cancel/component.tsx'
 import { DialogTitle } from '@vednemesicnik/ui/public/dialog-title/component.tsx'
+import { PendingSubmit } from '@vednemesicnik/ui/public/pending-submit/component.tsx'
 
 import { VERSION_FIELD } from './public/task-form-fields.ts'
 
@@ -17,6 +18,8 @@ export type TaskDialogProps = {
   children?: RemixNode
   /** Whether the focus starts elsewhere than on _Zpět_, on a field whose text was refused. */
   isBodyFocused?: boolean
+  /** What the submit says while it waits on more than the app, as the membership service. */
+  pendingLabel?: string
   submitLabel: string
   title: string
   /** The version of the task the person was asked about. */
@@ -33,7 +36,8 @@ const formStyle = css({ display: 'flex', flexDirection: 'column', gap: '16px' })
  */
 export function TaskDialog(handle: Handle<TaskDialogProps>) {
   return () => {
-    let { action, backHref, children, isBodyFocused, submitLabel, title, version } = handle.props
+    let { action, backHref, children, isBodyFocused, pendingLabel, submitLabel, title, version } =
+      handle.props
     return (
       <Dialog maxWidth="480px">
         <form action={action} data-rmx-document method="post" mix={formStyle}>
@@ -42,12 +46,22 @@ export function TaskDialog(handle: Handle<TaskDialogProps>) {
           <DialogTitle>{title}</DialogTitle>
           <DialogBody>{children}</DialogBody>
           <DialogActions>
-            <DialogCancel autofocus={isBodyFocused === true ? undefined : true} href={backHref}>
-              Zpět
-            </DialogCancel>
-            <Button size="sm" type="submit">
-              {submitLabel}
-            </Button>
+            {pendingLabel === undefined ? (
+              <>
+                <DialogCancel autofocus={isBodyFocused === true ? undefined : true} href={backHref}>
+                  Zpět
+                </DialogCancel>
+                <Button size="sm" type="submit">
+                  {submitLabel}
+                </Button>
+              </>
+            ) : (
+              <PendingSubmit
+                cancel={{ hasFocus: isBodyFocused !== true, href: backHref, label: 'Zpět' }}
+                label={submitLabel}
+                pendingLabel={pendingLabel}
+              />
+            )}
           </DialogActions>
         </form>
       </Dialog>
