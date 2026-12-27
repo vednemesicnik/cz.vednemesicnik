@@ -18,6 +18,7 @@ export type CountedTextareaProps = {
   /** As `Field`'s. */
   id?: string
   isOptional?: boolean
+  isRequired?: boolean
   label: string
   /** The most characters the app keeps, counted as `keptLength` counts them. */
   limit: number
@@ -43,8 +44,19 @@ export const CountedTextarea = clientEntry(
     }
 
     return () => {
-      let { autofocus, defaultValue, error, hint, id, isOptional, label, limit, name, rows } =
-        handle.props
+      let {
+        autofocus,
+        defaultValue,
+        error,
+        hint,
+        id,
+        isOptional,
+        isRequired,
+        label,
+        limit,
+        name,
+        rows,
+      } = handle.props
       return (
         <Field
           error={error}
@@ -55,6 +67,7 @@ export const CountedTextarea = clientEntry(
           }
           id={id}
           isOptional={isOptional}
+          isRequired={isRequired}
         >
           <FieldLabel>{label}</FieldLabel>
           <FieldTextarea

@@ -10,6 +10,7 @@ import { RecordRowNote } from '../record-row-note/component.tsx'
 import { RecordRowTag } from '../record-row-tag/component.tsx'
 import { RecordRowTitle } from '../record-row-title/component.tsx'
 import { StatusTag } from '../status-tag/component.tsx'
+import { UnlinkedRecordRow } from '../unlinked-record-row/component.tsx'
 import { RecordList } from './component.tsx'
 
 describe('RecordList', () => {
@@ -55,5 +56,23 @@ describe('RecordList', () => {
 
     assert.match(html, /data-record-row-note="" [^>]*>Nikdo nehlasoval\.<\/span><\/span>/)
     assert.match(html, /data-record-row-tag="" [^>]*><span data-tone="neutral"/)
+  })
+
+  it('draws a record that leads nowhere as no link, its note with its line breaks', async () => {
+    let html = await renderToString(
+      <RecordList>
+        <UnlinkedRecordRow>
+          <RecordRowTitle>Úkol #3</RecordRowTitle>
+          <RecordRowMeta>
+            <RecordRowNote>{'Přidáno omylem.\nPodruhé.'}</RecordRowNote>
+          </RecordRowMeta>
+        </UnlinkedRecordRow>
+      </RecordList>,
+    )
+
+    assert.match(html, /<li class="[^"]+"><div data-record-row="" data-unlinked="" /)
+    assert.match(html, /data-record-row-note="" [^>]*>Přidáno omylem\.\nPodruhé\.<\/span>/)
+    assert.match(html, /white-space: pre-line/)
+    assert.doesNotMatch(html, /<a |tabindex/)
   })
 })
