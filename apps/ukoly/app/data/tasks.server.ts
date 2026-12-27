@@ -97,8 +97,6 @@ export type TaskStore = {
   countOpen(boardIds: readonly string[]): Promise<Map<string, BoardCounts>>
   /**
    * Deletes a task for good and leaves a line of it (`14d`), or refuses it.
-   *
-   * @param actorId The `id` of the administrator's row in `people`.
    */
   delete(
     actor: DeletionActor,

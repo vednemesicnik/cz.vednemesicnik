@@ -27,8 +27,9 @@ drawing of the archive was a table, which fell apart on a phone.
 
 - `deleted_tasks` names its board without a cascade, as `tasks` does, so whatever deletes a board deletes
   its lines first (#1852).
-- The reason of a deletion is the one limited text that does not count its characters: `CountedTextarea`
-  (log 0221) cannot be a required field yet, and learns it in #1906.
+- The reason of a deletion does not count its characters, as a task's title, description, result and
+  reason of a cancellation do: `CountedTextarea` (log 0221) cannot be a required field yet, and learns it
+  in #1906.
 - Nobody can find a deleted task by its title or its number. The line in the archive will be all there is.
 
 ## Turned down
