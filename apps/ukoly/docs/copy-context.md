@@ -169,7 +169,8 @@ aby šlo poznat, když kresba nebo otázka říká totéž jinak: **pak je to n�
   bude správcem._ · po přidání _tomas.dvorak@vednemesicnik.test je správcem._ · chyby _Použijte adresu
   na doméně spolku._, _Zadejte platnou e-mailovou adresu._, _Účet tomas.dvorak@vednemesicnik.test už
   je přidaný._ · řádek (Portál) _První správce_ nebo _Oprávnění uděleno 1. 12. 2026 · od účtu Marie
-  Horáková_ · dialog _Odebrat správce?_ začíná větou _Účet hned přijde o možnost měnit Nastavení._ · kdo mezitím
+  Horáková_, (Schůzky) jen _Oprávnění uděleno 1. 12. 2026_ · jeho tlačítko _Odebrat_, pro čtečku
+  _Odebrat správce: Tomáš Dvořák_ · dialog _Odebrat správce?_ začíná větou _Účet hned přijde o možnost měnit Nastavení._ · kdo mezitím
   o roli přišel: _Už nemáte oprávnění správce. Změna se neuložila._
 - **Skupina v Nastavení** (Portál, Schůzky, Publikace): _Požádejte člověka, který spravuje Google
   Workspace, o povolení skupiny vybor@vednemesicnik.test pro ověřování členství._ · _Zkuste skupinu
