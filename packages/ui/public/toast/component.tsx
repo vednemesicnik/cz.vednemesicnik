@@ -15,6 +15,11 @@ export type ToastProps = {
   /** `ToastText`, then the action and `ToastClose` where the toast has them. */
   children?: RemixNode
   /**
+   * Tells this report from the one before it. The runtime draws the next page into the same
+   * document and would keep the earlier toast's element, already faded out, for the new report.
+   */
+  id?: string
+  /**
    * Drawn closed: the person closed it before the page reloaded itself (`11g`), so it keeps its
    * room and stays out of sight.
    */
@@ -70,7 +75,7 @@ const LEAVE_KEYFRAMES = '@keyframes toast-leave { to { opacity: 0; visibility: h
  */
 export function Toast(handle: Handle<ToastProps>) {
   return () => {
-    let { children, isClosed, isLeaving, tone } = handle.props
+    let { children, id, isClosed, isLeaving, tone } = handle.props
     let isGoing = isLeaving === true
 
     return (
@@ -78,6 +83,7 @@ export function Toast(handle: Handle<ToastProps>) {
         {isGoing ? <style>{LEAVE_KEYFRAMES}</style> : null}
         <div
           data-leaving={isGoing ? '' : undefined}
+          data-rmx-key={id}
           data-tone={tone}
           mix={toastStyle}
           {...{ [TOAST_ATTRIBUTE]: '' }}

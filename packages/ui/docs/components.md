@@ -218,7 +218,9 @@ The toast with its parts (`data-toast`, `data-tone`, `data-leaving`, `data-close
 regions `ToastAlerts` and `ToastStatuses` (`data-toast-stack`), the slot it stands in, `ToastSlot`
 (`data-toast-slot`), and `PageToasts` (`page-toasts/`, at the top), the one report a request left
 for the page, drawn in all of them with the app's tallest toast and, when it offers one, its
-action as a form, with the toast of a failed page change above it.
+action as a form, with the toast of a failed page change above it. A report's `id` becomes the
+toast's `data-rmx-key`: without it the runtime keeps the element of the toast before, already faded
+out, and the new words are never seen.
 
 ## Dialogs and actions
 

@@ -24,6 +24,8 @@ export type PageToastContent = {
   action?: PageToastAction
   /** A second, quieter line, as how many people an e-mail went to. */
   detail?: string
+  /** Tells this report from the one the page showed before it. */
+  id?: string
   message: string
   tone: ToastTone
 }
@@ -88,7 +90,7 @@ export function PageToasts(handle: Handle<PageToastsProps>) {
               <PageChangeFailure isSendSaidByPage={isSendSaidByPage} pageHref={pageHref} />
             )}
             {toast?.tone === 'error' ? (
-              <Toast tone="error">
+              <Toast id={toast.id} tone="error">
                 {text}
                 <ToastClose />
               </Toast>
@@ -96,7 +98,7 @@ export function PageToasts(handle: Handle<PageToastsProps>) {
           </ToastAlerts>
           <ToastStatuses>
             {toast?.tone === 'neutral' ? (
-              <Toast isLeaving={toast.action === undefined} tone="neutral">
+              <Toast id={toast.id} isLeaving={toast.action === undefined} tone="neutral">
                 {text}
                 {toast.action === undefined ? null : (
                   <>
