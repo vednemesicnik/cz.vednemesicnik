@@ -87,9 +87,8 @@ export function groupHint(dialog: 'add' | 'edit', isMarked: boolean): string {
     : tied`Po změně uvidí sekci jen členové nové skupiny. Změna se projeví do deseti minut.`
 }
 
-export function removalText(groupEmail: string): string {
-  return tied`Sekce je prázdná. Z přehledu zmizí, skupina ${groupEmail} v Googlu zůstane.`
-}
+/** `20b`: what a removal does, under the section's name and its group's address. */
+export const REMOVAL_TEXT = tied`Sekce je prázdná. Z přehledu zmizí, skupina v Googlu zůstane.`
 
 export function addedMessage(name: string): string {
   return `Přidána sekce ${name}.`

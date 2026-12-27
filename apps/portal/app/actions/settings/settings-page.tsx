@@ -172,7 +172,7 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
                   <AccessLead>{EVERYONE_NOT_ORDERED}</AccessLead>
                 </>
               ) : (
-                <AccessList>
+                <AccessList stacksActions>
                   {sections.map((section) => (
                     <SectionRow
                       isUnknownGroup={unknownGroups.has(section.id)}

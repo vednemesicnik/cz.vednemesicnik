@@ -1,4 +1,6 @@
 import type { Handle } from 'remix/component'
+import { AccessGroupWho } from '@vednemesicnik/ui/public/access-group-who/component.tsx'
+import { SettingsAction } from '@vednemesicnik/ui/public/settings-action/component.tsx'
 import { AccessEnd } from '@vednemesicnik/ui/public/access-end/component.tsx'
 import { AccessGroupIcon } from '@vednemesicnik/ui/public/access-group-icon/component.tsx'
 import { AccessMeta } from '@vednemesicnik/ui/public/access-meta/component.tsx'
@@ -7,9 +9,7 @@ import { AccessNote } from '@vednemesicnik/ui/public/access-note/component.tsx'
 import { AccessRow } from '@vednemesicnik/ui/public/access-row/component.tsx'
 import { AccessText } from '@vednemesicnik/ui/public/access-text/component.tsx'
 import { AccessWho } from '@vednemesicnik/ui/public/access-who/component.tsx'
-import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
-import { EmailAddress } from '@vednemesicnik/ui/public/email-address/component.tsx'
 
 import type { Section } from '../../data/sections.server.ts'
 import { routes } from '../../routes.ts'
@@ -33,41 +33,27 @@ export function SectionRow(handle: Handle<SectionRowProps>) {
     let { isUnknownGroup, links, section } = handle.props
     let id = String(section.id)
     let isRemovable = !section.keepsContent && links === 0
+    let thing = `sekci ${section.name}`
 
     return (
       <AccessRow>
-        <AccessWho>
-          <AccessGroupIcon />
-          <AccessText>
-            <AccessName>{section.name}</AccessName>
-            <AccessMeta>
-              <EmailAddress email={section.groupEmail} />
-            </AccessMeta>
-            <AccessMeta>{contentsLine(links)}</AccessMeta>
-            {section.keepsContent ? <AccessMeta>{`${KEEPER_LINE}.`}</AccessMeta> : null}
-          </AccessText>
-        </AccessWho>
+        <AccessGroupWho email={section.groupEmail} name={section.name}>
+          <AccessMeta>{contentsLine(links)}</AccessMeta>
+          {section.keepsContent ? <AccessMeta>{`${KEEPER_LINE}.`}</AccessMeta> : null}
+        </AccessGroupWho>
         <AccessEnd>
-          {/* Whole pages: the dialog's `autofocus` only takes effect when a document loads. */}
-          <ButtonLink
-            data-rmx-document
-            href={routes.settings.sections.edit.href({ id })}
-            size="sm"
-            variant="ghost"
-          >
+          <SettingsAction href={routes.settings.sections.edit.href({ id })} thing={thing}>
             Upravit
-          </ButtonLink>
-          {!isRemovable ? null : (
-            <ButtonLink
-              data-rmx-document
+          </SettingsAction>
+          {isRemovable ? (
+            <SettingsAction
               href={routes.settings.sections.askRemove.href({ id })}
-              size="sm"
+              thing={thing}
               tone="danger"
-              variant="ghost"
             >
               Odebrat
-            </ButtonLink>
-          )}
+            </SettingsAction>
+          ) : null}
         </AccessEnd>
         {isUnknownGroup ? (
           <AccessNote>
