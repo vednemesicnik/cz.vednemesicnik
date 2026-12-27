@@ -59,7 +59,7 @@ artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fo
   `public/detail-section-title/`, `__actions` into `public/detail-section-actions/`;
   `.vdm-heading-count` into `public/heading-count/`; the waiting ink shared by
   `.vdm-waiting-count` and `.vdm-statefilter__count--attention` into `public/waiting-ink.ts`,
-  which `public/waiting-count/`, `public/state-filter/` and the panel's count in
+  which `public/waiting-count/`, `public/state-filter-style.ts` and the panel's count in
   `public/panel-item/` draw with; `.vdm-statefilter*` into
   `public/state-filter/`, its `__item` and `__count` into `public/state-filter-style.ts`, its `__pick`, `__value`, `__panel`,
   `__options`, `__option` and `__submit` into `public/state-filter-pick/`; `.vdm-check__input` into `public/check-input-style.ts`; `.vdm-table` into
@@ -167,7 +167,7 @@ artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fo
   `__button--focus`, `.vdm-copybutton-icon*`, `.vdm-upload--compact`, `.vdm-dropzone__thumb` and
   `__actions`, `.vdm-file--record`, every `.vdm-imagetile` rule but `__failtext`, `.vdm-detail__grid--single`, `__block`
   and the rules on an empty `__aside`, `.vdm-detail-row--start`, `--list`, `__list-actions`,
-  `.vdm-seg__result`, `.vdm-board__list:has(+ .vdm-board__empty)`, `__tool`, `__foot`, `__drop`, `__refuse` and `--target`,
+  `.vdm-seg__result`, `.vdm-statefilter > .vdm-tooltip-anchor`, `.vdm-board__list:has(+ .vdm-board__empty)`, `__tool`, `__foot`, `__drop`, `__refuse` and `--target`,
   `.vdm-taskcard__people > span:last-child`, `__actions`, `--lifted` and `--away`, `.vdm-tabs`, `.vdm-order__steps`,
   `__moves--across`, `__across` and `__across-lead`, `.vdm-num--amount`, `.vdm-chipinput--focus`,
   `.vdm-listbox__option--rich`, `__label`, `__note` and `__create-note`.

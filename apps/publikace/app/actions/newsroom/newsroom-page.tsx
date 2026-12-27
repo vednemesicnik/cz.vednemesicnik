@@ -262,18 +262,16 @@ function RosterList(handle: Handle<RosterListProps>) {
             {/* After the field: before it, a change of the filter would draw the field anew. */}
             {state === 'newsroom' ? null : <input name="state" type="hidden" value={state} />}
           </form>
-          <div>
-            <StateFilter
-              items={FILTERS.filter((item) => hasRoles || item !== 'suggested').map((item) => ({
-                count: counts[item],
-                href: listHref({ page: 1, query, state: item }),
-                isActive: item === state,
-                isWaiting: item === 'suggested',
-                label: FILTER_LABELS[item],
-              }))}
-              label="Stav"
-            />
-          </div>
+          <StateFilter
+            items={FILTERS.filter((item) => hasRoles || item !== 'suggested').map((item) => ({
+              count: counts[item],
+              href: listHref({ page: 1, query, state: item }),
+              isActive: item === state,
+              isWaiting: item === 'suggested',
+              label: FILTER_LABELS[item],
+            }))}
+            label="Stav"
+          />
         </div>
         {shownCount === 0 ? (
           <Empty

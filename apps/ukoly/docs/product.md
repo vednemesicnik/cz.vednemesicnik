@@ -76,8 +76,8 @@ _Rozpracováno_ and _Hotovo_. It has:
 - in each task on the board: its title, its number, its solvers, its deadline if it has one, and
   whether it is free to take, which nothing on a closed board is;
 - a filter to the viewer's own tasks, to the tasks nobody has taken, and to the tasks of one or
-  more chosen solvers (`11c`), one of the three at a time. It offers the people who solve a task
-  shown on the board, never the group's members, since the app does not list them;
+  more chosen solvers (`11c`), one of the three at a time. It offers whoever is looking and the people
+  who solve a task shown on the board, never the group's members, since the app does not list them;
 - _Hotovo_ showing the last 30 days; the board's archive holds every cancelled task at once and
   the done ones older than that, listed by date and searchable by title, with a line for each
   deleted task;

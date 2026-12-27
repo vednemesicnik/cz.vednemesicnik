@@ -111,13 +111,15 @@ const submitStyle = css({ borderTop: '1px solid var(--border)', padding: '10px' 
  * a focus elsewhere, and once the choice is shown. Ticks nobody confirmed go with it.
  */
 export function StateFilterPick(
-  handle: Handle<StateFilterPickProps & { onOpen: (item: HTMLElement) => void }>,
+  handle: Handle<StateFilterPickProps & { onReveal: (item: HTMLElement) => void }>,
 ) {
   let details: HTMLDetailsElement | null = null
   let form: HTMLFormElement | null = null
   let summary: HTMLElement | null = null
   let outside: AbortController | null = null
   let shown = chosenValues(handle.props.options)
+  /** The page change this form started, while it runs. */
+  let sending: object | null = null
   handle.signal.addEventListener('abort', () => outside?.abort(), { once: true })
   /* Opened by the browser before the island ran. */
   handle.queueTask(() => {
@@ -128,19 +130,27 @@ export function StateFilterPick(
       'reloadStart',
       (event) => {
         if (form === null || event.element !== form) return
-        event.finished.then(
-          (stopped) => {
-            if (!stopped.aborted && !handle.signal.aborted) close({ isFocusKept: true })
-          },
-          () => {},
-        )
+        let sent = {}
+        sending = sent
+        event.finished
+          .then(
+            (stopped) => {
+              /* Left for something else meanwhile, the pick does not call the focus back. */
+              if (stopped.aborted || handle.signal.aborted || details?.open !== true) return
+              close({ isFocusKept: true })
+            },
+            () => {},
+          )
+          .finally(() => {
+            if (sending === sent) sending = null
+          })
       },
       { signal: handle.signal },
     )
   }
 
   function opened(): void {
-    if (summary !== null) handle.props.onOpen(summary)
+    if (summary !== null) handle.props.onReveal(summary)
     outside?.abort()
     outside = new AbortController()
     document.addEventListener(
@@ -158,7 +168,10 @@ export function StateFilterPick(
     if (details === null) return
     details.open = false
     form?.reset()
-    if (isFocusKept) summary?.focus()
+    if (!isFocusKept || summary === null) return
+    summary.focus()
+    /* The focus stops a row already moving to what is chosen, and leaves an item half in sight. */
+    handle.props.onReveal(summary)
   }
 
   return () => {
@@ -166,8 +179,9 @@ export function StateFilterPick(
     let next = chosenValues(options)
     if (next !== shown) {
       shown = next
-      /* Chosen another way, as by Back: the ticks somebody touched do not follow by themselves. */
-      handle.queueTask(() => form?.reset())
+      /* Chosen another way, as by Back: the open panel belonged to the old choice, and the ticks
+         somebody touched do not follow by themselves. */
+      if (sending === null) handle.queueTask(() => close({ isFocusKept: false }))
     }
 
     return (

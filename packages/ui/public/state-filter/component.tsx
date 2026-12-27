@@ -161,7 +161,7 @@ export const StateFilter = clientEntry(
     let after: HTMLElement | null = null
     let isLive = false
     let overflow: Overflow = { hasEnd: false, hasStart: false, isWider: false }
-    let shown = chosenItem(handle.props)
+    let shown = chosenText(handle.props)
 
     handle.queueTask(() => {
       if (scroller === null || track === null) return
@@ -223,8 +223,9 @@ export const StateFilter = clientEntry(
     return () => {
       let { items, label, pick } = handle.props
       let chosen = chosenItem(handle.props)
-      if (chosen !== shown) {
-        shown = chosen
+      let next = chosenText(handle.props)
+      if (next !== shown) {
+        shown = next
         handle.queueTask(() => revealChosen('auto'))
       }
       let last = items.length + (pick === undefined ? 0 : 1) - 1
@@ -298,7 +299,7 @@ export const StateFilter = clientEntry(
                 </a>
               ))}
               {pick === undefined ? null : (
-                <StateFilterPick {...pick} onOpen={(item) => reveal(item, 'auto')} />
+                <StateFilterPick {...pick} onReveal={(item) => reveal(item, 'auto')} />
               )}
             </div>
           </div>
@@ -325,6 +326,11 @@ export const StateFilter = clientEntry(
     }
   },
 )
+
+/** The choice as the row shows it: another person picked makes the same item another width. */
+function chosenText(props: StateFilterProps): string {
+  return `${chosenItem(props)} ${props.pick?.chosen?.text ?? ''}`
+}
 
 /** Which item holds, from the first; the pick is the last, and nothing chosen is before all. */
 function chosenItem({ items, pick }: StateFilterProps): number {

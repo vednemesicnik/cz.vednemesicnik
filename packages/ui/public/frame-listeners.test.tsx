@@ -9,6 +9,7 @@ import { ActionMenu } from './action-menu/component.tsx'
 import { DialogDismiss } from './dialog-dismiss/component.tsx'
 import { MenuButton } from './menu-button/component.tsx'
 import { PendingSubmit } from './pending-submit/component.tsx'
+import { StateFilter } from './state-filter/component.tsx'
 
 /** One more than the listeners of one type Node lets a target have before it warns. */
 const COUNT = 11
@@ -48,6 +49,14 @@ describe('the listeners for page changes', () => {
 
   it('are not added on the server by `MenuButton`', async () => {
     assert.deepEqual(await warningsOf((index) => <MenuButton controls="menu" key={index} />), [])
+  })
+
+  it('are not added on the server by the pick of `StateFilter`', async () => {
+    let pick = { action: '/', label: 'Lidé', name: 'who', options: [], submitLabel: 'Zobrazit' }
+    let names = await warningsOf((index) => (
+      <StateFilter items={[]} key={index} label="Čí" pick={pick} />
+    ))
+    assert.deepEqual(names, [])
   })
 
   it('are not added on the server by `watchOwnWaitEnd`', async () => {
