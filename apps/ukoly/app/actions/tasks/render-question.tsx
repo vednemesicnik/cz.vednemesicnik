@@ -7,8 +7,8 @@ import { TaskPage } from './task-page.tsx'
 import { type TaskQuestion, TaskQuestionDialog } from './task-question.tsx'
 
 /**
- * The question before a move, over the page it was asked from: the task's own or, for _Hotovo_, the
- * one question a list leads to, the board with its filter (`11b`) or _Moje úkoly_ (`16a`).
+ * The question before a move, over the page it was asked from: the task's own or, for the two
+ * questions a list leads to, the board with its filter (`11b`, `12b`) or _Moje úkoly_ (`16a`).
  */
 export async function renderQuestion(
   context: VisitContext,
@@ -17,7 +17,8 @@ export async function renderQuestion(
   question: TaskQuestion,
   status = 200,
 ): Promise<Response> {
-  let origin = question.move === 'finish' ? stepOrigin(context.url.searchParams, person.id) : null
+  let isFromList = question.move === 'finish' || question.move === 'backlog'
+  let origin = isFromList ? stepOrigin(context.url.searchParams, person.id) : null
   if (origin === null) {
     return context.render(
       <TaskPage

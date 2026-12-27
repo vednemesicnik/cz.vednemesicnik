@@ -13,6 +13,12 @@ export const FORM_KEY_FIELD = 'form-key'
 /** The version of the task an edit was drawn with, to tell that somebody was first. */
 export const VERSION_FIELD = 'version'
 
+/** The place of a card dropped on the board, counted from 0, as the order mode's drag has it. */
+export const TO_FIELD = 'to'
+
+/** The ids of the tasks the column it was dropped into had, top to bottom, with commas. */
+export const SEEN_FIELD = 'seen'
+
 /** What came of a task, or why it was cancelled, in the dialog of either (`14a`, `14b`). */
 export const OUTCOME_FIELD = 'outcome'
 
