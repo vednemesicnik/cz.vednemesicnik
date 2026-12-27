@@ -5,7 +5,8 @@ import { css } from 'remix/component'
 export type BoardProps = Omit<Props<'div'>, 'class'>
 
 /* The design system's `.vdm-board`: its own width is what its columns' break reads. While a card is
-   dragged, `board-marks.ts` says so. */
+   dragged, `board-marks.ts` says so, and its cursor is `important`, because the styles of what stands
+   on the board, rendered after it, win over the board's. */
 const boardStyle = css({
   color: 'var(--text-primary)',
   containerType: 'inline-size',
@@ -16,12 +17,12 @@ const boardStyle = css({
   minWidth: 0,
 
   '&[data-dragging], &[data-dragging] *': {
-    cursor: 'grabbing',
+    cursor: 'grabbing !important',
     userSelect: 'none',
     WebkitUserSelect: 'none',
   },
   '&[data-dragging]:has([data-drop="refusing"]), &[data-dragging]:has([data-drop="refusing"]) *': {
-    cursor: 'not-allowed',
+    cursor: 'not-allowed !important',
   },
 })
 

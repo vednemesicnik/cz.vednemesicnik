@@ -41,8 +41,8 @@ const cardStyle = css({
   },
   '&[data-away]': { boxShadow: 'none', opacity: 0.4 },
   '@media (scripting: enabled) and (hover: hover) and (pointer: fine)': {
+    '&[data-movable]:not([data-lifted])': { cursor: 'grab' },
     '&[data-movable]': {
-      cursor: 'grab',
       transition: 'border-color var(--transition-fast), box-shadow var(--transition-fast)',
     },
     '&[data-movable]:hover:not([data-lifted], [data-away])': {
