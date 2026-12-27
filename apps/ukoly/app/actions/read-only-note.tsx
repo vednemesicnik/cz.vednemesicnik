@@ -35,7 +35,7 @@ export function ReadOnlyNote(handle: Handle<ReadOnlyNoteProps>) {
       case 'not-member':
         return <Callout tone="info">{notInGroup}</Callout>
       case 'unavailable':
-        return <MembershipUnsure about="board" retryHref={retryHref(getContext().url.pathname)} />
+        return <MembershipUnsure about="board" retryHref={retryHref(getContext().url)} />
       case 'unknown-group':
         return <Callout tone="warning">{unknownGroupNote(board.groupEmail)}</Callout>
     }

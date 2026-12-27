@@ -1,6 +1,8 @@
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
 import type { Board } from '../data/boards.server.ts'
+import type { ColumnState } from '../domain/board-columns.ts'
+import { isMine, type SolverFilter } from '../domain/solver-filter.ts'
 
 /* The sentences of a board (`11a`–`11h`), as the drawings have them. The strip of a closed one is
    its tasks' too (`tasks/task-words.ts`). */
@@ -27,7 +29,21 @@ export function emptyBoard(
   return { text: canAdd ? FIRST_TASK : null, title: tied`Na nástěnce zatím nic není` }
 }
 
-export const EMPTY_COLUMN = 'Žádný úkol.'
+const EMPTY_COLUMN = 'Žádný úkol.'
+
+/** Why a column shows no task: none is in it, or the filter by solver leaves none (`11c`). */
+export function emptyColumn(state: ColumnState, filter: SolverFilter, viewerId: string): string {
+  if (filter === 'all') return EMPTY_COLUMN
+  if (filter === 'none') {
+    let hasSolvers = state === 'started' || state === 'done'
+    return hasSolvers ? tied`Rozpracované a hotové úkoly řešitele mají.` : EMPTY_COLUMN
+  }
+  if (state === 'backlog') return tied`Úkoly v zásobníku nemají řešitele.`
+  if (isMine(filter, viewerId)) return tied`Žádný váš úkol.`
+  return filter.ids.length === 1
+    ? tied`Žádný úkol vybraného řešitele.`
+    : tied`Žádný úkol vybraných řešitelů.`
+}
 
 /** `11e`: what an administrator may do on a board whose group they are not in. */
 export function notInBoardGroupNote(groupEmail: string): string {

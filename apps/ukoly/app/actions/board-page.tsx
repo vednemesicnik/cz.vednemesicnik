@@ -20,12 +20,13 @@ import type { BoardTask } from '../data/board-tasks.server.ts'
 import type { Board } from '../data/boards.server.ts'
 import { inColumns } from '../domain/board-columns.ts'
 import type { BoardStanding } from '../domain/membership.ts'
+import { filterTasks, type SolverFilter, type SolverPerson } from '../domain/solver-filter.ts'
 import { STATE_NAMES } from '../domain/task-state.ts'
 import type { SignedInPerson } from '../middleware/auth.server.ts'
 import { routes } from '../routes.ts'
 import { Layout } from '../ui/layout/component.tsx'
 import { BoardCard } from './board-card.tsx'
-import { EMPTY_COLUMN, emptyBoard, notInBoardGroupNote } from './board-page-words.ts'
+import { emptyBoard, emptyColumn, notInBoardGroupNote } from './board-page-words.ts'
 import { Document } from './document.tsx'
 import { ReadOnlyNote } from './read-only-note.tsx'
 
@@ -33,10 +34,14 @@ export type BoardPageProps = {
   board: Board
   /** The person's own boards, for the panel; an administrator may read another. */
   boards: readonly Board[]
+  /** Whose tasks the board shows (`11c`). */
+  filter: SolverFilter
+  /** Whom the board names beside its solvers, when the address chooses somebody. */
+  known: readonly SolverPerson[]
   person: SignedInPerson
   /** What the membership service says of the person and the board's group. */
   standing: BoardStanding
-  /** What the board shows, each column in its order. */
+  /** What the board shows without a filter, each column in its order. */
   tasks: readonly BoardTask[]
   today: Temporal.PlainDate
   toast?: PageToast
@@ -49,7 +54,7 @@ const boardStyle = css({ flex: '1 0 420px' })
 /** A board's page (`11a`): its tasks in columns by their state, or why it shows none (`11d`, `11h`). */
 export function BoardPage(handle: Handle<BoardPageProps>) {
   return () => {
-    let { board, boards, person, standing, tasks, toast, today } = handle.props
+    let { board, boards, filter, person, standing, tasks, toast, today } = handle.props
     let canAdd = board.closedAt === null && standing === 'member'
     let empty = emptyBoard(board, canAdd)
     return (
@@ -84,7 +89,7 @@ export function BoardPage(handle: Handle<BoardPageProps>) {
             </EmptyState>
           ) : (
             <BoardColumns mix={boardStyle}>
-              {inColumns(tasks).map((column) => (
+              {inColumns(filterTasks(tasks, filter)).map((column) => (
                 <BoardColumn key={column.state}>
                   <BoardColumnHead>
                     <BoardColumnTitle>
@@ -93,12 +98,18 @@ export function BoardPage(handle: Handle<BoardPageProps>) {
                     </BoardColumnTitle>
                   </BoardColumnHead>
                   {column.tasks.length === 0 ? (
-                    <BoardEmpty>{EMPTY_COLUMN}</BoardEmpty>
+                    <BoardEmpty>{emptyColumn(column.state, filter, person.id)}</BoardEmpty>
                   ) : (
                     <BoardList>
                       {column.tasks.map((task) => (
                         <li key={task.id}>
-                          <BoardCard board={board} personId={person.id} task={task} today={today} />
+                          <BoardCard
+                            board={board}
+                            filter={filter}
+                            personId={person.id}
+                            task={task}
+                            today={today}
+                          />
                         </li>
                       ))}
                     </BoardList>

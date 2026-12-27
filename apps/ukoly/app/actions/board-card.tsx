@@ -13,11 +13,14 @@ import type { Board } from '../data/boards.server.ts'
 import { isFree } from '../domain/board-columns.ts'
 import { cardDeadlineText, isLate } from '../domain/deadline.ts'
 import { pragueDay, shortDate } from '../domain/time.ts'
+import { inCardOrder, type SolverFilter } from '../domain/solver-filter.ts'
 import { routes } from '../routes.ts'
 import { peopleText } from './board-page-words.ts'
 
 export type BoardCardProps = {
   board: Board
+  /** Whose tasks the board shows; the chosen people stand first on the card. */
+  filter: SolverFilter
   /** The `id` of the person the page is for, who is _Vy_ and stands first among the solvers. */
   personId: string
   task: BoardTask
@@ -47,11 +50,8 @@ function CardDay(handle: Handle<Pick<BoardCardProps, 'task' | 'today'>>) {
  */
 export function BoardCard(handle: Handle<BoardCardProps>) {
   return () => {
-    let { board, personId, task, today } = handle.props
-    let solvers = [
-      ...task.solvers.filter(({ id }) => id === personId),
-      ...task.solvers.filter(({ id }) => id !== personId),
-    ]
+    let { board, filter, personId, task, today } = handle.props
+    let solvers = inCardOrder(task.solvers, filter, personId)
     return (
       <TaskCard>
         <TaskCardTitle
