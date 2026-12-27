@@ -35,6 +35,8 @@ const rowStyle = css({
     columnGap: '12px',
     gridTemplateColumns: 'auto minmax(0, 1fr) auto',
     paddingInlineStart: '12px',
+    /* A moved row the page scrolls to keeps its neighbour in sight. */
+    scrollMarginBlock: '88px',
   },
   '&:first-child': { borderStartEndRadius: 'inherit', borderStartStartRadius: 'inherit' },
   '&:last-child': {

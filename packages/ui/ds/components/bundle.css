@@ -1672,11 +1672,11 @@ a.vdm-queue-item__title:focus-visible { outline: none; border-radius: var(--radi
    2 px line where it lands, __refuse at the top of the list of a column that
    will not take it, saying why in words; the dragged card is
    .vdm-taskcard--lifted, the place it left --away. On the board the mouse
-   takes the whole card; a finger scrolls and drags only in the order mode.
+   takes the whole card (.vdm-taskcard--movable says which); a finger scrolls.
    A board that moves by drag keeps a way without it (WCAG 2.5.7): the order
-   mode shows only the columns whose order people decide, and in each __list
-   one .vdm-order with __moves--across instead of cards. Rozhodnuto 1. 12.
-   2026, režim řazení 26. 12. 2026. */
+   of a column in the order mode, a page with that column alone as one
+   .vdm-order, and the column of a card by the buttons on its record.
+   Rozhodnuto 1. 12. 2026, režim řazení 27. 12. 2026. */
 .vdm-board { container-type: inline-size; min-width: 0; min-height: 0; display: flex; flex-direction: column; font-family: var(--font-family); color: var(--text-primary); }
 .vdm-board__cols { flex: 1 1 auto; min-height: 0; display: flex; align-items: stretch; gap: 12px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; }
 .vdm-board__col { box-sizing: border-box; flex: 1 0 216px; min-width: 0; min-height: 0; display: flex; flex-direction: column; scroll-snap-align: start; background: var(--bg-secondary); border: 1px solid var(--border); border-radius: var(--radius-lg); }
@@ -1701,7 +1701,13 @@ a.vdm-queue-item__title:focus-visible { outline: none; border-radius: var(--radi
    the free mark), __people the people on it, __actions at most one button,
    the viewer's next step (outline sm). A passed due day is --late: problem
    ink, weight 600 and its own word, never colour alone. __free (attention
-   ink) marks a card that waits for somebody to take it. */
+   ink) marks a card that waits for somebody to take it. --movable is a card
+   the viewer may drag, set by the script that drags. At rest it looks like
+   any other card. Under a mouse it shows a hint over its top edge: a tab with
+   two rows of dots, 9px high inside the card's own 10px padding, so it covers
+   no text and moves nothing, with the grab cursor and a stronger shadow. The
+   whole card is dragged, the tab is no handle: it has no click of its own and
+   no keyboard or touch form. While a card is dragged no other card shows it. */
 .vdm-taskcard { position: relative; box-sizing: border-box; display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 10px 12px; background: var(--card-bg); border: 1px solid var(--card-border); border-radius: var(--radius-md); box-shadow: var(--shadow-xs); font-family: var(--font-family); font-size: var(--font-size-sm); line-height: 1.4; color: var(--text-primary); overflow-wrap: anywhere; }
 .vdm-taskcard__title { width: fit-content; font-weight: var(--font-weight-semibold); color: var(--text-primary); text-decoration: none; text-wrap: pretty; }
 a.vdm-taskcard__title:hover { color: var(--link-strong); text-decoration: underline; text-underline-offset: 2px; }
@@ -1712,6 +1718,14 @@ a.vdm-taskcard__title:focus-visible { outline: none; border-radius: var(--radius
 .vdm-taskcard__people { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 12px; line-height: 1.4; color: var(--text-secondary); }
 .vdm-taskcard__people > span:last-child { min-width: 0; }
 .vdm-taskcard__actions { display: flex; flex-wrap: wrap; gap: 6px; }
+@media (hover: hover) and (pointer: fine) {
+  .vdm-taskcard--movable { cursor: grab; transition: border-color var(--transition-fast), box-shadow var(--transition-fast); }
+  .vdm-taskcard--movable:hover:not(.vdm-taskcard--lifted, .vdm-taskcard--away) { border-color: var(--border-hover); box-shadow: var(--shadow-md); }
+  .vdm-taskcard--movable::before { content: ""; position: absolute; inset-block-start: 0; inset-inline: 0; width: 36px; height: 9px; margin-inline: auto; border-radius: 0 0 var(--radius-sm) var(--radius-sm); background: radial-gradient(circle, currentColor 1px, transparent 1.4px) 0 0 / 5px 4px content-box, var(--bg-tertiary); box-sizing: border-box; padding: 0.5px 5.5px; color: var(--text-secondary); opacity: 0; transition: opacity var(--transition-fast); }
+  .vdm-taskcard--movable:hover::before, .vdm-taskcard--lifted::before { opacity: 1; }
+  .vdm-board:has(.vdm-taskcard--away) .vdm-taskcard--movable:not(.vdm-taskcard--lifted, .vdm-taskcard--away) { border-color: var(--card-border); box-shadow: var(--shadow-xs); }
+  .vdm-board:has(.vdm-taskcard--away) .vdm-taskcard--movable:not(.vdm-taskcard--lifted)::before { opacity: 0; }
+}
 .vdm-taskcard--lifted { border-color: var(--border-accent); box-shadow: var(--shadow-lg); cursor: grabbing; }
 .vdm-taskcard--away { opacity: 0.4; box-shadow: none; }
 /* Below 768 px every button on a card takes a 44 px tap area without moving anything, as CopyButton. */
@@ -1888,11 +1902,12 @@ a.vdm-dashcard:focus-visible { outline: none; box-shadow: var(--focus-shadow); }
    .vdm-access is a list of Google accounts and groups, one __row each: __who
    (Avatar 32 px for an account; __icon, the Lucide users icon 16 px in a
    32 px circle, for a group) and __text with __name (14/500) over __meta
-   (13, secondary); the row's one action or tag in __end, centred on the row,
-   never wrapping. An account shows its name from Google and under it the
-   address with one fact (poslední přihlášení včera, or účet přidán 10. 11. 2026
-   · zatím bez přihlášení); before the first sign-in the address takes the
-   name's place. A group shows its name from Google Workspace with the address
+   (13, secondary); the row's action or tag in __end, centred on the row,
+   never wrapping (two actions: --actions, at the Settings page below). An account shows its name from Google and under it the
+   address with the day the right was given (Oprávnění uděleno 1. 12. 2026,
+   · od účtu ‹jméno› where the app stores it, or Účet přidán 10. 11. 2026 where a
+   named account need not be an administrator), never the last sign-in; before
+   the first sign-in the address takes the name's place. A group shows its name from Google Workspace with the address
    under it; without a name, the address alone, never "bez názvu". The
    person's own row carries __you ((vy)) and no action, and so does the last
    administrator: nobody locks themselves or the app out. Nothing is
@@ -1943,6 +1958,55 @@ a.vdm-dashcard:focus-visible { outline: none; box-shadow: var(--focus-shadow); }
 .vdm-account__domain { font-size: 13px; line-height: 1.45; color: var(--text-secondary); }
 .vdm-account__text, .vdm-account__hint { margin: 0; font-size: 13px; line-height: 1.5; color: var(--text-secondary); overflow-wrap: anywhere; text-wrap: pretty; }
 .vdm-account__act { display: flex; }
+
+/* ---------- Settings page (Nastavení každé aplikace na Remixu) ----------
+   One page for every app that has Settings; an app brings only its content.
+   .vdm-settings is the column: 640 px (--editor-main-width) at the page
+   column's left edge, 28 px between its children. The page's title stands in
+   it alone, without a sentence under it. Each section is a
+   .vdm-detail-section, set off by a hairline with 24 px under it, never boxed:
+   __head with the section's title and its actions or link, a .vdm-access__lead
+   as the section's one intro, then its rows. __listhead holds the heading and
+   the lead of a list inside a section (Skupiny Google, Správci), 8 px further
+   from what is above it. Order: who gets in, what only this app has, Účty
+   ‹aplikace›, Úlohy na pozadí. The same page at every width; on a 390 px phone
+   the column is 350 px. Drawn in the card Settings; when to use what is in
+   components/Settings/README.md. Rozhodnuto 27. 12. 2026 (#1869). */
+.vdm-settings { box-sizing: border-box; display: flex; flex-direction: column; gap: 28px; width: 100%; max-width: var(--editor-main-width); min-width: 0; font-family: var(--font-family); color: var(--text-primary); }
+.vdm-settings > .vdm-detail-section { padding-top: 24px; border-top: 1px solid var(--border); }
+.vdm-settings__listhead { display: flex; flex-direction: column; margin-top: 8px; }
+/* A label and its value in Settings: .vdm-detail-row in .vdm-detail-rows, a
+   <dl> whose every row is a <div> with <dt> and <dd>. The rows' own width
+   decides, not the window's: from 480 px the label stands in its 160 px column,
+   under it on a line of its own. __text is a sentence under the value. The
+   value's one action stands at the end in __actions, on the value's first
+   line: ghost sm Změnit, or outline sm (Nastavit, Vybrat) while the value is
+   missing. A value nobody can change here has no __actions. A Callout about
+   the value stands under the list, never in the row. Lines above the first row
+   and under the last, so one row alone reads as a row. Rozhodnuto 27. 12. 2026 (#1869). */
+.vdm-detail-rows { container-type: inline-size; min-width: 0; margin: 0; border-top: 1px solid var(--border); }
+.vdm-detail-rows > .vdm-detail-row { align-items: baseline; }
+.vdm-detail-rows > .vdm-detail-row > dd { margin: 0; }
+.vdm-detail-rows .vdm-detail-row__value { overflow-wrap: anywhere; }
+.vdm-detail-row__text { font-size: 13px; line-height: 1.45; color: var(--text-secondary); text-wrap: pretty; }
+/* .vdm-access--actions: a list whose rows may carry two buttons (Upravit and
+   Odebrat, Upravit and Zavřít). In a list narrower than 480 px the buttons of
+   every row, one or two, stand on a line of their own under the text, their
+   words aligned with it (42 px less the 16 px a ghost sm button has inside), so
+   the text keeps 308 px of a 390 px phone instead of about 160. A tag in __end
+   stays at the end of the row. A list with one action per row does not take the
+   modifier: Odebrat fits beside the text. Rozhodnuto 27. 12. 2026 (#1869). */
+.vdm-access--actions { container: vdm-access / inline-size; }
+@container vdm-access (width < 480px) {
+  .vdm-access--actions > .vdm-access__row:has(> .vdm-access__end > .vdm-btn) { flex-wrap: wrap; row-gap: 4px; }
+  .vdm-access--actions > .vdm-access__row:has(> .vdm-access__end > .vdm-btn) > .vdm-access__who { flex-basis: 100%; }
+  .vdm-access--actions > .vdm-access__row > .vdm-access__end:has(> .vdm-btn) { margin-inline-start: 26px; }
+}
+/* What a question is about: the name strong over the address, or the address
+   alone and strong, as they are, first in the dialog's body. The title names
+   only the kind of thing (Odebrat skupinu?). Rozhodnuto 27. 12. 2026 (#1869). */
+.vdm-dialog__subject { margin: 0; display: flex; flex-direction: column; min-width: 0; }
+.vdm-dialog__subject > strong { font-weight: var(--font-weight-semibold); color: var(--text-primary); }
 
 /* ---------- Vote choice and vote cell (ze Schůzek) ----------
    A person's answer to one option, where many people answer the same
@@ -2083,13 +2147,10 @@ a.vdm-dashcard:focus-visible { outline: none; box-shadow: var(--focus-shadow); }
    __slot is the place it lands, and the numbers already say the new order. The
    buttons keep one column at every width, so a repeated press never chases
    them. Under 480px of the list's own width __fact goes under the text.
-   A list too long to climb by one, or one that gives items to the list beside
-   it, has __moves--across: __steps holds Na začátek, Výš and Níž, and __across
-   under them says in words where the item goes (Do sloupce K řešení). Under
-   360px of the list's own width they take one line under the text, over the
-   whole row, and the title keeps the width; __across-lead, the start of a label
-   too long for that line (Do sloupce), is then left to the screen reader and
-   the rest is seen (K řešení). Rozhodnuto 26. 12. 2026, z Úkolů. */
+   A list too long to climb by one has Na začátek before the two, in the same
+   __moves. A list is ordered on its own: nothing moves to another list here.
+   What the page scrolls to, a row or the button with focus in it, keeps about
+   one row free above and below, so the neighbours of a moved item are seen. Rozhodnuto 27. 12. 2026, z Úkolů. */
 .vdm-order { container: vdm-order / inline-size; position: relative; box-sizing: border-box; margin: 0; padding: 0; list-style: none; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--bg-primary); font-family: var(--font-family); font-size: var(--font-size-sm); line-height: 1.45; color: var(--text-primary); }
 .vdm-order__row { box-sizing: border-box; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 16px; min-height: 64px; padding: 10px 16px; border-bottom: 1px solid var(--border); }
 .vdm-order__row:has(> .vdm-order__fact) { grid-template-columns: minmax(0, 1fr) 132px auto; }
@@ -2114,9 +2175,8 @@ a.vdm-order__title:focus-visible { outline: none; border-radius: var(--radius-sm
 .vdm-order__moves .vdm-btn { position: relative; box-sizing: border-box; flex: none; width: 30px; padding-inline: 0; }
 .vdm-order__moves .vdm-btn svg { width: 16px; height: 16px; }
 .vdm-order__moves .vdm-btn[aria-disabled="true"] { cursor: not-allowed; opacity: 0.5; }
-.vdm-order__steps { display: flex; align-items: center; gap: 8px; }
-.vdm-order__moves--across { flex-direction: column; align-items: flex-end; align-self: start; }
-.vdm-order__moves .vdm-btn.vdm-order__across { width: auto; padding-inline: 10px; }
+.vdm-order__row--moves { scroll-margin-block: 88px; }
+.vdm-order__moves .vdm-btn { scroll-margin-block: 120px; }
 .vdm-order__slot { box-sizing: border-box; min-height: 64px; margin: 0; border-radius: var(--radius-md); outline: 1px dashed var(--border-accent); outline-offset: -5px; background: var(--bg-accent); }
 .vdm-order__row--lifted { position: absolute; inset-inline: -1px; z-index: 1; border: 1px solid var(--border-accent); border-radius: var(--radius-md); background: var(--bg-primary); box-shadow: var(--shadow-lg); cursor: grabbing; }
 /* A dragged row is on its own surface, without the tint. */
@@ -2127,13 +2187,8 @@ a.vdm-order__title:focus-visible { outline: none; border-radius: var(--radius-sm
   .vdm-order__row:has(> .vdm-order__fact) { grid-template-columns: minmax(0, 1fr) auto; }
   .vdm-order__row > .vdm-order__fact { grid-column: 1; grid-row: 2; flex-flow: row wrap; gap: 2px 16px; }
 }
-@container vdm-order (width < 360px) {
-  .vdm-order__row:has(> .vdm-order__moves--across) { grid-template-columns: auto minmax(0, 1fr); row-gap: 10px; }
-  .vdm-order__row > .vdm-order__moves--across { grid-column: 1 / -1; flex-direction: row; align-items: center; justify-content: space-between; }
-  .vdm-order__across-lead { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); }
-}
 @media (pointer: coarse) {
-  .vdm-order__moves, .vdm-order__steps { gap: 14px; }
+  .vdm-order__moves { gap: 14px; }
   .vdm-order__moves .vdm-btn::after, .vdm-order__grip::after { content: ""; position: absolute; inset: calc((100% - 44px) / 2); }
   .vdm-order__moves .vdm-btn::after { inset: -9px; }
 }

@@ -29,8 +29,8 @@ same thing looked and was built differently in each app.
 
 ## What follows
 
-- The code catches up in #1870 to #1875. Until then the screens look as they did: no existing block
-  of the design system changed its rules.
+- The code catches up in #1870 to #1875. Until then Settings looks as it did: its blocks in the
+  design system are new, and no component draws them yet.
 - An app that gets Settings later starts from the shared drawing and brings only its content.
 - If Schůzky or Publikace ever stores who gave the right, its line takes the same ending as Portál's
   and Úkoly's. That is a new column, so an issue of its own.
