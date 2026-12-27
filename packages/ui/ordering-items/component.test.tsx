@@ -1,14 +1,8 @@
 import * as assert from 'remix/assert'
-import { renderToString } from 'remix/component/server'
-import { asyncContext } from 'remix/middleware/async-context'
-import { csrf } from 'remix/middleware/csrf'
-import { session } from 'remix/middleware/session'
-import { createCookie } from 'remix/cookie'
-import { createRouter } from 'remix/router'
-import { createMemorySessionStorage } from 'remix/session-storage/memory'
 import { describe, it } from 'remix/test'
 
 import type { OrderMove } from '../public/order-marks.ts'
+import { renderInRequest } from '../render-in-request.ts'
 import { OrderingItems } from './component.tsx'
 
 const ITEMS = ['Publikace', 'Slack', 'Manuál'].map((name, index) => ({
@@ -21,17 +15,8 @@ const ITEMS = ['Publikace', 'Slack', 'Manuál'].map((name, index) => ({
 
 /** The list as the page of a request, whose forms carry its token. */
 async function drawn(move: OrderMove | null, items = ITEMS): Promise<string> {
-  let router = createRouter({
-    middleware: [
-      session(createCookie('session', { secrets: ['test'] }), createMemorySessionStorage()),
-      csrf(),
-      asyncContext(),
-    ],
-  })
   let page = <OrderingItems id="links-order" items={items} label="Redakce" move={move} />
-  router.map('*', async () => new Response(await renderToString(page)))
-  let answer = await router.fetch(new Request('https://app.vednemesicnik.test/links'))
-  return (await answer.text()).replaceAll(/<!--.*?-->/g, '')
+  return (await renderInRequest(page)).replaceAll(/<!--.*?-->/g, '')
 }
 
 function saidMove(html: string): string {

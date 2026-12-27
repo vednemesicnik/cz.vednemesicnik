@@ -6,10 +6,10 @@ import { DialogCancel } from './component.tsx'
 
 describe('DialogCancel', () => {
   it('draws a small ghost link, marked as the way out that Esc presses', async () => {
-    let html = await renderToString(<DialogCancel href="/settings">Zrušit</DialogCancel>)
+    let html = await renderToString(<DialogCancel href="/settings">Zpět</DialogCancel>)
     assert.match(
       html,
-      /<a href="\/settings" data-dialog-cancel="" data-size="sm" data-tone="neutral" data-variant="ghost" class="rmxc-[^"]+">Zrušit<\/a>/,
+      /<a href="\/settings" data-dialog-cancel="" data-size="sm" data-tone="neutral" data-variant="ghost" class="rmxc-[^"]+">Zpět<\/a>/,
     )
     assert.doesNotMatch(html, /class="[^"]*vdm-/)
   })
@@ -17,7 +17,7 @@ describe('DialogCancel', () => {
   it('starts focus on the way back when asked', async () => {
     let html = await renderToString(
       <DialogCancel autofocus href="/issues/VDM_2026_5">
-        Zrušit
+        Zpět
       </DialogCancel>,
     )
     assert.match(html, /<a autofocus href="\/issues\/VDM_2026_5" data-dialog-cancel=""/)

@@ -36,7 +36,7 @@ const regionStyle = css({
  * error Callout at the top of the dialog's body, where the dialog's own errors stand (`11c`),
  * because the page under the dialog is `inert` and its toast could be neither heard nor pressed.
  * The same sentences as the toast, as the Callout's title; after a write, _Otevřít stránku_ leads
- * where the dialog's _Zrušit_ does, and after a failed _Zrušit_ there is no action, since _Zrušit_
+ * where the dialog's _Zpět_ does, and after a failed _Zpět_ there is no action, since _Zpět_
  * is right there. The alert region is there, empty, from the dialog's first render, so the Callout
  * is announced; focus stays where it was, and a long body scrolls to show the Callout.
  */

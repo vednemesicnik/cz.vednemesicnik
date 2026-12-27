@@ -26,7 +26,7 @@ describe('failureOf', () => {
     })
   })
 
-  it("sends a dialog's write to where its Zrušit leads", () => {
+  it("sends a dialog's write to where its Zpět leads", () => {
     assert.deepEqual(failureOf({ fromUrl, method: 'post', returnHref: '/proofreading' }), {
       href: '/proofreading',
       kind: 'write',

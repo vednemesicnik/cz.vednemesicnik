@@ -135,8 +135,9 @@ artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fo
   `--over`, `--error` and the locked zone into `public/drop-zone/`, `__drop` into
   `public/drop-zone-drop/`; `.vdm-file`, `__thumb`, `__text`, `__name`, `__meta` and its rule for a
   button into `public/file-row/`; `.vdm-imagetile__failtext` into
-  `public/image-tile-fail-text/`; `.vdm-detail`, as the container of a detail's rows, into
-  `public/detail-rows/`, and as the container of its layout with `__grid` into `public/detail-layout/`, `__col`
+  `public/image-tile-fail-text/`; `.vdm-detail-rows` into `public/detail-rows/`, its row's `align-items` into
+  `public/detail-row/`, its value's `overflow-wrap` into `public/detail-row-value/`; `.vdm-detail-row__text` into
+  `public/detail-row-text/`; `.vdm-dialog__subject` into `public/dialog-subject/`; `.vdm-detail`, as the container of its layout with `__grid` into `public/detail-layout/`, `__col`
   into `public/detail-column-style.ts`, which `public/detail-main/` and `public/detail-aside/` draw with, `.vdm-detail-row` and its 480 px container rules into `public/detail-row/`,
   `__label` into `public/detail-row-label/`, `__value` into `public/detail-row-value/`, `__actions`
   into `public/detail-row-actions/`; `.vdm-detail-list` with its 480 px container rules into
@@ -152,7 +153,9 @@ artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fo
   `public/access-group-icon/`, `__text` into `public/access-text/`, `__name` into
   `public/access-name/`, `__you` into `public/access-you/`, `__meta` into `public/access-meta/`,
   `__end` into `public/access-end/`, `__note` into `public/access-note/`, its rule on the row
-  into `public/access-row/` and its rule on `__who` into `public/access-who/`, and the add form under the list into `access-add-form/`;
+  into `public/access-row/` and its rule on `__who` into `public/access-who/`, `--actions` into
+  `public/access-list/` and its 480 px container rules into `public/access-row/`, `public/access-who/`
+  and `public/access-end/`, and the add form under the list into `access-add-form/`;
   `.vdm-email-address` and its `__domain` into `public/email-address/`; `.vdm-accounts` into
   `public/account-list/`, `.vdm-account` into `public/account-card/`, `__head` into
   `public/account-card-head/`, `__name` and `__domain` into `public/account-card-name/`, `__text` and
@@ -176,7 +179,6 @@ artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fo
   and the rules on an empty `__aside`, `.vdm-detail-row--start`, `--list`, `__list-actions`,
   `.vdm-seg__result`, `.vdm-statefilter > .vdm-tooltip-anchor`, `.vdm-board__list:has(+ .vdm-board__empty)`, `__tool`, `__foot`, `__drop`, `__refuse` and `--target`,
   `.vdm-taskcard__people > span:last-child`, `--movable`, `--lifted` and `--away`, `.vdm-tabs`, `.vdm-num--amount`, `.vdm-chipinput--focus`,
-  `.vdm-checks`, `.vdm-detail-rows`, `.vdm-detail-row__text`,
-  `.vdm-access--actions`, `.vdm-dialog__subject`, `.vdm-listbox__option--rich`, `__label`, `__note` and `__create-note`.
+  `.vdm-checks`, `.vdm-listbox__option--rich`, `__label`, `__note` and `__create-note`.
 - **One look is the package's own**, with no block here to compare it with after a refresh:
   `DetailList`'s `hasShortTerms` (`public/detail-list/`), drawn on Úkoly's canvas (`13a`).

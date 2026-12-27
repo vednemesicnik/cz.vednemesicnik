@@ -139,7 +139,7 @@ const CHOICE_KEYS = new Set(['ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowUp'])
 /**
  * The submit of a form whose answer takes seconds, as the design system's `Dialog` waits
  * (09150jo4): from `WAIT_DELAY_MS` after the submit until the page stands again, the submit shows
- * the spinner and `pendingLabel` and is locked, _Zrušit_ is a locked button in its link's place,
+ * the spinner and `pendingLabel` and is locked, _Zpět_ is a locked button in its link's place,
  * and the form's fields are read-only, marked `data-locked` for their look, and its choices
  * refuse a change, since what was sent is what they held. A click from the submit on sends
  * nothing a second time: the runtime would take it as a new page change that replaces the first.
