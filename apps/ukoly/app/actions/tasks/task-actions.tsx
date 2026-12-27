@@ -14,7 +14,7 @@ import { VERSION_FIELD } from './public/task-form-fields.ts'
 
 export type TaskActionsProps = {
   boardKey: string
-  /** An administrator deletes a task, which closes the menu behind a line (`13e`). */
+  /** Whether _Smazat úkol_ is offered, the last in the menu and behind a line (`13e`). */
   canDelete: boolean
   personId: string
   task: Task
@@ -123,26 +123,23 @@ export function TaskActions(handle: Handle<TaskActionsProps>) {
             Znovu otevřít
           </MoveForm>
         ) : null}
-        {can('restore') ? (
-          <MoveForm
-            action={routes.tasks.restore.href(address)}
-            key="restore"
-            variant="outline"
-            version={version}
-          >
-            Obnovit
-          </MoveForm>
-        ) : null}
-        {state === 'cancelled' ? (
-          <ActionMenu items={menu} key="menu" label={menuLabel} size="md" />
-        ) : (
-          <ActionMenuGroup key="rest">
-            <ButtonLink href={routes.tasks.edit.href(address)} variant="outline">
+        <ActionMenuGroup key="rest">
+          {can('restore') ? (
+            <MoveForm
+              action={routes.tasks.restore.href(address)}
+              key="restore"
+              variant="outline"
+              version={version}
+            >
+              Obnovit
+            </MoveForm>
+          ) : (
+            <ButtonLink href={routes.tasks.edit.href(address)} key="edit" variant="outline">
               Upravit
             </ButtonLink>
-            <ActionMenu items={menu} label={menuLabel} opensFrom="group" size="md" />
-          </ActionMenuGroup>
-        )}
+          )}
+          <ActionMenu items={menu} key="menu" label={menuLabel} opensFrom="group" size="md" />
+        </ActionMenuGroup>
       </div>
     )
   }

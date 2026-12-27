@@ -53,6 +53,9 @@ export type ArchivePageProps = {
 
 const searchStyle = css({ maxWidth: '480px' })
 
+/* What was searched for may be an address, which has no place to break. */
+const typedTextStyle = css({ overflowWrap: 'anywhere' })
+
 function ArchivedRow(handle: Handle<{ boardKey: string; task: ArchivedTask }>) {
   return () => {
     let { boardKey, task } = handle.props
@@ -110,7 +113,9 @@ export function ArchivePage(handle: Handle<ArchivePageProps>) {
           ) : null}
           {part.found === 0 ? (
             <EmptyState>
-              <EmptyStateTitle>{empty.title}</EmptyStateTitle>
+              <EmptyStateTitle>
+                <span mix={typedTextStyle}>{empty.title}</span>
+              </EmptyStateTitle>
               {empty.text === null ? null : <EmptyStateText>{empty.text}</EmptyStateText>}
               {part.hasTasks ? (
                 <ButtonLink href={archiveHref(board.key)} size="sm" variant="outline">

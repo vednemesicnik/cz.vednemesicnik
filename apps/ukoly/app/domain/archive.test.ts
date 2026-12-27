@@ -24,8 +24,16 @@ describe('the beginning of a text in the archive', () => {
     assert.equal(beginningOf(`${word} dál`), `${word}…`)
   })
 
-  it('leaves no comma before the ellipsis', () => {
-    assert.equal(beginningOf(`${'a'.repeat(90)}, ${'b'.repeat(20)}`), `${'a'.repeat(90)}…`)
+  it('leaves no comma and no full stop before the ellipsis', () => {
+    let start = 'a'.repeat(90)
+    let next = 'b'.repeat(20)
+    assert.equal(beginningOf(`${start}, ${next}`), `${start}…`)
+    assert.equal(beginningOf(`${start}. ${next}`), `${start}…`)
+  })
+
+  it('keeps a letter that names something', () => {
+    let start = `${'a'.repeat(80)} varianta B`
+    assert.equal(beginningOf(`${start} ${'b'.repeat(20)}`), `${start}…`)
   })
 
   it('cuts a word longer than the row, never a character', () => {

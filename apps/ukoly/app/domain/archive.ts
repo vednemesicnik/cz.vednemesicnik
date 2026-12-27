@@ -11,8 +11,9 @@ export function inNameOrder(names: readonly string[]): string[] {
   return [...names].sort(CZECH.compare)
 }
 
-/* What a line does not end with before the ellipsis: a comma or a dash, or a preposition of one letter. */
-const LOOSE_END = /(?:[\s,;:–-]|\s\p{L}(?=\s*$))+$/u
+/* What a line does not end with before the ellipsis: a mark that ends or joins a sentence, or a word
+   of one letter that belongs to the next one. A capital, as in _varianta A_, stays. */
+const LOOSE_END = /(?:[\s.,;:–-]|\s[aikosuvz](?=\s*$))+$/u
 
 /**
  * How a longer text begins, in one line: whole words up to `BEGINNING_LENGTH` with the ellipsis, or
