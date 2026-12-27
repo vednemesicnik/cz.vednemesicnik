@@ -65,7 +65,9 @@ export function membership(
 
 const RETRY_PARAMETER = 'retry'
 
-/** The same address asked again past what is kept (_Zkusit znovu_, `10c`). */
-export function retryHref(path: string): string {
-  return `${path}?${RETRY_PARAMETER}=1`
+/** The same address, its query too, asked again past what is kept (_Zkusit znovu_, `10c`). */
+export function retryHref({ pathname, searchParams }: URL): string {
+  let search = new URLSearchParams(searchParams)
+  search.set(RETRY_PARAMETER, '1')
+  return `${pathname}?${search}`
 }

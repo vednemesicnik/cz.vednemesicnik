@@ -4,7 +4,7 @@ These files are the design system of Vedneměsíčník, copied unchanged from th
 artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fonts/*.woff2` and
 `project/assets/og-share.jpg` of https://claude.ai/artifact/PqJtpBPrbbf3f9zEw3gMVD.
 
-**Copied from version `1798304358-503a`** on 26 December 2026.
+**Copied from version `1798362627-5998`** on 27 December 2026.
 
 - **One copy for every Remix app.** Publikace, Žádosti, Schůzky, Portál and Úkoly draw from it. A refresh is one
   PR that changes every app at once, as a token changed in the design system is meant to.
@@ -59,8 +59,10 @@ artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fo
   `public/detail-section-title/`, `__actions` into `public/detail-section-actions/`;
   `.vdm-heading-count` into `public/heading-count/`; the waiting ink shared by
   `.vdm-waiting-count` and `.vdm-statefilter__count--attention` into `public/waiting-ink.ts`,
-  which `public/waiting-count/`, `public/state-filter/` and the panel's count in
-  `public/panel-item/` draw with; `.vdm-statefilter*`, without its pick of several values, into `public/state-filter/`; `.vdm-table` into
+  which `public/waiting-count/`, `public/state-filter-style.ts` and the panel's count in
+  `public/panel-item/` draw with; `.vdm-statefilter*` into
+  `public/state-filter/`, its `__item` and `__count` into `public/state-filter-style.ts`, its `__pick`, `__value`, `__panel`,
+  `__options`, `__option` and `__submit` into `public/state-filter-pick/`; `.vdm-check__input` into `public/check-input-style.ts`; `.vdm-table` into
   `public/table/`, `--framed` into the same file and its rules for a row into `public/table-row/`, its `> *` rule as `[data-table] > &` into `public/table-row/` and `public/table-band/`; `.vdm-row`,
   its four modifiers, the inset of `.vdm-changed` on a row and the sticky head under `.vdm-table` into
   `public/table-row/`, `.vdm-row__title`, `__link` and `__sub` into `public/table-row-title/`;
@@ -165,8 +167,7 @@ artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fo
   `__button--focus`, `.vdm-copybutton-icon*`, `.vdm-upload--compact`, `.vdm-dropzone__thumb` and
   `__actions`, `.vdm-file--record`, every `.vdm-imagetile` rule but `__failtext`, `.vdm-detail__grid--single`, `__block`
   and the rules on an empty `__aside`, `.vdm-detail-row--start`, `--list`, `__list-actions`,
-  `.vdm-seg__result`, `.vdm-statefilter__pick`, `__panel`,
-  `__options`, `__option` and `__submit`, `.vdm-board__list:has(+ .vdm-board__empty)`, `__tool`, `__foot`, `__drop`, `__refuse` and `--target`,
+  `.vdm-seg__result`, `.vdm-statefilter > .vdm-tooltip-anchor`, `.vdm-board__list:has(+ .vdm-board__empty)`, `__tool`, `__foot`, `__drop`, `__refuse` and `--target`,
   `.vdm-taskcard__people > span:last-child`, `__actions`, `--lifted` and `--away`, `.vdm-tabs`, `.vdm-order__steps`,
   `__moves--across`, `__across` and `__across-lead`, `.vdm-num--amount`, `.vdm-chipinput--focus`,
   `.vdm-listbox__option--rich`, `__label`, `__note` and `__create-note`.

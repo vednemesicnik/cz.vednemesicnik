@@ -180,7 +180,11 @@ in `public/job-labels.ts`.
 
 ## Filters, tables and history
 
-`StateFilter` (an item's `aria-current`, a count's `data-attention`), `Pagination` over links
+`StateFilter` (an item's `aria-current`, a count's `data-attention`), an island of one line, whose row
+scrolls sideways where it does not fit (`data-start` and `data-end` where it goes on, two step buttons
+with a mouse), with an optional `pick` of several values as its last item, which it draws with
+`StateFilterPick` and which sends them in a `GET` form. It stands in a plain block, not straight in a
+column that would stretch it, and what is around it may shrink (`min-width: 0`). `Pagination` over links
 (`data-size`, the current page's `aria-current`, a step's `data-step` and `data-disabled`), the
 table: `Table` (`data-table`, which its rows and bands select as their container, and
 `data-framed` for a short, closed list), `TableRow` (`data-head`, `data-muted`, `data-last`,
@@ -266,7 +270,8 @@ of `RadioRow`s (`data-radio-row`) with `RadioRowTag` (`data-radio-row-tag`) and 
 `TallyOpen` (`data-tally-count`, `data-tone`: `free`, `busy` or `unknown`), `TallyNote`
 (`data-tally-note`) in their place and the names under the row, `TallyWho` (`data-tally-who`), and
 `SegmentedChoice` (`data-segmented-choice`) of `SegmentedChoiceOption`s
-(`data-segmented-choice-option`), `Check` (`data-check`, its hint `data-check-hint`), a checkbox
+(`data-segmented-choice-option`), `Check` (`data-check`, its hint `data-check-hint`,
+its box from `public/check-input-style.ts`, as the options of a `StateFilter`'s pick have), a checkbox
 with a hint under its label, `isRow` (`data-row`) for one of a list, and the chips: `Chip`
 (`data-chip`, `data-tone`) with `ChipNote` (`data-chip-note`) and `ChipRemove`
 (`data-chip-remove`), and `ChipInput` (`data-chip-input`), a combobox of chips whose parts are

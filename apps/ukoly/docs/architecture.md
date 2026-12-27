@@ -54,8 +54,9 @@ As Portál:
 - **Semver**, `ukoly-v1.0.0` first (`scripts/release-version.ts`), the whole app behind its release
   gate until then: every path answers a bare 404 in production, outside the error pages, whose
   stylesheet the gate holds back too.
-- **Islands only where the server cannot do it**: dragging, the filter that does not reload the
-  board, and the key a new board's name suggests. Every move and every order works as a form post
+- **Islands only where the server cannot do it**: dragging, the row of the filter, which knows where
+  it goes on and closes its pick of people, and the key a new board's name suggests. The filter needs
+  none to change the board without a load: the shared runtime does that for any link and `GET` form. Every move and every order works as a form post
   without them, and a key is written by hand.
 - **The order mode is the shared one** (log 0214): `ordering-items/` and `public/order-drag/` of
   `packages/ui`, `order.server.ts` of `packages/server-kit`. A move to the start, a move into the
@@ -279,7 +280,9 @@ in. The first migration makes `people`, `administrators`, `sessions` and `boards
 | `/manual`, `/favicon.svg`, `/favicon.ico`                                                    | the kit's `serveManual()` and `serveFavicons()`, above the session                                                     |
 
 `?solver=` holds `me`, `none` alone, or a person's ID, repeated for more people; an ID that names
-nobody is skipped. `me` is whoever opens the address, so it can be sent to somebody else.
+nobody is skipped. Somebody chosen who has no task left on the board stays in the pick with a zero as
+long as the history of the board's tasks names them; any other ID is one that names nobody, so the
+filter tells no name the board does not hold (log 0220). `me` is whoever opens the address, so it can be sent to somebody else.
 
 Every page but the sign-in, the manual and the API needs a session, and Settings needs an
 administrator. A board's pages ask `boardAccess()`: its members and every administrator read it. A

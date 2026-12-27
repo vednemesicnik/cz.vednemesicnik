@@ -6,10 +6,11 @@ import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 import { readRow } from '@vednemesicnik/server-kit/row-reader.server.ts'
 
 import type { TaskContent } from '../domain/public/task-form.ts'
+import type { SolverPerson } from '../domain/solver-filter.ts'
 import { editedDetail } from '../domain/task-event.ts'
 import { type TaskState, taskState } from '../domain/task-state.ts'
 import { parseStamp, stamp } from '../domain/time.ts'
-import { type BoardTask, boardTasks } from './board-tasks.server.ts'
+import { boardPeople, type BoardTask, boardTasks } from './board-tasks.server.ts'
 import { boards, people, taskLinks, tasks, type TasksRow } from './schema.generated.ts'
 import { recordTaskEvent, type TaskEvent, taskHistory } from './task-events.server.ts'
 
@@ -95,6 +96,8 @@ export type TaskStore = {
    * @param doneSince A task finished before it is in the archive alone.
    */
   listOnBoard(boardId: string, doneSince: Temporal.Instant): Promise<BoardTask[]>
+  /** Everybody the history of some task on the board names. */
+  peopleOfBoard(boardId: string): Promise<SolverPerson[]>
 }
 
 /** The events that put a task to the backlog; `restored` only where it comes back there. */
@@ -322,5 +325,7 @@ export function createTaskStore(database: Database): TaskStore {
     },
 
     listOnBoard: (boardId, doneSince) => boardTasks(database, boardId, doneSince),
+
+    peopleOfBoard: (boardId) => boardPeople(database, boardId),
   }
 }

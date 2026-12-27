@@ -3,6 +3,7 @@ import { sql } from 'remix/data-table'
 import { readRow } from '@vednemesicnik/server-kit/row-reader.server.ts'
 
 import type { ColumnState } from '../domain/board-columns.ts'
+import type { SolverPerson } from '../domain/solver-filter.ts'
 import { taskState } from '../domain/task-state.ts'
 import { stamp } from '../domain/time.ts'
 
@@ -15,7 +16,7 @@ export type BoardTask = {
   id: string
   number: number
   /** In the order they took it on, by the name Google last gave or else by address. */
-  solvers: { id: string; name: string }[]
+  solvers: SolverPerson[]
   state: ColumnState
   title: string
 }
@@ -75,5 +76,22 @@ export async function boardTasks(
       state,
       title: row.text('title'),
     }
+  })
+}
+
+/**
+ * Everybody the history of some task on the board names, a solver who let go among them, since
+ * taking a task on is in it. Nobody else of the people the app knows is told about here.
+ */
+export async function boardPeople(database: Database, boardId: string): Promise<SolverPerson[]> {
+  let result = await database.exec(
+    sql`SELECT DISTINCT people.id, people.display_name, people.email
+      FROM task_events JOIN tasks ON tasks.id = task_events.task_id
+        JOIN people ON people.id = task_events.person_id
+      WHERE tasks.board_id = ${boardId}`,
+  )
+  return (result.rows ?? []).map((selected) => {
+    let row = readRow('people', selected)
+    return { id: row.text('id'), name: row.optionalText('display_name') || row.text('email') }
   })
 }

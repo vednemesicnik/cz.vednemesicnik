@@ -1,4 +1,5 @@
 import type { Handle } from 'remix/component'
+import { getContext } from 'remix/middleware/async-context'
 import type { PageToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
 import { DetailSection } from '@vednemesicnik/ui/public/detail-section/component.tsx'
 import { DetailSectionTitle } from '@vednemesicnik/ui/public/detail-section-title/component.tsx'
@@ -51,7 +52,7 @@ export function OverviewPage(handle: Handle<OverviewPageProps>) {
         >
           <PageTitle>Přehled</PageTitle>
           {isUnsettled ? (
-            <MembershipUnsure about="overview" retryHref={retryHref(routes.home.href())} />
+            <MembershipUnsure about="overview" retryHref={retryHref(getContext().url)} />
           ) : null}
           {boards.length === 0 ? null : (
             <DetailSection>

@@ -1,6 +1,8 @@
 import type { Handle, Props, RemixNode } from 'remix/component'
 import { css } from 'remix/component'
 
+import { checkInputStyle } from '../check-input-style.ts'
+
 export type CheckProps = Omit<
   Props<'input'>,
   'aria-describedby' | 'children' | 'class' | 'role' | 'type'
@@ -39,25 +41,6 @@ const checkStyle = css({
   },
 })
 
-/* `.vdm-check__input`. */
-const inputStyle = css({
-  accentColor: 'var(--primary)',
-  cursor: 'inherit',
-  flex: 'none',
-  height: '16px',
-  margin: '2px 0 0',
-  width: '16px',
-
-  '&:focus-visible': {
-    borderRadius: 'var(--radius-sm)',
-    boxShadow: 'var(--focus-shadow)',
-    outline: 'none',
-  },
-  '&:disabled': { cursor: 'not-allowed' },
-
-  '@media (max-width: 767.98px)': { '[data-row] > &': { margin: 0 } },
-})
-
 /* `.vdm-check__text`. */
 const textStyle = css({
   display: 'flex',
@@ -83,7 +66,7 @@ export function Check(handle: Handle<CheckProps>) {
         <input
           {...attributes}
           aria-describedby={hint === undefined ? undefined : hintId}
-          mix={[inputStyle, mix]}
+          mix={[checkInputStyle, mix]}
           type="checkbox"
         />
         <span mix={textStyle}>

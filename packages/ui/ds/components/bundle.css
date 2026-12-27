@@ -751,30 +751,66 @@ a.vdm-sidebar__version:hover { background: var(--bg-tertiary); color: var(--text
 .vdm-editorrow__text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .vdm-editorrow__chevron { color: var(--link-strong); }
 
-/* ---------- State filter (pills with counts) ---------- */
-.vdm-statefilter { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 3px; background: var(--bg-tertiary); border-radius: var(--radius-lg); font-family: var(--font-family); font-size: 13px; }
-.vdm-statefilter__item { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border: 0; border-radius: var(--radius-md); background: transparent; color: var(--text-secondary); font: inherit; cursor: pointer; }
+/* ---------- State filter (pills with counts) ----------
+   One line at every width, never wrapped, not inside an item either. It scrolls sideways only when the items do
+   not fit, and only the line does, never the page. Three boxes: the frame carries the tint and is what the panel of
+   a pick hangs from; __scroller scrolls; __track lays the items out. The scroller must never be positioned, masked,
+   transformed or contained: it stays out of the panel's containing block, so it neither cuts nor moves the panel,
+   with no script. That is also why the fades lie on the frame and are not a mask as in NavRow.
+   data-start / data-end on the frame: more items wait on that side (measured by a script), the edge fades into the
+   tint. With a mouse the script adds two __step buttons and data-steps, as in NavRow; with scripts off a thin scrollbar
+   is the handle.
+   Rozhodnuto 27. 12. 2026 (z Úkolů, #1877). */
+.vdm-statefilter { position: relative; display: inline-flex; box-sizing: border-box; min-width: 0; max-width: 100%; background: var(--bg-tertiary); border-radius: var(--radius-lg); font-family: var(--font-family); font-size: 13px; line-height: 1.4; white-space: nowrap; }
+.vdm-statefilter__scroller { flex: 0 1 auto; min-width: 0; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scroll-padding-inline: 24px; scrollbar-width: none; border-radius: inherit; }
+.vdm-statefilter__scroller::-webkit-scrollbar { display: none; }
+@media (scripting: none) { .vdm-statefilter__scroller { scrollbar-width: thin; } .vdm-statefilter__scroller::-webkit-scrollbar { display: revert; } }
+/* The 3px round the items are the track's, inside the scroller, so it does not cut the focus ring. */
+.vdm-statefilter__track { display: flex; gap: 2px; box-sizing: border-box; width: max-content; padding: 3px; direction: ltr; }
+/* One of the last two items is chosen: the line opens at its end, so the choice is in view before any script. A scroller
+   that runs right to left starts at its right edge; the track inside keeps the order. The script takes the position over
+   (data-live) and from then on moves the line only as far as the choice needs. */
+.vdm-statefilter:not([data-live]) > .vdm-statefilter__scroller:has(> .vdm-statefilter__track > .vdm-statefilter__item--active:nth-last-child(-n + 2), > .vdm-statefilter__track > .vdm-statefilter__pick > .vdm-statefilter__item--active) { direction: rtl; }
+.vdm-statefilter::before, .vdm-statefilter::after { content: ""; position: absolute; inset-block: 0; z-index: 2; width: 24px; opacity: 0; pointer-events: none; }
+.vdm-statefilter::before { left: 0; background: linear-gradient(to right, var(--border-hover), transparent 8px), linear-gradient(to right, var(--bg-tertiary), transparent); }
+.vdm-statefilter::after { right: 0; background: linear-gradient(to left, var(--border-hover), transparent 8px), linear-gradient(to left, var(--bg-tertiary), transparent); }
+.vdm-statefilter[data-start]::before, .vdm-statefilter[data-end]::after { opacity: 1; }
+.vdm-statefilter[data-start]:not([data-steps]) { border-top-left-radius: 0; border-bottom-left-radius: 0; }
+.vdm-statefilter[data-end]:not([data-steps]) { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+.vdm-statefilter[data-steps]::before { left: 28px; background: linear-gradient(to right, var(--bg-tertiary), transparent); }
+.vdm-statefilter[data-steps]::after { right: 28px; background: linear-gradient(to left, var(--bg-tertiary), transparent); }
+.vdm-statefilter__item { position: relative; flex: none; display: inline-flex; align-items: center; gap: 6px; box-sizing: border-box; min-height: 30px; padding: 6px 12px; border: 0; border-radius: var(--radius-md); background: transparent; color: var(--text-secondary); font: inherit; text-decoration: none; cursor: pointer; }
 .vdm-statefilter__item:hover { color: var(--text-primary); }
 .vdm-statefilter__item--active { background: var(--card-bg); color: var(--text-primary); font-weight: var(--font-weight-medium); box-shadow: var(--shadow-sm); }
 /* After --active: the ring takes the place of the chosen item's shadow, its surface stays. It fills the track's 3px padding
    exactly and lies over the neighbours 2px away. Rozhodnuto 25. 12. 2026 (z Publikace, #1725) */
-.vdm-statefilter__item:focus-visible { position: relative; z-index: 1; outline: none; box-shadow: var(--focus-shadow); }
+.vdm-statefilter__item:focus-visible { z-index: 1; outline: none; box-shadow: var(--focus-shadow); }
 .vdm-statefilter__count { color: var(--text-tertiary); font-weight: var(--font-weight-regular); }
+/* Under a finger the pill is 38px and its target takes the track's padding too: 44px, the whole height of the filter. */
+@media (pointer: coarse) { .vdm-statefilter__item { min-height: 38px; } .vdm-statefilter__item::after { content: ""; position: absolute; inset: -3px -1px; } }
+.vdm-statefilter > .vdm-tooltip-anchor { flex: none; }
+.vdm-statefilter__step { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 28px; padding: 0; border: 0; border-radius: var(--radius-lg); background: transparent; color: var(--text-secondary); cursor: pointer; }
+.vdm-statefilter__step > svg { width: 16px; height: 16px; }
+.vdm-statefilter__step:hover { color: var(--text-primary); }
+.vdm-statefilter__step[aria-disabled="true"], .vdm-statefilter__step[aria-disabled="true"]:hover { color: var(--text-tertiary); opacity: .5; cursor: default; }
+.vdm-statefilter__step:focus-visible { outline: none; box-shadow: var(--focus-shadow); }
 /* The last item may open a pick of several values (z Úkolů, řešitelé): a <details> whose summary is an
    item of the same track, so one item is chosen at a time and the summary then says who (Tomáš Dvořák
-   a 2 další). __panel is the surface of .vdm-menu on the track's left edge, never on the item's, so it
-   needs no script to stay on a phone. Inside a GET form: __options scrolls, each __option is a checkbox,
-   the whole name and its count, the button under them stays in view. The track keeps position: relative
-   for the panel. Rozhodnuto 26. 12. 2026. */
-.vdm-statefilter:has(> .vdm-statefilter__pick) { position: relative; }
-.vdm-statefilter__pick { min-width: 0; max-width: 100%; }
-.vdm-statefilter__pick > summary { box-sizing: border-box; min-width: 0; max-width: 100%; list-style: none; text-align: start; }
+   a 2 další). The value (__value) keeps one line and ends in an ellipsis past 360px, or past what a phone shows beside
+   the fade, so the chosen item, its count and its arrow are always in view at once; the panel has every name whole.
+   __panel is the surface of .vdm-menu on the frame's left edge, never on the item's: it needs no script to stay on a
+   phone, and it stands still when the line scrolls. Inside a GET form: __options scrolls, each __option is a checkbox,
+   the whole name and its count, the button under them stays in view. Rozhodnuto 26. 12. 2026, řádek 27. 12. 2026. */
+.vdm-statefilter__pick { flex: none; }
+.vdm-statefilter__pick > summary { max-width: min(360px, 100vw - 70px); list-style: none; text-align: start; }
+.vdm-statefilter__value { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.vdm-statefilter__pick .vdm-statefilter__count { flex: none; }
 .vdm-statefilter__pick > summary::-webkit-details-marker { display: none; }
 .vdm-statefilter__pick > summary > svg { flex: none; width: 14px; height: 14px; }
 .vdm-statefilter__pick[open] > summary { color: var(--text-primary); }
 .vdm-statefilter__pick[open] > summary > svg { rotate: 180deg; }
-.vdm-statefilter__panel { position: absolute; inset-block-start: calc(100% + 6px); inset-inline-start: 0; z-index: var(--z-nav-dropdown); box-sizing: border-box; width: 320px; max-width: calc(100vw - 40px); display: flex; flex-direction: column; background: var(--card-bg); border: 1px solid var(--border); border-radius: 10px; box-shadow: var(--shadow-lg); color: var(--text-primary); font-size: var(--font-size-sm); }
-.vdm-statefilter__options { min-width: 0; max-height: min(328px, 50vh); margin: 0; padding: 6px; border: 0; overflow-y: auto; overscroll-behavior: contain; }
+.vdm-statefilter__panel { position: absolute; inset-block-start: calc(100% + 6px); inset-inline-start: 0; z-index: var(--z-nav-dropdown); box-sizing: border-box; width: 320px; max-width: calc(100vw - 40px); display: flex; flex-direction: column; background: var(--card-bg); border: 1px solid var(--border); border-radius: 10px; box-shadow: var(--shadow-lg); color: var(--text-primary); font-size: var(--font-size-sm); white-space: normal; }
+.vdm-statefilter__options { position: relative; min-width: 0; max-height: min(328px, 50vh); margin: 0; padding: 6px; border: 0; overflow-y: auto; overscroll-behavior: contain; }
 .vdm-statefilter__option { box-sizing: border-box; display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; align-items: start; gap: 10px; padding: 8px 10px; border-radius: var(--radius-md); line-height: 1.4; cursor: pointer; overflow-wrap: anywhere; }
 .vdm-statefilter__option:hover { background: var(--bg-tertiary); }
 .vdm-statefilter__option .vdm-check__input { margin-top: 2px; }
@@ -1085,10 +1121,11 @@ a.vdm-pagination__item:hover { background: var(--bg-tertiary); }
 /* Section of a working screen (a detail, Nastavení, a part of a queue): the
    heading 16/600 at every width, with a HeadingCount after it where the section
    lists rows. The head wraps: what stands beside the heading (a button,
-   StateFilter) goes under it, at the start and 8 px lower, when both do not fit,
-   and a StateFilter then wraps inside the width. On a 390 px phone (350 px of
-   column) a heading with an outline sm button mostly fits beside it; a heading
-   with a five-pill StateFilter never does. Rozhodnuto 8. 12. 2026, z Publikace. */
+   StateFilter) goes under it, at the start and 8 px lower, when both do not fit.
+   A StateFilter wider than the column then scrolls inside it, in one line. On a
+   390 px phone (350 px of column) a heading with an outline sm button mostly fits
+   beside it; a heading with a five-pill StateFilter never does. Rozhodnuto
+   8. 12. 2026, z Publikace; řádek filtru 27. 12. 2026. */
 .vdm-detail-section__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
 .vdm-detail-section__title { width: fit-content; margin: 0; min-width: 0; font-size: var(--font-size-md); font-weight: var(--font-weight-semibold); line-height: 1.4; text-wrap: pretty; }
 /* Focus lands on the heading when the row it was on is gone. The heading is as wide as its text with the count, so the ring

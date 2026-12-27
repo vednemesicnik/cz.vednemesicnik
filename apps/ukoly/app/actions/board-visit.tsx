@@ -53,7 +53,7 @@ export async function visitBoard(
         <UnsureBoardPage
           boards={groups.boards}
           person={person}
-          retryHref={retryHref(context.url.pathname)}
+          retryHref={retryHref(context.url)}
           unsaved={unsaved}
         />,
         /* Never a 5xx: the browser's runtime would keep the old page and show none of `unsaved`. */

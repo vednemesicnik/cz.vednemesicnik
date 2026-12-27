@@ -7,6 +7,7 @@ import { KEY_MAX_LENGTH } from '../../domain/public/board-key.ts'
 import { NAME_MAX_LENGTH } from '../../domain/public/board-name.ts'
 import { calendarDate } from '../../domain/time.ts'
 import { routes } from '../../routes.ts'
+import { taskWord } from '../task-word.ts'
 
 /* The sentences of Settings (`20a`–`20d`), as the copywriter settled them. The ones every app
    says alike are the kit's (`sign-in/access-address.ts`). */
@@ -42,13 +43,6 @@ export const CLOSING_TEXT = tied`Úkoly půjde jen číst. Nové už nepřidáte
 /** What a removed administrator may still do, after the sentence every app says. */
 export const REMOVED_ADMINISTRATOR_KEEPS = tied`Přihlásit se může dál a uvidí jen nástěnky svých skupin.`
 
-/** `bez úkolů`, `1 úkol`, `3 úkoly`, `25 úkolů`. */
-function taskCountText(count: number): string {
-  if (count === 0) return 'bez úkolů'
-  if (count === 1) return '1 úkol'
-  return `${count} ${count < 5 ? 'úkoly' : 'úkolů'}`
-}
-
 /**
  * The line of a board's row (`20a`): its path and its tasks; for one without any, who added it and
  * when, and for a closed one, when it closed and when it goes. An open board of a group the
@@ -59,7 +53,8 @@ export function boardLine(
   standing: BoardStanding | undefined,
   taskCount: number,
 ): string {
-  let parts = [routes.board.href({ key: board.key }), taskCountText(taskCount)]
+  let tasks = taskCount === 0 ? 'bez úkolů' : `${taskCount} ${taskWord(taskCount)}`
+  let parts = [routes.board.href({ key: board.key }), tasks]
   if (board.closedAt !== null) {
     parts.push(
       `Zavřeno ${calendarDate(board.closedAt)}`,
