@@ -250,7 +250,7 @@ describe('a move of a task', () => {
     let drop = { move: 'ready', place: { seen: [first], to: 0 }, version } as const
     assert.equal((await move(jana, id, drop)).ok, true)
     let again = await move(jana, id, drop)
-    assert.equal(again.ok && again.wasMade, false)
+    assert.deepEqual([again.ok, again.ok && again.wasMade], [true, false])
     assert.deepEqual(await titles('ready'), ['Doména', 'První'])
   })
 
@@ -317,7 +317,7 @@ describe('a move of a task', () => {
     let finish = { move: 'finish', result: 'Zaplaceno.', version } as const
     await moveAll(id, [[jana, finish]])
     let again = await move(jana, id, finish)
-    assert.equal(again.ok && again.wasMade, false)
+    assert.deepEqual([again.ok, again.ok && again.wasMade], [true, false])
     assert.deepEqual(await move(jana, id, { ...finish, result: 'Jinak.' }), CHANGED)
     assert.deepEqual(await move(marie, id, finish), CHANGED)
     assert.equal(kinds(await read(id)).filter((kind) => kind === 'done').length, 1)

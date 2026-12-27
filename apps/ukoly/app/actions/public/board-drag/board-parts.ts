@@ -120,13 +120,20 @@ export function putCard(
   item.scrollIntoView({ block: 'nearest', inline: 'nearest' })
 
   return () => {
-    /* Another page may have come meanwhile, with the card where the board has it. */
+    /* Another page may have replaced the board meanwhile. */
     if (!home.isConnected || !item.isConnected) return
     home.insertBefore(item, next?.parentElement === home ? next : null)
     if (sentence === null) return
     sentence.hidden = false
     list.remove()
   }
+}
+
+/** Scrolls the board to the card its page marks as just moved. */
+export function showChangedCard(): void {
+  document
+    .querySelector('[data-board] [data-task-card][data-changed]')
+    ?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
 }
 
 /** Scrolls a box a step towards its edge the pointer is near, while it goes on past that edge. */

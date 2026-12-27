@@ -170,7 +170,11 @@ export function BoardPage(handle: Handle<BoardPageProps>) {
                     ) : (
                       <BoardList>
                         {column.tasks.map((task) => (
-                          <li {...{ [DRAG_CARD_ATTRIBUTE]: task.id }} key={task.id}>
+                          <li
+                            {...{ [DRAG_CARD_ATTRIBUTE]: task.id }}
+                            data-rmx-key={task.id}
+                            key={task.id}
+                          >
                             <BoardCard
                               board={board}
                               filter={filter}

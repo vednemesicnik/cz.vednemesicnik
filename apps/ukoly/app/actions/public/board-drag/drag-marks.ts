@@ -1,4 +1,4 @@
-/* What `BoardDrag` finds the parts of a board by, and the fields of its form. */
+/* What `BoardDrag` finds the parts of a board by, and the id of its form. */
 
 /** On the section of a column: the state it stands for. */
 export const DRAG_COLUMN_ATTRIBUTE = 'data-drag-column'

@@ -22,6 +22,7 @@ import {
   listOf,
   putCard,
   scrollBox,
+  showChangedCard,
   taskIdOf,
 } from './board-parts.ts'
 import { DRAG_CARD_ATTRIBUTE, DRAG_FORM_ID } from './drag-marks.ts'
@@ -397,10 +398,10 @@ export const BoardDrag = clientEntry(
       handle.frame.addEventListener(
         'reloadComplete',
         () => {
+          /* The columns a drag knows are those of the page before. */
+          release()
+          setRefusing(null)
           end()
-          document
-            .querySelector('[data-board] [data-task-card][data-changed]')
-            ?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
         },
         { signal },
       )
@@ -409,11 +410,15 @@ export const BoardDrag = clientEntry(
         (event) => {
           release()
           setRefusing(null)
+          let undo: (() => void) | null = null
           if (saving !== null && event.element === saving.sender) {
-            let undo = putBack
+            undo = putBack
             putBack = null
-            event.finished.then((stopped) => stopped.aborted && undo?.(), undo)
           }
+          event.finished.then(
+            (stopped) => (stopped.aborted ? undo?.() : showChangedCard()),
+            () => undo?.(),
+          )
           if (endsOwnWait(event, saving?.sender ?? null)) end()
         },
         { signal },
