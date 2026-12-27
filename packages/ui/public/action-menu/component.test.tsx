@@ -2,6 +2,7 @@ import * as assert from 'remix/assert'
 import { renderToString } from 'remix/component/server'
 import { describe, it } from 'remix/test'
 
+import { ActionMenuGroup } from '../action-menu-group/component.tsx'
 import { ActionMenu } from './component.tsx'
 
 describe('ActionMenu', () => {
@@ -20,7 +21,7 @@ describe('ActionMenu', () => {
     assert.doesNotMatch(html, /<details[^>]* open/)
     assert.match(
       html,
-      /<style data-rmx-style[^>]*>[^<]*\[data-action-menu\] > & \{[^}]*width: 30px/,
+      /<style data-rmx-style[^>]*>[^<]*\[data-action-menu\] > & \{[^}]*width: 40px;[^}]*&\[data-size="sm"\] \{[^}]*width: 30px/,
     )
     assert.doesNotMatch(html, /class="[^"]*vdm-(?!sr-only)/)
   })
@@ -39,6 +40,28 @@ describe('ActionMenu', () => {
     )
     /* The announcement of a copy stays outside, where a closed `<details>` hides nothing. */
     assert.match(html, /<\/details><span role="status" class="vdm-sr-only">/)
+  })
+
+  it('starts at the left edge of the group it ends, in the size of its buttons', async () => {
+    let html = await renderToString(
+      <ActionMenuGroup>
+        <ActionMenu
+          items={[{ href: '/issues/new', isSameTab: true, label: 'Nové vydání' }]}
+          label="Další akce"
+          opensFrom="group"
+          size="md"
+        />
+      </ActionMenuGroup>,
+    )
+    assert.match(html, /<summary (?=[^>]*data-size="md")/)
+    assert.match(html, /<span data-action-menu-group=""/)
+    assert.match(html, /<details data-action-menu="" data-from="group"/)
+    assert.match(html, /<\/summary><div data-from="group"/)
+    assert.match(html, /&\[data-from="group"\] \{[^}]*position: static/)
+    assert.match(
+      html,
+      /&\[data-from="group"\] \{[^}]*left: 0;[^}]*min-width: 100%;[^}]*right: auto/,
+    )
   })
 
   it('leaves the window where it is for an action that says so', async () => {

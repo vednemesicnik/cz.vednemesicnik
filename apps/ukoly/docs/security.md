@@ -113,7 +113,8 @@ other answer ends on the sign-in screen without a message.
   behind what it records. Ordering is no change of a task and leaves none (product decision 14).
 - **A change made on an older state is refused**: an edit and an action carry the task's `version`,
   an ordering move the order the person saw. Taking on and letting go carry neither; the transaction
-  checks that the task's state still allows them.
+  checks that the task's state still allows them. A result or a reason written on such a state is
+  handed back on the page, to be copied, and is kept nowhere.
 - **CSRF**: `Origin` against `APP_ORIGIN` and a token in the session, on every form and on the
   posts the dragging island makes.
 

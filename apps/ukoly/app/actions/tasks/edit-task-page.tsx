@@ -13,6 +13,7 @@ import { VERSION_FIELD } from './public/task-form-fields.ts'
 import { TaskForm, type TaskFormProps } from './public/task-form.tsx'
 import { TaskFormPage } from './task-form-page.tsx'
 import { closedMeanwhile, NOT_EDITED, NOT_EDITED_FORM } from './task-words.ts'
+import { UnsavedTask } from './unsaved-task.tsx'
 
 export type EditTaskPageProps = {
   /** The board; one closed since the form was opened takes no change. */
@@ -46,7 +47,11 @@ export function EditTaskPage(handle: Handle<EditTaskPageProps>) {
         title="Upravit úkol"
       >
         {unsaved === null ? null : (
-          <ChangedMeanwhile outcome={NOT_EDITED_FORM} task={task} unsaved={unsaved} />
+          <ChangedMeanwhile
+            outcome={NOT_EDITED_FORM}
+            task={task}
+            unsaved={<UnsavedTask values={unsaved} />}
+          />
         )}
         {/* The runtime updates the page in place and would leave what was typed over an older version,
             or over another task the browser's Back came from, in the fields, to be saved over this

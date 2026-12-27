@@ -39,7 +39,8 @@ mechanism of your own; paths are relative to the package. The rules are in
   ask (log 0177).
 - **`page-toast.server.ts`** — `flashToast(context, toast)` and `takeToast(context)`, the
   one-line report (`PageToast`: message, tone, optional detail) a request leaves in the session
-  for the page its redirect leads to, read once. Its words and where it is drawn stay in each app.
+  for the page its redirect leads to, read once, with an `id` new for every page, so a toast that
+  follows another on the same page is drawn anew. Its words and where it is drawn stay in each app.
 - **`running-version.ts`** — `runningVersion(environment, app)`: the release from `VERSION`
   (`publikace-v1.1.1` → `1.1.1`), else the short `COMMIT`, else a development build outside
   production, else nothing; the deploy bakes both into the image as `<APP>_VERSION` and

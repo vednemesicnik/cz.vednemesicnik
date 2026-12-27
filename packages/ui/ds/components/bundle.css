@@ -331,6 +331,10 @@
 .vdm-field__input--error:focus-visible { box-shadow: var(--focus-shadow-error); }
 .vdm-field__hint { font-size: var(--font-size-sm); color: var(--text-tertiary); }
 .vdm-field__hint--error { color: var(--error-text); }
+/* A hint with the count of a limited text at its end, 108 / 1 000. The hint wraps beside the count, the count never:
+   its spaces are non-breaking too, so the figure stays whole wherever it is copied. Rozhodnuto 27. 12. 2026 (z Úkolů). */
+.vdm-field__hint--counted { display: flex; justify-content: space-between; gap: 12px; }
+.vdm-field__count { flex: none; margin-inline-start: auto; font-variant-numeric: tabular-nums; white-space: nowrap; }
 /* Grows into free space of a filter row; 240 px leaves 162 px of text */
 .vdm-field--grow { flex: 1 1 240px; min-width: 240px; max-width: 480px; }
 /* Search look */
@@ -537,6 +541,12 @@
 .vdm-menu { position: absolute; top: calc(100% + 6px); z-index: var(--z-nav-dropdown); min-width: 200px; width: max-content; max-width: 300px; box-sizing: border-box; padding: 6px; display: flex; flex-direction: column; background: var(--card-bg); border: 1px solid var(--border); border-radius: 10px; box-shadow: var(--shadow-lg); font-family: var(--font-family); font-size: var(--font-size-sm); text-align: left; }
 .vdm-menu--end { right: 0; }
 .vdm-menu--start { left: 0; }
+/* "⋯" at the end of a page's actions, together with the button before it: the two wrap as one and the menu (--start)
+   holds the group's left edge, not the edge of "⋯". So it stays on a phone in the first row and in the second one alike,
+   on every width and without a script; it is as wide as the group at least, or as its longest item. "⋯" has the size of the buttons beside it. Rozhodnuto 27. 12. 2026 (z Úkolů). */
+.vdm-actionmenu__group { position: relative; display: inline-flex; gap: 8px; }
+.vdm-actionmenu__group > .vdm-actionmenu { position: static; }
+.vdm-actionmenu__group .vdm-menu { min-width: 100%; }
 .vdm-menu__item { display: block; box-sizing: border-box; width: 100%; padding: 9px 12px; border: 0; border-radius: var(--radius-md); background: transparent; color: var(--text-primary); font: inherit; text-align: left; text-decoration: none; white-space: nowrap; cursor: pointer; }
 .vdm-menu__item:hover, .vdm-menu__item--active { background: var(--bg-tertiary); }
 .vdm-menu__item--danger { color: var(--error-text); }
@@ -1171,6 +1181,14 @@ a.vdm-pagination__item:hover { background: var(--bg-tertiary); }
 .vdm-check:has(.vdm-check__input[aria-disabled="true"]) { color: var(--text-secondary); cursor: not-allowed; }
 .vdm-check__text { display: flex; flex-direction: column; gap: 2px; text-wrap: pretty; }
 .vdm-check__hint { font-size: var(--font-size-xs); color: var(--text-secondary); }
+/* A list of boxes to pick several from, one under another on every width; on a phone each is a row as wide as the list
+   and 44px high for a finger. Rozhodnuto 27. 12. 2026 (z Publikace, Žádostí a Úkolů). */
+.vdm-checks { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+@media (max-width: 767.98px) {
+  .vdm-checks { gap: 0; }
+  .vdm-checks > .vdm-check { box-sizing: border-box; width: 100%; min-height: 44px; align-items: center; }
+  .vdm-checks > .vdm-check > .vdm-check__input { margin: 0; }
+}
 
 /* ---------- Link ---------- */
 .vdm-link { font-weight: var(--font-weight-medium); color: var(--link-strong); text-decoration: underline; text-underline-offset: 2px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
@@ -1492,6 +1510,9 @@ img.vdm-paper__sheet { width: auto; height: auto; }
 .vdm-callout__details > summary { width: fit-content; font-weight: var(--font-weight-medium); cursor: pointer; }
 .vdm-callout__details > summary:focus-visible { outline: none; border-radius: var(--radius-sm); box-shadow: var(--focus-shadow); }
 .vdm-callout__details > pre { margin: 8px 0 0; font-size: 13px; white-space: pre-wrap; overflow-wrap: anywhere; }
+/* What a person wrote and could not be saved, given back whole to select and copy; its <details> is open. The text's own
+   surface tells it from the message. Rozhodnuto 27. 12. 2026 (z Úkolů a Portálu). */
+.vdm-callout__returned { margin: 8px 0 0; padding: 12px 16px; border-radius: var(--radius-md); background: var(--bg-primary); color: var(--text-primary); font-size: var(--font-size-sm); line-height: 1.5; white-space: pre-line; overflow-wrap: anywhere; }
 /* A message focus is brought to after a form is sent: the ring goes round the callout, on its own shape and radius, whether
    tabindex="-1" is on the callout or on the wrapper with role="alert" around it. The wrapper draws nothing itself.
    Rozhodnuto 25. 12. 2026 (z Publikace, #1725) */

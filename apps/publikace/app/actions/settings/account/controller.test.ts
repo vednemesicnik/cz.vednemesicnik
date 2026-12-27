@@ -11,6 +11,7 @@ import {
   TEST_DRIVE_ACCOUNT,
   type TestApp,
 } from '../../../test-app.server.ts'
+import type { ToastMessage } from '../../../ui/toast/component.tsx'
 import { completeDriveConnection } from './controller.tsx'
 
 const EDITOR = {
@@ -61,10 +62,9 @@ describe('connecting publikace.app@, the return from Google (14h)', () => {
         await app.driveAccount.refreshToken(Temporal.Now.instant()),
         'test-refresh-token',
       )
-      assert.deepEqual(flashed.get('toast'), {
-        message: 'Účet publikace.app@ je připojený.',
-        tone: 'neutral',
-      })
+      let { message, tone } = flashed.get('toast') as ToastMessage
+      assert.equal(message, 'Účet publikace.app@ je připojený.')
+      assert.equal(tone, 'neutral')
     } finally {
       await app.close()
     }

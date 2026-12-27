@@ -4,7 +4,7 @@ import { NBSP } from '@vednemesicnik/ui/public/typography.ts'
 import { after, before, describe, it } from 'remix/test'
 
 import { routes } from '../routes.ts'
-import { type SeededTask, seedTasks, SPOLEK_TASKS } from '../seed-tasks.server.ts'
+import { type SeededTask, seedTasks, SPOLEK_TASKS, workOf } from '../seed-tasks.server.ts'
 import { addBoard, JANA, MARIE, startTestApp, type TestApp, textOf } from '../test-app.server.ts'
 
 let testApp: TestApp
@@ -15,9 +15,7 @@ function doneTask(daysAgo: number): SeededTask {
   return {
     addedBy: 'marie',
     addedDaysAgo: 50,
-    done: { daysAgo, result: null },
-    readyDaysAgo: 49,
-    startedDaysAgo: 48,
+    steps: workOf('marie', { done: daysAgo, started: 48, taken: 49 }),
     title: `Hotový před ${daysAgo} dny`,
   }
 }

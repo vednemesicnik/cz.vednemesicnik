@@ -1,6 +1,7 @@
 import { createContextKey, type Middleware } from 'remix/router'
 import { Session } from 'remix/session'
 
+import { isKey, newKey } from '@vednemesicnik/server-kit/key.server.ts'
 import type { ToastTone } from '@vednemesicnik/ui/public/toast/component.tsx'
 import type { ToastAction, ToastMessage } from '../ui/toast/component.tsx'
 
@@ -20,7 +21,7 @@ export function flashToast(
   action?: ToastAction,
   detail?: string,
 ): void {
-  let toast: ToastMessage = { message, tone }
+  let toast: ToastMessage = { id: newKey(), message, tone }
   if (action !== undefined) toast.action = action
   if (detail !== undefined) toast.detail = detail
   context.get(Session)?.flash(TOAST_SESSION_KEY, toast)
@@ -81,14 +82,16 @@ export function keptToasts(
 
 function readToast(value: unknown): ToastMessage | null {
   if (typeof value !== 'object' || value === null) return null
-  let { action, detail, message, tone } = value as {
+  let { action, detail, id, message, tone } = value as {
     action?: unknown
     detail?: unknown
+    id?: unknown
     message?: unknown
     tone?: unknown
   }
   if (typeof message !== 'string' || message === '') return null
   let toast: ToastMessage = { message, tone: tone === 'error' ? 'error' : 'neutral' }
+  if (isKey(id)) toast.id = id
   if (typeof detail === 'string' && detail !== '') toast.detail = detail
   let read = readAction(action)
   return read === null ? toast : { ...toast, action: read }

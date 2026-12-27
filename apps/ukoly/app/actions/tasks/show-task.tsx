@@ -6,6 +6,7 @@ import { routes } from '../../routes.ts'
 import { notFound, visitBoard } from '../board-visit.tsx'
 import type { TaskActionDependencies } from './controller.ts'
 import { findTask } from './find-task.ts'
+import { takeRefusal } from './move-refusal.server.ts'
 import { TaskPage } from './task-page.tsx'
 
 /** `/boards/{key}/tasks/{number}`: a task, for everybody who may read its board. */
@@ -25,6 +26,7 @@ export function createShowTaskAction({ boards, tasks }: TaskActionDependencies) 
           board={visit.board}
           boards={visit.boards}
           person={person}
+          refusal={takeRefusal(context, task.id) ? {} : undefined}
           standing={visit.standing}
           task={task}
           toast={takeToast(context)}

@@ -1,19 +1,17 @@
-import type { Handle } from 'remix/component'
+import type { Handle, RemixNode } from 'remix/component'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
 import { CalloutTitle } from '@vednemesicnik/ui/public/callout-title/component.tsx'
 
 import type { Task } from '../../data/tasks.server.ts'
-import type { TaskInput } from '../../domain/public/task-form.ts'
 import { clockTime, historyTime, now, pragueDay } from '../../domain/time.ts'
 import { eventText } from './task-history.tsx'
-import { UnsavedText } from './unsaved-text.tsx'
 
 export type ChangedMeanwhileProps = {
   /** What became of the person's change, and what the page shows. */
   outcome: string
   task: Task
-  /** What they wrote, for them to copy. */
-  unsaved: TaskInput
+  /** What they wrote, for them to copy (`CalloutReturned`); a move often has nothing. */
+  unsaved?: RemixNode
 }
 
 /** `14:10`, or with its day where that is not today. */
@@ -40,7 +38,7 @@ export function ChangedMeanwhile(handle: Handle<ChangedMeanwhileProps>) {
             </>
           )}
           {outcome}
-          <UnsavedText values={unsaved} />
+          {unsaved}
         </Callout>
       </div>
     )

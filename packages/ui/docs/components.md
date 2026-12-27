@@ -138,7 +138,8 @@ The panel and its parts (`data-panel`, `data-menu`, an item's `aria-current` and
 ## Callouts, headers and sections
 
 `Callout` (`data-callout`, `data-tone`) and its parts `CalloutTitle` (`data-callout-title`),
-`CalloutList` (`data-callout-list`), `CalloutGroup` (`data-callout-group`) and the action row,
+`CalloutList` (`data-callout-list`), `CalloutGroup` (`data-callout-group`),
+`CalloutReturned` (`data-callout-returned`), a text that could not be saved, open to copy, and the action row,
 `CalloutActions` or `CalloutActionsForm` as a form of its own (`data-callout-actions`, one style
 in `public/callout-actions-style.ts`), `EmptyState` and its parts (`data-empty-state`,
 `data-empty-state-text`), `ListHeader` and its parts (`data-list-header`; `isWrapping` lets a long
@@ -217,7 +218,9 @@ The toast with its parts (`data-toast`, `data-tone`, `data-leaving`, `data-close
 regions `ToastAlerts` and `ToastStatuses` (`data-toast-stack`), the slot it stands in, `ToastSlot`
 (`data-toast-slot`), and `PageToasts` (`page-toasts/`, at the top), the one report a request left
 for the page, drawn in all of them with the app's tallest toast and, when it offers one, its
-action as a form, with the toast of a failed page change above it.
+action as a form, with the toast of a failed page change above it. A report's `id` becomes the
+toast's `data-rmx-key`: without it the runtime keeps the element of the toast before, already faded
+out, and the new words are never seen.
 
 ## Dialogs and actions
 
@@ -228,7 +231,9 @@ form that wraps the whole dialog or `DialogActionsForm` as a form of its own
 `DialogCancel` (`data-dialog-cancel`, which `PendingSubmit`'s `cancel` carries too) that Esc
 presses through the island `DialogDismiss` the dialog draws first in its backdrop, `ActionMenu` (a
 `<details data-action-menu>`, so it opens before and without the runtime, its items' `data-tone`;
-`keepsScroll` leaves the window where it is after an action).
+`keepsScroll` leaves the window where it is after an action; `size` `md` with `opensFrom` `group`
+for one at the end of a page's buttons, inside an `ActionMenuGroup` with the last of them,
+`data-action-menu-group`).
 
 `public/pending-submit/` (`PendingSubmit`) is the submit of a form that says it is on its way and
 locks the form meanwhile, with the way back beside it (`cancel`).
@@ -241,7 +246,8 @@ locks the form meanwhile, with the way back beside it (`cancel`).
 its error, `FieldError` with the design system's icon (`data-field-hint`, `data-field-error`,
 `data-replaced-by-no-answer`) and its marks (`data-field-required`, `data-field-optional`),
 `CharacterCount` (`data-character-count`), a hint with how much of a limited text is written,
-`SharedHint` for one hint under two fields (`data-shared-hint`), `FieldRow` (`data-field-row`,
+`CountedTextarea`, an island of a whole field that counts while a person types, for a form the
+server draws (the length is `public/kept-text.ts`, which the server checks by too), `SharedHint` for one hint under two fields (`data-shared-hint`), `FieldRow` (`data-field-row`,
 which `Field` selects as its container) for a form of one field with its submit beside it in
 `FieldRowEnd`, `FieldGroup` (`data-field-group`) and `FieldGroupLegend`
 (`data-field-group-legend`), `RepeatedFields` (`data-repeated-fields`), the same field several
