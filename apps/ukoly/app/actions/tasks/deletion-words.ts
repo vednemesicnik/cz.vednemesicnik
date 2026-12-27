@@ -8,6 +8,12 @@ export const DELETION_HINT = tied`Důvod uvidí v archivu každý, kdo vidí ná
 
 export const DELETION_REASON_MISSING = tied`Napište, proč úkol mažete.`
 
+/** What came of a deletion that did not go through, after why it did not. */
+export const NOT_DELETED = tied`Úkol se nesmazal.`
+
+/** The same over the task somebody changed first (`13g`). */
+export const NOT_DELETED_CHANGED = tied`${NOT_DELETED} Na stránce vidíte aktuální stav.`
+
 /** The toast over the board once the task is gone. */
 export function deletedMessage(number: number): string {
   return tied`Úkol #${number} byl smazán.`

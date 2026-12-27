@@ -20,7 +20,7 @@ import { flashRefusal } from './move-refusal.server.ts'
 import { movedMessage, type PlainMoveRequest } from './move-words.ts'
 import { originHref } from './origin-href.ts'
 import { VERSION_FIELD } from './public/task-form-fields.ts'
-import { TaskPage } from './task-page.tsx'
+import { TaskPage, type TaskRefusal } from './task-page.tsx'
 import { NOT_CHANGED } from './task-words.ts'
 
 /* What the actions that move a task share: who may, and what each result leads to. */
@@ -142,10 +142,11 @@ export async function makeMove(
  */
 export async function refuseMove(
   context: VisitContext,
-  { address, board, person, task }: TaskVisit,
-  { boards, tasks }: TaskActionDependencies,
+  visit: TaskVisit,
+  dependencies: TaskActionDependencies,
   written: RemixNode,
 ): Promise<Response> {
+  let { address, person, task } = visit
   let taskHref = routes.tasks.show.href(address)
   let origin = stepOrigin(context.url.searchParams, person.id)
   if (written === null && isDragged(origin)) {
@@ -156,15 +157,25 @@ export async function refuseMove(
     return redirect(taskHref, 303)
   }
 
+  return renderRefused(context, visit, dependencies, { unsaved: written })
+}
+
+/** The task's page as it is now, as the answer to a change that was refused. */
+export async function renderRefused(
+  context: VisitContext,
+  { address, board, person, task }: TaskVisit,
+  { boards, tasks }: TaskActionDependencies,
+  refusal: TaskRefusal,
+): Promise<Response> {
   let current = await tasks.find(board.board.id, task.number)
   if (current === null) return notFound()
   return context.render(
     <TaskPage
       board={(await boards.findByKey(address.key)) ?? board.board}
       boards={board.boards}
-      pageHref={taskHref}
+      pageHref={routes.tasks.show.href(address)}
       person={person}
-      refusal={{ unsaved: written }}
+      refusal={refusal}
       standing={board.standing}
       task={current}
     />,

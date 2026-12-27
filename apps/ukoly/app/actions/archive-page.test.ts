@@ -189,7 +189,7 @@ describe('the archive of a board (17a)', () => {
     let open = await archiveText(jana, 'redakce', { query: 'cokoli' })
     assert.match(
       open,
-      /\|Archiv je prázdný\|Zrušené úkoly sem přijdou hned, hotové 30 dní po dokončení\. Po třech letech se smažou\.\|/,
+      /\|Archiv je prázdný\|Zrušené úkoly sem přijdou hned, hotové 30 dní po dokončení\. Úkoly se smažou tři roky po zrušení nebo dokončení\.\|/,
     )
     assert.doesNotMatch(open, /Hledat|Zobrazit celý archiv|cokoli/)
 

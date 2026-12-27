@@ -12,7 +12,7 @@ import type { TaskActionDependencies } from './controller.ts'
 import { DELETION_REASON_MISSING, deletedMessage } from './deletion-words.ts'
 import { findTask, taskNumberOf } from './find-task.ts'
 import { answerGone } from './gone-task.server.ts'
-import { refuseMove, sentVersion, type TaskVisit, type VisitContext } from './move-steps.tsx'
+import { renderRefused, sentVersion, type TaskVisit, type VisitContext } from './move-steps.tsx'
 import { REASON_TOO_LONG, UNSAVED_REASON } from './move-words.ts'
 import { OUTCOME_FIELD } from './public/task-form-fields.ts'
 import { renderQuestion } from './render-question.tsx'
@@ -86,14 +86,17 @@ export function createDeleteTaskAction(dependencies: TaskActionDependencies) {
       if (task === null) return answerMissing(board.board.id)
 
       let text = String(form.get(OUTCOME_FIELD) ?? '')
-      let written =
-        text.trim() === '' ? null : (
-          <CalloutReturned label={UNSAVED_REASON}>{text.trim()}</CalloutReturned>
-        )
+      let refusal = {
+        isDeletion: true,
+        unsaved:
+          text.trim() === '' ? undefined : (
+            <CalloutReturned label={UNSAVED_REASON}>{text.trim()}</CalloutReturned>
+          ),
+      }
       let visit: TaskVisit = { address, board, ok: true, person, task }
       let version = sentVersion(form, context.url)
       if (board.board.closedAt !== null || task.version !== version) {
-        return refuseMove(context, visit, dependencies, written)
+        return renderRefused(context, visit, dependencies, refusal)
       }
 
       let check = checkOutcome(text)
@@ -108,7 +111,7 @@ export function createDeleteTaskAction(dependencies: TaskActionDependencies) {
       if (result.ok) return answerDeleted(task.number)
       return result.reason === 'missing'
         ? answerMissing(board.board.id)
-        : refuseMove(context, visit, dependencies, written)
+        : renderRefused(context, visit, dependencies, refusal)
     },
   })
 }

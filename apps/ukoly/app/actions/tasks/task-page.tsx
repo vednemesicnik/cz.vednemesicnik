@@ -23,6 +23,7 @@ import { Layout } from '../../ui/layout/component.tsx'
 import { Document } from '../document.tsx'
 import { ReadOnlyNote } from '../read-only-note.tsx'
 import { ChangedMeanwhile } from './changed-meanwhile.tsx'
+import { NOT_DELETED, NOT_DELETED_CHANGED } from './deletion-words.ts'
 import { TaskActions } from './task-actions.tsx'
 import { TaskFacts } from './task-facts.tsx'
 import { type TaskQuestion, TaskQuestionDialog } from './task-question.tsx'
@@ -35,6 +36,12 @@ import {
   STATE_TONES,
   stateDetail,
 } from './task-words.ts'
+
+export type TaskRefusal = {
+  /** The change was the task's deletion, so the page says that the task stayed. */
+  isDeletion?: boolean
+  unsaved?: RemixNode
+}
 
 export type TaskPageProps = {
   board: Board
@@ -49,7 +56,7 @@ export type TaskPageProps = {
    * A change of the task that was refused, because somebody was first or the board was closed
    * (`13g`), and what the person wrote with it, for them to copy.
    */
-  refusal?: { unsaved?: RemixNode }
+  refusal?: TaskRefusal
   /** What the membership service says of the person and the board's group. */
   standing: BoardStanding
   task: Task
@@ -107,7 +114,11 @@ export function TaskPage(handle: Handle<TaskPageProps>) {
             {refusal !== undefined && board.closedAt !== null ? (
               <div autofocus tabIndex={-1}>
                 <Callout tone="warning">
-                  {closedMeanwhile(board.closedAt, at, NOT_EDITED)}
+                  {closedMeanwhile(
+                    board.closedAt,
+                    at,
+                    refusal.isDeletion ? NOT_DELETED : NOT_EDITED,
+                  )}
                   {refusal.unsaved}
                 </Callout>
               </div>
@@ -119,7 +130,11 @@ export function TaskPage(handle: Handle<TaskPageProps>) {
               />
             )}
             {refusal !== undefined && board.closedAt === null ? (
-              <ChangedMeanwhile outcome={NOT_CHANGED} task={task} unsaved={refusal.unsaved} />
+              <ChangedMeanwhile
+                outcome={refusal.isDeletion ? NOT_DELETED_CHANGED : NOT_CHANGED}
+                task={task}
+                unsaved={refusal.unsaved}
+              />
             ) : null}
             <div mix={headStyle}>
               <PageTitle mix={titleStyle}>{task.title}</PageTitle>

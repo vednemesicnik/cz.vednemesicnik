@@ -68,7 +68,7 @@ export function emptyArchive(
   let title = tied`Archiv je prázdný`
   if (closedAt === null) {
     return {
-      text: tied`Zrušené úkoly sem přijdou hned, hotové 30 dní po dokončení. Po třech letech se smažou.`,
+      text: tied`Zrušené úkoly sem přijdou hned, hotové 30 dní po dokončení. Úkoly se smažou tři roky po zrušení nebo dokončení.`,
       title,
     }
   }

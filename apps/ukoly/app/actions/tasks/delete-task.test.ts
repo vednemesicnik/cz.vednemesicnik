@@ -160,7 +160,7 @@ describe('deleting a task (14d)', () => {
     let refused = await remove(marie, OTHER_READY, { key: 'redakce' })
     assert.equal(refused.status, 409)
     let page = shown((await refused.text()).replaceAll(NBSP, ' '))
-    assert.match(page, /Nástěnka je od [^|]+ zavřená\./)
+    assert.match(page, /Nástěnka je od [^|]+ zavřená\. Úkol se nesmazal\./)
     assert.match(page, /Váš neuložený důvod\|[^|]*Přidáno omylem dvakrát\./)
     assert.equal(await isThere(OTHER_READY, 'redakce'), true)
   })
@@ -185,11 +185,13 @@ describe('deleting a task (14d)', () => {
     assert.equal(answer.status, 409)
     let page = shown((await answer.text()).replaceAll(NBSP, ' '))
     assert.match(page, /Úkol se mezitím změnil/)
+    assert.match(page, /Úkol se nesmazal\. Na stránce vidíte aktuální stav\./)
     assert.match(page, /Váš neuložený důvod\|[^|]*Přidáno omylem dvakrát\./)
     assert.equal(await isThere(READY), true)
     /* With nothing written there is nothing to hand back. */
     let empty = await remove(marie, READY, { reason: '', version: '1' })
-    assert.equal(empty.headers.get('location'), routes.tasks.show.href(addressOf(READY)))
+    assert.equal(empty.status, 409)
+    assert.doesNotMatch(await empty.text(), /Váš neuložený důvod/)
   })
 
   it('ends the same when it is sent twice', async () => {
