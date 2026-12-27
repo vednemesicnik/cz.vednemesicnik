@@ -2,6 +2,7 @@ import { createController } from 'remix/router'
 
 import type { ChooseAccountCookie, SignedInUntilCookie } from '../auth/session.server.ts'
 import type { BoardStore } from '../data/boards.server.ts'
+import type { TaskStore } from '../data/tasks.server.ts'
 import { routes } from '../routes.ts'
 import { createShowBoardAction } from './show-board.tsx'
 import { createShowOverviewAction } from './show-overview.tsx'
@@ -14,6 +15,7 @@ export type HomeControllerDependencies = {
   /** Without the `@`. */
   domain: string
   signedInUntil: SignedInUntilCookie
+  tasks: TaskStore
 }
 
 /**
@@ -25,10 +27,11 @@ export default function createHomeController({
   chooseAccount,
   domain,
   signedInUntil,
+  tasks,
 }: HomeControllerDependencies) {
   return createController(routes, {
     actions: {
-      board: createShowBoardAction({ boards }),
+      board: createShowBoardAction({ boards, tasks }),
       home: createShowOverviewAction({ domain }),
       signIn: createShowSignInAction({ domain }),
       signOut: createSignOutAction({ chooseAccount, signedInUntil }),

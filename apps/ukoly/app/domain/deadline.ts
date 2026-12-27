@@ -21,6 +21,11 @@ export function deadlineText(dueOn: Temporal.PlainDate): string {
   return `do ${longDate(dueOn)}`
 }
 
+/** `do 10. 12.`, on a card (`11b`); a day of another year with the year. */
+export function cardDeadlineText(dueOn: Temporal.PlainDate, today: Temporal.PlainDate): string {
+  return `do ${shortDate(dueOn, today)}`
+}
+
 /** `do čt 10. 12.`, on a phone (`13f`); a day of another year with the year. */
 export function shortDeadlineText(dueOn: Temporal.PlainDate, today: Temporal.PlainDate): string {
   let weekday = dueOn.toLocaleString('cs', { weekday: 'short' })

@@ -9,6 +9,7 @@ import type { TaskContent } from '../domain/public/task-form.ts'
 import { editedDetail } from '../domain/task-event.ts'
 import { type TaskState, taskState } from '../domain/task-state.ts'
 import { parseStamp, stamp } from '../domain/time.ts'
+import { type BoardTask, boardTasks } from './board-tasks.server.ts'
 import { boards, people, taskLinks, tasks, type TasksRow } from './schema.generated.ts'
 import { recordTaskEvent, type TaskEvent, taskHistory } from './task-events.server.ts'
 
@@ -88,6 +89,12 @@ export type TaskStore = {
     when: Temporal.Instant,
   ): Promise<EditResult>
   find(boardId: string, number: number): Promise<Task | null>
+  /**
+   * What a board shows, each column in its order.
+   *
+   * @param doneSince A task finished before it is in the archive alone.
+   */
+  listOnBoard(boardId: string, doneSince: Temporal.Instant): Promise<BoardTask[]>
 }
 
 /** The events that put a task to the backlog; `restored` only where it comes back there. */
@@ -313,5 +320,7 @@ export function createTaskStore(database: Database): TaskStore {
         version: row.version,
       }
     },
+
+    listOnBoard: (boardId, doneSince) => boardTasks(database, boardId, doneSince),
   }
 }

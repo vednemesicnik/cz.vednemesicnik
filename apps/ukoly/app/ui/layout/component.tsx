@@ -3,7 +3,7 @@ import { css } from 'remix/component'
 import type { PageToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
 import { PageToasts } from '@vednemesicnik/ui/page-toasts/component.tsx'
 import { AppShell } from '@vednemesicnik/ui/public/app-shell/component.tsx'
-import { PAGE_COLUMN } from '@vednemesicnik/ui/public/page-column.ts'
+import { PAGE_COLUMN, WIDE_PAGE_COLUMN } from '@vednemesicnik/ui/public/page-column.ts'
 import { TOAST_ROOM } from '@vednemesicnik/ui/public/toast-room.ts'
 
 import type { Board } from '../../data/boards.server.ts'
@@ -21,6 +21,8 @@ export type LayoutProps = {
    * focus and clicks stay in the dialog with no script to open it as a modal.
    */
   isInert?: boolean
+  /** The page takes the whole area beside the panel, as a board does (`11a`). */
+  isWide?: boolean
   /** The page's own address, where a refused form drew it at one that takes only that form. */
   pageHref?: string
   person: SignedInPerson
@@ -35,11 +37,22 @@ export type LayoutProps = {
 const TALLEST_TOAST = 102
 
 const mainStyle = css({ ...PAGE_COLUMN, ...TOAST_ROOM })
+const wideMainStyle = css({ ...WIDE_PAGE_COLUMN, ...TOAST_ROOM })
 
 /** A page of the signed-in: Úkoly's panel beside the page, on the shared shell. */
 export function Layout(handle: Handle<LayoutProps>) {
   return () => {
-    let { activePath, boards, children, isInert, pageHref, person, title, toast } = handle.props
+    let {
+      activePath,
+      boards,
+      children,
+      isInert,
+      isWide = false,
+      pageHref,
+      person,
+      title,
+      toast,
+    } = handle.props
 
     return (
       <AppShell
@@ -49,7 +62,7 @@ export function Layout(handle: Handle<LayoutProps>) {
         )}
         title={title}
       >
-        <main mix={mainStyle}>
+        <main mix={isWide ? wideMainStyle : mainStyle}>
           {children}
           <PageToasts
             isUnderDialog={isInert}

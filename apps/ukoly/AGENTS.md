@@ -185,8 +185,7 @@ search, is added there.
 
 **No design-system class is written by hand, from the first screen.** The lint rule
 `vdm/no-design-system-class` fails on one: a screen draws the design system through
-`packages/ui`, and a part the package lacks is added there in the
-change that needs it: the board, the task card and the avatars with #1847.
+`packages/ui`, and a part the package lacks is added there in the change that needs it.
 
 **`packages/ui/ds/` is a copy of the design system, not its source.** A change goes into the
 design system first and is copied there whole, for every Remix app at once, and each block of

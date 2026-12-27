@@ -19,7 +19,8 @@ function initials(name: string): string {
     .toUpperCase()
 }
 
-/* The design system's `.vdm-avatar` (`ds/components/bundle.css`). */
+/* The design system's `.vdm-avatar` (`ds/components/bundle.css`), and in an `AvatarStack` the ring
+   and the overlap of `.vdm-avatars`. */
 const avatarStyle = css({
   alignItems: 'center',
   background: 'var(--gradient-signature)',
@@ -31,6 +32,9 @@ const avatarStyle = css({
   fontWeight: 'var(--font-weight-semibold)',
   justifyContent: 'center',
   overflow: 'hidden',
+
+  '[data-avatar-stack] > &': { boxShadow: '0 0 0 2px var(--card-bg)' },
+  '[data-avatar-stack] > * + &': { marginLeft: '-6px' },
 })
 
 /**

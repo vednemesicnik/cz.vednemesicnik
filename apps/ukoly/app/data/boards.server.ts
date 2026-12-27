@@ -24,6 +24,8 @@ export type Board = {
   closedAt: Temporal.Instant | null
   /** The group's address, lower-cased. */
   groupEmail: string
+  /** Whether a task was ever added to it, also when it is deleted since. */
+  hadTask: boolean
   id: string
   key: string
   name: string
@@ -72,6 +74,7 @@ function toBoard(joined: Record<string, unknown>): Board {
     addedBy: row.optionalText('added_by_name') || row.text('added_by_email'),
     closedAt: row.optionalStamp('closed_at'),
     groupEmail: row.text('group_email'),
+    hadTask: row.integer('next_number') > 1,
     id: row.text('id'),
     key: row.text('key'),
     name: row.text('name'),

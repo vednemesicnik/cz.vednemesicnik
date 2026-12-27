@@ -165,9 +165,17 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
     },
   )
   try {
-    await seedBoards({ fetch: (request) => app.fetch(request), google, membership, origin })
-    await seedTasks(database!, 'spolek', SPOLEK_TASKS)
-    await seedTasks(database!, 'sefredakce', SPOLEK_TASKS.slice(4))
+    await seedBoards({
+      fetch: (request) => app.fetch(request),
+      fill: async () => {
+        await seedTasks(database!, 'spolek', SPOLEK_TASKS)
+        await seedTasks(database!, 'sefredakce', SPOLEK_TASKS.slice(4, 5))
+        await seedTasks(database!, 'redakce', SPOLEK_TASKS.slice(0, 6))
+      },
+      google,
+      membership,
+      origin,
+    })
   } catch (error) {
     await app.close()
     throw error

@@ -18,11 +18,11 @@ import type { SignedInPerson } from '../../middleware/auth.server.ts'
 import { routes } from '../../routes.ts'
 import { Layout } from '../../ui/layout/component.tsx'
 import { Document } from '../document.tsx'
+import { ReadOnlyNote } from '../read-only-note.tsx'
 import { ChangedMeanwhile } from './changed-meanwhile.tsx'
-import { ReadOnlyNote } from './read-only-note.tsx'
 import { TaskFacts } from './task-facts.tsx'
 import { TaskTexts } from './task-texts.tsx'
-import { NOT_CHANGED, STATE_TONES, stateDetail } from './task-words.ts'
+import { NOT_CHANGED, notInGroupNote, STATE_TONES, stateDetail } from './task-words.ts'
 import { narrowStyle, wideStyle } from './width-style.ts'
 
 export type TaskPageProps = {
@@ -85,7 +85,11 @@ export function TaskPage(handle: Handle<TaskPageProps>) {
         >
           <div mix={columnStyle}>
             <ParentLink href={boardHref}>{board.name}</ParentLink>
-            <ReadOnlyNote board={board} standing={standing} />
+            <ReadOnlyNote
+              board={board}
+              notInGroup={notInGroupNote(board.groupEmail)}
+              standing={standing}
+            />
             {unsaved === undefined ? null : (
               <ChangedMeanwhile outcome={NOT_CHANGED} task={task} unsaved={unsaved} />
             )}

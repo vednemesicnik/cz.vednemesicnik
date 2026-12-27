@@ -80,27 +80,27 @@ později znovu otevře nebo obnoví. Hotový a zrušený úkol si nikdo vzít an
 
 ## Termíny: co se nesmí přejmenovat
 
-| Termín                       | Význam                                                                                                              |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| **úkol**                     | Jedna věc, kterou je potřeba udělat. Ne „karta“ (to je jen její podoba na nástěnce), ne „ticket“, ne „položka“.     |
-| **nástěnka**                 | Úkoly jedné skupiny. Ne „tabule“, ne „board“, ne „projekt“.                                                         |
-| **řešitel**                  | Kdo si úkol vzal. Ne „přiřazený“, ne „vlastník“: nikdo nikoho nepřiřazuje. Aplikace nezná rod: ne „řešitelka“.      |
-| **člen**                     | Kdo je ve skupině nástěnky.                                                                                         |
-| **skupina**                  | Skupina Google (`vsichni@`, `sefredaktorstvo@`). Ne „tým“, ne „role“.                                               |
-| **volný úkol**               | Úkol v _K řešení_, který nikdo neřeší; na kartě _Volný_. O úkolu v zásobníku se to neříká: ten řešitele nemá nikdy. |
-| **termín**                   | Den, do kdy má být úkol hotový. Prošlý je až následující den.                                                       |
-| **výsledek**                 | Co z úkolu vzešlo; píše se při dokončení, nepovinně.                                                                |
-| **historie**                 | Seznam změn jednoho úkolu.                                                                                          |
-| **archiv**                   | Druhá záložka nástěnky: zrušené úkoly hned, hotové po 30 dnech, a řádky smazaných.                                  |
-| **přehled**                  | Úvodní stránka: co má člověk rozpracované a jeho nástěnky.                                                          |
-| **Moje úkoly**               | Stránka s nehotovými úkoly, které člověk řeší, ze všech jeho nástěnek.                                              |
-| **klíč do adresy**           | Krátké slovo v adrese nástěnky (`/boards/spolek`). Po přidání se nemění a po zavření nástěnky zůstává obsazený.     |
-| **zavřít nástěnku**          | Konečné: úkoly jdou dál číst, nic na nich nejde změnit, znovu otevřít nejde. Ne „smazat“, ne „archivovat“.          |
-| **správce**                  | Kdo spravuje Nastavení. Ne „admin“, ne „administrátor“.                                                             |
-| **správce domény**           | Kdo spravuje účty a skupiny v Google Workspace (`admin@`). Jiná role než správce Úkolů.                             |
-| **účet na doméně**, **účet** | Účet `@vednemesicnik.cz`.                                                                                           |
-| **Zrušit**, **Zpět**         | _Zrušit_ znamená jen zrušit úkol. Odchod z dialogu bez uložení je vždy _Zpět_.                                      |
-| **Zrušit**, **smazat**       | Zrušený úkol jde obnovit a dělá to každý člen; smazaný je pryč a dělá to jen správce. Nesmí se zaměnit.             |
+| Termín                       | Význam                                                                                                                                               |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **úkol**                     | Jedna věc, kterou je potřeba udělat. Ne „karta“ (to je jen její podoba na nástěnce), ne „ticket“, ne „položka“.                                      |
+| **nástěnka**                 | Úkoly jedné skupiny. Ne „tabule“, ne „board“, ne „projekt“.                                                                                          |
+| **řešitel**                  | Kdo si úkol vzal. Ne „přiřazený“, ne „vlastník“: nikdo nikoho nepřiřazuje. Aplikace nezná rod: ne „řešitelka“.                                       |
+| **člen**                     | Kdo je ve skupině nástěnky.                                                                                                                          |
+| **skupina**                  | Skupina Google (`vsichni@`, `sefredaktorstvo@`). Ne „tým“, ne „role“.                                                                                |
+| **volný úkol**               | Úkol v _K řešení_, který nikdo neřeší; na kartě _Volný_. O úkolu v zásobníku se to neříká: ten řešitele nemá nikdy. Na zavřené nástěnce značka není. |
+| **termín**                   | Den, do kdy má být úkol hotový. Prošlý je až následující den.                                                                                        |
+| **výsledek**                 | Co z úkolu vzešlo; píše se při dokončení, nepovinně.                                                                                                 |
+| **historie**                 | Seznam změn jednoho úkolu.                                                                                                                           |
+| **archiv**                   | Druhá záložka nástěnky: zrušené úkoly hned, hotové po 30 dnech, a řádky smazaných.                                                                   |
+| **přehled**                  | Úvodní stránka: co má člověk rozpracované a jeho nástěnky.                                                                                           |
+| **Moje úkoly**               | Stránka s nehotovými úkoly, které člověk řeší, ze všech jeho nástěnek.                                                                               |
+| **klíč do adresy**           | Krátké slovo v adrese nástěnky (`/boards/spolek`). Po přidání se nemění a po zavření nástěnky zůstává obsazený.                                      |
+| **zavřít nástěnku**          | Konečné: úkoly jdou dál číst, nic na nich nejde změnit, znovu otevřít nejde. Ne „smazat“, ne „archivovat“.                                           |
+| **správce**                  | Kdo spravuje Nastavení. Ne „admin“, ne „administrátor“.                                                                                              |
+| **správce domény**           | Kdo spravuje účty a skupiny v Google Workspace (`admin@`). Jiná role než správce Úkolů.                                                              |
+| **účet na doméně**, **účet** | Účet `@vednemesicnik.cz`.                                                                                                                            |
+| **Zrušit**, **Zpět**         | _Zrušit_ znamená jen zrušit úkol. Odchod z dialogu bez uložení je vždy _Zpět_.                                                                       |
+| **Zrušit**, **smazat**       | Zrušený úkol jde obnovit a dělá to každý člen; smazaný je pryč a dělá to jen správce. Nesmí se zaměnit.                                              |
 
 ## Stavy: přesná jména
 

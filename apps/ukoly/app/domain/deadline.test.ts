@@ -1,7 +1,7 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { describe, it } from 'remix/test'
 
-import { deadlineText, isLate, shortDeadlineText } from './deadline.ts'
+import { cardDeadlineText, deadlineText, isLate, shortDeadlineText } from './deadline.ts'
 
 const DUE = Temporal.PlainDate.from('2026-12-10')
 
@@ -24,9 +24,11 @@ describe('the words of a deadline', () => {
   it('names the day in full, and short on a phone', () => {
     assert.equal(deadlineText(DUE), 'do 10. prosince 2026')
     assert.equal(shortDeadlineText(DUE, DUE), 'do čt 10. 12.')
+    assert.equal(cardDeadlineText(DUE, DUE), 'do 10. 12.')
   })
 
   it('adds the year to the short form only for another year', () => {
     assert.equal(shortDeadlineText(Temporal.PlainDate.from('2027-01-10'), DUE), 'do ne 10. 1. 2027')
+    assert.equal(cardDeadlineText(Temporal.PlainDate.from('2027-01-10'), DUE), 'do 10. 1. 2027')
   })
 })
