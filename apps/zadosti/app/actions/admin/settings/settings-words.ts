@@ -37,11 +37,21 @@ export function unknownGroupNote(kind: RequestKind, group: string): string {
     : tied`${first} Bez ověření členství žádosti o ${kind.queueObject} nikdo nevidí.`
 }
 
+/** What a kind's group is for, after _pro_. */
+function requestsOf(kind: RequestKind): string {
+  if (kind.id === ENROLMENT_KIND.id) return tied`přihlášky do redakce`
+  if (kind.id === MEMBERSHIP_KIND.id) return tied`přihlášky do spolku`
+  return tied`žádosti o ${kind.queueObject}`
+}
+
 /** `20w`: the dialog's title. */
 export function groupDialogTitle(kind: RequestKind): string {
-  if (kind.id === ENROLMENT_KIND.id) return tied`Skupina pro přihlášky do redakce`
-  if (kind.id === MEMBERSHIP_KIND.id) return tied`Skupina pro přihlášky do spolku`
-  return tied`Skupina pro žádosti o ${kind.queueObject}`
+  return `Skupina pro ${requestsOf(kind)}`
+}
+
+/** `20f`: what _Upravit_ on a kind's row edits, for a screen reader. */
+export function editedGroup(kind: RequestKind): string {
+  return `výběr skupiny pro ${requestsOf(kind)}`
 }
 
 /**
@@ -65,7 +75,7 @@ export function groupMissingMessage(kind: RequestKind): string {
 
 /** `20w`: the dialog's submit. */
 export function saveGroupLabel(isOpening: boolean): string {
-  return isOpening ? tied`Uložit a otevřít formulář` : 'Uložit skupinu'
+  return isOpening ? tied`Uložit a otevřít formulář` : 'Uložit'
 }
 
 /** `20f`: the report after a save. */
