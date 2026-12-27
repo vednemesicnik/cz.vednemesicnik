@@ -73,7 +73,7 @@ function versionOf(page: string): string {
 
 describe('the step a card offers (11b)', () => {
   before(async () => {
-    testApp = await startTestApp('card-step')
+    testApp = await startTestApp('step-button')
     ;[jana, marie, tomas] = [testApp.browser(), testApp.browser(), testApp.browser()] as const
     await marie.signIn(MARIE)
     await jana.signIn(JANA)

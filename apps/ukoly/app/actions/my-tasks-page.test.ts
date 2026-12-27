@@ -116,7 +116,7 @@ function versionOf(page: string): string {
 }
 
 function hrefOf(
-  move: 'askFinish' | 'letGo' | 'show' | 'start' | 'take',
+  move: 'askFinish' | 'letGo' | 'show' | 'start',
   key: string,
   number: number,
 ): string {

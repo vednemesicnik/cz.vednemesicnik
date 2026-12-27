@@ -20,8 +20,9 @@ export type HomeControllerDependencies = {
 }
 
 /**
- * `/`, the overview, _Moje úkoly_, a board, and the sign-in (`10a`) and sign-out around them. Google's sign-in
- * and its return have a controller of their own (`google/controller.tsx`), Settings too.
+ * `/`, the overview, _Moje úkoly_, a board, and the sign-in (`10a`) and sign-out around them.
+ * Google's sign-in and its return have a controller of their own (`google/controller.tsx`), Settings
+ * too.
  */
 export default function createHomeController({
   boards,
