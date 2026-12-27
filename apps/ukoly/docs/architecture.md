@@ -90,7 +90,8 @@ one app's secret does not touch another.
   never in place of a settled answer that still holds, and _Zkusit znovu_ asks again at most every
   10 seconds. An unreachable script denies the boards without signing anybody out, and the page
   says so (`10c`); a group the script does not know opens nothing, for that board alone and without
-  a word to its members.
+  a word to its members. Taking solvers off a task asks the script itself, past the kept answers
+  ([security.md](security.md#who-may-change-what), log 0223).
 - **The script answers only for groups in its own `allowedGroups`**, so every board's group has to be
   added there too. Settings asks about the group at every save of a board and refuses one the
   script does not know, or cannot answer about now (`20b`).
@@ -234,7 +235,7 @@ in. The first migration makes `people`, `administrators`, `sessions` and `boards
   somebody is writing, and writes no event. A change of column does both, whichever way it was made.
 - **A person is a row with an ID of its own**, as in Žádosti. Solvers, events, authors and deleted
   rows name the ID, and so does whatever a browser sends: the filter's `?solver=`, the form that
-  takes a solver off. So no address reaches a URL or the request log. The name shown is the latest
+  takes solvers off. So no address reaches a URL or the request log. The name shown is the latest
   from Google, so a renamed member reads right everywhere. Only `sessions` and `administrators`
   name the address.
 - **An event's `detail`** holds the fields an edit changed, with the previous title and description

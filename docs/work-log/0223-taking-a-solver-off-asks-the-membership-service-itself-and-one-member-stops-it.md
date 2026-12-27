@@ -5,8 +5,8 @@
 
 ## Context
 
-A solver lets a task go only by their own act, so one who has left the board's group and never signs
-in again would hold it for good. Any member can take them off (`14c`), but only once they have
+A solver lets a task go only by their own act, which the board's page offers to members alone, so one
+who has left its group would hold the task for good. Any member can take them off (`14c`), but only once they have
 left. Úkoly asks the membership service through the server kit's kept answers
 (`group-answers.server.ts`): ten minutes old at most, and an old answer stands while the service does
 not answer, `renew` included. That is right for reading a board and wrong here, where a "no" from

@@ -150,9 +150,10 @@ describe('taking solvers off a task (14c)', () => {
     assert.equal(await solversOf(), 'Vy')
   })
 
-  it('puts a started task back when the last solver goes', async () => {
+  it('puts a started task back when the last solver goes, and says so when sent twice', async () => {
     await jana.post(hrefOf('letGo'), { _csrf: await jana.csrfToken(routes.home.href()) })
     testApp.membership.setMembers(GROUP, [MARIE.email, JANA.email])
+    await removal([ids.eliska, ids.tomas], { version: '6' })(jana)
     await removal([ids.eliska, ids.tomas], { version: '6' })(jana)
     let page = await pageOf(jana, hrefOf('show'))
     assert.ok(
@@ -246,6 +247,12 @@ describe('taking solvers off a task (14c)', () => {
     await addBoard(marie, { group: 'sefredaktorstvo', key: 'sefredakce', name: 'Šéfredakce' })
     ;[number] = (await seedTasks(testApp.database, 'sefredakce', [TASK])) as [number]
     assert.equal((await marie.get(hrefOf('askRemoveSolvers', 'sefredakce'))).status, 404)
+    let sent = {
+      _csrf: await marie.csrfToken(routes.home.href()),
+      solver: ids.eliska,
+      version: '5',
+    }
+    assert.equal((await marie.post(hrefOf('removeSolvers', 'sefredakce'), sent)).status, 404)
     assert.doesNotMatch(await pageOf(marie, hrefOf('show', 'sefredakce')), /ve skupině není\?/)
 
     await addBoard(marie, { group: 'redakce', key: 'archiv', name: 'Archiv' })

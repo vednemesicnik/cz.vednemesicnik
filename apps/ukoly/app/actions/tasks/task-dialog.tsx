@@ -16,7 +16,7 @@ export type TaskDialogProps = {
   /** Where _Zpět_ leads: the page under the dialog. */
   backHref: string
   children?: RemixNode
-  /** Whether the focus starts elsewhere than on _Zpět_, on a field whose text was refused. */
+  /** Whether the focus starts elsewhere than on _Zpět_, on what was refused. */
   isBodyFocused?: boolean
   /** What the submit says while it waits on more than the app, as the membership service. */
   pendingLabel?: string

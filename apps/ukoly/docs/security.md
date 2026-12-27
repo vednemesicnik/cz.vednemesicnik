@@ -112,7 +112,7 @@ other answer ends on the sign-in screen without a message.
   be ten minutes old and outlive a failure of the service. One who is still in the group, or one the
   service does not answer about, stops the whole removal. Only the task's own solvers can be asked
   about, each named in the form by the ID of their row, so the dialog is no way to try other
-  addresses and shows none (log 0223).
+  addresses (log 0223).
 - **Every change of a task writes its event** in the same transaction, so the history cannot fall
   behind what it records. Ordering is no change of a task and leaves none (product decision 14).
 - **A change made on an older state is refused**: an edit and an action carry the task's `version`,

@@ -104,7 +104,7 @@ export function createRemoveSolversAction(dependencies: RemoveSolversDependencie
               standing={board.standing}
               task={task}
             />,
-            /* Never a 5xx, though the service failed: the browser's runtime would not draw it. */
+            /* The app refuses the form, so it answers 4xx also where the service failed. */
             { status: check.reason === 'unknown' ? 409 : 400 },
           )
         }
