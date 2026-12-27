@@ -1731,7 +1731,7 @@ a.vdm-taskcard__title:focus-visible { outline: none; border-radius: var(--radius
 /* Below 768 px every button on a card takes a 44 px tap area without moving anything, as CopyButton. */
 @media (max-width: 767.98px) {
   .vdm-taskcard__actions .vdm-btn { position: relative; }
-  .vdm-taskcard__actions .vdm-btn::after { content: ""; position: absolute; inset: -7px 0; }
+  .vdm-taskcard__actions .vdm-btn::after { content: ""; position: absolute; inset: -9px 0; }
 }
 
 /* Avatar stack: the people on a record, overlapping by 6 px, each ringed in

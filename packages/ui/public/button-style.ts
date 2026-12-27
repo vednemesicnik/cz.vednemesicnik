@@ -200,6 +200,12 @@ export const buttonStyle = css({
      a link drawn as a button too. */
   '@media (max-width: 767.98px)': {
     '[data-solo-card] &:is(a):not(:is(p, span) *)': { minHeight: '44px' },
+    /* The buttons of a `TaskCard` (`.vdm-taskcard__actions .vdm-btn`): a 44 px tap area that moves
+       nothing. */
+    '[data-task-card-actions] &': {
+      position: 'relative',
+      '&::after': { content: '""', inset: '-9px 0', position: 'absolute' },
+    },
   },
   /* _Menu_ at the end of the phone's top bar (`.vdm-topbar__menu`). */
   '[data-top-bar] > &': { marginLeft: 'auto' },

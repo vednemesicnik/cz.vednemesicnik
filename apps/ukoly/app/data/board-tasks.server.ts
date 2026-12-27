@@ -19,6 +19,8 @@ export type BoardTask = {
   solvers: SolverPerson[]
   state: ColumnState
   title: string
+  /** What a step from the card is sent with, to tell that somebody was first. */
+  version: number
 }
 
 /**
@@ -36,7 +38,7 @@ export async function boardTasks(
   let [taskRows, solverRows] = await Promise.all([
     /* Only the two columns people order hold a position. */
     database.exec(
-      sql`SELECT id, number, title, due_on, ready_at, started_at, done_at FROM tasks
+      sql`SELECT id, number, title, due_on, ready_at, started_at, done_at, version FROM tasks
         WHERE ${shown}
         ORDER BY position, coalesce(done_at, started_at) DESC, number DESC`,
     ),
@@ -75,6 +77,7 @@ export async function boardTasks(
       solvers: solvers.get(row.text('id')) ?? [],
       state,
       title: row.text('title'),
+      version: row.integer('version'),
     }
   })
 }

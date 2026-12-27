@@ -208,8 +208,9 @@ sentence of a column without a card; its count is a `HeadingCount`.
 
 `TaskCard` with its parts `TaskCardTitle`, the link to the task, `TaskCardMeta` of a
 `TaskCardNumber` and a `TaskCardDue` (`data-late`), where a `WaitingCount` says that the task waits
-for somebody, and `TaskCardPeople`, an `AvatarStack` (`data-avatar-stack`, which `Avatar` selects as
-its container) beside the names in words.
+for somebody, `TaskCardPeople`, an `AvatarStack` (`data-avatar-stack`, which `Avatar` selects as
+its container) beside the names in words, and `TaskCardActions` (`data-task-card-actions`), whose
+small buttons have a 44 px tap area on a phone.
 
 ## Toasts
 

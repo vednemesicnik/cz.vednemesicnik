@@ -289,6 +289,11 @@ in. The first migration makes `people`, `administrators`, `sessions` and `boards
 `…/restore` takes the task's version from its form or, from the toast over the board, from
 `?version=`: the toast holds an address and no fields.
 
+A step from a card on the board is sent with `?from=board` and the board's `?solver=`: _Vezmu si to_,
+_Začít_, and _Hotovo_, whose dialog then stands over the board. It leads back to that board, and one
+the task does not take leads to the task's page, which says why (`13g`). A step without `from` leads to
+the task's page.
+
 `?solver=` holds `me`, `none` alone, or a person's ID, repeated for more people; an ID that names
 nobody is skipped. Somebody chosen who has no task left on the board stays in the pick with a zero as
 long as the history of the board's tasks names them; any other ID is one that names nobody, so the

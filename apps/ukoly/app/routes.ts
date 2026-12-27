@@ -32,7 +32,8 @@ export const routes = route({
     update: post('/boards/:key/tasks/:number/edit'),
     /* The moves of a task (`13b`), those a dialog asks about first with its question at the same
        address (`14a`–`14c`, `14e`). Every one carries the version of the task but the first two;
-       the toast's _Obnovit_ has it in its address, `?version=`. */
+       the toast's _Obnovit_ has it in its address, `?version=`. One made from a card says so in
+       its address, `?from=board&solver=`, and leads back there. */
     take: post('/boards/:key/tasks/:number/take'),
     letGo: post('/boards/:key/tasks/:number/let-go'),
     ready: post('/boards/:key/tasks/:number/ready'),

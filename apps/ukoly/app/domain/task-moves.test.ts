@@ -1,7 +1,7 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { describe, it } from 'remix/test'
 
-import { canMove, type TaskMove } from './task-moves.ts'
+import { canMove, nextStep, type TaskMove } from './task-moves.ts'
 import type { TaskState } from './task-state.ts'
 
 const MOVES: TaskMove[] = [
@@ -48,5 +48,24 @@ describe('what a member can do with a task (13b)', () => {
       assert.deepEqual(movesOf('done', isSolver), ['reopen'])
       assert.deepEqual(movesOf('cancelled', isSolver), ['restore'])
     }
+  })
+})
+
+describe('what a card offers a member (11b)', () => {
+  let states: TaskState[] = ['backlog', 'ready', 'started', 'done', 'cancelled']
+
+  function stepsOf(...solvers: string[]) {
+    let task = { solvers: solvers.map((id) => ({ id })) }
+    return states.map((state) => nextStep({ ...task, state }, 'jana'))
+  }
+
+  it('is to take on a free task, to start their own and to finish it', () => {
+    assert.deepEqual(stepsOf(), [null, 'take', null, null, null])
+    assert.deepEqual(stepsOf('jana'), [null, 'start', 'finish', null, null])
+    assert.deepEqual(stepsOf('marie', 'jana'), [null, 'start', 'finish', null, null])
+  })
+
+  it('is nothing where somebody else has it', () => {
+    assert.deepEqual(stepsOf('marie'), [null, null, null, null, null])
   })
 })

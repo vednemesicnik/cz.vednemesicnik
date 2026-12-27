@@ -8,7 +8,7 @@ import type { TaskActionDependencies } from './controller.ts'
 import { isAskable, makeMove, refuseMove, sentVersion, visitTask } from './move-steps.tsx'
 import { UNSAVED_REASON, UNSAVED_RESULT } from './move-words.ts'
 import { OUTCOME_FIELD } from './public/task-form-fields.ts'
-import { TaskPage } from './task-page.tsx'
+import { renderQuestion } from './render-question.tsx'
 
 /**
  * _Hotovo_ with the result (`14a`) and _Zrušit úkol_ with the reason (`14b`), neither of which has
@@ -40,17 +40,8 @@ export function createEndTaskAction(
         if (visit.task.version !== version || !isAskable(name, visit)) {
           return refuseMove(context, visit, dependencies, written)
         }
-        return context.render(
-          <TaskPage
-            board={visit.board.board}
-            boards={visit.board.boards}
-            person={person}
-            question={{ move: name, refused: { text, version } }}
-            standing={visit.board.standing}
-            task={visit.task}
-          />,
-          { status: 400 },
-        )
+        let question = { move: name, refused: { text, version } }
+        return renderQuestion(context, visit, dependencies.tasks, question, 400)
       }
       let request =
         name === 'finish'

@@ -3,6 +3,8 @@ import { redirect } from 'remix/response/redirect'
 import { flashToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
 
 import type { Task } from '../../data/tasks.server.ts'
+import { boardAskedFrom } from '../../domain/board-return.ts'
+import { solverSearch } from '../../domain/solver-filter.ts'
 import { canMove, type TaskMove } from '../../domain/task-moves.ts'
 import { now } from '../../domain/time.ts'
 import type { SignedInPerson } from '../../middleware/auth.server.ts'
@@ -18,7 +20,7 @@ import { TaskPage } from './task-page.tsx'
 
 /* What the actions that move a task share: who may, and what each result leads to. */
 
-type VisitContext = Parameters<typeof visitBoard>[0]
+export type VisitContext = Parameters<typeof visitBoard>[0]
 
 /** A member of a board at one of its tasks. */
 export type TaskVisit = {
@@ -44,7 +46,7 @@ export async function visitTask(
   return { address: { key, number }, board, ok: true, person, task }
 }
 
-/** Whether the person can be asked about the move over the task's page (`14a`–`14c`, `14e`). */
+/** Whether the person can be asked about the move, over the page it was asked from (`14a`–`14c`, `14e`). */
 export function isAskable(move: TaskMove, { board, person, task }: TaskVisit): boolean {
   let isSolver = task.solvers.some(({ id }) => id === person.id)
   return board.board.closedAt === null && canMove(move, task.state, isSolver)
@@ -56,8 +58,9 @@ export function sentVersion(form: FormData, { searchParams }: URL): number {
 }
 
 /**
- * Makes the move and answers it: with the task's page under the toast of `13b`, or the board's for
- * a cancelled task, which the toast can bring back. One the task does not take is refused.
+ * Makes the move and answers it with the toast of `13b`: over the task's page, or over the board for
+ * a move made from its card (`11c`) and for a cancelled task, which the toast can bring back. One the
+ * task does not take is refused on the task's page.
  */
 export async function makeMove(
   context: VisitContext,
@@ -80,8 +83,11 @@ export async function makeMove(
       message: movedMessage(request.move, task.number, result),
       tone: 'neutral',
     })
+    let filter = isCancelled ? 'all' : boardAskedFrom(context.url.searchParams, person.id)
     return redirect(
-      isCancelled ? routes.board.href({ key: address.key }) : routes.tasks.show.href(address),
+      filter === null
+        ? routes.tasks.show.href(address)
+        : routes.board.href({ key: address.key }) + solverSearch(filter, person.id),
       303,
     )
   }

@@ -4,7 +4,7 @@ import type { ChooseAccountCookie, SignedInUntilCookie } from '../auth/session.s
 import type { BoardStore } from '../data/boards.server.ts'
 import type { TaskStore } from '../data/tasks.server.ts'
 import { routes } from '../routes.ts'
-import { createShowBoardAction } from './show-board.tsx'
+import { createShowBoardAction } from './show-board.ts'
 import { createShowOverviewAction } from './show-overview.tsx'
 import { createShowSignInAction } from './show-sign-in.tsx'
 import { createSignOutAction } from './sign-out.ts'
