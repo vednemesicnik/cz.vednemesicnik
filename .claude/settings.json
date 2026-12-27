@@ -9,7 +9,7 @@
             "type": "command"
           }
         ],
-        "matcher": "mcp__vdm-dev-exchange__ask_.*|AskUserQuestion"
+        "matcher": "mcp__ai-dev-exchange__ask_.*|AskUserQuestion"
       }
     ],
     "PreToolUse": [

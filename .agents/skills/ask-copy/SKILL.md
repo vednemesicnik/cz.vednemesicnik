@@ -26,14 +26,15 @@ validation strings live. Below, `<copy context>` is that document and `apps/<app
 
 ## The shape of this loop
 
-The copywriter is a chat **in the shared room** (`vdm-dev-exchange` in the root `.mcp.json`; from
-the repository root the server is `../../liborgabrhel/ai-dev-exchange` and the room
+The copywriter is a chat **in the shared room** (the MCP server `ai-dev-exchange`; from the
+repository root its sources are `../../liborgabrhel/ai-dev-exchange` and the room
 `../dev-exchange-room`), and a question travels as a **thread**: `ask_open` with `kind: "copy"`
 starts it, `ask_reply` carries every turn, `ask_read` reads it back. The server must be running, and
-the token of the `claude-code` participant must be in the gitignored `.claude/settings.local.json` as
-`{ "env": { "VDM_EXCHANGE_CLAUDE_TOKEN": "…" }, "enabledMcpjsonServers": ["vdm-dev-exchange"] }`
-— Claude Code does not read `.env` for `.mcp.json`. Without the `ask_*` tools this loop cannot
-run — say so and stop.
+the user's own Claude Code configuration must name it, with the token of the `claude-code`
+participant: `claude mcp add --scope user --transport http ai-dev-exchange
+http://127.0.0.1:48000/mcp --header "Authorization: Bearer …"`, run by the user, and under that
+name, since the thread guard knows the room's tools by it. Without the `ask_*` tools this loop
+cannot run — say so and stop.
 
 **The copywriter has `ask_*` and nothing else. It cannot read any file** — not in this repository,
 not in the room. A prompt that names a file buys a round trip in which it asks for the content.
