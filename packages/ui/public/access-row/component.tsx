@@ -5,8 +5,8 @@ import { css } from 'remix/component'
 export type AccessRowProps = Omit<Props<'li'>, 'class'>
 
 /* The design system's `.vdm-access__row`: who on the left, the one action or tag on the right,
-   under a hairline. With an `AccessNote` the row wraps, the note on a line of its own, and so do the
-   buttons of a narrow list that stacks them. */
+   under a hairline. With an `AccessNote` that shows the row wraps, the note on a line of its own, and
+   so do the buttons of a narrow list that stacks them. */
 const rowStyle = css({
   alignItems: 'center',
   borderBottom: '1px solid var(--border)',
@@ -16,7 +16,7 @@ const rowStyle = css({
   minWidth: 0,
   padding: '10px 0',
 
-  '&:has(> [data-access-note])': { flexWrap: 'wrap', rowGap: '8px' },
+  '&:has(> [data-access-note]:not([hidden]))': { flexWrap: 'wrap', rowGap: '8px' },
   '@container access-list (width < 480px)': {
     '[data-stacks-actions] > &:has(> [data-access-end] > :is(a, button, form))': {
       flexWrap: 'wrap',

@@ -9,7 +9,10 @@ import {
   MEMBERSHIP_UNAVAILABLE_MESSAGE,
   checkAddress,
   duplicateMessage,
+  GROUP_CHANGE_SHOWS,
+  unknownGroupMessage,
 } from './access-address.ts'
+import { SETTLED_TTL } from './group-answers.server.ts'
 
 describe('checkAddress', () => {
   it('normalises an address on the domain', () => {
@@ -66,6 +69,23 @@ describe('the words of an access list', () => {
     assert.match(groupRefusal({ status: 'unknown-group' }, group) ?? '', /vybor@vednemesicnik/)
     assert.equal(groupRefusal({ status: 'unavailable' }, group), MEMBERSHIP_UNAVAILABLE_MESSAGE)
     assert.equal(groupRefusal({ groupName: null, status: 'not-member' }, group), undefined)
+  })
+
+  it('says one step for a group the service does not know, at the field and under a row', () => {
+    let group = 'vybor@vednemesicnik.test'
+    assert.equal(
+      unknownGroupMessage(group),
+      'Požádejte správce domény o\u00a0povolení ověřování členství ve skupině vybor@vednemesicnik.test.',
+    )
+    assert.equal(groupRefusal({ status: 'unknown-group' }, group), unknownGroupMessage(group))
+    assert.equal(
+      unknownGroupMessage(group, { mayBeAccount: true }),
+      'Pokud je to adresa skupiny, požádejte správce domény o\u00a0povolení ověřování členství ve skupině vybor@vednemesicnik.test.',
+    )
+  })
+
+  it('promises a changed group no sooner than a kept answer ends', () => {
+    assert.ok(GROUP_CHANGE_SHOWS.includes(`do ${SETTLED_TTL.total('minutes')} minut`))
   })
 
   it('says who becomes an administrator, before and after', () => {

@@ -107,6 +107,9 @@ export const routes = route({
     removeAdmin: post('/settings/admins/:id/remove'),
     askRemoveGroup: get('/settings/organiser-groups/:id/remove'),
     removeGroup: post('/settings/organiser-groups/:id/remove'),
+    /* Which organiser groups the membership service does not know, asked by the page once it
+       stands. */
+    checkGroups: post('/settings/groups/check'),
     /* _Skupiny k pozvání_ (`16a`): adding a group and its _Odebrat_, which asks no question. */
     invitableGroups: {
       add: post('/settings/invitable-groups'),

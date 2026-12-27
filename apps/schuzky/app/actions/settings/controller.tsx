@@ -11,6 +11,7 @@ import {
 } from '@vednemesicnik/server-kit/sign-in/access-address.ts'
 import { askedAdministrator } from '@vednemesicnik/server-kit/sign-in/administrator-steps.server.ts'
 import type { MembershipCheck } from '@vednemesicnik/server-kit/sign-in/group-membership.server.ts'
+import { answerUnknownGroups } from '@vednemesicnik/server-kit/sign-in/unknown-groups.server.ts'
 import { flashToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
 
 import type { OrganiserGroupStore } from '../../data/organiser-groups.server.ts'
@@ -144,6 +145,15 @@ export default function createSettingsController({
         let id = rowIdParam(context.params.id)
         if (id === null) return backToSettings()
         return afterRemoval(context, await groups.remove(context.auth.identity.email, id))
+      },
+
+      async checkGroups(context) {
+        let listed = await groups.list()
+        return answerUnknownGroups(
+          checkMembership,
+          context.auth.identity.email,
+          listed.map((group) => group.email),
+        )
       },
     },
   })

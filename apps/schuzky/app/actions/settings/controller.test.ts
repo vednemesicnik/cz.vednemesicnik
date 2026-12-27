@@ -132,7 +132,10 @@ describe('Settings › Přístup (16a, 16b)', () => {
 
     let unknown = await add(browser, 'group', 'neznama@vednemesicnik.test')
     assert.equal(unknown.status, 400)
-    assert.match(await textOf(unknown), /o povolení skupiny neznama@vednemesicnik\.test/)
+    assert.match(
+      await textOf(unknown),
+      /Požádejte správce domény o povolení ověřování členství ve skupině neznama@vednemesicnik\.test\./,
+    )
 
     testApp.membership.setMode('unavailable')
     let unavailable = await add(browser, 'group', 'vybor@vednemesicnik.test')

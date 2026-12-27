@@ -56,10 +56,29 @@ export function administratorAddedMessage(email: string): string {
   return `${email} je správcem.`
 }
 
-/** The membership service does not know the group (`unknown_group`). */
-export function unknownGroupMessage(email: string): string {
-  return tied`Požádejte člověka, který spravuje Google Workspace, o povolení skupiny ${email} pro ověřování členství.`
+/**
+ * What to do about a group the membership service does not know (`unknown_group`): the error at the
+ * field that adds one, and the first sentence under one that is listed, where the app adds what it
+ * means there (`6btmuh6e`, worded by the copywriter).
+ *
+ * @param options.mayBeAccount The address may be one account's, which the service answers the same
+ *   way and for which there is nothing to do.
+ */
+export function unknownGroupMessage(
+  email: string,
+  options: { mayBeAccount?: boolean } = {},
+): string {
+  let step = tied`správce domény o povolení ověřování členství ve skupině ${email}.`
+  return options.mayBeAccount === true
+    ? `Pokud je to adresa skupiny, požádejte ${step}`
+    : `Požádejte ${step}`
 }
+
+/**
+ * How soon a changed group shows, which is as long as an answer about it is kept (`SETTLED_TTL`).
+ * An app that says it in a sentence of its own writes the time the same way.
+ */
+export const GROUP_CHANGE_SHOWS = 'Změna se projeví do 10 minut.'
 
 /** The membership service did not answer while a group was being added. */
 export const MEMBERSHIP_UNAVAILABLE_MESSAGE =

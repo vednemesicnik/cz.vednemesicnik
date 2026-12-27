@@ -1,4 +1,6 @@
 import type { Handle } from 'remix/component'
+import { getContext } from 'remix/middleware/async-context'
+import { getCsrfToken } from 'remix/middleware/csrf'
 import { AccessGroupWho } from '@vednemesicnik/ui/public/access-group-who/component.tsx'
 import { SettingsAction } from '@vednemesicnik/ui/public/settings-action/component.tsx'
 import { QuestionDialog } from '@vednemesicnik/ui/question-dialog/component.tsx'
@@ -9,9 +11,11 @@ import { AccessEnd } from '@vednemesicnik/ui/public/access-end/component.tsx'
 import { AccessHeading } from '@vednemesicnik/ui/public/access-heading/component.tsx'
 import { AccessLead } from '@vednemesicnik/ui/public/access-lead/component.tsx'
 import { AccessList } from '@vednemesicnik/ui/public/access-list/component.tsx'
+import { AccessNote } from '@vednemesicnik/ui/public/access-note/component.tsx'
 import { AccessRow } from '@vednemesicnik/ui/public/access-row/component.tsx'
 import { AccountsSection } from '@vednemesicnik/ui/public/accounts-section/component.tsx'
 import { AdministratorRow } from '@vednemesicnik/ui/public/administrator-row/component.tsx'
+import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
 import { DetailSection } from '@vednemesicnik/ui/public/detail-section/component.tsx'
 import { DetailSectionTitle } from '@vednemesicnik/ui/public/detail-section-title/component.tsx'
 import { DialogText } from '@vednemesicnik/ui/public/dialog-text/component.tsx'
@@ -22,6 +26,8 @@ import { MailboxCard } from '@vednemesicnik/ui/public/mailbox-card/component.tsx
 import { PageTitle } from '@vednemesicnik/ui/public/page-title/component.tsx'
 import { Settings } from '@vednemesicnik/ui/public/settings/component.tsx'
 import { SettingsListHead } from '@vednemesicnik/ui/public/settings-list-head/component.tsx'
+import { unknownGroupMark } from '@vednemesicnik/ui/public/unknown-group-mark.ts'
+import { UnknownGroupsCheck } from '@vednemesicnik/ui/public/unknown-groups-check/component.tsx'
 import {
   accountCard,
   type AccountView,
@@ -30,7 +36,10 @@ import { accountDomain } from '@vednemesicnik/server-kit/app-account/account-add
 import type { SummaryPart } from '@vednemesicnik/server-kit/jobs/jobs-summary.ts'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 import type { PageToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
-import { administratorHint } from '@vednemesicnik/server-kit/sign-in/access-address.ts'
+import {
+  administratorHint,
+  unknownGroupMessage,
+} from '@vednemesicnik/server-kit/sign-in/access-address.ts'
 import { administratorRows } from '@vednemesicnik/server-kit/sign-in/administrator-rows.ts'
 
 import type { InvitableGroup } from '../../data/invitable-groups.server.ts'
@@ -63,6 +72,11 @@ export type SettingsPageProps = {
   /** Without the `@`. */
   domain: string
   groups: readonly OrganiserGroup[]
+  /**
+   * New on every load that asks the membership service, once the page stands, about the groups, whose
+   * answer shows the notes drawn hidden under them. `null` without a group and under a dialog.
+   */
+  groupsCheckLoad: string | null
   invitableGroups: readonly InvitableGroup[]
   /** The sentence under _Úlohy na pozadí_. */
   jobsSummary: readonly SummaryPart[]
@@ -80,10 +94,15 @@ function accessIntro(domain: string): string {
   return tied`Přihlásit se může každý s účtem @${domain}. Uvidí schůzky, které organizuje nebo na které má pozvánku. Schůzky mohou zakládat členové níže uvedených skupin. Přístup mění správci.`
 }
 
+/** Under a group the membership service does not know: what to do, and what it means here. */
+function unknownGroupNote(email: string): string {
+  return tied`${unknownGroupMessage(email)} Bez ověření členství tato skupina neumožní zakládat schůzky.`
+}
+
 function groupRemovalText(isLast: boolean): string {
   return isLast
-    ? tied`Odebíráte poslední skupinu v seznamu. Nejpozději do 10 minut už nebude moct zakládat schůzky nikdo, ani správce. Schůzky půjde znovu zakládat po přidání skupiny do seznamu. Dosavadní schůzky i samotná skupina v Google Workspace zůstanou.`
-    : tied`Členové skupiny nejpozději do 10 minut ztratí možnost zakládat schůzky. Kdo je členem další skupiny v tomto seznamu, může je zakládat dál. Dosavadní schůzky i samotná skupina v Google Workspace zůstanou.`
+    ? tied`Odebíráte poslední skupinu v seznamu. Do 10 minut už nebude moct zakládat schůzky nikdo, ani správce. Schůzky půjde znovu zakládat po přidání skupiny do seznamu. Dosavadní schůzky i samotná skupina v Google Workspace zůstanou.`
+    : tied`Členové skupiny do 10 minut ztratí možnost zakládat schůzky. Kdo je členem další skupiny v tomto seznamu, může je zakládat dál. Dosavadní schůzky i samotná skupina v Google Workspace zůstanou.`
 }
 
 /** `16b`, the two removal dialogs, at their own address over the page. */
@@ -133,6 +152,7 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
       calendarQuestion,
       domain,
       groups,
+      groupsCheckLoad,
       invitableGroups,
       jobsSummary,
       question,
@@ -192,6 +212,11 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
                           Odebrat
                         </SettingsAction>
                       </AccessEnd>
+                      <AccessNote {...unknownGroupMark(group.email)}>
+                        <Callout tone="warning">
+                          <p style={{ margin: 0 }}>{unknownGroupNote(group.email)}</p>
+                        </Callout>
+                      </AccessNote>
                     </AccessRow>
                   ))}
                 </AccessList>
@@ -239,6 +264,13 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
             </AccountsSection>
 
             <JobsSummary href={routes.settings.jobs.index.href()} parts={jobsSummary} />
+            {groupsCheckLoad === null ? null : (
+              <UnknownGroupsCheck
+                csrfToken={getCsrfToken(getContext())}
+                href={routes.settings.checkGroups.href()}
+                load={groupsCheckLoad}
+              />
+            )}
           </Settings>
         </Layout>
         {question === undefined ? null : <RemovalDialog question={question} />}

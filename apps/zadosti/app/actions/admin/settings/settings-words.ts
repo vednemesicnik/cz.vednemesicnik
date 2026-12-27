@@ -1,3 +1,7 @@
+import {
+  GROUP_CHANGE_SHOWS,
+  unknownGroupMessage,
+} from '@vednemesicnik/server-kit/sign-in/access-address.ts'
 import { keepOneLetterWords, tied } from '@vednemesicnik/ui/public/typography.ts'
 
 import {
@@ -29,9 +33,7 @@ export function deciderLine(kind: RequestKind, hasGroup: boolean): string | null
 
 /** `20f`: the note under a kind whose group the membership service does not know. */
 export function unknownGroupNote(kind: RequestKind, group: string): string {
-  let first = keepOneLetterWords(
-    `Požádejte správce domény o povolení ověřování členství ve skupině ${group}.`,
-  )
+  let first = unknownGroupMessage(group)
   return kind.isDecidedByAdministrator
     ? tied`${first} Bez ověření členství může o žádostech o ${kind.queueObject} rozhodovat jen správce.`
     : tied`${first} Bez ověření členství žádosti o ${kind.queueObject} nikdo nevidí.`
@@ -64,8 +66,8 @@ export function groupHint(kind: RequestKind, isOpening: boolean): string {
     return tied`Členové skupiny uvidí žádosti o ${kind.queueObject}, budou je vyřizovat a na adresu skupiny budou chodit upozornění. Uložením se formulář otevře pro všechny. Skupinu pak půjde vyměnit, ne odebrat.`
   }
   return canHaveNoGroup(kind)
-    ? tied`Členové skupiny uvidí žádosti o ${kind.queueObject} a budou o nich moct rozhodovat. Když pole necháte prázdné, bude o nich moct rozhodovat jen správce. Změna se projeví do deseti minut.`
-    : tied`Po změně uvidí žádosti o ${kind.queueObject} a budou o nich moct rozhodovat jen členové nové skupiny. Změna se projeví do deseti minut.`
+    ? tied`Členové skupiny uvidí žádosti o ${kind.queueObject} a budou o nich moct rozhodovat. Když pole necháte prázdné, bude o nich moct rozhodovat jen správce. ${GROUP_CHANGE_SHOWS}`
+    : tied`Po změně uvidí žádosti o ${kind.queueObject} a budou o nich moct rozhodovat jen členové nové skupiny. ${GROUP_CHANGE_SHOWS}`
 }
 
 /** `20w`: an empty field, for a kind nobody would see without a group. */
