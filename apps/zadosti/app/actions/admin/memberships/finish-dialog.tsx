@@ -16,7 +16,7 @@ export type FinishDialogProps = { name: string; opened: OpenedRequest }
 
 /**
  * _Dokončit bez e-mailu_ (`23h`): the last check before an admitted application is deleted though
- * the applicant was not told. Focus starts on _Zrušit_, so Enter on arrival deletes nothing.
+ * the applicant was not told. Focus starts on _Zpět_, so Enter on arrival deletes nothing.
  */
 export function FinishDialog(handle: Handle<FinishDialogProps>) {
   return () => {
@@ -48,7 +48,7 @@ export function FinishDialog(handle: Handle<FinishDialogProps>) {
               cancel={{
                 hasFocus: true,
                 href: requestHref(opened),
-                label: 'Zrušit',
+                label: 'Zpět',
               }}
               label={tied`Dokončit a smazat`}
               pendingLabel={tied`Maže se…`}

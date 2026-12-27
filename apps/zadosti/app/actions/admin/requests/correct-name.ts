@@ -68,7 +68,7 @@ export function askCorrectName(dependencies: CorrectNameDependencies) {
   })
 }
 
-/** A name saved as it stood writes nothing and leaves no toast, like _Zrušit_ (`20k`). */
+/** A name saved as it stood writes nothing and leaves no toast, like _Zpět_ (`20k`). */
 export function correctName(dependencies: CorrectNameDependencies) {
   let { correctable, domain, notFound, oneDecisionAtATime, requests } = dependencies
 

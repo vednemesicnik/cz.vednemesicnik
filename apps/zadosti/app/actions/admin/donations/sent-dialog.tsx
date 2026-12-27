@@ -17,7 +17,7 @@ export type SentDialogProps = { contactEmail: string; opened: OpenedRequest; yea
 
 /**
  * `21c`: the last check before the request is deleted. Only the person knows that the confirmation
- * went, so the dialog repeats the year and the address. Focus starts on _Zrušit_, so Enter on
+ * went, so the dialog repeats the year and the address. Focus starts on _Zpět_, so Enter on
  * arrival deletes nothing.
  */
 export function SentDialog(handle: Handle<SentDialogProps>) {
@@ -48,7 +48,7 @@ export function SentDialog(handle: Handle<SentDialogProps>) {
               cancel={{
                 hasFocus: true,
                 href: requestHref(opened),
-                label: 'Zrušit',
+                label: 'Zpět',
               }}
               label={tied`Označit a smazat žádost`}
               pendingLabel={tied`Maže se…`}

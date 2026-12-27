@@ -17,7 +17,7 @@ export type CloseDialogProps = { name: string; opened: OpenedRequest }
 /**
  * `23i`: the last check before an application is deleted without an admission. It repeats the
  * applicant's name, since on a phone the dialog covers the page's heading. Focus starts on
- * _Zrušit_, so Enter on arrival deletes nothing.
+ * _Zpět_, so Enter on arrival deletes nothing.
  */
 export function CloseDialog(handle: Handle<CloseDialogProps>) {
   return () => {
@@ -46,7 +46,7 @@ export function CloseDialog(handle: Handle<CloseDialogProps>) {
               cancel={{
                 hasFocus: true,
                 href: requestHref(opened),
-                label: 'Zrušit',
+                label: 'Zpět',
               }}
               label={tied`Uzavřít a smazat`}
               pendingLabel={tied`Maže se…`}

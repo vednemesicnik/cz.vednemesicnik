@@ -78,7 +78,7 @@ export function BlockedDialog(handle: Handle<{ block: Block; opened: OpenedReque
         </DialogBody>
         <DialogActions>
           <DialogCancel autofocus={hasRetry ? undefined : true} href={requestHref(opened)}>
-            Zrušit
+            Zpět
           </DialogCancel>
           {hasRetry ? (
             <ButtonLink

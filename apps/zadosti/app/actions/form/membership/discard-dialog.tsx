@@ -13,7 +13,7 @@ import { dialogFormStyle } from '../../../ui/dialog-form-style.ts'
 
 /**
  * `10x`: whoever fills the application in on somebody else's computer deletes it themselves.
- * Focus starts on _Zrušit_, so Enter on arrival deletes nothing.
+ * Focus starts on _Zpět_, so Enter on arrival deletes nothing.
  */
 export function DiscardDialog(handle: Handle<{ hasFailed: boolean }>) {
   return () => {
@@ -42,7 +42,7 @@ export function DiscardDialog(handle: Handle<{ hasFailed: boolean }>) {
               cancel={{
                 hasFocus: !hasFailed,
                 href: routes.form.membership.signature.href(),
-                label: 'Zrušit',
+                label: 'Zpět',
               }}
               label="Smazat přihlášku"
               pendingLabel={tied`Maže se…`}
