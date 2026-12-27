@@ -112,8 +112,8 @@ function byNewest(one: Listed, other: Listed): number {
 
 /**
  * A page of a board's archive, the newest first: every cancelled task, those finished before
- * `doneSince` and a line of each deleted one. Between it and the board no number is missing and none
- * is on both. A search looks in the titles, so it leaves the deleted ones out, and an archive with
+ * `doneSince` and a line of each one an administrator deleted. Between it and the board no number is
+ * missing but those of the tasks whose three years are over, and none is on both. A search looks in the titles, so it leaves the deleted ones out, and an archive with
  * no title is not searched. The titles are read whole for it, since SQLite does not fold diacritics.
  */
 export async function archivedTasks(

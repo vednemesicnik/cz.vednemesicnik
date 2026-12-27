@@ -274,7 +274,8 @@ in. The first migration makes `people`, `administrators`, `sessions` and `boards
 - **A deleted task leaves a `deleted_tasks` row**: its board, number, who deleted it, when and why,
   nothing of its content. The board's archive shows it by the day of the deletion, so a number missing
   from the sequence is explained; a search leaves it out, since there is no title to look in, and says
-  so. It goes with the board, whose deletion deletes it first, as it does the tasks (#1852).
+  so. It goes with the board, whose deletion deletes it first, as it does the tasks. A task whose three years
+  are over leaves no such row, so its number is then missing without a word.
 - **A deletion is a change like the others** (log 0226): it carries the version, so a task somebody has just
   changed stays, with the reason handed back, and the same form sent twice ends as one sent once. A step on a
   task that was deleted meanwhile leads to the list it was made from, which says so (`13g`); a step made
