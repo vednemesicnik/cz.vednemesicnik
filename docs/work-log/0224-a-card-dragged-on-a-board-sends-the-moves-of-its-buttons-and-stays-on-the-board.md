@@ -23,8 +23,8 @@ carry the order of both, and every refused move lead to the task's page (log 022
   at the board, and what they need to see is the order as it is now. A result written in the dialog
   of _Hotovo_ still comes back on the task's page as text to copy.
 - **The card is put there before the answer comes**, by moving its own list item between the
-  columns. The runtime then finds it by its key wherever the new page has it; a failure or another
-  page puts it back.
+  columns. The runtime then finds it by its `data-rmx-key` in the column it was moved to; a failure or
+  another page puts it back.
 - **The island follows the pointer itself**, a mouse alone, and draws a copy of the card, instead of
   the browser's own drag and drop.
 

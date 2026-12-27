@@ -252,7 +252,7 @@ Code comments cite an entry by its number (`log 0022`).
 | [0218](0218-the-administrators-of-an-app-and-the-reading-of-its-forms-live-in-the-packages.md) | The administrators of an app and the reading of its forms live in the packages | 2026-12-26 |  |
 | [0219](0219-a-form-ukoly-refuses-gives-back-what-was-written.md) | A form Úkoly refuses gives back what was written | 2026-12-26 |  |
 | [0220](0220-a-board-is-filtered-by-links-and-a-form-and-names-only-its-own-people.md) | A board is filtered by links and a form, and names only its own people | 2026-12-27 |  |
-| [0221](0221-a-task-of-ukoly-moves-by-one-rule-its-page-and-its-store-share.md) | A task of Úkoly moves by one rule its page and its store share | 2026-12-27 |  |
+| [0221](0221-a-task-of-ukoly-moves-by-one-rule-its-page-and-its-store-share.md) | A task of Úkoly moves by one rule its page and its store share | 2026-12-27 | [0224](0224-a-card-dragged-on-a-board-sends-the-moves-of-its-buttons-and-stays-on-the-board.md) |
 | [0222](0222-every-remix-app-has-one-settings-page-drawn-in-the-design-system.md) | Every Remix app has one Settings page, drawn in the design system | 2026-12-27 |  |
 | [0223](0223-taking-a-solver-off-asks-the-membership-service-itself-and-one-member-stops-it.md) | Taking a solver off asks the membership service itself, and one member stops it | 2026-12-27 |  |
 | [0224](0224-a-card-dragged-on-a-board-sends-the-moves-of-its-buttons-and-stays-on-the-board.md) | A card dragged on a board sends the moves of its buttons and stays on the board | 2026-12-27 |  |

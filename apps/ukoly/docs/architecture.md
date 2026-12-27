@@ -224,7 +224,7 @@ in. The first migration makes `people`, `administrators`, `sessions` and `boards
   when a task in it moves; a column holds tens of tasks. Only the backlog and _K řešení_ have one:
   a `CHECK` holds it `NULL` exactly while `started_at` or `cancelled_at` is set. A task that comes
   into a column gets the highest position plus one; one that goes back to the backlog, moved back or
-  restored, the lowest minus one. _Rozpracováno_ is ordered by `started_at`, _Hotovo_ by `done_at`,
+  restored, the lowest minus one. A card dropped at a place gets that place, which rewrites its new column. _Rozpracováno_ is ordered by `started_at`, _Hotovo_ by `done_at`,
   newest first.
 - **_Hotovo_ shows what was finished in the last 30 days, counted in days in Prague**
   (`domain/done-period.ts`), so that nothing leaves a board in the middle of a day. The archive takes
