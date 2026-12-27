@@ -18,7 +18,7 @@ const rowStyle = css({
 
   '&:has(> [data-access-note])': { flexWrap: 'wrap', rowGap: '8px' },
   '@container access-list (width < 480px)': {
-    '[data-stacks-actions] > &:has(> [data-access-end] > :is(a, button))': {
+    '[data-stacks-actions] > &:has(> [data-access-end] > :is(a, button, form))': {
       flexWrap: 'wrap',
       rowGap: '4px',
     },
