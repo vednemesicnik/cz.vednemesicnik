@@ -31,6 +31,11 @@ describe('the beginning of a text in the archive', () => {
     assert.equal(beginningOf(`${start}. ${next}`), `${start}…`)
   })
 
+  it('leaves neither of two words of one letter before the ellipsis', () => {
+    let start = `${'a'.repeat(80)} ve složce`
+    assert.equal(beginningOf(`${start} a v ${'b'.repeat(20)}`), `${start}…`)
+  })
+
   it('keeps a letter that names something', () => {
     let start = `${'a'.repeat(80)} varianta B`
     assert.equal(beginningOf(`${start} ${'b'.repeat(20)}`), `${start}…`)
