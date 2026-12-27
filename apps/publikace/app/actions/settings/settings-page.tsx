@@ -18,7 +18,6 @@ import {
   proofreadersSectionText,
   proofreadersUnknownGroupMessage,
   roleLostMessage,
-  SETTINGS_LEAD,
 } from '../../domain/access.ts'
 import { accountDomain } from '@vednemesicnik/server-kit/app-account/account-address.ts'
 import type { ConnectionRefusal } from '@vednemesicnik/server-kit/app-account/connection.ts'
@@ -88,8 +87,9 @@ import { DetailRow } from '@vednemesicnik/ui/public/detail-row/component.tsx'
 import { DetailRows } from '@vednemesicnik/ui/public/detail-rows/component.tsx'
 import { DetailSectionTitle } from '@vednemesicnik/ui/public/detail-section-title/component.tsx'
 import { DetailSection } from '@vednemesicnik/ui/public/detail-section/component.tsx'
-import { PageLead } from '@vednemesicnik/ui/public/page-lead/component.tsx'
 import { PageTitle } from '@vednemesicnik/ui/public/page-title/component.tsx'
+import { Settings } from '@vednemesicnik/ui/public/settings/component.tsx'
+import { SettingsListHead } from '@vednemesicnik/ui/public/settings-list-head/component.tsx'
 import { DialogBody } from '@vednemesicnik/ui/public/dialog-body/component.tsx'
 
 /** What the add form was sent with, drawn again when it was refused. */
@@ -143,35 +143,6 @@ export type SettingsPageProps = {
   toasts?: readonly ToastMessage[]
   today: Temporal.Instant
 }
-
-/* The page column and the parts of Nastavení, as `14-Nastaveni.dc.html` sets them: a form, so
-   the design system's form measure at the page's left edge (`33b`). */
-const columnStyle = css({
-  display: 'flex',
-  flexDirection: 'column',
-  gap: '28px',
-  maxInlineSize: 'var(--editor-main-width)',
-  width: '100%',
-})
-
-/* The page sets the 8 px between the title and its lead, since neither carries a margin. */
-const headStyle = css({ display: 'flex', flexDirection: 'column', gap: '8px' })
-
-/* The hairline between the parts, as the design system's detail column draws it. */
-const partStyle = css({
-  borderTop: '1px solid var(--border)',
-  paddingTop: '24px',
-})
-
-/* Each access list stands 8 px further from what is above it than the section's gap. */
-const listHeadStyle = css({ marginTop: '8px' })
-
-const metaStyle = css({
-  color: 'var(--text-secondary)',
-  fontSize: '13px',
-  lineHeight: 1.5,
-  margin: 0,
-})
 
 const readOnlyListStyle = css({
   display: 'flex',
@@ -313,7 +284,7 @@ function ReadOnlyAccess(handle: Handle<ReadOnlyAccessProps>) {
         {isRoleLost ? (
           <Callout tone="info">{roleLostMessage(administrators.length)}</Callout>
         ) : null}
-        <p mix={metaStyle}>{administratorsSentence(administrators)}</p>
+        <AccessLead>{administratorsSentence(administrators)}</AccessLead>
         <div mix={readOnlyListStyle}>
           {/* A group to a line, since a name may hold a comma (`ooltisq0`). */}
           {groups.length === 0 ? null : (
@@ -325,9 +296,9 @@ function ReadOnlyAccess(handle: Handle<ReadOnlyAccessProps>) {
                 ) : (
                   <span>
                     {group.name}{' '}
-                    <span mix={metaStyle}>
+                    <AccessMeta>
                       · <EmailAddress email={group.email} />
-                    </span>
+                    </AccessMeta>
                   </span>
                 ),
               )}
@@ -478,9 +449,9 @@ function ProofreadersPart(
   return () => {
     let { address, check, domain, isAdmin } = handle.props
     return (
-      <DetailSection id="proofreading" mix={partStyle}>
+      <DetailSection id="proofreading">
         <DetailSectionTitle>{PROOFREADERS_TITLE}</DetailSectionTitle>
-        <p mix={metaStyle}>{proofreadersSectionText(domain)}</p>
+        <AccessLead>{proofreadersSectionText(domain)}</AccessLead>
         <div mix={addressRowStyle}>
           <span mix={addressTextStyle}>
             <span mix={addressLabelStyle}>{PROOFREADERS_LABEL}</span>
@@ -489,7 +460,7 @@ function ProofreadersPart(
             ) : (
               <EmailAddress email={address} />
             )}
-            {isAdmin ? null : <span mix={metaStyle}>{PROOFREADERS_ADMIN_ONLY}</span>}
+            {isAdmin ? null : <AccessMeta>{PROOFREADERS_ADMIN_ONLY}</AccessMeta>}
           </span>
           {isAdmin ? (
             <ButtonLink
@@ -613,9 +584,9 @@ function DriveFilesPart(handle: Handle<{ intro: string; rows: readonly DriveFile
   return () => {
     let { intro, rows } = handle.props
     return (
-      <DetailSection titleId="drive-files-title" mix={partStyle}>
+      <DetailSection titleId="drive-files-title">
         <DetailSectionTitle>{DRIVE_FILES_TITLE}</DetailSectionTitle>
-        <p mix={metaStyle}>{intro}</p>
+        <AccessLead>{intro}</AccessLead>
         <DetailRows>
           {rows.map((row) => (
             <DetailRow>
@@ -635,8 +606,8 @@ function DriveFilesPart(handle: Handle<{ intro: string; rows: readonly DriveFile
 }
 
 /**
- * `/settings`: Nastavení with Přístup (`14a`, `14b`), Soubory na Disku (`14a`, `14j`), Účty
- * Publikace (`14a`, `14g`, `14h`, `14c`), Korektura (`14a`, `14f`) and the way to Úlohy na pozadí
+ * `/settings`: Nastavení with Přístup (`14a`, `14b`), Korektura (`14a`, `14f`), Soubory na Disku
+ * (`14a`, `14j`), Účty Publikace (`14a`, `14g`, `14h`, `14c`) and the way to Úlohy na pozadí
  * (`14a`, `14d`).
  */
 export function SettingsPage(handle: Handle<SettingsPageProps>) {
@@ -674,26 +645,23 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
           title="Nastavení"
           toasts={toasts}
         >
-          <div mix={columnStyle}>
-            <div mix={headStyle}>
-              <PageTitle>Nastavení</PageTitle>
-              <PageLead>{SETTINGS_LEAD}</PageLead>
-            </div>
+          <Settings>
+            <PageTitle>Nastavení</PageTitle>
 
-            <DetailSection titleId="access-title" mix={partStyle}>
+            <DetailSection titleId="access-title">
               <DetailSectionTitle>Přístup</DetailSectionTitle>
               {editor.isAdmin ? (
                 <>
-                  <p mix={metaStyle}>{accessIntro(domain)}</p>
+                  <AccessLead>{accessIntro(domain)}</AccessLead>
                   {groups.length === 0 ? null : (
                     <>
-                      <div mix={listHeadStyle}>
+                      <SettingsListHead>
                         <AccessHeading>Skupiny Google</AccessHeading>
                         <AccessLead>
                           Členství se ověřuje při přihlášení. Dokud je člověk přihlášený, ověřuje se
                           každých 10 minut.
                         </AccessLead>
-                      </div>
+                      </SettingsListHead>
                       <AccessList>
                         {groups.map((group) => (
                           <GroupRow group={group} />
@@ -701,9 +669,9 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
                       </AccessList>
                     </>
                   )}
-                  <div mix={listHeadStyle}>
+                  <SettingsListHead>
                     <AccessHeading>Jednotlivé účty</AccessHeading>
-                  </div>
+                  </SettingsListHead>
                   <AccessList>
                     {accounts.map((account) => (
                       <AccountRow
@@ -728,9 +696,16 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
               )}
             </DetailSection>
 
+            <ProofreadersPart
+              address={proofreaders}
+              check={proofreadersCheck}
+              domain={domain}
+              isAdmin={editor.isAdmin}
+            />
+
             <DriveFilesPart intro={driveFiles.intro} rows={driveFiles.rows} />
 
-            <DetailSection titleId="accounts-title" id="accounts" mix={partStyle}>
+            <DetailSection titleId="accounts-title" id="accounts">
               <DetailSectionTitle>Účty Publikace</DetailSectionTitle>
               <AccountList>
                 <DriveAccountCard view={driveAccount} />
@@ -741,19 +716,8 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
               </AccountList>
             </DetailSection>
 
-            <ProofreadersPart
-              address={proofreaders}
-              check={proofreadersCheck}
-              domain={domain}
-              isAdmin={editor.isAdmin}
-            />
-
-            <JobsSummary
-              href={routes.settings.jobs.index.href()}
-              mix={partStyle}
-              parts={jobsSummary}
-            />
-          </div>
+            <JobsSummary href={routes.settings.jobs.index.href()} parts={jobsSummary} />
+          </Settings>
         </Layout>
         {question === undefined ? null : <RemovalDialog question={question} />}
         {proofreadersForm === undefined ? null : (

@@ -1,5 +1,6 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { readPageChange } from '@vednemesicnik/server-kit/fixtures/page-change.ts'
+import { readSectionHeadings } from '@vednemesicnik/server-kit/fixtures/section-headings.ts'
 import { describe, it } from 'remix/test'
 
 import type { MembershipAnswer } from '@vednemesicnik/server-kit/sign-in/group-membership.server.ts'
@@ -32,6 +33,30 @@ async function idOf(app: TestApp, email: string): Promise<string> {
   let account = (await app.directory.listAccounts()).find((candidate) => candidate.email === email)
   return account?.id ?? ''
 }
+
+describe('settings, the page', () => {
+  it('has its sections in the order of every app, each named by its heading', async () => {
+    let app = await editorialBoard()
+    try {
+      for (let [email, name] of [
+        ['marie@vednemesicnik.test', 'Marie Horáková'],
+        ['jakub@vednemesicnik.test', 'Jakub Novák'],
+      ] as const) {
+        let browser = app.browser()
+        await browser.signInAs(email, name)
+        assert.deepEqual(readSectionHeadings(await (await browser.get('/settings')).text()), [
+          'Přístup',
+          'Korektura',
+          'Soubory na Disku',
+          'Účty Publikace',
+          'Úlohy na pozadí',
+        ])
+      }
+    } finally {
+      await app.close()
+    }
+  })
+})
 
 describe('settings, Přístup', () => {
   it('shows an administrator the lists, the menus and the add form (14a)', async () => {
