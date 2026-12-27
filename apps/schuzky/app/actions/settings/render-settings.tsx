@@ -69,7 +69,8 @@ export function createRenderSettings({
     // The banner over the page and its card say the same, also when the request itself found out
     // that the account is gone.
     context.set(AccountStatus, { expectedEmail: account.expectedEmail, status })
-    /* Google is asked about the picked calendar once a load, and not from under a dialog. */
+    /* Google is asked about the picked calendar, and the membership service about the groups, once a
+       load, and not from under a dialog. */
     let isAlone = state.question === undefined && state.calendarQuestion === undefined
     let isChecked = picked !== null && status === 'connected' && isAlone
     return context.render(
@@ -81,6 +82,7 @@ export function createRenderSettings({
         calendarQuestion={state.calendarQuestion}
         domain={domain}
         groups={organiserGroups}
+        groupsCheckLoad={isAlone && organiserGroups.length > 0 ? newKey() : null}
         invitableGroups={invitable}
         jobsSummary={jobsSummary}
         question={state.question}

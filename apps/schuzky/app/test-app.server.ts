@@ -90,6 +90,7 @@ export async function startTestApp(prefix: string, environment: Environment = {}
   let google = createFakeGoogle(MARIE)
   let consent = createFakeAccountConsent(APP_ACCOUNT)
   let membership = createFakeMembership(GROUPS)
+  let askedGroups: string[] = []
   let fakeDirectory = createFakeDirectory(FAKE_DIRECTORY, DOMAIN)
   let notices = createFakeNotices()
   let sharedCalendars = createFakeCalendars()
@@ -102,7 +103,10 @@ export async function startTestApp(prefix: string, environment: Environment = {}
     {
       askRequestStatus: zadosti.ask,
       calendar: calendar.calendar,
-      checkMembership: membership.check,
+      checkMembership: (email, group) => {
+        askedGroups.push(group)
+        return membership.check(email, group)
+      },
       directory: fakeDirectory.directory,
       failsJob: (job) => failingJobs.has(job),
       fakeConsent: consent,
@@ -131,6 +135,8 @@ export async function startTestApp(prefix: string, environment: Environment = {}
     /** The background jobs that fail while they are in it. */
     failingJobs,
     google,
+    /** Every group the membership service was asked about, in order. */
+    askedGroups,
     membership,
     notices,
     /** The calendars shared with the app's account. */

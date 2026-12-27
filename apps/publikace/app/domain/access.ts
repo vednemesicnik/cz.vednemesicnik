@@ -85,13 +85,18 @@ export function accessIntro(domain: string): string {
   return tied`Přihlásit se mohou účty @${domain} přidané jmenovitě nebo přes skupinu. Přístup mění jen správci, ostatní části aplikace může používat celá šéfredakce. Přístup ke korektuře určuje adresa v části Korektura. Redakce dostává odkazy.`
 }
 
+/** Under a group in Přístup the membership service does not know: what to do, and what it means. */
+export function unknownGroupNote(email: string): string {
+  return tied`${unknownGroupMessage(email)} Bez ověření členství tato skupina nezajistí přístup k Publikaci.`
+}
+
 /**
  * Under the proofreaders' address while the membership service does not know it as a group
  * (`14f`, `unknown_group`). The address is kept: it may be one account, which the service answers
  * in the same way, so the sentence says both.
  */
 export function proofreadersUnknownGroupMessage(email: string): string {
-  return tied`${unknownGroupMessage(email)} Dokud nebude možné ověřit členství, samotné členství ve skupině k přístupu nestačí.`
+  return tied`${unknownGroupMessage(email, { mayBeAccount: true })} Dokud nebude možné ověřit členství, samotné členství ve skupině k přístupu nestačí.`
 }
 
 export function proofreadersSectionText(domain: string): string {

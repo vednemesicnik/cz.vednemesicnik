@@ -1,3 +1,7 @@
+import {
+  GROUP_CHANGE_SHOWS,
+  unknownGroupMessage,
+} from '@vednemesicnik/server-kit/sign-in/access-address.ts'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
 import type { Board, BoardClash } from '../../data/boards.server.ts'
@@ -34,7 +38,7 @@ export const ADMINISTRATORS_LEAD = tied`Správci mění Nastavení a čtou každ
 export const NEW_GROUP_HINT = tied`Nástěnku uvidí členové této skupiny a správci aplikace.`
 
 /** The hint under the group's field of a board that has one: what a change does to people. */
-export const CHANGED_GROUP_HINT = tied`Po změně uvidí nástěnku členové nové skupiny a správci aplikace. Změna se projeví do deseti minut.`
+export const CHANGED_GROUP_HINT = tied`Po změně uvidí nástěnku členové nové skupiny a správci aplikace. ${GROUP_CHANGE_SHOWS}`
 
 export const LOCKED_KEY_HINT = tied`Nejde změnit: je v odkazech na úkoly.`
 
@@ -71,7 +75,7 @@ export function boardLine(
 
 /** `20d`: the note under a board whose group the membership service no longer knows. */
 export function unknownGroupNote(groupEmail: string): string {
-  return tied`Požádejte správce domény o povolení ověřování členství ve skupině ${groupEmail}. Bez ověření členství se nástěnka na přehledu nezobrazí.`
+  return tied`${unknownGroupMessage(groupEmail)} Bez ověření členství se nástěnka na přehledu nezobrazí.`
 }
 
 export function addedMessage(name: string): string {

@@ -17,6 +17,7 @@ import {
   proofreadersSectionText,
   proofreadersUnknownGroupMessage,
   roleLostMessage,
+  unknownGroupNote,
 } from '../../domain/access.ts'
 import { accountDomain } from '@vednemesicnik/server-kit/app-account/account-address.ts'
 import {
@@ -57,6 +58,7 @@ import { AccessHeading } from '@vednemesicnik/ui/public/access-heading/component
 import { AccessLead } from '@vednemesicnik/ui/public/access-lead/component.tsx'
 import { AccessList } from '@vednemesicnik/ui/public/access-list/component.tsx'
 import { AccessMeta } from '@vednemesicnik/ui/public/access-meta/component.tsx'
+import { AccessNote } from '@vednemesicnik/ui/public/access-note/component.tsx'
 import { AccessRow } from '@vednemesicnik/ui/public/access-row/component.tsx'
 import { EmailAddress } from '@vednemesicnik/ui/public/email-address/component.tsx'
 import { Link } from '@vednemesicnik/ui/public/link/component.tsx'
@@ -64,7 +66,6 @@ import { DialogCancel } from '@vednemesicnik/ui/public/dialog-cancel/component.t
 import { DialogTitle } from '@vednemesicnik/ui/public/dialog-title/component.tsx'
 import { Layout } from '../../ui/layout/component.tsx'
 import { NewTabMark } from '@vednemesicnik/ui/public/new-tab-mark/component.tsx'
-import { ProofreadersCheck } from '../../ui/public/proofreaders-check/component.tsx'
 import type { ToastMessage } from '../../ui/toast/component.tsx'
 import { Document } from '../document.tsx'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
@@ -80,6 +81,8 @@ import { DetailSection } from '@vednemesicnik/ui/public/detail-section/component
 import { PageTitle } from '@vednemesicnik/ui/public/page-title/component.tsx'
 import { Settings } from '@vednemesicnik/ui/public/settings/component.tsx'
 import { SettingsListHead } from '@vednemesicnik/ui/public/settings-list-head/component.tsx'
+import { unknownGroupMark } from '@vednemesicnik/ui/public/unknown-group-mark.ts'
+import { UnknownGroupsCheck } from '@vednemesicnik/ui/public/unknown-groups-check/component.tsx'
 import { DialogBody } from '@vednemesicnik/ui/public/dialog-body/component.tsx'
 
 /** What the add form was sent with, drawn again when it was refused. */
@@ -113,18 +116,18 @@ export type SettingsPageProps = {
   driveFiles: { intro: string; rows: readonly DriveFileRow[] }
   editor: Person
   groups: readonly AccessGroup[]
+  /**
+   * New on every load that asks the membership service, once the page stands, about the groups and
+   * the proofreaders' address, whose answer shows the notes drawn hidden under them. `null` with
+   * nothing to ask about and on a page with a dialog over it.
+   */
+  groupsCheckLoad: string | null
   /** `14b`: a change was sent from a page opened before the role was taken away. */
   isRoleLost?: boolean
   /** The sentence under _Úlohy na pozadí_, its job names apart (`14a`). */
   jobsSummary: readonly SummaryPart[]
   /** The proofreaders' address, `null` until it is first set (`14a`, `14f`). */
   proofreaders: string | null
-  /**
-   * `14f`: the check Nastavení asks the membership service once it stands, whose answer shows the
-   * warning drawn hidden under the address. `load` is new on every load, so each load asks again.
-   * `null` without an address and on a page with a dialog over it.
-   */
-  proofreadersCheck: { href: string; load: string } | null
   proofreadersForm?: ProofreadersForm
   question?: RemovalQuestion
   toasts?: readonly ToastMessage[]
@@ -282,14 +285,12 @@ function RemovalDialog(handle: Handle<{ question: RemovalQuestion }>) {
         subject={{ email, name }}
       >
         <DialogText>
-          {tied`Členové skupiny přijdou o přístup nejpozději za 10 minut, pokud tu nejsou jmenovitě nebo v jiné skupině s přístupem. Skupina v Google Workspace zůstane.`}
+          {tied`Členové skupiny přijdou o přístup do 10 minut, pokud tu nejsou jmenovitě nebo v jiné skupině s přístupem. Skupina v Google Workspace zůstane.`}
         </DialogText>
       </QuestionDialog>
     )
   }
 }
-
-const UNKNOWN_GROUP_WARNING_ID = 'proofreaders-unknown-group'
 
 /**
  * `14a`, `14f`: the proofreaders' address and where it can be changed. Only an administrator
@@ -298,13 +299,12 @@ const UNKNOWN_GROUP_WARNING_ID = 'proofreaders-unknown-group'
 function ProofreadersPart(
   handle: Handle<{
     address: string | null
-    check: { href: string; load: string } | null
     domain: string
     isAdmin: boolean
   }>,
 ) {
   return () => {
-    let { address, check, domain, isAdmin } = handle.props
+    let { address, domain, isAdmin } = handle.props
     return (
       <DetailSection id="proofreading">
         <DetailSectionTitle>{PROOFREADERS_TITLE}</DetailSectionTitle>
@@ -333,23 +333,12 @@ function ProofreadersPart(
             ) : null}
           </DetailRow>
         </DetailRows>
-        {address === null || check === null ? null : (
-          <>
-            {/* Drawn hidden and shown by the check's answer, so the page never reloads for it
-                and keeps whatever toast it opened with. A load reconciled into the page keeps
-                the live `hidden` until its own answer, so a shown warning does not blink. */}
-            <div data-rmx-preserve-attrs="hidden" hidden id={UNKNOWN_GROUP_WARNING_ID}>
-              <Callout tone="warning">
-                <p style={{ margin: 0 }}>{proofreadersUnknownGroupMessage(address)}</p>
-              </Callout>
-            </div>
-            <ProofreadersCheck
-              csrfToken={getCsrfToken(getContext())}
-              href={check.href}
-              load={check.load}
-              warningId={UNKNOWN_GROUP_WARNING_ID}
-            />
-          </>
+        {address === null ? null : (
+          <div {...unknownGroupMark(address)}>
+            <Callout tone="warning">
+              <p style={{ margin: 0 }}>{proofreadersUnknownGroupMessage(address)}</p>
+            </Callout>
+          </div>
         )}
       </DetailSection>
     )
@@ -474,10 +463,10 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
       driveFiles,
       editor,
       groups,
+      groupsCheckLoad,
       isRoleLost = false,
       jobsSummary,
       proofreaders,
-      proofreadersCheck,
       proofreadersForm,
       question,
       toasts,
@@ -517,7 +506,7 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
                       </SettingsListHead>
                       <AccessList>
                         {groups.map((group) => (
-                          <AccessRow>
+                          <AccessRow data-rmx-key={String(group.id)}>
                             <AccessGroupWho email={group.email} name={group.name} />
                             <AccessEnd>
                               <SettingsAction
@@ -528,6 +517,11 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
                                 Odebrat
                               </SettingsAction>
                             </AccessEnd>
+                            <AccessNote {...unknownGroupMark(group.email)}>
+                              <Callout tone="warning">
+                                <p style={{ margin: 0 }}>{unknownGroupNote(group.email)}</p>
+                              </Callout>
+                            </AccessNote>
                           </AccessRow>
                         ))}
                       </AccessList>
@@ -559,12 +553,7 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
               )}
             </DetailSection>
 
-            <ProofreadersPart
-              address={proofreaders}
-              check={proofreadersCheck}
-              domain={domain}
-              isAdmin={editor.isAdmin}
-            />
+            <ProofreadersPart address={proofreaders} domain={domain} isAdmin={editor.isAdmin} />
 
             <DriveFilesPart intro={driveFiles.intro} rows={driveFiles.rows} />
 
@@ -580,6 +569,13 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
             </AccountsSection>
 
             <JobsSummary href={routes.settings.jobs.index.href()} parts={jobsSummary} />
+            {groupsCheckLoad === null ? null : (
+              <UnknownGroupsCheck
+                csrfToken={getCsrfToken(getContext())}
+                href={routes.settings.checkGroups.href()}
+                load={groupsCheckLoad}
+              />
+            )}
           </Settings>
         </Layout>
         {question === undefined ? null : <RemovalDialog question={question} />}

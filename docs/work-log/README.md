@@ -258,3 +258,4 @@ Code comments cite an entry by its number (`log 0022`).
 | [0224](0224-a-card-dragged-on-a-board-sends-the-moves-of-its-buttons-and-stays-on-the-board.md) | A card dragged on a board sends the moves of its buttons and stays on the board | 2026-12-27 |  |
 | [0225](0225-the-sections-of-the-administrators-and-of-an-apps-accounts-live-in-the-packages.md) | The sections of the administrators and of an app's accounts live in the packages | 2026-12-27 |  |
 | [0226](0226-a-task-of-ukoly-is-deleted-like-any-other-change-and-leaves-a-line-without-its-content.md) | A task of Úkoly is deleted like any other change, and leaves a line without its content | 2026-12-27 |  |
+| [0227](0227-settings-says-which-group-is-no-longer-known-and-waits-for-the-service-only-where-it-must.md) | Settings says which group is no longer known and waits for the service only where it must | 2026-12-27 |  |

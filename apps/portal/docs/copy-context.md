@@ -46,11 +46,11 @@ co je pro všechny.
 
 - **Skupiny spravuje správce domény v Google Workspace, ne Portál.** Do skupiny se v Portálu nikdo
   nepřidává; kdo v žádné není, dostane adresu `admin@`, kam napsat.
-- **Skupiny se ověřují u služby Googlu a odpověď platí deset minut.** Kdo ze skupiny odejde nebo
-  jehož sekce dostane jinou skupinu, to pozná do deseti minut, ne hned.
+- **Skupiny se ověřují u služby Googlu a odpověď platí 10 minut.** Kdo ze skupiny odejde nebo
+  jehož sekce dostane jinou skupinu, to pozná do 10 minut, ne hned.
 - **Když služba skupin neodpovídá, Portál neví, ve kterých skupinách člověk je.** Neřekne, že
   v žádné není; sekce, které nejde ověřit, se neukážou, a nikoho to neodhlásí.
-- **Skupinu musí znát služba ověřování.** Skupina sekce funguje, až ji správce Google Workspace
+- **Skupinu musí znát služba ověřování.** Skupina sekce funguje, až ji správce domény
   povolí pro ověřování členství; dokud to neudělá, sekci nikdo neuvidí a Nastavení skupinu
   nepřijme.
 - **Přihlášení není sdílené s ostatními aplikacemi spolku, ale Google ho zařídí bez klikání.**

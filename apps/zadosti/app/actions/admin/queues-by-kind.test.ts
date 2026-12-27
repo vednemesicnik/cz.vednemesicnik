@@ -440,7 +440,10 @@ describe('the groups in Settings', () => {
       let offDomain = await save('account', 'skupina@external.test')
       assert.match(await offDomain.text(), /Použijte adresu na doméně spolku\./)
       let unknown = await save('account', 'neznama@vednemesicnik.test')
-      assert.match(await unknown.text(), /o\u00a0povolení skupiny neznama@vednemesicnik\.test/)
+      assert.match(
+        await unknown.text(),
+        /ověřování členství ve skupině neznama@vednemesicnik\.test/,
+      )
       let missing = await save('test', '')
       assert.match(await missing.text(), /Zadejte adresu skupiny\./)
       assert.equal(await setup.database.count(groupChanges), 0)
