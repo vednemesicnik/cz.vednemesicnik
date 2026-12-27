@@ -6,7 +6,8 @@ somebody takes it on (one person or several), and the board shows it move from _
 _Rozpracováno_ to _Hotovo_. Something between Trello, GitHub's boards and Jira, with only what the
 association needs to track the state of its work.
 
-The interface is Czech, because the people using it are. The code is English.
+The interface is Czech, because the people using it are. The code is English. The manual is at
+`/manual`.
 
 **Status: being built for `ukoly-v1.0.0`.** The folder is the workspace package `ukoly`: a Remix 3
 app on `packages/ui` and `packages/server-kit`, behind its release gate. The host serves it on
