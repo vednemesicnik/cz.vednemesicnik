@@ -24,6 +24,7 @@ export async function renderBoard(
   {
     asked,
     dialog,
+    movedTaskId = null,
     ordering,
     person,
     status = 200,
@@ -32,6 +33,7 @@ export async function renderBoard(
   }: {
     asked: SolverFilter
     dialog?: RemixNode
+    movedTaskId?: string | null
     /** The column to order, with the move that brought the page here. */
     ordering?: { column: OrderedColumn; move: OrderMove | null }
     person: SignedInPerson
@@ -72,6 +74,7 @@ export async function renderBoard(
       filter={filter}
       isAfterMove={ordering !== undefined && ordering.move !== null}
       known={known}
+      movedTaskId={movedTaskId}
       person={person}
       standing={standing}
       tasks={shown}

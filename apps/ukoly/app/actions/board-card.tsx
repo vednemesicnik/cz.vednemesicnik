@@ -22,6 +22,10 @@ export type BoardCardProps = {
   board: Board
   /** Whose tasks the board shows; the chosen people stand first on the card. */
   filter: SolverFilter
+  /** Somebody just dragged it here. */
+  isChanged: boolean
+  /** The person may drag it to another column or place. */
+  isMovable: boolean
   /** The `id` of the person the page is for, who is _Vy_ and stands first among the solvers. */
   personId: string
   /**
@@ -39,11 +43,11 @@ export type BoardCardProps = {
  */
 export function BoardCard(handle: Handle<BoardCardProps>) {
   return () => {
-    let { board, filter, personId, stepSearch, task, today } = handle.props
+    let { board, filter, isChanged, isMovable, personId, stepSearch, task, today } = handle.props
     let step = stepSearch === null ? null : nextStep(task, personId)
     let solvers = inCardOrder(task.solvers, filter, personId)
     return (
-      <TaskCard>
+      <TaskCard isChanged={isChanged} isMovable={isMovable}>
         <TaskCardTitle
           href={routes.tasks.show.href({ key: board.key, number: String(task.number) })}
         >

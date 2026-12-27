@@ -32,8 +32,12 @@ import { Layout } from '../ui/layout/component.tsx'
 import { BoardCard } from './board-card.tsx'
 import { BoardFilter } from './board-filter.tsx'
 import { emptyBoard, emptyColumn, notInBoardGroupNote } from './board-page-words.ts'
+import { cardDrops } from './card-drops.ts'
 import { columnAnchor } from './column-anchor.ts'
 import { Document } from './document.tsx'
+import { DragForm } from './drag-form.tsx'
+import { BoardDrag, type DragCard } from './public/board-drag/component.tsx'
+import { DRAG_CARD_ATTRIBUTE, DRAG_COLUMN_ATTRIBUTE } from './public/board-drag/drag-marks.ts'
 import { ReadOnlyNote } from './read-only-note.tsx'
 
 export type BoardPageProps = {
@@ -48,6 +52,8 @@ export type BoardPageProps = {
   isAfterMove?: boolean
   /** Whom the board names beside its solvers, when the address chooses somebody. */
   known: readonly SolverPerson[]
+  /** The `id` of the task somebody just dragged here (`12d`). */
+  movedTaskId: string | null
   person: SignedInPerson
   /** What the membership service says of the person and the board's group. */
   standing: BoardStanding
@@ -61,6 +67,21 @@ export type BoardPageProps = {
    page scrolls (`11a`). */
 const boardStyle = css({ flex: '1 0 420px' })
 
+/** The cards the person may drag, by the `id` of their task. */
+function dragCards(
+  columns: readonly { tasks: readonly BoardTask[] }[],
+  options: Parameters<typeof cardDrops>[1],
+): Record<string, DragCard> {
+  let tasks = columns.flatMap((column) => column.tasks)
+  return Object.fromEntries(
+    tasks.flatMap((task) => {
+      let drops = cardDrops(task, options)
+      if (Object.keys(drops).length === 0) return []
+      return [[task.id, { column: task.state, drops, version: task.version }]]
+    }),
+  )
+}
+
 /** A board's page (`11a`): its tasks in columns by their state, or why it shows none (`11d`, `11h`). */
 export function BoardPage(handle: Handle<BoardPageProps>) {
   return () => {
@@ -71,6 +92,7 @@ export function BoardPage(handle: Handle<BoardPageProps>) {
       filter,
       isAfterMove,
       known,
+      movedTaskId,
       person,
       standing,
       tasks,
@@ -80,6 +102,8 @@ export function BoardPage(handle: Handle<BoardPageProps>) {
     let boardHref = routes.board.href({ key: board.key })
     let canAct = canActOn(board, standing)
     let empty = emptyBoard(board, canAct)
+    let shown = inColumns(filterTasks(tasks, filter))
+    let cards = canAct ? dragCards(shown, { boardKey: board.key, filter, personId: person.id }) : {}
     let search = canAct ? stepSearch({ filter, list: 'board' }, person.id) : null
     return (
       <Document title={board.name}>
@@ -122,8 +146,12 @@ export function BoardPage(handle: Handle<BoardPageProps>) {
                 tasks={tasks}
               />
               <BoardColumns mix={boardStyle}>
-                {inColumns(filterTasks(tasks, filter)).map((column) => (
-                  <BoardColumn id={columnAnchor(column.state)} key={column.state}>
+                {shown.map((column) => (
+                  <BoardColumn
+                    {...{ [DRAG_COLUMN_ATTRIBUTE]: column.state }}
+                    id={columnAnchor(column.state)}
+                    key={column.state}
+                  >
                     <BoardColumnHead>
                       <BoardColumnTitle>
                         {STATE_NAMES[column.state]}
@@ -142,10 +170,12 @@ export function BoardPage(handle: Handle<BoardPageProps>) {
                     ) : (
                       <BoardList>
                         {column.tasks.map((task) => (
-                          <li key={task.id}>
+                          <li {...{ [DRAG_CARD_ATTRIBUTE]: task.id }} key={task.id}>
                             <BoardCard
                               board={board}
                               filter={filter}
+                              isChanged={task.id === movedTaskId}
+                              isMovable={task.id in cards}
                               personId={person.id}
                               stepSearch={search}
                               task={task}
@@ -158,6 +188,12 @@ export function BoardPage(handle: Handle<BoardPageProps>) {
                   </BoardColumn>
                 ))}
               </BoardColumns>
+              {canAct ? (
+                <>
+                  <DragForm />
+                  <BoardDrag cards={cards} />
+                </>
+              ) : null}
             </>
           )}
         </Layout>

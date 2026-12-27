@@ -58,6 +58,9 @@ export function notInBoardGroupNote(groupEmail: string): string {
 /** `12a`: under the heading of a column being ordered. */
 export const ORDER_LEAD = tied`Nahoře je nejdůležitější úkol.`
 
+/** After `ORDER_LEAD`, for who can drag a card on the board as well. */
+export const ORDER_BY_MOUSE = tied`Myší jde karta přetáhnout i přímo na nástěnce.`
+
 /** Ends the ordering; the other apps say _Hotovo_, which is a column and a button here. */
 export const ORDER_OVER_LABEL = tied`Ukončit řazení`
 

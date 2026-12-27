@@ -95,9 +95,13 @@ describe('the order mode of a column (12a)', () => {
     assert.match(page, /<h1[^>]*>K řešení · řazení<\/h1>/)
     assert.match(page, /Nahoře je nejdůležitější úkol\.</)
     assert.match(page, new RegExp(`href="${BOARD}#column-ready"[^>]*>Ukončit řazení<`))
-    assert.match(board, /<section id="column-ready"/)
+    assert.match(board, /<section [^>]*id="column-ready"/)
     assert.match(page, /#5 · Vy</)
-    assert.doesNotMatch(page, /Přidat úkol|Přetáhnout|přetáhnout/)
+    assert.match(
+      page,
+      /<span [^>]*> ?(?:<!--.*?-->)?Myší jde karta přetáhnout i přímo na nástěnce\.</,
+    )
+    assert.doesNotMatch(page, /Přidat úkol/)
     assert.match(await orderMode('backlog'), /#2 · .*po termínu</)
   })
 
