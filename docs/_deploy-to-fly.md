@@ -170,15 +170,21 @@ them, and the web's have to be read too: an older image fails on a column a late
 6. **Deploy the previous image at once**, from a checkout of `main`. Until it runs, the app's pages
    and jobs meet a schema they do not know, and a restart of the machine would apply the
    migrations again.
+
+   Only for an image from before #1854, and only when `PORTAL_SOURCE_SECRET_UKOLY` is set: that image
+   does not carry the source's address, and Portál refuses to start with a secret alone. Unset it
+   first, staged, so that the deploy below applies it and nothing restarts before:
+   ```shell
+   fly secrets unset --stage PORTAL_SOURCE_SECRET_UKOLY --app cz-vednemesicnik
+   ```
+   Then the image:
    ```shell
    fly deploy --app cz-vednemesicnik --image registry.fly.io/cz-vednemesicnik:deployment-<id>
    ```
    `fly.toml` comes from the checkout, and the secrets stay as they are now, with any
    staged change applied. The web's older image may require one that has been unset since: its log
    then says `Invalid environment variables` with the name. When the name belongs to a part of the web
-   that was retired, any value that is not empty starts it. Portál refuses a source's secret whose
-   address the older image does not carry: before going back to an image from before #1854, unset
-   `PORTAL_SOURCE_SECRET_UKOLY` if it is set (§ Portál).
+   that was retired, any value that is not empty starts it.
 7. **Check** `https://vednemesicnik.cz/health` and `/sign-in` of Publikace, Žádosti, Schůzky and
    Portál, where a refused start answers 503; `fly logs` names the reason. Úkoly's answers 503 until
    its secrets are set and 404 until `ukoly-v1.0.0`.
@@ -821,7 +827,7 @@ counts it.
 - **never before `PORTAL_SOURCE_URL_UKOLY` is in the running image** (#1854): a secret without its
   address refuses Portál's start, so `portal.vednemesicnik.cz` answers 503 and a deploy of an image
   still without the address fails on its smoke test. For the same reason, unset
-  `PORTAL_SOURCE_SECRET_UKOLY` before going back to an image from before it;
+  `PORTAL_SOURCE_SECRET_UKOLY` before going back to an image from before it (§ Rolling back, step 6);
 - **never while Úkoly's gate is on**: it answers 404, so Portál logs a failure and pauses the source a
   minute at a time.
 
