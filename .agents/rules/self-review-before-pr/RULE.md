@@ -55,9 +55,9 @@ skills) before pushing. The React items below apply to the web's code.
   implemented, or fix the description.
 - **Parallel code paths agree** — sibling files doing the same thing (e.g. the
   add / edit routes) are wired identically.
-- **Conventions** — kebab-case files, one component per directory, `type` not
-  `interface`, `@layer` CSS modules, English comments / Czech UI copy, no
-  abbreviations in identifiers, one exported function per file.
+- **Conventions** — kebab-case files, English comments / Czech UI copy, no
+  abbreviations in identifiers, and the rules the `AGENTS.md` of the app the diff
+  touches lists for its files and components.
 
 ## Why
 

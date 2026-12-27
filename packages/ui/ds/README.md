@@ -4,9 +4,9 @@ These files are the design system of Vedneměsíčník, copied unchanged from th
 artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fonts/*.woff2` and
 `project/assets/og-share.jpg` of https://claude.ai/artifact/PqJtpBPrbbf3f9zEw3gMVD.
 
-**Copied from version `1798234865-512d`** on 26 December 2026.
+**Copied from version `1798304358-503a`** on 26 December 2026.
 
-- **One copy for every Remix app.** Publikace, Žádosti, Schůzky and Portál draw from it. A refresh is one
+- **One copy for every Remix app.** Publikace, Žádosti, Schůzky, Portál and Úkoly draw from it. A refresh is one
   PR that changes every app at once, as a token changed in the design system is meant to.
 - **Do not edit them here.** A change goes into the design system first, and then the files are
   copied again, all of them, and the version above is updated.
@@ -60,12 +60,12 @@ artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fo
   `.vdm-heading-count` into `public/heading-count/`; the waiting ink shared by
   `.vdm-waiting-count` and `.vdm-statefilter__count--attention` into `public/waiting-ink.ts`,
   which `public/waiting-count/`, `public/state-filter/` and the panel's count in
-  `public/panel-item/` draw with; `.vdm-statefilter*` into `public/state-filter/`; `.vdm-table` into
+  `public/panel-item/` draw with; `.vdm-statefilter*`, without its pick of several values, into `public/state-filter/`; `.vdm-table` into
   `public/table/`, `--framed` into the same file and its rules for a row into `public/table-row/`, its `> *` rule as `[data-table] > &` into `public/table-row/` and `public/table-band/`; `.vdm-row`,
   its four modifiers, the inset of `.vdm-changed` on a row and the sticky head under `.vdm-table` into
   `public/table-row/`, `.vdm-row__title`, `__link` and `__sub` into `public/table-row-title/`;
   `.vdm-table__band`, `--selected`, `--last` and `> *` into `public/table-band/`; `.vdm-history` into
-  `public/history/`, `__item`, `__time`, `__event`, `__who` and the 480 px container query into
+  `public/history/`, `__item`, `__time`, `__event`, `__who`, `__detail`, `__more`, `__text` and the 480 px container query into
   `public/history-item/`; `.vdm-toast` into
   `public/toast/`, `__text`, `__detail` and `__icon` into `public/toast-text/`,
   `public/toast-detail/` and `public/toast-error-icon/`, `__action` into
@@ -120,7 +120,8 @@ artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fo
   `public/drop-zone-drop/`; `.vdm-file`, `__thumb`, `__text`, `__name`, `__meta` and its rule for a
   button into `public/file-row/`; `.vdm-imagetile__failtext` into
   `public/image-tile-fail-text/`; `.vdm-detail`, as the container of a detail's rows, into
-  `public/detail-rows/`, `.vdm-detail-row` and its 480 px container rules into `public/detail-row/`,
+  `public/detail-rows/`, and as the container of its layout with `__grid` into `public/detail-layout/`, `__col`
+  into `public/detail-column-style.ts`, which `public/detail-main/` and `public/detail-aside/` draw with, `.vdm-detail-row` and its 480 px container rules into `public/detail-row/`,
   `__label` into `public/detail-row-label/`, `__value` into `public/detail-row-value/`, `__actions`
   into `public/detail-row-actions/`; `.vdm-detail-list` with its 480 px container rules into
   `public/detail-list/`; `.vdm-seg` into `public/segmented-choice/`, `__opt` and its
@@ -134,8 +135,8 @@ artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fo
   `public/access-row/`, `__who` into `public/access-who/`, `__icon` into
   `public/access-group-icon/`, `__text` into `public/access-text/`, `__name` into
   `public/access-name/`, `__you` into `public/access-you/`, `__meta` into `public/access-meta/`,
-  `__end` into `public/access-end/`, `__note` into `public/access-note/` and its rules on the row
-  into `public/access-row/`, and the add form under the list into `access-add-form/`;
+  `__end` into `public/access-end/`, `__note` into `public/access-note/`, its rule on the row
+  into `public/access-row/` and its rule on `__who` into `public/access-who/`, and the add form under the list into `access-add-form/`;
   `.vdm-email-address` and its `__domain` into `public/email-address/`; `.vdm-accounts` into
   `public/account-list/`, `.vdm-account` into `public/account-card/`, `__head` into
   `public/account-card-head/`, `__name` and `__domain` into `public/account-card-name/`, `__text` and
@@ -155,7 +156,12 @@ artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fo
   `.vdm-wordmark--gradient`, `.vdm-row__more`, `.vdm-callout__close`, `.vdm-actionmenu__chip`,
   the default and `--lg` widths of `.vdm-actionmenu__trigger`, `.vdm-menu--start`, `__item--active`, `.vdm-badge--outline`, `--preview`, `.vdm-copybutton__value--selected`, `__button--hover`,
   `__button--focus`, `.vdm-copybutton-icon*`, `.vdm-upload--compact`, `.vdm-dropzone__thumb` and
-  `__actions`, `.vdm-file--record`, every `.vdm-imagetile` rule but `__failtext`, the layout of `.vdm-detail`
-  (`__grid`, `__col`, `__block`, `__aside`), `.vdm-detail-row--start`, `--list`, `__list-actions`,
-  `.vdm-seg__result`, `.vdm-num--amount`, `.vdm-chipinput--focus`,
+  `__actions`, `.vdm-file--record`, every `.vdm-imagetile` rule but `__failtext`, `.vdm-detail__grid--single`, `__block`
+  and the rules on an empty `__aside`, `.vdm-detail-row--start`, `--list`, `__list-actions`,
+  `.vdm-seg__result`, `.vdm-statefilter__pick`, `__panel`,
+  `__options`, `__option` and `__submit`, every `.vdm-board` and `.vdm-taskcard` rule, `.vdm-order__steps`,
+  `__moves--across`, `__across` and `__across-lead`, `.vdm-num--amount`, `.vdm-chipinput--focus`,
   `.vdm-listbox__option--rich`, `__label`, `__note` and `__create-note`.
+- **Two looks are the package's own**, with no block here to compare them with after a refresh:
+  `DetailList`'s `hasShortTerms` (`public/detail-list/`) and `CharacterCount`
+  (`public/character-count/`), both drawn on Úkoly's canvas (`13a`, `15a`).

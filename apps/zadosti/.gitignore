@@ -23,7 +23,7 @@ tmp/
 .DS_Store
 
 # Claude Code's own directory: `skills/` is symlinks into `.agents/skills/`, written by the
-# root's `pnpm claude:skills:link`. Subagents live in the root's `.claude/agents/`.
+# root's `pnpm claude:link`. Subagents live in the root's `.claude/agents/`.
 .claude/
 
 # Session notes of the Remember plugin.

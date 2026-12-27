@@ -154,12 +154,11 @@ same string differently. A library that renders a string (`markdown-it`, `marked
 second sanitiser to parse its output again; DOMPurify needs a DOM, which the server has not.
 
 The six packages come from one collective (unified's `syntax-tree` and `micromark`), are plain
-ESM with no install scripts, and are added with exact versions
-([.agents/rules/package-versions/RULE.md](../../../.agents/rules/package-versions/RULE.md)) by
+ESM with no install scripts, and are added with exact versions by
 the issue that first renders a guide (#1502).
 
-**Before any of it**, Portál reads no form over 1 MB (`readForm()`,
-`app/middleware/form-data.server.ts`): a guide of 40 000 characters takes at most about 480 KB
+**Before any of it**, Portál reads no form over 1 MB (the server kit's
+`readForm()`): a guide of 40 000 characters takes at most about 480 KB
 URL-encoded, and a request over the limit is answered 413 before anything reads it.
 
 **When a guide is saved**, the server refuses a body the form can explain, before it is stored

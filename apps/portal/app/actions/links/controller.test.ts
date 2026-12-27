@@ -70,9 +70,9 @@ describe('Links', () => {
     await addSection({ group: 'sefredaktorstvo@vednemesicnik.test', name: 'Redakce' })
     await addSection({ group: 'vsichni@vednemesicnik.test', keepsContent: 'on', name: 'Spolek' })
     let settings = await textOf(marie.get(routes.settings.index.href()))
-    ;[redakce, spolek] = [
-      ...settings.matchAll(/\/admin\/settings\/sections\/([0-9a-z]{24})\/edit/g),
-    ].map(([, id]) => id!)
+    ;[redakce, spolek] = [...settings.matchAll(/\/settings\/sections\/([0-9a-z]{24})\/edit/g)].map(
+      ([, id]) => id!,
+    )
   })
 
   after(async () => {
@@ -305,7 +305,7 @@ describe('Links', () => {
 
     let settings = await textOf(marie.get(routes.settings.index.href()))
     assert.match(settings, /1 odkaz/)
-    assert.doesNotMatch(settings, new RegExp(`/admin/settings/sections/${redakce}/remove`))
+    assert.doesNotMatch(settings, new RegExp(`/settings/sections/${redakce}/remove`))
 
     let token = await marie.csrfToken(routes.settings.index.href())
     let refused = await marie.post(routes.settings.sections.remove.href({ id: redakce }), {

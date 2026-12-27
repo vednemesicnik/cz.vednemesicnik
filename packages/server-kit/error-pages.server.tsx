@@ -9,6 +9,7 @@ import {
 } from '@vednemesicnik/ui/error-page/component.tsx'
 import { ERROR_PAGE_HEADER } from '@vednemesicnik/ui/public/resolve-page.ts'
 
+import { REFERRER_POLICY } from './middleware/referrer-policy.ts'
 import type { ReportError } from './report.ts'
 
 /*
@@ -66,6 +67,7 @@ function pageHeaders(bare: Response): Headers {
   for (let [name, value] of bare.headers) {
     if (!BODY_HEADERS.has(name)) headers.append(name, value)
   }
+  if (!headers.has(REFERRER_POLICY.name)) headers.set(REFERRER_POLICY.name, REFERRER_POLICY.value)
   headers.set('Cache-Control', 'no-store')
   headers.set('Content-Type', 'text/html; charset=utf-8')
   headers.set(ERROR_PAGE_HEADER, '1')

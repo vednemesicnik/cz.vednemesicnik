@@ -3,6 +3,7 @@ import { css } from 'remix/component'
 import { AccessAddForm } from '@vednemesicnik/ui/access-add-form/component.tsx'
 import { AccessLead } from '@vednemesicnik/ui/public/access-lead/component.tsx'
 import { AccessList } from '@vednemesicnik/ui/public/access-list/component.tsx'
+import { AdministratorRow } from '@vednemesicnik/ui/public/administrator-row/component.tsx'
 import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
 import { CalloutTitle } from '@vednemesicnik/ui/public/callout-title/component.tsx'
@@ -19,16 +20,16 @@ import {
 } from '@vednemesicnik/ui/public/order-words.ts'
 import { isMovedItemGone, type OrderMove } from '@vednemesicnik/ui/public/order-marks.ts'
 import { PageTitle } from '@vednemesicnik/ui/public/page-title/component.tsx'
-import { tied } from '@vednemesicnik/ui/public/typography.ts'
 import type { PageToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
+import { administratorHint } from '@vednemesicnik/server-kit/sign-in/access-address.ts'
+import type { Administrator } from '@vednemesicnik/server-kit/sign-in/administrators.server.ts'
 
-import type { Administrator } from '../../data/administrators.server.ts'
 import type { Section } from '../../data/sections.server.ts'
+import { calendarDate } from '../../domain/time.ts'
 import type { SignedInPerson } from '../../middleware/auth.server.ts'
 import { ORDER_SECTIONS_QUERY, routes } from '../../routes.ts'
 import { Layout } from '../../ui/layout/component.tsx'
 import { Document } from '../document.tsx'
-import { AdminRow } from './admin-row.tsx'
 import { RemovalDialog, type RemovalQuestion } from './removal-dialog.tsx'
 import { SectionDialog, type SectionQuestion } from './section-dialog.tsx'
 import { EveryoneRow, SectionRow } from './section-row.tsx'
@@ -210,15 +211,22 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
               <AccessLead>{ADMINISTRATORS_LEAD}</AccessLead>
               <AccessList>
                 {administrators.map((administrator) => (
-                  <AdminRow
-                    administrator={administrator}
-                    isLast={isLast}
+                  <AdministratorRow
+                    addedBy={administrator.addedByName ?? administrator.addedBy}
+                    addedOn={calendarDate(administrator.addedAt)}
+                    displayName={administrator.displayName}
+                    email={administrator.email}
                     isSelf={administrator.email === person.email}
+                    removeHref={
+                      isLast || administrator.email === person.email
+                        ? undefined
+                        : routes.settings.admins.askRemove.href({ id: administrator.id })
+                    }
                   />
                 ))}
               </AccessList>
               <AccessAddForm
-                accountHint={tied`Jen adresa @${domain}. Přidaný účet bude správcem.`}
+                accountHint={administratorHint(domain)}
                 action={routes.settings.admins.add.href()}
                 domain={domain}
                 error={adminForm?.error}

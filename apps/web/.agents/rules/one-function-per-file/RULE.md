@@ -10,6 +10,8 @@ description: |
   DO NOT trigger for:
   - Framework-dictated modules (`route.tsx`, `_loader.ts`, `_action.ts`, `_meta.ts`, …)
   - Components, which follow their own directory convention (`_component.tsx`)
+paths:
+  - "apps/web/**/*.ts"
 ---
 
 # One Function per File

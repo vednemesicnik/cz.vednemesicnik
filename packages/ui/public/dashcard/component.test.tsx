@@ -26,7 +26,7 @@ describe('Dashcard', () => {
   it('is one link in the grid, named in the design’s order', async () => {
     let html = await renderToString(
       <Dashcards>
-        <Dashcard href="https://zadosti.vednemesicnik.test/admin/requests">
+        <Dashcard href="https://zadosti.vednemesicnik.test/requests">
           <DashcardSource>Žádosti</DashcardSource>
           <DashcardCount>2</DashcardCount>
           <DashcardLabel>Žádosti o účet</DashcardLabel>
@@ -36,7 +36,7 @@ describe('Dashcard', () => {
     )
     assert.match(
       html,
-      /<ul data-dashcards="" class="rmxc-[^"]+"><li class="rmxc-[^"]+"><a data-dashcard="" href="https:\/\/zadosti.vednemesicnik.test\/admin\/requests" class="rmxc-[^"]+">/,
+      /<ul data-dashcards="" class="rmxc-[^"]+"><li class="rmxc-[^"]+"><a data-dashcard="" href="https:\/\/zadosti.vednemesicnik.test\/requests" class="rmxc-[^"]+">/,
     )
     assert.equal(heard(html), 'Žádosti, 2, Žádosti o účet, nejdéle čeká 4 dny')
     assert.match(html, /<span aria-hidden="true" class="rmxc-[^"]+">→<\/span>/)

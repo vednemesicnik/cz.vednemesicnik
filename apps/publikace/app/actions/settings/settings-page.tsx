@@ -236,7 +236,7 @@ function AccountRow(handle: Handle<AccountRowProps>) {
                   action: routes.settings.setAdmin.href({ id: String(account.id) }),
                   csrfToken: getCsrfToken(getContext()),
                   fields: { isAdmin: account.isAdmin ? '0' : '1' },
-                  label: account.isAdmin ? 'Odebrat roli správce' : 'Nastavit jako správce',
+                  label: account.isAdmin ? 'Odebrat oprávnění správce' : 'Nastavit jako správce',
                 },
                 { isSeparator: true },
                 {

@@ -1,8 +1,4 @@
-import {
-  checkAddress,
-  MEMBERSHIP_UNAVAILABLE_MESSAGE,
-  unknownGroupMessage,
-} from '@vednemesicnik/server-kit/sign-in/access-address.ts'
+import { checkAddress, groupRefusal } from '@vednemesicnik/server-kit/sign-in/access-address.ts'
 
 import type { GroupAnswers } from '@vednemesicnik/server-kit/sign-in/group-answers.server.ts'
 import type { Section, SectionDraft } from '../../../data/sections.server.ts'
@@ -58,8 +54,7 @@ export async function checkSection(
   /* Asked only once everything else holds, so a refused name costs no call to the service. */
   if (errors.name === undefined && errors.group === undefined) {
     let answer = await input.answers.ask(input.actor, groupEmail, { retry: true })
-    if (answer.status === 'unknown-group') errors.group = unknownGroupMessage(groupEmail)
-    if (answer.status === 'unavailable') errors.group = MEMBERSHIP_UNAVAILABLE_MESSAGE
+    errors.group = groupRefusal(answer, groupEmail)
   }
 
   if (errors.name !== undefined || errors.group !== undefined) {

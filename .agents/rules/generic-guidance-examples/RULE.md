@@ -9,6 +9,10 @@ description: |
   DO NOT trigger for:
   - `docs/`, which describes the app as it is and names its real files
   - Code comments and TSDoc `@example` blocks next to the code they describe
+paths:
+  - "**/.agents/rules/**/*.md"
+  - "**/.agents/skills/**/*.md"
+  - "**/AGENTS.md"
 ---
 
 # Generic Guidance Examples

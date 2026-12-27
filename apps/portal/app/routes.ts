@@ -39,20 +39,20 @@ export const routes = route({
      A row is named by its id, so no address reaches a URL or the request log. `?order=sections`
      is the sections' order mode. */
   settings: {
-    index: get('/admin/settings'),
+    index: get('/settings'),
     sections: {
-      add: get('/admin/settings/sections/new'),
-      create: post('/admin/settings/sections/new'),
-      edit: get('/admin/settings/sections/:id/edit'),
-      update: post('/admin/settings/sections/:id/edit'),
-      askRemove: get('/admin/settings/sections/:id/remove'),
-      remove: post('/admin/settings/sections/:id/remove'),
-      move: post('/admin/settings/sections/:id/move'),
+      add: get('/settings/sections/new'),
+      create: post('/settings/sections/new'),
+      edit: get('/settings/sections/:id/edit'),
+      update: post('/settings/sections/:id/edit'),
+      askRemove: get('/settings/sections/:id/remove'),
+      remove: post('/settings/sections/:id/remove'),
+      move: post('/settings/sections/:id/move'),
     },
     admins: {
-      add: post('/admin/settings/admins'),
-      askRemove: get('/admin/settings/admins/:id/remove'),
-      remove: post('/admin/settings/admins/:id/remove'),
+      add: post('/settings/admins'),
+      askRemove: get('/settings/admins/:id/remove'),
+      remove: post('/settings/admins/:id/remove'),
     },
   },
 })

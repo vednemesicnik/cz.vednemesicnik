@@ -58,7 +58,7 @@ export function administratorsSentence(names: readonly string[]): string {
 
 export function roleLostMessage(administratorCount: number): string {
   let pointer = administratorCount === 1 ? 'uvedeného' : 'uvedené'
-  return `Obraťte se na správce ${pointer} níže. Změna se neuložila, protože už nemáte roli správce.`
+  return `Obraťte se na správce ${pointer} níže. Změna se neuložila, protože už nemáte oprávnění správce.`
 }
 
 /**

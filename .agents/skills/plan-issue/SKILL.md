@@ -51,8 +51,8 @@ You are the **planning stage** of the issue pipeline:
    before anything else.
 
 4. **Explore — and read it yourself unless you cannot.** Decide which app the issue belongs
-   to by the files it will touch (`apps/web/**`, `apps/publikace/**`, or the repository's own
-   outside `apps/`). Read the root `AGENTS.md`, then that app's `AGENTS.md` — where a change
+   to by the files it will touch (`apps/<app>/**`, or the repository's own outside
+   `apps/`). Read the root `AGENTS.md`, then that app's `AGENTS.md` — where a change
    belongs is often decided there alone — and from its § For the workflow skills:
    - **Rules** — the rule files and guidance skills for the file types the change touches;
    - **Written design** — the sections the issue touches (a state, a rule, a limit, a table, a

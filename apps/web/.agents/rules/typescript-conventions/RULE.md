@@ -10,6 +10,8 @@ description: |
 
   DO NOT trigger for:
   - External library types that are inherently interfaces (e.g. implementing a known interface from a dependency)
+paths:
+  - "apps/web/**/*.{ts,tsx}"
 ---
 
 # TypeScript Conventions

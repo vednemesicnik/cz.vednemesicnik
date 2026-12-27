@@ -498,9 +498,6 @@ const titleStyle = css({
   minWidth: 0,
 })
 
-/* A long name with no space breaks anywhere rather than run past the tag beside it. */
-const issueNameStyle = css({ overflowWrap: 'anywhere' })
-
 const metaStyle = css({ color: 'var(--text-secondary)', fontSize: '14px', margin: 0 })
 
 const placeholderStyle = css({ color: 'var(--text-secondary)', fontSize: '14px', margin: 0 })
@@ -1722,9 +1719,7 @@ export function DetailPage(handle: Handle<DetailPageProps>) {
               <ParentLink href={routes.home.href()}>Vydání</ParentLink>
               <div mix={titleBarStyle}>
                 <div mix={titleStyle}>
-                  <PageTitle isFocused={isTitleFocused} mix={issueNameStyle}>
-                    {issue.name}
-                  </PageTitle>
+                  <PageTitle isFocused={isTitleFocused}>{issue.name}</PageTitle>
                   <IssueStateTag state={state} />
                 </div>
                 <div mix={headActionsStyle}>

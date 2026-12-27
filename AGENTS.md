@@ -16,6 +16,9 @@ application has its own guide, read when the work is inside it:
 - **Portál** — [apps/portal/AGENTS.md](apps/portal/AGENTS.md): the association's intranet, what
   waits for a person and their groups' links, Remix 3 on `packages/ui`; first released as
   `portal-v1.0.0` (#1497).
+- **Úkoly** — [apps/ukoly/AGENTS.md](apps/ukoly/AGENTS.md): a board per Google group where people take
+  the association's tasks on themselves, Remix 3 on `packages/ui`; being built for `ukoly-v1.0.0`
+  (#1842).
 
 ## Repository Layout
 
@@ -39,18 +42,23 @@ A pnpm workspace (`pnpm-workspace.yaml`, `packages: ['apps/*', 'packages/*']`), 
 - **Portál lives in `apps/portal`** (package `portal`): a Remix 3 app on the same stack and
   tools, first released as `portal-v1.0.0` (#1497). The host serves it
   on `portal.vednemesicnik.cz` from its sources, with its variables prefixed `PORTAL_` (#1507).
+- **Úkoly lives in `apps/ukoly`** (package `ukoly`): a Remix 3 app on the same stack and tools,
+  being built behind its release gate for `ukoly-v1.0.0` (#1842). The host will serve it on
+  `ukoly.vednemesicnik.cz` from its sources, with its variables prefixed `UKOLY_` (#1854).
 - **What the Remix apps share lives in `packages/`.** `packages/ui` (`@vednemesicnik/ui`,
   private) holds the design system's copy (`ds/`) and the generic components that write its
   `vdm-*` markup, as sources each app loads and serves through a mount of its own asset server,
   and the apps' favicons, which the server kit answers at each app's root
-  ([packages/ui/AGENTS.md](packages/ui/AGENTS.md)). It has its own tools (oxlint, oxfmt,
+  ([packages/ui/AGENTS.md](packages/ui/AGENTS.md); what there is already,
+  [docs/components.md](packages/ui/docs/components.md)). It has its own tools (oxlint, oxfmt,
   `remix test`), is never deployed or tagged on its own, and its change counts as a change of
   every app that depends on it. `packages/server-kit` (`@vednemesicnik/server-kit`, private)
   holds the server code the Remix apps share, the same way: the asset server's factory, the
   database's opening and migrating, the environment rule, the release gate, the shape of
   error reporting, the mechanism of the Google sign-in and the session (`sign-in/`), the Google
   account an app works as with its token (`app-account/`) and the background jobs' runner, records, schedules and words (`jobs/`)
-  ([packages/server-kit/AGENTS.md](packages/server-kit/AGENTS.md)). It is
+  ([packages/server-kit/AGENTS.md](packages/server-kit/AGENTS.md); what there is already,
+  [docs/modules.md](packages/server-kit/docs/modules.md)). It is
   mounted by no asset server; an app keeps what is its own (routes, policy, defaults).
   A generic component goes into `packages/ui` from the start, as its guide says. **Code written
   for one app moves into a package when a second Remix app needs it**, in the change that needs
@@ -58,15 +66,15 @@ A pnpm workspace (`pnpm-workspace.yaml`, `packages: ['apps/*', 'packages/*']`), 
 
 Run commands from the root: its scripts forward to the web (`pnpm app:dev` runs
 `pnpm --filter web app:dev`) and to Publikace (`pnpm publikace:test` runs
-`pnpm --filter publikace test`), to Žádosti (`pnpm zadosti:test`), to Schůzky (`pnpm schuzky:test`), to Portál (`pnpm portal:test`) and to the shared packages
+`pnpm --filter publikace test`), to Žádosti (`pnpm zadosti:test`), to Schůzky (`pnpm schuzky:test`), to Portál (`pnpm portal:test`), to Úkoly (`pnpm ukoly:test`) and to the shared packages
 (`pnpm ui:test`, `pnpm server-kit:test`), and each application's
 scripts run with its own folder as the working directory. In the image the repository sits
 under `/srv` (`/srv/server.ts`, `/srv/apps/web`, `/srv/packages/ui`).
 
 **Which app a change belongs to** is decided by its files: `apps/web/**` is the web's,
-`apps/publikace/**` is Publikace's, `apps/zadosti/**` is Žádosti's, `apps/schuzky/**` is Schůzky's, `apps/portal/**` is Portál's, `packages/ui/**` and
+`apps/publikace/**` is Publikace's, `apps/zadosti/**` is Žádosti's, `apps/schuzky/**` is Schůzky's, `apps/portal/**` is Portál's, `apps/ukoly/**` is Úkoly's, `packages/ui/**` and
 `packages/server-kit/**` are the shared packages' and are checked by the apps that use them too, and anything else (the host, CI, Docker, the agent setup, the repository
-docs) is the repository's own. An application's rules and tools bind its folder only.
+docs) is the repository's own. An application's tools bind its folder only; its rules, § Agent Rules.
 
 ## Code Editing Workflow
 
@@ -76,7 +84,7 @@ Change existing files with the Edit tool, so every change reaches the user as a 
 
 ```bash
 pnpm install                       # One install for the whole workspace (pnpm 12.18)
-pnpm claude:skills:link            # Link the agent skills (see Claude Code Skills)
+pnpm claude:link                   # Link the agent skills and rules (see Claude Code Skills and Rules)
 pnpm lefthook:install              # Install the Git hooks (postinstall does it too)
 pnpm biome:check                   # Lint and format check of the root and the web (Biome)
 pnpm dedupe --check                # Fail on duplicate versions pnpm dedupe can collapse (CI)
@@ -88,6 +96,9 @@ pnpm env:sync                      # Bring every .env up to date with its .env.e
 ```
 
 Each application's own commands are in its guide.
+
+Every dependency is named by its exact version, never a range: `saveExact` in `pnpm-workspace.yaml`
+makes `pnpm add` write it so, and `server/exact-dependency-versions.test.ts` fails on a range.
 
 When the dedupe check fails, often on a Dependabot PR, run `pnpm dedupe` and commit the
 lockfile: two copies of a package such as ProseMirror break at runtime.
@@ -106,10 +117,11 @@ what it checks. `.github/workflows/web.yml` checks the web: `web-lint`, `web-typ
 `zadosti-typecheck`, `zadosti-test`, `zadosti-doctor`. `.github/workflows/schuzky.yml` checks Schůzky:
 `schuzky-lint`, `schuzky-format`, `schuzky-typecheck`, `schuzky-test`, `schuzky-doctor`.
 `.github/workflows/portal.yml` checks Portál: `portal-lint`, `portal-format`, `portal-typecheck`,
-`portal-test`, `portal-doctor`. `.github/workflows/ui.yml` checks the UI package:
+`portal-test`, `portal-doctor`. `.github/workflows/ukoly.yml` checks Úkoly: `ukoly-lint`,
+`ukoly-format`, `ukoly-typecheck`, `ukoly-test`, `ukoly-doctor`. `.github/workflows/ui.yml` checks the UI package:
 `ui-lint`, `ui-format`, `ui-typecheck`, `ui-test`; `.github/workflows/server-kit.yml` checks the
 server kit: `server-kit-lint`, `server-kit-format`, `server-kit-typecheck`, `server-kit-test`.
-Publikace's, Žádosti's, Schůzky's and Portál's jobs run on a change in either package too.
+Publikace's, Žádosti's, Schůzky's, Portál's and Úkoly's jobs run on a change in either package too.
 `.github/workflows/repo.yml` checks what belongs to no application: `repo-lint` (the lockfile,
 Biome outside `apps/` and `packages/`), `host-typecheck`, `host-test` and `image` (the one
 Docker image). On a pull request each of these jobs runs only when its files change: a
@@ -128,28 +140,40 @@ its own tools. The root `postinstall` runs `lefthook install` (lefthook's own in
 refused in `pnpm-workspace.yaml`); `pnpm lefthook:install` does it by hand.
 On push, a Remix app's typecheck and suite run once when the app or a shared package changes, and
 the suites run one after another, since each already takes every core.
+On commit, `scripts/check-migrations.ts` refuses a change of a migration that is already on `dev` or
+`main`.
 
-### Claude Code Skills
+### Claude Code Skills and Rules
 
-Claude Code discovers project skills only in `.claude/skills/`, which is gitignored. The
-skills live in `.agents/skills/` — the repository's at the root, each application's own in
-`apps/<app>/.agents/skills/` — and are linked in one symlink per skill:
+The skills and rules live in `.agents/skills/` and `.agents/rules/` — the repository's at the
+root, each application's own in `apps/<app>/.agents/`. Claude Code looks in `.claude/skills/` and
+`.claude/rules/`, so one command links them there, one symlink each:
 
 ```bash
-pnpm claude:skills:link            # Link every .agents/skills/* into the .claude/skills next to it
+pnpm claude:link                   # Link the skills and the rules from .agents/ into .claude/
 ```
 
-Run it from the root after cloning, after `pnpm install` (Publikace's `remix` skill is copied
-from the installed Remix CLI) and after a pull that adds a skill; in a Claude Code cloud
-environment, have the setup script run it. It is idempotent, removes links to deleted skills,
-and never replaces a real file or directory in `.claude/skills`, so personal skills can sit
-next to the linked ones. Git worktrees under `.claude/worktrees/` pick up the main checkout's
-links.
+`pnpm install` runs it at its end (Publikace's `remix` skill is copied from the installed Remix
+CLI). Run it from the root by hand after a pull that adds a skill or a rule, and after adding,
+renaming or removing one; where `CI` is set the install leaves it out, so a Claude Code cloud
+environment's setup script may have to run it. It is idempotent, removes links to what is gone, and never replaces a real file or directory, so
+personal skills can sit next to the linked ones.
+
+The links are gitignored, but for the web's skills. Worktrees under `.claude/worktrees/` pick up the main checkout's skills but
+not its rules, since a rule's paths are read from the folder its `.claude/` is in: a worktree has
+its rules once `pnpm install` has run there.
 
 **An application's skills load on demand.** A session started at the root sees the root's
 skills at once and an application's (`apps/web/.claude/skills/`, `apps/publikace/.claude/skills/`)
 once it reads or edits a file in that folder; a session started inside an application sees both.
 The application's `CLAUDE.md` loads the same way.
+
+**A rule loads with the files it names.** Its frontmatter lists them under `paths:`, as globs from
+the root, and Claude Code loads it once it reads or edits a matching file. `description` is for
+everybody else: Claude Code reads `paths:` alone. A rule about a situation rather than a file
+(`decide-and-inform`, `self-review-before-pr`) has no `paths:` and is not linked, since it would
+load into every session; the lists in § Agent Rules name it. A new Remix app is added to the
+`paths:` of Publikace's rules.
 
 ### Claude Code Hooks
 
@@ -191,11 +215,12 @@ See `docs/_branching-model.md` for the full flow and merge-method conventions.
 
 ### Issues
 
-One repository holds the issues of every application, told apart by labels: `web` for the web,
-`publikace` for Publikace, both for the host or the repository's own work (CI, Docker, the agent
-setup). Every issue is opened with its organisation type and its label in one command
-(`gh issue create --type Bug|Feature|Task --label web|publikace`), and work on an app lists its
-own (`gh issue list --label publikace`). A new application gets a label of its own.
+One repository holds the issues of every application, told apart by labels named after the
+application's folder (`web`, `portal`, …); the host's and the repository's own work (CI, Docker,
+the agent setup) carries `repo`. Every issue is opened with its
+organisation type and its label in one command
+(`gh issue create --type Bug|Feature|Task --label <app>`), and work on an app lists its
+own (`gh issue list --label <app>`). A new application gets a label of its own.
 Every issue also carries the organisation's issue fields **Priority** (Urgent, High, Medium,
 Low) and **Effort** (Low, Medium, High), set by whoever files it: Priority decides the order, age
 breaks a tie, and each application's **Issue weighing** in its `AGENTS.md` says what its
@@ -253,6 +278,11 @@ web's Prisma CLI) and Docker Compose are not compared. It prints the example's n
 numbers, never values. An agent never runs it and never opens `.env.backup` either: both hold the
 live secrets.
 
+`.claude/settings.json` denies Claude Code every `.env` and `.env.*` but the example, for its file
+tools and for a command that names the file (`cat`). It does not stop a command that reads the file
+without naming it, such as `grep -r` from the root, or a script: search with `git grep`. A session
+started inside an application's folder may not load the file.
+
 ## Agent Skills
 
 Load only the skills that apply to your current task. The repository's skills are below; each
@@ -263,7 +293,7 @@ application lists its own (stack and guidance skills) in its guide.
 From an idea to a merged PR, one issue per context window:
 `/discover-idea` → `/review-idea` → `/plan-issue` → `/implement-issue` → `/ship-issue` → `/next-issue`.
 
-One copy serves both applications. A skill decides which app the issue belongs to and reads
+One copy serves every application. A skill decides which app the issue belongs to and reads
 that app's `AGENTS.md` § For the workflow skills for everything that differs: its gates, its
 product and design documents, its design canvas, its copy context, its commit scopes, how to
 see a change and the rules that bind its code.
@@ -278,7 +308,7 @@ see a change and the rules that bind its code.
 - `.agents/skills/run-issues/SKILL.md` — the top session over a GitHub project, an epic or several issues: what may run side by side, a session for each on the user's yes; reads no code.
 - `.agents/skills/release-pr/SKILL.md` — cut a release: the `dev → main` PR, the deploy, the back-merge.
 
-What the work settles that later work should know gets an entry in `docs/work-log/`, for either
+What the work settles that later work should know gets an entry in `docs/work-log/`, for any
 application:
 
 - `.agents/skills/log-work/SKILL.md` — write a numbered work-log entry, or log a change of direction from an earlier one; `/plan-issue`, `/review-idea` and `/next-issue` ask whether one is due.
@@ -295,45 +325,19 @@ own design canvas, design project document and copy context, named in its guide.
 
 ### Modern Web Guidance
 
-A search tool for modern web development best practices, for both applications. **Execute first** for all HTML/CSS and client-side JS tasks — web APIs evolve rapidly and training weights contain obsolete patterns.
-
-**Trigger for:** UI/layout (modals, dialogs, popovers, anchor positioning, container queries, `:has()`), scroll/motion (View Transitions, scroll-driven animations), performance (CWV, image optimization), forms/autofill, passkeys, and general frontend patterns.
-
-**Do not trigger for:** backend (SQL, ORMs, API routes), CI/CD pipelines, or generic scripts.
-
-**Usage — two steps:**
-
-```sh
-# Step 1: search for relevant use cases
-npx -y modern-web-guidance@latest search "<query>" --skill-version 2026_11_26-0b45137d
-
-# Step 2: retrieve the full guide by id from step 1
-npx -y modern-web-guidance@latest retrieve "<id>"
-```
-
-If search returns no matches or low similarity scores, list all available guides:
-
-```sh
-npx -y modern-web-guidance@latest list
-```
+- `.agents/skills/modern-web-guidance/SKILL.md` — a search tool for current web platform practice, for every application. Load it before writing HTML, CSS or client-side JS; it says how to search and when it does not apply.
 
 ## Agent Rules
 
-Mandatory conventions. Read the relevant rule file before acting. A rule is one short
+Mandatory conventions. Read the relevant rule file before acting, unless it has loaded by itself
+(§ Claude Code Skills and Rules). A rule is one short
 convention with a single trigger; guidance made of several references for one body of work,
 such as building UI, is a skill (log 0014).
 
-**A rule binds the folder it sits in.** The five below, in `.agents/rules/`, bind the whole
-repository. Each application's own rules sit in `apps/<app>/.agents/rules/` and bind its code
-only — the web's (`one-function-per-file`, `functional-style`, …) never apply to Publikace, nor
-Publikace's to the web. Each application's guide lists its rules. The shared packages, Žádosti,
-Schůzky and Portál have none of their own: Publikace's rules bind them, as their guides list.
-
-### Package Versions
-
-Applies when installing or updating packages, or editing any `package.json` dependencies directly.
-
-Read `.agents/rules/package-versions/RULE.md` before acting.
+**A rule binds the folder it sits in.** The four below, in `.agents/rules/`, bind the whole
+repository. The web's, in `apps/web/.agents/rules/` (`one-function-per-file`, `functional-style`,
+…), bind the web alone. Publikace's, in `apps/publikace/.agents/rules/`, bind every Remix app and
+the shared packages, never the web. Each guide lists the rules that bind its folder.
 
 ### Generic Guidance Examples
 

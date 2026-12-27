@@ -9,15 +9,12 @@ export type RefusedChange =
   | 'changed'
   | 'duplicate-group'
   | 'duplicate-name'
-  | 'duplicate'
   | 'invalid-url'
   | 'keeps-content'
-  | 'last-admin'
   | 'not-admin'
   | 'not-empty'
   | 'not-found'
   | 'not-keeper'
-  | 'self'
 
 export type ChangeResult = { ok: false; reason: RefusedChange } | { ok: true }
 

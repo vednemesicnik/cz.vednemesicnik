@@ -56,11 +56,12 @@ Every issue carries a type from the organisation: _Bug_ when the app does someth
 it should, _Feature_ when it does not yet do what the design draws, _Task_ for a deployment, a
 job to set up or anything else that is work rather than behaviour.
 
-Every issue also carries the **label of its application**, `web` or `publikace`, and both when
-the work is the host's or the repository's own (CI, Docker, the agent setup). Type and label go
-on in the same command, `gh issue create --type Feature --label publikace`, and an issue opened
-without them gets them at once with `gh issue edit <n> --type … --add-label …`. A skill that
-lists or picks issues keeps the ones of the app it works in: `gh issue list --label publikace`.
+Every issue also carries the **label of its application**, named after its folder in `apps/`
+(`web`, `portal`, …), or `repo` when the work is the host's or the repository's own (CI, Docker,
+the agent setup). Work on several applications carries the label of each. Type and label go on in the same command,
+`gh issue create --type Feature --label <app>`, and an issue opened without them gets them at
+once with `gh issue edit <n> --type … --add-label …`. A skill that lists or picks issues keeps
+the ones of the app it works in: `gh issue list --label <app>`.
 
 Every issue carries the organisation's two issue fields as well, **Priority** and **Effort**
 (§ Priority and effort).
@@ -395,13 +396,14 @@ style — are tracked in **`apps/<app>/.agents/skills/`**: the web's `react-rout
 `general-guidance` and `component-authoring`; Publikace's `remix`, which is not tracked but copied
 from the installed `@remix-run/cli` template, since the published package is its only source.
 
-Claude Code looks in **`.claude/skills/`**, and `.claude/` is ignored apart from `agents/`.
-`pnpm claude:skills:link`, run from the root, joins the two: one symlink per skill,
-`.claude/skills/<name> → ../../.agents/skills/<name>`, at the root and in each application. It
-is run once per clone, after `pnpm install`, and again after adding or renaming a skill. For each
+Claude Code looks in **`.claude/skills/`**, whose links Git ignores, but for the web's.
+`pnpm claude:link`, run from the root, joins the two: one symlink per skill,
+`.claude/skills/<name> → ../../.agents/skills/<name>`, at the root and in each application. `pnpm
+install` runs it at its end, outside CI; run it by hand after adding, renaming or removing one. For each
 skill it writes a missing link, removes a link whose skill is gone, and leaves a **real
 directory** of that name alone, naming it in the output — so an experiment of your own can sit
-in `.claude/skills/` uncommitted.
+in `.claude/skills/` uncommitted. The same command links the rules (root
+[AGENTS.md](../AGENTS.md) § Claude Code Skills and Rules).
 
 A session started at the root sees the root's skills at once and an application's once it reads
 or edits a file in that folder; a session started inside an application sees both. An
@@ -426,7 +428,7 @@ Skill tool at all, only by you typing its name. `user-invocable: false` does the
 
 Claude Code picks up edits during a session, without a restart, and follows the symlink to do it
 — editing `.agents/skills/<name>/SKILL.md` is enough. A **new** skill is seen only once it has a
-link, so `pnpm claude:skills:link` is the step that publishes it. Creating the top-level
+link, so `pnpm claude:link` is the step that publishes it. Creating the top-level
 `.claude/skills/` when it did not exist at startup is the one case that needs a new session
 before it is watched.
 

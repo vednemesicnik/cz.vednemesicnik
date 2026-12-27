@@ -37,8 +37,8 @@ the review runs on the local diff. `/ship-issue` runs the same review as its Pha
 1. **Resolve the issue**: the argument, else the branch name (`feat/247-…` → `247`) and
    `gh issue view <number> --comments`, else ask. Do not guess.
 
-2. **Find the app** the branch belongs to — `apps/web/**`, `apps/publikace/**`, or the
-   repository's own files — and read that app's `AGENTS.md` § For the workflow skills.
+2. **Find the app** the branch belongs to — `apps/<app>/**`, or the repository's own
+   files — and read that app's `AGENTS.md` § For the workflow skills.
 
 3. **Extract the design** where the issue touches a designed screen: save the document with
    `Artifact` `read` and its `path`, then cut the screen out by its ID with the app's screen

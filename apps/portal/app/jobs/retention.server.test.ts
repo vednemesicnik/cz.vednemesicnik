@@ -1,7 +1,7 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { after, describe, it } from 'remix/test'
+import { createAdministratorStore } from '@vednemesicnik/server-kit/sign-in/administrators.server.ts'
 
-import { createAdministratorStore } from '../data/administrators.server.ts'
 import { migrateDatabase, type OpenDatabase, openDatabase } from '../data/database.server.ts'
 import { createLinkStore } from '../data/links.server.ts'
 import { createSectionStore } from '../data/sections.server.ts'

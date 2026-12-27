@@ -10,6 +10,8 @@ import type { formData } from 'remix/middleware/form-data'
 import type { logger } from 'remix/middleware/logger'
 import { session } from 'remix/middleware/session'
 import { createRouter, type MiddlewareContext, type RequestContext } from 'remix/router'
+import { readForm } from '@vednemesicnik/server-kit/middleware/read-form.server.ts'
+import { referrerPolicy } from '@vednemesicnik/server-kit/middleware/referrer-policy.ts'
 import { render } from '@vednemesicnik/server-kit/middleware/render.ts'
 import { provideRunningVersion } from '@vednemesicnik/server-kit/middleware/running-version.ts'
 import { serveAssets } from '@vednemesicnik/server-kit/middleware/serve-assets.server.ts'
@@ -18,6 +20,7 @@ import { serveManual } from '@vednemesicnik/server-kit/middleware/serve-manual.s
 import { runningVersion } from '@vednemesicnik/server-kit/running-version.ts'
 import type { FakeGoogle } from '@vednemesicnik/server-kit/sign-in/fake-google.server.ts'
 import type { MembershipCheck } from '@vednemesicnik/server-kit/sign-in/group-membership.server.ts'
+import { createAdministratorStore } from '@vednemesicnik/server-kit/sign-in/administrators.server.ts'
 
 import createHomeController from './actions/controller.tsx'
 import createLinksController from './actions/links/controller.ts'
@@ -36,7 +39,6 @@ import {
   createSessionStorage,
   createSignedInUntilCookie,
 } from './auth/session.server.ts'
-import { createAdministratorStore } from './data/administrators.server.ts'
 import { createLinkStore } from './data/links.server.ts'
 import { createPeopleStore } from './data/people.server.ts'
 import { createSectionStore } from './data/sections.server.ts'
@@ -48,10 +50,13 @@ import {
   googleCredentials,
 } from './environment.server.ts'
 import { loadPerson, signInRedirect } from './middleware/auth.server.ts'
-import { readForm } from './middleware/form-data.server.ts'
 import { logRequests } from './middleware/request-log.server.ts'
 import { routes } from './routes.ts'
 import type { WaitingFor } from './sources/waiting.server.ts'
+
+/* The largest form Portál reads: a link, whose address of 2 000 characters, label of 80 and
+   description of 160 take up to 12 bytes each once URL-encoded, with room to spare. */
+const FORM_MAX_SIZE = 64 * 1024
 
 /* The app's `static/` folder, whichever directory the process was started in: the manual's. */
 const STATIC_DIR = fileURLToPath(new URL('../static', import.meta.url))
@@ -115,6 +120,7 @@ export function createAppRouter(dependencies: AppDependencies) {
      *   - `logRequests()` outermost, so what it reports is the status and duration the browser
      *     saw, a refusal and a static file included; Google's callback and the sign-in lose their
      *     query there,
+     *   - `referrerPolicy()` right under it, so every answer carries the header, a refusal too,
      *   - `cop()` before anything that acts on a POST: a form sent from another site is refused
      *     by its `Sec-Fetch-Site`, else its `Origin`,
      *   - `compression()` above the files, because the stylesheet and the fonts are the
@@ -137,6 +143,7 @@ export function createAppRouter(dependencies: AppDependencies) {
      */
     middleware: [
       logRequests(),
+      referrerPolicy(),
       cop(),
       compression({ brotli: { params: { [constants.BROTLI_PARAM_QUALITY]: 4 } } }),
       serveFavicons(),
@@ -145,7 +152,7 @@ export function createAppRouter(dependencies: AppDependencies) {
       asyncContext(),
       render(dependencies.assets),
       provideRunningVersion(runningVersion(environment, 'portal')),
-      readForm(),
+      readForm({ maxTotalSize: FORM_MAX_SIZE }),
       session(createSessionCookie(environment), createSessionStorage(database)),
       loadPerson({ administrators, people }, { origin, signedInUntil }),
       provideGroups(groups),

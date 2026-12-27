@@ -21,9 +21,9 @@ type ScriptEntry = Awaited<ReturnType<AssetServer['getScriptEntry']>>
 export type Assets = {
   close(): Promise<void>
   /**
-   * The browser runtime's entry: its URL and the import map its graph resolves through. The
-   * document carries the map even on a page with no island, because the entry itself imports
-   * `remix/component` bare.
+   * The browser runtime's entry, the UI package's `public/entry.ts`: its URL and the import map
+   * its graph resolves through. The document carries the map even on a page with no island,
+   * because the entry itself imports `remix/component` bare.
    */
   scriptEntry: ScriptEntry
   server: AssetServer
@@ -55,8 +55,6 @@ export type AppAssetsOptions = {
    * directory.
    */
   rootDir: string
-  /** The browser runtime's entry, relative to `rootDir` (`app/actions/public/entry.ts`). */
-  scriptEntry: string
 }
 
 /**
@@ -131,7 +129,7 @@ export async function createAppAssets(options: AppAssetsOptions): Promise<Assets
   try {
     return {
       close: () => server.close(),
-      scriptEntry: await server.getScriptEntry(options.scriptEntry),
+      scriptEntry: await server.getScriptEntry(`${uiDir}/public/entry.ts`),
       server,
       shareImageHref: await server.getHref(`${uiDir}/ds/assets/og-share.jpg`),
       stylesheetHref: await server.getHref(`${uiDir}/public/styles.css`),

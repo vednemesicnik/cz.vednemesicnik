@@ -145,7 +145,7 @@ Code comments cite an entry by its number (`log 0022`).
 | [0111](0111-the-remix-apps-hand-written-design-system-classes-may-only-shrink.md) | The Remix apps' hand-written design-system classes are listed, and the list may only shrink | 2026-12-04 | [0119](0119-a-hand-written-design-system-class-is-a-lint-error-packages-ui-included.md) |
 | [0112](0112-uctys-administration-sits-under-admin.md) | Účty's administration sits under `/admin`, and its session cookie goes nowhere else | 2026-12-04 | [0175](0175-zadosti-decides-each-kind-of-request-by-its-google-group-and-one-function-says-who-sees-which-queue.md) |
 | [0113](0113-the-remix-apps-run-every-write-one-at-a-time-one-queue-per-database.md) | The Remix apps run every write one at a time, one queue per database | 2026-12-05 |  |
-| [0114](0114-schuzky-starts-on-the-server-kit-with-an-empty-hand-written-list.md) | Schůzky starts on the server kit with an empty hand-written list, and the favicons are shared | 2026-12-06 | [0119](0119-a-hand-written-design-system-class-is-a-lint-error-packages-ui-included.md) |
+| [0114](0114-schuzky-starts-on-the-server-kit-with-an-empty-hand-written-list.md) | Schůzky starts on the server kit with an empty hand-written list, and the favicons are shared | 2026-12-06 | [0119](0119-a-hand-written-design-system-class-is-a-lint-error-packages-ui-included.md), [0217](0217-the-remix-apps-share-one-browser-entry-and-a-first-versions-gate-stands-outside-the-error-pages.md) |
 | [0115](0115-the-remix-apps-components-own-their-styles-and-ds-is-a-reference-copy.md) | The Remix apps' components own their styles, and `ds/` is a reference copy | 2026-12-06 |  |
 | [0116](0116-a-fields-notes-are-the-roots-data-and-its-id-a-key-the-page-owns.md) | A field's notes are its root's data, and its id is a key the page owns | 2026-12-07 | [0117](0117-a-fields-hint-stays-beside-its-error.md) |
 | [0117](0117-a-fields-hint-stays-beside-its-error.md) | A field's hint stays beside its error, and the error comes first | 2026-12-07 |  |
@@ -246,3 +246,8 @@ Code comments cite an entry by its number (`log 0022`).
 | [0212](0212-membership-applications-are-taken-in-zadosti-alone.md) | Applications for membership are taken in Žádosti alone | 2026-12-25 |  |
 | [0213](0213-whoever-decides-a-kind-sends-the-link-to-its-form-from-the-queue.md) | Whoever decides a kind sends the link to its form from the queue | 2026-12-25 |  |
 | [0214](0214-the-remix-apps-order-every-list-in-one-mode-by-buttons-and-by-a-pointers-drag.md) | The Remix apps order every list in one mode, by buttons and by a pointer's drag | 2026-12-26 |  |
+| [0215](0215-the-agent-rules-stay-in-agents-and-claude-code-gets-links-to-them.md) | The agent rules stay in `.agents/rules/`, and Claude Code gets links to them | 2026-12-26 |  |
+| [0216](0216-ukoly-names-a-person-by-an-id-and-stores-the-order-as-portal-does.md) | Úkoly names a person by an ID, and stores the order of its tasks as Portál does | 2026-12-26 |  |
+| [0217](0217-the-remix-apps-share-one-browser-entry-and-a-first-versions-gate-stands-outside-the-error-pages.md) | The Remix apps share one browser entry, and a first version's gate stands outside the error pages | 2026-12-26 |  |
+| [0218](0218-the-administrators-of-an-app-and-the-reading-of-its-forms-live-in-the-packages.md) | The administrators of an app and the reading of its forms live in the packages | 2026-12-26 |  |
+| [0219](0219-a-form-ukoly-refuses-gives-back-what-was-written.md) | A form Úkoly refuses gives back what was written | 2026-12-26 |  |

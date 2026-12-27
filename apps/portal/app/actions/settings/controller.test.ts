@@ -38,6 +38,10 @@ describe('Settings', () => {
     assert.equal((await jana.get(routes.settings.sections.add.href())).status, 404)
   })
 
+  it('answers 404 at the address it left under /admin, to an administrator too', async () => {
+    assert.equal((await marie.get('/admin/settings')).status, 404)
+  })
+
   it('warns while no section keeps the links, until one is marked', async () => {
     assert.match(await settingsPage(), /Odkazy zatím nikdo nemůže upravovat/)
 
@@ -69,12 +73,10 @@ describe('Settings', () => {
     await addSection({ group: 'sefredaktorstvo@vednemesicnik.test', name: 'Redakce' })
 
     let page = await settingsPage()
-    let ids = [...page.matchAll(/\/admin\/settings\/sections\/([0-9a-z]{24})\/edit/g)].map(
-      ([, id]) => id,
-    )
+    let ids = [...page.matchAll(/\/settings\/sections\/([0-9a-z]{24})\/edit/g)].map(([, id]) => id)
     assert.equal(ids.length, 2)
-    assert.doesNotMatch(page, new RegExp(`/admin/settings/sections/${ids[0]}/remove`))
-    assert.match(page, new RegExp(`/admin/settings/sections/${ids[1]}/remove`))
+    assert.doesNotMatch(page, new RegExp(`/settings/sections/${ids[0]}/remove`))
+    assert.match(page, new RegExp(`/settings/sections/${ids[1]}/remove`))
 
     let token = await marie.csrfToken(routes.settings.index.href())
     await marie.post(routes.settings.sections.remove.href({ id: ids[0]! }), { _csrf: token })
@@ -118,7 +120,7 @@ describe('Settings', () => {
   })
 
   it('offers no Odebrat on one’s own row', async () => {
-    assert.doesNotMatch(await settingsPage(), /\/admin\/settings\/admins\/[0-9a-z]{24}\/remove/)
+    assert.doesNotMatch(await settingsPage(), /\/settings\/admins\/[0-9a-z]{24}\/remove/)
   })
 
   it('sends a form of somebody who lost the role home with a toast', async () => {

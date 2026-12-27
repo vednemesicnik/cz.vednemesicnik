@@ -140,8 +140,8 @@ If the issue surfaced work worth doing later, **decide each item yourself** on t
 questions of [docs/\_workflow-skills.md](../../../docs/_workflow-skills.md) § Filing an issue:
 work already running or open that carries it takes it; a change too small for a plan waits for the next
 change to that file; only what is left becomes a new issue — opened with its type and
-its app's label in the same command (`gh issue create --type Bug|Feature|Task --label web|publikace`;
-both labels for the host or the repository), titled as a plain sentence, never a Conventional
+its app's label in the same command (`gh issue create --type Bug|Feature|Task --label <app>`;
+`repo` for the host or the repository), titled as a plain sentence, never a Conventional
 Commit, and weighed by the app's **Issue weighing**: it gets the Priority and the Effort you
 decide (§ Priority and effort), the milestone of the major its work is part of, if any
 (§ Planning a version), and the board when the weighing names one. Do not ask the user which to file: you

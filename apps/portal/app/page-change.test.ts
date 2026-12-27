@@ -37,7 +37,7 @@ describe('a page change that waits or fails in Portál', () => {
   it('says a failure in the dialog that stands over the page, and leads its send to Settings', async () => {
     await add('pavel.novy@vednemesicnik.test')
     let settings = await (await marie.get(routes.settings.index.href())).text()
-    let [, ask = ''] = /href="(\/admin\/settings\/admins\/[^"]+\/remove)"/.exec(settings) ?? []
+    let [, ask = ''] = /href="(\/settings\/admins\/[^"]+\/remove)"/.exec(settings) ?? []
 
     let page = readPageChange(await (await marie.get(ask)).text())
     assert.equal(page.failure, null)

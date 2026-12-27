@@ -39,8 +39,8 @@ before reading, which surfaces the area covers: the design documents, the sectio
 design, the directories and routes of the app. An area that turns out to be the whole app is not
 an area — ask for a narrower one.
 
-The issues of every app share this repository, and each carries its app's label (`web`,
-`publikace`; both for the host or the repository). Keep the ones labelled with this area's app,
+The issues of every app share this repository, and each carries its app's label (`repo`
+for the host or the repository). Keep the ones labelled with this area's app,
 then those whose body names its surfaces or files (`gh issue view` on the ones near it).
 
 ### Phase 1 — Read before inventing

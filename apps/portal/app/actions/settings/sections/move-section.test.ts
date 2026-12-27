@@ -57,7 +57,7 @@ describe('the order of the sections in Settings', () => {
     assert.doesNotMatch(await settings(), /Seřadit/)
 
     await addSection({ group: 'sefredaktorstvo@vednemesicnik.test', name: 'Redakce' })
-    assert.match(await settings(), new RegExp(`href="/admin/settings\\${ORDER_SECTIONS_QUERY}`))
+    assert.match(await settings(), new RegExp(`href="/settings\\${ORDER_SECTIONS_QUERY}`))
   })
 
   it('draws a grip, Výš and Níž for every section and leaves Pro všechny out of the list', async () => {
@@ -68,7 +68,7 @@ describe('the order of the sections in Settings', () => {
     assert.match(page, />Hotovo</)
     assert.doesNotMatch(page, /Přidat sekci/)
     assert.equal(page.match(/aria-label="Výš: /g)?.length, 2)
-    assert.equal(page.match(/action="\/admin\/settings\/sections\/[0-9a-z]{24}\/move"/g)?.length, 2)
+    assert.equal(page.match(/action="\/settings\/sections\/[0-9a-z]{24}\/move"/g)?.length, 2)
     assert.equal(page.match(/data-order-grip=""/g)?.length, 2)
     assert.doesNotMatch(page, /každý přihlášený/)
     assert.match(page, /Část Pro všechny se neřadí\./)
@@ -84,7 +84,7 @@ describe('the order of the sections in Settings', () => {
 
     let moved = await marie.post(move, { _csrf: token, direction: 'up', seen })
     assert.equal(moved.status, 303)
-    assert.equal(moved.headers.get('Location'), `/admin/settings${ORDER_SECTIONS_QUERY}`)
+    assert.equal(moved.headers.get('Location'), `/settings${ORDER_SECTIONS_QUERY}`)
     let ordered = await orderMode()
     assert.deepEqual(sectionIds(ordered), [redakce, spolek])
     assert.match(ordered, /Přesunuto: Redakce\. Pozice\s1, celkem\s2\./)
@@ -111,10 +111,7 @@ describe('the order of the sections in Settings', () => {
       seen: hiddenValue(page, move, 'seen'),
       to: '0',
     })
-    assert.equal(
-      moved.headers.get('Location'),
-      `/admin/settings${ORDER_SECTIONS_QUERY}#section-${vybor}`,
-    )
+    assert.equal(moved.headers.get('Location'), `/settings${ORDER_SECTIONS_QUERY}#section-${vybor}`)
     let ordered = await orderMode()
     assert.deepEqual(sectionIds(ordered), [vybor, spolek, redakce])
     assert.match(ordered, new RegExp(`<li autofocus[^>]*id="section-${vybor}"`))

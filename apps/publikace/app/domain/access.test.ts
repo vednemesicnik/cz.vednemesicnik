@@ -34,7 +34,7 @@ describe('the words of 14b', () => {
     )
     assert.equal(
       roleLostMessage(1),
-      'Obraťte se na správce uvedeného níže. Změna se neuložila, protože už nemáte roli správce.',
+      'Obraťte se na správce uvedeného níže. Změna se neuložila, protože už nemáte oprávnění správce.',
     )
     assert.equal(
       administratorsSentence(['Marie Horáková', 'Jakub Novák']),
@@ -42,7 +42,7 @@ describe('the words of 14b', () => {
     )
     assert.equal(
       roleLostMessage(2),
-      'Obraťte se na správce uvedené níže. Změna se neuložila, protože už nemáte roli správce.',
+      'Obraťte se na správce uvedené níže. Změna se neuložila, protože už nemáte oprávnění správce.',
     )
   })
 })

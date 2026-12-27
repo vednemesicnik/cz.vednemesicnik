@@ -128,7 +128,7 @@ export function checkIssueName(value: string): NameCheck {
 }
 
 export function duplicateNameMessage(existingName: string): string {
-  return tied`Zvolte jiný název — vydání ${existingName} už v aplikaci existuje.`
+  return tied`Zvolte jiný název. Vydání ${existingName} už existuje.`
 }
 
 const NUMBERED_NAME = /^VDM_(\d{4})_(\d+)$/i

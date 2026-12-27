@@ -36,7 +36,10 @@ describe('/newsroom/roles/new', () => {
       let fields = { name: 'KOREKTORKA/korektor', webLabel: 'Korektury' }
       let answer = await browser.post(FORM, fields, FORM)
       assert.equal(answer.status, 400)
-      assert.match(await textOf(answer), /Role Korektorka\/korektor už v seznamu je\./)
+      assert.match(
+        await textOf(answer),
+        /Zvolte jiný název\. Role Korektorka\/korektor už v seznamu je\./,
+      )
       assert.equal((await roster.listRoles()).length, 8)
     }))
 })

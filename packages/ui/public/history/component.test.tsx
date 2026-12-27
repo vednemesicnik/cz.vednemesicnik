@@ -28,6 +28,36 @@ describe('History', () => {
     assert.doesNotMatch(html, /data-history-who/)
   })
 
+  it('puts whom else the event touched on a second line, after who did it', async () => {
+    let html = await renderToString(
+      <HistoryItem
+        detail="Dosavadní řešitel: Tomáš Dvořák"
+        time="2. 12. 2026, 18:05"
+        who="Marie Horáková"
+      >
+        Zrušeno
+      </HistoryItem>,
+    )
+    assert.match(
+      html,
+      /Marie Horáková<\/span><span data-history-detail="" [^>]*>Dosavadní řešitel: Tomáš Dvořák<\/span>/,
+    )
+    assert.doesNotMatch(html, /<details/)
+  })
+
+  it('keeps a text the event carries closed, in an element that may hold it', async () => {
+    let html = await renderToString(
+      <HistoryItem more={{ summary: 'Výsledek', text: 'Zpráva odešla.' }} time="2. 12. 2026, 18:05">
+        Dokončeno
+      </HistoryItem>,
+    )
+    assert.match(
+      html,
+      /<div data-history-event=""[^>]*>Dokončeno<details data-history-more=""[^>]*><summary>Výsledek<\/summary><p [^>]*>Zpráva odešla\.<\/p><\/details><\/div>/,
+    )
+    assert.doesNotMatch(html, /<details[^>]* open/)
+  })
+
   it('puts the time above the event in a history narrower than 480 px', async () => {
     let html = await renderToString(
       <History>

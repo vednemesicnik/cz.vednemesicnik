@@ -64,7 +64,7 @@ The same as Publikace and Žádosti, so that Schůzky runs behind the host of th
   `{ fetch, close }`; it owns no process and refuses a misconfiguration before anything is opened.
   `server.ts` is the host for working on the app alone.
 - **Production**: `schuzky.vednemesicnik.cz`, one more host behind the front server in the Fly app
-  `cz-vednemesicnik`, in the same process as the web, Publikace and Žádosti
+  `cz-vednemesicnik`, in the same process as the other applications
   (`docs/_deploy-to-fly.md` § Schůzky):
   - its variables are `SCHUZKY_<name>`, handed over without the prefix by the host's one rule for
     every app (`server/app-environment.ts`), with the host's own `NODE_ENV`; on Fly anything but

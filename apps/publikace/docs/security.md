@@ -290,7 +290,7 @@ that needs a session belongs behind a guard instead.
 
 ## Accepted risks
 
-- **The web's process holds Publikace's secrets.** The host serves both applications from one
+- **The web's process holds Publikace's secrets.** The host serves every application from one
   process (#1082), so every `PUBLIKACE_*` secret and, once read, the token of `publikace.app@`
   are within reach of anything that compromises the web or one of its dependencies. An uncaught
   error in the web, and an error Publikace reports through the host (a 500, a record that keeps

@@ -24,6 +24,7 @@
       "!apps/portal",
       "!apps/publikace",
       "!apps/schuzky",
+      "!apps/ukoly",
       "!apps/zadosti",
       "!packages/server-kit",
       "!packages/ui"

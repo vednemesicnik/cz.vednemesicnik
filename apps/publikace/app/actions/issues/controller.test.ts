@@ -302,9 +302,7 @@ describe('the dialog Nové vydání (11d, 14g)', () => {
       let duplicate = await create(browser, `vdm_${YEAR}_5`)
       let html = await duplicate.text()
       assert.equal(duplicate.status, 400)
-      assert.ok(
-        textOf(html).includes(`Zvolte jiný název — vydání VDM_${YEAR}_5 už v aplikaci existuje.`),
-      )
+      assert.ok(textOf(html).includes(`Zvolte jiný název. Vydání VDM_${YEAR}_5 už existuje.`))
       assert.match(html, new RegExp(`value="vdm_${YEAR}_5"`))
       assert.equal(app.drive.calls.length, calls)
     } finally {

@@ -40,7 +40,7 @@ const LONG_MESSAGES: Record<RoleFieldKey, string> = {
 }
 
 export function sameNameError(name: string): RoleFieldError {
-  return { key: 'name', message: tied`Zadejte jiný název. Role ${name} už v seznamu je.` }
+  return { key: 'name', message: tied`Zvolte jiný název. Role ${name} už v seznamu je.` }
 }
 
 /** The form's rules; that no other role has the name only the roster can tell. */

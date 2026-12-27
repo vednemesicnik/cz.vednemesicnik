@@ -303,7 +303,7 @@ describe('editing a group (12f)', () => {
       assert.equal(refused.status, 400)
       assert.ok(
         visibleTextOf(await refused.text()).includes(
-          'Skupina Ilustrace k volbám už ve vydání je. Zvolte jiný název.',
+          'Zvolte jiný název. Skupina Ilustrace k volbám už ve vydání je.',
         ),
       )
       assert.equal((await groupOf(context)).name, NAME.toLowerCase())

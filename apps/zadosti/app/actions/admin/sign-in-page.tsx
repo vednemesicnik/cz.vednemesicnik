@@ -1,11 +1,8 @@
 import type { Handle } from 'remix/component'
 import { domainSignInMessage } from '@vednemesicnik/server-kit/sign-in/domain-decision.ts'
 import { CardPage } from '@vednemesicnik/ui/public/card-page/component.tsx'
-import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
-import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
-import { SoloCard } from '@vednemesicnik/ui/public/solo-card/component.tsx'
-import { SoloCardNote } from '@vednemesicnik/ui/public/solo-card-note/component.tsx'
+import { SignInCard } from '@vednemesicnik/ui/public/sign-in-card/component.tsx'
 import { SignedOutCard } from '@vednemesicnik/ui/public/signed-out-card/component.tsx'
 
 import type { SignInError } from '../../auth/sign-in.ts'
@@ -40,9 +37,7 @@ function errorMessage(error: SignInError, domain: string, refusedEmail: string |
 
 /**
  * `20a`: the way in for the administrator and the members of the kinds' groups, with a refusal
- * after the return from Google; `20t` after the sign-in ran out; `20u` after leaving. The way to
- * Google is a whole-page navigation (`data-rmx-document`): the client runtime would otherwise fetch it within the page, and the
- * browser refuses to follow that fetch to accounts.google.com.
+ * after the return from Google; `20t` after the sign-in ran out; `20u` after leaving.
  */
 export function SignInPage(handle: Handle<SignInPageProps>) {
   return () => {
@@ -65,19 +60,13 @@ export function SignInPage(handle: Handle<SignInPageProps>) {
     return (
       <Document title="Přihlášení">
         <CardPage>
-          <SoloCard hasWordmark title="Přihlášení do Žádostí">
-            {error === undefined ? null : (
-              <Callout tone={error === 'expired' ? 'info' : 'error'}>
-                {errorMessage(error, domain, refusedEmail)}
-              </Callout>
-            )}
-            <ButtonLink data-rmx-document href={start}>
-              Přihlásit se přes Google
-            </ButtonLink>
-            <SoloCardNote isQuiet>
-              {tied`S účtem @${domain}, který má přístup do správy.`}
-            </SoloCardNote>
-          </SoloCard>
+          <SignInCard
+            isExpired={error === 'expired'}
+            message={error === undefined ? undefined : errorMessage(error, domain, refusedEmail)}
+            note={tied`S účtem @${domain}, který má přístup do správy.`}
+            signInHref={start}
+            title="Přihlášení do Žádostí"
+          />
         </CardPage>
       </Document>
     )

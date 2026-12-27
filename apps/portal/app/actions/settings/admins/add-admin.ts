@@ -1,8 +1,12 @@
 import { createAction } from 'remix/router'
-import { checkAddress, duplicateMessage } from '@vednemesicnik/server-kit/sign-in/access-address.ts'
+import {
+  administratorAddedMessage,
+  checkAddress,
+  duplicateMessage,
+} from '@vednemesicnik/server-kit/sign-in/access-address.ts'
 import { flashToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
+import type { AdministratorStore } from '@vednemesicnik/server-kit/sign-in/administrators.server.ts'
 
-import type { AdministratorStore } from '../../../data/administrators.server.ts'
 import { now } from '../../../domain/time.ts'
 import { requireAdministrator } from '../../../middleware/auth.server.ts'
 import { routes } from '../../../routes.ts'
@@ -38,7 +42,7 @@ export function createAddAdminAction({
         if (result.reason === 'not-admin') return roleLost(context)
         return refuse(duplicateMessage('account', address.email))
       }
-      flashToast(context, { message: `${address.email} je správcem.`, tone: 'neutral' })
+      flashToast(context, { message: administratorAddedMessage(address.email), tone: 'neutral' })
       return backToSettings()
     },
   })

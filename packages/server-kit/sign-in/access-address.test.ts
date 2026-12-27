@@ -1,7 +1,15 @@
 import { describe, it } from 'remix/test'
 
 import * as assert from '../assert.ts'
-import { addedGroupMessage, checkAddress, duplicateMessage } from './access-address.ts'
+import {
+  addedGroupMessage,
+  administratorAddedMessage,
+  administratorHint,
+  groupRefusal,
+  MEMBERSHIP_UNAVAILABLE_MESSAGE,
+  checkAddress,
+  duplicateMessage,
+} from './access-address.ts'
 
 describe('checkAddress', () => {
   it('normalises an address on the domain', () => {
@@ -50,6 +58,24 @@ describe('the words of an access list', () => {
     assert.equal(
       addedGroupMessage('vybor@vednemesicnik.test', null),
       'Přidána skupina vybor@vednemesicnik.test.',
+    )
+  })
+
+  it('refuses a group the service does not know or cannot answer about, member or not', () => {
+    let group = 'vybor@vednemesicnik.test'
+    assert.match(groupRefusal({ status: 'unknown-group' }, group) ?? '', /vybor@vednemesicnik/)
+    assert.equal(groupRefusal({ status: 'unavailable' }, group), MEMBERSHIP_UNAVAILABLE_MESSAGE)
+    assert.equal(groupRefusal({ groupName: null, status: 'not-member' }, group), undefined)
+  })
+
+  it('says who becomes an administrator, before and after', () => {
+    assert.equal(
+      administratorHint('vednemesicnik.test'),
+      'Jen adresa @vednemesicnik.test. Přidaný účet bude správcem.',
+    )
+    assert.equal(
+      administratorAddedMessage('eva@vednemesicnik.test'),
+      'eva@vednemesicnik.test je správcem.',
     )
   })
 })

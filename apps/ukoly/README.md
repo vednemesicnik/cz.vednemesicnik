@@ -8,14 +8,16 @@ association needs to track the state of its work.
 
 The interface is Czech, because the people using it are. The code is English.
 
-**Status: design.** Nothing is built yet. The folder is not a workspace package yet: it holds the
-written design and the link to its canvas. Its issues carry the label `ukoly` and sit on the board
-[Úkoly (3)](https://github.com/orgs/vednemesicnik/projects/3). When code arrives it becomes the
-package `ukoly`, with its own `AGENTS.md`, a CI workflow with `ukoly-…` jobs and variables
-prefixed `UKOLY_`, as Žádosti has.
+**Status: being built for `ukoly-v1.0.0`.** The folder is the workspace package `ukoly`: a Remix 3
+app on `packages/ui` and `packages/server-kit`, behind its release gate, so production answers 404
+until the first version. Its epic is
+[#1842](https://github.com/vednemesicnik/cz.vednemesicnik/issues/1842); its issues carry the label
+`ukoly` and sit on the board [Úkoly (3)](https://github.com/orgs/vednemesicnik/projects/3). How to
+work on it is in [AGENTS.md](AGENTS.md).
 
 The written design: [product](docs/product.md), [architecture](docs/architecture.md),
-[security](docs/security.md) and the [design project](docs/design-project.md).
+[security](docs/security.md), the [design project](docs/design-project.md) and the
+[copy context](docs/copy-context.md).
 
 Fictional data only, as in every vednemesicnik repository: `vednemesicnik.test` for the
 association, `external.test` for everybody else.

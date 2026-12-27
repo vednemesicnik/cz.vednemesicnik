@@ -1,8 +1,4 @@
-import {
-  checkAddress,
-  MEMBERSHIP_UNAVAILABLE_MESSAGE,
-  unknownGroupMessage,
-} from '@vednemesicnik/server-kit/sign-in/access-address.ts'
+import { checkAddress, groupRefusal } from '@vednemesicnik/server-kit/sign-in/access-address.ts'
 import type { GroupAnswers } from '@vednemesicnik/server-kit/sign-in/group-answers.server.ts'
 
 import { canHaveNoGroup, type RequestKind } from '../../../domain/request-kinds.ts'
@@ -36,11 +32,7 @@ export async function checkGroup(
   if (!address.ok) return { message: address.message, ok: false, value: value.trim() }
 
   let answer = await input.answers.ask(input.actor, address.email, { retry: true })
-  if (answer.status === 'unknown-group') {
-    return { message: unknownGroupMessage(address.email), ok: false, value: address.email }
-  }
-  if (answer.status === 'unavailable') {
-    return { message: MEMBERSHIP_UNAVAILABLE_MESSAGE, ok: false, value: address.email }
-  }
+  let refusal = groupRefusal(answer, address.email)
+  if (refusal !== undefined) return { message: refusal, ok: false, value: address.email }
   return { group: address.email, ok: true }
 }

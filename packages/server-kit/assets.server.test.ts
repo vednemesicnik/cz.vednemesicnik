@@ -4,7 +4,7 @@ import { after, before, describe, it } from 'remix/test'
 import * as assert from './assert.ts'
 import { type Assets, createAppAssets } from './assets.server.ts'
 
-/* An app's folder with a browser floor and an entry, and nothing else. */
+/* An app's folder with a browser floor and nothing else. */
 const FIXTURE_ROOT = fileURLToPath(new URL('./fixtures/app-root', import.meta.url))
 
 let assets: Assets
@@ -22,7 +22,6 @@ describe('createAppAssets', () => {
     assets = await createAppAssets({
       environment: { NODE_ENV: 'test' },
       rootDir: FIXTURE_ROOT,
-      scriptEntry: 'app/actions/public/entry.ts',
     })
   })
 
@@ -71,6 +70,14 @@ describe('createAppAssets', () => {
 
     assert.equal(font?.status, 200)
     assert.equal(shareImage?.status, 200)
+  })
+
+  it('serves the browser entry of the UI package to every app', async () => {
+    assert.match(assets.scriptEntry.href, /^\/assets\/ui\/public\/entry\b/)
+
+    let response = await fetchAsset(assets.scriptEntry.href)
+
+    assert.equal(response?.status, 200)
   })
 
   it('serves an island of the UI package', async () => {

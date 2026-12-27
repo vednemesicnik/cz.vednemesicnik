@@ -117,7 +117,7 @@ describe('the fake app pointed at a running Žádosti', () => {
         async fetch(input) {
           asked.push(input instanceof Request ? input.url : String(input))
           return Response.json({
-            cards: [{ count: 7, href: 'http://127.0.0.1:44210/admin/requests', kind: 'requests' }],
+            cards: [{ count: 7, href: 'http://127.0.0.1:44210/requests', kind: 'requests' }],
           })
         },
       },
@@ -137,7 +137,7 @@ describe('the fake app pointed at a running Žádosti', () => {
 
       assert.deepEqual(asked, ['http://127.0.0.1:44210/api/v1/portal/waiting'])
       assert.match(page, new RegExp(`7.*${REQUESTS_TITLE}`, 's'))
-      assert.match(page, /href="http:\/\/127\.0\.0\.1:44210\/admin\/requests"/)
+      assert.match(page, /href="http:\/\/127\.0\.0\.1:44210\/requests"/)
     } finally {
       await fake.close()
     }

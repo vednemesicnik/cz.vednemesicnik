@@ -48,6 +48,26 @@ describe('answerWithErrorPages', () => {
     assert.match(await response.text(), />404 \/gone<\/a>/)
   })
 
+  it('sends the referrer policy with every page, a stricter one kept', async () => {
+    let refusal = new Response('Not Found', {
+      headers: { 'Referrer-Policy': 'no-referrer' },
+      status: 404,
+    })
+    let request = new Request(ADDRESS, { headers: PERSON })
+    let plain = await appAnswering(async () => new Response('Not Found', { status: 404 })).fetch(
+      request,
+    )
+    let strict = await appAnswering(async () => refusal).fetch(request)
+
+    let thrown = await appAnswering(async () => {
+      throw new Error('The router broke.')
+    }).fetch(request)
+
+    assert.equal(plain.headers.get('Referrer-Policy'), 'same-origin')
+    assert.equal(thrown.headers.get('Referrer-Policy'), 'same-origin')
+    assert.equal(strict.headers.get('Referrer-Policy'), 'no-referrer')
+  })
+
   it('leaves a script and another app the bare answer', async () => {
     let { fetch } = appAnswering(async () => new Response('Not Found', { status: 404 }))
     let asked: HeadersInit[] = [{}, { Accept: '*/*' }, { Accept: 'application/json' }]
