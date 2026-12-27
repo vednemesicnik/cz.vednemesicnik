@@ -1,7 +1,7 @@
 import { clockTime, inPrague } from '@vednemesicnik/server-kit/prague-time.ts'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
-/* The words of the dashboard's source cards (`11a`–`11e`), through the copywriter (threads `wvvd857m`, `exuj0q9z`, `yqgvvpbs`, `hzbkfyno`). */
+/* The words of the dashboard's source cards (`11a`–`11e`), through the copywriter (threads `wvvd857m`, `exuj0q9z`, `yqgvvpbs`, `hzbkfyno`, `c1yr0ll5`). */
 
 /** The group of what waits for the person (product decision 9). */
 export const WAITING_GROUP = 'Čeká na vás'
@@ -71,6 +71,21 @@ export const VOTING_DUE: DueWords = {
   coming: (day) => tied`nejbližší konec hlasování ${day}`,
   passed: (day) => tied`hlasování skončilo ${day}`,
 }
+
+/** Úkoly's cards: the source. */
+export const UKOLY_LABEL = 'Úkoly'
+
+/** What Úkoly's card of the person's own work counts: the tasks they took on and have not finished. */
+export const MY_TASKS_TITLE = 'Moje úkoly'
+
+/** Its foot when none of those tasks has a deadline. */
+export const MY_TASKS_FOOT = tied`bez termínu`
+
+/** What Úkoly's other card counts: the tasks anybody on the person's boards may take. */
+export const FREE_TASKS_TITLE = 'Volné úkoly'
+
+/** Whose boards its count is of. */
+export const FREE_TASKS_FOOT = tied`na vašich nástěnkách`
 
 /** A source that answered that nothing waits; the card keeps its place and its link. */
 export const NOTHING_WAITS = 'Nic nečeká'

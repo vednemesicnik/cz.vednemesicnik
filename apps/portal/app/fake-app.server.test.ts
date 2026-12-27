@@ -4,7 +4,7 @@ import { after, before, describe, it } from 'remix/test'
 
 import { CONTROLS_PATH, createFakeApp, type FakeApp } from './fake-app.server.ts'
 import { routes } from './routes.ts'
-import { REQUESTS_TITLE } from './sources/source-words.ts'
+import { FREE_TASKS_TITLE, MY_TASKS_TITLE, REQUESTS_TITLE } from './sources/source-words.ts'
 
 let fakeApp: FakeApp
 
@@ -138,6 +138,50 @@ describe('the fake app pointed at a running Žádosti', () => {
       assert.deepEqual(asked, ['http://127.0.0.1:44210/api/v1/portal/waiting'])
       assert.match(page, new RegExp(`7.*${REQUESTS_TITLE}`, 's'))
       assert.match(page, /href="http:\/\/127\.0\.0\.1:44210\/requests"/)
+    } finally {
+      await fake.close()
+    }
+  })
+})
+
+describe('the fake app pointed at a running Úkoly', () => {
+  it('asks that app for both its cards instead of the fake ones', async () => {
+    let asked: string[] = []
+    let fake = await createFakeApp(
+      {
+        APP_ORIGIN: 'http://127.0.0.1:44410',
+        NODE_ENV: 'test',
+        SOURCE_URL_UKOLY: 'http://127.0.0.1:44510',
+      },
+      {
+        async fetch(input) {
+          asked.push(input instanceof Request ? input.url : String(input))
+          return Response.json({
+            cards: [
+              { count: 4, href: 'http://127.0.0.1:44510/my', kind: 'my-tasks' },
+              { count: 11, href: 'http://127.0.0.1:44510/', kind: 'free-tasks' },
+            ],
+          })
+        },
+      },
+    )
+    try {
+      let browser = createTestBrowser({
+        fetch: (request) => fake.fetch(request),
+        origin: 'http://127.0.0.1:44410',
+        signIn: {
+          google: { answerAs() {} },
+          page: routes.signIn.href(),
+          start: routes.google.start.href(),
+        },
+      })
+      await browser.signIn()
+      let page = await textOf(browser.get(routes.home.href()))
+
+      assert.deepEqual(asked, ['http://127.0.0.1:44510/api/v1/portal/waiting'])
+      assert.match(page, new RegExp(`>4</span>[^→]*${MY_TASKS_TITLE}`))
+      assert.match(page, new RegExp(`>11</span>[^→]*${FREE_TASKS_TITLE}`))
+      assert.match(page, /href="http:\/\/127\.0\.0\.1:44510\/my"/)
     } finally {
       await fake.close()
     }

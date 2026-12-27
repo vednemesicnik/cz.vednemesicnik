@@ -129,8 +129,9 @@ function choices<Key extends string>(
 
 /**
  * The sources the variables point away from the fake ones, such as a running Publikace's fake, by
- * name: `SOURCE_URL_PUBLIKACE=http://127.0.0.1:44110 pnpm app:fake` asks that app instead, and
- * `SOURCE_URL_SCHUZKY=http://127.0.0.1:44310` a running Schůzky's.
+ * name: `SOURCE_URL_PUBLIKACE=http://127.0.0.1:44110 pnpm app:fake` asks that app instead,
+ * `SOURCE_URL_SCHUZKY=http://127.0.0.1:44310` a running Schůzky's and
+ * `SOURCE_URL_UKOLY=http://127.0.0.1:44510` a running Úkoly's.
  */
 function sourcesElsewhere(environment: Environment, origin: string): Map<string, string> {
   let own = `${origin}${FAKE_SOURCES_PATH}/`

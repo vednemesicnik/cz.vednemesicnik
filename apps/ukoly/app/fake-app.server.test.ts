@@ -1,8 +1,11 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
+import { FAKE_ENVELOPE_SECRET } from '@vednemesicnik/server-kit/fake-envelope-secret.ts'
 import { createTestBrowser, textOf } from '@vednemesicnik/server-kit/fixtures/test-browser.ts'
+import { signEnvelope } from '@vednemesicnik/server-kit/signed-envelope.server.ts'
 import { after, before, describe, it } from 'remix/test'
 
 import { CONTROLS_PATH, createFakeApp, type FakeApp } from './fake-app.server.ts'
+import { FAKE_ACCOUNTS } from './fake-people.ts'
 import { routes } from './routes.ts'
 
 const ORIGIN = 'http://127.0.0.1:44510'
@@ -67,6 +70,27 @@ describe('the fake app', () => {
     assert.equal(switched.status, 303)
     await browser.signIn()
     assert.match(await textOf(browser.get(routes.home.href())), /Nemáte žádnou nástěnku/)
+  })
+
+  it('answers Portál’s fake with both cards for a member, and with none for the outsider', async () => {
+    let kindsFor = async (email: string) => {
+      let envelope = signEnvelope(
+        FAKE_ENVELOPE_SECRET,
+        JSON.stringify({ email }),
+        Math.floor(Date.now() / 1000),
+      )
+      let response = await fakeApp.fetch(
+        new Request(new URL(routes.api.portal.waiting.href(), ORIGIN), {
+          body: JSON.stringify(envelope),
+          method: 'POST',
+        }),
+      )
+      assert.equal(response.status, 200)
+      let { cards } = (await response.json()) as { cards: { kind: string }[] }
+      return cards.map(({ kind }) => kind)
+    }
+    assert.deepEqual(await kindsFor(FAKE_ACCOUNTS.member.email), ['my-tasks', 'free-tasks'])
+    assert.deepEqual(await kindsFor(FAKE_ACCOUNTS.outsider.email), [])
   })
 
   it('refuses a choice it does not have', async () => {

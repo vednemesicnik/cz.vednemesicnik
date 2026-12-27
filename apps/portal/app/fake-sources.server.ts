@@ -29,18 +29,11 @@ function realSource(name: string): Catalogue[number] {
 }
 
 /*
- * The fake catalogue: the real entries among fake sources of the shapes the design draws
- * (`11c`), a sheet among them, in the order the design draws them. The fake sources' words are
- * the fake's, never the copywriter's.
+ * The fake catalogue: the real entries, and among them a fake sheet, the slow source the design
+ * draws (`11c`) and the real catalogue has none of. The sheet's words are the fake's, never the
+ * copywriter's.
  */
 export const FAKE_CATALOGUE: Catalogue = [
-  {
-    freshFor: Temporal.Duration.from({ seconds: 30 }),
-    isSlow: false,
-    kinds: { 'my-tasks': { group: 'waiting', title: 'Moje úkoly' } },
-    label: 'Úkoly',
-    name: 'ukoly',
-  },
   realSource('zadosti'),
   {
     freshFor: Temporal.Duration.from({ minutes: 5 }),
@@ -54,6 +47,7 @@ export const FAKE_CATALOGUE: Catalogue = [
   },
   realSource('publikace'),
   realSource('schuzky'),
+  realSource('ukoly'),
 ]
 
 export const FAKE_SOURCE_MODES = [
@@ -84,7 +78,10 @@ function cardsOf(name: string, work: string, at: Temporal.Instant): Record<strin
     at.toZonedDateTimeISO('Europe/Prague').toPlainDate().add({ days }).toString()
   switch (name) {
     case 'ukoly':
-      return [{ count: 3, dueOn: inDays(3), href: work, kind: 'my-tasks' }]
+      return [
+        { count: 3, dueOn: inDays(3), href: work, kind: 'my-tasks' },
+        { count: 7, href: work, kind: 'free-tasks' },
+      ]
     case 'zadosti':
       return [
         { count: 2, href: work, kind: 'requests', oldestAt: ago(4) },

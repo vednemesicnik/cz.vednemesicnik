@@ -57,7 +57,7 @@ describe('the sources’ cards on the overview', () => {
     let page = await overviewOf(MARIE)
     assert.match(
       page,
-      /Čeká na vás[\s\S]*Moje úkoly[\s\S]*Žádosti o účet[\s\S]*Položky ke kontrole[\s\S]*Články ke korektuře[\s\S]*Schůzky k vyřízení[\s\S]*Jak postupuje práce/,
+      /Čeká na vás[\s\S]*Žádosti o účet[\s\S]*Položky ke kontrole[\s\S]*Články ke korektuře[\s\S]*Schůzky k vyřízení[\s\S]*Moje úkoly[\s\S]*Jak postupuje práce[\s\S]*Články ve vydání[\s\S]*Volné úkoly<[\s\S]*?na vašich nástěnkách/,
     )
     /* Publikace's waiting cards name only the source; its progress card names the issue too. */
     assert.match(page, /Publikace<[\s\S]*?Položky ke kontrole/)
@@ -112,7 +112,10 @@ describe('the sources’ cards when a source fails', () => {
     await overviewOf(MARIE)
     await sleep(50)
     let page = await overviewOf(MARIE)
-    assert.doesNotMatch(page, /Moje úkoly|Žádosti o účet|Přihlášky za člena|Schůzky k vyřízení/)
+    assert.doesNotMatch(
+      page,
+      /Moje úkoly|Volné úkoly|Žádosti o účet|Přihlášky za člena|Schůzky k vyřízení/,
+    )
     /* Publikace answered beside its names, and only its counts are drawn. */
     assert.match(page, /Čeká na vás[\s\S]*Položky ke kontrole[\s\S]*Články ke korektuře/)
     assert.match(page, /Jak postupuje práce[\s\S]*9 z 14<[\s\S]*?schváleno/)
@@ -139,24 +142,59 @@ describe('the sources’ cards when a source is slow', () => {
   })
 })
 
+const AT = Temporal.Instant.from('2026-12-17T09:00:00Z')
+
+function card(fields: Partial<SourceCard>): SourceCard {
+  return {
+    count: 2,
+    dueOn: null,
+    href: 'https://zdroj.vednemesicnik.test/',
+    kind: 'requests',
+    oldestAt: null,
+    total: null,
+    ...fields,
+  }
+}
+
+describe('a source card with a foot of its own', () => {
+  async function ukolyCard(fields: Partial<SourceCard>): Promise<string> {
+    let source = CATALOGUE.find(({ name }) => name === 'ukoly')!
+    let html = await renderToString(
+      <SourceGroups
+        at={AT}
+        cards={[{ card: card(fields), isUnavailable: false, source, takenAt: null }]}
+      />,
+    )
+    return html.replaceAll('\u00a0', ' ')
+  }
+
+  it('says it while the answer has no day, and gives way to the day and to nothing waiting', async () => {
+    assert.match(await ukolyCard({ kind: 'my-tasks' }), /bez termínu/)
+    let dated = await ukolyCard({ dueOn: Temporal.PlainDate.from('2026-12-20'), kind: 'my-tasks' })
+    assert.match(dated, /nejbližší termín ne 20\. 12\./)
+    assert.doesNotMatch(dated, /bez termínu/)
+    let empty = await ukolyCard({ count: 0, kind: 'my-tasks' })
+    assert.match(empty, /Nic nečeká/)
+    assert.doesNotMatch(empty, /bez termínu/)
+  })
+
+  it('keeps a progress card without a total narrow, with no bar, at 0 too', async () => {
+    for (let count of [0, 7]) {
+      let html = await ukolyCard({ count, kind: 'free-tasks' })
+      assert.match(html, /na vašich nástěnkách/)
+      assert.doesNotMatch(html, / data-wide=|style="width|Nic nečeká/)
+    }
+  })
+})
+
 describe('a source card whose source did not answer', () => {
   it('stands where its last answer put it, with a dash, the sentence, and no bar or age', async () => {
-    let at = Temporal.Instant.from('2026-12-17T09:00:00Z')
     let takenAt = Temporal.Instant.from('2026-12-17T08:40:00Z')
-    let card = (fields: Partial<SourceCard>): SourceCard => ({
-      count: 2,
-      dueOn: null,
-      href: 'https://zdroj.vednemesicnik.test/',
-      kind: 'requests',
-      oldestAt: null,
-      total: null,
-      ...fields,
-    })
     let zadosti = FAKE_CATALOGUE.find((source) => source.name === 'zadosti')!
     let publikace = CATALOGUE.find((source) => source.name === 'publikace')!
     let html = await renderToString(
       <SourceGroups
-        at={at}
+        at={AT}
         cards={[
           { card: card({}), isUnavailable: true, source: zadosti, takenAt },
           {

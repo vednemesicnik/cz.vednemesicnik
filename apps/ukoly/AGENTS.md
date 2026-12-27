@@ -79,7 +79,8 @@ What the repository's workflow skills read for Úkoly. Their map is the reposito
   in memory, and the page of controls, where each fake of what the app calls has its switches: who
   Google signs in, and how the membership check answers. A person's answers are kept for 10 minutes,
   so set the check before they first sign in. The people, the boards and the tasks are in `app/fake-people.ts`,
-  `app/seed-boards.server.ts` and `app/seed-tasks.server.ts`. It listens on 127.0.0.1 alone.
+  `app/seed-boards.server.ts` and `app/seed-tasks.server.ts`. Portál's fake draws its two cards when
+  started with `SOURCE_URL_UKOLY=http://127.0.0.1:44510 pnpm portal:app:fake`. It listens on 127.0.0.1 alone.
 - **Written design** — [docs/product.md](docs/product.md),
   [docs/architecture.md](docs/architecture.md) and [docs/security.md](docs/security.md). They
   change in the PR that changes what they describe.

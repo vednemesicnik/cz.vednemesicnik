@@ -152,6 +152,25 @@ describe('createUkoly', () => {
     )
   })
 
+  it('refuses a short secret of Portál', async () => {
+    await assert.rejects(
+      createUkoly({ ...PRODUCTION, SOURCE_SECRET_PORTAL: 'short' }),
+      /SOURCE_SECRET_PORTAL musí mít aspoň 32 znaků\./,
+    )
+  })
+
+  it('answers Portál 404 in production too, its secret set', async () => {
+    let secret = 'portal-secret-of-at-least-thirty-two-characters'
+    let app = await createUkoly({ ...PRODUCTION, SOURCE_SECRET_PORTAL: secret })
+    try {
+      let path = new URL(routes.api.portal.waiting.href(), PRODUCTION.APP_ORIGIN)
+      let response = await app.fetch(new Request(path, { method: 'POST' }))
+      assert.equal(response.status, 404)
+    } finally {
+      await app.close()
+    }
+  })
+
   it('refuses the fakes in production', async () => {
     let fakeGoogle = createFakeGoogle(new Error('nobody'))
     let { check } = createFakeMembership({})
