@@ -1,4 +1,5 @@
 import { takeToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
+import type { RefusedAdministrator } from '@vednemesicnik/server-kit/sign-in/administrator-steps.server.ts'
 import type { AdministratorStore } from '@vednemesicnik/server-kit/sign-in/administrators.server.ts'
 
 import { membership } from '../../auth/membership.server.ts'
@@ -7,12 +8,12 @@ import type { TaskStore } from '../../data/tasks.server.ts'
 import type { SignedInPerson } from '../../middleware/auth.server.ts'
 import type { PageContext } from './change-steps.ts'
 import type { SettingsQuestion } from './settings-dialog.tsx'
-import { type AdminForm, SettingsPage } from './settings-page.tsx'
+import { SettingsPage } from './settings-page.tsx'
 
 type PageState = {
-  adminForm?: AdminForm
   /** The dialog over the page. */
   question?: SettingsQuestion
+  refusedAdministrator?: RefusedAdministrator
 }
 
 /** Draws Settings, with a form as it was refused or a dialog over it. */
@@ -53,7 +54,6 @@ export function createRenderSettings({
 
     return context.render(
       <SettingsPage
-        adminForm={state.adminForm}
         administrators={admins}
         boards={listed}
         domain={domain}
@@ -61,6 +61,7 @@ export function createRenderSettings({
         membership={groups}
         person={person}
         question={state.question}
+        refusedAdministrator={state.refusedAdministrator}
         taskCounts={taskCounts}
         toast={takeToast(context)}
       />,
