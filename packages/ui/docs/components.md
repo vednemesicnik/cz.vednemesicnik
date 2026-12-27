@@ -289,6 +289,24 @@ the field's input; `SearchField`, the island of a search over a list, sent by En
 `SEARCH_WHILE_TYPING_MARK` on its form, while it is typed into, whose `resultText` a screen reader
 hears once the list has changed.
 
+## A Settings page
+
+Every app's Settings is one page, drawn by the design system's `components/Settings/`. Its column is
+`Settings` (`data-settings`), 640 px wide with 28 px between its children, in this order:
+
+1. a `Callout` about the whole page, when there is one, above the title;
+2. the `PageTitle`, without a sentence under it;
+3. a `DetailSection` for each part: who gets in (groups, then people), what only this app has,
+   _Účty ‹aplikace›_ and last _Úlohy na pozadí_, which is `JobsSummary`.
+
+A `DetailSection` that stands straight in `Settings` draws the hairline over itself and the 24 px
+under it, so a page or a component around a section passes no `mix` for it. In a section stand its
+`DetailSectionTitle`, in a `DetailSectionHead` when `DetailSectionActions` stand beside it, one
+`AccessLead` under it, and the content. A section with more lists than one heads each with
+`SettingsListHead` around an `AccessHeading` and, where the list needs a word, its `AccessLead`.
+Each app's suite holds the order and that every section is named by its heading, with
+`readSectionHeadings` of the server kit.
+
 ## A Settings' access list and accounts
 
 The access list of a Settings: `AccessHeading` (`data-access-heading`, which `AccessLead` follows
