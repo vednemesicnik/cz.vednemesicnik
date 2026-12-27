@@ -270,6 +270,21 @@ describe('a move of a task', () => {
     assert.equal(kinds(await read(id)).filter((kind) => kind === 'done').length, 1)
   })
 
+  it('says of a removal sent twice that the task went back only where it did', async () => {
+    for (let isStarted of [false, true]) {
+      let id = await add('Doména', true)
+      await moveAll(id, [[jana, 'take']])
+      if (isStarted) await moveAll(id, [[jana, 'start']])
+      let { version } = await read(id)
+      let removal = { move: 'remove-solvers', solverIds: [jana], version } as const
+      for (let wasMade of [true, false]) {
+        let result = await move(marie, id, removal)
+        assert.equal(result.ok && result.wasMade, wasMade)
+        assert.equal(result.ok && result.isBack, isStarted)
+      }
+    }
+  })
+
   it('is refused on a closed board and of a task that is gone', async () => {
     let id = await add('Doména', true)
     await boards.close('marie.horakova@vednemesicnik.test', 'spolek', AT)
