@@ -1,4 +1,3 @@
-import { NBSP } from '@vednemesicnik/ui/public/typography.ts'
 import { describe, it } from 'remix/test'
 
 import * as assert from '../assert.ts'
@@ -7,11 +6,6 @@ import { connectedToast, connectHint, refusalMessage } from './connection-words.
 
 const EXPECTED = 'publikace.app@vednemesicnik.test'
 const PERMISSION = 'pracovat se soubory na Disku'
-
-/** The tied text as typed: `tied` keeps one-letter words with the next one. */
-function plain(text: string): string {
-  return text.replaceAll(NBSP, ' ')
-}
 
 describe('the words around connecting an app’s account (fxmhsx1r)', () => {
   it('names the account in full where it is picked, and shortly once it is connected', () => {
@@ -30,18 +24,16 @@ describe('the words around connecting an app’s account (fxmhsx1r)', () => {
     ]
     let sayEach = (isConnected: boolean) =>
       refusals.map((refusal) =>
-        plain(
-          refusalMessage(refusal, { expectedEmail: EXPECTED, isConnected, permission: PERMISSION }),
-        ),
+        refusalMessage(refusal, { expectedEmail: EXPECTED, isConnected, permission: PERMISSION }),
       )
 
     assert.deepEqual(sayEach(false), [
-      'Vyberte v Googlu účet publikace.app@vednemesicnik.test. Účet jan.novak@vednemesicnik.test připojit nejde.',
-      'Povolte v Googlu aplikaci pracovat se soubory na Disku. Bez tohoto povolení účet připojit nejde.',
+      'Vyberte v\u00a0Googlu účet publikace.app@vednemesicnik.test. Účet jan.novak@vednemesicnik.test připojit nejde.',
+      'Povolte v\u00a0Googlu aplikaci pracovat se soubory na Disku. Bez tohoto povolení účet připojit nejde.',
       'Zkuste účet připojit znovu.',
     ])
     let stillConnected =
-      'Účet publikace.app@ už je připojený. Váš pokus o připojení se nepodařil, ale účet zůstává připojený.'
+      'Účet publikace.app@ už je připojený. Váš pokus o\u00a0připojení se nepodařil, ale účet zůstává připojený.'
     assert.deepEqual(sayEach(true), [stillConnected, stillConnected, stillConnected])
   })
 })
