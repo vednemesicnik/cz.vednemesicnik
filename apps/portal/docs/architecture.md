@@ -3,7 +3,7 @@
 How the portal is built and how it asks the other apps. What it does: [product.md](product.md);
 what it protects and how: [security.md](security.md).
 
-**Status: describes `portal-v1.0.0`**, drafted on 1 Dec 2026; the package, the sign-in, the groups, the panel, Settings, the overview and the links are built (#1499–#1501), and the dashboard's sources on Portál's side, with fake sources in the fake app (#1504), Publikace answering first in production (#1505), then Žádosti (#1567) and Schůzky (#1568), and Publikace what waits for editors-in-chief and proofreaders (#1573); Úkoly answers too (#1853), and is asked in production once it runs there (#1854, #1856); the host serves the app on `portal.vednemesicnik.cz` (#1507); the guides, built by #1502, left for Dokumenty (#1546) and are parked in `apps/dokumenty` (#1547). What is settled is the shape: the stack, the sign-in, the contract with the sources and,
+**Status: describes `portal-v1.0.0`**, drafted on 1 Dec 2026; the package, the sign-in, the groups, the panel, Settings, the overview and the links are built (#1499–#1501), and the dashboard's sources on Portál's side, with fake sources in the fake app (#1504), Publikace answering first in production (#1505), then Žádosti (#1567) and Schůzky (#1568), and Publikace what waits for editors-in-chief and proofreaders (#1573); Úkoly answers too (#1853), and is asked in production from its first version on (#1856); the host serves the app on `portal.vednemesicnik.cz` (#1507); the guides, built by #1502, left for Dokumenty (#1546) and are parked in `apps/dokumenty` (#1547). What is settled is the shape: the stack, the sign-in, the contract with the sources and,
 since 17 Dec 2026, the data model ([What it keeps](#what-it-keeps)).
 
 ## Context
@@ -47,7 +47,7 @@ As Žádosti ([../../zadosti/docs/architecture.md](../../zadosti/docs/architectu
   `127.0.0.1:44410`;
 - semver versions, `portal-v1.0.0` first.
 - **Production**: `portal.vednemesicnik.cz`, one more host behind the front server in the Fly app
-  `cz-vednemesicnik`, in the same process as the web, Publikace, Žádosti and Schůzky
+  `cz-vednemesicnik`, in the same process as the web, Publikace, Žádosti, Schůzky and Úkoly
   (`docs/_deploy-to-fly.md` § Portál):
   - its variables are `PORTAL_<name>`, handed over without the prefix by the host's one rule for
     every app (`server/app-environment.ts`), with the host's own `NODE_ENV`; on Fly anything but
@@ -115,8 +115,8 @@ POST <source>/api/v1/portal/waiting        HMAC envelope, the estate's
   computer, as the fake pair is.
 
 - **An app of the host is asked at its public address** (decided 18 Dec 2026, log 0170), as
-  Schůzky asks Žádosti: `https://publikace.vednemesicnik.cz`, `https://zadosti.vednemesicnik.cz` and
-  `https://schuzky.vednemesicnik.cz`, set in the image (Úkoly's comes with its host, #1854), with the
+  Schůzky asks Žádosti: `https://publikace.vednemesicnik.cz`, `https://zadosti.vednemesicnik.cz`,
+  `https://schuzky.vednemesicnik.cz` and `https://ukoly.vednemesicnik.cz`, set in the image, with the
   plain `fetch`. The call leaves the Fly machine and comes back to it through Fly's edge, never through
   Cloudflare: every app's DNS record is DNS only. The URL is the one a card's link leads to, so
   the link is checked against the origin it really has.

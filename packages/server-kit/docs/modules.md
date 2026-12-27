@@ -167,7 +167,7 @@ mechanism of your own; paths are relative to the package. The rules are in
   the app's `answer` decides, `no-store`, and a log line with the caller and the outcome, never the
   address; `portalCallers(environment)`, Portál by `SOURCE_SECRET_PORTAL`; and `PortalCard`, the
   contract's card. Whom a card is shown and what it counts stay in each app (Publikace, Žádosti,
-  Schůzky).
+  Schůzky, Úkoly).
 - **`envelope-secret.ts`** — `envelopeSecret(environment, name)`, the secret of such a call read
   from the variable the app names: `null` when unset, a deployment refused under
   `ENVELOPE_SECRET_MIN_LENGTH` (32) characters. Which variables there are stays in each app.
@@ -408,7 +408,8 @@ mechanism of your own; paths are relative to the package. The rules are in
 - **`never-answer.ts`** — `neverAnswer(signal)`, another app that stays silent until its caller gives
   up, for the fakes and the suites (Schůzky's question about a request, Žádosti's roster).
 - **`fake-envelope-secret.ts`** — `FAKE_ENVELOPE_SECRET`, the secret Portál's fake shares with
-  Publikace's, Žádosti's and Schůzky's, so a running Portál fake can ask a running source app's fake.
+  Publikace's, Žádosti's, Schůzky's and Úkoly's, so a running Portál fake can ask a running source
+  app's fake.
 - **`fake-controls.server.ts`** — `fakeControlsPage(app, body)`, the page of controls an app's
   fake (`pnpm app:fake`) serves under `/_fake`, drawn as a blueprint with inline CSS only. The
   markup decides the look: an `<h1>` over the sheet, each group a `<section>` whose first child

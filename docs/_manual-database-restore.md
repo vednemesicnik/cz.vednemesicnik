@@ -71,13 +71,19 @@ sqlite3 "$SCHUZKY_DATABASE_PATH" ".restore /srv/backup.db"
 ```shell
 sqlite3 "$PORTAL_DATABASE_PATH" ".restore /srv/backup.db"
 ```
+   For Úkoly, the same from a `db/ukoly-backup-…` key into its own file, and a restart after the
+   console too. A task an administrator deleted after the backup is back and has to be deleted again;
+   whatever is past its three years goes by itself, at the nightly deletion.
+```shell
+sqlite3 "$UKOLY_DATABASE_PATH" ".restore /srv/backup.db"
+```
 7. Delete the unzipped backup file from the app directory.
 ```shell
 rm /srv/backup.db
 ```
 8. Exit the console by pressing `Ctrl`+`D`.
-9. For Publikace, Žádosti, Schůzky or Portál, restart the machine from your own computer. Each migrates
-   only at its start, so a `-pre-migration` backup keeps its old schema until then. In a
+9. For Publikace, Žádosti, Schůzky, Portál or Úkoly, restart the machine from your own computer. Each
+   migrates only at its start, so a `-pre-migration` backup keeps its old schema until then. In a
    [rollback](_deploy-to-fly.md#rolling-back), deploy the previous image instead: a restart of the
    newer one would apply its migrations again.
 ```shell

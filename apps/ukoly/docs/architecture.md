@@ -40,9 +40,22 @@ As Portál:
 - **Remix 3**, server rendering, **Node 26** (`Temporal`, `node:sqlite`, type stripping), the
   tools of the other Remix apps (oxlint, oxfmt, `remix test`, `remix doctor`).
 - **`createUkoly(environment, { reportError })`** in `app/ukoly.server.ts`, the whole app as
-  `{ fetch, close }`, behind the host on `ukoly.vednemesicnik.cz`: variables `UKOLY_<name>`, its
-  database `/data/ukoly.sqlite` beside the others and in the host's backup, errors in Sentry
-  tagged `app: ukoly`, a refused configuration leaving only its host answering 503.
+  `{ fetch, close }`; it owns no process and refuses a misconfiguration before anything is opened,
+  so a refused start leaves no database behind. Only a missing first administrator is found later,
+  in the database.
+- **Production**: `ukoly.vednemesicnik.cz`, one more host behind the front server in the Fly app
+  `cz-vednemesicnik`, in the same process as the web and the other apps
+  (`docs/_deploy-to-fly.md` § Úkoly):
+  - its variables are `UKOLY_<name>`, handed over without the prefix by the host
+    (`server/app-environment.ts`), with the host's own `NODE_ENV`;
+  - only its start fails alone: a refused configuration leaves its host answering 503, and the
+    other apps keep serving;
+  - its errors reach Sentry tagged `app: ukoly`, with the version and the commit the deploy bakes
+    into the image as `UKOLY_VERSION` and `UKOLY_COMMIT`; `app/host-contract.test.ts` holds
+    `createUkoly` to the shape the host loads;
+  - its database is `/data/ukoly.sqlite`, beside the others and in the host's backup;
+  - its DNS record is not proxied by Cloudflare, as every app's is, so that Fly holds its
+    certificate and Portál can ask it.
 - **The design system and the page shell from `packages/ui`**, the server code from
   `packages/server-kit`: the asset server and the middlewares, the database's opening and migrating,
   the environment rule, the release gate, the Google sign-in and the session, the groups' answers,
