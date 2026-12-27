@@ -109,6 +109,17 @@ describe('the nightly retention', () => {
     assert.notEqual(await people.find(JANA), null)
   })
 
+  it('leaves somebody whose sign-in is still being finished', async () => {
+    let arrivals = { 'eva.mala': 59, 'tomas.dvorak': 61 }
+    for (let [name, minutes] of Object.entries(arrivals)) {
+      let email = `${name}@vednemesicnik.test`
+      await people.recordSignIn(email, name, NIGHT.subtract({ minutes }))
+    }
+    await deleteExpired(opened.database, NIGHT)
+    assert.notEqual(await people.find('eva.mala@vednemesicnik.test'), null)
+    assert.equal(await people.find('tomas.dvorak@vednemesicnik.test'), null)
+  })
+
   it('leaves nothing of a deleted task and a forgotten person in the files', async () => {
     await addExpiredTask()
     for (let text of [TITLE, JANA]) assert.equal(await isInFiles(text), true, text)

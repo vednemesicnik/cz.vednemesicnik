@@ -10,7 +10,7 @@ import { deleteExpiredTasks } from './retention.server.ts'
 import type { MoveRequest } from './task-moves.server.ts'
 import { createTaskStore, type Task, type TaskStore } from './tasks.server.ts'
 
-/* 3:00 on 14 December 2029 in Prague, and three years before it. */
+/* 3:00 on 14 December 2029 in Prague, and the same hour three years before. */
 const NIGHT = Temporal.Instant.from('2029-12-14T02:00:00Z')
 const LIMIT = Temporal.Instant.from('2026-12-14T02:00:00Z')
 const A_DAY_BEFORE = LIMIT.subtract({ hours: 24 })
@@ -138,12 +138,12 @@ describe('the retention of tasks and boards', () => {
     assert.deepEqual(await titles(), ['hotový do', 'zrušený do'])
   })
 
-  it('keeps a task until its three years are over to the moment', async () => {
-    await addDone('přesně tři roky', LIMIT)
+  it('deletes on the day three years later, whatever the hour', async () => {
+    /* 23:59 on 14 December in Prague, and 0:01 on the 15th. */
+    await addDone('ten den', Temporal.Instant.from('2026-12-14T22:59:00Z'))
+    await addDone('den poté', Temporal.Instant.from('2026-12-14T23:01:00Z'))
     await deleteExpiredTasks(opened.database, NIGHT)
-    assert.deepEqual(await titles(), ['přesně tři roky'])
-    await deleteExpiredTasks(opened.database, NIGHT.add({ milliseconds: 1 }))
-    assert.deepEqual(await titles(), [])
+    assert.deepEqual(await titles(), ['den poté'])
   })
 
   it('takes the links, the solvers and the history with the task, and no other task’s', async () => {
@@ -228,12 +228,24 @@ describe('the retention of tasks and boards', () => {
     assert.deepEqual(await boardKeys(), ['spolek'])
   })
 
-  it('counts calendar years on Prague’s clock, and a leap day until the next March', async () => {
-    /* 0:30 on 29 February 2028 in Prague, still the 28th in UTC. */
-    await addDone('přestupný', Temporal.Instant.from('2028-02-28T23:30:00Z'))
-    await deleteExpiredTasks(opened.database, Temporal.Instant.from('2031-02-28T22:59:00Z'))
-    assert.deepEqual(await titles(), ['přestupný'])
-    await deleteExpiredTasks(opened.database, Temporal.Instant.from('2031-02-28T23:01:00Z'))
-    assert.deepEqual(await titles(), [])
+  /* A reference without a cascade that the retention does not know would fail every run for good. */
+  it('knows every reference to a board and a task in the schema', async () => {
+    let result = await opened.database.exec(
+      `SELECT keys."table" || ' < ' || tables.name || '.' || keys."from" || ' ' || keys.on_delete
+          AS reference
+        FROM sqlite_schema AS tables JOIN pragma_foreign_key_list(tables.name) AS keys
+        WHERE tables.type = 'table' AND keys."table" IN ('boards', 'tasks')
+        ORDER BY reference`,
+    )
+    assert.deepEqual(
+      (result.rows ?? []).map(({ reference }) => reference),
+      [
+        'boards < deleted_tasks.board_id NO ACTION',
+        'boards < tasks.board_id NO ACTION',
+        'tasks < solvers.task_id CASCADE',
+        'tasks < task_events.task_id CASCADE',
+        'tasks < task_links.task_id CASCADE',
+      ],
+    )
   })
 })

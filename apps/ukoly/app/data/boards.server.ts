@@ -11,8 +11,8 @@ import { boards, type BoardsRow } from './schema.generated.ts'
 /**
  * The boards, each the tasks of one Google group (`20a`–`20c`).
  *
- * A key belongs to one board for good, a closed one included, since it stands in the links to its
- * tasks. A name and a group belong to one open board at most. A closed board never opens again and
+ * A key belongs to one board until it is deleted, three years after it was closed, since it stands in
+ * the links to its tasks. A name and a group belong to one open board at most. A closed board never opens again and
  * nothing about it changes. Every change checks first, inside its own transaction, that the one
  * asking still administers.
  */
