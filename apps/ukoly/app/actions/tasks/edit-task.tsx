@@ -15,7 +15,7 @@ import { readLinkChange } from './link-change.ts'
 import { VERSION_FIELD } from './public/task-form-fields.ts'
 import { TaskPage } from './task-page.tsx'
 import { savedMessage } from './task-words.ts'
-import { UnsavedText } from './unsaved-text.tsx'
+import { UnsavedTask } from './unsaved-task.tsx'
 
 /** A task as its form has it. */
 function inputOf({ description, dueOn, links, title }: Task): TaskInput {
@@ -74,7 +74,7 @@ export function createEditTaskAction({ boards, tasks }: TaskActionDependencies) 
       let { key, number } = context.params
       let form = context.get(FormData)
       let values = readTaskInput(form)
-      let unsaved = { form, text: <UnsavedText values={values} /> }
+      let unsaved = { form, text: <UnsavedTask values={values} /> }
       let visit = await visitBoard(context, person, { boards, key, needs: 'member', unsaved })
       if (!visit.ok) return visit.response
       let { board } = visit
@@ -136,7 +136,7 @@ export function createEditTaskAction({ boards, tasks }: TaskActionDependencies) 
           person={person}
           standing={visit.standing}
           task={current}
-          unsaved={values}
+          refusal={{ unsaved: <UnsavedTask values={values} /> }}
         />,
         { status: 409 },
       )

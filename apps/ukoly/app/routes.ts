@@ -30,6 +30,22 @@ export const routes = route({
     show: get('/boards/:key/tasks/:number'),
     edit: get('/boards/:key/tasks/:number/edit'),
     update: post('/boards/:key/tasks/:number/edit'),
+    /* The moves of a task (`13b`), those a dialog asks about first with its question at the same
+       address (`14a`, `14b`, `14e`). Every one carries the version of the task but the first two;
+       the toast's _Obnovit_ has it in its address, `?version=`. */
+    take: post('/boards/:key/tasks/:number/take'),
+    letGo: post('/boards/:key/tasks/:number/let-go'),
+    ready: post('/boards/:key/tasks/:number/ready'),
+    start: post('/boards/:key/tasks/:number/start'),
+    stop: post('/boards/:key/tasks/:number/stop'),
+    reopen: post('/boards/:key/tasks/:number/reopen'),
+    restore: post('/boards/:key/tasks/:number/restore'),
+    askFinish: get('/boards/:key/tasks/:number/finish'),
+    finish: post('/boards/:key/tasks/:number/finish'),
+    askCancel: get('/boards/:key/tasks/:number/cancel'),
+    cancel: post('/boards/:key/tasks/:number/cancel'),
+    askBacklog: get('/boards/:key/tasks/:number/backlog'),
+    backlog: post('/boards/:key/tasks/:number/backlog'),
   },
 
   /* Nastavení (`20a`), an administrator's only, with its dialogs at their own addresses (`20b`,

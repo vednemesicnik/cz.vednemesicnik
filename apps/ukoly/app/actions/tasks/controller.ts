@@ -4,12 +4,15 @@ import type { BoardStore } from '../../data/boards.server.ts'
 import type { TaskStore } from '../../data/tasks.server.ts'
 import { routes } from '../../routes.ts'
 import { createAddTaskAction, createShowAddTaskAction } from './add-task.tsx'
+import { createAskMoveAction } from './ask-move.tsx'
 import { createEditTaskAction, createShowEditTaskAction } from './edit-task.tsx'
+import { createEndTaskAction } from './end-task.tsx'
+import { createMoveTaskAction } from './move-task.ts'
 import { createShowTaskAction } from './show-task.tsx'
 
 export type TaskActionDependencies = { boards: BoardStore; tasks: TaskStore }
 
-/** The tasks of a board: a new one (`15a`), the page of each (`13a`) and its edit (`15c`). */
+/** The tasks of a board: a new one (`15a`), the page of each (`13a`), its edit (`15c`) and its moves. */
 export default function createTasksController(dependencies: TaskActionDependencies) {
   return createController(routes.tasks, {
     actions: {
@@ -18,6 +21,19 @@ export default function createTasksController(dependencies: TaskActionDependenci
       edit: createShowEditTaskAction(dependencies),
       show: createShowTaskAction(dependencies),
       update: createEditTaskAction(dependencies),
+      take: createMoveTaskAction('take', dependencies),
+      letGo: createMoveTaskAction('letGo', dependencies),
+      ready: createMoveTaskAction('ready', dependencies),
+      start: createMoveTaskAction('start', dependencies),
+      stop: createMoveTaskAction('stop', dependencies),
+      reopen: createMoveTaskAction('reopen', dependencies),
+      restore: createMoveTaskAction('restore', dependencies),
+      askFinish: createAskMoveAction('askFinish', dependencies),
+      finish: createEndTaskAction('finish', dependencies),
+      askCancel: createAskMoveAction('askCancel', dependencies),
+      cancel: createEndTaskAction('cancel', dependencies),
+      askBacklog: createAskMoveAction('askBacklog', dependencies),
+      backlog: createMoveTaskAction('backlog', dependencies),
     },
   })
 }

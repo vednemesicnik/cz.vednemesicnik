@@ -13,6 +13,9 @@ export const FORM_KEY_FIELD = 'form-key'
 /** The version of the task an edit was drawn with, to tell that somebody was first. */
 export const VERSION_FIELD = 'version'
 
+/** What came of a task, or why it was cancelled, in the dialog of either (`14a`, `14b`). */
+export const OUTCOME_FIELD = 'outcome'
+
 /** What a button sends as `intent` without the browser's runtime, to have the form drawn again. */
 export const ADD_LINK_INTENT = 'add-link'
 

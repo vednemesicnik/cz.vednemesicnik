@@ -5,10 +5,12 @@ import { DetailAside } from '@vednemesicnik/ui/public/detail-aside/component.tsx
 import { DetailList } from '@vednemesicnik/ui/public/detail-list/component.tsx'
 import { DetailSection } from '@vednemesicnik/ui/public/detail-section/component.tsx'
 import { DetailSectionTitle } from '@vednemesicnik/ui/public/detail-section-title/component.tsx'
+import { PHONE } from '@vednemesicnik/ui/public/page-column.ts'
 
 import type { Task } from '../../data/tasks.server.ts'
 import { deadlineText, isLate, shortDeadlineText } from '../../domain/deadline.ts'
 import { longDate, pragueDay, shortSinceText, sinceText } from '../../domain/time.ts'
+import { MoveForm } from './move-form.tsx'
 import { NOBODY, NOBODY_ANY_MORE } from './task-words.ts'
 import { narrowStyle, wideStyle } from './width-style.ts'
 
@@ -16,6 +18,8 @@ export type TaskFactsProps = {
   /** The moment the page is drawn for: what is late, and what is of today. */
   at: Temporal.Instant
   boardName: string
+  /** Where the person lets the task go, or `null` where they cannot. */
+  letGoHref: string | null
   /** The `id` of the person the page is for, who is _Vy_ among the solvers. */
   personId: string
   task: Task
@@ -51,6 +55,14 @@ const deadlineStyle = css({
   },
 })
 
+/* A small button is 30 px high, and a finger gets 44 (`13f`). */
+const touchStyle = css({
+  [PHONE]: {
+    position: 'relative',
+    '&::after': { content: '""', inset: '-8px', position: 'absolute' },
+  },
+})
+
 const valueStyle = css({ overflowWrap: 'anywhere' })
 
 /** Whether the task had solvers when it was cancelled, whom its history then names. */
@@ -66,7 +78,7 @@ function lostSolvers({ history, state }: Task): boolean {
  */
 export function TaskFacts(handle: Handle<TaskFactsProps>) {
   return () => {
-    let { at, boardName, personId, task } = handle.props
+    let { at, boardName, letGoHref, personId, task } = handle.props
     let today = pragueDay(at)
     let isOverdue = isLate(task.dueOn, task.state, today)
     let late = isOverdue ? ' · po termínu' : ''
@@ -93,6 +105,11 @@ export function TaskFacts(handle: Handle<TaskFactsProps>) {
                   </li>
                 ))}
               </ul>
+            )}
+            {letGoHref === null ? null : (
+              <MoveForm action={letGoHref} mix={touchStyle} size="sm" variant="outline">
+                Pustím to
+              </MoveForm>
             )}
           </DetailSection>
         )}
