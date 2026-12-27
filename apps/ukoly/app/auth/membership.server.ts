@@ -1,7 +1,7 @@
 import { createContextKey, type Middleware, type RequestContext } from 'remix/router'
 import type { GroupAnswers } from '@vednemesicnik/server-kit/sign-in/group-answers.server.ts'
 
-import type { BoardStore } from '../data/boards.server.ts'
+import type { Board, BoardStore } from '../data/boards.server.ts'
 import type { TaskStore } from '../data/tasks.server.ts'
 import { type Membership, membershipOf } from '../domain/membership.ts'
 import { boardsOfMyTasks, inMyOrder, type MyTask } from '../domain/my-tasks.ts'
@@ -12,22 +12,42 @@ export type Groups = {
   boards: BoardStore
 }
 
+/** Asks the service about the group of each of these boards at once; kept answers first. */
+async function askAbout(
+  boards: readonly Board[],
+  answers: GroupAnswers,
+  email: string,
+  options: { retry?: boolean } = {},
+): Promise<Membership> {
+  return membershipOf(
+    boards,
+    await Promise.all(boards.map((board) => answers.ask(email, board.groupEmail, options))),
+  )
+}
+
 /**
- * Asks the service about every board's group at once, the closed boards' too, since their members
- * still read them; kept answers first.
+ * Asks the service about every board's group, the closed boards' too, since their members still
+ * read them.
  *
  * @param options.retry _Zkusit znovu_ (`10c`): a kept "don't know" old enough is asked again.
  */
 export async function askMembership(
-  groups: Groups,
+  { answers, boards }: Groups,
   email: string,
   options: { retry?: boolean } = {},
 ): Promise<Membership> {
-  let boards = await groups.boards.list()
-  let answers = await Promise.all(
-    boards.map((board) => groups.answers.ask(email, board.groupEmail, options)),
-  )
-  return membershipOf(boards, answers)
+  return askAbout(await boards.list(), answers, email, options)
+}
+
+/**
+ * Asks the service about the open boards' groups alone, for counts no closed board has a part in:
+ * a closed board whose group cannot be checked then leaves them certain.
+ */
+export async function askOpenMembership(
+  { answers, boards }: { answers: GroupAnswers; boards: Pick<BoardStore, 'list'> },
+  email: string,
+): Promise<Membership> {
+  return askAbout(boardsOfMyTasks(await boards.list()), answers, email)
 }
 
 /**

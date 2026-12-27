@@ -327,7 +327,7 @@ who is not a member reads a board and deletes from it; every other change needs 
 
 Portál's contract ([../../portal/docs/architecture.md](../../portal/docs/architecture.md#sources)),
 answered by Úkoly's rules: the boards of the address's groups, asked of the group-membership
-script as at sign-in.
+script as at sign-in, the open boards' alone.
 
 ```
 POST /api/v1/portal/waiting                 HMAC envelope, SOURCE_SECRET_PORTAL
@@ -347,8 +347,9 @@ what it counts are Úkoly's:
 - an address in no open board's group gets an empty list;
 - a member gets both cards, with a count of 0 where nothing waits;
 - **a board whose group cannot be checked is left out of both counts, and with no board checked the
-  list is empty.** The contract has no way to say "don't know": anything but a 2xx pauses the source
-  for every address, and a 0 would claim what the app does not know.
+  list is empty.** While an open board is left out so, a card that would count 0 is left out too. The
+  contract has no way to say "don't know": anything but a 2xx pauses the source for every address,
+  and a 0 would claim what the app does not know.
 
 ## Background work
 

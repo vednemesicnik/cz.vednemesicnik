@@ -1,4 +1,5 @@
 import type { Environment } from '@vednemesicnik/server-kit/environment.ts'
+import { portalCallers } from '@vednemesicnik/server-kit/portal-waiting.server.ts'
 import {
   authorizedDomain,
   googleCredentials,
@@ -15,6 +16,7 @@ export {
   isProduction,
   isUnreleased,
 } from '@vednemesicnik/server-kit/environment.ts'
+export { portalCallers } from '@vednemesicnik/server-kit/portal-waiting.server.ts'
 export {
   authorizedDomain,
   type GoogleCredentials,
@@ -47,4 +49,5 @@ export function checkConfiguration(environment: Environment): void {
   sessionSecrets(environment)
   groupMembershipEndpoint(environment)
   initialDomainAdminEmail(environment)
+  portalCallers(environment)
 }
