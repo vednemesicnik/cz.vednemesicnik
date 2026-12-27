@@ -16,6 +16,7 @@ const SPOLEK: Board = {
   addedBy: 'Pavel Nový',
   closedAt: null,
   groupEmail: 'vsichni@vednemesicnik.test',
+  hadTask: false,
   id: 'spolek',
   key: 'spolek',
   name: 'Spolek',

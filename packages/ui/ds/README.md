@@ -66,7 +66,14 @@ artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fo
   `public/table-row/`, `.vdm-row__title`, `__link` and `__sub` into `public/table-row-title/`;
   `.vdm-table__band`, `--selected`, `--last` and `> *` into `public/table-band/`; `.vdm-history` into
   `public/history/`, `__item`, `__time`, `__event`, `__who`, `__detail`, `__more`, `__text` and the 480 px container query into
-  `public/history-item/`; `.vdm-toast` into
+  `public/history-item/`; `.vdm-board` and `__cols` into `public/board/`, `__col` with its container query into
+  `public/board-column/`, `__head`, `__title`, `__list` and `__empty` into `public/board-column-head/`,
+  `public/board-column-title/`, `public/board-list/` and `public/board-empty/`, `__count` drawn by
+  `public/heading-count/`; `.vdm-taskcard` into `public/task-card/`, `__title`, `__meta`, `__num`,
+  `__due--late` and `__people` into `public/task-card-title/`, `public/task-card-meta/`,
+  `public/task-card-number/`, `public/task-card-due/` and `public/task-card-people/`, `__free` drawn by
+  `public/waiting-count/`; `.vdm-avatars` and `__more` into `public/avatar-stack/`, its rules on a face into
+  `public/avatar/`; `.vdm-toast` into
   `public/toast/`, `__text`, `__detail` and `__icon` into `public/toast-text/`,
   `public/toast-detail/` and `public/toast-error-icon/`, `__action` into
   `public/toast-action-style.ts`, `__close` into `public/toast-close/`, `.vdm-toast-stack` into
@@ -152,14 +159,15 @@ artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fo
   no component draws is ported nowhere until one does: `.vdm-sendlink__head`, `__title`, `__meta`, `__text` and `__acts`, the plain `.vdm-radio` and `.vdm-radiogroup`
   without `--tile` or `--row`, `.vdm-field--grow`, `__hint--error`,
   `__clear`, `__search` and `__search-icon`, the input's `--sm`, `--bare`, `--search` and `--focus`, `.vdm-sidebar__site`, `__account--active`, the rows' `__row + __row` and
-  `__row + __form`, `.vdm-signin--page` and `--card`, `.vdm-avatar img`, `.vdm-avatars`,
+  `__row + __form`, `.vdm-signin--page` and `--card`, `.vdm-avatar img`,
   `.vdm-wordmark--gradient`, `.vdm-row__more`, `.vdm-callout__close`, `.vdm-actionmenu__chip`,
   the default and `--lg` widths of `.vdm-actionmenu__trigger`, `.vdm-menu--start`, `__item--active`, `.vdm-badge--outline`, `--preview`, `.vdm-copybutton__value--selected`, `__button--hover`,
   `__button--focus`, `.vdm-copybutton-icon*`, `.vdm-upload--compact`, `.vdm-dropzone__thumb` and
   `__actions`, `.vdm-file--record`, every `.vdm-imagetile` rule but `__failtext`, `.vdm-detail__grid--single`, `__block`
   and the rules on an empty `__aside`, `.vdm-detail-row--start`, `--list`, `__list-actions`,
   `.vdm-seg__result`, `.vdm-statefilter__pick`, `__panel`,
-  `__options`, `__option` and `__submit`, every `.vdm-board` and `.vdm-taskcard` rule, `.vdm-order__steps`,
+  `__options`, `__option` and `__submit`, `.vdm-board__list:has(+ .vdm-board__empty)`, `__tool`, `__foot`, `__drop`, `__refuse` and `--target`,
+  `.vdm-taskcard__people > span:last-child`, `__actions`, `--lifted` and `--away`, `.vdm-tabs`, `.vdm-order__steps`,
   `__moves--across`, `__across` and `__across-lead`, `.vdm-num--amount`, `.vdm-chipinput--focus`,
   `.vdm-listbox__option--rich`, `__label`, `__note` and `__create-note`.
 - **Two looks are the package's own**, with no block here to compare them with after a refresh:

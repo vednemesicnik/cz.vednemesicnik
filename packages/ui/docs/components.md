@@ -193,6 +193,19 @@ after a page change (`data-marked-block` on a block that is no `TableRow`, with
 line for whom else the event touched (`data-history-detail`) and a text it carries, closed under a
 summary (`data-history-more`).
 
+## A board of cards
+
+`Board` (`data-board`), a row of `BoardColumn`s as wide as the page gives it, which scrolls sideways
+where they do not fit; its page is `WIDE_PAGE_COLUMN` (`public/page-column.ts`), and its height the
+caller's `mix`. A `BoardColumn` is named by its `BoardColumnTitle` through context, in a
+`BoardColumnHead` that stays in sight over the scrolling `BoardList`, or over `BoardEmpty`, the
+sentence of a column without a card; its count is a `HeadingCount`.
+
+`TaskCard` with its parts `TaskCardTitle`, the link to the task, `TaskCardMeta` of a
+`TaskCardNumber` and a `TaskCardDue` (`data-late`), where a `WaitingCount` says that the task waits
+for somebody, and `TaskCardPeople`, an `AvatarStack` (`data-avatar-stack`, which `Avatar` selects as
+its container) beside the names in words.
+
 ## Toasts
 
 The toast with its parts (`data-toast`, `data-tone`, `data-leaving`, `data-closed`,

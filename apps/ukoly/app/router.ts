@@ -155,7 +155,7 @@ export function createAppRouter(dependencies: AppDependencies) {
     ],
   })
 
-  router.map(routes, createHomeController({ boards, chooseAccount, domain, signedInUntil }))
+  router.map(routes, createHomeController({ boards, chooseAccount, domain, signedInUntil, tasks }))
   router.map(
     routes.google,
     createGoogleController({

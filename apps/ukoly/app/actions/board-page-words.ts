@@ -1,0 +1,49 @@
+import { tied } from '@vednemesicnik/ui/public/typography.ts'
+
+import type { Board } from '../data/boards.server.ts'
+
+/* The sentences of a board (`11a`–`11h`), as the drawings have them. The strip of a closed one is
+   its tasks' too (`tasks/task-words.ts`). */
+
+/** What stands in place of the columns when no task is on them. */
+export type EmptyBoard = { text: string | null; title: string }
+
+/** Only for who may add a task (`11d`). */
+const FIRST_TASK = tied`Zapište, co je potřeba udělat. Úkol může počkat v zásobníku, nebo jít rovnou do sloupce K řešení, když je potřeba hned.`
+
+/** Where the tasks went, whoever looks and also on a closed board (`11h`). */
+const GONE = tied`Zrušené úkoly se tu nezobrazují, hotové jen prvních 30 dní.`
+
+/**
+ * Why a board shows no task: none was added yet, none ever was on a closed one, or those it had are
+ * over.
+ */
+export function emptyBoard(
+  { closedAt, hadTask }: Pick<Board, 'closedAt' | 'hadTask'>,
+  canAdd: boolean,
+): EmptyBoard {
+  if (hadTask) return { text: GONE, title: tied`Na nástěnce už nic není` }
+  if (closedAt !== null) return { text: null, title: tied`Na nástěnce žádný úkol nebyl` }
+  return { text: canAdd ? FIRST_TASK : null, title: tied`Na nástěnce zatím nic není` }
+}
+
+export const EMPTY_COLUMN = 'Žádný úkol.'
+
+/** `11e`: what an administrator may do on a board whose group they are not in. */
+export function notInBoardGroupNote(groupEmail: string): string {
+  return tied`Nejste ve skupině ${groupEmail}. Úkoly můžete jen číst a mazat. Úkol smažete v jeho detailu.`
+}
+
+/**
+ * Who has a task, in the few words a card has room for: `Vy`, `Vy a Eliška Procházková`,
+ * `Jana Nováková a 2 další`.
+ *
+ * @param names Everybody in the order they stand on the card; at least one.
+ */
+export function peopleText(names: readonly string[]): string {
+  let [first = '', second] = names
+  if (second === undefined) return first
+  let others = names.length - 1
+  if (others === 1) return tied`${first} a ${second}`
+  return tied`${first} a ${others} ${others < 5 ? 'další' : 'dalších'}`
+}

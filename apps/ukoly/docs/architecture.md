@@ -215,6 +215,9 @@ in. The first migration makes `people`, `administrators`, `sessions` and `boards
   into a column gets the highest position plus one; one that goes back to the backlog, moved back or
   restored, the lowest minus one. _Rozpracováno_ is ordered by `started_at`, _Hotovo_ by `done_at`,
   newest first.
+- **_Hotovo_ shows what was finished in the last 30 days, counted in days in Prague**
+  (`domain/done-period.ts`), so that nothing leaves a board in the middle of a day. The archive takes
+  over at the same boundary (#1851).
 - **A move carries the order the person saw**: the IDs of the column's tasks, top to bottom, in the
   form (`order-form/`), which is empty for an empty column. `moveTo()` compares them with the column
   as it is inside the transaction that writes, and nothing is written when they differ (log 0162). A move in the order mode or a
@@ -255,25 +258,25 @@ in. The first migration makes `people`, `administrators`, `sessions` and `boards
 
 ## Routes
 
-| Path                                                                                         | What                                                                                                                         |
-| -------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `/sign-in`                                                                                   | the sign-in card (`10a`)                                                                                                     |
-| `/sign-in/google`, `/sign-in/google/callback`                                                | to Google and back                                                                                                           |
-| `POST /sign-out`                                                                             | ends the session                                                                                                             |
-| `/`                                                                                          | the overview: what the person works on and their boards, closed ones last (`10d`); until #1850 the boards' names alone       |
-| `/my`                                                                                        | _Moje úkoly_ (`16a`)                                                                                                         |
-| `/boards/{key}`                                                                              | the board (`11a`), its name and _Přidat úkol_ alone until #1847; `?solver=` filters it, `?order=1` is the order mode (`12a`) |
-| `/boards/{key}/archive`                                                                      | the archive (`17a`), searched by `?q=`, in pages by `?page=`                                                                 |
-| `/boards/{key}/tasks/new`                                                                    | add a task (`15a`), which then opens                                                                                         |
-| `/boards/{key}/tasks/{number}`                                                               | a task with its history (`13a`)                                                                                              |
-| `/boards/{key}/tasks/{number}/edit`                                                          | edit it (`15c`)                                                                                                              |
-| `…/finish`, `…/cancel`, `…/remove-solver`, `…/delete`, `…/backlog`                           | a dialog at its own address (`14a`–`14e`) and the form it sends                                                              |
-| `POST …/take`, `…/let-go`, `…/ready`, `…/start`, `…/stop`, `…/reopen`, `…/restore`, `…/move` | the changes that ask nothing, and an ordering move                                                                           |
-| `/settings`                                                                                  | boards and administrators (`20a`)                                                                                            |
-| `/settings/boards/new`, `/settings/boards/{key}/edit`, `…/close`                             | the boards' dialogs (`20b`, `20c`)                                                                                           |
-| `POST /settings/admins`, `/settings/admins/{id}/remove`                                      | add an administrator, remove one (`20c`)                                                                                     |
-| `/api/v1/portal/waiting`                                                                     | the source answer for Portál, signed                                                                                         |
-| `/manual`, `/favicon.svg`, `/favicon.ico`                                                    | the kit's `serveManual()` and `serveFavicons()`, above the session                                                           |
+| Path                                                                                         | What                                                                                                                   |
+| -------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `/sign-in`                                                                                   | the sign-in card (`10a`)                                                                                               |
+| `/sign-in/google`, `/sign-in/google/callback`                                                | to Google and back                                                                                                     |
+| `POST /sign-out`                                                                             | ends the session                                                                                                       |
+| `/`                                                                                          | the overview: what the person works on and their boards, closed ones last (`10d`); until #1850 the boards' names alone |
+| `/my`                                                                                        | _Moje úkoly_ (`16a`)                                                                                                   |
+| `/boards/{key}`                                                                              | the board (`11a`); `?solver=` filters it, `?order=1` is the order mode (`12a`)                                         |
+| `/boards/{key}/archive`                                                                      | the archive (`17a`), searched by `?q=`, in pages by `?page=`                                                           |
+| `/boards/{key}/tasks/new`                                                                    | add a task (`15a`), which then opens                                                                                   |
+| `/boards/{key}/tasks/{number}`                                                               | a task with its history (`13a`)                                                                                        |
+| `/boards/{key}/tasks/{number}/edit`                                                          | edit it (`15c`)                                                                                                        |
+| `…/finish`, `…/cancel`, `…/remove-solver`, `…/delete`, `…/backlog`                           | a dialog at its own address (`14a`–`14e`) and the form it sends                                                        |
+| `POST …/take`, `…/let-go`, `…/ready`, `…/start`, `…/stop`, `…/reopen`, `…/restore`, `…/move` | the changes that ask nothing, and an ordering move                                                                     |
+| `/settings`                                                                                  | boards and administrators (`20a`)                                                                                      |
+| `/settings/boards/new`, `/settings/boards/{key}/edit`, `…/close`                             | the boards' dialogs (`20b`, `20c`)                                                                                     |
+| `POST /settings/admins`, `/settings/admins/{id}/remove`                                      | add an administrator, remove one (`20c`)                                                                               |
+| `/api/v1/portal/waiting`                                                                     | the source answer for Portál, signed                                                                                   |
+| `/manual`, `/favicon.svg`, `/favicon.ico`                                                    | the kit's `serveManual()` and `serveFavicons()`, above the session                                                     |
 
 `?solver=` holds `me`, `none` alone, or a person's ID, repeated for more people; an ID that names
 nobody is skipped. `me` is whoever opens the address, so it can be sent to somebody else.

@@ -30,27 +30,27 @@ Every screen has an anchor (`11a`) that is never renumbered. The map of files li
 
 First drawn on 1 Dec 2026, completed for the first version on 26 Dec 2026.
 
-| Page                    | File                         | Anchors | What it draws                                                                                                               |
-| ----------------------- | ---------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------- |
-| 00 Úvod a mapa          | `Main.dc.html`               | 00a–00e | what the app does, who and how, the states, the map, the legend                                                             |
-| 03 K rozhodnutí         | `03-K-rozhodnuti.dc.html`    | 03a–03b | open questions, what is decided                                                                                             |
-| 10 Přihlášení a přehled | `10-Prihlaseni.dc.html`      | 10a–10e | sign-in, no board, groups unavailable, the overview, phone                                                                  |
-| 11 Nástěnka             | `11-Nastenka.dc.html`        | 11a–11g | the board, a card, the filter by solver, empty, closed and an administrator outside the group, phone, the filter on a phone |
-| 12 Přesun a řazení      | `12-Presun.dc.html`          | 12a–12c | the order mode without script, dragging on the board and in the mode, phone                                                 |
-| 13 Úkol                 | `13-Ukol.dc.html`            | 13a–13g | a task by state and viewer, history, an administrator outside the group, phone, changed meanwhile                           |
-| 14 Dialogy úkolu        | `14-Dialogy.dc.html`         | 14a–14e | finish with a result, cancel, take a solver off, delete, back to the backlog                                                |
-| 15 Nový a úprava        | `15-Formular.dc.html`        | 15a–15d | add, errors, edit changed meanwhile, phone                                                                                  |
-| 16 Moje úkoly           | `16-Moje-ukoly.dc.html`      | 16a–16c | the person's tasks across boards, empty, phone                                                                              |
-| 17 Archiv               | `17-Archiv.dc.html`          | 17a–17b | cancelled and older done tasks, deleted rows, a search that finds nothing                                                   |
-| 20 Nastavení            | `20-Nastaveni.dc.html`       | 20a–20d | boards and administrators, add a board, edit and close one, remove an administrator, phone and an unknown group             |
-| 31 Chybové stránky      | `31-Chybove-stranky.dc.html` | 31a     | the shared error page with Úkoly's one way on                                                                               |
-| Součástky               | `Panel.dc.html`              | —       | the panel every screen imports                                                                                              |
+| Page                    | File                         | Anchors | What it draws                                                                                                                                             |
+| ----------------------- | ---------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 00 Úvod a mapa          | `Main.dc.html`               | 00a–00e | what the app does, who and how, the states, the map, the legend                                                                                           |
+| 03 K rozhodnutí         | `03-K-rozhodnuti.dc.html`    | 03a–03b | open questions, what is decided                                                                                                                           |
+| 10 Přihlášení a přehled | `10-Prihlaseni.dc.html`      | 10a–10e | sign-in, no board, groups unavailable, the overview, phone                                                                                                |
+| 11 Nástěnka             | `11-Nastenka.dc.html`        | 11a–11h | the board, a card, the filter by solver, empty, closed and an administrator outside the group, phone, the filter on a phone, a board whose tasks are over |
+| 12 Přesun a řazení      | `12-Presun.dc.html`          | 12a–12c | the order mode without script, dragging on the board and in the mode, phone                                                                               |
+| 13 Úkol                 | `13-Ukol.dc.html`            | 13a–13g | a task by state and viewer, history, an administrator outside the group, phone, changed meanwhile                                                         |
+| 14 Dialogy úkolu        | `14-Dialogy.dc.html`         | 14a–14e | finish with a result, cancel, take a solver off, delete, back to the backlog                                                                              |
+| 15 Nový a úprava        | `15-Formular.dc.html`        | 15a–15d | add, errors, edit changed meanwhile, phone                                                                                                                |
+| 16 Moje úkoly           | `16-Moje-ukoly.dc.html`      | 16a–16c | the person's tasks across boards, empty, phone                                                                                                            |
+| 17 Archiv               | `17-Archiv.dc.html`          | 17a–17b | cancelled and older done tasks, deleted rows, a search that finds nothing                                                                                 |
+| 20 Nastavení            | `20-Nastaveni.dc.html`       | 20a–20d | boards and administrators, add a board, edit and close one, remove an administrator, phone and an unknown group                                           |
+| 31 Chybové stránky      | `31-Chybove-stranky.dc.html` | 31a     | the shared error page with Úkoly's one way on                                                                                                             |
+| Součástky               | `Panel.dc.html`              | —       | the panel every screen imports                                                                                                                            |
 
 The board, the task card and the row of avatars are in the design system as `.vdm-board`,
 `.vdm-taskcard` and `.vdm-avatars` (`components/bundle.css`, preview `components/Board/preview.html`),
-the tabs as `.vdm-tabs` and the filter's choice of people as `.vdm-statefilter__pick`. Their
-components come to `packages/ui` with the board (#1847), and what the order mode needs beyond
-the shared one with #1849. What the package holds already, the history with its second row and
+the tabs as `.vdm-tabs` and the filter's choice of people as `.vdm-statefilter__pick`. The first three
+are components of `packages/ui`. The filter's choice comes there with #1877, a card's button with #1848,
+what the order mode and dragging need with #1849, and the tabs with the archive (#1851). What the package holds already, the history with its second row and
 fold (`13d`) among it, is in
 [its components](../../../packages/ui/docs/components.md).
 

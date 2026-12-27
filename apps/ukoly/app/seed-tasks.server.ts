@@ -57,7 +57,10 @@ function plain(kind: Extract<TaskEventContent, { detail: null }>['kind']): TaskE
 const RESULT = `Zaplaceno na rok, 2 904 Kč. Faktura je ve složce Účetnictví 2026.`
 const REASON = 'Výlet se nekoná, termín se na schůzi nenašel. Domluva ve vlákně na Slacku.'
 
-/** One task for each state and note the task's page draws (`13a`–`13d`). */
+/**
+ * The first five are one for each state and note the task's page draws (`13a`–`13d`), and the rest
+ * what a board draws beside them (`11a`, `11b`), one long finished among them, which it leaves out.
+ */
 export const SPOLEK_TASKS: readonly SeededTask[] = [
   {
     addedBy: 'eliska',
@@ -153,6 +156,50 @@ export const SPOLEK_TASKS: readonly SeededTask[] = [
     ],
     title: 'Přeskládat krabice ve skladu',
   },
+  {
+    addedBy: 'eliska',
+    addedDaysAgo: 24,
+    dueInDays: -2,
+    isReady: true,
+    readyDaysAgo: 24,
+    title:
+      'Připravit stánek na Den otevřených dveří fakulty: banner, letáky, čísla k rozdání a rozpis služeb na celý den od 9 do 17',
+  },
+  {
+    addedBy: 'tomas',
+    addedDaysAgo: 18,
+    dueInDays: 9,
+    isReady: true,
+    readyDaysAgo: 9,
+    solvers: [
+      { daysAgo: 9, who: 'eliska' },
+      { daysAgo: 8, who: 'tomas' },
+      { daysAgo: 7, who: 'marie' },
+      { daysAgo: 6, who: 'jana' },
+    ],
+    startedDaysAgo: 5,
+    title: 'Přestěhovat archiv čísel do nové klubovny',
+  },
+  {
+    addedBy: 'jana',
+    addedDaysAgo: 80,
+    done: { daysAgo: 40, result: null },
+    readyDaysAgo: 78,
+    solvers: [{ daysAgo: 78, who: 'eliska' }],
+    startedDaysAgo: 60,
+    title: 'Vyúčtovat podzimní číslo',
+  },
+  {
+    addedBy: 'marie',
+    addedDaysAgo: 12,
+    done: { daysAgo: 8, result: null },
+    readyDaysAgo: 12,
+    solvers: [{ daysAgo: 11, who: 'marie' }],
+    startedDaysAgo: 10,
+    title: 'Objednat obálky na rozesílku',
+  },
+  { addedBy: 'marie', addedDaysAgo: 6, isReady: true, readyDaysAgo: 6, title: 'Sehnat korektora' },
+  { addedBy: 'tomas', addedDaysAgo: 4, dueInDays: 400, title: 'Objednat samolepky na veletrh' },
 ]
 
 /** A date `days` ago; `0` is a minute ago. */

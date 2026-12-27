@@ -10,6 +10,7 @@ function board(name: string): Board {
     addedBy: 'Marie Horáková',
     closedAt: null,
     groupEmail: `${name}@vednemesicnik.test`,
+    hadTask: false,
     id: name,
     key: name,
     name,

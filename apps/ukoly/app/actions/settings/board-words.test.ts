@@ -9,6 +9,7 @@ const BOARD: Board = {
   addedBy: 'marie.horakova@vednemesicnik.test',
   closedAt: null,
   groupEmail: 'vsichni@vednemesicnik.test',
+  hadTask: false,
   id: 'x',
   key: 'spolek',
   name: 'Spolek',
