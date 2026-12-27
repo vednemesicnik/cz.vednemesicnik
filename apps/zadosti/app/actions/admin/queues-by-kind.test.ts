@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { readPageChange } from '@vednemesicnik/server-kit/fixtures/page-change.ts'
+import { readSectionHeadings } from '@vednemesicnik/server-kit/fixtures/section-headings.ts'
 import {
   createTestBrowser,
   type TestBrowser,
@@ -456,6 +457,14 @@ describe('the groups in Settings', () => {
         saved,
         /Nastavena skupina pro žádosti o\u00a0účet: ucty-spravci@vednemesicnik\.test/,
       )
+
+      assert.deepEqual(readSectionHeadings(saved), [
+        'Kdo rozhoduje o\u00a0žádostech',
+        'Změny skupin',
+        'Správce',
+        'Upozornění na žádosti',
+        'Účty aplikace Žádosti',
+      ])
 
       /* The same group again writes nothing and reports nothing. */
       assert.equal((await save('account', ACCOUNT_GROUP)).status, 303)

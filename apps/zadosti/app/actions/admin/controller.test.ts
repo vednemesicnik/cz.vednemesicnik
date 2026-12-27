@@ -7,6 +7,7 @@ import { readRow } from '@vednemesicnik/server-kit/row-reader.server.ts'
 import { notNull, sql } from 'remix/data-table'
 import { after, before, describe, it } from 'remix/test'
 
+import { readSectionHeadings } from '@vednemesicnik/server-kit/fixtures/section-headings.ts'
 import {
   createTestBrowser,
   type TestBrowser,
@@ -130,7 +131,12 @@ describe('the administrators’ sign-in', () => {
       [...body.matchAll(/>marie\.horakova<wbr\s*\/?><span[^>]*>@vednemesicnik/g)].length,
       2,
     )
-    assert.match(body, /Mění Nastavení a\u00a0vždy může rozhodovat o\u00a0žádostech o\u00a0účet\./)
+    assert.match(
+      body,
+      /Správce mění Nastavení a\u00a0vždy může rozhodovat o\u00a0žádostech o\u00a0účet\./,
+    )
+    // The one administrator is whoever reads the page.
+    assert.match(body, />\(vy\)</)
     assert.match(body, /bez skupiny/)
     assert.match(body, /Rozhodovat může jen správce\./)
     /* No membership service in this deployment: no group can be set, so no _Upravit_. */
@@ -148,10 +154,13 @@ describe('the administrators’ sign-in', () => {
     // Outside production the foot's last line says so and links nothing, in the column and in
     // the menu (2h61bu5l).
     assert.equal([...body.matchAll(/<span [^>]*>Vývojové prostředí<\/span>/g)].length, 2)
-    for (let [, id] of body.matchAll(/<section [^>]*aria-labelledby="([^"]+)"/g)) {
-      assert.match(body, new RegExp(`<h2 [^>]*id="${id}"[^>]*>`), id)
-    }
-    assert.equal([...body.matchAll(/<section [^>]*aria-labelledby=/g)].length, 4)
+    // No change of a group yet, so nothing of the history.
+    assert.deepEqual(readSectionHeadings(body), [
+      'Kdo rozhoduje o\u00a0žádostech',
+      'Správce',
+      'Upozornění na žádosti',
+      'Účty aplikace Žádosti',
+    ])
   })
 
   it('leads / to the requests, and on to the sign-in for a visitor without a session', async () => {

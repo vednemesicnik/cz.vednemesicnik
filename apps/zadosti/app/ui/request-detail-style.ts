@@ -1,11 +1,16 @@
 import { css } from 'remix/component'
 import { PHONE } from '@vednemesicnik/ui/public/page-column.ts'
 
-import { DETAIL_COLUMN } from './detail-column.ts'
-
 /** The layout of one request's page, whatever its kind (`20c`, `21b`). */
 
-export const columnStyle = css(DETAIL_COLUMN)
+/* `.det` in `20-Sprava.dc.html`. */
+export const columnStyle = css({
+  display: 'flex',
+  flexDirection: 'column',
+  gap: '24px',
+  maxInlineSize: '860px',
+  width: '100%',
+})
 
 /* `.box` in `navrh.css`. */
 export const boxStyle = css({

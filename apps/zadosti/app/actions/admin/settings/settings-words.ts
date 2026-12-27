@@ -17,6 +17,9 @@ export const KINDS_LEAD = tied`Přístup ke každému druhu žádostí mají jen
 /** `20f`: no group can be set while the deployment names no membership service. */
 export const NOT_CONNECTED_NOTE = tied`Skupiny zatím nejde nastavit. O žádostech o účet může rozhodovat jen správce.`
 
+/** `20f`: what the one administrator may do, said before their row. */
+export const ADMINISTRATOR_LEAD = tied`Správce mění Nastavení a vždy může rozhodovat o žádostech o účet.`
+
 /** `20f`: the meta line of a kind with no group. */
 export const NO_GROUP_LINE = 'bez skupiny'
 
