@@ -228,7 +228,8 @@ form that wraps the whole dialog or `DialogActionsForm` as a form of its own
 `DialogCancel` (`data-dialog-cancel`, which `PendingSubmit`'s `cancel` carries too) that Esc
 presses through the island `DialogDismiss` the dialog draws first in its backdrop, `ActionMenu` (a
 `<details data-action-menu>`, so it opens before and without the runtime, its items' `data-tone`;
-`keepsScroll` leaves the window where it is after an action).
+`keepsScroll` leaves the window where it is after an action; `size` `md` with `opensFrom` `start`
+for one that follows a page's buttons).
 
 `public/pending-submit/` (`PendingSubmit`) is the submit of a form that says it is on its way and
 locks the form meanwhile, with the way back beside it (`cancel`).
@@ -241,7 +242,8 @@ locks the form meanwhile, with the way back beside it (`cancel`).
 its error, `FieldError` with the design system's icon (`data-field-hint`, `data-field-error`,
 `data-replaced-by-no-answer`) and its marks (`data-field-required`, `data-field-optional`),
 `CharacterCount` (`data-character-count`), a hint with how much of a limited text is written,
-`SharedHint` for one hint under two fields (`data-shared-hint`), `FieldRow` (`data-field-row`,
+`CountedTextarea`, an island of a whole field that counts while a person types, for a form the
+server draws (the length is `public/kept-text.ts`, which the server checks by too), `SharedHint` for one hint under two fields (`data-shared-hint`), `FieldRow` (`data-field-row`,
 which `Field` selects as its container) for a form of one field with its submit beside it in
 `FieldRowEnd`, `FieldGroup` (`data-field-group`) and `FieldGroupLegend`
 (`data-field-group-legend`), `RepeatedFields` (`data-repeated-fields`), the same field several

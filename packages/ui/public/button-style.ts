@@ -203,9 +203,9 @@ export const buttonStyle = css({
   },
   /* _Menu_ at the end of the phone's top bar (`.vdm-topbar__menu`). */
   '[data-top-bar] > &': { marginLeft: 'auto' },
-  /* `⋯` of an `ActionMenu` (`.vdm-actionmenu__trigger`): square, 30 px in the small size, after
+  /* `⋯` of an `ActionMenu` (`.vdm-actionmenu__trigger`): square, 40 px and 30 px in the small size, after
      the sizes so it outranks their padding. A `<summary>`, so without its disclosure marker, a
-     block, so the `<details>` around it is no taller than it is, and its border inside the 30 px,
+     block, so the `<details>` around it is no taller than it is, and its border inside the width,
      as a `<button>`'s is. */
   '[data-action-menu] > &': {
     boxSizing: 'border-box',
@@ -215,7 +215,8 @@ export const buttonStyle = css({
     letterSpacing: '0.05em',
     listStyle: 'none',
     paddingInline: 0,
-    width: '30px',
+    width: '40px',
+    '&[data-size="sm"]': { width: '30px' },
     '&::-webkit-details-marker': { display: 'none' },
   },
   /* _Výš_ and _Níž_ of an `OrderButton` (the canvas's `.ordbtn`, Portál's `15c`): square, 30 px

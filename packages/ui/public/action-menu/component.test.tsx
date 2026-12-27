@@ -20,7 +20,7 @@ describe('ActionMenu', () => {
     assert.doesNotMatch(html, /<details[^>]* open/)
     assert.match(
       html,
-      /<style data-rmx-style[^>]*>[^<]*\[data-action-menu\] > & \{[^}]*width: 30px/,
+      /<style data-rmx-style[^>]*>[^<]*\[data-action-menu\] > & \{[^}]*width: 40px;[^}]*&\[data-size="sm"\] \{[^}]*width: 30px/,
     )
     assert.doesNotMatch(html, /class="[^"]*vdm-(?!sr-only)/)
   })
@@ -39,6 +39,20 @@ describe('ActionMenu', () => {
     )
     /* The announcement of a copy stays outside, where a closed `<details>` hides nothing. */
     assert.match(html, /<\/details><span role="status" class="vdm-sr-only">/)
+  })
+
+  it('starts at the left edge of a `⋯` that follows other buttons, in their size', async () => {
+    let html = await renderToString(
+      <ActionMenu
+        items={[{ href: '/issues/new', isSameTab: true, label: 'Nové vydání' }]}
+        label="Další akce"
+        opensFrom="start"
+        size="md"
+      />,
+    )
+    assert.match(html, /<summary (?=[^>]*data-size="md")/)
+    assert.match(html, /<\/summary><div data-from="start"/)
+    assert.match(html, /&\[data-from="start"\] \{[^}]*left: 0;[^}]*right: auto/)
   })
 
   it('leaves the window where it is for an action that says so', async () => {
