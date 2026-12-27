@@ -26,6 +26,8 @@ export const routes = route({
 
   /* A board, named by the key its administrator gave it; `?order=` is the order mode of a column. */
   board: get('/boards/:key'),
+  /* Its archive (`17a`), `?q=` what is looked for in the titles and `?page=` from the second page on. */
+  archive: get('/boards/:key/archive'),
   /* The tasks of a board (`13a`, `15a`, `15c`), each named by its number there, which it keeps for good. */
   tasks: {
     add: get('/boards/:key/tasks/new'),
