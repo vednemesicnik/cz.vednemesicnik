@@ -2,7 +2,7 @@ import { createSession, Session } from 'remix/session'
 import { describe, it } from 'remix/test'
 
 import * as assert from './assert.ts'
-import { backToOrder, moveOf, moveTo, takeMove } from './order.server.ts'
+import { backToOrder, moveOf, moveTo, type MoveTarget, takeMove } from './order.server.ts'
 import { newRowId } from './row-id.server.ts'
 
 const ORDER = ['a', 'b', 'c', 'd']
@@ -11,6 +11,11 @@ describe('moveTo', () => {
   it('swaps the item with its neighbour, up or down', () => {
     assert.deepEqual(moveTo(ORDER, ORDER, 'b', 'up'), ['b', 'a', 'c', 'd'])
     assert.deepEqual(moveTo(ORDER, ORDER, 'b', 'down'), ['a', 'c', 'b', 'd'])
+  })
+
+  it('moves it to the start from anywhere', () => {
+    assert.deepEqual(moveTo(ORDER, ORDER, 'd', 'top'), ['d', 'a', 'b', 'c'])
+    assert.deepEqual(moveTo(ORDER, ORDER, 'a', 'top'), ORDER)
   })
 
   it('puts it at the place it was dragged to, either way', () => {
@@ -51,6 +56,7 @@ describe('moveOf', () => {
   it('reads a press of a button, whose form leaves the place empty', () => {
     assert.deepEqual(sent({ direction: 'up', to: '' }), { seen: ids, to: 'up' })
     assert.deepEqual(sent({ direction: 'down' }), { seen: ids, to: 'down' })
+    assert.deepEqual(sent({ direction: 'top', to: '' }), { seen: ids, to: 'top' })
   })
 
   it('reads the place a drag ended at', () => {
@@ -70,7 +76,7 @@ describe('backToOrder and takeMove', () => {
   let contextOf = (session: Session) => ({
     get: (key: unknown) => (key === Session ? session : undefined),
   })
-  let moved = (to: 'down' | 'up' | number, isRefused = false) => {
+  let moved = (to: MoveTarget, isRefused = false) => {
     let session = createSession()
     let answer = backToOrder(contextOf(session), {
       anchor: 'link-b',
