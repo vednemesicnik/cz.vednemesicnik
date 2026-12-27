@@ -11,8 +11,10 @@ import { editedDetail } from '../domain/task-event.ts'
 import { type TaskState, taskState } from '../domain/task-state.ts'
 import { parseStamp, stamp } from '../domain/time.ts'
 import { boardPeople, type BoardTask, boardTasks } from './board-tasks.server.ts'
+import { endOfColumn } from './column-positions.server.ts'
 import { boards, people, taskLinks, tasks, type TasksRow } from './schema.generated.ts'
 import { recordTaskEvent, type TaskEvent, taskHistory } from './task-events.server.ts'
+import { type MoveRequest, type MoveResult, moveTask } from './task-moves.server.ts'
 
 /**
  * The tasks of the boards (`13a`, `15a`), each named by its board and its number there.
@@ -96,6 +98,17 @@ export type TaskStore = {
    * @param doneSince A task finished before it is in the archive alone.
    */
   listOnBoard(boardId: string, doneSince: Temporal.Instant): Promise<BoardTask[]>
+  /**
+   * Makes a move of a task (`13b`), or refuses it, with the event of it.
+   *
+   * @param actorId The `id` of the person's row in `people`.
+   */
+  move(
+    actorId: string,
+    taskId: string,
+    request: MoveRequest,
+    when: Temporal.Instant,
+  ): Promise<MoveResult>
   /** Everybody the history of some task on the board names. */
   peopleOfBoard(boardId: string): Promise<SolverPerson[]>
 }
@@ -181,22 +194,6 @@ async function solversOf(database: Database, taskId: string): Promise<Task['solv
       since: row.stamp('taken_at'),
     }
   })
-}
-
-/**
- * The position after the last task of a column that people order: the backlog, or the tasks that
- * are ready. Read inside the transaction that takes it.
- */
-async function endOfColumn(
-  transaction: Database,
-  boardId: string,
-  isReady: boolean,
-): Promise<number> {
-  let result = await transaction.exec(
-    sql`SELECT coalesce(max(position), 0) + 1 AS next FROM tasks
-      WHERE board_id = ${boardId} AND (ready_at IS NOT NULL) = ${isReady ? 1 : 0}`,
-  )
-  return readRow('tasks', result.rows?.[0] ?? {}).integer('next')
 }
 
 export function createTaskStore(database: Database): TaskStore {
@@ -325,6 +322,8 @@ export function createTaskStore(database: Database): TaskStore {
     },
 
     listOnBoard: (boardId, doneSince) => boardTasks(database, boardId, doneSince),
+
+    move: (actorId, taskId, request, when) => moveTask(database, actorId, taskId, request, when),
 
     peopleOfBoard: (boardId) => boardPeople(database, boardId),
   }

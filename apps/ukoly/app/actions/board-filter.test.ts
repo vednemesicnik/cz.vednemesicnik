@@ -23,16 +23,14 @@ let ids: Record<'jana' | 'marie' | 'tomas', string>
 
 const SPOLEK = routes.board.href({ key: 'spolek' })
 
-function toDo(title: string, solvers: SeededTask['solvers'] = []): SeededTask {
-  return { addedBy: 'marie', addedDaysAgo: 9, isReady: true, readyDaysAgo: 8, solvers, title }
+function toDo(title: string, takenBy: ('jana' | 'tomas')[] = []): SeededTask {
+  let steps = takenBy.map((by) => ({ by, daysAgo: 3, move: 'take' as const }))
+  return { addedBy: 'marie', addedDaysAgo: 9, isReady: true, steps, title }
 }
 
 const TASKS: readonly SeededTask[] = [
-  toDo('Janin', [{ daysAgo: 3, who: 'jana' }]),
-  toDo('Společný', [
-    { daysAgo: 3, who: 'tomas' },
-    { daysAgo: 2, who: 'jana' },
-  ]),
+  toDo('Janin', ['jana']),
+  toDo('Společný', ['tomas', 'jana']),
   toDo('Volný úkol'),
   { addedBy: 'marie', addedDaysAgo: 9, title: 'Nápad' },
 ]
@@ -83,7 +81,7 @@ describe('the filter of a board by solver (11c)', () => {
     await addBoard(marie, { group: 'sefredaktorstvo', key: 'sefredakce', name: 'Šéfredakce' })
     await addBoard(marie, { group: 'redakce', key: 'redakce', name: 'Redakce' })
     await seedTasks(testApp.database, 'spolek', TASKS)
-    await seedTasks(testApp.database, 'redakce', [toDo('Janin', [{ daysAgo: 3, who: 'jana' }])])
+    await seedTasks(testApp.database, 'redakce', [toDo('Janin', ['jana'])])
     await marie.post(routes.settings.boards.close.href({ key: 'redakce' }), {
       _csrf: await marie.csrfToken(routes.settings.index.href()),
     })

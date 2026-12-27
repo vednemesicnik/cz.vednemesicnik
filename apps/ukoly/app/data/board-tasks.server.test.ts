@@ -6,7 +6,7 @@ import { after, before, describe, it } from 'remix/test'
 import { now, pragueDay } from '../domain/time.ts'
 import { doneShownSince } from '../domain/done-period.ts'
 import { FAKE_ACCOUNTS } from '../fake-people.ts'
-import { type SeededTask, seedTasks } from '../seed-tasks.server.ts'
+import { type SeededTask, seedTasks, workOf } from '../seed-tasks.server.ts'
 import { createBoardStore } from './boards.server.ts'
 import { migrateDatabase, type OpenDatabase, openDatabase } from './database.server.ts'
 import { createPeopleStore } from './people.server.ts'
@@ -17,33 +17,28 @@ function task(title: string, changes: Partial<SeededTask> = {}): SeededTask {
   return { addedBy: 'marie', addedDaysAgo: 50, title, ...changes }
 }
 
-let ready = { isReady: true, readyDaysAgo: 49 }
+let ready = { isReady: true }
 
 const TASKS: readonly SeededTask[] = [
   task('Zásobník první'),
   task('K řešení první', {
     ...ready,
     dueInDays: 3,
-    solvers: [
-      { daysAgo: 2, who: 'tomas' },
-      { daysAgo: 5, who: 'jana' },
+    steps: [
+      { by: 'tomas', daysAgo: 2, move: 'take' },
+      { by: 'jana', daysAgo: 5, move: 'take' },
     ],
   }),
   task('Zásobník druhý'),
-  task('Začatý dřív', { readyDaysAgo: 49, startedDaysAgo: 9 }),
-  task('Začatý později', { readyDaysAgo: 49, startedDaysAgo: 2 }),
-  task('Zrušený', { ...ready, cancelled: { daysAgo: 1, reason: null } }),
-  task('Hotový dávno', {
-    done: { daysAgo: 32, result: null },
-    readyDaysAgo: 49,
-    startedDaysAgo: 48,
+  task('Začatý dřív', { steps: workOf('marie', { started: 9, taken: 49 }) }),
+  task('Začatý později', { steps: workOf('marie', { started: 2, taken: 49 }) }),
+  task('Zrušený', {
+    ...ready,
+    steps: [{ by: 'marie', daysAgo: 1, move: { move: 'cancel', reason: null } }],
   }),
-  task('Hotový dřív', { done: { daysAgo: 20, result: null }, readyDaysAgo: 49, startedDaysAgo: 1 }),
-  task('Hotový později', {
-    done: { daysAgo: 4, result: null },
-    readyDaysAgo: 49,
-    startedDaysAgo: 40,
-  }),
+  task('Hotový dávno', { steps: workOf('marie', { done: 32, started: 48, taken: 49 }) }),
+  task('Hotový dřív', { steps: workOf('marie', { done: 20, started: 1, taken: 49 }) }),
+  task('Hotový později', { steps: workOf('marie', { done: 4, started: 40, taken: 49 }) }),
   task('K řešení druhý', ready),
   task('Zásobník třetí'),
 ]
