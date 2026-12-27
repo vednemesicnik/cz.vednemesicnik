@@ -100,7 +100,7 @@ request's token) and what draws it, `error-page/` (`ErrorPage`, the one page for
 500, which the server kit's `answerWithErrorPages()` draws), `app-account-card/`
 (`AppAccountCard`, the Google account an app works as in its three states, with the form that
 connects it; the banner over the pages while it is not connected is `public/account-banner/`, the
-card of the mailbox beside it `public/mailbox-card/`), `access-add-form/`,
+card of the mailbox beside it `public/mailbox-card/`), `administrators-section/`, `access-add-form/`,
 `callout-actions-form/`, `dialog-actions-form/`, `job-detail/`, `jobs-table/`, `order-form/`,
 `ordering-items/`, `panel-sign-out/`, `toast-action-form/` and `page-toasts/`, which draws it for
 a toast that offers an action.
@@ -328,8 +328,17 @@ under it, so a page or a component around a section passes no `mix` for it. In a
   `AccessList stacksActions`;
 - **one value** set for the app: a `DetailRow` in `DetailRows`, its action `outline` while the value
   is missing and `ghost` once it is set. A `Callout` about the value stands under the list;
-- the **action** of either is `SettingsAction`, one word on the screen and the thing after it for a
-  screen reader (_Upravit_ and _sekci Redakce_).
+- a **named account**: an `AccessRow` with `AccessAccountWho`, what the row says of the account as its
+  children, then `AccessEnd`. One that administers the app is `AdministratorRow`,
+  which says the day the right was given; one the deployment names has no day and stays an
+  `AccessRow` with an `AccessAccountWho` without children;
+- the **administrators**, where an app names them one by one: `administrators-section/`
+  (`AdministratorsSection`), the whole section with the form that adds one. The server kit's
+  `administratorRows()` makes its rows from the app's list;
+- the **app's accounts**: `AccountsSection`, with the `AppAccountCard` and the `MailboxCard` as its
+  children. The server kit's `accountCard()` fills the first;
+- the **action** of a group, a value or a named account is `SettingsAction`, one word on the screen and the thing after it for a
+  screen reader (_Upravit_ and _sekci Redakce_, _Odebrat_ and _správce: Tomáš Dvořák_).
 
 Its dialogs are of two kinds. `question-dialog/` (`QuestionDialog`, 360 px) asks before something is
 taken away: its `act` (_Odebrat skupinu_) is both the title and the red button, and the name stands in
@@ -343,13 +352,13 @@ Each app's suite holds the order and that every section is named by its heading,
 The access list of a Settings: `AccessHeading` (`data-access-heading`, which `AccessLead` follows
 closely), `AccessLead`, `AccessList` (`data-stacks-actions`) of `AccessRow`s with `AccessWho` (`data-access-who`),
 `AccessGroupWho` (`public/access-group-who/`), the
-whole of it for a Google group, `AccessGroupIcon` (`isEveryone` for a row everybody signed in shares), `AccessText`, `AccessName` (`href`
+whole of it for a Google group, `AccessAccountWho` (`public/access-account-who/`), the same for a named account, `AccessGroupIcon` (`isEveryone` for a row everybody signed in shares), `AccessText`, `AccessName` (`href`
 for a row of something with a page of its own),
 `AccessYou`, `AccessMeta`, `AccessEnd` (`data-access-end`) and `AccessNote` (`data-access-note`, a sentence on a line
 of its own under the row), and at the top `access-add-form/` (`AccessAddForm`, the Účet/Skupinu
 switch whose labels and hints follow `data-kind`, or the account field alone with
-`isAccountOnly`); `AdministratorRow`, one administrator of such a list with who added them and when,
-and at the top `administrator-removal-dialog/` (`AdministratorRemovalDialog`), the question before one
+`isAccountOnly`); `AdministratorRow`, one administrator of such a list with the day they were added and, where the app stores it, who added
+them, and at the top `administrator-removal-dialog/` (`AdministratorRemovalDialog`), the question before one
 is removed, whose first sentence every app says and whose `whatStays` is the app's; the cards of the accounts an app works with: `AccountList` of `AccountCard`s
 with `AccountCardHead`, `AccountCardName`, which divides the address at its `@`,
 `AccountCardText`, `AccountCardAction` and `AccountCardHint`.

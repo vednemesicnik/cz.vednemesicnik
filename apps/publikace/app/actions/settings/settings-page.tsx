@@ -1,10 +1,9 @@
-import type { Handle, RemixNode } from 'remix/component'
+import type { Handle } from 'remix/component'
 import { css } from 'remix/component'
 import { getContext } from 'remix/middleware/async-context'
 import { getCsrfToken } from 'remix/middleware/csrf'
 
 import type { AccessAccount, AccessGroup } from '../../data/access.server.ts'
-import type { DriveAccountState } from '../../data/drive-account.server.ts'
 import {
   accessIntro,
   type AccessKind,
@@ -20,15 +19,11 @@ import {
   roleLostMessage,
 } from '../../domain/access.ts'
 import { accountDomain } from '@vednemesicnik/server-kit/app-account/account-address.ts'
-import type { ConnectionRefusal } from '@vednemesicnik/server-kit/app-account/connection.ts'
 import {
-  connectedCardText,
-  connectHint,
-  disconnectedCardText,
-  MAILBOX_CARD_TEXT,
-  NOT_CONNECTED_CARD_TEXT,
-  refusalMessage,
-} from '../../domain/drive-account.ts'
+  accountCard,
+  type AccountView,
+} from '@vednemesicnik/server-kit/app-account/account-card.ts'
+import { accountWords, MAILBOX_CARD_TEXT } from '../../domain/drive-account.ts'
 import {
   DRIVE_FILES_TITLE,
   type DriveFileRow,
@@ -42,11 +37,10 @@ import { FormDialog } from '@vednemesicnik/ui/form-dialog/component.tsx'
 import { DetailRowText } from '@vednemesicnik/ui/public/detail-row-text/component.tsx'
 import { JobsSummary } from '@vednemesicnik/ui/public/jobs-summary/component.tsx'
 import type { SummaryPart } from '@vednemesicnik/server-kit/jobs/jobs-summary.ts'
-import { formatDate, formatDay } from '../../domain/time.ts'
+import { formatDate } from '../../domain/time.ts'
 import type { Person } from '../../middleware/auth.server.ts'
 import { routes } from '../../routes.ts'
 import { ActionMenu } from '@vednemesicnik/ui/public/action-menu/component.tsx'
-import { Avatar } from '@vednemesicnik/ui/public/avatar/component.tsx'
 import { Badge } from '@vednemesicnik/ui/public/badge/component.tsx'
 import { Button } from '@vednemesicnik/ui/public/button/component.tsx'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
@@ -56,17 +50,14 @@ import { FieldLabel } from '@vednemesicnik/ui/public/field-label/component.tsx'
 import { Field } from '@vednemesicnik/ui/public/field/component.tsx'
 import { AppAccountCard } from '@vednemesicnik/ui/app-account-card/component.tsx'
 import { MailboxCard } from '@vednemesicnik/ui/public/mailbox-card/component.tsx'
-import { AccountList } from '@vednemesicnik/ui/public/account-list/component.tsx'
+import { AccessAccountWho } from '@vednemesicnik/ui/public/access-account-who/component.tsx'
+import { AccountsSection } from '@vednemesicnik/ui/public/accounts-section/component.tsx'
 import { AccessEnd } from '@vednemesicnik/ui/public/access-end/component.tsx'
 import { AccessHeading } from '@vednemesicnik/ui/public/access-heading/component.tsx'
 import { AccessLead } from '@vednemesicnik/ui/public/access-lead/component.tsx'
 import { AccessList } from '@vednemesicnik/ui/public/access-list/component.tsx'
 import { AccessMeta } from '@vednemesicnik/ui/public/access-meta/component.tsx'
-import { AccessName } from '@vednemesicnik/ui/public/access-name/component.tsx'
 import { AccessRow } from '@vednemesicnik/ui/public/access-row/component.tsx'
-import { AccessText } from '@vednemesicnik/ui/public/access-text/component.tsx'
-import { AccessWho } from '@vednemesicnik/ui/public/access-who/component.tsx'
-import { AccessYou } from '@vednemesicnik/ui/public/access-you/component.tsx'
 import { EmailAddress } from '@vednemesicnik/ui/public/email-address/component.tsx'
 import { Link } from '@vednemesicnik/ui/public/link/component.tsx'
 import { DialogCancel } from '@vednemesicnik/ui/public/dialog-cancel/component.tsx'
@@ -107,12 +98,9 @@ export type RemovalQuestion =
   | { group: AccessGroup; kind: 'group' }
 
 /** The account the app acts as on Drive, and why the last return from Google was refused. */
-export type DriveAccountView = {
-  expectedEmail: string
+export type DriveAccountView = AccountView & {
   /** Whether the deployment names a Registr: the card's sentence about the record follows it. */
   hasRegistry: boolean
-  refusal: ConnectionRefusal | null
-  state: DriveAccountState
 }
 
 export type SettingsPageProps = {
@@ -140,7 +128,6 @@ export type SettingsPageProps = {
   proofreadersForm?: ProofreadersForm
   question?: RemovalQuestion
   toasts?: readonly ToastMessage[]
-  today: Temporal.Instant
 }
 
 const readOnlyListStyle = css({
@@ -170,44 +157,20 @@ type AccountRowProps = {
   account: AccessAccount
   administratorCount: number
   isSelf: boolean
-  today: Temporal.Instant
 }
 
 /** `14a`, _Jednotlivé účty_: one named account. */
 function AccountRow(handle: Handle<AccountRowProps>) {
   return () => {
-    let { account, administratorCount, isSelf, today } = handle.props
-    let name = accountName(account)
-
-    let meta: RemixNode
-    if (account.displayName === null) {
-      meta = `účet přidán ${formatDate(account.addedAt)} · zatím bez přihlášení`
-    } else if (!isSelf && account.lastSignedInAt !== null) {
-      meta = (
-        <>
-          <EmailAddress email={account.email} /> · poslední přihlášení{' '}
-          {formatDay(account.lastSignedInAt, today)}
-        </>
-      )
-    } else {
-      meta = <EmailAddress email={account.email} />
-    }
-
+    let { account, administratorCount, isSelf } = handle.props
     // Nobody changes their own row, and the last administrator keeps the role (`14a`).
     let hasMenu = !isSelf && !(account.isAdmin && administratorCount <= 1)
 
     return (
       <AccessRow>
-        <AccessWho>
-          <Avatar name={name} size={32} />
-          <AccessText>
-            <AccessName>
-              {account.displayName === null ? <EmailAddress email={account.email} /> : name}
-              {isSelf ? <AccessYou /> : null}
-            </AccessName>
-            <AccessMeta>{meta}</AccessMeta>
-          </AccessText>
-        </AccessWho>
+        <AccessAccountWho email={account.email} isSelf={isSelf} name={account.displayName}>
+          Účet přidán {formatDate(account.addedAt)}
+        </AccessAccountWho>
         <AccessEnd>
           {account.isAdmin ? <Badge tone="violet">Správce</Badge> : null}
           {hasMenu ? (
@@ -227,7 +190,7 @@ function AccountRow(handle: Handle<AccountRowProps>) {
                   tone: 'danger',
                 },
               ]}
-              label={`Další akce ${name}`}
+              label={`Další akce ${accountName(account)}`}
             />
           ) : null}
         </AccessEnd>
@@ -322,33 +285,6 @@ function RemovalDialog(handle: Handle<{ question: RemovalQuestion }>) {
           {tied`Členové skupiny přijdou o přístup nejpozději za 10 minut, pokud tu nejsou jmenovitě nebo v jiné skupině s přístupem. Skupina v Google Workspace zůstane.`}
         </DialogText>
       </QuestionDialog>
-    )
-  }
-}
-
-/**
- * The card of `publikace.app@` in its three states: _Nepřipojeno_ (`14g`), _Připojeno_ (`14a`)
- * and _Odpojeno_ (`14c`), with a refused return from Google (`14h`).
- */
-function DriveAccountCard(handle: Handle<{ view: DriveAccountView }>) {
-  return () => {
-    let { expectedEmail, hasRegistry, refusal, state } = handle.props.view
-    let texts = {
-      connected: connectedCardText(hasRegistry),
-      disconnected: disconnectedCardText(hasRegistry),
-      'not-connected': NOT_CONNECTED_CARD_TEXT,
-    } satisfies Record<DriveAccountState['status'], string>
-    let isConnected = state.status === 'connected'
-
-    return (
-      <AppAccountCard
-        connectHref={routes.settings.account.connect.href()}
-        expectedEmail={expectedEmail}
-        hint={connectHint(expectedEmail)}
-        refusal={refusal === null ? null : refusalMessage(refusal, expectedEmail, isConnected)}
-        status={state.status}
-        text={texts[state.status]}
-      />
     )
   }
 }
@@ -545,7 +481,6 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
       proofreadersForm,
       question,
       toasts,
-      today,
     } = handle.props
     let administratorCount = accounts.filter((account) => account.isAdmin).length
 
@@ -555,7 +490,7 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
           active="settings"
           driveAccount={{
             expectedEmail: driveAccount.expectedEmail,
-            status: driveAccount.state.status,
+            status: driveAccount.status,
           }}
           isInert={question !== undefined || proofreadersForm !== undefined}
           pageHref={addForm === undefined ? undefined : routes.settings.index.href()}
@@ -607,7 +542,6 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
                         account={account}
                         administratorCount={administratorCount}
                         isSelf={account.email === editor.email}
-                        today={today}
                       />
                     ))}
                   </AccessList>
@@ -634,16 +568,16 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
 
             <DriveFilesPart intro={driveFiles.intro} rows={driveFiles.rows} />
 
-            <DetailSection titleId="accounts-title" id="accounts">
-              <DetailSectionTitle>Účty Publikace</DetailSectionTitle>
-              <AccountList>
-                <DriveAccountCard view={driveAccount} />
-                <MailboxCard
-                  email={`publikace@${accountDomain(driveAccount.expectedEmail)}`}
-                  text={MAILBOX_CARD_TEXT}
-                />
-              </AccountList>
-            </DetailSection>
+            <AccountsSection title="Účty Publikace">
+              <AppAccountCard
+                {...accountCard(driveAccount, accountWords(driveAccount.hasRegistry))}
+                connectHref={routes.settings.account.connect.href()}
+              />
+              <MailboxCard
+                email={`publikace@${accountDomain(driveAccount.expectedEmail)}`}
+                text={MAILBOX_CARD_TEXT}
+              />
+            </AccountsSection>
 
             <JobsSummary href={routes.settings.jobs.index.href()} parts={jobsSummary} />
           </Settings>

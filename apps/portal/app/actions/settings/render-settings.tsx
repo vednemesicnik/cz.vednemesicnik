@@ -1,5 +1,6 @@
 import { takeMove } from '@vednemesicnik/server-kit/order.server.ts'
 import { takeToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
+import type { RefusedAdministrator } from '@vednemesicnik/server-kit/sign-in/administrator-steps.server.ts'
 import type { AdministratorStore } from '@vednemesicnik/server-kit/sign-in/administrators.server.ts'
 
 import type { GroupAnswers } from '@vednemesicnik/server-kit/sign-in/group-answers.server.ts'
@@ -9,13 +10,13 @@ import type { SignedInPerson } from '../../middleware/auth.server.ts'
 import type { PageContext } from './change-steps.ts'
 import type { RemovalQuestion } from './removal-dialog.tsx'
 import type { SectionQuestion } from './section-dialog.tsx'
-import { type AdminForm, SettingsPage } from './settings-page.tsx'
+import { SettingsPage } from './settings-page.tsx'
 
 type PageState = {
-  adminForm?: AdminForm
   /** The sections' order mode (`20a`). */
   isOrdering?: boolean
   question?: RemovalQuestion
+  refusedAdministrator?: RefusedAdministrator
   sectionQuestion?: SectionQuestion
 }
 
@@ -72,7 +73,6 @@ export function createRenderSettings({
 
     return context.render(
       <SettingsPage
-        adminForm={state.adminForm}
         administrators={admins}
         domain={domain}
         isOrderAsked={state.isOrdering === true}
@@ -80,6 +80,7 @@ export function createRenderSettings({
         move={takeMove(context)}
         person={person}
         question={state.question}
+        refusedAdministrator={state.refusedAdministrator}
         sectionQuestion={state.sectionQuestion}
         sections={listed}
         toast={takeToast(context)}

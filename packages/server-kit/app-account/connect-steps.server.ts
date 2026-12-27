@@ -6,6 +6,7 @@ import { failedFinishLine } from '../sign-in/google.server.ts'
 import type { AccountStore } from './account-store.server.ts'
 import { connectAccount } from './connect.server.ts'
 import { flashConnectionRefusal } from './connection-refusal.server.ts'
+import { connectedToast } from './connection-words.ts'
 import type { AccountConsent } from './consent.server.ts'
 
 /*
@@ -49,8 +50,6 @@ export type FinishOptions = {
   at: Temporal.Instant
   /** The address of the person who connects it. */
   by: string
-  /** The toast once it is connected. */
-  connectedToast: string
   consent: AccountConsent
   /** Every scope the app cannot work without. */
   scopes: readonly string[]
@@ -65,7 +64,7 @@ export type FinishOptions = {
  */
 export async function finishConnection(
   context: AnyContext,
-  { account, area, at, by, connectedToast, consent, scopes }: FinishOptions,
+  { account, area, at, by, consent, scopes }: FinishOptions,
 ): Promise<void> {
   let session = sessionOf(context)
   let logUnfinished = (reason: string) =>
@@ -83,7 +82,7 @@ export async function finishConnection(
   let { expectedEmail, store } = account
   let decision = await connectAccount(store, returned, { at, by, expectedEmail, scopes })
   if (decision.ok) {
-    flashToast(context, { message: connectedToast, tone: 'neutral' })
+    flashToast(context, { message: connectedToast(expectedEmail), tone: 'neutral' })
     return
   }
 

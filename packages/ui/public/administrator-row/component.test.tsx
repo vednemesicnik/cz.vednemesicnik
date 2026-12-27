@@ -36,10 +36,20 @@ describe('AdministratorRow', () => {
       removeHref: '/settings/admins/1/remove',
     }
     let text = await textOf(tomas)
-    assert.equal(text.split('tomas.dvorak@vednemesicnik.test').length, 2)
-    assert.match(text, /Oprávnění uděleno 1\. 12\. 2026 · od účtu Marie Horáková/)
+    assert.match(
+      text,
+      /tomas\.dvorak@vednemesicnik\.testOprávnění uděleno 1\. 12\. 2026 · od účtu Marie Horáková/,
+    )
 
     let html = await renderToString(<AdministratorRow {...tomas} />)
-    assert.match(html, /<a [^>]*href="\/settings\/admins\/1\/remove"[^>]*>Odebrat<\/a>/)
+    assert.match(
+      html,
+      /<a (?=[^>]*data-rmx-document)[^>]*href="\/settings\/admins\/1\/remove"[^>]*>Odebrat<span class="vdm-sr-only"> správce: tomas\.dvorak@vednemesicnik\.test<\/span><\/a>/,
+    )
+  })
+
+  it('says only the day in an app that does not store who added them', async () => {
+    let text = await textOf({ ...MARIE, addedBy: undefined })
+    assert.match(text, /marie\.horakova@vednemesicnik\.test · Oprávnění uděleno 1\. 12\. 2026$/)
   })
 })

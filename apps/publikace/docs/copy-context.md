@@ -226,7 +226,7 @@ výslovně mluví o tabulce. Výjimka: _Dopsáno_ se v Evidenci jmenuje stejně.
   vnitřního provozu (fronta, zápis, přepis) tuhle výjimku nemá. Skutečný ovládací prvek se
   jmenuje přesně, jak se jmenuje, i se zakázaným slovem.
 - **Aplikace nezná rod.** O člověku ví jen adresu a po přihlášení jméno z Googlu. Věta o něm nesmí
-  rod ani pád jména odhadovat: _poslední přihlášení včera_, _účet přidán 10. 11. 2026_, ne
+  rod ani pád jména odhadovat: _Účet přidán 10. 11. 2026_, ne
   _přihlásila se_, ne _Odebrat Jakuba?_
 - **Čas dalšího běhu každé úlohy aplikace zná přesně, protože je všechny spouští sama**: žádosti
   a odpovědi u článků každých 30 minut, vždy ve 20. a 50. minutě, odpovědi k obrazovým dílům vždy

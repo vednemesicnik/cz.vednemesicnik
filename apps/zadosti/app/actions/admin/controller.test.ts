@@ -148,10 +148,10 @@ describe('the administrators’ sign-in', () => {
     // Outside production the foot's last line says so and links nothing, in the column and in
     // the menu (2h61bu5l).
     assert.equal([...body.matchAll(/<span [^>]*>Vývojové prostředí<\/span>/g)].length, 2)
-    for (let [, id] of body.matchAll(/<section aria-labelledby="([^"]+)"/g)) {
-      assert.match(body, new RegExp(`<h2 id="${id}"[^>]*>`), id)
+    for (let [, id] of body.matchAll(/<section [^>]*aria-labelledby="([^"]+)"/g)) {
+      assert.match(body, new RegExp(`<h2 [^>]*id="${id}"[^>]*>`), id)
     }
-    assert.equal([...body.matchAll(/<section aria-labelledby=/g)].length, 4)
+    assert.equal([...body.matchAll(/<section [^>]*aria-labelledby=/g)].length, 4)
   })
 
   it('leads / to the requests, and on to the sign-in for a visitor without a session', async () => {

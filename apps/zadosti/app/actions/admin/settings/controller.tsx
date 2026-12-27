@@ -1,3 +1,4 @@
+import type { AccountView } from '@vednemesicnik/server-kit/app-account/account-card.ts'
 import type { AppAccount } from '@vednemesicnik/server-kit/app-account/connect-steps.server.ts'
 import { takeConnectionRefusal } from '@vednemesicnik/server-kit/app-account/connection-refusal.server.ts'
 import { Session } from 'remix/session'
@@ -16,7 +17,7 @@ import { routes } from '../../../routes.ts'
 import { adminFrame } from '../admin-frame.ts'
 import { checkGroup } from './check-group.ts'
 import type { GroupQuestion } from './group-dialog.tsx'
-import { type AccountView, SettingsPage } from './settings-page.tsx'
+import { SettingsPage } from './settings-page.tsx'
 import { savedToast } from './settings-words.ts'
 
 export type SettingsControllerDependencies = {

@@ -800,8 +800,9 @@ too and Schůzky will ([#1168](https://github.com/vednemesicnik/cz.vednemesicnik
 An admission is filed as `zadosti.app@`, which the administrator connects once in Settings › _Účty
 aplikace Žádosti_ (`20z`). The mailbox `zadosti@` stands beside it there, as in Publikace and
 Schůzky, with no state and no button.
-The mechanism is the server kit's (`app-account/`), shared with Schůzky; the scope and the words are
-in `app/domain/app-account.ts`.
+The mechanism is the server kit's (`app-account/`), shared with Schůzky, and so are the words around
+connecting (`connection-words.ts`); the scope, the permission's name and what the card and the banner
+say are in `app/domain/app-account.ts`.
 
 - **`POST /settings/account/connect` → Google's consent → `GET /settings/account/callback` →
   `/settings#accounts`**, for the administrator only, both ways; anybody else gets a 404. How it

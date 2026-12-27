@@ -103,9 +103,9 @@ one app's secret does not touch another.
   script does not know, or cannot answer about now (`20b`).
 - **Administrators** are read on every request; removing one takes the right away at the next
   request and leaves the session, since an administrator is usually a member too. Nobody can remove
-  themselves or the last one. The list and these rules are the kit's
-  (`sign-in/administrators.server.ts`), the row and the removal's dialog the UI package's, as in
-  Portál (log 0218).
+  themselves or the last one. The list, these rules and the steps of the
+  three actions are the kit's (`sign-in/administrators.server.ts`, `administrator-steps.server.ts`),
+  the section and the removal's dialog the UI package's, as in Portál (logs 0218, 0225).
 
 ## Data model
 

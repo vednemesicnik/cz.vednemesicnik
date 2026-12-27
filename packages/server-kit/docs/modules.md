@@ -272,6 +272,13 @@ mechanism of your own; paths are relative to the package. The rules are in
     app, in its `administrators` table (its shape is in the module): who may add and remove whom,
     the first from `INITIAL_ADMIN_EMAIL` (`seedInitialAdministrator()`), and `administers()` for a store's own transaction
     (Portál, Úkoly);
+  - `administrator-rows.ts` — `administratorRows()`, an app's list of administrators as the rows
+    `AdministratorRow` of `packages/ui` draws, and `isRemovable()`, whether one of them may be
+    removed: not oneself and not the last. A list that does not hold who added them leaves it out (Portál, Úkoly, Schůzky);
+  - `administrator-steps.server.ts` — `addAdministrator()`, `askedAdministrator()` and
+    `removeAdministrator()`, what the three actions of Settings do between the app's own access check
+    and its page. The first gives back a refused form for the app to draw again (Portál, Úkoly;
+    Schůzky, whose form adds a group too, takes the question alone);
   - `fake-google.server.ts` — the fake Google an app's fake and suite sign in through
     (`createFakeGoogle()`), its accounts and what a silent attempt meets (`FAKE_GOOGLE_SESSIONS`)
     switched on `/_fake`;
@@ -333,15 +340,21 @@ mechanism of your own; paths are relative to the package. The rules are in
     app's own callback and scopes, and the `AccountConsent` it shares with the fake;
   - `connect-steps.server.ts` — `startConnection()` and `finishConnection()`, what the two actions
     of Settings do between the app's own access check and its redirect;
+  - `connection-words.ts` — what is said around connecting the account: `connectHint()`,
+    `connectedToast()` and `refusalMessage()`, with the permission the app asks for;
+  - `account-card.ts` — `accountCard()`, the account as `AppAccountCard` of `packages/ui` draws it,
+    from its state (`AccountView`) and what the app says of it (`AccountWords`);
   - `account-status.server.ts` — `loadAccountStatus(account, isShown)`, the account's state in the
     request for the banner, for whom the app says;
   - `fake-consent.server.ts` and `fake-consent-controls.server.ts` — `createFakeConsent()`, the
     consent and the token endpoint of a suite and a fake app, and its section on `/_fake`.
 
-  Publikace connects over its own Drive context and uses neither the consent nor the steps.
+  Publikace connects over its own Drive context and uses neither the consent nor the steps; its words
+  and its card are the shared ones.
 
   The scopes, the variables' names, the table and its migration, who may connect the account, the
-  routes and every sentence stay in each app.
+  routes, the permission's name and what the app does as the account, or cannot do without it, stay
+  in each app.
 
 - **`google/`** — `google-call.server.ts`: `createGoogleCall()`, one call to a Google API as the
   app's account, JSON or a file's raw bytes, which tells _not sent_ from _no answer_, gives the `Location` an

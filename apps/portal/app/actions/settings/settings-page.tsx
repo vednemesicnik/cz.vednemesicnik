@@ -1,8 +1,7 @@
 import type { Handle } from 'remix/component'
-import { AccessAddForm } from '@vednemesicnik/ui/access-add-form/component.tsx'
+import { AdministratorsSection } from '@vednemesicnik/ui/administrators-section/component.tsx'
 import { AccessLead } from '@vednemesicnik/ui/public/access-lead/component.tsx'
 import { AccessList } from '@vednemesicnik/ui/public/access-list/component.tsx'
-import { AdministratorRow } from '@vednemesicnik/ui/public/administrator-row/component.tsx'
 import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
 import { CalloutTitle } from '@vednemesicnik/ui/public/callout-title/component.tsx'
@@ -22,10 +21,11 @@ import { PageTitle } from '@vednemesicnik/ui/public/page-title/component.tsx'
 import { Settings } from '@vednemesicnik/ui/public/settings/component.tsx'
 import type { PageToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
 import { administratorHint } from '@vednemesicnik/server-kit/sign-in/access-address.ts'
+import { administratorRows } from '@vednemesicnik/server-kit/sign-in/administrator-rows.ts'
+import type { RefusedAdministrator } from '@vednemesicnik/server-kit/sign-in/administrator-steps.server.ts'
 import type { Administrator } from '@vednemesicnik/server-kit/sign-in/administrators.server.ts'
 
 import type { Section } from '../../data/sections.server.ts'
-import { calendarDate } from '../../domain/time.ts'
 import type { SignedInPerson } from '../../middleware/auth.server.ts'
 import { ORDER_SECTIONS_QUERY, routes } from '../../routes.ts'
 import { Layout } from '../../ui/layout/component.tsx'
@@ -42,11 +42,7 @@ import {
   sectionsLead,
 } from './section-words.ts'
 
-/** What the add form of the administrators was sent with, when the server refused it. */
-export type AdminForm = { error: string; value: string }
-
 export type SettingsPageProps = {
-  adminForm?: AdminForm
   administrators: readonly Administrator[]
   /** Without the `@`. */
   domain: string
@@ -56,6 +52,8 @@ export type SettingsPageProps = {
   move: OrderMove | null
   person: SignedInPerson
   question?: RemovalQuestion
+  /** The form that adds an administrator, as the server refused it. */
+  refusedAdministrator?: RefusedAdministrator
   sectionQuestion?: SectionQuestion
   sections: readonly Section[]
   toast?: PageToast
@@ -76,13 +74,13 @@ export type SettingsPageProps = {
 export function SettingsPage(handle: Handle<SettingsPageProps>) {
   return () => {
     let {
-      adminForm,
       administrators,
       domain,
       isOrderAsked,
       move,
       person,
       question,
+      refusedAdministrator,
       sectionQuestion,
       linkCounts,
       sections,
@@ -91,7 +89,6 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
     } = handle.props
     let keeper = sections.find((section) => section.keepsContent)
     let keeperName = keeper?.name ?? null
-    let isLast = administrators.length <= 1
     let isOrdering = isOrderAsked && sections.length > 1
     let hasMove = isOrderAsked && move !== null
     let isMovedGone = isOrderAsked && isMovedItemGone(move, sections)
@@ -101,7 +98,7 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
         <Layout
           active="settings"
           isInert={question !== undefined || sectionQuestion !== undefined}
-          pageHref={adminForm === undefined ? undefined : routes.settings.index.href()}
+          pageHref={refusedAdministrator === undefined ? undefined : routes.settings.index.href()}
           person={person}
           title="Nastavení"
           toast={toast}
@@ -185,34 +182,17 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
               )}
             </DetailSection>
 
-            <DetailSection titleId="admins-title">
-              <DetailSectionTitle>Správci</DetailSectionTitle>
-              <AccessLead>{ADMINISTRATORS_LEAD}</AccessLead>
-              <AccessList>
-                {administrators.map((administrator) => (
-                  <AdministratorRow
-                    addedBy={administrator.addedByName ?? administrator.addedBy}
-                    addedOn={calendarDate(administrator.addedAt)}
-                    displayName={administrator.displayName}
-                    email={administrator.email}
-                    isSelf={administrator.email === person.email}
-                    removeHref={
-                      isLast || administrator.email === person.email
-                        ? undefined
-                        : routes.settings.admins.askRemove.href({ id: administrator.id })
-                    }
-                  />
-                ))}
-              </AccessList>
-              <AccessAddForm
-                accountHint={administratorHint(domain)}
-                action={routes.settings.admins.add.href()}
-                domain={domain}
-                error={adminForm?.error}
-                isAccountOnly
-                value={adminForm?.value}
-              />
-            </DetailSection>
+            <AdministratorsSection
+              accountHint={administratorHint(domain)}
+              addAction={routes.settings.admins.add.href()}
+              administrators={administratorRows(administrators, {
+                removeHref: (id) => routes.settings.admins.askRemove.href({ id }),
+                self: person.email,
+              })}
+              domain={domain}
+              lead={ADMINISTRATORS_LEAD}
+              refused={refusedAdministrator}
+            />
           </Settings>
         </Layout>
         {question === undefined ? null : <RemovalDialog question={question} />}

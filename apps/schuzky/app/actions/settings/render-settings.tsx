@@ -54,7 +54,6 @@ export function createRenderSettings({
   users: UserStore
 }): RenderSettings {
   return async (context, user, state = {}, init) => {
-    let today = now()
     /* Taken before the page is drawn: the page is a stream, and the session is written back with its
        first part. */
     let refusal = takeConnectionRefusal(context.get(Session) as Session)
@@ -64,7 +63,7 @@ export function createRenderSettings({
         groups.list(),
         invitableGroups.list(),
         account.store.state(),
-        readJobsSummary(jobRuns, JOBS, today),
+        readJobsSummary(jobRuns, JOBS, now()),
         associationCalendar.find(),
       ])
     // The banner over the page and its card say the same, also when the request itself found out
@@ -87,7 +86,6 @@ export function createRenderSettings({
         question={state.question}
         refusedInvitable={state.refusedInvitable}
         toast={takeToast(context)}
-        today={today}
         user={user}
       />,
       init,

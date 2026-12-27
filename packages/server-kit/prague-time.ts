@@ -55,7 +55,7 @@ export function pragueYear(instant: Temporal.Instant): number {
   return inPrague(instant).year
 }
 
-/** _dnes_, _včera_, or the date, as the access list says when somebody last signed in. */
+/** _dnes_, _včera_, or the date: a day that may be a recent one. */
 export function formatDay(instant: Temporal.Instant, today: Temporal.Instant): string {
   let day = inPrague(instant).toPlainDate()
   let current = inPrague(today).toPlainDate()

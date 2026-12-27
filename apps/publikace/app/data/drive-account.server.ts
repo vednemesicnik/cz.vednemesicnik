@@ -1,13 +1,9 @@
 import type { Database } from 'remix/data-table'
 import {
-  type AccountState,
   type AccountStore,
   createAccountStore,
 } from '@vednemesicnik/server-kit/app-account/account-store.server.ts'
 import type { ReportError } from '@vednemesicnik/server-kit/report.ts'
-
-/** Where the account stands: never connected, connected, or _Odpojeno_. */
-export type DriveAccountState = AccountState
 
 export type DriveAccountStore = AccountStore
 
