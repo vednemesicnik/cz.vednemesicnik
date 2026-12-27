@@ -266,8 +266,12 @@ mechanism of your own; paths are relative to the package. The rules are in
     session keeps a whole decision, takes the constants alone and asks the service itself (log 0179);
   - `access-address.ts` — the address typed into a Settings' access list: `checkAddress()`,
     `normalizeEmail()`, `isOnDomain()` and the field errors and toasts every app's list words
-    the same way (`OFF_DOMAIN_MESSAGE`, `duplicateMessage()`, `unknownGroupMessage()`,
+    the same way (`OFF_DOMAIN_MESSAGE`, `duplicateMessage()`, `unknownGroupMessage()`, the one wording of what to do about such a group, at the field and under a
+    row, `GROUP_CHANGE_SHOWS`,
     `MEMBERSHIP_UNAVAILABLE_MESSAGE`, `groupRefusal()`, `addedGroupMessage()`, `administratorHint()`, `administratorAddedMessage()`);
+  - `unknown-groups.server.ts` — `answerUnknownGroups()`, which answers a Settings page that asks,
+    once it stands, which of its groups the membership service does not know (Publikace, Schůzky;
+    log 0227);
   - `administrators.server.ts` — `createAdministratorStore()`, the named accounts that administer an
     app, in its `administrators` table (its shape is in the module): who may add and remove whom,
     the first from `INITIAL_ADMIN_EMAIL` (`seedInitialAdministrator()`), and `administers()` for a store's own transaction

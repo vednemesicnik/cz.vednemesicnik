@@ -65,7 +65,7 @@ později znovu otevře nebo obnoví. Hotový a zrušený úkol si nikdo vzít an
   nástěnka má, a nemůže je vypsat; jména, která ukazuje, jsou lidé, kteří na nástěnce něco udělali.
 - **Skupiny spravuje správce domény v Google Workspace, ne Úkoly.** Kdo nástěnku nevidí, dostane
   adresu `admin@`, kam napsat.
-- **Změna ve skupině se projeví do deseti minut**, ne hned.
+- **Změna ve skupině se projeví do 10 minut**, ne hned.
 - **Když služba skupin neodpovídá, aplikace neví, na kterých nástěnkách člověk je.** Ukáže ty,
   které ověřila, a řekne, že některé mohou chybět; nikdy netvrdí, že žádnou nemá, a nikoho
   neodhlásí.
@@ -172,11 +172,11 @@ aby šlo poznat, když kresba nebo otázka říká totéž jinak: **pak je to n�
   Horáková_, (Schůzky) jen _Oprávnění uděleno 1. 12. 2026_ · jeho tlačítko _Odebrat_, pro čtečku
   _Odebrat správce: Tomáš Dvořák_ · dialog _Odebrat správce?_ začíná větou _Účet hned přijde o možnost měnit Nastavení._ · kdo mezitím
   o roli přišel: _Už nemáte oprávnění správce. Změna se neuložila._
-- **Skupina v Nastavení** (Portál, Schůzky, Publikace): _Požádejte člověka, který spravuje Google
-  Workspace, o povolení skupiny vybor@vednemesicnik.test pro ověřování členství._ · _Zkuste skupinu
-  přidat za chvíli znovu. Členství teď nelze ověřit._ · když ji ověřování přestane znát (Portál):
-  _Požádejte správce domény o povolení ověřování členství ve skupině vybor@vednemesicnik.test. Bez
-  ověření členství se sekce na přehledu nezobrazí._
+- **Skupina v Nastavení** (všechny aplikace): _Požádejte správce domény o povolení ověřování členství
+  ve skupině vybor@vednemesicnik.test._ · _Zkuste skupinu přidat za chvíli znovu. Členství teď nelze
+  ověřit._ · když ji ověřování přestane znát, stojí pod ní stejná prosba a za ní, co to znamená, třeba
+  (Portál) _Bez ověření členství se sekce na přehledu nezobrazí._ · lhůta změny: _Změna se projeví do
+  10 minut._
 - **Přidání a úprava v Nastavení** (Portál): _Zadejte název sekce._ · _Zkraťte název na nejvýš
   40 znaků._ · _Zvolte jiný název. Sekce Redakce už existuje._ · _Zadejte jinou skupinu. Tato skupina
   už má sekci Spolek._ · _Přidána sekce Redakce._ · _Sekce Redakce je uložená._ · _Sekce Redakce je
