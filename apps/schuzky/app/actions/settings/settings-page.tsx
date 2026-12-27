@@ -1,8 +1,9 @@
 import type { Handle, RemixNode } from 'remix/component'
-import { css } from 'remix/component'
+import { AccessGroupWho } from '@vednemesicnik/ui/public/access-group-who/component.tsx'
+import { SettingsAction } from '@vednemesicnik/ui/public/settings-action/component.tsx'
+import { QuestionDialog } from '@vednemesicnik/ui/question-dialog/component.tsx'
 import { AccessAddForm, type AccessKind } from '@vednemesicnik/ui/access-add-form/component.tsx'
 import { AdministratorRemovalDialog } from '@vednemesicnik/ui/administrator-removal-dialog/component.tsx'
-import { DialogActionsForm } from '@vednemesicnik/ui/dialog-actions-form/component.tsx'
 import { AccessEnd } from '@vednemesicnik/ui/public/access-end/component.tsx'
 import { AccessHeading } from '@vednemesicnik/ui/public/access-heading/component.tsx'
 import { AccessLead } from '@vednemesicnik/ui/public/access-lead/component.tsx'
@@ -14,17 +15,11 @@ import { AccessText } from '@vednemesicnik/ui/public/access-text/component.tsx'
 import { AccessWho } from '@vednemesicnik/ui/public/access-who/component.tsx'
 import { AccessYou } from '@vednemesicnik/ui/public/access-you/component.tsx'
 import { Avatar } from '@vednemesicnik/ui/public/avatar/component.tsx'
-import { Button } from '@vednemesicnik/ui/public/button/component.tsx'
 import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
 import { DetailSection } from '@vednemesicnik/ui/public/detail-section/component.tsx'
 import { DetailSectionTitle } from '@vednemesicnik/ui/public/detail-section-title/component.tsx'
-import { Dialog } from '@vednemesicnik/ui/public/dialog/component.tsx'
-import { DialogBody } from '@vednemesicnik/ui/public/dialog-body/component.tsx'
-import { DialogCancel } from '@vednemesicnik/ui/public/dialog-cancel/component.tsx'
 import { DialogText } from '@vednemesicnik/ui/public/dialog-text/component.tsx'
-import { DialogTitle } from '@vednemesicnik/ui/public/dialog-title/component.tsx'
 import { EmailAddress } from '@vednemesicnik/ui/public/email-address/component.tsx'
-import { returnMark } from '@vednemesicnik/ui/public/page-change-failures.ts'
 import { EmptyState } from '@vednemesicnik/ui/public/empty-state/component.tsx'
 import { EmptyStateText } from '@vednemesicnik/ui/public/empty-state-text/component.tsx'
 import { JobsSummary } from '@vednemesicnik/ui/public/jobs-summary/component.tsx'
@@ -47,7 +42,6 @@ import { Document } from '../document.tsx'
 import { AccountsSection, type AccountView } from './accounts-section.tsx'
 import { CalendarDialog, type CalendarQuestion } from './calendar-dialog.tsx'
 import { CalendarSection, type CalendarView } from './calendar-section.tsx'
-import { GroupRow } from './group-row.tsx'
 import { InvitableGroupsSection, type RefusedInvitableGroup } from './invitable-groups-section.tsx'
 
 /** What the add form was sent with, when the server refused it (`16a`). */
@@ -85,16 +79,6 @@ const NO_ORGANISER_GROUP = tied`Zatím žádná. Dokud nějakou nepřidáte, nem
 function accessIntro(domain: string): string {
   return tied`Přihlásit se může každý s účtem @${domain}. Uvidí schůzky, které organizuje nebo na které má pozvánku. Schůzky mohou zakládat členové níže uvedených skupin. Přístup mění správci.`
 }
-
-/* `16b`: which group is removed, the name over the address as they are, in the ink of the dialog's
-   title. */
-const removalNameStyle = css({
-  color: 'var(--text-primary)',
-  display: 'block',
-  fontWeight: 'var(--font-weight-semibold)',
-})
-
-const removalAddressStyle = css({ display: 'block' })
 
 type AdministratorRowProps = {
   administrator: Administrator
@@ -153,8 +137,8 @@ function AdministratorRow(handle: Handle<AdministratorRowProps>) {
 }
 
 /**
- * The way to a removal's question. A whole page (`data-rmx-document`), since `autofocus` on
- * _Zpět_ in the question only takes effect when a document loads.
+ * The way to the question of an administrator's removal. A whole page (`data-rmx-document`), since
+ * `autofocus` on _Zpět_ in the question only takes effect when a document loads.
  */
 function RemoveLink(handle: Handle<{ href: string }>) {
   return () => (
@@ -189,28 +173,14 @@ function RemovalDialog(handle: Handle<{ question: RemovalQuestion }>) {
 
     let { email, id, name } = question.group
     return (
-      <Dialog maxWidth="360px">
-        <DialogTitle>Odebrat skupinu?</DialogTitle>
-        <DialogBody>
-          <DialogText>
-            <strong mix={removalNameStyle}>{name ?? <EmailAddress email={email} />}</strong>
-            {name === null ? null : <EmailAddress email={email} mix={removalAddressStyle} />}
-          </DialogText>
-          <DialogText>{groupRemovalText(question.isLast)}</DialogText>
-        </DialogBody>
-        <DialogActionsForm
-          action={routes.settings.removeGroup.href({ id: String(id) })}
-          {...returnMark(routes.settings.index.href())}
-        >
-          {/* Focus starts on the way back, so Enter on arrival never removes anything. */}
-          <DialogCancel autofocus href={routes.settings.index.href()}>
-            Zpět
-          </DialogCancel>
-          <Button size="sm" tone="danger" type="submit">
-            Odebrat
-          </Button>
-        </DialogActionsForm>
-      </Dialog>
+      <QuestionDialog
+        act="Odebrat skupinu"
+        action={routes.settings.removeGroup.href({ id: String(id) })}
+        backHref={routes.settings.index.href()}
+        subject={{ email, name }}
+      >
+        <DialogText>{groupRemovalText(question.isLast)}</DialogText>
+      </QuestionDialog>
     )
   }
 }
@@ -273,11 +243,18 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
               ) : (
                 <AccessList>
                   {groups.map((group) => (
-                    <GroupRow group={group}>
-                      <RemoveLink
-                        href={routes.settings.askRemoveGroup.href({ id: String(group.id) })}
-                      />
-                    </GroupRow>
+                    <AccessRow>
+                      <AccessGroupWho email={group.email} name={group.name} />
+                      <AccessEnd>
+                        <SettingsAction
+                          href={routes.settings.askRemoveGroup.href({ id: String(group.id) })}
+                          thing={`skupinu ${group.name ?? group.email}`}
+                          tone="danger"
+                        >
+                          Odebrat
+                        </SettingsAction>
+                      </AccessEnd>
+                    </AccessRow>
                   ))}
                 </AccessList>
               )}
