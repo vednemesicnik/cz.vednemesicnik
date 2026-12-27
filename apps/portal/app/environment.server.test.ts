@@ -6,7 +6,7 @@ import { CATALOGUE } from './sources/catalogue.ts'
 
 const SECRET = 'tajemstvi-zdroje-nejmene-32-znaku-dlouhe'
 
-/** Every source but Úkoly turned on, as production has them until Úkoly's first version. */
+/** Every source but Úkoly turned on. */
 const WITHOUT_UKOLY: Environment = {
   NODE_ENV: 'production',
   SOURCE_SECRET_PUBLIKACE: SECRET,

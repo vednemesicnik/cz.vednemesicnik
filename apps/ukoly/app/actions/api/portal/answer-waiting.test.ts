@@ -240,6 +240,12 @@ describe('what Úkoly answers Portál while a group cannot be checked', () => {
     assert.deepEqual(await cardsFor(app, JANA.email), [])
   })
 
+  it('counts a group the script does not know as one they are not in', async () => {
+    let app = await start(['spolek', 'web'])
+    app.membership.setGroupMode(WEB, 'unknown-group')
+    assert.deepEqual(await cardsFor(app, TOMAS.email), [mine(0), free(1)])
+  })
+
   it('is sure of its 0 while only a closed board’s group cannot be checked', async () => {
     let app = await start(['spolek', 'archiv'])
     app.membership.setGroupMode('redakce@vednemesicnik.test', 'unavailable')

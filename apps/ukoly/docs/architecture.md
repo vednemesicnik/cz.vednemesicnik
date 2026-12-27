@@ -349,7 +349,8 @@ what it counts are Úkoly's:
 - **a board whose group cannot be checked is left out of both counts, and with no board checked the
   list is empty.** While an open board is left out so, a card that would count 0 is left out too. The
   contract has no way to say "don't know": anything but a 2xx pauses the source for every address,
-  and a 0 would claim what the app does not know.
+  and a 0 would claim what the app does not know. A group the script does not know is no such board:
+  it opens nothing, here as on the pages.
 
 ## Background work
 

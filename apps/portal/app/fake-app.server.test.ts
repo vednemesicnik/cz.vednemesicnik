@@ -179,8 +179,8 @@ describe('the fake app pointed at a running Úkoly', () => {
       let page = await textOf(browser.get(routes.home.href()))
 
       assert.deepEqual(asked, ['http://127.0.0.1:44510/api/v1/portal/waiting'])
-      assert.match(page, new RegExp(`4.*${MY_TASKS_TITLE}`, 's'))
-      assert.match(page, new RegExp(`11.*${FREE_TASKS_TITLE}`, 's'))
+      assert.match(page, new RegExp(`>4</span>[^→]*${MY_TASKS_TITLE}`))
+      assert.match(page, new RegExp(`>11</span>[^→]*${FREE_TASKS_TITLE}`))
       assert.match(page, /href="http:\/\/127\.0\.0\.1:44510\/my"/)
     } finally {
       await fake.close()

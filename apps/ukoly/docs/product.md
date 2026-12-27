@@ -208,8 +208,9 @@ the signed-in address (decision 13):
   overview.
 
 Counts only, no titles. When a board's group cannot be checked, that board is left out of the cards,
-and a card that would then say 0 is not shown: Portál never says that nothing waits when Úkoly does
-not know.
+and a card that would then say 0 is not shown: while the check does not answer, Portál never says that
+nothing waits. A group the check does not know counts as one the person is not in, as everywhere in the
+app.
 
 ## The manual
 
