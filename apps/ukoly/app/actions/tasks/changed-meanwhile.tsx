@@ -10,7 +10,7 @@ export type ChangedMeanwhileProps = {
   /** What became of the person's change, and what the page shows. */
   outcome: string
   task: Task
-  /** What they wrote, for them to copy (`UnsavedText`); a move often has nothing. */
+  /** What they wrote, for them to copy (`CalloutReturned`); a move often has nothing. */
   unsaved?: RemixNode
 }
 

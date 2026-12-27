@@ -43,10 +43,14 @@ export function movedMessage(move: PlainMoveRequest['move'], number: number, mad
 
 /** What the result and the reason are for, under their fields. */
 export const RESULT_HINT = tied`Co z úkolu vzešlo. Uvidí ho každý, kdo vidí nástěnku.`
-export const REASON_HINT = tied`Uvidí ho každý, kdo vidí nástěnku.`
+export const REASON_HINT = tied`Důvod uvidí každý, kdo vidí nástěnku.`
 
 export const RESULT_TOO_LONG = tied`Zkraťte výsledek na nejvýš 1\u00a0000 znaků.`
 export const REASON_TOO_LONG = tied`Zkraťte důvod na nejvýš 1\u00a0000 znaků.`
+
+/** Name what was written with a move the task did not take (`13g`). */
+export const UNSAVED_RESULT = 'Váš neuložený výsledek'
+export const UNSAVED_REASON = 'Váš neuložený důvod'
 
 /** `14b`: what cancelling does, which its solvers do not come back from. */
 export function cancelText(hasSolvers: boolean): string {

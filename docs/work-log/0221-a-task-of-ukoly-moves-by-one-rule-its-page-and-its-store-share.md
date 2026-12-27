@@ -33,6 +33,8 @@ their author has just written.
 
 - A new way to move a task (the card, a drag) goes through `TaskStore.move()` and offers by
   `canMove()`.
+- `ActionMenuGroup` in `packages/ui` keeps the menu of a page's actions on a phone's screen without
+  script: it starts at the edge of the button before `⋯`, whichever row the two wrap to.
 - `CountedTextarea` in `packages/ui` is a limited text in a form the server draws; deleting a task
   (#1851) asks for its reason with it.
 - _Zrušit úkol_ is not red, unlike Schůzky's _Zrušit schůzku_: a cancelled task can be restored.

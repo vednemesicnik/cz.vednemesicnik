@@ -9,12 +9,15 @@ export type CharacterCountProps = {
   limit: number
 }
 
+/* The design system's `.vdm-field__hint--counted`. */
 const lineStyle = css({ display: 'flex', gap: '12px', justifyContent: 'space-between' })
 
+/* `.vdm-field__count`. */
 const countStyle = css({
   flex: 'none',
   fontVariantNumeric: 'tabular-nums',
   marginInlineStart: 'auto',
+  whiteSpace: 'nowrap',
 })
 
 const FIGURES = new Intl.NumberFormat('cs-CZ')

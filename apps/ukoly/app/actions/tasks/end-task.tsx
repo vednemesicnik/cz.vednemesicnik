@@ -1,13 +1,14 @@
 import { createAction } from 'remix/router'
+import { CalloutReturned } from '@vednemesicnik/ui/public/callout-returned/component.tsx'
 
 import { checkOutcome } from '../../domain/outcome-text.ts'
 import { requirePerson } from '../../middleware/auth.server.ts'
 import { routes } from '../../routes.ts'
 import type { TaskActionDependencies } from './controller.ts'
 import { makeMove, sentVersion, visitTask } from './move-steps.tsx'
+import { UNSAVED_REASON, UNSAVED_RESULT } from './move-words.ts'
 import { OUTCOME_FIELD } from './public/task-form-fields.ts'
 import { TaskPage } from './task-page.tsx'
-import { UnsavedText } from './unsaved-text.tsx'
 
 /**
  * _Hotovo_ with the result (`14a`) and _Zrušit úkol_ with the reason (`14b`), neither of which has
@@ -22,7 +23,12 @@ export function createEndTaskAction(
     async handler(context) {
       let form = context.get(FormData)
       let text = String(form.get(OUTCOME_FIELD) ?? '')
-      let written = text.trim() === '' ? null : <UnsavedText>{text.trim()}</UnsavedText>
+      let written =
+        text.trim() === '' ? null : (
+          <CalloutReturned label={name === 'finish' ? UNSAVED_RESULT : UNSAVED_REASON}>
+            {text.trim()}
+          </CalloutReturned>
+        )
       let person = context.auth.identity
       let visit = await visitTask(context, person, dependencies, { form, text: written })
       if (!visit.ok) return visit.response

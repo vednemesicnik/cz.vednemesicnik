@@ -1,9 +1,12 @@
 import type { Handle } from 'remix/component'
 import { formatPlainDate } from '@vednemesicnik/server-kit/prague-time.ts'
+import { CalloutReturned } from '@vednemesicnik/ui/public/callout-returned/component.tsx'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
 import { isDay, type TaskInput } from '../../domain/public/task-form.ts'
-import { UnsavedText } from './unsaved-text.tsx'
+
+/** Names what the edit's form held. */
+const UNSAVED_TASK = 'Vaše neuložené znění'
 
 /** `Termín: 31. 12. 2026`; what is no date stands as it was sent. */
 function deadlineLine(dueOn: string): string {
@@ -22,10 +25,10 @@ export function UnsavedTask(handle: Handle<{ values: TaskInput }>) {
     ].filter((line) => line !== '')
 
     return (
-      <UnsavedText>
+      <CalloutReturned label={UNSAVED_TASK}>
         {title.trim() === '' ? null : <b>{`${title.trim()}\n`}</b>}
         {lines.join('\n')}
-      </UnsavedText>
+      </CalloutReturned>
     )
   }
 }

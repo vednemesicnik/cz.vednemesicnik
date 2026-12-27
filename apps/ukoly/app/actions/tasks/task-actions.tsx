@@ -2,6 +2,7 @@ import type { Handle } from 'remix/component'
 import { css } from 'remix/component'
 import { getContext } from 'remix/middleware/async-context'
 import { getCsrfToken } from 'remix/middleware/csrf'
+import { ActionMenuGroup } from '@vednemesicnik/ui/public/action-menu-group/component.tsx'
 import { ActionMenu, type ActionMenuItem } from '@vednemesicnik/ui/public/action-menu/component.tsx'
 import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
 
@@ -13,10 +14,9 @@ import { VERSION_FIELD } from './public/task-form-fields.ts'
 
 export type TaskActionsProps = { boardKey: string; personId: string; task: Task }
 
-/* `.acts` and `.acts__rest`: what changes the state first, then _Upravit_ and `⋯`, which a phone
-   wraps under it together (`13f`). */
+/* `.acts`: what changes the state first, then _Upravit_ and `⋯`, which a phone wraps under it
+   together (`13f`). */
 const actionsStyle = css({ alignItems: 'center', display: 'flex', flexWrap: 'wrap', gap: '8px' })
-const restStyle = css({ display: 'inline-flex', gap: '8px' })
 
 /**
  * What a member of an open board can do with the task, by its state and by whether they have it
@@ -52,7 +52,6 @@ export function TaskActions(handle: Handle<TaskActionsProps>) {
       )
     }
     if (can('cancel')) {
-      if (menu.length > 0) menu.push({ isSeparator: true })
       menu.push({
         href: routes.tasks.askCancel.href(address),
         isDocument: true,
@@ -119,12 +118,12 @@ export function TaskActions(handle: Handle<TaskActionsProps>) {
           </MoveForm>
         ) : null}
         {state === 'cancelled' ? null : (
-          <span key="rest" mix={restStyle}>
+          <ActionMenuGroup key="rest">
             <ButtonLink href={routes.tasks.edit.href(address)} variant="outline">
               Upravit
             </ButtonLink>
-            <ActionMenu items={menu} label="Další akce úkolu" opensFrom="start" size="md" />
-          </span>
+            <ActionMenu items={menu} label="Další akce úkolu" opensFrom="group" size="md" />
+          </ActionMenuGroup>
         )}
       </div>
     )

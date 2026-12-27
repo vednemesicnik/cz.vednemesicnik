@@ -260,7 +260,7 @@ describe('a move of a task', () => {
     assert.equal(answer.status, 409)
     let page = plain(await answer.text())
     assert.match(page, /Úkol se mezitím změnil/)
-    assert.match(page, /Vaše neuložené znění[\s\S]*Má &lt;práce&gt;\./)
+    assert.match(page, /<summary>Váš neuložený výsledek<\/summary>[\s\S]*Má &lt;práce&gt;\./)
     assert.match(page, /Rozpracováno/)
     assert.doesNotMatch(page, /data-dialog-cancel/)
   })
@@ -320,7 +320,7 @@ describe('a move while the group cannot be checked', () => {
     assert.equal(taken.status, 409)
     let page = plain(await taken.text())
     assert.match(page, /Členství teď nelze ověřit/)
-    assert.doesNotMatch(page, /Spolek|V zásobníku|neuložené znění/)
+    assert.doesNotMatch(page, /Spolek|V zásobníku|neuložený/)
     assert.match(page, new RegExp(`<form[^>]*action="${hrefOf('take', BACKLOG)}\\?retry=1"`))
 
     let finished = await tomas.post(hrefOf('finish', STARTED), {
@@ -328,6 +328,6 @@ describe('a move while the group cannot be checked', () => {
       outcome: 'Má práce.',
       version: '3',
     })
-    assert.match(plain(await finished.text()), /Vaše neuložené znění[\s\S]*Má práce\./)
+    assert.match(plain(await finished.text()), /Váš neuložený výsledek[\s\S]*Má práce\./)
   })
 })

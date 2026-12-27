@@ -4,7 +4,7 @@ These files are the design system of Vedneměsíčník, copied unchanged from th
 artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fonts/*.woff2` and
 `project/assets/og-share.jpg` of https://claude.ai/artifact/PqJtpBPrbbf3f9zEw3gMVD.
 
-**Copied from version `1798362627-5998`** on 27 December 2026.
+**Copied from version `1798365979-7cdf`** on 27 December 2026.
 
 - **One copy for every Remix app.** Publikace, Žádosti, Schůzky, Portál and Úkoly draw from it. A refresh is one
   PR that changes every app at once, as a token changed in the design system is meant to.
@@ -47,7 +47,7 @@ artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fo
   `.vdm-link` into `public/link/`; `.vdm-callout`, its tones, `--icon`, `__icon` and `__body`
   into `public/callout/`, `__title` into `public/callout-title/`, `__list` and its items' links
   into `public/callout-list/` and its rule for a `Link` into `public/link/`, `__group` into
-  `public/callout-group/`, whose links are drawn by `public/link/`, `__details` into `job-detail/`,
+  `public/callout-group/`, whose links are drawn by `public/link/`, `__returned` into `public/callout-returned/`, `__details` into `job-detail/`,
   `__actions` into `public/callout-actions-style.ts`, which
   `public/callout-actions/` and `callout-actions-form/` draw with; `.vdm-empty`, `__title` and `__text` into `public/empty-state/` and its two
   parts; `.vdm-list-header` and `__action` into `public/list-header/` and its parts, `--wrap` into `ListHeader`'s `isWrapping`
@@ -83,7 +83,8 @@ artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fo
   with; `.vdm-dialog-backdrop` and `.vdm-dialog` into `public/dialog/`, `__title` into
   `public/dialog-title/`, `__body` into `public/dialog-body/`, `__text` into `public/dialog-text/`,
   `__actions` into `public/dialog-actions-style.ts`, which `public/dialog-actions/` and
-  `dialog-actions-form/` draw with; `.vdm-actionmenu`, `.vdm-menu`, `--end`, `__item`, `__item--danger` and `__sep` into
+  `dialog-actions-form/` draw with; `.vdm-actionmenu`, `.vdm-menu`, `--end`, `--start`, `__item`, `__item--danger` and `__sep` into
+  `public/action-menu/`, `.vdm-actionmenu__group` into `public/action-menu-group/` and its rules on the menu into
   `public/action-menu/`, the small `__trigger` into `public/button-style.ts`; `.vdm-copybutton`, `__value`
   and `__failed` into `public/copy-button/`, `__content`, `__cell` and `__off` into `public/copy-button-face/`; `.vdm-sendlink` and its
   `__row` into `public/copy-link-header/`, `__row` around a `CopyButton` into `public/send-link-row/` and its
@@ -94,7 +95,7 @@ artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fo
   `public/field-label-style.ts`, which `public/field-label/` and `public/field-group-legend/` draw
   with, `__required` into `public/field-marks/` and `__optional` into `public/field-optional/`,
   `__input`, its `--error` and `--locked` and `__textarea` into `public/field-control-style.ts`, which `public/field-input/` and
-  `public/field-textarea/` draw with, `__hint` into `public/field-note-style.ts`, `__error` and
+  `public/field-textarea/` draw with, `__hint` into `public/field-note-style.ts`, its `--counted` and `__count` into `public/character-count/`, `__error` and
   `__erricon` into `public/field-error/`, which stands under the control with the hint after it,
   never in its place, and in a group after the legend and its hint; `.vdm-fieldgroup` into
   `public/field-group/`, `__legend` into
@@ -170,7 +171,6 @@ artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fo
   `.vdm-seg__result`, `.vdm-statefilter > .vdm-tooltip-anchor`, `.vdm-board__list:has(+ .vdm-board__empty)`, `__tool`, `__foot`, `__drop`, `__refuse` and `--target`,
   `.vdm-taskcard__people > span:last-child`, `__actions`, `--lifted` and `--away`, `.vdm-tabs`, `.vdm-order__steps`,
   `__moves--across`, `__across` and `__across-lead`, `.vdm-num--amount`, `.vdm-chipinput--focus`,
-  `.vdm-listbox__option--rich`, `__label`, `__note` and `__create-note`.
-- **Two looks are the package's own**, with no block here to compare them with after a refresh:
-  `DetailList`'s `hasShortTerms` (`public/detail-list/`) and `CharacterCount`
-  (`public/character-count/`), both drawn on Úkoly's canvas (`13a`, `15a`).
+  `.vdm-checks`, `.vdm-listbox__option--rich`, `__label`, `__note` and `__create-note`.
+- **One look is the package's own**, with no block here to compare it with after a refresh:
+  `DetailList`'s `hasShortTerms` (`public/detail-list/`), drawn on Úkoly's canvas (`13a`).
