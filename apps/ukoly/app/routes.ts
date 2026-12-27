@@ -36,7 +36,8 @@ export const routes = route({
     /* The moves of a task (`13b`), those a dialog asks about first with its question at the same
        address (`14a`–`14c`, `14e`). Every one carries the version of the task but the first two;
        the toast's _Obnovit_ has it in its address, `?version=`. One made from a card says so in
-       its address, `?from=board&solver=`, one from _Moje úkoly_ `?from=my`, and leads back there. */
+       its address, `?from=board&solver=`, a card dragged there `?from=board&by=drag&solver=`, one
+       from _Moje úkoly_ `?from=my`, and leads back there. */
     take: post('/boards/:key/tasks/:number/take'),
     letGo: post('/boards/:key/tasks/:number/let-go'),
     ready: post('/boards/:key/tasks/:number/ready'),
@@ -53,7 +54,7 @@ export const routes = route({
     askBacklog: get('/boards/:key/tasks/:number/backlog'),
     backlog: post('/boards/:key/tasks/:number/backlog'),
     /* The place of a task in the order of its column, `?order=backlog` or `?order=ready` as in the
-       address of the order mode the move is made in (`12a`). */
+       address of the order mode (`12a`), from the board with the drag's `?from=board&by=drag`. */
     order: post('/boards/:key/tasks/:number/move'),
   },
 

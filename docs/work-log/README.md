@@ -255,3 +255,4 @@ Code comments cite an entry by its number (`log 0022`).
 | [0221](0221-a-task-of-ukoly-moves-by-one-rule-its-page-and-its-store-share.md) | A task of Úkoly moves by one rule its page and its store share | 2026-12-27 |  |
 | [0222](0222-every-remix-app-has-one-settings-page-drawn-in-the-design-system.md) | Every Remix app has one Settings page, drawn in the design system | 2026-12-27 |  |
 | [0223](0223-taking-a-solver-off-asks-the-membership-service-itself-and-one-member-stops-it.md) | Taking a solver off asks the membership service itself, and one member stops it | 2026-12-27 |  |
+| [0224](0224-a-card-dragged-on-a-board-sends-the-moves-of-its-buttons-and-stays-on-the-board.md) | A card dragged on a board sends the moves of its buttons and stays on the board | 2026-12-27 |  |
