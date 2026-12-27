@@ -51,6 +51,10 @@ The dashboard card and the reading text went into the design system as `.vdm-das
 `.vdm-prose` is `Prose`, with `ProseTable` for its table frame, in `packages/ui` (#1502), which
 Portál no longer uses; the card is `Dashcards` and `Dashcard` with its parts in `packages/ui` (#1504).
 
+The Settings page (its frame, the order of its sections, the rows and the dialogs every app shares) is
+drawn once, in the design system: `components/Settings/`, `preview.html` for the drawing and
+`README.md` for the rules. Page 20 draws what is Portál's own on it, and why where it differs.
+
 **Pages 12–14, the guides in `11a` and _Návody_ in `Panel.dc.html` are no longer Portál's.** The guides left Portál on 18 Dec
 2026 for an app of their own, Dokumenty (#1546, deferred, #1547), and those drawings are its
 starting point; Portál's overview shows a section's links only. The canvas is left as it is until
