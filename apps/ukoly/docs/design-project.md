@@ -54,6 +54,10 @@ what the order mode and dragging need with #1849, and the tabs with the archive 
 fold (`13d`) among it, is in
 [its components](../../../packages/ui/docs/components.md).
 
+The Settings page (its frame, the order of its sections, the rows and the dialogs every app shares) is
+drawn once, in the design system: `components/Settings/`, `preview.html` for the drawing and
+`README.md` for the rules. Page 20 draws what is Úkoly's own on it, and why where it differs.
+
 URL paths in the drawings are English (`/boards/spolek`), the text of the app is Czech and has been
 through the copywriter; what shaped it is in [copy-context.md](copy-context.md).
 

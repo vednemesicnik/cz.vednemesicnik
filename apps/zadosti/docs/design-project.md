@@ -55,6 +55,10 @@ First drawn on 30 Nov 2026. Every screen has an anchor (`10a`) that is never ren
 Portál's canvas, `31a`–`31f` ([its design project](../../portal/docs/design-project.md)), draws the error page
 of all four Remix apps, this one's ways on included.
 
+The Settings page (its frame, the order of its sections, the rows and the dialogs every app shares) is
+drawn once, in the design system: `components/Settings/`, `preview.html` for the drawing and
+`README.md` for the rules. Page 20 draws what is Žádosti's own on it, and why where it differs.
+
 `20g`–`20j` (adding and removing administrators, changing the notice address) are retired and never
 reused: one administrator comes from the deployment, and Settings only shows it (`03b`, #1189).
 
