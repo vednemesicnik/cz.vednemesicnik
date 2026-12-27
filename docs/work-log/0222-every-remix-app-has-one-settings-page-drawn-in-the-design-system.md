@@ -21,7 +21,9 @@ same thing looked and was built differently in each app.
 - **The order** is who gets in, what only this app has, _Účty ‹aplikace›_, _Úlohy na pozadí_.
 - **An administrator's second line** is the day the right was given, and who gave it where the app
   stores that. The last sign-in is shown nowhere. In Publikace a named account need not be an
-  administrator, so its line is the day the account was added.
+  administrator, so its line is the day the account was added. Two have no day: the first
+  administrator, _První správce_ in Portál and Úkoly, and the one Žádosti's deployment names, who has no
+  such line.
 - **A label and its value** are one row, `.vdm-detail-row`, whether the value can be changed or not.
 - **A question is 360 px, a form 480 px.** A question's title names the kind of thing and its body
   the thing itself; its red button repeats the title. Both are left by _Zpět_.
@@ -37,14 +39,14 @@ same thing looked and was built differently in each app.
 
 ## Turned down
 
-- **The last sign-in as the second line**: only two of the apps know it, and an association with a
+- **The last sign-in as the second line**: not every app stores it, and an association with a
   handful of administrators does not decide a removal by it.
 - **Framed boxes at 860 px**, as Žádosti had: four apps already stood on hairlines, and a row's text
   and its action are closer together at 640 px. A box stays for an account's card, a thing with a
   state.
 - **A new row for a value that can be changed**: Publikace already had two shapes of a label and its
   value on one page, and this would have been a third.
-- **The name in a question's title**: a Google group's name may have 96 characters, and the title
-  would run to four lines.
+- **The name in a question's title**: a long name of a Google group would run the title to
+  four lines.
 - **_Zrušit_ as the way out of a dialog in Publikace**, which the design system kept until now: the
   word names an act there (_Zrušit předání_), as it does in the other apps.
