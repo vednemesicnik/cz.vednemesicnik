@@ -72,6 +72,21 @@ export const VOTING_DUE: DueWords = {
   passed: (day) => tied`hlasování skončilo ${day}`,
 }
 
+/** Úkoly's cards: the source. */
+export const UKOLY_LABEL = 'Úkoly'
+
+/** What Úkoly's card of the person's own work counts: the tasks they took on and have not finished. */
+export const MY_TASKS_TITLE = 'Moje úkoly'
+
+/** Its foot when none of those tasks has a deadline. */
+export const MY_TASKS_FOOT = tied`bez termínu`
+
+/** What Úkoly's other card counts: the tasks anybody on the person's boards may take. */
+export const FREE_TASKS_TITLE = 'Volné úkoly'
+
+/** Whose boards its count is of. */
+export const FREE_TASKS_FOOT = tied`na vašich nástěnkách`
+
 /** A source that answered that nothing waits; the card keeps its place and its link. */
 export const NOTHING_WAITS = 'Nic nečeká'
 

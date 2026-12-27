@@ -100,7 +100,8 @@ What the repository's workflow skills read for Portál. Their map is the reposit
   with `SOURCE_URL_ZADOSTI=http://127.0.0.1:44210` a running `pnpm zadosti:app:fake`, where Marie
   Horáková is the administrator, and with `SOURCE_URL_SCHUZKY=http://127.0.0.1:44310` a running
   `pnpm schuzky:app:fake`, where Marie Horáková is the first administrator and the meetings are
-  those made there. It
+  those made there, and with `SOURCE_URL_UKOLY=http://127.0.0.1:44510` a running
+  `pnpm ukoly:app:fake`, with the same people and its own boards. It
   listens on 127.0.0.1 alone. `pnpm app:dev` signs in with the real Google,
   which an agent cannot drive: say so and hand that check to the user.
 - **Written design** — [docs/product.md](docs/product.md),
