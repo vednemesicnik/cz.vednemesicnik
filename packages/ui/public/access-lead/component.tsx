@@ -15,7 +15,10 @@ const leadStyle = css({
   '[data-access-heading] + &': { marginTop: '2px' },
 })
 
-/** The one sentence under an `AccessHeading` about what its list means. */
+/**
+ * The quiet text of a Settings page: the one intro of a section, or under an `AccessHeading` what its
+ * list means.
+ */
 export function AccessLead(handle: Handle<AccessLeadProps>) {
   return () => {
     let { mix, ...attributes } = handle.props
