@@ -126,14 +126,18 @@ describe('the step a card offers (11b)', () => {
     let version = versionOf(dialog.slice(dialog.indexOf('data-dialog=""')))
     let tooLong = await send(jana, finish, { outcome: 'x'.repeat(1001), version })
     assert.equal(tooLong.status, 400)
-    let again = await tooLong.text()
-    assert.match(again, /<h1[^>]*>Spolek</)
-    assert.match(again, /x{1001}/)
+    let refused = await tooLong.text()
+    assert.match(refused, /<h1[^>]*>Spolek</)
+    assert.match(refused, /x{1001}/)
 
     let sent = await send(jana, finish, { outcome: 'Hotovo.', version })
     assert.equal(sent.status, 303)
     assert.equal(sent.headers.get('location'), filtered)
     assert.match(await pageOf(jana, filtered), /Úkol #4 je označený jako hotový\./)
+
+    let again = await jana.get(finish)
+    assert.equal(again.headers.get('location'), hrefOf('show', STARTED))
+    assert.doesNotMatch(await pageOf(jana, hrefOf('show', STARTED)), /se mezitím změnil/)
   })
 
   it('leads to the task when it changed first, which says why (13g)', async () => {
@@ -145,6 +149,13 @@ describe('the step a card offers (11b)', () => {
     assert.equal(late.status, 303)
     assert.equal(late.headers.get('location'), hrefOf('show', TAKEN))
     assert.match(await pageOf(jana, hrefOf('show', TAKEN)), /Úkol se mezitím změnil/)
+
+    let written = await send(jana, `${hrefOf('finish', TAKEN)}?from=board`, {
+      outcome: 'Napsaný výsledek.',
+      version,
+    })
+    assert.equal(written.status, 409)
+    assert.match(await written.text(), /Napsaný výsledek\./)
 
     let stale = await jana.get(`${hrefOf('askFinish', TAKEN)}?from=board`)
     assert.equal(stale.headers.get('location'), hrefOf('show', TAKEN))

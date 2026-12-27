@@ -21,7 +21,7 @@ const QUESTIONS = {
  * The question before a move, over the page it was asked from. A task that does not take the move from the
  * person, one nobody would lose by going back to the backlog and one with nobody to take off are
  * shown without it. A card offers only what the task took when the board was drawn, so there the
- * task's page says that it changed (`13g`).
+ * task's page says that it changed (`13g`), unless the task is done, which is what _Hotovo_ was for.
  */
 export function createAskMoveAction(
   name: keyof typeof QUESTIONS,
@@ -39,7 +39,8 @@ export function createAskMoveAction(
         (move === 'backlog' && task.solvers.length === 0) ||
         (move === 'remove-solvers' && removableSolvers(task.solvers, person.id).length === 0)
       if (!isAskable(move, visit) || isAboutNobody) {
-        if (boardAskedFrom(context.url.searchParams, person.id) !== null) {
+        let isFromBoard = boardAskedFrom(context.url.searchParams, person.id) !== null
+        if (isFromBoard && task.state !== 'done') {
           flashRefusal(context, task.id)
         }
         return redirect(routes.tasks.show.href(address))

@@ -21,8 +21,7 @@ const actionsStyle = css({ alignItems: 'center', display: 'flex', flexWrap: 'wra
 /**
  * What a member of an open board can do with the task, by its state and by whether they have it
  * (the table at `13b`): the next step as the main button. A question before a move is a link to its
- * dialog, loaded whole (`data-rmx-document`), since the focus starts in the dialog only when a
- * document loads.
+ * dialog, loaded whole (`data-rmx-document`).
  */
 export function TaskActions(handle: Handle<TaskActionsProps>) {
   return () => {

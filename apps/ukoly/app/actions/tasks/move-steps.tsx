@@ -46,7 +46,7 @@ export async function visitTask(
   return { address: { key, number }, board, ok: true, person, task }
 }
 
-/** Whether the person can be asked about the move over the task's page (`14a`–`14c`, `14e`). */
+/** Whether the person can be asked about the move, over the page it was asked from (`14a`–`14c`, `14e`). */
 export function isAskable(move: TaskMove, { board, person, task }: TaskVisit): boolean {
   let isSolver = task.solvers.some(({ id }) => id === person.id)
   return board.board.closedAt === null && canMove(move, task.state, isSolver)
