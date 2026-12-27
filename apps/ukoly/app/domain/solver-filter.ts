@@ -89,6 +89,22 @@ export function solverValue(id: string, viewerId: string): string {
   return id === viewerId ? VIEWER : id
 }
 
+/** What the address of a board with this filter names, one pair for each of the chosen people. */
+export function solverParameters(
+  filter: SolverFilter,
+  viewerId: string,
+): [name: string, value: string][] {
+  if (filter === 'all') return []
+  if (filter === 'none') return [[SOLVER_PARAMETER, NOBODY]]
+  return filter.ids.map((id) => [SOLVER_PARAMETER, solverValue(id, viewerId)])
+}
+
+/** The query of a board with this filter, empty for everybody's tasks. */
+export function solverSearch(filter: SolverFilter, viewerId: string): string {
+  let parameters = solverParameters(filter, viewerId)
+  return parameters.length === 0 ? '' : `?${new URLSearchParams(parameters)}`
+}
+
 /** The query of the viewer's own tasks and of those nobody has. */
 export const MINE_SEARCH = `?${SOLVER_PARAMETER}=${VIEWER}`
 export const NOBODYS_SEARCH = `?${SOLVER_PARAMETER}=${NOBODY}`

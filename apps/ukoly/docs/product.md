@@ -75,6 +75,8 @@ _Rozpracováno_ and _Hotovo_. It has:
 - the backlog and _K řešení_ in an order the members keep, the top being what matters most;
 - in each task on the board: its title, its number, its solvers, its deadline if it has one, and
   whether it is free to take, which nothing on a closed board is;
+- on a card, one button at most: the member's own next step (`11b`), to take on a free task, to start
+  one of theirs and to finish it. Joining a task somebody else has is on its page;
 - a filter to the viewer's own tasks, to the tasks nobody has taken, and to the tasks of one or
   more chosen solvers (`11c`), one of the three at a time. It offers whoever is looking and the people
   who solve a task shown on the board, never the group's members, since the app does not list them;

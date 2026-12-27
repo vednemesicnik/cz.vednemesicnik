@@ -106,12 +106,16 @@ describe('the tasks a board shows', () => {
 
   it('reads the solvers of each task in the order they took it on', async () => {
     let tasks = await listed()
-    let { doneAt, dueOn, number, solvers } = tasks.find(({ title }) => title === 'K řešení první')!
+    let { doneAt, dueOn, number, solvers, version } = tasks.find(
+      ({ title }) => title === 'K řešení první',
+    )!
     assert.deepEqual(
       solvers.map(({ name }) => name),
       ['Jana Nováková', 'Tomáš Dvořák'],
     )
     assert.equal(number, 2)
+    /* Added, and taken on twice. */
+    assert.equal(version, 3)
     assert.equal(doneAt, null)
     assert.ok(dueOn instanceof Temporal.PlainDate)
     assert.deepEqual(tasks.find(({ state }) => state === 'backlog')!.solvers, [])

@@ -1,3 +1,4 @@
+import { isFree } from './board-columns.ts'
 import type { TaskState } from './task-state.ts'
 
 /**
@@ -40,12 +41,29 @@ export function takesMove(move: TaskMove, state: TaskState): boolean {
 }
 
 /**
- * Whether a member of the board may make the move. The page offers by it what the store's
- * transaction then checks by it, so neither knows a rule the other does not.
+ * Whether a member of the board may make the move. The task's page and its card offer by it what
+ * the store's transaction then checks by it, so none of them knows a rule the others do not.
  *
  * @param isSolver Whether the member has the task.
  */
 export function canMove(move: TaskMove, state: TaskState, isSolver: boolean): boolean {
   let { by } = MOVES[move]
   return takesMove(move, state) && (by === 'member' || isSolver === (by === 'solver'))
+}
+
+/** What a card on the board offers a member (`11b`). */
+export type NextStep = Extract<TaskMove, 'finish' | 'start' | 'take'>
+
+/**
+ * The member's next step with a task, or `null` for none. One somebody else has can be joined, but
+ * only from its page, where everybody who has it is named.
+ */
+export function nextStep(
+  { solvers, state }: { solvers: readonly { id: string }[]; state: TaskState },
+  personId: string,
+): NextStep | null {
+  if (isFree({ solvers, state })) return 'take'
+  let isSolver = solvers.some(({ id }) => id === personId)
+  if (canMove('start', state, isSolver)) return 'start'
+  return canMove('finish', state, isSolver) ? 'finish' : null
 }

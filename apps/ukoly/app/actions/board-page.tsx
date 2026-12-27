@@ -1,4 +1,4 @@
-import type { Handle } from 'remix/component'
+import type { Handle, RemixNode } from 'remix/component'
 import { css } from 'remix/component'
 import type { PageToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
 import { Board as BoardColumns } from '@vednemesicnik/ui/public/board/component.tsx'
@@ -19,6 +19,7 @@ import { PageTitle } from '@vednemesicnik/ui/public/page-title/component.tsx'
 import type { BoardTask } from '../data/board-tasks.server.ts'
 import type { Board } from '../data/boards.server.ts'
 import { inColumns } from '../domain/board-columns.ts'
+import { fromBoardSearch } from '../domain/board-return.ts'
 import type { BoardStanding } from '../domain/membership.ts'
 import { filterTasks, type SolverFilter, type SolverPerson } from '../domain/solver-filter.ts'
 import { STATE_NAMES } from '../domain/task-state.ts'
@@ -35,6 +36,8 @@ export type BoardPageProps = {
   board: Board
   /** The person's own boards, for the panel; an administrator may read another. */
   boards: readonly Board[]
+  /** What a card's step asks, over the board (`14a`). */
+  dialog?: RemixNode
   /** Whose tasks the board shows (`11c`). */
   filter: SolverFilter
   /** Whom the board names beside its solvers, when the address chooses somebody. */
@@ -55,14 +58,17 @@ const boardStyle = css({ flex: '1 0 420px' })
 /** A board's page (`11a`): its tasks in columns by their state, or why it shows none (`11d`, `11h`). */
 export function BoardPage(handle: Handle<BoardPageProps>) {
   return () => {
-    let { board, boards, filter, known, person, standing, tasks, toast, today } = handle.props
-    let canAdd = board.closedAt === null && standing === 'member'
-    let empty = emptyBoard(board, canAdd)
+    let { board, boards, dialog, filter, known, person, standing, tasks, toast, today } =
+      handle.props
+    let canAct = board.closedAt === null && standing === 'member'
+    let empty = emptyBoard(board, canAct)
+    let stepSearch = canAct ? fromBoardSearch(filter, person.id) : null
     return (
       <Document title={board.name}>
         <Layout
           activePath={routes.board.href({ key: board.key })}
           boards={boards}
+          isInert={dialog !== undefined}
           isWide
           person={person}
           title={board.name}
@@ -70,7 +76,7 @@ export function BoardPage(handle: Handle<BoardPageProps>) {
         >
           <ListHeader>
             <PageTitle>{board.name}</PageTitle>
-            {canAdd ? (
+            {canAct ? (
               <ListHeaderAction>
                 <ButtonLink href={routes.tasks.add.href({ key: board.key })}>
                   Přidat úkol
@@ -116,6 +122,7 @@ export function BoardPage(handle: Handle<BoardPageProps>) {
                               board={board}
                               filter={filter}
                               personId={person.id}
+                              stepSearch={stepSearch}
                               task={task}
                               today={today}
                             />
@@ -129,6 +136,7 @@ export function BoardPage(handle: Handle<BoardPageProps>) {
             </>
           )}
         </Layout>
+        {dialog}
       </Document>
     )
   }

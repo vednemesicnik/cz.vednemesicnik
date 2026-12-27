@@ -7,6 +7,7 @@ import { DialogActions } from '@vednemesicnik/ui/public/dialog-actions/component
 import { DialogBody } from '@vednemesicnik/ui/public/dialog-body/component.tsx'
 import { DialogCancel } from '@vednemesicnik/ui/public/dialog-cancel/component.tsx'
 import { DialogTitle } from '@vednemesicnik/ui/public/dialog-title/component.tsx'
+import { returnMark } from '@vednemesicnik/ui/public/page-change-failures.ts'
 import { PendingSubmit } from '@vednemesicnik/ui/public/pending-submit/component.tsx'
 
 import { VERSION_FIELD } from './public/task-form-fields.ts'
@@ -18,6 +19,8 @@ export type TaskDialogProps = {
   children?: RemixNode
   /** Whether the focus starts elsewhere than on _Zpět_, on what was refused. */
   isBodyFocused?: boolean
+  /** The page under the dialog is a board, which stays where it is scrolled to. */
+  isOverBoard?: boolean
   /** What the submit says while it waits on more than the app, as the membership service. */
   pendingLabel?: string
   submitLabel: string
@@ -29,18 +32,34 @@ export type TaskDialogProps = {
 const formStyle = css({ display: 'flex', flexDirection: 'column', gap: '16px' })
 
 /**
- * The question before a move of a task (`14a`–`14e`), one form over the task's page. The way out is
- * _Zpět_, since _Zrušit_ here cancels a task, and the focus starts on it. The form asks for a whole
- * page (`data-rmx-document`): `autofocus` on a refused field takes effect only when a document
- * loads.
+ * The question before a move of a task (`14a`–`14e`), one form over the page it was asked from. The
+ * way out is _Zpět_, since _Zrušit_ here cancels a task, and the focus starts on it. Over the task's
+ * page the form asks for a whole page (`data-rmx-document`); over a board, whose columns a whole
+ * page would show from their start, it is sent within the page.
  */
 export function TaskDialog(handle: Handle<TaskDialogProps>) {
   return () => {
-    let { action, backHref, children, isBodyFocused, pendingLabel, submitLabel, title, version } =
-      handle.props
+    let {
+      action,
+      backHref,
+      children,
+      isBodyFocused,
+      isOverBoard = false,
+      pendingLabel,
+      submitLabel,
+      title,
+      version,
+    } = handle.props
     return (
       <Dialog maxWidth="480px">
-        <form action={action} data-rmx-document method="post" mix={formStyle}>
+        <form
+          {...(isOverBoard ? returnMark(backHref) : {})}
+          action={action}
+          data-rmx-document={isOverBoard ? undefined : true}
+          data-rmx-reset-scroll={isOverBoard ? 'false' : undefined}
+          method="post"
+          mix={formStyle}
+        >
           <CsrfField />
           <input name={VERSION_FIELD} type="hidden" value={String(version)} />
           <DialogTitle>{title}</DialogTitle>

@@ -12,10 +12,12 @@ import type { BoardTask } from '../data/board-tasks.server.ts'
 import type { Board } from '../data/boards.server.ts'
 import { isFree } from '../domain/board-columns.ts'
 import { cardDeadlineText, isLate } from '../domain/deadline.ts'
-import { pragueDay, shortDate } from '../domain/time.ts'
 import { inCardOrder, type SolverFilter } from '../domain/solver-filter.ts'
+import { nextStep } from '../domain/task-moves.ts'
+import { pragueDay, shortDate } from '../domain/time.ts'
 import { routes } from '../routes.ts'
 import { peopleText } from './board-page-words.ts'
+import { CardStep } from './card-step.tsx'
 
 export type BoardCardProps = {
   board: Board
@@ -23,6 +25,11 @@ export type BoardCardProps = {
   filter: SolverFilter
   /** The `id` of the person the page is for, who is _Vy_ and stands first among the solvers. */
   personId: string
+  /**
+   * The query of a step, which brings the person back to the board, or `null` where they can do
+   * nothing: on a closed board, or outside its group.
+   */
+  stepSearch: string | null
   task: BoardTask
   today: Temporal.PlainDate
 }
@@ -45,12 +52,13 @@ function CardDay(handle: Handle<Pick<BoardCardProps, 'task' | 'today'>>) {
 }
 
 /**
- * A task on its board (`11b`): what it is, by when, and who has it or that it waits for somebody,
- * which nothing on a closed board does (`11e`).
+ * A task on its board (`11b`): what it is, by when, who has it or that it waits for somebody, which
+ * nothing on a closed board does (`11e`), and the person's next step with it.
  */
 export function BoardCard(handle: Handle<BoardCardProps>) {
   return () => {
-    let { board, filter, personId, task, today } = handle.props
+    let { board, filter, personId, stepSearch, task, today } = handle.props
+    let step = stepSearch === null ? null : nextStep(task, personId)
     let solvers = inCardOrder(task.solvers, filter, personId)
     return (
       <TaskCard>
@@ -71,6 +79,9 @@ export function BoardCard(handle: Handle<BoardCardProps>) {
               {peopleText(solvers.map(({ id, name }) => (id === personId ? 'Vy' : name)))}
             </span>
           </TaskCardPeople>
+        )}
+        {stepSearch === null || step === null ? null : (
+          <CardStep boardKey={board.key} search={stepSearch} step={step} task={task} />
         )}
       </TaskCard>
     )

@@ -49,9 +49,9 @@ First drawn on 1 Dec 2026, completed for the first version on 26 Dec 2026.
 The board, the task card and the row of avatars are in the design system as `.vdm-board`,
 `.vdm-taskcard` and `.vdm-avatars` (`components/bundle.css`, preview `components/Board/preview.html`),
 the tabs as `.vdm-tabs` and the filter's choice of people as `.vdm-statefilter__pick`. The first three
-and the filter are components of `packages/ui`. A card's button comes there with #1884,
-what the order mode and dragging need with #1849, and the tabs with the archive (#1851). What the package holds already, the history with its second row and
-fold (`13d`) among it, is in
+and the filter are components of `packages/ui`. What the order mode and dragging need comes there with
+#1849, and the tabs with the archive (#1851). What the package holds already, the history with its
+second row and fold (`13d`) among it, is in
 [its components](../../../packages/ui/docs/components.md).
 
 The Settings page (its frame, the order of its sections, the rows and the dialogs every app shares) is
