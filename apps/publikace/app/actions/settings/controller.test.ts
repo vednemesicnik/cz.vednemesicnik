@@ -599,7 +599,7 @@ describe('settings, Korektura (14a, 14f)', () => {
       let page = textOf(await (await browser.get('/settings')).text()).replaceAll(' ', ' ')
       assert.ok(page.includes('Korektura'))
       assert.ok(page.includes('Zatím žádná. Přístup přes adresu korektorů není nastavený'))
-      assert.ok(page.includes('Nastavit'))
+      assert.ok(page.includes('Nastavit adresu korektorů'))
 
       let dialog = textOf(await (await browser.get(PATH)).text()).replaceAll(' ', ' ')
       assert.ok(dialog.includes('Adresa korektorů'))
@@ -610,7 +610,7 @@ describe('settings, Korektura (14a, 14f)', () => {
       let after = textOf(await (await browser.get('/settings')).text())
       assert.ok(after.includes('korektori@vednemesicnik.test'))
       assert.ok(after.includes('Adresa korektorů je uložená.'))
-      assert.ok(after.includes('Změnit'))
+      assert.ok(after.includes('Změnit adresu korektorů'))
     } finally {
       await app.close()
     }
