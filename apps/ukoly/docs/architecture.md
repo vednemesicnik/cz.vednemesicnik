@@ -59,9 +59,8 @@ As Portál:
   none to change the board without a load: the shared runtime does that for any link and `GET` form. Every move and every order works as a form post
   without them, and a key is written by hand.
 - **The order mode is the shared one** (log 0214): `ordering-items/` and `public/order-drag/` of
-  `packages/ui`, `order.server.ts` of `packages/server-kit`. A move to the start, a move into the
-  other list and a drag between two lists are added there, since no other app needs them yet but
-  the parts they extend are shared.
+  `packages/ui`, `order.server.ts` of `packages/server-kit`. A move to the start is added there, since the part it
+  extends is shared; a drag between the columns belongs to the board, not to the order mode.
 
 ## Identities
 
@@ -225,8 +224,8 @@ in. The first migration makes `people`, `administrators`, `sessions` and `boards
   over at the same boundary (#1851).
 - **A move carries the order the person saw**: the IDs of the column's tasks, top to bottom, in the
   form (`order-form/`), which is empty for an empty column. `moveTo()` compares them with the column
-  as it is inside the transaction that writes, and nothing is written when they differ (log 0162). A move in the order mode or a
-  drag into the other ordered column carries the order of both; a drag from _Rozpracováno_ or
+  as it is inside the transaction that writes, and nothing is written when they differ (log 0162). A move in the order mode
+  carries the order of its column, a drag into the other ordered column the order of both; a drag from _Rozpracováno_ or
   _Hotovo_ into _K řešení_ the order of that column and the place. When such a move stops at a
   dialog (`14e`), the dialog's form carries them on. A move whose place is fixed, a
   button on the task's page or a drag on a filtered board, carries none: the end or the top is the

@@ -84,12 +84,13 @@ _Rozpracováno_ and _Hotovo_. It has:
 - on a board that shows no task, why: none was added yet, none ever was before it closed, or those
   it had are cancelled, long finished or deleted (`11d`, `11h`).
 
-**The order is set in a mode of its own** (`12a`), which shows the two ordered columns alone and has
-a button for every move: to the start, one place up or down, and to the other column. **Dragging is
-on top of it** (`12b`). On the board only a mouse drags a card, in the ordered columns and between
-columns where the move is allowed; a finger there scrolls, and drags a row by its grip in the order
-mode. **A filtered board is not ordered** (`11c`): hidden cards stand between the ones shown, so it
-offers no order mode and a drag only changes the column.
+**A card is dragged on the board** (`12b`): within an ordered column it changes the order, between
+columns the state, where the move is allowed. Only a mouse drags it; a finger there scrolls.
+**The order mode does what dragging cannot** (`12a`), for a phone, a keyboard and a screen reader: it
+orders one column at a time, by a grip and by buttons to the start and one place up or down. It moves
+nothing between columns, which the buttons on the task do (decision 15). **A filtered board is not
+ordered** (`11c`): hidden cards stand between the ones shown, so it offers no order mode and a drag
+only changes the column.
 
 **Moje úkoly** lists, across a person's open boards, the tasks they solve that are not done, the
 ones with the nearest deadline first (`16a`).
@@ -270,3 +271,7 @@ Decisions 1 to 11 are of 1 Dec 2026, when the app was designed, the others of 26
 14. **Ordering leaves no line in the history.** It changes no task, only which stands above which, and
     one evening's sorting would bury the lines that say who did what. Turned down: an event for every
     move.
+15. **Dragging on the board is the main way to move a card; the order mode only orders.** A second
+    place to change the state would repeat the board and the task's page. Turned down: no order mode at
+    all, which would leave a phone and a keyboard without a way to say what matters most, and an order
+    mode that also moves tasks between the columns.
