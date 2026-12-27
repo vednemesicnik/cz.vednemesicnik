@@ -1,7 +1,7 @@
 import type { Handle } from 'remix/component'
 import { StateFilter } from '@vednemesicnik/ui/public/state-filter/component.tsx'
 
-import type { BoardTask } from '../data/board-tasks.server.ts'
+import type { BoardTask } from '../data/task-rows.server.ts'
 import type { Board } from '../data/boards.server.ts'
 import {
   filterTasks,

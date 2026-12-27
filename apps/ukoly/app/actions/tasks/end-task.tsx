@@ -41,7 +41,7 @@ export function createEndTaskAction(
           return refuseMove(context, visit, dependencies, written)
         }
         let question = { move: name, refused: { text, version } }
-        return renderQuestion(context, visit, dependencies.tasks, question, 400)
+        return renderQuestion(context, visit, dependencies, question, 400)
       }
       let request =
         name === 'finish'

@@ -45,5 +45,9 @@ export const FAKE_GROUPS = {
     ],
     name: 'Všichni členové spolku',
   },
+  'web@vednemesicnik.test': {
+    members: [FAKE_ACCOUNTS.administrator.email, FAKE_ACCOUNTS.member.email],
+    name: 'Web',
+  },
   'vybor@vednemesicnik.test': { members: [FAKE_ACCOUNTS.administrator.email], name: 'Výbor' },
 }

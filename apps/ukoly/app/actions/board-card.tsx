@@ -1,6 +1,7 @@
 import type { Handle } from 'remix/component'
 import { AvatarStack } from '@vednemesicnik/ui/public/avatar-stack/component.tsx'
 import { TaskCard } from '@vednemesicnik/ui/public/task-card/component.tsx'
+import { TaskCardActions } from '@vednemesicnik/ui/public/task-card-actions/component.tsx'
 import { TaskCardDue } from '@vednemesicnik/ui/public/task-card-due/component.tsx'
 import { TaskCardMeta } from '@vednemesicnik/ui/public/task-card-meta/component.tsx'
 import { TaskCardNumber } from '@vednemesicnik/ui/public/task-card-number/component.tsx'
@@ -8,8 +9,8 @@ import { TaskCardPeople } from '@vednemesicnik/ui/public/task-card-people/compon
 import { TaskCardTitle } from '@vednemesicnik/ui/public/task-card-title/component.tsx'
 import { WaitingCount } from '@vednemesicnik/ui/public/waiting-count/component.tsx'
 
-import type { BoardTask } from '../data/board-tasks.server.ts'
 import type { Board } from '../data/boards.server.ts'
+import type { BoardTask } from '../data/task-rows.server.ts'
 import { isFree } from '../domain/board-columns.ts'
 import { cardDeadlineText, isLate } from '../domain/deadline.ts'
 import { inCardOrder, type SolverFilter } from '../domain/solver-filter.ts'
@@ -17,7 +18,7 @@ import { nextStep } from '../domain/task-moves.ts'
 import { pragueDay, shortDate } from '../domain/time.ts'
 import { routes } from '../routes.ts'
 import { peopleText } from './board-page-words.ts'
-import { CardStep } from './card-step.tsx'
+import { StepButton } from './step-button.tsx'
 
 export type BoardCardProps = {
   board: Board
@@ -81,7 +82,15 @@ export function BoardCard(handle: Handle<BoardCardProps>) {
           </TaskCardPeople>
         )}
         {stepSearch === null || step === null ? null : (
-          <CardStep boardKey={board.key} search={stepSearch} step={step} task={task} />
+          <TaskCardActions>
+            <StepButton
+              boardKey={board.key}
+              search={stepSearch}
+              step={step}
+              task={task}
+              variant="outline"
+            />
+          </TaskCardActions>
         )}
       </TaskCard>
     )

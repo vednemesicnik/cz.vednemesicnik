@@ -6,15 +6,18 @@ import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 import { readRow } from '@vednemesicnik/server-kit/row-reader.server.ts'
 
 import type { TaskContent } from '../domain/public/task-form.ts'
+import type { MyTask } from '../domain/my-tasks.ts'
 import type { SolverPerson } from '../domain/solver-filter.ts'
 import { editedDetail } from '../domain/task-event.ts'
 import { type TaskState, taskState } from '../domain/task-state.ts'
 import { parseStamp, stamp } from '../domain/time.ts'
-import { boardPeople, type BoardTask, boardTasks } from './board-tasks.server.ts'
+import { boardPeople, boardTasks } from './board-tasks.server.ts'
 import { endOfColumn } from './column-positions.server.ts'
 import { boards, people, taskLinks, tasks, type TasksRow } from './schema.generated.ts'
+import { tasksOfSolver } from './solver-tasks.server.ts'
 import { recordTaskEvent, type TaskEvent, taskHistory } from './task-events.server.ts'
 import { type MoveRequest, type MoveResult, moveTask } from './task-moves.server.ts'
+import type { BoardTask } from './task-rows.server.ts'
 
 /**
  * The tasks of the boards (`13a`, `15a`), each named by its board and its number there.
@@ -98,6 +101,13 @@ export type TaskStore = {
    * @param doneSince A task finished before it is in the archive alone.
    */
   listOnBoard(boardId: string, doneSince: Temporal.Instant): Promise<BoardTask[]>
+  /**
+   * The tasks a person solves on these boards that are neither done nor cancelled, in the order they
+   * took them on.
+   *
+   * @param personId The `id` of the person's row in `people`.
+   */
+  listOfSolver(personId: string, boardIds: readonly string[]): Promise<MyTask[]>
   /**
    * Makes a move of a task (`13b`), or refuses it, with the event of it.
    *
@@ -322,6 +332,8 @@ export function createTaskStore(database: Database): TaskStore {
     },
 
     listOnBoard: (boardId, doneSince) => boardTasks(database, boardId, doneSince),
+
+    listOfSolver: (personId, boardIds) => tasksOfSolver(database, personId, boardIds),
 
     move: (actorId, taskId, request, when) => moveTask(database, actorId, taskId, request, when),
 

@@ -3,8 +3,7 @@ import { redirect } from 'remix/response/redirect'
 import { flashToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
 
 import type { Task } from '../../data/tasks.server.ts'
-import { boardAskedFrom } from '../../domain/board-return.ts'
-import { solverSearch } from '../../domain/solver-filter.ts'
+import { type StepOrigin, stepOrigin } from '../../domain/step-return.ts'
 import { canMove, type TaskMove } from '../../domain/task-moves.ts'
 import { now } from '../../domain/time.ts'
 import type { SignedInPerson } from '../../middleware/auth.server.ts'
@@ -15,6 +14,7 @@ import type { TaskActionDependencies } from './controller.ts'
 import { findTask } from './find-task.ts'
 import { flashRefusal } from './move-refusal.server.ts'
 import { movedMessage, type PlainMoveRequest } from './move-words.ts'
+import { originHref } from './origin-href.ts'
 import { VERSION_FIELD } from './public/task-form-fields.ts'
 import { TaskPage } from './task-page.tsx'
 
@@ -58,9 +58,9 @@ export function sentVersion(form: FormData, { searchParams }: URL): number {
 }
 
 /**
- * Makes the move and answers it with the toast of `13b`: over the task's page, or over the board for
- * a move made from its card (`11c`) and for a cancelled task, which the toast can bring back. One the
- * task does not take is refused on the task's page.
+ * Makes the move and answers it with the toast of `13b`: over the task's page, over the list for a
+ * move made from it (`11c`, `16a`), or over the board for a cancelled task, which the toast can bring
+ * back. One the task does not take is refused on the task's page.
  */
 export async function makeMove(
   context: VisitContext,
@@ -83,11 +83,13 @@ export async function makeMove(
       message: movedMessage(request.move, task.number, result),
       tone: 'neutral',
     })
-    let filter = isCancelled ? 'all' : boardAskedFrom(context.url.searchParams, person.id)
+    let origin: StepOrigin | null = isCancelled
+      ? { filter: 'all', list: 'board' }
+      : stepOrigin(context.url.searchParams, person.id)
     return redirect(
-      filter === null
+      origin === null
         ? routes.tasks.show.href(address)
-        : routes.board.href({ key: address.key }) + solverSearch(filter, person.id),
+        : originHref(origin, address.key, person.id),
       303,
     )
   }

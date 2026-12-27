@@ -4,9 +4,8 @@ import { CountedTextarea } from '@vednemesicnik/ui/public/counted-textarea/compo
 import { DialogText } from '@vednemesicnik/ui/public/dialog-text/component.tsx'
 
 import type { Task } from '../../data/tasks.server.ts'
-import { fromBoardSearch } from '../../domain/board-return.ts'
 import { OUTCOME_MAX_LENGTH } from '../../domain/outcome-text.ts'
-import { type SolverFilter, solverSearch } from '../../domain/solver-filter.ts'
+import { type StepOrigin, stepSearch } from '../../domain/step-return.ts'
 import { routes } from '../../routes.ts'
 import {
   BACKLOG_TEXT,
@@ -17,6 +16,7 @@ import {
   RESULT_TOO_LONG,
   solverNames,
 } from './move-words.ts'
+import { originHref } from './origin-href.ts'
 import { OUTCOME_FIELD } from './public/task-form-fields.ts'
 import { type RefusedRemoval, RemoveSolversDialog } from './remove-solvers-dialog.tsx'
 import { TaskDialog } from './task-dialog.tsx'
@@ -31,11 +31,11 @@ export type TaskQuestion =
   | { move: 'remove-solvers'; refused?: RefusedRemoval }
 
 export type TaskQuestionDialogProps = {
-  /** The filter of the board the dialog stands over, which _Hotovo_ on a card leads to. */
-  boardFilter?: SolverFilter
   boardKey: string
   /** The board's Google group, which somebody taken off has to have left. */
   groupEmail: string
+  /** The list the dialog stands over, which _Hotovo_ there leads to. */
+  origin?: StepOrigin
   personId: string
   question: TaskQuestion
   task: Task
@@ -54,12 +54,12 @@ function SolversLine(handle: Handle<{ names: string }>) {
 }
 
 /**
- * The dialog over the task's page or its board: _Hotovo_ (`14a`), _Zrušit úkol_ (`14b`), taking solvers off
+ * The dialog over the task's page or a list: _Hotovo_ (`14a`), _Zrušit úkol_ (`14b`), taking solvers off
  * (`14c`), the backlog (`14e`).
  */
 export function TaskQuestionDialog(handle: Handle<TaskQuestionDialogProps>) {
   return () => {
-    let { boardFilter, boardKey, groupEmail, personId, question, task } = handle.props
+    let { boardKey, groupEmail, origin, personId, question, task } = handle.props
     if (question.move === 'remove-solvers') {
       return (
         <RemoveSolversDialog
@@ -77,11 +77,11 @@ export function TaskQuestionDialog(handle: Handle<TaskQuestionDialogProps>) {
     let names = solverNames(task, personId)
     let dialog = {
       backHref:
-        boardFilter === undefined
+        origin === undefined
           ? routes.tasks.show.href(address)
-          : routes.board.href({ key: boardKey }) + solverSearch(boardFilter, personId),
+          : originHref(origin, boardKey, personId),
       isBodyFocused: refused !== undefined,
-      isOverBoard: boardFilter !== undefined,
+      isOverList: origin !== undefined,
       version: refused?.version ?? task.version,
     }
     let field = {
@@ -100,7 +100,7 @@ export function TaskQuestionDialog(handle: Handle<TaskQuestionDialogProps>) {
             {...dialog}
             action={
               routes.tasks.finish.href(address) +
-              (boardFilter === undefined ? '' : fromBoardSearch(boardFilter, personId))
+              (origin === undefined ? '' : stepSearch(origin, personId))
             }
             submitLabel="Hotovo"
             title={`Hotovo: ${task.title}`}

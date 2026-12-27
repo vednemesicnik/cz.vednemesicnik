@@ -82,6 +82,9 @@ other answer ends on the sign-in screen without a message.
   A task, its archive entry or its history on a board the person is not a member of answers 404,
   the same as a task that does not exist, so its existence leaks nothing. While some board's group
   cannot be checked, both get the same page that says so (`10c`).
+- **_Moje úkoly_ and its count hold only tasks of the open boards whose group the person is in now**,
+  whatever they solve elsewhere, and an administrator gets nothing more there. While a group cannot be
+  checked, its board's tasks are left out and the page says that some may be missing.
 - **A closed board is read only** for its members and for administrators; the server refuses every
   change on it, not only the screen.
 - **Administrators read every board**, because they set the boards up and delete what must not

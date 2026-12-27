@@ -12,7 +12,7 @@ import type { Environment } from './environment.server.ts'
 import { FAKE_ACCOUNTS, FAKE_DOMAIN, FAKE_GROUPS } from './fake-people.ts'
 import { routes } from './routes.ts'
 import { FAKE_FOUNDER, seedBoards } from './seed-boards.server.ts'
-import { seedTasks, SPOLEK_TASKS } from './seed-tasks.server.ts'
+import { seedTasks, SPOLEK_TASKS, WEB_TASKS } from './seed-tasks.server.ts'
 import { createUkoly, type Ukoly } from './ukoly.server.ts'
 
 /*
@@ -31,7 +31,7 @@ const ANSWERS: readonly { key: AnswerKey; label: string }[] = [
     key: 'administrator',
     label: `${FAKE_ACCOUNTS.administrator.email} (an administrator, not in sefredaktorstvo@)`,
   },
-  { key: 'member', label: `${FAKE_ACCOUNTS.member.email} (in vsichni@ and redakce@)` },
+  { key: 'member', label: `${FAKE_ACCOUNTS.member.email} (in vsichni@, redakce@ and web@)` },
   { key: 'editor', label: `${FAKE_ACCOUNTS.editor.email} (in vsichni@ and sefredaktorstvo@)` },
   { key: 'outsider', label: `${FAKE_ACCOUNTS.outsider.email} (on the domain, in no group)` },
   { key: 'personal', label: `${FAKE_ACCOUNTS.personal.email} (not on the domain)` },
@@ -114,6 +114,7 @@ function controlsPage(
         <p>
           <a href="${routes.signIn.href()}">Sign in</a> ·
           <a href="${routes.home.href()}">The overview</a> ·
+          <a href="${routes.my.href()}">My tasks</a> ·
           <a href="${routes.board.href({ key: 'spolek' })}">A board</a> ·
           <a href="${routes.tasks.add.href({ key: 'spolek' })}">A new task</a> · its tasks
           ${taskLinks} ·
@@ -171,6 +172,7 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
         await seedTasks(database!, 'spolek', SPOLEK_TASKS)
         await seedTasks(database!, 'sefredakce', SPOLEK_TASKS.slice(4, 5))
         await seedTasks(database!, 'redakce', SPOLEK_TASKS.slice(0, 6))
+        await seedTasks(database!, 'web', WEB_TASKS)
       },
       google,
       membership,

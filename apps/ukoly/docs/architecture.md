@@ -92,6 +92,9 @@ one app's secret does not touch another.
   says so (`10c`); a group the script does not know opens nothing, for that board alone and without
   a word to its members. Taking solvers off a task asks the script itself, past the kept answers
   ([security.md](security.md#who-may-change-what), log 0223).
+- **A person's tasks are read with their membership**, once for a request (`membership()`,
+  `myTasks()`): the panel's count and the list at `/my` are one reading, so they cannot differ. What
+  such a task is stands in `domain/my-tasks.ts`.
 - **The script answers only for groups in its own `allowedGroups`**, so every board's group has to be
   added there too. Settings asks about the group at every save of a board and refuses one the
   script does not know, or cannot answer about now (`20b`).
@@ -289,10 +292,10 @@ in. The first migration makes `people`, `administrators`, `sessions` and `boards
 `…/restore` takes the task's version from its form or, from the toast over the board, from
 `?version=`: the toast holds an address and no fields.
 
-A step from a card on the board is sent with `?from=board` and the board's `?solver=`: _Vezmu si to_,
-_Začít_, and _Hotovo_, whose dialog then stands over the board. It leads back to that board, and one
-the task does not take leads to the task's page, which says why (`13g`). A step without `from` leads to
-the task's page.
+A step from a card on the board is sent with `?from=board` and the board's `?solver=`, one
+from _Moje úkoly_ with `?from=my`: _Vezmu si to_, _Začít_, and _Hotovo_, whose dialog then stands over
+that list. It leads back to it, and one the task does not take leads to the task's page, which says
+why (`13g`). A step without `from` leads to the task's page.
 
 `?solver=` holds `me`, `none` alone, or a person's ID, repeated for more people; an ID that names
 nobody is skipped. Somebody chosen who has no task left on the board stays in the pick with a zero as

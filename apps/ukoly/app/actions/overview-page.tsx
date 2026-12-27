@@ -3,10 +3,6 @@ import { getContext } from 'remix/middleware/async-context'
 import type { PageToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
 import { DetailSection } from '@vednemesicnik/ui/public/detail-section/component.tsx'
 import { DetailSectionTitle } from '@vednemesicnik/ui/public/detail-section-title/component.tsx'
-import { EmptyState } from '@vednemesicnik/ui/public/empty-state/component.tsx'
-import { EmptyStateText } from '@vednemesicnik/ui/public/empty-state-text/component.tsx'
-import { EmptyStateTitle } from '@vednemesicnik/ui/public/empty-state-title/component.tsx'
-import { Link } from '@vednemesicnik/ui/public/link/component.tsx'
 import { LinkList } from '@vednemesicnik/ui/public/link-list/component.tsx'
 import { ListBox } from '@vednemesicnik/ui/public/list-box/component.tsx'
 import { PageTitle } from '@vednemesicnik/ui/public/page-title/component.tsx'
@@ -20,10 +16,11 @@ import { routes } from '../routes.ts'
 import { BoardRow } from '../ui/board-row/component.tsx'
 import { Layout } from '../ui/layout/component.tsx'
 import { MembershipUnsure } from '../ui/membership-unsure/component.tsx'
+import { NoBoard } from '../ui/no-board/component.tsx'
 import { Document } from './document.tsx'
 
 export type OverviewPageProps = {
-  /** Without the `@`: the domain administrator's address is `admin@` on it. */
+  /** Without the `@`. */
   domain: string
   membership: Membership
   person: SignedInPerson
@@ -39,7 +36,6 @@ export function OverviewPage(handle: Handle<OverviewPageProps>) {
   return () => {
     let { domain, membership, person, toast } = handle.props
     let { boards, isUnsettled } = membership
-    let admin = `admin@${domain}`
 
     return (
       <Document title="Přehled">
@@ -74,15 +70,7 @@ export function OverviewPage(handle: Handle<OverviewPageProps>) {
               </ListBox>
             </DetailSection>
           )}
-          {boards.length === 0 && !isUnsettled ? (
-            <EmptyState>
-              <EmptyStateTitle>Nemáte žádnou nástěnku</EmptyStateTitle>
-              <EmptyStateText>
-                {tied`Nejste v žádné skupině, která tu má nástěnku. O přidání do skupiny požádejte správce domény na adrese `}
-                <Link href={`mailto:${admin}`}>{admin}</Link>.
-              </EmptyStateText>
-            </EmptyState>
-          ) : null}
+          {boards.length === 0 && !isUnsettled ? <NoBoard domain={domain} /> : null}
         </Layout>
       </Document>
     )
