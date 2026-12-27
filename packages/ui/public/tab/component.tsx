@@ -1,15 +1,15 @@
-import type { Handle, RemixNode } from 'remix/component'
+import type { Handle, Props } from 'remix/component'
 import { css } from 'remix/component'
 
-export type TabProps = {
-  children?: RemixNode
+/** Everything an `<a>` takes but a class, since the look is the tab's own, and a role. */
+export type TabProps = Omit<Props<'a'>, 'aria-current' | 'class' | 'role'> & {
   href: string
   /** The page being read. */
   isCurrent: boolean
 }
 
 /* The design system's `.vdm-tabs__tab`, `--active` by `aria-current`. It stands over the line under
-   the tabs, which the current one's own line covers. */
+   the tabs, which the current one's own line covers. The focus ring is the package's own. */
 const tabStyle = css({
   borderBottom: '2px solid transparent',
   color: 'var(--text-secondary)',
@@ -17,6 +17,8 @@ const tabStyle = css({
   padding: '8px 0 10px',
   textDecoration: 'none',
 
+  /* Forced colours would draw the transparent line, and every tab would look like the current one. */
+  '@media (forced-colors: active)': { borderBottomColor: 'Canvas' },
   '&:hover': { color: 'var(--text-primary)' },
   '&[aria-current="page"]': {
     borderBottomColor: 'var(--primary-hover)',
@@ -33,11 +35,7 @@ const tabStyle = css({
 /** One page of a `Tabs`. */
 export function Tab(handle: Handle<TabProps>) {
   return () => {
-    let { children, href, isCurrent } = handle.props
-    return (
-      <a aria-current={isCurrent ? 'page' : undefined} href={href} mix={tabStyle}>
-        {children}
-      </a>
-    )
+    let { isCurrent, mix, ...attributes } = handle.props
+    return <a {...attributes} aria-current={isCurrent ? 'page' : undefined} mix={[tabStyle, mix]} />
   }
 }

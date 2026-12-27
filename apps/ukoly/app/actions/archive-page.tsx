@@ -103,8 +103,9 @@ function DeletedRow(handle: Handle<{ task: DeletedTask }>) {
 }
 
 /**
- * A board's archive (`17a`): the tasks that are over, the newest first, each leading to its page, and
- * between them what is left of the deleted ones, so that a missing number is explained. An empty one offers no search, whatever its address asks for (`17d`).
+ * A board's archive (`17a`): the tasks that are over, the newest first, each leading to its page,
+ * and between them what is left of the deleted ones, so that a missing number is explained. An
+ * empty one offers no search, whatever its address asks for (`17d`).
  */
 export function ArchivePage(handle: Handle<ArchivePageProps>) {
   return () => {

@@ -183,5 +183,6 @@ artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fo
   `.vdm-seg__result`, `.vdm-statefilter > .vdm-tooltip-anchor`, `.vdm-board__list:has(+ .vdm-board__empty)`,
   `.vdm-taskcard__people > span:last-child`, `.vdm-num--amount`, `.vdm-chipinput--focus`,
   `.vdm-checks`, `.vdm-listbox__option--rich`, `__label`, `__note` and `__create-note`.
-- **One look is the package's own**, with no block here to compare it with after a refresh:
-  `DetailList`'s `hasShortTerms` (`public/detail-list/`), drawn on Úkoly's canvas (`13a`).
+- **These looks are the package's own**, with no block here to compare them with after a refresh:
+  `DetailList`'s `hasShortTerms` (`public/detail-list/`), drawn on Úkoly's canvas (`13a`), and the
+  focus ring and the forced colours of `Tab` (`public/tab/`), which `.vdm-tabs__tab` lacks.

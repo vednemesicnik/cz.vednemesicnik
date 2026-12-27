@@ -168,7 +168,7 @@ describe('the archive of a board (17a)', () => {
     /* The tabs over the board and its archive. */
     assert.match(
       page,
-      /<nav aria-label="Nástěnka Spolek"[^>]*><a href="\/boards\/spolek"[^>]*>Nástěnka<\/a><a aria-current="page" href="\/boards\/spolek\/archive"[^>]*>Archiv<\/a>/,
+      /<nav aria-label="Nástěnka Spolek"[^>]*><a href="\/boards\/spolek"[^>]*>Nástěnka<\/a><a href="\/boards\/spolek\/archive" aria-current="page"[^>]*>Archiv<\/a>/,
     )
     /* The panel's item of the board. */
     assert.match(page, /<a(?=[^>]*aria-current="page")(?=[^>]*href="\/boards\/spolek")/)

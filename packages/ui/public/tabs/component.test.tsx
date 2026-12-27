@@ -21,8 +21,9 @@ describe('Tabs', () => {
     assert.match(html, /<a href="\/boards\/spolek" class="[^"]+">Nástěnka<\/a>/)
     assert.match(
       html,
-      /<a aria-current="page" href="\/boards\/spolek\/archive" class="[^"]+">Archiv<\/a>/,
+      /<a href="\/boards\/spolek\/archive" aria-current="page" class="[^"]+">Archiv<\/a>/,
     )
+    assert.match(html, /@media \(forced-colors: active\)/)
     assert.doesNotMatch(html, /role="tab|class="[^"]*vdm-/)
   })
 })

@@ -105,7 +105,7 @@ describe('a board (11a)', () => {
     let markup = await textOf(jana.get(routes.board.href({ key: 'spolek' })))
     assert.match(
       markup,
-      /<a aria-current="page" href="\/boards\/spolek"[^>]*>Nástěnka<\/a><a href="\/boards\/spolek\/archive"[^>]*>Archiv</,
+      /<a href="\/boards\/spolek" aria-current="page"[^>]*>Nástěnka<\/a><a href="\/boards\/spolek\/archive"[^>]*>Archiv</,
     )
     assert.match(markup, /<a href="\/boards\/spolek\/archive"[^>]*>archivu<\/a>/)
   })
