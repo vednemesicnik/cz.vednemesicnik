@@ -40,8 +40,8 @@ FLY_APP="${FLY_APP:-cz-vednemesicnik}"
 # Six databases share the volume: the web's under db/backup-…, Publikace's under
 # db/publikace-backup-…, Žádosti's under db/zadosti-backup-…, Schůzky's under db/schuzky-backup-…,
 # Portál's under db/portal-backup-… and Úkoly's under db/ukoly-backup-…, one timestamp for all.
-# A machine whose image predates an app has no <APP>_DATABASE_PATH, and an app that never started (its
-# configuration refused) has no file yet; either skips that app with a line, so an app's
+# A machine whose image predates an app has no <APP>_DATABASE_PATH, and an app that never started
+# (its configuration refused) has no file yet; either skips that app with a line, so an app's
 # problem never blocks the web's backup. Each app creates its file at the path this reads, so
 # the two cannot point at different files.
 # The key carries a full timestamp (not just the date) so a second migration deploy
