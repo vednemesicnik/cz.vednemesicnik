@@ -208,8 +208,12 @@ in. The first migration makes `people`, `administrators`, `sessions` and `boards
   (stopping, or losing the last solver by letting go or by being taken off, clears `started_at`;
   reopening `done_at`, `done_note` and `started_at`, back to the
   backlog `ready_at` and the solvers); cancelling keeps the others and deletes the solvers;
-  restoring clears all four and `cancel_reason`, so the task returns to the backlog. Every change of
+  restoring clears all four and `cancel_reason`, so the task returns to the backlog. `ready_at` is
+  stamped anew each time a task comes back to _K řešení_ (stopped, reopened, or left by its last
+  solver), since the page says since when it has been there. Every change of
   state or solver writes its `task_events` row in the same transaction.
+- **Who may make which move is one table**, `domain/task-moves.ts`: the page offers by `canMove()`
+  what the transaction then checks by it (log 0221).
 - **The order is a plain `position`**, as Portál's links have it, rewritten to 1…n for one column
   when a task in it moves; a column holds tens of tasks. Only the backlog and _K řešení_ have one:
   a `CHECK` holds it `NULL` exactly while `started_at` or `cancelled_at` is set. A task that comes
@@ -244,7 +248,10 @@ in. The first migration makes `people`, `administrators`, `sessions` and `boards
 - **A change carries the `version` it was made on.** The transaction reads the task first and writes
   only on the same version; another one means somebody was first, and the page shows the task as it
   is now, its form keyed by the task and the version so that nothing typed over an older one is left
-  in a field. An edit that says what the task holds already writes nothing and is not refused.
+  in a field. An edit that says what the task holds already writes nothing and is not refused, nor is
+  a move sent twice: the version is one higher than the form's and the last event is that move by the
+  same person, with the same text. A refused move leads to the task's page, which says once who was
+  first (`13g`); a result or a reason written with it comes back on that page as text to copy.
   Taking on and letting go carry none, since two people taking a task at once are both right: they
   are idempotent, and the transaction refuses them, the same way, when the task's state no longer
   allows them (_Hotovo_, _Zrušeno_; letting go in _Zásobník_ has nobody to let go). They raise the
@@ -278,6 +285,9 @@ in. The first migration makes `people`, `administrators`, `sessions` and `boards
 | `POST /settings/admins`, `/settings/admins/{id}/remove`                                      | add an administrator, remove one (`20c`)                                                                               |
 | `/api/v1/portal/waiting`                                                                     | the source answer for Portál, signed                                                                                   |
 | `/manual`, `/favicon.svg`, `/favicon.ico`                                                    | the kit's `serveManual()` and `serveFavicons()`, above the session                                                     |
+
+`…/restore` takes the task's version from its form or, from the toast over the board, from
+`?version=`: the toast holds an address and no fields.
 
 `?solver=` holds `me`, `none` alone, or a person's ID, repeated for more people; an ID that names
 nobody is skipped. Somebody chosen who has no task left on the board stays in the pick with a zero as
