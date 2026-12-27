@@ -1,0 +1,497 @@
+<!doctype html>
+<html lang="cs">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Manuál · Úkoly</title>
+    <meta
+      name="description"
+      content="Jak si na nástěnce Vedneměsíčníku vzít úkol, dokončit ho a najít v archivu a jak správci nastavují nástěnky."
+    />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="stylesheet" href="/manual/ui/manual/manual.css" />
+  </head>
+  <body>
+    <div class="page">
+      <nav class="toc" aria-label="Obsah">
+        <p><a href="#uvod">Úvod</a></p>
+        <ol>
+          <li><a href="#prihlaseni">Přihlášení</a></li>
+          <li><a href="#ktere-nastenky">Které nástěnky uvidíte</a></li>
+          <li><a href="#prehled">Přehled a&nbsp;Moje úkoly</a></li>
+        </ol>
+        <p><a href="#nastenka">Nástěnka</a></p>
+        <ol>
+          <li><a href="#novy-ukol">Nový úkol</a></li>
+          <li><a href="#presun">Přesun mezi sloupci</a></li>
+          <li><a href="#poradi">Pořadí úkolů</a></li>
+        </ol>
+        <p><a href="#reseni">Řešení úkolu</a></p>
+        <ol>
+          <li><a href="#vzit">Vzít si úkol</a></li>
+          <li><a href="#dokoncit">Začít a&nbsp;dokončit</a></li>
+          <li><a href="#pustit">Pustit úkol</a></li>
+          <li><a href="#vratit">Vrátit, zrušit a&nbsp;znovu otevřít</a></li>
+        </ol>
+        <p><a href="#archiv">Archiv</a></p>
+        <ol>
+          <li><a href="#co-je-v-archivu">Co v&nbsp;archivu najdete</a></li>
+          <li><a href="#jak-dlouho">Jak dlouho úkoly zůstávají</a></li>
+        </ol>
+        <p><a href="#spravci">Správci</a></p>
+        <ol>
+          <li><a href="#nastenky-a-skupiny">Nástěnky a&nbsp;skupiny</a></li>
+          <li><a href="#smazat">Smazání úkolu</a></li>
+          <li><a href="#pridat-spravce">Přidání a&nbsp;odebrání správce</a></li>
+        </ol>
+        <p><a href="#otazky">Když něco nejde</a></p>
+        <ol>
+          <li><a href="#chybi-nastenka">Chybí mi nástěnka</a></li>
+          <li><a href="#neulozilo-se">Změna se neuložila</a></li>
+          <li><a href="#nejde-prihlasit">Nejde se přihlásit</a></li>
+        </ol>
+      </nav>
+
+      <main>
+        <header id="uvod">
+          <p class="eyebrow">Vedneměsíčník · Úkoly</p>
+          <h1>Manuál Úkolů</h1>
+          <p class="lead">
+            Na nástěnce vidíte, co je potřeba udělat, kdo to řeší a&nbsp;jak je to daleko. Úkoly
+            nikdo nepřiděluje, každý si je bere sám.
+          </p>
+          <p>Aplikace neposílá e-maily ani upozornění. Co je nového, uvidíte, až ji otevřete.</p>
+          <p>
+            Přejít na část o&nbsp;<a href="#nastenka"><strong>nástěnce</strong></a
+            >, <a href="#reseni"><strong>řešení úkolu</strong></a> a&nbsp;<a href="#archiv"
+              ><strong>archivu</strong></a
+            >
+            nebo na část pro <a href="#spravci"><strong>správce</strong></a
+            >.
+          </p>
+          <p class="note-inline">
+            Všechny údaje na obrázcích jsou smyšlené, včetně jmen, adres a&nbsp;domény
+            vednemesicnik.test.
+          </p>
+        </header>
+        <section aria-labelledby="prihlaseni">
+          <h3 id="prihlaseni">Přihlášení</h3>
+          <p>
+            Otevřete <a href="/">ukoly.vednemesicnik.cz</a>. Pokud se zobrazí přihlašovací
+            obrazovka, zvolte <span class="ui">Přihlásit se přes Google</span> a&nbsp;vyberte účet
+            s&nbsp;adresou končící na @vednemesicnik.cz. Přihlášení platí sedm dní od okamžiku
+            přihlášení.
+          </p>
+          <p>
+            Odkaz <span class="ui">Manuál</span> najdete po přihlášení pod
+            <span class="ui">Odhlásit se</span> v&nbsp;panelu nebo v&nbsp;nabídce na telefonu.
+          </p>
+        </section>
+
+        <section aria-labelledby="ktere-nastenky">
+          <h3 id="ktere-nastenky">Které nástěnky uvidíte</h3>
+          <p>
+            Každá nástěnka patří jedné skupině Google. Uvidíte všechny nástěnky, do jejichž skupin
+            patříte, a&nbsp;na otevřených můžete úkoly přidávat i&nbsp;řešit. Všichni členové
+            nástěnky na ní mohou totéž.
+          </p>
+          <ul>
+            <li>Změna členství ve skupině se projeví <strong>do 10 minut</strong>.</li>
+            <li>
+              Pokud žádnou nástěnku nemáte, požádejte o&nbsp;přidání do skupiny správce domény na
+              adrese uvedené na přehledu.
+            </li>
+          </ul>
+        </section>
+
+        <section aria-labelledby="prehled">
+          <h3 id="prehled">Přehled a&nbsp;Moje úkoly</h3>
+          <p>
+            Na stránce <span class="ui">Přehled</span> najdete úkoly, na kterých právě pracujete,
+            a&nbsp;pod nimi své nástěnky. U&nbsp;každé je vidět, kolik úkolů na ní čeká a&nbsp;kolik
+            z&nbsp;nich je volných.
+          </p>
+          <figure>
+            <a href="/manual/img/prehled.webp" title="Zobrazit v plné velikosti"
+              ><img
+                src="/manual/img/prehled.webp"
+                width="2560"
+                height="1428"
+                alt="Přehled s rozpracovanými úkoly nahoře a s nástěnkami a počty úkolů pod nimi."
+            /></a>
+            <figcaption>Přehled: co máte rozpracované a&nbsp;vaše nástěnky.</figcaption>
+          </figure>
+          <p>
+            Stránka <span class="ui">Moje úkoly</span> ukazuje všechny nehotové úkoly, které řešíte,
+            ze všech otevřených nástěnek. Nahoře je úkol s&nbsp;nejbližším termínem.
+          </p>
+          <figure>
+            <a href="/manual/img/moje-ukoly.webp" title="Zobrazit v plné velikosti"
+              ><img
+                src="/manual/img/moje-ukoly.webp"
+                width="2560"
+                height="1428"
+                loading="lazy"
+                alt="Stránka Moje úkoly se seznamem nehotových úkolů z více nástěnek."
+            /></a>
+            <figcaption>Moje úkoly ze všech nástěnek.</figcaption>
+          </figure>
+        </section>
+
+        <section aria-labelledby="nastenka">
+          <h2 id="nastenka">Nástěnka</h2>
+          <p>Nástěnka má čtyři sloupce. Úkol jimi prochází zleva doprava:</p>
+          <ul>
+            <li>
+              <strong>Zásobník:</strong> úkol je zapsaný, ale zatím není potřeba nebo není
+              připravený. Řešitele nemá.
+            </li>
+            <li>
+              <strong>K&nbsp;řešení:</strong> úkol je potřeba udělat teď. Pokud ho ještě nikdo
+              neřeší, je na kartě <span class="ui">Volný</span>.
+            </li>
+            <li><strong>Rozpracováno:</strong> řešitel na úkolu pracuje.</li>
+            <li>
+              <strong>Hotovo:</strong> úkol je dokončený. Po 30 dnech se přesune do
+              <a href="#archiv">archivu</a>.
+            </li>
+          </ul>
+          <figure>
+            <a href="/manual/img/nastenka.webp" title="Zobrazit v plné velikosti"
+              ><img
+                src="/manual/img/nastenka.webp"
+                width="2560"
+                height="1428"
+                loading="lazy"
+                alt="Nástěnka Spolek se sloupci Zásobník, K řešení, Rozpracováno a Hotovo."
+            /></a>
+            <figcaption>Nástěnka se čtyřmi sloupci.</figcaption>
+          </figure>
+          <p>
+            Nad sloupci můžete vybrat jen své úkoly, úkoly bez řešitele nebo úkoly vybraných
+            řešitelů.
+          </p>
+
+          <h3 id="novy-ukol">Nový úkol</h3>
+          <p>
+            Na nástěnce zvolte <span class="ui">Přidat úkol</span>. Povinný je jen název. Můžete
+            přidat popis, odkazy a&nbsp;termín.
+          </p>
+          <ul>
+            <li>
+              Volba <span class="ui">Do zásobníku</span> je pro úkol, který může počkat. Volbu
+              <span class="ui">Rovnou do sloupce K&nbsp;řešení</span> použijte, když je potřeba
+              hned.
+            </li>
+            <li>
+              Úkol uvidí celá skupina i&nbsp;správci aplikace. Nepište do něj osobní údaje lidí mimo
+              spolek.
+            </li>
+            <li>
+              Termín se jen ukazuje. Když uplyne, na kartě bude <span class="ui">po termínu</span>.
+            </li>
+          </ul>
+          <figure>
+            <a href="/manual/img/novy-ukol.webp" title="Zobrazit v plné velikosti"
+              ><img
+                src="/manual/img/novy-ukol.webp"
+                width="2560"
+                height="1428"
+                loading="lazy"
+                alt="Konec formuláře nového úkolu s termínem a volbou, jestli úkol přijde do zásobníku, nebo do sloupce K řešení."
+            /></a>
+            <figcaption>Termín a&nbsp;volba sloupce u&nbsp;nového úkolu.</figcaption>
+          </figure>
+
+          <h3 id="presun">Přesun mezi sloupci</h3>
+          <p>
+            Úkol posunete tlačítkem na kartě nebo v&nbsp;detailu, který otevřete kliknutím na jeho
+            název. Tlačítko na kartě nabízí jen nejbližší krok, v&nbsp;detailu jsou všechny. Ze
+            zásobníku do sloupce K&nbsp;řešení může úkol poslat každý člen nástěnky, i&nbsp;když ho
+            sám řešit nebude.
+          </p>
+          <p>
+            Myší můžete kartu i&nbsp;přetáhnout. Pokud ji sloupec nemůže přijmout, napíše, které
+            úkoly do něj patří. Třeba do sloupce Rozpracováno přetáhnete jen úkol, který řešíte.
+          </p>
+
+          <h3 id="poradi">Pořadí úkolů</h3>
+          <p>
+            V&nbsp;zásobníku a&nbsp;ve sloupci K&nbsp;řešení je
+            <strong>nahoře nejdůležitější úkol</strong>. Pořadí může změnit každý člen nástěnky
+            a&nbsp;platí pro všechny.
+          </p>
+          <ul>
+            <li>Myší přetáhněte kartu na nové místo ve sloupci.</li>
+            <li>
+              Na telefonu nebo klávesnicí zvolte v&nbsp;záhlaví sloupce
+              <span class="ui">Seřadit</span>. Šipkami posunete úkol o&nbsp;jedno místo, šipkou
+              s&nbsp;čárkou rovnou na začátek. Můžete ho také přetáhnout za úchyt se šesti tečkami.
+              Každý přesun se hned uloží. Skončíte tlačítkem <span class="ui">Ukončit řazení</span>.
+            </li>
+          </ul>
+          <p>
+            Pořadí jde měnit jen tehdy, když nástěnka ukazuje všechny úkoly. Odkaz
+            <span class="ui">Seřadit</span> proto na filtrované nástěnce není. Nemá ho ani sloupec,
+            ve kterém je méně než dva úkoly.
+          </p>
+          <figure>
+            <a href="/manual/img/seradit.webp" title="Zobrazit v plné velikosti"
+              ><img
+                src="/manual/img/seradit.webp"
+                width="2560"
+                height="1428"
+                loading="lazy"
+                alt="Řazení zásobníku: u každého úkolu je úchyt a tři tlačítka se šipkami."
+            /></a>
+            <figcaption>Řazení úkolů v&nbsp;zásobníku.</figcaption>
+          </figure>
+        </section>
+
+        <section aria-labelledby="reseni">
+          <h2 id="reseni">Řešení úkolu</h2>
+
+          <h3 id="vzit">Vzít si úkol</h3>
+          <p>
+            Úkoly nikdo nepřiděluje. Vyberte si úkol a&nbsp;zvolte
+            <span class="ui">Vezmu si to</span>. Stanete se jeho řešitelem. Pokud byl
+            v&nbsp;zásobníku, přesune se do sloupce K&nbsp;řešení.
+          </p>
+          <p>
+            Jeden úkol může mít víc řešitelů. K&nbsp;úkolu, který už někdo řeší, se přidáte stejným
+            tlačítkem v&nbsp;jeho detailu.
+          </p>
+          <figure>
+            <a href="/manual/img/ukol.webp" title="Zobrazit v plné velikosti"
+              ><img
+                src="/manual/img/ukol.webp"
+                width="2560"
+                height="1428"
+                loading="lazy"
+                alt="Detail úkolu s popisem, odkazy, řešiteli, tlačítky a historií."
+            /></a>
+            <figcaption>Detail úkolu s&nbsp;tlačítky a&nbsp;historií.</figcaption>
+          </figure>
+
+          <h3 id="dokoncit">Začít a&nbsp;dokončit</h3>
+          <ol class="steps">
+            <li>
+              Když se do úkolu pustíte, zvolte <span class="ui">Začít</span>. Úkol se přesune do
+              sloupce Rozpracováno pro všechny své řešitele.
+            </li>
+            <li>
+              Až bude hotový, zvolte <span class="ui">Hotovo</span>. Můžete napsat, co z&nbsp;úkolu
+              vzešlo, třeba kde najít výsledek. Uvidí to každý, kdo vidí nástěnku.
+            </li>
+          </ol>
+          <p>Začít a&nbsp;dokončit může úkol jen jeho řešitel.</p>
+          <figure>
+            <a href="/manual/img/dokoncit.webp" title="Zobrazit v plné velikosti"
+              ><img
+                src="/manual/img/dokoncit.webp"
+                width="2560"
+                height="1428"
+                loading="lazy"
+                alt="Dialog dokončení úkolu s nepovinným polem pro výsledek."
+            /></a>
+            <figcaption>Dokončení úkolu s&nbsp;výsledkem.</figcaption>
+          </figure>
+
+          <h3 id="pustit">Pustit úkol</h3>
+          <ul>
+            <li>
+              Pokud úkol nechcete dál řešit, zvolte <span class="ui">Pustím to</span>. Ostatním
+              řešitelům zůstane. Když rozpracovaný úkol pustí poslední řešitel, vrátí se do sloupce
+              K&nbsp;řešení.
+            </li>
+            <li>
+              Pokud práci jen přerušujete, zvolte <span class="ui">Přestat</span>. Úkol se vrátí do
+              sloupce K&nbsp;řešení a&nbsp;jeho řešitelé zůstanou stejní.
+            </li>
+            <li>
+              Nikdo nemůže úkol pustit za jiného. Výjimkou je řešitel, který už ve skupině není:
+              toho odebere kterýkoli člen v&nbsp;detailu úkolu pod odkazem
+              <span class="ui">Řešitel už ve skupině není?</span>.
+            </li>
+          </ul>
+
+          <h3 id="vratit">Vrátit, zrušit a&nbsp;znovu otevřít</h3>
+          <p>
+            Tyto kroky může udělat každý člen nástěnky, i&nbsp;když úkol neřeší.
+            <span class="ui">Vrátit do zásobníku</span> a&nbsp;<span class="ui">Zrušit úkol</span>
+            najdete v&nbsp;detailu úkolu v&nbsp;nabídce se třemi tečkami.
+          </p>
+          <ul>
+            <li>
+              <span class="ui">Vrátit do zásobníku</span> je pro úkol ze sloupce K&nbsp;řešení,
+              který nakonec může počkat. Přijde o&nbsp;řešitele.
+            </li>
+            <li>
+              <span class="ui">Zrušit úkol</span> je pro úkol, který už není potřeba. Přesune se do
+              archivu a&nbsp;přijde o&nbsp;řešitele. Tlačítkem <span class="ui">Obnovit</span> ho
+              vrátíte na začátek zásobníku.
+            </li>
+            <li>
+              <span class="ui">Znovu otevřít</span> vrátí hotový úkol do sloupce K&nbsp;řešení
+              i&nbsp;s&nbsp;jeho řešiteli. Do sloupce Rozpracováno se rovnou vrátit nedá. Až na něm
+              někdo z&nbsp;řešitelů začne znovu pracovat, zvolí <span class="ui">Začít</span>.
+            </li>
+          </ul>
+          <p>Kdo co s&nbsp;úkolem udělal, najdete v&nbsp;jeho historii.</p>
+        </section>
+
+        <section aria-labelledby="archiv">
+          <h2 id="archiv">Archiv</h2>
+          <p>
+            Archiv má každá nástěnka vlastní. Otevřete ho záložkou
+            <span class="ui">Archiv</span> nad sloupci.
+          </p>
+
+          <h3 id="co-je-v-archivu">Co v&nbsp;archivu najdete</h3>
+          <ul>
+            <li>
+              Zrušené úkoly se tu objeví hned, hotové 30 dní po dokončení. Nejnovější jsou nahoře.
+            </li>
+            <li>
+              Po smazaném úkolu zůstane jen řádek s&nbsp;číslem, datem, jménem správce
+              a&nbsp;důvodem smazání.
+            </li>
+            <li>Hledá se v&nbsp;názvech úkolů. Smazané úkoly tak nenajdete.</li>
+          </ul>
+          <figure>
+            <a href="/manual/img/archiv.webp" title="Zobrazit v plné velikosti"
+              ><img
+                src="/manual/img/archiv.webp"
+                width="2560"
+                height="1428"
+                loading="lazy"
+                alt="Archiv nástěnky se zrušenými, hotovými a smazanými úkoly a s hledáním."
+            /></a>
+            <figcaption>Archiv nástěnky.</figcaption>
+          </figure>
+
+          <h3 id="jak-dlouho">Jak dlouho úkoly zůstávají</h3>
+          <ul>
+            <li>
+              Hotový nebo zrušený úkol se smaže <strong>tři roky</strong> po dokončení nebo zrušení.
+              Když ho mezitím znovu otevřete nebo obnovíte, lhůta začne běžet až po dalším dokončení
+              nebo zrušení.
+            </li>
+            <li>Úkol, který není hotový ani zrušený, zůstává, dokud je nástěnka otevřená.</li>
+            <li>Zavřená nástěnka se smaže i&nbsp;se všemi úkoly tři roky po zavření.</li>
+          </ul>
+          <div class="note">
+            <p>
+              Aplikace na smazání předem neupozorní a&nbsp;smazané úkoly nejde vrátit. Co má zůstat
+              déle, uložte jinam.
+            </p>
+          </div>
+        </section>
+
+        <section aria-labelledby="spravci">
+          <h2 id="spravci">Správci</h2>
+          <p>
+            Správci mají navíc stránku <span class="ui">Nastavení</span> a&nbsp;mohou číst všechny
+            nástěnky. Přidávat a&nbsp;řešit úkoly mohou jen na nástěnkách svých skupin.
+          </p>
+          <figure>
+            <a href="/manual/img/nastaveni.webp" title="Zobrazit v plné velikosti"
+              ><img
+                src="/manual/img/nastaveni.webp"
+                width="2560"
+                height="1428"
+                loading="lazy"
+                alt="Nastavení se seznamem nástěnek a jejich skupin."
+            /></a>
+            <figcaption>Nastavení nástěnek.</figcaption>
+          </figure>
+
+          <h3 id="nastenky-a-skupiny">Nástěnky a&nbsp;skupiny</h3>
+          <ul>
+            <li>
+              Novou nástěnku přidáte tlačítkem <span class="ui">Přidat nástěnku</span>. Zadejte
+              název, klíč do adresy a&nbsp;skupinu Google. Klíč je součástí odkazů na úkoly, proto
+              ho později nejde změnit.
+            </li>
+            <li>Každá skupina může mít jen jednu otevřenou nástěnku.</li>
+            <li>
+              Název a&nbsp;skupinu změníte pod <span class="ui">Upravit</span>. Když skupinu
+              změníte, uvidí nástěnku do 10 minut členové nové skupiny.
+            </li>
+            <li>
+              Pokud Nastavení skupinu nepřijme kvůli ověřování členství, požádejte správce domény,
+              aby pro ni ověřování povolil.
+            </li>
+            <li>
+              <span class="ui">Zavřít</span> je konečné. Nástěnku nejde znovu otevřít, její úkoly
+              jde už jen číst a&nbsp;po třech letech se smaže.
+            </li>
+          </ul>
+
+          <h3 id="smazat">Smazání úkolu</h3>
+          <p>
+            Úkol, který už není potřeba, stačí zrušit. Smazání je pro úkol, který v&nbsp;aplikaci
+            nemá zůstat, třeba kvůli osobním údajům v&nbsp;popisu.
+          </p>
+          <p>
+            V&nbsp;detailu úkolu zvolte <span class="ui">Smazat úkol</span> a&nbsp;napište důvod. Na
+            nástěnkách svých skupin najdete tuto volbu v&nbsp;nabídce se třemi tečkami. Úkol zmizí
+            i&nbsp;s&nbsp;historií a&nbsp;nejde vrátit. Důvod uvidí v&nbsp;archivu každý, kdo vidí
+            nástěnku, proto do něj mazané údaje neopisujte. Mazat můžete na všech otevřených
+            nástěnkách, na zavřených už ne.
+          </p>
+          <figure>
+            <a href="/manual/img/smazat.webp" title="Zobrazit v plné velikosti"
+              ><img
+                src="/manual/img/smazat.webp"
+                width="2560"
+                height="1428"
+                loading="lazy"
+                alt="Dialog smazání úkolu s povinným důvodem."
+            /></a>
+            <figcaption>Smazání úkolu s&nbsp;důvodem.</figcaption>
+          </figure>
+
+          <h3 id="pridat-spravce">Přidání a&nbsp;odebrání správce</h3>
+          <p>
+            Do pole <strong>Adresa účtu</strong> napište adresu na doméně spolku a&nbsp;zvolte
+            <span class="ui">Přidat</span>. U&nbsp;jiného správce zvolte
+            <span class="ui">Odebrat</span> a&nbsp;odebrání potvrďte. Účet hned ztratí možnost měnit
+            Nastavení. Přihlásit se může dál a&nbsp;uvidí nástěnky svých skupin.
+          </p>
+        </section>
+
+        <section aria-labelledby="otazky">
+          <h2 id="otazky">Když něco nejde</h2>
+
+          <h3 id="chybi-nastenka">Chybí mi nástěnka</h3>
+          <p>
+            Pokud vidíte upozornění <span class="ui">Na přehledu mohou chybět nástěnky</span>,
+            u&nbsp;některých skupin se nepodařilo ověřit členství. Za chvíli zvolte
+            <span class="ui">Zkusit znovu</span>.
+          </p>
+          <p>
+            Pokud upozornění nevidíte, počítejte s&nbsp;tím, že změna členství se projeví do 10
+            minut. Pokud nástěnka stále chybí, požádejte správce domény o&nbsp;ověření členství ve
+            skupině.
+          </p>
+
+          <h3 id="neulozilo-se">Změna se neuložila</h3>
+          <p>
+            Úkol mezitím nejspíš změnil někdo jiný. Stránka ukazuje, jak je na tom teď. Podívejte se
+            do historie úkolu, a&nbsp;pokud je změna pořád potřeba, udělejte ji znovu.
+          </p>
+
+          <h3 id="nejde-prihlasit">Nejde se přihlásit</h3>
+          <p>
+            Při přihlášení přes Google vyberte účet s&nbsp;adresou končící na @vednemesicnik.cz.
+            Pokud přihlášení vypršelo, přihlaste se znovu.
+          </p>
+        </section>
+        <footer><p>Manuál Úkolů · Vedneměsíčník</p></footer>
+      </main>
+    </div>
+  </body>
+</html>

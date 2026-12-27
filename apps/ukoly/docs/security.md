@@ -99,7 +99,8 @@ other answer ends on the sign-in screen without a message.
   browser's history, nor a link somebody sends. The archive's search is left out of the request log,
   since people search by names (the app's `redaction` for the kit's `logRequests()`).
 - **`/manual` is open to anybody**: a static page with screenshots of fictional data, served above
-  the session, so it sets no cookie and reads nothing from the database.
+  the session, so it sets no cookie and reads nothing from the database. It answers `noindex`, so a search
+  engine leaves it out.
 
 ### Who may change what
 

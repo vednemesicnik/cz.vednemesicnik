@@ -114,6 +114,15 @@ describe('signing in to Úkoly', () => {
     assert.equal((await browser.get(HOME)).status, 303)
   })
 
+  it('links the manual under Odhlásit se, in the panel and the menu, and not on the sign-in', async () => {
+    let signIn = await textOf(testApp.browser().get(routes.signIn.href()))
+    assert.doesNotMatch(signIn, /href="\/manual/)
+
+    let home = await textOf((await signedIn(JANA)).get(HOME))
+    let rows = home.match(/Odhlásit se<\/button><\/form><a data-panel-manual="" href="\/manual"/g)
+    assert.equal(rows?.length, 2)
+  })
+
   it('refuses a form from another site', async () => {
     let browser = await signedIn(JANA)
     let token = await browser.csrfToken(HOME)
