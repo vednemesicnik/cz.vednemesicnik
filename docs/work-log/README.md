@@ -249,5 +249,13 @@ Code comments cite an entry by its number (`log 0022`).
 | [0215](0215-the-agent-rules-stay-in-agents-and-claude-code-gets-links-to-them.md) | The agent rules stay in `.agents/rules/`, and Claude Code gets links to them | 2026-12-26 |  |
 | [0216](0216-ukoly-names-a-person-by-an-id-and-stores-the-order-as-portal-does.md) | Úkoly names a person by an ID, and stores the order of its tasks as Portál does | 2026-12-26 |  |
 | [0217](0217-the-remix-apps-share-one-browser-entry-and-a-first-versions-gate-stands-outside-the-error-pages.md) | The Remix apps share one browser entry, and a first version's gate stands outside the error pages | 2026-12-26 |  |
-| [0218](0218-the-administrators-of-an-app-and-the-reading-of-its-forms-live-in-the-packages.md) | The administrators of an app and the reading of its forms live in the packages | 2026-12-26 |  |
+| [0218](0218-the-administrators-of-an-app-and-the-reading-of-its-forms-live-in-the-packages.md) | The administrators of an app and the reading of its forms live in the packages | 2026-12-26 | [0225](0225-the-sections-of-the-administrators-and-of-an-apps-accounts-live-in-the-packages.md) |
 | [0219](0219-a-form-ukoly-refuses-gives-back-what-was-written.md) | A form Úkoly refuses gives back what was written | 2026-12-26 |  |
+| [0220](0220-a-board-is-filtered-by-links-and-a-form-and-names-only-its-own-people.md) | A board is filtered by links and a form, and names only its own people | 2026-12-27 |  |
+| [0221](0221-a-task-of-ukoly-moves-by-one-rule-its-page-and-its-store-share.md) | A task of Úkoly moves by one rule its page and its store share | 2026-12-27 | [0224](0224-a-card-dragged-on-a-board-sends-the-moves-of-its-buttons-and-stays-on-the-board.md) |
+| [0222](0222-every-remix-app-has-one-settings-page-drawn-in-the-design-system.md) | Every Remix app has one Settings page, drawn in the design system | 2026-12-27 |  |
+| [0223](0223-taking-a-solver-off-asks-the-membership-service-itself-and-one-member-stops-it.md) | Taking a solver off asks the membership service itself, and one member stops it | 2026-12-27 |  |
+| [0224](0224-a-card-dragged-on-a-board-sends-the-moves-of-its-buttons-and-stays-on-the-board.md) | A card dragged on a board sends the moves of its buttons and stays on the board | 2026-12-27 |  |
+| [0225](0225-the-sections-of-the-administrators-and-of-an-apps-accounts-live-in-the-packages.md) | The sections of the administrators and of an app's accounts live in the packages | 2026-12-27 |  |
+| [0226](0226-a-task-of-ukoly-is-deleted-like-any-other-change-and-leaves-a-line-without-its-content.md) | A task of Úkoly is deleted like any other change, and leaves a line without its content | 2026-12-27 |  |
+| [0227](0227-settings-says-which-group-is-no-longer-known-and-waits-for-the-service-only-where-it-must.md) | Settings says which group is no longer known and waits for the service only where it must | 2026-12-27 |  |

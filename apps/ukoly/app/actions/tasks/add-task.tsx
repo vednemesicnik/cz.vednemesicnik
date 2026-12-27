@@ -13,7 +13,7 @@ import { NewTaskPage, type NewTaskPageProps } from './new-task-page.tsx'
 import { readLinkChange } from './link-change.ts'
 import { DESTINATION_FIELD, type Destination, FORM_KEY_FIELD } from './public/task-form-fields.ts'
 import { addedMessage } from './task-words.ts'
-import { UnsavedText } from './unsaved-text.tsx'
+import { UnsavedTask } from './unsaved-task.tsx'
 
 const EMPTY: TaskInput = { description: '', dueOn: '', links: [], title: '' }
 
@@ -55,7 +55,7 @@ export function createAddTaskAction({ boards, tasks }: TaskActionDependencies) {
       let { key } = context.params
       let form = context.get(FormData)
       let values = readTaskInput(form)
-      let unsaved = { form, text: <UnsavedText values={values} /> }
+      let unsaved = { form, text: <UnsavedTask values={values} /> }
       let visit = await visitBoard(context, person, { boards, key, needs: 'member', unsaved })
       if (!visit.ok) return visit.response
 

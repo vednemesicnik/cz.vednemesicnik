@@ -10,7 +10,7 @@ const movesStyle = css({
   '@media (pointer: coarse)': { gap: '14px' },
 })
 
-/** The end of an `OrderRow` being ordered: its `OrderForm`, _Výš_ and _Níž_. */
+/** The end of an `OrderRow` being ordered: its `OrderForm`. */
 export function OrderRowMoves(handle: Handle<{ children?: RemixNode }>) {
   return () => (
     <span data-order-row-moves="" mix={movesStyle}>

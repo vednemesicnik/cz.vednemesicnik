@@ -149,7 +149,7 @@ export type IssueStepDialogView = {
   warning: string | null
 }
 
-/** Where the answer and _Zrušit_ lead: the detail, or the overview with its filter. */
+/** Where the answer and _Zpět_ lead: the detail, or the overview with its filter. */
 export function stepBackHref(issue: Issue, returnTo: ReturnTo, filter: IssueFilter): string {
   return returnTo === 'overview'
     ? `${routes.home.href()}${issueFilterSearch(filter)}`
@@ -270,7 +270,7 @@ export function IssueStepDialog(handle: Handle<{ step: IssueStepDialogView }>) {
           ) : null}
           {/* Focus starts on the way back, so Enter on arrival changes nothing. */}
           <DialogCancel autofocus href={stepBackHref(issue, returnTo, filter)}>
-            Zrušit
+            Zpět
           </DialogCancel>
           <Button size="sm" tone={isClosing ? 'danger' : 'primary'} type="submit">
             {isClosing
@@ -385,7 +385,7 @@ function RenameIssueDialog(handle: Handle<{ step: IssueStepDialogView }>) {
           </DialogBody>
           <DialogActions>
             <PendingSubmit
-              cancel={{ href: stepBackHref(issue, returnTo, filter), label: 'Zrušit' }}
+              cancel={{ href: stepBackHref(issue, returnTo, filter), label: 'Zpět' }}
               label={RENAME_CONFIRM_LABEL}
               pendingLabel={RENAME_PENDING_LABEL}
             />
@@ -420,7 +420,7 @@ function RemoveIssueDialog(handle: Handle<{ step: IssueStepDialogView }>) {
         >
           <StepFields step={step} />
           <DialogCancel autofocus href={stepBackHref(issue, returnTo, filter)}>
-            Zrušit
+            Zpět
           </DialogCancel>
           <Button size="sm" tone="danger" type="submit">
             {REMOVE_CONFIRM_LABEL}

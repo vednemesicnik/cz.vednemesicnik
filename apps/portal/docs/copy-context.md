@@ -6,8 +6,10 @@ Portál běží od první verze `portal-v1.0.0`: umí přihlášení, Nastavení
 pořadím, odkazy, manuál na `/manual` a přehled se sekcemi a nad nimi kartami ostatních aplikací.
 Karty zatím posílají Publikace (rozpracované vydání a položky ke kontrole šéfredaktorům, články
 ke korektuře korektorům), Žádosti (čekající žádosti o účet a žádosti o potvrzení o daru, každé těm,
-kdo o nich v aplikaci Žádosti rozhodují) a Schůzky (schůzky, které čekají na hlas nebo na výběr termínu);
-ostatní aplikace přibudou.
+kdo o nich v aplikaci Žádosti rozhodují) a Schůzky (schůzky, které čekají na hlas nebo na výběr termínu).
+S první verzí Úkolů přibudou dvě jejich karty: _Moje úkoly_ (kolik úkolů člověk řeší, s nejbližším
+termínem) a _Volné úkoly_ (kolik úkolů na jeho nástěnkách si může kdokoli převzít); ostatní aplikace
+přijdou později.
 Návody v Portálu nejsou: texty spolku dostanou vlastní aplikaci, Dokumenty, o které se teprve
 rozhodne, a do té doby zůstávají tam, kde jsou dnes.
 
@@ -44,11 +46,11 @@ co je pro všechny.
 
 - **Skupiny spravuje správce domény v Google Workspace, ne Portál.** Do skupiny se v Portálu nikdo
   nepřidává; kdo v žádné není, dostane adresu `admin@`, kam napsat.
-- **Skupiny se ověřují u služby Googlu a odpověď platí deset minut.** Kdo ze skupiny odejde nebo
-  jehož sekce dostane jinou skupinu, to pozná do deseti minut, ne hned.
+- **Skupiny se ověřují u služby Googlu a odpověď platí 10 minut.** Kdo ze skupiny odejde nebo
+  jehož sekce dostane jinou skupinu, to pozná do 10 minut, ne hned.
 - **Když služba skupin neodpovídá, Portál neví, ve kterých skupinách člověk je.** Neřekne, že
   v žádné není; sekce, které nejde ověřit, se neukážou, a nikoho to neodhlásí.
-- **Skupinu musí znát služba ověřování.** Skupina sekce funguje, až ji správce Google Workspace
+- **Skupinu musí znát služba ověřování.** Skupina sekce funguje, až ji správce domény
   povolí pro ověřování členství; dokud to neudělá, sekci nikdo neuvidí a Nastavení skupinu
   nepřijme.
 - **Přihlášení není sdílené s ostatními aplikacemi spolku, ale Google ho zařídí bez klikání.**

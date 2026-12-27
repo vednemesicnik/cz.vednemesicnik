@@ -47,6 +47,13 @@ export type ActionMenuProps = {
   /** Names the trigger, which shows only `⋯`: _Další akce VDM_2026_5_. */
   label: string
   items: readonly ActionMenuItem[]
+  /**
+   * Where the menu stands: `end` on the right edge of `⋯`, for one at the end of a list's row;
+   * `group` on the left edge of the `ActionMenuGroup` around it, and at least as wide.
+   */
+  opensFrom?: 'end' | 'group'
+  /** `sm` in a row of a list, `md` beside a page's buttons. */
+  size?: 'md' | 'sm'
 }
 
 /** The gap between `⋯` and the menu, as `.vdm-menu` puts it below its trigger. */
@@ -58,10 +65,15 @@ const rootStyle = css({ display: 'inline-flex', verticalAlign: 'middle' })
 
 /* The box the menu stands below until the island places it. The status beside it stays outside,
    since a closed `<details>` hides what it holds and a copy closes it. */
-const detailsStyle = css({ position: 'relative' })
+const detailsStyle = css({
+  position: 'relative',
+  /* The group is the box instead. */
+  '&[data-from="group"]': { position: 'static' },
+})
 
-/* The design system's `.vdm-menu` and `.vdm-menu--end`: below `⋯`, its right edge on `⋯`'s,
-   until the island places it `fixed` with an inline style. */
+/* The design system's `.vdm-menu`: below `⋯`, its right edge on `⋯`'s (`.vdm-menu--end`) or its
+   left edge on the group's (`.vdm-actionmenu__group .vdm-menu--start`), until the island places it
+   `fixed` with an inline style. */
 const menuStyle = css({
   position: 'absolute',
   right: 0,
@@ -81,6 +93,7 @@ const menuStyle = css({
   textAlign: 'left',
   width: 'max-content',
   zIndex: 'var(--z-nav-dropdown)',
+  '&[data-from="group"]': { left: 0, minWidth: '100%', right: 'auto' },
 })
 
 /* The design system's `.vdm-menu__item`, a link or a button alike. The surface is the mouse's and the
@@ -119,13 +132,13 @@ const separatorStyle = css({
 })
 
 /**
- * Where the open menu stands, in the trigger's own coordinates: the menu's top, and the trigger's
- * edge the menu meets, its right edge as `.vdm-menu--end`, or its left edge as `.vdm-menu--start`
- * where the menu would run past the left of the screen by more than past the right. Nothing is
+ * Where the open menu stands, in the coordinates of its anchor, `⋯` or the group around it: the
+ * menu's top, the anchor's edge the menu meets (the one `opensFrom` names, or the other where the
+ * menu would run past the screen by more from the first) and the group's width. Nothing is
  * measured against the window, whose width and height a page wider than a phone's screen would
  * make wrong.
  */
-type Place = { edge: number; isFromStart: boolean; top: number }
+type Place = { edge: number; isFromStart: boolean; minWidth: number | null; top: number }
 
 /**
  * The design system's `ActionMenu` on a row (`11a`): `⋯` opens a short list of shortcuts below
@@ -139,8 +152,8 @@ type Place = { edge: number; isFromStart: boolean; top: number }
  * menu `fixed` from where `⋯` is, so a card that rounds its corners with `overflow: hidden` or a
  * table that scrolls sideways cannot cut it off. Not a popover in the top layer: not every browser of the
  * floor in `.browserslistrc` has anchor positioning to tie one to its row. It opens below `⋯`,
- * above it where the window has no room below, and to the left of `⋯`'s right edge, rightwards
- * from its left edge where that cuts less of it off. It closes when the page scrolls or resizes,
+ * above it where the window has no room below, and from the edge that `opensFrom` names,
+ * from the other where that cuts less of it off. It closes when the page scrolls or resizes,
  * which would leave it behind its row.
  */
 export const ActionMenu = clientEntry(
@@ -198,7 +211,15 @@ export const ActionMenu = clientEntry(
       let box = trigger.getBoundingClientRect()
       isOpen = true
       isLeaving = false
-      place = { edge: box.right, isFromStart: false, top: box.bottom + GAP }
+      let group = handle.props.opensFrom === 'group' ? root?.parentElement : null
+      let startsFirst = group != null
+      let anchor = group?.getBoundingClientRect() ?? box
+      place = {
+        edge: startsFirst ? anchor.left : anchor.right,
+        isFromStart: startsFirst,
+        minWidth: startsFirst ? anchor.width : null,
+        top: box.bottom + GAP,
+      }
       outside = new AbortController()
       document.addEventListener(
         'pointerdown',
@@ -214,9 +235,9 @@ export const ActionMenu = clientEntry(
       })
       window.addEventListener('resize', () => close(false), { signal: outside.signal })
       handle.update()
-      /* Measured once drawn: above `⋯` only where it fits there and not below, and from `⋯`'s
-         left edge only where it would run past the left of the screen by more than it then runs
-         past the right, as from a `⋯` near the start of a narrow column. The visible part of the
+      /* Measured once drawn: above `⋯` only where it fits there and not below, and from the
+         anchor's other edge only where it runs past the screen by more than it would from there, as from a
+         `⋯` near the start of a narrow column. The visible part of the
          page is the visual viewport, which a zoomed-out phone makes smaller. */
       handle.queueTask(() => {
         if (menu === null || place === null) return
@@ -229,11 +250,13 @@ export const ActionMenu = clientEntry(
         let isShortBelow = box.bottom + GAP + height > visibleBottom
         let top =
           isShortBelow && box.top - GAP - height >= visibleTop ? box.top - GAP - height : place.top
-        let overLeft = visibleLeft - (box.right - width)
-        let overRight = box.left + width - visibleRight
-        let isFromStart = overLeft > 0 && overRight < overLeft
-        if (top !== place.top || isFromStart) {
-          place = { edge: isFromStart ? box.left : box.right, isFromStart, top }
+        let overLeft = visibleLeft - (anchor.right - width)
+        let overRight = anchor.left + width - visibleRight
+        let isFromStart = startsFirst
+          ? !(overRight > 0 && overLeft < overRight)
+          : overLeft > 0 && overRight < overLeft
+        if (top !== place.top || isFromStart !== place.isFromStart) {
+          place = { ...place, edge: isFromStart ? anchor.left : anchor.right, isFromStart, top }
           handle.update()
         }
       })
@@ -312,7 +335,7 @@ export const ActionMenu = clientEntry(
     }
 
     return () => {
-      let { items, label } = handle.props
+      let { items, label, opensFrom = 'end', size = 'sm' } = handle.props
       if (items.length === 0) return null
 
       return (
@@ -336,6 +359,7 @@ export const ActionMenu = clientEntry(
         >
           <details
             data-action-menu=""
+            data-from={opensFrom === 'group' ? 'group' : undefined}
             mix={[
               detailsStyle,
               /* Opened by the browser while the island had it closed, by a search of the page
@@ -352,7 +376,7 @@ export const ActionMenu = clientEntry(
           >
             <summary
               aria-label={label}
-              {...buttonAttributes({ size: 'sm', variant: 'outline' })}
+              {...buttonAttributes({ size, variant: 'outline' })}
               mix={[
                 buttonStyle,
                 on('click', (event) => {
@@ -369,6 +393,7 @@ export const ActionMenu = clientEntry(
               ⋯
             </summary>
             <div
+              data-from={opensFrom === 'group' ? 'group' : undefined}
               mix={[
                 menuStyle,
                 ref((node) => {
@@ -380,6 +405,7 @@ export const ActionMenu = clientEntry(
                   ? undefined
                   : {
                       left: `${place.edge}px`,
+                      minWidth: place.minWidth === null ? undefined : `${place.minWidth}px`,
                       position: 'fixed',
                       right: 'auto',
                       top: `${place.top}px`,

@@ -53,7 +53,7 @@ const dialogStyle = css({
  * `<dialog>`: only `showModal()`, a script, makes one modal, and one drawn `open` by the server is
  * not. `DialogTitle` names it. Its box carries `data-dialog`, which a part inside finds it by.
  *
- * Its way out is a `DialogCancel`, or the `cancel` of a `PendingSubmit`: _Zrušit_ and the
+ * Its way out is a `DialogCancel`, or the `cancel` of a `PendingSubmit`: _Zpět_ and the
  * browser's Back close it with no script, and Esc presses that link once `DialogDismiss` runs. A
  * click on the backdrop does nothing (log 0122).
  */

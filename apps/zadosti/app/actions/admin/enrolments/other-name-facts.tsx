@@ -123,7 +123,7 @@ export function OtherNameFacts(handle: Handle<OtherNameFactsProps>) {
           {tied`Přijmete člověka, který je v soupisce pod jménem ${owner.name}. Nový záznam nevznikne a na webu bude toto jméno, které můžete změnit v Publikaci.`}
         </DialogText>
         <DialogText>
-          {tied`Pokud jde o dva různé lidi, zvolte Zrušit. V Publikaci odeberte adresu tomu, kdo ji má v soupisce. Pak se vraťte k přihlášce a znovu zvolte Přijmout do redakce.`}
+          {tied`Pokud jde o dva různé lidi, zvolte Zpět. V Publikaci odeberte adresu tomu, kdo ji má v soupisce. Pak se vraťte k přihlášce a znovu zvolte Přijmout do redakce.`}
           {rosterHref === null ? null : (
             <>
               <br />

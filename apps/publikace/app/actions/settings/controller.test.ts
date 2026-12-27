@@ -1,8 +1,8 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { readPageChange } from '@vednemesicnik/server-kit/fixtures/page-change.ts'
+import { readSectionHeadings } from '@vednemesicnik/server-kit/fixtures/section-headings.ts'
 import { describe, it } from 'remix/test'
 
-import type { MembershipAnswer } from '@vednemesicnik/server-kit/sign-in/group-membership.server.ts'
 import { sessions } from '../../data/schema.generated.ts'
 import { now } from '../../domain/time.ts'
 import { textOf } from '../../plain-text.ts'
@@ -14,7 +14,6 @@ import {
   TEST_REGISTRY,
   TEST_TEMPLATE,
   type TestApp,
-  type TestBrowser,
 } from '../../test-app.server.ts'
 
 /** Marie administers; Jakub and Eva are named accounts, Jakub has signed in. */
@@ -32,6 +31,30 @@ async function idOf(app: TestApp, email: string): Promise<string> {
   let account = (await app.directory.listAccounts()).find((candidate) => candidate.email === email)
   return account?.id ?? ''
 }
+
+describe('settings, the page', () => {
+  it('has its sections in the order of every app, each named by its heading', async () => {
+    let app = await editorialBoard()
+    try {
+      for (let [email, name] of [
+        ['marie@vednemesicnik.test', 'Marie Horáková'],
+        ['jakub@vednemesicnik.test', 'Jakub Novák'],
+      ] as const) {
+        let browser = app.browser()
+        await browser.signInAs(email, name)
+        assert.deepEqual(readSectionHeadings(await (await browser.get('/settings')).text()), [
+          'Přístup',
+          'Korektura',
+          'Soubory na Disku',
+          'Účty Publikace',
+          'Úlohy na pozadí',
+        ])
+      }
+    } finally {
+      await app.close()
+    }
+  })
+})
 
 describe('settings, Přístup', () => {
   it('shows an administrator the lists, the menus and the add form (14a)', async () => {
@@ -65,16 +88,19 @@ describe('settings, Přístup', () => {
         ),
       )
       // A named group stands by its name with the address under it, the other by its address.
-      assert.ok(text.includes('Šéfredakce 2026 sefredakce@vednemesicnik.test Odebrat'))
-      assert.ok(text.includes('vybor@vednemesicnik.test Odebrat'))
+      assert.ok(text.includes('Šéfredakce 2026 sefredakce@vednemesicnik.test Odebrat skupinu'))
+      assert.ok(text.includes('vybor@vednemesicnik.test Odebrat skupinu vybor@vednemesicnik.test'))
       // Removing a group is a ghost in the danger tone (`14b`).
-      assert.match(html, /data-tone="danger" data-variant="ghost"[^>]*>Odebrat<\/a>/)
+      assert.match(
+        html,
+        /data-tone="danger" data-variant="ghost"[^>]*>Odebrat<span class="vdm-sr-only"> skupinu Šéfredakce 2026<\/span><\/a>/,
+      )
       assert.ok(!text.includes('a pak každých 10 minut'))
       assert.ok(text.includes('Marie Horáková (vy)'))
-      assert.ok(text.includes('jakub@vednemesicnik.test · poslední přihlášení dnes'))
-      assert.ok(
-        /eva@vednemesicnik\.test účet přidán \d+\. \d+\. \d{4} · zatím bez přihlášení/.test(text),
-      )
+      // The day the account was added, whether or not it has signed in; never the last sign-in.
+      assert.match(text, /jakub@vednemesicnik\.test · Účet přidán \d+\. \d+\. \d{4}/)
+      assert.match(text, /eva@vednemesicnik\.test Účet přidán \d+\. \d+\. \d{4}/)
+      assert.doesNotMatch(text, /poslední přihlášení|bez přihlášení/)
       assert.ok(html.includes('aria-label="Další akce Jakub Novák"'))
       assert.ok(text.includes('Úlohy na pozadí Zobrazit úlohy'))
       assert.ok(text.includes('6 úloh · společný stav: Zatím se neohlásila.'))
@@ -121,6 +147,10 @@ describe('settings, Přístup', () => {
         text.includes(
           'Skupiny Šéfredakce, 2026 · sefredakce@vednemesicnik.test vybor@vednemesicnik.test',
         ),
+      )
+      assert.match(
+        html,
+        /<ul aria-labelledby="read-only-groups-title"[^>]*><li>.*?<\/li><li>.*?<\/li><\/ul>/s,
       )
       assert.ok(text.includes('Účty · 3'))
       assert.ok(!html.includes('name="email"'), 'no field')
@@ -204,7 +234,7 @@ describe('settings, Přístup', () => {
       ).text()
       assert.ok(
         unknown.includes(
-          'Požádejte člověka, který spravuje Google Workspace, o\u00a0povolení skupiny vybor@vednemesicnik.test pro ověřování členství.',
+          'Požádejte správce domény o\u00a0povolení ověřování členství ve skupině vybor@vednemesicnik.test.',
         ),
       )
 
@@ -358,7 +388,7 @@ describe('settings, Přístup', () => {
       )
       assert.ok(
         question.includes(
-          'Odebrat skupinu? Výbor redakce vybor@vednemesicnik.test Členové skupiny přijdou o přístup nejpozději za 10 minut',
+          'Odebrat skupinu? Výbor redakce vybor@vednemesicnik.test Členové skupiny přijdou o přístup do 10 minut',
         ),
       )
 
@@ -567,7 +597,7 @@ describe('settings, Korektura (14a, 14f)', () => {
       let page = textOf(await (await browser.get('/settings')).text()).replaceAll(' ', ' ')
       assert.ok(page.includes('Korektura'))
       assert.ok(page.includes('Zatím žádná. Přístup přes adresu korektorů není nastavený'))
-      assert.ok(page.includes('Nastavit'))
+      assert.ok(page.includes('Nastavit adresu korektorů'))
 
       let dialog = textOf(await (await browser.get(PATH)).text()).replaceAll(' ', ' ')
       assert.ok(dialog.includes('Adresa korektorů'))
@@ -578,7 +608,7 @@ describe('settings, Korektura (14a, 14f)', () => {
       let after = textOf(await (await browser.get('/settings')).text())
       assert.ok(after.includes('korektori@vednemesicnik.test'))
       assert.ok(after.includes('Adresa korektorů je uložená.'))
-      assert.ok(after.includes('Změnit'))
+      assert.ok(after.includes('Změnit adresu korektorů'))
     } finally {
       await app.close()
     }
@@ -626,139 +656,6 @@ describe('settings, Korektura (14a, 14f)', () => {
       assert.equal(refused.status, 403)
       let after = textOf(await (await marie.get('/settings')).text())
       assert.ok(after.includes('korektori@vednemesicnik.test'))
-    } finally {
-      await app.close()
-    }
-  })
-
-  const ADDRESS = 'korektura@vednemesicnik.test'
-  const CHECK = '/settings/proofreaders/check'
-  /** The island of Nastavení's own check, mounted on the page (`14f`). */
-  const CHECK_ISLAND = '/ui/public/proofreaders-check/component.tsx'
-  const WARNING =
-    'o povolení skupiny korektura@vednemesicnik.test pro ověřování členství. Dokud nebude možné ověřit členství, samotné členství ve skupině k přístupu nestačí.'
-
-  /**
-   * The opening tag of the warning under the address, which the page draws hidden for its check
-   * to show (`14f`), or `null` where the page has none.
-   */
-  function warningTag(html: string): string | null {
-    return /<div[^>]*id="proofreaders-unknown-group"[^>]*>/.exec(html)?.[0] ?? null
-  }
-
-  /** Marie signed in with the proofreaders' address saved, and the service's answers counted. */
-  async function withAddress(
-    app: TestApp,
-    answer: MembershipAnswer,
-  ): Promise<{ browser: TestBrowser; calls: () => number }> {
-    let count = 0
-    app.setMembership(ADDRESS, () => {
-      count += 1
-      return answer
-    })
-    let browser = app.browser()
-    await browser.signInAs('marie@vednemesicnik.test', 'Marie Horáková')
-    await browser.post(PATH, { email: ADDRESS }, PATH)
-    return { browser, calls: () => count }
-  }
-
-  /** Nastavení opened, then its own check once it stands, as the page's island asks it (`14f`). */
-  async function opened(browser: TestBrowser): Promise<{ html: string; isUnknownGroup: boolean }> {
-    let html = await (await browser.get('/settings')).text()
-    let csrf = /name="_csrf" type="hidden" value="([^"]+)"/.exec(html)?.[1] ?? ''
-    let response = await browser.post(CHECK, { _csrf: csrf })
-    assert.equal(response.status, 200)
-    let { isUnknownGroup } = (await response.json()) as { isUnknownGroup: boolean }
-    return { html, isUnknownGroup }
-  }
-
-  it('draws Nastavení without asking the membership service, and asks once it stands', async () => {
-    let app = await editorialBoard()
-    try {
-      let { browser, calls } = await withAddress(app, { status: 'unknown-group' })
-      let html = await (await browser.get('/settings')).text()
-      assert.equal(calls(), 0)
-      assert.ok(html.includes(CHECK_ISLAND))
-      assert.ok(html.includes(CHECK))
-      assert.ok(textOf(html).includes(WARNING))
-      let tag = warningTag(html) ?? ''
-      assert.ok(/\shidden(=""|\s|>)/.test(tag))
-      /* A load reconciled into the page keeps the live `hidden` until its own answer. */
-      assert.ok(tag.includes('data-rmx-preserve-attrs="hidden"'))
-
-      let csrf = /name="_csrf" type="hidden" value="([^"]+)"/.exec(html)?.[1] ?? ''
-      let response = await browser.post(CHECK, { _csrf: csrf })
-      assert.deepEqual(await response.json(), { isUnknownGroup: true })
-      assert.equal(calls(), 1)
-
-      /* The next visit asks again: the warning stays hidden once the service knows the group. */
-      app.setMembership(ADDRESS, () => ({ groupName: null, status: 'not-member' }))
-      let known = await opened(browser)
-      assert.equal(known.isUnknownGroup, false)
-      assert.ok(known.html.includes(CHECK_ISLAND))
-    } finally {
-      await app.close()
-    }
-  })
-
-  it('answers false for an address the service knows, or when it does not answer', async () => {
-    let answers: MembershipAnswer[] = [
-      { displayName: null, groupName: 'Korektura', status: 'member' },
-      { groupName: null, status: 'not-member' },
-      { status: 'unavailable' },
-    ]
-    for (let answer of answers) {
-      let app = await editorialBoard()
-      try {
-        let { browser, calls } = await withAddress(app, answer)
-        let { isUnknownGroup } = await opened(browser)
-        assert.equal(isUnknownGroup, false, answer.status)
-        assert.equal(calls(), 1, answer.status)
-      } finally {
-        await app.close()
-      }
-    }
-  })
-
-  it('keeps the toast a save lands on, and asks the service only once the page stands', async () => {
-    let app = await editorialBoard()
-    try {
-      let { browser, calls } = await withAddress(app, { status: 'unknown-group' })
-      assert.equal(calls(), 0)
-      let html = await (await browser.get('/settings')).text()
-      assert.ok(textOf(html).includes('Adresa korektorů je uložená.'))
-      assert.ok(html.includes(CHECK_ISLAND))
-      assert.equal(calls(), 0)
-    } finally {
-      await app.close()
-    }
-  })
-
-  it('asks nothing without an address, under a dialog, or on a form drawn again', async () => {
-    let app = await editorialBoard()
-    try {
-      let browser = app.browser()
-      await browser.signInAs('marie@vednemesicnik.test', 'Marie Horáková')
-      let empty = await opened(browser)
-      assert.ok(!empty.html.includes(CHECK_ISLAND))
-      assert.equal(warningTag(empty.html), null)
-      assert.equal(empty.isUnknownGroup, false)
-
-      let { browser: marie, calls } = await withAddress(app, { status: 'unknown-group' })
-      let dialog = await (await marie.get(PATH)).text()
-      assert.ok(!dialog.includes(CHECK_ISLAND))
-      assert.equal(warningTag(dialog), null)
-      let refused = await marie.post(PATH, { email: '' }, PATH)
-      assert.equal(refused.status, 400)
-      let refusedHtml = await refused.text()
-      assert.ok(!refusedHtml.includes(CHECK_ISLAND))
-      assert.equal(warningTag(refusedHtml), null)
-      let refusedAccess = await marie.post('/settings/access', { email: 'nekdo', kind: 'account' })
-      assert.equal(refusedAccess.status, 400)
-      let refusedAccessHtml = await refusedAccess.text()
-      assert.ok(!refusedAccessHtml.includes(CHECK_ISLAND))
-      assert.equal(warningTag(refusedAccessHtml), null)
-      assert.equal(calls(), 0)
     } finally {
       await app.close()
     }

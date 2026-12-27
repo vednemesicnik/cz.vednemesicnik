@@ -7,7 +7,7 @@ back, and the `ux-designer` agent answers them.
 | What              | Artifact                                          | Holds                                                                                                                                   |
 | ----------------- | ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
 | **Design canvas** | https://claude.ai/artifact/SKvozjKupKyCU2wHDZE3Qg | _VDM_PUBLIKACE_APP_ — the pages (`Main.dc.html` is `00 Úvod a mapa`, then `01`…`30`), `navrh.css`, the design-system copy, `questions/` |
-| **Design system** | https://claude.ai/artifact/PqJtpBPrbbf3f9zEw3gMVD | _cz.vednemesicnik design system_ — tokens and components, shared with the magazine and with Fakturace                                   |
+| **Design system** | https://claude.ai/artifact/PqJtpBPrbbf3f9zEw3gMVD | _VDM_DESIGN_SYSTEM_ — tokens and components, shared with the magazine and with Fakturace                                                |
 
 Each artifact keeps its content under `project/`. Paths in this document and in the skills are
 relative to that folder unless they say otherwise; the tool wants the whole path
@@ -80,6 +80,10 @@ page, the way the magazine's design project is laid out:
 
 Portál's canvas, `31a`–`31f` ([its design project](../../portal/docs/design-project.md)), draws the error page
 of all four Remix apps, this one's ways on included.
+
+The Settings page (its frame, the order of its sections, the rows and the dialogs every app shares) is
+drawn once, in the design system: `components/Settings/`, `preview.html` for the drawing and
+`README.md` for the rules. Page 14 draws what is Publikace's own on it, and why where it differs.
 
 Every screen has an **anchor** (`11d`, `12b`) that never gets renumbered. A screen is a
 `<section id="12b" class="sec">`; its decisions are the `.dec` paragraphs under it, its notes that

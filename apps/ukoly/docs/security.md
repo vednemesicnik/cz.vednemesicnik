@@ -82,14 +82,18 @@ other answer ends on the sign-in screen without a message.
   A task, its archive entry or its history on a board the person is not a member of answers 404,
   the same as a task that does not exist, so its existence leaks nothing. While some board's group
   cannot be checked, both get the same page that says so (`10c`).
+- **_Moje úkoly_ and its count hold only tasks of the open boards whose group the person is in now**,
+  whatever they solve elsewhere, and an administrator gets nothing more there. While a group cannot be
+  checked, its board's tasks are left out and the page says that some may be missing.
 - **A closed board is read only** for its members and for administrators; the server refuses every
   change on it, not only the screen.
 - **Administrators read every board**, because they set the boards up and delete what must not
   be there; on an open board whose group they are not in they change nothing else. Their list is read
   on every request, so a removed administrator loses the right at the next one.
 - **The group addresses are not secret, the groups' members are.** The app never lists a group's
-  members; it only asks whether one address is in it. The filter by solver (`11c`) offers only people
-  whose names already stand on the board's tasks.
+  members; it only asks whether one address is in it. The filter by solver (`11c`) offers only
+  whoever is looking and people whose names already stand on the board's tasks, and an ID in the address gets a name only when the
+  history of the board's own tasks holds that person.
 - **No address in a URL.** A person and an administrator are named by their row's ID, in the filter,
   in every dialog and in every form, so an address reaches neither the request log, nor the
   browser's history, nor a link somebody sends. The archive's search is left out of the request log,
@@ -103,16 +107,24 @@ other answer ends on the sign-in screen without a message.
   decision 4). The rule is checked on the server inside the transaction that makes the change.
 - **A person takes on and lets go only themselves.** No form takes another address as a solver
   (product decision 2), so a name on a task is always that person's own act.
-- **Deleting is an administrator's.** The task's rows go, and a deleted-task row keeps the board,
+- **Deleting is an administrator's**, also on a board whose group they are not in; to anybody else
+  the question answers 404, and its form leads home saying that the right is gone, as a form of Settings
+  does. The transaction that deletes checks that the person still administers, the board is open and
+  the task unchanged. The task's rows go, and a deleted-task row keeps the board,
   the number, who deleted it, when and why — nothing of the content — so the record does not
   lose the deletion itself.
-- **Taking a solver off is allowed only for one who left the group**, asked of the membership
-  service at that moment; an unavailable answer refuses it.
+- **Only solvers who have left the group can be taken off**, one or several at once. The membership
+  service is asked about each of them at that moment, never the answers kept for the pages, which may
+  be ten minutes old and outlive a failure of the service. One who is still in the group, or one the
+  service does not answer about, stops the whole removal. Only the task's own solvers can be asked
+  about, each named in the form by the ID of their row, so the dialog is no way to try other
+  addresses (log 0223).
 - **Every change of a task writes its event** in the same transaction, so the history cannot fall
   behind what it records. Ordering is no change of a task and leaves none (product decision 14).
 - **A change made on an older state is refused**: an edit and an action carry the task's `version`,
   an ordering move the order the person saw. Taking on and letting go carry neither; the transaction
-  checks that the task's state still allows them.
+  checks that the task's state still allows them. A result or a reason written on such a state is
+  handed back on the page, to be copied, and is kept nowhere.
 - **CSRF**: `Origin` against `APP_ORIGIN` and a token in the session, on every form and on the
   posts the dragging island makes.
 
@@ -159,22 +171,23 @@ data on the `.test` domains.
 - **Nobody deletes a task on a closed board from the app**, administrators included, until the board
   goes 3 years later. What must not be there is deleted before the board is closed, or by hand in the
   database.
-- **A deleted task stays in the backups.** In the database's files nothing of it is left
-  (`isErasingDeleted`, `eraseDeletedRows()`); Fly's snapshots hold them 5 days more and an uploaded backup up to 2 years
+- **What an administrator or the nightly retention deletes stays in the backups.** In the database's
+  files nothing of it is left
+  (`isErasingDeleted`, `eraseDeletedRows()`); Fly's snapshots hold it 5 days more and an uploaded backup up to 2 years
   (`docs/_manual-database-backup.md`). Žádosti leaves donation requests, enrolments and
   membership applications out of the uploaded backups; Úkoly cannot, since the tasks are all it has to restore. The add form is what keeps
   outsiders' data out.
 
 ## Personal data
 
-| Data                                | Whose                                      | Why it is kept                                | Kept until                                                                                                             |
-| ----------------------------------- | ------------------------------------------ | --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| Address and Google name             | members and editors-in-chief on the domain | who added, took on and changed a task         | while anything kept names them: a task, a solver, an event, a deleted-task row, a board, an administrator or a session |
-| Solvers and history                 | the same                                   | the record of who did what                    | with the task: 3 years after done or cancelled                                                                         |
-| Deleted-task rows, a board's author | administrators                             | who deleted a task and why, who added a board | with the board: 3 years after it was closed                                                                            |
-| What members write into a task      | the association; sometimes about people    | the task                                      | with the task                                                                                                          |
-| Sessions                            | anyone who signed in                       | sign-in                                       | deleted after they expire                                                                                              |
-| Logs                                | operations                                 | errors and deletions                          | 30 days, no session ids, addresses masked                                                                              |
+| Data                                | Whose                                      | Why it is kept                                | Kept until                                                                                                                                                                               |
+| ----------------------------------- | ------------------------------------------ | --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Address and Google name             | members and editors-in-chief on the domain | who added, took on and changed a task         | until the next daily run once nothing kept names them: a task, a solver, an event, a deleted-task row, a board, the list of administrators (who each is and who added them) or a session |
+| Solvers and history                 | the same                                   | the record of who did what                    | with the task: 3 years after done or cancelled, or with its board                                                                                                                        |
+| Deleted-task rows, a board's author | administrators                             | who deleted a task and why, who added a board | with the board: 3 years after it was closed                                                                                                                                              |
+| What members write into a task      | the association; sometimes about people    | the task                                      | with the task                                                                                                                                                                            |
+| Sessions                            | anyone who signed in                       | sign-in                                       | within a day of expiring                                                                                                                                                                 |
+| Logs                                | operations                                 | requests and errors                           | 30 days, no session ids, addresses masked                                                                                                                                                |
 
 The association is the controller; the people whose data it is are on its domain and work with
 it. No separate privacy page: the add form says what not to write into a task.

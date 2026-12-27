@@ -4,7 +4,7 @@ These files are the design system of Vedneměsíčník, copied unchanged from th
 artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fonts/*.woff2` and
 `project/assets/og-share.jpg` of https://claude.ai/artifact/PqJtpBPrbbf3f9zEw3gMVD.
 
-**Copied from version `1798304358-503a`** on 26 December 2026.
+**Copied from version `1798394209-0015`** on 27 December 2026.
 
 - **One copy for every Remix app.** Publikace, Žádosti, Schůzky, Portál and Úkoly draw from it. A refresh is one
   PR that changes every app at once, as a token changed in the design system is meant to.
@@ -47,7 +47,7 @@ artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fo
   `.vdm-link` into `public/link/`; `.vdm-callout`, its tones, `--icon`, `__icon` and `__body`
   into `public/callout/`, `__title` into `public/callout-title/`, `__list` and its items' links
   into `public/callout-list/` and its rule for a `Link` into `public/link/`, `__group` into
-  `public/callout-group/`, whose links are drawn by `public/link/`, `__details` into `job-detail/`,
+  `public/callout-group/`, whose links are drawn by `public/link/`, `__returned` into `public/callout-returned/`, `__details` into `job-detail/`,
   `__actions` into `public/callout-actions-style.ts`, which
   `public/callout-actions/` and `callout-actions-form/` draw with; `.vdm-empty`, `__title` and `__text` into `public/empty-state/` and its two
   parts; `.vdm-list-header` and `__action` into `public/list-header/` and its parts, `--wrap` into `ListHeader`'s `isWrapping`
@@ -57,16 +57,34 @@ artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fo
   its rules on `.vdm-status` into `public/status-tag/`; `.vdm-detail-section` into
   `public/detail-section/`, `__head` into `public/detail-section-head/`, `__title` into
   `public/detail-section-title/`, `__actions` into `public/detail-section-actions/`;
+  `.vdm-settings` into `public/settings/`, its rule on a section into `public/detail-section/` and
+  `__listhead`, its margin as a padding, into `public/settings-list-head/`;
   `.vdm-heading-count` into `public/heading-count/`; the waiting ink shared by
   `.vdm-waiting-count` and `.vdm-statefilter__count--attention` into `public/waiting-ink.ts`,
-  which `public/waiting-count/`, `public/state-filter/` and the panel's count in
-  `public/panel-item/` draw with; `.vdm-statefilter*`, without its pick of several values, into `public/state-filter/`; `.vdm-table` into
+  which `public/waiting-count/`, `public/state-filter-style.ts` and the panel's count in
+  `public/panel-item/` draw with; `.vdm-statefilter*` into
+  `public/state-filter/`, its `__item` and `__count` into `public/state-filter-style.ts`, its `__pick`, `__value`, `__panel`,
+  `__options`, `__option` and `__submit` into `public/state-filter-pick/`; `.vdm-check__input` into `public/check-input-style.ts`; `.vdm-table` into
   `public/table/`, `--framed` into the same file and its rules for a row into `public/table-row/`, its `> *` rule as `[data-table] > &` into `public/table-row/` and `public/table-band/`; `.vdm-row`,
   its four modifiers, the inset of `.vdm-changed` on a row and the sticky head under `.vdm-table` into
   `public/table-row/`, `.vdm-row__title`, `__link` and `__sub` into `public/table-row-title/`;
   `.vdm-table__band`, `--selected`, `--last` and `> *` into `public/table-band/`; `.vdm-history` into
   `public/history/`, `__item`, `__time`, `__event`, `__who`, `__detail`, `__more`, `__text` and the 480 px container query into
-  `public/history-item/`; `.vdm-toast` into
+  `public/history-item/`; `.vdm-board` and `__cols` into `public/board/`, `__col` with its container query into
+  `public/board-column/`, with `--target`, `--refusing` and `__wait` into the same file, `__head`, `__title`, `__tool`, `__list` and `__empty` into `public/board-column-head/`,
+  `public/board-column-title/`, `public/board-column-tool/`, `public/board-list/` and `public/board-empty/`, `__foot` into `public/board-column-foot/`, `__drop` into
+  `public/board-list/` and, where the card lands first, `public/board-column-head/`, `__refuse` into `public/board-refusal/`, `--dragging` into
+  `public/board/`, `__count` drawn by
+  `public/heading-count/`; `.vdm-taskcard` with `--movable`, `--lifted`, `--away` and what `--saving` does to it into `public/task-card/`, `__title`, `__meta`, `__num`,
+  `__due--late`, `__people` and `__actions` into `public/task-card-title/`, `public/task-card-meta/`,
+  `public/task-card-number/`, `public/task-card-due/`, `public/task-card-people/` and
+  `public/task-card-actions/`, the tap area of its buttons into `public/button-style.ts`, `__free` drawn by
+  `public/waiting-count/`; `.vdm-recordlist` into `public/record-list/`, its rule on a row's `<li>` and `.vdm-recordrow` into
+  `public/record-row-style.ts`, which `public/record-row/` and, for `--unlinked`, `public/unlinked-record-row/` draw
+  with, `__title` with its hover and its ink under `--unlinked`, `__meta`, `__late`, `__note` and `__tag`, made a flex box, into
+  `public/record-row-title/`, `public/record-row-meta/`, `public/record-row-late/`, `public/record-row-note/`
+  and `public/record-row-tag/`; `.vdm-avatars` and `__more` into `public/avatar-stack/`, its rules on a face into
+  `public/avatar/`; `.vdm-toast` into
   `public/toast/`, `__text`, `__detail` and `__icon` into `public/toast-text/`,
   `public/toast-detail/` and `public/toast-error-icon/`, `__action` into
   `public/toast-action-style.ts`, `__close` into `public/toast-close/`, `.vdm-toast-stack` into
@@ -74,7 +92,8 @@ artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fo
   with; `.vdm-dialog-backdrop` and `.vdm-dialog` into `public/dialog/`, `__title` into
   `public/dialog-title/`, `__body` into `public/dialog-body/`, `__text` into `public/dialog-text/`,
   `__actions` into `public/dialog-actions-style.ts`, which `public/dialog-actions/` and
-  `dialog-actions-form/` draw with; `.vdm-actionmenu`, `.vdm-menu`, `--end`, `__item`, `__item--danger` and `__sep` into
+  `dialog-actions-form/` draw with; `.vdm-actionmenu`, `.vdm-menu`, `--end`, `--start`, `__item`, `__item--danger` and `__sep` into
+  `public/action-menu/`, `.vdm-actionmenu__group` into `public/action-menu-group/` and its rules on the menu into
   `public/action-menu/`, the small `__trigger` into `public/button-style.ts`; `.vdm-copybutton`, `__value`
   and `__failed` into `public/copy-button/`, `__content`, `__cell` and `__off` into `public/copy-button-face/`; `.vdm-sendlink` and its
   `__row` into `public/copy-link-header/`, `__row` around a `CopyButton` into `public/send-link-row/` and its
@@ -85,7 +104,7 @@ artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fo
   `public/field-label-style.ts`, which `public/field-label/` and `public/field-group-legend/` draw
   with, `__required` into `public/field-marks/` and `__optional` into `public/field-optional/`,
   `__input`, its `--error` and `--locked` and `__textarea` into `public/field-control-style.ts`, which `public/field-input/` and
-  `public/field-textarea/` draw with, `__hint` into `public/field-note-style.ts`, `__error` and
+  `public/field-textarea/` draw with, `__hint` into `public/field-note-style.ts`, its `--counted` and `__count` into `public/character-count/`, `__error` and
   `__erricon` into `public/field-error/`, which stands under the control with the hint after it,
   never in its place, and in a group after the legend and its hint; `.vdm-fieldgroup` into
   `public/field-group/`, `__legend` into
@@ -119,8 +138,9 @@ artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fo
   `--over`, `--error` and the locked zone into `public/drop-zone/`, `__drop` into
   `public/drop-zone-drop/`; `.vdm-file`, `__thumb`, `__text`, `__name`, `__meta` and its rule for a
   button into `public/file-row/`; `.vdm-imagetile__failtext` into
-  `public/image-tile-fail-text/`; `.vdm-detail`, as the container of a detail's rows, into
-  `public/detail-rows/`, and as the container of its layout with `__grid` into `public/detail-layout/`, `__col`
+  `public/image-tile-fail-text/`; `.vdm-detail-rows` into `public/detail-rows/`, its row's `align-items` into
+  `public/detail-row/`, its value's `overflow-wrap` into `public/detail-row-value/`; `.vdm-detail-row__text` into
+  `public/detail-row-text/`; `.vdm-dialog__subject` into `public/dialog-subject/`; `.vdm-detail`, as the container of its layout with `__grid` into `public/detail-layout/`, `__col`
   into `public/detail-column-style.ts`, which `public/detail-main/` and `public/detail-aside/` draw with, `.vdm-detail-row` and its 480 px container rules into `public/detail-row/`,
   `__label` into `public/detail-row-label/`, `__value` into `public/detail-row-value/`, `__actions`
   into `public/detail-row-actions/`; `.vdm-detail-list` with its 480 px container rules into
@@ -128,15 +148,17 @@ artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fo
   input into `public/segmented-choice-option/`; `.vdm-waitline`, `--window`, their forced-colors
   rule and the `vdm-upload-slide` keyframes, copied as `vdm-wait-line-slide`, into
   `public/wait-line/`; `.vdm-foot`, without its outer margin, into `public/block-foot/`;
-  `.vdm-num` into `public/tabular-figure/`; `.vdm-changed` with its `::before` and `> *` into
-  `public/change-slab.ts`, which `public/change-tint/`, `public/table-row/` and `public/order-row/` draw with,
+  `.vdm-tabs` into `public/tabs/` and `__tab` into `public/tab/`; `.vdm-num` into `public/tabular-figure/`; `.vdm-changed` with its `::before` and `> *` into
+  `public/change-slab.ts`, which `public/change-tint/`, `public/table-row/`, `public/order-row/` and `public/task-card/` draw with,
   `--overhang` into `public/change-tint/` and its rules on an outline button into `public/button-style.ts`; `.vdm-access` into `public/access-list/`, `__heading` into
   `public/access-heading/`, `__lead` into `public/access-lead/`, `__row` into
   `public/access-row/`, `__who` into `public/access-who/`, `__icon` into
   `public/access-group-icon/`, `__text` into `public/access-text/`, `__name` into
   `public/access-name/`, `__you` into `public/access-you/`, `__meta` into `public/access-meta/`,
   `__end` into `public/access-end/`, `__note` into `public/access-note/`, its rule on the row
-  into `public/access-row/` and its rule on `__who` into `public/access-who/`, and the add form under the list into `access-add-form/`;
+  into `public/access-row/` and its rule on `__who` into `public/access-who/`, `--actions` into
+  `public/access-list/` and its 480 px container rules into `public/access-row/`, `public/access-who/`
+  and `public/access-end/`, and the add form under the list into `access-add-form/`;
   `.vdm-email-address` and its `__domain` into `public/email-address/`; `.vdm-accounts` into
   `public/account-list/`, `.vdm-account` into `public/account-card/`, `__head` into
   `public/account-card-head/`, `__name` and `__domain` into `public/account-card-name/`, `__text` and
@@ -152,16 +174,15 @@ artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fo
   no component draws is ported nowhere until one does: `.vdm-sendlink__head`, `__title`, `__meta`, `__text` and `__acts`, the plain `.vdm-radio` and `.vdm-radiogroup`
   without `--tile` or `--row`, `.vdm-field--grow`, `__hint--error`,
   `__clear`, `__search` and `__search-icon`, the input's `--sm`, `--bare`, `--search` and `--focus`, `.vdm-sidebar__site`, `__account--active`, the rows' `__row + __row` and
-  `__row + __form`, `.vdm-signin--page` and `--card`, `.vdm-avatar img`, `.vdm-avatars`,
+  `__row + __form`, `.vdm-signin--page` and `--card`, `.vdm-avatar img`,
   `.vdm-wordmark--gradient`, `.vdm-row__more`, `.vdm-callout__close`, `.vdm-actionmenu__chip`,
-  the default and `--lg` widths of `.vdm-actionmenu__trigger`, `.vdm-menu--start`, `__item--active`, `.vdm-badge--outline`, `--preview`, `.vdm-copybutton__value--selected`, `__button--hover`,
+  the `--lg` width of `.vdm-actionmenu__trigger`, `.vdm-menu__item--active`, `.vdm-badge--outline`, `--preview`, `.vdm-copybutton__value--selected`, `__button--hover`,
   `__button--focus`, `.vdm-copybutton-icon*`, `.vdm-upload--compact`, `.vdm-dropzone__thumb` and
   `__actions`, `.vdm-file--record`, every `.vdm-imagetile` rule but `__failtext`, `.vdm-detail__grid--single`, `__block`
   and the rules on an empty `__aside`, `.vdm-detail-row--start`, `--list`, `__list-actions`,
-  `.vdm-seg__result`, `.vdm-statefilter__pick`, `__panel`,
-  `__options`, `__option` and `__submit`, every `.vdm-board` and `.vdm-taskcard` rule, `.vdm-order__steps`,
-  `__moves--across`, `__across` and `__across-lead`, `.vdm-num--amount`, `.vdm-chipinput--focus`,
-  `.vdm-listbox__option--rich`, `__label`, `__note` and `__create-note`.
-- **Two looks are the package's own**, with no block here to compare them with after a refresh:
-  `DetailList`'s `hasShortTerms` (`public/detail-list/`) and `CharacterCount`
-  (`public/character-count/`), both drawn on Úkoly's canvas (`13a`, `15a`).
+  `.vdm-seg__result`, `.vdm-statefilter > .vdm-tooltip-anchor`, `.vdm-board__list:has(+ .vdm-board__empty)`,
+  `.vdm-taskcard__people > span:last-child`, `.vdm-num--amount`, `.vdm-chipinput--focus`,
+  `.vdm-checks`, `.vdm-listbox__option--rich`, `__label`, `__note` and `__create-note`.
+- **These looks are the package's own**, with no block here to compare them with after a refresh:
+  `DetailList`'s `hasShortTerms` (`public/detail-list/`), drawn on Úkoly's canvas (`13a`), and the
+  focus ring and the forced colours of `Tab` (`public/tab/`), which `.vdm-tabs__tab` lacks.

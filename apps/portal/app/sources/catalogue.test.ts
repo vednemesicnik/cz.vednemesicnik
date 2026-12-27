@@ -60,4 +60,13 @@ describe('the catalogue of sources', () => {
     assert.deepEqual(Object.keys(schuzky.kinds), ['meetings'])
     assert.equal(schuzky.kinds['meetings']?.group, 'waiting')
   })
+
+  it('names Úkoly last, with a person’s tasks waiting and the free ones as progress', () => {
+    let ukoly = CATALOGUE.at(-1)!
+
+    assert.equal(ukoly.name, 'ukoly')
+    assert.deepEqual(Object.keys(ukoly.kinds).sort(), ['free-tasks', 'my-tasks'])
+    assert.equal(ukoly.kinds['my-tasks']?.group, 'waiting')
+    assert.equal(ukoly.kinds['free-tasks']?.group, 'progress')
+  })
 })

@@ -53,6 +53,9 @@ typed into, and the pause before it.
 app's islands share. `public/marked-block.ts` is what `DialogReturn` and `MarkedInView` share:
 bringing the whole row of a focused control into sight.
 
+`ByWidth` (`public/by-width/`) writes one thing in two lengths of which the window shows one, such as
+a date in words and on a phone in figures.
+
 ## Copying and sharing
 
 The islands `public/copy-button/component.tsx`, `public/share-button/` and
@@ -85,7 +88,7 @@ that says it above the form, by the address the form was sent to.
 
 **A closed dialog gives the focus back** (log 0190): `public/dialog-return/` (`DialogReturn`), the
 island `AppShell` draws, remembers the link or the `GET` form that opened a dialog and, after
-_Zrušit_, Esc or the browser's Back, focuses it, its „⋯“ or the page's `<h1>`, so a page a dialog
+_Zpět_, Esc or the browser's Back, focuses it, its „⋯“ or the page's `<h1>`, so a page a dialog
 stands over needs that heading in its `<main>` and nothing else. Its rules are
 `public/dialog-opener.ts`. A page that marks a place with `autofocus` keeps it.
 
@@ -97,7 +100,7 @@ request's token) and what draws it, `error-page/` (`ErrorPage`, the one page for
 500, which the server kit's `answerWithErrorPages()` draws), `app-account-card/`
 (`AppAccountCard`, the Google account an app works as in its three states, with the form that
 connects it; the banner over the pages while it is not connected is `public/account-banner/`, the
-card of the mailbox beside it `public/mailbox-card/`), `access-add-form/`,
+card of the mailbox beside it `public/mailbox-card/`), `administrators-section/`, `access-add-form/`,
 `callout-actions-form/`, `dialog-actions-form/`, `job-detail/`, `jobs-table/`, `order-form/`,
 `ordering-items/`, `panel-sign-out/`, `toast-action-form/` and `page-toasts/`, which draws it for
 a toast that offers an action.
@@ -138,14 +141,16 @@ The panel and its parts (`data-panel`, `data-menu`, an item's `aria-current` and
 ## Callouts, headers and sections
 
 `Callout` (`data-callout`, `data-tone`) and its parts `CalloutTitle` (`data-callout-title`),
-`CalloutList` (`data-callout-list`), `CalloutGroup` (`data-callout-group`) and the action row,
+`CalloutList` (`data-callout-list`), `CalloutGroup` (`data-callout-group`),
+`CalloutReturned` (`data-callout-returned`), a text that could not be saved, open to copy, and the action row,
 `CalloutActions` or `CalloutActionsForm` as a form of its own (`data-callout-actions`, one style
 in `public/callout-actions-style.ts`), `EmptyState` and its parts (`data-empty-state`,
 `data-empty-state-text`), `ListHeader` and its parts (`data-list-header`; `isWrapping` lets a long
 action stand under the title, `data-wraps`, and an action that `needsScript` is not drawn without
 one, `data-needs-script`), `CopyLinkHeader`, the island that is such a header with a button that
 copies one permanent address and _Sdílet_, the address standing under it when the clipboard
-refuses or there is no script, the page's `PageTitle` and `PageLead`, `DetailHeader`
+refuses or there is no script, the page's `PageTitle` and `PageLead`, `Tabs` (`data-tabs`) of `Tab`s,
+the pages of one thing as links under its heading, `DetailHeader`
 (`data-detail-header`, which `PageTitle` and `StatusTag` select as their container), the detail
 section: `DetailSection`, named by its `DetailSectionTitle` through context, `DetailSectionHead`
 and `DetailSectionActions`, the counts `HeadingCount` and `WaitingCount`, whose ink `StateFilter`
@@ -165,9 +170,9 @@ focusable region with its name) and `PreviewFrame` (`data-preview-frame`, the da
 width, and under that in one column in the order they are written; the look the two columns share
 is `public/detail-column-style.ts`.
 
-`DetailRows` (`data-detail-rows`, the container their 480 px break reads) of `DetailRow`s
-(`data-detail-row`) with `DetailRowLabel`, `DetailRowValue` and `DetailRowActions`, the facts
-inside a card, `DetailList` (`data-detail-list`) of bare `<dt>`s and `<dd>`s, whose terms of a word
+`DetailRows` (`data-detail-rows`, the container their 480 px break reads), a `<dl>` of
+`DetailRow`s (`data-detail-row`) with `DetailRowLabel`, `DetailRowValue`, a sentence under the value,
+`DetailRowText`, and `DetailRowActions`, the facts inside a card, `DetailList` (`data-detail-list`) of bare `<dt>`s and `<dd>`s, whose terms of a word
 stay beside their values with `hasShortTerms`, `BlockFoot`
 (`data-block-foot`), the quiet line under a block, `ChangeTint` (`data-changed`, `data-overhang`),
 a block that just changed.
@@ -180,7 +185,11 @@ in `public/job-labels.ts`.
 
 ## Filters, tables and history
 
-`StateFilter` (an item's `aria-current`, a count's `data-attention`), `Pagination` over links
+`StateFilter` (an item's `aria-current`, a count's `data-attention`), an island of one line, whose row
+scrolls sideways where it does not fit (`data-start` and `data-end` where it goes on, two step buttons
+with a mouse), with an optional `pick` of several values as its last item, which it draws with
+`StateFilterPick` and which sends them in a `GET` form. It stands in a plain block, not straight in a
+column that would stretch it, and what is around it may shrink (`min-width: 0`). `Pagination` over links
 (`data-size`, the current page's `aria-current`, a step's `data-step` and `data-disabled`), the
 table: `Table` (`data-table`, which its rows and bands select as their container, and
 `data-framed` for a short, closed list), `TableRow` (`data-head`, `data-muted`, `data-last`,
@@ -193,6 +202,28 @@ after a page change (`data-marked-block` on a block that is no `TableRow`, with
 line for whom else the event touched (`data-history-detail`) and a text it carries, closed under a
 summary (`data-history-more`).
 
+## A board of cards
+
+`Board` (`data-board`), a row of `BoardColumn`s as wide as the page gives it, which scrolls sideways
+where they do not fit; its page is `WIDE_PAGE_COLUMN` (`public/page-column.ts`), and its height the
+caller's `mix`. A `BoardColumn` is named by its `BoardColumnTitle` through context, in a
+`BoardColumnHead` that stays in sight over the scrolling `BoardList`, or over `BoardEmpty`, the
+sentence of a column without a card; its count is a `HeadingCount`, and what can be done with the
+whole column a `BoardColumnTool`, a link at the head's end. `BoardColumnFoot` is a line that stays in
+sight at its end.
+
+`TaskCard` with its parts `TaskCardTitle`, the link to the task, `TaskCardMeta` of a
+`TaskCardNumber` and a `TaskCardDue` (`data-late`), where a `WaitingCount` says that the task waits
+for somebody, `TaskCardPeople`, an `AvatarStack` (`data-avatar-stack`, which `Avatar` selects as
+its container) beside the names in words, and `TaskCardActions` (`data-task-card-actions`), whose
+small buttons have a 44 px tap area on a phone. `isMovable` shows a dotted tab over the card while a
+mouse is on it, and `isChanged` (`data-changed`) the slab of a change.
+
+A script that drags the cards writes the attributes of `public/board-marks.ts` and draws nothing of
+it: the board, the column under the card (`data-drop`, `data-lands-first`, `data-waiting`), the
+`<li>` the card lands after and the card itself (`data-lifted`, `data-away`) take their looks from
+them. `BoardRefusal` is the sentence by a card the column does not take.
+
 ## Toasts
 
 The toast with its parts (`data-toast`, `data-tone`, `data-leaving`, `data-closed`,
@@ -200,7 +231,9 @@ The toast with its parts (`data-toast`, `data-tone`, `data-leaving`, `data-close
 regions `ToastAlerts` and `ToastStatuses` (`data-toast-stack`), the slot it stands in, `ToastSlot`
 (`data-toast-slot`), and `PageToasts` (`page-toasts/`, at the top), the one report a request left
 for the page, drawn in all of them with the app's tallest toast and, when it offers one, its
-action as a form, with the toast of a failed page change above it.
+action as a form, with the toast of a failed page change above it. A report's `id` becomes the
+toast's `data-rmx-key`: without it the runtime keeps the element of the toast before, already faded
+out, and the new words are never seen.
 
 ## Dialogs and actions
 
@@ -211,7 +244,13 @@ form that wraps the whole dialog or `DialogActionsForm` as a form of its own
 `DialogCancel` (`data-dialog-cancel`, which `PendingSubmit`'s `cancel` carries too) that Esc
 presses through the island `DialogDismiss` the dialog draws first in its backdrop, `ActionMenu` (a
 `<details data-action-menu>`, so it opens before and without the runtime, its items' `data-tone`;
-`keepsScroll` leaves the window where it is after an action).
+`keepsScroll` leaves the window where it is after an action; `size` `md` with `opensFrom` `group`
+for one at the end of a page's buttons, inside an `ActionMenuGroup` with the last of them,
+`data-action-menu-group`).
+
+`DialogSubject` is the first thing in a question's body: the name of what it asks about over its
+address. `form-dialog/` (`FormDialog`), at the top, is a dialog that is one form, 480 px wide; its
+title, body and actions go between its tags.
 
 `public/pending-submit/` (`PendingSubmit`) is the submit of a form that says it is on its way and
 locks the form meanwhile, with the way back beside it (`cancel`).
@@ -224,9 +263,11 @@ locks the form meanwhile, with the way back beside it (`cancel`).
 its error, `FieldError` with the design system's icon (`data-field-hint`, `data-field-error`,
 `data-replaced-by-no-answer`) and its marks (`data-field-required`, `data-field-optional`),
 `CharacterCount` (`data-character-count`), a hint with how much of a limited text is written,
-`SharedHint` for one hint under two fields (`data-shared-hint`), `FieldRow` (`data-field-row`,
+`CountedTextarea`, an island of a whole field that counts while a person types, for a form the
+server draws, optional or required (the length is `public/kept-text.ts`, which the server checks by too), `SharedHint` for one hint under two fields (`data-shared-hint`), `FieldRow` (`data-field-row`,
 which `Field` selects as its container) for a form of one field with its submit beside it in
-`FieldRowEnd`, `FieldGroup` (`data-field-group`) and `FieldGroupLegend`
+`FieldRowEnd`, `GroupAddressField`, the address of a Google group in a dialog of Settings,
+`FieldGroup` (`data-field-group`) and `FieldGroupLegend`
 (`data-field-group-legend`), `RepeatedFields` (`data-repeated-fields`), the same field several
 times over, with `RepeatedFieldHead` (`data-repeated-field-head`), an item's label with its
 _Odebrat_, `RepeatedFieldsCard` (`data-repeated-fields-card`) with its `RepeatedFieldsCardTitle`
@@ -253,7 +294,8 @@ of `RadioRow`s (`data-radio-row`) with `RadioRowTag` (`data-radio-row-tag`) and 
 `TallyOpen` (`data-tally-count`, `data-tone`: `free`, `busy` or `unknown`), `TallyNote`
 (`data-tally-note`) in their place and the names under the row, `TallyWho` (`data-tally-who`), and
 `SegmentedChoice` (`data-segmented-choice`) of `SegmentedChoiceOption`s
-(`data-segmented-choice-option`), `Check` (`data-check`, its hint `data-check-hint`), a checkbox
+(`data-segmented-choice-option`), `Check` (`data-check`, its hint `data-check-hint`,
+its box from `public/check-input-style.ts`, as the options of a `StateFilter`'s pick have), a checkbox
 with a hint under its label, `isRow` (`data-row`) for one of a list, and the chips: `Chip`
 (`data-chip`, `data-tone`) with `ChipNote` (`data-chip-note`) and `ChipRemove`
 (`data-chip-remove`), and `ChipInput` (`data-chip-input`), a combobox of chips whose parts are
@@ -264,17 +306,64 @@ the field's input; `SearchField`, the island of a search over a list, sent by En
 `SEARCH_WHILE_TYPING_MARK` on its form, while it is typed into, whose `resultText` a screen reader
 hears once the list has changed.
 
+## A Settings page
+
+Every app's Settings is one page, drawn by the design system's `components/Settings/`. Its column is
+`Settings` (`data-settings`), 640 px wide with 28 px between its children, in this order:
+
+1. a `Callout` about the whole page, when there is one, above the title;
+2. the `PageTitle`, without a sentence under it;
+3. a `DetailSection` for each part: who gets in (groups, then people), what only this app has,
+   _Účty ‹aplikace›_ and last _Úlohy na pozadí_, which is `JobsSummary`.
+
+A `DetailSection` that stands straight in `Settings` draws the hairline over itself and the 24 px
+under it, so a page or a component around a section passes no `mix` for it. In a section stand its
+`DetailSectionTitle`, in a `DetailSectionHead` when `DetailSectionActions` stand beside it, one
+`AccessLead` under it, and the content. A section with more lists than one heads each with
+`SettingsListHead`, an `<hgroup>`, around an `AccessHeading` and, where the list needs a word, its `AccessLead`.
+
+**What a section holds is one of these**, and an app gives them only words, addresses and actions:
+
+- a **Google group**, or something that has one: an `AccessRow` with `AccessGroupWho`, further
+  `AccessMeta` lines as its children, then `AccessEnd` with its actions and, when something is to be
+  said about the group, an `AccessNote` with a `Callout`. A list whose rows may have two actions is
+  `AccessList stacksActions`. An app that asks the membership service about its groups only once the
+  page stands draws the note hidden with `unknownGroupMark()` (`public/unknown-group-mark.ts`),
+  gives the row a `data-rmx-key` and mounts one `UnknownGroupsCheck`
+  (`public/unknown-groups-check/`), which shows the note and announces it (log 0227);
+- **one value** set for the app: a `DetailRow` in `DetailRows`, its action `outline` while the value
+  is missing and `ghost` once it is set. A `Callout` about the value stands under the list;
+- a **named account**: an `AccessRow` with `AccessAccountWho`, what the row says of the account as its
+  children, then `AccessEnd`. One that administers the app is `AdministratorRow`,
+  which says the day the right was given; one the deployment names has no day and stays an
+  `AccessRow` with an `AccessAccountWho` without children;
+- the **administrators**, where an app names them one by one: `administrators-section/`
+  (`AdministratorsSection`), the whole section with the form that adds one. The server kit's
+  `administratorRows()` makes its rows from the app's list;
+- the **app's accounts**: `AccountsSection`, with the `AppAccountCard` and the `MailboxCard` as its
+  children. The server kit's `accountCard()` fills the first;
+- the **action** of a group, a value or a named account is `SettingsAction`, one word on the screen and the thing after it for a
+  screen reader (_Upravit_ and _sekci Redakce_, _Odebrat_ and _správce: Tomáš Dvořák_).
+
+Its dialogs are of two kinds. `question-dialog/` (`QuestionDialog`, 360 px) asks before something is
+taken away: its `act` (_Odebrat skupinu_) is both the title and the red button, and the name stands in
+its body. `FormDialog` (480 px) sets something, with `GroupAddressField` where that is a group.
+
+Each app's suite holds the order and that every section is named by its heading, with
+`readSectionHeadings` of the server kit.
+
 ## A Settings' access list and accounts
 
 The access list of a Settings: `AccessHeading` (`data-access-heading`, which `AccessLead` follows
-closely), `AccessLead`, `AccessList` of `AccessRow`s with `AccessWho` (`data-access-who`),
-`AccessGroupIcon` (`isEveryone` for a row everybody signed in shares), `AccessText`, `AccessName` (`href`
+closely), `AccessLead`, `AccessList` (`data-stacks-actions`) of `AccessRow`s with `AccessWho` (`data-access-who`),
+`AccessGroupWho` (`public/access-group-who/`), the
+whole of it for a Google group, `AccessAccountWho` (`public/access-account-who/`), the same for a named account, `AccessGroupIcon` (`isEveryone` for a row everybody signed in shares), `AccessText`, `AccessName` (`href`
 for a row of something with a page of its own),
-`AccessYou`, `AccessMeta`, `AccessEnd` and `AccessNote` (`data-access-note`, a sentence on a line
+`AccessYou`, `AccessMeta`, `AccessEnd` (`data-access-end`) and `AccessNote` (`data-access-note`, a sentence on a line
 of its own under the row), and at the top `access-add-form/` (`AccessAddForm`, the Účet/Skupinu
 switch whose labels and hints follow `data-kind`, or the account field alone with
-`isAccountOnly`); `AdministratorRow`, one administrator of such a list with who added them and when,
-and at the top `administrator-removal-dialog/` (`AdministratorRemovalDialog`), the question before one
+`isAccountOnly`); `AdministratorRow`, one administrator of such a list with the day they were added and, where the app stores it, who added
+them, and at the top `administrator-removal-dialog/` (`AdministratorRemovalDialog`), the question before one
 is removed, whose first sentence every app says and whose `whatStays` is the app's; the cards of the accounts an app works with: `AccountList` of `AccountCard`s
 with `AccountCardHead`, `AccountCardName`, which divides the address at its `@`,
 `AccountCardText`, `AccountCardAction` and `AccountCardHint`.
@@ -286,8 +375,16 @@ with its `ListBoxHead` and `ListBoxTitle`, `LinkList` of `LinkListItem`s (a labe
 and where it leads, in `public/link-text-style.ts`, with a `badge` at that line's end,
 `data-link-list-item-row`), `LinkRow` (`data-link-row`, keyed by its `id`) with its `LinkRowText`
 and `LinkRowActions` (`data-link-row-actions`, which drop under the label below 480 px), and
-`OrderButton` (`data-order-button`), _Výš_ or _Níž_ of a list being ordered, which stays focusable
-at the list's end (`isAtEnd`, `aria-disabled`).
+`OrderButton` (`data-order-button`), _Na začátek_, _Výš_ or _Níž_ of a list being ordered, which
+stays focusable at the list's end (`isAtEnd`, `aria-disabled`).
+
+## A short list of records
+
+The few records of one person under a heading: `RecordList` (`data-record-list`) of `RecordRow`s
+(`data-record-row`), each wholly one link, with `RecordRowTitle`, `RecordRowMeta` (its passed due day
+`RecordRowLate`, a text under the facts `RecordRowNote`, which keeps its line breaks) and, only where
+the rows differ by it, `RecordRowTag` around a `StatusTag`. A record that leads nowhere, of which
+nothing more is left, is an `UnlinkedRecordRow` (`data-unlinked`) of the same parts.
 
 ## A list whose order somebody decides
 
@@ -302,7 +399,8 @@ kit's `order.server.ts` reads; over them the island `OrderDrag` drags a row by i
 pointer alone, and sends that same form with the place it was let go at (`data-dragging`,
 `data-lifted`, `data-order-slot`); an app draws all of it with `OrderingItems` (`ordering-items/`,
 at the top) from its items and the move the server kit's `takeMove()` hands it, which says where
-focus lands and what a screen reader hears (log 0214).
+focus lands and what a screen reader hears (log 0214). A list long enough to be tens of rows asks for
+_Na začátek_ too, by `hasMoveToStart`.
 
 ## Dashboard cards
 

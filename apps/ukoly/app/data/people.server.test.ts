@@ -34,4 +34,9 @@ describe('the people store', () => {
       id: first?.id ?? '',
     })
   })
+
+  it('gives the addresses of the people it knows, by their IDs', async () => {
+    let { id } = (await people.find(JANA))!
+    assert.deepEqual(await people.emailsOf([id, 'nobody']), new Map([[id, JANA]]))
+  })
 })

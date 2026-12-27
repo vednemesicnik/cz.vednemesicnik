@@ -1,18 +1,14 @@
 import type { Handle } from 'remix/component'
-import { CsrfField } from '@vednemesicnik/ui/csrf-field/component.tsx'
+import { FormDialog } from '@vednemesicnik/ui/form-dialog/component.tsx'
+import { GroupAddressField } from '@vednemesicnik/ui/public/group-address-field/component.tsx'
 import { Button } from '@vednemesicnik/ui/public/button/component.tsx'
-import { Dialog } from '@vednemesicnik/ui/public/dialog/component.tsx'
 import { DialogActions } from '@vednemesicnik/ui/public/dialog-actions/component.tsx'
 import { DialogBody } from '@vednemesicnik/ui/public/dialog-body/component.tsx'
 import { DialogCancel } from '@vednemesicnik/ui/public/dialog-cancel/component.tsx'
 import { DialogTitle } from '@vednemesicnik/ui/public/dialog-title/component.tsx'
-import { Field } from '@vednemesicnik/ui/public/field/component.tsx'
-import { FieldInput } from '@vednemesicnik/ui/public/field-input/component.tsx'
-import { FieldLabel } from '@vednemesicnik/ui/public/field-label/component.tsx'
 
 import type { RequestKind } from '../../../domain/request-kinds.ts'
 import { routes } from '../../../routes.ts'
-import { dialogFormStyle } from '../../../ui/dialog-form-style.ts'
 import { groupDialogTitle, groupHint, saveGroupLabel } from './settings-words.ts'
 
 /** The group's dialog (`20w`): what the field holds, and why it was refused. */
@@ -36,42 +32,24 @@ export function GroupDialog(handle: Handle<GroupDialogProps>) {
     let { error, isOpening, kind, value } = question
 
     return (
-      <Dialog maxWidth="480px">
-        {/* A whole page (`data-rmx-document`): `autofocus` on a refused field only takes effect
-            when a document loads. */}
-        <form
-          action={routes.admin.settings.setGroup.href({ kind: kind.id })}
-          data-rmx-document
-          method="post"
-          mix={dialogFormStyle}
-          noValidate
-        >
-          <CsrfField />
-          <DialogTitle>{groupDialogTitle(kind)}</DialogTitle>
-          <DialogBody>
-            <Field error={error} hint={groupHint(kind, isOpening)}>
-              <FieldLabel>Skupina Google</FieldLabel>
-              <FieldInput
-                autocapitalize="none"
-                autocomplete="off"
-                autocorrect="off"
-                autofocus
-                name="group"
-                placeholder={`skupina@${domain}`}
-                spellcheck={false}
-                type="email"
-                value={value}
-              />
-            </Field>
-          </DialogBody>
-          <DialogActions>
-            <DialogCancel href={routes.admin.settings.index.href()}>Zrušit</DialogCancel>
-            <Button size="sm" type="submit">
-              {saveGroupLabel(isOpening)}
-            </Button>
-          </DialogActions>
-        </form>
-      </Dialog>
+      <FormDialog action={routes.admin.settings.setGroup.href({ kind: kind.id })} noValidate>
+        <DialogTitle>{groupDialogTitle(kind)}</DialogTitle>
+        <DialogBody>
+          <GroupAddressField
+            autofocus
+            domain={domain}
+            error={error}
+            hint={groupHint(kind, isOpening)}
+            value={value}
+          />
+        </DialogBody>
+        <DialogActions>
+          <DialogCancel href={routes.admin.settings.index.href()}>Zpět</DialogCancel>
+          <Button size="sm" type="submit">
+            {saveGroupLabel(isOpening)}
+          </Button>
+        </DialogActions>
+      </FormDialog>
     )
   }
 }

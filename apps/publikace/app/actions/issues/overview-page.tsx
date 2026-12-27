@@ -575,7 +575,7 @@ function NewIssueDialogView(
           </DialogBody>
           <DialogActions>
             <PendingSubmit
-              cancel={{ href: `${routes.home.href()}${search}`, label: 'Zrušit' }}
+              cancel={{ href: `${routes.home.href()}${search}`, label: 'Zpět' }}
               label="Vytvořit vydání"
               pendingLabel="Vydání se vytváří…"
             />

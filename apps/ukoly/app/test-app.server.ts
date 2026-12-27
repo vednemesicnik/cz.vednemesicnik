@@ -27,7 +27,7 @@ export const ORIGIN = 'http://127.0.0.1:44510'
 
 /** The first administrator, in every group but `sefredaktorstvo@` and `grafika@`. */
 export const MARIE: FakeAccount = FAKE_ACCOUNTS.administrator
-/** In `vsichni@` and `redakce@`. */
+/** In `vsichni@`, `redakce@` and `web@`. */
 export const JANA: FakeAccount = FAKE_ACCOUNTS.member
 /** In `vsichni@` and `sefredaktorstvo@`. */
 export const TOMAS: FakeAccount = FAKE_ACCOUNTS.editor
@@ -45,15 +45,19 @@ export const ENVIRONMENT: Environment = {
 
 export type TestApp = Awaited<ReturnType<typeof startTestApp>>
 
-/** Starts the app on a temporary database; `close()` removes it. */
-export async function startTestApp(prefix: string) {
+/**
+ * Starts the app on a temporary database; `close()` removes it.
+ *
+ * @param environment Variables over `ENVIRONMENT`, such as Portál's secret.
+ */
+export async function startTestApp(prefix: string, environment: Environment = {}) {
   let directory = await mkdtemp(join(tmpdir(), `ukoly-${prefix}-`))
   let databaseFile = join(directory, 'ukoly.sqlite')
   let google = createFakeGoogle(MARIE)
   let membership = createFakeMembership(FAKE_GROUPS)
   let database: Database | undefined
   let app: Ukoly = await createUkoly(
-    { ...ENVIRONMENT, DATABASE_PATH: databaseFile },
+    { ...ENVIRONMENT, ...environment, DATABASE_PATH: databaseFile },
     {
       checkMembership: membership.check,
       fakeGoogle: google,
@@ -64,6 +68,7 @@ export async function startTestApp(prefix: string) {
   )
 
   return {
+    app,
     /** A browser with a cookie jar, following no redirect, that signs in through the fake Google. */
     browser: (): TestBrowser =>
       createTestBrowser({

@@ -1,5 +1,5 @@
 import type { Handle } from 'remix/component'
-import { clientEntry } from 'remix/component'
+import { clientEntry, css } from 'remix/component'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
 
 export type CalendarCheckProps = {
@@ -21,6 +21,10 @@ type Answer = {
   name: string | null
   notice: { text: string; tone: 'error' | 'warning' } | null
 }
+
+/* The empty region is still a child of the section's column, so it takes back the 12 px gap over
+   it. Hidden, it would leave the accessibility tree and its notice might not be announced. */
+const regionStyle = css({ '&:empty': { marginTop: '-12px' } })
 
 /**
  * Asks Google, through the server, how the association's calendar stands (`16j`), once on every
@@ -70,7 +74,7 @@ export const CalendarCheck = clientEntry(
         })
       }
       return (
-        <div role="status">
+        <div mix={regionStyle} role="status">
           {notice === null ? null : <Callout tone={notice.tone}>{notice.text}</Callout>}
         </div>
       )

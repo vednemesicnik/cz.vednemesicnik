@@ -40,7 +40,7 @@ import type { DriveStatus } from './overview-page.tsx'
 import { DialogBody } from '@vednemesicnik/ui/public/dialog-body/component.tsx'
 
 /**
- * _Upravit skupinu_ (`12f`) over the detail: where it is sent and where _Zrušit_ leads, the fields
+ * _Upravit skupinu_ (`12f`) over the detail: where it is sent and where _Zpět_ leads, the fields
  * as typed with their messages, and the name and note the dialog showed, which the answer checks.
  */
 export type EditGroupView = {
@@ -145,7 +145,7 @@ function EditGroupDialog(handle: Handle<{ view: EditGroupView }>) {
                 editor knows before the step whether it reaches Drive. The switch is not announced:
                 the paragraph above the fields says the same, and the button's name is its label. */}
             <PendingSubmit
-              cancel={{ href: cancelHref, label: 'Zrušit' }}
+              cancel={{ href: cancelHref, label: 'Zpět' }}
               changedLabel={{
                 drawn: values.name,
                 field: 'name',
@@ -180,7 +180,7 @@ function RemoveGroupDialog(handle: Handle<{ view: RemoveGroupView }>) {
         </DialogBody>
         <DialogActionsForm action={action} {...returnMark(cancelHref)}>
           <DialogCancel autofocus href={cancelHref}>
-            Zrušit
+            Zpět
           </DialogCancel>
           <Button size="sm" tone="danger" type="submit">
             {REMOVE_GROUP_CONFIRM_LABEL}
@@ -211,7 +211,7 @@ function RenewGroupLinkDialog(handle: Handle<{ view: RenewGroupLinkView }>) {
           <input name="shownKey" type="hidden" value={shownKey} />
           {/* Focus starts on the way back, so Enter on arrival never takes the link away. */}
           <DialogCancel autofocus href={cancelHref}>
-            Zrušit
+            Zpět
           </DialogCancel>
           <Button size="sm" tone="danger" type="submit">
             {RENEW_CONFIRM_LABEL}
@@ -268,7 +268,7 @@ export function NewGroupDialog(
           </DialogBody>
           <DialogActions>
             <PendingSubmit
-              cancel={{ href: dialog.cancelHref, label: 'Zrušit' }}
+              cancel={{ href: dialog.cancelHref, label: 'Zpět' }}
               label={CREATE_GROUP_LABEL}
               pendingLabel={CREATE_GROUP_PENDING_LABEL}
             />

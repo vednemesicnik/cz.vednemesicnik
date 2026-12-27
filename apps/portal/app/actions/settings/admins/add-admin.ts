@@ -1,16 +1,10 @@
 import { createAction } from 'remix/router'
-import {
-  administratorAddedMessage,
-  checkAddress,
-  duplicateMessage,
-} from '@vednemesicnik/server-kit/sign-in/access-address.ts'
-import { flashToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
+import { addAdministrator } from '@vednemesicnik/server-kit/sign-in/administrator-steps.server.ts'
 import type { AdministratorStore } from '@vednemesicnik/server-kit/sign-in/administrators.server.ts'
 
 import { now } from '../../../domain/time.ts'
 import { requireAdministrator } from '../../../middleware/auth.server.ts'
 import { routes } from '../../../routes.ts'
-import { backToSettings, formText, roleLost } from '../change-steps.ts'
 import type { RenderSettings } from '../render-settings.tsx'
 
 export type AdminActionDependencies = {
@@ -30,20 +24,16 @@ export function createAddAdminAction({
     middleware: [requireAdministrator()],
     async handler(context) {
       let person = context.auth.identity
-      let value = formText(context, 'email')
-      let refuse = (error: string) =>
-        renderSettings(context, person, { adminForm: { error, value } }, { status: 400 })
-
-      let address = checkAddress(value, domain)
-      if (!address.ok) return refuse(address.message)
-
-      let result = await administrators.add(person.email, address.email, now())
-      if (!result.ok) {
-        if (result.reason === 'not-admin') return roleLost(context)
-        return refuse(duplicateMessage('account', address.email))
-      }
-      flashToast(context, { message: administratorAddedMessage(address.email), tone: 'neutral' })
-      return backToSettings()
+      let answer = await addAdministrator(context, {
+        administrators,
+        at: now(),
+        by: person.email,
+        domain,
+        home: routes.home.href(),
+        settings: routes.settings.index.href(),
+      })
+      if (answer instanceof Response) return answer
+      return renderSettings(context, person, { refusedAdministrator: answer }, { status: 400 })
     },
   })
 }

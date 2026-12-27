@@ -3,10 +3,10 @@
 The design that decides this app lives in two artifacts on claude.ai, reached through the
 `Artifact` tool.
 
-| What              | Artifact                                          | Holds                                                                                                                |
-| ----------------- | ------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| **Design canvas** | https://claude.ai/artifact/AHJtEt7yDNLuKGrLBdwyua | _VDM_SCHUZKY_APP_ — the pages (`Main.dc.html` is `00 Úvod a mapa`), `navrh.css`, the design-system copy              |
-| **Design system** | https://claude.ai/artifact/PqJtpBPrbbf3f9zEw3gMVD | _cz.vednemesicnik design system_ — tokens and components, shared with the magazine, Publikace, Fakturace and Žádosti |
+| What              | Artifact                                          | Holds                                                                                                   |
+| ----------------- | ------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| **Design canvas** | https://claude.ai/artifact/AHJtEt7yDNLuKGrLBdwyua | _VDM_SCHUZKY_APP_ — the pages (`Main.dc.html` is `00 Úvod a mapa`), `navrh.css`, the design-system copy |
+| **Design system** | https://claude.ai/artifact/PqJtpBPrbbf3f9zEw3gMVD | _VDM_DESIGN_SYSTEM_ — tokens and components, shared with the magazine, Publikace, Fakturace and Žádosti |
 
 Each artifact keeps its content under `project/`.
 
@@ -47,6 +47,10 @@ and the vote cell (`.vdm-votecell`), taken into the system on 5 Dec 2026.
 
 Portál's canvas, `31a`–`31f` ([its design project](../../portal/docs/design-project.md)), draws the error page
 of all four Remix apps, this one's ways on included.
+
+The Settings page (its frame, the order of its sections, the rows and the dialogs every app shares) is
+drawn once, in the design system: `components/Settings/`, `preview.html` for the drawing and
+`README.md` for the rules. Page 16 draws what is Schůzky's own on it, and why where it differs.
 
 Every screen has an anchor (`13a`) that never gets renumbered. URL paths in the drawings are
 English (`/m/{key}`), the text of the app is Czech. The page chrome and the conventions

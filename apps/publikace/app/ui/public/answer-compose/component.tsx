@@ -18,7 +18,7 @@ import {
 /**
  * What the form says and does in each moment of `13d`/`13e`:
  *
- * - `write`: the field is editable, _Odeslat odpověď_ and _Zrušit_;
+ * - `write`: the field is editable, _Odeslat odpověď_ and _Zpět_;
  * - `unconfirmed`: the Mailer did not confirm a send, the field is locked so a retry sends the
  *   same text, _Odeslat znovu_ and _Zavřít_;
  * - `closed`: nothing more can go from here (refused for good, or another answer went), the text
@@ -34,7 +34,7 @@ export type AnswerComposeProps = {
   /** The stored answer a retry sends again. */
   answerId: string | null
   callout: { text: string; title: string; tone: 'error' | 'success' | 'warning' } | null
-  /** _Zrušit_ or _Zavřít_ as a link to the queue without the form, for a page without script. */
+  /** _Zpět_ or _Zavřít_ as a link to the queue without the form, for a page without script. */
   closeHref: string
   closeLabel: string
   csrfToken: string
@@ -64,10 +64,10 @@ const hintLineStyle = css({ display: 'block', '& + &': { marginTop: '6px' } })
  * The answer on a card of _Ke kontrole_ (`13d`, r1oqllvb): a form under the quote that stands in
  * for the card's actions while it is open, so the card has one main action. It opens in place from
  * _Odpovědět_, which stays a link to `?reply=` that opens it on a page without script, and each
- * card keeps its own text. _Zrušit_ throws the text away and gives focus back to _Odpovědět_.
+ * card keeps its own text. _Zpět_ throws the text away and gives focus back to _Odpovědět_.
  *
  * It sends through `PendingSubmit`, which waits as the design system's `Dialog` does (`13d`); the
- * island follows that wait to lock its own _Zrušit_/_Zavřít_, which closes in place, and gets it
+ * island follows that wait to lock its own _Zpět_/_Zavřít_, which closes in place, and gets it
  * back also when the answer draws no submit (`closed`).
  *
  * The field takes `defaultValue`: a hydrated `value` is controlled and would undo typing.

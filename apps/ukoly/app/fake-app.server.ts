@@ -1,6 +1,7 @@
 import type { Database } from 'remix/data-table'
 import { html } from 'remix/html-template'
 import { choiceList, fakeControlsPage } from '@vednemesicnik/server-kit/fake-controls.server.ts'
+import { FAKE_ENVELOPE_SECRET } from '@vednemesicnik/server-kit/fake-envelope-secret.ts'
 import {
   createFakeGoogle,
   FAKE_GOOGLE_SESSIONS,
@@ -12,7 +13,13 @@ import type { Environment } from './environment.server.ts'
 import { FAKE_ACCOUNTS, FAKE_DOMAIN, FAKE_GROUPS } from './fake-people.ts'
 import { routes } from './routes.ts'
 import { FAKE_FOUNDER, seedBoards } from './seed-boards.server.ts'
-import { seedTasks, SPOLEK_TASKS } from './seed-tasks.server.ts'
+import {
+  LONG_ARCHIVE,
+  LONG_BACKLOG,
+  seedTasks,
+  SPOLEK_TASKS,
+  WEB_TASKS,
+} from './seed-tasks.server.ts'
 import { createUkoly, type Ukoly } from './ukoly.server.ts'
 
 /*
@@ -31,7 +38,7 @@ const ANSWERS: readonly { key: AnswerKey; label: string }[] = [
     key: 'administrator',
     label: `${FAKE_ACCOUNTS.administrator.email} (an administrator, not in sefredaktorstvo@)`,
   },
-  { key: 'member', label: `${FAKE_ACCOUNTS.member.email} (in vsichni@ and redakce@)` },
+  { key: 'member', label: `${FAKE_ACCOUNTS.member.email} (in vsichni@, redakce@ and web@)` },
   { key: 'editor', label: `${FAKE_ACCOUNTS.editor.email} (in vsichni@ and sefredaktorstvo@)` },
   { key: 'outsider', label: `${FAKE_ACCOUNTS.outsider.email} (on the domain, in no group)` },
   { key: 'personal', label: `${FAKE_ACCOUNTS.personal.email} (not on the domain)` },
@@ -61,12 +68,13 @@ function controlsPage(
   current: AnswerKey,
   googleSession: GoogleSessionKey,
   membership: MembershipKey,
+  origin: string,
 ): Response {
   let groups = Object.entries(FAKE_GROUPS).map(
     ([email, { members, name }]) =>
       html`<li><code>${email}</code> (${name}): ${members.join(', ') || 'nobody'}</li>`,
   )
-  /* `seedBoards` and `SPOLEK_TASKS` fill the board, so its tasks have these numbers. */
+  /* `seedBoards` and `SPOLEK_TASKS` fill the board first, so its tasks have these numbers. */
   let taskLinks = SPOLEK_TASKS.map(
     ({ title }, index) =>
       html`<a
@@ -110,10 +118,19 @@ function controlsPage(
         </ul>
       </section>
       <section>
+        <h2>Portál</h2>
+        <p>
+          Portál's fake asks this app for its two cards when it is started with
+          <code>SOURCE_URL_UKOLY=${origin} pnpm portal:app:fake</code>. Its Marie, Jana, Tomáš and
+          Eva are the ones above, and nobody has to sign in here first.
+        </p>
+      </section>
+      <section>
         <h2>Pages</h2>
         <p>
           <a href="${routes.signIn.href()}">Sign in</a> ·
           <a href="${routes.home.href()}">The overview</a> ·
+          <a href="${routes.my.href()}">My tasks</a> ·
           <a href="${routes.board.href({ key: 'spolek' })}">A board</a> ·
           <a href="${routes.tasks.add.href({ key: 'spolek' })}">A new task</a> · its tasks
           ${taskLinks} ·
@@ -151,6 +168,8 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
   let database: Database | undefined
   let app: Ukoly = await createUkoly(
     {
+      /* Portál's fake signs its question of what waits with the same secret. */
+      SOURCE_SECRET_PORTAL: FAKE_ENVELOPE_SECRET,
       ...environment,
       AUTHORIZED_DOMAIN: FAKE_DOMAIN,
       DATABASE_PATH: ':memory:',
@@ -165,9 +184,18 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
     },
   )
   try {
-    await seedBoards({ fetch: (request) => app.fetch(request), google, membership, origin })
-    await seedTasks(database!, 'spolek', SPOLEK_TASKS)
-    await seedTasks(database!, 'sefredakce', SPOLEK_TASKS.slice(4))
+    await seedBoards({
+      fetch: (request) => app.fetch(request),
+      fill: async () => {
+        await seedTasks(database!, 'spolek', [...SPOLEK_TASKS, ...LONG_BACKLOG, ...LONG_ARCHIVE])
+        await seedTasks(database!, 'sefredakce', SPOLEK_TASKS.slice(4, 5))
+        await seedTasks(database!, 'redakce', SPOLEK_TASKS.slice(0, 6))
+        await seedTasks(database!, 'web', WEB_TASKS)
+      },
+      google,
+      membership,
+      origin,
+    })
   } catch (error) {
     await app.close()
     throw error
@@ -213,6 +241,7 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
           current,
           session instanceof Error ? 'login_required' : session,
           membershipKey,
+          origin,
         )
       }
       if (!pathname.startsWith(`${CONTROLS_PATH}/`)) return app.fetch(request)

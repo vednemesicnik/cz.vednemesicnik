@@ -1,6 +1,7 @@
 import { DatabaseSync } from 'node:sqlite'
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { readDialogReturn } from '@vednemesicnik/server-kit/fixtures/dialog-return.ts'
+import { readSectionHeadings } from '@vednemesicnik/server-kit/fixtures/section-headings.ts'
 import type { TestBrowser } from '@vednemesicnik/server-kit/fixtures/test-browser.ts'
 import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 import { after, beforeEach, describe, it } from 'remix/test'
@@ -50,6 +51,10 @@ describe('Settings of Úkoly', () => {
 
   after(async () => {
     await testApp.close()
+  })
+
+  it('has the sections of who gets in, each named by its heading', async () => {
+    assert.deepEqual(readSectionHeadings(await settingsPage()), ['Nástěnky', 'Správci'])
   })
 
   it('answers 404 to somebody who does not administer', async () => {
@@ -141,7 +146,12 @@ describe('Settings of Úkoly', () => {
   it('closes a board for good after a question', async () => {
     await addBoard(marie, SPOLEK)
     let close = routes.settings.boards.askClose.href({ key: 'spolek' })
-    assert.match(await textOf(marie.get(close)), /Zavřít nástěnku Spolek\?/)
+    let settings = await settingsPage()
+    assert.match(settings, />Zavřít<span class="vdm-sr-only"> nástěnku Spolek<\/span>/)
+    assert.match(settings, /<ul data-stacks-actions=""/)
+    let question = await textOf(marie.get(close))
+    assert.match(question, /Zavřít nástěnku\?/)
+    assert.match(question, /<strong>Spolek<\/strong>/)
 
     assert.equal((await send(close)).status, 303)
     let page = await settingsPage()

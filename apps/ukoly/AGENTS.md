@@ -43,8 +43,8 @@ pnpm format:check
 **The database is `DATABASE_PATH`, `./db/ukoly.sqlite` by default**; `createUkoly` applies
 pending migrations from `db/migrations` before its first request, and its migrations follow the
 server kit's [docs/migrations.md](../../packages/server-kit/docs/migrations.md) whole. Its tables are
-`people`, `administrators`, `sessions`, `boards`, `tasks`, `solvers`, `task_links` and
-`task_events`; `app/data/schema.generated.ts` is written from
+`people`, `administrators`, `sessions`, `boards`, `tasks`, `solvers`, `task_links`,
+`task_events` and `deleted_tasks`; `app/data/schema.generated.ts` is written from
 the migrations (`pnpm db:types`), and `app/data/schema-generated.server.test.ts` holds it to them.
 `remix.json` is plain JSON with the same settings as
 Publikace's, whose reasons are in [apps/publikace/AGENTS.md](../publikace/AGENTS.md) § Commands.
@@ -79,7 +79,8 @@ What the repository's workflow skills read for Úkoly. Their map is the reposito
   in memory, and the page of controls, where each fake of what the app calls has its switches: who
   Google signs in, and how the membership check answers. A person's answers are kept for 10 minutes,
   so set the check before they first sign in. The people, the boards and the tasks are in `app/fake-people.ts`,
-  `app/seed-boards.server.ts` and `app/seed-tasks.server.ts`. It listens on 127.0.0.1 alone.
+  `app/seed-boards.server.ts` and `app/seed-tasks.server.ts`. Portál's fake draws its two cards when
+  started with `SOURCE_URL_UKOLY=http://127.0.0.1:44510 pnpm portal:app:fake`. It listens on 127.0.0.1 alone.
 - **Written design** — [docs/product.md](docs/product.md),
   [docs/architecture.md](docs/architecture.md) and [docs/security.md](docs/security.md). They
   change in the PR that changes what they describe.
@@ -179,14 +180,13 @@ answers, yes, no and _not known now_, and an administrator reads a board without
 (`app/domain/membership.ts`). A board the person may not read answers the same as a key nobody
 has: a 404, or the page of `10c` while any group cannot be checked.
 
-**The request log leaves Google's return address without its query**
-(`app/middleware/request-log.server.ts`). A route whose address carries something private, such as a
-search, is added there.
+**The request log leaves out the query of Google's return address and of an archive's search**
+(`app/middleware/request-log.server.ts`). A route whose address carries something private is added
+there.
 
 **No design-system class is written by hand, from the first screen.** The lint rule
 `vdm/no-design-system-class` fails on one: a screen draws the design system through
-`packages/ui`, and a part the package lacks is added there in the
-change that needs it: the board, the task card and the avatars with #1847.
+`packages/ui`, and a part the package lacks is added there in the change that needs it.
 
 **`packages/ui/ds/` is a copy of the design system, not its source.** A change goes into the
 design system first and is copied there whole, for every Remix app at once, and each block of

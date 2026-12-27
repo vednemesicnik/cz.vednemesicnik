@@ -41,7 +41,7 @@ describe('AccessRow', () => {
     assert.match(html, /<svg aria-hidden="true"/)
     assert.match(html, />Výbor spolku<\/span>/)
     assert.match(html, />vybor<wbr ?\/?><span class="rmxc-[^"]+">@vednemesicnik<wbr ?\/?>\.test</)
-    assert.match(html, />Odebrat<\/span><\/li><\/ul>/)
+    assert.match(html, />Odebrat<\/div><\/li><\/ul>/)
     assert.match(html, new RegExp(`${STYLE}list-style: none`))
     assert.doesNotMatch(html, /class="[^"]*vdm-/)
   })
@@ -70,7 +70,7 @@ describe('AccessRow', () => {
     )
   })
 
-  it('wraps a row with a note, the note on a line of its own', async () => {
+  it('wraps a row with a note that shows, the note on a line of its own', async () => {
     let html = await renderToString(
       <AccessRow>
         <AccessWho>
@@ -88,12 +88,45 @@ describe('AccessRow', () => {
     assert.match(html, /<span data-access-who="" class="rmxc-[^"]+">/)
     assert.match(
       html,
-      new RegExp(`${STYLE}:has\\(> \\[data-access-note\\]\\)[^{]*\\{[^}]*flex-wrap: wrap`),
+      new RegExp(
+        `${STYLE}:has\\(> \\[data-access-note\\]:not\\(\\[hidden\\]\\)\\)[^{]*\\{[^}]*flex-wrap: wrap`,
+      ),
     )
     assert.match(
       html,
-      new RegExp(`${STYLE}:has\\(~ \\[data-access-note\\]\\)[^{]*\\{[^}]*flex-basis: 0`),
+      new RegExp(
+        `${STYLE}:has\\(~ \\[data-access-note\\]:not\\(\\[hidden\\]\\)\\)[^{]*\\{[^}]*flex-basis: 0`,
+      ),
     )
     assert.match(html, new RegExp(`${STYLE}padding-inline-start: 42px`))
+  })
+
+  it('stacks the buttons of a list that asks for it, measured by the list', async () => {
+    let row = (
+      <AccessRow>
+        <AccessWho>
+          <AccessGroupIcon />
+        </AccessWho>
+        <AccessEnd>
+          <a href="/settings/boards/vybor/edit">Upravit</a>
+        </AccessEnd>
+      </AccessRow>
+    )
+    let stacked = await renderToString(<AccessList stacksActions>{row}</AccessList>)
+    assert.match(stacked, /<ul data-stacks-actions="" class="rmxc-[^"]+">/)
+    assert.match(stacked, /<div data-access-end="" class="rmxc-[^"]+">/)
+    assert.match(stacked, new RegExp(`${STYLE}container: access-list / inline-size`))
+    assert.match(
+      stacked,
+      new RegExp(`${STYLE}@container access-list \\(width < 480px\\)[^}]*flex-wrap: wrap`),
+    )
+    for (let part of [
+      '\\[data-access-end\\] > :is\\(a, button, form\\)\\)[^{]*\\{[^}]*flex-wrap',
+      '\\[data-access-end\\] > :is\\(a, button, form\\)\\)[^{]*\\{[^}]*flex-basis: 100%',
+      ':has\\(> :is\\(a, button, form\\)\\)[^{]*\\{[^}]*margin-inline-start: 26px',
+    ]) {
+      assert.match(stacked, new RegExp(`${STYLE}${part}`))
+    }
+    assert.doesNotMatch(await renderToString(<AccessList>{row}</AccessList>), /<ul data-stacks/)
   })
 })

@@ -82,7 +82,7 @@ export function NameDialog(handle: Handle<NameDialogProps>) {
             {field('lastName', 'Příjmení')}
           </DialogBody>
           <DialogActions>
-            <DialogCancel href={requestHref(opened)}>Zrušit</DialogCancel>
+            <DialogCancel href={requestHref(opened)}>Zpět</DialogCancel>
             <Button size="sm" type="submit">
               Uložit jméno
             </Button>

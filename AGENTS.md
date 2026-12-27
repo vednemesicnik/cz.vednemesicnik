@@ -178,7 +178,7 @@ load into every session; the lists in § Agent Rules name it. A new Remix app is
 ### Claude Code Hooks
 
 The project's hooks are in `.claude/settings.json`, tracked so that worktrees have them. There is
-one, `scripts/thread-guard.ts`: while somebody in the shared room (`vdm-dev-exchange`) waits on a
+one, `scripts/thread-guard.ts`: while somebody in the shared room (`ai-dev-exchange`) waits on a
 thread this session opened or answers in, it refuses every call but the one that takes the
 session's turn, and the end of the turn with it; no pull request is opened or merged while such a
 thread is open. Subagents and sessions without a thread are not held. When it refuses, answer or
@@ -321,7 +321,7 @@ when user-facing Czech needs a copywriter. The design system is shared; each app
 own design canvas, design project document and copy context, named in its guide.
 
 - `.agents/skills/ask-design/SKILL.md` — brief the `ux-designer` agent, which answers and draws in the app's design project, read the answer back (`check`), retire settled questions (`tidy`).
-- `.agents/skills/ask-copy/SKILL.md` — take strings through the copywriter in the shared room (`vdm-dev-exchange` in `.mcp.json`). Every thread opens with the whole of the app's copy context document.
+- `.agents/skills/ask-copy/SKILL.md` — take strings through the copywriter in the shared room (`ai-dev-exchange`, a server in the user's own Claude Code configuration). Every thread opens with the whole of the app's copy context document.
 
 ### Modern Web Guidance
 

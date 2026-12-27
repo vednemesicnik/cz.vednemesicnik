@@ -8,7 +8,13 @@ import { csrf } from 'remix/middleware/csrf'
 import type { formData } from 'remix/middleware/form-data'
 import type { logger } from 'remix/middleware/logger'
 import { session } from 'remix/middleware/session'
-import { createRouter, type MiddlewareContext, type RequestContext } from 'remix/router'
+import {
+  createRouter,
+  type Middleware,
+  type MiddlewareContext,
+  type RequestContext,
+} from 'remix/router'
+import { firstSegments, outsideSegments } from '@vednemesicnik/server-kit/middleware/path-scope.ts'
 import { readForm } from '@vednemesicnik/server-kit/middleware/read-form.server.ts'
 import { referrerPolicy } from '@vednemesicnik/server-kit/middleware/referrer-policy.ts'
 import { render } from '@vednemesicnik/server-kit/middleware/render.ts'
@@ -21,6 +27,7 @@ import type { FakeGoogle } from '@vednemesicnik/server-kit/sign-in/fake-google.s
 import { createGroupAnswers } from '@vednemesicnik/server-kit/sign-in/group-answers.server.ts'
 import type { MembershipCheck } from '@vednemesicnik/server-kit/sign-in/group-membership.server.ts'
 
+import createPortalWaitingController from './actions/api/portal/controller.ts'
 import createHomeController from './actions/controller.tsx'
 import createGoogleController from './actions/google/controller.tsx'
 import createAdministratorsController from './actions/settings/admins/controller.ts'
@@ -45,6 +52,7 @@ import {
   authorizedDomain,
   type Environment,
   googleCredentials,
+  portalCallers,
 } from './environment.server.ts'
 import { loadPerson, signInRedirect } from './middleware/auth.server.ts'
 import { logRequests } from './middleware/request-log.server.ts'
@@ -63,7 +71,17 @@ function refusedForm(context: RequestContext): Response | Promise<Response> {
   return signInRedirect(context)
 }
 
-/** The context every controller sees. */
+const API_SEGMENTS = firstSegments(routes.api)
+
+/** Runs `middleware` everywhere but the API's paths. */
+function outsideApi<T extends Middleware<any>>(middleware: T): T {
+  return outsideSegments(API_SEGMENTS, middleware)
+}
+
+/**
+ * The context every controller sees. On the API's paths the form, the session and the person are
+ * not there, though the type says they are (`outsideApi()`), and the API reads none of them.
+ */
 export type AppContext = MiddlewareContext<
   [
     ReturnType<typeof logger>,
@@ -93,7 +111,7 @@ export type AppDependencies = {
 
 /** The app's router, on what `createUkoly` hands it. */
 export function createAppRouter(dependencies: AppDependencies) {
-  let { database, environment } = dependencies
+  let { checkMembership, database, environment } = dependencies
   let origin = appOrigin(environment)
   let domain = authorizedDomain(environment)
   let signedInUntil = createSignedInUntilCookie(environment)
@@ -102,15 +120,15 @@ export function createAppRouter(dependencies: AppDependencies) {
   let people = createPeopleStore(database)
   let boards = createBoardStore(database)
   let tasks = createTaskStore(database)
-  let answers = createGroupAnswers(dependencies.checkMembership, now)
+  let answers = createGroupAnswers(checkMembership, now)
   let groups = { answers, boards }
 
   let router = createRouter({
     /*
      * Ordering matters:
      *   - `logRequests()` outermost, so what it reports is the status and duration the browser
-     *     saw, a refusal and a static file included; Google's callback and the sign-in lose their
-     *     query there,
+     *     saw, a refusal and a static file included; Google's callback, the sign-in and the search
+     *     of an archive lose their query there,
      *   - `referrerPolicy()` right under it, so every answer carries the header, a refusal too,
      *   - `cop()` before anything that acts on a POST: a form sent from another site is refused
      *     by its `Sec-Fetch-Site`, else its `Origin`,
@@ -129,7 +147,10 @@ export function createAppRouter(dependencies: AppDependencies) {
      *   - `session()` before `loadPerson()`, which reads who signed in out of it, and before
      *     `csrf()`, whose token lives in it,
      *   - `loadPerson()` before `csrf()`, so a refused form can tell a lost sign-in apart,
-     *   - `provideGroups()` beside it, for the boards of the panel and of every page.
+     *   - `provideGroups()` beside it, for the panel's boards and tasks and those of every page.
+     *
+     * The API (`/api/…`) runs without the last five (`outsideApi()`): it sets no cookie, reads its
+     * own body under a smaller limit and is proved by its signature, not by a token.
      */
     middleware: [
       logRequests(),
@@ -141,21 +162,33 @@ export function createAppRouter(dependencies: AppDependencies) {
       asyncContext(),
       render(dependencies.assets),
       provideRunningVersion(runningVersion(environment, 'ukoly')),
-      readForm({ maxTotalSize: FORM_MAX_SIZE }),
-      session(createSessionCookie(environment), createSessionStorage(database)),
-      loadPerson({ administrators, people }, { origin, signedInUntil }),
-      provideGroups(groups),
-      csrf({
-        // Behind a TLS-terminating proxy the request's own URL says `http:`.
-        origin,
-        /* A form sent after the session ended has lost its token with it: somebody not signed
-           in is sent back where they can start again rather than shown a bare 403. */
-        onError: (_reason, context) => refusedForm(context as RequestContext),
-      }),
+      outsideApi(readForm({ maxTotalSize: FORM_MAX_SIZE })),
+      outsideApi(session(createSessionCookie(environment), createSessionStorage(database))),
+      outsideApi(loadPerson({ administrators, people }, { origin, signedInUntil })),
+      outsideApi(provideGroups({ ...groups, tasks })),
+      outsideApi(
+        csrf({
+          // Behind a TLS-terminating proxy the request's own URL says `http:`.
+          origin,
+          /* A form sent after the session ended has lost its token with it: somebody not signed
+             in is sent back where they can start again rather than shown a bare 403. */
+          onError: (_reason, context) => refusedForm(context as RequestContext),
+        }),
+      ),
     ],
   })
 
-  router.map(routes, createHomeController({ boards, chooseAccount, domain, signedInUntil }))
+  router.map(routes, createHomeController({ boards, chooseAccount, domain, signedInUntil, tasks }))
+  router.map(
+    routes.api.portal,
+    createPortalWaitingController({
+      callers: portalCallers(environment),
+      groups,
+      origin,
+      people,
+      tasks,
+    }),
+  )
   router.map(
     routes.google,
     createGoogleController({
@@ -170,7 +203,10 @@ export function createAppRouter(dependencies: AppDependencies) {
     }),
   )
 
-  router.map(routes.tasks, createTasksController({ boards, tasks }))
+  router.map(
+    routes.tasks,
+    createTasksController({ boards, checkMembership, domain, people, tasks }),
+  )
 
   let renderSettings = createRenderSettings({
     administrators,

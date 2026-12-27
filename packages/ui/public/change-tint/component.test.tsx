@@ -20,7 +20,7 @@ describe('ChangeTint', () => {
     assert.match(unchanged, /<div class="rmxc-[^"]+"><span>Odkaz<\/span><\/div>/)
     assert.match(
       changed,
-      /&\[data-changed\]::before \{\s*background-color: var\(--bg-accent\);\s*border-radius: var\(--radius-lg\)/,
+      /&\[data-changed\]::before \{\s*background-color: var\(--bg-accent\);\s*border-radius: var\(--changed-radius, var\(--radius-lg\)\)/,
     )
     assert.doesNotMatch(changed, /class="[^"]*vdm-/)
   })

@@ -1,4 +1,5 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
+import { readSectionHeadings } from '@vednemesicnik/server-kit/fixtures/section-headings.ts'
 import { afterEach, beforeEach, describe, it } from 'remix/test'
 
 import { routes } from '../../routes.ts'
@@ -53,6 +54,16 @@ describe('Settings › Přístup (16a, 16b)', () => {
     assert.match(html, /Členové těchto skupin mohou zakládat schůzky\./)
   })
 
+  it('has its sections in the order of every app, each named by its heading', async () => {
+    assert.deepEqual(readSectionHeadings(await settingsHtml(await signedIn())), [
+      'Přístup',
+      'Skupiny k pozvání',
+      'Kalendář spolku',
+      'Účty Schůzek',
+      'Úlohy na pozadí',
+    ])
+  })
+
   it('sends a signed-in user who does not administer to /, without a word', async () => {
     let browser = await signedIn(EVA)
 
@@ -71,7 +82,8 @@ describe('Settings › Přístup (16a, 16b)', () => {
     assert.equal(response.status, 303)
     let html = await settingsHtml(browser)
     assert.match(html, /eva\.mala@vednemesicnik\.test je správcem\./)
-    assert.match(html, /účet přidán \d+\. \d+\. \d{4} · zatím bez přihlášení/)
+    assert.match(html, />Oprávnění uděleno \d+\. \d+\. \d{4}<\//)
+    assert.doesNotMatch(html, /přihlášení dnes|bez přihlášení/)
     assert.notEqual(removalPath(html, 'admins', 'eva.mala'), '')
 
     // Her own sign-in names her and makes her an administrator who sees Settings.
@@ -120,7 +132,10 @@ describe('Settings › Přístup (16a, 16b)', () => {
 
     let unknown = await add(browser, 'group', 'neznama@vednemesicnik.test')
     assert.equal(unknown.status, 400)
-    assert.match(await textOf(unknown), /o povolení skupiny neznama@vednemesicnik\.test/)
+    assert.match(
+      await textOf(unknown),
+      /Požádejte správce domény o povolení ověřování členství ve skupině neznama@vednemesicnik\.test\./,
+    )
 
     testApp.membership.setMode('unavailable')
     let unavailable = await add(browser, 'group', 'vybor@vednemesicnik.test')
@@ -215,7 +230,9 @@ describe('Settings › Přístup (16a, 16b)', () => {
   it('removes an organiser group through its dialog', async () => {
     let browser = await signedIn()
     await add(browser, 'group', 'vybor@vednemesicnik.test')
-    let path = removalPath(await settingsHtml(browser), 'organiser-groups', 'Výbor spolku')
+    let settings = await settingsHtml(browser)
+    assert.match(settings, />Odebrat<span class="vdm-sr-only"> skupinu Výbor spolku<\/span>/)
+    let path = removalPath(settings, 'organiser-groups', 'Výbor spolku')
 
     let question = await textOf(browser.get(path))
     assert.match(question, /Odebrat skupinu\?/)

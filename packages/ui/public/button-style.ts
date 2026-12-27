@@ -200,12 +200,18 @@ export const buttonStyle = css({
      a link drawn as a button too. */
   '@media (max-width: 767.98px)': {
     '[data-solo-card] &:is(a):not(:is(p, span) *)': { minHeight: '44px' },
+    /* The buttons of a `TaskCard` (`.vdm-taskcard__actions .vdm-btn`): a 44 px tap area that moves
+       nothing. */
+    '[data-task-card-actions] &': {
+      position: 'relative',
+      '&::after': { content: '""', inset: '-9px 0', position: 'absolute' },
+    },
   },
   /* _Menu_ at the end of the phone's top bar (`.vdm-topbar__menu`). */
   '[data-top-bar] > &': { marginLeft: 'auto' },
-  /* `⋯` of an `ActionMenu` (`.vdm-actionmenu__trigger`): square, 30 px in the small size, after
+  /* `⋯` of an `ActionMenu` (`.vdm-actionmenu__trigger`): square, 40 px and 30 px in the small size, after
      the sizes so it outranks their padding. A `<summary>`, so without its disclosure marker, a
-     block, so the `<details>` around it is no taller than it is, and its border inside the 30 px,
+     block, so the `<details>` around it is no taller than it is, and its border inside the width,
      as a `<button>`'s is. */
   '[data-action-menu] > &': {
     boxSizing: 'border-box',
@@ -215,10 +221,11 @@ export const buttonStyle = css({
     letterSpacing: '0.05em',
     listStyle: 'none',
     paddingInline: 0,
-    width: '30px',
+    width: '40px',
+    '&[data-size="sm"]': { width: '30px' },
     '&::-webkit-details-marker': { display: 'none' },
   },
-  /* _Výš_ and _Níž_ of an `OrderButton` (the canvas's `.ordbtn`, Portál's `15c`): square, 30 px
+  /* _Na začátek_, _Výš_ and _Níž_ of an `OrderButton` (the canvas's `.ordbtn`, Portál's `15c`): square, 30 px
      in the small size, its arrow 16 px, after the sizes so it outranks their padding. */
   '&[data-order-button]': {
     boxSizing: 'border-box',
@@ -260,12 +267,14 @@ export const buttonStyle = css({
         position: 'absolute',
       },
     },
-    /* The 14 px between the two buttons of an `OrderRowMoves` hold the 7 px each takes over its edge. */
+    /* The 14 px between the buttons of an `OrderRowMoves` hold the 7 px each takes over its edge. */
     '[data-order-row-moves] &': {
       position: 'relative',
       '&::after': { content: '""', inset: '-9px', position: 'absolute' },
     },
   },
+  /* The page scrolls to the button with focus in it, and the neighbours of its moved row stay in sight. */
+  '[data-order-row-moves] &': { scrollMarginBlock: '120px' },
   /* _Kopírovat_ of a `CopyButton` (`.vdm-copybutton__button`): it keeps the site's type wherever
      the value's box sets its own (15d, 28e, 29c), and its tap area is 44 px high without moving
      anything, the 8 px gap keeping it off the value (17b). The button of a `CopyLinkHeader` is the

@@ -11,6 +11,7 @@ import { FieldGroupLegend } from '@vednemesicnik/ui/public/field-group-legend/co
 import { FieldInput } from '@vednemesicnik/ui/public/field-input/component.tsx'
 import { FieldLabel } from '@vednemesicnik/ui/public/field-label/component.tsx'
 import { FieldTextarea } from '@vednemesicnik/ui/public/field-textarea/component.tsx'
+import { keptLength } from '@vednemesicnik/ui/public/kept-text.ts'
 import {
   PENDING_WAIT_EVENT,
   PendingSubmit,
@@ -39,7 +40,6 @@ import {
   type TaskFieldError,
   type TaskFieldKey,
   type TaskInput,
-  textLength,
   TITLE_MAX_LENGTH,
 } from '../../../domain/public/task-form.ts'
 import { LinkCard, linkCardTitleId } from './link-card.tsx'
@@ -112,7 +112,7 @@ export const TaskForm = clientEntry(
     let cards: Card[] = values.links.map((link, index) => ({ ...link, key: index + 1 }))
     let nextKey = cards.length + 1
     let titleLength = lineLength(values.title)
-    let descriptionLength = textLength(values.description)
+    let descriptionLength = keptLength(values.description)
     let errors = handle.props.errors
     let shownErrors = handle.props.errors
     let shownClosedNote = handle.props.closedNote
@@ -262,7 +262,7 @@ export const TaskForm = clientEntry(
             <FieldTextarea
               defaultValue={props.values.description}
               mix={on<HTMLTextAreaElement, 'input'>('input', (event) => {
-                descriptionLength = textLength(event.currentTarget.value)
+                descriptionLength = keptLength(event.currentTarget.value)
                 handle.update()
               })}
               name={TASK_FIELDS.description}

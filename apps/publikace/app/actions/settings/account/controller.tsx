@@ -8,11 +8,12 @@ import {
   createAccountProvider,
 } from '@vednemesicnik/server-kit/app-account/connect.server.ts'
 import { flashConnectionRefusal } from '@vednemesicnik/server-kit/app-account/connection-refusal.server.ts'
+import { connectedToast } from '@vednemesicnik/server-kit/app-account/connection-words.ts'
 import { failedFinishLine } from '@vednemesicnik/server-kit/sign-in/google.server.ts'
 
 import type { GoogleCredentials } from '../../../auth/environment.server.ts'
 import type { SignedInUntilCookie } from '../../../auth/session.server.ts'
-import { connectedToast, DRIVE_SCOPE } from '../../../domain/drive-account.ts'
+import { DRIVE_SCOPE } from '../../../domain/drive-account.ts'
 import { now } from '../../../domain/time.ts'
 import { Access } from '../../../middleware/access.server.ts'
 import { type Person, requireEditor } from '../../../middleware/auth.server.ts'

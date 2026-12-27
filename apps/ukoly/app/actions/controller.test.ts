@@ -157,7 +157,9 @@ describe('the overview and the boards of Úkoly', () => {
   it('lists the boards of the person’s groups, the closed one last and to read only', async () => {
     let page = await textOf((await signedIn(JANA)).get(HOME))
 
-    let listed = [...page.matchAll(/data-board-name=""[^>]*>([^<]+)</g)].map(([, name]) => name)
+    let listed = [...page.matchAll(/data-record-row-title=""[^>]*>([^<]+)</g)].map(
+      ([, name]) => name,
+    )
     assert.deepEqual(listed, ['Spolek', 'Redakce'])
     assert.match(page, /zavřená \d+\. \d+\. \d{4} · jen ke čtení/)
     assert.doesNotMatch(page, /Šéfredakce|Nastavení|Nemáte žádnou nástěnku/)
@@ -211,7 +213,7 @@ describe('a group that cannot be checked (10c)', () => {
 
       assert.match(page, /Na přehledu mohou chybět nástěnky/)
       assert.match(page, /href="\/\?retry=1"/)
-      assert.match(page, /data-board-name=""[^>]*>Spolek</)
+      assert.match(page, /data-record-row-title=""[^>]*>Spolek</)
       assert.doesNotMatch(page, /Šéfredakce/)
     })
   })
@@ -236,7 +238,7 @@ describe('a group that cannot be checked (10c)', () => {
       let eva = await signedIn(EVA)
       let pages = await Promise.all(
         ['sefredakce', 'spolek', 'nic'].map(async (key) => {
-          let response = await eva.get(routes.board.href({ key }))
+          let response = await eva.get(`${routes.board.href({ key })}?solver=me`)
           assert.equal(response.status, 200, key)
           /* The ids of islands and gradients are random in every answer. */
           return (await textOf(response))
@@ -250,9 +252,9 @@ describe('a group that cannot be checked (10c)', () => {
 
   it('names no board on its page, and lets an administrator in', async () => {
     await whileUnavailable(['sefredaktorstvo@vednemesicnik.test'], async () => {
-      let page = await textOf((await signedIn(JANA)).get(SEFREDAKCE))
+      let page = await textOf((await signedIn(JANA)).get(`${SEFREDAKCE}?solver=me`))
       assert.match(page, /Členství teď nelze ověřit/)
-      assert.match(page, /href="\/boards\/sefredakce\?retry=1"/)
+      assert.match(page, /href="\/boards\/sefredakce\?solver=me&(amp;)?retry=1"/)
       assert.match(page, /<title>Úkoly<\/title>/)
       assert.doesNotMatch(page, /Šéfredakce/)
 

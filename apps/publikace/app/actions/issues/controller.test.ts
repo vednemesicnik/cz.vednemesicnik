@@ -391,7 +391,7 @@ describe('the dialog Nové vydání (11d, 14g)', () => {
     }
   })
 
-  it('keeps the filter of the overview behind it, in Zrušit and in a refusal', async () => {
+  it('keeps the filter of the overview behind it, in Zpět and in a refusal', async () => {
     let { app, browser } = await newsroom()
     try {
       await create(browser, `VDM_${YEAR}_5`)
@@ -401,14 +401,14 @@ describe('the dialog Nové vydání (11d, 14g)', () => {
 
       let opened = await (await browser.get('/issues/new?state=open')).text()
       assert.equal(activeFilter(opened), 'Neuzavřené')
-      assert.deepEqual(hrefsOf(opened, 'Zrušit'), ['/?state=open'])
+      assert.deepEqual(hrefsOf(opened, 'Zpět'), ['/?state=open'])
       assert.ok(opened.includes('action="/issues/new?state=open"'))
 
       let refused = await create(browser, '   ', '?state=closed')
       let html = await refused.text()
       assert.equal(refused.status, 400)
       assert.equal(activeFilter(html), 'Uzavřené')
-      assert.deepEqual(hrefsOf(html, 'Zrušit'), ['/?state=closed'])
+      assert.deepEqual(hrefsOf(html, 'Zpět'), ['/?state=closed'])
       assert.ok(html.includes('action="/issues/new?state=closed"'))
     } finally {
       await app.close()
@@ -425,7 +425,7 @@ describe('the dialog Nové vydání (11d, 14g)', () => {
 
       let opened = await (await browser.get('/issues/new?state=active')).text()
       assert.equal(activeFilter(opened), 'Vše')
-      assert.deepEqual(hrefsOf(opened, 'Zrušit'), ['/'])
+      assert.deepEqual(hrefsOf(opened, 'Zpět'), ['/'])
       assert.ok(opened.includes('action="/issues/new"'))
     } finally {
       await app.close()

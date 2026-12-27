@@ -1,5 +1,9 @@
-import type { Handle, Props } from 'remix/component'
+import type { Handle } from 'remix/component'
 import { css } from 'remix/component'
+import type { AccountView } from '@vednemesicnik/server-kit/app-account/account-card.ts'
+import { AccessGroupWho } from '@vednemesicnik/ui/public/access-group-who/component.tsx'
+import { AccessEnd } from '@vednemesicnik/ui/public/access-end/component.tsx'
+import { AccessRow } from '@vednemesicnik/ui/public/access-row/component.tsx'
 import { CsrfField } from '@vednemesicnik/ui/csrf-field/component.tsx'
 import { AccessLead } from '@vednemesicnik/ui/public/access-lead/component.tsx'
 import { AccessList } from '@vednemesicnik/ui/public/access-list/component.tsx'
@@ -27,8 +31,6 @@ import {
   NO_INVITABLE_GROUP,
 } from '../../domain/invitable-group.ts'
 import { routes } from '../../routes.ts'
-import type { AccountView } from './accounts-section.tsx'
-import { GroupRow } from './group-row.tsx'
 
 /** What the form was sent with, when the server refused it (`16g`). */
 export type RefusedInvitableGroup = { refusal: GroupRefusal; value: string }
@@ -136,8 +138,6 @@ export type InvitableGroupsSectionProps = {
   /** Without the `@`. */
   domain: string
   groups: readonly InvitableGroup[]
-  /** Lays the section out among the page's others. */
-  mix?: Props<'section'>['mix']
   refused?: RefusedInvitableGroup
 }
 
@@ -149,11 +149,11 @@ export type InvitableGroupsSectionProps = {
  */
 export function InvitableGroupsSection(handle: Handle<InvitableGroupsSectionProps>) {
   return () => {
-    let { account, domain, groups, mix, refused } = handle.props
+    let { account, domain, groups, refused } = handle.props
     let canAdd = account.status === 'connected' || refused !== undefined
 
     return (
-      <DetailSection id={INVITABLE_GROUPS_ID} mix={mix} titleId="invitable-groups-title">
+      <DetailSection id={INVITABLE_GROUPS_ID} titleId="invitable-groups-title">
         <DetailSectionTitle>Skupiny k pozvání</DetailSectionTitle>
         <AccessLead>{INVITABLE_LEAD}</AccessLead>
         {groups.length === 0 ? (
@@ -163,9 +163,12 @@ export function InvitableGroupsSection(handle: Handle<InvitableGroupsSectionProp
         ) : (
           <AccessList>
             {groups.map((group) => (
-              <GroupRow group={group}>
-                <RemoveGroupForm group={group} />
-              </GroupRow>
+              <AccessRow>
+                <AccessGroupWho email={group.email} name={group.name} />
+                <AccessEnd>
+                  <RemoveGroupForm group={group} />
+                </AccessEnd>
+              </AccessRow>
             ))}
           </AccessList>
         )}

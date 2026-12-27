@@ -41,12 +41,21 @@ export function formatDayMonth(instant: Temporal.Instant): string {
   return `${date.day}. ${date.month}.`
 }
 
+/* The day of the week after _do_, in the genitive, which `Intl` does not give. */
+const WEEKDAY_GENITIVE = ['pondělí', 'úterý', 'středy', 'čtvrtka', 'pátku', 'soboty', 'neděle']
+
+/** `čtvrtka 10. prosince`: a day after _do_, without its year. */
+export function formatDayGenitive(date: Temporal.PlainDate): string {
+  let day = date.toLocaleString('cs', { day: 'numeric', month: 'long' })
+  return `${WEEKDAY_GENITIVE[date.dayOfWeek - 1]} ${day}`
+}
+
 /** The year in Prague. */
 export function pragueYear(instant: Temporal.Instant): number {
   return inPrague(instant).year
 }
 
-/** _dnes_, _včera_, or the date, as the access list says when somebody last signed in. */
+/** _dnes_, _včera_, or the date: a day that may be a recent one. */
 export function formatDay(instant: Temporal.Instant, today: Temporal.Instant): string {
   let day = inPrague(instant).toPlainDate()
   let current = inPrague(today).toPlainDate()

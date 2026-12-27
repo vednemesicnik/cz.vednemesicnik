@@ -80,7 +80,7 @@ export function isInFlight(
 export const ANSWER_LABEL = 'Odpovědět'
 export const SEND_ANSWER_LABEL = 'Odeslat odpověď'
 export const SENDING_ANSWER_LABEL = 'Odpověď se odesílá…'
-export const CANCEL_ANSWER_LABEL = 'Zrušit'
+export const CANCEL_ANSWER_LABEL = 'Zpět'
 export const RETRY_ANSWER_LABEL = 'Odeslat znovu'
 export const CLOSE_ANSWER_LABEL = 'Zavřít'
 export const SIGNATURE_NEWSROOM = 'Vedneměsíčník'

@@ -17,7 +17,7 @@ import { fileURLToPath } from 'node:url'
  */
 
 const SELF = 'claude-code'
-const ROOM_TOOL = 'mcp__vdm-dev-exchange__'
+const ROOM_TOOL = 'mcp__ai-dev-exchange__'
 
 /** How long the other side may be silent before the user is asked whether to go on waiting. */
 export const SILENCE_LIMIT = 30 * 60 * 1000

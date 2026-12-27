@@ -66,7 +66,7 @@ describe('Settings › Kalendář spolku (16h–16j)', () => {
     let marie = await administrator()
     let before = await section(marie)
     assert.match(before, /Zatím žádný\. Bez něj nejde potvrdit termín schůzky\./)
-    assert.match(before, /Vybrat/)
+    assert.match(before, />Vybrat<span class="vdm-sr-only"> kalendář spolku<\/span>/)
     assert.doesNotMatch(before, /role="status"/)
 
     let dialog = await dialogOf(marie.get(DIALOG_PATH))
@@ -81,7 +81,7 @@ describe('Settings › Kalendář spolku (16h–16j)', () => {
     assert.match(await textOf(marie.get(SETTINGS_PATH)), /Kalendář spolku je uložený\./)
     let after = await section(marie)
     assert.match(after, />Schůzky spolku</)
-    assert.match(after, /Změnit/)
+    assert.match(after, />Změnit<span class="vdm-sr-only"> kalendář spolku<\/span>/)
     assert.match(after, /role="status"/)
   })
 

@@ -16,9 +16,12 @@ describe('StateFilter', () => {
     assert.match(html, /<nav aria-label="Stav" class="rmxc-[^"]+">/)
     assert.match(
       html,
-      /<a aria-current="true" href="\/\?state=open" class="rmxc-[^"]+">Otevřená<span class="rmxc-[^"]+">4<\/span><\/a>/,
+      /<a aria-current="true" [^>]*href="\/\?state=open" class="rmxc-[^"]+">Otevřená<span class="rmxc-[^"]+">4<\/span><\/a>/,
     )
-    assert.match(html, /<a href="\/\?state=waiting" class="rmxc-[^"]+">/)
+    assert.match(
+      html,
+      /<a data-rmx-reset-focus="false" data-rmx-reset-scroll="false" href="\/\?state=waiting" class=/,
+    )
     assert.doesNotMatch(html, /class="[^"]*vdm-/)
   })
 
@@ -40,5 +43,23 @@ describe('StateFilter', () => {
       html,
       /&\[aria-current="true"\] \{[^}]*box-shadow: var\(--shadow-sm\)[^<]*&:focus-visible \{[^}]*box-shadow: var\(--focus-shadow\)[^}]*z-index: 1/,
     )
+  })
+
+  it('leaves out a count that says nothing', async () => {
+    let items = [{ href: '/', isActive: true, label: 'Vše' }]
+    let html = await renderToString(<StateFilter items={items} label="Stav" />)
+    assert.match(html, />Vše<\/a>/)
+  })
+
+  it('opens at its end when one of the last two items is chosen, before any script', async () => {
+    for (let [active, isAtEnd] of [
+      [0, false],
+      [1, true],
+      [2, true],
+    ] as const) {
+      let items = ITEMS.map((item, index) => ({ ...item, isActive: index === active }))
+      let html = await renderToString(<StateFilter items={items} label="Stav" />)
+      assert.equal(/<div data-opens-at-end=""/.test(html), isAtEnd)
+    }
   })
 })

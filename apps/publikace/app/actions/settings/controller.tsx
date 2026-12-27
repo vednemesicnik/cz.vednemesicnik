@@ -8,6 +8,7 @@ import type { JobRunStore } from '../../data/job-runs.server.ts'
 import { newKey } from '@vednemesicnik/server-kit/key.server.ts'
 import type { ProofreadersStore } from '../../data/proofreaders.server.ts'
 import { rowIdParam } from '@vednemesicnik/server-kit/settings-change.server.ts'
+import { answerUnknownGroups } from '@vednemesicnik/server-kit/sign-in/unknown-groups.server.ts'
 import {
   type AccessKind,
   addedMessage,
@@ -54,8 +55,8 @@ type PageState = {
   addForm?: AddForm
   isRoleLost?: boolean
   /**
-   * Nastavení itself, with nothing over it: only this page asks the membership service about the
-   * proofreaders' address (`14f`), never a dialog's page or a form drawn again after a `POST`.
+   * Nastavení itself, with nothing over it: only this page asks the membership service about its
+   * groups and the proofreaders' address (`14f`), never a dialog's page or a form drawn again after a `POST`.
    */
   isShown?: boolean
   proofreadersForm?: ProofreadersForm
@@ -78,22 +79,19 @@ async function renderSettings(
 ): Promise<Response> {
   let access = accessOf(context)
   let driveAccount = context.get(DriveAccount) as DriveAccountContext
-  let today = now()
-  let [accounts, groups, driveState, jobsSummary, proofreadersAddress] = await Promise.all([
+  let [accounts, groups, { status }, jobsSummary, proofreadersAddress] = await Promise.all([
     access.directory.listAccounts(),
     access.directory.listGroups(),
     driveAccount.store.state(),
-    readJobsSummary(runs, APP_JOBS, today),
+    readJobsSummary(runs, APP_JOBS, now()),
     proofreaders.find(),
   ])
   let hasRegistry = driveFiles.registrySpreadsheetId !== ''
-  /* No call to the membership service before the page: `checkProofreaders` asks once it stands,
-     on every visit, so the warning stands while the service does not know the address and goes
-     by itself once it does. */
-  let proofreadersCheck =
-    state.isShown === true && proofreadersAddress !== null
-      ? { href: routes.settings.checkProofreaders.href(), load: newKey() }
-      : null
+  /* No call to the membership service before the page: `checkGroups` asks once it stands, on every
+     visit, so a note stands while the service does not know its group and goes by itself once it
+     does. */
+  let hasGroupToCheck = proofreadersAddress !== null || (editor.isAdmin && groups.length > 0)
+  let groupsCheckLoad = state.isShown === true && hasGroupToCheck ? newKey() : null
 
   return context.render(
     <SettingsPage
@@ -108,18 +106,17 @@ async function renderSettings(
         expectedEmail: driveAccount.expectedEmail,
         hasRegistry,
         refusal: takeConnectionRefusal(context.get(Session) as Session | undefined),
-        state: driveState,
+        status,
       }}
       editor={editor}
       groups={groups}
+      groupsCheckLoad={groupsCheckLoad}
       isRoleLost={state.isRoleLost}
       jobsSummary={jobsSummary}
       proofreaders={proofreadersAddress?.email ?? null}
-      proofreadersCheck={proofreadersCheck}
       proofreadersForm={state.proofreadersForm}
       question={state.question}
       toasts={context.get(Toasts) as readonly ToastMessage[]}
-      today={today}
     />,
     init,
   )
@@ -162,17 +159,19 @@ export default function createSettingsController(
         return renderSettings(context, stores, context.auth.identity, { isShown: true })
       },
 
-      /* `14f`: what Nastavení asks once it stands, as when a group is added to Přístup (`03`,
-         row 27). The answer only shows or hides the warning the page drew hidden, so nothing
-         reloads and no toast on the page is lost. A service that does not answer says nothing
-         about the address, so it shows nothing. No toast and no redirect. */
-      async checkProofreaders(context) {
-        let address = await stores.proofreaders.find()
-        if (address === null) return Response.json({ isUnknownGroup: false })
-        let answer = await context
-          .get(Access)
-          .checkMembership(context.auth.identity.email, address.email)
-        return Response.json({ isUnknownGroup: answer.status === 'unknown-group' })
+      /* What Nastavení asks once it stands, as when a group is added to Přístup (`03`, row 27).
+         The groups are an administrator's to see; the proofreaders' address (`14f`) is every
+         editor's. */
+      async checkGroups(context) {
+        let { checkMembership, directory } = context.get(Access)
+        let editor = context.auth.identity
+        let [groups, proofreaders] = await Promise.all([
+          editor.isAdmin ? directory.listGroups() : [],
+          stores.proofreaders.find(),
+        ])
+        let addresses = groups.map((group) => group.email)
+        if (proofreaders !== null) addresses.push(proofreaders.email)
+        return answerUnknownGroups(checkMembership, editor.email, addresses)
       },
 
       async addAccess(context) {

@@ -12,6 +12,8 @@ export type BoardVisit = {
   board: Board
   /** The person's own boards, for the panel; an administrator may read another. */
   boards: readonly Board[]
+  /** Whether some board's group could not be checked, which one of the person's may be. */
+  isUnsettled: boolean
   ok: true
   /** What the membership service says of the person and the board's group. */
   standing: BoardStanding
@@ -29,7 +31,7 @@ export function notFound(): Response {
  * them to be sent again.
  */
 export async function visitBoard(
-  context: Pick<RequestContext, 'get' | 'url'> & Pick<AppContext, 'render'>,
+  context: Pick<RequestContext, 'get' | 'set' | 'url'> & Pick<AppContext, 'render'>,
   person: SignedInPerson,
   {
     boards,
@@ -53,7 +55,7 @@ export async function visitBoard(
         <UnsureBoardPage
           boards={groups.boards}
           person={person}
-          retryHref={retryHref(context.url.pathname)}
+          retryHref={retryHref(context.url)}
           unsaved={unsaved}
         />,
         /* Never a 5xx: the browser's runtime would keep the old page and show none of `unsaved`. */
@@ -65,6 +67,7 @@ export async function visitBoard(
   return {
     board,
     boards: groups.boards,
+    isUnsettled: groups.isUnsettled,
     ok: true,
     standing: groups.standings.get(board.id) ?? 'unavailable',
   }

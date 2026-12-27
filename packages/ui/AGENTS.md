@@ -31,7 +31,8 @@ the change that adds it here.
   `light-dark()` (`pnpm ui:tokens`), and its test, which fails while the file is behind the copy.
   It is never served.
 - **The top holds only what a browser cannot load**, which is never served: the HTML shell
-  (`document/`), the error page and whatever draws a form with the request's token (`csrf-field/`).
+  (`document/`), the error page, whatever draws a form with the request's token (`csrf-field/`,
+  `question-dialog/`, `form-dialog/`) and `render-in-request.ts`, which draws such a form in a test.
   `public-boundary.test.ts` holds both sides: a module under `public/`
   imports only from `public/`, the component runtime (`remix/component`) and the polyfill of the
   browser entry (`public/entry.ts`), and nothing at the top could be loaded by a browser.

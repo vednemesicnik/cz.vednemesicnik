@@ -46,3 +46,6 @@ export const GROWING_PAGE_COLUMN = {
   maxInlineSize: '100%',
   minInlineSize: `min(100%, calc(var(--admin-page-max-width) + ${2 * PAGE.inline}px))`,
 } as const
+
+/** `PAGE_COLUMN` for a page that takes the whole area beside the panel, a `Board`'s (`11a`). */
+export const WIDE_PAGE_COLUMN = { ...PAGE_COLUMN, maxInlineSize: 'none' } as const

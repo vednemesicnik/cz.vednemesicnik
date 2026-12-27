@@ -6,7 +6,7 @@ The design that decides this app lives in two artifacts on claude.ai, reached th
 | What              | Artifact                                          | Holds                                                                                                                                                                 |
 | ----------------- | ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Design canvas** | https://claude.ai/artifact/AgzM5UUeghPpCXgRmjHNe5 | _VDM_ZADOSTI_APP_; decisions dated before the rename (#1585) keep the name Účty — the pages (`Main.dc.html` is `00 Úvod a mapa`), `navrh.css`, the design-system copy |
-| **Design system** | https://claude.ai/artifact/PqJtpBPrbbf3f9zEw3gMVD | _cz.vednemesicnik design system_ — tokens and components, shared with the magazine, Publikace, Fakturace and Schůzky                                                  |
+| **Design system** | https://claude.ai/artifact/PqJtpBPrbbf3f9zEw3gMVD | _VDM_DESIGN_SYSTEM_ — tokens and components, shared with the magazine, Publikace, Fakturace and Schůzky                                                               |
 
 Each artifact keeps its content under `project/`.
 
@@ -54,6 +54,10 @@ First drawn on 30 Nov 2026. Every screen has an anchor (`10a`) that is never ren
 
 Portál's canvas, `31a`–`31f` ([its design project](../../portal/docs/design-project.md)), draws the error page
 of all four Remix apps, this one's ways on included.
+
+The Settings page (its frame, the order of its sections, the rows and the dialogs every app shares) is
+drawn once, in the design system: `components/Settings/`, `preview.html` for the drawing and
+`README.md` for the rules. Page 20 draws what is Žádosti's own on it, and why where it differs.
 
 `20g`–`20j` (adding and removing administrators, changing the notice address) are retired and never
 reused: one administrator comes from the deployment, and Settings only shows it (`03b`, #1189).

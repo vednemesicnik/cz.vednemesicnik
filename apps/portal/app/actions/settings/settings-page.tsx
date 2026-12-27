@@ -1,9 +1,7 @@
 import type { Handle } from 'remix/component'
-import { css } from 'remix/component'
-import { AccessAddForm } from '@vednemesicnik/ui/access-add-form/component.tsx'
+import { AdministratorsSection } from '@vednemesicnik/ui/administrators-section/component.tsx'
 import { AccessLead } from '@vednemesicnik/ui/public/access-lead/component.tsx'
 import { AccessList } from '@vednemesicnik/ui/public/access-list/component.tsx'
-import { AdministratorRow } from '@vednemesicnik/ui/public/administrator-row/component.tsx'
 import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
 import { CalloutTitle } from '@vednemesicnik/ui/public/callout-title/component.tsx'
@@ -20,12 +18,14 @@ import {
 } from '@vednemesicnik/ui/public/order-words.ts'
 import { isMovedItemGone, type OrderMove } from '@vednemesicnik/ui/public/order-marks.ts'
 import { PageTitle } from '@vednemesicnik/ui/public/page-title/component.tsx'
+import { Settings } from '@vednemesicnik/ui/public/settings/component.tsx'
 import type { PageToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
 import { administratorHint } from '@vednemesicnik/server-kit/sign-in/access-address.ts'
+import { administratorRows } from '@vednemesicnik/server-kit/sign-in/administrator-rows.ts'
+import type { RefusedAdministrator } from '@vednemesicnik/server-kit/sign-in/administrator-steps.server.ts'
 import type { Administrator } from '@vednemesicnik/server-kit/sign-in/administrators.server.ts'
 
 import type { Section } from '../../data/sections.server.ts'
-import { calendarDate } from '../../domain/time.ts'
 import type { SignedInPerson } from '../../middleware/auth.server.ts'
 import { ORDER_SECTIONS_QUERY, routes } from '../../routes.ts'
 import { Layout } from '../../ui/layout/component.tsx'
@@ -42,11 +42,7 @@ import {
   sectionsLead,
 } from './section-words.ts'
 
-/** What the add form of the administrators was sent with, when the server refused it. */
-export type AdminForm = { error: string; value: string }
-
 export type SettingsPageProps = {
-  adminForm?: AdminForm
   administrators: readonly Administrator[]
   /** Without the `@`. */
   domain: string
@@ -56,6 +52,8 @@ export type SettingsPageProps = {
   move: OrderMove | null
   person: SignedInPerson
   question?: RemovalQuestion
+  /** The form that adds an administrator, as the server refused it. */
+  refusedAdministrator?: RefusedAdministrator
   sectionQuestion?: SectionQuestion
   sections: readonly Section[]
   toast?: PageToast
@@ -65,43 +63,24 @@ export type SettingsPageProps = {
   unknownGroups: ReadonlySet<string>
 }
 
-/* The page column and the parts of Nastavení, as Schůzky's: a form, so the design system's form
-   measure at the page's left edge. */
-const columnStyle = css({
-  display: 'flex',
-  flexDirection: 'column',
-  gap: '28px',
-  maxInlineSize: 'var(--editor-main-width)',
-  width: '100%',
-})
-
-/* The page sets the 8 px between the title and its lead, since neither carries a margin. */
-const headStyle = css({ display: 'flex', flexDirection: 'column', gap: '8px' })
-
-/* The head's buttons side by side, as on Odkazy. */
-const actionsStyle = css({ alignItems: 'center', display: 'flex', flexWrap: 'wrap', gap: '8px' })
-
-/* The hairline between the parts, as the design system's detail column draws it. */
-const partStyle = css({ borderTop: '1px solid var(--border)', paddingTop: '24px' })
-
 /**
  * Nastavení (`20a`–`20d`): the sections with their groups and _Pro všechny_, then the
  * administrators with their add form; while no section carries the mark, the warning of `20c` over
- * them. In the sections' order mode each section is moved by a button or a drag, without its buttons
- * and notes, and a sentence stands in place of _Pro všechny_, which no order moves. A section's
- * dialog or a removal's question stands over the page at its own address (`20b`). Only an
+ * the title. In the sections' order mode each section is moved by a button or a drag, without its
+ * buttons and notes, and a sentence stands in place of _Pro všechny_, which no order moves. A
+ * section's dialog or a removal's question stands over the page at its own address (`20b`). Only an
  * administrator reaches it.
  */
 export function SettingsPage(handle: Handle<SettingsPageProps>) {
   return () => {
     let {
-      adminForm,
       administrators,
       domain,
       isOrderAsked,
       move,
       person,
       question,
+      refusedAdministrator,
       sectionQuestion,
       linkCounts,
       sections,
@@ -110,7 +89,6 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
     } = handle.props
     let keeper = sections.find((section) => section.keepsContent)
     let keeperName = keeper?.name ?? null
-    let isLast = administrators.length <= 1
     let isOrdering = isOrderAsked && sections.length > 1
     let hasMove = isOrderAsked && move !== null
     let isMovedGone = isOrderAsked && isMovedItemGone(move, sections)
@@ -120,16 +98,12 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
         <Layout
           active="settings"
           isInert={question !== undefined || sectionQuestion !== undefined}
-          pageHref={adminForm === undefined ? undefined : routes.settings.index.href()}
+          pageHref={refusedAdministrator === undefined ? undefined : routes.settings.index.href()}
           person={person}
           title="Nastavení"
           toast={toast}
         >
-          <div mix={columnStyle}>
-            <div mix={headStyle}>
-              <PageTitle>Nastavení</PageTitle>
-            </div>
-
+          <Settings>
             {keeper === undefined ? (
               <Callout tone="warning">
                 <CalloutTitle>{NO_KEEPER_TITLE}</CalloutTitle>
@@ -137,7 +111,9 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
               </Callout>
             ) : null}
 
-            <DetailSection mix={partStyle} titleId="sections-title">
+            <PageTitle>Nastavení</PageTitle>
+
+            <DetailSection titleId="sections-title">
               <DetailSectionHead>
                 <DetailSectionTitle isFocused={hasMove && !isOrdering}>
                   {isOrdering ? orderingTitle(SECTIONS_TITLE) : SECTIONS_TITLE}
@@ -153,7 +129,7 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
                       {ORDER_DONE_LABEL}
                     </ButtonLink>
                   ) : (
-                    <span mix={actionsStyle}>
+                    <>
                       {sections.length > 1 ? (
                         <ButtonLink
                           href={`${routes.settings.index.href()}${ORDER_SECTIONS_QUERY}#sections-title`}
@@ -171,7 +147,7 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
                       >
                         Přidat sekci
                       </ButtonLink>
-                    </span>
+                    </>
                   )}
                 </DetailSectionActions>
               </DetailSectionHead>
@@ -193,7 +169,7 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
                   <AccessLead>{EVERYONE_NOT_ORDERED}</AccessLead>
                 </>
               ) : (
-                <AccessList>
+                <AccessList stacksActions>
                   {sections.map((section) => (
                     <SectionRow
                       isUnknownGroup={unknownGroups.has(section.id)}
@@ -206,35 +182,18 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
               )}
             </DetailSection>
 
-            <DetailSection mix={partStyle} titleId="admins-title">
-              <DetailSectionTitle>Správci</DetailSectionTitle>
-              <AccessLead>{ADMINISTRATORS_LEAD}</AccessLead>
-              <AccessList>
-                {administrators.map((administrator) => (
-                  <AdministratorRow
-                    addedBy={administrator.addedByName ?? administrator.addedBy}
-                    addedOn={calendarDate(administrator.addedAt)}
-                    displayName={administrator.displayName}
-                    email={administrator.email}
-                    isSelf={administrator.email === person.email}
-                    removeHref={
-                      isLast || administrator.email === person.email
-                        ? undefined
-                        : routes.settings.admins.askRemove.href({ id: administrator.id })
-                    }
-                  />
-                ))}
-              </AccessList>
-              <AccessAddForm
-                accountHint={administratorHint(domain)}
-                action={routes.settings.admins.add.href()}
-                domain={domain}
-                error={adminForm?.error}
-                isAccountOnly
-                value={adminForm?.value}
-              />
-            </DetailSection>
-          </div>
+            <AdministratorsSection
+              accountHint={administratorHint(domain)}
+              addAction={routes.settings.admins.add.href()}
+              administrators={administratorRows(administrators, {
+                removeHref: (id) => routes.settings.admins.askRemove.href({ id }),
+                self: person.email,
+              })}
+              domain={domain}
+              lead={ADMINISTRATORS_LEAD}
+              refused={refusedAdministrator}
+            />
+          </Settings>
         </Layout>
         {question === undefined ? null : <RemovalDialog question={question} />}
         {sectionQuestion === undefined ? null : (

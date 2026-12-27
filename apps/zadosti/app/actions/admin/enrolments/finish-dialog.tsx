@@ -37,7 +37,7 @@ export type FinishDialogProps = {
 
 /**
  * _Dokončit přijetí_ of an acceptance the roster already has (`22l`): there is nothing to choose,
- * only the decision and its e-mail to finish. Focus starts on _Zrušit_, so Enter on arrival
+ * only the decision and its e-mail to finish. Focus starts on _Zpět_, so Enter on arrival
  * finishes nothing.
  */
 export function FinishDialog(handle: Handle<FinishDialogProps>) {
@@ -81,7 +81,7 @@ export function FinishDialog(handle: Handle<FinishDialogProps>) {
               cancel={{
                 hasFocus: true,
                 href: requestHref(opened),
-                label: 'Zrušit',
+                label: 'Zpět',
               }}
               label={tied`Dokončit a poslat e-mail`}
               pendingLabel={tied`Zapisuje se přijetí…`}

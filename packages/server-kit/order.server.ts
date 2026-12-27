@@ -10,10 +10,10 @@ import { formText } from './settings-change.server.ts'
  * stored stay in each app.
  */
 
-/** Which way _Výš_ or _Níž_ moves an item: toward the start of the list or its end. */
-export type Direction = 'down' | 'up'
+/** What a button does with an item: _Výš_ and _Níž_ move it one place on, _Na začátek_ to the first. */
+export type Direction = 'down' | 'top' | 'up'
 
-/** Where an item goes: one place on, or to the place a drag ended at, counted from 0. */
+/** Where an item goes: as a button says, or to the place a drag ended at, counted from 0. */
 export type MoveTarget = Direction | number
 
 /** What a move's form sends: where to, and the ids of the list in the order the page showed. */
@@ -32,7 +32,13 @@ export function moveOf(context: { get(key: unknown): unknown }): MoveRequest | n
 /** A drag fills `place`, which a press of a button leaves empty. */
 function targetOf(place: string, direction: string): MoveTarget | null {
   if (place !== '') return /^\d{1,4}$/.test(place) ? Number(place) : null
-  return direction === 'up' || direction === 'down' ? direction : null
+  return isDirection(direction) ? direction : null
+}
+
+const DIRECTIONS: readonly unknown[] = ['down', 'top', 'up'] satisfies Direction[]
+
+function isDirection(value: unknown): value is Direction {
+  return DIRECTIONS.includes(value)
 }
 
 /**
@@ -54,9 +60,21 @@ export function moveTo(
   let from = order.indexOf(id)
   if (!isAsSeen || from === -1) return null
 
-  let target = to === 'up' ? from - 1 : to === 'down' ? from + 1 : to
-  let place = Math.min(Math.max(target, 0), order.length - 1)
+  let place = Math.min(Math.max(placeOf(to, from), 0), order.length - 1)
   return order.toSpliced(from, 1).toSpliced(place, 0, id)
+}
+
+function placeOf(to: MoveTarget, from: number): number {
+  switch (to) {
+    case 'down':
+      return from + 1
+    case 'top':
+      return 0
+    case 'up':
+      return from - 1
+    default:
+      return to
+  }
 }
 
 const MOVE_SESSION_KEY = 'orderMove'
@@ -101,9 +119,5 @@ export function takeMove(context: { get(key: unknown): unknown }): OrderMove | n
 function isMove(value: unknown): value is OrderMove {
   if (typeof value !== 'object' || value === null) return false
   let { by, id, isDone } = value as Record<string, unknown>
-  return (
-    (by === 'down' || by === 'drag' || by === 'up') &&
-    typeof id === 'string' &&
-    typeof isDone === 'boolean'
-  )
+  return (by === 'drag' || isDirection(by)) && typeof id === 'string' && typeof isDone === 'boolean'
 }

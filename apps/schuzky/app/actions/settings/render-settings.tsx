@@ -54,7 +54,6 @@ export function createRenderSettings({
   users: UserStore
 }): RenderSettings {
   return async (context, user, state = {}, init) => {
-    let today = now()
     /* Taken before the page is drawn: the page is a stream, and the session is written back with its
        first part. */
     let refusal = takeConnectionRefusal(context.get(Session) as Session)
@@ -64,13 +63,14 @@ export function createRenderSettings({
         groups.list(),
         invitableGroups.list(),
         account.store.state(),
-        readJobsSummary(jobRuns, JOBS, today),
+        readJobsSummary(jobRuns, JOBS, now()),
         associationCalendar.find(),
       ])
     // The banner over the page and its card say the same, also when the request itself found out
     // that the account is gone.
     context.set(AccountStatus, { expectedEmail: account.expectedEmail, status })
-    /* Google is asked about the picked calendar once a load, and not from under a dialog. */
+    /* Google is asked about the picked calendar, and the membership service about the groups, once a
+       load, and not from under a dialog. */
     let isAlone = state.question === undefined && state.calendarQuestion === undefined
     let isChecked = picked !== null && status === 'connected' && isAlone
     return context.render(
@@ -82,12 +82,12 @@ export function createRenderSettings({
         calendarQuestion={state.calendarQuestion}
         domain={domain}
         groups={organiserGroups}
+        groupsCheckLoad={isAlone && organiserGroups.length > 0 ? newKey() : null}
         invitableGroups={invitable}
         jobsSummary={jobsSummary}
         question={state.question}
         refusedInvitable={state.refusedInvitable}
         toast={takeToast(context)}
-        today={today}
         user={user}
       />,
       init,

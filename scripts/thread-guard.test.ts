@@ -13,7 +13,7 @@ import { answer, isReadingCommand, SILENCE_LIMIT } from './thread-guard.ts'
 
 const NOW = Date.parse('2026-12-14T09:20:00Z')
 const MINUTE = 60_000
-const ROOM = 'mcp__vdm-dev-exchange__'
+const ROOM = 'mcp__ai-dev-exchange__'
 
 let base: string
 let root: string

@@ -8,7 +8,7 @@ export type DialogOpener = {
   windowTop: number
 }
 
-/** The way out of the dialog that was taken: its _Zrušit_, or the browser's Back (`isBack`), where
+/** The way out of the dialog that was taken: its _Zpět_, or the browser's Back (`isBack`), where
     nobody can tell whether from the keyboard. */
 export type DialogClosing = { isBack?: boolean; isKeyboard?: boolean }
 

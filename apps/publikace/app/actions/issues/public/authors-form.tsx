@@ -247,7 +247,7 @@ export const AuthorsForm = clientEntry(
             {/* No `intent`: the server takes a save without one, and the hidden submit above sends
                 `save` for Enter. */}
             <PendingSubmit
-              cancel={{ href: props.cancelHref, label: 'Zrušit' }}
+              cancel={{ href: props.cancelHref, label: 'Zpět' }}
               label={props.confirmLabel}
               pendingLabel={props.pendingLabel}
             />

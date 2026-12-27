@@ -1,23 +1,30 @@
 import type { Handle } from 'remix/component'
 import { css } from 'remix/component'
 import { Avatar } from '@vednemesicnik/ui/public/avatar/component.tsx'
+import { ByWidth } from '@vednemesicnik/ui/public/by-width/component.tsx'
 import { DetailAside } from '@vednemesicnik/ui/public/detail-aside/component.tsx'
 import { DetailList } from '@vednemesicnik/ui/public/detail-list/component.tsx'
 import { DetailSection } from '@vednemesicnik/ui/public/detail-section/component.tsx'
 import { DetailSectionTitle } from '@vednemesicnik/ui/public/detail-section-title/component.tsx'
+import { Link } from '@vednemesicnik/ui/public/link/component.tsx'
 
 import type { Task } from '../../data/tasks.server.ts'
 import { deadlineText, isLate, shortDeadlineText } from '../../domain/deadline.ts'
 import { longDate, pragueDay, shortSinceText, sinceText } from '../../domain/time.ts'
+import { MoveForm } from './move-form.tsx'
 import { NOBODY, NOBODY_ANY_MORE } from './task-words.ts'
-import { narrowStyle, wideStyle } from './width-style.ts'
+import { linkTouchStyle, touchStyle } from './touch-style.ts'
 
 export type TaskFactsProps = {
   /** The moment the page is drawn for: what is late, and what is of today. */
   at: Temporal.Instant
   boardName: string
+  /** Where the person lets the task go, or `null` where they cannot. */
+  letGoHref: string | null
   /** The `id` of the person the page is for, who is _Vy_ among the solvers. */
   personId: string
+  /** Where solvers who have left the group are taken off (`14c`), or `null` where nobody can be. */
+  removeHref: string | null
   task: Task
 }
 
@@ -51,6 +58,15 @@ const deadlineStyle = css({
   },
 })
 
+/* `.solveracts` of `13-Ukol.dc.html`. */
+const solverActionsStyle = css({
+  alignItems: 'center',
+  display: 'flex',
+  flexWrap: 'wrap',
+  fontSize: '13px',
+  gap: '8px 16px',
+})
+
 const valueStyle = css({ overflowWrap: 'anywhere' })
 
 /** Whether the task had solvers when it was cancelled, whom its history then names. */
@@ -66,7 +82,7 @@ function lostSolvers({ history, state }: Task): boolean {
  */
 export function TaskFacts(handle: Handle<TaskFactsProps>) {
   return () => {
-    let { at, boardName, personId, task } = handle.props
+    let { at, boardName, letGoHref, personId, removeHref, task } = handle.props
     let today = pragueDay(at)
     let isOverdue = isLate(task.dueOn, task.state, today)
     let late = isOverdue ? ' · po termínu' : ''
@@ -86,13 +102,26 @@ export function TaskFacts(handle: Handle<TaskFactsProps>) {
                     <span mix={personStyle}>
                       {id === personId ? 'Vy' : name}
                       <span mix={sinceStyle}>
-                        <span mix={wideStyle}>{sinceText(since, at)}</span>
-                        <span mix={narrowStyle}>{shortSinceText(since, at)}</span>
+                        <ByWidth narrow={shortSinceText(since, at)} wide={sinceText(since, at)} />
                       </span>
                     </span>
                   </li>
                 ))}
               </ul>
+            )}
+            {letGoHref === null && removeHref === null ? null : (
+              <div mix={solverActionsStyle}>
+                {letGoHref === null ? null : (
+                  <MoveForm action={letGoHref} mix={touchStyle} size="sm" variant="outline">
+                    Pustím to
+                  </MoveForm>
+                )}
+                {removeHref === null ? null : (
+                  <Link href={removeHref} mix={linkTouchStyle}>
+                    Řešitel už ve skupině není?
+                  </Link>
+                )}
+              </div>
             )}
           </DetailSection>
         )}
@@ -101,8 +130,10 @@ export function TaskFacts(handle: Handle<TaskFactsProps>) {
             <>
               <dt>Termín</dt>
               <dd data-late={isOverdue ? '' : undefined} mix={deadlineStyle}>
-                <span mix={wideStyle}>{deadlineText(task.dueOn) + late}</span>
-                <span mix={narrowStyle}>{shortDeadlineText(task.dueOn, today) + late}</span>
+                <ByWidth
+                  narrow={shortDeadlineText(task.dueOn, today) + late}
+                  wide={deadlineText(task.dueOn) + late}
+                />
               </dd>
             </>
           )}

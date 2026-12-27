@@ -29,6 +29,20 @@ export const boards = table({
 
 export type BoardsRow = TableRow<typeof boards>
 
+export const deletedTasks = table({
+  name: 'deleted_tasks',
+  columns: {
+    id: column.text(),
+    board_id: column.text(),
+    number: column.integer(),
+    deleted_by: column.text(),
+    reason: column.text(),
+    deleted_at: column.text(),
+  },
+})
+
+export type DeletedTasksRow = TableRow<typeof deletedTasks>
+
 export const people = table({
   name: 'people',
   columns: {

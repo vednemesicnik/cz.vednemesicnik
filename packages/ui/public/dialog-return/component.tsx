@@ -48,7 +48,7 @@ function rememberForm(event: SubmitEvent): void {
   leadOn(isInDialog ? {} : { opener: address === null ? null : openerFrom(form, address) })
 }
 
-/** A step to the next page that closes no dialog, also while _Zrušit_ still waits for its page. */
+/** A step to the next page that closes no dialog, also while _Zpět_ still waits for its page. */
 function leadOn(changes: Partial<DialogTrail>): void {
   keep({ closing: null, isLedOn: true, ...changes })
 }

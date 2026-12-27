@@ -80,12 +80,14 @@ export function checkProofreadersAddress(value: string, domain: string): Address
 export const PROOFREADERS_TITLE = 'Korektura'
 export const PROOFREADERS_LABEL = 'Adresa korektorů'
 
-/** Under the title of Nastavení (`14a`). */
-export const SETTINGS_LEAD = tied`Přístup do Publikace, soubory, účty aplikace a adresa korektorů.`
-
 /** The intro of Přístup an administrator reads (`14a`); proofreaders come in through Korektura. */
 export function accessIntro(domain: string): string {
   return tied`Přihlásit se mohou účty @${domain} přidané jmenovitě nebo přes skupinu. Přístup mění jen správci, ostatní části aplikace může používat celá šéfredakce. Přístup ke korektuře určuje adresa v části Korektura. Redakce dostává odkazy.`
+}
+
+/** Under a group in Přístup the membership service does not know: what to do, and what it means. */
+export function unknownGroupNote(email: string): string {
+  return tied`${unknownGroupMessage(email)} Bez ověření členství tato skupina nezajistí přístup k Publikaci.`
 }
 
 /**
@@ -94,7 +96,7 @@ export function accessIntro(domain: string): string {
  * in the same way, so the sentence says both.
  */
 export function proofreadersUnknownGroupMessage(email: string): string {
-  return tied`${unknownGroupMessage(email)} Dokud nebude možné ověřit členství, samotné členství ve skupině k přístupu nestačí.`
+  return tied`${unknownGroupMessage(email, { mayBeAccount: true })} Dokud nebude možné ověřit členství, samotné členství ve skupině k přístupu nestačí.`
 }
 
 export function proofreadersSectionText(domain: string): string {

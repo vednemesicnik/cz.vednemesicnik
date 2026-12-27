@@ -232,7 +232,7 @@ describe('editing a group (12f)', () => {
           'Upravit skupinu Při změně názvu se přejmenuje i složka skupiny na sdíleném disku Publikace. V Evidenci se nový název může objevit později. Pokud upravíte jen poznámku, na Disku se nic nezmění. Odkaz na nahrání děl platí dál. Nikomu se nic nepošle a e-maily, které už odešly, nesou dosavadní název. Pole označená * jsou povinná.',
         ),
       )
-      assert.ok(dialog.endsWith('Zrušit Uložit'))
+      assert.ok(dialog.endsWith('Zpět Uložit'))
       assert.ok(html.includes(`value="${NAME}"`))
       assert.ok(html.includes('name="shownNote" type="hidden"'))
     }))
@@ -399,7 +399,7 @@ describe('removing a group (12f)', () => {
       let html = await (await context.editor.get(removePath(context))).text()
       assert.equal(
         dialogOf(html),
-        'Odebrat skupinu „Mapa obce k rozhovoru i reportáži“? Složka skupiny se přesune do koše sdíleného disku Publikace i s nahranými soubory, které nikdo neodeslal. Skupina zmizí z vydání. Odkaz na nahrání děl přestane platit. Obnovením složky z koše se skupina do aplikace nevrátí. Nikomu se nic nepošle. Zrušit Odebrat skupinu',
+        'Odebrat skupinu „Mapa obce k rozhovoru i reportáži“? Složka skupiny se přesune do koše sdíleného disku Publikace i s nahranými soubory, které nikdo neodeslal. Skupina zmizí z vydání. Odkaz na nahrání děl přestane platit. Obnovením složky z koše se skupina do aplikace nevrátí. Nikomu se nic nepošle. Zpět Odebrat skupinu',
       )
       assert.match(
         html,
@@ -445,7 +445,7 @@ describe('removing a group (12f)', () => {
       let html = await (await context.editor.get(removePath(context))).text()
       assert.ok(
         dialogOf(html).endsWith(
-          'Nikomu se nic nepošle. Pokud ještě přijde odpověď na žádost k zahozené dávce, najdete ji jen ve schránce publikace@. Zrušit Odebrat skupinu',
+          'Nikomu se nic nepošle. Pokud ještě přijde odpověď na žádost k zahozené dávce, najdete ji jen ve schránce publikace@. Zpět Odebrat skupinu',
         ),
       )
       assert.equal((await askedInRun(context.app)).length, 1)
@@ -580,7 +580,7 @@ describe('discarding a batch whose archive failed meanwhile (12o, cz.vednemesicn
 })
 
 describe('a new link for a group (02g, cz.vednemesicnik.publikace#169)', () => {
-  it('asks with the group’s name in the title and both paragraphs, Zrušit first', () =>
+  it('asks with the group’s name in the title and both paragraphs, Zpět first', () =>
     withGroup(async (context) => {
       let html = await (await context.editor.get(renewPath(context))).text()
       assert.equal(
@@ -588,7 +588,7 @@ describe('a new link for a group (02g, cz.vednemesicnik.publikace#169)', () => {
         `Vydat nový odkaz ke skupině „${NAME}“? ` +
           'Dosavadní odkaz hned přestane platit. Kdo má nahrávání rozpracované, bude muset díla ' +
           'nahrát znovu přes nový odkaz. Odeslaná díla zůstanou ve skupině. Na dřívější žádosti ' +
-          'o souhlas lze dál odpovědět. Nikomu se nic nepošle. Zrušit Vydat nový odkaz',
+          'o souhlas lze dál odpovědět. Nikomu se nic nepošle. Zpět Vydat nový odkaz',
       )
       assert.ok(html.includes(`name="shownKey" type="hidden" value="${await linkKeyOf(context)}"`))
       assert.ok(html.includes('autofocus'))

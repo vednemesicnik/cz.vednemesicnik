@@ -24,6 +24,9 @@ const READY = 1
 const DONE = 3
 const CANCELLED = 4
 
+/** The version `READY` is at before a test changes it: added, moved to _K řešení_ and taken. */
+const READY_VERSION = '3'
+
 function editHref(number: number, key = 'spolek'): string {
   return routes.tasks.edit.href({ key, number: String(number) })
 }
@@ -130,22 +133,27 @@ describe('an edit of a task', () => {
     assert.equal(refused.status, 400)
     let page = await pageOf(refused)
     assert.match(page, /Úkol se neuložil — 1 chyba/)
-    assert.deepEqual(valuesOf(page, 'version'), ['1'])
+    assert.deepEqual(valuesOf(page, 'version'), [READY_VERSION])
   })
 
   it('adds a card of a link without script and keeps the version', async () => {
     let page = await pageOf(send(jana, READY, { intent: 'add-link', title: 'Rozepsaný' }))
     assert.deepEqual(valuesOf(page, 'title'), ['Rozepsaný'])
     assert.deepEqual(valuesOf(page, 'link-url'), [''])
-    assert.deepEqual(valuesOf(page, 'version'), ['1'])
+    assert.deepEqual(valuesOf(page, 'version'), [READY_VERSION])
   })
 
   it('is refused when somebody was first, and shows the task now with what was written', async () => {
     let tomas = testApp.browser()
     await tomas.signIn(TOMAS)
-    await send(tomas, READY, { title: 'Zpráva pro grant' }, '1')
+    await send(tomas, READY, { title: 'Zpráva pro grant' }, READY_VERSION)
 
-    let refused = await send(jana, READY, { description: 'Moje věta.', title: 'Můj <název>' }, '1')
+    let refused = await send(
+      jana,
+      READY,
+      { description: 'Moje věta.', title: 'Můj <název>' },
+      READY_VERSION,
+    )
     assert.equal(refused.status, 409)
     let page = await pageOf(refused)
     assert.match(page, /Úkol se mezitím změnil/)
@@ -153,22 +161,21 @@ describe('an edit of a task', () => {
     assert.match(page, /Vaše změny se neuložily\. Ve formuláři je aktuální znění\./)
     assert.match(page, /<b>Můj &lt;název&gt;\n<\/b>Moje věta\./)
     assert.deepEqual(valuesOf(page, 'title'), ['Zpráva pro grant'])
-    assert.deepEqual(valuesOf(page, 'version'), ['2'])
+    assert.deepEqual(valuesOf(page, 'version'), ['4'])
     /* Another key than the form on the screen had, so nothing typed there is left in this one. */
     let keyOf = (drawn: string) => /<div data-rmx-key="([^"]+-\d+)"/.exec(drawn)?.[1]
     let key = keyOf(page)
-    assert.match(key ?? '', /-2$/)
+    assert.match(key ?? '', /-4$/)
     /* Nor in the form of another task at the same version. */
-    await send(jana, DONE, { title: 'Zaplatit hosting' }, '1')
     let other = keyOf(await pageOf(jana.get(editHref(DONE))))
-    assert.match(other ?? '', /-2$/)
+    assert.match(other ?? '', /-4$/)
     assert.notEqual(other, key)
 
-    assert.equal((await send(jana, READY, { title: 'Můj název' }, '2')).status, 303)
+    assert.equal((await send(jana, READY, { title: 'Můj název' }, '4')).status, 303)
   })
 
   it('is refused on a task cancelled meanwhile, on its page and with what was written', async () => {
-    let refused = await send(jana, CANCELLED, { title: 'Můj název' }, '1')
+    let refused = await send(jana, CANCELLED, { title: 'Můj název' }, READY_VERSION)
     assert.equal(refused.status, 409)
     let page = await pageOf(refused)
     assert.match(page, /Úkol se mezitím změnil/)
@@ -202,7 +209,7 @@ describe('an edit of a task', () => {
     testApp.membership.setMode('unavailable')
     let tomas = testApp.browser()
     await tomas.signIn(TOMAS)
-    let refused = await send(tomas, READY, { title: 'Můj název' }, '1')
+    let refused = await send(tomas, READY, { title: 'Můj název' }, READY_VERSION)
     assert.equal(refused.status, 409)
     let page = await pageOf(refused)
     assert.match(page, /<b>Můj název\n<\/b>/)

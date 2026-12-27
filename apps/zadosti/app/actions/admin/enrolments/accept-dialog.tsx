@@ -174,7 +174,7 @@ export function AcceptDialog(handle: Handle<AcceptDialogProps>) {
           </DialogBody>
           <DialogActions>
             <PendingSubmit
-              cancel={{ href: requestHref(opened), label: 'Zrušit' }}
+              cancel={{ href: requestHref(opened), label: 'Zpět' }}
               label={tied`Přijmout a poslat e-mail`}
               pendingLabel={tied`Zapisuje se přijetí…`}
             />

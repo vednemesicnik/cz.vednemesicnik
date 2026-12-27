@@ -14,7 +14,12 @@ const whoStyle = css({
   gap: '10px',
   minWidth: 0,
 
-  '&:has(~ [data-access-note])': { flexBasis: 0 },
+  '&:has(~ [data-access-note]:not([hidden]))': { flexBasis: 0 },
+  '@container access-list (width < 480px)': {
+    '[data-stacks-actions] > * > &:has(~ [data-access-end] > :is(a, button, form))': {
+      flexBasis: '100%',
+    },
+  },
 })
 
 /**

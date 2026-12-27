@@ -1,3 +1,7 @@
+import {
+  GROUP_CHANGE_SHOWS,
+  unknownGroupMessage,
+} from '@vednemesicnik/server-kit/sign-in/access-address.ts'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
 import type { Board, BoardClash } from '../../data/boards.server.ts'
@@ -7,6 +11,7 @@ import { KEY_MAX_LENGTH } from '../../domain/public/board-key.ts'
 import { NAME_MAX_LENGTH } from '../../domain/public/board-name.ts'
 import { calendarDate } from '../../domain/time.ts'
 import { routes } from '../../routes.ts'
+import { taskWord } from '../task-word.ts'
 
 /* The sentences of Settings (`20a`–`20d`), as the copywriter settled them. The ones every app
    says alike are the kit's (`sign-in/access-address.ts`). */
@@ -33,7 +38,7 @@ export const ADMINISTRATORS_LEAD = tied`Správci mění Nastavení a čtou každ
 export const NEW_GROUP_HINT = tied`Nástěnku uvidí členové této skupiny a správci aplikace.`
 
 /** The hint under the group's field of a board that has one: what a change does to people. */
-export const CHANGED_GROUP_HINT = tied`Po změně uvidí nástěnku členové nové skupiny a správci aplikace. Změna se projeví do deseti minut.`
+export const CHANGED_GROUP_HINT = tied`Po změně uvidí nástěnku členové nové skupiny a správci aplikace. ${GROUP_CHANGE_SHOWS}`
 
 export const LOCKED_KEY_HINT = tied`Nejde změnit: je v odkazech na úkoly.`
 
@@ -41,13 +46,6 @@ export const CLOSING_TEXT = tied`Úkoly půjde jen číst. Nové už nepřidáte
 
 /** What a removed administrator may still do, after the sentence every app says. */
 export const REMOVED_ADMINISTRATOR_KEEPS = tied`Přihlásit se může dál a uvidí jen nástěnky svých skupin.`
-
-/** `bez úkolů`, `1 úkol`, `3 úkoly`, `25 úkolů`. */
-function taskCountText(count: number): string {
-  if (count === 0) return 'bez úkolů'
-  if (count === 1) return '1 úkol'
-  return `${count} ${count < 5 ? 'úkoly' : 'úkolů'}`
-}
 
 /**
  * The line of a board's row (`20a`): its path and its tasks; for one without any, who added it and
@@ -59,7 +57,8 @@ export function boardLine(
   standing: BoardStanding | undefined,
   taskCount: number,
 ): string {
-  let parts = [routes.board.href({ key: board.key }), taskCountText(taskCount)]
+  let tasks = taskCount === 0 ? 'bez úkolů' : `${taskCount} ${taskWord(taskCount)}`
+  let parts = [routes.board.href({ key: board.key }), tasks]
   if (board.closedAt !== null) {
     parts.push(
       `Zavřeno ${calendarDate(board.closedAt)}`,
@@ -76,7 +75,7 @@ export function boardLine(
 
 /** `20d`: the note under a board whose group the membership service no longer knows. */
 export function unknownGroupNote(groupEmail: string): string {
-  return tied`Požádejte správce domény o povolení ověřování členství ve skupině ${groupEmail}. Bez ověření členství se nástěnka na přehledu nezobrazí.`
+  return tied`${unknownGroupMessage(groupEmail)} Bez ověření členství se nástěnka na přehledu nezobrazí.`
 }
 
 export function addedMessage(name: string): string {

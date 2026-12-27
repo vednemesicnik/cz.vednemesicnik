@@ -1,6 +1,8 @@
 import { Session } from 'remix/session'
 import type { ToastTone } from '@vednemesicnik/ui/public/toast/component.tsx'
 
+import { newKey } from './key.server.ts'
+
 /*
  * The one-line report a request leaves in the session for the page its redirect leads to, read
  * once: the Remix apps' toasts. Each app draws it with `packages/ui`'s toast and words it itself.
@@ -18,6 +20,12 @@ export type PageToast = {
   message: string
   tone: ToastTone
 }
+
+/**
+ * A report as a page draws it. Its `id` is new on every page that has one, so that the same words
+ * said twice in a row are two toasts.
+ */
+export type TakenToast = PageToast & { id: string }
 
 const TOAST_SESSION_KEY = 'toast'
 
@@ -38,14 +46,14 @@ export function flashToast(context: WithSession, toast: PageToast): void {
 }
 
 /** Picks up the report the previous request left, before the page is drawn. */
-export function takeToast(context: WithSession): PageToast | undefined {
+export function takeToast(context: WithSession): TakenToast | undefined {
   let session = context.get(Session) as Session
   let toast: unknown = session.get(TOAST_SESSION_KEY)
   if (toast !== undefined) session.unset(TOAST_SESSION_KEY)
   if (typeof toast !== 'object' || toast === null) return undefined
   let { action, detail, message, tone } = toast as Record<string, unknown>
   if (typeof message !== 'string' || (tone !== 'error' && tone !== 'neutral')) return undefined
-  let taken: PageToast = { message, tone }
+  let taken: TakenToast = { id: newKey(), message, tone }
   if (typeof detail === 'string') taken.detail = detail
   if (isAction(action)) taken.action = { action: action.action, label: action.label }
   return taken

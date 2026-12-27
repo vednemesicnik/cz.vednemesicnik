@@ -1,5 +1,6 @@
 import type { Handle } from 'remix/component'
 import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
+import { ByWidth } from '@vednemesicnik/ui/public/by-width/component.tsx'
 import { EmptyState } from '@vednemesicnik/ui/public/empty-state/component.tsx'
 import { EmptyStateText } from '@vednemesicnik/ui/public/empty-state-text/component.tsx'
 import { EmptyStateTitle } from '@vednemesicnik/ui/public/empty-state-title/component.tsx'
@@ -7,6 +8,12 @@ import { HeadingCount } from '@vednemesicnik/ui/public/heading-count/component.t
 import { ListHeaderAction } from '@vednemesicnik/ui/public/list-header-action/component.tsx'
 import { ListHeader } from '@vednemesicnik/ui/public/list-header/component.tsx'
 import { PageTitle } from '@vednemesicnik/ui/public/page-title/component.tsx'
+import { RecordList } from '@vednemesicnik/ui/public/record-list/component.tsx'
+import { RecordRow } from '@vednemesicnik/ui/public/record-row/component.tsx'
+import { RecordRowMeta } from '@vednemesicnik/ui/public/record-row-meta/component.tsx'
+import { RecordRowTag } from '@vednemesicnik/ui/public/record-row-tag/component.tsx'
+import { RecordRowTitle } from '@vednemesicnik/ui/public/record-row-title/component.tsx'
+import { StatusTag } from '@vednemesicnik/ui/public/status-tag/component.tsx'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 import type { PageToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
 
@@ -16,8 +23,6 @@ import { routes } from '../routes.ts'
 import { Layout } from '../ui/layout/component.tsx'
 import { MeetingGroup } from '../ui/meeting-group/component.tsx'
 import { MeetingGroupTitle } from '../ui/meeting-group-title/component.tsx'
-import { MeetingRow } from '../ui/meeting-row/component.tsx'
-import { MeetingRows } from '../ui/meeting-rows/component.tsx'
 import { Document } from './document.tsx'
 
 /* `11b`, copy `vnd8eoj5`. */
@@ -71,17 +76,19 @@ export function OverviewPage(handle: Handle<OverviewPageProps>) {
                     {GROUP_TITLES[group]}
                     <HeadingCount>{rows.length}</HeadingCount>
                   </MeetingGroupTitle>
-                  <MeetingRows>
-                    {rows.map((entry) => (
-                      <MeetingRow
-                        href={routes.meetings.show.href({ key: entry.key })}
-                        line={entry.line}
-                        phoneLine={entry.phoneLine}
-                        status={entry.status}
-                        title={entry.title}
-                      />
+                  <RecordList>
+                    {rows.map(({ key, line, phoneLine, status, title }) => (
+                      <RecordRow href={routes.meetings.show.href({ key })}>
+                        <RecordRowTitle>{title}</RecordRowTitle>
+                        <RecordRowMeta>
+                          <ByWidth narrow={phoneLine} wide={line} />
+                        </RecordRowMeta>
+                        <RecordRowTag>
+                          <StatusTag tone={status.tone}>{status.label}</StatusTag>
+                        </RecordRowTag>
+                      </RecordRow>
                     ))}
-                  </MeetingRows>
+                  </RecordList>
                 </MeetingGroup>
               )
             })

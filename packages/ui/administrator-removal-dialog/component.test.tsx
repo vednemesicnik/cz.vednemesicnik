@@ -1,25 +1,12 @@
 import * as assert from 'remix/assert'
-import { renderToString } from 'remix/component/server'
-import { createCookie } from 'remix/cookie'
-import { asyncContext } from 'remix/middleware/async-context'
-import { csrf } from 'remix/middleware/csrf'
-import { session } from 'remix/middleware/session'
-import { createRouter } from 'remix/router'
-import { createMemorySessionStorage } from 'remix/session-storage/memory'
 import { describe, it } from 'remix/test'
 
 import { NBSP } from '../public/typography.ts'
+import { renderInRequest } from '../render-in-request.ts'
 import { AdministratorRemovalDialog } from './component.tsx'
 
 /** The dialog as the page of a request, whose form carries its token. */
 async function drawn(displayName: string | null): Promise<string> {
-  let router = createRouter({
-    middleware: [
-      session(createCookie('session', { secrets: ['test'] }), createMemorySessionStorage()),
-      csrf(),
-      asyncContext(),
-    ],
-  })
   let dialog = (
     <AdministratorRemovalDialog
       action="/settings/admins/1/remove"
@@ -29,9 +16,7 @@ async function drawn(displayName: string | null): Promise<string> {
       whatStays="Přihlásit se může dál."
     />
   )
-  router.map('*', async () => new Response(await renderToString(dialog)))
-  let answer = await router.fetch(new Request('https://app.vednemesicnik.test/'))
-  return (await answer.text()).replaceAll(NBSP, ' ')
+  return (await renderInRequest(dialog)).replaceAll(NBSP, ' ')
 }
 
 describe('AdministratorRemovalDialog', () => {

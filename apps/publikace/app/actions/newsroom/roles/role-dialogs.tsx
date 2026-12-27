@@ -92,7 +92,7 @@ export function RemoveRoleDialog(handle: Handle<{ view: RemoveRoleView }>) {
         </DialogBody>
         <DialogActionsForm action={action} {...returnMark(cancelHref)}>
           <DialogCancel autofocus href={cancelHref}>
-            Zrušit
+            Zpět
           </DialogCancel>
           <Button size="sm" tone="danger" type="submit">
             {REMOVE_ROLE_CONFIRM_LABEL}

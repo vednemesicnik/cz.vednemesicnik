@@ -59,6 +59,15 @@ describe('PageToasts', () => {
     assert.doesNotMatch(html, /<button [^>]*data-toast-close=""/)
   })
 
+  it('gives each report an element of its own, which the runtime does not keep for the next', async () => {
+    for (let tone of ['error', 'neutral'] as const) {
+      let html = await drawn(
+        <PageToasts tallest={83} toast={{ id: 'k7', message: 'Uloženo.', tone }} />,
+      )
+      assert.match(html, /<div (?=[^>]*data-toast="")[^>]*data-rmx-key="k7"/, tone)
+    }
+  })
+
   it('tells the toast of a failed page change which page this is', async () => {
     let html = await drawn(<PageToasts tallest={83} />)
     assert.deepEqual(failureProps(html), {

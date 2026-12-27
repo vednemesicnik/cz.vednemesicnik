@@ -1,10 +1,15 @@
 import { tied } from './typography.ts'
 
-/* The words of a list being ordered, as the copywriter settled them for Portál's links and
-   Publikace's roles. */
+/* The words of a list being ordered, as the copywriter settled them for Portál's links,
+   Publikace's roles and Úkoly's columns. */
 
 export const ORDER_LABEL = 'Seřadit'
 export const ORDER_DONE_LABEL = 'Hotovo'
+
+/** What _Na začátek_ says to a screen reader: _Na začátek: Publikace_. */
+export function moveToStartLabel(name: string): string {
+  return `Na začátek: ${name}`
+}
 
 /** What _Výš_ says to a screen reader, since it shows an arrow alone: _Výš: Publikace_. */
 export function moveUpLabel(name: string): string {

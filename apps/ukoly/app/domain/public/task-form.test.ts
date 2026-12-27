@@ -1,14 +1,7 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { describe, it } from 'remix/test'
 
-import {
-  checkTask,
-  lineLength,
-  summaryMessage,
-  summaryTitle,
-  type TaskInput,
-  textLength,
-} from './task-form.ts'
+import { checkTask, lineLength, summaryMessage, summaryTitle, type TaskInput } from './task-form.ts'
 
 const URL_START = 'https://web.external.test/'
 
@@ -50,9 +43,7 @@ describe('checkTask', () => {
     )
   })
 
-  it('counts characters and not bytes, and a line end once', () => {
-    assert.equal(textLength('Žluť 🎉'), 6)
-    assert.equal(textLength('a\r\nb'), 3)
+  it('counts characters and not bytes, and a run of spaces once', () => {
     assert.equal(lineLength(' a   b '), 3)
     assert.deepEqual(errorKeys({ title: 'ž'.repeat(120) }), [])
   })

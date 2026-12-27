@@ -1,6 +1,6 @@
 import type { Handle } from 'remix/component'
 import { css } from 'remix/component'
-import { CsrfField } from '@vednemesicnik/ui/csrf-field/component.tsx'
+import { FormDialog } from '@vednemesicnik/ui/form-dialog/component.tsx'
 import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
 import { Dialog } from '@vednemesicnik/ui/public/dialog/component.tsx'
@@ -50,8 +50,6 @@ export type CalendarDialogProps = {
 }
 
 const BACK = `${routes.settings.index.href()}#${CALENDAR_ID}`
-
-const formStyle = css({ display: 'flex', flexDirection: 'column', gap: '16px' })
 
 const nameStyle = css({
   color: 'var(--text-primary)',
@@ -185,50 +183,43 @@ export function CalendarDialog(handle: Handle<CalendarDialogProps>) {
       </>
     )
 
+    if (!hasOptions) {
+      return (
+        <Dialog maxWidth="480px">
+          {body}
+          <DialogActions>
+            <DialogCancel autofocus={error === null || undefined} href={BACK}>
+              Zpět
+            </DialogCancel>
+            <ButtonLink
+              data-rmx-document
+              href={routes.settings.calendar.ask.href()}
+              size="sm"
+              variant="outline"
+            >
+              {PICK_CALENDAR_TEXT.reload}
+            </ButtonLink>
+          </DialogActions>
+        </Dialog>
+      )
+    }
+
     return (
-      <Dialog maxWidth="520px">
-        {hasOptions ? (
-          // A whole page loads, since `autofocus` only takes effect when a document loads.
-          <form
-            action={routes.settings.calendar.save.href()}
-            data-rmx-document
-            method="post"
-            mix={formStyle}
-          >
-            <CsrfField />
-            {body}
-            <DialogActions>
-              <PendingSubmit
-                cancel={{
-                  hasFocus: error === null && offered.length === 1,
-                  href: BACK,
-                  label: 'Zpět',
-                }}
-                label={action}
-                pendingLabel={PICK_CALENDAR_TEXT.pending}
-                size="sm"
-              />
-            </DialogActions>
-          </form>
-        ) : (
-          <div mix={formStyle}>
-            {body}
-            <DialogActions>
-              <DialogCancel autofocus={error === null || undefined} href={BACK}>
-                Zpět
-              </DialogCancel>
-              <ButtonLink
-                data-rmx-document
-                href={routes.settings.calendar.ask.href()}
-                size="sm"
-                variant="outline"
-              >
-                {PICK_CALENDAR_TEXT.reload}
-              </ButtonLink>
-            </DialogActions>
-          </div>
-        )}
-      </Dialog>
+      <FormDialog action={routes.settings.calendar.save.href()}>
+        {body}
+        <DialogActions>
+          <PendingSubmit
+            cancel={{
+              hasFocus: error === null && offered.length === 1,
+              href: BACK,
+              label: 'Zpět',
+            }}
+            label={action}
+            pendingLabel={PICK_CALENDAR_TEXT.pending}
+            size="sm"
+          />
+        </DialogActions>
+      </FormDialog>
     )
   }
 }

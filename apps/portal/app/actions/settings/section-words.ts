@@ -1,3 +1,7 @@
+import {
+  GROUP_CHANGE_SHOWS,
+  unknownGroupMessage,
+} from '@vednemesicnik/server-kit/sign-in/access-address.ts'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
 import { linkCount } from '../links/link-words.ts'
@@ -59,7 +63,7 @@ export function contentsLine(links: number): string {
 
 /** `20d`: the note under a section whose group the membership service no longer knows. */
 export function unknownGroupNote(groupEmail: string, keepsContent: boolean): string {
-  let first = `Požádejte správce domény o povolení ověřování členství ve skupině ${groupEmail}.`
+  let first = unknownGroupMessage(groupEmail)
   return keepsContent
     ? tied`${first} Bez ověření členství se sekce na přehledu nezobrazí a nikdo nebude moct upravovat odkazy.`
     : tied`${first} Bez ověření členství se sekce na přehledu nezobrazí.`
@@ -83,13 +87,12 @@ export function keeperCheckHint(isMarked: boolean, keeperName: string | null): s
 export function groupHint(dialog: 'add' | 'edit', isMarked: boolean): string {
   if (dialog === 'add') return tied`Sekci uvidí jen členové této skupiny.`
   return isMarked
-    ? tied`Po změně uvidí sekci jen členové nové skupiny. Podle nové skupiny také Portál pozná členy spolku. Obojí se projeví do deseti minut.`
-    : tied`Po změně uvidí sekci jen členové nové skupiny. Změna se projeví do deseti minut.`
+    ? tied`Po změně uvidí sekci jen členové nové skupiny. Podle nové skupiny také Portál pozná členy spolku. Obojí se projeví do 10 minut.`
+    : tied`Po změně uvidí sekci jen členové nové skupiny. ${GROUP_CHANGE_SHOWS}`
 }
 
-export function removalText(groupEmail: string): string {
-  return tied`Sekce je prázdná. Z přehledu zmizí, skupina ${groupEmail} v Googlu zůstane.`
-}
+/** `20b`: what a removal does, under the section's name and its group's address. */
+export const REMOVAL_TEXT = tied`Sekce je prázdná. Z přehledu zmizí, skupina v Googlu zůstane.`
 
 export function addedMessage(name: string): string {
   return `Přidána sekce ${name}.`

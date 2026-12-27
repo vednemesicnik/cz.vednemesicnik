@@ -45,6 +45,7 @@ describe('roleLost', () => {
     assert.equal(response.headers.get('Location'), '/')
     let session = context.get(Session) as Session
     let next = { get: () => createSession(session.id, session.data) }
-    assert.deepEqual(takeToast(next), { message: ROLE_LOST_MESSAGE, tone: 'error' })
+    let { message, tone } = takeToast(next) ?? {}
+    assert.deepEqual({ message, tone }, { message: ROLE_LOST_MESSAGE, tone: 'error' })
   })
 })

@@ -89,7 +89,7 @@ export function RefuseDialog(handle: Handle<RefuseDialogProps>) {
           </DialogBody>
           <DialogActions>
             <PendingSubmit
-              cancel={{ href: requestHref(opened), label: 'Zrušit' }}
+              cancel={{ href: requestHref(opened), label: 'Zpět' }}
               label={tied`Nepřijmout a poslat e-mail`}
               pendingLabel={isUnconfirmed ? CHECKING_ACCEPTANCE : SENDING_MAIL}
               tone="danger"

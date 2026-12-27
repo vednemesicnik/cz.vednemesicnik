@@ -54,10 +54,10 @@ describe('Button', () => {
   it('keeps a mix of its caller beside its style', async () => {
     let html = await renderToString(
       <Button mix={css({ marginTop: '8px' })} variant="ghost">
-        Zrušit
+        Zpět
       </Button>,
     )
-    assert.match(html, /<button [^>]*class="rmxc-[^" ]+ rmxc-[^" ]+">Zrušit/)
+    assert.match(html, /<button [^>]*class="rmxc-[^" ]+ rmxc-[^" ]+">Zpět/)
   })
 
   it('waits with the spinner and the pending label, locked', async () => {
@@ -90,12 +90,12 @@ describe('Button', () => {
   it('is locked without a spinner when only disabled', async () => {
     let html = await renderToString(
       <Button disabled size="sm" variant="ghost">
-        Zrušit
+        Zpět
       </Button>,
     )
     assert.match(html, /disabled/)
     assert.doesNotMatch(html, /data-spinner/)
-    assert.match(html, />Zrušit<\/button>/)
+    assert.match(html, />Zpět<\/button>/)
   })
 
   it('passes the attributes of a `<button>` through', async () => {

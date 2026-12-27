@@ -182,8 +182,8 @@ function ReasonField(handle: Handle<DecisionFieldProps>) {
 
 /**
  * `20d`: a confirmation with no field, since the app does not know the address created in the
- * Admin console (#1222). Focus starts on _Zrušit_, so Enter on arrival confirms nothing. While the
- * decision's e-mail goes, both are locked: the decision is already written, and _Zrušit_ would
+ * Admin console (#1222). Focus starts on _Zpět_, so Enter on arrival confirms nothing. While the
+ * decision's e-mail goes, both are locked: the decision is already written, and _Zpět_ would
  * open the request's `20p` callout about an e-mail still on its way (09150jo4).
  */
 function DoneDialog(handle: Handle<{ contactEmail: string; opened: OpenedRequest }>) {
@@ -206,7 +206,7 @@ function DoneDialog(handle: Handle<{ contactEmail: string; opened: OpenedRequest
               cancel={{
                 hasFocus: true,
                 href: requestHref(opened),
-                label: 'Zrušit',
+                label: 'Zpět',
               }}
               label={tied`Označit a poslat e-mail`}
               pendingLabel={SENDING_MAIL}
@@ -250,7 +250,7 @@ function DeclineDialog(
           </DialogBody>
           <DialogActions>
             <PendingSubmit
-              cancel={{ href: requestHref(opened), label: 'Zrušit' }}
+              cancel={{ href: requestHref(opened), label: 'Zpět' }}
               label={tied`Zamítnout a poslat e-mail`}
               pendingLabel={SENDING_MAIL}
               tone="danger"

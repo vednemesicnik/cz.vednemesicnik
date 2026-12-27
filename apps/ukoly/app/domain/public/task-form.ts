@@ -1,4 +1,5 @@
 import { isHttpsUrl } from '@vednemesicnik/ui/public/https-url.ts'
+import { keptLength, keptText } from '@vednemesicnik/ui/public/kept-text.ts'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
 /*
@@ -78,24 +79,14 @@ export function readTaskInput(form: FormData): TaskInput {
   }
 }
 
-/** A text as the task keeps it: its line ends as one character, whatever the browser sent. */
-function asKept(text: string): string {
-  return text.normalize('NFC').replaceAll('\r\n', '\n').trim()
-}
-
 /** A text of one line as the task keeps it. */
 function asKeptLine(text: string): string {
-  return asKept(text).replaceAll(/\s+/g, ' ')
+  return keptText(text).replaceAll(/\s+/g, ' ')
 }
 
-/** How many characters the task would keep of a text; an emoji is one, as is a line end. */
-export function textLength(text: string): number {
-  return [...asKept(text)].length
-}
-
-/** The same of a text of one line, whose runs of spaces the task keeps as one. */
+/** How many characters the task would keep of a text of one line, a run of spaces as one. */
 export function lineLength(text: string): number {
-  return textLength(asKeptLine(text))
+  return keptLength(asKeptLine(text))
 }
 
 /**
@@ -111,7 +102,7 @@ export function isDay(value: string): boolean {
 /** What is wrong with a card's address, or `null`. */
 function urlError({ label, url }: LinkInput): string | null {
   if (url === '') return label === '' ? null : LINK_URL_MISSING
-  if (textLength(url) > LINK_URL_MAX_LENGTH) return LINK_URL_TOO_LONG
+  if (keptLength(url) > LINK_URL_MAX_LENGTH) return LINK_URL_TOO_LONG
   return isHttpsUrl(url) ? null : LINK_URL_NOT_HTTPS
 }
 
@@ -122,14 +113,17 @@ function urlError({ label, url }: LinkInput): string | null {
  */
 export function checkTask(input: TaskInput): TaskCheck {
   let title = asKeptLine(input.title)
-  let description = asKept(input.description)
-  let links = input.links.map(({ label, url }) => ({ label: asKeptLine(label), url: asKept(url) }))
+  let description = keptText(input.description)
+  let links = input.links.map(({ label, url }) => ({
+    label: asKeptLine(label),
+    url: keptText(url),
+  }))
   let dueOn = input.dueOn.trim()
   let errors: TaskFieldError[] = []
 
   if (title === '') errors.push({ key: 'title', message: TITLE_MISSING })
-  if (textLength(title) > TITLE_MAX_LENGTH) errors.push({ key: 'title', message: TITLE_TOO_LONG })
-  if (textLength(description) > DESCRIPTION_MAX_LENGTH) {
+  if (keptLength(title) > TITLE_MAX_LENGTH) errors.push({ key: 'title', message: TITLE_TOO_LONG })
+  if (keptLength(description) > DESCRIPTION_MAX_LENGTH) {
     errors.push({ key: 'description', message: DESCRIPTION_TOO_LONG })
   }
   let written = links.filter(({ label, url }) => label !== '' || url !== '')
@@ -138,7 +132,7 @@ export function checkTask(input: TaskInput): TaskCheck {
     let number = index + 1
     let wrong = urlError(link)
     if (wrong !== null) errors.push({ key: `link-${number}-url`, message: wrong })
-    if (textLength(link.label) > LINK_LABEL_MAX_LENGTH) {
+    if (keptLength(link.label) > LINK_LABEL_MAX_LENGTH) {
       errors.push({ key: `link-${number}-label`, message: LINK_LABEL_TOO_LONG })
     }
   })

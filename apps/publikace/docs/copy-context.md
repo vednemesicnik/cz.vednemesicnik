@@ -133,6 +133,7 @@ nenavrhne, obrazová díla ano. Návrh nikomu nic neposílá a dotyčný o něm 
 | **odkaz**                       | Adresa, která umí jednu věc: založit článek, nahrát díla, nebo odpovědět na dotaz, jestli člověk s Vedneměsíčníkem pokračuje.                                                                                                           |
 | **šéfredakce**                  | Lidé s přístupem do aplikace. Ne „administrátor“, ne „admin“.                                                                                                                                                                           |
 | **správce**                     | Šéfredaktor, který smí měnit přístup. Má _oprávnění správce_, ne „roli správce“. Ne „admin“.                                                                                                                                            |
+| **správce domény**              | Kdo spravuje účty a skupiny v Google Workspace a povoluje skupinám ověřování členství. Jiný člověk a jiná role než správce aplikace.                                                                                                    |
 | **přístup**                     | Kdo se smí přihlásit: jmenované účty a skupiny Google. Ne „oprávnění“.                                                                                                                                                                  |
 | **připojit**, **připojení**     | Trvalé spojení aplikace s účtem `publikace.app@`. Ne „přihlásit“: to dělá šéfredakce.                                                                                                                                                   |
 | **soupiska**                    | Seznam lidí redakce na stránce Redakce, i těch mimo ni. Ne „seznam členů“, ne „databáze“.                                                                                                                                               |
@@ -141,6 +142,7 @@ nenavrhne, obrazová díla ano. Návrh nikomu nic neposílá a dotyčný o něm 
 | **označení na webu**            | Nadpis oddílu na stránce redakce na webu, pod kterým stojí lidé s danou rolí: _Redakce_. Víc rolí smí mít stejné.                                                                                                                       |
 | **návrh**                       | Adresa, ze které něco přišlo a kterou v soupisce nemá nikdo, kdo je v redakci: nový člověk, nebo návrat. Dotyčný o nic nežádal.                                                                                                         |
 | **odebrat ze soupisky**         | Trvalý výmaz záznamu, jen na žádost. Odchod z redakce se jím neřeší. Adresa od nedávného příspěvku se drží ještě 12 měsíců, aby Publikace člověka nenavrhla kvůli tomu, co poslal před výmazem. Co pošle potom, ho navrhne jako nového. |
+| **Zrušit**, **Zpět**            | Z formuláře nebo potvrzovacího dialogu se bez uložení vracíte tlačítkem _Zpět_. Totéž platí pro rozepsanou odpověď před odesláním. _Zrušit_ lze předání, korekturu, finální verzi, nahrávání nebo hledání.                              |
 
 **Podklady pro tisk** plní úloha na pozadí _Podklady pro tisk_, každou hodinu v půl. Text o podkladech
 slibuje jen to, co úloha dělá: při každém běhu aktuální názvy, poznámky pro grafika a díla se souhlasem. Do složky kopíruje
@@ -225,7 +227,7 @@ výslovně mluví o tabulce. Výjimka: _Dopsáno_ se v Evidenci jmenuje stejně.
   vnitřního provozu (fronta, zápis, přepis) tuhle výjimku nemá. Skutečný ovládací prvek se
   jmenuje přesně, jak se jmenuje, i se zakázaným slovem.
 - **Aplikace nezná rod.** O člověku ví jen adresu a po přihlášení jméno z Googlu. Věta o něm nesmí
-  rod ani pád jména odhadovat: _poslední přihlášení včera_, _účet přidán 10. 11. 2026_, ne
+  rod ani pád jména odhadovat: _Účet přidán 10. 11. 2026_, ne
   _přihlásila se_, ne _Odebrat Jakuba?_
 - **Čas dalšího běhu každé úlohy aplikace zná přesně, protože je všechny spouští sama**: žádosti
   a odpovědi u článků každých 30 minut, vždy ve 20. a 50. minutě, odpovědi k obrazovým dílům vždy

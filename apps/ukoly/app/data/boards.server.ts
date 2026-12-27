@@ -11,8 +11,8 @@ import { boards, type BoardsRow } from './schema.generated.ts'
 /**
  * The boards, each the tasks of one Google group (`20a`–`20c`).
  *
- * A key belongs to one board for good, a closed one included, since it stands in the links to its
- * tasks. A name and a group belong to one open board at most. A closed board never opens again and
+ * A key belongs to one board until it is deleted, three years after it was closed, since it stands in
+ * the links to its tasks. A name and a group belong to one open board at most. A closed board never opens again and
  * nothing about it changes. Every change checks first, inside its own transaction, that the one
  * asking still administers.
  */
@@ -24,6 +24,8 @@ export type Board = {
   closedAt: Temporal.Instant | null
   /** The group's address, lower-cased. */
   groupEmail: string
+  /** Whether a task was ever added to it, also when it is deleted since. */
+  hadTask: boolean
   id: string
   key: string
   name: string
@@ -72,6 +74,7 @@ function toBoard(joined: Record<string, unknown>): Board {
     addedBy: row.optionalText('added_by_name') || row.text('added_by_email'),
     closedAt: row.optionalStamp('closed_at'),
     groupEmail: row.text('group_email'),
+    hadTask: row.integer('next_number') > 1,
     id: row.text('id'),
     key: row.text('key'),
     name: row.text('name'),

@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { readPageChange } from '@vednemesicnik/server-kit/fixtures/page-change.ts'
+import { readSectionHeadings } from '@vednemesicnik/server-kit/fixtures/section-headings.ts'
 import {
   createTestBrowser,
   type TestBrowser,
@@ -425,6 +426,10 @@ describe('the groups in Settings', () => {
       let browser = await signedIn(setup, MARIE)
       let settings = await (await browser.get(routes.admin.settings.index.href())).text()
       assert.match(settings, /bez skupiny/)
+      assert.match(
+        settings,
+        />Upravit<span class="vdm-sr-only"> výběr skupiny pro žádosti o\u00a0účet<\/span>/,
+      )
       assert.doesNotMatch(settings, /Změny skupin/)
       let token = await browser.csrfToken(routes.admin.settings.index.href())
       let save = (kind: string, group: string) =>
@@ -436,7 +441,10 @@ describe('the groups in Settings', () => {
       let offDomain = await save('account', 'skupina@external.test')
       assert.match(await offDomain.text(), /Použijte adresu na doméně spolku\./)
       let unknown = await save('account', 'neznama@vednemesicnik.test')
-      assert.match(await unknown.text(), /o\u00a0povolení skupiny neznama@vednemesicnik\.test/)
+      assert.match(
+        await unknown.text(),
+        /ověřování členství ve skupině neznama@vednemesicnik\.test/,
+      )
       let missing = await save('test', '')
       assert.match(await missing.text(), /Zadejte adresu skupiny\./)
       assert.equal(await setup.database.count(groupChanges), 0)
@@ -449,6 +457,14 @@ describe('the groups in Settings', () => {
         saved,
         /Nastavena skupina pro žádosti o\u00a0účet: ucty-spravci@vednemesicnik\.test/,
       )
+
+      assert.deepEqual(readSectionHeadings(saved), [
+        'Kdo rozhoduje o\u00a0žádostech',
+        'Změny skupin',
+        'Správce',
+        'Upozornění na žádosti',
+        'Účty aplikace Žádosti',
+      ])
 
       /* The same group again writes nothing and reports nothing. */
       assert.equal((await save('account', ACCOUNT_GROUP)).status, 303)

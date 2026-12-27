@@ -39,7 +39,8 @@ mechanism of your own; paths are relative to the package. The rules are in
   ask (log 0177).
 - **`page-toast.server.ts`** — `flashToast(context, toast)` and `takeToast(context)`, the
   one-line report (`PageToast`: message, tone, optional detail) a request leaves in the session
-  for the page its redirect leads to, read once. Its words and where it is drawn stay in each app.
+  for the page its redirect leads to, read once, with an `id` new for every page, so a toast that
+  follows another on the same page is drawn anew. Its words and where it is drawn stay in each app.
 - **`running-version.ts`** — `runningVersion(environment, app)`: the release from `VERSION`
   (`publikace-v1.1.1` → `1.1.1`), else the short `COMMIT`, else a development build outside
   production, else nothing; the deploy bakes both into the image as `<APP>_VERSION` and
@@ -105,8 +106,8 @@ mechanism of your own; paths are relative to the package. The rules are in
 ## Lists and Settings
 
 - **`order.server.ts`** — a list whose order somebody decides (Portál's links and sections,
-  Publikace's roles): `moveOf(context)`, the move a form of `@vednemesicnik/ui/order-form` sent, one
-  place on or to the place a drag ended at, and `moveTo()`, the order after it, or `null` when the order
+  Publikace's roles, a column of Úkoly's board): `moveOf(context)`, the move a form of `@vednemesicnik/ui/order-form` sent, one
+  place on, to the start or to the place a drag ended at, and `moveTo()`, the order after it, or `null` when the order
   is no longer the one the person saw. `backToOrder()` answers a move with the order mode again and
   `takeMove()` hands that page the move for `@vednemesicnik/ui/ordering-items`. Who may move what and where the order is stored stay in each app.
 - **`page-number.ts`** — `pageNumberOf(value)`, the page of a list `?page=` names, `null` for what is no
@@ -265,12 +266,23 @@ mechanism of your own; paths are relative to the package. The rules are in
     session keeps a whole decision, takes the constants alone and asks the service itself (log 0179);
   - `access-address.ts` — the address typed into a Settings' access list: `checkAddress()`,
     `normalizeEmail()`, `isOnDomain()` and the field errors and toasts every app's list words
-    the same way (`OFF_DOMAIN_MESSAGE`, `duplicateMessage()`, `unknownGroupMessage()`,
+    the same way (`OFF_DOMAIN_MESSAGE`, `duplicateMessage()`, `unknownGroupMessage()`, the one wording of what to do about such a group, at the field and under a
+    row, `GROUP_CHANGE_SHOWS`,
     `MEMBERSHIP_UNAVAILABLE_MESSAGE`, `groupRefusal()`, `addedGroupMessage()`, `administratorHint()`, `administratorAddedMessage()`);
+  - `unknown-groups.server.ts` — `answerUnknownGroups()`, which answers a Settings page that asks,
+    once it stands, which of its groups the membership service does not know (Publikace, Schůzky;
+    log 0227);
   - `administrators.server.ts` — `createAdministratorStore()`, the named accounts that administer an
     app, in its `administrators` table (its shape is in the module): who may add and remove whom,
     the first from `INITIAL_ADMIN_EMAIL` (`seedInitialAdministrator()`), and `administers()` for a store's own transaction
     (Portál, Úkoly);
+  - `administrator-rows.ts` — `administratorRows()`, an app's list of administrators as the rows
+    `AdministratorRow` of `packages/ui` draws, and `isRemovable()`, whether one of them may be
+    removed: not oneself and not the last. A list that does not hold who added them leaves it out (Portál, Úkoly, Schůzky);
+  - `administrator-steps.server.ts` — `addAdministrator()`, `askedAdministrator()` and
+    `removeAdministrator()`, what the three actions of Settings do between the app's own access check
+    and its page. The first gives back a refused form for the app to draw again (Portál, Úkoly;
+    Schůzky, whose form adds a group too, takes the question alone);
   - `fake-google.server.ts` — the fake Google an app's fake and suite sign in through
     (`createFakeGoogle()`), its accounts and what a silent attempt meets (`FAKE_GOOGLE_SESSIONS`)
     switched on `/_fake`;
@@ -332,15 +344,21 @@ mechanism of your own; paths are relative to the package. The rules are in
     app's own callback and scopes, and the `AccountConsent` it shares with the fake;
   - `connect-steps.server.ts` — `startConnection()` and `finishConnection()`, what the two actions
     of Settings do between the app's own access check and its redirect;
+  - `connection-words.ts` — what is said around connecting the account: `connectHint()`,
+    `connectedToast()` and `refusalMessage()`, with the permission the app asks for;
+  - `account-card.ts` — `accountCard()`, the account as `AppAccountCard` of `packages/ui` draws it,
+    from its state (`AccountView`) and what the app says of it (`AccountWords`);
   - `account-status.server.ts` — `loadAccountStatus(account, isShown)`, the account's state in the
     request for the banner, for whom the app says;
   - `fake-consent.server.ts` and `fake-consent-controls.server.ts` — `createFakeConsent()`, the
     consent and the token endpoint of a suite and a fake app, and its section on `/_fake`.
 
-  Publikace connects over its own Drive context and uses neither the consent nor the steps.
+  Publikace connects over its own Drive context and uses neither the consent nor the steps; its words
+  and its card are the shared ones.
 
   The scopes, the variables' names, the table and its migration, who may connect the account, the
-  routes and every sentence stay in each app.
+  routes, the permission's name and what the app does as the account, or cannot do without it, stay
+  in each app.
 
 - **`google/`** — `google-call.server.ts`: `createGoogleCall()`, one call to a Google API as the
   app's account, JSON or a file's raw bytes, which tells _not sent_ from _no answer_, gives the `Location` an
@@ -363,6 +381,8 @@ mechanism of your own; paths are relative to the package. The rules are in
 - **`fixtures/dialog-return.ts`** — `readDialogReturn(html, address)`, what a page under a dialog
   offers the focus once the dialog is closed: what leads to its address, the heading and the
   island.
+- **`fixtures/section-headings.ts`** — `readSectionHeadings(html)`, the headings that name a page's
+  sections in its order; it throws on a section no heading names.
 - **`fixtures/garbled-form.ts`** — `garbledForm(url)`, a form posted as a scanner posts it, one
   field whose bytes are not UTF-8, for each app's suite to hold that its router refuses it
   without a 500 or a report.

@@ -1,4 +1,4 @@
-import { inPrague } from '@vednemesicnik/server-kit/prague-time.ts'
+import { formatDayGenitive, inPrague } from '@vednemesicnik/server-kit/prague-time.ts'
 
 import { TIME_ZONE } from './public/prague-clock.ts'
 
@@ -12,14 +12,12 @@ export { parseStamp, stamp } from '@vednemesicnik/server-kit/stamp.ts'
 
 /*
  * The times and dates every Remix app's screens write alike: `clockTime` (`21:40`), `atTime`
- * (`ve 14:38`), `calendarDate` (`1. 12. 2026`), `calendarDay` (the same of a Prague day) and
- * `dayOf` (_dnes_, _včera_ or the date).
+ * (`ve 14:38`), `calendarDate` (`1. 12. 2026`) and `calendarDay` (the same of a Prague day).
  */
 export {
   atTime,
   clockTime,
   formatDate as calendarDate,
-  formatDay as dayOf,
   formatPlainDate as calendarDay,
 } from '@vednemesicnik/server-kit/prague-time.ts'
 
@@ -98,15 +96,12 @@ export function longDay(date: Temporal.PlainDate): string {
   return date.toLocaleString('cs', { day: 'numeric', month: 'long', weekday: 'long' })
 }
 
-/* The day of the week after _do_, in the genitive, which `Intl` does not give. */
-const WEEKDAY_GENITIVE = ['pondělí', 'úterý', 'středy', 'čtvrtka', 'pátku', 'soboty', 'neděle']
-
 /**
  * `pátku 27. listopadu včetně`, the last day of voting after _do_ (`13a`). Voting runs the whole of
  * it, which the date alone leaves open (copy thread `7obbsfp7`).
  */
 export function untilDay(date: Temporal.PlainDate): string {
-  return `${WEEKDAY_GENITIVE[date.dayOfWeek - 1]} ${date.toLocaleString('cs', { day: 'numeric', month: 'long' })} včetně`
+  return `${formatDayGenitive(date)} včetně`
 }
 
 const WEEKDAY_ACCUSATIVE = ['pondělí', 'úterý', 'středu', 'čtvrtek', 'pátek', 'sobotu', 'neděli']

@@ -11,7 +11,9 @@ import { PanelSeparator } from '@vednemesicnik/ui/public/panel-separator/compone
 import { PanelUser } from '@vednemesicnik/ui/public/panel-user/component.tsx'
 import { PanelVersion } from '@vednemesicnik/ui/public/panel-version/component.tsx'
 
+import { myTasks } from '../../auth/membership.server.ts'
 import type { Board } from '../../data/boards.server.ts'
+import { boardsOfMyTasks } from '../../domain/my-tasks.ts'
 import type { SignedInPerson } from '../../middleware/auth.server.ts'
 import { routes } from '../../routes.ts'
 
@@ -26,13 +28,15 @@ export type PanelProps = {
 
 /**
  * Úkoly's panel, as `Panel.dc.html` draws it: the magazine's mark and name over _Úkoly_, the
- * overview, the person's open boards, _Nastavení_ for an administrator alone, and in the foot the
- * signed-in person with _Odhlásit se_ and the version that runs.
+ * overview, _Moje úkoly_ with how many there are, the person's open boards, _Nastavení_ for an
+ * administrator alone, and in the foot the signed-in person with _Odhlásit se_ and the version that
+ * runs.
  */
 export function Panel(handle: Handle<PanelProps>) {
   return () => {
     let { activePath, boards, isMenu, person } = handle.props
-    let open = boards.filter((board) => board.closedAt === null)
+    let open = boardsOfMyTasks(boards)
+    let my = routes.my.href()
     let settings = routes.settings.index.href()
 
     return (
@@ -41,6 +45,9 @@ export function Panel(handle: Handle<PanelProps>) {
         <PanelNav>
           <PanelItem href={routes.home.href()} isActive={activePath === routes.home.href()}>
             Přehled
+          </PanelItem>
+          <PanelItem count={myTasks(getContext()).length} href={my} isActive={activePath === my}>
+            Moje úkoly
           </PanelItem>
           {open.length === 0 ? null : <PanelSeparator />}
           {open.map(({ key, name }) => {

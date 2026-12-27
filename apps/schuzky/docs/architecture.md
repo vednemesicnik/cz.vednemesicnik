@@ -796,7 +796,9 @@ members became invitees when those were saved.
 
 Every call to Google's APIs is made as `schuzky.app@`, which an administrator connects once in
 Settings › _Účty Schůzek_ (`16c`). The mechanism is the server kit's (`app-account/`), shared with
-Žádosti and in part with Publikace; the scopes and the words are in `app/domain/app-account.ts`.
+Žádosti and in part with Publikace, and so are the words around connecting
+(`connection-words.ts`); the scopes, the permission's name and what the card and the banner say are in
+`app/domain/app-account.ts`.
 
 - **`POST /settings/account/connect` → Google's consent → `GET /settings/account/callback` →
   `/settings#accounts`**, for administrators only, both ways. How it went travels in the session,
@@ -842,6 +844,9 @@ been picked, and a pick is only ever changed. A confirmation reads it with `Asso
   (`POST /settings/calendar/check`) once it stands, once a load. The answer updates the name, also with the events in
   that calendar, and whether it has Meet, and shows at most one thing to mend: the calendar is not visible, the app may only read it, or it has no Meet. No
   answer shows nothing.
+- **Nor does it wait for the membership service.** It asks which organiser groups the service does not
+  know the same way (`POST /settings/groups/check`), and the answer shows the note drawn hidden under
+  each of them. A service that does not answer shows none.
 - **Changing the calendar moves nothing.** Meetings confirmed before stay in the old one, where the app
   changes and cancels them as long as it may write there, by the calendar stored with each event.
 - **A calendar lost for good leaves its meetings as they were.** The app cannot tell a deleted calendar

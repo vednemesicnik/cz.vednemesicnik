@@ -1,8 +1,8 @@
 import type { Handle, Props } from 'remix/component'
 import { css } from 'remix/component'
 
-/** Everything a `<span>` takes but a class, since the look is the label's own. */
-export type DetailRowLabelProps = Omit<Props<'span'>, 'class'>
+/** Everything a `<dt>` takes but a class, since the look is the label's own. */
+export type DetailRowLabelProps = Omit<Props<'dt'>, 'class'>
 
 /* The design system's `.vdm-detail-row__label`, on a line of its own below 480 px. */
 const labelStyle = css({
@@ -15,6 +15,6 @@ const labelStyle = css({
 export function DetailRowLabel(handle: Handle<DetailRowLabelProps>) {
   return () => {
     let { mix, ...attributes } = handle.props
-    return <span {...attributes} mix={[labelStyle, mix]} />
+    return <dt {...attributes} mix={[labelStyle, mix]} />
   }
 }

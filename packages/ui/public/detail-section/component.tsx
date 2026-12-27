@@ -10,7 +10,8 @@ export type DetailSectionProps = Omit<Props<'section'>, 'aria-labelledby' | 'cla
 /** What the section's `DetailSectionTitle` reads: the id the section is named by. */
 export type DetailSectionContext = { titleId: string }
 
-/* The design system's `.vdm-detail-section`: its head, then its content 12 px under it. */
+/* The design system's `.vdm-detail-section`: its head, then its content 12 px under it. Straight in
+   the column of a Settings page a hairline sets it off from what is above. */
 const sectionStyle = css({
   color: 'var(--text-primary)',
   display: 'flex',
@@ -18,6 +19,8 @@ const sectionStyle = css({
   fontFamily: 'var(--font-family)',
   gap: '12px',
   minWidth: 0,
+
+  '[data-settings] > &': { borderTop: '1px solid var(--border)', paddingTop: '24px' },
 })
 
 /**

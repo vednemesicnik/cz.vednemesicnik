@@ -89,7 +89,7 @@ export function EndDialog(handle: Handle<EndDialogProps>) {
           </DialogBody>
           <DialogActions>
             <PendingSubmit
-              cancel={{ href: requestHref(opened), label: 'Zrušit' }}
+              cancel={{ href: requestHref(opened), label: 'Zpět' }}
               label={tied`Odeslat důvod a smazat`}
               pendingLabel={tied`Odesílá se e-mail…`}
               tone="danger"

@@ -824,6 +824,12 @@ kit's group answers, one store for both roles: ten minutes, asked again in the b
 on, and a "don't know" for one. An unknown group is kept as a no, as the sign-in keeps it, so the
 service is asked no more often than for the person's own requests. A role the service cannot vouch for gives none of its cards meanwhile.
 
+**Settings never waits for the membership service.** The page is drawn with a hidden note under each
+group of Přístup and under the proofreaders' address, and asks (`POST /settings/groups/check`) once it
+stands, once a load and not from under a dialog. The answer shows the note of a group the service does
+not know; a service that does not answer shows none. An administrator is told about both, another
+editor-in-chief about the address alone.
+
 **The web asks who is on the roster** (`POST /api/v1/web/roster`), about a minute after it starts
 and every 30 minutes, and keeps the people as its authors. The call carries an envelope signed with
 `SOURCE_SECRET_WEB`, as Portál's does with its own; without the secret the path answers 404. The

@@ -24,6 +24,7 @@ const BOARDS = [
   { group: 'sefredaktorstvo', key: 'sefredakce', name: 'Šéfredakce' },
   { group: 'vybor', key: 'vybor', name: 'Výbor' },
   { group: 'grafika', key: 'grafika', name: 'Grafika' },
+  { group: 'web', key: 'web', name: 'Web' },
   { group: 'redakce', key: 'redakce', name: 'Redakce' },
 ]
 
@@ -33,11 +34,14 @@ const BOARDS = [
  */
 export async function seedBoards({
   fetch,
+  fill,
   google,
   membership,
   origin,
 }: {
   fetch: (request: Request) => Promise<Response>
+  /** Writes what the boards hold, while every one of them is still open. */
+  fill: () => Promise<void>
   google: FakeGoogle & { answerAs(account: FakeAccount | Error): void }
   membership: FakeMembership
   origin: string
@@ -63,6 +67,7 @@ export async function seedBoards({
       name,
     })
   }
+  await fill()
   await send(routes.settings.boards.close.href({ key: 'redakce' }), {})
   membership.setGroupMode(`grafika@${FAKE_DOMAIN}`, 'unknown-group')
 }

@@ -46,17 +46,19 @@ function SourceDashcard(handle: Handle<{ at: Temporal.Instant; shown: ShownCard 
     let kind = source.kinds[card.kind]
     let isProgress = kind.group === 'progress'
     let isZero = !isProgress && card.count === 0
+    let foot = kind.foot === undefined ? null : { isLate: false, text: kind.foot }
     let meta = isUnavailable
       ? { isLate: false, text: UNAVAILABLE }
       : isZero
         ? { isLate: false, text: NOTHING_WAITS }
         : isProgress
-          ? null
-          : waitingMeta(card, at, kind.due)
+          ? foot
+          : (waitingMeta(card, at, kind.due) ?? foot)
     return (
       <Dashcard
         href={card.href}
-        isWide={isProgress}
+        /* Wide for the bar: a count of the shared work with no total has none (`11a`). */
+        isWide={isProgress && card.total !== null}
         state={isUnavailable ? 'unavailable' : isZero ? 'zero' : undefined}
       >
         <DashcardSource>{kind.label ?? source.label}</DashcardSource>

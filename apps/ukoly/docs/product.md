@@ -74,23 +74,40 @@ _Rozpracováno_ and _Hotovo_. It has:
 
 - the backlog and _K řešení_ in an order the members keep, the top being what matters most;
 - in each task on the board: its title, its number, its solvers, its deadline if it has one, and
-  whether it is free to take;
+  whether it is free to take, which nothing on a closed board is;
+- on a card, one button at most: the member's own next step (`11b`), to take on a free task, to start
+  one of theirs and to finish it. Joining a task somebody else has is on its page;
 - a filter to the viewer's own tasks, to the tasks nobody has taken, and to the tasks of one or
-  more chosen solvers (`11c`), one of the three at a time. It offers the people who solve a task
-  shown on the board, never the group's members, since the app does not list them;
+  more chosen solvers (`11c`), one of the three at a time. It offers whoever is looking and the people
+  who solve a task shown on the board, never the group's members, since the app does not list them;
 - _Hotovo_ showing the last 30 days; the board's archive holds every cancelled task at once and
-  the done ones older than that, listed by date and searchable by title, with a line for each
-  deleted task.
+  the done ones older than that, listed by date and searchable by title, each with who had it and how
+  its result or the reason begins, and a line for each deleted task, whose reason stands whole, since
+  it is nowhere else. The board and its archive are two tabs under one heading, and the foot of
+  _Hotovo_ leads to the archive too;
+- on a board that shows no task, why: none was added yet, none ever was before it closed, or those
+  it had are cancelled, long finished or deleted (`11d`, `11h`).
 
-**The order is set in a mode of its own** (`12a`), which shows the two ordered columns alone and has
-a button for every move: to the start, one place up or down, and to the other column. **Dragging is
-on top of it** (`12b`). On the board only a mouse drags a card, in the ordered columns and between
-columns where the move is allowed; a finger there scrolls, and drags a row by its grip in the order
-mode. **A filtered board is not ordered** (`11c`): hidden cards stand between the ones shown, so it
-offers no order mode and a drag only changes the column.
+**A card is dragged on the board** (`12b`): within an ordered column it changes the order, between
+columns the state, where the move is allowed; a column that does not take the card says what it takes. A move that asks
+something asks it then too. Only a mouse drags it; a finger there scrolls.
+**The order mode does what dragging cannot** (`12a`), for a phone, a keyboard and a screen reader: it
+orders one column at a time, by a grip and by buttons to the start and one place up or down. It moves
+nothing between columns, which the buttons on the task do (decision 15). **A filtered board is not
+ordered** (`11c`): hidden cards stand between the ones shown, so it offers no order mode and a drag
+only changes the column.
 
 **Moje úkoly** lists, across a person's open boards, the tasks they solve that are not done, the
-ones with the nearest deadline first (`16a`).
+ones with the nearest deadline first, so a passed one is on top (`16a`). Those without a deadline are
+at the end, the started before the ones still in _K řešení_, then by when the person took them on; the
+same decides between two of one day. Each has the person's next step, which leads back to the list.
+A task they solve on a board whose group they have left is not among them, nor one on a board an
+administrator only reads. The panel shows how many there are.
+
+**The overview** at `/` says where to go first (`10d`): the tasks of _Moje úkoly_ the person has
+started, in the same order, then the boards of their groups. An open board has the number of its tasks
+in _K řešení_, in _Rozpracováno_ and in the backlog, and of the free ones when there are some; what is
+done is not counted. A closed board is last, without counts.
 
 ## A task
 
@@ -142,11 +159,11 @@ again by their own act.
 Publikace: it adds them to the solvers and, from the backlog, moves the task to _K řešení_.
 Several people can take one task, each on their own, and the board shows all of them
 (decision 2). **Letting it go** (_Pustím to_) removes only oneself; when the last solver of a
-task in _Rozpracováno_ lets it go, the task goes back to _K řešení_, free. **A solver who has
-left** the board's group can be taken off by any member: the app asks the membership service
-first and refuses while the person is still in the group, so a volunteer who left in June does
-not hold a task for good. When that was the last solver of a task in _Rozpracováno_, it goes back to
-_K řešení_ too. A done or cancelled task is neither taken on nor let go.
+task in _Rozpracováno_ lets it go, the task goes back to _K řešení_, free. **Solvers who have
+left** the board's group can be taken off by any member, one or several at once: the app asks the
+membership service about each of them at that moment and takes off nobody while one of them is still
+in the group, so a volunteer who left in June does not hold a task for good. When a task in
+_Rozpracováno_ loses its last solver by it, it goes back to _K řešení_ too. A done or cancelled task is neither taken on nor let go.
 
 A new task goes to the backlog unless its author says it is ready. What comes into a column comes to
 its end; what goes back to the backlog, moved back or restored, goes to its top, since it was needed
@@ -171,7 +188,7 @@ did each but the ordering, which changes no task (decision 4).
 - **A change made meanwhile is never overwritten.** When somebody else changed the task since the
   page was loaded, the change is refused and the page shows the task as it is now, with the text the
   person wrote (`13g`, `15c`). A move made on an order that changed meanwhile is refused the same
-  way.
+  way, and so is a card dragged on the board, which goes back while the board says so (`12b`).
 - **The app works without script.** Moving, ordering and filtering are forms and links; dragging,
   a filter that does not reload the board, and a new board's key suggested from its name are what
   script adds on top.
@@ -179,7 +196,7 @@ did each but the ordering, which changes no task (decision 4).
 
 ## Notifications
 
-None in the first version (decision 5). A task is seen on the board, in _Moje úkoly_ and as a count
+None in the first version (decision 5). A task is seen on the board, in _Moje úkoly_, on the overview and as a count
 on Portál's dashboard. The app sends no e-mail and posts nothing to Slack.
 
 ## Portál
@@ -193,7 +210,8 @@ the signed-in address (decision 13):
   overview.
 
 Counts only, no titles. When a board's group cannot be checked, that board is left out of the cards,
-and with none checked there is no card: never a count of nothing.
+and a card that would then say 0 is not shown: while the check does not answer, Portál never says that
+nothing waits. A group the check does not know counts as one the person is not in, as on the overview and in _Moje úkoly_.
 
 ## The manual
 
@@ -205,11 +223,11 @@ the panel links to it (`10e`).
 
 Tasks are the association's record of what it did. A done or cancelled task, its links and its
 history are deleted **3 years** after it was done or cancelled; open tasks are kept while their
-board is open, and a closed board goes with every task and every line of a deleted task 3 years after
-it was closed. A person is forgotten once nothing kept names them and they have no session. The tasks
-carry the names of members of the association and of the editors-in-chief, who work with it, and
-what members write into them; nothing about people outside it should go in, and the add form says
-so.
+board is open, and a closed board goes with every task, an open one too, and every line of a deleted
+task 3 years after it was closed. A person is forgotten once nothing kept names them and they have no
+session. The tasks carry the names of members of the association and of the editors-in-chief, who work
+with it, and what members write into them; nothing about people outside it should go in, and the add
+form says so.
 
 ## First version
 
@@ -227,7 +245,8 @@ After it: whatever the use shows to be missing, notifications first in line.
 
 ## Decisions
 
-Decisions 1 to 11 are of 1 Dec 2026, when the app was designed, the others of 26 Dec 2026.
+Decisions 1 to 11 are of 1 Dec 2026, when the app was designed, 12 to 14 of 26 Dec
+and 15 of 27 Dec 2026.
 
 1. **A board belongs to one Google group, and the group decides who is a member.** Turned down:
    members kept in the app, which would be one more list to maintain next to the groups that
@@ -252,7 +271,7 @@ Decisions 1 to 11 are of 1 Dec 2026, when the app was designed, the others of 26
    task board inside the portal, where it was first planned.
 8. **The deadline is optional and only shown.** No reminder in the first version (decision 5).
 9. **Done and cancelled tasks are kept 3 years.** Long enough to answer _did we already do that
-   last year?_ across the editors-in-chief's terms; open tasks stay as long as they are open.
+   last year?_ across the editors-in-chief's terms; open tasks stay as long as their board is open.
 10. **Finishing may say what came of it.** With no comments, the optional result is where "what
     got done in the end" is written. Turned down: a required result, which would keep small tasks
     from being closed.
@@ -268,3 +287,7 @@ Decisions 1 to 11 are of 1 Dec 2026, when the app was designed, the others of 26
 14. **Ordering leaves no line in the history.** It changes no task, only which stands above which, and
     one evening's sorting would bury the lines that say who did what. Turned down: an event for every
     move.
+15. **Dragging on the board is the main way to move a card; the order mode only orders.** A second
+    place to change the state would repeat the board and the task's page. Turned down: no order mode at
+    all, which would leave a phone and a keyboard without a way to say what matters most, and an order
+    mode that also moves tasks between the columns.

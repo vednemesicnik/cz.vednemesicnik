@@ -24,12 +24,13 @@ import {
   isProduction,
 } from './environment.server.ts'
 import { errorWay } from './error-way.ts'
+import { startRetention } from './jobs/retention.server.ts'
 import { releaseGate } from './release-gate.server.ts'
 import { createAppRouter } from './router.ts'
 
 /** The running app: what answers its requests and what stops it. */
 export type Ukoly = {
-  /** Closes the asset server and the database. A second call does nothing. */
+  /** Stops the retention and closes the asset server and the database. A second call does nothing. */
   close(): Promise<void>
   /** Answers one request; an error the router let through is a logged 500. */
   fetch(request: Request): Promise<Response>
@@ -97,11 +98,14 @@ export async function createUkoly(
       environment,
       fakeGoogle: host.fakeGoogle,
     })
+    let retention = startRetention(database.database, { reportError })
 
     let openAssets = assets
     let closing: Promise<void> | null = null
 
+    /* The retention first: a run in progress still writes into the database. */
     async function close(): Promise<void> {
+      await retention.stop()
       await Promise.allSettled([openAssets.close(), database.close()])
     }
 

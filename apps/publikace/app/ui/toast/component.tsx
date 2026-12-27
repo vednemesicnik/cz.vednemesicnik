@@ -25,6 +25,8 @@ export type ToastAction = { action: string; label: string }
 export type ToastMessage = {
   action?: ToastAction
   detail?: string
+  /** Tells this report from the one the page showed before it. */
+  id?: string
   /**
    * Drawn closed: the person closed it before the page reloaded itself (`11g`), so it keeps its
    * room and stays out of sight. Never kept in the session.
@@ -76,7 +78,7 @@ export function Toasts(handle: Handle<ToastsProps>) {
         <ToastAlerts>
           {isUnderDialog === true ? null : <PageChangeFailure pageHref={pageHref} />}
           {errors.map((toast) => (
-            <Toast isClosed={toast.isClosed} tone="error">
+            <Toast id={toast.id} isClosed={toast.isClosed} tone="error">
               <ToastText>
                 {toast.message}
                 {toast.detail === undefined ? null : <ToastDetail>{toast.detail}</ToastDetail>}
@@ -87,7 +89,12 @@ export function Toasts(handle: Handle<ToastsProps>) {
         </ToastAlerts>
         <ToastStatuses>
           {confirmations.map((toast) => (
-            <Toast isClosed={toast.isClosed} isLeaving={toast.action === undefined} tone="neutral">
+            <Toast
+              id={toast.id}
+              isClosed={toast.isClosed}
+              isLeaving={toast.action === undefined}
+              tone="neutral"
+            >
               <ToastText>
                 {toast.message}
                 {toast.detail === undefined ? null : <ToastDetail>{toast.detail}</ToastDetail>}

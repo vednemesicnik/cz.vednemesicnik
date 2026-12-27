@@ -3,7 +3,7 @@
 Tenhle text je jediná věc, kterou copywriter o aplikaci ví, aniž by se ho někdo ptal. Je **jen ke
 čtení** — je to popis toho, co aplikace dělá, a přepsat ho znamená přepsat aplikaci, ne text.
 Úkoly jsou navržené a nakreslené, ale zatím neběží: popis říká, co bude umět první verze. Slova v kresbách
-prošla copywriterem 26. 12. 2026, nebo je říká jiná aplikace spolku (§ Co je už rozhodnuté jinde).
+prošla copywriterem 26. a 27. 12. 2026, nebo je říká jiná aplikace spolku (§ Co je už rozhodnuté jinde).
 
 Vede se v repozitáři jako `docs/copy-context.md` a copywriter ho dostává **celý v otevíracím tahu
 každého vlákna**: jeho nástroje `ask_*` neotevírají soubory. Když si všimneš, že něco tady nesedí
@@ -36,22 +36,22 @@ Bez přihlášení aplikace neukáže nic: přihlášení nechce jen samo přihl
 Úkol má **název** (nejvýš 120 znaků), nepovinný **popis**, až 5 **odkazů**, nepovinný **termín**
 (den) a **číslo** v rámci nástěnky (_Spolek #12_), které se nikdy nepoužije znovu.
 
-| Co člověk udělá                | Kdo smí                     | Co se stane                                                                                         |
-| ------------------------------ | --------------------------- | --------------------------------------------------------------------------------------------------- |
-| přidá úkol                     | člen                        | úkol je v zásobníku, nebo rovnou v _K řešení_, když si to autor vybere                              |
-| pošle ho do _K řešení_         | člen                        | jde na konec sloupce; řešitele nemá                                                                 |
-| vezme si ho                    | člen, za sebe               | je řešitelem; ze zásobníku jde úkol tím do _K řešení_. K úkolu, který už někdo řeší, se přidá       |
-| pustí ho                       | řešitel, za sebe            | přestane být řešitelem; pustí-li rozpracovaný úkol poslední řešitel, jde úkol zpět do _K řešení_    |
-| začne                          | řešitel                     | úkol jde do _Rozpracováno_ pro všechny jeho řešitele                                                |
-| přestane                       | řešitel                     | úkol jde zpět do _K řešení_; řešitelé zůstávají                                                     |
-| dokončí                        | řešitel                     | úkol jde do _Hotovo_; dialog nabídne nepovinný **výsledek**, co z úkolu vzešlo                      |
-| znovu otevře hotový            | člen                        | úkol jde do _K řešení_, nezačatý, se svými řešiteli                                                 |
-| vrátí ho do zásobníku          | člen                        | jen z _K řešení_; všichni řešitelé tím o úkol přijdou, proto se aplikace ptá, když nějaké má        |
-| zruší                          | člen                        | úkol zmizí z nástěnky do archivu a všichni řešitelé o něj přijdou; dialog nabídne nepovinný důvod   |
-| obnoví zrušený                 | člen                        | úkol jde na začátek zásobníku, bez řešitelů                                                         |
-| odebere řešitele, který odešel | člen                        | jde to jen u toho, kdo už **není ve skupině**; aplikace to ověří ve chvíli odeslání                 |
-| smaže                          | správce, s povinným důvodem | úkol zmizí i s historií a nejde vrátit; v archivu zůstane řádek s číslem, kdo ho smazal, kdy a proč |
-| posune ho v pořadí             | člen                        | jen v zásobníku a v _K řešení_; nahoře je nejdůležitější úkol. V historii to není                   |
+| Co člověk udělá                | Kdo smí                     | Co se stane                                                                                                                                                                                                                                             |
+| ------------------------------ | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| přidá úkol                     | člen                        | úkol je v zásobníku, nebo rovnou v _K řešení_, když si to autor vybere                                                                                                                                                                                  |
+| pošle ho do _K řešení_         | člen                        | jde na konec sloupce; řešitele nemá                                                                                                                                                                                                                     |
+| vezme si ho                    | člen, za sebe               | je řešitelem; ze zásobníku jde úkol tím do _K řešení_. K úkolu, který už někdo řeší, se přidá                                                                                                                                                           |
+| pustí ho                       | řešitel, za sebe            | přestane být řešitelem; pustí-li rozpracovaný úkol poslední řešitel, jde úkol zpět do _K řešení_                                                                                                                                                        |
+| začne                          | řešitel                     | úkol jde do _Rozpracováno_ pro všechny jeho řešitele                                                                                                                                                                                                    |
+| přestane                       | řešitel                     | úkol jde zpět do _K řešení_; řešitelé zůstávají                                                                                                                                                                                                         |
+| dokončí                        | řešitel                     | úkol jde do _Hotovo_; dialog nabídne nepovinný **výsledek**, co z úkolu vzešlo                                                                                                                                                                          |
+| znovu otevře hotový            | člen                        | úkol jde do _K řešení_, nezačatý, se svými řešiteli                                                                                                                                                                                                     |
+| vrátí ho do zásobníku          | člen                        | jen z _K řešení_; všichni řešitelé tím o úkol přijdou, proto se aplikace ptá, když nějaké má                                                                                                                                                            |
+| zruší                          | člen                        | úkol zmizí z nástěnky do archivu a všichni řešitelé o něj přijdou; dialog nabídne nepovinný důvod                                                                                                                                                       |
+| obnoví zrušený                 | člen                        | úkol jde na začátek zásobníku, bez řešitelů                                                                                                                                                                                                             |
+| odebere řešitele, kteří odešli | člen                        | jednoho nebo víc naráz, jen ty, kdo už **nejsou ve skupině**; aplikace to ověří ve chvíli odeslání. Je-li mezi vybranými kdokoli, kdo ve skupině je, neodebere nikoho. Odejde-li tím poslední řešitel rozpracovaného úkolu, jde úkol zpět do _K řešení_ |
+| smaže                          | správce, s povinným důvodem | úkol zmizí i s historií a nejde vrátit; v archivu zůstane řádek s číslem, kdo ho smazal, kdy a proč                                                                                                                                                     |
+| posune ho v pořadí             | člen                        | jen v zásobníku a v _K řešení_; nahoře je nejdůležitější úkol. V historii to není                                                                                                                                                                       |
 
 Každá změna úkolu zůstává v jeho **historii**: co se stalo, kdo to udělal a kdy. U úpravy drží
 historie i předchozí název, popis a termín, u dokončení výsledek a u zrušení důvod, i když se úkol
@@ -65,7 +65,7 @@ později znovu otevře nebo obnoví. Hotový a zrušený úkol si nikdo vzít an
   nástěnka má, a nemůže je vypsat; jména, která ukazuje, jsou lidé, kteří na nástěnce něco udělali.
 - **Skupiny spravuje správce domény v Google Workspace, ne Úkoly.** Kdo nástěnku nevidí, dostane
   adresu `admin@`, kam napsat.
-- **Změna ve skupině se projeví do deseti minut**, ne hned.
+- **Změna ve skupině se projeví do 10 minut**, ne hned.
 - **Když služba skupin neodpovídá, aplikace neví, na kterých nástěnkách člověk je.** Ukáže ty,
   které ověřila, a řekne, že některé mohou chybět; nikdy netvrdí, že žádnou nemá, a nikoho
   neodhlásí.
@@ -80,27 +80,27 @@ později znovu otevře nebo obnoví. Hotový a zrušený úkol si nikdo vzít an
 
 ## Termíny: co se nesmí přejmenovat
 
-| Termín                       | Význam                                                                                                              |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| **úkol**                     | Jedna věc, kterou je potřeba udělat. Ne „karta“ (to je jen její podoba na nástěnce), ne „ticket“, ne „položka“.     |
-| **nástěnka**                 | Úkoly jedné skupiny. Ne „tabule“, ne „board“, ne „projekt“.                                                         |
-| **řešitel**                  | Kdo si úkol vzal. Ne „přiřazený“, ne „vlastník“: nikdo nikoho nepřiřazuje. Aplikace nezná rod: ne „řešitelka“.      |
-| **člen**                     | Kdo je ve skupině nástěnky.                                                                                         |
-| **skupina**                  | Skupina Google (`vsichni@`, `sefredaktorstvo@`). Ne „tým“, ne „role“.                                               |
-| **volný úkol**               | Úkol v _K řešení_, který nikdo neřeší; na kartě _Volný_. O úkolu v zásobníku se to neříká: ten řešitele nemá nikdy. |
-| **termín**                   | Den, do kdy má být úkol hotový. Prošlý je až následující den.                                                       |
-| **výsledek**                 | Co z úkolu vzešlo; píše se při dokončení, nepovinně.                                                                |
-| **historie**                 | Seznam změn jednoho úkolu.                                                                                          |
-| **archiv**                   | Druhá záložka nástěnky: zrušené úkoly hned, hotové po 30 dnech, a řádky smazaných.                                  |
-| **přehled**                  | Úvodní stránka: co má člověk rozpracované a jeho nástěnky.                                                          |
-| **Moje úkoly**               | Stránka s nehotovými úkoly, které člověk řeší, ze všech jeho nástěnek.                                              |
-| **klíč do adresy**           | Krátké slovo v adrese nástěnky (`/boards/spolek`). Po přidání se nemění a po zavření nástěnky zůstává obsazený.     |
-| **zavřít nástěnku**          | Konečné: úkoly jdou dál číst, nic na nich nejde změnit, znovu otevřít nejde. Ne „smazat“, ne „archivovat“.          |
-| **správce**                  | Kdo spravuje Nastavení. Ne „admin“, ne „administrátor“.                                                             |
-| **správce domény**           | Kdo spravuje účty a skupiny v Google Workspace (`admin@`). Jiná role než správce Úkolů.                             |
-| **účet na doméně**, **účet** | Účet `@vednemesicnik.cz`.                                                                                           |
-| **Zrušit**, **Zpět**         | _Zrušit_ znamená jen zrušit úkol. Odchod z dialogu bez uložení je vždy _Zpět_.                                      |
-| **Zrušit**, **smazat**       | Zrušený úkol jde obnovit a dělá to každý člen; smazaný je pryč a dělá to jen správce. Nesmí se zaměnit.             |
+| Termín                       | Význam                                                                                                                                               |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **úkol**                     | Jedna věc, kterou je potřeba udělat. Ne „karta“ (to je jen její podoba na nástěnce), ne „ticket“, ne „položka“.                                      |
+| **nástěnka**                 | Úkoly jedné skupiny. Ne „tabule“, ne „board“, ne „projekt“.                                                                                          |
+| **řešitel**                  | Kdo si úkol vzal. Ne „přiřazený“, ne „vlastník“: nikdo nikoho nepřiřazuje. Aplikace nezná rod: ne „řešitelka“.                                       |
+| **člen**                     | Kdo je ve skupině nástěnky.                                                                                                                          |
+| **skupina**                  | Skupina Google (`vsichni@`, `sefredaktorstvo@`). Ne „tým“, ne „role“.                                                                                |
+| **volný úkol**               | Úkol v _K řešení_, který nikdo neřeší; na kartě _Volný_. O úkolu v zásobníku se to neříká: ten řešitele nemá nikdy. Na zavřené nástěnce značka není. |
+| **termín**                   | Den, do kdy má být úkol hotový. Prošlý je až následující den.                                                                                        |
+| **výsledek**                 | Co z úkolu vzešlo; píše se při dokončení, nepovinně.                                                                                                 |
+| **historie**                 | Seznam změn jednoho úkolu.                                                                                                                           |
+| **archiv**                   | Druhá záložka nástěnky: zrušené úkoly hned, hotové po 30 dnech, a řádky smazaných.                                                                   |
+| **přehled**                  | Úvodní stránka: co má člověk rozpracované a jeho nástěnky.                                                                                           |
+| **Moje úkoly**               | Stránka s nehotovými úkoly, které člověk řeší, ze všech jeho nástěnek.                                                                               |
+| **klíč do adresy**           | Krátké slovo v adrese nástěnky (`/boards/spolek`). Po přidání se nemění a po zavření nástěnky zůstává obsazený.                                      |
+| **zavřít nástěnku**          | Konečné: úkoly jdou dál číst, nic na nich nejde změnit, znovu otevřít nejde. Ne „smazat“, ne „archivovat“.                                           |
+| **správce**                  | Kdo spravuje Nastavení. Ne „admin“, ne „administrátor“.                                                                                              |
+| **správce domény**           | Kdo spravuje účty a skupiny v Google Workspace (`admin@`). Jiná role než správce Úkolů.                                                              |
+| **účet na doméně**, **účet** | Účet `@vednemesicnik.cz`.                                                                                                                            |
+| **Zrušit**, **Zpět**         | _Zrušit_ znamená jen zrušit úkol. Odchod z dialogu bez uložení je vždy _Zpět_.                                                                       |
+| **Zrušit**, **smazat**       | Zrušený úkol jde obnovit a dělá to každý člen; smazaný je pryč a dělá to jen správce. Nesmí se zaměnit.                                              |
 
 ## Stavy: přesná jména
 
@@ -110,17 +110,22 @@ nástěnky; ve větě stojí _v zásobníku_, _ve sloupci K řešení_, _do slou
 dvě předložky za sebou se zadrhnou. Jen na telefonu v řazení stačí tlačítku _K řešení_.
 
 _Hotovo_ je sloupec, stav i tlačítko, které úkol dokončí. Proto se režim řazení končí tlačítkem
-_Ukončit řazení_, ne _Hotovo_ jako v ostatních aplikacích.
+_Ukončit řazení_, ne _Hotovo_ jako v ostatních aplikacích. Navíc má tlačítko _Na začátek_, protože
+zásobník bývá dlouhý.
 
 ## Povrchy
 
 - **Obrazovky aplikace**: přihlášení, přehled, nástěnka, úkol, nový úkol a úprava, Moje úkoly,
   archiv, Nastavení (jen správce). Panel vlevo, na telefonu horní lišta s nabídkou.
 - **Karta úkolu** na nástěnce je úzká: ve sloupci je na text asi 216 px. Má nejvýš jedno tlačítko.
+- **Tažení karty** jde jen myší, na nástěnce, a dělá to samé co tlačítka: ve sloupci mění pořadí, mezi
+  sloupci stav. Nad sloupcem, který kartu nevezme, stojí u karty jedna věta, co ten sloupec bere. Je
+  široká jako karta, vejdou se do ní dva řádky.
 - **Dialogy** mají vlastní adresu a fungují bez skriptu. Nadpis dialogu nese název úkolu, protože
   přijde i z karty. Lidi, kterých se krok týká, vypíše za dvojtečkou (_Teď řeší: Vy, Eliška Procházková_).
 - **Toast** je jedna věta po změně, zmizí s dalším načtením. Začíná číslem úkolu a říká, co teď platí
   (_Úkol #11 je zrušený._), protože na nástěnce úkol z očí může zmizet.
+  Nad _Moje úkoly_ má číslo i nástěnku (_Úkol Spolek #11 je rozpracovaný._): čísla se na nástěnkách opakují.
 - **Historie** je seznam řádků: čas, co se stalo a za tečkou jméno toho, kdo to udělal (_Začato · Jana
   Nováková_). Kdo tím o úkol přišel, stojí na druhém řádku (_Dosavadní řešitel: Tomáš Dvořák_), aby se
   ti dva nezaměnili.
@@ -164,13 +169,14 @@ aby šlo poznat, když kresba nebo otázka říká totéž jinak: **pak je to n�
   bude správcem._ · po přidání _tomas.dvorak@vednemesicnik.test je správcem._ · chyby _Použijte adresu
   na doméně spolku._, _Zadejte platnou e-mailovou adresu._, _Účet tomas.dvorak@vednemesicnik.test už
   je přidaný._ · řádek (Portál) _První správce_ nebo _Oprávnění uděleno 1. 12. 2026 · od účtu Marie
-  Horáková_ · dialog _Odebrat správce?_ začíná větou _Účet hned přijde o možnost měnit Nastavení._ · kdo mezitím
+  Horáková_, (Schůzky) jen _Oprávnění uděleno 1. 12. 2026_ · jeho tlačítko _Odebrat_, pro čtečku
+  _Odebrat správce: Tomáš Dvořák_ · dialog _Odebrat správce?_ začíná větou _Účet hned přijde o možnost měnit Nastavení._ · kdo mezitím
   o roli přišel: _Už nemáte oprávnění správce. Změna se neuložila._
-- **Skupina v Nastavení** (Portál, Schůzky, Publikace): _Požádejte člověka, který spravuje Google
-  Workspace, o povolení skupiny vybor@vednemesicnik.test pro ověřování členství._ · _Zkuste skupinu
-  přidat za chvíli znovu. Členství teď nelze ověřit._ · když ji ověřování přestane znát (Portál):
-  _Požádejte správce domény o povolení ověřování členství ve skupině vybor@vednemesicnik.test. Bez
-  ověření členství se sekce na přehledu nezobrazí._
+- **Skupina v Nastavení** (všechny aplikace): _Požádejte správce domény o povolení ověřování členství
+  ve skupině vybor@vednemesicnik.test._ · _Zkuste skupinu přidat za chvíli znovu. Členství teď nelze
+  ověřit._ · když ji ověřování přestane znát, stojí pod ní stejná prosba a za ní, co to znamená, třeba
+  (Portál) _Bez ověření členství se sekce na přehledu nezobrazí._ · lhůta změny: _Změna se projeví do
+  10 minut._
 - **Přidání a úprava v Nastavení** (Portál): _Zadejte název sekce._ · _Zkraťte název na nejvýš
   40 znaků._ · _Zvolte jiný název. Sekce Redakce už existuje._ · _Zadejte jinou skupinu. Tato skupina
   už má sekci Spolek._ · _Přidána sekce Redakce._ · _Sekce Redakce je uložená._ · _Sekce Redakce je
