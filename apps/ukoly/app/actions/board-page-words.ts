@@ -12,7 +12,7 @@ export type EmptyBoard = { text: string | null; title: string }
 const FIRST_TASK = tied`Zapište, co je potřeba udělat. Úkol může počkat v zásobníku, nebo jít rovnou do sloupce K řešení, když je potřeba hned.`
 
 /** Where the tasks went, whoever looks and also on a closed board (`11h`). */
-const GONE = tied`Zrušené úkoly a úkoly hotové déle než 30 dní se tu nezobrazují.`
+const GONE = tied`Zrušené úkoly se tu nezobrazují, hotové jen prvních 30 dní.`
 
 /**
  * Why a board shows no task: none was added yet, none ever was on a closed one, or those it had are

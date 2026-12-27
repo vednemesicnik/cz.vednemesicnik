@@ -127,7 +127,7 @@ describe('a board (11a)', () => {
     let over = await boardText(marie, 'archiv')
     assert.match(
       over,
-      /Na nástěnce už nic není\|Zrušené úkoly a úkoly hotové déle než 30 dní se tu nezobrazují\.\|/,
+      /Na nástěnce už nic není\|Zrušené úkoly se tu nezobrazují, hotové jen prvních 30 dní\.\|/,
     )
     assert.doesNotMatch(over, /Zapište/)
 
