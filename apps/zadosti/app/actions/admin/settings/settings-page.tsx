@@ -1,10 +1,12 @@
 import type { Handle, RemixNode } from 'remix/component'
 import { css } from 'remix/component'
 import { accountDomain } from '@vednemesicnik/server-kit/app-account/account-address.ts'
-import type { AccountState } from '@vednemesicnik/server-kit/app-account/account-store.server.ts'
-import type { ConnectionRefusal } from '@vednemesicnik/server-kit/app-account/connection.ts'
+import {
+  accountCard,
+  type AccountView,
+} from '@vednemesicnik/server-kit/app-account/account-card.ts'
 import { AppAccountCard } from '@vednemesicnik/ui/app-account-card/component.tsx'
-import { AccountList } from '@vednemesicnik/ui/public/account-list/component.tsx'
+import { AccountsSection } from '@vednemesicnik/ui/public/accounts-section/component.tsx'
 import { AccessLead } from '@vednemesicnik/ui/public/access-lead/component.tsx'
 import { AccessList } from '@vednemesicnik/ui/public/access-list/component.tsx'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
@@ -19,12 +21,7 @@ import { tied } from '@vednemesicnik/ui/public/typography.ts'
 import type { PageToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
 import { newsroomMailbox } from '@vednemesicnik/server-kit/mailboxes.ts'
 
-import {
-  ACCOUNT_CARD_TEXTS,
-  connectHint,
-  MAILBOX_CARD_TEXT,
-  refusalMessage,
-} from '../../../domain/app-account.ts'
+import { ACCOUNT_WORDS, MAILBOX_CARD_TEXT } from '../../../domain/app-account.ts'
 import { routes } from '../../../routes.ts'
 import type { GroupChange } from '../../../data/kind-groups.server.ts'
 import { donationsMailbox } from '../../../domain/mailboxes.ts'
@@ -44,14 +41,6 @@ import { Document } from '../../document.tsx'
 import { GroupDialog, type GroupQuestion } from './group-dialog.tsx'
 import { KindRow } from './kind-row.tsx'
 import { changeLine, KINDS_LEAD, NOT_CONNECTED_NOTE } from './settings-words.ts'
-
-/** The account's card: how it stands, and why the last return from Google was refused. */
-export type AccountView = {
-  /** `zadosti.app@…`: the only account a connection accepts. */
-  expectedEmail: string
-  refusal: ConnectionRefusal | null
-  status: AccountState['status']
-}
 
 export type SettingsPageProps = {
   /** The account an admission is filed as. */
@@ -134,12 +123,12 @@ const valueStyle = css({
 type SettingsBoxContext = { titleId: string }
 
 /** A box of `20f`, a region named by its `SettingsBoxTitle`. */
-function SettingsBox(handle: Handle<{ children?: RemixNode; id?: string }, SettingsBoxContext>) {
+function SettingsBox(handle: Handle<{ children?: RemixNode }, SettingsBoxContext>) {
   let titleId = `settings-box-title-${handle.id}`
   handle.context.set({ titleId })
 
   return () => (
-    <section aria-labelledby={titleId} id={handle.props.id} mix={boxStyle}>
+    <section aria-labelledby={titleId} mix={boxStyle}>
       {handle.props.children}
     </section>
   )
@@ -308,33 +297,16 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
                 </SettingsRowValue>
               </SettingsRow>
             </SettingsBox>
-            <SettingsBox id="accounts">
-              <SettingsBoxTitle>{tied`Účty aplikace Žádosti`}</SettingsBoxTitle>
-              <div mix={boxBodyStyle}>
-                <AccountList>
-                  <AppAccountCard
-                    connectHref={routes.admin.settings.account.connect.href()}
-                    expectedEmail={account.expectedEmail}
-                    hint={connectHint(account.expectedEmail)}
-                    refusal={
-                      account.refusal === null
-                        ? null
-                        : refusalMessage(
-                            account.refusal,
-                            account.expectedEmail,
-                            account.status === 'connected',
-                          )
-                    }
-                    status={account.status}
-                    text={ACCOUNT_CARD_TEXTS[account.status]}
-                  />
-                  <MailboxCard
-                    email={`zadosti@${accountDomain(account.expectedEmail)}`}
-                    text={MAILBOX_CARD_TEXT}
-                  />
-                </AccountList>
-              </div>
-            </SettingsBox>
+            <AccountsSection title={tied`Účty aplikace Žádosti`}>
+              <AppAccountCard
+                {...accountCard(account, ACCOUNT_WORDS)}
+                connectHref={routes.admin.settings.account.connect.href()}
+              />
+              <MailboxCard
+                email={`zadosti@${accountDomain(account.expectedEmail)}`}
+                text={MAILBOX_CARD_TEXT}
+              />
+            </AccountsSection>
             <SettingsBox>
               <SettingsBoxTitle>{tied`Upozornění na žádosti`}</SettingsBoxTitle>
               {kinds.map((kind) => (
