@@ -36,7 +36,7 @@ First drawn on 1 Dec 2026, completed for the first version on 26 Dec 2026.
 | 03 K rozhodnutí         | `03-K-rozhodnuti.dc.html`    | 03a–03b | open questions, what is decided                                                                                                                           |
 | 10 Přihlášení a přehled | `10-Prihlaseni.dc.html`      | 10a–10f | sign-in, no board, groups unavailable, the overview, phone                                                                                                |
 | 11 Nástěnka             | `11-Nastenka.dc.html`        | 11a–11h | the board, a card, the filter by solver, empty, closed and an administrator outside the group, phone, the filter on a phone, a board whose tasks are over |
-| 12 Přesun a řazení      | `12-Presun.dc.html`          | 12a–12c | the order mode of one column, dragging on the board, phone                                                                                                |
+| 12 Přesun a řazení      | `12-Presun.dc.html`          | 12a–12d | the order mode of one column, dragging on the board, phone, a drag while it lasts and is saved                                                            |
 | 13 Úkol                 | `13-Ukol.dc.html`            | 13a–13g | a task by state and viewer, history, an administrator outside the group, phone, changed meanwhile                                                         |
 | 14 Dialogy úkolu        | `14-Dialogy.dc.html`         | 14a–14e | finish with a result, cancel, take solvers off, delete, back to the backlog                                                                               |
 | 15 Nový a úprava        | `15-Formular.dc.html`        | 15a–15d | add, errors, edit changed meanwhile, phone                                                                                                                |
@@ -48,9 +48,9 @@ First drawn on 1 Dec 2026, completed for the first version on 26 Dec 2026.
 
 The board, the task card and the row of avatars are in the design system as `.vdm-board`,
 `.vdm-taskcard` and `.vdm-avatars` (`components/bundle.css`, preview `components/Board/preview.html`),
-the tabs as `.vdm-tabs` and the filter's choice of people as `.vdm-statefilter__pick`. The first three
-and the filter are components of `packages/ui`. What the order mode and dragging need comes there with
-#1849, and the tabs with the archive (#1851). What the package holds already, the history with its
+the tabs as `.vdm-tabs` and the filter's choice of people as `.vdm-statefilter__pick`. All but the tabs
+are components of `packages/ui`, with what the order mode and a drag on the board look like; the tabs
+come with the archive (#1851). What the package holds already, the history with its
 second row and fold (`13d`) among it, is in
 [its components](../../../packages/ui/docs/components.md).
 

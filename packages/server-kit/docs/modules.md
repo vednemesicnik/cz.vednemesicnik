@@ -106,8 +106,8 @@ mechanism of your own; paths are relative to the package. The rules are in
 ## Lists and Settings
 
 - **`order.server.ts`** — a list whose order somebody decides (Portál's links and sections,
-  Publikace's roles): `moveOf(context)`, the move a form of `@vednemesicnik/ui/order-form` sent, one
-  place on or to the place a drag ended at, and `moveTo()`, the order after it, or `null` when the order
+  Publikace's roles, a column of Úkoly's board): `moveOf(context)`, the move a form of `@vednemesicnik/ui/order-form` sent, one
+  place on, to the start or to the place a drag ended at, and `moveTo()`, the order after it, or `null` when the order
   is no longer the one the person saw. `backToOrder()` answers a move with the order mode again and
   `takeMove()` hands that page the move for `@vednemesicnik/ui/ordering-items`. Who may move what and where the order is stored stay in each app.
 - **`page-number.ts`** — `pageNumberOf(value)`, the page of a list `?page=` names, `null` for what is no

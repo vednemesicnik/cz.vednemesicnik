@@ -12,7 +12,7 @@ import type { Environment } from './environment.server.ts'
 import { FAKE_ACCOUNTS, FAKE_DOMAIN, FAKE_GROUPS } from './fake-people.ts'
 import { routes } from './routes.ts'
 import { FAKE_FOUNDER, seedBoards } from './seed-boards.server.ts'
-import { seedTasks, SPOLEK_TASKS, WEB_TASKS } from './seed-tasks.server.ts'
+import { LONG_BACKLOG, seedTasks, SPOLEK_TASKS, WEB_TASKS } from './seed-tasks.server.ts'
 import { createUkoly, type Ukoly } from './ukoly.server.ts'
 
 /*
@@ -66,7 +66,7 @@ function controlsPage(
     ([email, { members, name }]) =>
       html`<li><code>${email}</code> (${name}): ${members.join(', ') || 'nobody'}</li>`,
   )
-  /* `seedBoards` and `SPOLEK_TASKS` fill the board, so its tasks have these numbers. */
+  /* `seedBoards` and `SPOLEK_TASKS` fill the board first, so its tasks have these numbers. */
   let taskLinks = SPOLEK_TASKS.map(
     ({ title }, index) =>
       html`<a
@@ -169,7 +169,7 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
     await seedBoards({
       fetch: (request) => app.fetch(request),
       fill: async () => {
-        await seedTasks(database!, 'spolek', SPOLEK_TASKS)
+        await seedTasks(database!, 'spolek', [...SPOLEK_TASKS, ...LONG_BACKLOG])
         await seedTasks(database!, 'sefredakce', SPOLEK_TASKS.slice(4, 5))
         await seedTasks(database!, 'redakce', SPOLEK_TASKS.slice(0, 6))
         await seedTasks(database!, 'web', WEB_TASKS)

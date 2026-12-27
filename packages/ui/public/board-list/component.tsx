@@ -13,6 +13,17 @@ const listStyle = css({
   overflowY: 'auto',
   overscrollBehaviorY: 'contain',
   padding: '0 8px 8px',
+
+  /* `.vdm-board__drop`, in the middle of the gap under the card the dragged one lands after. */
+  '& > [data-lands-after]': { position: 'relative' },
+  '& > [data-lands-after]::after': {
+    borderRadius: '1px',
+    borderTop: '2px solid var(--primary)',
+    bottom: '-5px',
+    content: '""',
+    insetInline: '2px',
+    position: 'absolute',
+  },
 })
 
 /** The cards of a `BoardColumn` in their order, one `<li>` each, scrolling in the column. */

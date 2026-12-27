@@ -225,7 +225,7 @@ export const buttonStyle = css({
     '&[data-size="sm"]': { width: '30px' },
     '&::-webkit-details-marker': { display: 'none' },
   },
-  /* _Výš_ and _Níž_ of an `OrderButton` (the canvas's `.ordbtn`, Portál's `15c`): square, 30 px
+  /* _Na začátek_, _Výš_ and _Níž_ of an `OrderButton` (the canvas's `.ordbtn`, Portál's `15c`): square, 30 px
      in the small size, its arrow 16 px, after the sizes so it outranks their padding. */
   '&[data-order-button]': {
     boxSizing: 'border-box',
@@ -267,7 +267,7 @@ export const buttonStyle = css({
         position: 'absolute',
       },
     },
-    /* The 14 px between the two buttons of an `OrderRowMoves` hold the 7 px each takes over its edge. */
+    /* The 14 px between the buttons of an `OrderRowMoves` hold the 7 px each takes over its edge. */
     '[data-order-row-moves] &': {
       position: 'relative',
       '&::after': { content: '""', inset: '-9px', position: 'absolute' },

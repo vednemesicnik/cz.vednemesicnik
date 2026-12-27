@@ -1353,7 +1353,7 @@ a.vdm-pagination__item:hover { background: var(--bg-tertiary); }
    context (no z-index, no isolation): a row's open menu would then end up under the "⋯" of the rows below it. That is why
    the content is positioned too, and why it has to stand in elements, not as bare text. Rozhodnuto 23. 12. 2026. */
 .vdm-changed { position: relative; }
-.vdm-changed::before { content: ""; position: absolute; inset: var(--changed-inset, 4px); border-radius: var(--radius-lg); background: var(--bg-accent); pointer-events: none; }
+.vdm-changed::before { content: ""; position: absolute; inset: var(--changed-inset, 4px); border-radius: var(--changed-radius, var(--radius-lg)); background: var(--bg-accent); pointer-events: none; }
 :where(.vdm-changed) > * { position: relative; }
 .vdm-row.vdm-changed { --changed-inset: 4px 0; }
 .vdm-table--framed .vdm-row.vdm-changed { --changed-inset: 4px; }
@@ -1668,18 +1668,29 @@ a.vdm-queue-item__title:focus-visible { outline: none; border-radius: var(--radi
    __head is 44 px: the title with the count, at most one tool link
    (Seřadit) at the end. __empty is the sentence of an empty column, __foot
    a line under the list (where the older cards went). Dragging, when a
-   script adds it: --target on the column that takes the card, __drop the
-   2 px line where it lands, __refuse at the top of the list of a column that
-   will not take it, saying why in words; the dragged card is
-   .vdm-taskcard--lifted, the place it left --away. On the board the mouse
-   takes the whole card (.vdm-taskcard--movable says which); a finger scrolls.
+   script adds it, marks only the column under the pointer: --target when it
+   takes the card, with __drop, the 2 px line where the card lands, if the
+   person chooses the place (a column ordered by time, or a filtered board,
+   has the surface alone); --refusing when it does not, a stronger line, with
+   __refuse, the sentence that says why. __refuse hangs under the dragged card,
+   as wide as it, or over it where the window ends; the script places both. It
+   lies over the board, so no card moves, and it is never hidden by the card,
+   as it would be at the top of the list. It fades in after 150 ms, so a card
+   on its way across says nothing, and after a drop it stays where it was until
+   the next press, key or scroll. The dragged card is .vdm-taskcard--lifted,
+   the place it left --away. From the drop to the answer the card stands in its
+   new place and the board is --saving: nothing else can be dragged; from
+   300 ms __wait holds a .vdm-waitline along the top edge of that column. The
+   saved card is .vdm-changed. On the board the mouse takes the whole card
+   (.vdm-taskcard--movable says which); a finger scrolls. The states in order:
+   components/Board/README.md.
    A board that moves by drag keeps a way without it (WCAG 2.5.7): the order
    of a column in the order mode, a page with that column alone as one
    .vdm-order, and the column of a card by the buttons on its record.
-   Rozhodnuto 1. 12. 2026, režim řazení 27. 12. 2026. */
+   Rozhodnuto 1. 12. 2026, režim řazení a stavy tahu 27. 12. 2026. */
 .vdm-board { container-type: inline-size; min-width: 0; min-height: 0; display: flex; flex-direction: column; font-family: var(--font-family); color: var(--text-primary); }
 .vdm-board__cols { flex: 1 1 auto; min-height: 0; display: flex; align-items: stretch; gap: 12px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; }
-.vdm-board__col { box-sizing: border-box; flex: 1 0 216px; min-width: 0; min-height: 0; display: flex; flex-direction: column; scroll-snap-align: start; background: var(--bg-secondary); border: 1px solid var(--border); border-radius: var(--radius-lg); }
+.vdm-board__col { position: relative; box-sizing: border-box; flex: 1 0 216px; min-width: 0; min-height: 0; display: flex; flex-direction: column; scroll-snap-align: start; background: var(--bg-secondary); border: 1px solid var(--border); border-radius: var(--radius-lg); }
 @container (width < 900px) { .vdm-board__col { flex: 0 0 min(300px, calc(100% - 52px)); } }
 .vdm-board__head { box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; padding: 6px 8px 6px 12px; }
 .vdm-board__title { margin: 0; min-width: 0; font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); line-height: 1.4; }
@@ -1692,8 +1703,15 @@ a.vdm-queue-item__title:focus-visible { outline: none; border-radius: var(--radi
 .vdm-board__empty { margin: 0; padding: 2px 12px 14px; font-size: 13px; line-height: 1.45; color: var(--text-tertiary); text-wrap: pretty; }
 .vdm-board__foot { padding: 10px 12px; border-top: 1px solid var(--border); font-size: 13px; line-height: 1.45; color: var(--text-secondary); }
 .vdm-board__col--target { background: var(--bg-accent); border-color: var(--border-accent); }
+.vdm-board__col--refusing { border-color: var(--border-strong); }
 .vdm-board__drop { flex: none; height: 0; margin: -5px 2px; border-top: 2px solid var(--primary); border-radius: 1px; }
-.vdm-board__refuse { margin: 0 8px 8px; padding: 12px; border-radius: var(--radius-md); background: var(--bg-tertiary); font-size: 13px; line-height: 1.45; color: var(--text-secondary); text-wrap: pretty; }
+/* In an empty column the line stands right under the head, over the sentence, and moves nothing. */
+.vdm-board__col > .vdm-board__drop { margin: -2px 10px 0; }
+.vdm-board__refuse { position: absolute; z-index: 1; box-sizing: border-box; margin: 0; padding: 7px 11px; border: 1px solid transparent; border-radius: var(--radius-md); background: var(--tooltip-bg); box-shadow: var(--shadow-lg); font-size: 13px; font-weight: var(--font-weight-medium); line-height: 1.45; color: var(--tooltip-text); text-wrap: pretty; pointer-events: none; animation: vdm-board-refuse 150ms ease-in-out 150ms backwards; }
+@keyframes vdm-board-refuse { from { opacity: 0; } }
+.vdm-board__wait { position: absolute; inset: 0; overflow: hidden; border-radius: calc(var(--radius-lg) - 1px); pointer-events: none; }
+.vdm-board--dragging, .vdm-board--dragging * { cursor: grabbing; user-select: none; }
+.vdm-board--dragging:has(.vdm-board__col--refusing), .vdm-board--dragging:has(.vdm-board__col--refusing) * { cursor: not-allowed; }
 
 /* Task card: what a card on a board says at a glance. __title is the link to
    the task (14/600, wraps whole: a 120-character title is five lines at
@@ -1706,9 +1724,17 @@ a.vdm-queue-item__title:focus-visible { outline: none; border-radius: var(--radi
    any other card. Under a mouse it shows a hint over its top edge: a tab with
    two rows of dots, 9px high inside the card's own 10px padding, so it covers
    no text and moves nothing, with the grab cursor and a stronger shadow. The
-   whole card is dragged, the tab is no handle: it has no click of its own and
-   no keyboard or touch form. While a card is dragged no other card shows it. */
+   whole card is dragged, its title included, only the button is not; the title
+   keeps the pointer of a link, since a press on it that does not move opens the
+   task. The tab is no handle: it has no click of its own and no keyboard or
+   touch form. While a card is dragged or a move is being saved no other card
+   shows it. A card that was just moved is .vdm-changed and can be dragged on:
+   the slab is its ::before, the tab its ::after, so one never takes the place
+   of the other. In the card's 6px corners the slab has 4px ones, and the number
+   on it the secondary ink (6.4:1, the tertiary would have 4.1:1). */
 .vdm-taskcard { position: relative; box-sizing: border-box; display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 10px 12px; background: var(--card-bg); border: 1px solid var(--card-border); border-radius: var(--radius-md); box-shadow: var(--shadow-xs); font-family: var(--font-family); font-size: var(--font-size-sm); line-height: 1.4; color: var(--text-primary); overflow-wrap: anywhere; }
+.vdm-taskcard.vdm-changed { --changed-radius: var(--radius-sm); }
+.vdm-taskcard.vdm-changed .vdm-taskcard__num { color: var(--text-secondary); }
 .vdm-taskcard__title { width: fit-content; font-weight: var(--font-weight-semibold); color: var(--text-primary); text-decoration: none; text-wrap: pretty; }
 a.vdm-taskcard__title:hover { color: var(--link-strong); text-decoration: underline; text-underline-offset: 2px; }
 a.vdm-taskcard__title:focus-visible { outline: none; border-radius: var(--radius-sm); box-shadow: var(--focus-shadow); }
@@ -1721,10 +1747,11 @@ a.vdm-taskcard__title:focus-visible { outline: none; border-radius: var(--radius
 @media (hover: hover) and (pointer: fine) {
   .vdm-taskcard--movable { cursor: grab; transition: border-color var(--transition-fast), box-shadow var(--transition-fast); }
   .vdm-taskcard--movable:hover:not(.vdm-taskcard--lifted, .vdm-taskcard--away) { border-color: var(--border-hover); box-shadow: var(--shadow-md); }
-  .vdm-taskcard--movable::before { content: ""; position: absolute; inset-block-start: 0; inset-inline: 0; width: 36px; height: 9px; margin-inline: auto; border-radius: 0 0 var(--radius-sm) var(--radius-sm); background: radial-gradient(circle, currentColor 1px, transparent 1.4px) 0 0 / 5px 4px content-box, var(--bg-tertiary); box-sizing: border-box; padding: 0.5px 5.5px; color: var(--text-secondary); opacity: 0; transition: opacity var(--transition-fast); }
-  .vdm-taskcard--movable:hover::before, .vdm-taskcard--lifted::before { opacity: 1; }
-  .vdm-board:has(.vdm-taskcard--away) .vdm-taskcard--movable:not(.vdm-taskcard--lifted, .vdm-taskcard--away) { border-color: var(--card-border); box-shadow: var(--shadow-xs); }
-  .vdm-board:has(.vdm-taskcard--away) .vdm-taskcard--movable:not(.vdm-taskcard--lifted)::before { opacity: 0; }
+  .vdm-taskcard--movable::after { content: ""; position: absolute; inset-block-start: 0; inset-inline: 0; width: 36px; height: 9px; margin-inline: auto; border-radius: 0 0 var(--radius-sm) var(--radius-sm); background: radial-gradient(circle, currentColor 1px, transparent 1.4px) 0 0 / 5px 4px content-box, var(--bg-tertiary); box-sizing: border-box; padding: 0.5px 5.5px; color: var(--text-secondary); opacity: 0; transition: opacity var(--transition-fast); }
+  .vdm-taskcard--movable:hover::after, .vdm-taskcard--lifted::after { opacity: 1; }
+  .vdm-board:is(.vdm-board--saving, :has(.vdm-taskcard--away)) .vdm-taskcard--movable:not(.vdm-taskcard--lifted, .vdm-taskcard--away) { border-color: var(--card-border); box-shadow: var(--shadow-xs); }
+  .vdm-board:is(.vdm-board--saving, :has(.vdm-taskcard--away)) .vdm-taskcard--movable:not(.vdm-taskcard--lifted)::after { opacity: 0; }
+  .vdm-board--saving .vdm-taskcard--movable { cursor: auto; }
 }
 .vdm-taskcard--lifted { border-color: var(--border-accent); box-shadow: var(--shadow-lg); cursor: grabbing; }
 .vdm-taskcard--away { opacity: 0.4; box-shadow: none; }

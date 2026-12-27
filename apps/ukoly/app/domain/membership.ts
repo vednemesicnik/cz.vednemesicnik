@@ -34,6 +34,11 @@ export function membershipOf(
   }
 }
 
+/** Whether the person changes what is on the board: a member of its group, while it is open. */
+export function canActOn({ closedAt }: Pick<Board, 'closedAt'>, standing: BoardStanding): boolean {
+  return closedAt === null && standing === 'member'
+}
+
 /** What a person gets at a board's address. */
 export type BoardAccess = 'none' | 'open' | 'unsure'
 
