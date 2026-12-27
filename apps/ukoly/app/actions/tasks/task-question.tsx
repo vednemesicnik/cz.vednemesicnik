@@ -2,12 +2,17 @@ import type { Handle } from 'remix/component'
 import { css } from 'remix/component'
 import { CountedTextarea } from '@vednemesicnik/ui/public/counted-textarea/component.tsx'
 import { DialogText } from '@vednemesicnik/ui/public/dialog-text/component.tsx'
+import { Field } from '@vednemesicnik/ui/public/field/component.tsx'
+import { FieldLabel } from '@vednemesicnik/ui/public/field-label/component.tsx'
+import { FieldTextarea } from '@vednemesicnik/ui/public/field-textarea/component.tsx'
+import { RequiredLegend } from '@vednemesicnik/ui/public/required-legend/component.tsx'
 
 import type { DropPlace } from '../../data/task-moves.server.ts'
 import type { Task } from '../../data/tasks.server.ts'
 import { OUTCOME_MAX_LENGTH } from '../../domain/outcome-text.ts'
 import { type StepOrigin, stepSearch } from '../../domain/step-return.ts'
 import { routes } from '../../routes.ts'
+import { DELETION_HINT, DELETION_TEXT } from './deletion-words.ts'
 import {
   BACKLOG_TEXT,
   cancelText,
@@ -22,7 +27,7 @@ import { OUTCOME_FIELD, SEEN_FIELD, TO_FIELD } from './public/task-form-fields.t
 import { type RefusedRemoval, RemoveSolversDialog } from './remove-solvers-dialog.tsx'
 import { TaskDialog } from './task-dialog.tsx'
 
-/** Which move of the task the page asks about, and what was written, when it was refused. */
+/** What the page asks about the task, a move or its deletion, and what was written, when it was refused. */
 export type TaskQuestion =
   | {
       /** The text of the refused form, which is too long. */
@@ -35,6 +40,7 @@ export type TaskQuestion =
       place?: DropPlace
     }
   | { move: 'remove-solvers'; refused?: RefusedRemoval }
+  | { move: 'delete'; refused?: { error: string; text: string; version: number } }
 
 export type TaskQuestionDialogProps = {
   boardKey: string
@@ -61,7 +67,7 @@ function SolversLine(handle: Handle<{ names: string }>) {
 
 /**
  * The dialog over the task's page or a list: _Hotovo_ (`14a`), _Zrušit úkol_ (`14b`), taking solvers off
- * (`14c`), the backlog (`14e`).
+ * (`14c`), the backlog (`14e`), and _Smazat úkol_ (`14d`).
  */
 export function TaskQuestionDialog(handle: Handle<TaskQuestionDialogProps>) {
   return () => {
@@ -136,6 +142,34 @@ export function TaskQuestionDialog(handle: Handle<TaskQuestionDialogProps>) {
               label="Důvod"
               rows={3}
             />
+          </TaskDialog>
+        )
+      case 'delete':
+        return (
+          <TaskDialog
+            {...dialog}
+            action={routes.tasks.delete.href(address)}
+            isDestructive
+            noValidate
+            submitLabel="Smazat úkol"
+            title={`Smazat úkol „${task.title}“?`}
+          >
+            <DialogText>{DELETION_TEXT}</DialogText>
+            <RequiredLegend isOneField />
+            <Field
+              error={question.move === 'delete' ? question.refused?.error : undefined}
+              hint={DELETION_HINT}
+              id={field.id}
+              isRequired
+            >
+              <FieldLabel>Důvod</FieldLabel>
+              <FieldTextarea
+                autofocus={field.autofocus ? true : undefined}
+                defaultValue={field.defaultValue}
+                name={field.name}
+                rows={3}
+              />
+            </Field>
           </TaskDialog>
         )
       case 'backlog':

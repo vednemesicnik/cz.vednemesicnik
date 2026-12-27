@@ -257,3 +257,4 @@ Code comments cite an entry by its number (`log 0022`).
 | [0223](0223-taking-a-solver-off-asks-the-membership-service-itself-and-one-member-stops-it.md) | Taking a solver off asks the membership service itself, and one member stops it | 2026-12-27 |  |
 | [0224](0224-a-card-dragged-on-a-board-sends-the-moves-of-its-buttons-and-stays-on-the-board.md) | A card dragged on a board sends the moves of its buttons and stays on the board | 2026-12-27 |  |
 | [0225](0225-the-sections-of-the-administrators-and-of-an-apps-accounts-live-in-the-packages.md) | The sections of the administrators and of an app's accounts live in the packages | 2026-12-27 |  |
+| [0226](0226-a-task-of-ukoly-is-deleted-like-any-other-change-and-leaves-a-line-without-its-content.md) | A task of Úkoly is deleted like any other change, and leaves a line without its content | 2026-12-27 |  |

@@ -8,15 +8,11 @@ import { BoardColumnTitle } from '@vednemesicnik/ui/public/board-column-title/co
 import { BoardColumnTool } from '@vednemesicnik/ui/public/board-column-tool/component.tsx'
 import { BoardEmpty } from '@vednemesicnik/ui/public/board-empty/component.tsx'
 import { BoardList } from '@vednemesicnik/ui/public/board-list/component.tsx'
-import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
 import { EmptyState } from '@vednemesicnik/ui/public/empty-state/component.tsx'
 import { EmptyStateText } from '@vednemesicnik/ui/public/empty-state-text/component.tsx'
 import { EmptyStateTitle } from '@vednemesicnik/ui/public/empty-state-title/component.tsx'
 import { HeadingCount } from '@vednemesicnik/ui/public/heading-count/component.tsx'
-import { ListHeader } from '@vednemesicnik/ui/public/list-header/component.tsx'
-import { ListHeaderAction } from '@vednemesicnik/ui/public/list-header-action/component.tsx'
 import { ORDER_LABEL } from '@vednemesicnik/ui/public/order-words.ts'
-import { PageTitle } from '@vednemesicnik/ui/public/page-title/component.tsx'
 
 import type { Board } from '../data/boards.server.ts'
 import type { BoardTask } from '../data/task-rows.server.ts'
@@ -31,14 +27,14 @@ import { routes } from '../routes.ts'
 import { Layout } from '../ui/layout/component.tsx'
 import { BoardCard } from './board-card.tsx'
 import { BoardFilter } from './board-filter.tsx'
-import { emptyBoard, emptyColumn, notInBoardGroupNote } from './board-page-words.ts'
+import { BoardHeader } from './board-header.tsx'
+import { emptyBoard, emptyColumn } from './board-page-words.ts'
 import { cardDrops } from './card-drops.ts'
 import { columnAnchor } from './column-anchor.ts'
 import { Document } from './document.tsx'
 import { DragForm } from './drag-form.tsx'
 import { BoardDrag, type DragCard } from './public/board-drag/component.tsx'
 import { DRAG_CARD_ATTRIBUTE, DRAG_COLUMN_ATTRIBUTE } from './public/board-drag/drag-marks.ts'
-import { ReadOnlyNote } from './read-only-note.tsx'
 
 export type BoardPageProps = {
   board: Board
@@ -116,21 +112,7 @@ export function BoardPage(handle: Handle<BoardPageProps>) {
           title={board.name}
           toast={toast}
         >
-          <ListHeader>
-            <PageTitle isFocused={isAfterMove}>{board.name}</PageTitle>
-            {canAct ? (
-              <ListHeaderAction>
-                <ButtonLink href={routes.tasks.add.href({ key: board.key })}>
-                  Přidat úkol
-                </ButtonLink>
-              </ListHeaderAction>
-            ) : null}
-          </ListHeader>
-          <ReadOnlyNote
-            board={board}
-            notInGroup={notInBoardGroupNote(board.groupEmail)}
-            standing={standing}
-          />
+          <BoardHeader board={board} isFocused={isAfterMove} standing={standing} />
           {tasks.length === 0 ? (
             <EmptyState>
               <EmptyStateTitle>{empty.title}</EmptyStateTitle>

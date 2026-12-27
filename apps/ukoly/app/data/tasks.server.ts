@@ -13,11 +13,19 @@ import type { SolverPerson } from '../domain/solver-filter.ts'
 import { editedDetail } from '../domain/task-event.ts'
 import { type TaskState, taskState } from '../domain/task-state.ts'
 import { parseStamp, stamp } from '../domain/time.ts'
+import { archivedTasks, type ArchivePart, type ArchiveRequest } from './archived-tasks.server.ts'
 import { type BoardCounts, openCounts } from './board-counts.server.ts'
 import { boardPeople, boardTasks } from './board-tasks.server.ts'
 import { endOfColumn } from './column-positions.server.ts'
 import { boards, people, taskLinks, tasks, type TasksRow } from './schema.generated.ts'
 import { tasksOfSolver } from './solver-tasks.server.ts'
+import {
+  type DeletionActor,
+  type DeletionRequest,
+  type DeletionResult,
+  deleteTask,
+  whoDeleted,
+} from './task-deletion.server.ts'
 import { recordTaskEvent, type TaskEvent, taskHistory } from './task-events.server.ts'
 import { type MoveRequest, type MoveResult, moveTask } from './task-moves.server.ts'
 import { type OrderResult, orderTask } from './task-order.server.ts'
@@ -88,6 +96,14 @@ export type TaskStore = {
   /** What waits on each of these boards, by the board's `id` (`10d`). */
   countOpen(boardIds: readonly string[]): Promise<Map<string, BoardCounts>>
   /**
+   * Deletes a task for good and leaves a line of it (`14d`), or refuses it.
+   */
+  delete(
+    actor: DeletionActor,
+    request: DeletionRequest,
+    when: Temporal.Instant,
+  ): Promise<DeletionResult>
+  /**
    * Writes the task's content over, where it still has the version the person saw. What the task
    * holds already writes nothing and is no refusal, so a form sent twice is saved once.
    *
@@ -101,6 +117,8 @@ export type TaskStore = {
     when: Temporal.Instant,
   ): Promise<EditResult>
   find(boardId: string, number: number): Promise<Task | null>
+  /** A page of a board's archive (`17a`), the newest first. */
+  listArchived(boardId: string, request: ArchiveRequest): Promise<ArchivePart>
   /**
    * What a board shows, each column in its order.
    *
@@ -138,6 +156,8 @@ export type TaskStore = {
   ): Promise<OrderResult>
   /** Everybody the history of some task on the board names. */
   peopleOfBoard(boardId: string): Promise<SolverPerson[]>
+  /** The `id` of who deleted the task that had this number, or `null` when none was deleted. */
+  whoDeleted(boardId: string, number: number): Promise<string | null>
 }
 
 /** The events that put a task to the backlog; `restored` only where it comes back there. */
@@ -279,6 +299,8 @@ export function createTaskStore(database: Database): TaskStore {
 
     countOpen: (boardIds) => openCounts(database, boardIds),
 
+    delete: (actor, request, when) => deleteTask(database, actor, request, when),
+
     edit(actorId, taskId, version, content, when) {
       return oneAtATime(database, () =>
         database.transaction(async (transaction): Promise<EditResult> => {
@@ -350,6 +372,8 @@ export function createTaskStore(database: Database): TaskStore {
       }
     },
 
+    listArchived: (boardId, request) => archivedTasks(database, boardId, request),
+
     listOnBoard: (boardId, doneSince) => boardTasks(database, boardId, doneSince),
 
     listOfSolver: (personId, boardIds) => tasksOfSolver(database, personId, boardIds),
@@ -359,5 +383,7 @@ export function createTaskStore(database: Database): TaskStore {
     order: (taskId, column, seen, to) => orderTask(database, taskId, column, seen, to),
 
     peopleOfBoard: (boardId) => boardPeople(database, boardId),
+
+    whoDeleted: (boardId, number) => whoDeleted(database, boardId, number),
   }
 }

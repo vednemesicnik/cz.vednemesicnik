@@ -64,6 +64,8 @@ export function workOf(
 }
 
 const RESULT = `Zaplaceno na rok, 2 904 Kč. Faktura je ve složce Účetnictví 2026.`
+const PRINT_RESULT =
+  '500 výtisků za 21 400 Kč, tiskárna je dovezla o dva dny dřív.\nNabídky ostatních tří tiskáren jsou v tabulce v odkazech.'
 const REASON = 'Výlet se nekoná, termín se na schůzi nenašel. Domluva ve vlákně na Slacku.'
 
 /**
@@ -196,6 +198,42 @@ export const LONG_BACKLOG: readonly SeededTask[] = [
   dueInDays: index % 3 === 0 ? 20 + index : undefined,
   title,
 }))
+
+/** What is over on the first board besides, so that its archive has a second page (`17a`). */
+export const LONG_ARCHIVE: readonly SeededTask[] = [
+  {
+    addedBy: 'marie',
+    addedDaysAgo: 90,
+    steps: [
+      { by: 'tomas', daysAgo: 88, move: 'take' },
+      { by: 'eliska', daysAgo: 87, move: 'take' },
+      { by: 'tomas', daysAgo: 80, move: 'start' },
+      { by: 'tomas', daysAgo: 60, move: { move: 'finish', result: PRINT_RESULT } },
+    ],
+    title: 'Objednat tisk podzimního čísla',
+  },
+  {
+    addedBy: 'marie',
+    addedDaysAgo: 75,
+    isReady: true,
+    steps: [{ by: 'marie', daysAgo: 70, move: { move: 'cancel', reason: null } }],
+    title: 'Zajistit fotografa na imatrikulace',
+  },
+  ...Array.from({ length: 20 }, (_, index): SeededTask => {
+    let number = 20 - index
+    let days = 100 + 30 * index
+    return {
+      addedBy: 'jana',
+      addedDaysAgo: days + 20,
+      steps: workOf(index % 2 === 0 ? 'jana' : 'eliska', {
+        done: days,
+        started: days + 5,
+        taken: days + 10,
+      }),
+      title: `Rozeslat číslo ${number} předplatitelům`,
+    }
+  }),
+]
 
 /** A second board of the member's, whose tasks have no deadline: one started, one still to start. */
 export const WEB_TASKS: readonly SeededTask[] = [

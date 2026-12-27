@@ -26,6 +26,8 @@ export const routes = route({
 
   /* A board, named by the key its administrator gave it; `?order=` is the order mode of a column. */
   board: get('/boards/:key'),
+  /* Its archive (`17a`), `?q=` what is looked for in the titles and `?page=` from the second page on. */
+  archive: get('/boards/:key/archive'),
   /* The tasks of a board (`13a`, `15a`, `15c`), each named by its number there, which it keeps for good. */
   tasks: {
     add: get('/boards/:key/tasks/new'),
@@ -56,6 +58,9 @@ export const routes = route({
     /* The place of a task in the order of its column, `?order=backlog` or `?order=ready` as in the
        address of the order mode (`12a`), from the board with the drag's `?from=board&by=drag`. */
     order: post('/boards/:key/tasks/:number/move'),
+    /* An administrator's alone, with the question at the same address (`14d`). */
+    askDelete: get('/boards/:key/tasks/:number/delete'),
+    delete: post('/boards/:key/tasks/:number/delete'),
   },
 
   /* Nastavení (`20a`), an administrator's only, with its dialogs at their own addresses (`20b`,

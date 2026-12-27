@@ -5,6 +5,7 @@ import type { TaskStore } from '../../data/tasks.server.ts'
 import { routes } from '../../routes.ts'
 import { createAddTaskAction, createShowAddTaskAction } from './add-task.tsx'
 import { createAskMoveAction } from './ask-move.tsx'
+import { createAskDeleteTaskAction, createDeleteTaskAction } from './delete-task.tsx'
 import { createEditTaskAction, createShowEditTaskAction } from './edit-task.tsx'
 import { createEndTaskAction } from './end-task.tsx'
 import { createMoveTaskAction } from './move-task.ts'
@@ -19,7 +20,7 @@ export type TaskActionDependencies = {
   tasks: TaskStore
 }
 
-/** The tasks of a board: a new one (`15a`), the page of each (`13a`), its edit (`15c`) and its moves. */
+/** The tasks of a board: a new one (`15a`), the page of each (`13a`), its edit (`15c`), its moves and its deletion. */
 export default function createTasksController(dependencies: RemoveSolversDependencies) {
   return createController(routes.tasks, {
     actions: {
@@ -44,6 +45,8 @@ export default function createTasksController(dependencies: RemoveSolversDepende
       askBacklog: createAskMoveAction('askBacklog', dependencies),
       backlog: createMoveTaskAction('backlog', dependencies),
       order: createOrderTaskAction(dependencies),
+      askDelete: createAskDeleteTaskAction(dependencies),
+      delete: createDeleteTaskAction(dependencies),
     },
   })
 }
