@@ -10,6 +10,8 @@ import { createFakeMembership } from '@vednemesicnik/server-kit/sign-in/fake-gro
 import { describe, it } from 'remix/test'
 
 import { createAssets } from './assets.ts'
+import { migrateDatabase, openDatabase } from './data/database.server.ts'
+import { createPeopleStore } from './data/people.server.ts'
 import type { Environment } from './environment.server.ts'
 import { routes } from './routes.ts'
 import { createUkoly } from './ukoly.server.ts'
@@ -188,6 +190,47 @@ describe('createUkoly', () => {
         assert.equal(response.headers.get('Referrer-Policy'), 'same-origin', path)
       }
     })
+  })
+
+  it('deletes at its start what is past its time, and finishes it before it closes', async () => {
+    await inTemporaryDirectory(async (directory) => {
+      let path = join(directory, 'ukoly.sqlite')
+      let email = 'jana.novakova@vednemesicnik.test'
+      let before = openDatabase(path)
+      await migrateDatabase(before.database)
+      let longAgo = Temporal.Instant.from('2020-12-14T02:00:00Z')
+      await createPeopleStore(before.database).recordSignIn(email, 'Jana Nováková', longAgo)
+      await before.close()
+
+      await (await createUkoly({ DATABASE_PATH: path, NODE_ENV: 'test' })).close()
+
+      let after = openDatabase(path)
+      try {
+        assert.equal(await createPeopleStore(after.database).find(email), null)
+      } finally {
+        await after.close()
+      }
+    })
+  })
+
+  it('reports a retention that failed, and answers on', async (testContext) => {
+    let logged = testContext.mock.method(console, 'error', () => {})
+    let reported: unknown[] = []
+    let app = await createUkoly(
+      { DATABASE_PATH: ':memory:', NODE_ENV: 'test' },
+      {
+        lendDatabase: (database) => void database.exec('DROP TABLE solvers'),
+        reportError: (error, area) => reported.push([(error as Error).message, area]),
+      },
+    )
+    try {
+      let response = await app.fetch(new Request(new URL('/sign-in', 'http://localhost')))
+      assert.equal(response.status, 200)
+    } finally {
+      await app.close()
+    }
+    assert.deepEqual(reported, [['Database execution failed', 'jobs']])
+    assert.match(String(logged.mock.calls[0]?.arguments[0]), /^\[jobs\] Tasks, people or sessions/)
   })
 
   it('closes once, however often it is asked', async () => {

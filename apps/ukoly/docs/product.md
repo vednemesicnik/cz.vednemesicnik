@@ -222,11 +222,11 @@ the panel links to it (`10e`).
 
 Tasks are the association's record of what it did. A done or cancelled task, its links and its
 history are deleted **3 years** after it was done or cancelled; open tasks are kept while their
-board is open, and a closed board goes with every task and every line of a deleted task 3 years after
-it was closed. A person is forgotten once nothing kept names them and they have no session. The tasks
-carry the names of members of the association and of the editors-in-chief, who work with it, and
-what members write into them; nothing about people outside it should go in, and the add form says
-so.
+board is open, and a closed board goes with every task, an open one too, and every line of a deleted
+task 3 years after it was closed. A person is forgotten once nothing kept names them and they have no
+session. The tasks carry the names of members of the association and of the editors-in-chief, who work
+with it, and what members write into them; nothing about people outside it should go in, and the add
+form says so.
 
 ## First version
 

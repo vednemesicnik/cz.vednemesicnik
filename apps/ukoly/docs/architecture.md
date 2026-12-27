@@ -281,8 +281,8 @@ in. The first migration makes `people`, `administrators`, `sessions` and `boards
   cancellation, whose address names no list.
 - **What is deleted leaves the files too**, as in Žádosti and Publikace: the database is opened with
   `isErasingDeleted`, and `eraseDeletedRows()` writes the file anew and empties the write-ahead log
-  after an administrator deletes a task and after the nightly retention, which tries again when
-  something was left.
+  after an administrator deletes a task and at the end of every run of the nightly retention, which
+  so finishes what an earlier one left.
 
 ## Routes
 
@@ -364,14 +364,25 @@ what it counts are Úkoly's:
 
 ## Background work
 
-All in the app's process, by the kit's `startPeriodicJob()`: once at the start and then every 24
-hours, as in Portál. There is no page of jobs.
+One job in the app's process, `jobs/retention.server.ts`, by the kit's `startPeriodicJob()`: once at
+the start and then every 24 hours, as in Portál. There is no page of jobs. Its steps go in this order,
+since the sessions and the tasks may be the last to name a person, and the files are erased last:
 
-| Work             | Does                                                                                                                                                           |
+| Step             | Does                                                                                                                                                           |
 | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Retention        | deletes the tasks done or cancelled more than 3 years ago with their links, solvers and events, and a board closed more than 3 years ago with everything on it |
 | Expired sessions | deletes them                                                                                                                                                   |
+| Tasks and boards | deletes the tasks done or cancelled more than 3 years ago with their links, solvers and events, and a board closed more than 3 years ago with everything on it |
 | People           | deletes a person no task, solver, event, deleted row, board, administrator or session names                                                                    |
+| The files        | writes the database's file anew and empties the write-ahead log, whether this run deleted anything or not                                                      |
+
+- **The three years are calendar years on Prague's clock**, as Schůzky's twelve months are. Each condition
+  stands in its `DELETE` and asks about the present moment, so a night the app missed is made up for by the
+  next run.
+- **The list of administrators names also who added each of them**, so that person stays while it does.
+- **A person first seen in the last hour is left to the next run**, as a sign-in writes them a moment
+  before their session. One who comes back in the very moment their row goes is asked to sign in again.
+- **A step that fails ends the run.** It is logged under `[jobs]` and reported, and the next run starts from
+  the first step. A file another process holds is such a failure.
 
 No Apps Script job talks to Úkoly.
 
