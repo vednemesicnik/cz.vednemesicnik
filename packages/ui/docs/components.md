@@ -326,8 +326,9 @@ under it, so a page or a component around a section passes no `mix` for it. In a
   `AccessMeta` lines as its children, then `AccessEnd` with its actions and, when something is to be
   said about the group, an `AccessNote` with a `Callout`. A list whose rows may have two actions is
   `AccessList stacksActions`. An app that asks the membership service about its groups only once the
-  page stands draws the note hidden with `unknownGroupMark()` (`public/unknown-group-mark.ts`) and
-  mounts one `UnknownGroupsCheck` (`public/unknown-groups-check/`), which shows it (log 0227);
+  page stands draws the note hidden with `unknownGroupMark()` (`public/unknown-group-mark.ts`),
+  gives the row a `data-rmx-key` and mounts one `UnknownGroupsCheck`
+  (`public/unknown-groups-check/`), which shows the note and announces it (log 0227);
 - **one value** set for the app: a `DetailRow` in `DetailRows`, its action `outline` while the value
   is missing and `ghost` once it is set. A `Callout` about the value stands under the list;
 - a **named account**: an `AccessRow` with `AccessAccountWho`, what the row says of the account as its

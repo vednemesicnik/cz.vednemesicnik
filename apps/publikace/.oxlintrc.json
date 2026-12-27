@@ -55,7 +55,6 @@
         "app/actions/links/artworks/public/artworks-form.tsx",
         "app/actions/proofreading/controller.tsx",
         "app/actions/review/controller.tsx",
-        "app/actions/settings/controller.test.ts",
         "app/actions/settings/settings-page.tsx",
         "app/data/articles.server.test.ts",
         "app/data/articles.server.ts",

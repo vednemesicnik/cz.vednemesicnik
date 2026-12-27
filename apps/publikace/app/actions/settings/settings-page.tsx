@@ -506,7 +506,7 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
                       </SettingsListHead>
                       <AccessList>
                         {groups.map((group) => (
-                          <AccessRow>
+                          <AccessRow data-rmx-key={String(group.id)}>
                             <AccessGroupWho email={group.email} name={group.name} />
                             <AccessEnd>
                               <SettingsAction

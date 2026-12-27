@@ -6,7 +6,7 @@ import { unknownGroupMark } from '../unknown-group-mark.ts'
 import { UnknownGroupsCheck } from './component.tsx'
 
 describe('UnknownGroupsCheck', () => {
-  it('draws nothing itself, and a marked note waits hidden for its answer', async () => {
+  it('draws an empty region for a screen reader, and a marked note waits hidden for its answer', async () => {
     let html = await renderToString(
       <>
         <div {...unknownGroupMark('vybor@vednemesicnik.test')}>Skupinu služba nezná.</div>
@@ -18,6 +18,6 @@ describe('UnknownGroupsCheck', () => {
       html,
       /<div data-rmx-key="vybor@vednemesicnik\.test" data-rmx-preserve-attrs="hidden" data-unknown-group="vybor@vednemesicnik\.test" hidden[^>]*>Skupinu/,
     )
-    assert.equal(html.replaceAll(/<!--.*?-->|<script.*?<\/script>/gs, '').match(/<\w+/g)?.length, 1)
+    assert.match(html, /<span (?=[^>]*role="status")(?=[^>]*class="vdm-sr-only")[^>]*><\/span>/)
   })
 })

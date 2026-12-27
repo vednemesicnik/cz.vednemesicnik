@@ -1,6 +1,9 @@
 import type { Handle } from 'remix/component'
 import { clientEntry } from 'remix/component'
 
+import { UNKNOWN_GROUP_ATTRIBUTE } from '../unknown-group-mark.ts'
+import { unknownGroupsOf } from '../unknown-groups-of.ts'
+
 export type UnknownGroupsCheckProps = {
   csrfToken: string
   /** Where the check posts once the page stands. */
@@ -13,26 +16,28 @@ export type UnknownGroupsCheckProps = {
   load: string
 }
 
-/** The addresses in the server kit's `answerUnknownGroups()`; none in any other body. */
-function unknownGroupsOf(body: unknown): readonly unknown[] {
-  if (typeof body !== 'object' || body === null) return []
-  let { unknownGroups } = body as Record<string, unknown>
-  return Array.isArray(unknownGroups) ? unknownGroups : []
+/** Shows and hides the notes by the service's answer, and gives the text of those that show. */
+function showNotes(unknownGroups: readonly unknown[]): string {
+  let texts: string[] = []
+  for (let note of document.querySelectorAll<HTMLElement>(`[${UNKNOWN_GROUP_ATTRIBUTE}]`)) {
+    note.hidden = !unknownGroups.includes(note.getAttribute(UNKNOWN_GROUP_ATTRIBUTE))
+    if (!note.hidden) texts.push(note.textContent.trim())
+  }
+  return texts.join(' ')
 }
 
-async function ask(props: UnknownGroupsCheckProps, signal: AbortSignal): Promise<void> {
+async function ask(
+  props: UnknownGroupsCheckProps,
+  signal: AbortSignal,
+): Promise<readonly unknown[]> {
   let body = new FormData()
   body.set('_csrf', props.csrfToken)
-  let unknownGroups: readonly unknown[] = []
   try {
     let response = await fetch(props.href, { body, method: 'POST', redirect: 'error', signal })
-    if (response.ok) unknownGroups = unknownGroupsOf(await response.json())
+    return response.ok ? unknownGroupsOf(await response.json()) : []
   } catch {
     /* A check that failed says nothing about any group. */
-  }
-  if (signal.aborted) return
-  for (let note of document.querySelectorAll<HTMLElement>('[data-unknown-group]')) {
-    note.hidden = !unknownGroups.includes(note.dataset.unknownGroup)
+    return []
   }
 }
 
@@ -43,6 +48,9 @@ async function ask(props: UnknownGroupsCheckProps, signal: AbortSignal): Promise
  * them: nothing reloads, and a toast the page opened with stays. A service that does not answer
  * shows nothing.
  *
+ * A note that stops being hidden is not announced, so the island repeats the shown ones in a
+ * region a screen reader follows, which is on the page from the start.
+ *
  * Without the browser runtime nothing is asked, and no note shows.
  */
 export const UnknownGroupsCheck = clientEntry(
@@ -50,6 +58,7 @@ export const UnknownGroupsCheck = clientEntry(
   function UnknownGroupsCheck(handle: Handle<UnknownGroupsCheckProps>) {
     let asked: string | null = null
     let pending: AbortController | null = null
+    let shown = ''
     handle.signal.addEventListener('abort', () => pending?.abort())
 
     return () => {
@@ -62,11 +71,18 @@ export const UnknownGroupsCheck = clientEntry(
         pending = controller
         /* A copy: the runtime updates `handle.props` in place for the next load. */
         let props = { ...handle.props }
-        handle.queueTask(() => {
-          void ask(props, controller.signal)
+        handle.queueTask(async () => {
+          let unknownGroups = await ask(props, controller.signal)
+          if (controller.signal.aborted) return
+          shown = showNotes(unknownGroups)
+          void handle.update()
         })
       }
-      return null
+      return (
+        <span class="vdm-sr-only" role="status">
+          {shown}
+        </span>
+      )
     }
   },
 )

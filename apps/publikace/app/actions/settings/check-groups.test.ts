@@ -1,5 +1,6 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import type { MembershipAnswer } from '@vednemesicnik/server-kit/sign-in/group-membership.server.ts'
+import { unknownGroupsOf } from '@vednemesicnik/ui/public/unknown-groups-of.ts'
 import { afterEach, beforeEach, describe, it } from 'remix/test'
 
 import { now } from '../../domain/time.ts'
@@ -49,13 +50,13 @@ function noteTag(html: string, group: string): string | null {
   return new RegExp(`<div[^>]*data-unknown-group="${group}"[^>]*>`).exec(html)?.[0] ?? null
 }
 
-/** What the page's island asks once the page stands. */
-async function check(browser: TestBrowser): Promise<unknown> {
+/** What the page's island asks once the page stands, read as it reads the answer. */
+async function check(browser: TestBrowser): Promise<readonly unknown[]> {
   let csrf = /name="_csrf" type="hidden" value="([^"]+)"/.exec(await settingsHtml(browser))?.[1]
   let response = await browser.post(CHECK, { _csrf: csrf ?? '' })
   assert.equal(response.status, 200)
   assert.equal(response.headers.get('Cache-Control'), 'no-store')
-  return response.json()
+  return unknownGroupsOf(await response.json())
 }
 
 describe('settings, the groups the membership service does not know', () => {
@@ -93,26 +94,26 @@ describe('settings, the groups the membership service does not know', () => {
 
   it('names an unknown group and an unknown address, and neither once the service knows them', async () => {
     let marie = await signedIn(MARIE, 'Marie Horáková')
-    assert.deepEqual(await check(marie), { unknownGroups: [BOARD, PROOFREADERS] })
+    assert.deepEqual(await check(marie), [BOARD, PROOFREADERS])
     assert.deepEqual(asked, [BOARD, PROOFREADERS])
 
     answers(BOARD, { displayName: null, groupName: 'Výbor redakce', status: 'member' })
     answers(PROOFREADERS, { groupName: null, status: 'not-member' })
-    assert.deepEqual(await check(marie), { unknownGroups: [] })
+    assert.deepEqual(await check(marie), [])
   })
 
   it('says nothing about a group while the service does not answer', async () => {
     answers(BOARD, { status: 'unavailable' })
     answers(PROOFREADERS, { status: 'unavailable' })
 
-    assert.deepEqual(await check(await signedIn(MARIE, 'Marie Horáková')), { unknownGroups: [] })
+    assert.deepEqual(await check(await signedIn(MARIE, 'Marie Horáková')), [])
   })
 
   it('tells an editor who does not administer about the proofreaders’ address alone', async () => {
     let jakub = await signedIn(JAKUB, 'Jakub Novák')
     assert.equal(noteTag(await settingsHtml(jakub), BOARD), null)
 
-    assert.deepEqual(await check(jakub), { unknownGroups: [PROOFREADERS] })
+    assert.deepEqual(await check(jakub), [PROOFREADERS])
     assert.deepEqual(asked, [PROOFREADERS])
   })
 

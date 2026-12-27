@@ -1,4 +1,5 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
+import { unknownGroupsOf } from '@vednemesicnik/ui/public/unknown-groups-of.ts'
 import { afterEach, beforeEach, describe, it } from 'remix/test'
 
 import { routes } from '../../routes.ts'
@@ -29,12 +30,12 @@ async function administrator(): Promise<Browser> {
   return browser
 }
 
-/** What the page's island asks once the page stands. */
-async function check(browser: Browser): Promise<unknown> {
+/** What the page's island asks once the page stands, read as it reads the answer. */
+async function check(browser: Browser): Promise<readonly unknown[]> {
   let response = await browser.post(CHECK, { _csrf: await browser.csrfToken(SETTINGS) })
   assert.equal(response.status, 200)
   assert.equal(response.headers.get('Cache-Control'), 'no-store')
-  return response.json()
+  return unknownGroupsOf(await response.json())
 }
 
 describe('Settings › the groups the membership service does not know', () => {
@@ -46,11 +47,13 @@ describe('Settings › the groups the membership service does not know', () => {
     await testApp.close()
   })
 
-  it('draws a hidden note under each group, and the page asks once it stands', async () => {
+  it('draws a hidden note under each group without waiting, and the page asks once it stands', async () => {
     let marie = await administrator()
     testApp.membership.setMode('unknown-group')
+    testApp.askedGroups.length = 0
     let html = await textOf(marie.get(SETTINGS))
 
+    assert.deepEqual(testApp.askedGroups, [])
     assert.match(html, NOTE)
     assert.ok(html.includes(ISLAND))
     assert.ok(html.includes(CHECK))
@@ -58,20 +61,20 @@ describe('Settings › the groups the membership service does not know', () => {
 
   it('names an unknown group, and no longer once the service knows it', async () => {
     let marie = await administrator()
-    assert.deepEqual(await check(marie), { unknownGroups: [] })
+    assert.deepEqual(await check(marie), [])
 
     testApp.membership.setMode('unknown-group')
-    assert.deepEqual(await check(marie), { unknownGroups: [BOARD] })
+    assert.deepEqual(await check(marie), [BOARD])
 
     testApp.membership.setMode('answers')
-    assert.deepEqual(await check(marie), { unknownGroups: [] })
+    assert.deepEqual(await check(marie), [])
   })
 
   it('says nothing about a group while the service does not answer', async () => {
     let marie = await administrator()
     testApp.membership.setMode('unavailable')
 
-    assert.deepEqual(await check(marie), { unknownGroups: [] })
+    assert.deepEqual(await check(marie), [])
   })
 
   it('answers an administrator alone', async () => {
