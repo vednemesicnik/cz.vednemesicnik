@@ -2,9 +2,6 @@ import type { Handle } from 'remix/component'
 import { css } from 'remix/component'
 import { CountedTextarea } from '@vednemesicnik/ui/public/counted-textarea/component.tsx'
 import { DialogText } from '@vednemesicnik/ui/public/dialog-text/component.tsx'
-import { Field } from '@vednemesicnik/ui/public/field/component.tsx'
-import { FieldLabel } from '@vednemesicnik/ui/public/field-label/component.tsx'
-import { FieldTextarea } from '@vednemesicnik/ui/public/field-textarea/component.tsx'
 import { RequiredLegend } from '@vednemesicnik/ui/public/required-legend/component.tsx'
 
 import type { DropPlace } from '../../data/task-moves.server.ts'
@@ -102,7 +99,6 @@ export function TaskQuestionDialog(handle: Handle<TaskQuestionDialogProps>) {
       autofocus: refused !== undefined,
       defaultValue: refused?.text ?? '',
       id: `task-${OUTCOME_FIELD}`,
-      isOptional: true,
       limit: OUTCOME_MAX_LENGTH,
       name: OUTCOME_FIELD,
     }
@@ -120,6 +116,7 @@ export function TaskQuestionDialog(handle: Handle<TaskQuestionDialogProps>) {
               {...field}
               error={refused === undefined ? undefined : RESULT_TOO_LONG}
               hint={RESULT_HINT}
+              isOptional
               label="Výsledek"
               rows={5}
             />
@@ -139,6 +136,7 @@ export function TaskQuestionDialog(handle: Handle<TaskQuestionDialogProps>) {
               {...field}
               error={refused === undefined ? undefined : REASON_TOO_LONG}
               hint={REASON_HINT}
+              isOptional
               label="Důvod"
               rows={3}
             />
@@ -156,20 +154,14 @@ export function TaskQuestionDialog(handle: Handle<TaskQuestionDialogProps>) {
           >
             <DialogText>{DELETION_TEXT}</DialogText>
             <RequiredLegend isOneField />
-            <Field
+            <CountedTextarea
+              {...field}
               error={question.move === 'delete' ? question.refused?.error : undefined}
               hint={DELETION_HINT}
-              id={field.id}
               isRequired
-            >
-              <FieldLabel>Důvod</FieldLabel>
-              <FieldTextarea
-                autofocus={field.autofocus ? true : undefined}
-                defaultValue={field.defaultValue}
-                name={field.name}
-                rows={3}
-              />
-            </Field>
+              label="Důvod"
+              rows={3}
+            />
           </TaskDialog>
         )
       case 'backlog':

@@ -39,6 +39,8 @@ type SeededMove =
 export type SeededTask = {
   addedBy: Name
   addedDaysAgo: DaysAgo
+  /** An administrator deleted it after its steps, and the line the store left has this `reason`. */
+  deleted?: { by: Name; daysAgo: DaysAgo; reason: string }
   description?: string
   /** Days from today; a negative one has passed. */
   dueInDays?: number
@@ -66,6 +68,8 @@ export function workOf(
 const RESULT = `Zaplaceno na rok, 2 904 Kč. Faktura je ve složce Účetnictví 2026.`
 const PRINT_RESULT =
   '500 výtisků za 21 400 Kč, tiskárna je dovezla o dva dny dřív.\nNabídky ostatních tří tiskáren jsou v tabulce v odkazech.'
+const DELETION_REASON =
+  'V popisu byla telefonní čísla dárců, která na nástěnku nepatří.\n\nJana je má u sebe, na dopisy se jí ptejte přímo.'
 const REASON = 'Výlet se nekoná, termín se na schůzi nenašel. Domluva ve vlákně na Slacku.'
 
 /**
@@ -219,6 +223,18 @@ export const LONG_ARCHIVE: readonly SeededTask[] = [
     steps: [{ by: 'marie', daysAgo: 70, move: { move: 'cancel', reason: null } }],
     title: 'Zajistit fotografa na imatrikulace',
   },
+  {
+    addedBy: 'marie',
+    addedDaysAgo: 68,
+    deleted: { by: 'marie', daysAgo: 65, reason: 'Přidáno omylem dvakrát.' },
+    title: 'Zajistit fotografa na imatrikulace',
+  },
+  {
+    addedBy: 'jana',
+    addedDaysAgo: 50,
+    deleted: { by: 'marie', daysAgo: 45, reason: DELETION_REASON },
+    title: 'Zavolat dárcům',
+  },
   ...Array.from({ length: 20 }, (_, index): SeededTask => {
     let number = 20 - index
     let days = 100 + 30 * index
@@ -319,6 +335,13 @@ export async function seedTasks(
         daysAgo(step.daysAgo),
       )
       if (!moved.ok) throw new Error(`The seed's step of ${task.title} was refused.`)
+    }
+    if (task.deleted !== undefined) {
+      let { by, daysAgo: days, reason } = task.deleted
+      let { version } = (await store.find(board.id, added.number))!
+      let actor = { email: PEOPLE[by].email, id: ids[by] }
+      let deleted = await store.delete(actor, { reason, taskId: id, version }, daysAgo(days))
+      if (!deleted.ok) throw new Error(`The seed's deletion of ${task.title} was refused.`)
     }
   }
   return numbers

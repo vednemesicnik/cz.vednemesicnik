@@ -83,7 +83,8 @@ _Rozpracováno_ and _Hotovo_. It has:
 - _Hotovo_ showing the last 30 days; the board's archive holds every cancelled task at once and
   the done ones older than that, listed by date and searchable by title, each with who had it and how
   its result or the reason begins, and a line for each deleted task, whose reason stands whole, since
-  it is nowhere else (#1906);
+  it is nowhere else. The board and its archive are two tabs under one heading, and the foot of
+  _Hotovo_ leads to the archive too;
 - on a board that shows no task, why: none was added yet, none ever was before it closed, or those
   it had are cancelled, long finished or deleted (`11d`, `11h`).
 
