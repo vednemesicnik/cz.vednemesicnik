@@ -23,6 +23,8 @@ export type OrderedItem = {
 }
 
 export type OrderingItemsProps = {
+  /** Whether each item has _Na začátek_ too, for a list too long to climb place by place. */
+  hasMoveToStart?: boolean
   /** The list's id. */
   id: string
   items: readonly OrderedItem[]
@@ -40,7 +42,7 @@ export type OrderingItemsProps = {
  */
 export function OrderingItems(handle: Handle<OrderingItemsProps>) {
   return () => {
-    let { id: listId, items, label, move } = handle.props
+    let { hasMoveToStart, id: listId, items, label, move } = handle.props
     let seen = items.map(({ id }) => id)
     let total = items.length
     let movedIndex = items.findIndex(({ id }) => id === move?.id)
@@ -70,10 +72,11 @@ export function OrderingItems(handle: Handle<OrderingItemsProps>) {
                 <OrderForm
                   action={action}
                   arrival={
-                    by === 'up' || by === 'down'
-                      ? { direction: by, place: placeText(index, total) }
-                      : undefined
+                    by === undefined || by === 'drag'
+                      ? undefined
+                      : { direction: by, place: placeText(index, total) }
                   }
+                  hasMoveToStart={hasMoveToStart}
                   isFirst={index === 0}
                   isLast={index === total - 1}
                   name={name}

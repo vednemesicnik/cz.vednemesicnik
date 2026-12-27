@@ -5,8 +5,16 @@ import { describe, it } from 'remix/test'
 import { BoardColumn } from '../board-column/component.tsx'
 import { BoardColumnHead } from '../board-column-head/component.tsx'
 import { BoardColumnTitle } from '../board-column-title/component.tsx'
+import { BoardColumnTool } from '../board-column-tool/component.tsx'
 import { BoardEmpty } from '../board-empty/component.tsx'
 import { BoardList } from '../board-list/component.tsx'
+import {
+  BOARD_DRAGGING_ATTRIBUTE,
+  COLUMN_DROP_ATTRIBUTE,
+  COLUMN_LANDS_FIRST_ATTRIBUTE,
+  COLUMN_WAITING_ATTRIBUTE,
+  LANDS_AFTER_ATTRIBUTE,
+} from '../board-marks.ts'
 import { HeadingCount } from '../heading-count/component.tsx'
 import { Board } from './component.tsx'
 
@@ -42,6 +50,41 @@ describe('Board', () => {
     assert.match(html, /<ol class="rmxc-[^"]+"><li>Karta<\/li><\/ol>/)
     assert.match(html, /<p class="rmxc-[^"]+">Žádný úkol\.<\/p>/)
     assert.doesNotMatch(html, /class="[^"]*vdm-/)
+  })
+
+  it('leads from the head of a column to what can be done with all of it', async () => {
+    let html = await renderToString(
+      <Board>
+        <BoardColumn id="column-ready">
+          <BoardColumnHead>
+            <BoardColumnTitle>K řešení</BoardColumnTitle>
+            <BoardColumnTool href="?order=ready">Seřadit</BoardColumnTool>
+          </BoardColumnHead>
+        </BoardColumn>
+      </Board>,
+    )
+    assert.match(html, /<section id="column-ready" aria-labelledby="/)
+    assert.match(html, /<\/h2><a href="\?order=ready" class="rmxc-[^"]+">Seřadit<\/a><\/div>/)
+  })
+
+  it('draws what a drag says with its marks', async () => {
+    let html = await renderToString(
+      <Board>
+        <BoardColumn>
+          <BoardColumnHead />
+          <BoardList />
+        </BoardColumn>
+      </Board>,
+    )
+    for (let mark of [
+      BOARD_DRAGGING_ATTRIBUTE,
+      COLUMN_DROP_ATTRIBUTE,
+      COLUMN_LANDS_FIRST_ATTRIBUTE,
+      COLUMN_WAITING_ATTRIBUTE,
+      LANDS_AFTER_ATTRIBUTE,
+    ]) {
+      assert.match(html, new RegExp(`\\[${mark}[\\]=]`), `no style reads ${mark}`)
+    }
   })
 
   it('narrows its columns by its own width, not by the window’s', async () => {

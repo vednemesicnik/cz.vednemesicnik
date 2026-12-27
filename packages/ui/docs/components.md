@@ -207,13 +207,20 @@ summary (`data-history-more`).
 where they do not fit; its page is `WIDE_PAGE_COLUMN` (`public/page-column.ts`), and its height the
 caller's `mix`. A `BoardColumn` is named by its `BoardColumnTitle` through context, in a
 `BoardColumnHead` that stays in sight over the scrolling `BoardList`, or over `BoardEmpty`, the
-sentence of a column without a card; its count is a `HeadingCount`.
+sentence of a column without a card; its count is a `HeadingCount`, and what can be done with the
+whole column a `BoardColumnTool`, a link at the head's end.
 
 `TaskCard` with its parts `TaskCardTitle`, the link to the task, `TaskCardMeta` of a
 `TaskCardNumber` and a `TaskCardDue` (`data-late`), where a `WaitingCount` says that the task waits
 for somebody, `TaskCardPeople`, an `AvatarStack` (`data-avatar-stack`, which `Avatar` selects as
 its container) beside the names in words, and `TaskCardActions` (`data-task-card-actions`), whose
-small buttons have a 44 px tap area on a phone.
+small buttons have a 44 px tap area on a phone. `isMovable` shows a dotted tab over the card while a
+mouse is on it, and `isChanged` (`data-changed`) the slab of a change.
+
+A script that drags the cards writes the attributes of `public/board-marks.ts` and draws nothing of
+it: the board, the column under the card (`data-drop`, `data-lands-first`, `data-waiting`), the
+`<li>` the card lands after and the card itself (`data-lifted`, `data-away`) take their looks from
+them. `BoardRefusal` is the sentence by a card the column does not take.
 
 ## Toasts
 
@@ -354,8 +361,8 @@ with its `ListBoxHead` and `ListBoxTitle`, `LinkList` of `LinkListItem`s (a labe
 and where it leads, in `public/link-text-style.ts`, with a `badge` at that line's end,
 `data-link-list-item-row`), `LinkRow` (`data-link-row`, keyed by its `id`) with its `LinkRowText`
 and `LinkRowActions` (`data-link-row-actions`, which drop under the label below 480 px), and
-`OrderButton` (`data-order-button`), _Výš_ or _Níž_ of a list being ordered, which stays focusable
-at the list's end (`isAtEnd`, `aria-disabled`).
+`OrderButton` (`data-order-button`), _Na začátek_, _Výš_ or _Níž_ of a list being ordered, which
+stays focusable at the list's end (`isAtEnd`, `aria-disabled`).
 
 ## A short list of records
 
@@ -377,7 +384,8 @@ kit's `order.server.ts` reads; over them the island `OrderDrag` drags a row by i
 pointer alone, and sends that same form with the place it was let go at (`data-dragging`,
 `data-lifted`, `data-order-slot`); an app draws all of it with `OrderingItems` (`ordering-items/`,
 at the top) from its items and the move the server kit's `takeMove()` hands it, which says where
-focus lands and what a screen reader hears (log 0214).
+focus lands and what a screen reader hears (log 0214). A list long enough to be tens of rows asks for
+_Na začátek_ too, by `hasMoveToStart`.
 
 ## Dashboard cards
 

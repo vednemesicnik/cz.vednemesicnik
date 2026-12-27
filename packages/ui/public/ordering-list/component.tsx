@@ -19,7 +19,7 @@ export type OrderingListProps = {
 const boxStyle = css({ position: 'relative' })
 
 /**
- * An `OrderList` in the mode where its order changes: each row is moved by its two buttons or
+ * An `OrderList` in the mode where its order changes: each row is moved by its buttons or
  * dragged by its grip, and each move is saved at once. The region under it says a move to a screen
  * reader, the same after a button and after a drag; it stands there before the first one, so
  * filling it in is heard.
