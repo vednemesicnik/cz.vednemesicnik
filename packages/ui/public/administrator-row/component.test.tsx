@@ -44,7 +44,7 @@ describe('AdministratorRow', () => {
     let html = await renderToString(<AdministratorRow {...tomas} />)
     assert.match(
       html,
-      /<a (?=[^>]*data-rmx-document)[^>]*href="\/settings\/admins\/1\/remove"[^>]*>Odebrat<span class="vdm-sr-only"> správce tomas\.dvorak@vednemesicnik\.test<\/span><\/a>/,
+      /<a (?=[^>]*data-rmx-document)[^>]*href="\/settings\/admins\/1\/remove"[^>]*>Odebrat<span class="vdm-sr-only"> správce: tomas\.dvorak@vednemesicnik\.test<\/span><\/a>/,
     )
   })
 

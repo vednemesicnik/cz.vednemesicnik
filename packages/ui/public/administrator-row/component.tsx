@@ -46,7 +46,8 @@ export function AdministratorRow(handle: Handle<AdministratorRowProps>) {
           <AccessEnd>
             <SettingsAction
               href={removeHref}
-              thing={`správce ${displayName ?? email}`}
+              // The colon sets off the name, which stays in the nominative (`p6fpb2oe`).
+              thing={`správce: ${displayName ?? email}`}
               tone="danger"
             >
               Odebrat
