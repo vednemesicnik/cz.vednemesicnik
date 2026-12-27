@@ -17,7 +17,7 @@ import type { SignedInPerson } from '../middleware/auth.server.ts'
 import { routes } from '../routes.ts'
 import { Layout } from '../ui/layout/component.tsx'
 import { columnAnchor } from './column-anchor.ts'
-import { ORDER_LEAD, ORDER_OVER_LABEL, solversText } from './board-page-words.ts'
+import { ORDER_BY_MOUSE, ORDER_LEAD, ORDER_OVER_LABEL, solversText } from './board-page-words.ts'
 import { Document } from './document.tsx'
 import { TaskDay } from './task-day.tsx'
 import { taskAnchor } from './tasks/task-anchor.ts'
@@ -49,6 +49,11 @@ const leadStyle = css({
   color: 'var(--text-secondary)',
   fontSize: 'var(--font-size-sm)',
   margin: 0,
+})
+
+const byMouseStyle = css({
+  '@media (scripting: enabled) and (hover: hover) and (pointer: fine)': { display: 'inline' },
+  display: 'none',
 })
 
 /** What an order is decided by, and what tells two tasks of one name apart: `#17 · do 15. 12. · Vy`. */
@@ -98,7 +103,10 @@ export function OrderPage(handle: Handle<OrderPageProps>) {
                 </ButtonLink>
               </ListHeaderAction>
             </ListHeader>
-            <p mix={leadStyle}>{ORDER_LEAD}</p>
+            <p mix={leadStyle}>
+              {ORDER_LEAD}
+              <span mix={byMouseStyle}> {ORDER_BY_MOUSE}</span>
+            </p>
             <OrderingItems
               hasMoveToStart
               id="column-order"

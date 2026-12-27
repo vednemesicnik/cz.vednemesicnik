@@ -201,6 +201,59 @@ describe('a move of a task', () => {
     assert.deepEqual(await move(marie, id, 'let-go'), CHANGED)
   })
 
+  it('puts a card where it was dropped, from every column that leads to an ordered one', async () => {
+    let [first, second] = [await add('První', true), await add('Druhý', true)]
+    let id = await add('Doména')
+    let drop = (step: 'backlog' | 'ready' | 'reopen' | 'stop', seen: string[], to: number) =>
+      move(jana, id, { move: step, place: { seen, to } })
+
+    assert.equal((await drop('ready', [first, second], 0)).ok, true)
+    assert.deepEqual(await titles('ready'), ['Doména', 'První', 'Druhý'])
+    await moveAll(id, [
+      [jana, 'take'],
+      [jana, 'start'],
+    ])
+    assert.equal((await drop('stop', [first, second], 1)).ok, true)
+    assert.deepEqual(await titles('ready'), ['První', 'Doména', 'Druhý'])
+    assert.deepEqual(solverIds(await read(id)), [jana])
+
+    assert.equal((await drop('backlog', [], 0)).ok, true)
+    assert.deepEqual(await titles('backlog'), ['Doména'])
+    assert.deepEqual(await titles('ready'), ['První', 'Druhý'])
+    let third = await add('Třetí')
+    assert.equal(
+      (await move(jana, first, { move: 'backlog', place: { seen: [third, id], to: 9 } })).ok,
+      false,
+    )
+    let shown = (await tasks.listOnBoard(board, AT)).filter(({ state }) => state === 'backlog')
+    let seen = shown.map((task) => task.id)
+    assert.equal((await move(jana, first, { move: 'backlog', place: { seen, to: 1 } })).ok, true)
+    assert.equal((await titles('backlog')).indexOf('První'), 1)
+  })
+
+  it('refuses a drop into an order that changed, and writes nothing', async () => {
+    let [first, second] = [await add('První'), await add('Druhý')]
+    let id = await add('Doména', true)
+    await moveAll(id, [[jana, 'take']])
+    let before = await read(id)
+    for (let seen of [[second, first], [first], [], [first, second, id]]) {
+      let place = { seen, to: 0 }
+      assert.deepEqual(await move(marie, id, { move: 'backlog', place }), CHANGED, seen.join())
+    }
+    assert.deepEqual(await read(id), before)
+    assert.deepEqual(await titles('backlog'), ['První', 'Druhý'])
+  })
+
+  it('is no refusal for the same drop sent twice', async () => {
+    let [first, id] = [await add('První', true), await add('Doména')]
+    let { version } = await read(id)
+    let drop = { move: 'ready', place: { seen: [first], to: 0 }, version } as const
+    assert.equal((await move(jana, id, drop)).ok, true)
+    let again = await move(jana, id, drop)
+    assert.deepEqual([again.ok, again.ok && again.wasMade], [true, false])
+    assert.deepEqual(await titles('ready'), ['Doména', 'První'])
+  })
+
   it('is cancelled from any open state and restored to the top of the backlog', async () => {
     await add('První')
     let id = await add('Doména', true)
@@ -264,7 +317,7 @@ describe('a move of a task', () => {
     let finish = { move: 'finish', result: 'Zaplaceno.', version } as const
     await moveAll(id, [[jana, finish]])
     let again = await move(jana, id, finish)
-    assert.equal(again.ok && again.wasMade, false)
+    assert.deepEqual([again.ok, again.ok && again.wasMade], [true, false])
     assert.deepEqual(await move(jana, id, { ...finish, result: 'Jinak.' }), CHANGED)
     assert.deepEqual(await move(marie, id, finish), CHANGED)
     assert.equal(kinds(await read(id)).filter((kind) => kind === 'done').length, 1)

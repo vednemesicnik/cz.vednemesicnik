@@ -87,7 +87,8 @@ _Rozpracováno_ and _Hotovo_. It has:
   it had are cancelled, long finished or deleted (`11d`, `11h`).
 
 **A card is dragged on the board** (`12b`): within an ordered column it changes the order, between
-columns the state, where the move is allowed. Only a mouse drags it; a finger there scrolls.
+columns the state, where the move is allowed; a column that does not take the card says what it takes. A move that asks
+something asks it then too. Only a mouse drags it; a finger there scrolls.
 **The order mode does what dragging cannot** (`12a`), for a phone, a keyboard and a screen reader: it
 orders one column at a time, by a grip and by buttons to the start and one place up or down. It moves
 nothing between columns, which the buttons on the task do (decision 15). **A filtered board is not
@@ -185,7 +186,7 @@ did each but the ordering, which changes no task (decision 4).
 - **A change made meanwhile is never overwritten.** When somebody else changed the task since the
   page was loaded, the change is refused and the page shows the task as it is now, with the text the
   person wrote (`13g`, `15c`). A move made on an order that changed meanwhile is refused the same
-  way.
+  way, and so is a card dragged on the board, which goes back while the board says so (`12b`).
 - **The app works without script.** Moving, ordering and filtering are forms and links; dragging,
   a filter that does not reload the board, and a new board's key suggested from its name are what
   script adds on top.

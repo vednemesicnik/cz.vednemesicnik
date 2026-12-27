@@ -1,15 +1,22 @@
 import type { Database } from 'remix/data-table'
 import { sql } from 'remix/data-table'
 import { oneAtATime } from '@vednemesicnik/server-kit/database.server.ts'
+import { moveTo } from '@vednemesicnik/server-kit/order.server.ts'
 import { readRow } from '@vednemesicnik/server-kit/row-reader.server.ts'
 
 import type { TaskEventContent, TaskEventKind } from '../domain/task-event.ts'
 import { canMove, type TaskMove, takesMove } from '../domain/task-moves.ts'
 import { type TaskState, taskState } from '../domain/task-state.ts'
 import { stamp } from '../domain/time.ts'
-import { endOfColumn, topOfBacklog } from './column-positions.server.ts'
+import { columnOrder, endOfColumn, topOfBacklog, writeOrder } from './column-positions.server.ts'
 import { boards, solvers, tasks, type TasksRow } from './schema.generated.ts'
 import { recordTaskEvent } from './task-events.server.ts'
+
+/**
+ * Where a card was dropped in a column people order: its place there, counted from 0, and the ids of
+ * the tasks the column had for the person, top to bottom.
+ */
+export type DropPlace = { seen: readonly string[]; to: number }
 
 /**
  * A move as a form asks for it, on the version the person saw. Taking a task on and letting it go
@@ -20,9 +27,18 @@ export type MoveRequest =
   | { move: 'finish'; result: string | null; version: number }
   | { move: 'let-go' | 'take' }
   | { move: 'remove-solvers'; solverIds: readonly string[]; version: number }
-  | { move: 'backlog' | 'ready' | 'reopen' | 'restore' | 'start' | 'stop'; version: number }
+  | {
+      move: 'backlog' | 'ready' | 'reopen' | 'stop'
+      /** Without one the task goes to the start of the backlog, or to the end of _K řešení_. */
+      place?: DropPlace
+      version: number
+    }
+  | { move: 'restore' | 'start'; version: number }
 
-/** `changed` is a task somebody changed first, or one whose state does not allow the move. */
+/**
+ * `changed` is a task somebody changed first, one whose state does not allow the move, or an order
+ * of the column it was dropped into that somebody changed first.
+ */
 export type MoveResult =
   | {
       /** Whether the move put a started task back to _K řešení_, having taken its last solver. */
@@ -129,16 +145,40 @@ function stateAfter(move: TaskMove, before: TaskState, solverCount: number): Tas
 }
 
 /**
+ * The position a new state gives the task, `null` in a column time orders, or `changed` when the
+ * column it was dropped into is not as the person saw it. A task dropped at a place gives every
+ * task of the column a new position.
+ */
+async function positionAfter(
+  transaction: Database,
+  request: MoveRequest,
+  { board_id: boardId, id }: TasksRow,
+  after: TaskState,
+): Promise<number | 'changed' | null> {
+  if (after !== 'backlog' && after !== 'ready') return null
+  let place = 'place' in request ? request.place : undefined
+  if (place === undefined) {
+    return after === 'ready'
+      ? endOfColumn(transaction, boardId, true)
+      : topOfBacklog(transaction, boardId)
+  }
+  let column = await columnOrder(transaction, boardId, after)
+  let order = moveTo([...column, id], [...place.seen, id], id, place.to)
+  if (order === null) return 'changed'
+  await writeOrder(transaction, order, id)
+  return order.indexOf(id) + 1
+}
+
+/**
  * The columns a new state changes, the task's place included. `ready_at` is stamped each time the
  * task comes to _K řešení_, since the page says since when it has been there.
  */
-async function columnsOf(
-  transaction: Database,
+function columnsOf(
   request: MoveRequest,
-  boardId: string,
   after: TaskState,
+  position: number | null,
   at: string,
-): Promise<Partial<TasksRow>> {
+): Partial<TasksRow> {
   switch (after) {
     case 'backlog':
       return {
@@ -146,7 +186,7 @@ async function columnsOf(
         cancelled_at: null,
         done_at: null,
         done_note: null,
-        position: await topOfBacklog(transaction, boardId),
+        position,
         ready_at: null,
         started_at: null,
       }
@@ -154,7 +194,7 @@ async function columnsOf(
       return {
         cancel_reason: request.move === 'cancel' ? request.reason : null,
         cancelled_at: at,
-        position: null,
+        position,
       }
     case 'done':
       return { done_at: at, done_note: request.move === 'finish' ? request.result : null }
@@ -162,12 +202,12 @@ async function columnsOf(
       return {
         done_at: null,
         done_note: null,
-        position: await endOfColumn(transaction, boardId, true),
+        position,
         ready_at: at,
         started_at: null,
       }
     case 'started':
-      return { position: null, started_at: at }
+      return { position, started_at: at }
   }
 }
 
@@ -256,6 +296,14 @@ export function moveTask(
       }
 
       let have = solversAfter(request, actorId, had)
+      let after = stateAfter(move, state, have.length)
+      let columns: Partial<TasksRow> = {}
+      if (after !== state) {
+        let position = await positionAfter(transaction, request, row, after)
+        if (position === 'changed') return { ok: false, reason: 'changed' }
+        columns = columnsOf(request, after, position, stamp(when))
+      }
+
       let lost = had.filter((id) => !have.includes(id))
       for (let personId of lost) {
         await transaction.delete(solvers, { person_id: personId, task_id: taskId })
@@ -268,9 +316,6 @@ export function moveTask(
         })
       }
 
-      let after = stateAfter(move, state, have.length)
-      let columns =
-        after === state ? {} : await columnsOf(transaction, request, board.id, after, stamp(when))
       await transaction.update(tasks, taskId, { ...columns, version: row.version + 1 })
       await recordTaskEvent(transaction, taskId, actorId, eventOf(request, lost), when)
       return {

@@ -60,8 +60,10 @@ As Portál:
   without them, and a key is written by hand.
 - **The order mode is the shared one** (log 0214): `ordering-items/` and `public/order-drag/` of
   `packages/ui`, `order.server.ts` of `packages/server-kit`. The move to the start is an option of it, which only
-  Úkoly asks for, since a backlog is longer than Portál's or Publikace's lists. A drag between the columns belongs
-  to the board, not to the order mode.
+  Úkoly asks for, since a backlog is longer than Portál's or Publikace's lists. A drag on the board is
+  Úkoly's own island (`actions/public/board-drag/`), since it knows the columns, the moves and their dialogs; what the
+  board looks like meanwhile is the package's (`public/board-marks.ts`). It follows the pointer itself, a mouse alone,
+  and the server tells it for each card what a drop into each column does (`actions/card-drops.ts`, log 0224).
 
 ## Identities
 
@@ -222,7 +224,7 @@ in. The first migration makes `people`, `administrators`, `sessions` and `boards
   when a task in it moves; a column holds tens of tasks. Only the backlog and _K řešení_ have one:
   a `CHECK` holds it `NULL` exactly while `started_at` or `cancelled_at` is set. A task that comes
   into a column gets the highest position plus one; one that goes back to the backlog, moved back or
-  restored, the lowest minus one. _Rozpracováno_ is ordered by `started_at`, _Hotovo_ by `done_at`,
+  restored, the lowest minus one. A card dropped at a place gets that place, which rewrites its new column. _Rozpracováno_ is ordered by `started_at`, _Hotovo_ by `done_at`,
   newest first.
 - **_Hotovo_ shows what was finished in the last 30 days, counted in days in Prague**
   (`domain/done-period.ts`), so that nothing leaves a board in the middle of a day. The archive takes
@@ -230,9 +232,9 @@ in. The first migration makes `people`, `administrators`, `sessions` and `boards
 - **A move carries the order the person saw**: the IDs of the column's tasks, top to bottom, in the
   form (`order-form/`), which is empty for an empty column. `moveTo()` compares them with the column
   as it is inside the transaction that writes, and nothing is written when they differ (log 0162). A move in the order mode
-  carries the order of its column, a drag into the other ordered column the order of both; a drag from _Rozpracováno_ or
-  _Hotovo_ into _K řešení_ the order of that column and the place. When such a move stops at a
-  dialog (`14e`), the dialog's form carries them on. A move whose place is fixed, a
+  carries the order of its column, and so does a drag within it. A drag into the backlog or _K řešení_ from any other
+  column carries the order of the column it lands in and the place, and not that of the column it leaves, which does not
+  decide where it lands. When such a move stops at a dialog (`14e`), its address and then its form carry them on. A move whose place is fixed, a
   button on the task's page or a drag on a filtered board, carries none: the end or the top is the
   same whatever the order.
 - **The order mode is offered by the rule that draws it** (`hasOrderMode()` in `domain/column-order.ts`): an open board without a
@@ -259,7 +261,7 @@ in. The first migration makes `people`, `administrators`, `sessions` and `boards
   in a field. An edit that says what the task holds already writes nothing and is not refused, nor is
   a move sent twice: the version is one higher than the form's and the last event is that move by the
   same person, with the same text. A refused move leads to the task's page, which says once who was
-  first (`13g`); a result or a reason written with it comes back on that page as text to copy.
+  first (`13g`), or for a dragged card back to the board, which says that nothing was saved (`12d`); a result or a reason written with it comes back on that page as text to copy.
   Taking on and letting go carry none, since two people taking a task at once are both right: they
   are idempotent, and the transaction refuses them, the same way, when the task's state no longer
   allows them (_Hotovo_, _Zrušeno_; letting go in _Zásobník_ has nobody to let go). They raise the
@@ -288,7 +290,7 @@ in. The first migration makes `people`, `administrators`, `sessions` and `boards
 | `/boards/{key}/tasks/{number}/edit`                                                | edit it (`15c`)                                                                                                                       |
 | `…/finish`, `…/cancel`, `…/remove-solver`, `…/delete`, `…/backlog`                 | a dialog at its own address (`14a`–`14e`) and the form it sends                                                                       |
 | `POST …/take`, `…/let-go`, `…/ready`, `…/start`, `…/stop`, `…/reopen`, `…/restore` | the changes that ask nothing                                                                                                          |
-| `POST …/move?order=`                                                               | a move in the order mode, of the column `?order=` names                                                                               |
+| `POST …/move?order=`                                                               | a move within the column `?order=` names, in the order mode or by a drag on the board                                                 |
 | `/settings`                                                                        | boards and administrators (`20a`)                                                                                                     |
 | `/settings/boards/new`, `/settings/boards/{key}/edit`, `…/close`                   | the boards' dialogs (`20b`, `20c`)                                                                                                    |
 | `POST /settings/admins`, `/settings/admins/{id}/remove`                            | add an administrator, remove one (`20c`)                                                                                              |
@@ -302,6 +304,10 @@ A step from a card on the board (_Vezmu si to_, _Začít_, _Hotovo_) is sent wit
 the board's `?solver=`, one from _Moje úkoly_ (_Začít_, _Hotovo_) with `?from=my`. The dialog of
 _Hotovo_ then stands over that list. The step leads back to it, and one the task does not take leads
 to the task's page, which says why (`13g`). A step without `from` leads to the task's page.
+
+A card dragged on the board adds `by=drag` to `?from=board`. The board then marks the card where it landed, with a toast
+only on a filtered board, and also says itself that a move was refused. The question of _Do zásobníku_ gets the place in
+its address, `?to=` and `?seen=`, the IDs of the column's tasks.
 
 `?solver=` holds `me`, `none` alone, or a person's ID, repeated for more people; an ID that names
 nobody is skipped. Somebody chosen who has no task left on the board stays in the pick with a zero as

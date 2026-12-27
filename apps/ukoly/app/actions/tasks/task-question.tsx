@@ -3,6 +3,7 @@ import { css } from 'remix/component'
 import { CountedTextarea } from '@vednemesicnik/ui/public/counted-textarea/component.tsx'
 import { DialogText } from '@vednemesicnik/ui/public/dialog-text/component.tsx'
 
+import type { DropPlace } from '../../data/task-moves.server.ts'
 import type { Task } from '../../data/tasks.server.ts'
 import { OUTCOME_MAX_LENGTH } from '../../domain/outcome-text.ts'
 import { type StepOrigin, stepSearch } from '../../domain/step-return.ts'
@@ -17,7 +18,7 @@ import {
   solverNames,
 } from './move-words.ts'
 import { originHref } from './origin-href.ts'
-import { OUTCOME_FIELD } from './public/task-form-fields.ts'
+import { OUTCOME_FIELD, SEEN_FIELD, TO_FIELD } from './public/task-form-fields.ts'
 import { type RefusedRemoval, RemoveSolversDialog } from './remove-solvers-dialog.tsx'
 import { TaskDialog } from './task-dialog.tsx'
 
@@ -26,7 +27,12 @@ export type TaskQuestion =
   | {
       /** The text of the refused form, which is too long. */
       refused?: { text: string; version: number }
-      move: 'backlog' | 'cancel' | 'finish'
+      move: 'cancel' | 'finish'
+    }
+  | {
+      move: 'backlog'
+      /** Where the card was dropped, which the answer still puts it to (`12b`). */
+      place?: DropPlace
     }
   | { move: 'remove-solvers'; refused?: RefusedRemoval }
 
@@ -34,7 +40,7 @@ export type TaskQuestionDialogProps = {
   boardKey: string
   /** The board's Google group, which somebody taken off has to have left. */
   groupEmail: string
-  /** The list the dialog stands over, which _Hotovo_ there leads to. */
+  /** The list the dialog stands over, which _Hotovo_ or a dragged card there leads to. */
   origin?: StepOrigin
   personId: string
   question: TaskQuestion
@@ -72,9 +78,11 @@ export function TaskQuestionDialog(handle: Handle<TaskQuestionDialogProps>) {
       )
     }
 
-    let { move, refused } = question
+    let { move } = question
+    let refused = question.move === 'backlog' ? undefined : question.refused
     let address = { key: boardKey, number: String(task.number) }
     let names = solverNames(task, personId)
+    let search = origin === undefined ? '' : stepSearch(origin, personId)
     let dialog = {
       backHref:
         origin === undefined
@@ -98,10 +106,7 @@ export function TaskQuestionDialog(handle: Handle<TaskQuestionDialogProps>) {
         return (
           <TaskDialog
             {...dialog}
-            action={
-              routes.tasks.finish.href(address) +
-              (origin === undefined ? '' : stepSearch(origin, personId))
-            }
+            action={routes.tasks.finish.href(address) + search}
             submitLabel="Hotovo"
             title={`Hotovo: ${task.title}`}
           >
@@ -137,10 +142,16 @@ export function TaskQuestionDialog(handle: Handle<TaskQuestionDialogProps>) {
         return (
           <TaskDialog
             {...dialog}
-            action={routes.tasks.backlog.href(address)}
+            action={routes.tasks.backlog.href(address) + search}
             submitLabel="Vrátit do zásobníku"
             title={`Vrátit úkol „${task.title}“ do zásobníku?`}
           >
+            {question.move === 'backlog' && question.place !== undefined ? (
+              <>
+                <input name={TO_FIELD} type="hidden" value={String(question.place.to)} />
+                <input name={SEEN_FIELD} type="hidden" value={question.place.seen.join(',')} />
+              </>
+            ) : null}
             <DialogText>{BACKLOG_TEXT}</DialogText>
             <SolversLine names={names} />
           </TaskDialog>

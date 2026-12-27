@@ -9,6 +9,7 @@ import { readSolverFilter } from '../domain/solver-filter.ts'
 import { requirePerson } from '../middleware/auth.server.ts'
 import { routes } from '../routes.ts'
 import { visitBoard } from './board-visit.tsx'
+import { takeMovedTask } from './moved-task.server.ts'
 import { renderBoard } from './render-board.tsx'
 
 /**
@@ -26,6 +27,7 @@ export function createShowBoardAction({ boards, tasks }: { boards: BoardStore; t
       let column = askedOrder(context.url.searchParams)
       return renderBoard(context, tasks, {
         asked: readSolverFilter(context.url.searchParams, person.id),
+        movedTaskId: takeMovedTask(context),
         ordering: column === null ? undefined : { column, move: takeMove(context) },
         person,
         toast: takeToast(context),

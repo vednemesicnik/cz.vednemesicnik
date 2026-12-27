@@ -1,21 +1,25 @@
+import { redirect } from 'remix/response/redirect'
 import { createAction } from 'remix/router'
 import { backToOrder, moveOf } from '@vednemesicnik/server-kit/order.server.ts'
 import { flashToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
 
 import { askedOrder, orderSearch } from '../../domain/column-order.ts'
+import { isDragged, stepOrigin } from '../../domain/step-return.ts'
 import { requirePerson } from '../../middleware/auth.server.ts'
 import { routes } from '../../routes.ts'
 import { notFound } from '../board-visit.tsx'
+import { flashMovedTask } from '../moved-task.server.ts'
 import type { TaskActionDependencies } from './controller.ts'
-import { visitTask } from './move-steps.tsx'
+import { refuseDrag, visitTask } from './move-steps.tsx'
+import { originHref } from './origin-href.ts'
 import { taskAnchor } from './task-anchor.ts'
 import { NOT_CHANGED } from './task-words.ts'
 
 /**
- * One move in the order mode of a column (`12a`), by a button or a drag, from the order the person
- * saw: when somebody changed it first, nothing moves and the mode shows the order as it is now.
- * Either way the page comes back to the mode, which the board leaves out once the column has nothing
- * to order.
+ * One move within a column, in its order mode (`12a`) by a button or a drag, or on the board by its
+ * card (`12b`), from the order the person saw: when somebody changed it first, nothing moves and the
+ * page shows the order as it is now. Either way it comes back to where the move was made, and the
+ * board leaves the mode out once the column has nothing to order.
  */
 export function createOrderTaskAction(dependencies: TaskActionDependencies) {
   return createAction(routes.tasks.order, {
@@ -34,8 +38,15 @@ export function createOrderTaskAction(dependencies: TaskActionDependencies) {
       if (move === null || column === null) return new Response('Bad Request', { status: 400 })
 
       let result = await dependencies.tasks.order(task.id, column, move.seen, move.to)
+      if (!result.ok && result.reason === 'missing') return notFound()
+      let origin = stepOrigin(context.url.searchParams, context.auth.identity.id)
+      if (isDragged(origin)) {
+        let boardHref = originHref(origin, address.key, context.auth.identity.id)
+        if (!result.ok) return refuseDrag(context, boardHref)
+        flashMovedTask(context, task.id)
+        return redirect(boardHref, 303)
+      }
       if (!result.ok) {
-        if (result.reason === 'missing') return notFound()
         flashToast(context, { message: NOT_CHANGED, tone: 'error' })
       }
       return backToOrder(context, {

@@ -3,7 +3,7 @@
 Tenhle text je jediná věc, kterou copywriter o aplikaci ví, aniž by se ho někdo ptal. Je **jen ke
 čtení** — je to popis toho, co aplikace dělá, a přepsat ho znamená přepsat aplikaci, ne text.
 Úkoly jsou navržené a nakreslené, ale zatím neběží: popis říká, co bude umět první verze. Slova v kresbách
-prošla copywriterem 26. 12. 2026, nebo je říká jiná aplikace spolku (§ Co je už rozhodnuté jinde).
+prošla copywriterem 26. a 27. 12. 2026, nebo je říká jiná aplikace spolku (§ Co je už rozhodnuté jinde).
 
 Vede se v repozitáři jako `docs/copy-context.md` a copywriter ho dostává **celý v otevíracím tahu
 každého vlákna**: jeho nástroje `ask_*` neotevírají soubory. Když si všimneš, že něco tady nesedí
@@ -118,6 +118,9 @@ zásobník bývá dlouhý.
 - **Obrazovky aplikace**: přihlášení, přehled, nástěnka, úkol, nový úkol a úprava, Moje úkoly,
   archiv, Nastavení (jen správce). Panel vlevo, na telefonu horní lišta s nabídkou.
 - **Karta úkolu** na nástěnce je úzká: ve sloupci je na text asi 216 px. Má nejvýš jedno tlačítko.
+- **Tažení karty** jde jen myší, na nástěnce, a dělá to samé co tlačítka: ve sloupci mění pořadí, mezi
+  sloupci stav. Nad sloupcem, který kartu nevezme, stojí u karty jedna věta, co ten sloupec bere. Je
+  široká jako karta, vejdou se do ní dva řádky.
 - **Dialogy** mají vlastní adresu a fungují bez skriptu. Nadpis dialogu nese název úkolu, protože
   přijde i z karty. Lidi, kterých se krok týká, vypíše za dvojtečkou (_Teď řeší: Vy, Eliška Procházková_).
 - **Toast** je jedna věta po změně, zmizí s dalším načtením. Začíná číslem úkolu a říká, co teď platí
