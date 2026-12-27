@@ -355,13 +355,13 @@ that needs it, never copied; its policy stays here.
 **`oxfmt` formats Markdown too.** The pre-commit hook only globs code, so an unformatted `.md`
 commits fine and then fails `format:check` on push. Run `pnpm format` after writing docs.
 
-**`.mcp.json` names one server over HTTP, and three names mean three things.** The repository
-`../../liborgabrhel/ai-dev-exchange` holds the MCP server and is where it is started from;
-`.mcp.json` names it **`vdm-dev-exchange`**, which is the prefix on every one of its tools; and the
-room it serves is `../dev-exchange-room`, a plain folder that is not a repository. `.mcp.json` holds
-only `http://127.0.0.1:48000/mcp` and an `Authorization: Bearer ${VDM_EXCHANGE_CLAUDE_TOKEN}`,
-so the token stays out of a tracked file. If the tools are missing, check that the server is up
-on 48000 and that the key is in your `settings.local.json`.
+**The shared room is one server over HTTP, `ai-dev-exchange`, and no file here declares it.** The
+repository `../../liborgabrhel/ai-dev-exchange` holds the MCP server and is where it is started
+from; the user's own Claude Code configuration names it **`ai-dev-exchange`**, which is the prefix
+on every one of its tools and what the thread guard goes by; and the room it serves is
+`../dev-exchange-room`, a plain folder that is not a repository. Its address and token stay in that
+configuration, so no token comes near a tracked file. If the tools are missing, check that the
+server is up on 48000 and that `claude mcp list` names it.
 
 **A participant reaches the room through `ask_*` and nothing else.** Whatever it must read goes
 **into the thread**; `/ask-copy` puts the whole of `docs/copy-context.md` in the opening turn for
