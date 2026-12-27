@@ -223,11 +223,11 @@ the panel links to it (`10e`).
 
 Tasks are the association's record of what it did. A done or cancelled task, its links and its
 history are deleted **3 years** after it was done or cancelled; open tasks are kept while their
-board is open, and a closed board goes with every task and every line of a deleted task 3 years after
-it was closed. A person is forgotten once nothing kept names them and they have no session. The tasks
-carry the names of members of the association and of the editors-in-chief, who work with it, and
-what members write into them; nothing about people outside it should go in, and the add form says
-so.
+board is open, and a closed board goes with every task, an open one too, and every line of a deleted
+task 3 years after it was closed. A person is forgotten once nothing kept names them and they have no
+session. The tasks carry the names of members of the association and of the editors-in-chief, who work
+with it, and what members write into them; nothing about people outside it should go in, and the add
+form says so.
 
 ## First version
 
@@ -271,7 +271,7 @@ and 15 of 27 Dec 2026.
    task board inside the portal, where it was first planned.
 8. **The deadline is optional and only shown.** No reminder in the first version (decision 5).
 9. **Done and cancelled tasks are kept 3 years.** Long enough to answer _did we already do that
-   last year?_ across the editors-in-chief's terms; open tasks stay as long as they are open.
+   last year?_ across the editors-in-chief's terms; open tasks stay as long as their board is open.
 10. **Finishing may say what came of it.** With no comments, the optional result is where "what
     got done in the end" is written. Turned down: a required result, which would keep small tasks
     from being closed.

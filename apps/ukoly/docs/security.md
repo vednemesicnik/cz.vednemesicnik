@@ -171,22 +171,23 @@ data on the `.test` domains.
 - **Nobody deletes a task on a closed board from the app**, administrators included, until the board
   goes 3 years later. What must not be there is deleted before the board is closed, or by hand in the
   database.
-- **A deleted task stays in the backups.** In the database's files nothing of it is left
-  (`isErasingDeleted`, `eraseDeletedRows()`); Fly's snapshots hold them 5 days more and an uploaded backup up to 2 years
+- **What an administrator or the nightly retention deletes stays in the backups.** In the database's
+  files nothing of it is left
+  (`isErasingDeleted`, `eraseDeletedRows()`); Fly's snapshots hold it 5 days more and an uploaded backup up to 2 years
   (`docs/_manual-database-backup.md`). Žádosti leaves donation requests, enrolments and
   membership applications out of the uploaded backups; Úkoly cannot, since the tasks are all it has to restore. The add form is what keeps
   outsiders' data out.
 
 ## Personal data
 
-| Data                                | Whose                                      | Why it is kept                                | Kept until                                                                                                             |
-| ----------------------------------- | ------------------------------------------ | --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| Address and Google name             | members and editors-in-chief on the domain | who added, took on and changed a task         | while anything kept names them: a task, a solver, an event, a deleted-task row, a board, an administrator or a session |
-| Solvers and history                 | the same                                   | the record of who did what                    | with the task: 3 years after done or cancelled                                                                         |
-| Deleted-task rows, a board's author | administrators                             | who deleted a task and why, who added a board | with the board: 3 years after it was closed                                                                            |
-| What members write into a task      | the association; sometimes about people    | the task                                      | with the task                                                                                                          |
-| Sessions                            | anyone who signed in                       | sign-in                                       | deleted after they expire                                                                                              |
-| Logs                                | operations                                 | errors and deletions                          | 30 days, no session ids, addresses masked                                                                              |
+| Data                                | Whose                                      | Why it is kept                                | Kept until                                                                                                                                                                               |
+| ----------------------------------- | ------------------------------------------ | --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Address and Google name             | members and editors-in-chief on the domain | who added, took on and changed a task         | until the next daily run once nothing kept names them: a task, a solver, an event, a deleted-task row, a board, the list of administrators (who each is and who added them) or a session |
+| Solvers and history                 | the same                                   | the record of who did what                    | with the task: 3 years after done or cancelled, or with its board                                                                                                                        |
+| Deleted-task rows, a board's author | administrators                             | who deleted a task and why, who added a board | with the board: 3 years after it was closed                                                                                                                                              |
+| What members write into a task      | the association; sometimes about people    | the task                                      | with the task                                                                                                                                                                            |
+| Sessions                            | anyone who signed in                       | sign-in                                       | within a day of expiring                                                                                                                                                                 |
+| Logs                                | operations                                 | requests and errors                           | 30 days, no session ids, addresses masked                                                                                                                                                |
 
 The association is the controller; the people whose data it is are on its domain and work with
 it. No separate privacy page: the add form says what not to write into a task.
