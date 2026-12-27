@@ -26,6 +26,7 @@ import type { SignedInPerson } from '../middleware/auth.server.ts'
 import { routes } from '../routes.ts'
 import { Layout } from '../ui/layout/component.tsx'
 import { BoardCard } from './board-card.tsx'
+import { BoardFilter } from './board-filter.tsx'
 import { emptyBoard, emptyColumn, notInBoardGroupNote } from './board-page-words.ts'
 import { Document } from './document.tsx'
 import { ReadOnlyNote } from './read-only-note.tsx'
@@ -54,7 +55,7 @@ const boardStyle = css({ flex: '1 0 420px' })
 /** A board's page (`11a`): its tasks in columns by their state, or why it shows none (`11d`, `11h`). */
 export function BoardPage(handle: Handle<BoardPageProps>) {
   return () => {
-    let { board, boards, filter, person, standing, tasks, toast, today } = handle.props
+    let { board, boards, filter, known, person, standing, tasks, toast, today } = handle.props
     let canAdd = board.closedAt === null && standing === 'member'
     let empty = emptyBoard(board, canAdd)
     return (
@@ -88,35 +89,44 @@ export function BoardPage(handle: Handle<BoardPageProps>) {
               {empty.text === null ? null : <EmptyStateText>{empty.text}</EmptyStateText>}
             </EmptyState>
           ) : (
-            <BoardColumns mix={boardStyle}>
-              {inColumns(filterTasks(tasks, filter)).map((column) => (
-                <BoardColumn key={column.state}>
-                  <BoardColumnHead>
-                    <BoardColumnTitle>
-                      {STATE_NAMES[column.state]}
-                      <HeadingCount>{column.tasks.length}</HeadingCount>
-                    </BoardColumnTitle>
-                  </BoardColumnHead>
-                  {column.tasks.length === 0 ? (
-                    <BoardEmpty>{emptyColumn(column.state, filter, person.id)}</BoardEmpty>
-                  ) : (
-                    <BoardList>
-                      {column.tasks.map((task) => (
-                        <li key={task.id}>
-                          <BoardCard
-                            board={board}
-                            filter={filter}
-                            personId={person.id}
-                            task={task}
-                            today={today}
-                          />
-                        </li>
-                      ))}
-                    </BoardList>
-                  )}
-                </BoardColumn>
-              ))}
-            </BoardColumns>
+            <>
+              <BoardFilter
+                board={board}
+                filter={filter}
+                known={known}
+                person={person}
+                tasks={tasks}
+              />
+              <BoardColumns mix={boardStyle}>
+                {inColumns(filterTasks(tasks, filter)).map((column) => (
+                  <BoardColumn key={column.state}>
+                    <BoardColumnHead>
+                      <BoardColumnTitle>
+                        {STATE_NAMES[column.state]}
+                        <HeadingCount>{column.tasks.length}</HeadingCount>
+                      </BoardColumnTitle>
+                    </BoardColumnHead>
+                    {column.tasks.length === 0 ? (
+                      <BoardEmpty>{emptyColumn(column.state, filter, person.id)}</BoardEmpty>
+                    ) : (
+                      <BoardList>
+                        {column.tasks.map((task) => (
+                          <li key={task.id}>
+                            <BoardCard
+                              board={board}
+                              filter={filter}
+                              personId={person.id}
+                              task={task}
+                              today={today}
+                            />
+                          </li>
+                        ))}
+                      </BoardList>
+                    )}
+                  </BoardColumn>
+                ))}
+              </BoardColumns>
+            </>
           )}
         </Layout>
       </Document>

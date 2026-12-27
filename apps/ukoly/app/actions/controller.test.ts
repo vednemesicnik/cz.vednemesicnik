@@ -236,7 +236,7 @@ describe('a group that cannot be checked (10c)', () => {
       let eva = await signedIn(EVA)
       let pages = await Promise.all(
         ['sefredakce', 'spolek', 'nic'].map(async (key) => {
-          let response = await eva.get(routes.board.href({ key }))
+          let response = await eva.get(`${routes.board.href({ key })}?solver=me`)
           assert.equal(response.status, 200, key)
           /* The ids of islands and gradients are random in every answer. */
           return (await textOf(response))
@@ -250,9 +250,9 @@ describe('a group that cannot be checked (10c)', () => {
 
   it('names no board on its page, and lets an administrator in', async () => {
     await whileUnavailable(['sefredaktorstvo@vednemesicnik.test'], async () => {
-      let page = await textOf((await signedIn(JANA)).get(SEFREDAKCE))
+      let page = await textOf((await signedIn(JANA)).get(`${SEFREDAKCE}?solver=me`))
       assert.match(page, /Členství teď nelze ověřit/)
-      assert.match(page, /href="\/boards\/sefredakce\?retry=1"/)
+      assert.match(page, /href="\/boards\/sefredakce\?solver=me&(amp;)?retry=1"/)
       assert.match(page, /<title>Úkoly<\/title>/)
       assert.doesNotMatch(page, /Šéfredakce/)
 

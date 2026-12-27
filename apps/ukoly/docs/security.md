@@ -89,7 +89,8 @@ other answer ends on the sign-in screen without a message.
   on every request, so a removed administrator loses the right at the next one.
 - **The group addresses are not secret, the groups' members are.** The app never lists a group's
   members; it only asks whether one address is in it. The filter by solver (`11c`) offers only people
-  whose names already stand on the board's tasks.
+  whose names already stand on the board's tasks, and an ID in the address gets a name only when the
+  history of the board's own tasks holds that person.
 - **No address in a URL.** A person and an administrator are named by their row's ID, in the filter,
   in every dialog and in every form, so an address reaches neither the request log, nor the
   browser's history, nor a link somebody sends. The archive's search is left out of the request log,
