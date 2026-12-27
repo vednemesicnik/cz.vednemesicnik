@@ -1,4 +1,4 @@
-import { inPrague } from '@vednemesicnik/server-kit/prague-time.ts'
+import { formatDayGenitive, inPrague } from '@vednemesicnik/server-kit/prague-time.ts'
 
 import { TIME_ZONE } from './public/prague-clock.ts'
 
@@ -98,15 +98,12 @@ export function longDay(date: Temporal.PlainDate): string {
   return date.toLocaleString('cs', { day: 'numeric', month: 'long', weekday: 'long' })
 }
 
-/* The day of the week after _do_, in the genitive, which `Intl` does not give. */
-const WEEKDAY_GENITIVE = ['pondělí', 'úterý', 'středy', 'čtvrtka', 'pátku', 'soboty', 'neděle']
-
 /**
  * `pátku 27. listopadu včetně`, the last day of voting after _do_ (`13a`). Voting runs the whole of
  * it, which the date alone leaves open (copy thread `7obbsfp7`).
  */
 export function untilDay(date: Temporal.PlainDate): string {
-  return `${WEEKDAY_GENITIVE[date.dayOfWeek - 1]} ${date.toLocaleString('cs', { day: 'numeric', month: 'long' })} včetně`
+  return `${formatDayGenitive(date)} včetně`
 }
 
 const WEEKDAY_ACCUSATIVE = ['pondělí', 'úterý', 'středu', 'čtvrtek', 'pátek', 'sobotu', 'neděli']

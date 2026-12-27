@@ -1,6 +1,7 @@
 import type { Handle, RemixNode } from 'remix/component'
 import { css } from 'remix/component'
 import type { PageToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
+import { ByWidth } from '@vednemesicnik/ui/public/by-width/component.tsx'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
 import { DetailLayout } from '@vednemesicnik/ui/public/detail-layout/component.tsx'
 import { PHONE } from '@vednemesicnik/ui/public/page-column.ts'
@@ -33,7 +34,6 @@ import {
   STATE_TONES,
   stateDetail,
 } from './task-words.ts'
-import { narrowStyle, wideStyle } from './width-style.ts'
 
 export type TaskPageProps = {
   board: Board
@@ -122,12 +122,10 @@ export function TaskPage(handle: Handle<TaskPageProps>) {
             ) : null}
             <div mix={headStyle}>
               <PageTitle mix={titleStyle}>{task.title}</PageTitle>
-              <span mix={wideStyle}>
-                <StatusTag {...tag} detail={full} />
-              </span>
-              <span mix={narrowStyle}>
-                <StatusTag {...tag} detail={short} isInline />
-              </span>
+              <ByWidth
+                narrow={<StatusTag {...tag} detail={short} isInline />}
+                wide={<StatusTag {...tag} detail={full} />}
+              />
             </div>
             {canAct ? <TaskActions boardKey={board.key} personId={person.id} task={task} /> : null}
             <DetailLayout>

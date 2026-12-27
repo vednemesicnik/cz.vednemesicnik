@@ -9,7 +9,7 @@ const groupStyle = css({ display: 'flex', flexDirection: 'column', gap: '12px', 
 
 /**
  * One group of the overview (`11a`): _Čeká na vás_, _Hledá se termín_ or _Potvrzené_, named by
- * its `MeetingGroupTitle`, with its `MeetingRows` under it.
+ * its `MeetingGroupTitle`, with its `RecordList` under it.
  */
 export function MeetingGroup(handle: Handle<{ children?: RemixNode }, MeetingGroupContext>) {
   let titleId = `meeting-group-title-${handle.id}`

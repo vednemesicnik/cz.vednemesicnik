@@ -1,4 +1,5 @@
 import type { Handle } from 'remix/component'
+import { ByWidth } from '@vednemesicnik/ui/public/by-width/component.tsx'
 import { QueueItem } from '@vednemesicnik/ui/public/queue-item/component.tsx'
 import { QueueItemActions } from '@vednemesicnik/ui/public/queue-item-actions/component.tsx'
 import { QueueItemHead } from '@vednemesicnik/ui/public/queue-item-head/component.tsx'
@@ -11,11 +12,10 @@ import { nextStep } from '../domain/task-moves.ts'
 import { STATE_NAMES } from '../domain/task-state.ts'
 import { pragueDay } from '../domain/time.ts'
 import { routes } from '../routes.ts'
-import { deadlineFact, type Fact, othersText, takenFact } from './my-task-words.ts'
+import { deadlineFact, othersText, takenFact } from './my-task-words.ts'
 import { StepButton } from './step-button.tsx'
 import { STATE_TONES } from './tasks/task-words.ts'
 import { touchStyle } from './tasks/touch-style.ts'
-import { narrowStyle, wideStyle } from './tasks/width-style.ts'
 
 export type MyTaskCardProps = {
   /** The moment the page is drawn for: what is late, and what is of today. */
@@ -23,15 +23,6 @@ export type MyTaskCardProps = {
   /** The `id` of the person the page is for. */
   personId: string
   task: MyTask
-}
-
-function FactText(handle: Handle<{ fact: Fact }>) {
-  return () => (
-    <>
-      <span mix={wideStyle}>{handle.props.fact.full}</span>
-      <span mix={narrowStyle}>{handle.props.fact.short}</span>
-    </>
-  )
 }
 
 /**
@@ -53,13 +44,13 @@ export function MyTaskCard(handle: Handle<MyTaskCardProps>) {
           meta={
             <>
               <TaskCardDue isLate={deadline.isLate}>
-                <FactText fact={deadline} />
+                <ByWidth narrow={deadline.short} wide={deadline.full} />
               </TaskCardDue>
               {others === null ? null : ` · ${others}`}
               {taken === null ? null : (
                 <>
                   {' · '}
-                  <FactText fact={taken} />
+                  <ByWidth narrow={taken.short} wide={taken.full} />
                 </>
               )}
             </>

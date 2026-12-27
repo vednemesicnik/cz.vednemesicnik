@@ -34,7 +34,7 @@ export default function createHomeController({
   return createController(routes, {
     actions: {
       board: createShowBoardAction({ boards, tasks }),
-      home: createShowOverviewAction({ domain }),
+      home: createShowOverviewAction({ domain, tasks }),
       my: createShowMyTasksAction({ domain }),
       signIn: createShowSignInAction({ domain }),
       signOut: createSignOutAction({ chooseAccount, signedInUntil }),

@@ -334,6 +334,12 @@ at the list's end (`isAtEnd`, `aria-disabled`).
 
 ## A list whose order somebody decides
 
+The few records of one person under a heading: `RecordList` (`data-record-list`) of `RecordRow`s
+(`data-record-row`), each wholly one link, with `RecordRowTitle`, `RecordRowMeta` (its passed due day
+`RecordRowLate`, a sentence under the facts `RecordRowNote`) and, only where the rows differ by it,
+`RecordRowTag` around a `StatusTag`. `ByWidth` (`public/by-width/`) writes one thing in two lengths,
+a date in words and on a phone in figures, there and anywhere else.
+
 The short list whose order somebody decides: `OrderList` of `OrderRow`s (keyed by their `id`,
 `data-changed`) with `OrderRowText`, whose `OrderRowTitle` breaks after a slash and
 `OrderRowDetail` stands under it, `OrderRowFact` (`data-order-row-fact`, under the text below 480

@@ -11,6 +11,7 @@ import type { SolverPerson } from '../domain/solver-filter.ts'
 import { editedDetail } from '../domain/task-event.ts'
 import { type TaskState, taskState } from '../domain/task-state.ts'
 import { parseStamp, stamp } from '../domain/time.ts'
+import { type BoardCounts, openCounts } from './board-counts.server.ts'
 import { boardPeople, boardTasks } from './board-tasks.server.ts'
 import { endOfColumn } from './column-positions.server.ts'
 import { boards, people, taskLinks, tasks, type TasksRow } from './schema.generated.ts'
@@ -81,6 +82,8 @@ export type TaskStore = {
   ): Promise<AddResult>
   /** How many tasks each board has, whatever their state; a board without any is not there. */
   countByBoard(): Promise<Map<string, number>>
+  /** What waits on each of these boards, by the board's `id` (`10d`). */
+  countOpen(boardIds: readonly string[]): Promise<Map<string, BoardCounts>>
   /**
    * Writes the task's content over, where it still has the version the person saw. What the task
    * holds already writes nothing and is no refusal, so a form sent twice is saved once.
@@ -259,6 +262,8 @@ export function createTaskStore(database: Database): TaskStore {
         }),
       )
     },
+
+    countOpen: (boardIds) => openCounts(database, boardIds),
 
     edit(actorId, taskId, version, content, when) {
       return oneAtATime(database, () =>

@@ -1,15 +1,15 @@
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
 import type { MyTask } from '../domain/my-tasks.ts'
-import { deadlineText, isLate, shortDeadlineText } from '../domain/deadline.ts'
+import { isLate, shortDeadlineText, weekdayDeadlineText } from '../domain/deadline.ts'
 import { shortSinceText, sinceText } from '../domain/time.ts'
 
-/* What a card of _Moje úkoly_ says of its task (`16a`, `16c`), as the drawings have it. */
+/* What a card of _Moje úkoly_ (`16a`, `16c`) and a row of the overview (`10d`) say of a task, as the drawings have it. */
 
 /** A fact in full and for a phone. */
 export type Fact = { full: string; short: string }
 
-/** `do 10. prosince 2026`, with a word once it has passed, or that there is none. */
+/** `do čtvrtka 10. prosince`, with a word once it has passed, or that there is none. */
 export function deadlineFact(
   { dueOn, state }: Pick<MyTask, 'dueOn' | 'state'>,
   today: Temporal.PlainDate,
@@ -21,7 +21,7 @@ export function deadlineFact(
   let isOverdue = isLate(dueOn, state, today)
   let late = isOverdue ? ' · po termínu' : ''
   return {
-    full: deadlineText(dueOn) + late,
+    full: weekdayDeadlineText(dueOn, today) + late,
     isLate: isOverdue,
     short: shortDeadlineText(dueOn, today) + late,
   }
