@@ -230,7 +230,8 @@ After it: whatever the use shows to be missing, notifications first in line.
 
 ## Decisions
 
-Decisions 1 to 11 are of 1 Dec 2026, when the app was designed, the others of 26 Dec 2026.
+Decisions 1 to 11 are of 1 Dec 2026, when the app was designed, 12 to 14 of 26 Dec
+and 15 of 27 Dec 2026.
 
 1. **A board belongs to one Google group, and the group decides who is a member.** Turned down:
    members kept in the app, which would be one more list to maintain next to the groups that
