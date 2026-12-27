@@ -72,8 +72,9 @@ artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fo
   `public/board-column/`, `__head`, `__title`, `__list` and `__empty` into `public/board-column-head/`,
   `public/board-column-title/`, `public/board-list/` and `public/board-empty/`, `__count` drawn by
   `public/heading-count/`; `.vdm-taskcard` into `public/task-card/`, `__title`, `__meta`, `__num`,
-  `__due--late` and `__people` into `public/task-card-title/`, `public/task-card-meta/`,
-  `public/task-card-number/`, `public/task-card-due/` and `public/task-card-people/`, `__free` drawn by
+  `__due--late`, `__people` and `__actions` into `public/task-card-title/`, `public/task-card-meta/`,
+  `public/task-card-number/`, `public/task-card-due/`, `public/task-card-people/` and
+  `public/task-card-actions/`, the tap area of its buttons into `public/button-style.ts`, `__free` drawn by
   `public/waiting-count/`; `.vdm-avatars` and `__more` into `public/avatar-stack/`, its rules on a face into
   `public/avatar/`; `.vdm-toast` into
   `public/toast/`, `__text`, `__detail` and `__icon` into `public/toast-text/`,
@@ -169,7 +170,7 @@ artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fo
   `__actions`, `.vdm-file--record`, every `.vdm-imagetile` rule but `__failtext`, `.vdm-detail__grid--single`, `__block`
   and the rules on an empty `__aside`, `.vdm-detail-row--start`, `--list`, `__list-actions`,
   `.vdm-seg__result`, `.vdm-statefilter > .vdm-tooltip-anchor`, `.vdm-board__list:has(+ .vdm-board__empty)`, `__tool`, `__foot`, `__drop`, `__refuse` and `--target`,
-  `.vdm-taskcard__people > span:last-child`, `__actions`, `--movable`, `--lifted` and `--away`, `.vdm-tabs`, `.vdm-num--amount`, `.vdm-chipinput--focus`,
+  `.vdm-taskcard__people > span:last-child`, `--movable`, `--lifted` and `--away`, `.vdm-tabs`, `.vdm-num--amount`, `.vdm-chipinput--focus`,
   `.vdm-checks`, `.vdm-settings` and its `__listhead`, `.vdm-detail-rows`, `.vdm-detail-row__text`,
   `.vdm-access--actions`, `.vdm-dialog__subject`, `.vdm-listbox__option--rich`, `__label`, `__note` and `__create-note`.
 - **One look is the package's own**, with no block here to compare it with after a refresh:

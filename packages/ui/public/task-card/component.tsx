@@ -23,7 +23,8 @@ const cardStyle = css({
 
 /**
  * The design system's task card: what a `Board` says of one task at a glance. `TaskCardTitle`
- * opens the task, `TaskCardMeta` holds its facts in a line and `TaskCardPeople` who has it.
+ * opens the task, `TaskCardMeta` holds its facts in a line, `TaskCardPeople` who has it and
+ * `TaskCardActions` what can be done with it.
  */
 export function TaskCard(handle: Handle<{ children?: RemixNode }>) {
   return () => <article mix={cardStyle}>{handle.props.children}</article>
