@@ -796,7 +796,9 @@ members became invitees when those were saved.
 
 Every call to Google's APIs is made as `schuzky.app@`, which an administrator connects once in
 Settings › _Účty Schůzek_ (`16c`). The mechanism is the server kit's (`app-account/`), shared with
-Žádosti and in part with Publikace; the scopes and the words are in `app/domain/app-account.ts`.
+Žádosti and in part with Publikace, and so are the words around connecting
+(`connection-words.ts`); the scopes, the permission's name and what the card and the banner say are in
+`app/domain/app-account.ts`.
 
 - **`POST /settings/account/connect` → Google's consent → `GET /settings/account/callback` →
   `/settings#accounts`**, for administrators only, both ways. How it went travels in the session,

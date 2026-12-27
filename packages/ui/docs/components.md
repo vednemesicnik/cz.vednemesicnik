@@ -329,7 +329,9 @@ under it, so a page or a component around a section passes no `mix` for it. In a
 - **one value** set for the app: a `DetailRow` in `DetailRows`, its action `outline` while the value
   is missing and `ghost` once it is set. A `Callout` about the value stands under the list;
 - a **named account**: an `AccessRow` with `AccessAccountWho`, what the row says of the account as its
-  children, then `AccessEnd`. One that administers the app is `AdministratorRow`;
+  children, then `AccessEnd`. One that administers the app is `AdministratorRow`,
+  which says the day the right was given; one the deployment names has no day and stays an
+  `AccessRow` with an `AccessAccountWho` without children;
 - the **administrators**, where an app names them one by one: `administrators-section/`
   (`AdministratorsSection`), the whole section with the form that adds one. The server kit's
   `administratorRows()` makes its rows from the app's list;
