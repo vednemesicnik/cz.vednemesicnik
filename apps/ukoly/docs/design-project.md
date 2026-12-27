@@ -41,7 +41,7 @@ First drawn on 1 Dec 2026, completed for the first version on 26 Dec 2026.
 | 14 Dialogy úkolu        | `14-Dialogy.dc.html`         | 14a–14e | finish with a result, cancel, take solvers off, delete, back to the backlog                                                                               |
 | 15 Nový a úprava        | `15-Formular.dc.html`        | 15a–15d | add, errors, edit changed meanwhile, phone                                                                                                                |
 | 16 Moje úkoly           | `16-Moje-ukoly.dc.html`      | 16a–16c | the person's tasks across boards, empty, phone                                                                                                            |
-| 17 Archiv               | `17-Archiv.dc.html`          | 17a–17b | cancelled and older done tasks, deleted rows, a search that finds nothing                                                                                 |
+| 17 Archiv               | `17-Archiv.dc.html`          | 17a–17d | cancelled and older done tasks, deleted rows, a search that finds nothing, phone, an empty archive                                                        |
 | 20 Nastavení            | `20-Nastaveni.dc.html`       | 20a–20d | boards and administrators, add a board, edit and close one, remove an administrator, phone and an unknown group                                           |
 | 31 Chybové stránky      | `31-Chybove-stranky.dc.html` | 31a     | the shared error page with Úkoly's one way on                                                                                                             |
 | Součástky               | `Panel.dc.html`              | —       | the panel every screen imports                                                                                                                            |
@@ -50,7 +50,7 @@ The board, the task card and the row of avatars are in the design system as `.vd
 `.vdm-taskcard` and `.vdm-avatars` (`components/bundle.css`, preview `components/Board/preview.html`),
 the tabs as `.vdm-tabs` and the filter's choice of people as `.vdm-statefilter__pick`. All but the tabs
 are components of `packages/ui`, with what the order mode and a drag on the board look like; the tabs
-come with the archive (#1851). What the package holds already, the history with its
+come with the ways into the archive (#1906). What the package holds already, the history with its
 second row and fold (`13d`) among it, is in
 [its components](../../../packages/ui/docs/components.md).
 

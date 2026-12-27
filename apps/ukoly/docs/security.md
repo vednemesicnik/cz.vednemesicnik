@@ -107,7 +107,9 @@ other answer ends on the sign-in screen without a message.
   decision 4). The rule is checked on the server inside the transaction that makes the change.
 - **A person takes on and lets go only themselves.** No form takes another address as a solver
   (product decision 2), so a name on a task is always that person's own act.
-- **Deleting is an administrator's.** The task's rows go, and a deleted-task row keeps the board,
+- **Deleting is an administrator's**, also on a board whose group they are not in; to anybody else
+  the question and its form answer 404. The transaction that deletes checks that the board is open and
+  the task unchanged. The task's rows go, and a deleted-task row keeps the board,
   the number, who deleted it, when and why — nothing of the content — so the record does not
   lose the deletion itself.
 - **Only solvers who have left the group can be taken off**, one or several at once. The membership

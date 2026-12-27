@@ -205,7 +205,7 @@ The tables are `boards`, `tasks`, `solvers`, `task_links`, `task_events`, `delet
 and `administrators`, beside the kit's `sessions` (log 0104) and `data_table_migrations`.
 `administrators` is as in Portál, by address, since an administrator is named before they first sign
 in. The first migration makes `people`, `administrators`, `sessions` and `boards`, the second
-`tasks`, `solvers`, `task_links` and `task_events`; `deleted_tasks` comes with #1851.
+`tasks`, `solvers`, `task_links` and `task_events`, the third `deleted_tasks`.
 
 - **The state** is read by precedence, not by time: _Zrušeno_ if `cancelled_at` is set, else
   _Hotovo_ if `done_at`, else _Rozpracováno_ if `started_at`, else _K řešení_ if `ready_at`, else
@@ -228,7 +228,12 @@ in. The first migration makes `people`, `administrators`, `sessions` and `boards
   newest first.
 - **_Hotovo_ shows what was finished in the last 30 days, counted in days in Prague**
   (`domain/done-period.ts`), so that nothing leaves a board in the middle of a day. The archive takes
-  over at the same boundary (#1851).
+  over at the same boundary, so no finished task is on both and none is missing between them.
+- **The archive reads a board's finished and cancelled tasks and searches them in memory**
+  (`archived-tasks.server.ts`): the titles are compared folded, without case and diacritics, which SQLite
+  cannot do, and three years of one board are hundreds of short rows. A cancelled task has no solvers any
+  more, so the archive names those its last `cancelled` event let go. A result or a reason is cut to 100
+  characters there, since its row leads to the whole of it on the task's page.
 - **A move carries the order the person saw**: the IDs of the column's tasks, top to bottom, in the
   form (`order-form/`), which is empty for an empty column. `moveTo()` compares them with the column
   as it is inside the transaction that writes, and nothing is written when they differ (log 0162). A move in the order mode
@@ -267,8 +272,12 @@ in. The first migration makes `people`, `administrators`, `sessions` and `boards
   allows them (_Hotovo_, _Zrušeno_; letting go in _Zásobník_ has nobody to let go). They raise the
   version, since they can move the task.
 - **A deleted task leaves a `deleted_tasks` row**: its board, number, who deleted it, when and why,
-  nothing of its content. The board's archive shows it, so a number missing from the sequence is
-  explained. It goes with the board.
+  nothing of its content. The board's archive will show it (#1906), so a number missing from the sequence is
+  explained. It goes with the board, whose deletion deletes it first, as it does the tasks (#1852).
+- **A deletion is a change like the others** (log 0226): it carries the version, so a task somebody has just
+  changed stays, with the reason handed back, and the same form sent twice ends as one sent once. A step on a
+  task that was deleted meanwhile leads to the list it was made from, which says so (`13g`); a step made
+  on the task's own page answers 404, since that page is gone.
 - **What is deleted leaves the files too**, as in Žádosti and Publikace: the database is opened with
   `isErasingDeleted`, and `eraseDeletedRows()` writes the file anew and empties the write-ahead log
   after an administrator deletes a task and after the nightly retention, which tries again when

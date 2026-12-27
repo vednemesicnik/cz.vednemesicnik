@@ -81,8 +81,9 @@ _Rozpracováno_ and _Hotovo_. It has:
   more chosen solvers (`11c`), one of the three at a time. It offers whoever is looking and the people
   who solve a task shown on the board, never the group's members, since the app does not list them;
 - _Hotovo_ showing the last 30 days; the board's archive holds every cancelled task at once and
-  the done ones older than that, listed by date and searchable by title, with a line for each
-  deleted task;
+  the done ones older than that, listed by date and searchable by title, each with who had it and how
+  its result or the reason begins, and a line for each deleted task, whose reason stands whole, since
+  it is nowhere else (#1906);
 - on a board that shows no task, why: none was added yet, none ever was before it closed, or those
   it had are cancelled, long finished or deleted (`11d`, `11h`).
 
