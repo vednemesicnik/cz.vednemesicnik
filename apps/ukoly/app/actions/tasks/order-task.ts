@@ -7,10 +7,10 @@ import { askedOrder, orderSearch } from '../../domain/column-order.ts'
 import { isDragged, stepOrigin } from '../../domain/step-return.ts'
 import { requirePerson } from '../../middleware/auth.server.ts'
 import { routes } from '../../routes.ts'
-import { notFound } from '../board-visit.tsx'
 import { flashMovedTask } from '../moved-task.server.ts'
 import type { TaskActionDependencies } from './controller.ts'
-import { refuseDrag, visitTask } from './move-steps.tsx'
+import { answerGone } from './gone-task.server.ts'
+import { refuseDrag, stepList, visitTask } from './move-steps.tsx'
 import { originHref } from './origin-href.ts'
 import { taskAnchor } from './task-anchor.ts'
 import { NOT_CHANGED } from './task-words.ts'
@@ -31,14 +31,17 @@ export function createOrderTaskAction(dependencies: TaskActionDependencies) {
         text: null,
       })
       if (!visit.ok) return visit.response
-      let { address, task } = visit
+      let { address, board, person, task } = visit
 
       let move = moveOf(context)
       let column = askedOrder(context.url.searchParams)
       if (move === null || column === null) return new Response('Bad Request', { status: 400 })
 
       let result = await dependencies.tasks.order(task.id, column, move.seen, move.to)
-      if (!result.ok && result.reason === 'missing') return notFound()
+      if (!result.ok && result.reason === 'missing') {
+        let list = stepList(context.url, person, board.board)
+        return answerGone(context, dependencies.tasks, board.board.id, address.number, list)
+      }
       let origin = stepOrigin(context.url.searchParams, context.auth.identity.id)
       if (isDragged(origin)) {
         let boardHref = originHref(origin, address.key, context.auth.identity.id)

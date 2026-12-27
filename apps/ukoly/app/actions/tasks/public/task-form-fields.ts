@@ -19,7 +19,7 @@ export const TO_FIELD = 'to'
 /** The ids of the tasks the column it was dropped into had, top to bottom, with commas. */
 export const SEEN_FIELD = 'seen'
 
-/** What came of a task, or why it was cancelled, in the dialog of either (`14a`, `14b`). */
+/** What came of a task, or why it is cancelled or deleted, in the dialog of each (`14a`, `14b`, `14d`). */
 export const OUTCOME_FIELD = 'outcome'
 
 /** Whom to take off a task, each by the `id` of their row, never by address (`14c`). */

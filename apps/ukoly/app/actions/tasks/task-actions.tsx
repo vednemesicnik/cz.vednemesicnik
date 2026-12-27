@@ -12,7 +12,13 @@ import { routes } from '../../routes.ts'
 import { MoveForm } from './move-form.tsx'
 import { VERSION_FIELD } from './public/task-form-fields.ts'
 
-export type TaskActionsProps = { boardKey: string; personId: string; task: Task }
+export type TaskActionsProps = {
+  boardKey: string
+  /** Whether _Smazat úkol_ is offered, the last in the menu and behind a line (`13e`). */
+  canDelete: boolean
+  personId: string
+  task: Task
+}
 
 /* `.acts`: what changes the state first, then _Upravit_ and `⋯`, which a phone wraps under it
    together (`13f`). */
@@ -25,7 +31,7 @@ const actionsStyle = css({ alignItems: 'center', display: 'flex', flexWrap: 'wra
  */
 export function TaskActions(handle: Handle<TaskActionsProps>) {
   return () => {
-    let { boardKey, personId, task } = handle.props
+    let { boardKey, canDelete, personId, task } = handle.props
     let { state, version } = task
     let address = { key: boardKey, number: String(task.number) }
     let isSolver = task.solvers.some(({ id }) => id === personId)
@@ -58,6 +64,17 @@ export function TaskActions(handle: Handle<TaskActionsProps>) {
         label: 'Zrušit úkol',
       })
     }
+    if (canDelete) {
+      if (menu.length > 0) menu.push({ isSeparator: true })
+      menu.push({
+        href: routes.tasks.askDelete.href(address),
+        isDocument: true,
+        isSameTab: true,
+        label: 'Smazat úkol',
+        tone: 'danger',
+      })
+    }
+    let menuLabel = 'Další akce úkolu'
 
     return (
       <div mix={actionsStyle}>
@@ -106,24 +123,23 @@ export function TaskActions(handle: Handle<TaskActionsProps>) {
             Znovu otevřít
           </MoveForm>
         ) : null}
-        {can('restore') ? (
-          <MoveForm
-            action={routes.tasks.restore.href(address)}
-            key="restore"
-            variant="outline"
-            version={version}
-          >
-            Obnovit
-          </MoveForm>
-        ) : null}
-        {state === 'cancelled' ? null : (
-          <ActionMenuGroup key="rest">
-            <ButtonLink href={routes.tasks.edit.href(address)} variant="outline">
+        <ActionMenuGroup key="rest">
+          {can('restore') ? (
+            <MoveForm
+              action={routes.tasks.restore.href(address)}
+              key="restore"
+              variant="outline"
+              version={version}
+            >
+              Obnovit
+            </MoveForm>
+          ) : (
+            <ButtonLink href={routes.tasks.edit.href(address)} key="edit" variant="outline">
               Upravit
             </ButtonLink>
-            <ActionMenu items={menu} label="Další akce úkolu" opensFrom="group" size="md" />
-          </ActionMenuGroup>
-        )}
+          )}
+          <ActionMenu items={menu} key="menu" label={menuLabel} opensFrom="group" size="md" />
+        </ActionMenuGroup>
       </div>
     )
   }

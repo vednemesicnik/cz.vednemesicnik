@@ -127,8 +127,8 @@ export function createAppRouter(dependencies: AppDependencies) {
     /*
      * Ordering matters:
      *   - `logRequests()` outermost, so what it reports is the status and duration the browser
-     *     saw, a refusal and a static file included; Google's callback and the sign-in lose their
-     *     query there,
+     *     saw, a refusal and a static file included; Google's callback, the sign-in and the search
+     *     of an archive lose their query there,
      *   - `referrerPolicy()` right under it, so every answer carries the header, a refusal too,
      *   - `cop()` before anything that acts on a POST: a form sent from another site is refused
      *     by its `Sec-Fetch-Site`, else its `Origin`,

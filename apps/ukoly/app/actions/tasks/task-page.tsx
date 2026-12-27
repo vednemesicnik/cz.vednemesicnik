@@ -2,6 +2,7 @@ import type { Handle, RemixNode } from 'remix/component'
 import { css } from 'remix/component'
 import type { PageToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
 import { ByWidth } from '@vednemesicnik/ui/public/by-width/component.tsx'
+import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
 import { DetailLayout } from '@vednemesicnik/ui/public/detail-layout/component.tsx'
 import { PHONE } from '@vednemesicnik/ui/public/page-column.ts'
@@ -22,6 +23,7 @@ import { Layout } from '../../ui/layout/component.tsx'
 import { Document } from '../document.tsx'
 import { ReadOnlyNote } from '../read-only-note.tsx'
 import { ChangedMeanwhile } from './changed-meanwhile.tsx'
+import { NOT_DELETED, NOT_DELETED_CHANGED } from './deletion-words.ts'
 import { TaskActions } from './task-actions.tsx'
 import { TaskFacts } from './task-facts.tsx'
 import { type TaskQuestion, TaskQuestionDialog } from './task-question.tsx'
@@ -34,6 +36,12 @@ import {
   STATE_TONES,
   stateDetail,
 } from './task-words.ts'
+
+export type TaskRefusal = {
+  /** The change was the task's deletion, so the page says that the task stayed. */
+  isDeletion?: boolean
+  unsaved?: RemixNode
+}
 
 export type TaskPageProps = {
   board: Board
@@ -48,7 +56,7 @@ export type TaskPageProps = {
    * A change of the task that was refused, because somebody was first or the board was closed
    * (`13g`), and what the person wrote with it, for them to copy.
    */
-  refusal?: { unsaved?: RemixNode }
+  refusal?: TaskRefusal
   /** What the membership service says of the person and the board's group. */
   standing: BoardStanding
   task: Task
@@ -106,7 +114,11 @@ export function TaskPage(handle: Handle<TaskPageProps>) {
             {refusal !== undefined && board.closedAt !== null ? (
               <div autofocus tabIndex={-1}>
                 <Callout tone="warning">
-                  {closedMeanwhile(board.closedAt, at, NOT_EDITED)}
+                  {closedMeanwhile(
+                    board.closedAt,
+                    at,
+                    refusal.isDeletion ? NOT_DELETED : NOT_EDITED,
+                  )}
                   {refusal.unsaved}
                 </Callout>
               </div>
@@ -118,7 +130,11 @@ export function TaskPage(handle: Handle<TaskPageProps>) {
               />
             )}
             {refusal !== undefined && board.closedAt === null ? (
-              <ChangedMeanwhile outcome={NOT_CHANGED} task={task} unsaved={refusal.unsaved} />
+              <ChangedMeanwhile
+                outcome={refusal.isDeletion ? NOT_DELETED_CHANGED : NOT_CHANGED}
+                task={task}
+                unsaved={refusal.unsaved}
+              />
             ) : null}
             <div mix={headStyle}>
               <PageTitle mix={titleStyle}>{task.title}</PageTitle>
@@ -127,7 +143,26 @@ export function TaskPage(handle: Handle<TaskPageProps>) {
                 wide={<StatusTag {...tag} detail={full} />}
               />
             </div>
-            {canAct ? <TaskActions boardKey={board.key} personId={person.id} task={task} /> : null}
+            {canAct ? (
+              <TaskActions
+                boardKey={board.key}
+                canDelete={person.isAdmin}
+                personId={person.id}
+                task={task}
+              />
+            ) : person.isAdmin && board.closedAt === null ? (
+              /* `13e`: all an administrator can do on a board whose group they are not in. */
+              <div>
+                <ButtonLink
+                  data-rmx-document
+                  href={routes.tasks.askDelete.href(address)}
+                  tone="danger"
+                  variant="ghost"
+                >
+                  Smazat úkol
+                </ButtonLink>
+              </div>
+            ) : null}
             <DetailLayout>
               <TaskFacts
                 at={at}

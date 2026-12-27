@@ -43,8 +43,8 @@ pnpm format:check
 **The database is `DATABASE_PATH`, `./db/ukoly.sqlite` by default**; `createUkoly` applies
 pending migrations from `db/migrations` before its first request, and its migrations follow the
 server kit's [docs/migrations.md](../../packages/server-kit/docs/migrations.md) whole. Its tables are
-`people`, `administrators`, `sessions`, `boards`, `tasks`, `solvers`, `task_links` and
-`task_events`; `app/data/schema.generated.ts` is written from
+`people`, `administrators`, `sessions`, `boards`, `tasks`, `solvers`, `task_links`,
+`task_events` and `deleted_tasks`; `app/data/schema.generated.ts` is written from
 the migrations (`pnpm db:types`), and `app/data/schema-generated.server.test.ts` holds it to them.
 `remix.json` is plain JSON with the same settings as
 Publikace's, whose reasons are in [apps/publikace/AGENTS.md](../publikace/AGENTS.md) § Commands.
@@ -180,9 +180,9 @@ answers, yes, no and _not known now_, and an administrator reads a board without
 (`app/domain/membership.ts`). A board the person may not read answers the same as a key nobody
 has: a 404, or the page of `10c` while any group cannot be checked.
 
-**The request log leaves Google's return address without its query**
-(`app/middleware/request-log.server.ts`). A route whose address carries something private, such as a
-search, is added there.
+**The request log leaves out the query of Google's return address and of an archive's search**
+(`app/middleware/request-log.server.ts`). A route whose address carries something private is added
+there.
 
 **No design-system class is written by hand, from the first screen.** The lint rule
 `vdm/no-design-system-class` fails on one: a screen draws the design system through

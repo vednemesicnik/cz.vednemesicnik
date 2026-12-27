@@ -2,7 +2,9 @@ import type { RemixNode } from 'remix/component'
 import { redirect } from 'remix/response/redirect'
 import { flashToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
 
+import type { Board } from '../../data/boards.server.ts'
 import type { Task } from '../../data/tasks.server.ts'
+import { askedOrder, orderSearch } from '../../domain/column-order.ts'
 import { isDragged, type StepOrigin, stepOrigin } from '../../domain/step-return.ts'
 import { canMove, type TaskMove } from '../../domain/task-moves.ts'
 import { now } from '../../domain/time.ts'
@@ -13,11 +15,12 @@ import { flashMovedTask } from '../moved-task.server.ts'
 import type { UnsureBoardPageProps } from '../unsure-board-page.tsx'
 import type { TaskActionDependencies } from './controller.ts'
 import { findTask } from './find-task.ts'
+import { answerGone, type StepList } from './gone-task.server.ts'
 import { flashRefusal } from './move-refusal.server.ts'
 import { movedMessage, type PlainMoveRequest } from './move-words.ts'
 import { originHref } from './origin-href.ts'
 import { VERSION_FIELD } from './public/task-form-fields.ts'
-import { TaskPage } from './task-page.tsx'
+import { TaskPage, type TaskRefusal } from './task-page.tsx'
 import { NOT_CHANGED } from './task-words.ts'
 
 /* What the actions that move a task share: who may, and what each result leads to. */
@@ -33,7 +36,25 @@ export type TaskVisit = {
   task: Task
 }
 
-/** The task at the address, for a member of its board alone. */
+/** The list a step was made from by its address, the order mode of a column among them. */
+export function stepList(
+  { searchParams }: URL,
+  person: SignedInPerson,
+  { key, name }: Pick<Board, 'key' | 'name'>,
+): StepList | null {
+  let origin = stepOrigin(searchParams, person.id)
+  if (origin !== null) {
+    let href = originHref(origin, key, person.id)
+    return origin.list === 'my' ? { boardName: name, href } : { href }
+  }
+  let column = askedOrder(searchParams)
+  return column === null ? null : { href: routes.board.href({ key }) + orderSearch(column) }
+}
+
+/**
+ * The task at the address, for a member of its board alone. One deleted meanwhile leads a step made
+ * from a list back to it (`13g`).
+ */
 export async function visitTask(
   context: VisitContext & { params: { key: string; number: string } },
   person: SignedInPerson,
@@ -44,7 +65,10 @@ export async function visitTask(
   let board = await visitBoard(context, person, { boards, key, needs: 'member', unsaved })
   if (!board.ok) return board
   let task = await findTask(tasks, board.board.id, number)
-  if (task === null) return { ok: false, response: notFound() }
+  if (task === null) {
+    let list = stepList(context.url, person, board.board)
+    return { ok: false, response: await answerGone(context, tasks, board.board.id, number, list) }
+  }
   return { address: { key, number }, board, ok: true, person, task }
 }
 
@@ -104,9 +128,11 @@ export async function makeMove(
       303,
     )
   }
-  return result.reason === 'missing'
-    ? notFound()
-    : refuseMove(context, visit, dependencies, written)
+  if (result.reason === 'missing') {
+    let list = stepList(context.url, person, board.board)
+    return answerGone(context, dependencies.tasks, board.board.id, address.number, list)
+  }
+  return refuseMove(context, visit, dependencies, written)
 }
 
 /**
@@ -116,10 +142,11 @@ export async function makeMove(
  */
 export async function refuseMove(
   context: VisitContext,
-  { address, board, person, task }: TaskVisit,
-  { boards, tasks }: TaskActionDependencies,
+  visit: TaskVisit,
+  dependencies: TaskActionDependencies,
   written: RemixNode,
 ): Promise<Response> {
+  let { address, person, task } = visit
   let taskHref = routes.tasks.show.href(address)
   let origin = stepOrigin(context.url.searchParams, person.id)
   if (written === null && isDragged(origin)) {
@@ -130,15 +157,25 @@ export async function refuseMove(
     return redirect(taskHref, 303)
   }
 
+  return renderRefused(context, visit, dependencies, { unsaved: written })
+}
+
+/** The task's page as it is now, as the answer to a change that was refused. */
+export async function renderRefused(
+  context: VisitContext,
+  { address, board, person, task }: TaskVisit,
+  { boards, tasks }: TaskActionDependencies,
+  refusal: TaskRefusal,
+): Promise<Response> {
   let current = await tasks.find(board.board.id, task.number)
   if (current === null) return notFound()
   return context.render(
     <TaskPage
       board={(await boards.findByKey(address.key)) ?? board.board}
       boards={board.boards}
-      pageHref={taskHref}
+      pageHref={routes.tasks.show.href(address)}
       person={person}
-      refusal={{ unsaved: written }}
+      refusal={refusal}
       standing={board.standing}
       task={current}
     />,
