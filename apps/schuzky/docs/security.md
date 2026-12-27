@@ -202,7 +202,8 @@ title, dates, invitees or votes ([architecture.md § Portál](architecture.md#po
 - **Seeing a meeting** requires being its organiser or an invitee. A domain user who is not invited
   sees the title and the organiser's name, nothing else (`10c`).
 - **`/manual` is open to anybody**: a static page with screenshots of fictional data, served above
-  the session, so it sets no cookie and reads nothing from the database.
+  the session, so it sets no cookie and reads nothing from the database. It answers `noindex`, so a search
+  engine leaves it out.
 - **CSRF**: session-backed token on every form, as in Publikace. Guests' forms carry the same
   token, in the anonymous session the browser holds beside the meeting cookie; the action acts
   only for the invitee the meeting cookie names, and a form whose token was lost goes back to the

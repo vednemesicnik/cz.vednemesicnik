@@ -324,7 +324,8 @@ An acceptance leaves this app: it puts a name on the newsroom's roster, and from
   Without the membership script configured no group can be set, and the account requests stay the
   administrator's alone.
 - `/manual` is open to anybody: a static page with screenshots of fictional data, served above the
-  session, so it sets no cookie and reads nothing from the database.
+  session, so it sets no cookie and reads nothing from the database. It answers `noindex`, so a search
+  engine leaves it out.
 - Every screen but the public form, the code, the sign-in and the manual is behind
   `requireDecider()`, and each then asks the access rule about the kind it shows.
   The app is signed in from its root: the session, the sign-in and CSRF run on every path but two

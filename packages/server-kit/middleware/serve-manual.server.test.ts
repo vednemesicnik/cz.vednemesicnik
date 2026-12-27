@@ -21,9 +21,11 @@ describe('serveManual', () => {
       let manual = await router.fetch('http://localhost/manual/')
       assert.equal(manual.status, 200)
       assert.equal(manual.headers.get('Cache-Control'), 'public, max-age=3600')
+      assert.equal(manual.headers.get('X-Robots-Tag'), 'noindex')
 
       let other = await router.fetch('http://localhost/other.txt')
       assert.equal(other.status, 404)
+      assert.equal(other.headers.get('X-Robots-Tag'), null)
       assert.equal(await other.text(), 'router')
     } finally {
       rmSync(root, { force: true, recursive: true })
@@ -41,6 +43,7 @@ describe('serveManual', () => {
       assert.equal(stylesheet.status, 200)
       assert.match(stylesheet.headers.get('Content-Type') ?? '', /^text\/css/)
       assert.equal(stylesheet.headers.get('Cache-Control'), 'public, max-age=3600')
+      assert.equal(stylesheet.headers.get('X-Robots-Tag'), 'noindex')
       assert.match(await stylesheet.text(), /@import '\.\.\/public\/tokens\.css'/)
 
       let tokens = await router.fetch('http://localhost/manual/ui/public/tokens.css')

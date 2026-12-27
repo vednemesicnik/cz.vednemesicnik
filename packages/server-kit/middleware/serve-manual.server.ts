@@ -24,12 +24,26 @@ const SHARED_FILES = new Set([
 
 const CACHE_CONTROL = 'public, max-age=3600'
 
+/** The answer with the header that keeps it out of the search engines. */
+function unlisted(response: Response): Response {
+  let headers = new Headers(response.headers)
+  headers.set('X-Robots-Tag', 'noindex')
+  return new Response(response.body, {
+    headers,
+    status: response.status,
+    statusText: response.statusText,
+  })
+}
+
 /**
  * Serves an app's manual at `/manual`, a plain page with its screenshots, to anybody and above
  * everything that reads a session, so it sets no cookie. Only `manual/` of the folder is served;
  * the page names its images by absolute paths, since `/manual` without the slash is answered
  * with the same `index.html`. The stylesheet every manual links, `/manual/ui/manual/manual.css`,
  * comes from `packages/ui` with the design system's tokens and fonts.
+ *
+ * Every answer under `/manual` is `noindex`: the manual is for whoever the app sends there, and a
+ * search for the association should not end on the workings of an app inside it.
  *
  * @param root The folder that holds `manual/`, the app's `static/`.
  */
@@ -39,15 +53,19 @@ export function serveManual(root: string): Middleware {
     filter: (path) => path === 'manual' || path.startsWith('manual/'),
   })
 
-  return (context, next) => {
+  return async (context, next) => {
     let { pathname } = context.url
     let sharedPath = pathname.startsWith(SHARED_PREFIX) ? pathname.slice(SHARED_PREFIX.length) : ''
     let isRead = context.method === 'GET' || context.method === 'HEAD'
     if (isRead && SHARED_FILES.has(sharedPath)) {
-      return createFileResponse(openLazyFile(join(UI_DIR, sharedPath)), context.request, {
-        cacheControl: CACHE_CONTROL,
-      })
+      return unlisted(
+        await createFileResponse(openLazyFile(join(UI_DIR, sharedPath)), context.request, {
+          cacheControl: CACHE_CONTROL,
+        }),
+      )
     }
-    return servePage(context, next)
+    if (pathname !== '/manual' && !pathname.startsWith('/manual/')) return next()
+    let response = await servePage(context, next)
+    return response instanceof Response ? unlisted(response) : response
   }
 }
