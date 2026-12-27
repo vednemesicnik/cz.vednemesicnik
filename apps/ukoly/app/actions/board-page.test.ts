@@ -96,6 +96,20 @@ describe('a board (11a)', () => {
     assert.match(page, /Zaplatit hosting na rok\|#3\|hotovo \d+\. \d+\.( \d{4})?\|JN\|Vy\|/)
   })
 
+  it('leads to its archive from the tabs over it and from the foot of _Hotovo_', async () => {
+    let page = await boardText(jana, 'spolek')
+    assert.match(page, /\|Nástěnka\|Archiv\|/)
+    assert.equal(page.match(/Starší jsou v/g)?.length, 1)
+    assert.match(page, /\|Marie Horáková\|Starší jsou v\|archivu\|\.\|$/)
+    assert.match(await boardText(jana, 'redakce'), /\|Nástěnka\|Archiv\|.*\|Starší jsou v\|/)
+    let markup = await textOf(jana.get(routes.board.href({ key: 'spolek' })))
+    assert.match(
+      markup,
+      /<a href="\/boards\/spolek" aria-current="page"[^>]*>Nástěnka<\/a><a href="\/boards\/spolek\/archive"[^>]*>Archiv</,
+    )
+    assert.match(markup, /<a href="\/boards\/spolek\/archive"[^>]*>archivu<\/a>/)
+  })
+
   it('puts the person who looks first among the solvers', async () => {
     assert.match(await boardText(jana, 'spolek'), /\|JN\|EP\|TD\|\+1\|Vy a 3 další\|/)
     assert.match(await boardText(marie, 'spolek'), /\|MH\|EP\|TD\|\+1\|Vy a 3 další\|/)
@@ -125,13 +139,13 @@ describe('a board (11a)', () => {
     let over = await boardText(marie, 'archiv')
     assert.match(
       over,
-      /Na nástěnce už nic není\|Zrušené úkoly se tu nezobrazují, hotové jen prvních 30 dní\.\|/,
+      /Na nástěnce už nic není\|Zrušené úkoly se tu nezobrazují, hotové jen prvních 30 dní\.\|Přejít do archivu\|/,
     )
     assert.doesNotMatch(over, /Zapište/)
 
     let never = await boardText(marie, 'ples')
     assert.match(never, /\|Na nástěnce žádný úkol nebyl\|/)
-    assert.doesNotMatch(never, /Zapište|Zásobník\|/)
+    assert.doesNotMatch(never, /Zapište|Zásobník\||Přejít do archivu/)
   })
 
   it('says a closed board is only read, to its members and to an administrator (11e)', async () => {

@@ -3,6 +3,7 @@ import { css } from 'remix/component'
 import type { PageToast } from '@vednemesicnik/server-kit/page-toast.server.ts'
 import { Board as BoardColumns } from '@vednemesicnik/ui/public/board/component.tsx'
 import { BoardColumn } from '@vednemesicnik/ui/public/board-column/component.tsx'
+import { BoardColumnFoot } from '@vednemesicnik/ui/public/board-column-foot/component.tsx'
 import { BoardColumnHead } from '@vednemesicnik/ui/public/board-column-head/component.tsx'
 import { BoardColumnTitle } from '@vednemesicnik/ui/public/board-column-title/component.tsx'
 import { BoardColumnTool } from '@vednemesicnik/ui/public/board-column-tool/component.tsx'
@@ -12,7 +13,9 @@ import { EmptyState } from '@vednemesicnik/ui/public/empty-state/component.tsx'
 import { EmptyStateText } from '@vednemesicnik/ui/public/empty-state-text/component.tsx'
 import { EmptyStateTitle } from '@vednemesicnik/ui/public/empty-state-title/component.tsx'
 import { HeadingCount } from '@vednemesicnik/ui/public/heading-count/component.tsx'
+import { Link } from '@vednemesicnik/ui/public/link/component.tsx'
 import { ORDER_LABEL } from '@vednemesicnik/ui/public/order-words.ts'
+import { NBSP } from '@vednemesicnik/ui/public/typography.ts'
 
 import type { Board } from '../data/boards.server.ts'
 import type { BoardTask } from '../data/task-rows.server.ts'
@@ -25,10 +28,11 @@ import { STATE_NAMES } from '../domain/task-state.ts'
 import type { SignedInPerson } from '../middleware/auth.server.ts'
 import { routes } from '../routes.ts'
 import { Layout } from '../ui/layout/component.tsx'
+import { archiveHref } from './archive-address.ts'
 import { BoardCard } from './board-card.tsx'
 import { BoardFilter } from './board-filter.tsx'
 import { BoardHeader } from './board-header.tsx'
-import { emptyBoard, emptyColumn } from './board-page-words.ts'
+import { emptyBoard, emptyColumn, TO_ARCHIVE } from './board-page-words.ts'
 import { cardDrops } from './card-drops.ts'
 import { columnAnchor } from './column-anchor.ts'
 import { Document } from './document.tsx'
@@ -62,6 +66,8 @@ export type BoardPageProps = {
 /* The board fills the window under what stands over it, and in a lower one keeps 420 px and the
    page scrolls (`11a`). */
 const boardStyle = css({ flex: '1 0 420px' })
+
+const toArchiveStyle = css({ fontSize: '14px' })
 
 /** The cards the person may drag, by the `id` of their task. */
 function dragCards(
@@ -112,11 +118,16 @@ export function BoardPage(handle: Handle<BoardPageProps>) {
           title={board.name}
           toast={toast}
         >
-          <BoardHeader board={board} isFocused={isAfterMove} standing={standing} />
+          <BoardHeader board={board} isFocused={isAfterMove} shows="tasks" standing={standing} />
           {tasks.length === 0 ? (
             <EmptyState>
               <EmptyStateTitle>{empty.title}</EmptyStateTitle>
               {empty.text === null ? null : <EmptyStateText>{empty.text}</EmptyStateText>}
+              {board.hadTask ? (
+                <Link href={archiveHref(board.key)} mix={toArchiveStyle}>
+                  {TO_ARCHIVE}
+                </Link>
+              ) : null}
             </EmptyState>
           ) : (
             <>
@@ -171,6 +182,12 @@ export function BoardPage(handle: Handle<BoardPageProps>) {
                         ))}
                       </BoardList>
                     )}
+                    {column.state === 'done' ? (
+                      <BoardColumnFoot>
+                        {`Starší jsou v${NBSP}`}
+                        <Link href={archiveHref(board.key)}>archivu</Link>.
+                      </BoardColumnFoot>
+                    ) : null}
                   </BoardColumn>
                 ))}
               </BoardColumns>

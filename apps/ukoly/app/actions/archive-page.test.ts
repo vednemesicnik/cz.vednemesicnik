@@ -41,6 +41,15 @@ function doneTask(title: string, daysAgo: number): SeededTask {
   }
 }
 
+function deletedTask(daysAgo: number, reason: string): SeededTask {
+  return {
+    addedBy: 'marie',
+    addedDaysAgo: 70,
+    deleted: { by: 'marie', daysAgo, reason },
+    title: 'Vymazaný název',
+  }
+}
+
 const LONG_RESULT =
   '500 výtisků za 21 400 Kč, tiskárna je dovezla o dva dny dřív.\nNabídky ostatních tří tiskáren jsou v tabulce v odkazech.'
 
@@ -105,6 +114,15 @@ describe('the archive of a board (17a)', () => {
       ['vsichni', 'spolek', 'Spolek', TASKS],
       ['redakce', 'redakce', 'Redakce', []],
       [
+        'web',
+        'web',
+        'Web',
+        [
+          cancelledTask('Změnit hosting', 5, null),
+          deletedTask(8, 'V popisu byla čísla dárců.\n\nPtejte se Jany.'),
+        ],
+      ],
+      [
         'sefredaktorstvo',
         'sefredakce',
         'Šéfredakce',
@@ -147,6 +165,11 @@ describe('the archive of a board (17a)', () => {
     assert.match(page, /<h1[^>]*>Spolek<\/h1>/)
     assert.match(page, /href="\/boards\/spolek\/tasks\/3"/)
     assert.match(page, /Přidat úkol/)
+    /* The tabs over the board and its archive. */
+    assert.match(
+      page,
+      /<nav aria-label="Nástěnka Spolek"[^>]*><a href="\/boards\/spolek"[^>]*>Nástěnka<\/a><a href="\/boards\/spolek\/archive" aria-current="page"[^>]*>Archiv<\/a>/,
+    )
     /* The panel's item of the board. */
     assert.match(page, /<a(?=[^>]*aria-current="page")(?=[^>]*href="\/boards\/spolek")/)
   })
@@ -169,6 +192,23 @@ describe('the archive of a board (17a)', () => {
     assert.match(
       await archiveText(marie, 'sefredakce', { query: 'tiskárna' }),
       /\|Pro „tiskárna“ se nic nenašlo\|Zobrazit celý archiv\|/,
+    )
+  })
+
+  it('explains a deleted task by a row that leads nowhere, and a search leaves it out', async () => {
+    let page = await pageOf(marie, 'web')
+    assert.doesNotMatch(page, /Vymazaný název|tasks\/2"/)
+    assert.match(page, /<div data-record-row="" data-unlinked=""/)
+    assert.match(page, />V popisu byla čísla dárců\.\n\nPtejte se Jany\.</)
+    assert.equal(
+      (await archiveText(marie, 'web')).includes(
+        `|Úkol #2|správce: ${MARIE.name}|V popisu byla čísla dárců.\n\nPtejte se Jany.|Smazáno|${dayBefore(8)}|`,
+      ),
+      true,
+    )
+    assert.match(
+      await archiveText(marie, 'web', { query: 'název' }),
+      /\|Pro „název“ se nic nenašlo\|Smazané úkoly podle názvu najít nejde\.\|Zobrazit celý archiv\|/,
     )
   })
 

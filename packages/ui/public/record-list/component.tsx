@@ -18,8 +18,8 @@ const listStyle = css({
 
 /**
  * A few records of one person under a heading, such as their meetings: a framed list of
- * `RecordRow`s. A list whose rows have buttons is a `Queue`, and a long one with columns to compare
- * a `Table`.
+ * `RecordRow`s, or `UnlinkedRecordRow`s where nothing more is left of a record. A list whose
+ * rows have buttons is a `Queue`, and a long one with columns to compare a `Table`.
  */
 export function RecordList(handle: Handle<RecordListProps>) {
   return () => {

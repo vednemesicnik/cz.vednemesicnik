@@ -272,8 +272,9 @@ in. The first migration makes `people`, `administrators`, `sessions` and `boards
   allows them (_Hotovo_, _Zrušeno_; letting go in _Zásobník_ has nobody to let go). They raise the
   version, since they can move the task.
 - **A deleted task leaves a `deleted_tasks` row**: its board, number, who deleted it, when and why,
-  nothing of its content. The board's archive will show it (#1906), so a number missing from the sequence is
-  explained. It goes with the board, whose deletion deletes it first, as it does the tasks (#1852).
+  nothing of its content. The board's archive shows it by the day of the deletion, so a number missing
+  from the sequence is explained; a search leaves it out, since there is no title to look in, and says
+  so. It goes with the board, whose deletion deletes it first, as it does the tasks (#1852).
 - **A deletion is a change like the others** (log 0226): it carries the version, so a task somebody has just
   changed stays, with the reason handed back, and the same form sent twice ends as one sent once. A step on a
   task that was deleted meanwhile leads to the list it was made from, which says so (`13g`); a step made

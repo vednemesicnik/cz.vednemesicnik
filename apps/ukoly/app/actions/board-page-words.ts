@@ -12,6 +12,14 @@ import {
 /* The sentences of a board (`11a`–`11h`), as the drawings have them. The strip of a closed one is
    its tasks' too (`tasks/task-words.ts`). */
 
+/** What the tabs over a board and its archive are of, for a screen reader. */
+export function boardTabsLabel(boardName: string): string {
+  return tied`Nástěnka ${boardName}`
+}
+
+/** Where the board's archive is offered under the words of `emptyBoard` (`11h`). */
+export const TO_ARCHIVE = tied`Přejít do archivu`
+
 /** What stands in place of the columns when no task is on them. */
 export type EmptyBoard = { text: string | null; title: string }
 

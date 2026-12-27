@@ -123,6 +123,7 @@ describe('deleting a task (14d)', () => {
     assert.match(page, /Smazat úkol „Sehnat korektora“\?/)
     assert.match(page, /Úkol zmizí i s historií a nepůjde ho vrátit\./)
     assert.match(page, /Důvod uvidí v archivu každý, kdo vidí nástěnku\./)
+    assert.match(page, /\|0 \/ 1 000\|/)
     assert.match(page, /\|Zpět\|/)
   })
 

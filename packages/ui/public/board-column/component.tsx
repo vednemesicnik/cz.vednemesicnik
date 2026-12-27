@@ -46,8 +46,9 @@ const waitStyle = css({
 
 /**
  * A column of a `Board`, a section named by its `BoardColumnTitle`: a `BoardColumnHead`, then a
- * `BoardList` of cards or the sentence of an empty one, `BoardEmpty`. What a card being dragged does
- * to it is said by `board-marks.ts`.
+ * `BoardList` of cards or the sentence of an empty one, `BoardEmpty`, and a `BoardColumnFoot` where
+ * there is something to say under them. What a card being dragged does to it is said by
+ * `board-marks.ts`.
  */
 export function BoardColumn(handle: Handle<BoardColumnProps, BoardColumnContext>) {
   let titleId = `board-column-title-${handle.id}`
