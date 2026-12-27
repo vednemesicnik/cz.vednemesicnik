@@ -35,6 +35,11 @@ import {
   type DriveFileValue,
   READ_ONLY_TAG,
 } from '../../domain/drive-files.ts'
+import { AccessGroupWho } from '@vednemesicnik/ui/public/access-group-who/component.tsx'
+import { SettingsAction } from '@vednemesicnik/ui/public/settings-action/component.tsx'
+import { QuestionDialog } from '@vednemesicnik/ui/question-dialog/component.tsx'
+import { FormDialog } from '@vednemesicnik/ui/form-dialog/component.tsx'
+import { DetailRowText } from '@vednemesicnik/ui/public/detail-row-text/component.tsx'
 import { JobsSummary } from '@vednemesicnik/ui/public/jobs-summary/component.tsx'
 import type { SummaryPart } from '@vednemesicnik/server-kit/jobs/jobs-summary.ts'
 import { formatDate, formatDay } from '../../domain/time.ts'
@@ -43,11 +48,9 @@ import { routes } from '../../routes.ts'
 import { ActionMenu } from '@vednemesicnik/ui/public/action-menu/component.tsx'
 import { Avatar } from '@vednemesicnik/ui/public/avatar/component.tsx'
 import { Badge } from '@vednemesicnik/ui/public/badge/component.tsx'
-import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
 import { Button } from '@vednemesicnik/ui/public/button/component.tsx'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
 import { AccessAddForm } from '@vednemesicnik/ui/access-add-form/component.tsx'
-import { CsrfField } from '@vednemesicnik/ui/csrf-field/component.tsx'
 import { FieldInput } from '@vednemesicnik/ui/public/field-input/component.tsx'
 import { FieldLabel } from '@vednemesicnik/ui/public/field-label/component.tsx'
 import { Field } from '@vednemesicnik/ui/public/field/component.tsx'
@@ -55,7 +58,6 @@ import { AppAccountCard } from '@vednemesicnik/ui/app-account-card/component.tsx
 import { MailboxCard } from '@vednemesicnik/ui/public/mailbox-card/component.tsx'
 import { AccountList } from '@vednemesicnik/ui/public/account-list/component.tsx'
 import { AccessEnd } from '@vednemesicnik/ui/public/access-end/component.tsx'
-import { AccessGroupIcon } from '@vednemesicnik/ui/public/access-group-icon/component.tsx'
 import { AccessHeading } from '@vednemesicnik/ui/public/access-heading/component.tsx'
 import { AccessLead } from '@vednemesicnik/ui/public/access-lead/component.tsx'
 import { AccessList } from '@vednemesicnik/ui/public/access-list/component.tsx'
@@ -67,10 +69,7 @@ import { AccessWho } from '@vednemesicnik/ui/public/access-who/component.tsx'
 import { AccessYou } from '@vednemesicnik/ui/public/access-you/component.tsx'
 import { EmailAddress } from '@vednemesicnik/ui/public/email-address/component.tsx'
 import { Link } from '@vednemesicnik/ui/public/link/component.tsx'
-import { returnMark } from '@vednemesicnik/ui/public/page-change-failures.ts'
 import { DialogCancel } from '@vednemesicnik/ui/public/dialog-cancel/component.tsx'
-import { Dialog } from '@vednemesicnik/ui/public/dialog/component.tsx'
-import { DialogActionsForm } from '@vednemesicnik/ui/dialog-actions-form/component.tsx'
 import { DialogTitle } from '@vednemesicnik/ui/public/dialog-title/component.tsx'
 import { Layout } from '../../ui/layout/component.tsx'
 import { NewTabMark } from '@vednemesicnik/ui/public/new-tab-mark/component.tsx'
@@ -237,47 +236,6 @@ function AccountRow(handle: Handle<AccountRowProps>) {
   }
 }
 
-/**
- * `14a`, _Skupiny Google_: one group, by its name with the address under it, as an account row
- * stands, or by the address alone while no name is known (`ooltisq0`).
- */
-function GroupRow(handle: Handle<{ group: AccessGroup }>) {
-  return () => {
-    let { group } = handle.props
-
-    return (
-      <AccessRow>
-        <AccessWho>
-          <AccessGroupIcon />
-          <AccessText>
-            <AccessName>
-              {group.name === null ? <EmailAddress email={group.email} /> : group.name}
-            </AccessName>
-            {group.name === null ? null : (
-              <AccessMeta>
-                <EmailAddress email={group.email} />
-              </AccessMeta>
-            )}
-          </AccessText>
-        </AccessWho>
-        <AccessEnd>
-          {/* A whole page, since `autofocus` on _Zpět_ in the question only takes effect when
-              a document loads. */}
-          <ButtonLink
-            data-rmx-document
-            href={routes.settings.askRemoveGroup.href({ id: String(group.id) })}
-            size="sm"
-            tone="danger"
-            variant="ghost"
-          >
-            Odebrat
-          </ButtonLink>
-        </AccessEnd>
-      </AccessRow>
-    )
-  }
-}
-
 type ReadOnlyAccessProps = {
   accounts: readonly AccessAccount[]
   groups: readonly AccessGroup[]
@@ -330,71 +288,40 @@ function ReadOnlyAccess(handle: Handle<ReadOnlyAccessProps>) {
   }
 }
 
-/* `14b`: who is removed, the name over the address as they are, in the ink of the dialog's
-   title. */
-const removalNameStyle = css({
-  color: 'var(--text-primary)',
-  display: 'block',
-  fontWeight: 'var(--font-weight-semibold)',
-})
-
-const removalAddressStyle = css({ display: 'block' })
-
-/** `14b`, the two removal dialogs, at their own address over the page. */
+/** `14b`, the two removal questions, at their own address over the page. */
 function RemovalDialog(handle: Handle<{ question: RemovalQuestion }>) {
   return () => {
     let { question } = handle.props
-    let action =
-      question.kind === 'account'
-        ? routes.settings.removeAccount.href({ id: String(question.account.id) })
-        : routes.settings.removeGroup.href({ id: String(question.group.id) })
+    let backHref = routes.settings.index.href()
 
+    if (question.kind === 'account') {
+      let { displayName, email, id } = question.account
+      return (
+        <QuestionDialog
+          act="Odebrat účet"
+          action={routes.settings.removeAccount.href({ id: String(id) })}
+          backHref={backHref}
+          subject={{ email, name: displayName }}
+        >
+          <DialogText>
+            {tied`Účet bude odhlášen ze všech zařízení. Znovu se s ním lze přihlásit jen přes skupinu s přístupem. Vydání založená tímto účtem zůstanou.`}
+          </DialogText>
+        </QuestionDialog>
+      )
+    }
+
+    let { email, id, name } = question.group
     return (
-      <Dialog maxWidth="360px">
-        <DialogTitle>
-          {question.kind === 'account' ? 'Odebrat účet?' : 'Odebrat skupinu?'}
-        </DialogTitle>
-        <DialogBody>
-          {question.kind === 'account' ? (
-            <>
-              <DialogText>
-                <strong mix={removalNameStyle}>
-                  {question.account.displayName ?? <EmailAddress email={question.account.email} />}
-                </strong>
-                {question.account.displayName === null ? null : (
-                  <EmailAddress email={question.account.email} mix={removalAddressStyle} />
-                )}
-              </DialogText>
-              <DialogText>
-                {tied`Účet bude odhlášen ze všech zařízení. Znovu se s ním lze přihlásit jen přes skupinu s přístupem. Vydání založená tímto účtem zůstanou.`}
-              </DialogText>
-            </>
-          ) : (
-            <>
-              <DialogText>
-                <strong mix={removalNameStyle}>
-                  {question.group.name ?? <EmailAddress email={question.group.email} />}
-                </strong>
-                {question.group.name === null ? null : (
-                  <EmailAddress email={question.group.email} mix={removalAddressStyle} />
-                )}
-              </DialogText>
-              <DialogText>
-                {tied`Členové skupiny přijdou o přístup nejpozději za 10 minut, pokud tu nejsou jmenovitě nebo v jiné skupině s přístupem. Skupina v Google Workspace zůstane.`}
-              </DialogText>
-            </>
-          )}
-        </DialogBody>
-        <DialogActionsForm action={action} {...returnMark(routes.settings.index.href())}>
-          {/* Focus starts on the way back, so Enter on arrival never removes anybody. */}
-          <DialogCancel autofocus href={routes.settings.index.href()}>
-            Zpět
-          </DialogCancel>
-          <Button size="sm" tone="danger" type="submit">
-            Odebrat
-          </Button>
-        </DialogActionsForm>
-      </Dialog>
+      <QuestionDialog
+        act="Odebrat skupinu"
+        action={routes.settings.removeGroup.href({ id: String(id) })}
+        backHref={backHref}
+        subject={{ email, name }}
+      >
+        <DialogText>
+          {tied`Členové skupiny přijdou o přístup nejpozději za 10 minut, pokud tu nejsou jmenovitě nebo v jiné skupině s přístupem. Skupina v Google Workspace zůstane.`}
+        </DialogText>
+      </QuestionDialog>
     )
   }
 }
@@ -426,29 +353,6 @@ function DriveAccountCard(handle: Handle<{ view: DriveAccountView }>) {
   }
 }
 
-/* `14a`'s row of the address: what it is, the button at the far end. */
-const addressRowStyle = css({
-  alignItems: 'center',
-  borderBottom: '1px solid var(--border)',
-  borderTop: '1px solid var(--border)',
-  display: 'flex',
-  flexWrap: 'wrap',
-  fontSize: '14px',
-  gap: '8px',
-  justifyContent: 'space-between',
-  padding: '10px 0',
-})
-
-const addressTextStyle = css({
-  display: 'flex',
-  flexDirection: 'column',
-  gap: '2px',
-  minWidth: 0,
-  overflowWrap: 'anywhere',
-})
-
-const addressLabelStyle = css({ color: 'var(--text-secondary)' })
-
 const UNKNOWN_GROUP_WARNING_ID = 'proofreaders-unknown-group'
 
 /**
@@ -469,27 +373,30 @@ function ProofreadersPart(
       <DetailSection id="proofreading">
         <DetailSectionTitle>{PROOFREADERS_TITLE}</DetailSectionTitle>
         <AccessLead>{proofreadersSectionText(domain)}</AccessLead>
-        <div mix={addressRowStyle}>
-          <span mix={addressTextStyle}>
-            <span mix={addressLabelStyle}>{PROOFREADERS_LABEL}</span>
-            {address === null ? (
-              <span>{NO_PROOFREADERS_TEXT}</span>
-            ) : (
-              <EmailAddress email={address} />
-            )}
-            {isAdmin ? null : <AccessMeta>{PROOFREADERS_ADMIN_ONLY}</AccessMeta>}
-          </span>
-          {isAdmin ? (
-            <ButtonLink
-              href={routes.settings.askProofreaders.href()}
-              size="sm"
-              variant={address === null ? 'outline' : 'ghost'}
-            >
-              {address === null ? 'Nastavit' : 'Změnit'}
-              <span class="vdm-sr-only"> {PROOFREADERS_LABEL.toLowerCase()}</span>
-            </ButtonLink>
-          ) : null}
-        </div>
+        <DetailRows>
+          <DetailRow>
+            <DetailRowLabel>{PROOFREADERS_LABEL}</DetailRowLabel>
+            <DetailRowValue>
+              {address === null ? (
+                <span>{NO_PROOFREADERS_TEXT}</span>
+              ) : (
+                <EmailAddress email={address} />
+              )}
+              {isAdmin ? null : <DetailRowText>{PROOFREADERS_ADMIN_ONLY}</DetailRowText>}
+            </DetailRowValue>
+            {isAdmin ? (
+              <DetailRowActions>
+                <SettingsAction
+                  href={routes.settings.askProofreaders.href()}
+                  thing="adresu korektorů"
+                  variant={address === null ? 'outline' : 'ghost'}
+                >
+                  {address === null ? 'Nastavit' : 'Změnit'}
+                </SettingsAction>
+              </DetailRowActions>
+            ) : null}
+          </DetailRow>
+        </DetailRows>
         {address === null || check === null ? null : (
           <>
             {/* Drawn hidden and shown by the check's answer, so the page never reloads for it
@@ -519,38 +426,30 @@ function ProofreadersDialog(handle: Handle<{ domain: string; form: ProofreadersF
     let { domain, form } = handle.props
     let { error } = form
     return (
-      <Dialog maxWidth="360px">
+      <FormDialog action={routes.settings.saveProofreaders.href()} noValidate>
         <DialogTitle>{PROOFREADERS_LABEL}</DialogTitle>
-        <form
-          action={routes.settings.saveProofreaders.href()}
-          data-rmx-document
-          method="post"
-          noValidate
-        >
-          <CsrfField />
-          <DialogBody>
-            <Field error={error ?? undefined} hint={proofreadersHint(domain)}>
-              <FieldLabel>{PROOFREADERS_FIELD_LABEL}</FieldLabel>
-              <FieldInput
-                autocapitalize="none"
-                autocomplete="off"
-                autocorrect="off"
-                autofocus
-                name="email"
-                spellcheck={false}
-                type="email"
-                value={form.value}
-              />
-            </Field>
-          </DialogBody>
-          <DialogActions>
-            <DialogCancel href={routes.settings.index.href()}>Zpět</DialogCancel>
-            <Button size="sm" type="submit">
-              Uložit
-            </Button>
-          </DialogActions>
-        </form>
-      </Dialog>
+        <DialogBody>
+          <Field error={error ?? undefined} hint={proofreadersHint(domain)}>
+            <FieldLabel>{PROOFREADERS_FIELD_LABEL}</FieldLabel>
+            <FieldInput
+              autocapitalize="none"
+              autocomplete="off"
+              autocorrect="off"
+              autofocus
+              name="email"
+              spellcheck={false}
+              type="email"
+              value={form.value}
+            />
+          </Field>
+        </DialogBody>
+        <DialogActions>
+          <DialogCancel href={routes.settings.index.href()}>Zpět</DialogCancel>
+          <Button size="sm" type="submit">
+            Uložit
+          </Button>
+        </DialogActions>
+      </FormDialog>
     )
   }
 }
@@ -611,9 +510,11 @@ function DriveFilesPart(handle: Handle<{ intro: string; rows: readonly DriveFile
               <DetailRowValue>
                 <DriveFileValueView value={row.value} />
               </DetailRowValue>
-              <DetailRowActions>
-                {row.isReadOnly ? <span mix={locStyle}>{READ_ONLY_TAG}</span> : null}
-              </DetailRowActions>
+              {row.isReadOnly ? (
+                <DetailRowActions>
+                  <span mix={locStyle}>{READ_ONLY_TAG}</span>
+                </DetailRowActions>
+              ) : null}
             </DetailRow>
           ))}
         </DetailRows>
@@ -681,7 +582,18 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
                       </SettingsListHead>
                       <AccessList>
                         {groups.map((group) => (
-                          <GroupRow group={group} />
+                          <AccessRow>
+                            <AccessGroupWho email={group.email} name={group.name} />
+                            <AccessEnd>
+                              <SettingsAction
+                                href={routes.settings.askRemoveGroup.href({ id: String(group.id) })}
+                                thing={`skupinu ${group.name ?? group.email}`}
+                                tone="danger"
+                              >
+                                Odebrat
+                              </SettingsAction>
+                            </AccessEnd>
+                          </AccessRow>
                         ))}
                       </AccessList>
                     </>

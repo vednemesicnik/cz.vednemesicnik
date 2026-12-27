@@ -90,10 +90,13 @@ describe('settings, Přístup', () => {
         ),
       )
       // A named group stands by its name with the address under it, the other by its address.
-      assert.ok(text.includes('Šéfredakce 2026 sefredakce@vednemesicnik.test Odebrat'))
-      assert.ok(text.includes('vybor@vednemesicnik.test Odebrat'))
+      assert.ok(text.includes('Šéfredakce 2026 sefredakce@vednemesicnik.test Odebrat skupinu'))
+      assert.ok(text.includes('vybor@vednemesicnik.test Odebrat skupinu vybor@vednemesicnik.test'))
       // Removing a group is a ghost in the danger tone (`14b`).
-      assert.match(html, /data-tone="danger" data-variant="ghost"[^>]*>Odebrat<\/a>/)
+      assert.match(
+        html,
+        /data-tone="danger" data-variant="ghost"[^>]*>Odebrat<span class="vdm-sr-only"> skupinu Šéfredakce 2026<\/span><\/a>/,
+      )
       assert.ok(!text.includes('a pak každých 10 minut'))
       assert.ok(text.includes('Marie Horáková (vy)'))
       assert.ok(text.includes('jakub@vednemesicnik.test · poslední přihlášení dnes'))
