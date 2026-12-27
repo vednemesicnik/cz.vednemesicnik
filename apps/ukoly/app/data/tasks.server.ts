@@ -20,6 +20,7 @@ import { endOfColumn } from './column-positions.server.ts'
 import { boards, people, taskLinks, tasks, type TasksRow } from './schema.generated.ts'
 import { tasksOfSolver } from './solver-tasks.server.ts'
 import {
+  type DeletionActor,
   type DeletionRequest,
   type DeletionResult,
   deleteTask,
@@ -99,7 +100,11 @@ export type TaskStore = {
    *
    * @param actorId The `id` of the administrator's row in `people`.
    */
-  delete(actorId: string, request: DeletionRequest, when: Temporal.Instant): Promise<DeletionResult>
+  delete(
+    actor: DeletionActor,
+    request: DeletionRequest,
+    when: Temporal.Instant,
+  ): Promise<DeletionResult>
   /**
    * Writes the task's content over, where it still has the version the person saw. What the task
    * holds already writes nothing and is no refusal, so a form sent twice is saved once.
@@ -296,7 +301,7 @@ export function createTaskStore(database: Database): TaskStore {
 
     countOpen: (boardIds) => openCounts(database, boardIds),
 
-    delete: (actorId, request, when) => deleteTask(database, actorId, request, when),
+    delete: (actor, request, when) => deleteTask(database, actor, request, when),
 
     edit(actorId, taskId, version, content, when) {
       return oneAtATime(database, () =>

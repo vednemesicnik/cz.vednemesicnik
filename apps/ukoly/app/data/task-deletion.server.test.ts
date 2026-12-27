@@ -84,7 +84,11 @@ describe('deleting a task', () => {
   }
 
   function remove({ id, version }: Task, changes: { version?: number } = {}) {
-    return tasks.delete(marie, { reason: REASON, taskId: id, version, ...changes }, LATER)
+    return tasks.delete(
+      { email: EMAIL, id: marie },
+      { reason: REASON, taskId: id, version, ...changes },
+      LATER,
+    )
   }
 
   async function lines() {
@@ -161,6 +165,15 @@ describe('deleting a task', () => {
     let task = await add('Zůstane')
     assert.equal((await boards.close(EMAIL, 'spolek', LATER)).ok, true)
     assert.deepEqual(await remove(task), { ok: false, reason: 'closed' })
+    assert.deepEqual(await lines(), [])
+  })
+
+  it('is refused to somebody who stopped administering meanwhile', async () => {
+    let task = await add('Zůstane')
+    let request = { reason: REASON, taskId: task.id, version: task.version }
+    let former = { email: 'jana.novakova@vednemesicnik.test', id: marie }
+    assert.deepEqual(await tasks.delete(former, request, LATER), { ok: false, reason: 'not-admin' })
+    assert.notEqual(await tasks.find(board, task.number), null)
     assert.deepEqual(await lines(), [])
   })
 

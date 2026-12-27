@@ -15,10 +15,11 @@ drawing of the archive was a table, which fell apart on a phone.
   starts exactly where _Hotovo_ ends, by the same `doneShownSince()`.
 - **A row shows how a result or a reason begins**, at most 100 characters, cut on the server. The whole of
   it is on the task's page, to which the row leads.
-- **A deleted task leaves a line**: its number, who deleted it, when and why. The reason is required and is
-  shown whole, since nothing else is left of the task and the line leads nowhere.
-- **A deletion carries the version the administrator saw**, as every other change does (log 0219). When
-  somebody changed the task meanwhile, it stays, and the reason comes back to be copied.
+- **A deleted task leaves a line**: its number, who deleted it, when and why. The reason is required. The
+  archive will show the line (#1906) with the whole reason, since nothing else is left of the task.
+- **A deletion carries the version the administrator saw**, as every move but taking on and letting go
+  does (log 0221). When somebody changed the task meanwhile, it stays, and the reason comes back to be
+  copied.
 - **A step on a task somebody deleted meanwhile leads back to its list**, which says so, instead of a 404.
 - **The archive's search is left out of the request log**, as the search of Publikace's roster is.
 
@@ -26,9 +27,9 @@ drawing of the archive was a table, which fell apart on a phone.
 
 - `deleted_tasks` names its board without a cascade, as `tasks` does, so whatever deletes a board deletes
   its lines first (#1852).
-- Nobody can find a deleted task by its title or its number. The line in the archive is all there is.
-- Schůzky shows the reason of a cancelled meeting whole. Úkoly differs because its reason has up to 1 000
-  characters and a page of its own.
+- The reason of a deletion is the one limited text that does not count its characters: `CountedTextarea`
+  (log 0221) cannot be a required field yet, and learns it in #1906.
+- Nobody can find a deleted task by its title or its number. The line in the archive will be all there is.
 
 ## Turned down
 

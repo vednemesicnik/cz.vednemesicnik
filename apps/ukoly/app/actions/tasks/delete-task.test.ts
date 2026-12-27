@@ -142,10 +142,12 @@ describe('deleting a task (14d)', () => {
     let tomas = testApp.browser()
     await tomas.signIn(TOMAS)
     let ask = routes.tasks.askDelete.href(addressOf(READY))
-    /* Both are in the group of the board. */
+    /* Both are in the group of the board. A form is sent only by who has administered. */
     for (let browser of [jana, tomas]) {
       assert.equal((await browser.get(ask)).status, 404)
-      assert.equal((await remove(browser, OTHER_READY)).status, 404)
+      let answer = await remove(browser, OTHER_READY)
+      assert.equal(answer.headers.get('location'), routes.home.href())
+      assert.match(await pageOf(browser, routes.home.href()), /Už nemáte oprávnění správce\./)
     }
     assert.equal(await isThere(OTHER_READY), true)
     let signedOut = await testApp.browser().get(ask)
@@ -203,6 +205,18 @@ describe('deleting a task (14d)', () => {
     }
     assert.equal((await remove(marie, 99)).status, 404)
     assert.equal((await marie.get(routes.tasks.askDelete.href(addressOf(OTHER_READY)))).status, 404)
+  })
+
+  it('says that another administrator deleted the task first', async () => {
+    await marie.post(routes.settings.admins.add.href(), {
+      _csrf: await marie.csrfToken(routes.settings.index.href()),
+      email: JANA.email,
+    })
+    await remove(marie, OTHER_READY)
+    let answer = await remove(jana, OTHER_READY)
+    assert.equal(answer.headers.get('location'), routes.board.href({ key: 'spolek' }))
+    let page = await pageOf(jana, routes.board.href({ key: 'spolek' }))
+    assert.match(page, /Úkol #2 byl mezitím smazán\./)
   })
 
   it('leads a step on a deleted task back to the list it was made from (13g)', async () => {

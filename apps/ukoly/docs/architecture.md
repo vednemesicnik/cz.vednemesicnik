@@ -277,7 +277,8 @@ in. The first migration makes `people`, `administrators`, `sessions` and `boards
 - **A deletion is a change like the others** (log 0226): it carries the version, so a task somebody has just
   changed stays, with the reason handed back, and the same form sent twice ends as one sent once. A step on a
   task that was deleted meanwhile leads to the list it was made from, which says so (`13g`); a step made
-  on the task's own page answers 404, since that page is gone.
+  on the task's own page answers 404, since that page is gone, and so does _Obnovit_ in the toast after a
+  cancellation, whose address names no list.
 - **What is deleted leaves the files too**, as in Žádosti and Publikace: the database is opened with
   `isErasingDeleted`, and `eraseDeletedRows()` writes the file anew and empties the write-ahead log
   after an administrator deletes a task and after the nightly retention, which tries again when
