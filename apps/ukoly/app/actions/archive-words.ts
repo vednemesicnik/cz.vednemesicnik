@@ -1,4 +1,4 @@
-import { tied } from '@vednemesicnik/ui/public/typography.ts'
+import { NBSP, tied } from '@vednemesicnik/ui/public/typography.ts'
 
 import type { ArchivedTask, ArchivePart } from '../data/archived-tasks.server.ts'
 import type { Board } from '../data/boards.server.ts'
@@ -26,16 +26,15 @@ export function archivedTaskFacts({
   solvers,
   state,
 }: Pick<ArchivedTask, 'number' | 'solvers' | 'state'>): string {
-  if (solvers.length === 0) return tied`bez řešitele · #${number}`
+  /* The dot stays with the number, so a wrapped line does not end with it. */
+  return tied`${solversText(solvers, state)} ·${NBSP}#${number}`
+}
+
+function solversText(solvers: readonly string[], state: ArchivedTask['state']): string {
+  if (solvers.length === 0) return tied`bez řešitele`
+  let word = solvers.length === 1 ? 'řešitel' : 'řešitelé'
   let names = solvers.join(', ')
-  if (state === 'cancelled') {
-    return solvers.length === 1
-      ? tied`dosavadní řešitel: ${names} · #${number}`
-      : tied`dosavadní řešitelé: ${names} · #${number}`
-  }
-  return solvers.length === 1
-    ? tied`řešitel: ${names} · #${number}`
-    : tied`řešitelé: ${names} · #${number}`
+  return state === 'cancelled' ? tied`dosavadní ${word}: ${names}` : tied`${word}: ${names}`
 }
 
 /** How the task turned out, as the row has room for it, or `null` when nobody wrote it. */
