@@ -183,7 +183,7 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
             {changes.length === 0 ? null : (
               <DetailSection>
                 <DetailSectionTitle>{tied`Změny skupin`}</DetailSectionTitle>
-                <History label="Změny skupin">
+                <History>
                   {changes.map((change) => (
                     <HistoryItem key={change.id} time={historyTime(change.at)} who={change.by}>
                       {changeLine(kindById(kinds, change.kind), change.oldGroup, change.newGroup)}
