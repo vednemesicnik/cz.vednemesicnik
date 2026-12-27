@@ -72,6 +72,31 @@ describe('Settings', () => {
     assert.doesNotMatch(await settingsPage(), /Nikdo/)
   })
 
+  it('tells of a group the membership script stopped knowing, not of a script that is down', async () => {
+    await addSection({ group: 'vsichni@vednemesicnik.test', name: 'Spolek' })
+    let note = /Požádejte správce domény o povolení ověřování členství ve skupině vsichni@/
+    assert.doesNotMatch(await settingsPage(), note)
+
+    /* Another administrator each time, for whom no answer is kept yet. */
+    let pageOf = async (person: typeof TOMAS): Promise<string> => {
+      let token = await marie.csrfToken(routes.settings.index.href())
+      let fields = { _csrf: token, email: person.email }
+      let added = await marie.post(routes.settings.admins.add.href(), fields)
+      assert.equal(added.status, 303)
+      let browser = testApp.browser()
+      await browser.signIn(person)
+      return textOf(browser.get(routes.settings.index.href()))
+    }
+
+    testApp.membership.setMode('unknown-group')
+    assert.match(await pageOf(TOMAS), note)
+
+    testApp.membership.setMode('unavailable')
+    let page = await pageOf(JANA)
+    assert.match(page, /Spolek/)
+    assert.doesNotMatch(page, note)
+  })
+
   it('refuses a section without a name, and a group off the domain', async () => {
     assert.equal((await addSection({ group: 'vsichni@vednemesicnik.test', name: '' })).status, 400)
     assert.equal((await addSection({ group: 'skupina@external.test', name: 'Venku' })).status, 400)
