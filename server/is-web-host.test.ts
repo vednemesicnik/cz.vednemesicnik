@@ -24,6 +24,8 @@ describe('isWebHost', () => {
     'schuzky.localhost',
     'portal.vednemesicnik.cz',
     'portal.localhost',
+    'ukoly.vednemesicnik.cz',
+    'ukoly.localhost',
     'other-app.fly.dev',
     'unknown.test',
     'localhost.unknown.test',

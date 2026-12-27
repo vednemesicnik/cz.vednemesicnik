@@ -8,6 +8,7 @@ import {
   PORTAL_HOSTS,
   PUBLIKACE_HOSTS,
   SCHUZKY_HOSTS,
+  UKOLY_HOSTS,
   ZADOSTI_HOSTS,
 } from './app-hosts.ts'
 import { createHostHandler } from './create-host-handler.ts'
@@ -18,6 +19,7 @@ const PUBLIKACE_ORIGIN = 'http://publikace.localhost'
 const ZADOSTI_ORIGIN = 'https://zadosti.vednemesicnik.cz'
 const SCHUZKY_ORIGIN = 'https://schuzky.vednemesicnik.cz'
 const PORTAL_ORIGIN = 'https://portal.vednemesicnik.cz'
+const UKOLY_ORIGIN = 'https://ukoly.vednemesicnik.cz'
 const LARGE_SCRIPT = `export const text = '${'a'.repeat(4096)}'\n`
 
 let clientDirectory: string
@@ -45,6 +47,7 @@ const setUp = () => {
   const zadostiHandler = vi.fn(async () => new Response('zadosti'))
   const schuzkyHandler = vi.fn(async () => new Response('schuzky'))
   const portalHandler = vi.fn(async () => new Response('portal'))
+  const ukolyHandler = vi.fn(async () => new Response('ukoly'))
   const log = vi.fn()
   const handler = createHostHandler({
     apps: [
@@ -52,6 +55,7 @@ const setUp = () => {
       { fetch: zadostiHandler, hosts: ZADOSTI_HOSTS },
       { fetch: schuzkyHandler, hosts: SCHUZKY_HOSTS },
       { fetch: portalHandler, hosts: PORTAL_HOSTS },
+      { fetch: ukolyHandler, hosts: UKOLY_HOSTS },
     ],
     clientDirectory,
     log,
@@ -64,6 +68,7 @@ const setUp = () => {
     portalHandler,
     publikaceHandler,
     schuzkyHandler,
+    ukolyHandler,
     webHandler,
     zadostiHandler,
   }
@@ -253,12 +258,36 @@ describe('createHostHandler', () => {
     expect(webHandler).not.toHaveBeenCalled()
   })
 
+  test('hands a request for Úkoly to Úkoly alone', async () => {
+    const {
+      handler,
+      portalHandler,
+      publikaceHandler,
+      schuzkyHandler,
+      ukolyHandler,
+      zadostiHandler,
+      webHandler,
+    } = setUp()
+    const request = new Request(`${UKOLY_ORIGIN}/`)
+
+    const response = await handler(request)
+
+    expect(await response.text()).toBe('ukoly')
+    expect(ukolyHandler).toHaveBeenCalledWith(request)
+    expect(publikaceHandler).not.toHaveBeenCalled()
+    expect(zadostiHandler).not.toHaveBeenCalled()
+    expect(schuzkyHandler).not.toHaveBeenCalled()
+    expect(portalHandler).not.toHaveBeenCalled()
+    expect(webHandler).not.toHaveBeenCalled()
+  })
+
   test('keeps a request for the web away from every app', async () => {
     const {
       handler,
       portalHandler,
       publikaceHandler,
       schuzkyHandler,
+      ukolyHandler,
       zadostiHandler,
     } = setUp()
 
@@ -269,34 +298,41 @@ describe('createHostHandler', () => {
     expect(zadostiHandler).not.toHaveBeenCalled()
     expect(schuzkyHandler).not.toHaveBeenCalled()
     expect(portalHandler).not.toHaveBeenCalled()
+    expect(ukolyHandler).not.toHaveBeenCalled()
   })
 
-  test('answers 503 on Portál’s hosts alone while the others keep serving', async () => {
-    const webHandler = vi.fn(async () => new Response('web'))
-    const handler = createHostHandler({
-      apps: [
-        {
-          fetch: async () => new Response('publikace'),
-          hosts: PUBLIKACE_HOSTS,
-        },
-        {
-          fetch: async () =>
-            new Response('Service Unavailable', { status: 503 }),
-          hosts: PORTAL_HOSTS,
-        },
-      ],
-      clientDirectory,
-      webHandler,
-    })
+  test.each([
+    { app: 'Portál', hosts: PORTAL_HOSTS, origin: PORTAL_ORIGIN },
+    { app: 'Úkoly', hosts: UKOLY_HOSTS, origin: UKOLY_ORIGIN },
+  ])(
+    'answers 503 on the hosts of $app alone while the others keep serving',
+    async ({ hosts, origin }) => {
+      const webHandler = vi.fn(async () => new Response('web'))
+      const handler = createHostHandler({
+        apps: [
+          {
+            fetch: async () => new Response('publikace'),
+            hosts: PUBLIKACE_HOSTS,
+          },
+          {
+            fetch: async () =>
+              new Response('Service Unavailable', { status: 503 }),
+            hosts,
+          },
+        ],
+        clientDirectory,
+        webHandler,
+      })
 
-    const portal = await handler(new Request(`${PORTAL_ORIGIN}/`))
-    const publikace = await handler(new Request(`${PUBLIKACE_ORIGIN}/`))
-    const web = await handler(new Request(`${ORIGIN}/articles`))
+      const refused = await handler(new Request(`${origin}/`))
+      const publikace = await handler(new Request(`${PUBLIKACE_ORIGIN}/`))
+      const web = await handler(new Request(`${ORIGIN}/articles`))
 
-    expect(portal.status).toBe(503)
-    expect(await publikace.text()).toBe('publikace')
-    expect(await web.text()).toBe('web')
-  })
+      expect(refused.status).toBe(503)
+      expect(await publikace.text()).toBe('publikace')
+      expect(await web.text()).toBe('web')
+    },
+  )
 
   test('answers 404 to Publikace’s hosts when it is not served', async () => {
     const webHandler = vi.fn(async () => new Response('web'))

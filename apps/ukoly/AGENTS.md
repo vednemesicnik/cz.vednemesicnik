@@ -15,8 +15,9 @@ model in its [§ Data model](docs/architecture.md#data-model), and
 [#1842](https://github.com/vednemesicnik/cz.vednemesicnik/issues/1842), on the board
 [Úkoly (3)](https://github.com/orgs/vednemesicnik/projects/3) and in the milestone
 `ukoly-v1.0.0`; its sub-issues are built one after another, in the epic's order. The written design
-says what the first version does, and `app/routes.ts` which of its paths exist. The host does not
-serve the app yet (#1854), and until `ukoly-v1.0.0` every path answers 404 in production.
+says what the first version does, and `app/routes.ts` which of its paths exist. The host serves the
+app on `ukoly.vednemesicnik.cz` with its `UKOLY_` variables (#1854): it answers 503 there until the
+production setup sets its secrets, then 404 on every path until `ukoly-v1.0.0` (#1856).
 
 ## Commands
 

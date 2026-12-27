@@ -48,12 +48,14 @@ flowchart LR
   Host --> Zadosti["Žádosti"]
   Host --> Schuzky["Schůzky"]
   Host --> Portal["Portál"]
+  Host --> Ukoly["Úkoly"]
 
   subgraph Remix["Remix 3 applications"]
     Publikace
     Zadosti
     Schuzky
     Portal
+    Ukoly
   end
 
   Remix --> Shared["packages/ui<br/>packages/server-kit"]
