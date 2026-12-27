@@ -45,6 +45,7 @@ const TASKS: readonly SeededTask[] = [
     startedDaysAgo: 40,
   }),
   task('K řešení druhý', ready),
+  task('Zásobník třetí'),
 ]
 
 describe('the tasks a board shows', () => {
@@ -70,7 +71,7 @@ describe('the tasks a board shows', () => {
       spolek: await idOf('spolek', 'Spolek'),
     }
     await seedTasks(database, 'spolek', TASKS)
-    /* Places that go against the order the tasks were added in, as somebody has moved them. */
+    /* Places in no order of the numbers, up or down, as somebody has moved the tasks. */
     await database.exec(sql`UPDATE tasks SET position = -1
       WHERE title IN ('Zásobník druhý', 'K řešení druhý')`)
     await seedTasks(database, 'redakce', [task('Jiná nástěnka')])
@@ -90,7 +91,11 @@ describe('the tasks a board shows', () => {
       listed().then((tasks) =>
         tasks.filter((shown) => shown.state === state).map(({ title }) => title),
       )
-    assert.deepEqual(await titles('backlog'), ['Zásobník druhý', 'Zásobník první'])
+    assert.deepEqual(await titles('backlog'), [
+      'Zásobník druhý',
+      'Zásobník první',
+      'Zásobník třetí',
+    ])
     assert.deepEqual(await titles('ready'), ['K řešení druhý', 'K řešení první'])
     assert.deepEqual(await titles('started'), ['Začatý později', 'Začatý dřív'])
     assert.deepEqual(await titles('done'), ['Hotový později', 'Hotový dřív'])
@@ -98,7 +103,7 @@ describe('the tasks a board shows', () => {
 
   it('leaves out a cancelled task, one finished before the period and another board’s', async () => {
     let titles = (await listed()).map(({ title }) => title)
-    assert.equal(titles.length, 8)
+    assert.equal(titles.length, 9)
     for (let absent of ['Zrušený', 'Hotový dávno', 'Jiná nástěnka']) {
       assert.equal(titles.includes(absent), false, absent)
     }
