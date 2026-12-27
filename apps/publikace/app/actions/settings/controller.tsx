@@ -78,12 +78,11 @@ async function renderSettings(
 ): Promise<Response> {
   let access = accessOf(context)
   let driveAccount = context.get(DriveAccount) as DriveAccountContext
-  let today = now()
-  let [accounts, groups, driveState, jobsSummary, proofreadersAddress] = await Promise.all([
+  let [accounts, groups, { status }, jobsSummary, proofreadersAddress] = await Promise.all([
     access.directory.listAccounts(),
     access.directory.listGroups(),
     driveAccount.store.state(),
-    readJobsSummary(runs, APP_JOBS, today),
+    readJobsSummary(runs, APP_JOBS, now()),
     proofreaders.find(),
   ])
   let hasRegistry = driveFiles.registrySpreadsheetId !== ''
@@ -108,7 +107,7 @@ async function renderSettings(
         expectedEmail: driveAccount.expectedEmail,
         hasRegistry,
         refusal: takeConnectionRefusal(context.get(Session) as Session | undefined),
-        state: driveState,
+        status,
       }}
       editor={editor}
       groups={groups}
@@ -119,7 +118,6 @@ async function renderSettings(
       proofreadersForm={state.proofreadersForm}
       question={state.question}
       toasts={context.get(Toasts) as readonly ToastMessage[]}
-      today={today}
     />,
     init,
   )

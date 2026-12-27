@@ -99,10 +99,10 @@ describe('settings, Přístup', () => {
       )
       assert.ok(!text.includes('a pak každých 10 minut'))
       assert.ok(text.includes('Marie Horáková (vy)'))
-      assert.ok(text.includes('jakub@vednemesicnik.test · poslední přihlášení dnes'))
-      assert.ok(
-        /eva@vednemesicnik\.test účet přidán \d+\. \d+\. \d{4} · zatím bez přihlášení/.test(text),
-      )
+      // The day the account was added, whether or not it has signed in; never the last sign-in.
+      assert.match(text, /jakub@vednemesicnik\.test · Účet přidán \d+\. \d+\. \d{4}/)
+      assert.match(text, /eva@vednemesicnik\.test Účet přidán \d+\. \d+\. \d{4}/)
+      assert.doesNotMatch(text, /poslední přihlášení|bez přihlášení/)
       assert.ok(html.includes('aria-label="Další akce Jakub Novák"'))
       assert.ok(text.includes('Úlohy na pozadí Zobrazit úlohy'))
       assert.ok(text.includes('6 úloh · společný stav: Zatím se neohlásila.'))
