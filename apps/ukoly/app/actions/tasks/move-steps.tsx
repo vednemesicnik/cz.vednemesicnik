@@ -69,10 +69,14 @@ export async function makeMove(
   request: PlainMoveRequest,
   written: RemixNode = null,
 ): Promise<Response> {
-  let { address, person, task } = visit
+  let { address, board, person, task } = visit
   let result = await dependencies.tasks.move(person.id, task.id, request, now())
   if (result.ok) {
     let isCancelled = request.move === 'cancel'
+    let origin: StepOrigin | null = isCancelled
+      ? { filter: 'all', list: 'board' }
+      : stepOrigin(context.url.searchParams, person.id)
+    let named = `#${task.number}`
     flashToast(context, {
       action: isCancelled
         ? {
@@ -80,12 +84,13 @@ export async function makeMove(
             label: 'Obnovit',
           }
         : undefined,
-      message: movedMessage(request.move, task.number, result),
+      message: movedMessage(
+        request.move,
+        origin?.list === 'my' ? `${board.board.name} ${named}` : named,
+        result,
+      ),
       tone: 'neutral',
     })
-    let origin: StepOrigin | null = isCancelled
-      ? { filter: 'all', list: 'board' }
-      : stepOrigin(context.url.searchParams, person.id)
     return redirect(
       origin === null
         ? routes.tasks.show.href(address)

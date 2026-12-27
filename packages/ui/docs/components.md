@@ -53,6 +53,9 @@ typed into, and the pause before it.
 app's islands share. `public/marked-block.ts` is what `DialogReturn` and `MarkedInView` share:
 bringing the whole row of a focused control into sight.
 
+`ByWidth` (`public/by-width/`) writes one thing in two lengths of which the window shows one, such as
+a date in words and on a phone in figures.
+
 ## Copying and sharing
 
 The islands `public/copy-button/component.tsx`, `public/share-button/` and
@@ -332,13 +335,14 @@ and `LinkRowActions` (`data-link-row-actions`, which drop under the label below 
 `OrderButton` (`data-order-button`), _Výš_ or _Níž_ of a list being ordered, which stays focusable
 at the list's end (`isAtEnd`, `aria-disabled`).
 
-## A list whose order somebody decides
+## A short list of records
 
 The few records of one person under a heading: `RecordList` (`data-record-list`) of `RecordRow`s
 (`data-record-row`), each wholly one link, with `RecordRowTitle`, `RecordRowMeta` (its passed due day
 `RecordRowLate`, a sentence under the facts `RecordRowNote`) and, only where the rows differ by it,
-`RecordRowTag` around a `StatusTag`. `ByWidth` (`public/by-width/`) writes one thing in two lengths,
-a date in words and on a phone in figures, there and anywhere else.
+`RecordRowTag` around a `StatusTag`.
+
+## A list whose order somebody decides
 
 The short list whose order somebody decides: `OrderList` of `OrderRow`s (keyed by their `id`,
 `data-changed`) with `OrderRowText`, whose `OrderRowTitle` breaks after a slash and

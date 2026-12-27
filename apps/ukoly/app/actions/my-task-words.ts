@@ -7,7 +7,7 @@ import { shortSinceText, sinceText } from '../domain/time.ts'
 /* What a card of _Moje úkoly_ (`16a`, `16c`) and a row of the overview (`10d`) say of a task, as the drawings have it. */
 
 /** A fact in full and for a phone. */
-export type Fact = { full: string; short: string }
+type Fact = { full: string; short: string }
 
 /** `do čtvrtka 10. prosince`, with a word once it has passed, or that there is none. */
 export function deadlineFact(

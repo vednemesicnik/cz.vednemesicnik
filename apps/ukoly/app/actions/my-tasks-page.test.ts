@@ -203,7 +203,7 @@ describe('a step from Moje úkoly', () => {
     let started = await send(jana, start, { version })
     assert.equal(started.status, 303)
     assert.equal(started.headers.get('location'), MY)
-    assert.match(await pageOf(jana, MY), /Úkol #1 je rozpracovaný\./)
+    assert.match(await pageOf(jana, MY), /Úkol Spolek #1 je rozpracovaný\./)
 
     let finish = `${hrefOf('askFinish', 'spolek', 2)}?from=my`
     let dialog = await pageOf(jana, finish)

@@ -121,6 +121,7 @@ _Ukončit řazení_, ne _Hotovo_ jako v ostatních aplikacích.
   přijde i z karty. Lidi, kterých se krok týká, vypíše za dvojtečkou (_Teď řeší: Vy, Eliška Procházková_).
 - **Toast** je jedna věta po změně, zmizí s dalším načtením. Začíná číslem úkolu a říká, co teď platí
   (_Úkol #11 je zrušený._), protože na nástěnce úkol z očí může zmizet.
+  Nad _Moje úkoly_ má číslo i nástěnku (_Úkol Spolek #11 je rozpracovaný._): čísla se na nástěnkách opakují.
 - **Historie** je seznam řádků: čas, co se stalo a za tečkou jméno toho, kdo to udělal (_Začato · Jana
   Nováková_). Kdo tím o úkol přišel, stojí na druhém řádku (_Dosavadní řešitel: Tomáš Dvořák_), aby se
   ti dva nezaměnili.
