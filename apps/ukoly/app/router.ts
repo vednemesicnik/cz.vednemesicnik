@@ -129,7 +129,7 @@ export function createAppRouter(dependencies: AppDependencies) {
      *   - `session()` before `loadPerson()`, which reads who signed in out of it, and before
      *     `csrf()`, whose token lives in it,
      *   - `loadPerson()` before `csrf()`, so a refused form can tell a lost sign-in apart,
-     *   - `provideGroups()` beside it, for the boards of the panel and of every page.
+     *   - `provideGroups()` beside it, for the panel's boards and tasks and those of every page.
      */
     middleware: [
       logRequests(),
@@ -144,7 +144,7 @@ export function createAppRouter(dependencies: AppDependencies) {
       readForm({ maxTotalSize: FORM_MAX_SIZE }),
       session(createSessionCookie(environment), createSessionStorage(database)),
       loadPerson({ administrators, people }, { origin, signedInUntil }),
-      provideGroups(groups),
+      provideGroups({ ...groups, tasks }),
       csrf({
         // Behind a TLS-terminating proxy the request's own URL says `http:`.
         origin,
@@ -170,7 +170,10 @@ export function createAppRouter(dependencies: AppDependencies) {
     }),
   )
 
-  router.map(routes.tasks, createTasksController({ boards, checkMembership, people, tasks }))
+  router.map(
+    routes.tasks,
+    createTasksController({ boards, checkMembership, domain, people, tasks }),
+  )
 
   let renderSettings = createRenderSettings({
     administrators,

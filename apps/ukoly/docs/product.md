@@ -95,7 +95,11 @@ ordered** (`11c`): hidden cards stand between the ones shown, so it offers no or
 only changes the column.
 
 **Moje úkoly** lists, across a person's open boards, the tasks they solve that are not done, the
-ones with the nearest deadline first (`16a`).
+ones with the nearest deadline first, so a passed one is on top (`16a`). Those without a deadline are
+at the end, the started before the ones still in _K řešení_, then by when the person took them on; the
+same decides between two of one day. Each has the person's next step, which leads back to the list.
+A task they solve on a board whose group they have left is not among them, nor one on a board an
+administrator only reads. The panel shows how many there are.
 
 ## A task
 

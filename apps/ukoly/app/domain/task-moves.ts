@@ -51,7 +51,7 @@ export function canMove(move: TaskMove, state: TaskState, isSolver: boolean): bo
   return takesMove(move, state) && (by === 'member' || isSolver === (by === 'solver'))
 }
 
-/** What a card on the board offers a member (`11b`). */
+/** What a list of tasks offers a member: the board (`11b`) and _Moje úkoly_ (`16a`). */
 export type NextStep = Extract<TaskMove, 'finish' | 'start' | 'take'>
 
 /**

@@ -19,8 +19,8 @@ export type TaskDialogProps = {
   children?: RemixNode
   /** Whether the focus starts elsewhere than on _Zpět_, on what was refused. */
   isBodyFocused?: boolean
-  /** The page under the dialog is a board, which stays where it is scrolled to. */
-  isOverBoard?: boolean
+  /** The page under the dialog is a list, which stays where it is scrolled to. */
+  isOverList?: boolean
   /** What the submit says while it waits on more than the app, as the membership service. */
   pendingLabel?: string
   submitLabel: string
@@ -34,8 +34,8 @@ const formStyle = css({ display: 'flex', flexDirection: 'column', gap: '16px' })
 /**
  * The question before a move of a task (`14a`–`14e`), one form over the page it was asked from. The
  * way out is _Zpět_, since _Zrušit_ here cancels a task, and the focus starts on it. Over the task's
- * page the form asks for a whole page (`data-rmx-document`); over a board, whose columns a whole
- * page would show from their start, it is sent within the page.
+ * page the form asks for a whole page (`data-rmx-document`); over a list, a board or _Moje úkoly_,
+ * which a whole page would show from its start, it is sent within the page.
  */
 export function TaskDialog(handle: Handle<TaskDialogProps>) {
   return () => {
@@ -44,7 +44,7 @@ export function TaskDialog(handle: Handle<TaskDialogProps>) {
       backHref,
       children,
       isBodyFocused,
-      isOverBoard = false,
+      isOverList = false,
       pendingLabel,
       submitLabel,
       title,
@@ -53,10 +53,10 @@ export function TaskDialog(handle: Handle<TaskDialogProps>) {
     return (
       <Dialog maxWidth="480px">
         <form
-          {...(isOverBoard ? returnMark(backHref) : {})}
+          {...(isOverList ? returnMark(backHref) : {})}
           action={action}
-          data-rmx-document={isOverBoard ? undefined : true}
-          data-rmx-reset-scroll={isOverBoard ? 'false' : undefined}
+          data-rmx-document={isOverList ? undefined : true}
+          data-rmx-reset-scroll={isOverList ? 'false' : undefined}
           method="post"
           mix={formStyle}
         >

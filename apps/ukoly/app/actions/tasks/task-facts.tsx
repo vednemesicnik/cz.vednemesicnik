@@ -6,13 +6,13 @@ import { DetailList } from '@vednemesicnik/ui/public/detail-list/component.tsx'
 import { DetailSection } from '@vednemesicnik/ui/public/detail-section/component.tsx'
 import { DetailSectionTitle } from '@vednemesicnik/ui/public/detail-section-title/component.tsx'
 import { Link } from '@vednemesicnik/ui/public/link/component.tsx'
-import { PHONE } from '@vednemesicnik/ui/public/page-column.ts'
 
 import type { Task } from '../../data/tasks.server.ts'
 import { deadlineText, isLate, shortDeadlineText } from '../../domain/deadline.ts'
 import { longDate, pragueDay, shortSinceText, sinceText } from '../../domain/time.ts'
 import { MoveForm } from './move-form.tsx'
 import { NOBODY, NOBODY_ANY_MORE } from './task-words.ts'
+import { linkTouchStyle, touchStyle } from './touch-style.ts'
 import { narrowStyle, wideStyle } from './width-style.ts'
 
 export type TaskFactsProps = {
@@ -65,18 +65,6 @@ const solverActionsStyle = css({
   flexWrap: 'wrap',
   fontSize: '13px',
   gap: '8px 16px',
-})
-
-/* A small button is 30 px high, and a finger gets 44 (`13f`). */
-const touchStyle = css({
-  [PHONE]: {
-    position: 'relative',
-    '&::after': { content: '""', inset: '-8px', position: 'absolute' },
-  },
-})
-
-const linkTouchStyle = css({
-  [PHONE]: { alignItems: 'center', display: 'inline-flex', minHeight: '44px' },
 })
 
 const valueStyle = css({ overflowWrap: 'anywhere' })

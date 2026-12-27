@@ -16,12 +16,12 @@ import { ListHeader } from '@vednemesicnik/ui/public/list-header/component.tsx'
 import { ListHeaderAction } from '@vednemesicnik/ui/public/list-header-action/component.tsx'
 import { PageTitle } from '@vednemesicnik/ui/public/page-title/component.tsx'
 
-import type { BoardTask } from '../data/board-tasks.server.ts'
 import type { Board } from '../data/boards.server.ts'
+import type { BoardTask } from '../data/task-rows.server.ts'
 import { inColumns } from '../domain/board-columns.ts'
-import { fromBoardSearch } from '../domain/board-return.ts'
 import type { BoardStanding } from '../domain/membership.ts'
 import { filterTasks, type SolverFilter, type SolverPerson } from '../domain/solver-filter.ts'
+import { stepSearch } from '../domain/step-return.ts'
 import { STATE_NAMES } from '../domain/task-state.ts'
 import type { SignedInPerson } from '../middleware/auth.server.ts'
 import { routes } from '../routes.ts'
@@ -62,7 +62,7 @@ export function BoardPage(handle: Handle<BoardPageProps>) {
       handle.props
     let canAct = board.closedAt === null && standing === 'member'
     let empty = emptyBoard(board, canAct)
-    let stepSearch = canAct ? fromBoardSearch(filter, person.id) : null
+    let search = canAct ? stepSearch({ filter, list: 'board' }, person.id) : null
     return (
       <Document title={board.name}>
         <Layout
@@ -122,7 +122,7 @@ export function BoardPage(handle: Handle<BoardPageProps>) {
                               board={board}
                               filter={filter}
                               personId={person.id}
-                              stepSearch={stepSearch}
+                              stepSearch={search}
                               task={task}
                               today={today}
                             />

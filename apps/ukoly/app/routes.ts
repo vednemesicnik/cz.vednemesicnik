@@ -12,6 +12,9 @@ export const routes = route({
      board. */
   home: get('/'),
 
+  /* _Moje úkoly_ (`16a`): what the person solves on all their boards. */
+  my: get('/my'),
+
   signIn: get('/sign-in'),
   /* `POST` only: a link could be followed from somebody else's page or by a browser fetching
      ahead. */
@@ -33,7 +36,7 @@ export const routes = route({
     /* The moves of a task (`13b`), those a dialog asks about first with its question at the same
        address (`14a`–`14c`, `14e`). Every one carries the version of the task but the first two;
        the toast's _Obnovit_ has it in its address, `?version=`. One made from a card says so in
-       its address, `?from=board&solver=`, and leads back there. */
+       its address, `?from=board&solver=`, one from _Moje úkoly_ `?from=my`, and leads back there. */
     take: post('/boards/:key/tasks/:number/take'),
     letGo: post('/boards/:key/tasks/:number/let-go'),
     ready: post('/boards/:key/tasks/:number/ready'),

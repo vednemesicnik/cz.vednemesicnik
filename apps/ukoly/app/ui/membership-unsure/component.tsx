@@ -7,9 +7,20 @@ import { CalloutActions } from '@vednemesicnik/ui/public/callout-actions/compone
 import { CalloutTitle } from '@vednemesicnik/ui/public/callout-title/component.tsx'
 import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
+const SOME_GROUPS = tied`Zkuste to za chvíli znovu. Členství se nepodařilo ověřit u všech skupin.`
+
+const WORDS = {
+  board: { text: tied`Zkuste to za chvíli znovu.`, title: 'Členství teď nelze ověřit' },
+  'my-tasks': { text: SOME_GROUPS, title: 'Některé úkoly mohou chybět' },
+  overview: { text: SOME_GROUPS, title: 'Na přehledu mohou chybět nástěnky' },
+}
+
 export type MembershipUnsureProps = {
-  /** What cannot be shown: some of the boards on the overview, or the one board a page is about. */
-  about: 'board' | 'overview'
+  /**
+   * What cannot be shown: some of the boards on the overview, some of the person's tasks, or the one
+   * board a page is about.
+   */
+  about: keyof typeof WORDS
   /** What belongs under the sentence, over _Zkusit znovu_. */
   children?: RemixNode
   /** The same page, asked again past the kept answers (`retryHref`). */
@@ -38,17 +49,8 @@ export function MembershipUnsure(handle: Handle<MembershipUnsureProps>) {
     let { about, children, retryHref, sent } = handle.props
     return (
       <Callout tone="warning">
-        {about === 'overview' ? (
-          <>
-            <CalloutTitle>Na přehledu mohou chybět nástěnky</CalloutTitle>
-            {tied`Zkuste to za chvíli znovu. Členství se nepodařilo ověřit u všech skupin.`}
-          </>
-        ) : (
-          <>
-            <CalloutTitle>Členství teď nelze ověřit</CalloutTitle>
-            {tied`Zkuste to za chvíli znovu.`}
-          </>
-        )}
+        <CalloutTitle>{WORDS[about].title}</CalloutTitle>
+        {WORDS[about].text}
         {children}
         {sent === undefined ? (
           <CalloutActions>

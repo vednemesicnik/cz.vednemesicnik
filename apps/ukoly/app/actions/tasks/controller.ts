@@ -11,7 +11,12 @@ import { createMoveTaskAction } from './move-task.ts'
 import { createRemoveSolversAction, type RemoveSolversDependencies } from './remove-solvers.tsx'
 import { createShowTaskAction } from './show-task.tsx'
 
-export type TaskActionDependencies = { boards: BoardStore; tasks: TaskStore }
+export type TaskActionDependencies = {
+  boards: BoardStore
+  /** Without the `@`. */
+  domain: string
+  tasks: TaskStore
+}
 
 /** The tasks of a board: a new one (`15a`), the page of each (`13a`), its edit (`15c`) and its moves. */
 export default function createTasksController(dependencies: RemoveSolversDependencies) {

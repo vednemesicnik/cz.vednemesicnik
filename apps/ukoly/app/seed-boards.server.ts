@@ -24,6 +24,7 @@ const BOARDS = [
   { group: 'sefredaktorstvo', key: 'sefredakce', name: 'Šéfredakce' },
   { group: 'vybor', key: 'vybor', name: 'Výbor' },
   { group: 'grafika', key: 'grafika', name: 'Grafika' },
+  { group: 'web', key: 'web', name: 'Web' },
   { group: 'redakce', key: 'redakce', name: 'Redakce' },
 ]
 

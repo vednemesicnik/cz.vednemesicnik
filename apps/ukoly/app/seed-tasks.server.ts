@@ -176,6 +176,25 @@ export const SPOLEK_TASKS: readonly SeededTask[] = [
   { addedBy: 'tomas', addedDaysAgo: 4, dueInDays: 400, title: 'Objednat samolepky na veletrh' },
 ]
 
+/** A second board of the member's, whose tasks have no deadline: one started, one still to start. */
+export const WEB_TASKS: readonly SeededTask[] = [
+  {
+    addedBy: 'marie',
+    addedDaysAgo: 34,
+    isReady: true,
+    steps: [{ by: 'jana', daysAgo: 30, move: 'take' }],
+    title: 'Domluvit focení na web s fotografkou',
+  },
+  {
+    addedBy: 'marie',
+    addedDaysAgo: 15,
+    isReady: true,
+    steps: workOf('jana', { started: 5, taken: 9 }),
+    title: 'Projít korektury rozhovoru s děkankou',
+  },
+  { addedBy: 'jana', addedDaysAgo: 3, isReady: true, title: 'Popsat fotky z vernisáže' },
+]
+
 /** A date `days` ago; `0` is a minute ago. */
 function daysAgo(days: DaysAgo): Temporal.Instant {
   return now().subtract({ minutes: Math.round(days * 24 * 60) + 1 })

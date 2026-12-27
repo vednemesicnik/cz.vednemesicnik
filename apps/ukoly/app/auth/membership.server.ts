@@ -2,7 +2,9 @@ import { createContextKey, type Middleware, type RequestContext } from 'remix/ro
 import type { GroupAnswers } from '@vednemesicnik/server-kit/sign-in/group-answers.server.ts'
 
 import type { BoardStore } from '../data/boards.server.ts'
+import type { TaskStore } from '../data/tasks.server.ts'
 import { type Membership, membershipOf } from '../domain/membership.ts'
+import { boardsOfMyTasks, inMyOrder, type MyTask } from '../domain/my-tasks.ts'
 
 /** What the membership of a person is asked with. */
 export type Groups = {
@@ -38,10 +40,11 @@ export function startAsking(groups: Groups, email: string): void {
   })
 }
 
-const GroupsKey = createContextKey<Groups>()
+const GroupsKey = createContextKey<Groups & { tasks: TaskStore }>()
+const MyTasksKey = createContextKey<readonly MyTask[]>()
 
-/** Puts the service's answers and the boards where `membership()` reads them. */
-export function provideGroups(groups: Groups): Middleware {
+/** Puts the service's answers, the boards and their tasks where `membership()` reads them. */
+export function provideGroups(groups: Groups & { tasks: TaskStore }): Middleware {
   return (context, next) => {
     context.set(GroupsKey, groups)
     return next()
@@ -49,18 +52,32 @@ export function provideGroups(groups: Groups): Middleware {
 }
 
 /**
- * The membership of the person a page is for. Every page of the signed-in asks, since the panel
- * lists their boards; `?retry=1` in the address asks past a kept "don't know".
+ * The membership of the person a page is for, and their tasks with it (`myTasks()`), since the panel
+ * of every page of the signed-in lists the boards and counts the tasks; `?retry=1` in the address
+ * asks past a kept "don't know".
  */
-export function membership(
-  context: Pick<RequestContext, 'get' | 'url'>,
-  person: { email: string },
+export async function membership(
+  context: Pick<RequestContext, 'get' | 'set' | 'url'>,
+  person: { email: string; id: string },
 ): Promise<Membership> {
   let groups = context.get(GroupsKey)
   if (groups === undefined) throw new Error('membership() runs behind provideGroups().')
-  return askMembership(groups, person.email, {
+  let asked = await askMembership(groups, person.email, {
     retry: context.url.searchParams.get(RETRY_PARAMETER) === '1',
   })
+  let boardIds = boardsOfMyTasks(asked.boards).map(({ id }) => id)
+  context.set(MyTasksKey, inMyOrder(await groups.tasks.listOfSolver(person.id, boardIds)))
+  return asked
+}
+
+/**
+ * The person's tasks in the order of _Moje úkoly_ (`16a`), as `membership()` read them for this
+ * request: the list and the panel's count are one reading.
+ */
+export function myTasks(context: Pick<RequestContext, 'get'>): readonly MyTask[] {
+  let tasks = context.get(MyTasksKey)
+  if (tasks === undefined) throw new Error('myTasks() runs after membership().')
+  return tasks
 }
 
 const RETRY_PARAMETER = 'retry'

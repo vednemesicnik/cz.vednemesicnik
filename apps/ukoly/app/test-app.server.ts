@@ -27,7 +27,7 @@ export const ORIGIN = 'http://127.0.0.1:44510'
 
 /** The first administrator, in every group but `sefredaktorstvo@` and `grafika@`. */
 export const MARIE: FakeAccount = FAKE_ACCOUNTS.administrator
-/** In `vsichni@` and `redakce@`. */
+/** In `vsichni@`, `redakce@` and `web@`. */
 export const JANA: FakeAccount = FAKE_ACCOUNTS.member
 /** In `vsichni@` and `sefredaktorstvo@`. */
 export const TOMAS: FakeAccount = FAKE_ACCOUNTS.editor
