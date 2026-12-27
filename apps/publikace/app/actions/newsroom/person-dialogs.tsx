@@ -78,7 +78,7 @@ export function RemovePersonDialog(handle: Handle<{ view: RemovePersonView }>) {
         </DialogBody>
         <DialogActionsForm action={action} {...returnMark(cancelHref)}>
           <DialogCancel autofocus href={cancelHref}>
-            Zrušit
+            Zpět
           </DialogCancel>
           <Button size="sm" tone="danger" type="submit">
             {REMOVE_PERSON_CONFIRM_LABEL}

@@ -367,7 +367,7 @@ describe('Nová skupina and the newsroom link from the overview’s row (11a)', 
       assert.equal(overview.split('"label":"Nová skupina obrazových děl"').length, 2)
     }))
 
-  it('opens the dialog of 12e over the overview, which Zrušit goes back to', () =>
+  it('opens the dialog of 12e over the overview, which Zpět goes back to', () =>
     withIssue(async (context) => {
       let response = await context.editor.get(NEW_FROM_OVERVIEW)
       assert.equal(response.status, 200)
@@ -375,13 +375,13 @@ describe('Nová skupina and the newsroom link from the overview’s row (11a)', 
       assert.ok(textOf(html).includes(OVERVIEW_HEAD))
       assert.equal(groupsSection(html), null)
       assert.ok(textOf(html).includes('Nová skupina obrazových děl'))
-      assert.ok(html.includes('"href":"/?state=open","label":"Zrušit"'))
+      assert.ok(html.includes('"href":"/?state=open","label":"Zpět"'))
       assert.match(html, /name="returnTo" type="hidden" value="overview"/)
       assert.match(html, /name="state" type="hidden" value="open"/)
 
       /* From the detail, the same dialog goes back to the detail. */
       let detail = await (await context.editor.get(NEW)).text()
-      assert.ok(detail.includes(`"href":"${DETAIL}","label":"Zrušit"`))
+      assert.ok(detail.includes(`"href":"${DETAIL}","label":"Zpět"`))
       assert.match(detail, /name="returnTo" type="hidden" value="detail"/)
     }))
 
@@ -397,7 +397,7 @@ describe('Nová skupina and the newsroom link from the overview’s row (11a)', 
       assert.ok(textOf(html).includes(OVERVIEW_HEAD))
       assert.ok(textOf(html).includes('Vyplňte název skupiny.'))
       assert.ok(textOf(html).includes(NOTE))
-      assert.ok(html.includes('"href":"/?state=open","label":"Zrušit"'))
+      assert.ok(html.includes('"href":"/?state=open","label":"Zpět"'))
 
       let created = await context.editor.post(
         NEW,

@@ -136,7 +136,7 @@ describe('removing an article (12z)', () => {
       let html = await (await context.editor.get(removePath(context))).text()
       assert.equal(
         dialogOf(html),
-        'Odebrat článek? Složka článku „Školní jídelna po roce“ se přesune do koše sdíleného disku Publikace i s dokumentem a vším ostatním, co v ní je. Článek zmizí z vydání a z Evidence. Odkaz na nahrání děl k článku přestane platit. Obnovením složky z koše se článek do aplikace nevrátí. Odebráním článku se žádný e-mail nepošle. Zrušit Odebrat článek',
+        'Odebrat článek? Složka článku „Školní jídelna po roce“ se přesune do koše sdíleného disku Publikace i s dokumentem a vším ostatním, co v ní je. Článek zmizí z vydání a z Evidence. Odkaz na nahrání děl k článku přestane platit. Obnovením složky z koše se článek do aplikace nevrátí. Odebráním článku se žádný e-mail nepošle. Zpět Odebrat článek',
       )
       assert.match(
         html,
@@ -338,7 +338,7 @@ describe('removing an article (12z)', () => {
       let html = await (await context.editor.get(removePath(context))).text()
       assert.ok(
         dialogOf(html).endsWith(
-          'Odebráním článku se žádný e-mail nepošle. Pokud ještě přijde odpověď na žádost k zahozené dávce, najdete ji jen ve schránce publikace@. Zrušit Odebrat článek',
+          'Odebráním článku se žádný e-mail nepošle. Pokud ještě přijde odpověď na žádost k zahozené dávce, najdete ji jen ve schránce publikace@. Zpět Odebrat článek',
         ),
       )
 

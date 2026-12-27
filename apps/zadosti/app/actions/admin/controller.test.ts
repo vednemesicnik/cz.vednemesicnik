@@ -691,7 +691,7 @@ describe('the requests', () => {
     assert.match(
       dialog,
       new RegExp(
-        `<a autofocus[^>]*href="${routes.admin.requests.show.href({ id })}"[^>]*>Zrušit</a>`,
+        `<a autofocus[^>]*href="${routes.admin.requests.show.href({ id })}"[^>]*>Zpět</a>`,
       ),
     )
     assert.match(dialog, /Označit a\u00a0poslat e-mail/)

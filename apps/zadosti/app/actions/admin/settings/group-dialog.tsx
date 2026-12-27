@@ -65,7 +65,7 @@ export function GroupDialog(handle: Handle<GroupDialogProps>) {
             </Field>
           </DialogBody>
           <DialogActions>
-            <DialogCancel href={routes.admin.settings.index.href()}>Zrušit</DialogCancel>
+            <DialogCancel href={routes.admin.settings.index.href()}>Zpět</DialogCancel>
             <Button size="sm" type="submit">
               {saveGroupLabel(isOpening)}
             </Button>

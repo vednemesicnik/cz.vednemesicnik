@@ -255,7 +255,7 @@ export const MARK_FINAL_CONFIRM_LABEL = 'Označit finální verzi'
 export const MARKING_FINAL_LABEL = 'Ukládá se finální verze…'
 export const CANCEL_FINAL_LABEL = 'Zrušit finální verzi'
 export const OPEN_PDF_LABEL = 'Otevřít PDF'
-export const DIALOG_CANCEL_LABEL = 'Zrušit'
+export const DIALOG_CANCEL_LABEL = 'Zpět'
 export const MARK_FINAL_DIALOG_TITLE = 'Označit finální verzi?'
 
 /** The button's name starts with its visible text and carries the article's (`15f`). */

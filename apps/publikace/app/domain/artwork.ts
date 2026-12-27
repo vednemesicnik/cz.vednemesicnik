@@ -475,7 +475,7 @@ export function isRequestSent(batch: BatchStatus): boolean {
 }
 
 export const DISCARD_CONFIRM_LABEL = 'Zahodit dávku'
-export const DISCARD_CANCEL_LABEL = 'Zrušit'
+export const DISCARD_CANCEL_LABEL = 'Zpět'
 
 /* `12o`: the dialog's Callout when the discard did not go through, the step over the state. */
 export const DISCARD_UNAVAILABLE_TITLE = 'Zkuste dávku zahodit za chvíli znovu.'
