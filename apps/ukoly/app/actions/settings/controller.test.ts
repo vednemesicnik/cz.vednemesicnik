@@ -146,7 +146,10 @@ describe('Settings of Úkoly', () => {
   it('closes a board for good after a question', async () => {
     await addBoard(marie, SPOLEK)
     let close = routes.settings.boards.askClose.href({ key: 'spolek' })
-    assert.match(await textOf(marie.get(close)), /Zavřít nástěnku Spolek\?/)
+    assert.match(await settingsPage(), />Zavřít<span class="vdm-sr-only"> nástěnku Spolek<\/span>/)
+    let question = await textOf(marie.get(close))
+    assert.match(question, /Zavřít nástěnku\?/)
+    assert.match(question, /<strong>Spolek<\/strong>/)
 
     assert.equal((await send(close)).status, 303)
     let page = await settingsPage()
