@@ -62,7 +62,7 @@ describe('SettingsListHead', () => {
     )
     assert.match(
       html,
-      /<div class="[^"]+"><h3 [^>]*>Správci<\/h3><p [^>]*>Správci mění Nastavení\.<\/p><\/div>/,
+      /<hgroup class="[^"]+"><h3 [^>]*>Správci<\/h3><p [^>]*>Správci mění Nastavení\.<\/p><\/hgroup>/,
     )
     assert.match(html, /padding-top: 8px/)
   })

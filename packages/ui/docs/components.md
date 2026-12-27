@@ -303,7 +303,7 @@ A `DetailSection` that stands straight in `Settings` draws the hairline over its
 under it, so a page or a component around a section passes no `mix` for it. In a section stand its
 `DetailSectionTitle`, in a `DetailSectionHead` when `DetailSectionActions` stand beside it, one
 `AccessLead` under it, and the content. A section with more lists than one heads each with
-`SettingsListHead` around an `AccessHeading` and, where the list needs a word, its `AccessLead`.
+`SettingsListHead`, an `<hgroup>`, around an `AccessHeading` and, where the list needs a word, its `AccessLead`.
 Each app's suite holds the order and that every section is named by its heading, with
 `readSectionHeadings` of the server kit.
 
