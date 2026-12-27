@@ -176,7 +176,9 @@ them, and the web's have to be read too: an older image fails on a column a late
    `fly.toml` comes from the checkout, and the secrets stay as they are now, with any
    staged change applied. The web's older image may require one that has been unset since: its log
    then says `Invalid environment variables` with the name. When the name belongs to a part of the web
-   that was retired, any value that is not empty starts it.
+   that was retired, any value that is not empty starts it. Portál refuses a source's secret whose
+   address the older image does not carry: before going back to an image from before #1854, unset
+   `PORTAL_SOURCE_SECRET_UKOLY` if it is set (§ Portál).
 7. **Check** `https://vednemesicnik.cz/health` and `/sign-in` of Publikace, Žádosti, Schůzky and
    Portál, where a refused start answers 503; `fly logs` names the reason. Úkoly's answers 503 until
    its secrets are set and 404 until `ukoly-v1.0.0`.
@@ -817,15 +819,15 @@ counts it.
 `UKOLY_SOURCE_SECRET_PORTAL`. **This pair waits for the release that takes Úkoly's gate off** (#1856):
 
 - **never before `PORTAL_SOURCE_URL_UKOLY` is in the running image** (#1854): a secret without its
-  address refuses Portál's start, so `portal.vednemesicnik.cz` answers 503 and the next deploy fails
-  on its smoke test. For the same reason, unset `PORTAL_SOURCE_SECRET_UKOLY` before going back to an
-  image from before it;
+  address refuses Portál's start, so `portal.vednemesicnik.cz` answers 503 and a deploy of an image
+  still without the address fails on its smoke test. For the same reason, unset
+  `PORTAL_SOURCE_SECRET_UKOLY` before going back to an image from before it;
 - **never while Úkoly's gate is on**: it answers 404, so Portál logs a failure and pauses the source a
   minute at a time.
 
 Either stage both right before that release merges, so that its deploy picks them up, or set them
-after it without `--stage`. A staged secret goes live with the next `fly secrets set` of anything
-else too, so stage these last:
+after it without `--stage`. A staged secret goes live with any start or update of the machine, a
+restart or another `fly secrets set` included, so stage these last, right before the merge:
 
 ```shell
 secret=$(pnpm -s secret:generate)
