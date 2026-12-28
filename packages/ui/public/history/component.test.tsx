@@ -53,7 +53,7 @@ describe('History', () => {
     )
     assert.match(
       html,
-      /<div data-history-event=""[^>]*>Dokončeno<details data-history-more=""[^>]*><summary>Výsledek<\/summary><p [^>]*>Zpráva odešla\.<\/p><\/details><\/div>/,
+      /<div data-history-event=""[^>]*>Dokončeno<details data-history-more="" data-disclosure="" data-variant="quiet"[^>]*><summary[^>]*><svg[^>]*><path[^>]*><\/path><\/svg><span[^>]*>Výsledek<\/span><\/summary><div[^>]*><p [^>]*>Zpráva odešla\.<\/p><\/div><\/details><\/div>/,
     )
     assert.doesNotMatch(html, /<details[^>]* open/)
   })

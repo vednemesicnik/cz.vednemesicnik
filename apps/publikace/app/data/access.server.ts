@@ -5,7 +5,7 @@ import { oneAtATime } from '@vednemesicnik/server-kit/database.server.ts'
 import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 import { readTableRows } from '@vednemesicnik/server-kit/row-reader.server.ts'
 
-import { optionalInstant, stamp } from '../domain/time.ts'
+import { stamp } from '../domain/time.ts'
 import {
   accessAccounts,
   type AccessAccountsRow,
@@ -29,7 +29,6 @@ export type AccessAccount = {
   email: string
   id: string
   isAdmin: boolean
-  lastSignedInAt: Temporal.Instant | null
 }
 
 export type AccessGroup = {
@@ -61,8 +60,8 @@ export type AccessDirectory = {
    * a name: an answer without one never erases it, and a group not in the list is left alone.
    */
   recordGroupName(email: string, name: string): Promise<void>
-  /** Records a sign-in of a named account; does nothing for a member of a group. */
-  recordSignIn(email: string, displayName: string, when: Temporal.Instant): Promise<void>
+  /** Keeps the name Google gave at a named account's sign-in; does nothing for a member of a group. */
+  recordSignIn(email: string, displayName: string): Promise<void>
   /** Ends every session of the account in the same transaction. */
   removeAccount(actor: string, id: string): Promise<ChangeResult>
   removeGroup(actor: string, id: string): Promise<ChangeResult>
@@ -78,7 +77,6 @@ function toAccount(row: AccessAccountsRow): AccessAccount {
     email: row.email,
     id: row.id,
     isAdmin: row.is_admin,
-    lastSignedInAt: optionalInstant(row.last_signed_in_at),
   }
 }
 
@@ -174,13 +172,9 @@ export function createAccessDirectory(database: Database): AccessDirectory {
       )
     },
 
-    async recordSignIn(email, displayName, when) {
+    async recordSignIn(email, displayName) {
       await oneAtATime(database, () =>
-        database.updateMany(
-          accessAccounts,
-          { display_name: displayName, last_signed_in_at: stamp(when) },
-          { where: { email } },
-        ),
+        database.updateMany(accessAccounts, { display_name: displayName }, { where: { email } }),
       )
     },
 

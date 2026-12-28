@@ -43,7 +43,10 @@ describe('GET /newsroom?state=suggested', () => {
         cardOf(html, 'Klára Benešová'),
         /Další jména u stejné adresy<\/dt><dd[^>]*>Filip Beneš</,
       )
-      assert.match(cardOf(html, 'Petr Dlouhý'), /<summary[^>]*>Dalších 9 příspěvků</)
+      assert.match(
+        cardOf(html, 'Petr Dlouhý'),
+        /<summary[\s\S]*?>Dalších 9 příspěvků<\/span><\/summary>/,
+      )
       let ema = cardOf(html, 'Ema Krátká')
       assert.match(ema, /#group-/)
       assert.match(ema, /Jména v podpisu děl: Ema Krátká, Jan Kolář, Zuzana Bílá a další 1/)

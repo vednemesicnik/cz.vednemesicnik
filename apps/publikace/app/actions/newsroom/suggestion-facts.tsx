@@ -2,6 +2,7 @@ import type { Handle } from 'remix/component'
 import { css } from 'remix/component'
 
 import { DetailList } from '@vednemesicnik/ui/public/detail-list/component.tsx'
+import { Disclosure } from '@vednemesicnik/ui/public/disclosure/component.tsx'
 import { Link } from '@vednemesicnik/ui/public/link/component.tsx'
 import { SINCE_LABELS } from '../../domain/roster-list.ts'
 import type { RosterPerson } from '../../domain/roster.ts'
@@ -44,7 +45,6 @@ const factsStyle = css({
     minWidth: 0,
     overflowWrap: 'anywhere',
   },
-  'details > &': { marginTop: '4px' },
 })
 
 const factStyle = css({ color: 'var(--text-secondary)' })
@@ -52,21 +52,6 @@ const factStyle = css({ color: 'var(--text-secondary)' })
 const noteStyle = css({ color: 'var(--text-secondary)', display: 'block' })
 
 const moreStyle = css({ marginTop: '8px' })
-
-const summaryStyle = css({
-  color: 'var(--text-secondary)',
-  cursor: 'pointer',
-  fontWeight: 'var(--font-weight-medium)',
-  paddingBlock: '6px',
-  width: 'fit-content',
-
-  '&:focus-visible': {
-    borderRadius: 'var(--radius-sm)',
-    boxShadow: 'var(--focus-shadow)',
-    outline: 'none',
-  },
-  '@media (max-width: 767.98px)': { paddingBlock: '12px' },
-})
 
 /** Where the contribution stands in its issue: the article's row, or the group's. */
 function contributionHref(contribution: Contribution): string {
@@ -152,10 +137,13 @@ export function SuggestionFacts(handle: Handle<{ suggestion: Suggestion }>) {
         <dd>
           <Contributions contributions={shown} />
           {rest.length === 0 ? null : (
-            <details mix={moreStyle}>
-              <summary mix={summaryStyle}>{moreContributionsLabel(rest.length)}</summary>
+            <Disclosure
+              mix={moreStyle}
+              summary={moreContributionsLabel(rest.length)}
+              variant="quiet"
+            >
               <Contributions contributions={rest} />
-            </details>
+            </Disclosure>
           )}
         </dd>
         {otherNames.length === 0 ? null : (

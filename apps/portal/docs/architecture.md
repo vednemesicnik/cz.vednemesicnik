@@ -248,8 +248,8 @@ is as in Úkoly, and the last one cannot be removed.
 
 All in the app's process, every night:
 
-| Work             | Does                                                                                 |
-| ---------------- | ------------------------------------------------------------------------------------ |
-| Retention        | deletes source answers older than 30 days, links removed before today (Prague's day) |
-| Expired sessions | deletes them                                                                         |
-| People           | deletes a person no link, administrator or session names                             |
+| Work             | Does                                                                                               |
+| ---------------- | -------------------------------------------------------------------------------------------------- |
+| Retention        | deletes source answers older than 30 days, links removed before today (Prague's day)               |
+| Expired sessions | deletes them                                                                                       |
+| People           | deletes a person no link, session or list of administrators (who each is and who added them) names |

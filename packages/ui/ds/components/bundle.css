@@ -1202,6 +1202,32 @@ a.vdm-pagination__item:hover { background: var(--bg-tertiary); }
    In running text at 400 it stays 500. Rozhodnuto 25. 11. 2026, z Publikace. */
 :where(.vdm-callout__title, strong, b, h1, h2, h3, h4) .vdm-link { font-weight: inherit; }
 
+/* ---------- Disclosure ----------
+   One line that opens more content in place: a native, closed <details>. The
+   chevron stands before the words and turns down when open; at the end of a row
+   the same drawing leads deeper. Two variants of one shape: the link look is an
+   offer to whoever needs it, --quiet names a part of a record (a quoted e-mail,
+   a former wording). The line is 44 px high, --quiet 33 px from 768 px up. What
+   the place adds (a rule, a line above) stands in the place's own class.
+   Rozhodnuto 28. 12. 2026, z webu, Publikace, Úkolů a Portálu. */
+.vdm-disclosure { --vdm-disclosure-line: 44px; margin: 0; font-family: var(--font-family); }
+.vdm-disclosure--quiet { --vdm-disclosure-line: 33px; }
+@media (max-width: 767.98px) { .vdm-disclosure--quiet { --vdm-disclosure-line: 44px; } }
+.vdm-disclosure__summary { display: flex; align-items: flex-start; gap: 8px; box-sizing: border-box; width: fit-content; max-width: 100%; padding-block: calc((var(--vdm-disclosure-line) - 1lh) / 2); font-size: var(--font-size-sm); font-weight: var(--font-weight-medium); line-height: 1.5; color: var(--link-strong); list-style: none; cursor: pointer; }
+.vdm-disclosure__summary::-webkit-details-marker { display: none; }
+.vdm-disclosure__chevron { flex: none; width: 16px; height: 1lh; transition: rotate 150ms ease-out; }
+.vdm-disclosure[open] > .vdm-disclosure__summary > .vdm-disclosure__chevron { rotate: 90deg; }
+@media (prefers-reduced-motion: reduce) { .vdm-disclosure__chevron { transition: none; } }
+.vdm-disclosure__text { min-width: 0; text-decoration: underline; text-underline-offset: 2px; text-wrap: pretty; overflow-wrap: anywhere; }
+.vdm-disclosure__summary:hover > .vdm-disclosure__text, .vdm-disclosure--hover > .vdm-disclosure__summary > .vdm-disclosure__text { text-decoration-thickness: 2px; }
+.vdm-disclosure--quiet > .vdm-disclosure__summary { color: var(--text-secondary); }
+.vdm-disclosure--quiet > .vdm-disclosure__summary > .vdm-disclosure__text { text-decoration: none; }
+.vdm-disclosure--quiet > .vdm-disclosure__summary:hover, .vdm-disclosure--quiet.vdm-disclosure--hover > .vdm-disclosure__summary { color: var(--text-primary); }
+.vdm-callout .vdm-disclosure > .vdm-disclosure__summary { color: inherit; }
+.vdm-disclosure__summary:focus-visible { outline: none; }
+.vdm-disclosure__summary:focus-visible > .vdm-disclosure__text, .vdm-disclosure--focus > .vdm-disclosure__summary > .vdm-disclosure__text { border-radius: var(--radius-sm); box-shadow: var(--focus-shadow); }
+.vdm-disclosure__content { display: flex; flex-direction: column; gap: 12px; min-width: 0; padding-top: 4px; }
+
 /* ---------- List header ---------- */
 .vdm-list-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 44px; }
 .vdm-list-header > .vdm-page-title { min-width: 0; }
@@ -1505,14 +1531,11 @@ img.vdm-paper__sheet { width: auto; height: auto; }
    Rozhodnuto 25. 12. 2026 (z Publikace, #1725) */
 :is(.vdm-callout__list, .vdm-callout__group) a { -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 :is(.vdm-callout__list, .vdm-callout__group) a:focus-visible { outline: none; border-radius: var(--radius-sm); box-shadow: var(--focus-shadow); }
-/* What the service answered, word for word, under a line that opens it (a job's error). The line is as wide as its text. */
-.vdm-callout__details { margin-top: 8px; }
-.vdm-callout__details > summary { width: fit-content; font-weight: var(--font-weight-medium); cursor: pointer; }
-.vdm-callout__details > summary:focus-visible { outline: none; border-radius: var(--radius-sm); box-shadow: var(--focus-shadow); }
-.vdm-callout__details > pre { margin: 8px 0 0; font-size: 13px; white-space: pre-wrap; overflow-wrap: anywhere; }
-/* What a person wrote and could not be saved, given back whole to select and copy; its <details> is open. The text's own
+/* What the service answered, word for word, in a Disclosure (a job's error). */
+.vdm-callout__details pre { margin: 0; font-size: 13px; white-space: pre-wrap; overflow-wrap: anywhere; }
+/* What a person wrote and could not be saved, given back whole to select and copy; its Disclosure is --quiet and open. The text's own
    surface tells it from the message. Rozhodnuto 27. 12. 2026 (z Úkolů a Portálu). */
-.vdm-callout__returned { margin: 8px 0 0; padding: 12px 16px; border-radius: var(--radius-md); background: var(--bg-primary); color: var(--text-primary); font-size: var(--font-size-sm); line-height: 1.5; white-space: pre-line; overflow-wrap: anywhere; }
+.vdm-callout__returned { margin: 0; padding: 12px 16px; border-radius: var(--radius-md); background: var(--bg-primary); color: var(--text-primary); font-size: var(--font-size-sm); line-height: 1.5; white-space: pre-line; overflow-wrap: anywhere; }
 /* A message focus is brought to after a form is sent: the ring goes round the callout, on its own shape and radius, whether
    tabindex="-1" is on the callout or on the wrapper with role="alert" around it. The wrapper draws nothing itself.
    Rozhodnuto 25. 12. 2026 (z Publikace, #1725) */
@@ -1579,8 +1602,8 @@ img.vdm-paper__sheet { width: auto; height: auto; }
    fixed 170 px column; under 480 px of width the time goes above the event.
    The foot says the history cannot be deleted. __detail is a second line of
    the same event: whom else it touched (Dosavadní řešitel: Tomáš Dvořák), so
-   that name is never read as the person after the dot. __more is a <details>,
-   closed, for a text the event carries (a former wording, a result, a reason);
+   that name is never read as the person after the dot. __more is a quiet Disclosure,
+   for a text the event carries (a former wording, a result, a reason);
    its summary names the text. Rozhodnuto 26. 12. 2026, z Úkolů. */
 .vdm-history { margin: 0; padding: 0; list-style: none; container-type: inline-size; font-family: var(--font-family); font-size: var(--font-size-sm); line-height: 1.5; }
 .vdm-history__item { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 12px; padding: 6px 0; }
@@ -1589,10 +1612,7 @@ img.vdm-paper__sheet { width: auto; height: auto; }
 /* overflow-wrap: anywhere as in Callout: a word with no space (a person shown by address, up to 254 characters; an address or value in the sentence) breaks anywhere instead of running out of the row; the line still breaks at a space first, so the sentence keeps its line and the address starts on the next. Rozhodnuto 4. 12. 2026. */
 .vdm-history__who { color: var(--text-secondary); }
 .vdm-history__detail { display: block; margin-top: 2px; color: var(--text-secondary); }
-.vdm-history__more > summary { width: fit-content; padding-block: 6px; cursor: pointer; color: var(--text-secondary); font-weight: var(--font-weight-medium); }
-.vdm-history__more > summary:focus-visible { outline: none; border-radius: var(--radius-sm); box-shadow: var(--focus-shadow); }
 .vdm-history__text { margin: 0 0 6px; padding: 10px 12px; background: var(--bg-secondary); border-radius: var(--radius-md); color: var(--text-secondary); white-space: pre-line; }
-@media (max-width: 767.98px) { .vdm-history__more > summary { padding-block: 12px; } }
 @container (max-width: 479.98px) { .vdm-history__item { grid-template-columns: minmax(0, 1fr); gap: 0; } }
 
 /* ---------- Queue item ----------
@@ -1613,10 +1633,10 @@ img.vdm-paper__sheet { width: auto; height: auto; }
    __more opens the rest. When the app knows for certain which part of the
    message is a quoted e-mail, __quote is --parts instead, in the order it was
    written: __own is what the sender wrote, always whole and alike above and
-   below a quote, and __quoted is a <details>, closed, whose one line says how
+   below a quote, and __quoted is a quiet Disclosure whose one line says how
    many lines it stands for; its rule keeps the open quote apart from __own.
-   Never --clamp and --parts together. __sent holds the replies the app already sent,
-   closed, newest first. __compose is the reply form and stands in place of
+   Never --clamp and --parts together. __sent, a quiet Disclosure, holds the replies the app already sent,
+   newest first. __compose is the reply form and stands in place of
    __actions. --settled = the decision is made and the card stays where it was
    until the next load, so the queue does not move under the hand. */
 .vdm-queue { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 16px; }
@@ -1637,22 +1657,17 @@ a.vdm-queue-item__title:focus-visible { outline: none; border-radius: var(--radi
 .vdm-queue-item__quote--parts { display: flex; flex-direction: column; gap: 6px; white-space: normal; }
 .vdm-queue-item__own { margin: 0; white-space: pre-line; }
 .vdm-queue-item__quoted { padding-inline-start: 12px; border-inline-start: 2px solid var(--border-strong); font-size: var(--font-size-sm); line-height: 1.5; color: var(--text-secondary); }
-.vdm-queue-item__quoted > summary { width: fit-content; padding-block: 6px; cursor: pointer; font-weight: var(--font-weight-medium); }
-.vdm-queue-item__quoted > summary:focus-visible { outline: none; border-radius: var(--radius-sm); box-shadow: var(--focus-shadow); }
 .vdm-queue-item__quoted-text { margin: 0; padding-block: 2px 6px; white-space: pre-line; }
 .vdm-queue-item__more { align-self: flex-start; margin-top: -8px; padding: 0; border: 0; background: none; font: inherit; font-size: var(--font-size-sm); font-weight: var(--font-weight-medium); color: var(--link-strong); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
 .vdm-queue-item__more:focus-visible { outline: none; border-radius: var(--radius-sm); box-shadow: var(--focus-shadow); }
 .vdm-queue-item__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .vdm-queue-item__sent { padding-top: 12px; border-top: 1px solid var(--border); font-size: var(--font-size-sm); }
-.vdm-queue-item__sent > summary { width: fit-content; padding-block: 6px; cursor: pointer; color: var(--text-secondary); font-weight: var(--font-weight-medium); }
-.vdm-queue-item__sent > summary:focus-visible { outline: none; border-radius: var(--radius-sm); box-shadow: var(--focus-shadow); }
 .vdm-queue-item__reply { display: flex; flex-direction: column; gap: 2px; margin: 10px 0 0; }
 .vdm-queue-item__reply + .vdm-queue-item__reply { padding-top: 10px; border-top: 1px solid var(--border); }
 .vdm-queue-item__reply-meta { font-size: var(--font-size-xs); color: var(--text-secondary); }
 .vdm-queue-item__reply-text { margin: 0; line-height: 1.5; white-space: pre-line; overflow-wrap: anywhere; color: var(--text-primary); }
 .vdm-queue-item__compose { display: flex; flex-direction: column; gap: 12px; padding-top: 14px; border-top: 1px solid var(--border); }
 .vdm-queue-item__compose .vdm-field__textarea { min-height: 144px; }
-@media (max-width: 767.98px) { .vdm-queue-item__sent > summary, .vdm-queue-item__quoted > summary { padding-block: 12px; } }
 
 /* ---------- Board, task card, avatar stack (z Úkolů) ----------
    A board is a row of columns of cards: the work moves left to right

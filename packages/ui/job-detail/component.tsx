@@ -10,6 +10,7 @@ import { CalloutActions } from '../public/callout-actions/component.tsx'
 import { CalloutGroup } from '../public/callout-group/component.tsx'
 import { CalloutList } from '../public/callout-list/component.tsx'
 import { CalloutTitle } from '../public/callout-title/component.tsx'
+import { Disclosure } from '../public/disclosure/component.tsx'
 import { History } from '../public/history/component.tsx'
 import { HistoryItem } from '../public/history-item/component.tsx'
 import {
@@ -66,20 +67,11 @@ const pageStyle = css({
 })
 
 /* The design system's `.vdm-callout__details`. */
-const detailsStyle = css({
-  marginTop: '8px',
-  '& > summary': { cursor: 'pointer', fontWeight: 500, width: 'fit-content' },
-  '& > summary:focus-visible': {
-    borderRadius: 'var(--radius-sm)',
-    boxShadow: 'var(--focus-shadow)',
-    outline: 'none',
-  },
-  '& > pre': {
-    fontSize: '13px',
-    margin: '8px 0 0',
-    overflowWrap: 'anywhere',
-    whiteSpace: 'pre-wrap',
-  },
+const errorStyle = css({
+  fontSize: '13px',
+  margin: 0,
+  overflowWrap: 'anywhere',
+  whiteSpace: 'pre-wrap',
 })
 
 const footStyle = css({ marginTop: '14px' })
@@ -109,7 +101,7 @@ export const START_FROM_JOB = 'job'
 
 /**
  * A job's page (`14e`): what the job reported, one run a line, for the last days the foot names.
- * The technical text is the job's own and waits under a disclosure: the sentence above it is the
+ * The technical text is the job's own and waits in a `Disclosure`: the sentence above it is the
  * one that tells the reader where they stand.
  */
 export function JobDetail(handle: Handle<JobDetailProps>) {
@@ -164,10 +156,9 @@ export function JobDetail(handle: Handle<JobDetailProps>) {
               </CalloutActions>
             )}
             {callout.error === null ? null : (
-              <details mix={detailsStyle}>
-                <summary>{DETAILS_LABEL}</summary>
-                <pre>{callout.error}</pre>
-              </details>
+              <Disclosure summary={DETAILS_LABEL}>
+                <pre mix={errorStyle}>{callout.error}</pre>
+              </Disclosure>
             )}
           </Callout>
         )}

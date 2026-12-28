@@ -132,17 +132,17 @@ describe('access directory', () => {
     }
   })
 
-  it('records a sign-in of a named account and ignores a group member', async () => {
+  it('keeps the name of a named account’s last sign-in and ignores a group member', async () => {
     let app = await createTestApp()
     try {
       await app.directory.seedInitialAdmin('marie@vednemesicnik.test', now())
-      await app.directory.recordSignIn('marie@vednemesicnik.test', 'Marie Horáková', now())
-      await app.directory.recordSignIn('jan@vednemesicnik.test', 'Jan Novák', now())
+      await app.directory.recordSignIn('marie@vednemesicnik.test', 'Marie Nováková')
+      await app.directory.recordSignIn('marie@vednemesicnik.test', 'Marie Horáková')
+      await app.directory.recordSignIn('jan@vednemesicnik.test', 'Jan Novák')
 
       let accounts = await app.directory.listAccounts()
       assert.equal(accounts.length, 1)
       assert.equal(accounts[0]?.displayName, 'Marie Horáková')
-      assert.notEqual(accounts[0]?.lastSignedInAt, null)
     } finally {
       await app.close()
     }
