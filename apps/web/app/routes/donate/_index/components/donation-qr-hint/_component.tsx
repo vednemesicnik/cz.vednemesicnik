@@ -6,7 +6,7 @@ type Props = {
   children: ReactNode
 }
 
-/** How to use the QR code; there is none to use without a code. */
+/** How to use the QR code. Rendered only when there is one. */
 export const DonationQrHint = ({ children }: Props) => {
   return <p className={styles.qrHint}>{children}</p>
 }
