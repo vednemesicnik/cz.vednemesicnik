@@ -11,13 +11,10 @@ model in its [§ Data model](docs/architecture.md#data-model), and
 
 ## Where the project stands
 
-**Being built, behind its release gate.** The work is the epic
-[#1842](https://github.com/vednemesicnik/cz.vednemesicnik/issues/1842), on the board
-[Úkoly (3)](https://github.com/orgs/vednemesicnik/projects/3) and in the milestone
-`ukoly-v1.0.0`; its sub-issues are built one after another, in the epic's order. The written design
-says what the first version does, and `app/routes.ts` which of its paths exist. The host serves the
-app on `ukoly.vednemesicnik.cz` with its `UKOLY_` variables (#1854): it answers 503 there until the
-production setup sets its secrets, then 404 on every path until `ukoly-v1.0.0` (#1856).
+**Live on `ukoly.vednemesicnik.cz`.** What the app does is in [docs/product.md](docs/product.md),
+its paths are in `app/routes.ts`, and its screens are drawn in the canvas
+([docs/design-project.md](docs/design-project.md)). This guide lists no features: what a change adds
+goes into those documents.
 
 ## Commands
 
@@ -107,31 +104,32 @@ What the repository's workflow skills read for Úkoly. Their map is the reposito
   the `remix` skill and `modern-web-guidance`.
 - **Issue weighing** — the organisation's **Priority** on every issue labelled `ukoly`
   ([docs/\_workflow-skills.md](../../docs/_workflow-skills.md) § Priority and effort), weighed
-  against **reaching `ukoly-v1.0.0`**: before it nobody uses the app, so what counts is what
-  holds the build up.
-  - **Urgent** — `dev` or CI is broken for Úkoly, so no issue of the epic can land;
-  - **High** — it blocks the next issue in the epic's build order, or leaves a door
-    [docs/security.md](docs/security.md) does not guard;
-  - **Medium** — in the scope of v1, and nothing waits on it yet;
-  - **Low** — polish, a departure from the drawing that misleads nobody, or anything after v1.
+  against **the live app doing its job**, since `ukoly-v1.0.0`: a member of a board's group signs
+  in, adds a task, takes one on and finishes it, and everybody else in the group sees it move.
+  - **Urgent** — production is broken: a person cannot sign in, a board does not load, or a task
+    cannot be added, taken on or moved; the fix goes out as a hotfix;
+  - **High** — it loses or corrupts data, shows a board or a task to somebody whose groups do not
+    open it, or leaves a door [docs/security.md](docs/security.md) does not guard;
+  - **Medium** — a member or an administrator meets it and it misleads or slows them, nothing waits
+    on it;
+  - **Low** — can wait: polish, a departure from the drawing that misleads nobody, a second way to
+    do what works.
 
   Priority decides, age breaks a tie, a real blocker still holds. The skill filing an issue sets
   Priority and Effort itself, opens it with `--label ukoly` and adds it to the board
-  [Úkoly (3)](https://github.com/orgs/vednemesicnik/projects/3), which holds no priority, and into
-  the milestone `ukoly-v1.0.0` when v1 needs it.
+  [Úkoly (3)](https://github.com/orgs/vednemesicnik/projects/3), which holds no priority.
 
   A version moves as Portál's does: a **patch** carries only fixes or only gated work, a **minor**
   turns on something new nobody has to change for, a **major** is something its users have to
-  relearn. Only a major is planned, as a milestone
-  ([docs/\_workflow-skills.md](../../docs/_workflow-skills.md) § Planning a version).
+  relearn. Patches and minors are not planned: a release names the next one by what it carries.
+  Only a major is planned, as a milestone (`ukoly-v2.0.0`) that the first issue whose work needs
+  it creates ([docs/\_workflow-skills.md](../../docs/_workflow-skills.md) § Planning a version).
 
 - **Release gate** — `isUnreleased(environment)` from `@vednemesicnik/server-kit/environment.ts`,
   re-exported by `app/environment.server.ts`, true only where `NODE_ENV` is `development` or
-  `test`. Until `ukoly-v1.0.0` the whole app is gated in one place: `releaseGate()`
-  (`app/release-gate.server.ts`) wraps the app's `fetch` in `createUkoly` and answers a bare 404 on
-  every path in production, files and assets included, so no screen needs a gate of its own. The PR
-  that releases the first version takes it out (#1856); after that, work not to be released yet is
-  gated where it is drawn and served.
+  `test`. It takes the environment `createUkoly` was handed, since nothing under `app/` reads
+  `process.env`. Work not to be released yet is gated by it where it is drawn and served, and its
+  route or action answers 404 in production.
 - **Traps** — § Things that will bite you below.
 
 ## Agent Rules
