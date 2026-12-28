@@ -231,6 +231,10 @@ cd /srv
 pnpm --filter web exec prisma migrate resolve --rolled-back <migration>
 ```
 
+An image from before #1917 asks the npm registry for its own version of pnpm, so neither its start
+nor `pnpm` in its console works while the registry is out of reach. In the console, put
+`pnpm_config_pm_on_fail=ignore` before the command.
+
 Then go to step 6, and check in `fly machine status <machine-id> --display-config` that the replaced
 entrypoint is gone.
 
