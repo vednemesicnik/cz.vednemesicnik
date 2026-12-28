@@ -24,8 +24,8 @@ type Story = StoryObj<typeof meta>
  */
 export const Playground: Story = {
   args: {
-    children: '241358580/0300',
-    value: '241358580/0300',
+    children: '123456789/0800',
+    value: '123456789/0800',
   },
 }
 
