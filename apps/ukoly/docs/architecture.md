@@ -1,10 +1,9 @@
 # Architecture
 
-How Úkoly will be built and how it talks to Google and the other apps. What it does:
+How Úkoly is built and how it talks to Google and the other apps. What it does:
 [product.md](product.md); what it protects: [security.md](security.md).
 
-**Status: being built behind its release gate** (#1842; designed on 1 and 26 Dec 2026): what is
-written here is the first version, and [AGENTS.md](../AGENTS.md) says how far it is. It follows
+**Status: describes `ukoly-v1.0.0`** (#1842), designed on 1 and 26 Dec 2026. It follows
 Portál ([../../portal/docs/architecture.md](../../portal/docs/architecture.md)) wherever Úkoly needs
 the same thing, and Žádosti where it says so, so what is said there about the host holds here unless
 this document says otherwise. The shared code it names is described in
@@ -64,9 +63,7 @@ As Portál:
 - **Error pages are the kit's** (`answerWithErrorPages()`, `31a`): a route answers a bare 404 or 403
   and the kit draws the page; `app/error-way.ts` sends everybody to _Na přehled_, since every reader
   has an account.
-- **Semver**, `ukoly-v1.0.0` first (`scripts/release-version.ts`), the whole app behind its release
-  gate until then: every path answers a bare 404 in production, outside the error pages, whose
-  stylesheet the gate holds back too.
+- **Semver**, `ukoly-v1.0.0` first (`scripts/release-version.ts`).
 - **Islands only where the server cannot do it**: dragging, the row of the filter, which knows where
   it goes on and closes its pick of people, and the key a new board's name suggests. The filter needs
   none to change the board without a load: the shared runtime does that for any link and `GET` form. Every move and every order works as a form post

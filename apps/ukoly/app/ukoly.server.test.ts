@@ -4,9 +4,9 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
-import { PAGE_REQUEST } from '@vednemesicnik/server-kit/fixtures/error-page.ts'
 import { createFakeGoogle } from '@vednemesicnik/server-kit/sign-in/fake-google.server.ts'
 import { createFakeMembership } from '@vednemesicnik/server-kit/sign-in/fake-group-membership.server.ts'
+import { signEnvelope } from '@vednemesicnik/server-kit/signed-envelope.server.ts'
 import { describe, it } from 'remix/test'
 
 import { createAssets } from './assets.ts'
@@ -89,41 +89,37 @@ describe('createUkoly', () => {
     })
   })
 
-  it('answers 404 on every path in production, files and assets included', async () => {
+  it('serves the sign-in, the manual, its files and assets in production', async () => {
     /* Production fingerprints the assets, so their addresses come from the asset server. */
     let assets = await createAssets(PRODUCTION)
     let { scriptEntry, stylesheetHref } = assets
     await assets.close()
 
     await withApp(PRODUCTION, async (fetch) => {
+      let home = await fetch('/')
+      assert.equal(home.status, 303)
+      assert.match(home.headers.get('Location') ?? '', /^\/sign-in\/google\?silent=1&/)
+
       for (let path of [
-        '/',
         routes.signIn.href(),
         '/manual',
         '/favicon.svg',
         stylesheetHref,
         scriptEntry.href,
-        '/anything',
       ]) {
         let response = await fetch(path)
-        assert.equal(response.status, 404, path)
+        assert.equal(response.status, 200, path)
       }
-    })
-  })
-
-  it('draws no page of its own for a person the gate turns away', async () => {
-    await withApp(PRODUCTION, async (fetch) => {
-      let response = await fetch('/', PAGE_REQUEST)
-
-      assert.equal(response.status, 404)
-      assert.equal(await response.text(), 'Not Found')
+      assert.equal((await fetch('/anything')).status, 404)
     })
   })
 
   it('treats a missing NODE_ENV as production', async () => {
-    await withApp({ ...PRODUCTION, NODE_ENV: undefined }, async (fetch) => {
-      assert.equal((await fetch('/')).status, 404)
-    })
+    /* Only production refuses to start without an administrator. */
+    await assert.rejects(
+      createUkoly({ ...PRODUCTION, INITIAL_ADMIN_EMAIL: undefined, NODE_ENV: undefined }),
+      /INITIAL_ADMIN_EMAIL/,
+    )
   })
 
   it('refuses production without a variable it requires before it opens the database', async () => {
@@ -162,15 +158,28 @@ describe('createUkoly', () => {
     )
   })
 
-  it('answers Portál 404 in production too, its secret set', async () => {
+  it('answers Portál in production with its secret set, and refuses a question signed by another', async () => {
     let secret = 'portal-secret-of-at-least-thirty-two-characters'
-    let app = await createUkoly({ ...PRODUCTION, SOURCE_SECRET_PORTAL: secret })
-    try {
-      let path = new URL(routes.api.portal.waiting.href(), PRODUCTION.APP_ORIGIN)
-      let response = await app.fetch(new Request(path, { method: 'POST' }))
-      assert.equal(response.status, 404)
-    } finally {
-      await app.close()
+    let withSecret = { ...PRODUCTION, SOURCE_SECRET_PORTAL: secret }
+    for (let [environment, signedWith, status] of [
+      [PRODUCTION, secret, 404],
+      [withSecret, `${secret}-other`, 401],
+      [withSecret, secret, 200],
+    ] as const) {
+      let app = await createUkoly(environment)
+      try {
+        let path = new URL(routes.api.portal.waiting.href(), PRODUCTION.APP_ORIGIN)
+        let question = JSON.stringify({ email: 'jana.novakova@vednemesicnik.test' })
+        let envelope = signEnvelope(signedWith, question, Math.floor(Date.now() / 1000))
+        let response = await app.fetch(
+          new Request(path, { body: JSON.stringify(envelope), method: 'POST' }),
+        )
+        assert.equal(response.status, status)
+        /* No board, so no group is asked and there is no card. */
+        if (status === 200) assert.deepEqual(await response.json(), { cards: [] })
+      } finally {
+        await app.close()
+      }
     }
   })
 

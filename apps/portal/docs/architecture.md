@@ -3,7 +3,7 @@
 How the portal is built and how it asks the other apps. What it does: [product.md](product.md);
 what it protects and how: [security.md](security.md).
 
-**Status: describes `portal-v1.0.0`**, drafted on 1 Dec 2026; the package, the sign-in, the groups, the panel, Settings, the overview and the links are built (#1499–#1501), and the dashboard's sources on Portál's side, with fake sources in the fake app (#1504), Publikace answering first in production (#1505), then Žádosti (#1567) and Schůzky (#1568), and Publikace what waits for editors-in-chief and proofreaders (#1573); Úkoly answers too (#1853), and is asked in production from its first version on (#1856); the host serves the app on `portal.vednemesicnik.cz` (#1507); the guides, built by #1502, left for Dokumenty (#1546) and are parked in `apps/dokumenty` (#1547). What is settled is the shape: the stack, the sign-in, the contract with the sources and,
+**Status: describes `portal-v1.0.0`**, drafted on 1 Dec 2026; the package, the sign-in, the groups, the panel, Settings, the overview and the links are built (#1499–#1501), and the dashboard's sources on Portál's side, with fake sources in the fake app (#1504), Publikace answering first in production (#1505), then Žádosti (#1567), Schůzky (#1568) and Úkoly (#1853), and Publikace what waits for editors-in-chief and proofreaders (#1573); the host serves the app on `portal.vednemesicnik.cz` (#1507); the guides, built by #1502, left for Dokumenty (#1546) and are parked in `apps/dokumenty` (#1547). What is settled is the shape: the stack, the sign-in, the contract with the sources and,
 since 17 Dec 2026, the data model ([What it keeps](#what-it-keeps)).
 
 ## Context
@@ -16,7 +16,7 @@ flowchart LR
     PUB["Publikace"]
     ZADOSTI["Žádosti"]
     SCH["Schůzky"]
-    UKO["Úkoly<br/>once it is released"]
+    UKO["Úkoly"]
   end
   subgraph Google["Google Workspace"]
     OAUTH["Google sign-in<br/>the portal's own Internal client"]
@@ -28,7 +28,7 @@ flowchart LR
   PORTAL -- "signed query" --> PUB
   PORTAL -- "signed query" --> ZADOSTI
   PORTAL -- "signed query" --> SCH
-  PORTAL -. "signed query, once released" .-> UKO
+  PORTAL -- "signed query" --> UKO
   PORTAL -- "signed query" --> SHEETS
   PORTAL -. "links" .-> PUB
   PORTAL -. "links" .-> ZADOSTI
