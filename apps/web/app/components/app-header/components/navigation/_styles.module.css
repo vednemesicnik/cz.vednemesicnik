@@ -74,6 +74,7 @@
        header's white text and logo (see app-header). */
     --app-header-text-primary: var(--text-primary);
     --app-header-text-secondary: var(--text-secondary);
+    --app-header-underline: var(--primary-hover);
     --app-header-logo-filter: none;
 
     @media (prefers-reduced-motion: no-preference) {

@@ -1,6 +1,6 @@
 /* How solid the header is: 0 over a PageHero band at the top of the page, 1
    everywhere else. Registered, so the scroll-driven reveal below can
-   interpolate it. */
+   interpolate it; the fallback of 1 is for browsers without @property. */
 @property --app-header-solidity {
   syntax: "<number>";
   inherits: true;
@@ -17,7 +17,7 @@
     block-size: var(--app-header-height);
     background-color: color-mix(
       in srgb,
-      var(--bg-primary) calc(var(--app-header-solidity) * 100%),
+      var(--bg-primary) calc(var(--app-header-solidity, 1) * 100%),
       transparent
     );
     z-index: var(--z-header);
@@ -52,15 +52,24 @@
 
 /* Over a PageHero band the header starts see-through, with white text and a
    white logo, and turns solid over its first two heights of scrolling (15f).
-   Decorative only: browsers without scroll-driven animations keep the solid
-   header. */
+   The text and the logo can only flip, half-way through, so the ground passes
+   quickly from where white text reads on it to where dark text does (4.5 : 1
+   on both sides). Decorative only: browsers without scroll-driven animations
+   keep the solid header. */
 @keyframes header-hero-reveal {
   from {
     --app-header-solidity: 0;
     --app-header-text-primary: var(--text-on-accent);
     --app-header-text-secondary: var(--text-on-accent);
+    --app-header-underline: var(--text-on-accent);
     --app-header-logo-filter: brightness(0) invert(1);
     backdrop-filter: none;
+  }
+  49% {
+    --app-header-solidity: 0.1;
+  }
+  51% {
+    --app-header-solidity: 0.8;
   }
   to {
     --app-header-solidity: 1;
@@ -112,7 +121,7 @@
     border-bottom: 1px solid
       color-mix(
         in srgb,
-        var(--border) calc(var(--app-header-solidity) * 100%),
+        var(--border) calc(var(--app-header-solidity, 1) * 100%),
         transparent
       );
     align-items: center;
