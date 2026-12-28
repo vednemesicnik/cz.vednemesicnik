@@ -182,12 +182,12 @@ takes no uploads.
 
 ## Personal data
 
-| Data                      | Whose                             | Why it is kept                                     | Kept until                                                          |
-| ------------------------- | --------------------------------- | -------------------------------------------------- | ------------------------------------------------------------------- |
-| Address and Google name   | people on the domain              | who changed a link, who administers                | while a link, an administrator or a session names them              |
-| The sources' last answers | anybody a source has answered for | an unavailable source keeps its card (decision 14) | 30 days after it arrived, or until the source answers an empty list |
-| Sessions                  | anyone who signed in              | sign-in                                            | deleted after they expire                                           |
-| Logs                      | operations                        | errors and changes                                 | 30 days, no session ids, addresses masked                           |
+| Data                      | Whose                             | Why it is kept                                         | Kept until                                                                                        |
+| ------------------------- | --------------------------------- | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------- |
+| Address and Google name   | people on the domain              | who changed a link, who administers and who added them | while a link, the list of administrators (who each is and who added them) or a session names them |
+| The sources' last answers | anybody a source has answered for | an unavailable source keeps its card (decision 14)     | 30 days after it arrived, or until the source answers an empty list                               |
+| Sessions                  | anyone who signed in              | sign-in                                                | deleted after they expire                                                                         |
+| Logs                      | operations                        | errors and changes                                     | 30 days, no session ids, addresses masked                                                         |
 
 The association is the controller; the people whose data it is are on its domain and
 work with it. No separate privacy page.
