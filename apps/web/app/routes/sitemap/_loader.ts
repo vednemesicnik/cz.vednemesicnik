@@ -45,6 +45,7 @@ export const loader = async () => {
     href('/archive'),
     href('/editorial-board'),
     href('/organization'),
+    href('/donate'),
     href('/support'),
     href('/grants'),
     href('/feeds'),
