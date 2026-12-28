@@ -67,4 +67,26 @@ describe('the people store', () => {
     assert.equal(await people.sweep(AT.add({ hours: 1 })), 1)
     assert.deepEqual(await emails(), [EVA, JANA, MARIE, PETR])
   })
+
+  it('keeps who added an administrator, named in Settings, while that one administers', async () => {
+    let administrators = createAdministratorStore(opened!.database)
+    let remove = async (email: string) => {
+      let listed = (await administrators.list()).find((one) => one.email === email)
+      assert.deepEqual(await administrators.remove(MARIE, listed!.id), { ok: true })
+    }
+    await people.recordSignIn(MARIE, 'Marie Horáková', AT)
+    await people.recordSignIn(JANA, 'Jana Nováková', AT)
+    await administrators.seedFirst(MARIE, AT)
+    await administrators.add(MARIE, JANA, AT)
+    await administrators.add(JANA, PETR, AT)
+    await remove(JANA)
+
+    assert.equal(await people.sweep(LATER), 0)
+    let petr = (await administrators.list()).find((one) => one.email === PETR)
+    assert.equal(petr?.addedByName, 'Jana Nováková')
+
+    await remove(PETR)
+    assert.equal(await people.sweep(LATER), 1)
+    assert.deepEqual(await emails(), [MARIE])
+  })
 })
