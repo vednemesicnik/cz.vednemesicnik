@@ -14,7 +14,7 @@ description: |
   - Where the files go, which is `component-files`
   - Domain functions and pure helpers, which are not components
 paths:
-  - 'apps/{publikace,zadosti,schuzky,portal,ukoly}/**/*.tsx'
+  - 'apps/{publikace,zadosti,schuzky,portal,ukoly,fakturace}/**/*.tsx'
   - 'packages/ui/**/*.tsx'
 ---
 

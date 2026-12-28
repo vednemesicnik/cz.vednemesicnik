@@ -1,0 +1,106 @@
+# How Fakturace is built
+
+What it does is in [product.md](product.md). This document says how it stands today, before it moves
+onto what the other Remix apps share; § What is still its own names each part and the issue that
+moves it.
+
+## The stack and where it runs
+
+Remix 3 on Node 26, with `node:sqlite` and `Temporal` and no other database or date library.
+`server.ts` starts it on its own, on port 44600. The repository's host does not serve it yet, and
+nothing in the image runs it (#1953).
+
+`app/router.ts` is one module-level router over `app/routes.ts`, with its middleware in the order its
+comment explains. Pages are drawn on the server; islands are hydrated from `**/public/**`, compiled
+for the browsers in `.browserslistrc`.
+
+## The layers
+
+- **`app/domain/`** holds the rules: the invoice's states, money as whole hellers, the numbering, the
+  standing orders, the payment descriptor behind the QR code. It imports no store.
+- **`app/data/`** holds `InvoiceRepository` and two implementations, in memory and on SQLite. Both
+  pass one suite, `invoice-repository-contract.ts`, and take every transition from
+  `invoice-transitions.ts`.
+- **`app/actions/`** holds a controller and its pages for each route group; **`app/ui/`** the
+  components they share.
+- **`app/gas/`** and **`app/registry/`** are what the app calls outside.
+
+## Data
+
+One SQLite file (`DATABASE_PATH`, `./db/fakturace.sqlite` by default) and a folder of signatures
+beside it (`db/blobs/`, [signature.md](signature.md)). The migrations are in `db/migrations` and run
+when the database opens.
+
+| Table                                                    | What it holds                                                               |
+| -------------------------------------------------------- | --------------------------------------------------------------------------- |
+| `customers`                                              | the saved customers                                                         |
+| `invoices`, `invoice_items`                              | both kinds of document, told apart by `series`, with the customer's copy    |
+| `issuing_parties`                                        | our details as printed, addressed by their own hash; rows are only added    |
+| `payments`                                               | money that arrived                                                          |
+| `invoice_events`                                         | the history                                                                 |
+| `document_versions`                                      | each filed PDF: its Drive file, its hash and the whole invoice as it stood  |
+| `recurrence_plans`, `recurrence_items`                   | the standing orders                                                         |
+| `number_ledger`                                          | the highest number given out, by series and year; it never goes down        |
+| `accounts`, `account_connections`, `sessions`            | who has signed in, and from where                                           |
+| `settings`, `identity_counters`, `data_table_migrations` | one row of settings, the counters behind row ids, the journal of migrations |
+
+An act that must not happen twice carries a key (`act_key`): the same press sent again finds its
+first result instead of writing a second payment.
+
+## Sign-in
+
+Google says who a person is; a separate check says whether they may come in. `AUTHORIZATION_MODE` is
+`allowlist` (a domain and a list of addresses, for development) or `apps-script` (a Google group).
+Both refuse when they cannot tell. The answer is kept for ten minutes. Sessions are rows, so a person
+can see their sign-ins and end one.
+
+## Work in the background
+
+Four loops start with the server. Each may run more often than it needs to, since it decides from
+what is stored and not from when it last ran.
+
+| Loop            | How often          | What it does                                                           |
+| --------------- | ------------------ | ---------------------------------------------------------------------- |
+| standing orders | every hour         | writes the invoices that are due                                       |
+| bounces         | every 15 minutes   | reads three days of failed deliveries and marks the invoices           |
+| backup          | asked every hour   | files a snapshot of the database when the newest is 20 hours old       |
+| accounting      | compared each hour | rewrites the accountant's year when its rows no longer match the sheet |
+
+## Apps Script services
+
+Every call but the group check is signed: `HMAC-SHA256(secret, timestamp.payload)` over the exact
+string sent, with a fresh timestamp for each try (`app/gas/signed-request.server.ts`). A write carries
+a key of its act, so a repeated one answers with the first result. Each service has a secret of its own
+and only the Google scope it needs. Outside production the group check defaults to `allowlist` and
+every other service to a stand-in on disk; in production each mode has to be set, or the app refuses to
+start.
+
+| Script                              | What for                                        |
+| ----------------------------------- | ----------------------------------------------- |
+| `SCRIPT__Auth__Group_Membership`    | whether an account is in the group              |
+| `SCRIPT__Drive__Invoice_Pdf`        | turns the document into a PDF and files it      |
+| `SCRIPT__Mail__Send`                | sends an invoice or a reminder from the mailbox |
+| `SCRIPT__Mail__Bounces`             | lists the failures that came back to it         |
+| `SCRIPT__Drive__Database_Backup`    | files the snapshots                             |
+| `SCRIPT__Sheets__Accounting_Export` | writes the accountant's sheet                   |
+
+The business register (ARES) is asked directly, without a key. `.env.example` names every variable.
+
+No call outside takes the request's `signal`, as in every Remix app here
+([log 0157](../../../docs/work-log/0157-the-remix-apps-let-a-requests-work-finish-when-its-visitor-leaves.md)):
+a visitor who leaves does not stop work that has started.
+
+## The document
+
+`invoice-document.server.tsx` draws the sheet as one HTML document with no address in it: Google's
+converter fetches nothing, so the signature travels as a `data:` URI. The preview shows the same
+sheet in an `iframe`.
+
+## What is still its own
+
+| Part                                                                                        | Moves in |
+| ------------------------------------------------------------------------------------------- | -------- |
+| numbered row ids, 23 migrations, a runner of its own (`db/migrate.ts`), a synchronous store | #1951    |
+| the sign-in, the session store, reading `process.env`, the signed calls, the four loops     | #1952    |
+| `server.ts`, the backup by a script                                                         | #1953    |
+| the shell, the tokens (`app/ui/tokens.ts`), the browser entry, every component of `app/ui/` | #1954    |

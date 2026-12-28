@@ -260,3 +260,4 @@ Code comments cite an entry by its number (`log 0022`).
 | [0226](0226-a-task-of-ukoly-is-deleted-like-any-other-change-and-leaves-a-line-without-its-content.md) | A task of Úkoly is deleted like any other change, and leaves a line without its content | 2026-12-27 |  |
 | [0227](0227-settings-says-which-group-is-no-longer-known-and-waits-for-the-service-only-where-it-must.md) | Settings says which group is no longer known and waits for the service only where it must | 2026-12-27 |  |
 | [0228](0228-the-manuals-are-open-to-anybody-and-kept-out-of-search-engines.md) | The manuals are open to anybody and kept out of search engines | 2026-12-27 |  |
+| [0229](0229-fakturace-joins-the-repository-as-a-cleaned-working-tree-without-its-history.md) | Fakturace joins the repository as a cleaned working tree, without its history | 2026-12-28 |  |
