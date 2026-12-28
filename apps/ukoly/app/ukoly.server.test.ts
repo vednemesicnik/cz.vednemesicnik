@@ -160,18 +160,23 @@ describe('createUkoly', () => {
 
   it('answers Portál in production with its secret set, and refuses a question signed by another', async () => {
     let secret = 'portal-secret-of-at-least-thirty-two-characters'
-    for (let [environment, status] of [
-      [PRODUCTION, 404],
-      [{ ...PRODUCTION, SOURCE_SECRET_PORTAL: secret }, 401],
+    let withSecret = { ...PRODUCTION, SOURCE_SECRET_PORTAL: secret }
+    for (let [environment, signedWith, status] of [
+      [PRODUCTION, secret, 404],
+      [withSecret, `${secret}-other`, 401],
+      [withSecret, secret, 200],
     ] as const) {
       let app = await createUkoly(environment)
       try {
         let path = new URL(routes.api.portal.waiting.href(), PRODUCTION.APP_ORIGIN)
-        let envelope = signEnvelope(`${secret}-other`, '{}', 0)
+        let question = JSON.stringify({ email: 'jana.novakova@vednemesicnik.test' })
+        let envelope = signEnvelope(signedWith, question, Math.floor(Date.now() / 1000))
         let response = await app.fetch(
           new Request(path, { body: JSON.stringify(envelope), method: 'POST' }),
         )
         assert.equal(response.status, status)
+        /* No board, so no group is asked and there is no card. */
+        if (status === 200) assert.deepEqual(await response.json(), { cards: [] })
       } finally {
         await app.close()
       }
