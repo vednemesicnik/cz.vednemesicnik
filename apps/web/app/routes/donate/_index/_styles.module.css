@@ -62,28 +62,33 @@
   }
 }
 
-/* The custom amount's input with Kč after it. */
+/* The input and its unit on one row, the field's error across under both. */
 .amountRow {
   @layer route {
-    display: flex;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
-    gap: 10px;
+    gap: 6px 10px;
+
+    @media (width >= 768px) {
+      grid-template-columns: minmax(0, 200px) 1fr;
+    }
+
+    & > * {
+      grid-column: 1 / -1;
+    }
   }
 }
 
 .amountInput {
   @layer route {
-    flex: 1;
-    min-inline-size: 0;
-
-    @media (width >= 768px) {
-      flex: 0 1 200px;
-    }
+    grid-area: 1 / 1;
   }
 }
 
 .currency {
   @layer route {
+    grid-area: 1 / 2;
     font-size: var(--font-size-md);
     color: var(--text-secondary);
   }

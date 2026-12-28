@@ -1,4 +1,5 @@
-/* The QR code with the amount, how to use it and the download (15f). */
+/* The QR code with the amount, the download and, with a code, how to use it
+   (15f). */
 .donationQr {
   @layer route {
     display: flex;

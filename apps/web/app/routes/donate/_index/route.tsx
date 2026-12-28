@@ -84,6 +84,7 @@ export default function RouteComponent() {
   }
 
   const hasValidAmount = amount !== '' && isDonationAmount(amount)
+  const isAmountOutOfRange = amount !== '' && !hasValidAmount
 
   const paymentParams = new URLSearchParams({
     amount: String(amount),
@@ -130,7 +131,10 @@ export default function RouteComponent() {
               </RadioTileGroup>
             </RadioGroup>
 
-            <TextField id={'donate-amount'}>
+            <TextField
+              errors={isAmountOutOfRange ? [AMOUNT_OUT_OF_RANGE] : undefined}
+              id={'donate-amount'}
+            >
               <TextFieldLabel>Vlastní částka</TextFieldLabel>
               <div className={styles.amountRow}>
                 <TextFieldControl
@@ -209,19 +213,18 @@ export default function RouteComponent() {
                 />
               ) : (
                 <DonationQrPlaceholder>
-                  {amount === ''
-                    ? 'Vyberte částku nebo zadejte vlastní. QR kód se zobrazí automaticky.'
-                    : AMOUNT_OUT_OF_RANGE}
+                  Vyberte částku nebo zadejte vlastní. QR kód se zobrazí
+                  automaticky.
                 </DonationQrPlaceholder>
               )}
             </DonationQrFrame>
-            <DonationQrAmount>
-              <NumberFlow locales="cs-CZ" suffix=" Kč" value={amount || 0} />
+            <DonationQrAmount isMissing={!hasValidAmount}>
+              {hasValidAmount ? (
+                <NumberFlow locales="cs-CZ" suffix=" Kč" value={amount} />
+              ) : (
+                <>–&nbsp;Kč</>
+              )}
             </DonationQrAmount>
-            <DonationQrHint isVisible={hasValidAmount}>
-              Naskenujte QR kód ve své bankovní aplikaci. Platební údaje se
-              vyplní automaticky.
-            </DonationQrHint>
             <LinkButton
               disabled={!hasValidAmount}
               prefetch={'none'}
@@ -232,6 +235,13 @@ export default function RouteComponent() {
             >
               Stáhnout QR kód
             </LinkButton>
+            {/* Last, so that its absence leaves no gap in the column (15f). */}
+            {hasValidAmount ? (
+              <DonationQrHint>
+                Naskenujte QR kód ve své bankovní aplikaci. Platební údaje se
+                vyplní automaticky.
+              </DonationQrHint>
+            ) : null}
           </DonationQr>
         </DonationCard>
 
