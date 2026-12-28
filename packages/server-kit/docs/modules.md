@@ -15,7 +15,7 @@ mechanism of your own; paths are relative to the package. The rules are in
 - **`middleware/`** — `serveAssets()` and `render()`, the two middlewares every app's router
   puts above its pages, `serveFavicons()`, which answers `/favicon.svg` and `/favicon.ico` from
   `packages/ui/favicon/` at the app's root, `serveManual(root)`, which answers `/manual` from the
-  app's own `static/manual/` without a session, with the stylesheet every manual shares under
+  app's own `static/manual/` without a session and with `noindex`, with the stylesheet every manual shares under
   `/manual/ui/` (`packages/ui/manual/`), `readForm({ maxTotalSize })`, the form parser of an app
   that takes no uploads, which answers a form over its limit 413, and `logRequests()`, Remix's logger with what the
   app's `redaction` says left out of the line (`withoutQueryOf()` a callback's query, `withPath()` a
@@ -383,6 +383,9 @@ mechanism of your own; paths are relative to the package. The rules are in
   island.
 - **`fixtures/section-headings.ts`** — `readSectionHeadings(html)`, the headings that name a page's
   sections in its order; it throws on a section no heading names.
+- **`fixtures/manual.ts`** — `describeManual({ start, staticDirectory, title })`, the suite of an
+  app's manual: `/manual` answers anybody with no cookie and `noindex`, every screenshot it names
+  is served, every place its links lead to is on the page, and nothing beside it is served.
 - **`fixtures/garbled-form.ts`** — `garbledForm(url)`, a form posted as a scanner posts it, one
   field whose bytes are not UTF-8, for each app's suite to hold that its router refuses it
   without a 500 or a report.

@@ -121,7 +121,8 @@ and it is why a link is never put where it would be read by more people than it 
   e-mail address in the session; adding the address to somebody keeps it there for the toast, until
   the next page. The panel's count is left out for a proofreader.
 - `/manual` is open to anybody: a static page with screenshots of fictional data, served above the
-  session, so it sets no cookie and reads nothing from the database.
+  session, so it sets no cookie and reads nothing from the database. It answers `noindex`, so a search
+  engine leaves it out.
 
 ### Links
 

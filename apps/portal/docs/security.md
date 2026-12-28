@@ -89,7 +89,8 @@ an answer other than Google's four that only ask for a choice writes a log line.
   administrators. Being an administrator opens no section and edits no link. Their list
   is read on every request; the last cannot be removed.
 - **`/manual` is open to anybody**: a static page with screenshots of fictional data, served above
-  the session, so it sets no cookie and reads nothing from the database.
+  the session, so it sets no cookie and reads nothing from the database. It answers `noindex`, so a search
+  engine leaves it out.
 - **The group addresses are not secret, the groups' members are.** The portal never lists a
   group's members; it only asks whether one address is in it.
 

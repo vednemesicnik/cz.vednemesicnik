@@ -230,6 +230,8 @@ COPY apps/portal/static apps/portal/static
 COPY apps/ukoly/package.json apps/ukoly/tsconfig.json apps/ukoly/remix.json apps/ukoly/.browserslistrc apps/ukoly/
 COPY apps/ukoly/app apps/ukoly/app
 COPY apps/ukoly/db/migrations apps/ukoly/db/migrations
+# The manual at /manual, a static page with its screenshots.
+COPY apps/ukoly/static apps/ukoly/static
 # The design system's copy, the generic components the apps draw with and their favicons, run
 # from their sources like the apps' own, with the tsconfig.json that gives them the JSX runtime.
 COPY packages/ui packages/ui
