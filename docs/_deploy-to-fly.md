@@ -953,7 +953,7 @@ go-live (the gate's removal, the deploy's smoke test, the pair with Portál and 
 What the gate hid until `ukoly-v1.0.0`, once, in production:
 
 1. Sign in at `https://ukoly.vednemesicnik.cz` as `UKOLY_INITIAL_ADMIN_EMAIL`, the first administrator.
-2. Settings: the boards _Spolek_ (the group `vsichni@`) and _Redakce_ (`sefredaktorstvo@`), both
+2. Settings: the boards _Spolek_ (the group `vsichni@`) and _Redakce_ (`redakce@`), both
    listed in the membership script's `allowedGroups`. A board's key, part of its
    address, is given once and never changes.
 3. As a member of a board's group, add a task, take it on, start it and finish it: it stands in
