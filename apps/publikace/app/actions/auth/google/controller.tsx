@@ -51,8 +51,8 @@ export default function createGoogleController(
       session.set(EDITOR_SESSION_KEY, storedPerson(admission, admission.askedAt))
     },
     origin,
-    async record(context, { admission, at }) {
-      await context.get(Access).directory.recordSignIn(admission.email, admission.displayName, at)
+    async record(context, { admission }) {
+      await context.get(Access).directory.recordSignIn(admission.email, admission.displayName)
     },
     refuse(context, { email, reason }, redirectTo) {
       let error: SignInError = reason

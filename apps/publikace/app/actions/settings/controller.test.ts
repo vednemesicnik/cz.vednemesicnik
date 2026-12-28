@@ -20,9 +20,9 @@ import {
 async function editorialBoard(): Promise<TestApp> {
   let app = await createTestApp()
   await seedAdmin(app, 'marie@vednemesicnik.test')
-  await app.directory.recordSignIn('marie@vednemesicnik.test', 'Marie Horáková', now())
+  await app.directory.recordSignIn('marie@vednemesicnik.test', 'Marie Horáková')
   await app.directory.addAccount('marie@vednemesicnik.test', 'jakub@vednemesicnik.test', now())
-  await app.directory.recordSignIn('jakub@vednemesicnik.test', 'Jakub Novák', now())
+  await app.directory.recordSignIn('jakub@vednemesicnik.test', 'Jakub Novák')
   await app.directory.addAccount('marie@vednemesicnik.test', 'eva@vednemesicnik.test', now())
   return app
 }
