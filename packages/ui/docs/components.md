@@ -142,9 +142,9 @@ The panel and its parts (`data-panel`, `data-menu`, an item's `aria-current` and
 
 `Disclosure` (`data-disclosure`, `data-variant`), a native `<details>` closed under one `summary`, for
 what only some readers need: `link`, an offer in the look of `Link`, or `quiet`, a part of a record.
-It `isOpen` from the start only for a text the app gives back. `HistoryItem`, `QueueItemQuoted`,
-`QueueItemSent`, `CalloutReturned` and `JobDetail` draw theirs with it. Not for a menu, a filter or a
-choice of views (`ActionMenu`, `StateFilter`, `Tabs`).
+It `isOpen` from the start only for the reader's own text: one not saved, or a reply just sent.
+`HistoryItem`, `QueueItemQuoted`, `QueueItemSent`, `CalloutReturned` and `JobDetail` draw theirs with
+it. Not for a menu, a filter or a choice of views (`ActionMenu`, `StateFilter`, `Tabs`).
 
 ## Callouts, headers and sections
 

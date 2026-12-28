@@ -7,7 +7,7 @@ import { PHONE } from '../page-column.ts'
 export type DisclosureProps = Omit<Props<'details'>, 'children' | 'class' | 'open'> & {
   /** What opens under the line, its parts 12 px apart. */
   children?: RemixNode
-  /** Open from the start, only for a text the app could not save and gives back. */
+  /** Open from the start, only for the reader's own text: one not saved, or a reply just sent. */
   isOpen?: boolean
   /** The line that stands for the content: it names it and never changes with the state. */
   summary: RemixNode
