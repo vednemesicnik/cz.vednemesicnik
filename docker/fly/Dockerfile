@@ -16,9 +16,8 @@ ENV NODE_ENV=production
 RUN apt-get update && apt-get install -y ca-certificates openssl sqlite3
 
 # Install pnpm globally, pinned for reproducible builds. Baked into the shared
-# base stage, so the runtime image has pnpm available offline — the entrypoint
-# runs pnpm at startup. Keep the version in sync with the "packageManager" field
-# in package.json (the project's declared pnpm version).
+# base stage, since the entrypoint runs pnpm at startup. Keep the version in sync
+# with the "packageManager" field in package.json (the project's declared pnpm version).
 RUN npm install -g pnpm@12.18.0
 
 # Install all node_modules, including dev dependencies
@@ -136,6 +135,11 @@ ENV PORTAL_SOURCE_URL_UKOLY="https://ukoly.vednemesicnik.cz"
 ENV UKOLY_APP_ORIGIN="https://ukoly.vednemesicnik.cz"
 ENV UKOLY_AUTHORIZED_DOMAIN="vednemesicnik.cz"
 ENV UKOLY_DATABASE_PATH="/data/ukoly.sqlite"
+# pnpm runs as the version installed above. Without this, and with no lockfile in the image,
+# it looks up the "packageManager" version in the npm registry at the start, even when it is
+# that version, and the machine doesn't start while the registry is out of reach. Only in
+# this stage: a build has a network, and there pnpm should switch to the declared version.
+ENV pnpm_config_pm_on_fail="ignore"
 # For WAL support: https://github.com/prisma/prisma-engines/issues/4675#issuecomment-1914383246
 ENV PRISMA_SCHEMA_DISABLE_ADVISORY_LOCK="1"
 # Fewer glibc malloc arenas, so Sharp's freed memory is reused instead of piling
