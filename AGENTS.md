@@ -17,8 +17,8 @@ application has its own guide, read when the work is inside it:
   waits for a person and their groups' links, Remix 3 on `packages/ui`; first released as
   `portal-v1.0.0` (#1497).
 - **Úkoly** — [apps/ukoly/AGENTS.md](apps/ukoly/AGENTS.md): a board per Google group where people take
-  the association's tasks on themselves, Remix 3 on `packages/ui`; being built for `ukoly-v1.0.0`
-  (#1842).
+  the association's tasks on themselves, Remix 3 on `packages/ui`; first released as
+  `ukoly-v1.0.0` (#1842).
 
 ## Repository Layout
 
@@ -43,7 +43,7 @@ A pnpm workspace (`pnpm-workspace.yaml`, `packages: ['apps/*', 'packages/*']`), 
   tools, first released as `portal-v1.0.0` (#1497). The host serves it
   on `portal.vednemesicnik.cz` from its sources, with its variables prefixed `PORTAL_` (#1507).
 - **Úkoly lives in `apps/ukoly`** (package `ukoly`): a Remix 3 app on the same stack and tools,
-  being built behind its release gate for `ukoly-v1.0.0` (#1842). The host serves it on
+  first released as `ukoly-v1.0.0` (#1842). The host serves it on
   `ukoly.vednemesicnik.cz` from its sources, with its variables prefixed `UKOLY_` (#1854).
 - **What the Remix apps share lives in `packages/`.** `packages/ui` (`@vednemesicnik/ui`,
   private) holds the design system's copy (`ds/`) and the generic components that write its

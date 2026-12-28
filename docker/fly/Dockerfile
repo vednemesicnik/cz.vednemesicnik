@@ -244,9 +244,8 @@ COPY packages/ui packages/ui
 COPY packages/server-kit packages/server-kit
 
 # Publikace's, Žádosti's, Schůzky's, Portál's and Úkoly's tags and commits, from deploy.yml, last so
-# that every layer above stays cached when only the commit changes. Empty outside a deploy, and
-# Úkoly's tag until its first version; each app then shows the commit alone, or nothing, and
-# Sentry's reports carry what there is.
+# that every layer above stays cached when only the commit changes. Empty outside a deploy;
+# each app then shows the commit alone, or nothing, and Sentry's reports carry what there is.
 ARG PUBLIKACE_VERSION=""
 ARG PUBLIKACE_COMMIT=""
 ARG ZADOSTI_VERSION=""

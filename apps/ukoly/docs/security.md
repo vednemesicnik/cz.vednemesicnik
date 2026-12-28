@@ -2,8 +2,7 @@
 
 What Úkoly protects, from whom, and how. Read it with [architecture.md](architecture.md).
 
-**Status: being built behind its release gate** (#1842; designed on 1 and 26 Dec 2026): what is
-written here is the first version, and [AGENTS.md](../AGENTS.md) says how far it is. Where Úkoly does
+**Status: describes `ukoly-v1.0.0`** (#1842), designed on 1 and 26 Dec 2026. Where Úkoly does
 what Publikace, Žádosti or Portál does, the control is theirs
 ([../../publikace/docs/security.md](../../publikace/docs/security.md),
 [../../zadosti/docs/security.md](../../zadosti/docs/security.md),

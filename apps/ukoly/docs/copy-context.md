@@ -2,7 +2,7 @@
 
 Tenhle text je jediná věc, kterou copywriter o aplikaci ví, aniž by se ho někdo ptal. Je **jen ke
 čtení** — je to popis toho, co aplikace dělá, a přepsat ho znamená přepsat aplikaci, ne text.
-Úkoly jsou navržené a nakreslené, ale zatím neběží: popis říká, co bude umět první verze. Slova v kresbách
+Úkoly běží od první verze `ukoly-v1.0.0` a popis říká, co umí. Slova v kresbách
 prošla copywriterem 26. a 27. 12. 2026, nebo je říká jiná aplikace spolku (§ Co je už rozhodnuté jinde).
 
 Vede se v repozitáři jako `docs/copy-context.md` a copywriter ho dostává **celý v otevíracím tahu
@@ -18,7 +18,7 @@ na něm dobrovolníci. Mluví se o něm jinde, na Slacku nebo na schůzi; aplika
 
 - **Uživatel domény** má účet `@vednemesicnik.cz` a přihlašuje se přes Google. Přihlásit se smí
   každý účet na doméně; které nástěnky uvidí, rozhodují jeho skupiny Google.
-- **Nástěnka** patří jedné skupině Google. Dnes budou dvě: _Spolek_ (skupina `vsichni@`, členové
+- **Nástěnka** patří jedné skupině Google. Počítá se se dvěma: _Spolek_ (skupina `vsichni@`, členové
   spolku) a _Redakce_ (`sefredaktorstvo@`, šéfredaktoři). Kdo je ve více skupinách, vidí víc
   nástěnek.
 - **Člen nástěnky** je člověk v její skupině. Přidává a upravuje úkoly, určuje jejich pořadí, bere
