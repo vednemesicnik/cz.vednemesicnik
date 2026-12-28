@@ -4,12 +4,11 @@ Tenhle text je jediná věc, kterou copywriter o aplikaci ví, aniž by se ho n�
 čtení** — je to popis toho, co aplikace dělá, a přepsat ho znamená přepsat aplikaci, ne text.
 Portál běží od první verze `portal-v1.0.0`: umí přihlášení, Nastavení se sekcemi a jejich
 pořadím, odkazy, manuál na `/manual` a přehled se sekcemi a nad nimi kartami ostatních aplikací.
-Karty zatím posílají Publikace (rozpracované vydání a položky ke kontrole šéfredaktorům, články
-ke korektuře korektorům), Žádosti (čekající žádosti o účet a žádosti o potvrzení o daru, každé těm,
-kdo o nich v aplikaci Žádosti rozhodují) a Schůzky (schůzky, které čekají na hlas nebo na výběr termínu).
-S první verzí Úkolů přibudou dvě jejich karty: _Moje úkoly_ (kolik úkolů člověk řeší, s nejbližším
-termínem) a _Volné úkoly_ (kolik úkolů na jeho nástěnkách si může kdokoli převzít); ostatní aplikace
-přijdou později.
+Karty posílají Publikace (rozpracované vydání a položky ke kontrole šéfredaktorům, články
+ke korektuře korektorům), Žádosti (čekající žádosti o účet, žádosti o potvrzení o daru, přihlášky do
+redakce a přihlášky do spolku, každé těm, kdo o nich v aplikaci Žádosti rozhodují), Schůzky (schůzky,
+které čekají na hlas nebo na výběr termínu) a Úkoly (_Moje úkoly_: kolik úkolů člověk řeší,
+s nejbližším termínem, a _Volné úkoly_: kolik úkolů na jeho nástěnkách si může kdokoli převzít).
 Návody v Portálu nejsou: texty spolku dostanou vlastní aplikaci, Dokumenty, o které se teprve
 rozhodne, a do té doby zůstávají tam, kde jsou dnes.
 
