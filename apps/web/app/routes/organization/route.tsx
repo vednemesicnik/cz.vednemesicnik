@@ -1,10 +1,14 @@
 // noinspection JSUnusedGlobalSymbols
 
+import { href } from 'react-router'
+
 import { Headline } from '~/components/headline'
 import { HeadlineGroup } from '~/components/headline-group'
+import { Link } from '~/components/link'
 import { MailHyperlink } from '~/components/mail-hyperlink'
 import { NextStepArea } from '~/components/next-step-area'
 import { NextStepAreaHeading } from '~/components/next-step-area-heading'
+import { NextStepAreaLink } from '~/components/next-step-area-link'
 import { NextStepAreaText } from '~/components/next-step-area-text'
 import { NextStepAreas } from '~/components/next-step-areas'
 import { Page } from '~/components/page'
@@ -53,6 +57,14 @@ export default function RouteComponent() {
             </MailHyperlink>
             .
           </NextStepAreaText>
+        </NextStepArea>
+        <NextStepArea>
+          <NextStepAreaHeading>Podpořte nás</NextStepAreaHeading>
+          <NextStepAreaText>
+            Časopis je zdarma. Dary a <Link to={href('/grants')}>dotace</Link>{' '}
+            pomáhají financovat tisk i web.
+          </NextStepAreaText>
+          <NextStepAreaLink to={href('/donate')}>Darovat</NextStepAreaLink>
         </NextStepArea>
       </NextStepAreas>
     </Page>
