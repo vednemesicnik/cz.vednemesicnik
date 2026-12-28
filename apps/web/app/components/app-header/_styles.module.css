@@ -96,9 +96,12 @@
 @supports ((animation-timeline: scroll()) and (animation-range: 0% 100%)) {
   :global(html:has([data-page-hero])) .container {
     @layer variant {
-      animation:
-        header-ground-reveal linear both,
-        header-text-reveal linear both;
+      /* Longhands: the build writes a shorthand's missing duration as 0s when
+         it lists two animations, and the header would stay solid. */
+      animation-name: header-ground-reveal, header-text-reveal;
+      animation-duration: auto;
+      animation-timing-function: linear;
+      animation-fill-mode: both;
       animation-timeline: scroll(root);
       animation-range: 0 calc(2 * var(--app-header-height));
     }
