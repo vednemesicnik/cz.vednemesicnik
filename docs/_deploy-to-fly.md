@@ -222,6 +222,11 @@ fly machine update <machine-id> --app cz-vednemesicnik --entrypoint "sleep infin
 fly ssh console --app cz-vednemesicnik
 ```
 
+An image from before #1917 asks the npm registry for its own version of pnpm, so neither its start
+nor `pnpm` in its console works while the registry is out of reach. In the console, put
+`pnpm_config_pm_on_fail=ignore` before the command; for the start, add
+`--env pnpm_config_pm_on_fail=ignore` to the deploy of step 6, which has not been tried on Fly yet.
+
 On the machine, look with `database-cli` at what the script left, since the statements before the
 one that failed may stay, and undo it by hand or restore the web's `-pre-migration` backup, which
 also takes the failed migration out of the journal. Otherwise mark it:
@@ -230,10 +235,6 @@ also takes the failed migration out of the journal. Otherwise mark it:
 cd /srv
 pnpm --filter web exec prisma migrate resolve --rolled-back <migration>
 ```
-
-An image from before #1917 asks the npm registry for its own version of pnpm, so neither its start
-nor `pnpm` in its console works while the registry is out of reach. In the console, put
-`pnpm_config_pm_on_fail=ignore` before the command.
 
 Then go to step 6, and check in `fly machine status <machine-id> --display-config` that the replaced
 entrypoint is gone.
