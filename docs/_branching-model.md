@@ -80,7 +80,7 @@ flowchart LR
 4. **Contract.** Dropping the old structure is an issue of its own, and ships in a later
    release than the turn-on, never the same one, so the previous image's code still fits the
    schema after a rollback. It is the one destructive step: the web's deploy takes the pre-migration backup
-   itself, of every app's database: the web's, Publikace's, Žádosti's, Schůzky's and Portál's.
+   itself, of every app's database: the web's, Publikace's, Žádosti's, Schůzky's, Portál's and Úkoly's.
 
 **What a rollback needs besides.** The web's previous image starts over the newer schema as it is, once
 its migrations applied. A Remix app's refuses a database that holds a migration it does not know,
@@ -270,8 +270,9 @@ so it cannot count on the tag existing yet: it finds the PR the push merged and 
 [apps/publikace/docs/architecture.md](../apps/publikace/docs/architecture.md), Žádosti,
 [apps/zadosti/docs/architecture.md](../apps/zadosti/docs/architecture.md), § The stack and where it
 runs, Schůzky, [apps/schuzky/docs/architecture.md](../apps/schuzky/docs/architecture.md),
-§ The stack, and Portál,
-[apps/portal/docs/architecture.md](../apps/portal/docs/architecture.md), § The stack and where
+§ The stack, Portál,
+[apps/portal/docs/architecture.md](../apps/portal/docs/architecture.md), and Úkoly,
+[apps/ukoly/docs/architecture.md](../apps/ukoly/docs/architecture.md), § The stack and where
 it runs). An unchanged application runs its newest tag. A version that cannot be worked
 out never stops the deploy: the image then carries the commit alone.
 
@@ -286,9 +287,8 @@ already include those commits.
 the others are tagged and the run fails for that one. The body is frozen in the event, so a
 re-run fails again: tag it by hand with the next version after the newest tag (the one the
 hotfix took), with `--latest=false` for every application but the web, the notes from its
-folder and the packages it uses (`packages/ui/ packages/server-kit/` for Publikace, Žádosti and
-Schůzky; the web uses none, so drop them there), and each `@name` in backticks so the Release
-mentions nobody:
+folder and the packages it uses (`packages/ui/ packages/server-kit/` for every Remix app; the web
+uses none, so drop them there), and each `@name` in backticks so the Release mentions nobody:
 
 ```bash
 git log --no-merges --format='- %s (%h)' <previous-tag>..<merge-sha> -- apps/<app>/ packages/ui/ packages/server-kit/ |

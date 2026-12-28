@@ -25,3 +25,9 @@ export const PORTAL_HOSTS: ReadonlySet<string> = new Set([
   'portal.vednemesicnik.cz',
   'portal.localhost',
 ])
+
+/** Úkoly's hosts. */
+export const UKOLY_HOSTS: ReadonlySet<string> = new Set([
+  'ukoly.vednemesicnik.cz',
+  'ukoly.localhost',
+])

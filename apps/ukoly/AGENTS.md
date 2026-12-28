@@ -15,8 +15,9 @@ model in its [§ Data model](docs/architecture.md#data-model), and
 [#1842](https://github.com/vednemesicnik/cz.vednemesicnik/issues/1842), on the board
 [Úkoly (3)](https://github.com/orgs/vednemesicnik/projects/3) and in the milestone
 `ukoly-v1.0.0`; its sub-issues are built one after another, in the epic's order. The written design
-says what the first version does, and `app/routes.ts` which of its paths exist. The host does not
-serve the app yet (#1854), and until `ukoly-v1.0.0` every path answers 404 in production.
+says what the first version does, and `app/routes.ts` which of its paths exist. The host serves the
+app on `ukoly.vednemesicnik.cz` with its `UKOLY_` variables (#1854): it answers 503 there until the
+production setup sets its secrets, then 404 on every path until `ukoly-v1.0.0` (#1856).
 
 ## Commands
 
@@ -62,7 +63,8 @@ Publikace's, whose reasons are in [apps/publikace/AGENTS.md](../publikace/AGENTS
   ([packages/server-kit/AGENTS.md](../../packages/server-kit/AGENTS.md)). Úkoly keeps only its
   defaults (`app/assets.ts`, `app/data/database.server.ts`) and its policy.
 - **A Google group decides who sees a board**, and a person takes a task on themselves; nobody is
-  assigned ([docs/product.md](docs/product.md)).
+  assigned ([docs/product.md](docs/product.md)). No page but the sign-in and the manual at `/manual`
+  (`static/manual/`), a static page anybody reads, answers without a session.
 - **Portál is the closest app.** Before building a mechanism, look at how Portál does it, and Žádosti
   where the architecture names it.
 
@@ -84,7 +86,12 @@ What the repository's workflow skills read for Úkoly. Their map is the reposito
 - **Written design** — [docs/product.md](docs/product.md),
   [docs/architecture.md](docs/architecture.md) and [docs/security.md](docs/security.md). They
   change in the PR that changes what they describe.
-- **Manual** — none yet: it comes with #1855.
+- **Manual** — [static/manual/index.html](static/manual/index.html), what the members of a board and
+  administrators read at `/manual`, with its screenshots in `static/manual/img/`. It changes in the
+  PR that changes a screen, a step or a rule it describes: the text, and a screenshot retaken from
+  `pnpm app:fake` when the screen no longer looks like it. Its Czech goes through `/ask-copy`. The
+  page is public, so a screenshot shows no story about people outside the association, such as the
+  deleted task about donors in the fake's archive.
 - **Design project** — [docs/design-project.md](docs/design-project.md): the canvas
   (_VDM_UKOLY_APP_), the shared design system, the page map with its anchors (`11a`) and
   `03 K rozhodnutí`. Screen cutter, the repository's own: `pnpm -s design:screen "<saved file>" 11a`

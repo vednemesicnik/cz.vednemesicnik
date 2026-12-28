@@ -37,19 +37,34 @@ const executable = (path: string, body: string) => {
   chmodSync(path, 0o755)
 }
 
-/** Runs the script over `databases`, and returns what it uploaded by the app's name. */
-const backUp = (directory: string, databases: Record<string, string>) => {
+/**
+ * Runs the script over `databases` with the keys in `stored` already in the bucket, and returns
+ * what it uploaded by the app's name and which keys it removed.
+ */
+const backUp = (
+  directory: string,
+  databases: Record<string, string>,
+  stored: string[] = [],
+) => {
   const commands = join(directory, 'bin')
   const bucket = join(directory, 'bucket')
+  const listing = join(directory, 'listing')
+  const removals = join(directory, 'removals')
   mkdirSync(commands)
   mkdirSync(bucket)
+  writeFileSync(listing, stored.map((key) => `1024 ${key}\n`).join(''))
+  writeFileSync(removals, '')
   executable(
     join(commands, 'flyctl'),
     'while [ "$1" != "-C" ]; do shift; done; eval "$2"',
   )
   executable(
     join(commands, 'object-store'),
-    `case "$1" in put) cp "$2" "${bucket}/$(basename "$3")" ;; esac`,
+    `case "$1" in
+  put) cp "$2" "${bucket}/$(basename "$3")" ;;
+  ls) cat "${listing}" ;;
+  rm) echo "$2" >> "${removals}" ;;
+esac`,
   )
   executable(
     join(commands, 'date'),
@@ -65,6 +80,7 @@ const backUp = (directory: string, databases: Record<string, string>) => {
   )
   return {
     output: run.stdout + run.stderr,
+    removed: readFileSync(removals, 'utf8').split('\n').filter(Boolean),
     status: run.status,
     uploaded: (app: string) => {
       const name = readdirSync(bucket).find((file) => file.startsWith(app))
@@ -210,5 +226,67 @@ describe('backup-database.sh', () => {
     expect(status, output).toBe(0)
     expect(uploaded('zadosti-backup')?.includes('petr.maly')).toBe(true)
     expect(uploaded('backup')).not.toBeNull()
+  })
+
+  it('backs up Úkoly beside the web', () => {
+    const directory = temporaryDirectory()
+    const web = join(directory, 'web.db')
+    new DatabaseSync(web).exec('CREATE TABLE articles (id TEXT)')
+    const ukoly = join(directory, 'ukoly.sqlite')
+    const database = new DatabaseSync(ukoly)
+    database.exec(`PRAGMA journal_mode = WAL;
+      CREATE TABLE tasks (title TEXT);
+      INSERT INTO tasks (title) VALUES ('Sehnat tiskárnu');`)
+
+    const { output, status, uploaded } = backUp(directory, {
+      DATABASE_URL: web,
+      UKOLY_DATABASE_PATH: ukoly,
+    })
+    database.close()
+
+    expect(status, output).toBe(0)
+    expect(uploaded('ukoly-backup')?.includes('Sehnat tiskárnu')).toBe(true)
+    expect(uploaded('backup')).not.toBeNull()
+  })
+
+  it('backs up the web while Úkoly has never started and has no file', () => {
+    const directory = temporaryDirectory()
+    const web = join(directory, 'web.db')
+    new DatabaseSync(web).exec('CREATE TABLE articles (id TEXT)')
+
+    const { output, status, uploaded } = backUp(directory, {
+      DATABASE_URL: web,
+      UKOLY_DATABASE_PATH: join(directory, 'ukoly.sqlite'),
+    })
+
+    expect(status, output).toBe(0)
+    expect(output).toContain('(UKOLY never started); UKOLY skipped.')
+    expect(uploaded('ukoly-backup')).toBeNull()
+    expect(uploaded('backup')).not.toBeNull()
+  })
+
+  it.each([
+    'backup',
+    'publikace-backup',
+    'zadosti-backup',
+    'ucty-backup',
+    'schuzky-backup',
+    'portal-backup',
+    'ukoly-backup',
+  ])('removes a %s older than two years and keeps a newer one', (name) => {
+    const directory = temporaryDirectory()
+    const web = join(directory, 'web.db')
+    new DatabaseSync(web).exec('CREATE TABLE articles (id TEXT)')
+    const old = `db/${name}-2024-12-20-030000.db.gz`
+    const recent = `db/${name}-2024-12-22-030000-pre-migration.db.gz`
+
+    const { output, removed, status } = backUp(
+      directory,
+      { DATABASE_URL: web },
+      [old, recent],
+    )
+
+    expect(status, output).toBe(0)
+    expect(removed).toEqual([old])
   })
 })

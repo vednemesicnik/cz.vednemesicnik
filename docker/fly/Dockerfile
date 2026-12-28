@@ -16,9 +16,8 @@ ENV NODE_ENV=production
 RUN apt-get update && apt-get install -y ca-certificates openssl sqlite3
 
 # Install pnpm globally, pinned for reproducible builds. Baked into the shared
-# base stage, so the runtime image has pnpm available offline — the entrypoint
-# runs pnpm at startup. Keep the version in sync with the "packageManager" field
-# in package.json (the project's declared pnpm version).
+# base stage, since the entrypoint runs pnpm at startup. Keep the version in sync
+# with the "packageManager" field in package.json (the project's declared pnpm version).
 RUN npm install -g pnpm@12.18.0
 
 # Install all node_modules, including dev dependencies
@@ -132,6 +131,15 @@ ENV PORTAL_DATABASE_PATH="/data/portal.sqlite"
 ENV PORTAL_SOURCE_URL_PUBLIKACE="https://publikace.vednemesicnik.cz"
 ENV PORTAL_SOURCE_URL_ZADOSTI="https://zadosti.vednemesicnik.cz"
 ENV PORTAL_SOURCE_URL_SCHUZKY="https://schuzky.vednemesicnik.cz"
+ENV PORTAL_SOURCE_URL_UKOLY="https://ukoly.vednemesicnik.cz"
+ENV UKOLY_APP_ORIGIN="https://ukoly.vednemesicnik.cz"
+ENV UKOLY_AUTHORIZED_DOMAIN="vednemesicnik.cz"
+ENV UKOLY_DATABASE_PATH="/data/ukoly.sqlite"
+# pnpm runs as the version installed above. Without this, and with no lockfile in the image,
+# it looks up the "packageManager" version in the npm registry at the start, even when it is
+# that version, and the machine doesn't start while the registry is out of reach. Only in
+# this stage: a build has a network, and there pnpm should switch to the declared version.
+ENV pnpm_config_pm_on_fail="ignore"
 # For WAL support: https://github.com/prisma/prisma-engines/issues/4675#issuecomment-1914383246
 ENV PRISMA_SCHEMA_DISABLE_ADVISORY_LOCK="1"
 # Fewer glibc malloc arenas, so Sharp's freed memory is reused instead of piling
@@ -156,6 +164,7 @@ COPY --from=production-deps /srv/apps/publikace/node_modules /srv/apps/publikace
 COPY --from=production-deps /srv/apps/zadosti/node_modules /srv/apps/zadosti/node_modules
 COPY --from=production-deps /srv/apps/schuzky/node_modules /srv/apps/schuzky/node_modules
 COPY --from=production-deps /srv/apps/portal/node_modules /srv/apps/portal/node_modules
+COPY --from=production-deps /srv/apps/ukoly/node_modules /srv/apps/ukoly/node_modules
 COPY --from=production-deps /srv/packages/server-kit/node_modules /srv/packages/server-kit/node_modules
 COPY --from=production-deps /srv/packages/ui/node_modules /srv/packages/ui/node_modules
 # pnpm-workspace.yaml carries verifyDepsBeforeRun: false, which stops pnpm
@@ -218,6 +227,15 @@ COPY apps/portal/app apps/portal/app
 COPY apps/portal/db/migrations apps/portal/db/migrations
 # The manual at /manual, a static page with its screenshots.
 COPY apps/portal/static apps/portal/static
+# Úkoly runs from its sources, which its own loader transforms at start; the loader reads
+# tsconfig.json for the JSX runtime and package.json for the module type. Its migrations run
+# at its start too, and remix.json points the `remix db` CLI at them. .browserslistrc is the
+# browser floor its asset server compiles for.
+COPY apps/ukoly/package.json apps/ukoly/tsconfig.json apps/ukoly/remix.json apps/ukoly/.browserslistrc apps/ukoly/
+COPY apps/ukoly/app apps/ukoly/app
+COPY apps/ukoly/db/migrations apps/ukoly/db/migrations
+# The manual at /manual, a static page with its screenshots.
+COPY apps/ukoly/static apps/ukoly/static
 # The design system's copy, the generic components the apps draw with and their favicons, run
 # from their sources like the apps' own, with the tsconfig.json that gives them the JSX runtime.
 COPY packages/ui packages/ui
@@ -225,9 +243,10 @@ COPY packages/ui packages/ui
 # its sources the same way.
 COPY packages/server-kit packages/server-kit
 
-# Publikace's, Žádosti's, Schůzky's and Portál's tags and commits, from deploy.yml, last so that every
-# layer above stays cached when only the commit changes. Empty outside a deploy; each app then
-# shows the commit alone, or nothing, and Sentry's reports carry what there is.
+# Publikace's, Žádosti's, Schůzky's, Portál's and Úkoly's tags and commits, from deploy.yml, last so
+# that every layer above stays cached when only the commit changes. Empty outside a deploy, and
+# Úkoly's tag until its first version; each app then shows the commit alone, or nothing, and
+# Sentry's reports carry what there is.
 ARG PUBLIKACE_VERSION=""
 ARG PUBLIKACE_COMMIT=""
 ARG ZADOSTI_VERSION=""
@@ -236,6 +255,8 @@ ARG SCHUZKY_VERSION=""
 ARG SCHUZKY_COMMIT=""
 ARG PORTAL_VERSION=""
 ARG PORTAL_COMMIT=""
+ARG UKOLY_VERSION=""
+ARG UKOLY_COMMIT=""
 ENV PUBLIKACE_VERSION=$PUBLIKACE_VERSION
 ENV PUBLIKACE_COMMIT=$PUBLIKACE_COMMIT
 ENV ZADOSTI_VERSION=$ZADOSTI_VERSION
@@ -244,5 +265,7 @@ ENV SCHUZKY_VERSION=$SCHUZKY_VERSION
 ENV SCHUZKY_COMMIT=$SCHUZKY_COMMIT
 ENV PORTAL_VERSION=$PORTAL_VERSION
 ENV PORTAL_COMMIT=$PORTAL_COMMIT
+ENV UKOLY_VERSION=$UKOLY_VERSION
+ENV UKOLY_COMMIT=$UKOLY_COMMIT
 
 ENTRYPOINT [ "/srv/scripts/docker-entry-point.sh" ]

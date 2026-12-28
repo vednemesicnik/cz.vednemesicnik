@@ -2,6 +2,7 @@ import {
   PORTAL_HOSTS,
   PUBLIKACE_HOSTS,
   SCHUZKY_HOSTS,
+  UKOLY_HOSTS,
   ZADOSTI_HOSTS,
 } from './app-hosts.ts'
 
@@ -27,7 +28,8 @@ export function isWebHost(hostname: string): boolean {
     PUBLIKACE_HOSTS.has(hostname) ||
     ZADOSTI_HOSTS.has(hostname) ||
     SCHUZKY_HOSTS.has(hostname) ||
-    PORTAL_HOSTS.has(hostname)
+    PORTAL_HOSTS.has(hostname) ||
+    UKOLY_HOSTS.has(hostname)
   )
     return false
 

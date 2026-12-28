@@ -99,6 +99,7 @@ describe('createUkoly', () => {
       for (let path of [
         '/',
         routes.signIn.href(),
+        '/manual',
         '/favicon.svg',
         stylesheetHref,
         scriptEntry.href,

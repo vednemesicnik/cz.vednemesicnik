@@ -43,7 +43,7 @@ A pnpm workspace (`pnpm-workspace.yaml`, `packages: ['apps/*', 'packages/*']`), 
   tools, first released as `portal-v1.0.0` (#1497). The host serves it
   on `portal.vednemesicnik.cz` from its sources, with its variables prefixed `PORTAL_` (#1507).
 - **Úkoly lives in `apps/ukoly`** (package `ukoly`): a Remix 3 app on the same stack and tools,
-  being built behind its release gate for `ukoly-v1.0.0` (#1842). The host will serve it on
+  being built behind its release gate for `ukoly-v1.0.0` (#1842). The host serves it on
   `ukoly.vednemesicnik.cz` from its sources, with its variables prefixed `UKOLY_` (#1854).
 - **What the Remix apps share lives in `packages/`.** `packages/ui` (`@vednemesicnik/ui`,
   private) holds the design system's copy (`ds/`) and the generic components that write its

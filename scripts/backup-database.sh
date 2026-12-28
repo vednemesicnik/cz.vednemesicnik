@@ -1,14 +1,14 @@
 #!/bin/sh
 
-# Backs up the production SQLite databases (the web's, Publikace's, Žádosti's, Schůzky's and
-# Portál's) to the Tigris bucket under db/.
+# Backs up the production SQLite databases (the web's, Publikace's, Žádosti's, Schůzky's,
+# Portál's and Úkoly's) to the Tigris bucket under db/.
 # Runs the whole payload on the app machine (fast egress) over `fly ssh console`:
 # sqlite3 .backup -> gzip -> integrity check -> upload -> verify -> prune. The S3
 # parts use the in-image `object-store` CLI (apps/web/scripts/object-store-cli.ts over
 # @aws-sdk, baked in as /usr/local/bin/object-store) — the image ships no `aws`
 # binary. The machine already has $DATABASE_URL, $PUBLIKACE_DATABASE_PATH,
-# $ZADOSTI_DATABASE_PATH, $SCHUZKY_DATABASE_PATH, $PORTAL_DATABASE_PATH, $BUCKET_NAME and the
-# Tigris credentials in its environment.
+# $ZADOSTI_DATABASE_PATH, $SCHUZKY_DATABASE_PATH, $PORTAL_DATABASE_PATH, $UKOLY_DATABASE_PATH,
+# $BUCKET_NAME and the Tigris credentials in its environment.
 #
 # Usage: sh ./scripts/backup-database.sh [key-suffix]   (pnpm db:backup)
 #   key-suffix — optional, e.g. -pre-migration for the deploy-time backup.
@@ -33,15 +33,15 @@ FLY_APP="${FLY_APP:-cz-vednemesicnik}"
 
 # Remote payload. Everything here runs on the machine: $DATABASE_URL,
 # $PUBLIKACE_DATABASE_PATH, $ZADOSTI_DATABASE_PATH, $SCHUZKY_DATABASE_PATH,
-# $PORTAL_DATABASE_PATH, $STAMP and the object-store credentials expand THERE (kept literal
-# inside single quotes below); only ${SUFFIX} is spliced in locally. Prints BACKUP_OK as the
-# final line iff every backup + upload + verify succeeded — the caller greps for it so a
-# failure (or a truncated stream) can never masquerade as success.
-# Five databases share the volume: the web's under db/backup-…, Publikace's under
-# db/publikace-backup-…, Žádosti's under db/zadosti-backup-…, Schůzky's under db/schuzky-backup-…
-# and Portál's under db/portal-backup-…, one timestamp for all. A machine whose image
-# predates an app has no <APP>_DATABASE_PATH, and an app that never started (its
-# configuration refused) has no file yet; either skips that app with a line, so an app's
+# $PORTAL_DATABASE_PATH, $UKOLY_DATABASE_PATH, $STAMP and the object-store credentials expand
+# THERE (kept literal inside single quotes below); only ${SUFFIX} is spliced in locally. Prints
+# BACKUP_OK as the final line iff every backup + upload + verify succeeded — the caller greps for
+# it so a failure (or a truncated stream) can never masquerade as success.
+# Six databases share the volume: the web's under db/backup-…, Publikace's under
+# db/publikace-backup-…, Žádosti's under db/zadosti-backup-…, Schůzky's under db/schuzky-backup-…,
+# Portál's under db/portal-backup-… and Úkoly's under db/ukoly-backup-…, one timestamp for all.
+# A machine whose image predates an app has no <APP>_DATABASE_PATH, and an app that never started
+# (its configuration refused) has no file yet; either skips that app with a line, so an app's
 # problem never blocks the web's backup. Each app creates its file at the path this reads, so
 # the two cannot point at different files.
 # The key carries a full timestamp (not just the date) so a second migration deploy
@@ -63,7 +63,8 @@ PUBLIKACE=/tmp/backup-$$-publikace.db
 ZADOSTI=/tmp/backup-$$-zadosti.db
 SCHUZKY=/tmp/backup-$$-schuzky.db
 PORTAL=/tmp/backup-$$-portal.db
-trap "rm -f $WEB $WEB.gz $PUBLIKACE $PUBLIKACE.gz $ZADOSTI $ZADOSTI.gz $ZADOSTI-wal $ZADOSTI-shm $SCHUZKY $SCHUZKY.gz $PORTAL $PORTAL.gz" 0
+UKOLY=/tmp/backup-$$-ukoly.db
+trap "rm -f $WEB $WEB.gz $PUBLIKACE $PUBLIKACE.gz $ZADOSTI $ZADOSTI.gz $ZADOSTI-wal $ZADOSTI-shm $SCHUZKY $SCHUZKY.gz $PORTAL $PORTAL.gz $UKOLY $UKOLY.gz" 0
 STAMP=$(date +%F-%H%M%S)
 WITHOUT_APPLICANTS="PRAGMA foreign_keys = ON;
 DELETE FROM requests WHERE kind IN (char(100, 111, 110, 97, 116, 105, 111, 110),
@@ -96,9 +97,10 @@ backup_app "$PUBLIKACE_DATABASE_PATH" PUBLIKACE "$PUBLIKACE" "db/publikace-backu
 backup_app "$ZADOSTI_DATABASE_PATH" ZADOSTI "$ZADOSTI" "db/zadosti-backup-$STAMP'"$SUFFIX"'.db.gz" "$WITHOUT_APPLICANTS"
 backup_app "$SCHUZKY_DATABASE_PATH" SCHUZKY "$SCHUZKY" "db/schuzky-backup-$STAMP'"$SUFFIX"'.db.gz"
 backup_app "$PORTAL_DATABASE_PATH" PORTAL "$PORTAL" "db/portal-backup-$STAMP'"$SUFFIX"'.db.gz"
+backup_app "$UKOLY_DATABASE_PATH" UKOLY "$UKOLY" "db/ukoly-backup-$STAMP'"$SUFFIX"'.db.gz"
 # Retention: drop db/ backups older than 2 years. Best-effort — never fails the
 # job, the backups above already succeeded. ISO date -> YYYYMMDD integer compare;
-# the date starts right after each prefix (10, 20, 18, 15, 18 and 17 characters).
+# the date starts right after each prefix (10, 20, 18, 15, 18, 17 and 16 characters).
 CUTOFF=$(date -d "-2 years" +%Y%m%d)
 object-store ls db/ | while read -r _ NAME; do
   case "$NAME" in
@@ -109,6 +111,7 @@ object-store ls db/ | while read -r _ NAME; do
     db/ucty-backup-*.db.gz) D=$(printf "%s" "$NAME" | cut -c16-25 | tr -d -) ;;
     db/schuzky-backup-*.db.gz) D=$(printf "%s" "$NAME" | cut -c19-28 | tr -d -) ;;
     db/portal-backup-*.db.gz) D=$(printf "%s" "$NAME" | cut -c18-27 | tr -d -) ;;
+    db/ukoly-backup-*.db.gz) D=$(printf "%s" "$NAME" | cut -c17-26 | tr -d -) ;;
     *) continue ;;
   esac
   case "$D" in

@@ -6,6 +6,7 @@ import { Panel as SharedPanel } from '@vednemesicnik/ui/public/panel/component.t
 import { PanelBrand } from '@vednemesicnik/ui/public/panel-brand/component.tsx'
 import { PanelFoot } from '@vednemesicnik/ui/public/panel-foot/component.tsx'
 import { PanelItem } from '@vednemesicnik/ui/public/panel-item/component.tsx'
+import { PanelManual } from '@vednemesicnik/ui/public/panel-manual/component.tsx'
 import { PanelNav } from '@vednemesicnik/ui/public/panel-nav/component.tsx'
 import { PanelSeparator } from '@vednemesicnik/ui/public/panel-separator/component.tsx'
 import { PanelUser } from '@vednemesicnik/ui/public/panel-user/component.tsx'
@@ -29,8 +30,8 @@ export type PanelProps = {
 /**
  * Úkoly's panel, as `Panel.dc.html` draws it: the magazine's mark and name over _Úkoly_, the
  * overview, _Moje úkoly_ with how many there are, the person's open boards, _Nastavení_ for an
- * administrator alone, and in the foot the signed-in person with _Odhlásit se_ and the version that
- * runs.
+ * administrator alone, and in the foot the signed-in person with _Odhlásit se_, the manual and the
+ * version that runs.
  */
 export function Panel(handle: Handle<PanelProps>) {
   return () => {
@@ -70,6 +71,7 @@ export function Panel(handle: Handle<PanelProps>) {
         <PanelFoot>
           <PanelUser displayName={person.displayName} email={person.email} />
           <PanelSignOut action={routes.signOut.href()} />
+          <PanelManual />
           <PanelVersion version={getContext().get(RunningVersionKey)} />
         </PanelFoot>
       </SharedPanel>

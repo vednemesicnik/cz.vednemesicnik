@@ -15,7 +15,7 @@ mechanism of your own; paths are relative to the package. The rules are in
 - **`middleware/`** — `serveAssets()` and `render()`, the two middlewares every app's router
   puts above its pages, `serveFavicons()`, which answers `/favicon.svg` and `/favicon.ico` from
   `packages/ui/favicon/` at the app's root, `serveManual(root)`, which answers `/manual` from the
-  app's own `static/manual/` without a session, with the stylesheet every manual shares under
+  app's own `static/manual/` without a session and with `noindex`, with the stylesheet every manual shares under
   `/manual/ui/` (`packages/ui/manual/`), `readForm({ maxTotalSize })`, the form parser of an app
   that takes no uploads, which answers a form over its limit 413, and `logRequests()`, Remix's logger with what the
   app's `redaction` says left out of the line (`withoutQueryOf()` a callback's query, `withPath()` a
@@ -167,7 +167,7 @@ mechanism of your own; paths are relative to the package. The rules are in
   the app's `answer` decides, `no-store`, and a log line with the caller and the outcome, never the
   address; `portalCallers(environment)`, Portál by `SOURCE_SECRET_PORTAL`; and `PortalCard`, the
   contract's card. Whom a card is shown and what it counts stay in each app (Publikace, Žádosti,
-  Schůzky).
+  Schůzky, Úkoly).
 - **`envelope-secret.ts`** — `envelopeSecret(environment, name)`, the secret of such a call read
   from the variable the app names: `null` when unset, a deployment refused under
   `ENVELOPE_SECRET_MIN_LENGTH` (32) characters. Which variables there are stays in each app.
@@ -383,6 +383,9 @@ mechanism of your own; paths are relative to the package. The rules are in
   island.
 - **`fixtures/section-headings.ts`** — `readSectionHeadings(html)`, the headings that name a page's
   sections in its order; it throws on a section no heading names.
+- **`fixtures/manual.ts`** — `describeManual({ start, staticDirectory, title })`, the suite of an
+  app's manual: `/manual` answers anybody with no cookie and `noindex`, every screenshot it names
+  is served, every place its links lead to is on the page, and nothing beside it is served.
 - **`fixtures/garbled-form.ts`** — `garbledForm(url)`, a form posted as a scanner posts it, one
   field whose bytes are not UTF-8, for each app's suite to hold that its router refuses it
   without a 500 or a report.
@@ -408,7 +411,8 @@ mechanism of your own; paths are relative to the package. The rules are in
 - **`never-answer.ts`** — `neverAnswer(signal)`, another app that stays silent until its caller gives
   up, for the fakes and the suites (Schůzky's question about a request, Žádosti's roster).
 - **`fake-envelope-secret.ts`** — `FAKE_ENVELOPE_SECRET`, the secret Portál's fake shares with
-  Publikace's, Žádosti's and Schůzky's, so a running Portál fake can ask a running source app's fake.
+  Publikace's, Žádosti's, Schůzky's and Úkoly's, so a running Portál fake can ask a running source
+  app's fake.
 - **`fake-controls.server.ts`** — `fakeControlsPage(app, body)`, the page of controls an app's
   fake (`pnpm app:fake`) serves under `/_fake`, drawn as a blueprint with inline CSS only. The
   markup decides the look: an `<h1>` over the sheet, each group a `<section>` whose first child
