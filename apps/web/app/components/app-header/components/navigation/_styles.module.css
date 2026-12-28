@@ -42,6 +42,7 @@
     letter-spacing: 0.06em;
     text-transform: uppercase;
     color: var(--app-header-text-primary, var(--text-primary));
+    transition: color var(--transition-fast);
     cursor: pointer;
 
     &:focus-visible {

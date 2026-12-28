@@ -52,28 +52,40 @@
 
 /* Over a PageHero band the header starts see-through, with white text and a
    white logo, and turns solid over its first two heights of scrolling (15f).
-   The text and the logo can only flip, half-way through, so the ground passes
-   quickly from where white text reads on it to where dark text does (4.5 : 1
-   on both sides). The end states its colours too: Safari ignores a custom
-   property that only one end sets. Decorative only: browsers without
+   The ground follows the scroll evenly. Decorative only: browsers without
    scroll-driven animations keep the solid header. */
-@keyframes header-hero-reveal {
+@keyframes header-ground-reveal {
   from {
     --app-header-solidity: 0;
+    backdrop-filter: none;
+  }
+  to {
+    --app-header-solidity: 1;
+  }
+}
+
+/* The text and the logo can only flip. They do at a fifth of the way, where
+   white and dark text read about equally well on the half-clear ground. The
+   grey of the links needs a lighter ground, so they take the darkest text
+   until then. Every step states all the colours: Safari ignores a custom
+   property that only one end sets. */
+@keyframes header-text-reveal {
+  from,
+  19% {
     --app-header-text-primary: var(--text-on-accent);
     --app-header-text-secondary: var(--text-on-accent);
     --app-header-underline: var(--text-on-accent);
     --app-header-logo-filter: brightness(0) invert(1);
-    backdrop-filter: none;
   }
-  49% {
-    --app-header-solidity: 0.1;
+  21%,
+  74% {
+    --app-header-text-primary: var(--text-primary);
+    --app-header-text-secondary: var(--text-primary);
+    --app-header-underline: var(--text-primary);
+    --app-header-logo-filter: none;
   }
-  51% {
-    --app-header-solidity: 0.8;
-  }
+  76%,
   to {
-    --app-header-solidity: 1;
     --app-header-text-primary: var(--text-primary);
     --app-header-text-secondary: var(--text-secondary);
     --app-header-underline: var(--primary-hover);
@@ -84,7 +96,9 @@
 @supports ((animation-timeline: scroll()) and (animation-range: 0% 100%)) {
   :global(html:has([data-page-hero])) .container {
     @layer variant {
-      animation: header-hero-reveal linear both;
+      animation:
+        header-ground-reveal linear both,
+        header-text-reveal linear both;
       animation-timeline: scroll(root);
       animation-range: 0 calc(2 * var(--app-header-height));
     }

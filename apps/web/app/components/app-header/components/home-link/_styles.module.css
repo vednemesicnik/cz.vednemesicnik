@@ -21,6 +21,7 @@
     height: 32px;
     /* All white over a PageHero band (see app-header). */
     filter: var(--app-header-logo-filter, none);
+    transition: filter var(--transition-fast);
 
     @media (width >= 768px) {
       width: 40px;
