@@ -96,7 +96,7 @@ commit the CI deploy would
 (`--build-arg PUBLIKACE_VERSION=publikace-vX.Y.Z --build-arg PUBLIKACE_COMMIT=<7 characters>`,
 and `ZADOSTI_VERSION=zadosti-vX.Y.Z`, `ZADOSTI_COMMIT`, `SCHUZKY_VERSION=schuzky-vX.Y.Z`,
 `SCHUZKY_COMMIT`, `PORTAL_VERSION=portal-vX.Y.Z`, `PORTAL_COMMIT`, `UKOLY_VERSION=ukoly-vX.Y.Z` and
-`UKOLY_COMMIT` the same way; Úkoly has no tag before `ukoly-v1.0.0`).
+`UKOLY_COMMIT` the same way).
 
 ## Rolling back
 
@@ -154,8 +154,7 @@ them, and the web's have to be read too: an older image fails on a column a late
    When it lists the release's migrations and nothing else, run it without `--dry-run`. For the
    others the folder and the variable change: `zadosti` and `$ZADOSTI_DATABASE_PATH`, `schuzky` and
    `$SCHUZKY_DATABASE_PATH`, `portal` and `$PORTAL_DATABASE_PATH`, `ukoly` and
-   `$UKOLY_DATABASE_PATH`. Úkoly has no database, and nothing to revert, until its secrets are set
-   (§ Úkoly).
+   `$UKOLY_DATABASE_PATH`.
 
    Reverting `20261226120000_membership_applications` deletes the applications for membership, but not
    their signed declarations in `/data/zadosti-scans`, which the older image does not sweep. Delete the
@@ -171,9 +170,11 @@ them, and the web's have to be read too: an older image fails on a column a late
    and jobs meet a schema they do not know, and a restart of the machine would apply the
    migrations again.
 
-   Only for an image from before #1854, and only when `PORTAL_SOURCE_SECRET_UKOLY` is set: that image
-   does not carry the source's address, and Portál refuses to start with a secret alone. Unset it
-   first, staged, so that the deploy below applies it and nothing restarts before:
+   Only for an image from before `ukoly-v1.0.0`, and only when `PORTAL_SOURCE_SECRET_UKOLY` is set:
+   Úkoly answers 404 there, so Portál would show its cards as unavailable and log a failure every
+   minute; an image from before #1854 does not even carry the source's address, and Portál refuses to
+   start with a secret alone. Unset it first, staged, so that the deploy below applies it and nothing
+   restarts before:
    ```shell
    fly secrets unset --stage PORTAL_SOURCE_SECRET_UKOLY --app cz-vednemesicnik
    ```
@@ -185,9 +186,9 @@ them, and the web's have to be read too: an older image fails on a column a late
    staged change applied. The web's older image may require one that has been unset since: its log
    then says `Invalid environment variables` with the name. When the name belongs to a part of the web
    that was retired, any value that is not empty starts it.
-7. **Check** `https://vednemesicnik.cz/health` and `/sign-in` of Publikace, Žádosti, Schůzky and
-   Portál, where a refused start answers 503; `fly logs` names the reason. Úkoly's answers 503 until
-   its secrets are set and 404 until `ukoly-v1.0.0`.
+7. **Check** `https://vednemesicnik.cz/health` and `/sign-in` of Publikace, Žádosti, Schůzky,
+   Portál and Úkoly, where a refused start answers 503; `fly logs` names the reason. On an image from
+   before `ukoly-v1.0.0` Úkoly answers 404.
 8. **Put `main` right** with a hotfix that repairs the release or reverts it. Run `pnpm db:backup`
    right before its merge: its deploy applies the reverted migrations it still carries, and takes a
    backup itself only when the hotfix changes a migration's file. The tables they add start empty.
@@ -827,14 +828,17 @@ Then sign in to Portál as somebody a meeting in Schůzky waits for: the card _S
 counts it.
 
 `PORTAL_SOURCE_SECRET_UKOLY` turns Úkoly's two cards on (#1853), with Úkoly's
-`UKOLY_SOURCE_SECRET_PORTAL`. **This pair waits for the release that takes Úkoly's gate off** (#1856):
+`UKOLY_SOURCE_SECRET_PORTAL`. **This pair goes live with `ukoly-v1.0.0`** (#1856), whose image is the
+first in which Úkoly answers:
 
 - **never before `PORTAL_SOURCE_URL_UKOLY` is in the running image** (#1854): a secret without its
   address refuses Portál's start, so `portal.vednemesicnik.cz` answers 503 and a deploy of an image
-  still without the address fails on its smoke test. For the same reason, unset
-  `PORTAL_SOURCE_SECRET_UKOLY` before going back to an image from before it (§ Rolling back, step 6);
-- **never while Úkoly's gate is on**: it answers 404, so Portál logs a failure and pauses the source a
-  minute at a time.
+  still without the address fails on its smoke test;
+- **never while an image from before `ukoly-v1.0.0` runs**: Úkoly answers 404 there, so Portál logs a
+  failure and pauses the source a minute at a time.
+
+For both reasons, unset `PORTAL_SOURCE_SECRET_UKOLY` before going back to such an image
+(§ Rolling back, step 6).
 
 Either stage both right before that release merges, so that its deploy picks them up, or set them
 after it without `--stage`. A staged secret goes live with any start or update of the machine, a
@@ -893,8 +897,9 @@ process, as it serves Portál
 ([apps/ukoly/docs/architecture.md](../apps/ukoly/docs/architecture.md#the-stack-and-where-it-runs)).
 Every variable of [apps/ukoly/.env.example](../apps/ukoly/.env.example) is set as `UKOLY_<name>`; the
 host hands it over without the prefix and adds its own `NODE_ENV`. An Úkoly that cannot start answers
-503 on its hosts, and the others keep serving. **No smoke test asks Úkoly yet**: while its secrets are
-missing it would fail every deploy, so it comes with the go-live (#1856).
+503 on its hosts, and the others keep serving. After every deploy a sixth smoke test asks `/sign-in`
+and `/manual` on Úkoly's certificate through the Fly origin, as the one for Portál does, so an Úkoly
+that cannot start fails the deploy.
 
 **Not secret, in the image** (`docker/fly/Dockerfile`): `UKOLY_APP_ORIGIN`, `UKOLY_AUTHORIZED_DOMAIN`
 and `UKOLY_DATABASE_PATH` (`/data/ukoly.sqlite`).
@@ -904,15 +909,12 @@ and `UKOLY_DATABASE_PATH` (`/data/ukoly.sqlite`).
 `UKOLY_GAS_GROUP_MEMBERSHIP_SECRET`, all required in production; `UKOLY_INITIAL_ADMIN_EMAIL` is
 required at the first start, while Úkoly has no administrator, and read only then.
 `UKOLY_SOURCE_SECRET_PORTAL` is optional: without it `/api/v1/portal/waiting` answers 404 and Portál
-has no card of Úkoly. **Set it only with Portál's half and only with the release that takes the gate
-off**, as § Portál above says.
+has no card of Úkoly. **Set it only with Portál's half**, as § Portál above says.
 
-What `ukoly.vednemesicnik.cz` answers until then:
-
-- **While the required secrets are missing, 503.** The start is refused before anything is opened, so
-  there is no database, no migration runs and the backup skips Úkoly with a line. Each machine start
-  leaves one `[ukoly]` line in the log and one Sentry event (`app: ukoly`, `area: startup`).
-- **Once they are set, 404 on every path**, from the release gate, until `ukoly-v1.0.0`.
+**Until the required secrets are set, `ukoly.vednemesicnik.cz` answers 503.** The start is refused
+before anything is opened, so there is no database, no migration runs and the backup skips Úkoly with
+a line. Each machine start leaves one `[ukoly]` line in the log and one Sentry event (`app: ukoly`,
+`area: startup`).
 
 **The database is created by the restart that brings the secrets, not by a deploy.** It starts empty at
 `/data/ukoly.sqlite`, and every migration in the running image is applied then. From that moment it is
@@ -934,12 +936,34 @@ fails the deploy on an Úkoly that cannot start. The first two can be done at an
    ```
 3. **The secrets**: the five required `UKOLY_*` and `UKOLY_INITIAL_ADMIN_EMAIL` in one
    `fly secrets set`, once an image with Úkoly runs (#1854). Without the first administrator's address
-   the database is created but the start is still refused. With them set, the log has no `[ukoly]` line
-   and `/sign-in` answers 404.
+   the database is created but the start is still refused. With them set, the log has no `[ukoly]` line,
+   and `/sign-in` answers 404 from the release gate until that release; a 503 means that something is
+   missing.
 
-The production setup itself (the OAuth client, the secrets, the boards' groups in the membership
-script's `allowedGroups`) and the go-live (the gate's removal, the deploy's smoke test, the pair with
-Portál) are #1856, the last step of the epic #1842.
+The pair with Portál comes last, right before the merge (§ Portál above). The production setup itself
+(the OAuth client, the secrets, the boards' groups in the membership script's `allowedGroups`) and the
+go-live (the gate's removal, the deploy's smoke test, the pair with Portál and the steps below) are
+#1856 and the epic #1842.
+
+### After the first deploy
+
+What the gate hid until `ukoly-v1.0.0`, once, in production:
+
+1. Sign in at `https://ukoly.vednemesicnik.cz` as `UKOLY_INITIAL_ADMIN_EMAIL`, the first administrator.
+2. Settings: the boards _Spolek_ (the group `vsichni@`) and _Redakce_ (`sefredaktorstvo@`), both
+   listed in the membership script's `allowedGroups`. A board's address is given once and never changes.
+3. As a member of a board's group, add a task, take it on, start it and finish it: it stands in
+   _Hotovo_, and in the archive 30 days later. Somebody signed in who is not in the group gets 404 for
+   the board's address and the task's.
+4. With the pair of secrets set, open Portál as somebody with a task taken on: _Moje úkoly_ and _Volné
+   úkoly_ show the same counts as Úkoly. A failing source shows no card at all before its first answer, so
+   if none shows, read the `[sources]` lines in the log (`fly logs --app cz-vednemesicnik`).
+5. Open `/manual` without a session, on a computer and on a phone.
+6. Look at the machine's memory. The production image tried with 1 GB used about 497 MB with Úkoly and
+   454 MB without it.
+
+The nightly deletion starts with the app and needs no step. It writes to the log, and to Sentry, only
+when it fails: `[jobs] Tasks, people or sessions past their time may still be in the database`.
 
 ## Image store
 

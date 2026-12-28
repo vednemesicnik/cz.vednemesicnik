@@ -103,9 +103,7 @@ ssh -p 10022 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null \
   > portal-backup-$(date +%Y-%m-%d).db.gz
 ```
 
-Úkoly's is a sixth, `$UKOLY_DATABASE_PATH` (`/data/ukoly.sqlite`), the same way. It exists only once
-Úkoly has its secrets ([_deploy-to-fly.md](_deploy-to-fly.md#úkoly)); before that the command would
-back up an empty file it has just made:
+Úkoly's is a sixth, `$UKOLY_DATABASE_PATH` (`/data/ukoly.sqlite`), the same way:
 
 ```shell
 ssh -p 10022 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null \

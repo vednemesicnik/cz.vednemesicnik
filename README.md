@@ -32,7 +32,7 @@ Czech, because the people using them are Czech. The code and the documentation a
 | [**Žádosti**](apps/zadosti)       | Requests to the association: an account, a donation's confirmation, a place in the newsroom, membership | [zadosti.vednemesicnik.cz](https://zadosti.vednemesicnik.cz)       |
 | [**Schůzky**](apps/schuzky)       | Finds a meeting date by a vote and puts it into the shared calendar                                     | [schuzky.vednemesicnik.cz](https://schuzky.vednemesicnik.cz)       |
 | [**Portál**](apps/portal)         | The intranet: what waits for a person in the other apps, and their groups' links                        | [portal.vednemesicnik.cz](https://portal.vednemesicnik.cz)         |
-| [**Úkoly**](apps/ukoly)           | A task board for each group, where people take tasks on themselves                                      | In development                                                     |
+| [**Úkoly**](apps/ukoly)           | A task board for each group, where people take tasks on themselves                                      | [ukoly.vednemesicnik.cz](https://ukoly.vednemesicnik.cz)           |
 
 ## How it fits together
 
