@@ -61,8 +61,8 @@ export default function RouteComponent() {
         <NextStepArea>
           <NextStepAreaHeading>Podpořte nás</NextStepAreaHeading>
           <NextStepAreaText>
-            Časopis je zdarma. Dary a <Link to={href('/grants')}>dotace</Link>{' '}
-            pomáhají financovat tisk i web.
+            Dary a <Link to={href('/grants')}>dotace</Link> nám pomáhají platit
+            tisk časopisu a provoz webu.
           </NextStepAreaText>
           <NextStepAreaLink to={href('/donate')}>Darovat</NextStepAreaLink>
         </NextStepArea>
