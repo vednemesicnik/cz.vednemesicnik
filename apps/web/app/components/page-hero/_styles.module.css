@@ -88,6 +88,8 @@
       var(--color-violet-600) 0 25%,
       var(--color-emerald-700) 75% 100%
     );
+    /* Where the drift starts, and where the band stands with reduced motion. */
+    transform: translate(0%, -50%);
     animation: base-drift 31s ease-in-out infinite;
 
     @media (prefers-reduced-motion: reduce) {

@@ -6,11 +6,7 @@ type Props = {
   children: ReactNode
 }
 
-/** The amount the QR code carries, announced when it changes. */
+/** The amount under the QR code, whose frame announces it. */
 export const DonationQrAmount = ({ children }: Props) => {
-  return (
-    <p aria-live={'polite'} className={styles.donationAmount}>
-      {children}
-    </p>
-  )
+  return <p className={styles.donationAmount}>{children}</p>
 }

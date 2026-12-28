@@ -15,7 +15,8 @@ export const loader = async ({ request }: Route.LoaderArgs) => {
 
   return new Response(svg, {
     headers: {
-      'Cache-Control': 'public, max-age=31536000, immutable',
+      // Short, because the address names the amount but not the account.
+      'Cache-Control': 'public, max-age=3600',
       'Content-Type': 'image/svg+xml',
     },
   })

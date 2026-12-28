@@ -1,0 +1,23 @@
+.placeholder {
+  @layer route {
+    display: grid;
+    align-content: center;
+    box-sizing: border-box;
+    inline-size: 168px;
+    block-size: 168px;
+    margin: 0;
+    padding: 12px;
+    background-color: var(--card-bg);
+    border-radius: calc(var(--radius-xl) - 3px);
+    font-size: var(--font-size-sm);
+    line-height: var(--line-height-sm);
+    color: var(--text-secondary);
+    text-wrap: pretty;
+
+    @media (width >= 768px) {
+      inline-size: 200px;
+      block-size: 200px;
+      padding: 16px;
+    }
+  }
+}

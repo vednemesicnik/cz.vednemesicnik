@@ -5,5 +5,9 @@
     line-height: var(--line-height-sm);
     color: var(--text-secondary);
     text-wrap: pretty;
+
+    &[data-invisible] {
+      visibility: hidden;
+    }
   }
 }

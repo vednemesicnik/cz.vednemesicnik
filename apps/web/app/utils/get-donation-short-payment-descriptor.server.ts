@@ -1,12 +1,12 @@
 import { DONATION_PAYMENT } from '~/data/donation-payment'
+import { isDonationAmount } from '~/utils/is-donation-amount'
 import { createShortPaymentDescriptor } from './create-short-payment-descriptor.server'
 
 export const getDonationShortPaymentDescriptor = (request: Request): string => {
   const url = new URL(request.url)
-  const amountParam = url.searchParams.get('amount')
-  const amount = amountParam !== null ? Number(amountParam) : null
+  const amount = Number(url.searchParams.get('amount'))
 
-  if (amount === null || !Number.isFinite(amount) || amount <= 0) {
+  if (!isDonationAmount(amount)) {
     throw new Response('Neplatná částka', { status: 400 })
   }
 

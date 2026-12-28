@@ -25,8 +25,10 @@ import { TextField } from '~/components/text-field'
 import { TextFieldControl } from '~/components/text-field-control'
 import { TextFieldLabel } from '~/components/text-field-label'
 import { VisuallyHidden } from '~/components/visually-hidden'
+import { DONATION_AMOUNT_LIMITS } from '~/config/donation-amount-config'
 import { DONATION_CONFIRMATION_URL } from '~/config/donation-confirmation-config'
 import { DONATION_PAYMENT } from '~/data/donation-payment'
+import { isDonationAmount } from '~/utils/is-donation-amount'
 import styles from './_styles.module.css'
 import { DonationAbroadDescription } from './components/donation-abroad-description'
 import { DonationCard } from './components/donation-card'
@@ -35,8 +37,10 @@ import { DonationConfirmationDescription } from './components/donation-confirmat
 import { DonationConfirmationHeading } from './components/donation-confirmation-heading'
 import { DonationQr } from './components/donation-qr'
 import { DonationQrAmount } from './components/donation-qr-amount'
+import { DonationQrFrame } from './components/donation-qr-frame'
 import { DonationQrHint } from './components/donation-qr-hint'
 import { DonationQrImage } from './components/donation-qr-image'
+import { DonationQrPlaceholder } from './components/donation-qr-placeholder'
 import { PaymentDetail } from './components/payment-detail'
 import { PaymentDetailGroup } from './components/payment-detail-group'
 
@@ -46,6 +50,9 @@ const PRESET_AMOUNTS = [150, 300, 600, 1200] as const
 
 // Shown in groups of four, as banks print it; copied without the spaces (wnyfw8po).
 const IBAN_IN_GROUPS = DONATION_PAYMENT.iban.replace(/.{4}(?!$)/g, '$& ')
+
+// No-break spaces keep each amount on one line.
+const AMOUNT_OUT_OF_RANGE = `Pro zobrazení QR kódu zadejte částku od ${DONATION_AMOUNT_LIMITS.min}\u00a0Kč do ${DONATION_AMOUNT_LIMITS.max.toLocaleString('cs-CZ')}\u00a0Kč.`
 
 export default function RouteComponent() {
   const [amount, setAmount] = useState<number | ''>(PRESET_AMOUNTS[1])
@@ -69,16 +76,14 @@ export default function RouteComponent() {
   }
 
   const handleBlur = (event: FocusEvent<HTMLInputElement>) => {
-    const value = event.target.valueAsNumber
-    if (Number.isNaN(value) || value <= 0) {
+    if (Number.isNaN(event.target.valueAsNumber)) {
       window.clearTimeout(debounceRef.current)
       setAmount('')
       setQrAmount('')
     }
   }
 
-  const hasValidAmount = typeof amount === 'number' && amount > 0
-  const isQrLoading = !hasValidAmount || amount !== qrAmount
+  const hasValidAmount = amount !== '' && isDonationAmount(amount)
 
   const paymentParams = new URLSearchParams({
     amount: String(amount),
@@ -131,7 +136,8 @@ export default function RouteComponent() {
                 <TextFieldControl
                   className={styles.amountInput}
                   inputMode={'numeric'}
-                  min={1}
+                  max={DONATION_AMOUNT_LIMITS.max}
+                  min={DONATION_AMOUNT_LIMITS.min}
                   onBlur={handleBlur}
                   onChange={handleChange}
                   placeholder={'Zadejte částku'}
@@ -193,19 +199,32 @@ export default function RouteComponent() {
           </div>
 
           <DonationQr>
-            <DonationQrImage
-              isLoading={isQrLoading}
-              src={`${href('/resources/donation-qr-code')}?amount=${qrAmount}`}
-            />
+            {/* Wording from copy thread 706bot1g. */}
+            <DonationQrFrame>
+              {hasValidAmount ? (
+                <DonationQrImage
+                  amount={amount}
+                  isLoading={amount !== qrAmount}
+                  src={`${href('/resources/donation-qr-code')}?amount=${qrAmount}`}
+                />
+              ) : (
+                <DonationQrPlaceholder>
+                  {amount === ''
+                    ? 'Vyberte částku nebo zadejte vlastní. QR kód se zobrazí automaticky.'
+                    : AMOUNT_OUT_OF_RANGE}
+                </DonationQrPlaceholder>
+              )}
+            </DonationQrFrame>
             <DonationQrAmount>
               <NumberFlow locales="cs-CZ" suffix=" Kč" value={amount || 0} />
             </DonationQrAmount>
-            <DonationQrHint>
+            <DonationQrHint isVisible={hasValidAmount}>
               Naskenujte QR kód ve své bankovní aplikaci. Platební údaje se
               vyplní automaticky.
             </DonationQrHint>
             <LinkButton
               disabled={!hasValidAmount}
+              prefetch={'none'}
               reloadDocument
               size={'sm'}
               to={`${href('/resources/donation-qr-code-download')}?${paymentParams}`}

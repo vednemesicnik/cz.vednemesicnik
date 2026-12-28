@@ -15,7 +15,8 @@ export const loader = async ({ request }: Route.LoaderArgs) => {
 
   return new Response(new Uint8Array(pngBuffer), {
     headers: {
-      'Cache-Control': 'public, max-age=31536000, immutable',
+      // Short, because the address names the amount but not the account.
+      'Cache-Control': 'public, max-age=3600',
       'Content-Disposition': 'attachment; filename="vdm-qr-platba.png"',
       'Content-Type': 'image/png',
     },
