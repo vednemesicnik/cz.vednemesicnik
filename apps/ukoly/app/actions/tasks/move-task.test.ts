@@ -260,7 +260,7 @@ describe('a move of a task', () => {
     assert.equal(answer.status, 409)
     let page = plain(await answer.text())
     assert.match(page, /Úkol se mezitím změnil/)
-    assert.match(page, /<summary>Váš neuložený výsledek<\/summary>[\s\S]*Má &lt;práce&gt;\./)
+    assert.match(page, />Váš neuložený výsledek<\/span><\/summary>[\s\S]*Má &lt;práce&gt;\./)
     assert.match(page, /Rozpracováno/)
     assert.doesNotMatch(page, /data-dialog-cancel/)
   })
@@ -271,7 +271,7 @@ describe('a move of a task', () => {
     assert.equal(answer.status, 409)
     let page = plain(await answer.text())
     assert.match(page, /Úkol se mezitím změnil/)
-    assert.match(page, /Váš neuložený výsledek<\/summary>[\s\S]*a{1001}/)
+    assert.match(page, /Váš neuložený výsledek<\/span><\/summary>[\s\S]*a{1001}/)
     assert.doesNotMatch(page, /Zkraťte|data-dialog-cancel/)
   })
 

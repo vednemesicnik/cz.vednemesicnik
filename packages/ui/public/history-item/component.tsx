@@ -1,6 +1,8 @@
 import type { Handle, RemixNode } from 'remix/component'
 import { css } from 'remix/component'
 
+import { Disclosure } from '../disclosure/component.tsx'
+
 export type HistoryItemProps = {
   /** The event, a change written as old → new. */
   children?: RemixNode
@@ -44,22 +46,6 @@ const whoStyle = css({ color: 'var(--text-secondary)' })
 
 const detailStyle = css({ color: 'var(--text-secondary)', display: 'block', marginTop: '2px' })
 
-const moreStyle = css({
-  '& > summary': {
-    color: 'var(--text-secondary)',
-    cursor: 'pointer',
-    fontWeight: 'var(--font-weight-medium)',
-    paddingBlock: '6px',
-    width: 'fit-content',
-  },
-  '& > summary:focus-visible': {
-    borderRadius: 'var(--radius-sm)',
-    boxShadow: 'var(--focus-shadow)',
-    outline: 'none',
-  },
-  '@media (max-width: 767.98px)': { '& > summary': { paddingBlock: '12px' } },
-})
-
 const textStyle = css({
   background: 'var(--bg-secondary)',
   borderRadius: 'var(--radius-md)',
@@ -97,10 +83,9 @@ export function HistoryItem(handle: Handle<HistoryItemProps>) {
         ) : (
           <div data-history-event="" mix={eventStyle}>
             {event}
-            <details data-history-more="" mix={moreStyle}>
-              <summary>{more.summary}</summary>
+            <Disclosure data-history-more="" summary={more.summary} variant="quiet">
               <p mix={textStyle}>{more.text}</p>
-            </details>
+            </Disclosure>
           </div>
         )}
       </li>

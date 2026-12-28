@@ -477,7 +477,7 @@ describe('a reply with text under the quoted request in Ke kontrole', () => {
       let html = await (await browser.get('/review')).text()
       assert.match(inSight(html), /Souhlasím<\/p>[\s\S]*Ale bez třetího obrázku\.<\/p>/)
       assert.doesNotMatch(inSight(html), /odstavec podmínek/)
-      assert.match(html, /<summary[^>]*>Citovaný text \(\d+ řádků\)<\/summary>/)
+      assert.match(html, />Citovaný text \(\d+ řádků\)<\/span><\/summary>/)
       assert.match(html, /12\. odstavec podmínek/)
       assert.doesNotMatch(html, /Zobrazit celou odpověď|data-clamped=""/)
       assert.match(html, />Je to souhlas</)

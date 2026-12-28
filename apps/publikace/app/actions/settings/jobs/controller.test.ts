@@ -245,7 +245,7 @@ describe('the history of a job (14e)', () => {
       )
       assert.match(text, /Další běh je naplánovaný na (zítřek v )?\d+:[14]0\./)
       assert.ok(text.includes('Pokud se to opakuje, obraťte se na toho, kdo má úlohu na starosti.'))
-      assert.match(html, /<summary>Zobrazit podrobnosti<\/summary>/)
+      assert.match(html, />Zobrazit podrobnosti<\/span><\/summary>/)
       assert.match(html, /Reply check failed: &lt;timeout&gt;/)
       assert.ok(text.indexOf('Skončila s chybou') < text.indexOf('Skončila bez chyby'))
       assert.ok(text.includes('· systém'))

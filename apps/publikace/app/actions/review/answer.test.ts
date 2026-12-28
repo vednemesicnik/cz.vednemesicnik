@@ -275,7 +275,7 @@ describe('answering a reply from Ke kontrole', () => {
       let html = plain(await (await browser.get('/review')).text())
       assert.match(
         html,
-        /<details data-queue-item-sent="" class="rmxc-[^"]+"><summary class="rmxc-[^"]+">Dřívější odpovědi z Publikace \(1\)/,
+        /<details data-queue-item-sent=""(?![^>]* open)[^>]*><summary[\s\S]*?>Dřívější odpovědi z Publikace \(1\)<\/span>/,
       )
       assert.match(html, /Na straně 12 je to v pořádku/)
     } finally {
