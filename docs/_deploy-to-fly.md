@@ -192,7 +192,9 @@ them, and the web's have to be read too: an older image fails on a column a late
 8. **Put `main` right** with a hotfix that repairs the release or reverts it. Run `pnpm db:backup`
    right before its merge: its deploy applies the reverted migrations it still carries, and takes a
    backup itself only when the hotfix changes a migration's file. The tables they add start empty.
-   Copy the release's **Rollback** section into its PR.
+   Copy the release's **Rollback** section into its PR. When step 6 unset `PORTAL_SOURCE_SECRET_UKOLY`,
+   Úkoly's cards come back to Portál only with a new pair of secrets (§ Portál below), since Fly does
+   not show the value of the old one.
 
 ### When the list holds more than the release's
 
@@ -938,7 +940,8 @@ fails the deploy on an Úkoly that cannot start. The first two can be done at an
    `fly secrets set`, once an image with Úkoly runs (#1854). Without the first administrator's address
    the database is created but the start is still refused. With them set, the log has no `[ukoly]` line,
    and `/sign-in` answers 404 from the release gate until that release; a 503 means that something is
-   missing.
+   missing. From this restart on Úkoly runs beside the other apps, so look at the machine's memory now:
+   the production image tried with 1 GB used about 497 MB with Úkoly and 454 MB without it.
 
 The pair with Portál comes last, right before the merge (§ Portál above). The production setup itself
 (the OAuth client, the secrets, the boards' groups in the membership script's `allowedGroups`) and the
@@ -951,16 +954,16 @@ What the gate hid until `ukoly-v1.0.0`, once, in production:
 
 1. Sign in at `https://ukoly.vednemesicnik.cz` as `UKOLY_INITIAL_ADMIN_EMAIL`, the first administrator.
 2. Settings: the boards _Spolek_ (the group `vsichni@`) and _Redakce_ (`sefredaktorstvo@`), both
-   listed in the membership script's `allowedGroups`. A board's address is given once and never changes.
+   listed in the membership script's `allowedGroups`. A board's key, part of its
+   address, is given once and never changes.
 3. As a member of a board's group, add a task, take it on, start it and finish it: it stands in
-   _Hotovo_, and in the archive 30 days later. Somebody signed in who is not in the group gets 404 for
-   the board's address and the task's.
+   _Hotovo_, and in the archive 30 days later. Somebody signed in who is neither in the group nor an
+   administrator gets 404 for the board's address and the task's; an administrator reads every board.
 4. With the pair of secrets set, open Portál as somebody with a task taken on: _Moje úkoly_ and _Volné
    úkoly_ show the same counts as Úkoly. A failing source shows no card at all before its first answer, so
    if none shows, read the `[sources]` lines in the log (`fly logs --app cz-vednemesicnik`).
 5. Open `/manual` without a session, on a computer and on a phone.
-6. Look at the machine's memory. The production image tried with 1 GB used about 497 MB with Úkoly and
-   454 MB without it.
+6. Look at the machine's memory again, now that people use Úkoly.
 
 The nightly deletion starts with the app and needs no step. It writes to the log, and to Sentry, only
 when it fails: `[jobs] Tasks, people or sessions past their time may still be in the database`.

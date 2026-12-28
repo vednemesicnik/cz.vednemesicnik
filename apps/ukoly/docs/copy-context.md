@@ -18,7 +18,7 @@ na něm dobrovolníci. Mluví se o něm jinde, na Slacku nebo na schůzi; aplika
 
 - **Uživatel domény** má účet `@vednemesicnik.cz` a přihlašuje se přes Google. Přihlásit se smí
   každý účet na doméně; které nástěnky uvidí, rozhodují jeho skupiny Google.
-- **Nástěnka** patří jedné skupině Google. Dnes jsou dvě: _Spolek_ (skupina `vsichni@`, členové
+- **Nástěnka** patří jedné skupině Google. Počítá se se dvěma: _Spolek_ (skupina `vsichni@`, členové
   spolku) a _Redakce_ (`sefredaktorstvo@`, šéfredaktoři). Kdo je ve více skupinách, vidí víc
   nástěnek.
 - **Člen nástěnky** je člověk v její skupině. Přidává a upravuje úkoly, určuje jejich pořadí, bere
