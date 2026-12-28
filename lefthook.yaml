@@ -7,8 +7,9 @@
 #
 # One file for the repository; each application's commands check its own files with its
 # own tools. Biome covers the root and the web (biome.json leaves apps/publikace, apps/zadosti,
-# apps/schuzky, apps/portal, apps/ukoly and packages/ out), Publikace's, Žádosti's, Schůzky's,
-# Portál's and Úkoly's commands run inside their folders with oxfmt, oxlint, tsc, `remix test` and `remix doctor`, and the shared packages'
+# apps/schuzky, apps/portal, apps/ukoly, apps/fakturace and packages/ out), Publikace's, Žádosti's,
+# Schůzky's, Portál's, Úkoly's and Fakturace's commands run inside their folders with oxfmt,
+# oxlint, tsc, `remix test` and `remix doctor`, and the shared packages'
 # inside packages/ui and packages/server-kit with the same tools but doctor.
 
 pre-push:
@@ -131,6 +132,25 @@ pre-push:
       root: apps/ukoly/
       glob: "apps/ukoly/**"
       run: pnpm app:doctor
+    # Fakturace's gates, only when the push touches it. Its browser tests run in CI alone.
+    fakturace-format:
+      root: apps/fakturace/
+      glob: "apps/fakturace/**"
+      run: pnpm format:check
+    fakturace-lint:
+      root: apps/fakturace/
+      glob: "apps/fakturace/**"
+      run: pnpm lint
+    fakturace-typecheck:
+      glob:
+        - "apps/fakturace/**"
+        - "packages/ui/**"
+        - "packages/server-kit/**"
+      run: pnpm --filter fakturace typecheck
+    fakturace-doctor:
+      root: apps/fakturace/
+      glob: "apps/fakturace/**"
+      run: pnpm app:doctor
     # The server kit's gates, only when the push touches it.
     server-kit-format:
       root: packages/server-kit/
@@ -197,6 +217,12 @@ pre-push:
               - "packages/ui/**"
               - "packages/server-kit/**"
             run: pnpm --filter ukoly test
+          - name: fakturace-test
+            glob:
+              - "apps/fakturace/**"
+              - "packages/ui/**"
+              - "packages/server-kit/**"
+            run: pnpm --filter fakturace test
           # The kit's asset tests read the design system in packages/ui.
           - name: server-kit-test
             glob:
@@ -294,6 +320,20 @@ pre-commit:
       glob:
         - "apps/ukoly/*.{js,ts,cjs,mjs,jsx,tsx}"
         - "apps/ukoly/**/*.{js,ts,cjs,mjs,jsx,tsx}"
+      run: pnpm exec oxlint {staged_files} --fix --max-warnings=0
+      stage_fixed: true
+    fakturace-format:
+      root: apps/fakturace/
+      glob:
+        - "apps/fakturace/*.{js,ts,cjs,mjs,jsx,tsx,json,jsonc}"
+        - "apps/fakturace/**/*.{js,ts,cjs,mjs,jsx,tsx,json,jsonc}"
+      run: pnpm exec oxfmt {staged_files} --write
+      stage_fixed: true
+    fakturace-lint:
+      root: apps/fakturace/
+      glob:
+        - "apps/fakturace/*.{js,ts,cjs,mjs,jsx,tsx}"
+        - "apps/fakturace/**/*.{js,ts,cjs,mjs,jsx,tsx}"
       run: pnpm exec oxlint {staged_files} --fix --max-warnings=0
       stage_fixed: true
     server-kit-format:

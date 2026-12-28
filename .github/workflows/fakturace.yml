@@ -1,0 +1,154 @@
+name: Fakturace
+
+# The checks of Fakturace in apps/fakturace, with its own tools: oxlint, oxfmt, tsc,
+# `remix test`, in a browser too, and `remix doctor`. Each job carries the application's name,
+# because the branch-protection ruleset requires checks by job name.
+#
+# On a pull request a job runs only when Fakturace or a file it depends on changed. The
+# gate is a job-level `if:`, never `on.paths`: a skipped job counts as passed for a
+# required check, while a workflow that never starts leaves the check "expected" forever.
+# Called from deploy.yml, every job runs.
+
+on:
+  pull_request:
+    branches: [main, dev]
+  workflow_call:
+
+permissions:
+  contents: read
+
+# Never cancel a run called from deploy.yml; in a called workflow github.workflow is the
+# caller's name, so the prefix keeps this group apart from the other check workflows.
+concurrency:
+  group: fakturace-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  fakturace-changes:
+    runs-on: ubuntu-latest
+    # dorny/paths-filter reads the PR's changed files via the API on pull_request
+    # events; the top-level contents:read alone is not enough.
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      fakturace: ${{ steps.filter.outputs.fakturace }}
+    steps:
+      - uses: dorny/paths-filter@v4
+        if: github.event_name == 'pull_request'
+        id: filter
+        with:
+          filters: |
+            fakturace:
+              - 'apps/fakturace/**'
+              # The lint plugin with the design system's rules, and the server code it runs on.
+              - 'packages/ui/**'
+              - 'packages/server-kit/**'
+              - 'package.json'
+              - 'pnpm-lock.yaml'
+              - 'pnpm-workspace.yaml'
+              - '.github/workflows/fakturace.yml'
+
+  fakturace-lint:
+    needs: fakturace-changes
+    if: github.event_name != 'pull_request' || needs.fakturace-changes.outputs.fakturace == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6 # reads version from packageManager field
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: pnpm
+      # Fakturace's dependencies and the workspace packages it uses, not the web's.
+      - run: pnpm install --frozen-lockfile --filter fakturace...
+      - run: pnpm --filter fakturace lint
+
+  fakturace-format:
+    needs: fakturace-changes
+    if: github.event_name != 'pull_request' || needs.fakturace-changes.outputs.fakturace == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6 # reads version from packageManager field
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: pnpm
+      # Fakturace's dependencies and the workspace packages it uses, not the web's.
+      - run: pnpm install --frozen-lockfile --filter fakturace...
+      # Its own job because of how it is usually broken: oxfmt formats Markdown, the
+      # pre-commit hook only globs code, so an unformatted .md commits fine and fails here.
+      - run: pnpm --filter fakturace format:check
+
+  fakturace-typecheck:
+    needs: fakturace-changes
+    if: github.event_name != 'pull_request' || needs.fakturace-changes.outputs.fakturace == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6 # reads version from packageManager field
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: pnpm
+      # Fakturace's dependencies and the workspace packages it uses, not the web's.
+      - run: pnpm install --frozen-lockfile --filter fakturace...
+      - run: pnpm --filter fakturace typecheck
+
+  fakturace-test:
+    needs: fakturace-changes
+    if: github.event_name != 'pull_request' || needs.fakturace-changes.outputs.fakturace == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6 # reads version from packageManager field
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: pnpm
+      # Fakturace's dependencies and the workspace packages it uses, not the web's.
+      - run: pnpm install --frozen-lockfile --filter fakturace...
+      # No database to provision: the store is node:sqlite and every test opens :memory:.
+      - run: pnpm --filter fakturace test
+
+  fakturace-doctor:
+    needs: fakturace-changes
+    if: github.event_name != 'pull_request' || needs.fakturace-changes.outputs.fakturace == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6 # reads version from packageManager field
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: pnpm
+      # Fakturace's dependencies and the workspace packages it uses, not the web's.
+      - run: pnpm install --frozen-lockfile --filter fakturace...
+      # Whether the project still has the shape Remix expects: engines.node against the
+      # runtime, `remix` resolvable, app/routes.ts and every route's controller on disk.
+      # It fails on warnings because doctor.strict in remix.json says so.
+      - run: pnpm --filter fakturace app:doctor
+
+  fakturace-e2e:
+    needs: fakturace-changes
+    if: github.event_name != 'pull_request' || needs.fakturace-changes.outputs.fakturace == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6 # reads version from packageManager field
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: pnpm
+      # Fakturace's dependencies and the workspace packages it uses, not the web's.
+      - run: pnpm install --frozen-lockfile --filter fakturace...
+      - uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('apps/fakturace/package.json') }}
+      # Downloads chromium only when the cache has none; the system libraries it needs are
+      # never cached.
+      - run: pnpm --filter fakturace exec playwright install --with-deps chromium
+      # Its own job, and no part of the push hook: it boots a browser.
+      - run: pnpm --filter fakturace test:e2e
