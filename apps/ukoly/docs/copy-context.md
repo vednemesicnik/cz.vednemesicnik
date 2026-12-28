@@ -19,7 +19,7 @@ na něm dobrovolníci. Mluví se o něm jinde, na Slacku nebo na schůzi; aplika
 - **Uživatel domény** má účet `@vednemesicnik.cz` a přihlašuje se přes Google. Přihlásit se smí
   každý účet na doméně; které nástěnky uvidí, rozhodují jeho skupiny Google.
 - **Nástěnka** patří jedné skupině Google. Počítá se se dvěma: _Spolek_ (skupina `vsichni@`, členové
-  spolku) a _Redakce_ (`sefredaktorstvo@`, šéfredaktoři). Kdo je ve více skupinách, vidí víc
+  spolku) a _Redakce_ (`redakce@`, šéfredaktoři a vedení spolku). Kdo je ve více skupinách, vidí víc
   nástěnek.
 - **Člen nástěnky** je člověk v její skupině. Přidává a upravuje úkoly, určuje jejich pořadí, bere
   si je a pouští, ruší je, obnovuje a znovu otevírá. Koordinátor není: tohle všechno smí každý člen.
@@ -86,7 +86,7 @@ později znovu otevře nebo obnoví. Hotový a zrušený úkol si nikdo vzít an
 | **nástěnka**                 | Úkoly jedné skupiny. Ne „tabule“, ne „board“, ne „projekt“.                                                                                          |
 | **řešitel**                  | Kdo si úkol vzal. Ne „přiřazený“, ne „vlastník“: nikdo nikoho nepřiřazuje. Aplikace nezná rod: ne „řešitelka“.                                       |
 | **člen**                     | Kdo je ve skupině nástěnky.                                                                                                                          |
-| **skupina**                  | Skupina Google (`vsichni@`, `sefredaktorstvo@`). Ne „tým“, ne „role“.                                                                                |
+| **skupina**                  | Skupina Google (`vsichni@`, `redakce@`). Ne „tým“, ne „role“.                                                                                        |
 | **volný úkol**               | Úkol v _K řešení_, který nikdo neřeší; na kartě _Volný_. O úkolu v zásobníku se to neříká: ten řešitele nemá nikdy. Na zavřené nástěnce značka není. |
 | **termín**                   | Den, do kdy má být úkol hotový. Prošlý je až následující den.                                                                                        |
 | **výsledek**                 | Co z úkolu vzešlo; píše se při dokončení, nepovinně.                                                                                                 |

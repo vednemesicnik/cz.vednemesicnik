@@ -8,9 +8,6 @@
   }
 }
 
-/* Until the donate page (#104) only the membership area stands in the first
-   column, and the second stays empty, so Podpořte nás fills it later without
-   moving anything (15c). */
 .areas {
   @layer route {
     margin-block-start: 28px;

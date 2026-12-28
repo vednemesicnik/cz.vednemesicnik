@@ -53,16 +53,17 @@ be missing and offers to try again; it never pretends the person has no board. T
 ## Boards
 
 A **board** (_nástěnka_) is the tasks of one group: _Spolek_ for `vsichni@`, the members of the
-association; _Redakce_ for `sefredaktorstvo@`, the editors-in-chief. An administrator adds a board
-in Settings with its name (at most 40 characters), its short key (`spolek`, used in addresses:
-at most 40 lower-case letters without diacritics, digits and hyphens) and the address of its group. The key
-never changes, since links point at it; the name and the group can, so a group renamed or replaced
-in Google needs no new board. One group has at most one open board, and no two open boards share a
-name. **A group the membership service does not know is refused at the field**, at every save, so no
-board comes to be that nobody could see; one it stops knowing later is told in the board's row
-(`20d`). Closing a board is final: it stays read only with its tasks, for administrators too, and is
-deleted 3 years later.
-Its key stays taken until then, so an old link never opens another board.
+association; _Redakce_ for `redakce@`, the editors-in-chief and the association's leadership, whose
+own groups it holds. It is also the newsroom's public address, so whoever joins it for the mail sees
+the board too. An administrator adds a board in Settings with its name (at most 40 characters), its
+short key (`spolek`, used in addresses: at most 40 lower-case letters without diacritics, digits and
+hyphens) and the address of its group. The key never changes, since links point at it; the name and
+the group can, so a group renamed or replaced in Google needs no new board. One group has at most
+one open board, and no two open boards share a name. **A group the membership service does not know
+is refused at the field**, at every save, so no board comes to be that nobody could see; one it
+stops knowing later is told in the board's row (`20d`). Closing a board is final: it stays read only
+with its tasks, for administrators too, and is deleted 3 years later. Its key stays taken until
+then, so an old link never opens another board.
 
 **The group decides who is a member** (decision 1). Nobody is added to a board in the app; a new
 member of the association is in `vsichni@` and sees _Spolek_ at the next sign-in, a person who

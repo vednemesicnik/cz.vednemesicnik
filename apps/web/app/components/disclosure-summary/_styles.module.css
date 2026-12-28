@@ -1,0 +1,66 @@
+/* The design system's `.vdm-disclosure__summary`: looks like a link, with a
+   44 px touch target; the chevron says it opens in place. */
+.summary {
+  @layer component {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    box-sizing: border-box;
+    inline-size: fit-content;
+    max-inline-size: 100%;
+    padding-block: calc((44px - 1lh) / 2);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-medium);
+    line-height: 1.5;
+    color: var(--link-strong);
+    cursor: pointer;
+    list-style: none;
+
+    &::-webkit-details-marker {
+      display: none;
+    }
+
+    &:focus-visible {
+      outline: none;
+    }
+  }
+}
+
+/* By the first line of a summary that wraps. */
+.chevron {
+  @layer variant {
+    flex: none;
+    inline-size: 16px;
+    block-size: 1lh;
+    transition: rotate 150ms ease-out;
+
+    @media (prefers-reduced-motion: reduce) {
+      transition: none;
+    }
+  }
+}
+
+[open] > .summary > .chevron {
+  @layer variant {
+    rotate: 90deg;
+  }
+}
+
+.text {
+  @layer component {
+    min-inline-size: 0;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    text-wrap: pretty;
+
+    .summary:hover > & {
+      text-decoration-thickness: 2px;
+    }
+
+    /* Round the words: round the 44 px it would run over the line above. */
+    .summary:focus-visible > & {
+      border-radius: var(--radius-sm);
+      box-shadow: var(--focus-shadow);
+    }
+  }
+}

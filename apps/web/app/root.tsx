@@ -75,6 +75,8 @@ export function Layout({ children }: { children: ReactNode }) {
       <head>
         <meta charSet="utf-8" />
         <meta content="width=device-width, initial-scale=1" name="viewport" />
+        {/* iOS would turn an account number into a link that calls it. */}
+        <meta content="telephone=no" name="format-detection" />
         <meta
           content={getColorSchemeMetaContent(colorScheme)}
           name="color-scheme"
