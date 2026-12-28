@@ -4,7 +4,7 @@ These files are the design system of Vedneměsíčník, copied unchanged from th
 artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fonts/*.woff2` and
 `project/assets/og-share.jpg` of https://claude.ai/artifact/PqJtpBPrbbf3f9zEw3gMVD.
 
-**Copied from version `1798394209-0015`** on 27 December 2026.
+**Copied from version `1798473451-4e0e`** on 28 December 2026.
 
 - **One copy for every Remix app.** Publikace, Žádosti, Schůzky, Portál and Úkoly draw from it. A refresh is one
   PR that changes every app at once, as a token changed in the design system is meant to.
@@ -44,10 +44,11 @@ artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fo
   `__names`, `__app`, `__title` and `--wordmark` into `public/solo-card/`, `__text` into `public/solo-card-text/`,
   `__note` and `--quiet` into `public/solo-card-note/`, its rules for a link and a button into
   `public/link/` and `public/button-style.ts`; `.vdm-parentlink` into `public/parent-link/`;
-  `.vdm-link` into `public/link/`; `.vdm-callout`, its tones, `--icon`, `__icon` and `__body`
+  `.vdm-link` into `public/link/`; `.vdm-disclosure*` into `public/disclosure/`, which every
+  `__details`, `__returned`, `__more` of a history, `__quoted` and `__sent` below is drawn with; `.vdm-callout`, its tones, `--icon`, `__icon` and `__body`
   into `public/callout/`, `__title` into `public/callout-title/`, `__list` and its items' links
   into `public/callout-list/` and its rule for a `Link` into `public/link/`, `__group` into
-  `public/callout-group/`, whose links are drawn by `public/link/`, `__returned` into `public/callout-returned/`, `__details` into `job-detail/`,
+  `public/callout-group/`, whose links are drawn by `public/link/`, `__returned` into `public/callout-returned/`, `__details`, the look of its `<pre>`, into `job-detail/`,
   `__actions` into `public/callout-actions-style.ts`, which
   `public/callout-actions/` and `callout-actions-form/` draw with; `.vdm-empty`, `__title` and `__text` into `public/empty-state/` and its two
   parts; `.vdm-list-header` and `__action` into `public/list-header/` and its parts, `--wrap` into `ListHeader`'s `isWrapping`
@@ -69,7 +70,7 @@ artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fo
   its four modifiers, the inset of `.vdm-changed` on a row and the sticky head under `.vdm-table` into
   `public/table-row/`, `.vdm-row__title`, `__link` and `__sub` into `public/table-row-title/`;
   `.vdm-table__band`, `--selected`, `--last` and `> *` into `public/table-band/`; `.vdm-history` into
-  `public/history/`, `__item`, `__time`, `__event`, `__who`, `__detail`, `__more`, `__text` and the 480 px container query into
+  `public/history/`, `__item`, `__time`, `__event`, `__who`, `__detail`, `__text` and the 480 px container query into
   `public/history-item/`; `.vdm-board` and `__cols` into `public/board/`, `__col` with its container query into
   `public/board-column/`, with `--target`, `--refusing` and `__wait` into the same file, `__head`, `__title`, `__tool`, `__list` and `__empty` into `public/board-column-head/`,
   `public/board-column-title/`, `public/board-column-tool/`, `public/board-list/` and `public/board-empty/`, `__foot` into `public/board-column-foot/`, `__drop` into
@@ -127,9 +128,9 @@ artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fo
   `--settled` into `public/queue-item/`, `__head`, `__about`, `__kind` with its settled colour, `__title`, `__meta`
   and the 438 px container query on `__about` into `public/queue-item-head/`, its rules on `.vdm-status`
   into `public/status-tag/`, `__quote` with its settled fill, `--clamp` and `--parts` into `public/queue-item-quote/`, `__own` into
-  `public/queue-item-own/`, `__quoted`, its summary and `__quoted-text` into `public/queue-item-quoted/`, `__more`
-  into `public/queue-item-more/`, `__actions` into `public/queue-item-actions/`, `__sent` and its
-  summary into `public/queue-item-sent/`, `__reply`, `__reply-meta` and `__reply-text` into
+  `public/queue-item-own/`, `__quoted` and `__quoted-text` into `public/queue-item-quoted/`, `__more`
+  into `public/queue-item-more/`, `__actions` into `public/queue-item-actions/`, `__sent`
+  into `public/queue-item-sent/`, `__reply`, `__reply-meta` and `__reply-text` into
   `public/queue-item-reply/`, `__compose` into `public/queue-item-compose/` and its textarea rule
   into `public/field-control-style.ts`; `.vdm-upload`, `__row`, `__text`, `__track`, `__bar`, the
   `vdm-upload-slide` keyframes, copied as `vdm-upload-status-slide`, and the track's and the bar's

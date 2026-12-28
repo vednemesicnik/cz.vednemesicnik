@@ -9,8 +9,14 @@ describe('CalloutReturned', () => {
     let html = await renderToString(
       <CalloutReturned label="Váš neuložený důvod">{'První <řádek>\nDruhý'}</CalloutReturned>,
     )
-    assert.match(html, /<details data-callout-returned="" [^>]*open/)
-    assert.match(html, /<summary>Váš neuložený důvod<\/summary>/)
+    assert.match(
+      html,
+      /<details data-callout-returned="" data-disclosure="" data-variant="quiet" open/,
+    )
+    assert.match(
+      html,
+      /<summary[^>]*><svg[^>]*><path[^>]*><\/path><\/svg><span[^>]*>Váš neuložený důvod<\/span><\/summary>/,
+    )
     assert.match(html, />První &lt;řádek&gt;\nDruhý<\/p>/)
     assert.match(html, /white-space: pre-line/)
   })

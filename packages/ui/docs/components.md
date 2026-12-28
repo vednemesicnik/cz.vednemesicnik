@@ -138,6 +138,14 @@ The panel and its parts (`data-panel`, `data-menu`, an item's `aria-current` and
 (`data-solo-card-note`, `data-quiet`), with `SoloCardColumn` for a card that has a note under it,
 `ParentLink` and `Link`.
 
+## A line that opens more
+
+`Disclosure` (`data-disclosure`, `data-variant`), a native `<details>` closed under one `summary`, for
+what only some readers need: `link`, an offer in the look of `Link`, or `quiet`, a part of a record.
+It `isOpen` from the start only for a text the app gives back. `HistoryItem`, `QueueItemQuoted`,
+`QueueItemSent`, `CalloutReturned` and `JobDetail` draw theirs with it. Not for a menu, a filter or a
+choice of views (`ActionMenu`, `StateFilter`, `Tabs`).
+
 ## Callouts, headers and sections
 
 `Callout` (`data-callout`, `data-tone`) and its parts `CalloutTitle` (`data-callout-title`),
@@ -199,8 +207,8 @@ table: `Table` (`data-table`, which its rows and bands select as their container
 after a page change (`data-marked-block` on a block that is no `TableRow`, with
 `MARKED_BLOCK_ROOM` in its style on a phone); `History` (`data-history`) and `HistoryItem`
 (`data-history-item`, `data-history-time`, `data-history-event`, `data-history-who`), with a second
-line for whom else the event touched (`data-history-detail`) and a text it carries, closed under a
-summary (`data-history-more`).
+line for whom else the event touched (`data-history-detail`) and a text it carries, in a
+`Disclosure` (`data-history-more`).
 
 ## A board of cards
 

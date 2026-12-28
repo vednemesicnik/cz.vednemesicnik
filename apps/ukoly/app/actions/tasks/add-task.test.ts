@@ -111,7 +111,7 @@ describe('a new task', () => {
     assert.equal(answer.status, 409)
     let page = (await textOf(answer)).replaceAll('\u00a0', ' ')
     assert.match(page, /Členství teď nelze ověřit/)
-    assert.match(page, /<summary>Vaše neuložené znění<\/summary>/)
+    assert.match(page, />Vaše neuložené znění<\/span><\/summary>/)
     assert.match(page, /<b>Obnovit doménu\n<\/b>Do konce roku\.\nTabulka: https:\/\/web\./)
     assert.match(page, /Termín: 31\. 12\. 2026</)
     assert.doesNotMatch(page, /Spolek/)

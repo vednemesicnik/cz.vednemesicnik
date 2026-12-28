@@ -1,28 +1,14 @@
 import type { Handle, RemixNode } from 'remix/component'
 import { css } from 'remix/component'
 
+import { Disclosure } from '../disclosure/component.tsx'
+
 export type CalloutReturnedProps = {
   /** The text as it was written; its line breaks stay. */
   children?: RemixNode
   /** Names the text, and folds it once it is copied: _Váš neuložený výsledek_. */
   label: string
 }
-
-const foldStyle = css({
-  marginTop: '8px',
-
-  '& > summary': {
-    color: 'var(--text-primary)',
-    cursor: 'pointer',
-    fontWeight: 'var(--font-weight-medium)',
-    width: 'fit-content',
-  },
-  '& > summary:focus-visible': {
-    borderRadius: 'var(--radius-sm)',
-    boxShadow: 'var(--focus-shadow)',
-    outline: 'none',
-  },
-})
 
 /* The design system's `.vdm-callout__returned`. */
 const textStyle = css({
@@ -31,7 +17,7 @@ const textStyle = css({
   color: 'var(--text-primary)',
   fontSize: 'var(--font-size-sm)',
   lineHeight: 1.5,
-  margin: '8px 0 0',
+  margin: 0,
   overflowWrap: 'anywhere',
   padding: '12px 16px',
   whiteSpace: 'pre-line',
@@ -45,10 +31,9 @@ export function CalloutReturned(handle: Handle<CalloutReturnedProps>) {
   return () => {
     let { children, label } = handle.props
     return (
-      <details data-callout-returned="" mix={foldStyle} open>
-        <summary>{label}</summary>
+      <Disclosure data-callout-returned="" isOpen summary={label} variant="quiet">
         <p mix={textStyle}>{children}</p>
-      </details>
+      </Disclosure>
     )
   }
 }

@@ -62,7 +62,7 @@ describe('QueueItem', () => {
     assert.match(html, /<a href="\?more=7" class="rmxc-[^"]+">Zobrazit celou odpověď<\/a>/)
     assert.match(
       html,
-      /<details data-queue-item-sent="" open class="rmxc-[^"]+"><summary class="rmxc-[^"]+">Dřívější odpovědi z Publikace \(1\)<\/summary><div data-queue-item-reply=""/,
+      /<details data-queue-item-sent="" data-disclosure="" data-variant="quiet" open class="[^"]+"><summary[^>]*><svg[^>]*><path[^>]*><\/path><\/svg><span[^>]*>Dřívější odpovědi z Publikace \(1\)<\/span><\/summary><div[^>]*><div><div data-queue-item-reply=""/,
     )
     assert.match(html, /<div id="reply-7-actions" data-queue-item-actions=""/)
     assert.doesNotMatch(html, /data-settled/)
@@ -126,7 +126,7 @@ describe('QueueItem', () => {
     assert.match(html, /<blockquote data-parts="" data-queue-item-quote="" class="rmxc-[^"]+">/)
     assert.match(
       html,
-      /<p data-queue-item-own=""[^>]*>Souhlasím<\/p><details data-queue-item-quoted="" class="rmxc-[^"]+"><summary[^>]*>Citovaný text \(1 řádek\)<\/summary><blockquote[^>]*>Dobrý den<\/blockquote><\/details><p/,
+      /<p data-queue-item-own=""[^>]*>Souhlasím<\/p><details data-queue-item-quoted="" data-disclosure="" data-variant="quiet" class="[^"]+"><summary[^>]*><svg[^>]*><path[^>]*><\/path><\/svg><span[^>]*>Citovaný text \(1 řádek\)<\/span><\/summary><div[^>]*><blockquote[^>]*>Dobrý den<\/blockquote><\/div><\/details><p/,
     )
   })
 })
