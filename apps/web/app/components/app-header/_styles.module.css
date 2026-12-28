@@ -54,8 +54,9 @@
    white logo, and turns solid over its first two heights of scrolling (15f).
    The text and the logo can only flip, half-way through, so the ground passes
    quickly from where white text reads on it to where dark text does (4.5 : 1
-   on both sides). Decorative only: browsers without scroll-driven animations
-   keep the solid header. */
+   on both sides). The end states its colours too: Safari ignores a custom
+   property that only one end sets. Decorative only: browsers without
+   scroll-driven animations keep the solid header. */
 @keyframes header-hero-reveal {
   from {
     --app-header-solidity: 0;
@@ -73,6 +74,10 @@
   }
   to {
     --app-header-solidity: 1;
+    --app-header-text-primary: var(--text-primary);
+    --app-header-text-secondary: var(--text-secondary);
+    --app-header-underline: var(--primary-hover);
+    --app-header-logo-filter: none;
   }
 }
 
