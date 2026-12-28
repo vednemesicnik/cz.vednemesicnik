@@ -1,15 +1,17 @@
-/* Looks like a link, with a 44 px touch target; the chevron says it opens in
-   place rather than leading away (15f, wnyfw8po). */
+/* The design system's `.vdm-disclosure__summary`: looks like a link, with a
+   44 px touch target; the chevron says it opens in place. */
 .summary {
   @layer component {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     gap: 8px;
+    box-sizing: border-box;
     inline-size: fit-content;
     max-inline-size: 100%;
-    min-block-size: 44px;
+    padding-block: calc((44px - 1lh) / 2);
     font-size: var(--font-size-sm);
     font-weight: var(--font-weight-medium);
+    line-height: 1.5;
     color: var(--link-strong);
     cursor: pointer;
     list-style: none;
@@ -18,22 +20,18 @@
       display: none;
     }
 
-    &:hover {
-      color: var(--link-strong-hover);
-    }
-
     &:focus-visible {
       outline: none;
-      border-radius: 4px;
-      box-shadow: var(--focus-shadow);
     }
   }
 }
 
+/* By the first line of a summary that wraps. */
 .chevron {
   @layer variant {
     flex: none;
-    font-size: 16px;
+    inline-size: 16px;
+    block-size: 1lh;
     transition: rotate 150ms ease-out;
 
     @media (prefers-reduced-motion: reduce) {
@@ -50,7 +48,19 @@
 
 .text {
   @layer component {
+    min-inline-size: 0;
     text-decoration: underline;
     text-underline-offset: 2px;
+    text-wrap: pretty;
+
+    .summary:hover > & {
+      text-decoration-thickness: 2px;
+    }
+
+    /* Round the words: round the 44 px it would run over the line above. */
+    .summary:focus-visible > & {
+      border-radius: var(--radius-sm);
+      box-shadow: var(--focus-shadow);
+    }
   }
 }

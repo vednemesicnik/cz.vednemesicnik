@@ -9,10 +9,10 @@ type Props = {
 }
 
 /**
- * A closed native `<details>` for what only some readers need: a
- * `DisclosureSummary`, then a `DisclosureContent` (design candidate, 15f,
- * wnyfw8po). Keyboard, screen readers and find in page work without script;
- * it starts closed and remembers nothing.
+ * The design system's `Disclosure`: a closed native `<details>` for what only
+ * some readers need, a `DisclosureSummary` and then a `DisclosureContent`.
+ * Keyboard, screen readers and find in page work without script; it starts
+ * closed and remembers nothing.
  */
 export const Disclosure = ({ children, className }: Props) => {
   return (

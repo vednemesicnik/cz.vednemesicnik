@@ -37,8 +37,9 @@
     border-radius: 50%;
     animation: spin 0.8s linear infinite;
 
+    /* Slower, not still: a spinner that stands looks like a stuck page. */
     @media (prefers-reduced-motion: reduce) {
-      animation: none;
+      animation-duration: 2.4s;
     }
   }
 }

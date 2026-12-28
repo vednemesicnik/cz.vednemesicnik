@@ -1,10 +1,19 @@
+/* One line high whatever it holds: the rolling number is taller than its line
+   and would move the button below when a dash takes its place. */
 .donationAmount {
   @layer route {
+    display: flex;
+    align-items: center;
+    block-size: 1lh;
     margin: 0;
     font-size: var(--font-size-2xl);
     font-weight: var(--font-weight-bold);
     line-height: var(--line-height-2xl);
     color: var(--text-primary);
     font-variant-numeric: tabular-nums;
+
+    &[data-missing] {
+      color: var(--text-tertiary);
+    }
   }
 }
