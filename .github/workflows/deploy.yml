@@ -219,8 +219,15 @@ jobs:
               --connect-to portal.vednemesicnik.cz:443:cz-vednemesicnik.fly.dev:443 \
               "https://portal.vednemesicnik.cz/$path"
           done
-      # Úkoly has no smoke test until #1856 sets its secrets: it answers 503 until then, which would
-      # fail every deploy.
+      # Úkoly the same way: its sign-in and its manual answer only once createUkoly started.
+      - name: Smoke test Úkoly on the Fly origin
+        run: |
+          for path in sign-in manual; do
+            curl --fail --silent --show-error --output /dev/null \
+              --retry 5 --retry-all-errors --retry-delay 5 --max-time 20 \
+              --connect-to ukoly.vednemesicnik.cz:443:cz-vednemesicnik.fly.dev:443 \
+              "https://ukoly.vednemesicnik.cz/$path"
+          done
       - name: Show app status
         if: always()
         run: flyctl status --app cz-vednemesicnik

@@ -25,7 +25,6 @@ import {
 } from './environment.server.ts'
 import { errorWay } from './error-way.ts'
 import { startRetention } from './jobs/retention.server.ts'
-import { releaseGate } from './release-gate.server.ts'
 import { createAppRouter } from './router.ts'
 
 /** The running app: what answers its requests and what stops it. */
@@ -114,16 +113,13 @@ export async function createUkoly(
         closing ??= close()
         return closing
       },
-      fetch: releaseGate(
-        environment,
-        answerWithErrorPages({
-          answer: (request) => router.fetch(request),
-          appName: 'Úkoly',
-          assets,
-          reportError,
-          wayOn: errorWay,
-        }),
-      ),
+      fetch: answerWithErrorPages({
+        answer: (request) => router.fetch(request),
+        appName: 'Úkoly',
+        assets,
+        reportError,
+        wayOn: errorWay,
+      }),
     }
   } catch (error) {
     await Promise.allSettled([assets?.close(), database.close()])
