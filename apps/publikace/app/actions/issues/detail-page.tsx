@@ -162,6 +162,7 @@ import {
   NEW_GROUP_LABEL,
   OPEN_GROUP_FOLDER_LABEL,
 } from '../../domain/artwork-group.ts'
+import { Disclosure } from '@vednemesicnik/ui/public/disclosure/component.tsx'
 import { DialogBody } from '@vednemesicnik/ui/public/dialog-body/component.tsx'
 
 /** The block _Odkaz pro redakci_ of an active issue (`12a`, `12c`, `02b`). */
@@ -611,8 +612,7 @@ const clauseNoteStyle = css({
 /*
  * The job's technical text under an author's _Chyba_, closed: the editors-in-chief cannot mend it
  * in the app, so it waits to be read or copied for whoever runs the jobs, and the line above keeps
- * what the app knows for sure (`12b`). The summary is a 44 px target, as the drawing measures it, with
- * the ring round its words: round the target it would run over the line above.
+ * what the app knows for sure (`12b`). Its line is 44 px high, so it takes back the grid's gap.
  */
 const clauseErrorStyle = css({
   color: 'var(--text-secondary)',
@@ -620,29 +620,7 @@ const clauseErrorStyle = css({
   gridColumn: '1 / -1',
   marginTop: '-8px',
   minWidth: 0,
-  '& > summary': {
-    alignItems: 'center',
-    color: 'var(--link)',
-    cursor: 'pointer',
-    display: 'flex',
-    minHeight: '44px',
-    textDecoration: 'underline',
-    textUnderlineOffset: '2px',
-    width: 'fit-content',
-  },
-  '& > summary:hover': { color: 'var(--link-hover)' },
-  '& > summary:focus-visible': { outline: 'none' },
-  '& > summary:focus-visible > span': {
-    borderRadius: 'var(--radius-sm)',
-    boxShadow: 'var(--focus-shadow)',
-  },
-  '& > div': {
-    display: 'flex',
-    flexDirection: 'column',
-    gap: '6px',
-    minWidth: 0,
-    paddingBottom: '8px',
-  },
+  '&[open]': { paddingBottom: '8px' },
   '& pre': {
     fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
     fontSize: '12px',
@@ -675,7 +653,6 @@ const replacedBodyStyle = css({
   flexDirection: 'column',
   gap: '12px',
   minWidth: 0,
-  paddingTop: '8px',
 })
 /* A replaced version's reply is read whole: there is no card in `13a` to open it on any more. */
 const replacedQuoteStyle = css({
@@ -1050,17 +1027,12 @@ function ClauseBand(handle: Handle<{ clauses: ClausesView }>) {
                   {author.quote === null ? (author.tag.detail ?? '') : ''}
                 </span>
                 {author.error === null ? null : (
-                  <details mix={clauseErrorStyle}>
-                    <summary>
-                      <span>{DETAILS_LABEL}</span>
-                    </summary>
-                    <div>
-                      <pre>{author.error}</pre>
-                      {author.link === null ? null : (
-                        <Link href={author.link.href}>{author.link.label}</Link>
-                      )}
-                    </div>
-                  </details>
+                  <Disclosure mix={clauseErrorStyle} summary={DETAILS_LABEL}>
+                    <pre>{author.error}</pre>
+                    {author.link === null ? null : (
+                      <Link href={author.link.href}>{author.link.label}</Link>
+                    )}
+                  </Disclosure>
                 )}
                 {author.error !== null || (author.quote === null && author.link === null) ? null : (
                   <span mix={clauseNoteStyle}>
