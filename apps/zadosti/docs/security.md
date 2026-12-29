@@ -416,8 +416,8 @@ An acceptance leaves this app: it puts a name on the newsroom's roster, and from
   so a retry after a lost answer is one message.
 - **Text from a form is escaped wherever it lands**: pages through JSX, e-mails through
   `escapeHtml`. The reason of a decision goes through the server kit's `typedParagraphs`, which
-  escapes it and only then writes its line breaks as HTML; `emailCard`, which it stands in, escapes
-  nothing.
+  escapes it and only then writes its line breaks as HTML; `emailCard`, which it stands in, does not
+  escape its paragraphs.
 
 ### Startup and configuration
 
