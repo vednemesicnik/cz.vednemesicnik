@@ -1,4 +1,5 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
+import { emailButton } from '@vednemesicnik/server-kit/mail/body.server.ts'
 import { describe, it } from 'remix/test'
 
 import { noticeEmail, type NoticeRequest } from './notice-email.server.ts'
@@ -103,6 +104,22 @@ describe('the notice to the administrator', () => {
 
     assert.doesNotMatch(message.htmlBody, /<script>|<a href="x">/)
     assert.match(message.htmlBody, /&lt;a href=&quot;x&quot;&gt;/)
+  })
+
+  it('lets a long address break, so the table of details fits a phone', () => {
+    let proposedAddress = `${'a'.repeat(40)}@vednemesicnik.test`
+    let { htmlBody } = noticeEmail({
+      href: HREF,
+      request: { ...REQUEST, proposedAddress },
+      to: 'admin@vednemesicnik.test',
+    })
+
+    assert.match(htmlBody, new RegExp(`overflow-wrap:anywhere">${proposedAddress}</td>`))
+  })
+
+  it('leaves the space between the button and the sign-off to the ending', () => {
+    let { htmlBody } = noticeEmail({ href: HREF, request: REQUEST, to: 'admin@vednemesicnik.test' })
+    assert.ok(htmlBody.includes(emailButton(HREF, 'Otevřít žádost', { isLast: true })))
   })
 
   it('colours a filled area alone, and always its ground and text together', () => {

@@ -1,7 +1,7 @@
 import type { MailMessage } from '@vednemesicnik/server-kit/mail/mailer.server.ts'
 
 import { noticeIdempotencyKey } from './notice-email.server.ts'
-import { emailButton, houseEnding, htmlDocument, paragraph, SENDER_NAME } from './html.server.ts'
+import { emailButton, emailText, houseEnding, htmlDocument, SENDER_NAME } from './html.server.ts'
 
 /**
  * The notice to the group that decides donation requests (`11g`), once the right code was entered.
@@ -23,9 +23,9 @@ export function donationNoticeEmail(details: {
   let { href, requestId, to, verifiedAt, year } = details
   let subject = `Žádost o potvrzení o daru za rok ${year}`
   let body = [
-    paragraph(`Na vyřízení čeká nová žádost o potvrzení o daru za rok ${year}.`),
-    paragraph('Údaje dárce najdete jen v aplikaci. Vyřízením se žádost smaže.'),
-    emailButton(href, 'Otevřít žádost'),
+    emailText(`Na vyřízení čeká nová žádost o potvrzení o daru za rok ${year}.`),
+    emailText('Údaje dárce najdete jen v aplikaci. Vyřízením se žádost smaže.'),
+    emailButton(href, 'Otevřít žádost', { isLast: true }),
     houseEnding({
       question: 'Na tento e-mail neodpovídejte, dárce by odpověď nedostal.',
       reason: 'Upozornění posíláme na tuto adresu, když žadatel potvrdí kontaktní e-mail kódem.',

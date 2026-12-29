@@ -1,7 +1,7 @@
 import type { MailMessage } from '@vednemesicnik/server-kit/mail/mailer.server.ts'
 
 import { applicationCodeLine } from './application-code-line.server.ts'
-import { houseEnding, htmlDocument, paragraph, SENDER_NAME } from './html.server.ts'
+import { emailText, houseEnding, htmlDocument, SENDER_NAME } from './html.server.ts'
 
 /**
  * Tells an applicant that the association admitted them (`11p`), once the members' sheet holds
@@ -17,10 +17,10 @@ export function membershipAdmittedEmail(details: {
   let { applicationCode, replyTo, requestId, to } = details
   let subject = 'Přijali jsme vás do spolku Vedneměsíčník'
   let body = [
-    paragraph('Dobrý den,'),
-    paragraph('spolek Vedneměsíčník vás přijal mezi své členy. Vítejte!'),
+    emailText('Dobrý den,'),
+    emailText('spolek Vedneměsíčník vás přijal mezi své členy. Vítejte!'),
     applicationCodeLine(applicationCode),
-    paragraph('Přihlášku i s podepsaným prohlášením uchováváme bez časového omezení.'),
+    emailText('Přihlášku i s podepsaným prohlášením uchováváme bez časového omezení.'),
     houseEnding({
       question: 'Máte dotaz? Odpovězte na tento e-mail.',
       reason:

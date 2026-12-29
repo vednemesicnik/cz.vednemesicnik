@@ -82,7 +82,7 @@ describe('refusing an enrolment', () => {
       assert.match(page, /Důvod nepřijetí Teď nikoho nepřibíráme\. Ozvěte se v září\./)
       let [mail] = decisionMails(zadosti)
       assert.equal(mail?.replyTo, 'redakce@vednemesicnik.test')
-      assert.match(mail?.htmlBody ?? '', /Teď nikoho nepřibíráme\.\nOzvěte se v září\./)
+      assert.match(mail?.htmlBody ?? '', /Teď nikoho nepřibíráme\.<br>Ozvěte se v září\./)
     }))
 
   it('asks for the reason', () =>
