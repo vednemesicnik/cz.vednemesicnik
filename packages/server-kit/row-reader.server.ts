@@ -12,11 +12,14 @@ import { parseStamp, stamp as stampOf } from './stamp.ts'
 /** One row, read column by column: for what no table has, such as a join's or a computed column. */
 export type RowReader = {
   bool(column: string): boolean
+  bytes(column: string): Uint8Array
   integer(column: string): number
   oneOf<const Value extends string>(column: string, values: readonly Value[]): Value
   optionalInteger(column: string): number | null
   optionalStamp(column: string): Temporal.Instant | null
   optionalText(column: string): string | null
+  /** A number that may have a fraction, from a `REAL` column. */
+  real(column: string): number
   stamp(column: string): Temporal.Instant
   text(column: string): string
 }
@@ -66,6 +69,10 @@ export function readRow(source: string, row: Record<string, unknown>): RowReader
       let value = integer(column)
       return value === 1 || (value === 0 ? false : refuse(column, '0 or 1'))
     },
+    bytes(column) {
+      let value = valueOf(column)
+      return value instanceof Uint8Array ? value : refuse(column, 'bytes')
+    },
     integer,
     oneOf(column, values) {
       let value = text(column)
@@ -74,6 +81,10 @@ export function readRow(source: string, row: Record<string, unknown>): RowReader
     optionalInteger: (column) => optional(column, integer),
     optionalStamp: (column) => optional(column, stamp),
     optionalText: (column) => optional(column, text),
+    real(column) {
+      let value = valueOf(column)
+      return Number.isFinite(value) ? (value as number) : refuse(column, 'a number')
+    },
     stamp,
     text,
   }
@@ -89,8 +100,12 @@ function readColumn(
   if (definition.nullable === true && row[column] === null) return null
 
   switch (definition.type) {
+    case 'binary':
+      return reader.bytes(column)
     case 'boolean':
       return reader.bool(column)
+    case 'decimal':
+      return reader.real(column)
     case 'enum':
       return reader.oneOf(column, definition.enumValues ?? [])
     case 'integer':
