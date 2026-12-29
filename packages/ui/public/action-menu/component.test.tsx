@@ -109,19 +109,6 @@ describe('ActionMenu', () => {
     )
   })
 
-  it('opens a panel elsewhere on the page by the browser, before the runtime takes it over', async () => {
-    let html = await renderToString(
-      <ActionMenu
-        items={[{ label: 'Upravit interní poznámku', popoverId: 'note-14' }]}
-        label="Další akce"
-      />,
-    )
-    assert.match(
-      html,
-      /<button popovertarget="note-14" type="button" class="rmxc-[^"]+">Upravit interní poznámku</,
-    )
-  })
-
   it('draws nothing without an item', async () => {
     let html = await renderToString(<ActionMenu items={[]} label="Další akce" />)
     assert.doesNotMatch(html, /data-action-menu/)

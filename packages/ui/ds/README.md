@@ -97,12 +97,7 @@ artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fo
   `__actions` into `public/dialog-actions-style.ts`, which `public/dialog-actions/` and
   `dialog-actions-form/` draw with; `.vdm-actionmenu`, `.vdm-menu`, `--end`, `--start`, `__item`, `__item--danger` and `__sep` into
   `public/action-menu/`, `.vdm-actionmenu__group` into `public/action-menu-group/` and its rules on the menu into
-  `public/action-menu/`, the small `__trigger` into `public/button-style.ts`; `.vdm-split` into
-  `public/split-button/`, the shape of its halves into `public/button-style.ts`, `.vdm-layer` and
-  `.vdm-divider--tight` into `public/split-button/`, the surface of the first into
-  `public/popover-panel/` too; `.vdm-popover` into `public/popover-panel/`, its height of a text into
-  `public/field-control-style.ts`, `__title` into `public/popover-title/`, `__actions` into
-  `public/popover-actions/`; `.vdm-selectionbar` into `public/selection-bar/`, its rule on an outline button
+  `public/action-menu/`, the small `__trigger` into `public/button-style.ts`; `.vdm-selectionbar` into `public/selection-bar/`, its rule on an outline button
   into `public/button-style.ts`, `__count`, `__sum`, `__sep` and `__end` into `public/selection-bar-count/`,
   `selection-bar-sum/`, `selection-bar-separator/` and `selection-bar-clear/`; `.vdm-metrics` into
   `public/metrics/`, `.vdm-metric` into `public/metric/`, `__label`, `__value` and `__meta` into
