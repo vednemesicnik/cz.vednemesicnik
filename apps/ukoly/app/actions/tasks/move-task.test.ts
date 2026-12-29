@@ -161,6 +161,11 @@ describe('a move of a task', () => {
     await seedTasks(testApp.database, 'spolek', [task('Celá cesta')])
     let number = 7
     assert.equal(await toastOf(jana, 'ready', number), 'Úkol #7 je na konci sloupce K řešení.')
+    /* Nobody solves it yet, so its way back to the backlog asks nothing. */
+    assert.equal(
+      buttonsOf(await pageOf(jana, hrefOf('show', number))),
+      'Vezmu si to · Upravit · ⋯ · Vrátit do zásobníku · Zrušit úkol…',
+    )
     assert.equal(await toastOf(jana, 'take', number), 'Teď řešíte úkol #7.')
     assert.equal(await toastOf(jana, 'take', number), 'Úkol #7 už řešíte.')
     assert.equal(await toastOf(tomas, 'take', number), 'Teď řešíte úkol #7.')
