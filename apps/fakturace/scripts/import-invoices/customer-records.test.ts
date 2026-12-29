@@ -25,6 +25,7 @@ describe('the customers of the spreadsheet', () => {
           taxNumber: 'CZ1000006',
           zip: '000 06',
         },
+        row: 2,
       },
     ])
   })

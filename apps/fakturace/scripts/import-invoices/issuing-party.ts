@@ -3,6 +3,17 @@ import { restoreIco } from './billed-party.ts'
 import type { Finding } from './finding.ts'
 import type { SheetRow } from './sheet-table.ts'
 
+/** What an invoice cannot be issued without, so an imported one cannot either. */
+const REQUIRED_KEYS = new Set([
+  'supplier.accountNumber',
+  'supplier.city',
+  'supplier.iban',
+  'supplier.ico',
+  'supplier.name',
+  'supplier.street',
+  'supplier.zip',
+])
+
 /**
  * The association as `Nastavení` has it, which every imported invoice keeps as its own side.
  *
@@ -15,12 +26,20 @@ export function readIssuingParty(rows: readonly SheetRow[]): {
   problems: Finding[]
 } {
   let problems: Finding[] = []
-  let values = new Map(rows.map(({ cells }) => [cells['Klíč'] ?? '', cells['Hodnota'] ?? '']))
+  let values = new Map(
+    [...Map.groupBy(rows, ({ cells }) => cells['Klíč'] ?? '')].map(([key, found]) => [
+      key,
+      found.map(({ cells }) => cells['Hodnota'] ?? ''),
+    ]),
+  )
   let valueOf = (key: string) => {
-    let value = values.get(key)
-    if (value === undefined) {
-      problems.push({ column: 'Klíč', message: `${key} is missing.`, sheet: 'Nastavení' })
+    let refuse = (message: string) => {
+      problems.push({ column: 'Klíč', message: `${key} ${message}`, sheet: 'Nastavení' })
     }
+    let [value, ...others] = values.get(key) ?? []
+    if (value === undefined) refuse('is missing.')
+    else if (others.length > 0) refuse('is there more than once.')
+    else if (value === '' && REQUIRED_KEYS.has(key)) refuse('has no value.')
     return value ?? ''
   }
 

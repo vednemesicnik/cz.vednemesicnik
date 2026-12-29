@@ -93,8 +93,14 @@ for each, and `"=<name>"` to the rows where the column is empty.
 never by what a cell holds, and one is enough for nothing to be written. Before it commits, it reads
 the invoices back and compares their counts and totals by year and state with the spreadsheet's.
 
-**It only adds.** An invoice whose number is here already, and a customer whose name is, stay as they
-are, so a second run is safe. A difference that came after the first import shows in the totals.
+**It only adds.** An invoice whose number is here already, and a customer whose name or IČO is, stay
+as they are, so a second run is safe. Only a customer without an IČO who has been renamed here since
+would come twice. A difference that came after the first import shows in the totals.
+
+**The amounts are read as the cells show them.** Before the export the columns with amounts get two
+decimal places, or a price of 100,50 comes out as 101; the script gives a notice when a whole column
+has no hellers. Both totals in the report come from the same files, so compare them with a sum made in
+the spreadsheet itself.
 
 **An imported invoice is one that has gone out.** It is _Odeslaná_, _Zaplacená_ or _Stornovaná_, with
 no day or way of sending, since the spreadsheet holds neither. A payment is written as a bank transfer. Our own
@@ -102,9 +108,13 @@ details come from _Nastavení_ and are therefore today's; what the customer rece
 Drive, which the script reads once for its hash and neither renders nor changes.
 
 **The way back** is the copy of the database the script makes beside it before it writes
-(`<database>.before-import-<time>`), and prints. Stop the app, put the copy in the database's place
+(`fakturace.before-import-<time>.sqlite`), and prints. Stop the app, put the copy in the database's place
 without its `-wal` and `-shm`, and start the app again. It is a way back only until somebody works in
 the app: what they do after the import is not in the copy.
+
+**The copy and the exported files hold every customer.** Delete both once the totals are confirmed. The
+report itself names no customer, but a line of a failed read has the address of the service of the
+PDFs, so leave that one out of a message.
 
 ## Sign-in
 

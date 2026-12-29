@@ -6,6 +6,7 @@ import { createRowReader, type SheetRow } from './sheet-table.ts'
 /** The lines of the invoices by their numbers, `null` for one with a line that cannot be read. */
 export type ItemRecords = {
   itemsOf: ReadonlyMap<string, InvoiceItem[] | null>
+  notices: Finding[]
   problems: Finding[]
 }
 
@@ -14,6 +15,7 @@ export function readItemRecords(
   rows: readonly SheetRow[],
   numbers: ReadonlySet<string>,
 ): ItemRecords {
+  let notices: Finding[] = []
   let problems: Finding[] = []
   let itemsOf = new Map<string, InvoiceItem[] | null>()
 
@@ -24,7 +26,7 @@ export function readItemRecords(
       reader.refuse('Číslo faktury', 'the list Faktury has no such invoice.')
       continue
     }
-    let item = readItem(sheetRow, problems)
+    let item = readItem(sheetRow, notices, problems)
     let known = itemsOf.get(number)
     itemsOf.set(number, item === null || known === null ? null : [...(known ?? []), item])
   }
@@ -33,10 +35,10 @@ export function readItemRecords(
     items?.sort((left, right) => left.position - right.position)
     for (let [index, item] of (items ?? []).entries()) item.position = index + 1
   }
-  return { itemsOf, problems }
+  return { itemsOf, notices, problems }
 }
 
-function readItem(sheetRow: SheetRow, problems: Finding[]): InvoiceItem | null {
+function readItem(sheetRow: SheetRow, notices: Finding[], problems: Finding[]): InvoiceItem | null {
   let reader = createRowReader('Položky', sheetRow, problems)
   let position = reader.quantity('Pořadí')
   let quantity = reader.quantity('Množství')
@@ -44,9 +46,14 @@ function readItem(sheetRow: SheetRow, problems: Finding[]): InvoiceItem | null {
   let total = reader.amount('Celkem')
   if (position === null || quantity === null || unitPrice === null || total === null) return null
 
-  if (Math.abs(lineTotal(quantity, unitPrice) - total) > toleranceOf(unitPrice)) {
+  let difference = Math.abs(lineTotal(quantity, unitPrice) - total)
+  if (difference > toleranceOf(quantity, unitPrice)) {
     reader.refuse('Celkem', 'it is not the quantity times the price. Are both shown whole?')
     return null
+  }
+  if (difference > ROUNDING) {
+    let message = 'it is the quantity times the price only roughly, as with a rounded quantity.'
+    notices.push({ column: 'Celkem', message, row: sheetRow.row, sheet: 'Položky' })
   }
   return {
     description: reader.text('Popis'),
@@ -58,11 +65,16 @@ function readItem(sheetRow: SheetRow, problems: Finding[]): InvoiceItem | null {
   }
 }
 
+/** One heller, by which two ways of rounding the same line may differ. */
+const ROUNDING = 1
+
 /**
  * How far a line may be from its quantity times its price. The spreadsheet counted it from the
- * quantity somebody typed and kept the quantity rounded to hundredths, so a line may differ by half
- * a hundredth of the price. More than that is a cell whose format hides some of its digits.
+ * quantity somebody typed and kept the quantity rounded to hundredths, so a line with a quantity of
+ * two decimal places may differ by half a hundredth of the price. Anything else is a cell whose
+ * format hides some of its digits.
  */
-function toleranceOf(unitPrice: number): number {
-  return Math.ceil(unitPrice * 0.005) + 1
+function toleranceOf(quantity: number, unitPrice: number): number {
+  let isMaybeRounded = Math.round(quantity * 100) % 10 !== 0
+  return isMaybeRounded ? Math.ceil(unitPrice * 0.005) + ROUNDING : ROUNDING
 }

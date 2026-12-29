@@ -26,7 +26,6 @@ export function invoiceCells(number: string, cells: Cells = {}): Cells {
     'Naposledy upraveno': '5. 1. 2027 10:15:00',
     Obec: 'Praha 4',
     Odběratel: 'ZŠ Příklad 11',
-    'Odkaz na PDF': `https://drive.external.test/soubor-${number}`,
     PSČ: '000 06',
     Stav: 'Neuhrazeno',
     'Ulice a číslo': 'Příkladná 12',
@@ -114,7 +113,7 @@ export function sheetsOf(cells: SheetCells): Sheets {
 
 /** The PDF `drive` answers with for a file. */
 export function pdfBytes(fileId: string): Buffer {
-  return Buffer.from(`PDF ${fileId}`)
+  return Buffer.from(`%PDF-1.4 ${fileId}`)
 }
 
 /** Drive with every file but the missing ones, and the files it was asked for. */

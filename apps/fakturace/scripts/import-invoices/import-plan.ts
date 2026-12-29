@@ -1,6 +1,6 @@
 import type { Customer, CustomerId } from '../../app/domain/customer.ts'
 import { parseDocumentNumber } from '../../app/domain/invoice-number.ts'
-import type { CustomerRecords } from './customer-records.ts'
+import type { CustomerRecords, SheetCustomer } from './customer-records.ts'
 import type { Finding } from './finding.ts'
 import { buildCustomer } from './imported-invoice.ts'
 import type { InvoiceRecords, SheetInvoice } from './invoice-records.ts'
@@ -29,13 +29,11 @@ export function planImport(
 ): ImportPlan {
   let numbers = new Set(stored.numbers)
   let invoices = invoiceRecords.invoices.filter(({ number }) => !numbers.has(number))
-  let customerNames = new Set(stored.customers.map(({ name }) => name))
-  let customers = customerRecords.customers
-    .filter(({ party }) => !customerNames.has(party.name))
-    .map(buildCustomer)
+  let { added, renamed, uncertain } = matchCustomers(customerRecords.customers, stored.customers)
+  let customers = added.map(buildCustomer)
   let issuerNames = new Map([...stored.personNames, ...givenNames])
 
-  let customerIdOf = createCustomerLookup([...stored.customers, ...customers])
+  let customerIdOf = createCustomerLookup([...stored.customers, ...customers], renamed)
   let customerIds = new Map(
     invoices.map((invoice) => [invoice.number, customerIdOf(invoice.customer)]),
   )
@@ -47,12 +45,18 @@ export function planImport(
     invoices,
     issuerNames,
     known: invoiceRecords.invoices.length - invoices.length,
-    notices: unlinked.map(({ row }) => ({
-      column: 'Odběratel',
-      message: 'no customer is certainly the one, so the invoice will be under none.',
-      row,
-      sheet: 'Faktury',
-    })),
+    notices: [
+      ...uncertain.map(({ party, row }): Finding => {
+        let message = renamed.has(party.name)
+          ? 'Fakturace has this IČO under another name, so the customer there is taken.'
+          : 'Fakturace has this IČO under other names, so the customer is not added.'
+        return { column: 'Název', message, row, sheet: 'Odběratelé' }
+      }),
+      ...unlinked.map(({ row }): Finding => {
+        let message = 'no customer is certainly the one, so the invoice will be under none.'
+        return { column: 'Odběratel', message, row, sheet: 'Faktury' }
+      }),
+    ],
     problems: [
       ...findTakenPlaces(invoices, stored.numbers),
       ...findUnnamedIssuers(invoices, issuerNames),
@@ -63,11 +67,46 @@ export function planImport(
 type KnownCustomer = Pick<Customer, 'id' | 'identificationNumber' | 'name'>
 
 /**
+ * Tells the customers Fakturace does not have from those it has under another name, as after
+ * somebody renamed one there. The IČO tells them, and it adds nobody whose IČO Fakturace has under
+ * a name the spreadsheet does not know: a customer twice is harder to put right than one missing.
+ */
+function matchCustomers(
+  customers: readonly SheetCustomer[],
+  storedCustomers: readonly KnownCustomer[],
+): {
+  added: SheetCustomer[]
+  /** The customers in Fakturace, by the names the spreadsheet has for them. */
+  renamed: ReadonlyMap<string, CustomerId>
+  /** Those not added because of their IČO, the renamed ones among them. */
+  uncertain: SheetCustomer[]
+} {
+  let sheetNames = new Set(customers.map(({ party }) => party.name))
+  let storedNames = new Set(storedCustomers.map(({ name }) => name))
+  let unknown = customers.filter(({ party }) => !storedNames.has(party.name))
+  let strangers = Map.groupBy(
+    storedCustomers.filter(({ name }) => !sheetNames.has(name)),
+    ({ identificationNumber }) => identificationNumber,
+  )
+  let isUncertain = ({ party }: SheetCustomer) =>
+    party.identificationNumber !== '' && strangers.has(party.identificationNumber)
+
+  let uncertain = unknown.filter(isUncertain)
+  let renamed = new Map<string, CustomerId>()
+  for (let [ico, alike] of Map.groupBy(uncertain, ({ party }) => party.identificationNumber)) {
+    let found = strangers.get(ico) ?? []
+    if (alike.length === 1 && found.length === 1) renamed.set(alike[0]!.party.name, found[0]!.id)
+  }
+  return { added: unknown.filter((customer) => !isUncertain(customer)), renamed, uncertain }
+}
+
+/**
  * Finds the customer of an invoice by the name, which is what the spreadsheet went by, and one
  * renamed since by the IČO. Two customers alike are nobody.
  */
 function createCustomerLookup(
   customers: readonly KnownCustomer[],
+  renamed: ReadonlyMap<string, CustomerId>,
 ): (party: Pick<KnownCustomer, 'identificationNumber' | 'name'>) => CustomerId | null {
   let byName = Map.groupBy(customers, ({ name }) => name)
   let byIco = Map.groupBy(customers, ({ identificationNumber }) => identificationNumber)
@@ -75,6 +114,8 @@ function createCustomerLookup(
 
   return ({ identificationNumber, name }) => {
     if (byName.has(name)) return onlyOne(byName.get(name))
+    let renamedId = renamed.get(name)
+    if (renamedId !== undefined) return renamedId
     return identificationNumber === '' ? null : onlyOne(byIco.get(identificationNumber))
   }
 }

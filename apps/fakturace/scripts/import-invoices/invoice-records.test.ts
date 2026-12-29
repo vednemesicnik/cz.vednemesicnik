@@ -131,20 +131,34 @@ describe('an invoice of the spreadsheet', () => {
   })
 
   /* The spreadsheet counted the line from 0,333 hours and kept 0,33. */
-  it('takes a line counted from a quantity with more digits than the sheet kept', () => {
+  it('takes a line counted from a quantity with more digits than the sheet kept, and says so', () => {
     let line = itemCells('2027001', {
       Celkem: '333,00',
       'Cena za jednotku': '1 000,00',
       Množství: '0,33',
     })
-    assert.deepEqual(problemsWith({ Celkem: '333,00' }, [line]), [])
+    let { notices, problems } = read([invoiceCells('2027001', { Celkem: '333,00' })], [line])
+    assert.deepEqual(problems, [])
+    assert.deepEqual(notices.map(describeFinding), [
+      'Položky, row 2, Celkem: it is the quantity times the price only roughly, as with a rounded quantity.',
+    ])
   })
 
   it('is refused when the format of a cell hides a part of the price', () => {
-    let line = itemCells('2027001', { Celkem: '199,00', 'Cena za jednotku': '100', Množství: '2' })
-    assert.deepEqual(problemsWith({ Celkem: '199,00' }, [line]), [
+    let price = { 'Cena za jednotku': '1 000', Množství: '4' }
+    let line = itemCells('2027001', { ...price, Celkem: '4 002,00' })
+    assert.deepEqual(problemsWith({ Celkem: '4 002,00' }, [line]), [
       'Položky, row 2, Celkem: it is not the quantity times the price. Are both shown whole?',
     ])
+  })
+
+  it('gets a notice when a whole column has no hellers, since its format may hide them', () => {
+    let line = itemCells('2027001', { Celkem: '1 500', 'Cena za jednotku': '750' })
+    let { notices } = read([invoiceCells('2027001', { Celkem: '1 500 Kč' })], [line])
+    assert.deepEqual(
+      notices.map(({ column, sheet }) => `${sheet}: ${column}`),
+      ['Faktury: Celkem', 'Položky: Cena za jednotku', 'Položky: Celkem'],
+    )
   })
 
   it('only gets a notice for what stays as the spreadsheet has it', () => {

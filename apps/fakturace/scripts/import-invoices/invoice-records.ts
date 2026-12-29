@@ -2,7 +2,7 @@ import type { BillingParty, InvoiceItem } from '../../app/domain/invoice.ts'
 import { sumItems } from '../../app/domain/invoice.ts'
 import type { Hellers } from '../../app/domain/public/money.ts'
 import { readBilledParty } from './billed-party.ts'
-import type { Finding } from './finding.ts'
+import type { Finding, SheetName } from './finding.ts'
 import { readItemRecords } from './item-records.ts'
 import { createRowReader, type RowReader, type SheetRow } from './sheet-table.ts'
 
@@ -19,7 +19,6 @@ export type SheetInvoice = {
   dueDate: Temporal.PlainDate
   /** Of the PDF on Drive, empty when the spreadsheet names none. */
   fileId: string
-  fileUrl: string
   issueDate: Temporal.PlainDate
   /** The account of whoever issued it. */
   issuedBy: string
@@ -45,8 +44,12 @@ export function readInvoiceRecords(
   itemRows: readonly SheetRow[],
 ): InvoiceRecords {
   let numbers = new Set(invoiceRows.map(({ cells }) => cells['Číslo faktury'] ?? ''))
-  let { itemsOf, problems } = readItemRecords(itemRows, numbers)
-  let records: InvoiceRecords = { invoices: [], notices: [], problems }
+  let { itemsOf, notices, problems } = readItemRecords(itemRows, numbers)
+  notices.push(
+    ...findHiddenHellers('Faktury', invoiceRows, ['Celkem']),
+    ...findHiddenHellers('Položky', itemRows, ['Cena za jednotku', 'Celkem']),
+  )
+  let records: InvoiceRecords = { invoices: [], notices, problems }
   let taken = { files: new Set<string>(), numbers: new Set<string>() }
 
   for (let sheetRow of invoiceRows) {
@@ -85,7 +88,6 @@ export function readInvoiceRecords(
       deliveryEmail: reader.text('E-mail'),
       dueDate,
       fileId: reader.text('ID souboru'),
-      fileUrl: reader.text('Odkaz na PDF'),
       issueDate,
       issuedBy: reader.text('Vystavil').toLowerCase(),
       items,
@@ -99,6 +101,24 @@ export function readInvoiceRecords(
     records.notices.push(...noticesOf(invoice))
   }
   return records
+}
+
+/**
+ * A column of whole crowns alone may be one whose format rounds, and what it hid is in no file. The
+ * spreadsheet's own sums are then the only thing that tells.
+ */
+function findHiddenHellers(
+  sheet: SheetName,
+  rows: readonly SheetRow[],
+  columns: readonly string[],
+): Finding[] {
+  let message =
+    'no amount has hellers. If the column is formatted without them, give it two decimal places and export it again.'
+  return columns
+    .filter(
+      (column) => rows.length > 0 && !rows.some(({ cells }) => /[.,]\d/.test(cells[column] ?? '')),
+    )
+    .map((column) => ({ column, message, sheet }))
 }
 
 function refuseNumber(reader: RowReader, number: string, taken: Set<string>): void {

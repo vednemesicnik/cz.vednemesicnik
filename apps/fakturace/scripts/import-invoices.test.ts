@@ -120,7 +120,7 @@ describe('the import from the command line', () => {
       assert.match(second.output, /Invoices: 0 new, 3 here already\. Customers: 0 new\./)
     })
 
-    let copies = (await readdir(folder)).filter((name) => name.includes('.before-import-'))
+    let copies = (await readdir(folder)).filter((name) => /\.before-import-\d+\.sqlite$/.test(name))
     assert.equal(copies.length, 1)
     assert.equal(await countInvoices(databaseFile), 3)
     assert.equal(await countInvoices(join(folder, copies[0]!)), 0)

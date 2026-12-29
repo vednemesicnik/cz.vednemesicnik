@@ -4,7 +4,7 @@ import type { Finding } from './finding.ts'
 import type { SheetRow } from './sheet-table.ts'
 
 /** A row of `Odběratelé`. */
-export type SheetCustomer = { email: string; party: BillingParty }
+export type SheetCustomer = { email: string; party: BillingParty; row: number }
 
 export type CustomerRecords = {
   customers: SheetCustomer[]
@@ -31,7 +31,7 @@ export function readCustomerRecords(rows: readonly SheetRow[]): CustomerRecords 
       continue
     }
     names.add(party.name)
-    records.customers.push({ email: sheetRow.cells['E-mail'] ?? '', party })
+    records.customers.push({ email: sheetRow.cells['E-mail'] ?? '', party, row: sheetRow.row })
   }
   return records
 }

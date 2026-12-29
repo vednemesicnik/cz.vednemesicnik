@@ -1,4 +1,6 @@
 import { existsSync } from 'node:fs'
+import { writeFile } from 'node:fs/promises'
+import { join, parse } from 'node:path'
 import { parseArgs } from 'node:util'
 import { oneAtATime } from '@vednemesicnik/server-kit/database.server.ts'
 import type { Database } from 'remix/data-table'
@@ -66,10 +68,15 @@ async function isReady(database: Database): Promise<boolean> {
   }
 }
 
-/** The way back: the whole database as it is, in a file beside it. */
+/**
+ * The way back: the whole database as it is, in a file beside it that only its owner can read. The
+ * ending stays that of a database, which is what keeps the file out of Git and out of the image.
+ */
 async function keepCopy(database: Database, path: string): Promise<void> {
+  let { dir, name } = parse(path)
   let time = now().toString().replaceAll(/\D/g, '')
-  let copy = `${path}.before-import-${time}`
+  let copy = join(dir, `${name}.before-import-${time}.sqlite`)
+  await writeFile(copy, '', { flag: 'wx', mode: 0o600 })
   await oneAtATime(database, () => database.exec(sql`VACUUM INTO ${copy}`))
   console.log(`The database as it was: ${copy}`)
 }
@@ -81,7 +88,11 @@ function printReport(report: ImportReport, isWriting: boolean): void {
       console.log(`\n${heading}\n${lines.map((line) => `  ${line}`).join('\n')}`)
   }
 
-  print('The sheet, by the year of issue:', describeTotals(sheet))
+  let heading =
+    stored === null
+      ? 'The invoices without a problem, by the year of issue:'
+      : 'The sheet, by the year of issue:'
+  print(heading, describeTotals(sheet))
   print(`Notices (${notices.length}):`, notices.map(describeFinding))
   if (stored === null) {
     print(`Problems (${problems.length}):`, problems.map(describeFinding))

@@ -39,7 +39,7 @@ describe('the PDFs of the spreadsheet', () => {
             fileName: 'Faktura 2027001.pdf',
             fileUrl: 'https://drive.external.test/soubor-2027001',
             sha256: createHash('sha256').update(pdfBytes('soubor-2027001')).digest('hex'),
-            sizeBytes: 18,
+            sizeBytes: 23,
           },
         ],
       ],
@@ -49,7 +49,7 @@ describe('the PDFs of the spreadsheet', () => {
   it('refuse the import when one is gone, unreachable or damaged', async () => {
     let { pdf } = createDrive(['soubor-2027001'])
     let messageOf = async (reader: typeof pdf) =>
-      (await readFiledDocuments(invoices, reader)).problems.map(describeFinding)
+      (await readFiledDocuments(invoices, reader, [])).problems.map(describeFinding)
 
     assert.deepEqual(await messageOf(pdf), [
       'Faktury, row 2, ID souboru: the PDF is not on Drive, or it is in the bin.',
@@ -66,6 +66,58 @@ describe('the PDFs of the spreadsheet', () => {
     assert.deepEqual(await messageOf(damaged), [
       'Faktury, row 2, ID souboru: the PDF came damaged, run the import again.',
     ])
+  })
+
+  it('are asked for again when one does not come at once', async () => {
+    let { pdf } = createDrive()
+    let failures = 2
+    let blinking: typeof pdf = {
+      async fetchPdf(fileId) {
+        failures -= 1
+        return failures >= 0 ? gasFailure('unreachable') : pdf.fetchPdf(fileId)
+      },
+    }
+    let { documents, problems } = await readFiledDocuments(invoices, blinking, [0, 0])
+
+    assert.deepEqual([documents.size, problems], [1, []])
+  })
+
+  it('are left alone once the service refuses, or three in a row do not come', async () => {
+    let askedUntil = async (error: string) => {
+      let asked = 0
+      let failing: Parameters<typeof readFiledDocuments>[1] = {
+        async fetchPdf() {
+          asked += 1
+          return gasFailure(error)
+        },
+      }
+      let many = Array.from({ length: 9 }, () => invoices[0]!)
+      let { problems } = await readFiledDocuments(many, failing, [])
+      assert.equal(problems.at(-1)?.message, 'the service of the PDFs fails, the rest is unread.')
+      return asked
+    }
+
+    assert.equal(await askedUntil('unauthorized'), 1)
+    assert.equal(await askedUntil('unreachable'), 3)
+  })
+
+  it('refuse the import when a file is not a PDF', async () => {
+    let answerWith = (answer: { bytes?: string; name?: string }) => ({
+      async fetchPdf(fileId: string) {
+        let own = await createDrive().pdf.fetchPdf(fileId)
+        let sha256 = createHash('sha256').update('<html>').digest('hex')
+        if (!own.ok) return own
+        return answer.bytes === undefined ? { ...own, ...answer } : { ...own, ...answer, sha256 }
+      },
+    })
+    let bytes = Buffer.from('<html>').toString('base64')
+
+    for (let answer of [{ bytes }, { name: 'Faktura 2027001.html' }]) {
+      let { problems } = await readFiledDocuments(invoices, answerWith(answer))
+      assert.deepEqual(problems.map(describeFinding), [
+        'Faktury, row 2, ID souboru: the file is not a PDF.',
+      ])
+    }
   })
 
   it('give a notice when the file is named after another invoice', async () => {

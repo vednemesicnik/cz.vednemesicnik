@@ -20,7 +20,6 @@ export const SHEET_COLUMNS = {
     'Stav',
     'Datum úhrady',
     'ID souboru',
-    'Odkaz na PDF',
     'Poznámka',
     'Vystavil',
     'Naposledy upraveno',

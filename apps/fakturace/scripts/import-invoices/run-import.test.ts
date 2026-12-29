@@ -155,6 +155,29 @@ describe('an import', () => {
     assert.equal(calls.copies, 1, 'the database is copied only before something is written')
   })
 
+  it('takes a customer renamed in Fakturace since for the same one', async () => {
+    let { importSheets, repository } = await openImport()
+    await importSheets()
+    let [saved] = await repository.listCustomers()
+    await repository.updateCustomer(
+      saved!.id,
+      customer({ ...saved!, name: 'Nové jméno' }),
+      EDITOR_NAME,
+    )
+    let lists = sheetCells()
+    let report = await importSheets({
+      Faktury: [...lists.Faktury, invoiceCells('2027005')],
+      Položky: [...lists.Položky, itemCells('2027005')],
+    })
+
+    assert.deepEqual([report.addedInvoices, report.addedCustomers], [1, 0])
+    assert.equal((await repository.listCustomers()).length, 1)
+    assert.equal((await invoiceOf(repository, '2027005')).customerId, saved?.id)
+    assert.deepEqual(report.notices.map(describeFinding), [
+      'Odběratelé, row 2, Název: Fakturace has this IČO under another name, so the customer there is taken.',
+    ])
+  })
+
   it('shows an invoice that has changed since the first import', async () => {
     let { importSheets } = await openImport()
     await importSheets()
