@@ -7,6 +7,7 @@ import { DIALOG_CANCEL_MARK } from '../dialog-cancel-mark.ts'
 import { Button } from '../button/component.tsx'
 import { OWN_WAIT_MARK, WAIT_DELAY_MS, watchOwnWaitEnd } from '../own-wait.ts'
 import { returnMark } from '../page-change-failures.ts'
+import { isRefusedByLockedSelect } from '../select-lock.ts'
 
 export type PendingSubmitProps = {
   /**
@@ -113,6 +114,16 @@ function choiceFields(scope: Element): HTMLInputElement[] {
   ].filter((field) => !field.disabled && field.getAttribute('aria-disabled') !== 'true')
 }
 
+/**
+ * The scope's selects. One has no read-only state either and a disabled one would not be sent, so
+ * the wait marks it `aria-disabled` with a locked field's look and keeps its list shut.
+ */
+function selectFields(scope: Element): HTMLSelectElement[] {
+  return [...scope.querySelectorAll('select')].filter(
+    (field) => !field.disabled && field.getAttribute('aria-disabled') !== 'true',
+  )
+}
+
 /** Whether every field and choice of the form still holds what the server drew. */
 function holdsWhatWasDrawn(form: HTMLFormElement): boolean {
   for (let element of form.elements) {
@@ -140,8 +151,8 @@ const CHOICE_KEYS = new Set(['ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowUp'])
  * The submit of a form whose answer takes seconds, as the design system's `Dialog` waits
  * (09150jo4): from `WAIT_DELAY_MS` after the submit until the page stands again, the submit shows
  * the spinner and `pendingLabel` and is locked, _Zpět_ is a locked button in its link's place,
- * and the form's fields are read-only, marked `data-locked` for their look, and its choices
- * refuse a change, since what was sent is what they held. A click from the submit on sends
+ * and the form's fields are read-only, marked `data-locked` for their look, and its choices and
+ * selects refuse a change, since what was sent is what they held. A click from the submit on sends
  * nothing a second time: the runtime would take it as a new page change that replaces the first.
  * A submit the page's own handler cancels starts nothing. Inside `PENDING_SCOPE_MARK` all of that
  * covers the scope (Žádosti's `10b`).
@@ -170,6 +181,7 @@ export const PendingSubmit = clientEntry(
     let scope: Element | null = null
     let lockedFields: (HTMLInputElement | HTMLTextAreaElement)[] = []
     let lockedChoices: HTMLInputElement[] = []
+    let lockedSelects: HTMLSelectElement[] = []
     /* Ends the refusal of a change to a locked choice. */
     let choicesLock: AbortController | null = null
     let lockedLinks: { href: string; link: HTMLAnchorElement }[] = []
@@ -197,11 +209,22 @@ export const PendingSubmit = clientEntry(
       }
       lockedChoices = choiceFields(scope)
       for (let choice of lockedChoices) choice.setAttribute('aria-disabled', 'true')
+      lockedSelects = selectFields(scope)
+      for (let select of lockedSelects) {
+        select.setAttribute('aria-disabled', 'true')
+        select.setAttribute('data-locked', '')
+      }
       choicesLock = new AbortController()
       /* In the capture phase, before the page's own handlers: a click on the choice or its label,
          Space included, and an arrow in a radio group change nothing while the wait lasts. */
       let refuse = (event: Event): void => {
         let target = event.target
+        if (target instanceof HTMLSelectElement && lockedSelects.includes(target)) {
+          if (!(event instanceof KeyboardEvent) || isRefusedByLockedSelect(event)) {
+            event.preventDefault()
+          }
+          return
+        }
         if (!(target instanceof HTMLInputElement) || !lockedChoices.includes(target)) return
         if (
           event instanceof KeyboardEvent &&
@@ -212,6 +235,14 @@ export const PendingSubmit = clientEntry(
       }
       scope.addEventListener('click', refuse, { capture: true, signal: choicesLock.signal })
       scope.addEventListener('keydown', refuse, { capture: true, signal: choicesLock.signal })
+      /* A select opens on the press, before the click. */
+      scope.addEventListener(
+        'mousedown',
+        (event) => {
+          if (event.target instanceof HTMLSelectElement) refuse(event)
+        },
+        { capture: true, signal: choicesLock.signal },
+      )
       lockedLinks = [
         ...scope.querySelectorAll<HTMLAnchorElement>(`a[${LOCK_ATTRIBUTE}][href]`),
       ].map((link) => ({ href: link.getAttribute('href') ?? '', link }))
@@ -232,6 +263,11 @@ export const PendingSubmit = clientEntry(
       choicesLock = null
       for (let choice of lockedChoices) choice.removeAttribute('aria-disabled')
       lockedChoices = []
+      for (let select of lockedSelects) {
+        select.removeAttribute('aria-disabled')
+        select.removeAttribute('data-locked')
+      }
+      lockedSelects = []
       for (let { href, link } of lockedLinks) {
         link.setAttribute('href', href)
         link.removeAttribute('aria-disabled')

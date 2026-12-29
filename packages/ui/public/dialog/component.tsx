@@ -2,6 +2,7 @@ import type { Handle, RemixNode } from 'remix/component'
 import { css } from 'remix/component'
 
 import { DialogDismiss } from '../dialog-dismiss/component.tsx'
+import { DIALOG_LOOK } from '../dialog-look.ts'
 
 export type DialogProps = {
   children?: RemixNode
@@ -29,20 +30,9 @@ const backdropStyle = css({
   zIndex: 'var(--z-modal)',
 })
 
-/* The design system's `.vdm-dialog`; a long word breaks anywhere, as in Callout (pnmcwbca). */
 const dialogStyle = css({
-  backgroundColor: 'var(--card-bg)',
-  border: '1px solid var(--border)',
-  borderRadius: 'var(--radius-xl)',
-  boxShadow: 'var(--shadow-xl)',
-  boxSizing: 'border-box',
-  color: 'var(--text-primary)',
+  ...DIALOG_LOOK,
   display: 'flex',
-  flexDirection: 'column',
-  fontFamily: 'var(--font-family)',
-  gap: '16px',
-  overflowWrap: 'anywhere',
-  padding: '24px',
   width: '100%',
   '[data-dialog-backdrop] > &': { marginBlock: 'auto' },
 })

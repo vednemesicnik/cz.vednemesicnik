@@ -16,6 +16,8 @@ describe('FieldSelect', () => {
       </Field>,
     )
     assert.match(html, /<select name="section" id="section" class="rmxc-[^" ]+">/)
+    assert.match(html, /<div data-field-select="" class="[^"]+"><select/)
+    assert.match(html, /<\/select><svg aria-hidden="true"/)
     assert.match(html, /<option value="everyone">Pro všechny<\/option>/)
     assert.doesNotMatch(html, /aria-invalid/)
     assert.doesNotMatch(html, /class="[^"]*vdm-/)

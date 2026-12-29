@@ -4,9 +4,9 @@ import { clientEntry, css, on } from 'remix/component'
 import { Button } from '../../public/button/component.tsx'
 import { FieldInput } from '../../public/field-input/component.tsx'
 import { FieldLabel } from '../../public/field-label/component.tsx'
+import { FieldSelect } from '../../public/field-select/component.tsx'
 import { Field } from '../../public/field/component.tsx'
 import { RollingNumber } from '../../public/rolling-number/component.tsx'
-import { OptionSelect } from './option-select.tsx'
 
 const LOCALES = [
   { label: 'Čeština (cs-CZ)', value: 'cs-CZ' },
@@ -110,26 +110,36 @@ export const RollingNumberDemo = clientEntry(
             </Field>
             <Field>
               <FieldLabel>Jazyk</FieldLabel>
-              <OptionSelect
+              <FieldSelect
                 mix={on('change', (event) => {
                   locale = event.currentTarget.value
                   void handle.update()
                 })}
-                options={LOCALES}
-                selected={locale}
-              />
+                value={locale}
+              >
+                {LOCALES.map(({ label, value }) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
+              </FieldSelect>
             </Field>
             <Field>
               <FieldLabel>Formát</FieldLabel>
-              <OptionSelect
+              <FieldSelect
                 mix={on('change', (event) => {
                   let chosen = event.currentTarget.value
                   format = FORMATS.find((option) => option.value === chosen) ?? format
                   void handle.update()
                 })}
-                options={FORMATS}
-                selected={format.value}
-              />
+                value={format.value}
+              >
+                {FORMATS.map(({ label, value }) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
+              </FieldSelect>
             </Field>
           </div>
 

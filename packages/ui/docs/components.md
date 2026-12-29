@@ -59,7 +59,10 @@ a date in words and on a phone in figures.
 ## Copying and sharing
 
 The islands `public/copy-button/component.tsx`, `public/share-button/` and
-`public/copy-link-header/`, over the copying in `public/copying.ts`.
+`public/copy-link-header/`, over the copying in `public/copying.ts`. An item of an `ActionMenu` copies
+too (`copyText`): it says _Zkopírováno_ in its own place through `ActionMenuCopyFace`
+(`public/action-menu-copy-face/`) before the menu closes, and what the clipboard refused stands whole
+and selected in `CopyByHandDialog` (`public/copy-by-hand-dialog/`), which the menu opens by itself.
 
 `CopyButton` (`data-copy-button`, `data-code`) and `CopyButtonFace`, its label and _Zkopírováno_
 in one width (a cell's `data-off`), which `CopyLinkHeader` draws too, `SendLinkRow`
@@ -96,8 +99,8 @@ stands over needs that heading in its `<main>` and nothing else. Its rules are
 
 `document/` (`Document`, the HTML shell every page stands in, handed the app's name and assets,
 which renders through the server's `ImportMap`), `csrf-field/` (`CsrfField`, which reads the
-request's token) and what draws it, `error-page/` (`ErrorPage`, the one page for 403, 404, 405 and
-500, which the server kit's `answerWithErrorPages()` draws), `app-account-card/`
+request's token) and what draws it, `error-page/` (`ErrorPage`, the one page for 403, 404, 405, 422 and
+500, a 422 with the refused rule's own sentence, which the server kit's `answerWithErrorPages()` draws), `app-account-card/`
 (`AppAccountCard`, the Google account an app works as in its three states, with the form that
 connects it; the banner over the pages while it is not connected is `public/account-banner/`, the
 card of the mailbox beside it `public/mailbox-card/`), `administrators-section/`, `access-add-form/`,
@@ -259,7 +262,9 @@ out, and the new words are never seen.
 `Dialog` (`data-dialog`, `data-dialog-backdrop`) and its parts `DialogTitle`, `DialogBody`
 (`data-dialog-body`), `DialogText` (`data-dialog-text`) and the action row, `DialogActions` in a
 form that wraps the whole dialog or `DialogActionsForm` as a form of its own
-(`data-dialog-actions`, one style in `public/dialog-actions-style.ts`), and its way out,
+(`data-dialog-actions`, one style in `public/dialog-actions-style.ts`), for a third button in it
+`DialogActionsAside` (`data-dialog-actions-aside`) at the row's start and `DialogActionsPair`
+(`data-dialog-actions-pair`) around the other two, which stay together where the row wraps, and its way out,
 `DialogCancel` (`data-dialog-cancel`, which `PendingSubmit`'s `cancel` carries too) that Esc
 presses through the island `DialogDismiss` the dialog draws first in its backdrop, `ActionMenu` (a
 `<details data-action-menu>`, so it opens before and without the runtime, its items' `data-tone`;
@@ -275,7 +280,7 @@ address. `form-dialog/` (`FormDialog`), at the top, is a dialog that is one form
 title, body and actions go between its tags.
 
 `public/pending-submit/` (`PendingSubmit`) is the submit of a form that says it is on its way and
-locks the form meanwhile, with the way back beside it (`cancel`).
+locks the form meanwhile, its selects too (which keys one refuses is `public/select-lock.ts`), with the way back beside it (`cancel`).
 
 ## Fields
 
@@ -300,6 +305,9 @@ that are compared down a column, with `RepeatedRowsGrid` (`data-repeated-rows-gr
 its rows share, `RepeatedRowsColumns` (`data-repeated-rows-columns`), their names, and
 `RepeatedRow` (`data-repeated-row`) with its `RepeatedRowFact` (`data-repeated-row-fact`),
 `RepeatedRowMore` (`data-repeated-row-more`) and `RepeatedRowRemove` (`data-repeated-row-remove`).
+Rows with a text that needs the whole width of a narrow list are `isNamed` (`data-named`): the text's
+field stands in `RepeatedRowWide` (`data-repeated-row-wide`) and every field carries its column's name in
+`RepeatedRowName` (`data-repeated-row-name`), which shows where the names above the rows go.
 
 A caller passes `Field` its hint and its error as props, the hint whether there is an error or
 not, and gives an `id` of its own to each of two inputs that a message can appear above. Why is in
@@ -323,8 +331,8 @@ with a hint under its label, `isRow` (`data-row`) for one of a list, and the chi
 (`data-chip-remove`), and `ChipInput` (`data-chip-input`), a combobox of chips whose parts are
 `ChipInputBox`, `ChipInputText`, `ChipInputListbox`, `ChipInputOption` (`data-create` on the last
 row that invites a typed address) and `ChipInputEmpty` (`data-chip-input-*`); `FieldInput` takes
-the native `date`, `time` and `number` types too, and `FieldSelect` is a native select drawn as
-the field's input; `SearchField`, the island of a search over a list, sent by Enter and, with
+the native `date`, `time` and `number` types too, and `FieldSelect` (`data-field-select`) is a native select drawn as
+the field's input with an arrow of its own; `SearchField`, the island of a search over a list, sent by Enter and, with
 `SEARCH_WHILE_TYPING_MARK` on its form, while it is typed into, whose `resultText` a screen reader
 hears once the list has changed.
 

@@ -31,12 +31,18 @@ mechanism of your own; paths are relative to the package. The rules are in
   the `fetch` around an app's router: a person who opens a page or sends a form gets
   `@vednemesicnik/ui`'s `ErrorPage` in place of a bare 403, 404 or 405 and of an error the router
   let through, which it logs and reports; a script, another app and an asset keep the bare answer.
+  A bare 422 to a sent form becomes the page too, with the answer's text as the sentence of the rule
+  that refused it, so the text is one a person can read. That page sends the person a step back to
+  what they filled in, so a form with a field to fill whose rule may end so is sent as a whole page
+  (`data-rmx-document`), as log 0177 says of a form with a written text.
   Every such page sends `Referrer-Policy: same-origin`, in an app without `referrerPolicy()` too,
   unless the bare answer had a policy of its own.
   A route therefore answers a bare `text/plain` refusal and draws a page only where it has more to
   say. Each app's `wayOn` (`app/error-way.ts`) decides where the page leads from the address, the
   status and whether a form was sent, and nothing else, since after a 500 there is no session to
   ask (log 0177).
+- **`answered-text.ts`** — `answeredText(answer)`: what a text answer says, read around an app's router,
+  whose `compression()` may already have encoded it.
 - **`page-toast.server.ts`** — `flashToast(context, toast)` and `takeToast(context)`, the
   one-line report (`PageToast`: message, tone, optional detail) a request leaves in the session
   for the page its redirect leads to, read once, with an `id` new for every page, so a toast that

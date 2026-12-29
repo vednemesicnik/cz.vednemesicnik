@@ -54,6 +54,29 @@ export const inputStyle = css({
 })
 
 /**
+ * The look of `FieldSelect`: the input's, with room for the chevron `FieldSelect` draws in place of
+ * the browser's arrow. A chosen option that does not fit ends in „…“, and nothing chosen yet in a
+ * required field is in the placeholder's ink.
+ */
+export const selectStyle = css({
+  ...CONTROL,
+  appearance: 'none',
+  boxSizing: 'border-box',
+  cursor: 'pointer',
+  minWidth: 0,
+  overflow: 'hidden',
+  paddingInlineEnd: '40px',
+  textOverflow: 'ellipsis',
+  whiteSpace: 'nowrap',
+  width: '100%',
+
+  '&:disabled': { cursor: 'not-allowed' },
+  '&:required:invalid': { color: 'var(--text-tertiary)' },
+  '& option': { backgroundColor: 'var(--bg-primary)', color: 'var(--text-primary)' },
+  '[data-repeated-row] &': { height: '44px' },
+})
+
+/**
  * The look of `FieldTextarea`: the input's, with `.vdm-field__textarea`, and the answer box of a
  * queue card three lines taller (`QueueItemCompose`).
  */
