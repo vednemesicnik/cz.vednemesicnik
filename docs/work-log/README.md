@@ -272,3 +272,4 @@ Code comments cite an entry by its number (`log 0022`).
 | [0238](0238-fakturaces-release-gate-holds-its-background-work-too-and-an-unchecked-group-lets-nobody-in.md) | Fakturace's release gate holds its background work too, and an unchecked group lets nobody in | 2026-12-29 |  |
 | [0239](0239-a-standing-orders-run-files-every-missing-pdf-and-a-returned-e-mail-is-matched-by-address-too.md) | A standing orders run files every missing PDF, and a returned e-mail is matched by address too | 2026-12-29 |  |
 | [0240](0240-the-host-backs-up-fakturace-every-night-and-a-database-that-is-gone-fails-the-run.md) | The host backs up Fakturace every night, and a database that is gone fails the run | 2026-12-29 |  |
+| [0241](0241-a-panel-that-chooses-or-acts-is-a-details-and-one-that-edits-is-a-popover.md) | A panel that chooses or acts is a `<details>`, and one that edits is a `popover` | 2026-12-29 |  |

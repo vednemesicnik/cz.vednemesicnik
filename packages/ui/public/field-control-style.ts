@@ -64,4 +64,11 @@ export const textareaStyle = css({
   resize: 'vertical',
 
   '[data-queue-item-compose] &': { minHeight: '144px' },
+  /* Four lines of a `PopoverPanel`, which scroll rather than make the panel taller. */
+  '[data-popover-panel] &': {
+    height: 'calc(4lh + 22px)',
+    minHeight: 0,
+    overflow: 'auto',
+    resize: 'none',
+  },
 })

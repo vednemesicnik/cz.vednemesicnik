@@ -1,6 +1,8 @@
 import type { Handle } from 'remix/component'
 import { clientEntry, css, on, ref } from 'remix/component'
+import { PANEL_GAP, createAnchoredPanel } from '../anchored-panel.ts'
 import { buttonAttributes, buttonStyle } from '../button-style.ts'
+import { popoverAnchor } from '../popover-anchor.ts'
 import { tied } from '../typography.ts'
 
 /** An item that removes or takes something away, drawn in the design system's danger colour. */
@@ -8,8 +10,9 @@ export type ActionMenuItemTone = 'danger'
 
 /**
  * One item of the menu: a link, which opens a new tab unless it stays in the app; a copy of a
- * text to the clipboard, as _Kopírovat odkaz na nahrání děl_; an action sent at once as a `POST`
- * with the page's CSRF token, as _Poslat žádost znovu_; or a line between groups.
+ * text to the clipboard, as _Kopírovat odkaz na nahrání děl_; a small panel opened under `⋯`; an
+ * action sent at once as a `POST` with the page's CSRF token, as _Poslat žádost znovu_; or a line
+ * between groups.
  */
 export type ActionMenuItem =
   | {
@@ -25,6 +28,8 @@ export type ActionMenuItem =
       tone?: ActionMenuItemTone
     }
   | { copyText: string; label: string }
+  /** Opens the `Popover` of that `id` under `⋯`, as _Upravit interní poznámku_. */
+  | { label: string; popoverId: string }
   | {
       action: string
       csrfToken: string
@@ -56,9 +61,6 @@ export type ActionMenuProps = {
   size?: 'md' | 'sm'
 }
 
-/** The gap between `⋯` and the menu, as `.vdm-menu` puts it below its trigger. */
-const GAP = 6
-
 /* The design system's `.vdm-actionmenu`, but for its `position`, which the `<details>` inside
    takes; `⋯` takes its look from `buttonStyle`, which reads the `<details>`' `data-action-menu`. */
 const rootStyle = css({ display: 'inline-flex', verticalAlign: 'middle' })
@@ -77,7 +79,7 @@ const detailsStyle = css({
 const menuStyle = css({
   position: 'absolute',
   right: 0,
-  top: `calc(100% + ${GAP}px)`,
+  top: `calc(100% + ${PANEL_GAP}px)`,
   backgroundColor: 'var(--card-bg)',
   border: '1px solid var(--border)',
   borderRadius: '10px',
@@ -132,15 +134,6 @@ const separatorStyle = css({
 })
 
 /**
- * Where the open menu stands, in the coordinates of its anchor, `⋯` or the group around it: the
- * menu's top, the anchor's edge the menu meets (the one `opensFrom` names, or the other where the
- * menu would run past the screen by more from the first) and the group's width. Nothing is
- * measured against the window, whose width and height a page wider than a phone's screen would
- * make wrong.
- */
-type Place = { edge: number; isFromStart: boolean; minWidth: number | null; top: number }
-
-/**
  * The design system's `ActionMenu` on a row (`11a`): `⋯` opens a short list of shortcuts below
  * it. Its items are links, a copy and a form or two, so it is a list that `Tab` walks rather than
  * an arrow-key menu, and it carries no `menu` roles. A click elsewhere, Escape, following an item
@@ -148,30 +141,31 @@ type Place = { edge: number; isFromStart: boolean; minWidth: number | null; top:
  *
  * `⋯` is the `<summary>` of a `<details>`, which the browser opens by itself before and without
  * the runtime, the menu standing below `⋯` as the design system's `.vdm-menu` does; a copy needs
- * the runtime. Once the island runs, it opens and closes the `<details>` itself and places the
- * menu `fixed` from where `⋯` is, so a card that rounds its corners with `overflow: hidden` or a
- * table that scrolls sideways cannot cut it off. Not a popover in the top layer: not every browser of the
- * floor in `.browserslistrc` has anchor positioning to tie one to its row. It opens below `⋯`,
- * above it where the window has no room below, and from the edge that `opensFrom` names,
- * from the other where that cuts less of it off. It closes when the page scrolls or resizes,
- * which would leave it behind its row.
+ * the runtime. Once the island runs, `createAnchoredPanel` places the menu, from the edge that
+ * `opensFrom` names, and closes it.
  */
 export const ActionMenu = clientEntry(
   import.meta.url,
   function ActionMenu(handle: Handle<ActionMenuProps>) {
-    let isOpen = false
     let isLeaving = false
     let announced = ''
     let root: HTMLElement | null = null
     let trigger: HTMLElement | null = null
     let menu: HTMLElement | null = null
     let details: HTMLDetailsElement | null = null
-    let place: Place | null = null
-    let outside: AbortController | null = null
-    handle.signal.addEventListener('abort', () => outside?.abort(), { once: true })
-    /* Opened by the browser before the island ran: it takes the open menu over, placed. */
-    handle.queueTask(() => {
-      if (details?.open === true && !isOpen) open()
+    let isFromGroup = () => handle.props.opensFrom === 'group'
+    let forgetLeaving = () => {
+      isLeaving = false
+    }
+    let panel = createAnchoredPanel(handle, {
+      anchor: () => (isFromGroup() ? (root?.parentElement ?? null) : trigger),
+      details: () => details,
+      isFromStart: isFromGroup,
+      onClose: forgetLeaving,
+      onOpen: forgetLeaving,
+      panel: () => menu,
+      root: () => root,
+      trigger: () => trigger,
     })
     /* The next page is drawn into the same document, so a menu left open would stand over the
        dialog its item led to, or offer the actions of whoever took the row's place. A link closes
@@ -182,84 +176,18 @@ export const ActionMenu = clientEntry(
       handle.frame.addEventListener(
         'reloadStart',
         (event) => {
-          if (!isOpen) return
-          if (isLeaving) return close(false)
+          if (!panel.isOpen()) return
+          if (isLeaving) return panel.close(false)
           if (!(event.element instanceof HTMLFormElement) || !root?.contains(event.element)) return
           event.finished.then(
             (stopped) => {
-              if (!stopped.aborted && !handle.signal.aborted && isOpen) close(false)
+              if (!stopped.aborted && !handle.signal.aborted && panel.isOpen()) panel.close(false)
             },
             () => {},
           )
         },
         { signal: handle.signal },
       )
-    }
-
-    function close(shouldFocusTrigger: boolean): void {
-      isOpen = false
-      isLeaving = false
-      place = null
-      outside?.abort()
-      outside = null
-      handle.update()
-      if (shouldFocusTrigger) trigger?.focus()
-    }
-
-    function open(): void {
-      if (trigger === null) return
-      let box = trigger.getBoundingClientRect()
-      isOpen = true
-      isLeaving = false
-      let group = handle.props.opensFrom === 'group' ? root?.parentElement : null
-      let startsFirst = group != null
-      let anchor = group?.getBoundingClientRect() ?? box
-      place = {
-        edge: startsFirst ? anchor.left : anchor.right,
-        isFromStart: startsFirst,
-        minWidth: startsFirst ? anchor.width : null,
-        top: box.bottom + GAP,
-      }
-      outside = new AbortController()
-      document.addEventListener(
-        'pointerdown',
-        (event) => {
-          if (root !== null && !root.contains(event.target as Node)) close(false)
-        },
-        { signal: outside.signal },
-      )
-      /* Captured, so a table that scrolls sideways closes it too. */
-      window.addEventListener('scroll', () => close(false), {
-        capture: true,
-        signal: outside.signal,
-      })
-      window.addEventListener('resize', () => close(false), { signal: outside.signal })
-      handle.update()
-      /* Measured once drawn: above `⋯` only where it fits there and not below, and from the
-         anchor's other edge only where it runs past the screen by more than it would from there, as from a
-         `⋯` near the start of a narrow column. The visible part of the
-         page is the visual viewport, which a zoomed-out phone makes smaller. */
-      handle.queueTask(() => {
-        if (menu === null || place === null) return
-        let { height, width } = menu.getBoundingClientRect()
-        let view = window.visualViewport
-        let visibleLeft = view?.offsetLeft ?? 0
-        let visibleRight = visibleLeft + (view?.width ?? window.innerWidth)
-        let visibleTop = view?.offsetTop ?? 0
-        let visibleBottom = visibleTop + (view?.height ?? window.innerHeight)
-        let isShortBelow = box.bottom + GAP + height > visibleBottom
-        let top =
-          isShortBelow && box.top - GAP - height >= visibleTop ? box.top - GAP - height : place.top
-        let overLeft = visibleLeft - (anchor.right - width)
-        let overRight = anchor.left + width - visibleRight
-        let isFromStart = startsFirst
-          ? !(overRight > 0 && overLeft < overRight)
-          : overLeft > 0 && overRight < overLeft
-        if (top !== place.top || isFromStart !== place.isFromStart) {
-          place = { ...place, edge: isFromStart ? anchor.left : anchor.right, isFromStart, top }
-          handle.update()
-        }
-      })
     }
 
     async function copy(text: string): Promise<void> {
@@ -272,7 +200,26 @@ export const ActionMenu = clientEntry(
       } catch {
         announced = ''
       }
-      close(true)
+      panel.close(true)
+    }
+
+    /* The menu closes and the panel stands under `⋯`, which had the item and gets the focus back
+       when the panel closes: the browser returns it to what had it before. */
+    function openPopover(event: Event, popoverId: string): void {
+      let popover = document.getElementById(popoverId)
+      if (popover === null || trigger === null) return
+      event.preventDefault()
+      panel.close(true)
+      let name = popoverAnchor(handle.id)
+      let ownAnchor = popover.style.getPropertyValue('position-anchor')
+      trigger.style.setProperty('anchor-name', name)
+      popover.style.setProperty('position-anchor', name)
+      popover.showPopover()
+      popover.addEventListener(
+        'beforetoggle',
+        () => popover.style.setProperty('position-anchor', ownAnchor),
+        { once: true },
+      )
     }
 
     function itemView(item: ActionMenuItem, index: number) {
@@ -282,6 +229,19 @@ export const ActionMenu = clientEntry(
         return (
           <button key={index} mix={[itemStyle, on('click', () => void copy(text))]} type="button">
             {item.label}
+          </button>
+        )
+      }
+      if ('popoverId' in item) {
+        let { label, popoverId } = item
+        return (
+          <button
+            key={index}
+            mix={[itemStyle, on('click', (event) => openPopover(event, popoverId))]}
+            popovertarget={popoverId}
+            type="button"
+          >
+            {label}
           </button>
         )
       }
@@ -342,16 +302,8 @@ export const ActionMenu = clientEntry(
         <span
           mix={[
             rootStyle,
-            on('keydown', (event) => {
-              if (event.key !== 'Escape' || !isOpen) return
-              /* Taken, so a dialog around the menu stays open. */
-              event.preventDefault()
-              close(true)
-            }),
-            on('focusout', (event) => {
-              let next = (event as FocusEvent).relatedTarget as Node | null
-              if (isOpen && next !== null && root !== null && !root.contains(next)) close(false)
-            }),
+            on('keydown', (event) => panel.onKeydown(event)),
+            on('focusout', (event) => panel.onFocusout(event)),
             ref((node) => {
               root = node as HTMLElement
             }),
@@ -362,29 +314,20 @@ export const ActionMenu = clientEntry(
             data-from={opensFrom === 'group' ? 'group' : undefined}
             mix={[
               detailsStyle,
-              /* Opened by the browser while the island had it closed, by a search of the page
-                 that found an item: the island takes it over, placed. */
-              on('toggle', (event) => {
-                if ((event.currentTarget as HTMLDetailsElement).open && !isOpen) open()
-              }),
+              on('toggle', (event) => panel.onToggle(event)),
               ref((node) => {
                 details = node as HTMLDetailsElement
               }),
             ]}
             /* Never `false`: hydrating would shut a `<details>` the browser opened before. */
-            open={isOpen || undefined}
+            open={panel.isOpen() || undefined}
           >
             <summary
               aria-label={label}
               {...buttonAttributes({ size, variant: 'outline' })}
               mix={[
                 buttonStyle,
-                on('click', (event) => {
-                  /* The island opens and closes it, so the browser's own toggle is not wanted. */
-                  event.preventDefault()
-                  if (isOpen) close(false)
-                  else open()
-                }),
+                on('click', (event) => panel.onTriggerClick(event)),
                 ref((node) => {
                   trigger = node as HTMLElement
                 }),
@@ -400,18 +343,7 @@ export const ActionMenu = clientEntry(
                   menu = node as HTMLElement
                 }),
               ]}
-              style={
-                place === null
-                  ? undefined
-                  : {
-                      left: `${place.edge}px`,
-                      minWidth: place.minWidth === null ? undefined : `${place.minWidth}px`,
-                      position: 'fixed',
-                      right: 'auto',
-                      top: `${place.top}px`,
-                      transform: place.isFromStart ? 'none' : 'translateX(-100%)',
-                    }
-              }
+              style={panel.style()}
             >
               {items.map(itemView)}
             </div>

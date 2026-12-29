@@ -97,12 +97,13 @@ const tones = {
   },
 }
 
-/* A pointer over it, or its menu open, by `aria-expanded` or as the `<summary>` of an open
-   `<details>`: separate selectors, so each keeps its own weight. */
+/* A pointer over it, or its menu open, by `aria-expanded`, as the `<summary>` of an open
+   `<details>` or as the trigger of a `Popover`, whose state the browser puts in no attribute:
+   separate selectors, so each keeps its own weight. */
 const OUTLINE_ACTIVE =
-  '&:hover:not(:disabled):not([aria-disabled="true"]):not(:focus-visible)[data-variant="outline"], &[aria-expanded="true"][data-variant="outline"], details[open] > &[data-variant="outline"]'
+  '&:hover:not(:disabled):not([aria-disabled="true"]):not(:focus-visible)[data-variant="outline"], &[aria-expanded="true"][data-variant="outline"], details[open] > &[data-variant="outline"], [data-popover]:has(> :popover-open) &[data-popover-trigger][data-variant="outline"]'
 const GHOST_ACTIVE =
-  '&:hover:not(:disabled):not([aria-disabled="true"]):not(:focus-visible)[data-variant="ghost"], &[aria-expanded="true"][data-variant="ghost"], details[open] > &[data-variant="ghost"]'
+  '&:hover:not(:disabled):not([aria-disabled="true"]):not(:focus-visible)[data-variant="ghost"], &[aria-expanded="true"][data-variant="ghost"], details[open] > &[data-variant="ghost"], [data-popover]:has(> :popover-open) &[data-popover-trigger][data-variant="ghost"]'
 
 /**
  * The design system's `Button` (`.vdm-btn` in `ds/components/bundle.css`), read from the attributes
@@ -149,14 +150,15 @@ export const buttonStyle = css({
     borderColor: 'var(--vdm-btn-line)',
     color: 'var(--vdm-btn-ink)',
   },
-  /* On the tint of a Callout or of what just changed an outline stands on the page's colour; a
+  /* On the tint of a Callout, a SelectionBar or of what just changed an outline stands on the page's colour; a
      neutral one takes the line drawn for a tint. Hover wins both, an open menu the background only. */
-  ':is([data-callout], [data-changed]) &[data-variant="outline"]': {
+  ':is([data-callout], [data-changed], [data-selection-bar]) &[data-variant="outline"]': {
     backgroundColor: 'var(--bg-primary)',
   },
-  ':is([data-callout], [data-changed]) &[data-variant="outline"][data-tone="neutral"]': {
-    borderColor: 'var(--border-on-tint)',
-  },
+  ':is([data-callout], [data-changed], [data-selection-bar]) &[data-variant="outline"][data-tone="neutral"]':
+    {
+      borderColor: 'var(--border-on-tint)',
+    },
   [OUTLINE_ACTIVE]: {
     backgroundColor: 'var(--vdm-btn-tint)',
     borderColor: 'var(--vdm-btn-line-hover)',
@@ -224,6 +226,20 @@ export const buttonStyle = css({
     width: '40px',
     '&[data-size="sm"]': { width: '30px' },
     '&::-webkit-details-marker': { display: 'none' },
+  },
+  /* The halves of a `SplitButton` (`.vdm-split`): square where they meet, the arrow half narrow and
+     as tall as the act, after the sizes so it outranks their padding. A solid one stays a step
+     darker while its panel is open. */
+  '[data-split-button] > &': { borderEndEndRadius: 0, borderStartEndRadius: 0 },
+  '[data-split-menu] > &': {
+    borderEndStartRadius: 0,
+    borderStartStartRadius: 0,
+    listStyle: 'none',
+    paddingInline: '10px',
+    '&::-webkit-details-marker': { display: 'none' },
+  },
+  '[data-split-menu][open] > &[data-variant="solid"]': {
+    backgroundColor: 'var(--vdm-btn-fill-active)',
   },
   /* _Na začátek_, _Výš_ and _Níž_ of an `OrderButton` (the canvas's `.ordbtn`, Portál's `15c`): square, 30 px
      in the small size, its arrow 16 px, after the sizes so it outranks their padding. */

@@ -162,7 +162,16 @@ the pages of one thing as links under its heading, `DetailHeader`
 (`data-detail-header`, which `PageTitle` and `StatusTag` select as their container), the detail
 section: `DetailSection`, named by its `DetailSectionTitle` through context, `DetailSectionHead`
 and `DetailSectionActions`, the counts `HeadingCount` and `WaitingCount`, whose ink `StateFilter`
-shares (`public/waiting-ink.ts`), `TabularFigure`, a number in a table.
+shares (`public/waiting-ink.ts`), `TabularFigure`, a number in a table, and `Metrics`
+(`data-metrics`), the figures over a list or an overview, a `<dl>` of `Metric`s (`data-metric`) with
+`MetricLabel`, `MetricValue` and `MetricMeta`.
+
+A list whose rows can be picked is a `Selection` (`data-selection`) around `SelectionFilters`, the
+`SelectionBar` (`data-selection-bar`) that takes their place while a `SelectionCheck`
+(`data-selection-check`) is ticked, and the list. The bar holds `SelectionBarCount`, which a screen
+reader hears, `SelectionBarSum`, `SelectionBarSeparator`, the actions as small outline buttons and
+`SelectionBarClear`, a reset of the form the boxes belong to. The swap is CSS
+(`public/selection-mark.ts`); the count, the sum and their words are the app's.
 
 ## Reading text
 
@@ -254,7 +263,22 @@ presses through the island `DialogDismiss` the dialog draws first in its backdro
 `<details data-action-menu>`, so it opens before and without the runtime, its items' `data-tone`;
 `keepsScroll` leaves the window where it is after an action; `size` `md` with `opensFrom` `group`
 for one at the end of a page's buttons, inside an `ActionMenuGroup` with the last of them,
-`data-action-menu-group`).
+`data-action-menu-group`; an item with a `popoverId` opens that `Popover` under `⋯`).
+
+`SplitButton` (`data-split-button`, its `<details data-split-menu>`) is an act with variants for
+once: the left half sends the form, the panel under the right one only chooses. The variants are
+radios of that form (`data-split-choice`), and the left half names the checked one
+(`data-split-label`) by CSS, so a choice is said and sent without a script; `remember` adds the box
+that keeps it. It opens its panel as `ActionMenu` does, through `public/anchored-panel.ts`.
+
+`Popover` (`data-popover`) edits one thing in its place: `PopoverTrigger` (`data-popover-trigger`)
+and `PopoverPanel` (`data-popover-panel`) with `PopoverTitle`, a field and `PopoverActions` with a
+`PopoverClose`. It is the browser's own `popover`, so it needs no script; under 640 px it is a sheet
+at the bottom edge, and in a browser without anchor positioning it stands in the middle of the
+window. An `id` lets something else open it: an item of an `ActionMenu`, or a button of the app's own
+with `popovertarget`, tied to the panel by `anchor-name: popoverAnchor(id)`
+(`public/popover-anchor.ts`). When what was written is saved is the app's. Which of the two kinds of
+panel a new control takes is log 0241.
 
 `DialogSubject` is the first thing in a question's body: the name of what it asks about over its
 address. `form-dialog/` (`FormDialog`), at the top, is a dialog that is one form, 480 px wide; its
