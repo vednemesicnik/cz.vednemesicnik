@@ -185,6 +185,9 @@ export const SignatureUploadIsland = clientEntry(
   function SignatureUploadIsland(handle: Handle<SignatureUploadProps>) {
     /** The file chosen and not yet sent, with the object URL drawn from it. */
     let candidate: { name: string; url: string } | null = null
+    /* The form went off with the candidate in it, and the page that answers draws this island again
+       rather than anew: the answer without a refusal is what the candidate was waiting for. */
+    let isSent = false
     let dragging = false
     let error: string | undefined
     /* The input the form actually submits. A dropped file never reaches it by itself — the
@@ -229,6 +232,13 @@ export const SignatureUploadIsland = clientEntry(
 
     return () => {
       let { serverError, storedSrc } = handle.props
+      if (isSent) {
+        isSent = false
+        if (serverError === undefined) {
+          drop()
+          if (field !== null) field.value = ''
+        }
+      }
       let shown = candidate?.url ?? storedSrc
       let message = error ?? serverError
 
@@ -270,6 +280,7 @@ export const SignatureUploadIsland = clientEntry(
                 fileInputStyle,
                 ref((node, signal) => {
                   field = node
+                  node.form?.addEventListener('submit', () => (isSent = true), { signal })
                   signal.addEventListener('abort', () => {
                     field = null
                   })
