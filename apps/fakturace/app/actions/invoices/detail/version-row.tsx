@@ -59,9 +59,8 @@ const versionFileStyle = css({
  * so the card keeps working with no script at all.
  *
  * It sits on the `<details>` and reaches down to the summary rather than being two styles on the
- * two elements: `css` gives every block a cascade layer of its own and a later layer beats an
- * earlier one whatever the specificity says, so a second block written to override this one
- * would win or lose by the order the page happened to emit the two in.
+ * two elements: a second block with a selector of the same weight would win or lose by the order
+ * the page happened to emit the two in.
  */
 const versionToggleStyle = css({
   /* `pointerEvents` is what makes the word the control rather than the row: on the current

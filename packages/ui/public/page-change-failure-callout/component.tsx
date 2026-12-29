@@ -21,9 +21,8 @@ const ERROR = '[data-callout][data-tone="error"]'
 /* Empty, the region would add the body's 12 px gap above the first paragraph; the margin takes it
    back. It stays in the tree, so the Callout put into it is announced. Shown, it replaces the
    error the dialog drew from an earlier attempt (`32c`), on its own or in an alert region of its
-   own, which follows it in the body; a warning still holds, so it stays. `important`, because the
-   Callout's own `display` sits in a layer of its own, which would rank against this one by which
-   the page inserted first. */
+   own, which follows it in the body; a warning still holds, so it stays. `important`, so that
+   no `display` of the Callout's own outranks it. */
 const regionStyle = css({
   [`&:not([${PAGE_CHANGE_CALLOUT_ATTRIBUTE}="shown"])`]: { marginBlockEnd: '-12px' },
   [`&[${PAGE_CHANGE_CALLOUT_ATTRIBUTE}="shown"] ~ :is(${ERROR}, :has(> ${ERROR}))`]: {

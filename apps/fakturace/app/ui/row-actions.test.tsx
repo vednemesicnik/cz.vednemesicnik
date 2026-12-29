@@ -19,17 +19,13 @@ import { renderPages } from '../test-middleware.server.ts'
 /**
  * That an open menu tints its trigger — and that the tint is the last word on the matter.
  *
- * The rule itself is one line; what can break is where it lands. Each `css({})` becomes its
- * own cascade layer in the order the page first uses it, the neutral tone paints `background`
- * flat, and a later layer beats an earlier one whatever the specificity. Written on the
- * `<details>`, the rule therefore wins or loses depending on **what else is on the page**:
- * every screen this app has happens to use a secondary button before it reaches a menu, so
- * the loss would have shown up on whichever screen was built next and nowhere before it.
+ * The rule itself is one line; what can break is what it stands against. All `css({})` blocks
+ * share one cascade layer, where the tone's `:hover` and `:active` weigh more than the open
+ * state. `button.ts` therefore keeps the tones in the layer `defaults`, under every other
+ * block, and the open state stands outside it.
  *
- * The page below is that screen, on purpose: a menu and nothing else, so the trigger is the
- * first thing on it to reach for the tone. `openTriggerStyle` survives it by living on the
- * `<summary>` and being mixed after the button, which is the only ordering the element
- * controls itself.
+ * The page below is a menu and nothing else, so the trigger is the first thing on it to reach
+ * for the tone.
  */
 
 const GROUPS = [
@@ -45,26 +41,28 @@ const THREE_GROUPS = [
   [{ danger: true, href: '/storno', label: 'Stornovat' }],
 ]
 
-/** The layer names in the order the document declares them. */
-function layersOf(page: string): string[] {
+/** The classes of the sheets, in the order the document declares them. */
+function sheetsOf(page: string): string[] {
   return [...page.matchAll(/<style data-rmx-style="([^"]+)">/g)].map((match) => match[1]!)
 }
 
-function sheetOf(page: string, layer: string): string {
-  let sheet = new RegExp(`<style data-rmx-style="${layer}">(.*?)</style>`, 's').exec(page)
-  assert.ok(sheet, `no sheet was emitted for ${layer}`)
+function sheetOf(page: string, name: string): string {
+  let sheet = new RegExp(`<style data-rmx-style="${name}">(.*?)</style>`, 's').exec(page)
+  assert.ok(sheet, `no sheet was emitted for ${name}`)
 
   return sheet[1]!
 }
 
-/** The layers reaching the one `<summary>`, in the order they apply. */
-function layersReachingTrigger(page: string): string[] {
+/** The sheets reaching the one `<summary>`, in the order they apply. */
+function sheetsReachingTrigger(page: string): string[] {
   let element = /<summary[^>]* class="([^"]*)"/.exec(page)
   assert.ok(element, 'the menu rendered without a trigger')
 
   let classes = new Set(element[1]!.split(' '))
 
-  return layersOf(page).filter((layer) => classes.has(layer))
+  return sheetsOf(page)
+    .filter((name) => classes.has(name))
+    .map((name) => sheetOf(page, name))
 }
 
 async function lonelyMenuPage(): Promise<string> {
@@ -88,16 +86,13 @@ describe('the trigger of an open menu', () => {
   it('has the last word on its own background, even with nothing else on the page', async () => {
     let page = await lonelyMenuPage()
 
-    let painted = layersReachingTrigger(page)
-      .map((layer) => /(?:^|[;{\s])background:\s*([^;]+);/.exec(sheetOf(page, layer)))
-      .filter((match) => match !== null)
+    let painted = sheetsReachingTrigger(page).filter((sheet) => /background:/.test(sheet))
+    assert.equal(painted.length, 2, 'the trigger is painted by its tone and its open state')
 
-    assert.ok(painted.length > 0, 'nothing paints the trigger at all')
-    assert.equal(
-      painted[painted.length - 1]![1]!.trim(),
-      'var(--color-control-open)',
-      'the tone paints over the open state — the rule is in an earlier layer than the button',
-    )
+    let [tone, open] = painted
+    assert.match(tone!, /@layer defaults/)
+    assert.match(open!, /background:\s*var\(--color-control-open\);/)
+    assert.doesNotMatch(open!, /@layer defaults/, 'the open state yields to the tone’s hover')
   })
 
   /*
@@ -108,11 +103,9 @@ describe('the trigger of an open menu', () => {
   it('paints it only while the menu stands open', async () => {
     let page = await lonelyMenuPage()
 
-    let sheet = layersReachingTrigger(page)
-      .map((layer) => sheetOf(page, layer))
-      .find((body) => body.includes('--color-control-open'))
+    let sheet = sheetsReachingTrigger(page).find((body) => body.includes('--color-control-open'))
 
-    assert.ok(sheet, 'no layer carries the open state')
+    assert.ok(sheet, 'nothing carries the open state')
     assert.match(sheet, /&:is\(details\[open\] > \*\)\s*\{/)
   })
 })

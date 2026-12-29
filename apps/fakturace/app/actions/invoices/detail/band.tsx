@@ -66,8 +66,8 @@ const quietBandStyle = css({
   color: 'var(--color-text)',
 })
 
-/* Its own block rather than `bandBodyStyle` plus a colour: that one dims by opacity, and two
-   blocks cannot settle a property between them — each `css()` is a cascade layer of its own. */
+/* Its own block rather than `bandBodyStyle` plus a colour: that one dims by opacity, and
+   two blocks setting one property rank by which the page inserted first. */
 const quietBodyStyle = css({
   color: 'var(--color-ink-soft)',
   fontSize: 'var(--font-size-xs)',

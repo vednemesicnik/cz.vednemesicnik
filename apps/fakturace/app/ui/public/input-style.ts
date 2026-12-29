@@ -125,8 +125,9 @@ export const quietInputStyle = css({
     boxShadow: '0 0 0 3px color-mix(in srgb, var(--color-danger-solid) 12%, transparent)',
   },
 
-  /* Both shapes live in this one block on purpose: every `css()` call is its own cascade
-     layer, so a second block could not take the transparent border back off. */
+  /* Both shapes live in this one block on purpose: the two selectors weigh the same, so
+     the later takes the transparent border back off, which across two blocks would hang on the
+     order the page inserted them in. */
   '&[data-loud]': {
     background: 'var(--color-surface-raised)',
     borderColor: 'var(--color-danger-solid)',

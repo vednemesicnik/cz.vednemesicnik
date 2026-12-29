@@ -18,9 +18,9 @@
  * `outline` follows `border-radius` on its own, so an element with a radius gets a ring on
  * its shape without being told twice.
  *
- * Buttons draw the same ring at the same offset, but they cannot take either shape below:
- * a tone in `button.ts` paints `boxShadow` from a later cascade layer, so the ring has to be
- * declared after it. {@link RING} is what they share — see the `focus` block there.
+ * Buttons draw the same ring at the same offset from a block of their own, since a button is a
+ * tuple of blocks and has no single one to spread this into. {@link RING} is what they share —
+ * see the `focus` block in `button.ts`.
  *
  * Spread into a `css({...})` call rather than mixed in beside it, so the ring lands in the
  * same rule as the element it belongs to and cannot be reordered away from it.
@@ -28,8 +28,7 @@
 
 /**
  * Exported for the cases the two shapes below cannot serve: a ring drawn on a child of the
- * element that holds the focus, and the buttons, whose ring has to be declared from a layer
- * of their own.
+ * element that holds the focus, and the buttons, whose ring is a block of its own.
  *
  * `--color-focus` rather than `--color-accent`, though the two resolve to the same violet
  * today. `01 Primitiva a sémantika` gives the ring a token of its own so it can be strengthened without

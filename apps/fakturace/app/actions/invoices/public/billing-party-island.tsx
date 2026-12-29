@@ -115,8 +115,8 @@ const errorStyle = css({
 
 /*
  * The frame of the answer, on the IČO alone (`9c/5`): green for found, amber for a register that
- * did not answer, nothing for *nenalezeno*. One block for every state, because each `css()`
- * block is its own cascade layer and a second one could not be outranked by specificity. The
+ * did not answer, nothing for *nenalezeno*. One block for every state, so the
+ * order they are written in settles them and not the order the page inserts blocks in. The
  * focus ring keeps the accent — somebody typing is being told about the field, not the answer.
  */
 const icoAnswerStyle = css({

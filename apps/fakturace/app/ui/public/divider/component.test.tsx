@@ -10,9 +10,8 @@ import { renderPages } from '../../../test-middleware.server.ts'
 /**
  * That `tight` is `5` and not `11`.
  *
- * The measure is one declaration; what can break is where it lands. `css({})` gives every
- * block a cascade layer of its own, declared in the order the page first uses it, and a later
- * layer beats an earlier one whatever the specificity says — so `tight` overriding the base
+ * The measure is one declaration; what can break is where it lands. The two blocks weigh one
+ * class each, so the one the page emits later wins — and `tight` overriding the base
  * margin is not a fact about the two rules, it is a fact about which of the two the document
  * emitted first. Mixed on one element the order is the array's, and this pins that: read
  * backwards, the menu's groups would sit `11` apart while every drawing says `5`, and nothing
@@ -35,7 +34,7 @@ async function pageWith(spacing: 'row' | 'tight' | undefined): Promise<string> {
   return await response.text()
 }
 
-/** The measure the browser would land on: the last `margin` any layer reaching the rule sets. */
+/** The measure the browser would land on: the last `margin` any sheet reaching the rule sets. */
 function marginOn(page: string): string {
   let rule = /<hr[^>]*>/.exec(page)
   assert.ok(rule, 'the divider drew no rule at all')
@@ -43,7 +42,7 @@ function marginOn(page: string): string {
   let classes = new Set(/class="([^"]*)"/.exec(rule[0])?.[1]?.split(' ') ?? [])
   let declared = [...page.matchAll(/<style data-rmx-style="([^"]+)">(.*?)<\/style>/gs)]
   let margins = declared
-    .filter(([, layer]) => classes.has(layer!))
+    .filter(([, name]) => classes.has(name!))
     .map(([, , sheet]) => /(?:^|[;{\s])margin:\s*([^;]+);/.exec(sheet!)?.[1]?.trim())
     .filter((margin) => margin !== undefined)
 
@@ -63,7 +62,7 @@ describe('the measure a divider carries', () => {
     assert.equal(marginOn(await pageWith(undefined)), '11px 0')
   })
 
-  it('closes to the tight measure inside a layer, in a layer that wins', async () => {
+  it('closes to the tight measure inside a layer', async () => {
     assert.equal(marginOn(await pageWith('tight')), '5px 0')
   })
 

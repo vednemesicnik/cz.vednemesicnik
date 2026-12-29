@@ -71,53 +71,64 @@ const shape = css({
   minHeight: '36px',
 })
 
+/*
+ * The four tones, each in a cascade layer of its own under every other `css()` block. All blocks
+ * share one layer, where a tone's `:hover` and `:active` would outrank the plain colour of a
+ * block mixed in beside it; from `defaults` a tone yields to whatever that block sets.
+ */
 const accent = css({
-  background: 'var(--color-accent)',
-  border: '1px solid var(--color-accent)',
-  boxShadow: 'var(--shadow-sm)',
-  color: 'var(--color-on-accent)',
+  '@layer defaults': {
+    background: 'var(--color-accent)',
+    border: '1px solid var(--color-accent)',
+    boxShadow: 'var(--shadow-sm)',
+    color: 'var(--color-on-accent)',
 
-  '&:hover:not(:disabled)': {
-    background: 'var(--color-accent-600)',
-    border: '1px solid var(--color-accent-600)',
-  },
+    '&:hover:not(:disabled)': {
+      background: 'var(--color-accent-600)',
+      border: '1px solid var(--color-accent-600)',
+    },
 
-  [`&:active${PRESSED}`]: {
-    background: 'var(--color-accent-700)',
-    border: '1px solid var(--color-accent-700)',
-    transform: 'translateY(1px)',
+    [`&:active${PRESSED}`]: {
+      background: 'var(--color-accent-700)',
+      border: '1px solid var(--color-accent-700)',
+      transform: 'translateY(1px)',
+    },
   },
 })
 
 const neutral = css({
-  background: 'var(--color-surface-raised)',
-  border: '1px solid var(--color-line-control)',
-  boxShadow: 'var(--shadow-sm)',
-  color: 'var(--color-text)',
-
-  '&:hover:not(:disabled)': {
-    background: `${QUIET_WASH}, var(--color-surface-raised)`,
-  },
-
-  [`&:active${PRESSED}`]: {
-    background: `${QUIET_WASH}, ${QUIET_WASH}, var(--color-surface-raised)`,
+  '@layer defaults': {
+    background: 'var(--color-surface-raised)',
     border: '1px solid var(--color-line-control)',
+    boxShadow: 'var(--shadow-sm)',
+    color: 'var(--color-text)',
+
+    '&:hover:not(:disabled)': {
+      background: `${QUIET_WASH}, var(--color-surface-raised)`,
+    },
+
+    [`&:active${PRESSED}`]: {
+      background: `${QUIET_WASH}, ${QUIET_WASH}, var(--color-surface-raised)`,
+      border: '1px solid var(--color-line-control)',
+    },
   },
 })
 
 const ghost = css({
-  background: 'transparent',
-  border: '1px solid transparent',
-  color: 'var(--color-accent-600)',
+  '@layer defaults': {
+    background: 'transparent',
+    border: '1px solid transparent',
+    color: 'var(--color-accent-600)',
 
-  '&:hover:not(:disabled)': {
-    background: 'var(--color-accent-100)',
-    color: 'var(--color-accent-800)',
-  },
+    '&:hover:not(:disabled)': {
+      background: 'var(--color-accent-100)',
+      color: 'var(--color-accent-800)',
+    },
 
-  [`&:active${PRESSED}`]: {
-    background: 'var(--color-accent-100)',
-    color: 'var(--color-accent-800)',
+    [`&:active${PRESSED}`]: {
+      background: 'var(--color-accent-100)',
+      color: 'var(--color-accent-800)',
+    },
   },
 })
 
@@ -126,13 +137,15 @@ const ghost = css({
  * next to it.
  */
 const destructive = css({
-  background: 'transparent',
-  border: '1px solid transparent',
-  color: 'var(--color-danger-ink)',
-
-  '&:hover:not(:disabled)': {
-    background: 'var(--color-danger-fill)',
+  '@layer defaults': {
+    background: 'transparent',
+    border: '1px solid transparent',
     color: 'var(--color-danger-ink)',
+
+    '&:hover:not(:disabled)': {
+      background: 'var(--color-danger-fill)',
+      color: 'var(--color-danger-ink)',
+    },
   },
 })
 
@@ -153,17 +166,12 @@ const rowAction = css({
 })
 
 /*
- * The app's one ring, on the buttons too, and last in every tuple below so that it is.
- *
- * **Last, because each `css({})` is its own cascade layer.** A tone above paints `boxShadow`
- * as a plain rule, and a plain rule in a later layer beats a `:focus-visible` one in an earlier
- * layer whatever their specificity. Anything the ring is drawn with has to come from a layer
- * after the tones, and `outline` is nobody else's property.
+ * The app's one ring, on the buttons too. `outline` is nobody else's property, so nothing in the
+ * tuples below takes it away.
  *
  * One ring for the whole application, offset by 2 px: `01 Primitiva a sémantika` describes `--color-focus`
  * as the `:focus-visible` ring and the system draws it on everything focusable. A button has
- * room around it, so the ring goes outside — the shape `focus.ts` calls `focusRing`, spelled
- * out here because only `RING` can cross into a layer of this file's own.
+ * room around it, so the ring goes outside — the shape `focus.ts` calls `focusRing`.
  */
 const focus = css({
   '&:focus-visible': {

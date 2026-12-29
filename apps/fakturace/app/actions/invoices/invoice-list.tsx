@@ -151,6 +151,12 @@ const tableStyle = css({
   lineHeight: 'var(--line-height-sm)',
   width: '100%',
 
+  /* What a cell's or a row's own block takes over, though these selectors weigh more. */
+  '@layer defaults': {
+    '& th': { textAlign: 'start' },
+    '& tbody tr:hover': { background: 'var(--color-row-hover)' },
+  },
+
   '& th': {
     borderBottom: '1px solid var(--color-line-control)',
     color: 'var(--color-ink-faint)',
@@ -158,17 +164,12 @@ const tableStyle = css({
     fontWeight: 500,
     lineHeight: 'var(--line-height-xs)',
     padding: '10px',
-    textAlign: 'start',
   },
 
   '& td': {
     borderBottom: '1px solid var(--color-divider)',
     padding: '11px 10px',
     verticalAlign: 'middle',
-  },
-
-  '& tbody tr:hover': {
-    background: 'var(--color-row-hover)',
   },
 })
 
