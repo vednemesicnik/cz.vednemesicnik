@@ -1,4 +1,5 @@
 import {
+  FAKTURACE_HOSTS,
   PORTAL_HOSTS,
   PUBLIKACE_HOSTS,
   SCHUZKY_HOSTS,
@@ -29,7 +30,8 @@ export function isWebHost(hostname: string): boolean {
     ZADOSTI_HOSTS.has(hostname) ||
     SCHUZKY_HOSTS.has(hostname) ||
     PORTAL_HOSTS.has(hostname) ||
-    UKOLY_HOSTS.has(hostname)
+    UKOLY_HOSTS.has(hostname) ||
+    FAKTURACE_HOSTS.has(hostname)
   )
     return false
 

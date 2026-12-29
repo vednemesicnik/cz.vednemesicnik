@@ -31,3 +31,9 @@ export const UKOLY_HOSTS: ReadonlySet<string> = new Set([
   'ukoly.vednemesicnik.cz',
   'ukoly.localhost',
 ])
+
+/** Fakturace's hosts. */
+export const FAKTURACE_HOSTS: ReadonlySet<string> = new Set([
+  'fakturace.vednemesicnik.cz',
+  'fakturace.localhost',
+])

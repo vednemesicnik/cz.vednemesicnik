@@ -26,6 +26,8 @@ describe('isWebHost', () => {
     'portal.localhost',
     'ukoly.vednemesicnik.cz',
     'ukoly.localhost',
+    'fakturace.vednemesicnik.cz',
+    'fakturace.localhost',
     'other-app.fly.dev',
     'unknown.test',
     'localhost.unknown.test',

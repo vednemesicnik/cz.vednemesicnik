@@ -1,7 +1,7 @@
 // The host: one Node server in front of the apps on this machine, the React Router web app
 // in apps/web, Publikace in apps/publikace, Žádosti in apps/zadosti, Schůzky in apps/schuzky,
-// Portál in apps/portal and Úkoly in apps/ukoly, each by its hosts. Run directly by Node's type
-// stripping.
+// Portál in apps/portal, Úkoly in apps/ukoly and Fakturace in apps/fakturace, each by its hosts.
+// Run directly by Node's type stripping.
 
 import './server/default-node-env.ts'
 
@@ -12,6 +12,7 @@ import type { ServerBuild } from 'react-router'
 
 import { appEnvironment } from './server/app-environment.ts'
 import {
+  FAKTURACE_HOSTS,
   PORTAL_HOSTS,
   PUBLIKACE_HOSTS,
   SCHUZKY_HOSTS,
@@ -90,6 +91,13 @@ const APPS: readonly AppEntry[] = [
     hosts: UKOLY_HOSTS,
     name: 'ukoly',
     prefix: 'UKOLY_',
+  },
+  {
+    entry: 'fakturace.server.ts',
+    exportName: 'createFakturace',
+    hosts: FAKTURACE_HOSTS,
+    name: 'fakturace',
+    prefix: 'FAKTURACE_',
   },
 ]
 

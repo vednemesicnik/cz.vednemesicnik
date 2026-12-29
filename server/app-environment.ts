@@ -11,15 +11,16 @@ export type AppEnvironmentResult =
  *
  * One Fly app has one namespace of secrets, and the apps read the same names
  * (`SESSION_SECRET`, `GOOGLE_CLIENT_ID`), so every variable of an app is set under its prefix,
- * `PUBLIKACE_<name>`, `ZADOSTI_<name>`, `SCHUZKY_<name>`, `PORTAL_<name>` or `UKOLY_<name>`, and
- * handed over as `<name>`. Nothing else of this process reaches it. `NODE_ENV` is the one value
+ * `PUBLIKACE_<name>`, `ZADOSTI_<name>`, `SCHUZKY_<name>`, `PORTAL_<name>`, `UKOLY_<name>` or
+ * `FAKTURACE_<name>`, and handed over as `<name>`. Nothing else of this process reaches it. `NODE_ENV` is the one value
  * the apps share; it comes from this process, never from a prefixed one, because every production
  * guard in an app hangs on it.
  *
  * On Fly (`FLY_APP_NAME` is set) anything but `production` is refused: an app outside
  * production accepts a public session secret and any token audience.
  *
- * @param prefix The app's prefix, `PUBLIKACE_`, `ZADOSTI_`, `SCHUZKY_`, `PORTAL_` or `UKOLY_`.
+ * @param prefix The app's prefix, `PUBLIKACE_`, `ZADOSTI_`, `SCHUZKY_`, `PORTAL_`, `UKOLY_` or
+ *   `FAKTURACE_`.
  * @param processEnvironment This process's `process.env`.
  * @returns The record, or the reason to refuse.
  */
