@@ -86,6 +86,11 @@ An application's board has a Status of its own, which Projects cannot replace wi
 _Todo_ and _In Progress_, through `pnpm -s -w board:status <n> <status>`, which never
 moves an item back either.
 
+**An epic is in progress from its first part on**, and stays so between two parts, until it is
+closed. `board:status` with _In Progress_ takes every open issue above along, the split parent and
+the epic over it: its board, its status and, where nobody is assigned, the user, who then leads it.
+An epic nobody has started has no assignee. A planned part, _Todo_, moves nothing above it.
+
 `/implement-issue` also assigns the issue to the user when it moves it to _In progress_
 (`gh issue edit <n> --add-assignee @me`), and `/ship-issue` assigns the PR the same way.
 

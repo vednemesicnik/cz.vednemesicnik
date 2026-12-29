@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { itemMove, type ProjectItem } from './board-status.ts'
+import { itemMove, type ProjectItem, parentStart } from './board-status.ts'
 
 const OPTIONS = [
   { id: 'todo', name: 'Todo' },
@@ -55,6 +55,45 @@ describe('itemMove', () => {
     })
     expect(itemMove(item('Todo', {}), 'Todo')).toEqual({
       reason: 'no Status field',
+    })
+  })
+})
+
+describe('parentStart', () => {
+  const planned = {
+    assignees: { totalCount: 0 },
+    state: 'OPEN' as const,
+    status: { name: 'Backlog' },
+  }
+
+  it('starts and assigns an open issue nobody has started', () => {
+    for (const status of [null, { name: 'Backlog' }, { name: 'Todo' }]) {
+      expect(parentStart({ ...planned, status })).toEqual({
+        needsAssignee: true,
+        needsStatus: true,
+      })
+    }
+  })
+
+  it('leaves whoever is assigned already', () => {
+    expect(parentStart({ ...planned, assignees: { totalCount: 1 } })).toEqual({
+      needsAssignee: false,
+      needsStatus: true,
+    })
+  })
+
+  it('never moves a status back', () => {
+    for (const name of ['In progress', 'In review', 'Done']) {
+      expect(parentStart({ ...planned, status: { name } }).needsStatus).toBe(
+        false,
+      )
+    }
+  })
+
+  it('leaves a closed issue alone', () => {
+    expect(parentStart({ ...planned, state: 'CLOSED' })).toEqual({
+      needsAssignee: false,
+      needsStatus: false,
     })
   })
 })
