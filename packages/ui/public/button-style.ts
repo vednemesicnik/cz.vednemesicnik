@@ -247,6 +247,11 @@ export const buttonStyle = css({
     paddingInline: 0,
     width: '44px',
   },
+  /* Level with the row's first field, not with the field's name over it: 16 px of the name and the
+     6 px under it. */
+  '@container repeated-rows (width < 635px)': {
+    '[data-repeated-rows][data-named] &[data-repeated-row-remove]': { marginBlockStart: '22px' },
+  },
   /* The buttons of a `ListHeader` that wraps, narrower so that two share a row on a phone of 360 px
      (`.vdm-list-header--wrap`), after the sizes so it outranks their padding. */
   '[data-list-header][data-wraps] &[data-size="sm"]': {

@@ -2,6 +2,12 @@ import type { Handle, Props } from 'remix/component'
 import { css } from 'remix/component'
 
 export type RepeatedRowsProps = Omit<Props<'div'>, 'class'> & {
+  /**
+   * For rows with a text that needs the whole width of a narrow list, an item's description beside
+   * its unit and price: there the columns' names move to the fields, each of which then has a
+   * `RepeatedRowName`, and the text stands in a `RepeatedRowWide`.
+   */
+  isNamed?: boolean
   /** Rows come and go by a script only, so without one no button of the list is shown. */
   needsScript?: boolean
 }
@@ -29,10 +35,11 @@ const listStyle = css({
  */
 export function RepeatedRows(handle: Handle<RepeatedRowsProps>) {
   return () => {
-    let { mix, needsScript = false, ...attributes } = handle.props
+    let { isNamed = false, mix, needsScript = false, ...attributes } = handle.props
     return (
       <div
         {...attributes}
+        data-named={isNamed ? '' : undefined}
         data-needs-script={needsScript ? '' : undefined}
         data-repeated-rows=""
         mix={[listStyle, mix]}

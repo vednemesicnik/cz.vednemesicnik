@@ -8,6 +8,8 @@ import { Field } from '../field/component.tsx'
 import { RepeatedRowFact } from '../repeated-row-fact/component.tsx'
 import { RepeatedRowMore } from '../repeated-row-more/component.tsx'
 import { RepeatedRowRemove } from '../repeated-row-remove/component.tsx'
+import { RepeatedRowName } from '../repeated-row-name/component.tsx'
+import { RepeatedRowWide } from '../repeated-row-wide/component.tsx'
 import { RepeatedRow } from '../repeated-row/component.tsx'
 import { RepeatedRowsColumns } from '../repeated-rows-columns/component.tsx'
 import { RepeatedRowsGrid } from '../repeated-rows-grid/component.tsx'
@@ -45,6 +47,29 @@ describe('RepeatedRows', () => {
     assert.match(html, /<div id="fact-1" data-repeated-row-fact=""[^>]*>6 volno</)
     assert.match(html, /<div data-repeated-row-more=""[^>]*>Obsazeno/)
     assert.doesNotMatch(html, /class="[^"]*vdm-/)
+  })
+
+  it('gives a long text the whole width of a narrow list, where the fields carry the names', async () => {
+    let html = await renderToString(
+      <RepeatedRows isNamed>
+        <RepeatedRowsGrid columns="minmax(0, 1fr) 88px" narrowColumns="minmax(0, 1fr)">
+          <RepeatedRowsColumns>
+            <span>Popis</span>
+          </RepeatedRowsColumns>
+          <RepeatedRow>
+            <RepeatedRowWide>
+              <Field id="item-1">
+                <RepeatedRowName>Popis</RepeatedRowName>
+                <FieldInput aria-label="Popis 1. předmětu" name="description" />
+              </Field>
+            </RepeatedRowWide>
+          </RepeatedRow>
+        </RepeatedRowsGrid>
+      </RepeatedRows>,
+    )
+    assert.match(html, /<div data-named="" data-repeated-rows=""/)
+    assert.match(html, /<div data-repeated-row-wide="" class="[^"]+"><div data-rmx-key="item-1"/)
+    assert.match(html, /<label data-repeated-row-name="" for="item-1" class="[^"]+">Popis</)
   })
 
   it('names the cross by the row it takes away, and never sends the form with it', async () => {

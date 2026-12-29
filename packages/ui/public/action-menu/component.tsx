@@ -1,6 +1,9 @@
 import type { Handle } from 'remix/component'
 import { clientEntry, css, on, ref } from 'remix/component'
+import { ActionMenuCopyFace } from '../action-menu-copy-face/component.tsx'
 import { buttonAttributes, buttonStyle } from '../button-style.ts'
+import { CopyByHandDialog } from '../copy-by-hand-dialog/component.tsx'
+import { COPIED_LABEL, COPIED_MS } from '../copying.ts'
 import { tied } from '../typography.ts'
 
 /** An item that removes or takes something away, drawn in the design system's danger colour. */
@@ -39,9 +42,6 @@ export type ActionMenuItem =
       tone?: ActionMenuItemTone
     }
   | { isSeparator: true }
-
-/** What a screen reader hears after a copy, the design system's word for it. */
-const COPIED_LABEL = 'Zkopírováno'
 
 export type ActionMenuProps = {
   /** Names the trigger, which shows only `⋯`: _Další akce VDM_2026_5_. */
@@ -148,7 +148,9 @@ type Place = { edge: number; isFromStart: boolean; minWidth: number | null; top:
  *
  * `⋯` is the `<summary>` of a `<details>`, which the browser opens by itself before and without
  * the runtime, the menu standing below `⋯` as the design system's `.vdm-menu` does; a copy needs
- * the runtime. Once the island runs, it opens and closes the `<details>` itself and places the
+ * the runtime. After a copy the item says _Zkopírováno_ in its own place for 2 s and the menu
+ * closes with the focus back on `⋯`; a clipboard that refused closes it and opens a
+ * `CopyByHandDialog`. Once the island runs, it opens and closes the `<details>` itself and places the
  * menu `fixed` from where `⋯` is, so a card that rounds its corners with `overflow: hidden` or a
  * table that scrolls sideways cannot cut it off. Not a popover in the top layer: not every browser of the
  * floor in `.browserslistrc` has anchor positioning to tie one to its row. It opens below `⋯`,
@@ -162,13 +164,25 @@ export const ActionMenu = clientEntry(
     let isOpen = false
     let isLeaving = false
     let announced = ''
+    /* The item that says it was copied, by its place, until the menu closes. */
+    let copiedIndex: number | null = null
+    let copiedTimer: ReturnType<typeof setTimeout> | undefined
+    /* What the clipboard refused, while the dialog with it stands. */
+    let refused: { label: string; text: string } | null = null
     let root: HTMLElement | null = null
     let trigger: HTMLElement | null = null
     let menu: HTMLElement | null = null
     let details: HTMLDetailsElement | null = null
     let place: Place | null = null
     let outside: AbortController | null = null
-    handle.signal.addEventListener('abort', () => outside?.abort(), { once: true })
+    handle.signal.addEventListener(
+      'abort',
+      () => {
+        clearTimeout(copiedTimer)
+        outside?.abort()
+      },
+      { once: true },
+    )
     /* Opened by the browser before the island ran: it takes the open menu over, placed. */
     handle.queueTask(() => {
       if (details?.open === true && !isOpen) open()
@@ -182,6 +196,10 @@ export const ActionMenu = clientEntry(
       handle.frame.addEventListener(
         'reloadStart',
         (event) => {
+          if (refused !== null) {
+            refused = null
+            handle.update()
+          }
           if (!isOpen) return
           if (isLeaving) return close(false)
           if (!(event.element instanceof HTMLFormElement) || !root?.contains(event.element)) return
@@ -200,6 +218,8 @@ export const ActionMenu = clientEntry(
       isOpen = false
       isLeaving = false
       place = null
+      clearTimeout(copiedTimer)
+      copiedIndex = null
       outside?.abort()
       outside = null
       handle.update()
@@ -262,26 +282,39 @@ export const ActionMenu = clientEntry(
       })
     }
 
-    async function copy(text: string): Promise<void> {
+    async function copy(item: { copyText: string; label: string }, index: number): Promise<void> {
       /* Emptied first, so a second copy is announced again. */
       announced = ''
+      clearTimeout(copiedTimer)
+      copiedIndex = null
       handle.update()
       try {
-        await navigator.clipboard.writeText(text)
-        announced = COPIED_LABEL
+        await navigator.clipboard.writeText(item.copyText)
       } catch {
-        announced = ''
+        if (handle.signal.aborted) return
+        refused = { label: item.label, text: item.copyText }
+        return close(false)
       }
-      close(true)
+      if (handle.signal.aborted) return
+      announced = COPIED_LABEL
+      /* Closed meanwhile, by Esc or a click elsewhere: only the announcement is left to make. */
+      if (isOpen) {
+        copiedIndex = index
+        copiedTimer = setTimeout(() => close(true), COPIED_MS)
+      }
+      handle.update()
     }
 
     function itemView(item: ActionMenuItem, index: number) {
       if ('isSeparator' in item) return <div key={index} mix={separatorStyle} role="separator" />
       if ('copyText' in item) {
-        let text = item.copyText
         return (
-          <button key={index} mix={[itemStyle, on('click', () => void copy(text))]} type="button">
-            {item.label}
+          <button
+            key={index}
+            mix={[itemStyle, on('click', () => void copy(item, index))]}
+            type="button"
+          >
+            <ActionMenuCopyFace isCopied={copiedIndex === index} label={item.label} />
           </button>
         )
       }
@@ -419,6 +452,17 @@ export const ActionMenu = clientEntry(
           <span class="vdm-sr-only" role="status">
             {announced}
           </span>
+          {refused === null ? null : (
+            <CopyByHandDialog
+              onClose={() => {
+                refused = null
+                handle.update()
+                trigger?.focus()
+              }}
+              title={refused.label}
+              value={refused.text}
+            />
+          )}
         </span>
       )
     }

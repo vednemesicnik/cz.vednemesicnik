@@ -18,6 +18,15 @@ export const FORM_REFUSED: ErrorWords = {
   title: 'Akce se neprovedla',
 }
 
+/**
+ * A form that a rule of the app refused, under the rule's own sentence. It never says to reload the
+ * form: what was filled in would be lost and the rule would still hold.
+ */
+export const RULE_REFUSED: ErrorWords = {
+  text: tied`Nic se nezměnilo. V prohlížeči se vraťte o krok zpět k vyplněnému formuláři.`,
+  title: 'Akce se neprovedla',
+}
+
 /** `31d`: the app's own error while a page was being opened. */
 export const NOT_LOADED: ErrorWords = {
   text: tied`Zkuste to za chvíli znovu.`,

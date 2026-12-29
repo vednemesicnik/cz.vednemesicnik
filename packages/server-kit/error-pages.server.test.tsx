@@ -129,6 +129,30 @@ describe('answerWithErrorPages', () => {
     assert.match(await response.text(), /<h1[^>]*>Akce se neprovedla</)
   })
 
+  it('puts the sentence of a rule that refused a form on the page, as text', async () => {
+    let sentence = 'Příjemce „<b>Kolektiv</b>“ nemá e-mailovou adresu.'
+    let { fetch, reported } = appAnswering(async () => new Response(sentence, { status: 422 }))
+    let response = await fetch(new Request(ADDRESS, { headers: PERSON, method: 'POST' }))
+
+    assert.equal(response.status, 422)
+    let html = await response.text()
+    assert.match(html, /<h1[^>]*>Akce se neprovedla</)
+    assert.match(html, /„&lt;b&gt;Kolektiv&lt;\/b&gt;“ nemá e-mailovou adresu\./)
+    assert.deepEqual(reported, [])
+  })
+
+  it('leaves the sentence of a refused rule to a script and to an opened address', async () => {
+    let { fetch } = appAnswering(async () => new Response('Už je zaplacená.', { status: 422 }))
+    for (let request of [
+      new Request(ADDRESS, { method: 'POST' }),
+      new Request(ADDRESS, { headers: PERSON }),
+    ]) {
+      let response = await fetch(request)
+      assert.equal(response.status, 422)
+      assert.equal(await response.text(), 'Už je zaplacená.')
+    }
+  })
+
   it('logs and reports an error, and draws the 500 the runtime knows as ours', async (testContext) => {
     let logged: unknown[] = []
     testContext.mock.method(console, 'error', (error: unknown) => logged.push(error))
