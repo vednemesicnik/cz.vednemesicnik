@@ -27,9 +27,16 @@ patch release, where a tag such as `v7` moved by itself and only a major was an 
   `gh api repos/<owner>/<repository>/commits/<tag> --jq .sha`.
 - The pin covers the action's code, not what the action downloads. `setup-flyctl` still installs the
   newest `flyctl` on every run.
+- **GitHub raises no Dependabot alert for an action pinned to a SHA**, so a fix of a vulnerable action
+  comes with the monthly PR, not with an alert. A weekly check would shorten that, at the price of CI.
+- The repository has no composite action, and the test refuses one: Dependabot reads the workflows only,
+  so the first one needs its folder added to `dependabot.yml` and to the test.
 
 ## Turned down
 
+- **GitHub's lockfile of a workflow's actions** (`gh actions-lock`), which its documentation puts above
+  pinning: it is one more tool and a generated file to keep, and what it adds is the actions nested in
+  other actions, which none of the eight has. The first composite action is a reason to look again.
 - **Pinning third-party actions only**: `actions/checkout` runs in the same jobs, and a rule without an
   exception is one a test can hold.
 - **GitHub's setting that requires pinned actions**: it would have refused every run on `main` until the
