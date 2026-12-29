@@ -122,10 +122,10 @@ export function checkSource(value: string): string | null {
 }
 
 /* The provider's fields. Not drawn for this page: the article form's sentences where they fit. */
-export const EMPTY_PROVIDER_NAME_MESSAGE = tied`Vyplňte jméno a příjmení.`
+export const EMPTY_PROVIDER_NAME_MESSAGE = tied`Vyplňte své jméno a příjmení.`
 export const LONG_PROVIDER_NAME_MESSAGE = 'Zkraťte jméno na nejvýš 200 znaků.'
 /* Not yet through the copywriter: the article's sentence names the author. */
-export const EMPTY_PROVIDER_EMAIL_MESSAGE = 'Vyplňte e-mail.'
+export const EMPTY_PROVIDER_EMAIL_MESSAGE = 'Vyplňte svůj e-mail.'
 /* A request without a single uploaded artwork cannot come from the page, which keeps _Odeslat
    díla_ until one has uploaded; not yet through the copywriter. */
 export const NO_ARTWORKS_MESSAGE = 'Vyberte aspoň jedno dílo.'
@@ -209,7 +209,7 @@ export function artworkFieldLabel(key: ArtworkFieldKey): string {
 
 /* `21a`. */
 export const ARTWORKS_PAGE_TITLE = 'Nahrání obrazových děl'
-export const ARTWORKS_PAGE_LEAD = tied`Nahrajte díla k publikaci. Po odeslání pošleme na uvedenou adresu žádost o souhlas. Souhlas se dává odpovědí přesně „Souhlasím“.`
+export const ARTWORKS_PAGE_LEAD = tied`Nahrajte díla k publikaci. O souhlas s jejich užitím vás požádáme e-mailem.`
 
 export function articleBadge(articleName: string): string {
   return tied`K článku ${articleName}`
@@ -220,15 +220,16 @@ export function groupBadge(groupName: string): string {
   return tied`Ke skupině ${groupName}`
 }
 
-export const PROVIDER_LEGEND = 'Kdo díla poskytuje'
-export const PROVIDER_HINT = tied`Uveďte jméno a e-mail osoby, která dává souhlas s užitím děl. Autora díla uvedete u každého díla zvlášť.`
-export const PROVIDER_NAME_LABEL = tied`Jméno a příjmení`
-export const PROVIDER_EMAIL_LABEL = 'E-mail'
-export const PROVIDER_EMAIL_HINT = tied`Na tuto adresu pošleme žádost o souhlas.`
+/* Whoever fills in the form is the provider, so the group speaks to them. */
+export const PROVIDER_LEGEND = 'Vaše údaje'
+export const PROVIDER_NAME_LABEL = tied`Vaše jméno a příjmení`
+export const PROVIDER_NAME_HINT = tied`Sem napište své jméno. Jméno autora patří ke každému dílu zvlášť.`
+export const PROVIDER_EMAIL_LABEL = 'Váš e-mail'
+export const PROVIDER_EMAIL_HINT = tied`Na tuto adresu vám pošleme žádost o souhlas.`
 export const ARTWORKS_LEGEND = 'Díla'
 export const ARTWORKS_HINT = tied`JPG, PNG, TIFF, WebP i fotky z iPhonu (HEIC). Nejvýše 20 děl, každé do 15 MB.`
 export const ARTWORK_AUTHOR_LABEL = 'Autor díla'
-export const ARTWORK_AUTHOR_HINT = 'Bez autora dílo vyjde bez podpisu.'
+export const ARTWORK_AUTHOR_HINT = tied`U vlastního díla uveďte své jméno. Bez vyplnění vyjde dílo bez podpisu.`
 export const ARTWORK_SOURCE_LABEL = 'Zdroj, odkaz přímo na dílo'
 export const REMOVE_ARTWORK_LABEL = 'Odebrat'
 export const CHOOSE_HINT = tied`Vyfoťte nebo vyberte z galerie. Víc obrázků najednou jde.`

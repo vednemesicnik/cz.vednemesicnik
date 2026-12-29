@@ -19,9 +19,12 @@ Provází jedno vydání od založení po podklady pro tisk:
 - **Redakce** se nepřihlašuje. Dostane od šéfredakce odkaz a jím založí článek. Otevírá ho
   většinou na telefonu ve vestavěném prohlížeči messengeru. Kudy odkaz přišel, aplikace neví: společná
   skupina redakce být nemusí, takže ji žádný text nejmenuje.
-- **Poskytovatel děl** (autor článku, ilustrátor, fotograf) je ten, koho formulář uvádí jménem
-  a e-mailem: dává souhlas s licencí odpovědí na e-mail. Díla za něj může nahrát i někdo jiný,
-  kdo má odkaz na nahrání obrazových děl, takže věta na stránce nepředpokládá, že nahrává sám.
+- **Poskytovatel děl** (autor článku, ilustrátor, fotograf) je ten, kdo vyplňuje formulář na nahrání
+  obrazových děl: uvede v něm **své** jméno a e-mail, díla nahraje a odpovědí na e-mail dá souhlas
+  s licencí. Stránka ho proto oslovuje. Autorem děl být nemusí: autora píše ke každému dílu zvlášť,
+  a když dílo vytvořil sám, uvede tam sebe. Jméno poskytovatele stojí v záznamu o licenci a po
+  odeslání už opravit nejde, takže ho stránka po odeslání i žádost o souhlas ukazují. Když je
+  špatně, poskytovatel to napíše do odpovědi místo „Souhlasím“ a šéfredakce dávku zahodí.
 - **Korektoři** jsou pevná skupina lidí s vlastní skupinou Google. Přihlašují se přes Google
   stejně jako šéfredakce a vidí jen stránku **Korektura** přes všechna otevřená vydání: vezmou si
   korekturu článku, mohou ji zrušit a hotovou korekturu zakončí označením finální verze. Ostatní
@@ -126,7 +129,7 @@ nenavrhne, obrazová díla ano. Návrh nikomu nic neposílá a dotyčný o něm 
 | **článek**                      | Text s autory a dokumentem Google.                                                                                                                                                                                                      |
 | **skupina obrazových děl**      | Obrázky k více textům, které nepatří k jednomu článku. Obálku ani zadní stranu časopis neilustruje.                                                                                                                                     |
 | **obrazové dílo**, **dílo**     | Jeden nahraný obrázek. V nadpisech „obrazová díla“, v běžné větě „dílo“.                                                                                                                                                                |
-| **poskytovatel**                | Koho formulář uvádí a kdo dává souhlas. **Autor díla** je jen jméno do podpisu.                                                                                                                                                         |
+| **poskytovatel**                | Kdo vyplňuje formulář, nahrává díla a dává souhlas. **Autor díla** je jen jméno do podpisu.                                                                                                                                             |
 | **souhlas**                     | Odpověď „Souhlasím“ na e-mail. Nikdy „schválení“ pro to, co dělá autor.                                                                                                                                                                 |
 | **redakční doložka**            | Text v e-mailu s finální verzí, se kterým autor souhlasí. Viz níže.                                                                                                                                                                     |
 | **podklady pro tisk**           | Složka pro grafika se schválenými texty a díly. Viz níže.                                                                                                                                                                               |

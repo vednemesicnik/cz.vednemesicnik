@@ -720,6 +720,7 @@ async function sendRequest(
       formKey: batch.formKey,
       holder: named,
       issueName,
+      providerName: batch.providerName,
       tag: batch.tag,
       to: batch.providerEmail,
     }),

@@ -1,18 +1,24 @@
 import type { Handle } from 'remix/component'
 import { css } from 'remix/component'
 
+import { EmailAddress } from '@vednemesicnik/ui/public/email-address/component.tsx'
 import {
   ANOTHER_BATCH_LABEL,
   type ArtworksMessage,
+  CHECK_NAME_LEAD,
   CONSENT_CALLOUT_NOTE,
   CONSENT_CALLOUT_TITLE,
-  consentCalloutText,
+  CONSENT_HOW_TEXT,
+  CONSENT_SENT_AFTER_EMAIL,
+  CONSENT_SENT_BEFORE_EMAIL,
   type HolderKind,
   type HolderName,
+  REFUSED_WRONG_NAME_TEXT,
   refusedOnSent,
   SENT_TITLE,
   sentArtworkLine,
   sentLead,
+  WRONG_NAME_TEXT,
 } from '../../../domain/artwork.ts'
 import { groupNoteLine } from '../../../domain/artwork-group.ts'
 import {
@@ -89,6 +95,13 @@ const listStyle = css({
   padding: 0,
   '& b': { display: 'block', fontSize: '14px', fontWeight: 600, overflowWrap: 'anywhere' },
   '& small': { color: 'var(--text-secondary)', display: 'block', fontSize: '13px' },
+})
+
+/* A typed name runs to 200 characters, with or without a space to break at. */
+const calloutParagraphStyle = css({
+  margin: 0,
+  overflowWrap: 'anywhere',
+  '& + &': { marginTop: '8px' },
 })
 
 const noteStyle = css({
@@ -181,13 +194,27 @@ export function ArtworksSentPage(handle: Handle<ArtworksSentPageProps>) {
         {isRefused ? (
           <Callout tone="warning">
             <CalloutTitle>{refused.title}</CalloutTitle>
-            <p style={{ margin: 0 }}>{refused.text}</p>
+            <p mix={calloutParagraphStyle}>{refused.text}</p>
+            <p mix={calloutParagraphStyle}>
+              {CHECK_NAME_LEAD}
+              <strong>{provider.name}</strong>.{REFUSED_WRONG_NAME_TEXT}
+            </p>
           </Callout>
         ) : (
           <Callout tone="info">
             <CalloutTitle>{CONSENT_CALLOUT_TITLE}</CalloutTitle>
-            <p style={{ margin: '0 0 8px' }}>{consentCalloutText(provider.email)}</p>
-            <p style={{ margin: 0 }}>{CONSENT_CALLOUT_NOTE}</p>
+            <p mix={calloutParagraphStyle}>
+              {CONSENT_SENT_BEFORE_EMAIL}
+              <strong>
+                <EmailAddress email={provider.email} />
+              </strong>
+              {CONSENT_SENT_AFTER_EMAIL}
+              {CHECK_NAME_LEAD}
+              <strong>{provider.name}</strong>.
+            </p>
+            <p mix={calloutParagraphStyle}>{CONSENT_HOW_TEXT}</p>
+            <p mix={calloutParagraphStyle}>{WRONG_NAME_TEXT}</p>
+            <p mix={calloutParagraphStyle}>{CONSENT_CALLOUT_NOTE}</p>
           </Callout>
         )}
         <ul mix={listStyle}>

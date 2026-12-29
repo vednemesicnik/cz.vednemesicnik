@@ -134,7 +134,9 @@ describe('the artworks page', () => {
       let text = textOf(html)
       assert.ok(text.includes('K článku Školní jídelna po roce'))
       assert.ok(text.includes('Nahrání obrazových děl'))
-      assert.ok(text.includes('Kdo díla poskytuje'))
+      assert.ok(text.includes('Vaše údaje'))
+      assert.ok(text.includes('Vaše jméno a příjmení'))
+      assert.ok(text.includes('Sem napište své jméno. Jméno autora patří ke každému dílu zvlášť.'))
       assert.match(html, /autocomplete="name"/)
       assert.match(html, /autocomplete="email"/)
       /* Uploading needs the script, so the chooser comes disabled until it runs (`21a`). */
@@ -206,10 +208,12 @@ describe('the artworks page', () => {
       assert.ok(text.includes('Díky, díla máme'))
       assert.match(sent, /<h1 [^>]*tabindex="-1"[^>]*>Díky, díla máme/)
       assert.ok(text.includes('1 dílo k článku „Školní jídelna po roce“ je nahrané.'))
-      assert.ok(text.includes(`Na ${ONDREJ.email} jsme poslali žádost o souhlas.`))
+      assert.ok(text.includes(`Na ${ONDREJ.email} jsme vám poslali žádost o souhlas.`))
+      assert.ok(text.includes(`Zkontrolujte své jméno: ${ONDREJ.name}.`))
       assert.ok(text.includes('autor neuveden · unsplash.com/photos/…'))
       let consent = context.app.mail.find((message) => message.to === ONDREJ.email)
       assert.ok(consent?.subject.startsWith('Žádost o potvrzení souhlasu s užitím obrazových děl'))
+      assert.ok(consent?.htmlBody.includes(`<strong>${ONDREJ.name}</strong>, ${ONDREJ.email}.`))
 
       let again = await context.visitor.send(
         `/l/${context.key}/artworks`,
@@ -224,6 +228,21 @@ describe('the artworks page', () => {
       assert.ok(!html.includes(FORM))
     }))
 
+  it('shows the provider’s name in 21d too, where no request arrived to reply to', () =>
+    withArtworksLink(async (context) => {
+      let id = await uploadedId(context)
+      context.app.failMail('invalid_recipient')
+      let response = await context.visitor.send(`/l/${context.key}/artworks`, sendForm([id]))
+      let text = textOf(await response.text())
+      assert.ok(text.includes('Další postup je na šéfredakci.'))
+      assert.ok(
+        text.includes(
+          `Zkontrolujte své jméno: ${ONDREJ.name}. Pokud jméno nebo e-mail nesedí, napište šéfredakci.`,
+        ),
+      )
+      assert.ok(!text.includes('do odpovědi místo'))
+    }))
+
   it('answers a field error with 400 and keeps the uploaded card', () =>
     withArtworksLink(async (context) => {
       let id = await uploadedId(context, 'jidelna-7.jpg')
@@ -232,8 +251,10 @@ describe('the artworks page', () => {
         sendForm([id], { email: '', name: ONDREJ.name }),
       )
       assert.equal(response.status, 400)
-      let text = textOf(await response.text())
+      let html = await response.text()
+      let text = textOf(html)
       assert.ok(text.includes('Opravte 1 pole'))
+      assert.match(html, /<a href="#provider-email"[^>]*>Váš e-mail<\/a>/)
       assert.ok(text.includes('jidelna-7.jpg'))
     }))
 })

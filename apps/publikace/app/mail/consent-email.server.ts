@@ -1,4 +1,9 @@
-import { consentIdempotencyKey, consentSubject, type HolderName } from '../domain/artwork.ts'
+import {
+  consentIdempotencyKey,
+  consentSubject,
+  WRONG_NAME_TEXT,
+  type HolderName,
+} from '../domain/artwork.ts'
 import { keepOneLetterWords } from '@vednemesicnik/ui/public/typography.ts'
 import {
   ASSOCIATION_ID,
@@ -17,8 +22,8 @@ import type { MailAttachment, MailMessage } from '@vednemesicnik/server-kit/mail
  * **The terms are a contract and stay word for word as the script sends them**
  * (`SCRIPT__Publication__Artwork_Upload/consent-email.html`), in the same structure: the numbered
  * list with the stored file name, _Autor_, _Zdroj_ and _Ověřovací otisk přílohy_, and the sentence
- * on the attachments below the frame. Only the sentences around them changed, into the formal
- * voice. A one-letter word is kept with the next one by a no-break space,
+ * on the attachments below the frame. The sentences around them are the app's own: they are in the
+ * formal voice, and above the frame they name the provider the terms speak of. A one-letter word is kept with the next one by a no-break space,
  * in the terms too: that changes how a line breaks, not a word, a letter or a mark of the terms.
  * The values a person typed go in afterwards, as typed.
  *
@@ -43,6 +48,8 @@ export type ConsentDetails = {
   /** The article or the artwork group the batch was sent to, which only the subject names. */
   holder: HolderName
   issueName: string
+  /** Who gives the consent, as they typed their name into the form. */
+  providerName: string
   tag: string
   to: string
 }
@@ -87,6 +94,8 @@ export function consentEmail(details: ConsentDetails): MailMessage {
   let body = [
     `<p style="${PARAGRAPH_STYLE}">Dobrý den,</p>`,
     `<p style="${PARAGRAPH_STYLE}">${keepOneLetterWords('v souvislosti s připravovanou publikací vašich obrazových děl v časopisu Vedneměsíčník vás prosíme o potvrzení níže uvedeného souhlasu s jejich užitím.')}</p>`,
+    `<p style="${PARAGRAPH_STYLE};overflow-wrap:anywhere">Jako poskytovatele uvádíme vás: <strong>${escapeHtml(details.providerName)}</strong>, ${escapeHtml(details.to)}.</p>`,
+    `<p style="${PARAGRAPH_STYLE}">${WRONG_NAME_TEXT}</p>`,
     `<div style="${FRAME}">${terms(details.issueName, details.artworks)}</div>`,
     `<p style="${PARAGRAPH_STYLE}">${keepOneLetterWords('Přílohy tohoto e-mailu s náhledy děl tvoří nedílnou součást tohoto souhlasu.')}</p>`,
     `<p style="${PARAGRAPH_STYLE}">Prosím, potvrďte souhlas odpovědí na tento e-mail jediným slovem <strong>„Souhlasím“</strong>.</p>`,
