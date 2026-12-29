@@ -5,8 +5,7 @@
  * whole one so a small file does not read as "0,1 MB".
  *
  * **Never "0 kB".** A file that exists has a size, and rounding one down to nothing reads
- * as an empty archive — which is a different answer, and one the backup readout keeps
- * separate on purpose.
+ * as an empty file.
  */
 export function formatFileSize(bytes: number): string {
   let mb = bytes / (1024 * 1024)

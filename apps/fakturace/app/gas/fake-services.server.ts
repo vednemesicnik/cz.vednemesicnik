@@ -1,7 +1,6 @@
 import { createHash } from 'node:crypto'
 
 import type { ExportRequest, ExportResult } from './accounting-export.server.ts'
-import type { Snapshot, StoredSnapshot } from './database-backup.server.ts'
 import type { RenderedPdf } from './invoice-pdf.server.ts'
 import type { Bounce } from './mail-bounces.server.ts'
 import type { InvoiceMessage } from './mail-send.server.ts'
@@ -29,8 +28,6 @@ export type FakeGasServices = GasServices & {
   returnMessage(index: number): boolean
   /** The messages that left, oldest first; a repeat leaves nothing. */
   sent: readonly InvoiceMessage[]
-  /** The snapshots of the database, oldest first. */
-  snapshots: readonly (Snapshot & { bytes: Buffer })[]
 }
 
 function sha256Hex(bytes: Buffer): string {
@@ -68,39 +65,6 @@ function createFakeAccounting() {
   }
 
   return { accounting, exported }
-}
-
-function createFakeBackup() {
-  let snapshots: (Snapshot & { bytes: Buffer })[] = []
-  let remembered = new Map<string, StoredSnapshot>()
-
-  let backup: GasServices['backup'] = {
-    async latest() {
-      let newest = snapshots.at(-1)
-      if (newest === undefined) return { ok: true, snapshot: null }
-      let { bytes: _bytes, ...snapshot } = newest
-      return { ok: true, snapshot }
-    },
-
-    async store({ bytes: encoded, idempotencyKey, name }) {
-      let previous = remembered.get(idempotencyKey)
-      if (previous !== undefined) return { ...previous, idempotent: true, ok: true }
-
-      let bytes = Buffer.from(encoded, 'base64')
-      let file = {
-        fileId: name,
-        fileUrl: `memory:backups/${name}`,
-        name,
-        sizeBytes: bytes.byteLength,
-      }
-      snapshots.push({ ...file, bytes, on: Temporal.Now.instant().toString() })
-      let result = { ...file, sha256: sha256Hex(bytes) }
-      remembered.set(idempotencyKey, result)
-      return { ...result, ok: true }
-    },
-  }
-
-  return { backup, snapshots }
 }
 
 /**
@@ -196,20 +160,18 @@ function createFakeBounces(sent: readonly InvoiceMessage[]) {
 }
 
 /**
- * The five services in memory.
+ * The four services in memory.
  *
  * @param documentsUrl Where a filed document can be opened, without the closing slash.
  */
 export function createFakeGasServices(documentsUrl = 'memory:documents'): FakeGasServices {
   let { accounting, exported } = createFakeAccounting()
-  let { backup, snapshots } = createFakeBackup()
   let { documents, pdf } = createFakePdf(documentsUrl)
   let { mail, sent } = createFakeMail()
   let { bounces, returnMessage } = createFakeBounces(sent)
 
   return {
     accounting,
-    backup,
     bounces,
     documents,
     exported,
@@ -217,6 +179,5 @@ export function createFakeGasServices(documentsUrl = 'memory:documents'): FakeGa
     pdf,
     returnMessage,
     sent,
-    snapshots,
   }
 }

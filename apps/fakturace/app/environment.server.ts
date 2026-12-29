@@ -52,16 +52,10 @@ export function authorizedGroup(environment: Environment): string {
 }
 
 /** The Apps Script services that take a signed call, by the names their variables carry. */
-export type GasService =
-  | 'ACCOUNTING_EXPORT'
-  | 'DATABASE_BACKUP'
-  | 'INVOICE_PDF'
-  | 'MAIL_BOUNCES'
-  | 'MAIL_SEND'
+export type GasService = 'ACCOUNTING_EXPORT' | 'INVOICE_PDF' | 'MAIL_BOUNCES' | 'MAIL_SEND'
 
 const GAS_SERVICES: readonly GasService[] = [
   'ACCOUNTING_EXPORT',
-  'DATABASE_BACKUP',
   'INVOICE_PDF',
   'MAIL_BOUNCES',
   'MAIL_SEND',

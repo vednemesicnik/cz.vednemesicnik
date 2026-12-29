@@ -8,7 +8,6 @@ import { createGasServices, type GasServices } from './services.server.ts'
 function callEach(services: GasServices) {
   return {
     ACCOUNTING_EXPORT: () => services.accounting.status(2026),
-    DATABASE_BACKUP: () => services.backup.latest(),
     INVOICE_PDF: () => services.pdf.fetchPdf('a-document'),
     MAIL_BOUNCES: () => services.bounces.bounces(3),
     MAIL_SEND: () =>
@@ -33,7 +32,7 @@ describe('createGasServices', () => {
     assert.equal(asked.mock.calls.length, 0)
   })
 
-  it('gives a snapshot and a year of rows longer than the rest', async (testContext) => {
+  it('gives a year of rows longer than the rest', async (testContext) => {
     let limits: number[] = []
     let limit = AbortSignal.timeout.bind(AbortSignal)
     testContext.mock.method(AbortSignal, 'timeout', (milliseconds: number) => {
@@ -59,11 +58,10 @@ describe('createGasServices', () => {
 
     assert.deepEqual(measured, {
       ACCOUNTING_EXPORT: 60_000,
-      DATABASE_BACKUP: 120_000,
       INVOICE_PDF: 30_000,
       MAIL_BOUNCES: 30_000,
       MAIL_SEND: 30_000,
     })
-    assert.equal(limits.length, 5)
+    assert.equal(limits.length, 4)
   })
 })

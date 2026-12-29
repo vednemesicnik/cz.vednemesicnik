@@ -68,36 +68,6 @@ export function pragueTimeOf(instant: string): Temporal.PlainDateTime {
 }
 
 /**
- * "3. 8. 2026, 3:00" from an RFC 3339 instant, or null when it is not one.
- *
- * The one place this app is handed a moment rather than a calendar day: Drive reports
- * when a backup landed, in UTC, and the person reading it is in Prague. Everything else
- * here is deliberately timezone-free — see the note at the top.
- */
-export function formatInstant(value: string): string | null {
-  try {
-    return formatDateTime(pragueTimeOf(value))
-  } catch {
-    return null
-  }
-}
-
-/**
- * Whole hours from an RFC 3339 instant until now, or null when it cannot be read.
- *
- * Negative when the instant is in the future, which is a real possibility with a clock
- * that is not ours: the caller decides whether that means "just now" or "not to be
- * trusted".
- */
-export function hoursSinceInstant(value: string): number | null {
-  try {
-    return Temporal.Instant.from(value).until(Temporal.Now.instant(), { largestUnit: 'hour' }).hours
-  } catch {
-    return null
-  }
-}
-
-/**
  * Parses what `<input type="date">` submits (`yyyy-MM-dd`), or `null` if it is not
  * a real date. `Temporal.PlainDate.from` rejects 2026-02-30 with a `RangeError`
  * instead of rolling it over into March, which is what `new Date` would do.

@@ -8,7 +8,6 @@ import {
   toCodeListsFormValues,
   validateCodeListsForm,
 } from '../../domain/code-lists-form.ts'
-import { hoursSinceInstant } from '../../domain/dates.ts'
 import type { Settings } from '../../domain/invoice.ts'
 import { DEFAULT_ISSUER_LABEL, organisationName, readIssuerLabel } from '../../domain/invoice.ts'
 import {
@@ -23,7 +22,6 @@ import {
   validateOrganizationForm,
 } from '../../domain/public/settings-form.ts'
 import { unsignedIssuingPlans } from '../../domain/recurrence.ts'
-import type { DatabaseBackup } from '../../gas/database-backup.server.ts'
 import { requireEditor } from '../../middleware/auth.server.ts'
 import { Repository } from '../../middleware/repository.server.ts'
 import { Signatures } from '../../middleware/signatures.server.ts'
@@ -32,8 +30,6 @@ import { routes } from '../../routes.ts'
 import { Theme, parseTheme, themeLabel } from '../../ui/theme.ts'
 import { flashToast } from '../../ui/toast.tsx'
 import { AccountPage } from './account.tsx'
-import type { BackupStatus } from './backup-status.ts'
-import { BackupPage } from './backup.tsx'
 import { CodeListsPage } from './code-lists.tsx'
 import { EmailPage } from './email.tsx'
 import { HubPage } from './hub.tsx'
@@ -54,32 +50,6 @@ async function readUnsignedPlans(
   if (settings.signingPersonId !== null) return 0
 
   return unsignedIssuingPlans(await repository.listRecurrencePlans())
-}
-
-/**
- * Asks Drive when the last snapshot landed, for the readout the backup section carries and
- * the tag the rozcestník carries.
- *
- * Asked live rather than remembered from the last scheduled run: the run is hourly and this
- * is the page somebody opens *because* they want to know, so a cached answer would be
- * showing them the thing they came to check as it was up to an hour ago.
- *
- * A service that cannot be reached is its own state, never an empty archive — see
- * `BackupStatus`. It also never fails the page: neither screen that draws it depends on
- * Drive for anything else on them.
- */
-async function readBackupStatus(service: Pick<DatabaseBackup, 'latest'>): Promise<BackupStatus> {
-  let answer = await service.latest()
-  if (!answer.ok) return { kind: 'unknown', message: answer.message }
-  if (answer.snapshot === null) return { kind: 'none' }
-
-  return {
-    hours: hoursSinceInstant(answer.snapshot.on),
-    kind: 'latest',
-    name: answer.snapshot.name,
-    on: answer.snapshot.on,
-    sizeBytes: answer.snapshot.sizeBytes,
-  }
 }
 
 /**
@@ -111,8 +81,6 @@ function flashSaved(context: Parameters<typeof flashToast>[0]): void {
 }
 
 export type SettingsOptions = {
-  /** Asked when the last snapshot of the database landed, and for nothing else. */
-  backup: Pick<DatabaseBackup, 'latest'>
   themeCookie: Cookie
 }
 
@@ -122,15 +90,11 @@ export default function createSettingsController(options: SettingsOptions) {
     actions: {
       async index(context) {
         let repository = context.get(Repository)
-        let [settings, backup] = await Promise.all([
-          repository.getSettings(),
-          readBackupStatus(options.backup),
-        ])
+        let settings = await repository.getSettings()
 
         return context.render(
           <HubPage
             appearance={themeLabel(context.get(Theme))}
-            backup={backup}
             dueDays={settings.invoice.dueDays}
             editor={context.auth.identity}
             nobodySigns={(await readUnsignedPlans(repository, settings)) > 0}
@@ -153,21 +117,6 @@ export default function createSettingsController(options: SettingsOptions) {
             issuerLabel={person?.issuerLabel ?? DEFAULT_ISSUER_LABEL}
             orgName={organisationName(settings)}
             signature={person?.signature ?? null}
-          />,
-        )
-      },
-
-      async backup(context) {
-        let [settings, backup] = await Promise.all([
-          context.get(Repository).getSettings(),
-          readBackupStatus(options.backup),
-        ])
-
-        return context.render(
-          <BackupPage
-            backup={backup}
-            editor={context.auth.identity}
-            orgName={organisationName(settings)}
           />,
         )
       },

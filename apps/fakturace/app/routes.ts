@@ -226,7 +226,7 @@ export const routes = route({
   },
 
   /*
-   * Six sections, one address each, and `10a` decides that rather than preference: it keeps
+   * Five sections, one address each, and `10a` decides that rather than preference: it keeps
    * one path per screen and the screen's own state in the query, and a settings section is
    * not the state of one screen — it has its own heading, its own content and its own way of
    * saving. So there is no `?section=`.
@@ -235,8 +235,7 @@ export const routes = route({
     /*
      * The rozcestník, and a screen rather than a redirect onto the first section: the panel
      * item needs an address that lights up, `Nastavení / …` needs a first crumb that opens,
-     * and this is the only place all six are visible at once — which is what lets somebody
-     * who came for something else notice that the backup has stopped.
+     * and this is the only place all five are visible at once.
      */
     index: get('/settings'),
     /*
@@ -244,8 +243,6 @@ export const routes = route({
      * is typed into a field waiting for a button, so it has no `Uložit` at all.
      */
     account: get('/settings/account'),
-    /* What leaves the app. A readout and no field, so there is nothing here to save. */
-    backup: get('/settings/backup'),
     /*
      * The code lists — today the units the MJ column offers, tomorrow whatever else
      * turns out to be a list somebody maintains rather than a field somebody types.

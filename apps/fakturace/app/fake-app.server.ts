@@ -151,10 +151,9 @@ function controlsPage(
         <ul>
           ${documents.length === 0 ? html`<li>none yet</li>` : documents}
         </ul>
-        <h3>The accountant's sheet and the backup</h3>
+        <h3>The accountant's sheet</h3>
         <ul>
           ${exported}
-          <li>${services.snapshots.length} snapshots of the database</li>
         </ul>
       </section>
       ${jobControls.section(JOBS_EXAMPLE)}

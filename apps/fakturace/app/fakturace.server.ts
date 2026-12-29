@@ -21,7 +21,6 @@ import {
 import type { Database } from 'remix/data-table'
 
 import { type Assets, createAssets } from './assets.ts'
-import { startBackupScheduler } from './backups.server.ts'
 import {
   databasePath,
   migrateDatabase,
@@ -39,7 +38,6 @@ import {
   isProduction,
   isUnreleased,
 } from './environment.server.ts'
-import type { DatabaseBackup } from './gas/database-backup.server.ts'
 import { createGasServices, type GasServices } from './gas/services.server.ts'
 import { createJobWork } from './jobs/job-work.server.ts'
 import { type JobKey, JOBS } from './jobs/jobs.ts'
@@ -89,32 +87,24 @@ function refuseFakesInProduction(environment: Environment, host: FakturaceFakes)
 const JOBS_TICK_MS = 60_000
 
 /**
- * Starts what the app does with nobody at a screen: the background jobs at their times, and the
- * backup.
+ * Starts what the app does with nobody at a screen, the background jobs at their times; `null` when
+ * it starts none.
  *
  * Behind the release gate as every path is: the app is on the server before the association
  * invoices from it, and a standing order must not issue here what the old script still issues.
  */
 function startBackgroundWork(
   environment: Environment,
-  work: {
-    backup: DatabaseBackup
-    database: Database
-    jobRunner: JobRunner<JobKey>
-    reportError: ReportError
-  },
-): PeriodicJob[] {
-  if (!isUnreleased(environment)) return []
+  jobRunner: JobRunner<JobKey>,
+  reportError: ReportError,
+): PeriodicJob | null {
+  if (!isUnreleased(environment)) return null
 
-  let { backup, database, jobRunner, reportError } = work
-  return [
-    startPeriodicJob(jobRunner.runDue, {
-      failure: 'The background jobs were not looked at',
-      intervalMs: JOBS_TICK_MS,
-      reportError,
-    }),
-    startBackupScheduler({ backup, database, reportError }),
-  ]
+  return startPeriodicJob(jobRunner.runDue, {
+    failure: 'The background jobs were not looked at',
+    intervalMs: JOBS_TICK_MS,
+    reportError,
+  })
 }
 
 /**
@@ -183,19 +173,14 @@ export async function createFakturace(
       services,
       signatures,
     })
-    let work = startBackgroundWork(environment, {
-      backup: services.backup,
-      database,
-      jobRunner,
-      reportError,
-    })
+    let backgroundWork = startBackgroundWork(environment, jobRunner, reportError)
 
     let openAssets = assets
     let closing: Promise<void> | null = null
 
     /* The background work first: a run in progress still writes into the database. */
     async function close(): Promise<void> {
-      await settleBeforeClosing([...work.map((job) => job.stop()), jobRunner.stop()])
+      await settleBeforeClosing([backgroundWork?.stop() ?? Promise.resolve(), jobRunner.stop()])
       await Promise.allSettled([openAssets.close(), opened.close()])
     }
 
