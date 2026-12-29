@@ -6,6 +6,8 @@ import { atTime, calendarDate } from '../../domain/time.ts'
 
 export const CANCEL_TEXT = {
   action: 'Zrušit schůzku',
+  /* What opens the dialog; `action` is the dialog's own button. */
+  ask: 'Zrušit schůzku…',
   already: tied`Schůzka je už zrušená.`,
   byCalendar: tied`O zrušení dá pozvaným vědět Kalendář Google.`,
   done: tied`Schůzka je zrušená.`,

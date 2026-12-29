@@ -135,21 +135,21 @@ export type Viewer =
 
 /** What only the meeting's organiser gets on its page (`14a`, `17b`). */
 export type OrganiserParts = {
-  /** ⋯ _Zrušit schůzku_: until the meeting is cancelled or its event ends (`14q`). */
+  /** ⋯ _Zrušit schůzku…_: until the meeting is cancelled or its event ends (`14q`). */
   canCancel: boolean
   /** The last attempt to cancel the confirmed meeting, which did not end it (`14s`). */
   cancelAttempt: (CancelAttempt & { isCalendarAnswering: boolean }) | null
-  /** ⋯ _Změnit termín_: once confirmed, while another proposed date is ahead (`14e`). */
+  /** ⋯ _Změnit termín…_: once confirmed, while another proposed date is ahead (`14e`). */
   canChangeDate: boolean
   /** ⋯ _Upravit schůzku_: while voting (`14a`). */
   canEdit: boolean
   /** ⋯ _Upravit schůzku_: once confirmed, until the event ends (`14e`). */
   canEditDetails: boolean
-  /** ⋯ _Prodloužit hlasování_: while the meeting waits for its date and a day is left (`14b`). */
+  /** ⋯ _Prodloužit hlasování…_: while the meeting waits for its date and a day is left (`14b`). */
   canExtend: boolean
   /** ⋯ _Pozvat další_: while voting, for somebody who may still create meetings (`14a`). */
   canInvite: boolean
-  /** ⋯ _Zapnout otevřený odkaz_: while voting and while the link is off (`14a`). */
+  /** ⋯ _Zapnout otevřený odkaz…_: while voting and while the link is off (`14a`). */
   canTurnOnLink: boolean
   /** The vote form in place of the folded line: at `/m/{key}/vote`, or after a refused send. */
   isVoteFormOpen: boolean
@@ -602,7 +602,7 @@ export function MeetingPage(handle: Handle<MeetingPageProps>) {
               href: routes.meetings.askSharedOn.href({ key: meeting.key }),
               isDocument: true,
               isSameTab: true,
-              label: 'Zapnout otevřený odkaz',
+              label: 'Zapnout otevřený odkaz…',
             },
           ]
         : []),
@@ -612,7 +612,7 @@ export function MeetingPage(handle: Handle<MeetingPageProps>) {
               href: routes.meetings.askExtend.href({ key: meeting.key }),
               isDocument: true,
               isSameTab: true,
-              label: 'Prodloužit hlasování',
+              label: 'Prodloužit hlasování…',
             },
           ]
         : []),
@@ -632,7 +632,7 @@ export function MeetingPage(handle: Handle<MeetingPageProps>) {
               href: routes.meetings.askChangeDate.href({ key: meeting.key }),
               isDocument: true,
               isSameTab: true,
-              label: CHANGE_DATE_TEXT.action,
+              label: CHANGE_DATE_TEXT.ask,
             },
           ]
         : []),
@@ -647,7 +647,7 @@ export function MeetingPage(handle: Handle<MeetingPageProps>) {
               href: routes.meetings.askCancel.href({ key: meeting.key }),
               isDocument: true,
               isSameTab: true,
-              label: CANCEL_TEXT.action,
+              label: CANCEL_TEXT.ask,
               tone: 'danger',
             },
           ]

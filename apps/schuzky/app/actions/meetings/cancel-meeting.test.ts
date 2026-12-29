@@ -113,6 +113,7 @@ describe('Cancelling a meeting before its date is confirmed (14q–14v)', () => 
     let show = routes.meetings.show.href({ key })
     let page = await textOf(jakub.get(show))
     assert.ok(page.lastIndexOf(`href="${ask}"`) > page.indexOf('Upravit schůzku'))
+    assert.match(page, /Zrušit schůzku…/)
     /* The focus goes back to „⋯“ once the dialog is closed. */
     assert.deepEqual(readDialogReturn(page, ask), {
       hasHeading: true,

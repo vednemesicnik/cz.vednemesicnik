@@ -5,6 +5,8 @@ import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
 export const CHANGE_DATE_TEXT = {
   action: 'Změnit termín',
+  /* What opens the dialog; `action` is the dialog's own title and button. */
+  ask: 'Změnit termín…',
   byCalendar: tied`O změně dá pozvaným vědět Kalendář Google.`,
   cancelled: tied`Termín už nelze změnit. Schůzka je zrušená.`,
   current: tied`Dosavadní termín:`,

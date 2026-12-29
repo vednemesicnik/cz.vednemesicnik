@@ -119,7 +119,7 @@ export function EditDetailsPage(handle: Handle<EditDetailsPageProps>) {
                       data-rmx-document
                       href={routes.meetings.askChangeDate.href({ key: meeting.key })}
                     >
-                      {CHANGE_DATE_TEXT.action}
+                      {CHANGE_DATE_TEXT.ask}
                     </Link>
                   ) : null}
                 </div>
