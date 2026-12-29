@@ -6,16 +6,16 @@ import { Session } from 'remix/session'
 import { createMemorySessionStorage } from 'remix/session-storage/memory'
 import { createRouter } from 'remix/router'
 
-import { AUTHORIZATION_TTL_MS, EDITOR_SESSION_KEY } from '../../auth/session.server.ts'
+import { EDITOR_SESSION_KEY } from '../../auth/session.server.ts'
 import type { StoredEditor } from '../../auth/session.server.ts'
 import type { RegistryLookup } from '../../domain/public/registry.ts'
 import { normalizeIco } from '../../domain/public/registry.ts'
-import { loadAuth } from '../../middleware/auth.server.ts'
 import { loadRegistry } from '../../middleware/registry.server.ts'
 import type { Registry } from '../../registry/registry.server.ts'
 import { routes } from '../../routes.ts'
 import type { AppContext } from '../../router.ts'
 import controller from './controller.ts'
+import { loadTestEditor, onlyPerson } from '../../test-middleware.server.ts'
 
 const EDITOR = { displayName: 'Marek Vzorový', email: 'marek@vednemesicnik.test' }
 
@@ -46,17 +46,15 @@ function setUp(options: { isSignedIn: boolean }) {
   let router = createRouter<AppContext>({
     middleware: [
       session(createCookie('probe', { secrets: ['probe-secret'] }), createMemorySessionStorage()),
-      loadAuth(async () => ({ allowed: true, editor: EDITOR })),
+      loadTestEditor(onlyPerson(EDITOR)),
       loadRegistry(registry),
     ],
   })
 
   router.get(SIGN_IN_PROBE, (context) => {
     context.get(Session)?.set(EDITOR_SESSION_KEY, {
-      authorizedUntil: Date.now() + AUTHORIZATION_TTL_MS,
       displayName: EDITOR.displayName,
       email: EDITOR.email,
-      id: 'a1',
     } satisfies StoredEditor)
 
     return new Response(null, { status: 204 })

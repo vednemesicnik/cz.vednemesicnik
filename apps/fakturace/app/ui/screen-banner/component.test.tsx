@@ -2,8 +2,8 @@ import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { describe, it } from 'remix/test'
 import { createRouter } from 'remix/router'
 
-import { render } from '../../middleware/render.tsx'
 import { ScreenBanner } from './component.tsx'
+import { renderPages } from '../../test-middleware.server.ts'
 
 /**
  * The half of the mechanism the server owns.
@@ -16,7 +16,7 @@ import { ScreenBanner } from './component.tsx'
  */
 
 async function markup() {
-  let router = createRouter({ middleware: [render()] })
+  let router = createRouter({ middleware: [renderPages()] })
   router.get('/', (context) => context.render(<ScreenBanner />))
 
   let response = await router.fetch(new Request('http://localhost/'))

@@ -3,7 +3,7 @@ import { unsafeHTML } from 'remix/component'
 import type { Handle, RemixNode } from 'remix/component'
 import { ImportMap } from 'remix/component/server'
 
-import { scriptEntry } from '../assets.ts'
+import { requestAssets } from '../assets.ts'
 import { Theme } from './theme.ts'
 import { APP_TOKENS_CSS } from './tokens.ts'
 
@@ -35,6 +35,7 @@ export function Document(handle: Handle<DocumentProps>) {
   return () => {
     let { children, head, title } = handle.props
     let theme = getContext().get(Theme)
+    let { scriptEntry } = requestAssets()
 
     return (
       <html data-theme={theme} lang="cs">

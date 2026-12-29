@@ -3,7 +3,7 @@ import { createHmac, timingSafeEqual } from 'node:crypto'
 /**
  * Talking to an Apps Script primitive that writes.
  *
- * `createAppsScriptAuthorization` (`app/auth/is-authorized.server.ts`) puts the shared
+ * The kit's `createMembershipCheck()` puts the shared
  * secret in the body and lets the script compare it. That is adequate there: the worst a
  * replayed request can do is ask the same yes/no question again.
  *
@@ -244,11 +244,16 @@ async function attemptSigned<T>(endpoint: SignedEndpoint, payload: string): Prom
  * the envelope, and the key inside the payload is the thing that stops a second document
  * being filed. A settled refusal — `unauthorized`, `not_found` — is returned at once,
  * because trying again would only burn quota on an answer that will not change.
+ *
+ * @param endpoint `null` for a service without an address, which only a development app has
+ *   (`gasEndpoint()`): it answers as one that cannot be reached.
  */
 export async function postSigned<T>(
-  endpoint: SignedEndpoint,
+  endpoint: SignedEndpoint | null,
   request: unknown,
 ): Promise<GasResult<T>> {
+  if (endpoint === null) return gasFailure('unreachable')
+
   let payload = JSON.stringify(request)
   let failure = gasFailure('unreachable')
 

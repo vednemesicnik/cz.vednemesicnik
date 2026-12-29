@@ -11,8 +11,8 @@ import { session } from 'remix/middleware/session'
 import { createMemorySessionStorage } from 'remix/session-storage/memory'
 import { createRouter } from 'remix/router'
 
-import { render } from '../middleware/render.tsx'
 import { CsrfField } from './csrf-field.tsx'
+import { renderPages } from '../test-middleware.server.ts'
 
 /**
  * Two things are being held here, and only the second is about this file's own code.
@@ -41,7 +41,7 @@ function Page() {
 function testRouter() {
   let router = createRouter({
     middleware: [
-      render(),
+      renderPages(),
       formData(),
       session(createCookie('probe', { secrets: ['probe-secret'] }), createMemorySessionStorage()),
       asyncContext(),

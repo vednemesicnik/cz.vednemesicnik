@@ -4,6 +4,11 @@ import { join } from 'node:path'
 import { oneAtATime } from '@vednemesicnik/server-kit/database.server.ts'
 import type { Database } from 'remix/data-table'
 import { sql } from 'remix/data-table'
+import {
+  type PeriodicJob,
+  startPeriodicJob,
+} from '@vednemesicnik/server-kit/jobs/periodic.server.ts'
+import { ignoreErrors, type ReportError } from '@vednemesicnik/server-kit/report.ts'
 
 import { hoursSinceInstant, now } from './domain/dates.ts'
 import type { DatabaseBackup, Snapshot, StoredSnapshot } from './gas/database-backup.server.ts'
@@ -143,43 +148,42 @@ export type BackupSchedulerOptions = {
   database: Database
   /** Overridable so a test does not have to wait an hour. */
   intervalMs?: number
+  reportError?: ReportError
 }
 
 /**
- * Starts the schedule and returns the function that stops it.
+ * Starts the schedule.
  *
  * The first pass runs immediately, and costs one `latest` call when a backup is not due —
  * which is what makes a restart cheap rather than a reason to skip a night.
  *
- * A failing pass is logged and swallowed, for the reason the other two schedules give: a
+ * A failing pass is logged and reported, for the reason the other two schedules give: a
  * transient Drive error must not take the whole application down with it. Unlike theirs,
  * a failure here is logged **every time**: this is the schedule whose silence is the
  * dangerous outcome, and the app says the same thing in Nastavení where somebody will see
  * it without reading a log.
  */
-export function startBackupScheduler(options: BackupSchedulerOptions): () => void {
-  let { backup: service, database, intervalMs = TICK_INTERVAL_MS } = options
+export function startBackupScheduler(options: BackupSchedulerOptions): PeriodicJob {
+  let {
+    backup: service,
+    database,
+    intervalMs = TICK_INTERVAL_MS,
+    reportError = ignoreErrors,
+  } = options
 
   async function tick(): Promise<void> {
-    try {
-      let outcome = await runBackup({ backup: service, database })
+    let outcome = await runBackup({ backup: service, database })
 
-      if (outcome.kind === 'filed') {
-        console.log(
-          `Záloha databáze uložena: ${outcome.filed.name} (${outcome.filed.sizeBytes} B).`,
-        )
-      } else if (outcome.kind === 'failed') {
-        console.error(`Zálohu databáze se nepodařilo uložit. ${outcome.message}`)
-      }
-    } catch (error) {
-      console.error('Zálohování databáze selhalo.', error)
+    if (outcome.kind === 'filed') {
+      console.log(`Záloha databáze uložena: ${outcome.filed.name} (${outcome.filed.sizeBytes} B).`)
+    } else if (outcome.kind === 'failed') {
+      console.error(`Zálohu databáze se nepodařilo uložit. ${outcome.message}`)
     }
   }
 
-  void tick()
-  let timer = setInterval(() => void tick(), intervalMs)
-  // The HTTP server is what keeps this process alive; the schedule should not extend it.
-  timer.unref()
-
-  return () => clearInterval(timer)
+  return startPeriodicJob(tick, {
+    failure: 'Zálohování databáze selhalo.',
+    intervalMs,
+    reportError,
+  })
 }

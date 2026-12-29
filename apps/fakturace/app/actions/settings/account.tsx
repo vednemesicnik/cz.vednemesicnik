@@ -4,14 +4,11 @@ import { css } from 'remix/component'
 import type { IssuerLabel, SignatureImage } from '../../domain/invoice.ts'
 import { routes } from '../../routes.ts'
 import { CsrfField } from '../../ui/csrf-field.tsx'
-import type { Question } from '../../ui/public/question.ts'
 import { Fieldset } from '../../ui/field.tsx'
 import type { LayoutEditor } from '../../ui/layout-editor.ts'
 import { Layout } from '../../ui/layout/component.tsx'
 import { PreferenceSwitch } from '../../ui/preference-switch/component.tsx'
 import { ghostButton, secondaryButton } from '../../ui/public/button.ts'
-import { focusRing } from '../../ui/public/focus.ts'
-import { otherSignIns } from '../../ui/public/plurals.ts'
 import { ThemeSwitch } from '../../ui/theme-switch/component.tsx'
 import { SignatureUploadIsland } from './public/signature-upload-island.tsx'
 
@@ -94,81 +91,9 @@ const ISSUER_LABEL_OPTIONS = [
    says the choice stands beside the picture rather than under its caption. */
 const issuerLabelStyle = css({ marginTop: '16px', maxWidth: '440px' })
 
-const signInsBlockStyle = css({ marginTop: '46px' })
-
-const signInListStyle = css({
-  display: 'flex',
-  flexDirection: 'column',
-  maxWidth: '440px',
-})
-
-/* The rozcestník's row, at this block's width: name and a quieter second line on the left,
-   whatever the row offers on the right. The rule below every row rather than between them,
-   so the list has an edge to end on and the button under it is plainly not one of them. */
-const signInRowStyle = css({
-  alignItems: 'center',
-  borderBottom: '1px solid var(--color-divider)',
-  display: 'flex',
-  gap: '12px',
-  padding: '11px 0',
-})
-
-const lastSeenStyle = css({
-  color: 'var(--color-ink-soft)',
-  display: 'block',
-  fontSize: 'var(--font-size-2xs)',
-  lineHeight: 'var(--line-height-2xs)',
-})
-
-/* Neutral, and the only tag on this screen: it marks the row you are reading from, which is
-   a fact about the list rather than a state anybody has to do something about. */
-const currentTagStyle = css({
-  background: 'var(--color-surface)',
-  border: '1px solid var(--color-line-control)',
-  borderRadius: 'var(--radius-pill)',
-  color: 'var(--color-ink-soft)',
-  fontSize: 'var(--font-size-2xs)',
-  fontWeight: 500,
-  lineHeight: 'var(--line-height-2xs)',
-  marginLeft: 'auto',
-  padding: '3px 9px',
-  whiteSpace: 'nowrap',
-})
-
-/* `Základ a vstupy → 01 · Odkaz a akční slovo` on a `<button>`, which arrives with a border, a
-   background and a font of its own that no link has to undo. Its own block rather than
-   `actionWord` plus a reset, because each `css()` is a cascade layer and a later one wins
-   whatever the specificity says — a reset written after it would take the hover with it. */
-const endSignInStyle = css({
-  background: 'none',
-  border: 'none',
-  borderRadius: 'var(--radius-sm)',
-  color: 'var(--color-accent-700)',
-  cursor: 'pointer',
-  font: 'inherit',
-  margin: '-4px -8px',
-  marginLeft: 'auto',
-  padding: '4px 8px',
-  whiteSpace: 'nowrap',
-
-  '&:hover': { background: 'var(--color-accent-100)' },
-
-  ...focusRing,
-})
-
-const endOthersStyle = css({ marginTop: '16px' })
-
 const signatureBlockStyle = css({ marginTop: '46px' })
 
 const noScriptStyle = css({ marginTop: '9px' })
-
-const noteStyle = css({
-  color: 'var(--color-ink-soft)',
-  fontSize: 'var(--font-size-2xs)',
-  lineHeight: 'var(--line-height-2xs)',
-  margin: '0 0 12px',
-  maxWidth: '52ch',
-})
 
 function initials(name: string): string {
   return name
@@ -179,40 +104,6 @@ function initials(name: string): string {
     .join('')
 }
 
-/**
- * The question *Ukončit ostatní přihlášení* asks, on either surface.
- *
- * Asked, and not red. `Navigace a hlášky → Dialog` reserves the red confirm for what changes a doklad;
- * ending a sign-in loses nothing that can be lost, since whoever knows the account signs in
- * again. What earns the question is the count — an unknown number of other people's browsers,
- * which the person has to read before they click.
- *
- * `others` is how many sign-ins are not this one, and it is in the title because that number is
- * the whole reason to ask.
- */
-export function revokeOthersQuestion(others: number): Question {
-  return {
-    children: (
-      <>
-        Na těch zařízeních se aplikace odhlásí. Toto zařízení zůstane přihlášené — a kdo zná účet
-        spolku, přihlásí se znovu.
-      </>
-    ),
-    confirmLabel: 'Ukončit',
-    post: routes.settings.revokeOtherSessions.href(),
-    title: `Ukončit ${otherSignIns(others)}?`,
-  }
-}
-
-/** One live sign-in, already put into the words the row prints. */
-export type SignInRow = {
-  /** The row being read from. It has no way to end itself — that is `Odhlásit`, above. */
-  current: boolean
-  device: string
-  id: string
-  lastSeen: string
-}
-
 export type AccountPageProps = {
   /** Never optional here: `requireEditor()` guarantees one, and this screen is about them. */
   editor: LayoutEditor
@@ -221,14 +112,11 @@ export type AccountPageProps = {
   orgName: string
   signature: SignatureImage | null
   signatureError?: string
-  signIns: readonly SignInRow[]
 }
 
 export function AccountPage(handle: Handle<AccountPageProps>) {
   return () => {
-    let { editor, issuerLabel, orgName, signature, signatureError, signIns } = handle.props
-
-    let others = signIns.filter((signIn) => !signIn.current).length
+    let { editor, issuerLabel, orgName, signature, signatureError } = handle.props
 
     return (
       <Layout
@@ -266,68 +154,6 @@ export function AccountPage(handle: Handle<AccountPageProps>) {
 
         <div mix={preferencesStyle}>
           <ThemeSwitch />
-        </div>
-
-        {/*
-          Between the preferences and the signature, which is where `9i` puts it — the
-          drawing has no signature block on this screen, so this one goes where the drawing
-          does put it rather than behind a block the drawing cannot see.
-
-          Visible even with a single sign-in. A block that appears only when there is
-          something to deal with cannot be found by somebody looking for it.
-        */}
-        <div mix={signInsBlockStyle}>
-          <Fieldset legend="Přihlášení">
-            {/*
-              *Od poslední aktivity*, matching the words under every row: the sentence names the
-              figure the row prints, so the expiry can be worked out from what is on screen.
-              The window slides — see the note on `expires_at` in the store — and `9i` fixes the
-              wording rather than the mechanism, because nobody should be signed out over a
-              half-written invoice.
-            */}
-            <p mix={noteStyle}>
-              Kde je účet právě přihlášený. Přihlášení vydrží 12 hodin od poslední aktivity — co
-              vypršelo, zmizí ze seznamu samo.
-            </p>
-            <div mix={signInListStyle}>
-              {signIns.map((signIn) => (
-                <div key={signIn.id} mix={signInRowStyle}>
-                  <span mix={textStyle}>
-                    {signIn.device}
-                    <span mix={lastSeenStyle}>naposledy aktivní {signIn.lastSeen}</span>
-                  </span>
-                  {signIn.current ? (
-                    <span mix={currentTagStyle}>toto zařízení</span>
-                  ) : (
-                    <form
-                      action={routes.settings.revokeSession.href()}
-                      method="post"
-                      mix={signOutStyle}
-                      data-rmx-reset-scroll="false"
-                    >
-                      <CsrfField />
-                      {/* In the body rather than in the address — see `routes.ts`. */}
-                      <input name="session" type="hidden" value={signIn.id} />
-                      <button mix={endSignInStyle} type="submit">
-                        Ukončit
-                      </button>
-                    </form>
-                  )}
-                </div>
-              ))}
-            </div>
-            {/*
-              From two upwards, because with one foreign sign-in it would do exactly what the
-              word in that row does, only with a dialog in front of it.
-            */}
-            {others < 2 ? null : (
-              <div mix={endOthersStyle}>
-                <a data-ask href={routes.settings.askRevokeOtherSessions.href()} mix={ghostButton}>
-                  Ukončit ostatní přihlášení
-                </a>
-              </div>
-            )}
-          </Fieldset>
         </div>
 
         {/*

@@ -11,7 +11,6 @@ import { createMemorySessionStorage } from 'remix/session-storage/memory'
 import { createTestRepository } from '../../data/test-repository.server.ts'
 import type { Settings } from '../../domain/invoice.ts'
 import { noSettingsErrors, toSettingsFormValues } from '../../domain/public/settings-form.ts'
-import { render } from '../../middleware/render.tsx'
 import { loadTheme } from '../../middleware/theme.server.ts'
 import { BackupPage } from './backup.tsx'
 import { CodeListsPage } from './code-lists.tsx'
@@ -19,6 +18,7 @@ import { EmailPage } from './email.tsx'
 import { HubPage } from './hub.tsx'
 import { InvoicingPage } from './invoicing.tsx'
 import { OrganizationPage } from './organization.tsx'
+import { renderPages, testThemeCookie } from '../../test-middleware.server.ts'
 import type { RemixNode } from 'remix/component'
 
 /**
@@ -36,11 +36,11 @@ const ORG = 'Vedneměsíčník, z. s.'
 async function pageHtml(node: RemixNode): Promise<string> {
   let router = createRouter({
     middleware: [
-      render(),
+      renderPages(),
       formData(),
       session(createCookie('probe', { secrets: ['probe-secret'] }), createMemorySessionStorage()),
       asyncContext(),
-      loadTheme(),
+      loadTheme(testThemeCookie),
       csrf(),
     ],
   })

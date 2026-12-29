@@ -1,14 +1,19 @@
 import { redirect } from 'remix/response/redirect'
 import { createController } from 'remix/router'
 import { Session } from 'remix/session'
+import { atTime } from '@vednemesicnik/server-kit/prague-time.ts'
+import { localPath } from '@vednemesicnik/server-kit/sign-in/local-path.ts'
+import { signOut } from '@vednemesicnik/server-kit/sign-in/sign-out.server.ts'
+import { parseStamp } from '@vednemesicnik/server-kit/stamp.ts'
 
-import { googleCredentials } from '../../auth/environment.server.ts'
 import {
+  type ChooseAccountCookie,
   EDITOR_SESSION_KEY,
-  SIGN_IN_ERROR_KEY,
-  SIGNED_OUT_AT_KEY,
+  REFUSED_EMAIL_SESSION_KEY,
+  SIGNED_OUT_AT_SESSION_KEY,
+  type SignedInUntilCookie,
 } from '../../auth/session.server.ts'
-import { formatTime, now } from '../../domain/dates.ts'
+import { readSignInError, signInMessage } from '../../auth/sign-in.ts'
 import { organisationName } from '../../domain/invoice.ts'
 import { Repository } from '../../middleware/repository.server.ts'
 import { routes } from '../../routes.ts'
@@ -16,77 +21,97 @@ import { QuestionSurface } from '../../ui/question-surface/component.tsx'
 import { signOutQuestion } from '../../ui/sign-out-question.tsx'
 import { SignInPage } from './sign-in-page.tsx'
 
-export default createController(routes.auth, {
-  actions: {
-    signIn(context) {
-      let session = context.get(Session)
+export type SignInOut = {
+  chooseAccount: ChooseAccountCookie
+  /** The Workspace domain, without the `@`. */
+  domain: string
+  /** False outside production without a Google client, when nobody can sign in. */
+  isGoogleConfigured: boolean
+  signedInUntil: SignedInUntilCookie
+}
 
-      // Flash: read once, then gone, so a refusal message does not stick around
-      // after a later successful sign-in.
-      let error = session?.get(SIGN_IN_ERROR_KEY)
-      session?.unset(SIGN_IN_ERROR_KEY)
+export default function createAuthController({
+  chooseAccount,
+  domain,
+  isGoogleConfigured,
+  signedInUntil,
+}: SignInOut) {
+  return createController(routes.auth, {
+    actions: {
+      /**
+       * The way in, with a refusal after `?error=`, or the page after signing out. Somebody already
+       * in goes on, unless there is a refusal to read.
+       */
+      signIn(context) {
+        let params = context.url.searchParams
+        let redirectTo = localPath(params.get('redirectTo'))
+        let error = readSignInError(params.get('error'))
 
-      // The same read-once, for the clock in the "Jste odhlášeni" eyebrow. A refresh keeps
-      // the state and loses the time, which is the honest way for a one-shot value to fade:
-      // better no clock than a stale one claiming you left an hour after you did.
-      let signedOutAt = session?.get(SIGNED_OUT_AT_KEY)
-      session?.unset(SIGNED_OUT_AT_KEY)
+        if (context.auth.ok && error === undefined) {
+          return redirect(redirectTo ?? routes.invoices.index.href(), 303)
+        }
 
-      return context.render(
-        <SignInPage
-          error={typeof error === 'string' ? error : undefined}
-          googleConfigured={googleCredentials() !== null}
-          returnTo={context.url.searchParams.get('returnTo') ?? undefined}
-          signedOut={context.url.searchParams.get('signedout') === '1'}
-          // Formatted here rather than on the page: the value came out of a session as
-          // text, so the parse can fail, and an unreadable timestamp is the controller's
-          // problem — the page should be handed a string to show or nothing at all.
-          signedOutAt={
-            typeof signedOutAt === 'string' ? (formatTime(signedOutAt) ?? undefined) : undefined
-          }
-        />,
-      )
+        let session = context.get(Session)
+        let refusedEmail = session.get(REFUSED_EMAIL_SESSION_KEY)
+        // Flashed, so a refresh keeps the state and loses the time: better none than a stale one.
+        let signedOutAt = parseStamp(session.get(SIGNED_OUT_AT_SESSION_KEY))
+
+        return context.render(
+          <SignInPage
+            error={
+              error === undefined
+                ? undefined
+                : signInMessage(error, {
+                    domain,
+                    refusedEmail: typeof refusedEmail === 'string' ? refusedEmail : undefined,
+                  })
+            }
+            isGoogleConfigured={isGoogleConfigured}
+            isSignedOut={params.get('signed-out') === '1'}
+            redirectTo={redirectTo}
+            signedOutAt={signedOutAt === null ? undefined : atTime(signedOutAt)}
+          />,
+        )
+      },
+
+      /**
+       * The question leaving asks, at the address its answer posts to.
+       *
+       * `10a` (90 Adresy a routování) gives leaving its own path, and this is the page a browser
+       * running no script reaches there. **No trail above it:** signing out belongs to no screen —
+       * the panel offers it on all of them — so a crumb would have to name one and would name the
+       * wrong one as often as not. Staying signed in comes back to the invoices, which is where
+       * the app opens.
+       *
+       * Nobody signed in has nothing to be asked, so the sign-in screen answers instead.
+       */
+      async askSignOut(context) {
+        /* `ok` and not a null check: this controller carries no `requireEditor()`, because
+           `signIn` has to answer a stranger, so the auth state here is the union. */
+        if (!context.auth.ok) return redirect(routes.auth.signIn.href(), 303)
+        let editor = context.auth.identity
+
+        let settings = await context.get(Repository).getSettings()
+
+        return context.render(
+          <QuestionSurface
+            closeHref={routes.invoices.index.href()}
+            editor={editor}
+            orgName={organisationName(settings)}
+            question={signOutQuestion(editor)}
+          />,
+        )
+      },
+
+      signOut(context) {
+        return signOut(context, {
+          chooseAccount,
+          identityKeys: [EDITOR_SESSION_KEY, REFUSED_EMAIL_SESSION_KEY],
+          signInPath: routes.auth.signIn.href(),
+          signedInUntil,
+          signedOutAtKey: SIGNED_OUT_AT_SESSION_KEY,
+        })
+      },
     },
-
-    /**
-     * The question leaving asks, at the address its answer posts to.
-     *
-     * `10a` (90 Adresy a routování) gives leaving its own path, and this is the page a browser
-     * running no script reaches there. **No trail above it:** signing out belongs to no screen —
-     * the panel offers it on all of them — so a crumb would have to name one and would name the
-     * wrong one as often as not. Staying signed in comes back to the invoices, which is where
-     * the app opens.
-     *
-     * Nobody signed in has nothing to be asked, so the sign-in screen answers instead.
-     */
-    async askSignOut(context) {
-      /* `ok` and not a null check: this controller carries no `requireEditor()`, because
-         `signIn` has to answer a stranger, so the auth state here is the union. */
-      if (!context.auth.ok) return redirect(routes.auth.signIn.href(), 303)
-      let editor = context.auth.identity
-
-      let settings = await context.get(Repository).getSettings()
-
-      return context.render(
-        <QuestionSurface
-          closeHref={routes.invoices.index.href()}
-          editor={editor}
-          orgName={organisationName(settings)}
-          question={signOutQuestion(editor)}
-        />,
-      )
-    },
-
-    signOut(context) {
-      let session = context.get(Session)
-      session?.unset(EDITOR_SESSION_KEY)
-      // A new session id on the way out, so the old one cannot be replayed.
-      session?.regenerateId(true)
-      // After the rotation: the flash survives it either way, and writing it here says
-      // plainly which session the message belongs to — the empty one the person leaves on.
-      session?.flash(SIGNED_OUT_AT_KEY, now().toString())
-
-      return redirect(`${routes.auth.signIn.href()}?signedout=1`, 303)
-    },
-  },
-})
+  })
+}

@@ -1,26 +1,16 @@
 import { createContextKey, type Middleware } from 'remix/router'
 
-import { createSignatureStore, type SignatureStore } from '../data/signatures.server.ts'
-import { defaultDatabase } from './database.server.ts'
+import type { SignatureStore } from '../data/signatures.server.ts'
 
 /**
- * The images of signatures, read with `context.get(Signatures)`.
- *
- * No default value: which store it is, only the middleware is told.
+ * The images of signatures, read with `context.get(Signatures)`. No default value: reading it
+ * before `loadSignatures()` has run fails loudly.
  */
 export const Signatures = createContextKey<SignatureStore>()
 
-let shared: SignatureStore | null = null
-
-/** The one store of signatures the process runs on, which the scheduler's documents need too. */
-export function defaultSignatureStore(): SignatureStore {
-  shared ??= createSignatureStore(defaultDatabase())
-  return shared
-}
-
-/** Puts the signatures on the request context: the process's own, or the store a test passes. */
+/** Puts the signatures on the request context. */
 export function loadSignatures(
-  store: SignatureStore = defaultSignatureStore(),
+  store: SignatureStore,
 ): Middleware<{ key: typeof Signatures; value: SignatureStore }> {
   return (context, next) => {
     context.set(Signatures, store)

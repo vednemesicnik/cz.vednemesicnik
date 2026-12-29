@@ -1,5 +1,5 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
-import { mkdtempSync, readdirSync, rmSync } from 'node:fs'
+import { mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { oneAtATime } from '@vednemesicnik/server-kit/database.server.ts'
@@ -10,7 +10,7 @@ import { describe, it } from 'remix/test'
 import { runBackup, snapshotName } from './backups.server.ts'
 import { openDatabase } from './data/database.server.ts'
 import type { DatabaseBackup, Snapshot } from './gas/database-backup.server.ts'
-import { createLocalDatabaseBackup } from './gas/database-backup.server.ts'
+import { createFakeGasServices, type FakeGasServices } from './gas/fake-services.server.ts'
 
 function temporaryDirectory() {
   let directory = mkdtempSync(join(tmpdir(), 'billing-backup-run-'))
@@ -30,7 +30,11 @@ async function aDatabase(): Promise<Database> {
   return database
 }
 
-async function invoicesIn(path: string): Promise<string[]> {
+/** The numbers of the invoices in the one snapshot `service` was handed, read back from a file. */
+async function invoicesIn(service: FakeGasServices): Promise<string[]> {
+  using directory = temporaryDirectory()
+  let path = join(directory.path, 'snapshot.sqlite')
+  writeFileSync(path, service.snapshots[0]!.bytes)
   let { database } = openDatabase(path)
   let { rows = [] } = await database.exec(sql`SELECT number FROM invoices ORDER BY rowid`)
   return rows.map((row) => String(row['number']))
@@ -165,8 +169,8 @@ describe('what a backup run actually copies', () => {
    * that fails on the day it matters.
    */
   it('files a database the rows can be read back out of', async () => {
-    using directory = temporaryDirectory()
-    let backup = createLocalDatabaseBackup({ directory: directory.path })
+    let services = createFakeGasServices()
+    let { backup } = services
 
     let outcome = await runBackup({
       backup,
@@ -175,9 +179,7 @@ describe('what a backup run actually copies', () => {
     })
     assert.equal(outcome.kind, 'filed')
 
-    assert.deepEqual(await invoicesIn(join(directory.path, 'billing-2026-08-03-0300.sqlite')), [
-      '20260014',
-    ])
+    assert.deepEqual(await invoicesIn(services), ['20260014'])
   })
 
   /*
@@ -185,8 +187,8 @@ describe('what a backup run actually copies', () => {
    * snapshot waits for the write and holds it whole.
    */
   it('waits for a write that is under way', async () => {
-    using directory = temporaryDirectory()
-    let backup = createLocalDatabaseBackup({ directory: directory.path })
+    let services = createFakeGasServices()
+    let { backup } = services
     let database = await aDatabase()
 
     let writing = oneAtATime(database, () =>
@@ -200,20 +202,19 @@ describe('what a backup run actually copies', () => {
     await writing
 
     assert.equal(outcome.kind, 'filed')
-    assert.deepEqual(await invoicesIn(join(directory.path, 'billing-t.sqlite')), [
-      '20260014',
-      '20260015',
-      '20260016',
-    ])
+    assert.deepEqual(await invoicesIn(services), ['20260014', '20260015', '20260016'])
   })
 
   it('writes nothing but the snapshot itself', async () => {
-    using directory = temporaryDirectory()
-    let backup = createLocalDatabaseBackup({ directory: directory.path })
+    let services = createFakeGasServices()
+    let { backup } = services
 
     await runBackup({ backup, database: await aDatabase(), name: 'billing-2026-08-03-0300.sqlite' })
 
-    assert.deepEqual(readdirSync(directory.path), ['billing-2026-08-03-0300.sqlite'])
+    assert.deepEqual(
+      services.snapshots.map(({ name }) => name),
+      ['billing-2026-08-03-0300.sqlite'],
+    )
   })
 
   /* The copy on this machine holds every invoice, so it may not outlive the run. */

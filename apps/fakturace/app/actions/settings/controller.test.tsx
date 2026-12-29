@@ -9,31 +9,25 @@ import { Session } from 'remix/session'
 import { logger } from 'remix/middleware/logger'
 import { createRouter } from 'remix/router'
 
-import {
-  AUTHORIZATION_TTL_MS,
-  DEVICE_SESSION_KEY,
-  EDITOR_SESSION_KEY,
-} from '../../auth/session.server.ts'
-import type { StoredDevice, StoredEditor } from '../../auth/session.server.ts'
+import { createSessionStorage, EDITOR_SESSION_KEY } from '../../auth/session.server.ts'
+import type { StoredEditor } from '../../auth/session.server.ts'
 import { createInvoiceRepository } from '../../data/invoice-repository.server.ts'
-import { createSqliteSessionStorage } from '../../data/session-storage.server.ts'
 import { createSignatureStore, signatureKey } from '../../data/signatures.server.ts'
 import { openTestDatabase } from '../../data/test-repository.server.ts'
+import { createFakeGasServices } from '../../gas/fake-services.server.ts'
 import type { InvoicePdf } from '../../gas/invoice-pdf.server.ts'
 import type { MailSend } from '../../gas/mail-send.server.ts'
-import { loadAuth } from '../../middleware/auth.server.ts'
 import { loadDocuments } from '../../middleware/documents.server.ts'
 import { loadMail } from '../../middleware/mail.server.ts'
 import { catchProblems } from '../../middleware/problems.server.tsx'
 import { takeToasts } from '../../middleware/toasts.server.ts'
-import { render } from '../../middleware/render.tsx'
 import { loadRepository, Repository } from '../../middleware/repository.server.ts'
-import { loadSignIns } from '../../middleware/sessions.server.ts'
 import { loadSignatures, Signatures } from '../../middleware/signatures.server.ts'
 import { loadTheme } from '../../middleware/theme.server.ts'
 import { routes } from '../../routes.ts'
 import type { AppContext } from '../../router.ts'
-import controller from './controller.tsx'
+import createSettingsController from './controller.tsx'
+import { loadTestEditor, renderPages, testThemeCookie } from '../../test-middleware.server.ts'
 
 /**
  * The settings actions, driven through the real controller and its `requireEditor()` —
@@ -54,7 +48,7 @@ import controller from './controller.tsx'
  *
  * The session is seeded through a door this file opens on its own router — production has
  * no such route, and neither has any other test: the alternative was reaching into the
- * session store and writing the shape `loadAuth` reads, which would pass just as happily if
+ * session store and writing the shape `loadEditor` reads, which would pass just as happily if
  * that shape changed.
  */
 
@@ -68,28 +62,23 @@ const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x01
 async function testRouter() {
   /*
    * A real database, and the real session store on top of it, rather than the memory store
-   * the other harnesses use: the sign-in list reads its rows, and the person is written by
-   * the probe below exactly as the Google callback writes them.
+   * the other harnesses use: the person is written by the probe below exactly as the Google
+   * callback writes them.
    */
   let database = await openTestDatabase(null)
-  let sessions = createSqliteSessionStorage(database)
+  let repository = createInvoiceRepository(database)
+  let sessions = createSessionStorage(database)
 
   let router = createRouter<AppContext>({
     middleware: [
       logger(),
-      render(),
+      renderPages(),
       formData(),
       session(createCookie('probe', { secrets: ['probe-secret'] }), sessions),
-      loadSignIns(sessions),
       asyncContext(),
       csrf(),
-      /*
-       * Never consulted: the stored decision below has not expired, so `loadAuth`
-       * returns the editor without re-checking. Injected anyway, so that a change which
-       * did make it ask cannot reach the Directory API from a test.
-       */
-      loadAuth(async () => ({ allowed: true, editor: EDITOR })),
-      loadRepository(createInvoiceRepository(database)),
+      loadTestEditor(repository),
+      loadRepository(repository),
       /* Never read here — the settings controller touches neither. They are in the stack
          because `AppContext` is what the controller is typed against, and a stack missing
          an entry cannot be handed one. */
@@ -98,7 +87,7 @@ async function testRouter() {
       loadSignatures(createSignatureStore(database)),
       catchProblems(),
       takeToasts(),
-      loadTheme(),
+      loadTheme(testThemeCookie),
     ],
   })
 
@@ -125,37 +114,29 @@ async function testRouter() {
       }
 
       context.get(Session)?.set(EDITOR_SESSION_KEY, {
-        authorizedUntil: Date.now() + AUTHORIZATION_TTL_MS,
         displayName: person.displayName,
         email: person.email,
-        id: person.id,
       } satisfies StoredEditor)
-
-      // As the callback does it too, so that the list has a device to name.
-      context.get(Session)?.set(DEVICE_SESSION_KEY, {
-        ip: null,
-        userAgent: context.request.headers.get('User-Agent'),
-      } satisfies StoredDevice)
     }
 
     return new Response(getCsrfToken(context), { status: 200 })
   })
 
-  router.map(routes.settings, controller)
+  router.map(
+    routes.settings,
+    createSettingsController({
+      backup: createFakeGasServices().backup,
+      themeCookie: testThemeCookie,
+    }),
+  )
 
   return router
 }
 
 /** The `Cookie` header of a browser with a session, signed in unless asked otherwise. */
-async function browserWithSession(
-  router: Awaited<ReturnType<typeof testRouter>>,
-  editor = true,
-  userAgent?: string,
-) {
+async function browserWithSession(router: Awaited<ReturnType<typeof testRouter>>, editor = true) {
   let seeded = await router.fetch(
-    new Request(`http://localhost${SIGN_IN_PROBE}${editor ? '' : '?editor=no'}`, {
-      headers: userAgent === undefined ? {} : { 'User-Agent': userAgent },
-    }),
+    new Request(`http://localhost${SIGN_IN_PROBE}${editor ? '' : '?editor=no'}`),
   )
   let setCookie = seeded.headers.get('Set-Cookie')
   assert.ok(setCookie, 'the probe route stored no session')
@@ -223,7 +204,7 @@ describe('choosing a theme', () => {
 
     assert.equal(response.status, 303)
     assert.equal(response.headers.get('Location'), routes.settings.account.href())
-    assert.match(response.headers.get('Set-Cookie') ?? '', /^billing_theme=/)
+    assert.match(response.headers.get('Set-Cookie') ?? '', /^fakturace_theme=/)
   })
 
   it('answers the island with nothing at all', async () => {
@@ -239,7 +220,7 @@ describe('choosing a theme', () => {
 
     assert.equal(response.status, 204)
     assert.equal(response.headers.get('Location'), null)
-    assert.match(response.headers.get('Set-Cookie') ?? '', /^billing_theme=/)
+    assert.match(response.headers.get('Set-Cookie') ?? '', /^fakturace_theme=/)
   })
 
   /*
@@ -273,9 +254,9 @@ describe('choosing a theme', () => {
     let response = await post(router, { accept: 'application/json', cookie, token, value: 'dark' })
 
     assert.equal(response.status, 303)
-    assert.match(response.headers.get('Location') ?? '', /^\/sign-in\?/)
+    assert.match(response.headers.get('Location') ?? '', /^\/sign-in\//)
     /* The session cookie rides along on every response; the theme's must not. */
-    assert.doesNotMatch(response.headers.get('Set-Cookie') ?? '', /billing_theme/)
+    assert.doesNotMatch(response.headers.get('Set-Cookie') ?? '', /fakturace_theme/)
   })
 
   /* And with no session at all it never even gets that far — `csrf()` is two layers up. */
@@ -288,7 +269,7 @@ describe('choosing a theme', () => {
     })
 
     assert.equal(response.status, 403)
-    assert.doesNotMatch(response.headers.get('Set-Cookie') ?? '', /billing_theme/)
+    assert.doesNotMatch(response.headers.get('Set-Cookie') ?? '', /fakturace_theme/)
   })
 })
 
@@ -506,17 +487,14 @@ describe('saving a section', () => {
   })
 
   /*
-   * *Váš účet* is the section whose acts are not a save, and they ask for the same thing: both
-   * answer `/settings/account` with a `303`, so the reader is left standing among the sign-ins
-   * or beside the signature they just replaced. *Odhlásit* is the one form on that screen that
+   * *Váš účet* is the section whose act is not a save, and it asks for the same thing: it
+   * answers `/settings/account` with a `303`, so the reader is left standing beside the signature
+   * they just replaced. *Odhlásit* is the one form on that screen that
    * leaves, and it is checked here for asking nothing.
    */
   it('keeps the reader in place on Váš účet, except where the act signs them out', async () => {
     let router = await testRouter()
     let { cookie } = await signedIn(router)
-    /* A second browser, because *Ukončit* is drawn per foreign sign-in: with only this one the
-       screen says *toto zařízení* and the form under test does not exist. */
-    await browserWithSession(router, true)
 
     let page = await router.fetch(
       new Request(`http://localhost${routes.settings.account.href()}`, { headers: { cookie } }),
@@ -525,12 +503,10 @@ describe('saving a section', () => {
     let formPostingTo = (action: string) =>
       new RegExp(`<form[^>]*action="${action}"[^>]*>`).exec(html)?.[0]
 
-    for (let action of [routes.settings.revokeSession.href(), routes.settings.signature.href()]) {
-      let form = formPostingTo(action)
+    let signature = formPostingTo(routes.settings.signature.href())
 
-      assert.ok(form, `Váš účet drew no form posting to ${action}`)
-      assert.match(form, /data-rmx-reset-scroll="false"/, action)
-    }
+    assert.ok(signature, 'Váš účet drew no form for the signature')
+    assert.match(signature, /data-rmx-reset-scroll="false"/)
 
     let signOut = formPostingTo(routes.auth.signOut.href())
 
@@ -539,253 +515,6 @@ describe('saving a section', () => {
       !signOut.includes('data-rmx-reset-scroll'),
       'the sign-in page would open partway down, where the account screen was left',
     )
-  })
-})
-
-/*
- * The block `9i` draws, driven through the real store: a sign-in is a row, so a second
- * browser is a second row, and *Ukončit* is a DELETE that the other browser finds out about
- * on its next request.
- */
-describe('ending a sign-in', () => {
-  let EDGE_WINDOWS =
-    'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36 Edg/141.0.0.0'
-
-  async function accountHtml(router: Awaited<ReturnType<typeof testRouter>>, cookie: string) {
-    let page = await router.fetch(
-      new Request(`http://localhost${routes.settings.account.href()}`, { headers: { cookie } }),
-    )
-    assert.equal(page.status, 200)
-
-    return await page.text()
-  }
-
-  /** The ids the screen offers to end — every row but the one being read from. */
-  function endableIds(html: string): string[] {
-    return [...html.matchAll(/name="session"[^>]*value="([^"]+)"/g)].map((match) => match[1]!)
-  }
-
-  async function endSignIn(
-    router: Awaited<ReturnType<typeof testRouter>>,
-    { cookie, id, token }: { cookie: string; id: string; token: string },
-  ) {
-    let body = new FormData()
-    body.set('_csrf', token)
-    body.set('session', id)
-
-    return await router.fetch(
-      new Request(`http://localhost${routes.settings.revokeSession.href()}`, {
-        body,
-        headers: { cookie },
-        method: 'POST',
-      }),
-    )
-  }
-
-  it('marks the row it is being read from and offers it no way out', async () => {
-    let router = await testRouter()
-    let { cookie } = await signedIn(router)
-
-    let html = await accountHtml(router, cookie)
-
-    assert.match(html, />Přihlášení</)
-    assert.match(html, />toto zařízení</)
-    // The one row there is, and it is mine — `Odhlásit` above is the way out of it.
-    assert.deepEqual(endableIds(html), [])
-  })
-
-  it('names the other browser and ends it', async () => {
-    let router = await testRouter()
-    let mine = await signedIn(router)
-    await browserWithSession(router, true, EDGE_WINDOWS)
-
-    let listed = endableIds(await accountHtml(router, mine.cookie))
-    assert.equal(listed.length, 1)
-
-    let response = await endSignIn(router, {
-      cookie: mine.cookie,
-      id: listed[0]!,
-      token: mine.token,
-    })
-
-    assert.equal(response.status, 303)
-    assert.equal(response.headers.get('Location'), routes.settings.account.href())
-
-    let after = await accountHtml(router, mine.cookie)
-    assert.deepEqual(endableIds(after), [])
-    assert.match(after, /Přihlášení na Edge · Windows ukončeno/)
-  })
-
-  it('sends the browser it ended back to the sign-in page', async () => {
-    let router = await testRouter()
-    let mine = await signedIn(router)
-    let other = await browserWithSession(router)
-
-    let [id] = endableIds(await accountHtml(router, mine.cookie))
-    await endSignIn(router, { cookie: mine.cookie, id: id!, token: mine.token })
-
-    let refused = await router.fetch(
-      new Request(`http://localhost${routes.settings.account.href()}`, {
-        headers: { cookie: other.cookie },
-      }),
-    )
-
-    assert.equal(refused.status, 303)
-    assert.match(refused.headers.get('Location') ?? '', /^\/sign-in\?/)
-  })
-
-  /* Scoped in the store, so an id belonging to somebody else is simply not in the answer —
-     and a stale button press lands on the screen rather than on an error. */
-  it('does nothing for an id it was not offered', async () => {
-    let router = await testRouter()
-    let mine = await signedIn(router)
-    await browserWithSession(router)
-
-    let before = endableIds(await accountHtml(router, mine.cookie))
-    let response = await endSignIn(router, {
-      cookie: mine.cookie,
-      id: 'nothing-of-mine',
-      token: mine.token,
-    })
-
-    assert.equal(response.status, 303)
-    assert.deepEqual(endableIds(await accountHtml(router, mine.cookie)), before)
-  })
-})
-
-describe('ending every other sign-in', () => {
-  async function accountHtml(router: Awaited<ReturnType<typeof testRouter>>, cookie: string) {
-    let page = await router.fetch(
-      new Request(`http://localhost${routes.settings.account.href()}`, { headers: { cookie } }),
-    )
-
-    return await page.text()
-  }
-
-  function endableIds(html: string): string[] {
-    return [...html.matchAll(/name="session"[^>]*value="([^"]+)"/g)].map((match) => match[1]!)
-  }
-
-  async function endOthers(
-    router: Awaited<ReturnType<typeof testRouter>>,
-    { cookie, token }: { cookie: string; token: string },
-  ) {
-    let body = new FormData()
-    body.set('_csrf', token)
-
-    return await router.fetch(
-      new Request(`http://localhost${routes.settings.revokeOtherSessions.href()}`, {
-        body,
-        headers: { cookie },
-        method: 'POST',
-      }),
-    )
-  }
-
-  it('is not offered while one word in one row would do the same', async () => {
-    let router = await testRouter()
-    let mine = await signedIn(router)
-    await browserWithSession(router)
-
-    let html = await accountHtml(router, mine.cookie)
-
-    assert.equal(endableIds(html).length, 1)
-    assert.equal(html.includes('Ukončit ostatní přihlášení'), false)
-  })
-
-  it('appears from two upwards, and the question counts them', async () => {
-    let router = await testRouter()
-    let mine = await signedIn(router)
-    await browserWithSession(router)
-    await browserWithSession(router)
-
-    let html = await accountHtml(router, mine.cookie)
-    assert.match(html, />Ukončit ostatní přihlášení</)
-
-    let question = await router.fetch(
-      new Request(`http://localhost${routes.settings.askRevokeOtherSessions.href()}`, {
-        headers: { cookie: mine.cookie },
-      }),
-    )
-
-    assert.match(await question.text(), /Ukončit 2 další přihlášení\?/)
-  })
-
-  it('keeps this one and ends the rest, without a word about it', async () => {
-    let router = await testRouter()
-    let mine = await signedIn(router)
-    await browserWithSession(router)
-    await browserWithSession(router)
-
-    let response = await endOthers(router, mine)
-    assert.equal(response.status, 303)
-
-    let after = await accountHtml(router, mine.cookie)
-    assert.deepEqual(endableIds(after), [])
-    assert.match(after, />toto zařízení</)
-    // `9g`: the dialog already said the count, and the list says the rest.
-    assert.equal(after.includes('ukončeno'), false)
-  })
-
-  /*
-   * The same question at the act's own address, which is where a browser running no script
-   * reaches it — `10a` (90 Adresy a routování), *„táž cesta odpověď přijme (`POST`) i otázku
-   * vykreslí (`GET`)."* On a page it is the content and not the card: nothing floats over a
-   * screen, because the address is the question.
-   */
-  it('asks the same question as a page, posting back to that same path', async () => {
-    let router = await testRouter()
-    let mine = await signedIn(router)
-    await browserWithSession(router)
-    await browserWithSession(router)
-
-    let response = await router.fetch(
-      new Request(`http://localhost${routes.settings.askRevokeOtherSessions.href()}`, {
-        headers: { cookie: mine.cookie },
-      }),
-    )
-    let html = await response.text()
-
-    assert.equal(response.status, 200)
-    assert.match(html, /Ukončit 2 další přihlášení\?/)
-    assert.ok(
-      html.includes(`<form action="${routes.settings.revokeOtherSessions.href()}"`),
-      'the answer posts somewhere other than the address it was asked at',
-    )
-    assert.ok(!html.includes('role="dialog"'), 'the page drew the card instead of its content')
-  })
-
-  /* Below two there is no question, so its address stands for nothing — the same condition
-     the link is drawn under, answered here rather than merely left undrawn. */
-  it('has no question to draw while one word in one row would do the same', async () => {
-    let router = await testRouter()
-    let mine = await signedIn(router)
-    await browserWithSession(router)
-
-    let response = await router.fetch(
-      new Request(`http://localhost${routes.settings.askRevokeOtherSessions.href()}`, {
-        headers: { cookie: mine.cookie },
-      }),
-    )
-
-    assert.equal(response.status, 404)
-  })
-
-  /* The address can be kept and pressed later; the drawing is not the rule. */
-  it('refuses below two, however it is reached', async () => {
-    let router = await testRouter()
-    let mine = await signedIn(router)
-    let other = await browserWithSession(router)
-
-    let response = await endOthers(router, mine)
-    assert.equal(response.status, 303)
-
-    let still = await router.fetch(
-      new Request(`http://localhost${routes.settings.account.href()}`, {
-        headers: { cookie: other.cookie },
-      }),
-    )
-    assert.equal(still.status, 200)
   })
 })
 

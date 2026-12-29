@@ -75,6 +75,7 @@ import type { InvoicePdf } from '../../gas/invoice-pdf.server.ts'
 import { requireEditor } from '../../middleware/auth.server.ts'
 import { Documents } from '../../middleware/documents.server.ts'
 import { Mail } from '../../middleware/mail.server.ts'
+import { AppOrigin } from '../../middleware/origin.server.ts'
 import { Registry } from '../../middleware/registry.server.ts'
 import { Repository } from '../../middleware/repository.server.ts'
 import { Signatures } from '../../middleware/signatures.server.ts'
@@ -1978,6 +1979,7 @@ export default createController(routes.invoices, {
         invoice: addressed,
         isReminder: false,
         mail: context.get(Mail),
+        origin: context.get(AppOrigin),
         pdf: context.get(Documents),
         settings,
       })
@@ -2111,6 +2113,7 @@ export default createController(routes.invoices, {
             invoice,
             isReminder,
             mail: context.get(Mail),
+            origin: context.get(AppOrigin),
             pdf: context.get(Documents),
             settings,
           })

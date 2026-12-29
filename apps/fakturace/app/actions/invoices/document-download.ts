@@ -11,8 +11,8 @@ import { ContentDisposition } from 'remix/headers'
 /**
  * What the bytes actually are, read off the name the service returned.
  *
- * `FetchedPdf` carries no media type, and the two implementations do not agree on one:
- * `createLocalInvoicePdf` writes real HTML named `.html` rather than a file with the
+ * `FetchedPdf` carries no media type, and the real service and the fake one do not agree on it:
+ * `createFakeGasServices` files real HTML named `.html` rather than a file with the
  * wrong bytes inside. Hardcoding `application/pdf` would undo that honesty at the last
  * step, so the extension decides — and an unrecognised one gets the type that promises
  * nothing.

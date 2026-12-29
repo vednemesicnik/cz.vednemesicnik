@@ -1,13 +1,7 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
 import { describe, it, type TestContext } from 'remix/test'
 
-import {
-  createAppsScriptAccountingExport,
-  createLocalAccountingExport,
-} from './accounting-export.server.ts'
+import { createAppsScriptAccountingExport } from './accounting-export.server.ts'
 
 const ENDPOINT = {
   retryDelayMs: 0,
@@ -16,16 +10,6 @@ const ENDPOINT = {
 }
 
 const WRITTEN = { ok: true, on: '2026-08-03T01:00:00.000Z', rows: 2, url: 'https://sheet#gid=1' }
-
-function temporaryDirectory() {
-  let directory = mkdtempSync(join(tmpdir(), 'billing-export-'))
-  return {
-    [Symbol.dispose]() {
-      rmSync(directory, { force: true, recursive: true })
-    },
-    path: directory,
-  }
-}
 
 describe('apps-script accounting export', () => {
   function capturing(testContext: TestContext, body: unknown = WRITTEN) {
@@ -135,79 +119,5 @@ describe('apps-script accounting export', () => {
 
     let result = await exporter.status(2026)
     assert.match(result.ok === false ? result.message : '', /přehled/)
-  })
-})
-
-describe('local accounting export', () => {
-  it('writes the rows where a person can read them', async () => {
-    using directory = temporaryDirectory()
-    let exporter = createLocalAccountingExport({ directory: directory.path })
-
-    await exporter.replace({
-      fingerprint: 'ab12',
-      header: ['Číslo dokladu', 'Částka'],
-      idempotencyKey: 'export:2026:ab12',
-      parsedColumns: [],
-      rows: [['20260001', '1 000']],
-      year: 2026,
-    })
-
-    assert.equal(
-      readFileSync(join(directory.path, '2026.tsv'), 'utf8'),
-      'Číslo dokladu\tČástka\n20260001\t1 000',
-    )
-  })
-
-  /* The round trip the schedule depends on: what was written is what `status` answers. */
-  it('answers with the fingerprint it last wrote', async () => {
-    using directory = temporaryDirectory()
-    let exporter = createLocalAccountingExport({ directory: directory.path })
-
-    await exporter.replace({
-      fingerprint: 'ab12',
-      header: ['A'],
-      idempotencyKey: 'k1',
-      parsedColumns: [],
-      rows: [['x']],
-      year: 2026,
-    })
-
-    let state = await exporter.status(2026)
-    assert.equal(state.ok && state.state?.fingerprint, 'ab12')
-    assert.equal(state.ok && state.state?.rows, 1)
-  })
-
-  it('answers nothing for a year it has never written', async () => {
-    using directory = temporaryDirectory()
-    let exporter = createLocalAccountingExport({ directory: directory.path })
-
-    let state = await exporter.status(2019)
-    assert.equal(state.ok, true)
-    assert.equal(state.ok && state.state, null)
-  })
-
-  /* Replace, never append: last year's longer table must not survive under this one. */
-  it('replaces what was there rather than adding to it', async () => {
-    using directory = temporaryDirectory()
-    let exporter = createLocalAccountingExport({ directory: directory.path })
-
-    await exporter.replace({
-      fingerprint: 'a',
-      header: ['A'],
-      idempotencyKey: 'k1',
-      parsedColumns: [],
-      rows: [['1'], ['2'], ['3']],
-      year: 2026,
-    })
-    await exporter.replace({
-      fingerprint: 'b',
-      header: ['A'],
-      idempotencyKey: 'k2',
-      parsedColumns: [],
-      rows: [['1']],
-      year: 2026,
-    })
-
-    assert.equal(readFileSync(join(directory.path, '2026.tsv'), 'utf8'), 'A\n1')
   })
 })

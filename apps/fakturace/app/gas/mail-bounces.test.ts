@@ -1,7 +1,7 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { describe, it, type TestContext } from 'remix/test'
 
-import { createAppsScriptMailBounces, createLocalMailBounces } from './mail-bounces.server.ts'
+import { createAppsScriptMailBounces } from './mail-bounces.server.ts'
 
 const ENDPOINT = {
   retryDelayMs: 0,
@@ -90,17 +90,5 @@ describe('apps-script mail bounces', () => {
       'signature',
       'timestamp',
     ])
-  })
-})
-
-describe('local mail bounces', () => {
-  /*
-   * Inventing bounces would mean the app reacting to failures that never happened, and a
-   * `Nedoručeno` nobody can explain is worse than no data at all.
-   */
-  it('reports no bounces rather than fabricating any', async () => {
-    let result = await createLocalMailBounces().bounces()
-
-    assert.deepEqual(result.ok && result.bounces, [])
   })
 })
