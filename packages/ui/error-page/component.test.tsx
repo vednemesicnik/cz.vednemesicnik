@@ -88,7 +88,7 @@ describe('ErrorPage', () => {
     )
     assert.equal(texts.length, 2)
     assert.equal(texts[0], refusal)
-    assert.match(texts[1] ?? '', /^Nic se nezměnilo\./)
+    assert.match(texts[1] ?? '', /^V prohlížeči se vraťte o krok zpět\./)
     assert.doesNotMatch(html, /obnovte/)
     assert.deepEqual(buttonsOf(html), ['Na přehled (outline) → /'])
   })
@@ -96,7 +96,7 @@ describe('ErrorPage', () => {
   it('says of a refusal without a sentence what it says of every refused form', async () => {
     let html = await drawn(422, { isWrite: true })
     assert.equal(html.match(/data-solo-card-text/g)?.length, 1)
-    assert.match(html, /V.prohlížeči se vraťte/)
+    assert.match(html, /obnovte/)
   })
 
   it('does not claim to know whether a form that failed was saved', async () => {

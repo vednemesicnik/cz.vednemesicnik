@@ -23,7 +23,7 @@ export const FORM_REFUSED: ErrorWords = {
  * form: what was filled in would be lost and the rule would still hold.
  */
 export const RULE_REFUSED: ErrorWords = {
-  text: tied`Nic se nezměnilo. V prohlížeči se vraťte o krok zpět k vyplněnému formuláři.`,
+  text: tied`V prohlížeči se vraťte o krok zpět. Pokud jste něco vyplnili, najdete to tam.`,
   title: 'Akce se neprovedla',
 }
 
