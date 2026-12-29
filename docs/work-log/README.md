@@ -271,3 +271,4 @@ Code comments cite an entry by its number (`log 0022`).
 | [0237](0237-fakturace-takes-over-the-old-invoices-as-sent-and-only-what-the-spreadsheet-knows.md) | Fakturace takes over the old invoices as sent, and only what the spreadsheet knows | 2026-12-29 |  |
 | [0238](0238-fakturaces-release-gate-holds-its-background-work-too-and-an-unchecked-group-lets-nobody-in.md) | Fakturace's release gate holds its background work too, and an unchecked group lets nobody in | 2026-12-29 |  |
 | [0239](0239-a-standing-orders-run-files-every-missing-pdf-and-a-returned-e-mail-is-matched-by-address-too.md) | A standing orders run files every missing PDF, and a returned e-mail is matched by address too | 2026-12-29 |  |
+| [0240](0240-the-host-backs-up-fakturace-every-night-and-a-database-that-is-gone-fails-the-run.md) | The host backs up Fakturace every night, and a database that is gone fails the run | 2026-12-29 |  |

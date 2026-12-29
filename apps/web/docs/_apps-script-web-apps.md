@@ -48,7 +48,7 @@ a new one.
 
 - `SCRIPT__Mail__Send` is called by the scripts in the diagram and the Publication scripts below,
   never by the web. It is one codebase deployed once per sending mailbox, because a web app sends as
-  the account that deployed it. The billing app calls its own copy under `fakturace@`.
+  the account that deployed it. Fakturace calls its own copy under `fakturace@`.
 - `SCRIPT__Mail__Reply_Check` reads replies for the Publication scripts below, holding only
   `gmail.readonly` (log 0071). It is deployed per mailbox too, and today only under `publikace@`.
 - `SCRIPT__Toolkit` is a library, not a web app. The scripts share its primitives, pinned by version
@@ -60,7 +60,7 @@ The web does not call these. They are here so a name found in `apps-script-ops` 
 
 | Area | Scripts | What for |
 | ---- | ------- | -------- |
-| Billing, for `cz.vednemesicnik.billing` | `SCRIPT__Auth__Group_Membership`, `SCRIPT__Drive__Invoice_Pdf`, `SCRIPT__Drive__Database_Backup`, `SCRIPT__Sheets__Accounting_Export`, `SCRIPT__Mail__Bounces`, `SCRIPT__Mail__Send` | Sign-in by group, the invoice PDF on Drive, the nightly backup, the accountant's sheet, delivery failures, sending an invoice |
+| Fakturace (`apps/fakturace`) | `SCRIPT__Auth__Group_Membership`, `SCRIPT__Drive__Invoice_Pdf`, `SCRIPT__Sheets__Accounting_Export`, `SCRIPT__Mail__Bounces`, `SCRIPT__Mail__Send` | Sign-in by group, the invoice PDF on Drive, the accountant's sheet, delivery failures, sending an invoice |
 | Invoices | `SCRIPT__Billing__Invoices` | A web app of its own: a form, a sheet and the PDF on Drive |
 | Publication, under `publikace@` | `SCRIPT__Publication__Issue_Create`, `…__Article_Create`, `…__Article_Approve`, `…__Approval_Send`, `…__Artwork_Upload`, `…__Artwork_Group_Create`, `…__Comment_Digest`, `…__Designer_Handoff` | Preparing a printed issue in Google Docs and Drive, from creating it to the designer's folder |
 

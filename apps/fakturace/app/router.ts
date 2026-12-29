@@ -205,7 +205,7 @@ export function createAppRouter(dependencies: AppDependencies) {
   router.map(routes.invoices, invoicesController)
   router.map(routes.customers, customersController)
   router.map(routes.registry, registryController)
-  router.map(routes.settings, createSettingsController({ backup: services.backup, themeCookie }))
+  router.map(routes.settings, createSettingsController({ themeCookie }))
 
   return router
 }

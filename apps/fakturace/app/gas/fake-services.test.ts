@@ -99,21 +99,3 @@ describe("the fake accountant's sheet", () => {
     assert.equal(untouched.ok && untouched.state, null)
   })
 })
-
-describe('the fake backup', () => {
-  it('answers with the newest snapshot, and none before the first', async () => {
-    let { backup, snapshots } = createFakeGasServices()
-
-    let before = await backup.latest()
-    assert.equal(before.ok && before.snapshot, null)
-
-    let bytes = Buffer.from('SQLite format 3').toString('base64')
-    let stored = await backup.store({ bytes, idempotencyKey: 'k1', name: 'billing-1.sqlite' })
-    await backup.store({ bytes, idempotencyKey: 'k1', name: 'billing-1.sqlite' })
-
-    assert.equal(stored.ok && stored.sizeBytes, 15)
-    assert.equal(snapshots.length, 1)
-    let latest = await backup.latest()
-    assert.equal(latest.ok && latest.snapshot?.name, 'billing-1.sqlite')
-  })
-})

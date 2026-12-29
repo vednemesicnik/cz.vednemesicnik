@@ -12,7 +12,6 @@ import { createTestRepository } from '../../data/test-repository.server.ts'
 import type { Settings } from '../../domain/invoice.ts'
 import { noSettingsErrors, toSettingsFormValues } from '../../domain/public/settings-form.ts'
 import { loadTheme } from '../../middleware/theme.server.ts'
-import { BackupPage } from './backup.tsx'
 import { CodeListsPage } from './code-lists.tsx'
 import { EmailPage } from './email.tsx'
 import { HubPage } from './hub.tsx'
@@ -22,7 +21,7 @@ import { renderPages, testThemeCookie } from '../../test-middleware.server.ts'
 import type { RemixNode } from 'remix/component'
 
 /**
- * Nastavení as six screens: what each one is allowed to carry, and what none of them may.
+ * Nastavení as five screens: what each one is allowed to carry, and what none of them may.
  *
  * The shapes pinned here are the ones `9a` argues for rather than the ones that happen to be
  * easy to assert. A section that quietly grew a second button, or a rozcestník that grew
@@ -63,7 +62,6 @@ async function hubHtml(nobodySigns = false): Promise<string> {
   return await pageHtml(
     <HubPage
       appearance="Světlý"
-      backup={{ kind: 'none' }}
       dueDays={settings.invoice.dueDays}
       editor={EDITOR}
       orgName={ORG}
@@ -79,7 +77,7 @@ async function sectionHtml(): Promise<Record<string, string>> {
   let values = toSettingsFormValues(settings)
   let errors = noSettingsErrors()
 
-  let [organization, invoicing, email, codeLists, backup] = await Promise.all([
+  let [organization, invoicing, email, codeLists] = await Promise.all([
     pageHtml(
       <OrganizationPage
         people={[{ displayName: 'Marek Vzorový', id: 'a1' }]}
@@ -95,10 +93,9 @@ async function sectionHtml(): Promise<Record<string, string>> {
     pageHtml(
       <CodeListsPage editor={EDITOR} errors={{}} orgName={ORG} values={{ units: 'ks\nhod' }} />,
     ),
-    pageHtml(<BackupPage backup={{ kind: 'none' }} editor={EDITOR} orgName={ORG} />),
   ])
 
-  return { backup, codeLists, email, invoicing, organization }
+  return { codeLists, email, invoicing, organization }
 }
 
 describe('the rozcestník', () => {
@@ -119,7 +116,7 @@ describe('the rozcestník', () => {
     assert.equal([...html.matchAll(/href="\/settings"/g)].length, 1)
   })
 
-  it('opens all six sections', async () => {
+  it('opens all five sections', async () => {
     let html = await hubHtml()
 
     for (let path of [
@@ -127,7 +124,6 @@ describe('the rozcestník', () => {
       '/settings/invoicing',
       '/settings/email',
       '/settings/code-lists',
-      '/settings/backup',
       '/settings/account',
     ]) {
       assert.match(html, new RegExp(`href="${path}"`))
@@ -135,14 +131,12 @@ describe('the rozcestník', () => {
   })
 
   /*
-   * The tags are the argument for the extra click, not decoration: this is the only screen
-   * where the state of all six is visible at once, and the backup's is the one somebody who
-   * came for something else has to be able to notice.
+   * What the rows report is the argument for the extra click: this is the only screen where the
+   * state of all five is visible at once.
    */
   it('carries live state and not just names', async () => {
     let html = await hubHtml()
 
-    assert.match(html, /Zatím žádná záloha/)
     assert.match(html, /splatnost \d+ (den|dny|dní)/)
     assert.match(html, /\d+ (jednotka|jednotky|jednotek)/)
     assert.match(html, />Světlý</)
@@ -164,7 +158,6 @@ describe('a settings section', () => {
       ['invoicing', 'Fakturace'],
       ['email', 'E‑maily'],
       ['codeLists', 'Číselníky'],
-      ['backup', 'Sdílení a záloha'],
     ] as const) {
       /* Two links to `/settings`: the panel's item, and the crumb this screen opens with.
          The panel's alone would satisfy a match, which is why this counts. */
@@ -178,14 +171,12 @@ describe('a settings section', () => {
    * belongs to, and four sections naming the same act four ways is four things to keep in
    * step. Counting rather than matching is the point: a second button is the failure.
    */
-  it('has exactly one Uložit where it has one at all', async () => {
+  it('has exactly one Uložit', async () => {
     let sections = await sectionHtml()
 
     for (let name of ['organization', 'invoicing', 'email', 'codeLists'] as const) {
       assert.equal([...sections[name]!.matchAll(/>Uložit</g)].length, 1, name)
     }
-
-    assert.doesNotMatch(sections.backup!, />Uložit</)
   })
 
   /*

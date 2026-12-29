@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest'
 
 import {
+  FAKTURACE_HOSTS,
   PORTAL_HOSTS,
   PUBLIKACE_HOSTS,
   SCHUZKY_HOSTS,
@@ -9,6 +10,7 @@ import {
 } from './app-hosts.ts'
 
 const WEB_AND_UNKNOWN_HOSTS = [
+  'fakturace.vednemesicnik.cz.unknown.test',
   'schuzky.vednemesicnik.cz.unknown.test',
   'vednemesicnik.cz',
   'cz-vednemesicnik.fly.dev',
@@ -117,6 +119,32 @@ describe('UKOLY_HOSTS', () => {
           ZADOSTI_HOSTS.has(host) ||
           SCHUZKY_HOSTS.has(host) ||
           PORTAL_HOSTS.has(host),
+      ),
+    ).toEqual([])
+  })
+})
+
+describe('FAKTURACE_HOSTS', () => {
+  test.each(['fakturace.vednemesicnik.cz', 'fakturace.localhost'])(
+    'holds %s',
+    (hostname) => {
+      expect(FAKTURACE_HOSTS.has(hostname)).toBe(true)
+    },
+  )
+
+  test.each(WEB_AND_UNKNOWN_HOSTS)('leaves out %s', (hostname) => {
+    expect(FAKTURACE_HOSTS.has(hostname)).toBe(false)
+  })
+
+  test('shares no host with Publikace, Žádosti, Schůzky, Portál or Úkoly', () => {
+    expect(
+      [...FAKTURACE_HOSTS].filter(
+        (host) =>
+          PUBLIKACE_HOSTS.has(host) ||
+          ZADOSTI_HOSTS.has(host) ||
+          SCHUZKY_HOSTS.has(host) ||
+          PORTAL_HOSTS.has(host) ||
+          UKOLY_HOSTS.has(host),
       ),
     ).toEqual([])
   })

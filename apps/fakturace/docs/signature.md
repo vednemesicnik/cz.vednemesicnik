@@ -131,8 +131,8 @@ that no longer exists. Pinned by _"has the key it has always had"_ in
 
 ## Backup
 
-There is nothing beside the database to back up: a copy of it holds every image an issued document
-refers to.
+There is nothing beside the database to back up: a copy of it, which the host makes every night, holds
+every image an issued document refers to.
 
 ## Files
 

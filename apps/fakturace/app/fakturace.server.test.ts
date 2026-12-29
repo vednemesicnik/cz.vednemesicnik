@@ -27,7 +27,6 @@ import { startTestApp } from './test-app.server.ts'
 
 const SERVICES = [
   'ACCOUNTING_EXPORT',
-  'DATABASE_BACKUP',
   'GROUP_MEMBERSHIP',
   'INVOICE_PDF',
   'MAIL_BOUNCES',
@@ -90,7 +89,7 @@ describe('createFakturace in production', () => {
         assert.equal(await response.text(), 'Not Found', path)
         assert.equal(response.headers.get('Set-Cookie'), null, path)
       }
-      // The backup would ask at once when the last one landed.
+      // Long enough for work of the app's own to have asked a service.
       await new Promise((resolve) => setTimeout(resolve, 50))
     } finally {
       await app.close()
@@ -192,17 +191,12 @@ describe('createFakturace elsewhere', () => {
     }
   })
 
-  it('backs up at once, and stops its work before the database closes', async () => {
-    let services = createFakeGasServices()
-    let app = await createFakturace(
-      { DATABASE_PATH: ':memory:', NODE_ENV: 'test' },
-      { fakeServices: services },
-    )
+  it('closes once, however often it is asked to', async () => {
+    let app = await createFakturace({ DATABASE_PATH: ':memory:', NODE_ENV: 'test' })
 
-    await app.close()
-    await app.close()
-
-    assert.equal(services.snapshots.length, 1)
+    let first = app.close()
+    assert.equal(app.close(), first)
+    await first
   })
 
   it('runs each background job, and fails the one it is told to', async (testContext) => {

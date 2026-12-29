@@ -6,20 +6,17 @@ import type { LayoutEditor } from '../../ui/layout-editor.ts'
 import { Layout } from '../../ui/layout/component.tsx'
 import { focusRing } from '../../ui/public/focus.ts'
 import { days, units } from '../../ui/public/plurals.ts'
-import type { BackupStatus } from './backup-status.ts'
-import { backupIsAlarming, backupTag } from './backup-status.ts'
 
 /**
- * The rozcestník — six sections, and what each of them currently holds.
+ * The rozcestník — five sections, and what each of them currently holds.
  *
  * ## Why the extra click is worth paying for
  *
  * A redirect onto the first section would be cheaper and `9a` rejects it: the panel item
  * would point at an address that never lights up, and *Nastavení / …* would have a first
  * crumb that opens nothing. But the real answer is that this is the only place settings are
- * visible whole. The tags are the point, not decoration — somebody who came to fix an
- * e-mail template still passes the one that says whether the backup is running, which is
- * the entire reason the backup is in Nastavení at all.
+ * visible whole. The tag is the point, not decoration — somebody who came to fix an e-mail
+ * template still passes the one that says invoices go out with nobody's signature.
  *
  * ## Rows, not cards
  *
@@ -98,10 +95,8 @@ const descriptionStyle = css({
 /**
  * What a row reports, when it is a quantity rather than a state.
  *
- * Quiet text, not a pill. `9a` spends a tag on two of the six rows and leaves the rest as
- * ordinary muted words, which is the whole distinction: a pill says *this is a state, and
- * somebody may have to do something about it*. Six pills would say that about the payment
- * term, and then say nothing when the backup stopped.
+ * Quiet text, not a pill, which is the whole distinction: a pill says *somebody may have to do
+ * something about this*. One on every row would say that about the payment term too.
  */
 const metaStyle = css({
   color: 'var(--color-ink-soft)',
@@ -117,30 +112,16 @@ const chevronStyle = css({
 })
 
 const tagStyle = css({
-  border: '1px solid transparent',
+  background: 'var(--color-danger-fill)',
+  border: '1px solid var(--color-danger-line)',
   borderRadius: 'var(--radius-pill)',
+  color: 'var(--color-danger-ink)',
   fontSize: 'var(--font-size-2xs)',
   fontWeight: 500,
   letterSpacing: 'var(--tracking-normal)',
   lineHeight: 'var(--line-height-2xs)',
   padding: '3px 9px',
   whiteSpace: 'nowrap',
-})
-
-const okTagStyle = css({
-  background: 'var(--color-ok-fill)',
-  borderColor: 'var(--color-ok-line)',
-  color: 'var(--color-ok-ink)',
-})
-
-/* The alarming half of the backup tag. `9a` draws only the healthy one here and puts the
-   red on the section itself — but a row that reported nothing when the backup stopped would
-   defeat the reason the backup is in Nastavení, so the tag keeps its place and changes
-   colour. */
-const alarmTagStyle = css({
-  background: 'var(--color-danger-fill)',
-  borderColor: 'var(--color-danger-line)',
-  color: 'var(--color-danger-ink)',
 })
 
 function Row(
@@ -152,8 +133,8 @@ function Row(
     name: string
     /** Whether that quantity has figures in it, which is what `num` lines up. */
     numeric?: boolean
-    /** A state, in a pill. Green when it is fine, red when somebody has to look. */
-    tag?: { alarming: boolean; text: string }
+    /** What somebody has to look at, in a pill. */
+    tag?: string
   }>,
 ) {
   return () => {
@@ -166,9 +147,7 @@ function Row(
           <span mix={descriptionStyle}>{description}</span>
         </span>
         <span>
-          {tag === undefined ? null : (
-            <span mix={[tagStyle, tag.alarming ? alarmTagStyle : okTagStyle]}>{tag.text}</span>
-          )}
+          {tag === undefined ? null : <span mix={tagStyle}>{tag}</span>}
           {meta === undefined ? null : (
             <span class={numeric === true ? 'num' : undefined} mix={metaStyle}>
               {meta}
@@ -186,7 +165,6 @@ function Row(
 export type HubPageProps = {
   /** Whichever appearance is stored, in the words the switch on the account uses. */
   appearance: string
-  backup: BackupStatus
   dueDays: number
   editor?: LayoutEditor
   /**
@@ -203,7 +181,7 @@ export type HubPageProps = {
 
 export function HubPage(handle: Handle<HubPageProps>) {
   return () => {
-    let { appearance, backup, dueDays, editor, nobodySigns, orgName, unitCount } = handle.props
+    let { appearance, dueDays, editor, nobodySigns, orgName, unitCount } = handle.props
 
     return (
       <Layout
@@ -213,7 +191,7 @@ export function HubPage(handle: Handle<HubPageProps>) {
         heading="Nastavení"
         orgName={orgName}
         section="settings"
-        subtitle="Šest oblastí. Každá je vlastní obrazovka s vlastní adresou."
+        subtitle="Pět oblastí. Každá je vlastní obrazovka s vlastní adresou."
         title="Nastavení"
       >
         <div mix={listStyle}>
@@ -227,7 +205,7 @@ export function HubPage(handle: Handle<HubPageProps>) {
             description="Název, adresa a IČO do každé nové faktury — a kdo za spolek podepisuje"
             href={routes.settings.organization.href()}
             name="Údaje spolku"
-            tag={nobodySigns ? { alarming: true, text: 'Za spolek nikdo nepodepisuje' } : undefined}
+            tag={nobodySigns ? 'Za spolek nikdo nepodepisuje' : undefined}
           />
           <Row
             description="Bankovní účet, IBAN a QR platba"
@@ -247,12 +225,6 @@ export function HubPage(handle: Handle<HubPageProps>) {
             meta={units(unitCount)}
             name="Číselníky"
             numeric
-          />
-          <Row
-            description="Noční záloha databáze"
-            href={routes.settings.backup.href()}
-            name="Sdílení a záloha"
-            tag={{ alarming: backupIsAlarming(backup), text: backupTag(backup) }}
           />
           {/*
             `9a` writes the description as *Jazyk, vzhled aplikace a přihlášení*. The first

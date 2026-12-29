@@ -112,6 +112,16 @@ ssh -p 10022 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null \
   > ukoly-backup-$(date +%Y-%m-%d).db.gz
 ```
 
+Fakturace's is a seventh, `$FAKTURACE_DATABASE_PATH` (`/data/fakturace.sqlite`), the same way. It holds
+the association's customers and invoices, so delete the file once it is not needed:
+
+```shell
+ssh -p 10022 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null \
+  root@localhost \
+  "sh -c 'sqlite3 \"\$FAKTURACE_DATABASE_PATH\" \".backup /tmp/backup.db\" && gzip -c /tmp/backup.db && rm -f /tmp/backup.db'" \
+  > fakturace-backup-$(date +%Y-%m-%d).db.gz
+```
+
 The resulting file lands in your current directory, already named with the current
 date. Verify it before trusting it:
 
@@ -169,11 +179,12 @@ gzip -t backup-*.db.gz && echo "OK"
 
 The command above is now automated by `scripts/backup-database.sh`, which runs the
 same steps on the machine for every database, the web's, Publikace's, Žádosti's, Schůzky's,
-Portál's and Úkoly's
+Portál's, Úkoly's and Fakturace's
 (the same `object-store` upload — see
 [`apps/web/scripts/object-store-cli.ts`](../apps/web/scripts/object-store-cli.ts)) and adds a
 `gzip -t` integrity check, an upload verification, and retention pruning. Two
-workflows call it:
+workflows call it for every database, and a third for
+[Fakturace alone](#the-nightly-backup-of-fakturace):
 
 - **Quarterly** — [`.github/workflows/backup.yml`](../.github/workflows/backup.yml)
   runs on a cron (1st of Jan/Apr/Jul/Oct) and on `workflow_dispatch`.
@@ -181,28 +192,29 @@ workflows call it:
   backs up (with a `-pre-migration` key suffix) before `flyctl deploy` whenever the
   push touches `apps/web/prisma/migrations/**`, `apps/publikace/db/migrations/**`,
   `apps/zadosti/db/migrations/**`, `apps/schuzky/db/migrations/**`,
-  `apps/portal/db/migrations/**` or `apps/ukoly/db/migrations/**`. All six apply their migrations at
+  `apps/portal/db/migrations/**`, `apps/ukoly/db/migrations/**` or
+  `apps/fakturace/db/migrations/**`. All seven apply their migrations at
   machine startup, so this captures the old schema first; a failed backup blocks the deploy. A
   machine with no `PUBLIKACE_DATABASE_PATH`, `ZADOSTI_DATABASE_PATH`, `SCHUZKY_DATABASE_PATH`,
-  `PORTAL_DATABASE_PATH` or `UKOLY_DATABASE_PATH`, or whose app never started and so has no file yet,
+  `PORTAL_DATABASE_PATH`, `UKOLY_DATABASE_PATH` or `FAKTURACE_DATABASE_PATH`, or whose app never started and so has no file yet,
   skips that app with a line rather than failing, so an app's problem never blocks the web's backup.
 
-Both workflows authenticate with a dedicated `FLY_BACKUP_TOKEN` repo secret (an
+All three workflows authenticate with a dedicated `FLY_BACKUP_TOKEN` repo secret (an
 app-scoped Fly token, e.g. `fly tokens create deploy -a cz-vednemesicnik`) — not
 deploy.yml's production-environment token, which is gated to `main` and so is
-unavailable to the quarterly `schedule` run that fires on the default branch.
+unavailable to the `schedule` runs, which fire on the default branch.
 
 You can also run it manually (needs the fly CLI and an SSH cert from the setup step):
-`pnpm db:backup`.
+`pnpm db:backup`, or `pnpm db:backup --nightly` for the nightly run of Fakturace.
 
 Automated keys carry a full timestamp — `db/backup-<YYYY-MM-DD-HHMMSS>.db.gz`, with
 a `-pre-migration` suffix for the deploy-time ones (e.g.
 `db/backup-2026-07-16-030112-pre-migration.db.gz`). So when locating a backup, `ls` the
 prefix and copy the exact key rather than assuming the date-only form the manual
-command above produces. Publikace's, Žádosti's, Schůzky's, Portál's and Úkoly's sit beside them as
+command above produces. Publikace's, Žádosti's, Schůzky's, Portál's, Úkoly's and Fakturace's sit beside them as
 `db/publikace-backup-<YYYY-MM-DD-HHMMSS>.db.gz`, `db/zadosti-backup-<YYYY-MM-DD-HHMMSS>.db.gz`,
-`db/schuzky-backup-<YYYY-MM-DD-HHMMSS>.db.gz`, `db/portal-backup-<YYYY-MM-DD-HHMMSS>.db.gz` and
-`db/ukoly-backup-<YYYY-MM-DD-HHMMSS>.db.gz`, with the same timestamp as the web's from the same run.
+`db/schuzky-backup-<YYYY-MM-DD-HHMMSS>.db.gz`, `db/portal-backup-<YYYY-MM-DD-HHMMSS>.db.gz`,
+`db/ukoly-backup-<YYYY-MM-DD-HHMMSS>.db.gz` and `db/fakturace-backup-<YYYY-MM-DD-HHMMSS>.db.gz`, with the same timestamp as the web's from the same run.
 
 **Donation requests, enrolments and applications for membership are not in Žádosti's backups.** The script deletes them from the temporary
 copy (never from the live file) with everything else that names the person, and runs `VACUUM`, so
@@ -215,8 +227,30 @@ no application for membership: those people have to ask again. The signed declar
 
 **Retention:** the script prunes `db/` backups older than **2 years** after each
 successful upload — a handful of objects at a time, so everything within the window is
-kept. Backups under `db/` are isolated from the image-store lifecycle by prefix. To
+kept. The nightly copies of Fakturace are not among them: their own run deletes them after 35 days. Backups under `db/` are isolated from the image-store lifecycle by prefix. To
 restore one, see [`_manual-database-restore.md`](./_manual-database-restore.md).
+
+### The nightly backup of Fakturace
+
+[`.github/workflows/backup-nightly.yml`](../.github/workflows/backup-nightly.yml) backs up Fakturace's
+database alone every night at 1:23 UTC, and on `workflow_dispatch`, with the same script
+(`--nightly`) and the same steps
+([why](work-log/0240-the-host-backs-up-fakturace-every-night-and-a-database-that-is-gone-fails-the-run.md)).
+It needs the machine running, not the app: a Fakturace that answers 503 or stands behind its release
+gate is backed up all the same.
+
+- **A copy is `db/fakturace-nightly-<YYYY-MM-DD-HHMMSS>.db.gz` and is kept 35 days.** After its upload
+  the run deletes the older ones, and only keys of exactly this shape. It asks the bucket for nothing
+  else, so it cannot reach another backup, an image or a PDF.
+- **A failed night is a failed run**, a deletion that failed included, since the copies hold customers.
+  GitHub e-mails whoever last changed the schedule in the workflow's file.
+- **No database is a green run with a warning only until the first copy exists**: Fakturace has not
+  started on the machine yet. Once the bucket has a nightly copy, a missing database fails the run and
+  no copy is deleted.
+- **A database that was emptied is not noticed.** Fakturace started without its file makes a new one,
+  and the run copies that. The way back is an older copy, so it has to be found out within 35 days.
+- **GitHub switches a schedule off after 60 days without a commit in a public repository**, with an e-mail
+  beforehand. **Actions → "Nightly backup of Fakturace"** says so and switches it on again.
 
 ### Backup guard drill
 

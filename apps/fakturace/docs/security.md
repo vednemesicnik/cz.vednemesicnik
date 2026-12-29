@@ -36,15 +36,17 @@ flowchart TB
   subgraph Google["Google"]
     OAUTH["Google sign-in"]
     GM["Group-membership script"]
-    SCRIPTS["Five signed scripts<br/>PDF, mail, bounces, sheet, backup"]
+    SCRIPTS["Four signed scripts<br/>PDF, mail, bounces, sheet"]
   end
   ARES["Business register"]
+  BUCKET["The host's bucket<br/>copies of the database"]
   EDITOR -- "session cookie, CSRF; /sign-in without one" --> APP
   APP --> DB
   APP -- "code + PKCE, userinfo" --> OAUTH
   APP -- "address, group, secret" --> GM
   APP -- "HMAC envelope" --> SCRIPTS
   APP -- "IČO" --> ARES
+  DB -- "the host's backup, nightly" --> BUCKET
 ```
 
 ## Threats and controls
@@ -123,8 +125,10 @@ name, and the fakes are refused there. The fake app binds only to `127.0.0.1` an
 - **Up to 10 minutes after leaving the group** a person is still in, as in Publikace.
 - **One member can issue and send a wrong invoice alone.** The association is small and nobody signs
   off another's invoice; a wrong one is corrected or cancelled, never deleted, and the history stays.
-- **The web's process will hold Fakturace's secrets** once the host serves it (#1953), as it holds the
-  other apps' (log 0084).
+- **The web's process holds Fakturace's secrets**, as it holds the other apps' (log 0084).
+- **A deleted customer stays in the copies of the database**: in a nightly one for 35 days, in one taken
+  each quarter or before a migration for 2 years. Their invoices stay for good anyway, and the books need
+  a way back (log 0240). The copies are in the host's private bucket.
 - **The accountant's sheet and the documents on Drive are read by whoever Drive shares them with.** The
   app sets no sharing and cannot take it back.
 
@@ -137,7 +141,7 @@ name, and the fakes are refused there. The fake app binds only to `127.0.0.1` an
 | Where an e-mail went, and that it failed | the same                               | to know whether an invoice was delivered | with the invoice                                                                                                                                            |
 | Address, name, signature, issuer's word  | members of the group                   | who issued and changed a document        | the night their last session ends, unless they set a signature or their word, or sign for the association; a name and a signature on an issued invoice stay |
 | Sessions                                 | the same                               | sign-in                                  | the night after they expire                                                                                                                                 |
-| Copies of the database on Drive          | everybody above                        | the way back                             | until somebody deletes them on Drive; the app cannot                                                                                                        |
+| Copies of the database                   | everybody above                        | the way back                             | 35 days for a nightly one, 2 years for one of a quarter or a migration, 5 days for a snapshot of the volume                                                 |
 
 The association is the controller. A customer's IČO goes to the public business register when an editor
 asks for their details, and nothing else about them does.

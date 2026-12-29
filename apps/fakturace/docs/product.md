@@ -96,9 +96,8 @@ account with their signature; the accountant's spreadsheet; and the background j
 a section with a sentence on its state and a link to its own page: the texts of the e-mails, the
 lists, one's own account and the jobs.
 
-The canvas draws it so, and the code follows in #1954. Until then the page is a signpost to six
-sections, with the person's appearance and the Drive backup among them, and without the
-group, the list of subjects, the accountant's spreadsheet and the jobs.
+The canvas draws it so, and the code follows in #1954. Until then the page is a signpost to five
+sections, with the person's appearance among them, and without the group, the list of subjects, the accountant's spreadsheet and the jobs.
 
 ## Decisions
 

@@ -71,6 +71,9 @@ sqlite3 "$SCHUZKY_DATABASE_PATH" ".restore /srv/backup.db"
 ```shell
 sqlite3 "$PORTAL_DATABASE_PATH" ".restore /srv/backup.db"
 ```
+   For Fakturace, follow [its own steps](#restoring-fakturace) instead: an older database would give the
+   numbers of issued invoices out again.
+
    For Úkoly, the same from a `db/ukoly-backup-…` key into its own file, and a restart after the
    console too. A task an administrator deleted after the backup is back and has to be deleted again;
    whatever is past its three years goes by itself, at the nightly deletion.
@@ -82,13 +85,88 @@ sqlite3 "$UKOLY_DATABASE_PATH" ".restore /srv/backup.db"
 rm /srv/backup.db
 ```
 8. Exit the console by pressing `Ctrl`+`D`.
-9. For Publikace, Žádosti, Schůzky, Portál or Úkoly, restart the machine from your own computer. Each
+9. For Publikace, Žádosti, Schůzky, Portál, Úkoly or Fakturace, restart the machine from your own computer. Each
    migrates only at its start, so a `-pre-migration` backup keeps its old schema until then. In a
    [rollback](_deploy-to-fly.md#rolling-back), deploy the previous image instead: a restart of the
    newer one would apply its migrations again.
 ```shell
 fly machine restart --app cz-vednemesicnik
 ```
+
+## Trying a nightly copy of Fakturace
+
+Everything stays on the machine, so no customer leaves it, and nothing touches the live database.
+
+1. In the console (`fly ssh console --app cz-vednemesicnik`), list the copies and take the newest key:
+```shell
+object-store ls db/fakturace-nightly-
+```
+2. Download it beside nothing else and unpack it. `object-store get` refuses a file that is there, and
+   the one it writes can be read only by its owner.
+```shell
+object-store get db/fakturace-nightly-<YYYY-MM-DD-HHMMSS>.db.gz /tmp/fakturace-trial.db.gz
+gunzip /tmp/fakturace-trial.db.gz
+```
+3. Open it. The first line has to be `ok`, the second is the number of invoices and the third the number
+   of rows of settings, always 1. Before the go-live there are no invoices, so the second is 0.
+```shell
+sqlite3 /tmp/fakturace-trial.db "PRAGMA integrity_check; SELECT count(*) FROM invoices; SELECT count(*) FROM settings;"
+```
+4. Delete it.
+```shell
+rm -f /tmp/fakturace-trial.db*
+```
+
+## Restoring Fakturace
+
+An older database does not know the invoices issued after it was copied. Left alone, it would give
+**their numbers to other invoices**, issue what the standing orders issued since a second time, and
+rewrite the accountant's spreadsheet without all of it. **The jobs do this within a minute**, since the
+older database says they are overdue. So the spreadsheet is copied first, and one command restores the
+database, raises the numbers and pauses the standing orders.
+
+1. **Take the newest copy there is**: a nightly one, at most a day old, or a daily snapshot of the volume
+   when that is newer.
+2. **Make a copy of the accountant's spreadsheet** in Google Drive (_File → Make a copy_). It is the list
+   of what was issued after the copy of the database. When Fakturace has already run on an emptied
+   database, the spreadsheet is emptied too: take an older version of it (_File → Version history_).
+3. **Find the highest number in use in each series**, invoices (`20260014`) and corrective documents
+   (`ODD20260003`), in that spreadsheet and among the PDFs on Drive. What counts is what follows the
+   year: 14 and 3 here, and 15 in `2026015`, as the imported invoices are written. When the copy is from
+   before New Year, find them for both years.
+4. In the console, get the copy and keep the database as it is now, when it still opens:
+```shell
+object-store get db/fakturace-nightly-<YYYY-MM-DD-HHMMSS>.db.gz /tmp/fakturace.db.gz
+gunzip /tmp/fakturace.db.gz
+sqlite3 "$FAKTURACE_DATABASE_PATH" ".backup /data/fakturace.before-restore.sqlite"
+```
+5. **Restore, raise the numbers and pause the standing orders in one command**, with a pair of brackets
+   for each series and year of step 3, one with no document left out. A number already higher in the copy
+   stays. Keep what it prints: the numbers, and the customer and name of every standing order it paused.
+```shell
+sqlite3 -bail "$FAKTURACE_DATABASE_PATH" ".restore /tmp/fakturace.db" \
+  "INSERT INTO number_ledger (series, year, sequence) VALUES ('invoice', 2026, 14), ('correction', 2026, 3) ON CONFLICT (series, year) DO UPDATE SET sequence = max(sequence, excluded.sequence);" \
+  "UPDATE recurrence_plans SET paused_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now'), paused_by = 'obnovou' WHERE ended_at IS NULL AND paused_at IS NULL;" \
+  "SELECT * FROM number_ledger;" \
+  "SELECT customers.name, recurrence_plans.name FROM recurrence_plans JOIN customers ON customers.id = recurrence_plans.customer_id WHERE paused_by = 'obnovou' ORDER BY 1, 2;"
+rm -f /tmp/fakturace.db*
+```
+6. **Restart the machine** from your own computer, which applies the migrations the copy does not have:
+```shell
+fly machine restart --app cz-vednemesicnik
+```
+7. **Go through what the copy does not know.** The invoices issued after it have their PDFs on Drive and
+   their rows in the copied spreadsheet, and Fakturace cannot enter one under a given number, so agree
+   with the accountant how they are kept. Payments, deliveries and changes to customers and their
+   standing orders made since are entered again, before step 8, and a customer deleted since is deleted
+   again.
+8. **Switch the standing orders on again**, one by one at their customers, but only those step 5
+   printed: somebody paused the others on purpose. One switched on issues the invoice of its last date at
+   the next full hour when the copy does not have it. So when that invoice is among those of step 7, leave
+   the plan paused until its next date and switch it on that day. A plan that ends after a number of
+   invoices does not count those of step 7 either: lower its number by them first, and when none is left,
+   end the plan or delete it instead.
+9. When the books are right, delete `/data/fakturace.before-restore.sqlite`, which holds every customer.
 
 ## Restoring the object stores (volume driver)
 

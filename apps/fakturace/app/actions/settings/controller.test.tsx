@@ -14,7 +14,6 @@ import type { StoredEditor } from '../../auth/session.server.ts'
 import { createInvoiceRepository } from '../../data/invoice-repository.server.ts'
 import { createSignatureStore, signatureKey } from '../../data/signatures.server.ts'
 import { openTestDatabase } from '../../data/test-repository.server.ts'
-import { createFakeGasServices } from '../../gas/fake-services.server.ts'
 import type { InvoicePdf } from '../../gas/invoice-pdf.server.ts'
 import type { MailSend } from '../../gas/mail-send.server.ts'
 import { loadDocuments } from '../../middleware/documents.server.ts'
@@ -122,13 +121,7 @@ async function testRouter() {
     return new Response(getCsrfToken(context), { status: 200 })
   })
 
-  router.map(
-    routes.settings,
-    createSettingsController({
-      backup: createFakeGasServices().backup,
-      themeCookie: testThemeCookie,
-    }),
-  )
+  router.map(routes.settings, createSettingsController({ themeCookie: testThemeCookie }))
 
   return router
 }

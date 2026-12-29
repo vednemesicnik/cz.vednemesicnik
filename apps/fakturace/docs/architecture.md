@@ -8,8 +8,11 @@ other Remix apps share; § What is still its own names each part and the issue t
 
 Remix 3 on Node 26, with `node:sqlite` and `Temporal` and no other database or date library.
 `createFakturace(environment, { reportError })` in `app/fakturace.server.ts` puts it together and
-returns `{ fetch, close }`, the contract every Remix app has with the repository's host. The host does
-not serve it yet, and nothing in the image runs it (#1953); `server.ts` starts it on its own, on port 44600.
+returns `{ fetch, close }`, the contract every Remix app has with the repository's host. The host
+serves it on `fakturace.vednemesicnik.cz` and, outside production, `fakturace.localhost`, with its
+variables prefixed `FAKTURACE_` and its database at `/data/fakturace.sqlite`
+([\_deploy-to-fly.md § Fakturace](../../../docs/_deploy-to-fly.md#fakturace)); `server.ts` starts it on
+its own, on port 44600.
 
 **The configuration is the record it is handed**, and nothing under `app/` reads `process.env`
 (`app/environment.server.ts`). In production a missing variable refuses the start, by name, before
@@ -96,7 +99,8 @@ pnpm import:invoices --from <folder> --issuer "<account>=<name>" --write
 The script reads `DATABASE_PATH`, `GAS_INVOICE_PDF_URL` and `GAS_INVOICE_PDF_SECRET`, first with the
 prefix `FAKTURACE_`. Without a database a trial runs on an empty one in memory, and without the
 service of the PDFs it leaves them unchecked and says so; `--write` refuses to run without either.
-`--issuer` gives a name to an account of the column _Vystavil_ that has never signed in here, once
+On the server the command is `node scripts/import-invoices.ts` in `/srv/apps/fakturace`, with the same
+arguments. `--issuer` gives a name to an account of the column _Vystavil_ that has never signed in here, once
 for each, and `"=<name>"` to the rows where the column is empty.
 
 **All or nothing.** The script lists every problem at once, by the list, the row and the column and
@@ -178,10 +182,11 @@ e-mailed to that address in the days before it. Two of them, as after sending se
 customer at once, leave it undecided: nothing is marked, and the notice waits in the mailbox. A notice
 older than the latest e-mail about the invoice says nothing of it.
 
-Beside the jobs, the database's copy is filed on Drive when the newest is 20 hours old
-(`app/backups.server.ts`), until the host's nightly backup takes over (#1953). The copy is made by
-`VACUUM INTO` a temporary file, in the queue like any other work on the database, and the file is
-deleted once it is read.
+**The backup is not the app's work.** The host copies the database every night into its bucket and keeps
+a copy 35 days, whether the app runs or not
+([log 0240](../../../docs/work-log/0240-the-host-backs-up-fakturace-every-night-and-a-database-that-is-gone-fails-the-run.md)).
+A restore raises the numbers and pauses the standing orders by hand
+([\_manual-database-restore.md](../../../docs/_manual-database-restore.md#restoring-fakturace)).
 
 ## Apps Script services
 
@@ -190,7 +195,7 @@ for each try. A write carries a key of its act, so a repeated one answers with t
 every call is tried twice: `/exec` answered 404 to about one call in seven while the script worked.
 Each service has a secret of its own and only the Google scope it needs. The e-mails go through the
 kit's `createMailer()`, the rest through `app/gas/signed-request.server.ts`; `app/gas/services.server.ts`
-puts the five signed ones together, and the suite and `pnpm app:fake` have them in memory
+puts the four signed ones together, and the suite and `pnpm app:fake` have them in memory
 (`app/gas/fake-services.server.ts`).
 
 | Script                              | What for                                        | Decision and why                                                                                         |
@@ -200,7 +205,7 @@ puts the five signed ones together, and the suite and `pnpm app:fake` have them 
 | `SCRIPT__Mail__Bounces`             | lists the failures that came back to it         | kept: the kit's reply check answers only about a sender it knows, and a failure comes from a mail server |
 | `SCRIPT__Drive__Invoice_Pdf`        | turns the document into a PDF and files it      | kept: Google's converter runs in Apps Script, and a token for Drive cannot start it                      |
 | `SCRIPT__Sheets__Accounting_Export` | writes the accountant's sheet                   | kept: the accountant works in the sheet                                                                  |
-| `SCRIPT__Drive__Database_Backup`    | files the copies of the database                | replaced by the host's nightly backup, which has every app's database (#1953)                            |
+| `SCRIPT__Drive__Database_Backup`    | the copies of the database, never called        | retired: the host backs the database up every night (log 0240)                                           |
 | `SCRIPT__Billing__Invoices`         | the old invoicing, which this app never calls   | retired at the go-live (#1956): the app does its work                                                    |
 
 A document is served by the type its service says, which is `application/pdf` for the real one, with
@@ -223,5 +228,4 @@ sheet in an `iframe`.
 
 | Part                                                                                        | Moves in |
 | ------------------------------------------------------------------------------------------- | -------- |
-| the backup by a script                                                                      | #1953    |
 | the shell, the tokens (`app/ui/tokens.ts`), the browser entry, every component of `app/ui/` | #1954    |

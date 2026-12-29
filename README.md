@@ -50,6 +50,7 @@ flowchart LR
   Host --> Schuzky["Schůzky"]
   Host --> Portal["Portál"]
   Host --> Ukoly["Úkoly"]
+  Host --> Fakturace
 
   subgraph Remix["Remix 3 applications"]
     Publikace
@@ -57,6 +58,7 @@ flowchart LR
     Schuzky
     Portal
     Ukoly
+    Fakturace
   end
 
   Remix --> Shared["packages/ui<br/>packages/server-kit"]
@@ -165,9 +167,9 @@ The whole flow is in the [branching model](docs/_branching-model.md). Coding age
 - [Work log](docs/work-log/README.md): what was decided, when and why
 - [Web](apps/web/docs/README.md): roles, the life of an article, typography
 - [Publikace](apps/publikace/README.md), [Žádosti](apps/zadosti/README.md),
-  [Schůzky](apps/schuzky/README.md), [Portál](apps/portal/README.md) and
-  [Úkoly](apps/ukoly/README.md): each with its product, architecture and security documents
-- [Fakturace](apps/fakturace/README.md): its product and architecture documents
+  [Schůzky](apps/schuzky/README.md), [Portál](apps/portal/README.md),
+  [Úkoly](apps/ukoly/README.md) and [Fakturace](apps/fakturace/README.md): each with its product,
+  architecture and security documents
 - [Shared components](packages/ui/docs/components.md) and
   [shared server modules](packages/server-kit/docs/modules.md)
 
