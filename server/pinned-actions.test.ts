@@ -4,8 +4,8 @@ import { expect, test } from 'vitest'
 
 const FILES = globSync('.github/workflows/*.{yml,yaml}')
 
-// Every line that may name an action, in whatever YAML form, so an unusual one fails the test
-// instead of slipping past it.
+// Every line that may name an action, in any usual YAML form, so one not written plainly fails
+// the test instead of slipping past it.
 const NAMES_ACTION = /^(?!\s*#).*\buses\b["']?\s*:/
 
 // Only a workflow of this repository goes without a commit. A local action would name actions
