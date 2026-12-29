@@ -384,7 +384,9 @@ under it, so a page or a component around a section passes no `mix` for it. In a
   gives the row a `data-rmx-key` and mounts one `UnknownGroupsCheck`
   (`public/unknown-groups-check/`), which shows the note and announces it (log 0227);
 - **one value** set for the app: a `DetailRow` in `DetailRows`, its action `outline` while the value
-  is missing and `ghost` once it is set. A `Callout` about the value stands under the list;
+  is missing and `ghost` once it is set. A `Callout` about the value stands under the list.
+  What only a service outside the app knows about it is asked once the page stands, by a `NoticeCheck`
+  (`public/notice-check/`), which draws the callout and announces it;
 - a **named account**: an `AccessRow` with `AccessAccountWho`, what the row says of the account as its
   children, then `AccessEnd`. One that administers the app is `AdministratorRow`,
   which says the day the right was given; one the deployment names has no day and stays an
