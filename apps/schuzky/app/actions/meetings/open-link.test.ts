@@ -77,7 +77,7 @@ describe('The open link (17a, 17b, 17g)', () => {
     let key = keyOf(await create(jakub))
     let page = await textOf(jakub.get(routes.meetings.show.href({ key })))
     assert.match(page, /Další akce schůzky Redakční rada · prosinec/)
-    assert.match(page, /Zapnout otevřený odkaz/)
+    assert.match(page, /Zapnout otevřený odkaz…/)
     assert.doesNotMatch(page, /Otevřený odkaz<\/h2>/)
 
     let ask = routes.meetings.askSharedOn.href({ key })
@@ -142,7 +142,7 @@ describe('The open link (17a, 17b, 17g)', () => {
     page = await textOf(jakub.get(routes.meetings.show.href({ key })))
     assert.match(page, /Otevřený odkaz je vypnutý\./)
     assert.doesNotMatch(page, /Otevřený odkaz<\/h2>/)
-    assert.match(page, /Zapnout otevřený odkaz/)
+    assert.match(page, /Zapnout otevřený odkaz…/)
 
     await jakub.post(routes.meetings.sharedNew.href({ key }), { _csrf: csrf, replacing: shown })
     assert.match(

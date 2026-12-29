@@ -14,7 +14,7 @@ import { VERSION_FIELD } from './public/task-form-fields.ts'
 
 export type TaskActionsProps = {
   boardKey: string
-  /** Whether _Smazat úkol_ is offered, the last in the menu and behind a line (`13e`). */
+  /** Whether _Smazat úkol…_ is offered, the last in the menu and behind a line (`13e`). */
   canDelete: boolean
   personId: string
   task: Task
@@ -27,7 +27,7 @@ const actionsStyle = css({ alignItems: 'center', display: 'flex', flexWrap: 'wra
 /**
  * What a member of an open board can do with the task, by its state and by whether they have it
  * (the table at `13b`): the next step as the main button. A question before a move is a link to its
- * dialog, loaded whole (`data-rmx-document`).
+ * dialog, loaded whole (`data-rmx-document`), and in the menu its label ends with „…“.
  */
 export function TaskActions(handle: Handle<TaskActionsProps>) {
   return () => {
@@ -39,20 +39,19 @@ export function TaskActions(handle: Handle<TaskActionsProps>) {
 
     let menu: ActionMenuItem[] = []
     if (can('backlog')) {
-      let label = 'Vrátit do zásobníku'
       menu.push(
         task.solvers.length === 0
           ? {
               action: routes.tasks.backlog.href(address),
               csrfToken: getCsrfToken(getContext()),
               fields: { [VERSION_FIELD]: String(version) },
-              label,
+              label: 'Vrátit do zásobníku',
             }
           : {
               href: routes.tasks.askBacklog.href(address),
               isDocument: true,
               isSameTab: true,
-              label,
+              label: 'Vrátit do zásobníku…',
             },
       )
     }
@@ -61,7 +60,7 @@ export function TaskActions(handle: Handle<TaskActionsProps>) {
         href: routes.tasks.askCancel.href(address),
         isDocument: true,
         isSameTab: true,
-        label: 'Zrušit úkol',
+        label: 'Zrušit úkol…',
       })
     }
     if (canDelete) {
@@ -70,7 +69,7 @@ export function TaskActions(handle: Handle<TaskActionsProps>) {
         href: routes.tasks.askDelete.href(address),
         isDocument: true,
         isSameTab: true,
-        label: 'Smazat úkol',
+        label: 'Smazat úkol…',
         tone: 'danger',
       })
     }
