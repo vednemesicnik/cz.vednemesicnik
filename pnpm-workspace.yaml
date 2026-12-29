@@ -44,9 +44,9 @@ allowBuilds:
 # override that outlives its cause silently pins the whole tree.
 #
 # GHSA-g3hv-75wg-m249: minimatch < 11.0.1 can be made to expand a pattern without bound.
-# glob 13 (the web's Sentry and Storybook plugins) asks for ^10.2.2, which cannot reach the
+# glob 13 (the web's Storybook plugin) asks for ^10.2.2, which cannot reach the
 # fix, and finds nothing at all on minimatch 11; glob 14 takes minimatch 11 and keeps the API
-# the plugins call. Drop this once neither plugin depends on glob 13.
+# the plugin calls. Drop this once it no longer depends on glob 13.
 #
 # GHSA-7589-6fvf-x4pw: effect <= 3.22.0 compiles Schema.TemplateLiteral into a regex open to
 # ReDoS. @prisma/config 7.10.1 (the web's Prisma CLI) pins effect 3.20.0 exactly. Drop this

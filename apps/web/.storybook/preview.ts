@@ -24,7 +24,6 @@ const preview: Preview = {
 
   globalTypes: {
     colorScheme: {
-      defaultValue: 'light',
       description: 'Color scheme for components',
       toolbar: {
         dynamicTitle: true,
@@ -37,6 +36,8 @@ const preview: Preview = {
       },
     },
   },
+
+  initialGlobals: { colorScheme: 'light' },
 
   parameters: {
     a11y: {
