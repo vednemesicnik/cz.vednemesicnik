@@ -6,8 +6,8 @@ what has not been sent yet, and what has not been paid. How it is built is in
 
 ## People
 
-- **An editor** signs in with a Google account of the association that the access policy lets in, and
-  may do everything. There are no roles.
+- **An editor** signs in with a Google account of the association that is in the one Google group for
+  Fakturace, and may do everything. There are no roles.
 - **A customer** (_odběratel_) never signs in. They receive the document and the e-mail with it.
 - **The accountant** never signs in either. They read a spreadsheet the app writes.
 

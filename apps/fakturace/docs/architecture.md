@@ -148,7 +148,7 @@ Nothing deletes a person yet: a sweep of those nothing names, as Úkoly has, com
 ## Work in the background
 
 Four loops start with `createFakturace()`, outside production until the release gate comes off, and its
-`close()` waits for a run in progress. Each may run more often than it needs to, since it decides from
+`close()` waits up to three seconds for a run in progress. Each may run more often than it needs to, since it decides from
 what is stored and not from when it last ran.
 
 | Loop            | How often          | What it does                                                           |

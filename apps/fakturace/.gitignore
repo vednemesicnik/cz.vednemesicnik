@@ -12,8 +12,7 @@ db/*.sqlite
 db/*.sqlite-shm
 db/*.sqlite-wal
 
-# Scratch drafts (/ask-copy questions, probes, saved design files), and what the local stand-ins
-# of the Apps Script services write.
+# Scratch drafts (/ask-copy questions, probes, saved design files).
 tmp/
 
 .coverage/

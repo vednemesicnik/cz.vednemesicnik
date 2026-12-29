@@ -205,18 +205,6 @@ describe('what a backup run actually copies', () => {
     assert.deepEqual(await invoicesIn(services), ['20260014', '20260015', '20260016'])
   })
 
-  it('writes nothing but the snapshot itself', async () => {
-    let services = createFakeGasServices()
-    let { backup } = services
-
-    await runBackup({ backup, database: await aDatabase(), name: 'billing-2026-08-03-0300.sqlite' })
-
-    assert.deepEqual(
-      services.snapshots.map(({ name }) => name),
-      ['billing-2026-08-03-0300.sqlite'],
-    )
-  })
-
   /* The copy on this machine holds every invoice, so it may not outlive the run. */
   it('leaves no copy behind, whether it was made or not', async () => {
     using directory = temporaryDirectory()

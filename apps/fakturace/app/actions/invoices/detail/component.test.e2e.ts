@@ -156,7 +156,7 @@ beforeAll(async () => {
    * A filed document whose file is not where it says, which is the only way to reach the
    * failed download from here: the fixtures file nothing, so without a version the route
    * answers 404 and never gets as far as fetching. `drive-nothing-here` is a `fileId` the
-   * local service cannot resolve, so `fetchPdf` comes back not-ok exactly as a Drive outage
+   * fake service cannot resolve, so `fetchPdf` comes back not-ok exactly as a Drive outage
    * would — the failure is the service's, not a stub's.
    *
    * On `paidInvoiceId`, which the other checks only read.

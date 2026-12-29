@@ -1,6 +1,10 @@
 import type { Database } from 'remix/data-table'
 import { html } from 'remix/html-template'
-import { choiceList, fakeControlsPage } from '@vednemesicnik/server-kit/fake-controls.server.ts'
+import {
+  choiceList,
+  fakeControlsPage,
+  sentChoice,
+} from '@vednemesicnik/server-kit/fake-controls.server.ts'
 import {
   createFakeGoogle,
   FAKE_GOOGLE_SESSIONS,
@@ -157,16 +161,6 @@ function answerOf(key: AnswerKey): FakeAccount | Error {
   return key === 'fail' ? new Error('the fake Google is failing') : FAKE_ACCOUNTS[key]
 }
 
-/** The key a control sent, when it is one of its own. */
-async function sentKey<Key extends string>(
-  request: Request,
-  name: string,
-  options: readonly { key: Key }[],
-): Promise<Key | null> {
-  let sent = (await request.formData()).get(name)
-  return options.find(({ key }) => key === sent)?.key ?? null
-}
-
 /** A filed document or a sent message, as it would be read; `null` for one there is not. */
 function keptPage(pathname: string, services: FakeGasServices): Response | null {
   let name = decodeURIComponent(pathname.slice(pathname.lastIndexOf('/') + 1))
@@ -213,18 +207,18 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
   /** Switches what a control names, or returns `false` for a choice it does not have. */
   async function change(control: string, request: Request): Promise<boolean> {
     if (control === 'google') {
-      let chosen = await sentKey(request, 'as', ANSWERS)
+      let chosen = await sentChoice(request, 'as', ANSWERS)
       if (chosen === null) return false
       choices.google = chosen
       google.answerAs(answerOf(chosen))
       return true
     }
     if (control === 'google-session') {
-      let chosen = await sentKey(request, 'as', FAKE_GOOGLE_SESSIONS)
+      let chosen = await sentChoice(request, 'as', FAKE_GOOGLE_SESSIONS)
       if (chosen !== null) google.answerSilentlyAs(chosen)
       return chosen !== null
     }
-    let chosen = await sentKey(request, 'mode', MEMBERSHIP)
+    let chosen = await sentChoice(request, 'mode', MEMBERSHIP)
     if (chosen === null) return false
     choices.membership = chosen
     membership.setMode(chosen === 'nobody' ? 'answers' : chosen)

@@ -2,6 +2,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { DatabaseSync } from 'node:sqlite'
 import { fileURLToPath } from 'node:url'
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { createFakeGoogle } from '@vednemesicnik/server-kit/sign-in/fake-google.server.ts'
@@ -92,6 +93,42 @@ describe('createFakturace in production', () => {
     }
 
     assert.equal(asked.mock.calls.length, 0)
+  })
+
+  /* An empty database owes nothing, so the loop the gate is there for shows only over one with a
+     standing order that is due. */
+  it('leaves a due standing order alone, which the same app elsewhere issues', async (testContext) => {
+    testContext.mock.method(globalThis, 'fetch', async () => {
+      throw new Error('nothing may be asked behind the release gate')
+    })
+    await inTemporaryDirectory(async (directory) => {
+      let path = join(directory, 'fakturace.sqlite')
+      let elsewhere = { DATABASE_PATH: path, NODE_ENV: 'test' }
+
+      /** What a query over the closed app's file answers with. */
+      function read(statement: string) {
+        let connection = new DatabaseSync(path)
+        try {
+          return connection.prepare(statement).all()
+        } finally {
+          connection.close()
+        }
+      }
+      async function runBriefly(environment: Environment, fakes: FakturaceFakes = {}) {
+        let app = await createFakturace(environment, fakes)
+        await new Promise((resolve) => setTimeout(resolve, 50))
+        await app.close()
+        return read('SELECT id FROM invoices').length
+      }
+
+      await runBriefly(elsewhere, { fakeServices: createFakeGasServices() })
+      read('UPDATE recurrence_plans SET last_issued_on = NULL')
+      let before = read('SELECT id FROM invoices').length
+
+      assert.equal(await runBriefly({ ...PRODUCTION, DATABASE_PATH: path }), before)
+      let issued = await runBriefly(elsewhere, { fakeServices: createFakeGasServices() })
+      assert.ok(issued > before, 'the made-up standing order was not due')
+    })
   })
 
   it('names the variable it misses before it opens the database', async () => {

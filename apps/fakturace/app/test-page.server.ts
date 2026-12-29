@@ -46,11 +46,11 @@ export async function startTestPages(): Promise<TestPages> {
     },
   })
   await browser.signIn(FAKE_ACCOUNTS.editor)
-  let cookies = SIGN_IN_COOKIES.map((name) => ({
-    name,
-    url: server.baseUrl,
-    value: browser.cookie(name) ?? '',
-  }))
+  let cookies = SIGN_IN_COOKIES.map((name) => {
+    let value = browser.cookie(name)
+    if (value === undefined) throw new Error(`the sign-in set no ${name}`)
+    return { name, url: server.baseUrl, value }
+  })
 
   return {
     async close() {

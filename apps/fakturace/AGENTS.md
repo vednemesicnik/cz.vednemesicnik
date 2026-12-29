@@ -25,10 +25,10 @@ Run them here in `apps/fakturace`, or from the root as `pnpm fakturace:<name>`. 
 once at the root.
 
 ```sh
-pnpm app:dev          # http://localhost:44600, restarts on change, made-up invoices in an empty database
+pnpm app:dev          # http://localhost:44600, restarts on change, made-up invoices in an empty database; asks the real ARES
 pnpm app:fake         # http://127.0.0.1:44610, everything outside faked, controls at /_fake
 pnpm app:hmr          # the same address, components swapped in place instead of a restart
-pnpm app:start        # the server as production runs it, with its variables
+pnpm app:start        # the server as production runs it, with its variables; 404 everywhere until the release gate goes
 pnpm typecheck        # tsc --noEmit
 pnpm test             # remix test --type server
 pnpm test:e2e         # the tests that drive a browser; needs `pnpm exec playwright install chromium` once
