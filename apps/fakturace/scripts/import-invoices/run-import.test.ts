@@ -2,12 +2,12 @@ import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { describe, it } from 'remix/test'
 
 import { matchesFiledDocument } from '../../app/actions/invoices/document-filing.ts'
-import { sweepBounces } from '../../app/bounces.server.ts'
+import { sweepBounces } from '../../app/jobs/bounces.server.ts'
 import type { InvoiceRepository } from '../../app/data/invoice-repository.ts'
 import { customer, draft, EDITOR, emptyState, plan } from '../../app/data/test-data.server.ts'
 import { openTestStore } from '../../app/data/test-repository.server.ts'
 import type { InvoicePdf } from '../../app/gas/invoice-pdf.server.ts'
-import { fileIssuedDocuments, runRecurrenceTick } from '../../app/scheduler.server.ts'
+import { fileMissingDocuments, runRecurrenceTick } from '../../app/jobs/standing-orders.server.ts'
 import { describeFinding } from './finding.ts'
 import { type ImportReport, type ImportRequest, runImport } from './run-import.ts'
 import {
@@ -381,20 +381,30 @@ describe('the background jobs after an import', () => {
         return { fileId: number, fileUrl: '', name, ok: true, sha256: '0'.repeat(64) }
       },
     }
-    let { issued } = await runRecurrenceTick(repository, startsOn)
-    await fileIssuedDocuments(repository, issued, pdf, async () => '')
+    await runRecurrenceTick(repository, startsOn)
+    let unfiled = await fileMissingDocuments(
+      repository,
+      pdf,
+      async () => '',
+      () => assert.fail('a document was not filed'),
+    )
     let bounce = {
-      at: '2027-02-02T09:14',
+      at: '2027-02-02T08:14:00.000Z',
       failedRecipient: 'ucetni@skola11.external.test',
       messageId: 'm1',
       snippet: '550 5.1.1 ... does not exist',
       subject: 'Faktura 2027004',
     }
     let mailbox = { bounces: async () => ({ bounces: [bounce], ok: true as const }) }
-    let swept = await sweepBounces(repository, mailbox, 2027)
+    let swept = await sweepBounces(
+      repository,
+      mailbox,
+      Temporal.Instant.from('2027-02-02T09:00:00Z'),
+    )
 
     assert.deepEqual(rendered, ['20270005'])
-    assert.deepEqual(swept.tagged, [])
+    assert.deepEqual(unfiled, [])
+    assert.deepEqual(swept, { tagged: [], unmatched: 1 })
     let after = await repository.listInvoices(2027)
     assert.deepEqual(
       after.filter(({ number }) => number !== '20270005'),

@@ -1,15 +1,16 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { describe, it } from 'remix/test'
 
-import { fingerprintRows, runAccountingExport } from './accounting.server.ts'
-import { createTestRepository } from './data/test-repository.server.ts'
+import { createTestRepository } from '../data/test-repository.server.ts'
 import {
   ACCOUNTING_EXPORT_HEADER,
   ACCOUNTING_EXPORT_PARSED_COLUMNS,
   accountingExportRows,
-} from './domain/accounting-export.ts'
-import { today } from './domain/dates.ts'
-import type { AccountingExport, ExportState } from './gas/accounting-export.server.ts'
+} from '../domain/accounting-export.ts'
+import type { AccountingExport, ExportState } from '../gas/accounting-export.server.ts'
+import { fingerprintRows, runAccounting, runAccountingExport } from './accounting.server.ts'
+
+const TODAY = Temporal.PlainDate.from('2026-08-03')
 
 /** A stand-in that answers whatever the test needs and records what it was asked. */
 function service(options: { state?: ExportState | null; statusFails?: string } = {}) {
@@ -61,8 +62,8 @@ describe('keeping the accountant’s sheet in step', () => {
 
     let outcome = await runAccountingExport({
       exporter,
+      on: TODAY,
       repository: await aRepository(),
-      year: 2026,
     })
 
     assert.equal(outcome.kind, 'written')
@@ -77,7 +78,7 @@ describe('keeping the accountant’s sheet in step', () => {
   it('names the date and amount columns the sheet may parse', async () => {
     let { exporter, written } = service({ state: null })
 
-    await runAccountingExport({ exporter, repository: await aRepository(), year: 2026 })
+    await runAccountingExport({ exporter, on: TODAY, repository: await aRepository() })
 
     assert.deepEqual(written[0]?.parsedColumns, ACCOUNTING_EXPORT_PARSED_COLUMNS)
   })
@@ -89,7 +90,7 @@ describe('keeping the accountant’s sheet in step', () => {
    */
   it('writes nothing when the sheet already says exactly this', async () => {
     let repository = await aRepository()
-    let rows = accountingExportRows(await repository.listInvoices(2026), today())
+    let rows = accountingExportRows(await repository.listInvoices(2026), TODAY)
     let fingerprint = fingerprintRows(
       ACCOUNTING_EXPORT_HEADER,
       ACCOUNTING_EXPORT_PARSED_COLUMNS,
@@ -100,7 +101,7 @@ describe('keeping the accountant’s sheet in step', () => {
       state: { fingerprint, on: '2026-08-03T01:00:00.000Z', rows: rows.length },
     })
 
-    let outcome = await runAccountingExport({ exporter, repository, year: 2026 })
+    let outcome = await runAccountingExport({ exporter, on: TODAY, repository })
 
     assert.equal(outcome.kind, 'current')
     assert.equal(written.length, 0)
@@ -113,8 +114,8 @@ describe('keeping the accountant’s sheet in step', () => {
 
     let outcome = await runAccountingExport({
       exporter,
+      on: TODAY,
       repository: await aRepository(),
-      year: 2026,
     })
 
     assert.equal(outcome.kind, 'written')
@@ -127,13 +128,26 @@ describe('keeping the accountant’s sheet in step', () => {
 
     let outcome = await runAccountingExport({
       exporter,
+      on: TODAY,
       repository: await aRepository(),
-      year: 2026,
     })
 
     assert.equal(outcome.kind, 'failed')
     assert.match(outcome.kind === 'failed' ? outcome.message : '', /Tabulka/)
     assert.equal(written.length, 0)
+  })
+
+  it('writes the year it is in Prague, and a sheet that did not answer is a failed run', async () => {
+    let repository = await aRepository()
+    let newYear = Temporal.Instant.from('2026-12-31T23:30:00Z')
+    let { exporter, written } = service()
+
+    assert.equal(await runAccounting({ exporter, repository }, newYear), undefined)
+    assert.equal(written[0]?.year, 2027)
+
+    let failing = service({ statusFails: 'Tabulka teď není dostupná.' })
+    let report = await runAccounting({ exporter: failing.exporter, repository }, newYear)
+    assert.match(report?.error ?? '', /Tabulka/)
   })
 })
 

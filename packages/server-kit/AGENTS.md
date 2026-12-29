@@ -6,8 +6,7 @@ never deployed or tagged on its own: each app imports it from its sources, as it
 `@vednemesicnik/ui`. The repository's guide is the root [AGENTS.md](../../AGENTS.md); the apps
 on it are [Publikace](../../apps/publikace/AGENTS.md), [Žádosti](../../apps/zadosti/AGENTS.md),
 [Schůzky](../../apps/schuzky/AGENTS.md), [Portál](../../apps/portal/AGENTS.md),
-[Úkoly](../../apps/ukoly/AGENTS.md) and [Fakturace](../../apps/fakturace/AGENTS.md), whose jobs and
-mail are still its own (#1982).
+[Úkoly](../../apps/ukoly/AGENTS.md) and [Fakturace](../../apps/fakturace/AGENTS.md).
 
 ## What lives here
 

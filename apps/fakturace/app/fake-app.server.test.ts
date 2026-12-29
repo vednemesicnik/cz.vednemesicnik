@@ -1,6 +1,6 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { createTestBrowser } from '@vednemesicnik/server-kit/fixtures/test-browser.ts'
-import { after, before, describe, it } from 'remix/test'
+import { afterEach, beforeEach, describe, it } from 'remix/test'
 
 import { now } from './domain/dates.ts'
 import { CONTROLS_PATH, createFakeApp, type FakeApp } from './fake-app.server.ts'
@@ -11,7 +11,7 @@ const ORIGIN = 'http://127.0.0.1:44610'
 describe('the fake app', () => {
   let fakeApp: FakeApp
 
-  before(async () => {
+  beforeEach(async () => {
     fakeApp = await createFakeApp({
       APP_ORIGIN: ORIGIN,
       DATABASE_PATH: './db/never-opened.sqlite',
@@ -19,7 +19,7 @@ describe('the fake app', () => {
     })
   })
 
-  after(async () => {
+  afterEach(async () => {
     await fakeApp.close()
   })
 
@@ -27,13 +27,17 @@ describe('the fake app', () => {
     return fakeApp.fetch(new Request(new URL(path, ORIGIN)))
   }
 
-  function choose(control: string, name: string, value: string) {
+  function pressControl(control: string, fields: Record<string, string> = {}) {
     return fakeApp.fetch(
       new Request(new URL(`${CONTROLS_PATH}/${control}`, ORIGIN), {
-        body: new URLSearchParams({ [name]: value }),
+        body: new URLSearchParams(fields),
         method: 'POST',
       }),
     )
+  }
+
+  function choose(control: string, name: string, value: string) {
+    return pressControl(control, { [name]: value })
   }
 
   function aBrowser() {
@@ -115,5 +119,32 @@ describe('the fake app', () => {
       reason: 'Jiný důvod',
     })
     assert.ok([...fakeApp.services.documents.keys()].some((name) => name.startsWith('ODD')))
+  })
+
+  it('has a sent invoice come back, which a run of the job then marks', async () => {
+    let browser = aBrowser()
+    await browser.signIn()
+    let token = await browser.csrfToken(routes.settings.account.href())
+    let draft = (await fakeApp.repository.listInvoices(now().year)).find(
+      ({ number }) => number === null,
+    )
+    assert.ok(draft, 'the made-up invoices no longer hold a draft')
+    let { id } = draft
+    await browser.post(routes.invoices.issue.href({ id }), { _csrf: token })
+    await browser.post(routes.invoices.send.href({ id }), {
+      _csrf: token,
+      body: 'Dobrý den',
+      subject: 'Faktura',
+      to: 'preklep@external.test',
+    })
+
+    let mail = fakeApp.services.sent.length - 1
+    assert.equal((await pressControl(`mail/${mail}/return`)).status, 303)
+    assert.equal((await pressControl('jobs/run', { job: 'bounces' })).status, 303)
+
+    let invoice = await fakeApp.repository.getInvoice(id)
+    assert.equal(invoice?.undelivered?.reason, 'adresa neexistuje')
+    assert.equal((await pressControl(`mail/${mail + 1}/return`)).status, 404)
+    assert.equal((await pressControl('jobs/run', { job: 'nothing' })).status, 404)
   })
 })

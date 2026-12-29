@@ -32,8 +32,7 @@ import type { DatabaseBackup, Snapshot, StoredSnapshot } from './gas/database-ba
  *
  * So the tick is hourly and cheap — it asks — and takes a snapshot only when the newest
  * one is older than {@link SNAPSHOT_INTERVAL_HOURS}. That makes restarts harmless rather
- * than significant, and it is the same shape the recurrence tick and the bounce sweep
- * already use: run redundantly, decide from durable state.
+ * than significant, as with the jobs (`jobs/jobs.ts`): run redundantly, decide from durable state.
  *
  * It also means the heartbeat and the schedule read the same fact. A backup that has been
  * failing for three weeks is discovered exactly when it is needed, so the app has to be
@@ -157,11 +156,10 @@ export type BackupSchedulerOptions = {
  * The first pass runs immediately, and costs one `latest` call when a backup is not due —
  * which is what makes a restart cheap rather than a reason to skip a night.
  *
- * A failing pass is logged and reported, for the reason the other two schedules give: a
- * transient Drive error must not take the whole application down with it. Unlike theirs,
- * a failure here is logged **every time**: this is the schedule whose silence is the
- * dangerous outcome, and the app says the same thing in Nastavení where somebody will see
- * it without reading a log.
+ * A failing pass is logged and reported, since a transient Drive error must not take the whole
+ * application down with it. It is logged **every time**: this is the schedule whose silence is the
+ * dangerous outcome, and the app says the same thing in Nastavení where somebody will see it
+ * without reading a log.
  */
 export function startBackupScheduler(options: BackupSchedulerOptions): PeriodicJob {
   let {

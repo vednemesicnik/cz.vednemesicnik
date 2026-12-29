@@ -12,8 +12,8 @@ works is [docs/product.md](docs/product.md), [docs/architecture.md](docs/archite
 **Not released, and the host does not serve it.** The app was written in a repository of its own and
 joined this one as a cleaned working tree, without its history
 ([log 0229](../../docs/work-log/0229-fakturace-joins-the-repository-as-a-cleaned-working-tree-without-its-history.md)).
-It runs on the server kit's database (#1951), sign-in and configuration (#1981), and it still stands
-apart from the other Remix apps in its background work, its calls to Apps Script and its components. The parts of #1603 bring it over
+It runs on the server kit's database (#1951), sign-in and configuration (#1981), background jobs, signed
+calls and mailer (#1982), and it still stands apart from the other Remix apps in its backup and its components. The parts of #1603 bring it over
 one by one, and
 [docs/architecture.md § What is still its own](docs/architecture.md#what-is-still-its-own) says which
 issue moves what. **Until its part comes, a mechanism stays as it is:** do not copy one from another
@@ -59,6 +59,7 @@ app/
   middleware/   auth, repository and the rest of the request's chain
   auth/         the session's keys, and apart from it who may come in
   gas/          the calls to the Apps Script services
+  jobs/         the background jobs: when each runs, what it does, the words of it
   registry/     the business register (ARES)
   **/public/    source the browser may fetch, beside whoever owns it, compiled
 db/migrations/  the schema as SQL

@@ -87,7 +87,11 @@ function seedWithFiledDocument({ filed = true } = {}) {
   }
 }
 
-function aPdf(name: string, answer?: ReturnType<typeof gasFailure>) {
+function aPdf(
+  name: string,
+  answer?: ReturnType<typeof gasFailure>,
+  contentType: FetchedPdf['contentType'] = 'application/pdf',
+) {
   let pdf: InvoicePdf = {
     async fetchPdf(fileId) {
       return (
@@ -95,6 +99,7 @@ function aPdf(name: string, answer?: ReturnType<typeof gasFailure>) {
         ({
           // "Ahoj" — short enough to assert on, and proof the base64 was decoded.
           bytes: 'QWhvag==',
+          contentType,
           fileId,
           fileUrl: 'https://drive.example/1',
           name,
@@ -212,13 +217,25 @@ describe('downloading the filed document', () => {
     assert.equal(await response.text(), 'Ahoj')
   })
 
-  /* The local converter writes HTML and says so in the name; the route must not label
-     it a PDF on the way out. */
-  it('describes the local converter’s HTML as HTML', async () => {
+  it('describes the fake converter’s HTML as HTML', async () => {
     let { invoice, state } = seedWithFiledDocument()
-    let response = await download(await testRouter(state, aPdf('20260014.html')), invoice)
+    let pdf = aPdf('20260014.html', undefined, 'text/html; charset=utf-8')
+    let response = await download(await testRouter(state, pdf), invoice)
 
     assert.equal(response.headers.get('Content-Type'), 'text/html; charset=utf-8')
+  })
+
+  /* The name is whatever the file on Drive is called today; a page of HTML served from this
+     origin would run with the editor's sign-in. */
+  it('serves a file renamed to .html as the PDF the service filed, and lets no browser guess', async () => {
+    let { invoice, state } = seedWithFiledDocument()
+    for (let query of ['', '?mode=inline']) {
+      let router = await testRouter(state, aPdf('20260014.html'))
+      let response = await download(router, invoice, query)
+
+      assert.equal(response.headers.get('Content-Type'), 'application/pdf', query)
+      assert.equal(response.headers.get('X-Content-Type-Options'), 'nosniff', query)
+    }
   })
 
   /* Nothing is cached: the URL names the invoice, and a correction files a new version

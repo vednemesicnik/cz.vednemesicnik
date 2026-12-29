@@ -1,6 +1,6 @@
 import { stamp } from '@vednemesicnik/server-kit/stamp.ts'
 
-import { TIMEZONE } from '../domain/dates.ts'
+import { pragueTimeOf, TIMEZONE } from '../domain/dates.ts'
 
 /*
  * The times of an invoice between the domain, which has them as Prague's wall clock, and the
@@ -17,7 +17,7 @@ export function storedTime(time: Temporal.PlainDateTime): string {
 
 /** The time on Prague's clock from its stored form. */
 export function timeFrom(stored: string): Temporal.PlainDateTime {
-  return Temporal.Instant.from(stored).toZonedDateTimeISO(TIMEZONE).toPlainDateTime()
+  return pragueTimeOf(stored)
 }
 
 export function storedDay(day: Temporal.PlainDate | null): string | null {

@@ -105,6 +105,9 @@ a session whose person has no row is nobody's.
   membership script alone gets its secret in the body.
 - **A write carries a key of its act**, so a repeated call sends no second e-mail and files no second
   document.
+- **A document is never served as a page**: the type is the service's, `application/pdf`, with
+  `X-Content-Type-Options: nosniff`, whatever the file on Drive is called. HTML comes from the fake app
+  alone.
 - **No customer in the request log**: the searches, the business register and the sign-in lose their
   query there. `Referrer-Policy: same-origin` keeps an invoice's address from other sites.
 
@@ -125,22 +128,16 @@ name, and the fakes are refused there. The fake app binds only to `127.0.0.1` an
 - **The accountant's sheet and the documents on Drive are read by whoever Drive shares them with.** The
   app sets no sharing and cannot take it back.
 
-## Not there yet
-
-- A filed document is served by the type its name on Drive says, without
-  `X-Content-Type-Options: nosniff` (#1982).
-- Nothing deletes a person nothing names any more, or the image of a signature nobody uses (#1982).
-
 ## Personal data
 
-| Data                                     | Whose                                  | Why it is kept                           | Kept until                                                                                         |
-| ---------------------------------------- | -------------------------------------- | ---------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| A saved customer                         | customers, some of them private people | to issue the next invoice                | an editor deletes them                                                                             |
-| An invoice with the customer's details   | the same                               | the books                                | for good; only a draft can be deleted                                                              |
-| Where an e-mail went, and that it failed | the same                               | to know whether an invoice was delivered | with the invoice                                                                                   |
-| Address, name, signature, issuer's word  | members of the group                   | who issued and changed a document        | for good, until #1982 sweeps those nothing names; a name and a signature on an issued invoice stay |
-| Sessions                                 | the same                               | sign-in                                  | swept at the next start after they expire                                                          |
-| Copies of the database on Drive          | everybody above                        | the way back                             | until somebody deletes them on Drive; the app cannot                                               |
+| Data                                     | Whose                                  | Why it is kept                           | Kept until                                                                                                                                                  |
+| ---------------------------------------- | -------------------------------------- | ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A saved customer                         | customers, some of them private people | to issue the next invoice                | an editor deletes them                                                                                                                                      |
+| An invoice with the customer's details   | the same                               | the books                                | for good; only a draft can be deleted                                                                                                                       |
+| Where an e-mail went, and that it failed | the same                               | to know whether an invoice was delivered | with the invoice                                                                                                                                            |
+| Address, name, signature, issuer's word  | members of the group                   | who issued and changed a document        | the night their last session ends, unless they set a signature or their word, or sign for the association; a name and a signature on an issued invoice stay |
+| Sessions                                 | the same                               | sign-in                                  | the night after they expire                                                                                                                                 |
+| Copies of the database on Drive          | everybody above                        | the way back                             | until somebody deletes them on Drive; the app cannot                                                                                                        |
 
 The association is the controller. A customer's IČO goes to the public business register when an editor
 asks for their details, and nothing else about them does.

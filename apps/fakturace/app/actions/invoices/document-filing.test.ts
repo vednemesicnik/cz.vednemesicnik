@@ -95,23 +95,27 @@ describe('filing an invoice document', () => {
   })
 
   /*
-   * The whole reason the id is minted before the render rather than after it. A retry
-   * carries a fresh signature, so this key is the only thing that tells the far end
-   * two attempts are one render — and it is only worth anything if the row that gets
-   * filed is filed under that same key.
+   * The answer to a render may be lost with the process that waited for it. Whoever asks next asks
+   * for the same document, and only the key tells the service so.
    */
-  it('renders under the key it then files the version under', async () => {
+  it('asks for the same document under the same key, and for another under its own', async () => {
     let { pdf, requests } = aPdf()
+    let file = (html: string) =>
+      fileInvoiceDocument({
+        by: 'Petr Vzorový',
+        invoice: anInvoice(),
+        pdf,
+        renderHtml: async () => html,
+      })
 
-    let draft = await fileInvoiceDocument({
-      by: 'Petr Vzorový',
-      invoice: anInvoice(),
-      pdf,
-      renderHtml,
-    })
+    let first = await file('<p>8 400 Kč</p>')
+    let again = await file('<p>8 400 Kč</p>')
+    await file('<p>9 000 Kč</p>')
 
-    assert.equal(requests.length, 1)
-    assert.equal(requests[0]?.idempotencyKey, draft.id)
+    let keys = requests.map(({ idempotencyKey }) => idempotencyKey)
+    assert.equal(keys[0], keys[1])
+    assert.notEqual(keys[0], keys[2])
+    assert.notEqual(first.id, again.id, 'each version row has an id of its own')
   })
 
   /*

@@ -9,6 +9,7 @@ import type { RecurrenceId, RecurrencePlan, RecurrencePlanDraft } from '../domai
 import { dueIssueDate, SCHEDULER } from '../domain/recurrence.ts'
 import { findCustomer, requireCustomer } from './customers.server.ts'
 import { repositoryError } from './invoice-repository.ts'
+import { readInvoices } from './invoice-rows.server.ts'
 import type { Issuing } from './invoice-transitions.ts'
 import {
   applyIssue,
@@ -51,6 +52,11 @@ export type RecurrenceStore = {
   listCustomerRecurrencePlans(id: CustomerId): Promise<RecurrencePlan[]>
   /** Every plan there is, in the order of the customers' names. */
   listRecurrencePlans(): Promise<RecurrencePlan[]>
+  /**
+   * The invoices the scheduler issued that still have no document, oldest first: the process died
+   * before the document was filed, or the service refused it. Cancelled ones need none.
+   */
+  listUnfiledRecurringInvoices(): Promise<Invoice[]>
   /**
    * Switches the plan off without discarding it, recording who and when. *"Pozastavení není
    * mazání."* `endRecurrence` is the half that cannot be taken back.
@@ -154,6 +160,21 @@ export function createRecurrenceStore(database: Database): RecurrenceStore {
       return plans.sort((left, right) =>
         (names.get(left.customerId) ?? '').localeCompare(names.get(right.customerId) ?? '', 'cs'),
       )
+    },
+
+    async listUnfiledRecurringInvoices() {
+      let unfiled = await readInTurn(database, () =>
+        readInvoices(
+          database,
+          sql`i.status IN ('issued', 'sent')
+            AND EXISTS (
+              SELECT 1 FROM invoice_events
+              WHERE invoice_id = i.id AND kind = 'issued' AND by = ${SCHEDULER}
+            )
+            AND NOT EXISTS (SELECT 1 FROM document_versions WHERE invoice_id = i.id)`,
+        ),
+      )
+      return unfiled.reverse()
     },
 
     pauseRecurrence(id, by) {

@@ -1,29 +1,12 @@
 import { ContentDisposition } from 'remix/headers'
 
 /**
- * The two headers that turn fetched bytes into a file the browser saves.
+ * The header that turns fetched bytes into a file the browser saves.
  *
  * `7k` settles what this route is for: *"Uložený doklad existuje od vystavení —
  * nevytváří se na vyžádání, jen se vydá ke stažení."* So there is nothing to render
  * here and nothing to decide — only how to describe bytes somebody else produced.
  */
-
-/**
- * What the bytes actually are, read off the name the service returned.
- *
- * `FetchedPdf` carries no media type, and the real service and the fake one do not agree on it:
- * `createFakeGasServices` files real HTML named `.html` rather than a file with the
- * wrong bytes inside. Hardcoding `application/pdf` would undo that honesty at the last
- * step, so the extension decides — and an unrecognised one gets the type that promises
- * nothing.
- */
-export function contentTypeFor(name: string): string {
-  let lowered = name.toLowerCase()
-
-  if (lowered.endsWith('.pdf')) return 'application/pdf'
-  if (lowered.endsWith('.html')) return 'text/html; charset=utf-8'
-  return 'application/octet-stream'
-}
 
 /**
  * The name the file already has on Drive, spelled the way RFC 6266 wants it.

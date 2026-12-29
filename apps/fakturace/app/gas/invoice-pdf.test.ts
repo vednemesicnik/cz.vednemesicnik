@@ -1,9 +1,9 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { createHmac } from 'node:crypto'
+import { signEnvelope } from '@vednemesicnik/server-kit/signed-envelope.server.ts'
 import { describe, it, type TestContext } from 'remix/test'
 
 import { createAppsScriptInvoicePdf } from './invoice-pdf.server.ts'
-import { signPayload } from './signed-request.server.ts'
 
 const ENDPOINT = {
   retryDelayMs: 0,
@@ -129,7 +129,7 @@ describe('the signed envelope', () => {
 
     assert.ok(Math.abs(Math.floor(Date.now() / 1000) - timestamp) < 5)
     // Changing the timestamp must invalidate the signature, or it would be decoration.
-    assert.notEqual(signature, signPayload(ENDPOINT.secret, timestamp + 1, payload))
+    assert.notEqual(signature, signEnvelope(ENDPOINT.secret, payload, timestamp + 1).signature)
   })
 
   it('defaults to version 1 rather than leaving it out', async (testContext) => {
@@ -457,7 +457,7 @@ describe('posting through Apps Script', () => {
     )
     assert.equal(
       envelopes[1]?.signature,
-      signPayload(ENDPOINT.secret, envelopes[1]!.timestamp, envelopes[1]!.payload),
+      signEnvelope(ENDPOINT.secret, envelopes[1]!.payload, envelopes[1]!.timestamp).signature,
     )
   })
 

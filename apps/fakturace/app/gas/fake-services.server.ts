@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto'
 import type { ExportRequest, ExportResult } from './accounting-export.server.ts'
 import type { Snapshot, StoredSnapshot } from './database-backup.server.ts'
 import type { RenderedPdf } from './invoice-pdf.server.ts'
+import type { Bounce } from './mail-bounces.server.ts'
 import type { InvoiceMessage } from './mail-send.server.ts'
 import type { GasServices } from './services.server.ts'
 import { gasFailure } from './signed-request.server.ts'
@@ -24,6 +25,8 @@ export type FakeGasServices = GasServices & {
   documents: ReadonlyMap<string, FakeDocument>
   /** The accountant's sheet as it stands, by year. */
   exported: ReadonlyMap<number, ExportRequest>
+  /** Has a sent message come back as Gmail returns one to an address that does not exist. */
+  returnMessage(index: number): boolean
   /** The messages that left, oldest first; a repeat leaves nothing. */
   sent: readonly InvoiceMessage[]
   /** The snapshots of the database, oldest first. */
@@ -118,6 +121,7 @@ function createFakePdf(documentsUrl: string) {
       if (document === undefined) return gasFailure('not_found')
       return {
         bytes: document.bytes.toString('base64'),
+        contentType: 'text/html; charset=utf-8',
         fileId,
         fileUrl: fileUrl(fileId),
         name: fileId,
@@ -154,7 +158,7 @@ function createFakeMail() {
 
   let mail: GasServices['mail'] = {
     async send(message) {
-      if (remembered.has(message.idempotencyKey)) return { idempotent: true, ok: true }
+      if (remembered.has(message.idempotencyKey)) return { ok: true }
       remembered.add(message.idempotencyKey)
       sent.push(message)
       return { ok: true }
@@ -164,9 +168,35 @@ function createFakeMail() {
   return { mail, sent }
 }
 
+/** The mailbox the failures come back to: empty until a sent message is made to return. */
+function createFakeBounces(sent: readonly InvoiceMessage[]) {
+  let returned: Bounce[] = []
+
+  let bounces: GasServices['bounces'] = {
+    async bounces() {
+      return { bounces: [...returned], ok: true }
+    },
+  }
+
+  return {
+    bounces,
+    returnMessage(index: number): boolean {
+      let message = sent[index]
+      if (message === undefined) return false
+      returned.push({
+        at: Temporal.Now.instant().toString({ smallestUnit: 'millisecond' }),
+        failedRecipient: message.to,
+        messageId: `returned-${returned.length + 1}`,
+        snippet: `Address not found. ${message.to} does not exist.`,
+        subject: 'Delivery Status Notification (Failure)',
+      })
+      return true
+    },
+  }
+}
+
 /**
- * The five services in memory. No e-mail is ever returned: a failure nobody can explain is worse
- * than none.
+ * The five services in memory.
  *
  * @param documentsUrl Where a filed document can be opened, without the closing slash.
  */
@@ -175,19 +205,17 @@ export function createFakeGasServices(documentsUrl = 'memory:documents'): FakeGa
   let { backup, snapshots } = createFakeBackup()
   let { documents, pdf } = createFakePdf(documentsUrl)
   let { mail, sent } = createFakeMail()
+  let { bounces, returnMessage } = createFakeBounces(sent)
 
   return {
     accounting,
     backup,
-    bounces: {
-      async bounces() {
-        return { bounces: [], ok: true }
-      },
-    },
+    bounces,
     documents,
     exported,
     mail,
     pdf,
+    returnMessage,
     sent,
     snapshots,
   }

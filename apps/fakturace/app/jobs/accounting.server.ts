@@ -1,18 +1,14 @@
 import { createHash } from 'node:crypto'
-import {
-  type PeriodicJob,
-  startPeriodicJob,
-} from '@vednemesicnik/server-kit/jobs/periodic.server.ts'
-import { ignoreErrors, type ReportError } from '@vednemesicnik/server-kit/report.ts'
+import type { JobReport } from '@vednemesicnik/server-kit/jobs/scheduled-job.ts'
 
-import type { InvoiceRepository } from './data/invoice-repository.ts'
+import type { InvoiceRepository } from '../data/invoice-repository.ts'
 import {
   ACCOUNTING_EXPORT_HEADER,
   ACCOUNTING_EXPORT_PARSED_COLUMNS,
   accountingExportRows,
-} from './domain/accounting-export.ts'
-import { today } from './domain/dates.ts'
-import type { AccountingExport, ExportResult } from './gas/accounting-export.server.ts'
+} from '../domain/accounting-export.ts'
+import { TIMEZONE } from '../domain/dates.ts'
+import type { AccountingExport, ExportResult } from '../gas/accounting-export.server.ts'
 
 /**
  * Keeping the accountant's spreadsheet in step with the books.
@@ -22,14 +18,14 @@ import type { AccountingExport, ExportResult } from './gas/accounting-export.ser
  * `gas/accounting-export.server.ts` for why a sheet somebody can edit would undo the
  * reason the data stopped living in one.
  *
- * ## Why an hourly tick and a fingerprint, rather than writing on every change
+ * ## Why an hourly run and a fingerprint, rather than writing on every change
  *
  * Writing on every change would mean every action in the app reaching for a Google service
  * — inside the request, on the path of somebody who is doing something else. The accountant
  * does not need the sheet to be current to the second; they need it to be current, and to
  * be able to trust that it is.
  *
- * So the schedule asks what the sheet holds, compares it with what it would send, and
+ * So the run asks what the sheet holds, compares it with what it would send, and
  * writes only when the two differ. On the many hours where nothing changed that is one
  * cheap call and no write at all — and the sheet is never rewritten under somebody who has
  * it open for no reason.
@@ -39,9 +35,6 @@ import type { AccountingExport, ExportResult } from './gas/accounting-export.ser
  * splatnosti*, which arrives with a date rather than with an edit — therefore does trigger
  * a rewrite, which is right: the sheet said something yesterday that is no longer true.
  */
-
-/** How often the sheet is compared with the books. Redundant by design — see above. */
-const TICK_INTERVAL_MS = 60 * 60 * 1000
 
 export type ExportOutcome =
   /** The sheet was rewritten. */
@@ -53,9 +46,9 @@ export type ExportOutcome =
 
 export type ExportRunOptions = {
   exporter: AccountingExport
+  /** The day the sheet is written for: its year, and what is past due on it. */
+  on: Temporal.PlainDate
   repository: InvoiceRepository
-  /** Which year is exported. Overridable so a test does not depend on the calendar. */
-  year?: number
 }
 
 /**
@@ -79,10 +72,9 @@ export function fingerprintRows(
 
 /** One pass: compare what the sheet holds with what it should hold, and write if they differ. */
 export async function runAccountingExport(options: ExportRunOptions): Promise<ExportOutcome> {
-  let year = options.year ?? today().year
-
+  let { year } = options.on
   let invoices = await options.repository.listInvoices(year)
-  let rows = accountingExportRows(invoices, today())
+  let rows = accountingExportRows(invoices, options.on)
   let fingerprint = fingerprintRows(
     ACCOUNTING_EXPORT_HEADER,
     ACCOUNTING_EXPORT_PARSED_COLUMNS,
@@ -111,47 +103,17 @@ export async function runAccountingExport(options: ExportRunOptions): Promise<Ex
   return { kind: 'written', result: written }
 }
 
-export type AccountingExporterOptions = {
-  exporter: AccountingExport
-  /** Overridable so a test does not have to wait an hour. */
-  intervalMs?: number
-  repository: InvoiceRepository
-  year?: number
-  reportError?: ReportError
-}
+/** The job: a sheet that could not be read or written is a failed run. */
+export async function runAccounting(
+  { exporter, repository }: { exporter: AccountingExport; repository: InvoiceRepository },
+  at: Temporal.Instant,
+): Promise<JobReport | undefined> {
+  let on = at.toZonedDateTimeISO(TIMEZONE).toPlainDate()
+  let outcome = await runAccountingExport({ exporter, on, repository })
+  if (outcome.kind === 'failed') return { error: outcome.message, summary: null }
 
-/**
- * Starts the schedule.
- *
- * The first pass runs immediately: a deploy that changed what a column means should reach
- * the sheet at once rather than within the hour.
- *
- * A failing pass is logged and reported, for the reason the other schedules give — a
- * transient Google error must not take the whole application down with it. Nothing is lost
- * by being late: the next pass computes the same rows from the same database.
- */
-export function startAccountingExporter(options: AccountingExporterOptions): PeriodicJob {
-  let {
-    exporter,
-    intervalMs = TICK_INTERVAL_MS,
-    repository,
-    year,
-    reportError = ignoreErrors,
-  } = options
-
-  async function tick(): Promise<void> {
-    let outcome = await runAccountingExport({ exporter, repository, year })
-
-    if (outcome.kind === 'written') {
-      console.log(`Účetní přehled aktualizován: ${outcome.result.rows} dokladů.`)
-    } else if (outcome.kind === 'failed') {
-      console.error(`Účetní přehled se nepodařilo aktualizovat. ${outcome.message}`)
-    }
+  if (outcome.kind === 'written') {
+    console.log(`Účetní přehled aktualizován: ${outcome.result.rows} dokladů.`)
   }
-
-  return startPeriodicJob(tick, {
-    failure: 'Export účetního přehledu selhal.',
-    intervalMs,
-    reportError,
-  })
+  return undefined
 }

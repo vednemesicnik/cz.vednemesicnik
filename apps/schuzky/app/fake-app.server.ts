@@ -11,6 +11,10 @@ import {
   type FakeMembership,
   type FakeMembershipMode,
 } from '@vednemesicnik/server-kit/sign-in/fake-group-membership.server.ts'
+import {
+  createFakeJobControls,
+  type FakeJobControls,
+} from '@vednemesicnik/server-kit/jobs/fake-job-controls.server.ts'
 import { html } from 'remix/html-template'
 
 import {
@@ -42,8 +46,8 @@ import {
 } from './fake-calendars-controls.server.ts'
 import { choiceList } from '@vednemesicnik/server-kit/fake-controls.server.ts'
 import { backToControls, CONTROLS_PATH } from './fake-controls.server.ts'
-import { changeJobs, type FakeJobFailures, jobsSection } from './fake-jobs-controls.server.ts'
 import { changeMail, mailSection, shownMail } from './fake-mail-controls.server.ts'
+import { type JobKey, JOBS } from './jobs/jobs.ts'
 import { createFakeNotices, type FakeNotices } from './mail/fake-notices.server.ts'
 import { routes } from './routes.ts'
 import { createSchuzky, type Schuzky } from './schuzky.server.ts'
@@ -57,6 +61,9 @@ import { createSchuzky, type Schuzky } from './schuzky.server.ts'
  */
 
 export { CONTROLS_PATH } from './fake-controls.server.ts'
+
+const JOBS_EXAMPLE =
+  'a meeting whose voting ends in five days is reminded of it four days later. Two failures in a row put the banner over the administrators’ screens.'
 
 /** The domain of the fake deployment. */
 export const FAKE_DOMAIN = 'vednemesicnik.test'
@@ -176,7 +183,7 @@ function controlsPage(
   sharedCalendars: FakeCalendars,
   calendar: FakeCalendar,
   zadosti: FakeRequestStatus,
-  jobFailures: FakeJobFailures,
+  jobControls: FakeJobControls<JobKey>,
   origin: string,
 ): Response {
   let groups = Object.entries(FAKE_GROUPS).map(
@@ -226,7 +233,7 @@ function controlsPage(
       </section>
       ${directorySection(directory)} ${mailSection(notices)}
       ${sharedCalendarsSection(sharedCalendars)} ${calendarSection(calendar)}
-      ${accountsSection(zadosti)} ${jobsSection(jobFailures)}
+      ${accountsSection(zadosti)} ${jobControls.section(JOBS_EXAMPLE)}
       <section>
         <h2>Portál</h2>
         <p>
@@ -260,7 +267,7 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
   let sharedCalendars = createFakeCalendars()
   let calendar = createFakeCalendar({ accessTo: sharedCalendars.accessTo })
   let zadosti = createFakeRequestStatus()
-  let jobFailures: FakeJobFailures = new Set()
+  let jobControls = createFakeJobControls(CONTROLS_PATH, JOBS)
   let app: Schuzky = await createSchuzky(
     {
       AUTHORIZED_DOMAIN: FAKE_DOMAIN,
@@ -275,7 +282,7 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
       calendar: calendar.calendar,
       checkMembership: membership.check,
       directory: directory.directory,
-      failsJob: (job) => jobFailures.has(job),
+      failsJob: jobControls.fails,
       fakeConsent: consent,
       fakeGoogle: google,
       invitableGroups: FAKE_INVITABLE_GROUPS,
@@ -306,7 +313,7 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
           sharedCalendars,
           calendar,
           zadosti,
-          jobFailures,
+          jobControls,
           origin,
         )
       }
@@ -384,7 +391,7 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
       }
 
       if (pathname.startsWith(`${CONTROLS_PATH}/jobs/`) && request.method === 'POST') {
-        if (!(await changeJobs(pathname, request, jobFailures, app.runJob))) {
+        if (!(await jobControls.change(pathname, request, app.runJob))) {
           return new Response('Not Found', { status: 404 })
         }
         return backToControls()

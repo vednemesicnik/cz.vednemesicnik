@@ -57,10 +57,10 @@ then listens.
 | `recurrence_plans`, `recurrence_items` | the standing orders                                                              |
 | `number_ledger`                        | the highest number given out, by series and year; it never goes down             |
 | `people`                               | who has signed in, by e-mail address, with their signature and the issuer's word |
-| `signatures`                           | the images of signatures, addressed by their own hash; rows are only added       |
+| `signatures`                           | the images of signatures, addressed by their own hash; unused ones are deleted   |
 | `settings`                             | one row: our details, the texts of the e-mails, who signs for the association    |
 | `sessions`                             | the server side of the session cookie                                            |
-| `job_runs`, `job_starts`               | the background jobs, in the server kit's shape; nothing writes them until #1982  |
+| `job_runs`, `job_starts`               | the runs of the background jobs and who started one, in the server kit's shape   |
 
 The lines of an invoice and of a standing order have no id: their key is the parent and the position,
 every save writes them anew, and nothing refers to a line.
@@ -143,40 +143,69 @@ none.
 
 A person is known by their e-mail address alone, as in the other apps. An address handed on to a
 colleague hands on the row with its signature, and an address that changes starts a new one.
-Nothing deletes a person yet: a sweep of those nothing names, as Úkoly has, comes with the jobs (#1982).
+A person nothing names and who set nothing is deleted at night, with the images nobody signs with any
+more (_Úklid přihlášení_ below).
 
 ## Work in the background
 
-Four loops start with `createFakturace()`, outside production until the release gate comes off, and its
-`close()` waits up to three seconds for a run in progress. Each may run more often than it needs to, since it decides from
-what is stored and not from when it last ran.
+The jobs run in the app's own process through the server kit's `createJobRunner()`, at Prague's times,
+and `job_runs` records every run. They start with `createFakturace()`, outside production until the
+release gate comes off, and its `close()` waits up to three seconds for a run in progress. Which jobs
+there are and what people read of them is `app/jobs/jobs.ts`; what each does, `app/jobs/job-work.server.ts`.
 
-| Loop            | How often          | What it does                                                           |
-| --------------- | ------------------ | ---------------------------------------------------------------------- |
-| standing orders | every hour         | writes the invoices that are due                                       |
-| bounces         | every 15 minutes   | reads three days of failed deliveries and marks the invoices           |
-| backup          | asked every hour   | files a copy of the database when the newest is 20 hours old           |
-| accounting      | compared each hour | rewrites the accountant's year when its rows no longer match the sheet |
+| Job                | When                                 | What it does                                                              |
+| ------------------ | ------------------------------------ | ------------------------------------------------------------------------- |
+| Opakované faktury  | every hour, again 10 min after dying | issues the invoices that are due and files the documents that are missing |
+| Nedoručené e‑maily | every 15 minutes                     | reads three days of failed deliveries and marks the invoices              |
+| Tabulka pro účetní | every hour                           | rewrites the accountant's year when its rows no longer match the sheet    |
+| Úklid přihlášení   | daily at 3:00                        | deletes expired sessions, people nothing names and signatures nobody uses |
 
-The copy is made by `VACUUM INTO` a temporary file, in the queue like any other work on the database,
-and the file is deleted once it is read.
+Each decides from what is stored and not from when it last ran, so running twice does nothing twice.
+A service that did not answer is a failed run, never a quiet one.
+
+**A standing order never issues an invoice twice, and none it issued stays without its document.** The
+number, the invoice and the plan's date are one transaction, so a run that dies in it has issued
+nothing. One that dies later leaves an invoice without a PDF, and every run files the PDF of each
+invoice _Plánovač_ issued that has none. Its render has a key made of the document's content, so the
+file a dead run left on Drive is taken over and not made again. An invoice somebody edited while its PDF was made
+keeps the document of the edit. A PDF that could not be filed is a failed run that names the invoice, and
+the next run tries again
+([log 0239](../../../docs/work-log/0239-a-standing-orders-run-files-every-missing-pdf-and-a-returned-e-mail-is-matched-by-address-too.md)).
+
+**A returned e-mail finds its invoice by the number in its subject, or by its address and time**
+(`app/domain/bounce-matching.ts`). Gmail's own notice has no number, so the invoice is the only one
+e-mailed to that address in the days before it. Two of them, as after sending several invoices to one
+customer at once, leave it undecided: nothing is marked, and the notice waits in the mailbox. A notice
+older than the latest e-mail about the invoice says nothing of it.
+
+Beside the jobs, the database's copy is filed on Drive when the newest is 20 hours old
+(`app/backups.server.ts`), until the host's nightly backup takes over (#1953). The copy is made by
+`VACUUM INTO` a temporary file, in the queue like any other work on the database, and the file is
+deleted once it is read.
 
 ## Apps Script services
 
-Every call but the group check is signed: `HMAC-SHA256(secret, timestamp.payload)` over the exact
-string sent, with a fresh timestamp for each try (`app/gas/signed-request.server.ts`). A write carries
-a key of its act, so a repeated one answers with the first result. Each service has a secret of its own
-and only the Google scope it needs. `app/gas/services.server.ts` puts the five signed ones together;
-the suite and `pnpm app:fake` have them in memory (`app/gas/fake-services.server.ts`).
+Every call but the group check is in the server kit's signed envelope (`signEnvelope()`), signed anew
+for each try. A write carries a key of its act, so a repeated one answers with the first result, and
+every call is tried twice: `/exec` answered 404 to about one call in seven while the script worked.
+Each service has a secret of its own and only the Google scope it needs. The e-mails go through the
+kit's `createMailer()`, the rest through `app/gas/signed-request.server.ts`; `app/gas/services.server.ts`
+puts the five signed ones together, and the suite and `pnpm app:fake` have them in memory
+(`app/gas/fake-services.server.ts`).
 
-| Script                              | What for                                        |
-| ----------------------------------- | ----------------------------------------------- |
-| `SCRIPT__Auth__Group_Membership`    | whether an account is in the group              |
-| `SCRIPT__Drive__Invoice_Pdf`        | turns the document into a PDF and files it      |
-| `SCRIPT__Mail__Send`                | sends an invoice or a reminder from the mailbox |
-| `SCRIPT__Mail__Bounces`             | lists the failures that came back to it         |
-| `SCRIPT__Drive__Database_Backup`    | files the snapshots                             |
-| `SCRIPT__Sheets__Accounting_Export` | writes the accountant's sheet                   |
+| Script                              | What for                                        | Decision and why                                                                                         |
+| ----------------------------------- | ----------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `SCRIPT__Auth__Group_Membership`    | whether an account is in the group              | kept: every app asks it                                                                                  |
+| `SCRIPT__Mail__Send`                | sends an invoice or a reminder from the mailbox | kept: the apps' common mailer                                                                            |
+| `SCRIPT__Mail__Bounces`             | lists the failures that came back to it         | kept: the kit's reply check answers only about a sender it knows, and a failure comes from a mail server |
+| `SCRIPT__Drive__Invoice_Pdf`        | turns the document into a PDF and files it      | kept: Google's converter runs in Apps Script, and a token for Drive cannot start it                      |
+| `SCRIPT__Sheets__Accounting_Export` | writes the accountant's sheet                   | kept: the accountant works in the sheet                                                                  |
+| `SCRIPT__Drive__Database_Backup`    | files the copies of the database                | replaced by the host's nightly backup, which has every app's database (#1953)                            |
+| `SCRIPT__Billing__Invoices`         | the old invoicing, which this app never calls   | retired at the go-live (#1956): the app does its work                                                    |
+
+A document is served by the type its service says, which is `application/pdf` for the real one, with
+`X-Content-Type-Options: nosniff`. The name of the file on Drive decides nothing, since whoever may
+open the folder may change it. Only the fake app files and serves HTML.
 
 The business register (ARES) is asked directly, without a key. `.env.example` names every variable.
 
@@ -194,6 +223,5 @@ sheet in an `iframe`.
 
 | Part                                                                                        | Moves in |
 | ------------------------------------------------------------------------------------------- | -------- |
-| the signed calls, the mailer, what the four loops do                                        | #1982    |
 | the backup by a script                                                                      | #1953    |
 | the shell, the tokens (`app/ui/tokens.ts`), the browser entry, every component of `app/ui/` | #1954    |
