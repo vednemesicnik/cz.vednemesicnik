@@ -2,7 +2,7 @@ import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { describe, it } from 'remix/test'
 
 import { editMode, invoiceState } from '../domain/invoice.ts'
-import type { InvoiceRepository } from './invoice-repository.ts'
+import type { TestRepository } from './test-repository.server.ts'
 import { isRepositoryError } from './invoice-repository.ts'
 import { draft, emptyRepository, ISSUED_BY, issued, REFERENCE } from './test-data.server.ts'
 
@@ -226,7 +226,7 @@ describe('recordSent', () => {
 describe('returnForCorrection', () => {
   let returned = { actKey: null, on: REFERENCE, reason: 'Chybí číslo projektu' }
 
-  async function sent(given?: InvoiceRepository) {
+  async function sent(given?: TestRepository) {
     let repository = given ?? (await emptyRepository())
     let { invoice } = await issued(repository)
     return {

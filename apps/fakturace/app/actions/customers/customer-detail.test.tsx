@@ -29,7 +29,12 @@ import { renderPages } from '../../test-middleware.server.ts'
  * to the value rather than to the column.
  */
 
-const EDITOR = { displayName: 'Marek Vzorový', email: 'marek@vednemesicnik.test' }
+const EDITOR = {
+  displayName: 'Marek Vzorový',
+  email: 'marek@vednemesicnik.test',
+  isAdministrator: true,
+  standing: 'member' as const,
+}
 
 function anInvoice(payment: InvoicePayment): Invoice {
   let issued = createSeedState().invoices.find((invoice) => invoice.number !== null)

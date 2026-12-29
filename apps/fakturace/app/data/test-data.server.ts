@@ -5,8 +5,11 @@ import { createNumberLedger } from '../domain/invoice-number.ts'
 import type { Actor } from '../domain/person.ts'
 import type { RecurrencePlanDraft } from '../domain/recurrence.ts'
 import { createSeedSettings, type RepositoryState } from './fixtures.server.ts'
-import type { InvoiceRepository } from './invoice-repository.ts'
-import { createTestRepository, openTestStore } from './test-repository.server.ts'
+import {
+  createTestRepository,
+  openTestStore,
+  type TestRepository,
+} from './test-repository.server.ts'
 
 /* What the tests of the store start from: an empty association and the drafts they write into it. */
 
@@ -28,7 +31,7 @@ export function emptyState(): RepositoryState {
   }
 }
 
-export function emptyRepository(): Promise<InvoiceRepository> {
+export function emptyRepository(): Promise<TestRepository> {
   return createTestRepository(emptyState())
 }
 
@@ -66,7 +69,7 @@ export function draft(overrides: Partial<InvoiceDraft> = {}): InvoiceDraft {
 }
 
 /** The common setup: a draft that has been issued and therefore has a number. */
-export async function issued(given?: InvoiceRepository, overrides: Partial<InvoiceDraft> = {}) {
+export async function issued(given?: TestRepository, overrides: Partial<InvoiceDraft> = {}) {
   let repository = given ?? (await emptyRepository())
   let created = await repository.createDraft(draft(overrides), ISSUED_BY)
   return { invoice: await repository.issueInvoice(created.id, EDITOR), repository }

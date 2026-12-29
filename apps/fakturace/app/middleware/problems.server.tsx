@@ -1,9 +1,11 @@
+import { Auth } from 'remix/middleware/auth'
 import { Renderer } from 'remix/middleware/render'
 import type { Middleware } from 'remix/router'
 import type { RemixNode } from 'remix/component'
 
 import { isRepositoryError } from '../data/invoice-repository.ts'
 import { ProblemPage } from '../actions/problem-page.tsx'
+import type { Editor } from './auth.server.ts'
 
 /**
  * Turns a refusal into something a person can read.
@@ -45,7 +47,10 @@ export function catchProblems(): Middleware {
        */
       let render = context.get(Renderer) as (node: RemixNode, init?: ResponseInit) => Response
 
-      return render(<ProblemPage message={error.message} />, { status: 422 })
+      let state = context.get(Auth)
+      let editor = state?.ok === true ? (state.identity as Editor) : undefined
+
+      return render(<ProblemPage editor={editor} message={error.message} />, { status: 422 })
     }
   }
 }

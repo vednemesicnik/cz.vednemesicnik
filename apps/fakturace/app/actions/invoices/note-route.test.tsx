@@ -43,7 +43,12 @@ import {
  * that always redirected to the doklad would carry anybody writing from the table off it.
  */
 
-const EDITOR = { displayName: 'Marek Vzorový', email: 'marek@vednemesicnik.test' }
+const EDITOR = {
+  displayName: 'Marek Vzorový',
+  email: 'marek@vednemesicnik.test',
+  isAdministrator: true,
+  standing: 'member' as const,
+}
 
 const SIGN_IN_PROBE = '/__seed-session'
 

@@ -12,15 +12,23 @@ import {
 import { releaseGate } from '@vednemesicnik/server-kit/release-gate.server.ts'
 import { ignoreErrors, type ReportError } from '@vednemesicnik/server-kit/report.ts'
 import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
+import { answerWithErrorPages } from '@vednemesicnik/server-kit/error-pages.server.tsx'
+import {
+  createAdministratorStore,
+  seedInitialAdministrator,
+} from '@vednemesicnik/server-kit/sign-in/administrators.server.ts'
 import type { FakeGoogle } from '@vednemesicnik/server-kit/sign-in/fake-google.server.ts'
+import { createGroupAnswers } from '@vednemesicnik/server-kit/sign-in/group-answers.server.ts'
 import {
   createMembershipCheck,
   type MembershipCheck,
   membershipUnavailable,
+  rememberGroupNames,
 } from '@vednemesicnik/server-kit/sign-in/group-membership.server.ts'
 import type { Database } from 'remix/data-table'
 
 import { type Assets, createAssets } from './assets.ts'
+import { createAccessGroupStore } from './data/access-groups.server.ts'
 import {
   databasePath,
   migrateDatabase,
@@ -38,6 +46,7 @@ import {
   isProduction,
   isUnreleased,
 } from './environment.server.ts'
+import { errorWay } from './error-way.ts'
 import { createGasServices, type GasServices } from './gas/services.server.ts'
 import { createJobWork } from './jobs/job-work.server.ts'
 import { type JobKey, JOBS } from './jobs/jobs.ts'
@@ -81,6 +90,14 @@ function refuseFakesInProduction(environment: Environment, host: FakturaceFakes)
   for (let name of Object.keys(FAKES_REFUSED) as (keyof FakturaceFakes)[]) {
     if (host[name] !== undefined) throw new Error(FAKES_REFUSED[name])
   }
+}
+
+/** The membership service, or outside production without one a check that never knows. */
+function membershipCheck(environment: Environment, reportError: ReportError): MembershipCheck {
+  let endpoint = groupMembershipEndpoint(environment)
+  return endpoint === null
+    ? membershipUnavailable
+    : createMembershipCheck(endpoint, { reportError })
 }
 
 /** How often the clock is looked at for a job whose time came. */
@@ -140,9 +157,16 @@ export async function createFakturace(
     /* Made-up invoices go into an empty database only outside production: in the association's
        books nobody could tell them from the real ones. */
     await prepareDatabase(database, isProduction(environment) ? null : createSeedState())
+    await seedInitialAdministrator(database, environment, Temporal.Now.instant())
     host.lendDatabase?.(database)
 
-    let endpoint = groupMembershipEndpoint(environment)
+    let accessGroups = createAccessGroupStore(database)
+    let checkMembership = rememberGroupNames(
+      host.checkMembership ?? membershipCheck(environment, reportError),
+      (group, name) => accessGroups.recordName(group, name),
+      reportError,
+    )
+    let groupAnswers = createGroupAnswers(checkMembership, () => Temporal.Now.instant())
     let services = host.fakeServices ?? createGasServices(environment)
     let repository = createInvoiceRepository(database)
     let signatures = createSignatureStore(database)
@@ -159,15 +183,14 @@ export async function createFakturace(
 
     assets = await createAssets(environment)
     let router = createAppRouter({
+      accessGroups,
+      administrators: createAdministratorStore(database),
       assets,
-      checkMembership:
-        host.checkMembership ??
-        (endpoint === null
-          ? membershipUnavailable
-          : createMembershipCheck(endpoint, { reportError })),
+      checkMembership,
       database,
       environment,
       fakeGoogle: host.fakeGoogle,
+      groupAnswers,
       registry: host.fakeRegistry ?? createAresRegistry(),
       repository,
       services,
@@ -178,23 +201,26 @@ export async function createFakturace(
     let openAssets = assets
     let closing: Promise<void> | null = null
 
-    /* The background work first: a run in progress still writes into the database. */
+    /* The background work first: a run in progress still writes into the database, and so does the
+       name of a group the membership service is still being asked about. */
     async function close(): Promise<void> {
-      await settleBeforeClosing([backgroundWork?.stop() ?? Promise.resolve(), jobRunner.stop()])
+      await settleBeforeClosing([
+        backgroundWork?.stop() ?? Promise.resolve(),
+        jobRunner.stop(),
+        groupAnswers.idle(),
+      ])
       await Promise.allSettled([openAssets.close(), opened.close()])
     }
 
-    async function answer(request: Request): Promise<Response> {
-      try {
-        return await router.fetch(request)
-      } catch (error) {
-        // A request the browser gave up on is no error.
-        if (!(request.signal.aborted && error === request.signal.reason)) {
-          console.error(error)
-          reportError(error, 'request')
-        }
-        return new Response('Internal Server Error', { status: 500 })
-      }
+    let answer = (request: Request): Promise<Response> => {
+      let answerPage = answerWithErrorPages({
+        answer: (asked) => router.fetch(asked),
+        appName: 'Fakturace',
+        assets: openAssets,
+        reportError,
+        wayOn: (failure) => errorWay(failure, request),
+      })
+      return answerPage(request)
     }
 
     return {

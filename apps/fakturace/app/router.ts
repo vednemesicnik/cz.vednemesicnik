@@ -14,7 +14,8 @@ import { referrerPolicy } from '@vednemesicnik/server-kit/middleware/referrer-po
 import { render } from '@vednemesicnik/server-kit/middleware/render.ts'
 import { serveAssets } from '@vednemesicnik/server-kit/middleware/serve-assets.server.ts'
 import type { FakeGoogle } from '@vednemesicnik/server-kit/sign-in/fake-google.server.ts'
-import { createGroupAnswers } from '@vednemesicnik/server-kit/sign-in/group-answers.server.ts'
+import type { AdministratorStore } from '@vednemesicnik/server-kit/sign-in/administrators.server.ts'
+import type { GroupAnswers } from '@vednemesicnik/server-kit/sign-in/group-answers.server.ts'
 import type { MembershipCheck } from '@vednemesicnik/server-kit/sign-in/group-membership.server.ts'
 
 import createAuthController from './actions/auth/controller.tsx'
@@ -23,7 +24,9 @@ import controller from './actions/controller.tsx'
 import customersController from './actions/customers/controller.tsx'
 import invoicesController from './actions/invoices/controller.tsx'
 import registryController from './actions/registry/controller.ts'
-import settingsController from './actions/settings/controller.tsx'
+import createAccessController from './actions/settings/access/controller.ts'
+import createSettingsController from './actions/settings/controller.tsx'
+import { createRenderSettings } from './actions/settings/render-settings.tsx'
 import createSignatureController from './actions/signature/controller.ts'
 import type { Assets } from './assets.ts'
 import { createAccess } from './auth/access.server.ts'
@@ -33,13 +36,13 @@ import {
   createSessionStorage,
   createSignedInUntilCookie,
 } from './auth/session.server.ts'
+import type { AccessGroupStore } from './data/access-groups.server.ts'
 import type { InvoiceRepository } from './data/invoice-repository.ts'
 import type { SignatureStore } from './data/signatures.server.ts'
 import { MAX_SIGNATURE_BYTES } from './domain/public/settings-form.ts'
 import {
   appOrigin,
   authorizedDomain,
-  authorizedGroup,
   type Environment,
   googleCredentials,
 } from './environment.server.ts'
@@ -89,13 +92,18 @@ declare module 'remix/router' {
 }
 
 export type AppDependencies = {
+  /** The groups whose members work with invoices, kept by an administrator in Settings. */
+  accessGroups: AccessGroupStore
+  administrators: AdministratorStore
   assets: Assets
-  /** The membership service (`SCRIPT__Auth__Group_Membership`), or its fake. */
+  /** The membership service (`SCRIPT__Auth__Group_Membership`), or its fake, group names recorded. */
   checkMembership: MembershipCheck
   database: Database
   environment: Environment
   /** The suite's and the fake app's Google, in place of Google itself. */
   fakeGoogle?: FakeGoogle
+  /** What the membership service answered lately, asked on every request. */
+  groupAnswers: GroupAnswers
   registry: Registry
   repository: InvoiceRepository
   services: GasServices
@@ -104,17 +112,15 @@ export type AppDependencies = {
 
 /** The app's router, on what `createFakturace` hands it. */
 export function createAppRouter(dependencies: AppDependencies) {
-  let { assets, database, environment, repository, services } = dependencies
+  let { accessGroups, administrators, assets, database, environment, repository, services } =
+    dependencies
   let origin = appOrigin(environment)
   let domain = authorizedDomain(environment)
   let credentials = googleCredentials(environment)
   let signedInUntil = createSignedInUntilCookie(environment)
   let chooseAccount = createChooseAccountCookie(environment)
   let themeCookie = createThemeCookie(environment)
-  let access = createAccess(
-    createGroupAnswers(dependencies.checkMembership, () => Temporal.Now.instant()),
-    authorizedGroup(environment),
-  )
+  let access = createAccess(dependencies.groupAnswers, accessGroups)
 
   let router = createRouter<AppContext>({
     /*
@@ -154,7 +160,7 @@ export function createAppRouter(dependencies: AppDependencies) {
       render(assets),
       readForm({ maxFileSize: MAX_SIGNATURE_BYTES, maxFiles: 1 }),
       session(createSessionCookie(environment), createSessionStorage(database)),
-      loadEditor({ access, people: repository }, { origin, signedInUntil }),
+      loadEditor({ access, administrators, people: repository }, { origin, signedInUntil }),
       csrf({
         // Behind a TLS-terminating proxy the request's own URL says `http:`.
         origin,
@@ -194,6 +200,7 @@ export function createAppRouter(dependencies: AppDependencies) {
     routes.auth.google,
     createGoogleController({
       access,
+      administrators,
       chooseAccount,
       credentials,
       domain,
@@ -206,7 +213,15 @@ export function createAppRouter(dependencies: AppDependencies) {
   router.map(routes.invoices, invoicesController)
   router.map(routes.customers, customersController)
   router.map(routes.registry, registryController)
-  router.map(routes.settings, settingsController)
+  let settingsDependencies = {
+    accessGroups,
+    administrators,
+    checkMembership: dependencies.checkMembership,
+    domain,
+    renderSettings: createRenderSettings({ accessGroups, administrators, domain }),
+  }
+  router.map(routes.settings, createSettingsController(settingsDependencies))
+  router.map(routes.settings.access, createAccessController(settingsDependencies))
   router.map(routes.signature, createSignatureController({ themeCookie }))
 
   return router

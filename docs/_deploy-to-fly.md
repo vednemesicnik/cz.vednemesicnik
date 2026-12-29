@@ -982,8 +982,9 @@ test of it yet, since one would fail every release until the secrets are set; #1
 
 **Set with `fly secrets`**, all required:
 
-- `FAKTURACE_AUTHORIZED_GROUP`, the Google group whose members get in. It is no secret, but it decides
-  who reads the invoices, so it changes without a release and stays out of a public repository;
+- `FAKTURACE_INITIAL_ADMIN_EMAIL`, the first administrator. It is no secret, but it names a person, so it
+  stays out of a public repository. Only a start without an administrator in the database needs it.
+  That person signs in and adds the Google groups whose members get in;
 - `FAKTURACE_GOOGLE_CLIENT_ID`, `FAKTURACE_GOOGLE_CLIENT_SECRET` and `FAKTURACE_SESSION_SECRET`;
 - a `_URL` and a `_SECRET` for each of the five scripts: `FAKTURACE_GAS_GROUP_MEMBERSHIP`,
   `FAKTURACE_GAS_INVOICE_PDF`, `FAKTURACE_GAS_MAIL_SEND`, `FAKTURACE_GAS_MAIL_BOUNCES` and

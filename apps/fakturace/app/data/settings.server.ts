@@ -1,3 +1,4 @@
+import { administers } from '@vednemesicnik/server-kit/sign-in/administrators.server.ts'
 import type { Database } from 'remix/data-table'
 
 import type { Settings } from '../domain/invoice.ts'
@@ -10,10 +11,14 @@ import { readInTurn, writeInTurn } from './turn.server.ts'
 export type SettingsStore = {
   getSettings(): Promise<Settings>
   /**
-   * Stores the settings and stamps every open draft with the association's details as they now
-   * stand, both or neither: a draft is issued with the bank account of that day.
+   * Stores the settings `change` makes of the stored ones, and stamps every open draft with the
+   * association's details as they then stand, both or neither: a draft is issued with the bank
+   * account of that day.
+   *
+   * The settings are read in the turn that writes them, so two sections saved at once both stay.
+   * `null` when `actor` administers no more, and nothing is written.
    */
-  saveSettings(settings: Settings): Promise<Settings>
+  changeSettings(actor: string, change: (current: Settings) => Settings): Promise<Settings | null>
 }
 
 /**
@@ -73,19 +78,25 @@ export async function writeSettings(transaction: Database, settings: Settings): 
   })
 }
 
+/** Writes the settings and stamps every open draft with them, in the transaction it is given. */
+export async function storeSettings(transaction: Database, next: Settings): Promise<Settings> {
+  await writeSettings(transaction, next)
+  let saved = await readSettings(transaction)
+  await stampOpenDrafts(transaction, saved)
+  return saved
+}
+
 export function createSettingsStore(database: Database): SettingsStore {
   return {
-    getSettings() {
-      return readInTurn(database, readSettings)
+    changeSettings(actor, change) {
+      return writeInTurn(database, async (transaction) => {
+        if (!(await administers(transaction, actor))) return null
+        return storeSettings(transaction, change(await readSettings(transaction)))
+      })
     },
 
-    saveSettings(next) {
-      return writeInTurn(database, async (transaction) => {
-        await writeSettings(transaction, next)
-        let saved = await readSettings(transaction)
-        await stampOpenDrafts(transaction, saved)
-        return saved
-      })
+    getSettings() {
+      return readInTurn(database, readSettings)
     },
   }
 }

@@ -20,6 +20,7 @@ import { createInvoiceRepository } from './data/invoice-repository.server.ts'
 import type { InvoiceRepository } from './data/invoice-repository.ts'
 import type { Environment } from './environment.server.ts'
 import { createFakturace, type Fakturace } from './fakturace.server.ts'
+import { listFakeAccess } from './fake-access.server.ts'
 import { FAKE_ACCOUNTS, FAKE_DOMAIN, FAKE_GROUP, FAKE_GROUPS } from './fake-people.ts'
 import { createFakeGasServices, type FakeGasServices } from './gas/fake-services.server.ts'
 import { type JobKey, JOBS } from './jobs/jobs.ts'
@@ -43,8 +44,12 @@ const JOBS_EXAMPLE =
 type AnswerKey = keyof typeof FAKE_ACCOUNTS | 'fail'
 
 const ANSWERS: readonly { key: AnswerKey; label: string }[] = [
-  { key: 'editor', label: `${FAKE_ACCOUNTS.editor.email} (in the group)` },
+  { key: 'editor', label: `${FAKE_ACCOUNTS.editor.email} (in the group, administers)` },
   { key: 'colleague', label: `${FAKE_ACCOUNTS.colleague.email} (in the group)` },
+  {
+    key: 'administrator',
+    label: `${FAKE_ACCOUNTS.administrator.email} (administers, not in the group)`,
+  },
   { key: 'outsider', label: `${FAKE_ACCOUNTS.outsider.email} (on the domain, not in the group)` },
   { key: 'personal', label: `${FAKE_ACCOUNTS.personal.email} (not on the domain)` },
   { key: 'fail', label: 'Google fails (the return does not finish)' },
@@ -128,9 +133,10 @@ function controlsPage(
       <section>
         <h2>Group-membership script</h2>
         <p>
-          Asked about <code>${FAKE_GROUP}</code> on every request. Fakturace keeps an answer 10
-          minutes, asked again in the background from 5 on, and a failure 1 minute; a sign-in always
-          asks anew. So a change reaches somebody signed in with a delay, and a new sign-in at once.
+          Asked about every group listed in Settings, which is <code>${FAKE_GROUP}</code> until
+          somebody changes it, on every request. Fakturace keeps an answer 10 minutes, asked again
+          in the background from 5 on, and a failure 1 minute; a sign-in always asks anew. So a
+          change reaches somebody signed in with a delay, and a new sign-in at once.
         </p>
         <ul>
           ${choiceList(`${CONTROLS_PATH}/membership`, 'mode', MEMBERSHIP, choices.membership)}
@@ -210,8 +216,8 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
     {
       ...environment,
       AUTHORIZED_DOMAIN: FAKE_DOMAIN,
-      AUTHORIZED_GROUP: FAKE_GROUP,
       DATABASE_PATH: ':memory:',
+      INITIAL_ADMIN_EMAIL: FAKE_ACCOUNTS.editor.email,
     },
     {
       checkMembership: membership.check,
@@ -224,6 +230,8 @@ export async function createFakeApp(environment: Environment): Promise<FakeApp> 
       },
     },
   )
+
+  await listFakeAccess(database!)
 
   /** Switches what a control names, or returns `false` for a choice it does not have. */
   async function change(control: string, request: Request): Promise<boolean> {

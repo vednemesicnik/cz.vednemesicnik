@@ -2,7 +2,7 @@ import { redirect } from 'remix/response/redirect'
 import { createAction } from 'remix/router'
 
 import { readSignatureUpload } from '../../domain/public/settings-form.ts'
-import { requireEditor } from '../../middleware/auth.server.ts'
+import { requireMember } from '../../middleware/member.server.tsx'
 import { Repository } from '../../middleware/repository.server.ts'
 import { Signatures } from '../../middleware/signatures.server.ts'
 import { routes } from '../../routes.ts'
@@ -15,7 +15,7 @@ import { SignaturePage } from './signature-page.tsx'
  * upload that fails disturbs nothing else on the page.
  */
 export const saveSignature = createAction(routes.signature.save, {
-  middleware: [requireEditor()],
+  middleware: [requireMember()],
   async handler(context) {
     let repository = context.get(Repository)
     let editor = context.auth.identity

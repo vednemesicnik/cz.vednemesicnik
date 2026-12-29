@@ -76,20 +76,15 @@ describe('validating Údaje spolku', () => {
   let current = createSeedSettings()
 
   it('accepts a complete form', () => {
-    let result = validateOrganizationForm(
-      readOrganizationForm(organizationForm(), current),
-      current,
-      [],
-    )
+    let result = validateOrganizationForm(readOrganizationForm(organizationForm(), current), [])
 
     assert.equal(result.ok, true)
-    assert.equal(result.ok && result.settings.supplier.name, 'Vedneměsíčník, z. s.')
+    assert.equal(result.ok && result.change(current).supplier.name, 'Vedneměsíčník, z. s.')
   })
 
   it('requires a supplier name', () => {
     let result = validateOrganizationForm(
       readOrganizationForm(organizationForm({ 'supplier.name': '' }), current),
-      current,
       [],
     )
 
@@ -100,14 +95,12 @@ describe('validating Údaje spolku', () => {
   it('rejects a malformed e-mail but allows an empty one', () => {
     let bad = validateOrganizationForm(
       readOrganizationForm(organizationForm({ 'supplier.email': 'nope' }), current),
-      current,
       [],
     )
     assert.equal(bad.ok, false)
 
     let empty = validateOrganizationForm(
       readOrganizationForm(organizationForm({ 'supplier.email': '' }), current),
-      current,
       [],
     )
     assert.equal(empty.ok, true)
@@ -118,23 +111,21 @@ describe('validating Údaje spolku', () => {
   it('saves the VAT note beside the address it belongs to', () => {
     let result = validateOrganizationForm(
       readOrganizationForm(organizationForm({ 'invoice.vatNote': 'Neplátce DPH.' }), current),
-      current,
       [],
     )
 
     assert.equal(result.ok, true)
-    assert.equal(result.ok && result.settings.invoice.vatNote, 'Neplátce DPH.')
+    assert.equal(result.ok && result.change(current).invoice.vatNote, 'Neplátce DPH.')
   })
 
   it('names the person the picker chose', () => {
     let result = validateOrganizationForm(
       readOrganizationForm(organizationForm({ signingPersonId: 'a1' }), current),
-      current,
       ['a1', 'a2'],
     )
 
     assert.equal(result.ok, true)
-    assert.equal(result.ok && result.settings.signingPersonId, 'a1')
+    assert.equal(result.ok && result.change(current).signingPersonId, 'a1')
   })
 
   /* *Zatím nikdo* is a real choice, not the absence of one — an appointment has to be
@@ -144,31 +135,29 @@ describe('validating Údaje spolku', () => {
 
     let result = validateOrganizationForm(
       readOrganizationForm(organizationForm({ signingPersonId: '' }), appointed),
-      appointed,
       ['a1'],
     )
 
     assert.equal(result.ok, true)
-    assert.equal(result.ok && result.settings.signingPersonId, null)
+    assert.equal(result.ok && result.change(appointed).signingPersonId, null)
   })
 
   /* A `<select>` is a suggestion: what may be stored is what the picker was drawn from. */
   it('stores nobody when the posted person is not one the app knows', () => {
     let result = validateOrganizationForm(
       readOrganizationForm(organizationForm({ signingPersonId: 'a9' }), current),
-      current,
       ['a1'],
     )
 
     assert.equal(result.ok, true)
-    assert.equal(result.ok && result.settings.signingPersonId, null)
+    assert.equal(result.ok && result.change(current).signingPersonId, null)
   })
 
   it('round-trips through toSettingsFormValues', () => {
-    let result = validateOrganizationForm(toSettingsFormValues(current), current, [])
+    let result = validateOrganizationForm(toSettingsFormValues(current), [])
 
     assert.equal(result.ok, true)
-    assert.deepEqual(result.ok && result.settings.supplier, current.supplier)
+    assert.deepEqual(result.ok && result.change(current).supplier, current.supplier)
   })
 })
 
@@ -179,7 +168,6 @@ describe('validating Fakturace', () => {
     it('is required, because the QR payment is built from it', () => {
       let result = validateInvoicingForm(
         readInvoicingForm(invoicingForm({ 'supplier.iban': '' }), current),
-        current,
       )
 
       assert.equal(result.ok, false)
@@ -190,7 +178,6 @@ describe('validating Fakturace', () => {
       for (let iban of ['CZ123', 'SK3303000000000123456789', 'CZ330300000000012345678X']) {
         let result = validateInvoicingForm(
           readInvoicingForm(invoicingForm({ 'supplier.iban': iban }), current),
-          current,
         )
         assert.equal(result.ok, false, `expected ${iban} to be rejected`)
       }
@@ -203,11 +190,10 @@ describe('validating Fakturace', () => {
           invoicingForm({ 'supplier.iban': 'CZ33 0300 0000 0001 2345 6789' }),
           current,
         ),
-        current,
       )
 
       assert.equal(result.ok, true)
-      assert.equal(result.ok && result.settings.supplier.iban, 'CZ3303000000000123456789')
+      assert.equal(result.ok && result.change(current).supplier.iban, 'CZ3303000000000123456789')
     })
   })
 
@@ -215,7 +201,6 @@ describe('validating Fakturace', () => {
     for (let dueDays of ['0', '-5', '', 'čtrnáct', '1.5']) {
       let result = validateInvoicingForm(
         readInvoicingForm(invoicingForm({ 'invoice.dueDays': dueDays }), current),
-        current,
       )
       assert.equal(result.ok, false, `expected ${JSON.stringify(dueDays)} to be rejected`)
     }
@@ -229,11 +214,47 @@ describe('validating Fakturace', () => {
   it('leaves QR platba exactly where the preference left it', () => {
     for (let qrOnInvoice of [true, false]) {
       let stored = { ...current, invoice: { ...current.invoice, qrOnInvoice } }
-      let result = validateInvoicingForm(readInvoicingForm(invoicingForm(), stored), stored)
+      let result = validateInvoicingForm(readInvoicingForm(invoicingForm(), stored))
 
       assert.equal(result.ok, true)
-      assert.equal(result.ok && result.settings.invoice.qrOnInvoice, qrOnInvoice)
+      assert.equal(result.ok && result.change(stored).invoice.qrOnInvoice, qrOnInvoice)
     }
+  })
+})
+
+describe('a section saved over settings somebody changed meanwhile', () => {
+  let read = createSeedSettings()
+
+  it('keeps the bank account and the units under Údaje spolku', () => {
+    let stored = {
+      ...read,
+      supplier: { ...read.supplier, iban: 'CZ4403000000000987654321' },
+      units: ['výtisk'],
+    }
+    let result = validateOrganizationForm(readOrganizationForm(organizationForm(), read), [])
+
+    assert.ok(result.ok)
+    let { supplier, units } = result.change(stored)
+    assert.equal(supplier.name, 'Vedneměsíčník, z. s.')
+    assert.equal(supplier.iban, 'CZ4403000000000987654321')
+    assert.deepEqual(units, ['výtisk'])
+  })
+
+  it('keeps the name, the signer and the texts of e-mails under Fakturace', () => {
+    let stored = {
+      ...read,
+      invoice: { ...read.invoice, emailTemplate: 'Jiný text' },
+      signingPersonId: 'somebody',
+      supplier: { ...read.supplier, name: 'Jiný spolek' },
+    }
+    let result = validateInvoicingForm(readInvoicingForm(invoicingForm(), read))
+
+    assert.ok(result.ok)
+    let changed = result.change(stored)
+    assert.equal(changed.supplier.iban, 'CZ3303000000000123456789')
+    assert.equal(changed.supplier.name, 'Jiný spolek')
+    assert.equal(changed.signingPersonId, 'somebody')
+    assert.equal(changed.invoice.emailTemplate, 'Jiný text')
   })
 })
 

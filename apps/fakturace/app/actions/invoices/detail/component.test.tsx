@@ -35,7 +35,12 @@ import { renderPages } from '../../../test-middleware.server.ts'
  * simply stops being printed as a value the document does not carry.
  */
 
-const EDITOR = { displayName: 'Marek Vzorový', email: 'marek@vednemesicnik.test' }
+const EDITOR = {
+  displayName: 'Marek Vzorový',
+  email: 'marek@vednemesicnik.test',
+  isAdministrator: true,
+  standing: 'member' as const,
+}
 
 /**
  * The heading of a card, rather than the word in it.

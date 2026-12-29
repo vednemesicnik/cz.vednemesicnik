@@ -3,7 +3,6 @@ import { describe, it } from 'remix/test'
 
 import { invoices, issuingParties } from './schema.generated.ts'
 import { signatureDataUrl, signatureKey } from './signatures.server.ts'
-import type { InvoiceRepository } from './invoice-repository.ts'
 import {
   draft,
   EDITOR,
@@ -13,7 +12,7 @@ import {
   issued,
   REFERENCE,
 } from './test-data.server.ts'
-import { openTestStore } from './test-repository.server.ts'
+import { openTestStore, type TestRepository } from './test-repository.server.ts'
 
 const HANAS_IMAGE = new Uint8Array([1, 2, 3])
 const MAREKS_IMAGE = new Uint8Array([4, 5, 6])
@@ -26,7 +25,7 @@ const MAREKS_IMAGE = new Uint8Array([4, 5, 6])
  */
 describe('the issuing party is frozen onto the document', () => {
   /** Moves everything printed from our side of the page. */
-  async function changeEverything(given?: InvoiceRepository) {
+  async function changeEverything(given?: TestRepository) {
     let repository = given ?? (await emptyRepository())
     let settings = await repository.getSettings()
 

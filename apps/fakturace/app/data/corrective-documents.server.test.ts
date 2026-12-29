@@ -2,7 +2,7 @@ import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { describe, it } from 'remix/test'
 
 import { invoiceState } from '../domain/invoice.ts'
-import type { InvoiceRepository } from './invoice-repository.ts'
+import type { TestRepository } from './test-repository.server.ts'
 import { isRepositoryError } from './invoice-repository.ts'
 import { draft, EDITOR, emptyRepository, ISSUED_BY, issued, REFERENCE } from './test-data.server.ts'
 
@@ -288,7 +288,7 @@ describe('recordRefund', () => {
   }
 
   /** An issued corrective document against a fresh invoice. */
-  async function corrected(given?: InvoiceRepository) {
+  async function corrected(given?: TestRepository) {
     let repository = given ?? (await emptyRepository())
     let { invoice } = await issued(repository)
     let document = await repository.issueCorrection(invoice.id, correction, EDITOR)

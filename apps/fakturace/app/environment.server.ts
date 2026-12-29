@@ -9,6 +9,7 @@ import {
   authorizedDomain,
   googleCredentials,
   groupMembershipEndpoint,
+  initialDomainAdminEmail,
   sessionSecrets,
 } from '@vednemesicnik/server-kit/sign-in/environment.ts'
 
@@ -37,18 +38,6 @@ export {
 /** Where the app is reached; `http://localhost:44600` outside production without `APP_ORIGIN`. */
 export function appOrigin(environment: Environment): string {
   return originOr(environment, 'http://localhost:44600')
-}
-
-/**
- * The one Google group whose members the app lets in. Empty only outside production, and then
- * nobody gets in.
- */
-export function authorizedGroup(environment: Environment): string {
-  let name = 'AUTHORIZED_GROUP'
-  let group = isProduction(environment)
-    ? requiredVariable(environment, name)
-    : optionalVariable(environment, name)
-  return group.trim().toLowerCase()
 }
 
 /** The Apps Script services that take a signed call, by the names their variables carry. */
@@ -89,7 +78,7 @@ export function checkConfiguration(environment: Environment): void {
   databasePath(environment)
   appOrigin(environment)
   authorizedDomain(environment)
-  authorizedGroup(environment)
+  initialDomainAdminEmail(environment)
   googleCredentials(environment)
   sessionSecrets(environment)
   groupMembershipEndpoint(environment)

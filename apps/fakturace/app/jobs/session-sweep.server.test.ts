@@ -1,4 +1,5 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
+import { createAdministratorStore } from '@vednemesicnik/server-kit/sign-in/administrators.server.ts'
 import { stamp } from '@vednemesicnik/server-kit/stamp.ts'
 import type { Database } from 'remix/data-table'
 import { sql } from 'remix/data-table'
@@ -52,9 +53,18 @@ describe('the nightly sweep of sign-ins', () => {
   it('deletes a person nothing keeps, and nobody who set something or is named', async () => {
     let { database, repository, signatures } = await openTestStore(null)
     let ids = new Map<string, string>()
-    for (let name of ['appointed', 'expired', 'nobody', 'signed-in', 'signing', 'worded']) {
+    for (let name of [
+      'administering',
+      'appointed',
+      'expired',
+      'nobody',
+      'signed-in',
+      'signing',
+      'worded',
+    ]) {
       ids.set(name, (await repository.recordSignIn(address(name), name, LONG_AGO)).id)
     }
+    await createAdministratorStore(database).seedFirst(address('administering'), LONG_AGO)
     await addSession(database, 'expired', NIGHT.subtract({ hours: 1 }))
     await addSession(database, 'signed-in', NIGHT.add({ hours: 1 }))
     await repository.savePersonIssuerLabel(ids.get('worded')!, 'Vystavila')
@@ -67,7 +77,13 @@ describe('the nightly sweep of sign-ins', () => {
 
     await sweepSessions(database, NIGHT)
 
-    assert.deepEqual(await namesLeft(database), ['appointed', 'signed-in', 'signing', 'worded'])
+    assert.deepEqual(await namesLeft(database), [
+      'administering',
+      'appointed',
+      'signed-in',
+      'signing',
+      'worded',
+    ])
   })
 
   it('leaves somebody whose sign-in is still being finished', async () => {

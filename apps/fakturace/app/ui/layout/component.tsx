@@ -37,15 +37,15 @@ export type LayoutProps = {
   breadcrumbs?: Crumb[]
   children?: RemixNode
   /**
-   * The one dialog open over this page, for a dialog that is a screen — the invoice picker
-   * of `1g` and nothing else.
+   * The one dialog open over this page, for a dialog with an address of its own: the invoice
+   * picker of `1g`, and the removals in Nastavení (`9m`).
    *
    * A slot rather than a child because the shell goes `inert` for as long as one is on
    * screen, and the element that has to stay reachable cannot sit inside the subtree being
    * switched off. Absent means no dialog: a node that renders nothing would take the page's
    * keyboard away and leave nothing to hand it to.
    *
-   * **A confirmation does not come through here.** `10a`: *„karta nepřidává nic, protože není
+   * **A card with no address does not come through here.** `10a`: *„karta nepřidává nic, protože není
    * adresa"* — it is fetched and opened where the reader stands, by `QuestionDialog` below.
    */
   dialog?: RemixNode

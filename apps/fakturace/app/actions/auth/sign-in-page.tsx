@@ -192,7 +192,7 @@ export function SignInPage(handle: Handle<SignInPageProps>) {
             <p mix={leadStyle}>
               {isSignedOut
                 ? 'Data spolku nejsou na tomto počítači nikde uložená. Na sdíleném počítači se ještě odhlaste z účtu Google.'
-                : 'Aplikace je jen pro členy výboru. Přihlášení běží přes Google, žádné další heslo se neukládá.'}
+                : 'Přihlášení běží přes Google, žádné další heslo se neukládá.'}
             </p>
 
             {error === undefined ? null : (

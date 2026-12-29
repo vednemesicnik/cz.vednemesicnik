@@ -1,6 +1,6 @@
 import { createAction } from 'remix/router'
 
-import { requireEditor } from '../../middleware/auth.server.ts'
+import { requireMember } from '../../middleware/member.server.tsx'
 import { Signatures } from '../../middleware/signatures.server.ts'
 import { routes } from '../../routes.ts'
 
@@ -12,7 +12,7 @@ import { routes } from '../../routes.ts'
  * hand, and immutable, since the key is the content.
  */
 export const showSignatureImage = createAction(routes.signature.image, {
-  middleware: [requireEditor()],
+  middleware: [requireMember()],
   async handler(context) {
     let bytes = await context.get(Signatures).read(context.params.key)
 
