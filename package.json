@@ -53,6 +53,7 @@
     "fakturace:db:migrate": "pnpm --filter fakturace db:migrate",
     "fakturace:db:rollback": "pnpm --filter fakturace db:rollback",
     "fakturace:db:status": "pnpm --filter fakturace db:status",
+    "fakturace:db:types": "pnpm --filter fakturace db:types",
     "fakturace:design:screen": "pnpm --filter fakturace design:screen",
     "fakturace:format": "pnpm --filter fakturace format",
     "fakturace:format:check": "pnpm --filter fakturace format:check",
