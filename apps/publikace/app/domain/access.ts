@@ -85,9 +85,9 @@ export function accessIntro(domain: string): string {
   return tied`Přihlásit se mohou účty @${domain} přidané jmenovitě nebo přes skupinu. Přístup mění jen správci, ostatní části aplikace může používat celá šéfredakce. Přístup ke korektuře určuje adresa v části Korektura. Redakce dostává odkazy.`
 }
 
-/** Under a group in Přístup the membership service does not know: what to do, and what it means. */
+/** Under a group in Přístup that is no longer on the domain: what to do, and what it means. */
 export function unknownGroupNote(email: string): string {
-  return tied`${unknownGroupMessage(email)} Bez ověření členství tato skupina nezajistí přístup k Publikaci.`
+  return tied`${unknownGroupMessage(email)} Přes tuto skupinu teď nikdo nemá přístup k Publikaci.`
 }
 
 /**
@@ -96,7 +96,7 @@ export function unknownGroupNote(email: string): string {
  * in the same way, so the sentence says both.
  */
 export function proofreadersUnknownGroupMessage(email: string): string {
-  return tied`${unknownGroupMessage(email, { mayBeAccount: true })} Dokud nebude možné ověřit členství, samotné členství ve skupině k přístupu nestačí.`
+  return tied`${unknownGroupMessage(email, { mayBeAccount: true })} Pokud jde o účet, nemusíte nic měnit.`
 }
 
 export function proofreadersSectionText(domain: string): string {

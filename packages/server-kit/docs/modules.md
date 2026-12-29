@@ -253,8 +253,8 @@ mechanism of your own; paths are relative to the package. The rules are in
     return that did not finish;
   - `local-path.ts` — `localPath()`, the only `redirectTo` a sign-in follows;
   - `group-membership.server.ts` — the client of `SCRIPT__Auth__Group_Membership`: whether an
-    address is in a Google group, asked with a signed envelope, an unreachable service an
-    answer of its own (`unavailable`), never a yes;
+    address is in a Google group, asked with the shared secret in the body over HTTPS, an
+    unreachable service an answer of its own (`unavailable`), never a yes;
   - `group-answers.server.ts` — that service's answers kept in the process by address and group
     (`createGroupAnswers()`): a yes or a no 10 minutes, asked again in the background from 5 on, so
     only a request after a longer pause waits; a "don't know" 1 minute, never in place of a yes or a

@@ -9,7 +9,7 @@ import type { MembershipAnswer, MembershipCheck } from './group-membership.serve
  * it: a yes or a no is returned at once for `SETTLED_TTL`, and from `RECHECK_AHEAD` on it is asked
  * again in the background meanwhile. Only a request that finds an older answer, or none, waits.
  *
- * A "don't know" — the service unavailable, or a group missing from its `allowedGroups` — is kept
+ * A "don't know" — the service unavailable, or a group it does not find on the domain — is kept
  * for `UNSETTLED_TTL`, and never in place of a yes or a no that still holds. A question already on
  * its way is shared, so two pages at once ask once.
  *

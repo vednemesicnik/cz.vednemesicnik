@@ -196,8 +196,8 @@ export default function createSettingsController(
 
         let groupName: string | null = null
         if (kind === 'group') {
-          /* The service is asked before the group is stored, so a group missing from its
-             `allowedGroups` shows here and not at somebody's sign-in (`03`, row 27). Whether the
+          /* The service is asked before the group is stored, so an address that is no group of the
+             domain shows here and not at somebody's sign-in (`03`, row 27). Whether the
              one asking is a member does not matter; only that the service knows the group, and
              its answer names the group either way. */
           let answer = await checkMembership(editor.email, address.email)

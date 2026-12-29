@@ -108,9 +108,9 @@ one app's secret does not touch another.
 - **A person's tasks are read with their membership**, once for a request (`membership()`,
   `myTasks()`): the panel's count and the list at `/my` are one reading, so they cannot differ. What
   such a task is stands in `domain/my-tasks.ts`.
-- **The script answers only for groups in its own `allowedGroups`**, so every board's group has to be
-  added there too. Settings asks about the group at every save of a board and refuses one the
-  script does not know, or cannot answer about now (`20b`).
+- **The script answers about any group of the domain**, so a board's group only has to exist there.
+  Settings asks about the group at every save of a board and refuses one that is not on the domain, or
+  that the script cannot answer about now (`20b`).
 - **Administrators** are read on every request; removing one takes the right away at the next
   request and leaves the session, since an administrator is usually a member too. Nobody can remove
   themselves or the last one. The list, these rules and the steps of the

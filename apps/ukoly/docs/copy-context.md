@@ -172,10 +172,10 @@ aby šlo poznat, když kresba nebo otázka říká totéž jinak: **pak je to n�
   Horáková_, (Schůzky) jen _Oprávnění uděleno 1. 12. 2026_ · jeho tlačítko _Odebrat_, pro čtečku
   _Odebrat správce: Tomáš Dvořák_ · dialog _Odebrat správce?_ začíná větou _Účet hned přijde o možnost měnit Nastavení._ · kdo mezitím
   o roli přišel: _Už nemáte oprávnění správce. Změna se neuložila._
-- **Skupina v Nastavení** (všechny aplikace): _Požádejte správce domény o povolení ověřování členství
-  ve skupině vybor@vednemesicnik.test._ · _Zkuste skupinu přidat za chvíli znovu. Členství teď nelze
-  ověřit._ · když ji ověřování přestane znát, stojí pod ní stejná prosba a za ní, co to znamená, třeba
-  (Portál) _Bez ověření členství se sekce na přehledu nezobrazí._ · lhůta změny: _Změna se projeví do
+- **Skupina v Nastavení** (všechny aplikace): _Zkontrolujte adresu. Na adrese
+  vybor@vednemesicnik.test není žádná skupina._ · _Zkuste skupinu přidat za chvíli znovu. Členství teď nelze
+  ověřit._ · když skupina na své adrese přestane existovat, stojí pod ní totéž a za tím, co to znamená, třeba
+  (Portál) _Sekci teď na přehledu nikdo nevidí._ · lhůta změny: _Změna se projeví do
   10 minut._
 - **Přidání a úprava v Nastavení** (Portál): _Zadejte název sekce._ · _Zkraťte název na nejvýš
   40 znaků._ · _Zvolte jiný název. Sekce Redakce už existuje._ · _Zadejte jinou skupinu. Tato skupina

@@ -4,15 +4,15 @@ import type { MembershipAnswer, MembershipCheck } from './group-membership.serve
 export type FakeGroup = { members: readonly string[]; name: string | null }
 
 /**
- * How the fake service answers: as its groups say, as a service that does not answer, or as one
- * whose `allowedGroups` holds none of them.
+ * How the fake service answers: as its groups say, as a service that does not answer, or as if none
+ * of them were on the domain.
  */
 export type FakeMembershipMode = 'answers' | 'unavailable' | 'unknown-group'
 
 /**
  * `SCRIPT__Auth__Group_Membership` for the suite and the fake app: the groups it knows by address,
  * and a mode switched on `/_fake`. A group it does not know answers `unknown-group`, as the real
- * service answers one missing from its `allowedGroups`.
+ * service answers one that is not on the domain.
  */
 export function createFakeMembership(groups: Readonly<Record<string, FakeGroup>>) {
   let mode: FakeMembershipMode = 'answers'

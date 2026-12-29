@@ -98,7 +98,7 @@ const ANSWERS: readonly { key: AnswerKey; label: string }[] = [
 const MODES: readonly { key: FakeMembershipMode; label: string }[] = [
   { key: 'answers', label: 'Answers as its groups say' },
   { key: 'unavailable', label: 'Does not answer (unavailable)' },
-  { key: 'unknown-group', label: 'Knows no group (none in allowedGroups)' },
+  { key: 'unknown-group', label: 'Knows no group (none is on the domain)' },
 ]
 
 export type FakeApp = {
@@ -193,9 +193,9 @@ function controlsPage(
       <section>
         <h2>Group-membership script</h2>
         <p>
-          The groups it knows; any other answers <code>unknown-group</code>, as one missing from its
-          <code>allowedGroups</code>. Portál keeps an answer 10 minutes, asked again in the
-          background from 5 on, and a failure 1 minute.
+          The groups it knows; any other answers <code>unknown-group</code>, as one that is not on
+          the domain. Portál keeps an answer 10 minutes, asked again in the background from 5 on,
+          and a failure 1 minute.
         </p>
         <ul>
           ${groups}
