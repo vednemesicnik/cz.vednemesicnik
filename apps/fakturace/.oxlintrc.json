@@ -61,11 +61,7 @@
         "app/actions/settings/controller.test.tsx",
         "app/actions/settings/controller.tsx",
         "app/data/fixtures.server.ts",
-        "app/data/in-memory-invoice-repository.server.ts",
-        "app/data/invoice-repository-contract.ts",
         "app/data/invoice-transitions.ts",
-        "app/data/sqlite-invoice-repository.server.ts",
-        "app/data/sqlite-invoice-repository.test.ts",
         "app/domain/invoice-form.ts",
         "app/domain/invoice.ts",
         "app/ui/invoice-questions.tsx"

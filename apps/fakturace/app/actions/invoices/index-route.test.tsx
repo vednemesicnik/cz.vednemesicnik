@@ -12,7 +12,7 @@ import { createRouter } from 'remix/router'
 import { AUTHORIZATION_TTL_MS, EDITOR_SESSION_KEY } from '../../auth/session.server.ts'
 import type { StoredEditor } from '../../auth/session.server.ts'
 import { createSeedState } from '../../data/fixtures.server.ts'
-import { createInMemoryInvoiceRepository } from '../../data/in-memory-invoice-repository.server.ts'
+import { createTestRepository } from '../../data/test-repository.server.ts'
 import { today } from '../../domain/dates.ts'
 import type { Invoice } from '../../domain/invoice.ts'
 import { formatAmountWithCurrency } from '../../domain/public/money.ts'
@@ -43,8 +43,8 @@ const EDITOR = { displayName: 'Marek Vzorový', email: 'marek@vednemesicnik.test
 
 const SIGN_IN_PROBE = '/__seed-session'
 
-function testRouter(invoices: Invoice[], settings = createSeedState().settings) {
-  let repository = createInMemoryInvoiceRepository({ ...createSeedState(), invoices, settings })
+async function testRouter(invoices: Invoice[], settings = createSeedState().settings) {
+  let repository = await createTestRepository({ ...createSeedState(), invoices, settings })
   let router = createRouter<AppContext>({
     middleware: [
       render(),
@@ -83,7 +83,7 @@ async function listFor(
   year: number,
   settings = createSeedState().settings,
 ): Promise<string> {
-  let router = testRouter(invoices, settings)
+  let router = await testRouter(invoices, settings)
   let seeded = await router.fetch(new Request(`http://localhost${SIGN_IN_PROBE}`))
   let setCookie = seeded.headers.get('Set-Cookie')
   assert.ok(setCookie, 'the probe route stored no session')

@@ -12,7 +12,8 @@ import { createRouter } from 'remix/router'
 import { AUTHORIZATION_TTL_MS, EDITOR_SESSION_KEY } from '../../auth/session.server.ts'
 import type { StoredEditor } from '../../auth/session.server.ts'
 import { createSeedState } from '../../data/fixtures.server.ts'
-import { createInMemoryInvoiceRepository } from '../../data/in-memory-invoice-repository.server.ts'
+import type { InvoiceRepository } from '../../data/invoice-repository.ts'
+import { createTestRepository } from '../../data/test-repository.server.ts'
 import type { Invoice } from '../../domain/invoice.ts'
 import type { InvoicePdf } from '../../gas/invoice-pdf.server.ts'
 import type { MailSend } from '../../gas/mail-send.server.ts'
@@ -57,7 +58,8 @@ const PDF: InvoicePdf = {
   },
 }
 
-function testRouter(repository = createInMemoryInvoiceRepository(createSeedState())) {
+async function testRouter(given?: InvoiceRepository) {
+  let repository = given ?? (await createTestRepository())
   let router = createRouter<AppContext>({
     middleware: [
       render(),
@@ -91,7 +93,7 @@ function testRouter(repository = createInMemoryInvoiceRepository(createSeedState
   return router
 }
 
-async function browserWithSession(router: ReturnType<typeof testRouter>) {
+async function browserWithSession(router: Awaited<ReturnType<typeof testRouter>>) {
   let seeded = await router.fetch(new Request(`http://localhost${SIGN_IN_PROBE}`))
   let setCookie = seeded.headers.get('Set-Cookie')
   assert.ok(setCookie, 'the probe route stored no session')
@@ -107,7 +109,7 @@ async function anInvoice() {
   )
   assert.ok(issued, 'the fixtures no longer contain an issued invoice')
 
-  let repository = createInMemoryInvoiceRepository(state)
+  let repository = await createTestRepository(state)
   let invoice = await repository.recordDocumentVersion(
     issued.id,
     {
@@ -123,11 +125,11 @@ async function anInvoice() {
     EDITOR.displayName,
   )
 
-  return { invoice, repository, router: testRouter(repository) }
+  return { invoice, repository, router: await testRouter(repository) }
 }
 
 async function sendScreen(
-  router: ReturnType<typeof testRouter>,
+  router: Awaited<ReturnType<typeof testRouter>>,
   cookie: string,
   invoice: Invoice,
   kind = 'invoice',
@@ -159,7 +161,7 @@ function valueOf(html: string, name: string): string | undefined {
 
 /** What pressing the banner's button posts: the whole send form, sent to the repair. */
 async function refile(
-  router: ReturnType<typeof testRouter>,
+  router: Awaited<ReturnType<typeof testRouter>>,
   cookie: string,
   invoice: Invoice,
   fields: Record<string, string | string[]>,
@@ -184,7 +186,7 @@ async function refile(
 
 /** What pressing the switcher posts: the whole send form, to the send route, with `branch`. */
 async function switchBranch(
-  router: ReturnType<typeof testRouter>,
+  router: Awaited<ReturnType<typeof testRouter>>,
   cookie: string,
   invoice: Invoice,
   fields: Record<string, string | string[]>,

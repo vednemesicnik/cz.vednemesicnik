@@ -8,7 +8,7 @@ import { session } from 'remix/middleware/session'
 import { createRouter } from 'remix/router'
 import { createMemorySessionStorage } from 'remix/session-storage/memory'
 
-import { createInMemoryInvoiceRepository } from '../../data/in-memory-invoice-repository.server.ts'
+import { createTestRepository } from '../../data/test-repository.server.ts'
 import type { Settings } from '../../domain/invoice.ts'
 import { noSettingsErrors, toSettingsFormValues } from '../../domain/public/settings-form.ts'
 import { render } from '../../middleware/render.tsx'
@@ -54,7 +54,7 @@ async function pageHtml(node: RemixNode): Promise<string> {
 }
 
 async function seedSettings(): Promise<Settings> {
-  return await createInMemoryInvoiceRepository().getSettings()
+  return await (await createTestRepository()).getSettings()
 }
 
 async function hubHtml(nobodySigns = false): Promise<string> {
@@ -82,7 +82,7 @@ async function sectionHtml(): Promise<Record<string, string>> {
   let [organization, invoicing, email, codeLists, backup] = await Promise.all([
     pageHtml(
       <OrganizationPage
-        accounts={[{ displayName: 'Marek Vzorový', id: 'a1' }]}
+        people={[{ displayName: 'Marek Vzorový', id: 'a1' }]}
         editor={EDITOR}
         errors={errors}
         orgName={ORG}
@@ -232,10 +232,8 @@ describe('QR platba on Fakturace', () => {
 })
 
 /*
- * The state the app has to say out loud, because it can arrive without anybody choosing it:
- * a Workspace address handed to a new colleague deletes the account it belonged to, and the
- * appointment goes with it. From that night the scheduler issues invoices with no signature
- * strip and nothing on screen would have said so.
+ * The state the app has to say out loud, because it is how every association starts: until
+ * somebody is appointed, the scheduler issues invoices with no signature strip.
  */
 describe('when nobody signs for the association', () => {
   it('tags the row that leads to the field', async () => {
@@ -252,7 +250,7 @@ describe('when nobody signs for the association', () => {
     let settings = await seedSettings()
     let html = await pageHtml(
       <OrganizationPage
-        accounts={[{ displayName: 'Marek Vzorový', id: 'a1' }]}
+        people={[{ displayName: 'Marek Vzorový', id: 'a1' }]}
         editor={EDITOR}
         errors={noSettingsErrors()}
         orgName={ORG}

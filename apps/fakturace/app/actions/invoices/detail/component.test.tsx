@@ -1270,9 +1270,10 @@ describe('the band on a koncept that cannot be issued yet', () => {
   /* The band is not a dead end: 1t pairs the sentence with the way to act on it, and here
      the only place any of these is fixed is the form. */
   it('offers the way to the form', async () => {
-    let html = await pageFor(aDraft(), null, ['Vyplňte popis položky.'])
+    let draft = aDraft()
+    let html = await pageFor(draft, null, ['Vyplňte popis položky.'])
 
-    assert.ok(html.includes(routes.invoices.edit.href({ id: 'i1' })), 'no way to the form')
+    assert.ok(html.includes(routes.invoices.edit.href({ id: draft.id })), 'no way to the form')
   })
 
   it('says nothing at all once there is nothing missing', async () => {

@@ -2,8 +2,7 @@ import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { describe, it } from 'remix/test'
 
 import { fingerprintRows, runAccountingExport } from './accounting.server.ts'
-import { createSeedState } from './data/fixtures.server.ts'
-import { createInMemoryInvoiceRepository } from './data/in-memory-invoice-repository.server.ts'
+import { createTestRepository } from './data/test-repository.server.ts'
 import {
   ACCOUNTING_EXPORT_HEADER,
   ACCOUNTING_EXPORT_PARSED_COLUMNS,
@@ -52,15 +51,19 @@ function service(options: { state?: ExportState | null; statusFails?: string } =
   return { exporter, written }
 }
 
-function aRepository() {
-  return createInMemoryInvoiceRepository(createSeedState())
+async function aRepository() {
+  return await createTestRepository()
 }
 
 describe('keeping the accountant’s sheet in step', () => {
   it('writes the year when the sheet has never been written', async () => {
     let { exporter, written } = service({ state: null })
 
-    let outcome = await runAccountingExport({ exporter, repository: aRepository(), year: 2026 })
+    let outcome = await runAccountingExport({
+      exporter,
+      repository: await aRepository(),
+      year: 2026,
+    })
 
     assert.equal(outcome.kind, 'written')
     assert.equal(written.length, 1)
@@ -74,7 +77,7 @@ describe('keeping the accountant’s sheet in step', () => {
   it('names the date and amount columns the sheet may parse', async () => {
     let { exporter, written } = service({ state: null })
 
-    await runAccountingExport({ exporter, repository: aRepository(), year: 2026 })
+    await runAccountingExport({ exporter, repository: await aRepository(), year: 2026 })
 
     assert.deepEqual(written[0]?.parsedColumns, ACCOUNTING_EXPORT_PARSED_COLUMNS)
   })
@@ -85,7 +88,7 @@ describe('keeping the accountant’s sheet in step', () => {
    * to discover that nothing changed.
    */
   it('writes nothing when the sheet already says exactly this', async () => {
-    let repository = aRepository()
+    let repository = await aRepository()
     let rows = accountingExportRows(await repository.listInvoices(2026), today())
     let fingerprint = fingerprintRows(
       ACCOUNTING_EXPORT_HEADER,
@@ -108,7 +111,11 @@ describe('keeping the accountant’s sheet in step', () => {
       state: { fingerprint: 'z něčeho staršího', on: '2026-08-01T01:00:00.000Z', rows: 3 },
     })
 
-    let outcome = await runAccountingExport({ exporter, repository: aRepository(), year: 2026 })
+    let outcome = await runAccountingExport({
+      exporter,
+      repository: await aRepository(),
+      year: 2026,
+    })
 
     assert.equal(outcome.kind, 'written')
     assert.equal(written.length, 1)
@@ -118,7 +125,11 @@ describe('keeping the accountant’s sheet in step', () => {
   it('writes nothing when the sheet cannot be asked, and says why', async () => {
     let { exporter, written } = service({ statusFails: 'Tabulka teď není dostupná.' })
 
-    let outcome = await runAccountingExport({ exporter, repository: aRepository(), year: 2026 })
+    let outcome = await runAccountingExport({
+      exporter,
+      repository: await aRepository(),
+      year: 2026,
+    })
 
     assert.equal(outcome.kind, 'failed')
     assert.match(outcome.kind === 'failed' ? outcome.message : '', /Tabulka/)

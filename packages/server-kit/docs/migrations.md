@@ -1,6 +1,6 @@
 # Migrations
 
-How every Remix app of the repository (Publikace, Žádosti, Schůzky, Portál, Úkoly) shapes and changes its
+How every Remix app of the repository (Publikace, Žádosti, Schůzky, Portál, Úkoly, Fakturace) shapes and changes its
 SQLite database. It binds each of them whole: an app's guide adds only its own defaults, the
 file its database is opened from and the name of its `create<App>`.
 
@@ -73,7 +73,7 @@ gets them with a `scripts/schema.ts` that calls `runSchemaCommand()` (`migration
 **What the generated tables are for.** `schema.generated.ts` holds one `table()` of
 `remix/data-table` for each table and the type of its row, read off the migrated schema: a
 nullable column by its missing `NOT NULL`, a boolean by its `CHECK (x IN (0, 1))`, a list by its
-`CHECK (x IN ('…', '…'))`. A store queries through them (`find`, `create`, `update`,
+`CHECK (x IN ('…', '…'))`, the bytes of a `BLOB` as a `Uint8Array`. A store queries through them (`find`, `create`, `update`,
 `query(…).where(…)`), so a column that is renamed or changes its type fails the typecheck. SQL
 stays where the builder has no words for a query, such as `ORDER BY rowid` or a table joined
 twice, and its rows are read by `row-reader.server.ts` here, never column by column from an
@@ -116,8 +116,9 @@ primary key, a reference, a boolean); the rest hold by review.
 - **Plain `CREATE TABLE` / `ALTER TABLE`**, without `IF NOT EXISTS`: the journal decides
   whether a migration has run, and a statement that quietly skips an existing table hides a
   journal that disagrees with the schema.
-- **`STRICT` tables**, so a column holds only its declared type (`INTEGER`, `REAL`, `TEXT`,
-  `BLOB`, `ANY`).
+- **`STRICT` tables**, so a column holds only its declared type: `TEXT`, `INTEGER`, `REAL` for a
+  number that may have a fraction, or `BLOB` for a few small files whose rows are the only place
+  they are kept. `pnpm db:types` refuses `ANY`.
 - **A boolean is `INTEGER NOT NULL` with `CHECK (x IN (0, 1))`**, named as a question (`is_`,
   `are_`, `has_`, `can_`, `keeps_`).
 - **A time is UTC ISO 8601 text with milliseconds** (`2026-11-17T08:12:00.000Z`, `stamp()` from

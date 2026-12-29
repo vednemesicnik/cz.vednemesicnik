@@ -7,14 +7,10 @@ node_modules/
 !.env.example
 
 # The local database and its WAL files (DATABASE_PATH defaults to db/fakturace.sqlite). It holds
-# every customer and every amount.
+# every customer, every amount and the signatures.
 db/*.sqlite
 db/*.sqlite-shm
 db/*.sqlite-wal
-
-# The signatures' bytes, keyed by their own sha256 (docs/signature.md). Out of the repository for
-# the same reason the database is.
-db/blobs/
 
 # Scratch drafts (/ask-copy questions, probes, saved design files), and what the local stand-ins
 # of the Apps Script services write.

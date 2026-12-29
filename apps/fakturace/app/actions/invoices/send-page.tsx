@@ -396,9 +396,8 @@ export function SendPage(handle: Handle<SendPageProps>) {
      * What is going out, named. `8b` draws the card in two states of the data rather than
      * two periods — with the row and without it — and a document whose filing never
      * recorded a name stays in the second one: the file on Drive has a name nobody wrote
-     * down, and `20260812120000_filed_document_name_and_size` says why it is not fetched
-     * to find out. The size can be missing on its own without taking the row with it,
-     * since the name is what the row is about.
+     * down, and it is not fetched to find out (`DocumentVersion.fileName`). The size can be
+     * missing on its own without taking the row with it, since the name is what the row is about.
      */
     let filed = currentVersion(invoice.versions)
     let attachment =

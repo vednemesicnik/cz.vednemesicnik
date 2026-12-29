@@ -1,4 +1,6 @@
-import { createHash, randomUUID } from 'node:crypto'
+import { createHash } from 'node:crypto'
+
+import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 
 import { repositoryError } from '../../data/invoice-repository.ts'
 import type { DocumentVersionDraft } from '../../domain/document-version.ts'
@@ -30,8 +32,8 @@ import type { InvoicePdf } from '../../gas/invoice-pdf.server.ts'
  *
  * Only the repository may decide a version *number* — two renders racing for number 2
  * is the same problem as two invoices racing for a document number, and it gets the
- * same answer, under the same lock. So the caller hands the draft to
- * `recordDocumentVersion` and the count stays where the mutex is.
+ * same answer, in the transaction that stores it. So the caller hands the draft to
+ * `recordDocumentVersion`, which does the counting.
  */
 export type DocumentFiling = {
   /** Display name of whoever caused the render. */
@@ -52,13 +54,13 @@ export async function fileInvoiceDocument(filing: DocumentFiling): Promise<Docum
     throw repositoryError('Koncept nemá PDF — nejdřív ho vystavte.')
   }
 
-  let id = randomUUID()
+  let id = newRowId()
   /*
    * What the repository will almost certainly assign, and only the file name depends
-   * on it. A concurrent render that wins the lock first would make this one off by
+   * on it. A concurrent render that is recorded first would make this one off by
    * one; the row would still be right, because the number that counts is the one
-   * assigned under the mutex. Naming the file from a guess is the cheaper mistake
-   * than holding the lock across a network call to Google.
+   * given when it is stored. Naming the file from a guess is the cheaper mistake
+   * than holding up the whole database for a call to Google.
    */
   let version = (currentVersion(invoice.versions)?.versionNumber ?? 0) + 1
 

@@ -1,9 +1,5 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
-import { mkdtempSync, rmSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
-import { after, describe, it } from 'remix/test'
-import { createFsFileStorage } from 'remix/file-storage/fs'
+import { describe, it } from 'remix/test'
 import { createCookie } from 'remix/cookie'
 import { asyncContext } from 'remix/middleware/async-context'
 import { csrf, getCsrfToken } from 'remix/middleware/csrf'
@@ -19,13 +15,10 @@ import {
   EDITOR_SESSION_KEY,
 } from '../../auth/session.server.ts'
 import type { StoredDevice, StoredEditor } from '../../auth/session.server.ts'
-import {
-  createSqliteInvoiceRepository,
-  openInvoiceDatabase,
-} from '../../data/sqlite-invoice-repository.server.ts'
-import type { SignatureStore } from '../../data/signature-storage.server.ts'
-import { createSqliteSessionStorage } from '../../data/sqlite-session-storage.server.ts'
-import { now } from '../../domain/dates.ts'
+import { createInvoiceRepository } from '../../data/invoice-repository.server.ts'
+import { createSqliteSessionStorage } from '../../data/session-storage.server.ts'
+import { createSignatureStore, signatureKey } from '../../data/signatures.server.ts'
+import { openTestDatabase } from '../../data/test-repository.server.ts'
 import type { InvoicePdf } from '../../gas/invoice-pdf.server.ts'
 import type { MailSend } from '../../gas/mail-send.server.ts'
 import { loadAuth } from '../../middleware/auth.server.ts'
@@ -36,7 +29,7 @@ import { takeToasts } from '../../middleware/toasts.server.ts'
 import { render } from '../../middleware/render.tsx'
 import { loadRepository, Repository } from '../../middleware/repository.server.ts'
 import { loadSignIns } from '../../middleware/sessions.server.ts'
-import { loadSignatureFiles } from '../../middleware/signature-files.server.ts'
+import { loadSignatures, Signatures } from '../../middleware/signatures.server.ts'
 import { loadTheme } from '../../middleware/theme.server.ts'
 import { routes } from '../../routes.ts'
 import type { AppContext } from '../../router.ts'
@@ -69,29 +62,16 @@ const EDITOR = { displayName: 'Marek Vzorový', email: 'marek@vednemesicnik.test
 
 const SIGN_IN_PROBE = '/__seed-session'
 
-/**
- * The real file store, in a directory that goes away with the process.
- *
- * A `Map` of `File`s would be simpler and would prove nothing: the store hands back a
- * `LazyFile`, and the bug this guards against is that `Response` accepts an ordinary `File`
- * and refuses that one. A stand-in that is not the same kind of thing tests the stand-in.
- */
-function temporaryFiles(): SignatureStore {
-  let directory = mkdtempSync(join(tmpdir(), 'signature-route-'))
-  after(() => rmSync(directory, { force: true, recursive: true }))
+/** The first bytes of a PNG, which is all the store and the upload look at. */
+const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x01, 0x02])
 
-  return createFsFileStorage(directory) as SignatureStore
-}
-
-function testRouter() {
+async function testRouter() {
   /*
    * A real database, and the real session store on top of it, rather than the memory store
-   * the other harnesses use. Sessions are rows here: `sessions.account_id` is a foreign key
-   * into `accounts`, and the account is written by the probe below exactly as the Google
-   * callback writes it — which is what makes the sign-in list something these tests can
-   * assert on rather than a fixture.
+   * the other harnesses use: the sign-in list reads its rows, and the person is written by
+   * the probe below exactly as the Google callback writes them.
    */
-  let database = openInvoiceDatabase(':memory:')
+  let database = await openTestDatabase(null)
   let sessions = createSqliteSessionStorage(database)
 
   let router = createRouter<AppContext>({
@@ -109,15 +89,13 @@ function testRouter() {
        * did make it ask cannot reach the Directory API from a test.
        */
       loadAuth(async () => ({ allowed: true, editor: EDITOR })),
-      loadRepository(createSqliteInvoiceRepository(database)),
+      loadRepository(createInvoiceRepository(database)),
       /* Never read here — the settings controller touches neither. They are in the stack
          because `AppContext` is what the controller is typed against, and a stack missing
          an entry cannot be handed one. */
       loadDocuments({} as InvoicePdf),
       loadMail({} as MailSend),
-      /* A store in memory, so the routes that read and write bytes can be driven without
-         writing into the app's own `db/blobs`. */
-      loadSignatureFiles(temporaryFiles()),
+      loadSignatures(createSignatureStore(database)),
       catchProblems(),
       takeToasts(),
       loadTheme(),
@@ -134,28 +112,23 @@ function testRouter() {
    */
   router.get(SIGN_IN_PROBE, async (context) => {
     if (context.url.searchParams.get('editor') !== 'no') {
-      // The account first, as the callback does it: the session row points at it.
-      let account = await context
+      let person = await context
         .get(Repository)
-        .upsertGoogleAccount(
-          { displayName: EDITOR.displayName, email: EDITOR.email, providerId: 'google-marek' },
-          now(),
-        )
+        .recordSignIn(EDITOR.email, EDITOR.displayName, Temporal.Now.instant())
 
-      /* A signature already on the row, for the cases about reading and removing one. The
-         upload path is not driven from here: it writes real bytes into `db/blobs/`. */
-      let key = context.url.searchParams.get('signature')
-      if (key !== null) {
+      // A signature already uploaded, for the cases about showing and removing one.
+      if (context.url.searchParams.has('signature')) {
+        let key = await context.get(Signatures).store(PNG)
         await context
           .get(Repository)
-          .saveAccountSignature(account.id, { fileName: 'podpis.png', key })
+          .savePersonSignature(person.id, { fileName: 'podpis.png', key })
       }
 
       context.get(Session)?.set(EDITOR_SESSION_KEY, {
         authorizedUntil: Date.now() + AUTHORIZATION_TTL_MS,
-        displayName: account.displayName,
-        email: account.email,
-        id: account.id,
+        displayName: person.displayName,
+        email: person.email,
+        id: person.id,
       } satisfies StoredEditor)
 
       // As the callback does it too, so that the list has a device to name.
@@ -175,7 +148,7 @@ function testRouter() {
 
 /** The `Cookie` header of a browser with a session, signed in unless asked otherwise. */
 async function browserWithSession(
-  router: ReturnType<typeof testRouter>,
+  router: Awaited<ReturnType<typeof testRouter>>,
   editor = true,
   userAgent?: string,
 ) {
@@ -197,7 +170,7 @@ async function browserWithSession(
  * a token the action will accept. A switch drawn outside its form, or a page that lost
  * `<CsrfField />`, looks perfectly fine until the first click.
  */
-async function signedIn(router: ReturnType<typeof testRouter>) {
+async function signedIn(router: Awaited<ReturnType<typeof testRouter>>) {
   let { cookie } = await browserWithSession(router)
 
   let page = await router.fetch(
@@ -212,7 +185,7 @@ async function signedIn(router: ReturnType<typeof testRouter>) {
 }
 
 async function post(
-  router: ReturnType<typeof testRouter>,
+  router: Awaited<ReturnType<typeof testRouter>>,
   {
     accept,
     cookie,
@@ -243,7 +216,7 @@ async function post(
 
 describe('choosing a theme', () => {
   it('sends a submitted form somewhere to land', async () => {
-    let router = testRouter()
+    let router = await testRouter()
     let { cookie, token } = await signedIn(router)
 
     let response = await post(router, { cookie, token, value: 'dark' })
@@ -254,7 +227,7 @@ describe('choosing a theme', () => {
   })
 
   it('answers the island with nothing at all', async () => {
-    let router = testRouter()
+    let router = await testRouter()
     let { cookie, token } = await signedIn(router)
 
     let response = await post(router, {
@@ -275,7 +248,7 @@ describe('choosing a theme', () => {
    * showing "podle systému" over a page still pinned to the old colour.
    */
   it('forgets the choice in both shapes', async () => {
-    let router = testRouter()
+    let router = await testRouter()
     let { cookie, token } = await signedIn(router)
 
     for (let accept of [undefined, 'application/json']) {
@@ -294,7 +267,7 @@ describe('choosing a theme', () => {
    * sign-in page it points at from reporting `ok` on its behalf.
    */
   it('turns a session with no editor away with a redirect, never a 204', async () => {
-    let router = testRouter()
+    let router = await testRouter()
     let { cookie, token } = await browserWithSession(router, false)
 
     let response = await post(router, { accept: 'application/json', cookie, token, value: 'dark' })
@@ -307,7 +280,7 @@ describe('choosing a theme', () => {
 
   /* And with no session at all it never even gets that far — `csrf()` is two layers up. */
   it('refuses a post carrying no session', async () => {
-    let response = await post(testRouter(), {
+    let response = await post(await testRouter(), {
       accept: 'application/json',
       cookie: '',
       token: 'whatever',
@@ -323,10 +296,10 @@ describe('choosing Vystavil or Vystavila', () => {
   /*
    * The third store this one address writes to, and the first that belongs to a person: the
    * theme is a cookie, QR platba is a column on the association's row, and this is a column
-   * on the account of whoever is signed in.
+   * on the person who is signed in.
    */
-  it('stores the choice on the account and sends a submitted form back to Váš účet', async () => {
-    let router = testRouter()
+  it('stores the choice on the person and sends a submitted form back to Váš účet', async () => {
+    let router = await testRouter()
     let { cookie, token } = await signedIn(router)
 
     let response = await post(router, {
@@ -346,9 +319,9 @@ describe('choosing Vystavil or Vystavila', () => {
   })
 
   /* Read back rather than trusted, like every other stored choice in this app: a submission
-     carrying a third word leaves the account issuing under the one it issued under before. */
+     carrying a third word leaves the person issuing under the one it issued under before. */
   it('keeps the plain form when the word is one it does not know', async () => {
-    let router = testRouter()
+    let router = await testRouter()
     let { cookie, token } = await signedIn(router)
 
     await post(router, { cookie, preference: 'issuer-label', token, value: 'Vystavilo' })
@@ -367,7 +340,7 @@ describe('choosing QR platba', () => {
    * person asked for it" is not something an invoice could honour.
    */
   it('stores the choice and sends a submitted form back to Fakturace', async () => {
-    let router = testRouter()
+    let router = await testRouter()
     let { cookie, token } = await signedIn(router)
 
     let response = await post(router, { cookie, preference: 'qr', token, value: 'no' })
@@ -382,7 +355,7 @@ describe('choosing QR platba', () => {
   })
 
   it('answers the island with nothing at all', async () => {
-    let router = testRouter()
+    let router = await testRouter()
     let { cookie, token } = await signedIn(router)
 
     let response = await post(router, {
@@ -403,7 +376,7 @@ describe('choosing QR platba', () => {
    * key arrived. A typo must not become a silent no-op that reports success either.
    */
   it('refuses a key it was never given', async () => {
-    let router = testRouter()
+    let router = await testRouter()
     let { cookie, token } = await signedIn(router)
 
     let response = await post(router, { cookie, preference: 'jazyk', token, value: 'en' })
@@ -419,7 +392,7 @@ describe('choosing QR platba', () => {
    * is exactly why this is asserted rather than assumed.
    */
   it('refuses the keys it inherits from Object.prototype', async () => {
-    let router = testRouter()
+    let router = await testRouter()
     let { cookie, token } = await signedIn(router)
 
     for (let preference of ['toString', 'constructor', 'valueOf', 'hasOwnProperty']) {
@@ -437,7 +410,7 @@ describe('choosing QR platba', () => {
 
 describe('saving a section', () => {
   async function save(
-    router: ReturnType<typeof testRouter>,
+    router: Awaited<ReturnType<typeof testRouter>>,
     cookie: string,
     token: string,
     path: string,
@@ -458,7 +431,7 @@ describe('saving a section', () => {
    * strings to keep in step and one more thing for a reader to wonder about.
    */
   it('says the same thing whichever section it was', async () => {
-    let router = testRouter()
+    let router = await testRouter()
     let { cookie, token } = await signedIn(router)
 
     let sections: [string, Record<string, string>][] = [
@@ -485,7 +458,7 @@ describe('saving a section', () => {
    * would blank every field the screen never drew.
    */
   it('leaves the sections it did not show alone', async () => {
-    let router = testRouter()
+    let router = await testRouter()
     let { cookie, token } = await signedIn(router)
 
     let before = await router.fetch(
@@ -513,7 +486,7 @@ describe('saving a section', () => {
    * runtime opens that answer at the top, as though it were a screen somebody arrived at.
    */
   it('keeps the reader beside the field they edited', async () => {
-    let router = testRouter()
+    let router = await testRouter()
     let { cookie } = await signedIn(router)
 
     let sections: [string, string][] = [
@@ -539,7 +512,7 @@ describe('saving a section', () => {
    * leaves, and it is checked here for asking nothing.
    */
   it('keeps the reader in place on Váš účet, except where the act signs them out', async () => {
-    let router = testRouter()
+    let router = await testRouter()
     let { cookie } = await signedIn(router)
     /* A second browser, because *Ukončit* is drawn per foreign sign-in: with only this one the
        screen says *toto zařízení* and the form under test does not exist. */
@@ -578,7 +551,7 @@ describe('ending a sign-in', () => {
   let EDGE_WINDOWS =
     'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36 Edg/141.0.0.0'
 
-  async function accountHtml(router: ReturnType<typeof testRouter>, cookie: string) {
+  async function accountHtml(router: Awaited<ReturnType<typeof testRouter>>, cookie: string) {
     let page = await router.fetch(
       new Request(`http://localhost${routes.settings.account.href()}`, { headers: { cookie } }),
     )
@@ -593,7 +566,7 @@ describe('ending a sign-in', () => {
   }
 
   async function endSignIn(
-    router: ReturnType<typeof testRouter>,
+    router: Awaited<ReturnType<typeof testRouter>>,
     { cookie, id, token }: { cookie: string; id: string; token: string },
   ) {
     let body = new FormData()
@@ -610,7 +583,7 @@ describe('ending a sign-in', () => {
   }
 
   it('marks the row it is being read from and offers it no way out', async () => {
-    let router = testRouter()
+    let router = await testRouter()
     let { cookie } = await signedIn(router)
 
     let html = await accountHtml(router, cookie)
@@ -622,7 +595,7 @@ describe('ending a sign-in', () => {
   })
 
   it('names the other browser and ends it', async () => {
-    let router = testRouter()
+    let router = await testRouter()
     let mine = await signedIn(router)
     await browserWithSession(router, true, EDGE_WINDOWS)
 
@@ -644,7 +617,7 @@ describe('ending a sign-in', () => {
   })
 
   it('sends the browser it ended back to the sign-in page', async () => {
-    let router = testRouter()
+    let router = await testRouter()
     let mine = await signedIn(router)
     let other = await browserWithSession(router)
 
@@ -664,7 +637,7 @@ describe('ending a sign-in', () => {
   /* Scoped in the store, so an id belonging to somebody else is simply not in the answer —
      and a stale button press lands on the screen rather than on an error. */
   it('does nothing for an id it was not offered', async () => {
-    let router = testRouter()
+    let router = await testRouter()
     let mine = await signedIn(router)
     await browserWithSession(router)
 
@@ -681,7 +654,7 @@ describe('ending a sign-in', () => {
 })
 
 describe('ending every other sign-in', () => {
-  async function accountHtml(router: ReturnType<typeof testRouter>, cookie: string) {
+  async function accountHtml(router: Awaited<ReturnType<typeof testRouter>>, cookie: string) {
     let page = await router.fetch(
       new Request(`http://localhost${routes.settings.account.href()}`, { headers: { cookie } }),
     )
@@ -694,7 +667,7 @@ describe('ending every other sign-in', () => {
   }
 
   async function endOthers(
-    router: ReturnType<typeof testRouter>,
+    router: Awaited<ReturnType<typeof testRouter>>,
     { cookie, token }: { cookie: string; token: string },
   ) {
     let body = new FormData()
@@ -710,7 +683,7 @@ describe('ending every other sign-in', () => {
   }
 
   it('is not offered while one word in one row would do the same', async () => {
-    let router = testRouter()
+    let router = await testRouter()
     let mine = await signedIn(router)
     await browserWithSession(router)
 
@@ -721,7 +694,7 @@ describe('ending every other sign-in', () => {
   })
 
   it('appears from two upwards, and the question counts them', async () => {
-    let router = testRouter()
+    let router = await testRouter()
     let mine = await signedIn(router)
     await browserWithSession(router)
     await browserWithSession(router)
@@ -739,7 +712,7 @@ describe('ending every other sign-in', () => {
   })
 
   it('keeps this one and ends the rest, without a word about it', async () => {
-    let router = testRouter()
+    let router = await testRouter()
     let mine = await signedIn(router)
     await browserWithSession(router)
     await browserWithSession(router)
@@ -761,7 +734,7 @@ describe('ending every other sign-in', () => {
    * screen, because the address is the question.
    */
   it('asks the same question as a page, posting back to that same path', async () => {
-    let router = testRouter()
+    let router = await testRouter()
     let mine = await signedIn(router)
     await browserWithSession(router)
     await browserWithSession(router)
@@ -785,7 +758,7 @@ describe('ending every other sign-in', () => {
   /* Below two there is no question, so its address stands for nothing — the same condition
      the link is drawn under, answered here rather than merely left undrawn. */
   it('has no question to draw while one word in one row would do the same', async () => {
-    let router = testRouter()
+    let router = await testRouter()
     let mine = await signedIn(router)
     await browserWithSession(router)
 
@@ -800,7 +773,7 @@ describe('ending every other sign-in', () => {
 
   /* The address can be kept and pressed later; the drawing is not the rule. */
   it('refuses below two, however it is reached', async () => {
-    let router = testRouter()
+    let router = await testRouter()
     let mine = await signedIn(router)
     let other = await browserWithSession(router)
 
@@ -818,16 +791,12 @@ describe('ending every other sign-in', () => {
 
 /*
  * Whose signature the screen shows, and whose it takes off. Both answers are the signed-in
- * account and neither is the settings row, which is the whole of the rule as a controller sees
+ * person and neither is the settings row, which is the whole of the rule as a controller sees
  * it: two editors on one association must not be able to sign each other's documents.
  */
 describe('the signature on Váš účet', () => {
-  const KEY = 'a'.repeat(64)
-
-  async function signedInWithSignature(router: ReturnType<typeof testRouter>) {
-    let seeded = await router.fetch(
-      new Request(`http://localhost${SIGN_IN_PROBE}?signature=${KEY}`),
-    )
+  async function signedInWithSignature(router: Awaited<ReturnType<typeof testRouter>>) {
+    let seeded = await router.fetch(new Request(`http://localhost${SIGN_IN_PROBE}?signature`))
     let setCookie = seeded.headers.get('Set-Cookie')
     assert.ok(setCookie, 'the probe route stored no session')
     let cookie = setCookie.slice(0, setCookie.indexOf(';'))
@@ -842,16 +811,16 @@ describe('the signature on Váš účet', () => {
     return { cookie, html, token: token[1]! }
   }
 
-  it('shows the signature stored on the account that is signed in', async () => {
-    let { html } = await signedInWithSignature(testRouter())
+  it('shows the signature stored for the person who is signed in', async () => {
+    let { html } = await signedInWithSignature(await testRouter())
 
-    assert.match(html, new RegExp(`src="/settings/signature/${KEY}"`))
+    assert.match(html, new RegExp(`src="/settings/signature/${signatureKey(PNG)}"`))
   })
 
-  /* An account with nothing uploaded draws no image and no Odebrat — the area invites, and
+  /* A person with nothing uploaded draws no image and no Odebrat — the area invites, and
      what it invites is a first upload rather than an exchange. */
-  it('invites a first upload when the account has none', async () => {
-    let router = testRouter()
+  it('invites a first upload when the person has none', async () => {
+    let router = await testRouter()
     let { cookie } = await signedIn(router)
     let html = await accountHtml(router, cookie)
 
@@ -859,8 +828,8 @@ describe('the signature on Váš účet', () => {
     assert.doesNotMatch(html, />Odebrat</)
   })
 
-  it('takes it off the account, and says it did', async () => {
-    let router = testRouter()
+  it('takes it off the person, and says it did', async () => {
+    let router = await testRouter()
     let { cookie, token } = await signedInWithSignature(router)
 
     let body = new FormData()
@@ -880,7 +849,7 @@ describe('the signature on Váš účet', () => {
     assert.match(await accountHtml(router, cookie), /Přetáhněte sem PNG/)
   })
 
-  async function accountHtml(router: ReturnType<typeof testRouter>, cookie: string) {
+  async function accountHtml(router: Awaited<ReturnType<typeof testRouter>>, cookie: string) {
     let page = await router.fetch(
       new Request(`http://localhost${routes.settings.account.href()}`, { headers: { cookie } }),
     )
@@ -893,16 +862,12 @@ describe('the signature on Váš účet', () => {
 /*
  * The route the `<img>` on every preview and on Váš účet points at.
  *
- * Worth its own case because nothing else could see it fail: what the store hands back is a
- * `LazyFile`, `Response` does not take one as a body, and the throw that follows reaches the
- * page as a broken image and nothing else. The signature was unservable for as long as it
- * existed, and the only reason nobody noticed is that nobody had uploaded one.
+ * Worth its own case because nothing else could see it fail: a route that throws reaches the
+ * page as a broken image and nothing else.
  */
 describe('serving the signature bytes', () => {
-  const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x01, 0x02])
-
   it('answers with the bytes that were stored', async () => {
-    let router = testRouter()
+    let router = await testRouter()
     let { cookie, token } = await signedIn(router)
 
     let body = new FormData()
@@ -932,7 +897,7 @@ describe('serving the signature bytes', () => {
   })
 
   it('is a 404 for a key nothing was ever stored under', async () => {
-    let router = testRouter()
+    let router = await testRouter()
     let { cookie } = await signedIn(router)
 
     let image = await router.fetch(
@@ -947,7 +912,7 @@ describe('serving the signature bytes', () => {
     assert.equal(image.status, 404)
   })
 
-  async function accountHtml(router: ReturnType<typeof testRouter>, cookie: string) {
+  async function accountHtml(router: Awaited<ReturnType<typeof testRouter>>, cookie: string) {
     let page = await router.fetch(
       new Request(`http://localhost${routes.settings.account.href()}`, { headers: { cookie } }),
     )

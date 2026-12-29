@@ -1,10 +1,7 @@
 import { createContextKey, type Middleware } from 'remix/router'
 
-import {
-  createSqliteSessionStorage,
-  type SignInDirectory,
-} from '../data/sqlite-session-storage.server.ts'
-import { defaultDatabase } from './repository.server.ts'
+import { createSqliteSessionStorage, type SignInDirectory } from '../data/session-storage.server.ts'
+import { defaultDatabase } from './database.server.ts'
 
 /**
  * Read with `context.get(SignIns)`, or the `context.signIns` shorthand.
@@ -21,8 +18,7 @@ let shared: ReturnType<typeof createSqliteSessionStorage> | null = null
  *
  * It is handed to two things — `session()`, which reads and writes the current session,
  * and `loadSignIns()`, which lets `/settings/account` list and end them — and it has to be
- * the same object: they are two views of one table, and a second instance would sweep the
- * expired rows a second time for nothing.
+ * the same object: they are two views of one table.
  *
  * Memoised rather than module-level so that importing this file, which a test may do only
  * to reach the middleware, does not open a database as a side effect.

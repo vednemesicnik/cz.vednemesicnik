@@ -13,7 +13,8 @@ import { createRouter } from 'remix/router'
 import { AUTHORIZATION_TTL_MS, EDITOR_SESSION_KEY } from '../../auth/session.server.ts'
 import type { StoredEditor } from '../../auth/session.server.ts'
 import { createSeedState } from '../../data/fixtures.server.ts'
-import { createInMemoryInvoiceRepository } from '../../data/in-memory-invoice-repository.server.ts'
+import type { InvoiceRepository } from '../../data/invoice-repository.ts'
+import { createTestRepository } from '../../data/test-repository.server.ts'
 import type { DocumentVersion } from '../../domain/document-version.ts'
 import type { Invoice } from '../../domain/invoice.ts'
 import { editMode } from '../../domain/invoice.ts'
@@ -48,7 +49,7 @@ const ON_SENDING_OPEN =
 const ON_SENDING_OWED =
   'Pokud se změnily údaje na dokladu, uložením vznikne jeho nová verze. Fakturu je poté potřeba znovu odeslat z detailu.'
 
-function testRouter(repository: ReturnType<typeof createInMemoryInvoiceRepository>) {
+async function testRouter(repository: InvoiceRepository) {
   let renders = { count: 0 }
 
   let pdf: InvoicePdf = {
@@ -100,7 +101,7 @@ function testRouter(repository: ReturnType<typeof createInMemoryInvoiceRepositor
   return { renders, router }
 }
 
-type TestRouter = ReturnType<typeof testRouter>['router']
+type TestRouter = Awaited<ReturnType<typeof testRouter>>['router']
 
 async function browserWithSession(router: TestRouter) {
   let seeded = await router.fetch(new Request(`http://localhost${SIGN_IN_PROBE}`))
@@ -146,7 +147,10 @@ async function save(router: TestRouter, invoice: Invoice, values: InvoiceFormVal
  * The fixtures file nothing, so the invoice is given the version its issuing would have left.
  * `snapshot` is what that render printed; a test that wants a stale document passes one.
  */
-function seeded(pick: (state: ReturnType<typeof createSeedState>) => Invoice, snapshot?: Invoice) {
+async function seeded(
+  pick: (state: ReturnType<typeof createSeedState>) => Invoice,
+  snapshot?: Invoice,
+) {
   let state = createSeedState()
   let picked = pick(state)
   let filed: DocumentVersion = {
@@ -164,12 +168,12 @@ function seeded(pick: (state: ReturnType<typeof createSeedState>) => Invoice, sn
   }
   let invoice: Invoice = { ...picked, versions: [filed] }
 
-  let repository = createInMemoryInvoiceRepository({
+  let repository = await createTestRepository({
     ...state,
     invoices: state.invoices.map((each) => (each.id === invoice.id ? invoice : each)),
   })
 
-  return { invoice, repository, ...testRouter(repository) }
+  return { invoice, repository, ...(await testRouter(repository)) }
 }
 
 function toSend(state: ReturnType<typeof createSeedState>): Invoice {
@@ -197,16 +201,13 @@ function returned(state: ReturnType<typeof createSeedState>): Invoice {
   }
 }
 
-async function versionsOf(
-  repository: ReturnType<typeof createInMemoryInvoiceRepository>,
-  id: string,
-) {
+async function versionsOf(repository: InvoiceRepository, id: string) {
   return (await repository.getInvoice(id))?.versions.length
 }
 
 describe('the band above the edit form', () => {
   it('says what the save does and that sending is still open, on an invoice nobody has yet', async () => {
-    let { invoice, router } = seeded(toSend)
+    let { invoice, router } = await seeded(toSend)
     let html = await editPage(router, invoice)
 
     assert.ok(html.includes(ON_SENDING_OPEN), 'the K odeslání band is missing')
@@ -214,7 +215,7 @@ describe('the band above the edit form', () => {
   })
 
   it('names sending again as the step owed, on an invoice returned for correction', async () => {
-    let { invoice, router } = seeded(returned)
+    let { invoice, router } = await seeded(returned)
     let html = await editPage(router, invoice)
 
     assert.ok(html.includes(ON_SENDING_OWED), 'the K opravě band is missing')
@@ -224,7 +225,7 @@ describe('the band above the edit form', () => {
 
 describe('saving an issued invoice, and the version it files', () => {
   it('files no version when the save changed nothing', async () => {
-    let { invoice, renders, repository, router } = seeded(toSend)
+    let { invoice, renders, repository, router } = await seeded(toSend)
 
     let response = await save(router, invoice, toFormValues(invoice))
 
@@ -234,7 +235,7 @@ describe('saving an issued invoice, and the version it files', () => {
   })
 
   it('files a new version when the save changed what the document prints', async () => {
-    let { invoice, renders, repository, router } = seeded(toSend)
+    let { invoice, renders, repository, router } = await seeded(toSend)
 
     let response = await save(router, invoice, { ...toFormValues(invoice), orderNumber: 'OBJ-7' })
 
@@ -246,7 +247,7 @@ describe('saving an issued invoice, and the version it files', () => {
   /* The version above has to stand in the history beside the edit that made it —
      `07 Vystavení a historie` → **Historie**: *„řádek důsledku bez činu je chyba ve verzování"*. */
   it('writes the edit that made the version, even for a field only the document prints', async () => {
-    let { invoice, repository, router } = seeded(toSend)
+    let { invoice, repository, router } = await seeded(toSend)
 
     await save(router, invoice, { ...toFormValues(invoice), orderNumber: 'OBJ-7' })
 
@@ -260,7 +261,7 @@ describe('saving an issued invoice, and the version it files', () => {
   it('files the version a failed render left missing, even on a save that changed nothing', async () => {
     let state = createSeedState()
     let stale = { ...toSend(state), orderNumber: 'OBJ-STARÉ' }
-    let { invoice, renders, repository, router } = seeded(toSend, stale)
+    let { invoice, renders, repository, router } = await seeded(toSend, stale)
 
     let response = await save(router, invoice, toFormValues(invoice))
 

@@ -44,7 +44,6 @@ export function loadAuth(isAuthorized: AuthorizationCheck = createAuthorization(
             emailVerified: true,
             hostedDomain: stored.email.split('@')[1] ?? null,
             name: stored.displayName,
-            subject: stored.email,
           })
 
           if (!decision.allowed) {

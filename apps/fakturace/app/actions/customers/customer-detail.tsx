@@ -208,7 +208,7 @@ export function CustomerDetailPage(handle: Handle<CustomerDetailPageProps>) {
         title={customer.name}
       >
         {/* Blocking state first, then money, then the plan — the stack order is fixed. */}
-        <CustomerBanners customer={customer} recurrenceCount={plans.length} />
+        <CustomerBanners customer={customer} plans={plans} />
 
         {summary.overdueDays > 0 ? (
           <div mix={alertBandStyle} role="alert">

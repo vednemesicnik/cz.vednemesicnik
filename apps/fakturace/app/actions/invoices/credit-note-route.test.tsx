@@ -1,4 +1,5 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
+import { newKey } from '@vednemesicnik/server-kit/key.server.ts'
 import { describe, it } from 'remix/test'
 import { createCookie } from 'remix/cookie'
 import { asyncContext } from 'remix/middleware/async-context'
@@ -12,7 +13,7 @@ import { createRouter } from 'remix/router'
 import { AUTHORIZATION_TTL_MS, EDITOR_SESSION_KEY } from '../../auth/session.server.ts'
 import type { StoredEditor } from '../../auth/session.server.ts'
 import { createSeedState } from '../../data/fixtures.server.ts'
-import { createInMemoryInvoiceRepository } from '../../data/in-memory-invoice-repository.server.ts'
+import { createTestRepository } from '../../data/test-repository.server.ts'
 import type { InvoiceRepository } from '../../data/invoice-repository.ts'
 import { repositoryError } from '../../data/invoice-repository.ts'
 import { documentFileName } from '../../domain/document-name.ts'
@@ -41,7 +42,7 @@ import controller from './controller.tsx'
  * page around the form, the acts in the head instead of a footer, and a refusal that has no card
  * to come back into.
  *
- * The repeat check is here rather than in the contract suite because the half that suite cannot
+ * The repeat check is here rather than in the store's tests because the half those cannot
  * see is that the controller **forwards** the key the form was drawn with. This is the one
  * act whose press inserts a document, so dropping the field would spend a second `ODD` number
  * and still typecheck.
@@ -71,7 +72,8 @@ const PDF: InvoicePdf = {
   },
 }
 
-function testRouter(repository = createInMemoryInvoiceRepository(createSeedState())) {
+async function testRouter(given?: InvoiceRepository) {
+  let repository = given ?? (await createTestRepository())
   let router = createRouter<AppContext>({
     middleware: [
       render(),
@@ -105,7 +107,7 @@ function testRouter(repository = createInMemoryInvoiceRepository(createSeedState
   return router
 }
 
-async function browserWithSession(router: ReturnType<typeof testRouter>) {
+async function browserWithSession(router: Awaited<ReturnType<typeof testRouter>>) {
   let seeded = await router.fetch(new Request(`http://localhost${SIGN_IN_PROBE}`))
   let setCookie = seeded.headers.get('Set-Cookie')
   assert.ok(setCookie, 'the probe route stored no session')
@@ -134,7 +136,7 @@ function addressOf(invoice: Invoice): string {
 }
 
 async function openAt(path: string, repository?: InvoiceRepository): Promise<Response> {
-  let router = repository === undefined ? testRouter() : testRouter(repository)
+  let router = repository === undefined ? await testRouter() : await testRouter(repository)
   let cookie = await browserWithSession(router)
 
   return await router.fetch(new Request(`http://localhost${path}`, { headers: { cookie } }))
@@ -151,7 +153,7 @@ async function submitAt(
   fields: Record<string, string>,
   repository?: InvoiceRepository,
 ): Promise<Response> {
-  let router = repository === undefined ? testRouter() : testRouter(repository)
+  let router = repository === undefined ? await testRouter() : await testRouter(repository)
   let cookie = await browserWithSession(router)
   let path = addressOf(invoice)
 
@@ -240,7 +242,7 @@ describe('the corrective document at its own address', () => {
    * come back to — and `7j` draws the corrective doklad as what this screen produces.
    */
   it('lands on the document it just issued', async () => {
-    let repository = createInMemoryInvoiceRepository(createSeedState())
+    let repository = await createTestRepository()
     let invoice = anInvoice()
 
     let response = await submitAt(
@@ -269,7 +271,7 @@ describe('the corrective document at its own address', () => {
 
   /* `7i`: the amount is typed positive and the direction is the sign. A decrease is the default. */
   it('issues the direction the form chose, with the due date only an increase takes', async () => {
-    let repository = createInMemoryInvoiceRepository(createSeedState())
+    let repository = await createTestRepository()
     let invoice = anInvoice()
 
     await submitAt(
@@ -322,15 +324,15 @@ describe('the corrective document at its own address', () => {
   })
 
   /*
-   * The half the contract suite cannot see: that the controller forwards the key the
+   * The half the store's tests cannot see: that the controller forwards the key the
    * form was drawn with. One repository across both answers, because that is what a second press
    * of one form is — the same store, the same key, a fresh request.
    */
   it('issues one document when the same press is made twice', async () => {
-    let repository = createInMemoryInvoiceRepository(createSeedState())
+    let repository = await createTestRepository()
     let invoice = anInvoice()
     let answer = {
-      actKey: 'press-1',
+      actKey: newKey(),
       amount: '1 200',
       issueDate: '2026-08-14',
       customReason: 'Chybná sazba',
@@ -365,7 +367,7 @@ describe('the corrective document at its own address', () => {
    * nothing to attach.
    */
   it('files the document it issues, under the corrective name', async () => {
-    let repository = createInMemoryInvoiceRepository(createSeedState())
+    let repository = await createTestRepository()
     let invoice = anInvoice()
 
     await submitAt(
@@ -448,7 +450,7 @@ describe('a corrective document the rules refuse', () => {
   })
 
   it('prints the typed text in place of Jiný důvod', async () => {
-    let repository = createInMemoryInvoiceRepository(createSeedState())
+    let repository = await createTestRepository()
     let invoice = anInvoice()
 
     await submitAt(
@@ -551,7 +553,7 @@ describe('a corrective document the rules refuse', () => {
    * carries takes the banner shape whatever the rule thought it was saying.
    */
   it('falls back to the banner when the named control is not on this screen', async () => {
-    let repository = createInMemoryInvoiceRepository(createSeedState())
+    let repository = await createTestRepository()
     let refusing: InvoiceRepository = {
       ...repository,
       issueCorrection: () => {

@@ -70,8 +70,8 @@ export type DocumentVersion = {
    * What the file is called where it was filed — the name the customer sees on the
    * attachment, assembled on the far side from `number` and `version`.
    *
-   * Null when the render did not report one, which is a real state rather than a gap to
-   * fill in: `20260812120000_filed_document_name_and_size` is where that is argued.
+   * Null when the render did not report one. The app does not go and ask Drive: the file may
+   * hold a later version by then, and the name would be a guess about this one.
    */
   fileName: string | null
   invoiceId: string
@@ -87,7 +87,7 @@ export type DocumentVersion = {
   sha256: string
   /** Of the same bytes the hash covers. Absent for the same reason `fileName` is. */
   sizeBytes: number | null
-  /** The complete invoice as it stood when this version was rendered. */
+  /** The invoice as it stood when this version was rendered, without the versions before it. */
   snapshot: Invoice
   /** 1-based, per document. `5c` speaks of "version 1" and "Save and send version 2". */
   versionNumber: number
@@ -99,7 +99,7 @@ export type DocumentVersion = {
 /**
  * Everything about a version except what only storage can decide.
  *
- * `versionNumber` is assigned by the repository under the same lock that inserts the row —
+ * `versionNumber` is assigned by the repository in the transaction that inserts the row —
  * two renders racing for number 2 is the same problem as two invoices racing for a
  * document number, and it gets the same answer.
  */

@@ -2,7 +2,8 @@ import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { describe, it } from 'remix/test'
 
 import { createSeedSettings, type RepositoryState } from './data/fixtures.server.ts'
-import { createInMemoryInvoiceRepository } from './data/in-memory-invoice-repository.server.ts'
+import type { SignatureStore } from './data/signatures.server.ts'
+import { createTestRepository, openTestStore } from './data/test-repository.server.ts'
 import type { InvoiceRepository } from './data/invoice-repository.ts'
 import type { Customer } from './domain/customer.ts'
 import type { Invoice } from './domain/invoice.ts'
@@ -76,20 +77,24 @@ function aPlan(overrides: Partial<RecurrencePlan> = {}): RecurrencePlan {
   }
 }
 
-function aRepository(state: Partial<RepositoryState> = {}): InvoiceRepository {
-  return createInMemoryInvoiceRepository({
+function aState(state: Partial<RepositoryState> = {}): RepositoryState {
+  return {
     customers: [aCustomer()],
     invoices: [],
     ledger: createNumberLedger(),
     recurrences: [aPlan()],
     settings: createSeedSettings(),
     ...state,
-  })
+  }
+}
+
+function aRepository(state: Partial<RepositoryState> = {}): Promise<InvoiceRepository> {
+  return createTestRepository(aState(state))
 }
 
 describe('runRecurrenceTick', () => {
   it('vystaví fakturu, kterou pravidlo na dnešek slíbilo', async () => {
-    let result = await runRecurrenceTick(aRepository(), REFERENCE)
+    let result = await runRecurrenceTick(await aRepository(), REFERENCE)
 
     assert.equal(result.issued.length, 1)
     assert.equal(result.drafted.length, 0)
@@ -101,7 +106,7 @@ describe('runRecurrenceTick', () => {
   })
 
   it('doplní {mesic} podle data vystavení, ne podle dne založení pravidla', async () => {
-    let result = await runRecurrenceTick(aRepository(), REFERENCE)
+    let result = await runRecurrenceTick(await aRepository(), REFERENCE)
 
     assert.equal(
       result.issued[0]!.items[0]!.description,
@@ -110,7 +115,7 @@ describe('runRecurrenceTick', () => {
   })
 
   it('nechá koncept, když odběrateli chybí adresa', async () => {
-    let repository = aRepository({
+    let repository = await aRepository({
       customers: [aCustomer({ street: '', zip: '' })],
     })
 
@@ -123,7 +128,7 @@ describe('runRecurrenceTick', () => {
   })
 
   it('nechá koncept, když si to pravidlo samo přeje', async () => {
-    let repository = aRepository({ recurrences: [aPlan({ outcome: 'draft' })] })
+    let repository = await aRepository({ recurrences: [aPlan({ outcome: 'draft' })] })
 
     let result = await runRecurrenceTick(repository, REFERENCE)
 
@@ -132,7 +137,7 @@ describe('runRecurrenceTick', () => {
   })
 
   it('nevystaví nic za pozastavené pravidlo', async () => {
-    let repository = aRepository({
+    let repository = await aRepository({
       recurrences: [
         aPlan({
           paused: { at: day('2026-07-10').toPlainDateTime({ hour: 9 }), by: 'Marek Vzorový' },
@@ -151,7 +156,7 @@ describe('runRecurrenceTick', () => {
    * silently starts writing an invoice an hour for the rest of the day.
    */
   it('je idempotentní — druhý běh téhož dne nenapíše nic', async () => {
-    let repository = aRepository()
+    let repository = await aRepository()
 
     let first = await runRecurrenceTick(repository, REFERENCE)
     let second = await runRecurrenceTick(repository, REFERENCE)
@@ -162,7 +167,7 @@ describe('runRecurrenceTick', () => {
   })
 
   it('zmeškané termíny nedohání — po měsících mimo provoz vystaví jednu, ne pět', async () => {
-    let repository = aRepository({
+    let repository = await aRepository({
       recurrences: [aPlan({ lastIssuedOn: day('2026-03-01') })],
     })
 
@@ -172,6 +177,9 @@ describe('runRecurrenceTick', () => {
     assert.equal(result.issued[0]!.issueDate.toString(), '2026-08-01')
   })
 })
+
+/** Nothing here issues an invoice that carries a signature. */
+const NO_SIGNATURES = {} as SignatureStore
 
 describe('startRecurrenceScheduler', () => {
   /** Counts ticks without touching a database, so the timing test stays fast. */
@@ -196,7 +204,11 @@ describe('startRecurrenceScheduler', () => {
   it('tikne hned, ne až po prvním intervalu', async () => {
     let { calls, repository } = countingRepository()
 
-    let stop = startRecurrenceScheduler({ intervalMs: 60_000, repository })
+    let stop = startRecurrenceScheduler({
+      intervalMs: 60_000,
+      repository,
+      signatures: NO_SIGNATURES,
+    })
     await sleep(10)
     stop()
 
@@ -206,7 +218,7 @@ describe('startRecurrenceScheduler', () => {
   it('po zastavení už netiká', async () => {
     let { calls, repository } = countingRepository()
 
-    let stop = startRecurrenceScheduler({ intervalMs: 5, repository })
+    let stop = startRecurrenceScheduler({ intervalMs: 5, repository, signatures: NO_SIGNATURES })
     await sleep(40)
     stop()
 
@@ -215,6 +227,42 @@ describe('startRecurrenceScheduler', () => {
 
     assert.ok(afterStop > 1, `čekal jsem víc než jeden tik, byl ${afterStop}`)
     assert.equal(calls(), afterStop)
+  })
+
+  it('PDF nese podpis toho, kdo za spolek podepisuje', async () => {
+    let image = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1])
+    let { repository, signatures } = await openTestStore(aState())
+    let person = await repository.recordSignIn(
+      'hana@vednemesicnik.test',
+      'Hana Vzorová',
+      Temporal.Now.instant(),
+    )
+    let key = await signatures.store(image)
+    await repository.savePersonSignature(person.id, { fileName: 'podpis.png', key })
+    await repository.saveSettings({
+      ...(await repository.getSettings()),
+      signingPersonId: person.id,
+    })
+
+    let rendered = Promise.withResolvers<string>()
+    let stop = startRecurrenceScheduler({
+      pdf: {
+        async fetchPdf() {
+          throw new Error('not used here')
+        },
+        async render(document) {
+          rendered.resolve(document.html)
+          return { fileId: 'f1', fileUrl: 'https://drive.example/f1', ok: true, sha256: 'a' }
+        },
+      },
+      repository,
+      signatures,
+    })
+    let html = await rendered.promise
+    stop()
+
+    assert.ok(html.includes(`data:image/png;base64,${Buffer.from(image).toString('base64')}`))
+    assert.ok(html.includes('Hana Vzorová'))
   })
 
   it('selhání tiku nezhodí proces a schéma běží dál', async () => {
@@ -232,7 +280,7 @@ describe('startRecurrenceScheduler', () => {
     console.error = (...args: unknown[]) => void reported.push(args)
 
     try {
-      let stop = startRecurrenceScheduler({ intervalMs: 5, repository })
+      let stop = startRecurrenceScheduler({ intervalMs: 5, repository, signatures: NO_SIGNATURES })
       await sleep(40)
       stop()
     } finally {

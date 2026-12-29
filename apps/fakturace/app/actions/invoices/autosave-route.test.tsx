@@ -13,7 +13,8 @@ import { createRouter } from 'remix/router'
 import { AUTHORIZATION_TTL_MS, EDITOR_SESSION_KEY } from '../../auth/session.server.ts'
 import type { StoredEditor } from '../../auth/session.server.ts'
 import { createSeedState } from '../../data/fixtures.server.ts'
-import { createInMemoryInvoiceRepository } from '../../data/in-memory-invoice-repository.server.ts'
+import type { InvoiceRepository } from '../../data/invoice-repository.ts'
+import { createTestRepository } from '../../data/test-repository.server.ts'
 import type { Invoice } from '../../domain/invoice.ts'
 import type { InvoiceFormValues } from '../../domain/invoice-form.ts'
 import { toFormData, toFormValues } from '../../domain/invoice-form.ts'
@@ -45,10 +46,8 @@ const EDITOR = { displayName: 'Marek Vzorový', email: 'marek@vednemesicnik.test
 
 const SIGN_IN_PROBE = '/__seed-session'
 
-function testRouter(
-  state = createSeedState(),
-  repository = createInMemoryInvoiceRepository(state),
-) {
+async function testRouter(state = createSeedState(), given?: InvoiceRepository) {
+  let repository = given ?? (await createTestRepository(state))
   let router = createRouter<AppContext>({
     middleware: [
       logger(),
@@ -86,7 +85,7 @@ function testRouter(
 }
 
 /** A signed-in browser: the session cookie the probe route hands out. */
-async function browserWithSession(router: ReturnType<typeof testRouter>) {
+async function browserWithSession(router: Awaited<ReturnType<typeof testRouter>>) {
   let seeded = await router.fetch(new Request(`http://localhost${SIGN_IN_PROBE}`))
   let setCookie = seeded.headers.get('Set-Cookie')
   assert.ok(setCookie, 'the probe route stored no session')
@@ -100,7 +99,7 @@ async function browserWithSession(router: ReturnType<typeof testRouter>) {
  * stays inside what `keepalive` carries.
  */
 async function autosave(
-  router: ReturnType<typeof testRouter>,
+  router: Awaited<ReturnType<typeof testRouter>>,
   { action, values }: { action: string; values: InvoiceFormValues },
 ) {
   let cookie = await browserWithSession(router)
@@ -143,17 +142,14 @@ function anIssuedInvoice(): Invoice {
   return issued
 }
 
-async function draftsIn(
-  repository: ReturnType<typeof createInMemoryInvoiceRepository>,
-  year: number,
-) {
+async function draftsIn(repository: InvoiceRepository, year: number) {
   return (await repository.listInvoices(year)).filter((invoice) => invoice.number === null)
 }
 
 describe('the koncept form writing itself', () => {
   it('creates the koncept on the first write and answers with its address', async () => {
-    let repository = createInMemoryInvoiceRepository(createSeedState())
-    let router = testRouter(undefined, repository)
+    let repository = await createTestRepository()
+    let router = await testRouter(undefined, repository)
     let draft = aStoredDraft()
     let values = { ...toFormValues(draft), note: 'Rozepsáno' }
     let before = await draftsIn(repository, draft.issueDate.year)
@@ -181,8 +177,8 @@ describe('the koncept form writing itself', () => {
   })
 
   it('writes into the koncept it was given, and makes no second one', async () => {
-    let repository = createInMemoryInvoiceRepository(createSeedState())
-    let router = testRouter(undefined, repository)
+    let repository = await createTestRepository()
+    let router = await testRouter(undefined, repository)
     let draft = aStoredDraft()
     let before = await draftsIn(repository, draft.issueDate.year)
 
@@ -203,8 +199,8 @@ describe('the koncept form writing itself', () => {
   /* `9c`: *„Koncept se uloží i s chybami."* The autosave takes the same path the koncept's own
      save takes, so what stops that one stops this one and nothing else does. */
   it('stores a koncept that would not pass validation', async () => {
-    let repository = createInMemoryInvoiceRepository(createSeedState())
-    let router = testRouter(undefined, repository)
+    let repository = await createTestRepository()
+    let router = await testRouter(undefined, repository)
     let draft = aStoredDraft()
 
     let response = await autosave(router, {
@@ -223,8 +219,8 @@ describe('the koncept form writing itself', () => {
   /* The guard that keeps a version per field from ever being possible: past the koncept, every
      save writes history and re-files the document, so the intent is refused outright. */
   it('refuses an invoice that is no longer a koncept, and writes nothing', async () => {
-    let repository = createInMemoryInvoiceRepository(createSeedState())
-    let router = testRouter(undefined, repository)
+    let repository = await createTestRepository()
+    let router = await testRouter(undefined, repository)
     let issued = anIssuedInvoice()
 
     let response = await autosave(router, {
@@ -237,8 +233,8 @@ describe('the koncept form writing itself', () => {
   })
 
   it('refuses values that cannot be a row at all, and creates nothing', async () => {
-    let repository = createInMemoryInvoiceRepository(createSeedState())
-    let router = testRouter(undefined, repository)
+    let repository = await createTestRepository()
+    let router = await testRouter(undefined, repository)
     let draft = aStoredDraft()
     let before = await draftsIn(repository, draft.issueDate.year)
 

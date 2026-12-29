@@ -31,9 +31,6 @@ const FORBIDDEN = /lánovač/
  * ourselves about the machine, we may not talk to a person about it.
  */
 const EXCUSED: Record<string, string> = {
-  /* Tests, whatever the file is called: the shared contract suite asserts about the key the
-     history is stored under, which is the one place the word is still a value. */
-  'data/invoice-repository-contract.ts': 'the contract suite, asserting about the stored key',
   'domain/recurrence.ts': 'the key a history entry is stored under, never read as a screen string',
   'scheduler.server.ts': 'the log, which only we read',
 }

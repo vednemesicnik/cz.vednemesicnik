@@ -159,7 +159,7 @@ export function isReadyToInvoice(customer: Customer): boolean {
  * neither is one somebody typed and never used, and keeping that forever is hoarding.
  *
  * The counts rather than the customer, so the repository can enforce the same rule it
- * shows: both stores have to count before they delete anyway, and a predicate over two
+ * shows: the store has to count before it deletes anyway, and a predicate over two
  * numbers cannot drift from the query that fed it. What the refusing screen puts on
  * screen — *"5 faktur, 2 pravidla"* — is the same two numbers, worded by the UI.
  */

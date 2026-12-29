@@ -3,15 +3,13 @@ import { createController } from 'remix/router'
 import { Session } from 'remix/session'
 
 import type { InvoiceRepository } from '../../data/invoice-repository.ts'
-import { readSignatureFile, storeSignature } from '../../data/signature-storage.server.ts'
-import type { SignInDirectory } from '../../data/sqlite-session-storage.server.ts'
-import type { AccountId } from '../../domain/account.ts'
+import type { SignInDirectory } from '../../data/session-storage.server.ts'
 import {
   readCodeListsForm,
   toCodeListsFormValues,
   validateCodeListsForm,
 } from '../../domain/code-lists-form.ts'
-import { formatLastSeen, hoursSinceInstant, now } from '../../domain/dates.ts'
+import { formatLastSeen, hoursSinceInstant } from '../../domain/dates.ts'
 import type { Settings } from '../../domain/invoice.ts'
 import { DEFAULT_ISSUER_LABEL, organisationName, readIssuerLabel } from '../../domain/invoice.ts'
 import {
@@ -30,7 +28,7 @@ import { requireEditor } from '../../middleware/auth.server.ts'
 import { defaultDatabaseBackup } from '../../middleware/backups.server.ts'
 import { Repository } from '../../middleware/repository.server.ts'
 import { SignIns } from '../../middleware/sessions.server.ts'
-import { SignatureFiles } from '../../middleware/signature-files.server.ts'
+import { Signatures } from '../../middleware/signatures.server.ts'
 import { serializeTheme } from '../../middleware/theme.server.ts'
 import { routes } from '../../routes.ts'
 import { QuestionSurface } from '../../ui/question-surface/component.tsx'
@@ -51,14 +49,13 @@ import { describeUserAgent, hasDeviceName } from './user-agent.ts'
  *
  * Zero unless both halves hold — nobody appointed **and** a rule that issues — because the
  * state is only worth saying when it has a consequence. Asked of the repository rather than
- * remembered, since either half can change without this screen being involved: an account
- * named here disappears when Workspace hands its address to somebody else.
+ * remembered, since a rule can start issuing without this screen being involved.
  */
 async function readUnsignedPlans(
   repository: InvoiceRepository,
   settings: Settings,
 ): Promise<number> {
-  if (settings.signingAccountId !== null) return 0
+  if (settings.signingPersonId !== null) return 0
 
   return unsignedIssuingPlans(await repository.listRecurrencePlans())
 }
@@ -105,7 +102,7 @@ const PREFERENCES: Record<string, { back: string }> = {
   theme: { back: routes.settings.account.href() },
 }
 
-/** `message` because the only 404 here is a question this account has no reason to be asked. */
+/** `message` because the only 404 here is a question this person has no reason to be asked. */
 function notFound(message: string): Response {
   return new Response(message, {
     headers: { 'Content-Type': 'text/plain; charset=utf-8' },
@@ -126,7 +123,7 @@ function flashSaved(context: Parameters<typeof flashToast>[0]): void {
 }
 
 /**
- * This account's live sign-ins, in the words the block prints.
+ * This person's live sign-ins, in the words the block prints.
  *
  * The row being read from is found by comparing session ids rather than by anything the
  * browser sent: two windows of the same browser send the same `User-Agent` and would be
@@ -134,10 +131,10 @@ function flashSaved(context: Parameters<typeof flashToast>[0]): void {
  */
 async function readSignIns(
   directory: SignInDirectory,
-  accountId: AccountId,
+  email: string,
   currentId: string | undefined,
 ): Promise<SignInRow[]> {
-  let signIns = await directory.listSignIns(accountId, now())
+  let signIns = await directory.listSignIns(email)
 
   return signIns.map((signIn) => ({
     current: signIn.id === currentId,
@@ -169,18 +166,18 @@ export default createController(routes.settings, {
 
     async account(context) {
       let repository = context.get(Repository)
-      let [account, settings, signIns] = await Promise.all([
-        repository.getAccount(context.auth.identity.id),
+      let [person, settings, signIns] = await Promise.all([
+        repository.getPerson(context.auth.identity.id),
         repository.getSettings(),
-        readSignIns(context.get(SignIns), context.auth.identity.id, context.get(Session)?.id),
+        readSignIns(context.get(SignIns), context.auth.identity.email, context.get(Session)?.id),
       ])
 
       return context.render(
         <AccountPage
           editor={context.auth.identity}
-          issuerLabel={account?.issuerLabel ?? DEFAULT_ISSUER_LABEL}
+          issuerLabel={person?.issuerLabel ?? DEFAULT_ISSUER_LABEL}
           orgName={organisationName(settings)}
-          signature={account?.signature ?? null}
+          signature={person?.signature ?? null}
           signIns={signIns}
         />,
       )
@@ -198,7 +195,7 @@ export default createController(routes.settings, {
       let repository = context.get(Repository)
       let [settings, signIns] = await Promise.all([
         repository.getSettings(),
-        readSignIns(context.get(SignIns), context.auth.identity.id, context.get(Session)?.id),
+        readSignIns(context.get(SignIns), context.auth.identity.email, context.get(Session)?.id),
       ])
 
       let others = signIns.filter((signIn) => !signIn.current).length
@@ -225,14 +222,14 @@ export default createController(routes.settings, {
      *
      * The row is read before it is deleted, and that read does two jobs: it names the
      * device for the toast, and it is the authorization — `listSignIns` is scoped by
-     * account, so an id belonging to somebody else is simply not in the answer. A miss is
+     * the person, so an id belonging to somebody else is simply not in the answer. A miss is
      * a redirect rather than a 404: the likeliest cause is the button being pressed twice,
      * and the screen it lands on already shows the truth.
      */
     async revokeSession(context) {
       let directory = context.get(SignIns)
-      let account = context.auth.identity.id
-      let signIns = await directory.listSignIns(account, now())
+      let { email } = context.auth.identity
+      let signIns = await directory.listSignIns(email)
 
       let target = signIns.find((signIn) => signIn.id === context.formData.get('session'))
       // Ending your own is signing out, and there is a door for that three blocks up.
@@ -243,7 +240,7 @@ export default createController(routes.settings, {
       // Only when there was one to end. The row can go between the list and the delete —
       // it expired, or another tab ended it — and a toast for an act that did not happen
       // is exactly the kind of false witness `9g` gives the toast to avoid.
-      if (await directory.endSignIn(account, target.id)) {
+      if (await directory.endSignIn(email, target.id)) {
         let device = describeUserAgent(target.userAgent)
         flashToast(context, {
           message: hasDeviceName(device)
@@ -267,14 +264,14 @@ export default createController(routes.settings, {
      */
     async revokeOtherSessions(context) {
       let directory = context.get(SignIns)
-      let account = context.auth.identity.id
+      let { email } = context.auth.identity
       let current = context.get(Session)?.id
 
-      let signIns = await directory.listSignIns(account, now())
+      let signIns = await directory.listSignIns(email)
       let others = signIns.filter((signIn) => signIn.id !== current)
 
       if (current !== undefined && others.length >= 2) {
-        await directory.endOtherSignIns(account, current)
+        await directory.endOtherSignIns(email, current)
       }
 
       return redirect(routes.settings.account.href(), 303)
@@ -297,14 +294,14 @@ export default createController(routes.settings, {
 
     async organization(context) {
       let repository = context.get(Repository)
-      let [accounts, settings] = await Promise.all([
-        repository.listAccounts(),
+      let [people, settings] = await Promise.all([
+        repository.listPeople(),
         repository.getSettings(),
       ])
 
       return context.render(
         <OrganizationPage
-          accounts={accounts}
+          people={people}
           editor={context.auth.identity}
           errors={noSettingsErrors()}
           orgName={organisationName(settings)}
@@ -316,10 +313,7 @@ export default createController(routes.settings, {
 
     async saveOrganization(context) {
       let repository = context.get(Repository)
-      let [accounts, current] = await Promise.all([
-        repository.listAccounts(),
-        repository.getSettings(),
-      ])
+      let [people, current] = await Promise.all([repository.listPeople(), repository.getSettings()])
       let values = readOrganizationForm(context.formData, current)
 
       /* The same list the picker was drawn from decides which id may be stored — read here
@@ -327,12 +321,12 @@ export default createController(routes.settings, {
       let result = validateOrganizationForm(
         values,
         current,
-        accounts.map((account) => account.id),
+        people.map((person) => person.id),
       )
       if (!result.ok) {
         return context.render(
           <OrganizationPage
-            accounts={accounts}
+            people={people}
             editor={context.auth.identity}
             errors={result.errors}
             orgName={organisationName(current)}
@@ -500,10 +494,10 @@ export default createController(routes.settings, {
         headers = { 'Set-Cookie': await serializeTheme(parseTheme(value)) }
       } else if (key === 'issuer-label') {
         /* The one preference that belongs to the person rather than to the association, so
-           it is written to their account row and never to the settings singleton. */
+           it is written to their row and never to the settings singleton. */
         await context
           .get(Repository)
-          .saveAccountIssuerLabel(context.auth.identity.id, readIssuerLabel(value))
+          .savePersonIssuerLabel(context.auth.identity.id, readIssuerLabel(value))
       } else if (key === 'qr') {
         let repository = context.get(Repository)
         let current = await repository.getSettings()
@@ -530,7 +524,7 @@ export default createController(routes.settings, {
     /**
      * The signature's bytes, for the `<img>` on the account and on the invoice preview.
      *
-     * Addressed by content and not by account, because the preview of a document has to
+     * Addressed by content and not by person, because the preview of a document has to
      * show the signature frozen onto it by whoever issued it — keying this to the person
      * asking would blank exactly that.
      *
@@ -540,25 +534,19 @@ export default createController(routes.settings, {
      * so the answer cannot change without the URL changing.
      */
     async signatureImage(context) {
-      let file = await readSignatureFile(context.params.key, context.get(SignatureFiles))
+      let bytes = await context.get(Signatures).read(context.params.key)
 
-      if (file === null) {
+      if (bytes === null) {
         return new Response('Podpis nenalezen.', {
           headers: { 'Content-Type': 'text/plain; charset=utf-8' },
           status: 404,
         })
       }
 
-      /*
-       * The stream rather than the file: what the store hands back is a `LazyFile`, which
-       * `Response` does not recognise as a body and stringifies — a `TypeError` on every
-       * request for a signature that exists. Handing it `.stream()` is the store's own
-       * instruction, and the length is added because a stream has none of its own.
-       */
-      return new Response(file.stream(), {
+      return new Response(bytes as BufferSource, {
         headers: {
           'Cache-Control': 'private, max-age=31536000, immutable',
-          'Content-Length': String(file.size),
+          'Content-Length': String(bytes.byteLength),
           'Content-Type': 'image/png',
         },
       })
@@ -571,10 +559,10 @@ export default createController(routes.settings, {
      */
     async signature(context) {
       let repository = context.get(Repository)
-      let account = context.auth.identity.id
+      let personId = context.auth.identity.id
       let [current, stored] = await Promise.all([
         repository.getSettings(),
-        repository.getAccount(account),
+        repository.getPerson(personId),
       ])
 
       let renderError = async (message: string) =>
@@ -587,7 +575,7 @@ export default createController(routes.settings, {
             signatureError={message}
             signIns={await readSignIns(
               context.get(SignIns),
-              context.auth.identity.id,
+              context.auth.identity.email,
               context.get(Session)?.id,
             )}
           />,
@@ -595,16 +583,16 @@ export default createController(routes.settings, {
         )
 
       /*
-       * Removing forgets the signature; it deliberately does not delete the file.
+       * Removing forgets the signature; it deliberately does not delete the image.
        *
        * Every invoice issued while it was set froze its key into `issuing_parties`, and
        * those rows are the document as the customer received it. Deleting the bytes here
        * would reach backwards and blank the signature on every one of them — which is
-       * exactly what freezing the issuing party exists to prevent. An orphaned 500 kB PNG
+       * exactly what freezing the issuing party exists to prevent. An image nothing prints
        * is the cheaper mistake, and re-uploading the same image lands on the same key.
        */
       if (context.formData.get('intent') === 'remove') {
-        await repository.saveAccountSignature(account, null)
+        await repository.savePersonSignature(personId, null)
         // The image does disappear from the page, so the outcome is visible — but the
         // *reason* it is gone is not, and "did I click remove or did it fail?" is the
         // question a person asks when something vanishes.
@@ -623,9 +611,9 @@ export default createController(routes.settings, {
         return renderError(result.error)
       }
 
-      await repository.saveAccountSignature(account, {
+      await repository.savePersonSignature(personId, {
         fileName: uploaded.name,
-        key: await storeSignature(result.bytes, uploaded.name, context.get(SignatureFiles)),
+        key: await context.get(Signatures).store(result.bytes),
       })
 
       flashToast(context, { message: 'Podpis uložen' })

@@ -66,7 +66,7 @@ mechanism of your own; paths are relative to the package. The rules are in
 - **`row-reader.server.ts`** — the rows of a query written in SQL, typed: `readTableRows(table,
   result)`, a `SELECT *` as the rows of a table from the app's `schema.generated.ts`, and
   `readRow(source, row)`, any other row read by the kind each column has to be (`text()`,
-  `integer()`, `bool()`, `stamp()`, `oneOf()` and their optional forms). A column that is missing or
+  `integer()`, `real()`, `bool()`, `bytes()`, `stamp()`, `oneOf()` and the optional forms of some). A column that is missing or
   holds something else throws a `RowShapeError` with its name and never its value.
 - **`key.server.ts`** and **`row-id.server.ts`** — `newKey()`, the CUID every key an app makes
   is (a form key, a run key, a Drive tag), `isKey()` and `isFormKey()`; `newRowId()`, a new row's

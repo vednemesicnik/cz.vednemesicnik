@@ -1,9 +1,9 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { describe, it } from 'remix/test'
 
-import type { Actor } from './domain/account.ts'
+import type { Actor } from './domain/person.ts'
 import { createSeedSettings, type RepositoryState } from './data/fixtures.server.ts'
-import { createInMemoryInvoiceRepository } from './data/in-memory-invoice-repository.server.ts'
+import { createTestRepository } from './data/test-repository.server.ts'
 import type { InvoiceRepository } from './data/invoice-repository.ts'
 import { createNumberLedger } from './domain/invoice-number.ts'
 import type { Invoice } from './domain/invoice.ts'
@@ -23,7 +23,7 @@ async function aRepository(): Promise<{ invoice: Invoice; repository: InvoiceRep
     recurrences: [],
     settings: createSeedSettings(),
   }
-  let repository = createInMemoryInvoiceRepository(state)
+  let repository = await createTestRepository(state)
 
   let draft = await repository.createDraft(
     {

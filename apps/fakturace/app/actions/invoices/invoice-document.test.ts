@@ -2,6 +2,7 @@ import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { describe, it } from 'remix/test'
 
 import { createSeedState } from '../../data/fixtures.server.ts'
+import type { SignatureStore } from '../../data/signatures.server.ts'
 import { formatDate } from '../../domain/dates.ts'
 import type { Invoice } from '../../domain/invoice.ts'
 import { sumItems } from '../../domain/invoice.ts'
@@ -19,12 +20,18 @@ import { renderInvoiceDocumentHtml, renderInvoiceSheetHtml } from './invoice-doc
  * is not merely fixed but unavailable; these pin the behaviour that replaced it.
  */
 
+/** For a document that carries no signature, or one whose image is gone. */
+const NO_SIGNATURES: SignatureStore = {
+  read: async () => null,
+  store: async () => '',
+}
+
 function anInvoice(qrOnInvoice: boolean): Invoice {
   let issued = createSeedState().invoices.find((invoice) => invoice.number !== null)
   assert.ok(issued, 'the fixtures no longer contain an issued invoice')
 
   /*
-   * Signature null keeps this off the blob store: the QR is what is under test. Payments
+   * No signature, since the QR is what is under test. Payments
    * cleared for a neighbouring reason — a settled invoice carries no code either (`9d`
    * case 6), and the fixture happens to be paid in full, so leaving them on would make
    * every test here pass or fail for the wrong reason.
@@ -53,11 +60,11 @@ function hasQrCode(html: string): boolean {
 
 describe('the QR code on the rendered document', () => {
   it('is there when the document was written with the switch on', async () => {
-    assert.ok(hasQrCode(await renderInvoiceDocumentHtml(anInvoice(true))))
+    assert.ok(hasQrCode(await renderInvoiceDocumentHtml(anInvoice(true), NO_SIGNATURES)))
   })
 
   it('is left out when the document was written with the switch off', async () => {
-    assert.ok(!hasQrCode(await renderInvoiceDocumentHtml(anInvoice(false))))
+    assert.ok(!hasQrCode(await renderInvoiceDocumentHtml(anInvoice(false), NO_SIGNATURES)))
   })
 
   /*
@@ -70,8 +77,8 @@ describe('the QR code on the rendered document', () => {
     let on = { ...off, issuer: { ...off.issuer, qrOnInvoice: true } }
 
     assert.notEqual(
-      hasQrCode(await renderInvoiceDocumentHtml(off)),
-      hasQrCode(await renderInvoiceDocumentHtml(on)),
+      hasQrCode(await renderInvoiceDocumentHtml(off, NO_SIGNATURES)),
+      hasQrCode(await renderInvoiceDocumentHtml(on, NO_SIGNATURES)),
     )
   })
 })
@@ -89,7 +96,7 @@ describe('the QR code on the rendered document', () => {
  */
 describe('the rendered document and the theme', () => {
   it('carries the document set and no route back into the theme', async () => {
-    let html = await renderInvoiceDocumentHtml(anInvoice(true))
+    let html = await renderInvoiceDocumentHtml(anInvoice(true), NO_SIGNATURES)
 
     assert.ok(html.includes('--doc-bg'), 'the document set never reached the document')
     assert.equal(
@@ -144,7 +151,10 @@ describe('the rendered document and the theme', () => {
   })
 
   it('pins itself light, so a dark browser cannot invert the paper', async () => {
-    assert.match(await renderInvoiceDocumentHtml(anInvoice(true)), /color-scheme:\s*light/)
+    assert.match(
+      await renderInvoiceDocumentHtml(anInvoice(true), NO_SIGNATURES),
+      /color-scheme:\s*light/,
+    )
   })
 })
 
@@ -161,7 +171,7 @@ describe('the rendered document and the theme', () => {
 describe('the tables the sheet places things with', () => {
   it('announce themselves as layout, leaving only the items table a table', async () => {
     for (let invoice of createSeedState().invoices) {
-      let html = await renderInvoiceDocumentHtml(invoice)
+      let html = await renderInvoiceDocumentHtml(invoice, NO_SIGNATURES)
       let tables = html.match(/<table.*?>/gs) ?? []
       let announced = tables.filter((table) => !table.includes('role="presentation"'))
 
@@ -367,7 +377,7 @@ describe('the QR code and the way the invoice is paid', () => {
     it(`is left out on an invoice paid ${payment}, switch or no switch`, async () => {
       let invoice = { ...anInvoice(true), payment }
 
-      assert.ok(!hasQrCode(await renderInvoiceDocumentHtml(invoice)))
+      assert.ok(!hasQrCode(await renderInvoiceDocumentHtml(invoice, NO_SIGNATURES)))
     })
   }
 
@@ -513,7 +523,7 @@ describe('the totals stack when money has arrived', () => {
    * collect the amount a second time, which is the one thing worse than no code at all.
    */
   it('takes the code away once nothing is left to pay', async () => {
-    let html = await renderInvoiceDocumentHtml(paidInvoice([anInvoice(true).total]))
+    let html = await renderInvoiceDocumentHtml(paidInvoice([anInvoice(true).total]), NO_SIGNATURES)
 
     assert.ok(!hasQrCode(html), 'a settled invoice can still be scanned')
     assert.ok(!html.includes('QR platba'), 'the block kept its label')

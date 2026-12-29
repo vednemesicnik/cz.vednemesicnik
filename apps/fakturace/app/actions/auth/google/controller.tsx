@@ -23,7 +23,6 @@ import {
   type StoredDevice,
   type StoredEditor,
 } from '../../../auth/session.server.ts'
-import { now } from '../../../domain/dates.ts'
 import { Repository } from '../../../middleware/repository.server.ts'
 import { routes } from '../../../routes.ts'
 
@@ -73,8 +72,8 @@ function refuse(context: { get: (key: typeof Session) => unknown }, message: str
  *
  * **The last hop of `X-Forwarded-For`, never the first.** The header is a chain each proxy
  * *appends* to, so the leftmost entry is whatever the client claimed — anybody signing in
- * could send `X-Forwarded-For: 8.8.8.8` and write that into the column. The rightmost is
- * the one our own infrastructure wrote, and this column exists to be traced afterwards
+ * could send `X-Forwarded-For: 8.8.8.8` and have that kept. The rightmost is
+ * the one our own infrastructure wrote, and the address is kept to be traced afterwards
  * (`Nastavení 9a` keeps it off the screen), so a value somebody chose is worse than none.
  */
 function describeDevice(request: Request): StoredDevice {
@@ -94,7 +93,6 @@ function toProfile(profile: Record<string, unknown>): VerifiedGoogleProfile {
     emailVerified: profile.email_verified === true,
     hostedDomain: typeof profile.hd === 'string' ? profile.hd : null,
     name: typeof profile.name === 'string' ? profile.name : null,
-    subject: typeof profile.sub === 'string' ? profile.sub : '',
   }
 }
 
@@ -128,38 +126,21 @@ export default createController(routes.auth.google, {
 
       let profile = toProfile(finished.result.profile as Record<string, unknown>)
 
-      /*
-       * The subject is half of a primary key, so an empty one is refused here rather than
-       * stored: `toProfile` falls back to `''`, and the authorization checks look only at
-       * the address, so a token without `sub` would mint the connection `('google', '')` —
-       * and the next such token would resolve to it and be handed the first person's
-       * account. Google always sends `sub`; this is the same one line the e-mail has.
-       */
-      if (profile.subject === '') {
-        return refuse(context, 'Přihlášení se nepodařilo dokončit. Zkuste to prosím znovu.')
-      }
-
       let decision = await isAuthorized(profile)
       if (!decision.allowed) {
         return refuse(context, decision.reason)
       }
 
       /*
-       * The account is written only once the group has said yes, and a failure to write it
-       * refuses the sign-in rather than letting somebody in without a row. Everything that
-       * belongs to a person hangs off that row; signing in without one would put the app in
-       * a state it has no name for.
+       * The person is written only once the group has said yes, and a failure to write them
+       * refuses the sign-in rather than letting somebody in without a row, which everything
+       * that belongs to a person hangs off.
        */
-      let account
+      let person
       try {
-        account = await context.get(Repository).upsertGoogleAccount(
-          {
-            displayName: decision.editor.displayName,
-            email: decision.editor.email,
-            providerId: profile.subject,
-          },
-          now(),
-        )
+        person = await context
+          .get(Repository)
+          .recordSignIn(decision.editor.email, decision.editor.displayName, Temporal.Now.instant())
       } catch {
         return refuse(context, 'Přihlášení se nepodařilo dokončit. Zkuste to prosím znovu.')
       }
@@ -168,9 +149,9 @@ export default createController(routes.auth.google, {
       let session = completeAuth(context)
       session.set(EDITOR_SESSION_KEY, {
         authorizedUntil: Date.now() + AUTHORIZATION_TTL_MS,
-        displayName: account.displayName,
-        email: account.email,
-        id: account.id,
+        displayName: person.displayName,
+        email: person.email,
+        id: person.id,
       } satisfies StoredEditor)
       session.set(DEVICE_SESSION_KEY, describeDevice(context.request))
 

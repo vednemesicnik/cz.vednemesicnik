@@ -2,9 +2,16 @@ import { schemaSnapshot, type SchemaColumn, type SchemaTable } from './schema-sn
 import { withScratch } from './scratch-database.server.ts'
 import { withoutComments } from './sql-text.ts'
 
-const HEADER = `/* Written by \`pnpm db:types\` from the migrations in db/migrations, never by hand. */
-import { column, table, type TableRow } from 'remix/data-table'
+/* `ColumnBuilder` only where a table keeps bytes: an import nothing uses fails an app's lint. */
+function header(tables: SchemaTable[]): string {
+  let isKeepingBytes = tables.some(({ columns }) => columns.some(({ type }) => type === 'BLOB'))
+  let names = isKeepingBytes
+    ? 'column, table, type ColumnBuilder, type TableRow'
+    : 'column, table, type TableRow'
+  return `/* Written by \`pnpm db:types\` from the migrations in db/migrations, never by hand. */
+import { ${names} } from 'remix/data-table'
 `
+}
 
 /** The width oxfmt breaks a line at in every app and package. */
 const LINE_WIDTH = 100
@@ -45,9 +52,16 @@ function columnLine(table: SchemaTable, column: SchemaColumn): string {
     let isBoolean = values !== null && values.toSorted().join() === '0,1'
     return line(isBoolean ? 'column.boolean()' : 'column.integer()')
   }
+  /* data-table asks for a precision, and SQLite keeps a double of 15 digits whatever it says. */
+  if (column.type === 'REAL') return line('column.decimal(15, 6)')
+  /* `binary()` alone is a column of `unknown`. */
+  if (column.type === 'BLOB') {
+    let bytes = 'column.binary() as ColumnBuilder<Uint8Array>'
+    return line(column.isRequired ? bytes : `(${bytes})`)
+  }
   if (column.type !== 'TEXT') {
     throw new Error(
-      `${table.name}.${column.name}: ${column.type} has no column type here yet, only TEXT and INTEGER do`,
+      `${table.name}.${column.name}: ${column.type} has no column type here, only TEXT, INTEGER, REAL and BLOB do`,
     )
   }
   if (values === null || !values.every((value) => value.startsWith("'")))
@@ -90,7 +104,7 @@ export type ${pascalCase(table.name)}Row = TableRow<typeof ${camelCase(table.nam
 /**
  * The module an app checks in as `app/data/schema.generated.ts`: a `table()` of `remix/data-table`
  * for every table its migrations make, and the type of its rows. A `CHECK (x IN (0, 1))` is a
- * boolean and a list of texts a union. The app's suite expects the file to equal it.
+ * boolean, a list of texts a union, a `REAL` a number and a `BLOB` its bytes. The app's suite expects the file to equal it.
  *
  * @param directory The app's `db/migrations`.
  */
@@ -99,7 +113,7 @@ export function schemaModule(directory: string): Promise<string> {
     await database.migrate(migrations)
     let { tables } = await schemaSnapshot(database)
     return [
-      HEADER,
+      header(tables),
       ...tables.toSorted((one, other) => (one.name < other.name ? -1 : 1)).map(tableBlock),
     ].join('')
   })
