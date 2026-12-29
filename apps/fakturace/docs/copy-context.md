@@ -24,6 +24,22 @@ Texty ale nečte jen jeden druh člověka, a na tom hodně záleží:
 Věta, která je správně na obrazovce, bývá špatně v dokladu a naopak. Otázka vždycky říká,
 o který ze tří případů jde; když to neříká, je to chyba otázky — zeptej se.
 
+## Co má Fakturace společné s ostatními aplikacemi
+
+Tíž lidé pracují i v Publikaci, Žádostech, Schůzkách, Portálu a Úkolech. Panel, přihlášení, odhlášení,
+chybové stránky a tvar Nastavení mají všechny stejné a **jejich slova se nemění jen tady**:
+
+- Z dialogu se odchází tlačítkem **Zpět**. _Zrušit_ v těchhle aplikacích pojmenovává čin.
+- `Přihlásit se přes Google`, `Odhlásit se`, `Jste odhlášeni`, `Stránka nenalezena`,
+  `Stránku se nepodařilo načíst`, `Akce se neprovedla`, `Výsledek akce není jistý`, `Úlohy na pozadí`.
+
+Takhle je Fakturace nakreslená. Kód ji dohání v #1954 a do té doby na některých místech mluví ještě
+po svém.
+
+**Dovnitř smějí členové jedné skupiny Google** a všichni v ní mohou všechno: role ani správce aplikace
+tu nejsou. Která skupina to je, určuje nasazení, v aplikaci se změnit nedá. Její členy mění správce
+domény, takže věta o chybějícím přístupu posílá za ním.
+
 ## Termíny: co se nesmí přejmenovat
 
 Tohle nejsou slova, jsou to **jména věcí**. Každé z nich pojmenovává něco, co má v aplikaci
@@ -31,7 +47,7 @@ svou obrazovku, svůj sloupec nebo svůj řádek na dokladu. Synonymum je rozpoj
 jedna obrazovka mluví o něčem jiném než druhá.
 
 - **odběratel** — ten, komu fakturujeme. Ne „klient", ne „zákazník", ne „příjemce".
-- **dodavatel** — my. Nastavení spolku, které se otiskne na doklad.
+- **dodavatel** — my. Údaje spolku z Nastavení, které se do faktury zkopírují při založení konceptu.
 - **faktura** / **doklad** — nejsou totéž a nejde je prohodit: _faktura_ je záznam v aplikaci,
   _doklad_ je ta věc, kterou drží odběratel v ruce. Když se mluví o tom, co je vytištěné a
   neměnné, je to doklad.
@@ -75,15 +91,16 @@ z téhle aplikace:
 - _„Jednorázové faktury se nezaokrouhlují."_ — **vymýšlí entitu.** Nic takového jako jednorázová
   faktura v datech není. Zaokrouhlení přichází z karty odběratele, takže faktura pro _uloženého_
   odběratele nastaveného na `Nezaokrouhlovat` se taky nezaokrouhlí.
-- _„Zaokrouhlení se řídí nastavením odběratele."_ — **odporuje modelu.** Doklad si při vystavení
-  bere vlastní kopii; pozdější změna na kartě už se k němu nedostane.
+- _„Zaokrouhlení se řídí nastavením odběratele."_ — **odporuje modelu.** Faktura si při založení
+  konceptu bere vlastní kopii; pozdější změna na kartě už se k ní nedostane.
 - _„— jednorázový odběratel —"_ — **tvrdí, co aplikace nemůže vědět.** Nic neříká, že tahle
   strana bude fakturována jednou. Aplikace ví jen to, že faktura nemá vazbu na uložený záznam.
 
 Obecné pravidlo, ze kterého všechny tři plynou: **co je jednou vystavené, je zmrazené.**
-Dodavatel, odběratel, částky, zaokrouhlení i podpis se na doklad otisknou a pozdější změna
-v nastavení nebo na kartě se k nim nevrátí. Text, který slibuje, že se něco „přizpůsobí" nebo
-„aktualizuje", je skoro vždycky nepravda.
+Dodavatele, odběratele a zaokrouhlení má faktura vlastní už od založení konceptu, číslo, jméno a
+podpis dostane až při vystavení a tím se zmrazí i částky. Pozdější změna v nastavení nebo na
+kartě se k nim nevrátí. Text, který slibuje, že se něco „přizpůsobí" nebo „aktualizuje", je
+skoro vždycky nepravda.
 
 _Zmrazené_ znamená „nic se nezmění samo", ne „nejde upravit". Fakturu `K odeslání` a fakturu
 `K opravě` jde výslovně upravit: číslo a datum vystavení zůstanou a uložení může založit **novou

@@ -28,7 +28,7 @@ import { fileURLToPath } from 'node:url'
  * ## Why the index is copied here
  *
  * `ANCHORS` is a port of `10d`'s *Drží* column with the letter ranges expanded, across the
- * twenty-six documents that draw. Nothing offline can derive it, so a screen added in the
+ * twenty-eight documents that draw. Nothing offline can derive it, so a screen added in the
  * design without a line added here makes this test confidently wrong: it would call a valid new
  * anchor dangling, or let a fresh collision through. `10d` puts that obligation on the drawing
  * rather than on us — *„Rejstřík je součást změny, ne dokumentace o ní"* — and this constant is
@@ -58,7 +58,9 @@ const SELF = 'design-anchors.test.ts'
 const ANCHORS: Record<string, string[]> = {
   '10 Přístup': ['1a', '1b', '3g', '9b'],
   '11 Nastavení': ['9a'],
+  '11 Nastavení - podstránky': ['9j', '9k', '9l'],
   '12 Váš účet': ['9i'],
+  '13 Chybové stránky': ['13a', '13b', '13c'],
   '20 Seznam faktur': ['3a', '3b', '3c'],
   '20 Seznam faktur - akce v seznamu': ['3d', '3e', '3g', '9f'],
   '20 Seznam faktur - prázdno, mezní obsah a rok': ['3f', '9e', '10b', '10c'],
