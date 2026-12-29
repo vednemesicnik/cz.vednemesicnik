@@ -20,8 +20,9 @@ left and the tint of an issued invoice's row went away under the pointer.
 - Remix 3.5 is taken as it is, and our styles say what yields.
 - **A default another block takes over stands in `@layer defaults` inside its own `css()`.** The
   nested layer orders under everything else in `rmx`, whatever the selectors weigh. Fakturace's four
-  button tones stand there, and what a cell's own block takes over in its tables: the alignment of a
-  heading, the padding of a cell and the row's tint under the pointer.
+  button tones stand there, and what a cell's or a row's own block takes over in its tables: the
+  alignment of a heading, the padding of a cell in the two items tables, the row's tint under the
+  pointer in the invoice list.
 - `packages/ui` keeps one `css()` per element (0115), so nothing in it needs the layer.
 
 ## What follows
