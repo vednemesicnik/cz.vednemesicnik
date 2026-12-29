@@ -300,7 +300,7 @@ export async function leaveEmails(key: string, left: number): Promise<void> {
   )
 }
 
-/** Whether `html` has `sentence`, its non-breaking spaces as plain ones. */
+/** Whether `html` has `sentence`, both read through `plain`. */
 export function assertSays(html: string, sentence: string): void {
   assert.ok(plain(html).includes(plain(sentence)), `the page says: ${plain(sentence)}`)
 }

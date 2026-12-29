@@ -313,7 +313,17 @@ const metaStyle = css({
   fontSize: 'var(--font-size-sm)',
   lineHeight: 1.5,
   margin: 0,
+})
+
+/* A line of facts under the date, drawn as the header's own facts (`14e`). */
+const dateFactsStyle = css({
+  color: 'var(--text-secondary)',
+  fontFamily: 'var(--font-family)',
+  fontSize: '13px',
+  lineHeight: 1.5,
+  margin: 0,
   overflowWrap: 'anywhere',
+  textWrap: 'pretty',
 })
 
 /* `13e`'s two sentences where the overview would stand: a fact about the meeting, no callout. */
@@ -694,7 +704,7 @@ export function MeetingPage(handle: Handle<MeetingPageProps>) {
               {event === null ? null : (
                 <div mix={dateLinesStyle}>
                   <p mix={dateStyle}>{datedWindow(event)}</p>
-                  {event.isMoved ? <p mix={metaStyle}>{CONFIRMED_TEXT.moved}</p> : null}
+                  {event.isMoved ? <p mix={dateFactsStyle}>{CONFIRMED_TEXT.moved}</p> : null}
                 </div>
               )}
               {!isCancelled ? null : (
@@ -705,7 +715,7 @@ export function MeetingPage(handle: Handle<MeetingPageProps>) {
                   )}
                 </div>
               )}
-              <p mix={metaStyle}>{facts}</p>
+              <p mix={dateFactsStyle}>{facts}</p>
             </div>
           )}
         </div>
