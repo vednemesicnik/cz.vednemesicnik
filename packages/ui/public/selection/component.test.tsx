@@ -31,10 +31,10 @@ function drawn() {
 const PICKED = '\\[data-selection\\]:has\\(\\[data-selection-check\\]:checked\\) &'
 
 describe('Selection', () => {
-  it('puts the bar in the place of the filters once a row is picked, by its style alone', async () => {
+  it('puts the bar in the place of the filters once a row is picked, whatever lays them out', async () => {
     let html = await drawn()
     assert.match(html, /<div data-selection="">/)
-    assert.match(html, new RegExp(`${PICKED} \\{\\s*display: none`))
+    assert.match(html, new RegExp(`${PICKED} \\{\\s*display: none !important`))
     assert.match(html, new RegExp(`display: none;[^{]*${PICKED} \\{\\s*display: flex`, 's'))
     assert.match(html, /min-height: 42px/)
   })
