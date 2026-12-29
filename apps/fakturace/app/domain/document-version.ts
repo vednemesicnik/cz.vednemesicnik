@@ -87,7 +87,7 @@ export type DocumentVersion = {
   sha256: string
   /** Of the same bytes the hash covers. Absent for the same reason `fileName` is. */
   sizeBytes: number | null
-  /** The complete invoice as it stood when this version was rendered. */
+  /** The invoice as it stood when this version was rendered, without the versions before it. */
   snapshot: Invoice
   /** 1-based, per document. `5c` speaks of "version 1" and "Save and send version 2". */
   versionNumber: number

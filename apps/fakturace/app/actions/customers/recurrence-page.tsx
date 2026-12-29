@@ -343,7 +343,7 @@ export function RecurrencePage(handle: Handle<RecurrencePageProps>) {
         recurrenceCount={plans.length}
         title={`Opakování — ${customer.name}`}
       >
-        <CustomerBanners customer={customer} recurrenceCount={plans.length} />
+        <CustomerBanners customer={customer} plans={plans} />
 
         {/*
           Where the rules stand used to be the grey line under the heading. That slot is

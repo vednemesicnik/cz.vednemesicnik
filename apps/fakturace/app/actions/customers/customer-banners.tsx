@@ -2,6 +2,7 @@ import type { Handle } from 'remix/component'
 
 import type { Customer } from '../../domain/customer.ts'
 import { missingBillingDetails } from '../../domain/customer.ts'
+import type { RecurrencePlan } from '../../domain/recurrence.ts'
 import { routes } from '../../routes.ts'
 import { secondaryButton } from '../../ui/public/button.ts'
 import { rules } from '../../ui/recurrence-labels.ts'
@@ -23,13 +24,15 @@ const CZECH_LIST = new Intl.ListFormat('cs', { type: 'conjunction' })
 
 export type CustomerBannersProps = {
   customer: Customer
-  /** How many rules the archive paused — the band names the number, never a rule. */
-  recurrenceCount: number
+  /** Every rule of the customer. The band names how many the archive paused, never a rule. */
+  plans: RecurrencePlan[]
 }
 
 export function CustomerBanners(handle: Handle<CustomerBannersProps>) {
   return () => {
-    let { customer, recurrenceCount } = handle.props
+    let { customer, plans } = handle.props
+    // An ended rule is left as it is by the archive, and nobody can switch it on again.
+    let pausedCount = plans.filter((plan) => plan.ended === null).length
 
     /*
      * One cause, one band. An archived customer cannot be invoiced whatever else is
@@ -42,16 +45,16 @@ export function CustomerBanners(handle: Handle<CustomerBannersProps>) {
         <div mix={warningBandStyle}>
           <span>
             <strong>Archivovaný odběratel se nefakturuje.</strong>{' '}
-            {recurrenceCount === 0 ? (
+            {pausedCount === 0 ? (
               'Nová faktura se založit nedá, historie zůstává celá. '
             ) : (
               <>
-                Archivace pozastavila {rules(recurrenceCount)}, nová faktura se založit nedá.
-                Historie zůstává celá.{' '}
+                Archivace pozastavila {rules(pausedCount)}, nová faktura se založit nedá. Historie
+                zůstává celá.{' '}
               </>
             )}
             <em>Vrátit z archivu</em> ho vrátí do výběru na nové faktuře
-            {recurrenceCount === 0
+            {pausedCount === 0
               ? '.'
               : ' — pozastavená pravidla se sama nerozjedou, každé je potřeba zapnout znovu.'}
           </span>

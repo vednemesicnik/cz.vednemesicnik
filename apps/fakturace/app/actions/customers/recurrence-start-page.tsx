@@ -182,7 +182,7 @@ export function RecurrenceStartPage(handle: Handle<RecurrenceStartPageProps>) {
         recurrenceCount={plans.length}
         title={`Nové opakování — ${customer.name}`}
       >
-        <CustomerBanners customer={customer} recurrenceCount={plans.length} />
+        <CustomerBanners customer={customer} plans={plans} />
 
         {/*
           Only once there is something to summarise. On a customer with no rule the page

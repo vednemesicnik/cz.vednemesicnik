@@ -187,10 +187,12 @@ describe('the history of a customer with no invoice', () => {
       ended: { at: Temporal.PlainDateTime.from('2026-07-30T10:24'), by: EDITOR.displayName },
     }
 
-    let html = await pageFor([], { customer: { archived: true }, plans: [ended] })
+    let over = await pageFor([], { customer: { archived: true }, plans: [ended] })
+    assert.ok(over.includes('Nová faktura se založit nedá, historie zůstává celá.'))
+    assert.ok(!over.includes('Archivace pozastavila'))
 
-    assert.ok(html.includes('Nová faktura se založit nedá, historie zůstává celá.'))
-    assert.ok(!html.includes('Archivace pozastavila'))
+    let both = await pageFor([], { customer: { archived: true }, plans: [ended, aPlan()] })
+    assert.ok(both.includes('Archivace pozastavila 1 pravidlo'))
   })
 
   it('keeps the band and the table once there is history', async () => {
