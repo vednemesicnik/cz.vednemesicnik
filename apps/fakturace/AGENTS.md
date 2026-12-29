@@ -11,8 +11,8 @@ works is [docs/product.md](docs/product.md) and [docs/architecture.md](docs/arch
 **Not released, and the host does not serve it.** The app was written in a repository of its own and
 joined this one as a cleaned working tree, without its history
 ([log 0229](../../docs/work-log/0229-fakturace-joins-the-repository-as-a-cleaned-working-tree-without-its-history.md)).
-It runs, and it still stands apart from the other Remix apps in its database, its sign-in, its
-settings, its background work and its components. The parts of #1603 bring it over one by one, and
+It runs on the server kit's database (#1951), and it still stands apart from the other Remix apps in
+its sign-in, its settings, its background work and its components. The parts of #1603 bring it over one by one, and
 [docs/architecture.md § What is still its own](docs/architecture.md#what-is-still-its-own) says which
 issue moves what. **Until its part comes, a mechanism stays as it is:** do not copy one from another
 app into it, and do not take its own as the example for another app.
@@ -30,7 +30,8 @@ pnpm typecheck        # tsc --noEmit
 pnpm test             # remix test --type server
 pnpm test:e2e         # the tests that drive a browser; needs `pnpm exec playwright install chromium` once
 pnpm app:doctor       # remix doctor, strict: a warning fails it
-pnpm db:status        # the app's own runner, db/migrate.ts — also db:migrate, db:rollback
+pnpm db:status        # which migrations have run — also db:migrate, db:rollback
+pnpm db:types         # the row types from up.sql — also db:down, the generated down.sql, and db:rebuild
 pnpm design:screen    # one screen out of a saved design document (docs/design-project.md)
 pnpm lint             # oxlint
 pnpm format           # oxfmt --write
@@ -40,15 +41,16 @@ pnpm format:check
 **Node 26 or newer**: `Temporal`, `node:sqlite` and the runtime's own TypeScript stripping. On an
 older Node the suite fails with `Temporal is not defined`, which reads as a broken test.
 
-**The database is `DATABASE_PATH`, `./db/fakturace.sqlite` by default**, and the signatures lie beside
-it in `db/blobs/`; the state of the app is both.
+**The database is `DATABASE_PATH`, `./db/fakturace.sqlite` by default**, and it is the whole state of
+the app. How a migration is written and generated is the server kit's
+[docs/migrations.md](../../packages/server-kit/docs/migrations.md).
 
 ## Layout
 
 ```
 app/
   domain/       the rules; imports no store
-  data/         InvoiceRepository, two implementations, one shared contract suite
+  data/         the store on SQLite, a module and a suite for each thing it keeps
   actions/      controllers and their pages, one directory for each route group
   ui/           shared components and the design tokens
   middleware/   render, auth, repository and the rest of the request's chain
@@ -73,10 +75,10 @@ way. A test for one screen lies beside that screen's controller. A suffix no scr
 ## Where a change belongs
 
 - **A rule about invoices** — `app/domain/`, which imports nothing from `app/data/`.
-- **A rule a store has to enforce** — `app/data/invoice-transitions.ts`, so both stores take it from
-  one place.
-- **What every store must guarantee** — `app/data/invoice-repository-contract.ts`, which runs against
-  both; a test that only proves SQLite works lies in `sqlite-invoice-repository.test.ts`.
+- **What an act does to an invoice** — `app/data/invoice-transitions.ts`, which touches no table.
+- **What is stored** — the module of `app/data/` that keeps it, its case in the suite of the same
+  name; what holds across them (the queue, a failed write, the constraints) in `turn.server.test.ts`.
+  A test takes its store from `test-repository.server.ts`.
 - **What the browser fetches** — the `public/` of its narrowest owner: the route's for one route,
   `app/ui/public/` for two.
 
@@ -105,8 +107,7 @@ What the repository's workflow skills read for Fakturace. Their map is the repos
   `document`, `mail`, `settings`, `auth`, `data`, `ui`, `copy` — `feat(fakturace/invoices): …`. The
   repository's own work keeps its scopes.
 - **Rules** — § Agent Rules below and the repository's shared rules; for a migration or a new table,
-  the server kit's [docs/migrations.md](../../packages/server-kit/docs/migrations.md), which the
-  database takes over in #1951; the `remix` skill and `modern-web-guidance`.
+  the server kit's [docs/migrations.md](../../packages/server-kit/docs/migrations.md); the `remix` skill and `modern-web-guidance`.
 - **Issue weighing** — the organisation's **Priority** on every issue labelled `fakturace`
   ([docs/\_workflow-skills.md](../../docs/_workflow-skills.md) § Priority and effort), weighed until
   `fakturace-v1.0.0` against **the go-live** (#1956): an invoice is issued, sent and paid here and the
@@ -157,12 +158,12 @@ As Publikace's ([apps/publikace/AGENTS.md § House style](../publikace/AGENTS.md
 
 **Never edit a migration that has run.** The journal keeps a sha256 of `up.sql`, so changing even a
 comment makes the runner refuse the database with `Migration checksum drift detected`, and the
-repository's commit hook refuses the change. New ones use plain `CREATE TABLE` and `ALTER TABLE`; only
-`20260801000000_initial_schema` says `IF NOT EXISTS`, for databases older than the journal.
+repository's commit hook refuses the change. A local database from before #1951 is refused with
+`is missing from current migrations`: delete `db/fakturace.sqlite` and start again.
 
-**The legacy JavaScript migrations run before the SQL ones.** `migrateToNamedPlans` rebuilds the
-tables of the standing orders from a frozen DDL, so after a migration that added a column it would
-drop that column without a word.
+**A turn inside a turn waits for itself, for good.** Every public method of the store is one turn in
+the queue (`app/data/turn.server.ts`), so a function under one takes the handle it is given and never
+calls `readInTurn`, `writeInTurn` or a method of the store.
 
 **`hashIssuer` is an address.** `invoices.issuer_hash` points into a table addressed by content. Change
 what the hash covers and every stored invoice points at a row that does not exist. A test pins it; when
@@ -174,9 +175,8 @@ if it had none, and the link is intercepted instead of being left to the browser
 **A bare `data-x` in JSX is written as `data-x="true"`**, so a selector or a test asks for the
 attribute, not for an empty value.
 
-**A test helper that is not named `*.test.ts` takes its runner as an argument**, as
-`invoice-repository-contract.ts` takes `describe` and `it`. One that imports a runner itself can lose
-all its tests while the run stays green.
+**A test helper that is not named `*.test.ts` takes its runner as an argument.** One that imports
+`describe` and `it` itself can lose all its tests while the run stays green.
 
 **A test imports `assert` from `@vednemesicnik/server-kit/assert.ts`**, since `node:assert` holds two
 different `Temporal` values for equal.

@@ -765,9 +765,8 @@ export function applyRefiledDocument(
  *
  * Not a transition of an invoice, but the same kind of thing and here for the same
  * reason: the rules of switching a plan off, of editing it without losing its count, and
- * of what the scheduler writes on the day, must be one implementation or the two stores
- * will disagree about them. What is genuinely a store's own business — reading the plan,
- * minting an id, allocating a number — stays in the store.
+ * of what the scheduler writes on the day touch no table. Reading the plan, minting an id
+ * and allocating a number stay in the store.
  */
 
 /** Everything the form can get wrong, refused before a plan is written. */

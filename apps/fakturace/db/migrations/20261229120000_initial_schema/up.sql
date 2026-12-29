@@ -260,7 +260,7 @@ CREATE TABLE document_versions (
   file_url TEXT NOT NULL,
   sha256 TEXT NOT NULL,
   size_bytes INTEGER,
-  -- The invoice as JSON (`invoice-snapshot.server.ts`).
+  -- The invoice as JSON (`invoice-snapshot.ts`).
   snapshot TEXT NOT NULL,
   version INTEGER NOT NULL,
   UNIQUE (invoice_id, version)

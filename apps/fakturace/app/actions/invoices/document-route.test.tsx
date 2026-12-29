@@ -50,9 +50,8 @@ const SIGN_IN_PROBE = '/__seed-session'
 /**
  * The fixtures file nothing, so the invoice under test is given a version by hand.
  *
- * With a real `snapshot`, because the in-memory store deep-copies one on every read and
- * a version without it fails there rather than here — `versions: []` is the seed's own
- * shape, and `filed: false` is how a test asks for it back.
+ * With a real `snapshot`, because the store keeps one with every version. `versions: []` is the
+ * seed's own shape, and `filed: false` is how a test asks for it back.
  */
 function seedWithFiledDocument({ filed = true } = {}) {
   let state = createSeedState()

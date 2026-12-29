@@ -2,18 +2,18 @@
 
 One PNG per person, uploaded on Nastavení → Váš účet, printed above the issuer's name on the
 documents that person issues. There is no organisation-wide signature and no fallback to one:
-an account with nothing uploaded issues documents with no signature.
+a person with nothing uploaded issues documents with no signature.
 
-It is the only file this app accepts, and the only thing it stores outside the database.
-This document explains where the bytes live, why they live there, and what that costs.
+It is the only file this app accepts. This document explains where the bytes live and why, and what an
+issued document keeps of them.
 
 ## Where the bytes are
 
-The image is stored on disk, keyed by the sha256 of its own content. The database keeps
-the key and the original file name — never the image.
+The image is a row of `signatures`, keyed by the sha256 of its own content. Everything that prints or
+offers it holds the key and the original file name, never the image.
 
 ```
-  Váš účet                     app/data/signature-storage.server.ts
+  Váš účet                     app/domain/public/settings-form.ts
   ┌──────────────┐             ┌───────────────────────────────────┐
   │ drop or pick │             │ readSignatureUpload()             │
   │ look at it   │──bytes────▶ │   non-empty · ≤ 500 kB · PNG magic│
@@ -23,40 +23,29 @@ the key and the original file name — never the image.
                                                 │ bytes
                                                 ▼
                                ┌───────────────────────────────────┐
-                               │ storeSignature()                  │
+                               │ SignatureStore.store()            │
                                │   key = sha256(bytes), hex        │
                                └────────────────┬──────────────────┘
                                                 │
                         ┌───────────────────────┴────────────────────┐
                         │                                            │
                         ▼                                            ▼
-        db/blobs/<2 hex>/<64 hex>.dat              accounts.signature_key
-        db/blobs/<2 hex>/<64 hex>.meta.json        accounts.signature_file_name
-        (the bytes; layout is the backend's)       (the reference, 64 chars)
+        signatures                                 people.signature_key
+        (key, bytes, stored_at)                    people.signature_file_name
+        (the image, once)                          (the reference, 64 chars)
 ```
 
-The `db/blobs/` layout is `remix/file-storage/fs`'s own business — keys have no
-correlation to file names on disk, and the directory is created on first write. Nothing
-outside `signature-storage.server.ts` should assume anything about it.
+## Why a table of its own
 
-## Why it is not in the database
+**In the database, not beside it**, because there are a few of them, of 500 kB at most, and one file
+then carries the whole state: a restore cannot bring back invoices without their signatures. Žádosti
+keeps its scans as files beside its database, since each may take 8 MB (log 0208); what decided it
+here is in
+[log 0230](../../../docs/work-log/0230-fakturace-keeps-signatures-as-rows-reads-in-the-queue-and-knows-a-person-by-address.md).
 
-It used to be, as a `data:` URI in a TEXT column. Base64 inflates bytes by a third, so a
-500 kB PNG became ~667 kB of text — and it was copied into three places:
-
-| Where                        | Copies                       |
-| ---------------------------- | ---------------------------- |
-| `accounts`                   | 1 per person                 |
-| `issuing_parties`            | 1 per distinct issuing party |
-| `document_versions.snapshot` | **1 per filed PDF**          |
-
-The third is the one that would have hurt. A snapshot is the complete invoice as JSON, and
-an invoice carries its `issuer`, so every filed PDF would have embedded its own copy of the
-signature. A couple of hundred of them takes the file into the hundreds of megabytes, and
-the nightly Drive snapshot is built on the assumption of single-digit ones.
-
-The move happened while `document_versions` still held zero rows, so nothing had to be
-migrated — see `db/migrations/20260802073500_signature_on_disk/up.sql`.
+**In a table of its own, not in the rows that use it**, because the reference is copied and the image
+must not be. A snapshot in `document_versions` is the complete invoice as JSON, its issuer included,
+so an image inside it would be stored again with every filed PDF.
 
 ## How it reaches the page
 
@@ -64,7 +53,7 @@ Two different consumers need two different forms, and neither one dictates stora
 
 ```
   ┌─────────────────────┐
-  │ db/blobs/<key>      │
+  │ signatures, by key  │
   └──────────┬──────────┘
              │
      ┌───────┴────────┐
@@ -72,7 +61,7 @@ Two different consumers need two different forms, and neither one dictates stora
      ▼                ▼
   browser           PDF (Apps Script)
   ────────          ─────────────────
-  GET /settings/signature/:key        signatureDataUrl(key)
+  GET /settings/signature/:key        signatureDataUrl(key, store)
   behind requireEditor()              → data:image/png;base64,…
   Cache-Control:                      built once, at render time
     private, max-age=31536000,
@@ -83,15 +72,14 @@ Two different consumers need two different forms, and neither one dictates stora
 so a given URL can never answer with different bytes. `private` because the response sits
 behind `requireEditor()` and a shared cache has no business holding a copy.
 
-Google's HTML-to-PDF converter resolves no external images, so the printable document still
-needs a `data:` URI — `signatureDataUrl()` builds one from the bytes on disk. That was the
-original argument for storing a data URI, and it survives; what changed is that the form the
-_renderer_ wants no longer decides the form every row has to _store_.
+Google's HTML-to-PDF converter resolves no external images, so the printable document needs a
+`data:` URI. `signatureDataUrl()` builds one from the stored bytes; the form the renderer wants does
+not decide the form a row keeps.
 
 ## The freeze
 
 An invoice copies the issuing party when it is created and never again — except the
-signature, which is stamped at issue, from the account that issues. A signature says a named
+signature, which is stamped at issue, from the person who issues. A signature says a named
 person issued this document, so a draft carries none at all: whoever prepared it need not be
 whoever presses the button. The signature is also the one part of the party that is a
 reference rather than a value, so the freeze stores the key.
@@ -100,23 +88,23 @@ reference rather than a value, so the freeze stores the key.
   draft created ── the association's details, no signature
         │
         ▼
-  issued ── the issuing account's signature stamped on
+  issued ── the issuing person's signature stamped on
         │
         ▼
   hashIssuer(issuer)  ── sha256 over an ordered array including signature?.key
         │
         ▼
   issuing_parties (hash PRIMARY KEY)  ◀──── invoices.issuer_hash
-  content-addressed, INSERT OR IGNORE
+  content-addressed; a party already there is left as it is
   append-only: never updated, never deleted
 ```
 
 Two editors issuing on the same day write two rows and two `issuer_hash` values. That is the
 table working, not a defect: the documents print differently, so they are different parties.
 
-At four in the morning nobody is signed in, so Nastavení names an account —
-_Za spolek podepisuje_, `settings.signing_account_id`. The scheduler issues under it: its
-display name on _Vystavil_, its signature above. With nobody named the tick still issues,
+At four in the morning nobody is signed in, so Nastavení names a person —
+_Za spolek podepisuje_, `settings.signing_person_id`. The scheduler issues under them: their
+display name on _Vystavil_, their signature above. With nobody named the tick still issues,
 unsigned, and says so in its summary.
 
 What the sheet prints follows three stages, and the last of them is nothing:
@@ -129,35 +117,30 @@ What the sheet prints follows three stages, and the last of them is nothing:
 
 Two consequences follow, and both are load-bearing:
 
-**Removing the signature never deletes the file.** Taking it off on Nastavení → Váš účet clears
-`accounts.signature_key` only. Every invoice issued while it was set still holds the key, and
-deleting the bytes would reach backwards and blank the signature on documents the customer
-already has. An orphaned 500 kB PNG is the cheaper mistake. Held by the contract test
-_"keeps the signature an issued document was written with after it is removed"_.
+**Removing or replacing the signature never deletes the image.** Nastavení → Váš účet changes
+`people.signature_key` only. Every invoice issued while it was set still holds the old key, and
+deleting the bytes would blank the signature on documents the customer already has. The database
+refuses it as well: `issuing_parties.signature_key` refers to `signatures`. An image nobody uses is the
+cheaper mistake. Held by the cases in `app/data/issuing-parties.server.test.ts`.
 
 **What `hashIssuer` mixes in is not an implementation detail.** It is the address every
 issued invoice already holds; change the recipe and every stored invoice points at a row
 that no longer exists. Pinned by _"the address an issued invoice files its issuer under"_ in
-`app/data/sqlite-invoice-repository.test.ts`.
+`app/data/issuing-parties.server.test.ts`.
 
 ## Backup
 
-`db/blobs/` is gitignored, like the database, and for the same reason. **The nightly Drive
-snapshot has to pick it up alongside `db/fakturace.sqlite`.** Nothing in the repository can
-rebuild it, so a restore that takes only the database produces invoices with a blank space
-where the signature should be.
-
-This is the one genuinely new failure mode the move introduced. Before it, the database was
-the whole of the state.
+There is nothing beside the database to back up: a copy of it holds every image an issued document
+refers to.
 
 ## Files
 
-| Path                                                     | What it owns                                              |
-| -------------------------------------------------------- | --------------------------------------------------------- |
-| `app/data/signature-storage.server.ts`                   | the store, the key, reading and writing bytes             |
-| `app/domain/public/settings-form.ts`                     | `readSignatureUpload` — whether bytes may be filed at all |
-| `app/domain/invoice.ts`                                  | `SignatureImage` = `{ fileName, key }`                    |
-| `app/actions/settings/controller.tsx`                    | upload, removal, and the serving route                    |
-| `app/actions/invoices/invoice-preview.tsx`               | prints `invoice.issuer.signature`, never `settings`       |
-| `db/migrations/20260802073500_signature_on_disk/`        | the bytes leaving the database                            |
-| `db/migrations/20260817190000_signature_on_the_account/` | the signature leaving `settings`                          |
+| Path                                       | What it owns                                              |
+| ------------------------------------------ | --------------------------------------------------------- |
+| `app/data/signatures.server.ts`            | the store, the key, the `data:` URI                       |
+| `app/data/people.server.ts`                | whose signature it is now                                 |
+| `app/data/issuing-parties.server.ts`       | the signature an issued document keeps, and `hashIssuer`  |
+| `app/domain/public/settings-form.ts`       | `readSignatureUpload` — whether bytes may be filed at all |
+| `app/domain/invoice.ts`                    | `SignatureImage` = `{ fileName, key }`                    |
+| `app/actions/settings/controller.tsx`      | upload, removal, and the serving route                    |
+| `app/actions/invoices/invoice-preview.tsx` | prints `invoice.issuer.signature`, never `settings`       |

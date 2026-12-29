@@ -18,31 +18,55 @@ for the browsers in `.browserslistrc`.
 
 - **`app/domain/`** holds the rules: the invoice's states, money as whole hellers, the numbering, the
   standing orders, the payment descriptor behind the QR code. It imports no store.
-- **`app/data/`** holds `InvoiceRepository` and two implementations, in memory and on SQLite. Both
-  pass one suite, `invoice-repository-contract.ts`, and take every transition from
-  `invoice-transitions.ts`.
+- **`app/data/`** holds the store, a module for each thing it keeps: customers, invoices, deliveries,
+  payments, filed documents, standing orders, issuing parties, settings, people and signatures.
+  `invoice-repository.server.ts` joins them into the `InvoiceRepository` the controllers take, and
+  what an act does to an invoice is in `invoice-transitions.ts`, which touches no table.
 - **`app/actions/`** holds a controller and its pages for each route group; **`app/ui/`** the
   components they share.
 - **`app/gas/`** and **`app/registry/`** are what the app calls outside.
 
 ## Data
 
-One SQLite file (`DATABASE_PATH`, `./db/fakturace.sqlite` by default) and a folder of signatures
-beside it (`db/blobs/`, [signature.md](signature.md)). The migrations are in `db/migrations` and run
-when the database opens.
+One SQLite file (`DATABASE_PATH`, `./db/fakturace.sqlite` by default) holds all of the app's state,
+the images of signatures included ([signature.md](signature.md)). It keeps the conventions of every
+Remix app here ([migrations.md](../../../packages/server-kit/docs/migrations.md)): CUID row ids,
+`STRICT` tables, times in UTC, days as `2026-12-29`, and row types generated from the migrations. The
+server migrates it, gives an empty one its first data and drops the sessions that are over, and only
+then listens.
 
-| Table                                                    | What it holds                                                               |
-| -------------------------------------------------------- | --------------------------------------------------------------------------- |
-| `customers`                                              | the saved customers                                                         |
-| `invoices`, `invoice_items`                              | both kinds of document, told apart by `series`, with the customer's copy    |
-| `issuing_parties`                                        | our details as printed, addressed by their own hash; rows are only added    |
-| `payments`                                               | money that arrived                                                          |
-| `invoice_events`                                         | the history                                                                 |
-| `document_versions`                                      | each filed PDF: its Drive file, its hash and the whole invoice as it stood  |
-| `recurrence_plans`, `recurrence_items`                   | the standing orders                                                         |
-| `number_ledger`                                          | the highest number given out, by series and year; it never goes down        |
-| `accounts`, `account_connections`, `sessions`            | who has signed in, and from where                                           |
-| `settings`, `identity_counters`, `data_table_migrations` | one row of settings, the counters behind row ids, the journal of migrations |
+| Table                                  | What it holds                                                                    |
+| -------------------------------------- | -------------------------------------------------------------------------------- |
+| `customers`                            | the saved customers                                                              |
+| `invoices`, `invoice_items`            | both kinds of document, told apart by `series`, with the customer's copy         |
+| `issuing_parties`                      | our details as printed, addressed by their own hash; rows are only added         |
+| `payments`                             | money that arrived                                                               |
+| `invoice_events`                       | the history; rows are only added                                                 |
+| `document_versions`                    | each filed PDF: its Drive file, its hash and the whole invoice as it stood       |
+| `recurrence_plans`, `recurrence_items` | the standing orders                                                              |
+| `number_ledger`                        | the highest number given out, by series and year; it never goes down             |
+| `people`                               | who has signed in, by e-mail address, with their signature and the issuer's word |
+| `signatures`                           | the images of signatures, addressed by their own hash; rows are only added       |
+| `settings`                             | one row: our details, the texts of the e-mails, who signs for the association    |
+| `sessions`                             | the server side of the session cookie                                            |
+| `job_runs`, `job_starts`               | the background jobs, in the server kit's shape; nothing writes them until #1952  |
+
+The lines of an invoice and of a standing order have no id: their key is the parent and the position,
+every save writes them anew, and nothing refers to a line.
+
+**Every method of the store is one turn in the queue of the connection**, a read as well as a write
+(`app/data/turn.server.ts`). A transaction shows its unfinished rows to everybody on its connection,
+and an invoice is put together from several queries, so one read beside a write could come out without
+its lines ([log 0230](../../../docs/work-log/0230-fakturace-keeps-signatures-as-rows-reads-in-the-queue-and-knows-a-person-by-address.md)).
+A function under a method takes the handle it is given and never asks for a turn, since a turn inside
+another waits for itself.
+
+**A number is given out in the transaction that stores its document.** An issue that fails gives its
+number back with the rest, so the series has no gap, and two at once stand in the queue and get two
+numbers in a row.
+
+The domain counts in Prague's clock time without a zone. `app/data/stored-time.ts` turns it into UTC
+on the way in and back on the way out.
 
 An act that must not happen twice carries a key (`act_key`): the same press sent again finds its
 first result instead of writing a second payment.
@@ -54,6 +78,9 @@ Google says who a person is; a separate check says whether they may come in. `AU
 Both refuse when they cannot tell. The answer is kept for ten minutes. Sessions are rows, so a person
 can see their sign-ins and end one.
 
+A person is known by their e-mail address alone, as in the other apps. An address handed on to a
+colleague hands on the row with its signature, and an address that changes starts a new one.
+
 ## Work in the background
 
 Four loops start with the server. Each may run more often than it needs to, since it decides from
@@ -63,8 +90,11 @@ what is stored and not from when it last ran.
 | --------------- | ------------------ | ---------------------------------------------------------------------- |
 | standing orders | every hour         | writes the invoices that are due                                       |
 | bounces         | every 15 minutes   | reads three days of failed deliveries and marks the invoices           |
-| backup          | asked every hour   | files a snapshot of the database when the newest is 20 hours old       |
+| backup          | asked every hour   | files a copy of the database when the newest is 20 hours old           |
 | accounting      | compared each hour | rewrites the accountant's year when its rows no longer match the sheet |
+
+The copy is made by `VACUUM INTO` a temporary file, in the queue like any other work on the database,
+and the file is deleted once it is read.
 
 ## Apps Script services
 
@@ -100,7 +130,6 @@ sheet in an `iframe`.
 
 | Part                                                                                        | Moves in |
 | ------------------------------------------------------------------------------------------- | -------- |
-| numbered row ids, 23 migrations, a runner of its own (`db/migrate.ts`), a synchronous store | #1951    |
 | the sign-in, the session store, reading `process.env`, the signed calls, the four loops     | #1952    |
 | `server.ts`, the backup by a script                                                         | #1953    |
 | the shell, the tokens (`app/ui/tokens.ts`), the browser entry, every component of `app/ui/` | #1954    |

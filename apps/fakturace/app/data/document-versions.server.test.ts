@@ -98,11 +98,8 @@ describe('document versions', () => {
   /*
    * The repair for a filed document that stopped matching what was issued (`8b`).
    *
-   * A **new** version, and the wrong one left standing — which is the whole reason this
-   * is in the contract rather than in one store's own tests. The first answer kept the
-   * number and replaced the file under it; that row would have been dropped by SQLite's
-   * `INSERT OR IGNORE` on `UNIQUE (invoice_id, version)` and replaced in memory, so the
-   * two stores would have disagreed about what a filed document is.
+   * A **new** version, and the wrong one left standing: its hash is the only record that the
+   * file on Drive stopped being ours.
    */
   it('files a repair as a new version and leaves the old hash where it is', async () => {
     let { invoice, repository } = await issued()
