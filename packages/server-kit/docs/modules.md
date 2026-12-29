@@ -297,6 +297,11 @@ mechanism of your own; paths are relative to the package. The rules are in
     app, in its `administrators` table (its shape is in the module): who may add and remove whom,
     the first from `INITIAL_ADMIN_EMAIL` (`seedInitialAdministrator()`), and `administers()` for a store's own transaction
     (Portál, Úkoly);
+  - `listed-groups.server.ts` — `createListedGroupStore()`, a list of Google groups an app's
+    administrators keep, in a table of the app's own (its shape is in the module): add, remove,
+    the name last given, all checked against the app's own administrators. What a listed group may
+    do is the app's (Publikace's access, Schůzky's organisers and the groups a meeting may invite,
+    Fakturace's access);
   - `administrator-rows.ts` — `administratorRows()`, an app's list of administrators as the rows
     `AdministratorRow` of `packages/ui` draws, and `isRemovable()`, whether one of them may be
     removed: not oneself and not the last. A list that does not hold who added them leaves it out (Portál, Úkoly, Schůzky);

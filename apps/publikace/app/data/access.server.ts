@@ -1,16 +1,19 @@
 import type { Database } from 'remix/data-table'
-import { and, eq, isNull, ne, or, sql } from 'remix/data-table'
+import { getTableName, sql } from 'remix/data-table'
 
 import { oneAtATime } from '@vednemesicnik/server-kit/database.server.ts'
 import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 import { readTableRows } from '@vednemesicnik/server-kit/row-reader.server.ts'
+import {
+  createListedGroupStore,
+  type ListedGroup,
+} from '@vednemesicnik/server-kit/sign-in/listed-groups.server.ts'
 
 import { stamp } from '../domain/time.ts'
 import {
   accessAccounts,
   type AccessAccountsRow,
   accessGroups,
-  type AccessGroupsRow,
   sessions,
 } from './schema.generated.ts'
 
@@ -31,13 +34,7 @@ export type AccessAccount = {
   isAdmin: boolean
 }
 
-export type AccessGroup = {
-  addedAt: Temporal.Instant
-  email: string
-  id: string
-  /** The group's name in Google Workspace, as the membership service last gave it. */
-  name: string | null
-}
+export type AccessGroup = ListedGroup
 
 /** Why a change was not made. `not-admin` is the one the screen explains (`14b`). */
 export type RefusedChange = 'duplicate' | 'last-admin' | 'not-admin' | 'not-found' | 'self'
@@ -80,15 +77,6 @@ function toAccount(row: AccessAccountsRow): AccessAccount {
   }
 }
 
-function toGroup(row: AccessGroupsRow): AccessGroup {
-  return {
-    addedAt: Temporal.Instant.from(row.added_at),
-    email: row.email,
-    id: row.id,
-    name: row.name,
-  }
-}
-
 const REFUSED = (reason: RefusedChange): ChangeResult => ({ ok: false, reason })
 const DONE: ChangeResult = { ok: true }
 
@@ -102,6 +90,11 @@ function administratorCount(transaction: Database): Promise<number> {
 }
 
 export function createAccessDirectory(database: Database): AccessDirectory {
+  let groups = createListedGroupStore(database, {
+    isAdministrator,
+    table: getTableName(accessGroups),
+  })
+
   return {
     async addAccount(actor, email, when) {
       return oneAtATime(database, () =>
@@ -121,56 +114,22 @@ export function createAccessDirectory(database: Database): AccessDirectory {
       )
     },
 
-    async addGroup(actor, email, name, when) {
-      return oneAtATime(database, () =>
-        database.transaction(async (transaction) => {
-          if (!(await isAdministrator(transaction, actor))) return REFUSED('not-admin')
-
-          let existing = await transaction.findOne(accessGroups, { where: { email } })
-          if (existing !== null) return REFUSED('duplicate')
-
-          await transaction.create(accessGroups, {
-            added_at: stamp(when),
-            email,
-            id: newRowId(),
-            name,
-          })
-          return DONE
-        }),
-      )
-    },
+    addGroup: groups.add,
 
     async findAccount(email) {
       let row = await database.findOne(accessAccounts, { where: { email } })
       return row === null ? null : toAccount(row)
     },
 
-    /* The lists are in SQL, because the builder has no `rowid`, which tells two of one moment apart. */
+    /* In SQL, because the builder has no `rowid`, which tells two of one moment apart. */
     async listAccounts() {
       let result = await database.exec(sql`SELECT * FROM access_accounts ORDER BY added_at, rowid`)
       return readTableRows(accessAccounts, result).map(toAccount)
     },
 
-    async listGroups() {
-      let result = await database.exec(sql`SELECT * FROM access_groups ORDER BY added_at, rowid`)
-      return readTableRows(accessGroups, result).map(toGroup)
-    },
+    listGroups: groups.list,
 
-    async recordGroupName(email, name) {
-      // Writes nothing when the name is unchanged, which is nearly every answer.
-      await oneAtATime(database, () =>
-        database.updateMany(
-          accessGroups,
-          { name },
-          {
-            where: and(
-              eq(accessGroups.email, email),
-              or(isNull(accessGroups.name), ne(accessGroups.name, name)),
-            ),
-          },
-        ),
-      )
-    },
+    recordGroupName: groups.recordName,
 
     async recordSignIn(email, displayName) {
       await oneAtATime(database, () =>
@@ -198,15 +157,7 @@ export function createAccessDirectory(database: Database): AccessDirectory {
       )
     },
 
-    async removeGroup(actor, id) {
-      return oneAtATime(database, () =>
-        database.transaction(async (transaction) => {
-          if (!(await isAdministrator(transaction, actor))) return REFUSED('not-admin')
-
-          return (await transaction.delete(accessGroups, id)) ? DONE : REFUSED('not-found')
-        }),
-      )
-    },
+    removeGroup: groups.remove,
 
     async seedInitialAdmin(email, when) {
       return oneAtATime(database, () =>
