@@ -213,7 +213,7 @@ as theirs.
 
 **Changing a confirmed meeting's title, description and place** (`14z`, `14aa`, `14ab`): once a date is confirmed, the
 organiser changes these three from ⋯ at `/m/{key}/details`, until the event ends. The date stands
-over the form as text, with a link to _Změnit termín_ while another proposed date is left (§ Meeting
+over the form as text, with a link to _Změnit termín…_ while another proposed date is left (§ Meeting
 states), and nobody is invited there. The same event changes in the calendar
 first and the meeting second, so Google Calendar tells everybody the event invites, and the app sends
 nothing; the form says so before it is saved. Only the fields the

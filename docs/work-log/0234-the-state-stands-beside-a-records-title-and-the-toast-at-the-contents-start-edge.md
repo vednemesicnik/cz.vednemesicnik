@@ -23,8 +23,8 @@ administration, in the window's corner in Fakturace and at the content's start e
   begin.
 - **„…“ means that the press opens a dialog and nothing has happened yet.** It follows the action,
   not the menu: an action that can stand under „⋯“ has the same label as a visible button. A link to
-  a page and a dialog's own button have none, and an action that asks only sometimes has it only
-  when it will.
+  a page, a dialog's own button and a button that never stands under „⋯“ (_Hotovo_ of a task,
+  _Odebrat_ in Settings) have none, and an action that asks only sometimes has it only when it will.
 - **A row has at most one visible action, a record a main one and one beside it.** The steps of a task in Úkoly
   are the exception, since moving the task is what its page is for.
 - **A public form keeps nothing in the browser**, since people fill it in on a school's computer.
@@ -44,7 +44,7 @@ administration, in the window's corner in Fakturace and at the content's start e
 
 - **The state at the end of the title's row**, which the design system had: on a wide window it is far
   from the name it speaks about, and it takes the place where four apps have their actions.
-- **The toast in the middle of the window**: five apps had it elsewhere, and nobody had written
-  down why the middle.
+- **The toast in the middle of the window**: only the web had it there, and nobody had
+  written down why.
 - **Each app its own place, with its reason**: no app had a reason.
 - **„…“ only in menus**: the same action would have two labels, by where it stands.
