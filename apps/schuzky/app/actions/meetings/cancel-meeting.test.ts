@@ -174,6 +174,9 @@ describe('Cancelling a meeting before its date is confirmed (14q–14v)', () => 
     for (let browser of [jakub, await signedIn(EVA), await guestBrowser(key)]) {
       let page = await textOf(browser.get(show))
       assertSays(page, CANCEL_TEXT.notHeld)
+      assert.doesNotMatch(page, /<p data-detail-header-facts/)
+      let underTitle = page.slice(page.indexOf(CANCEL_TEXT.notHeld))
+      assert.match(underTitle, /<p[^>]*>Organizuj[^<]* · [^<]*<\/p>/)
       assert.match(page, />Zrušeno</)
       assert.match(page, />Můžu</)
       assert.doesNotMatch(page, /Zrušený termín/)
@@ -208,6 +211,7 @@ describe('Cancelling a meeting before its date is confirmed (14q–14v)', () => 
     let page = await textOf(jakub.get(show))
     let day = Temporal.PlainDate.from(inDays(7))
     assertSays(page, cancelledDateText(`${longDay(day)} ${day.year}, 18:00–19:30`))
+    assert.doesNotMatch(page, /<p data-detail-header-facts/)
     assert.match(page, new RegExp(CHOSEN_LABELS.moved))
     assert.doesNotMatch(page, /hlasovalo/)
     assert.match(page, /hlasy ostatních vidíte jen vy/)

@@ -76,7 +76,10 @@ describe('The open link (17a, 17b, 17g)', () => {
     let jakub = await organiser()
     let key = keyOf(await create(jakub))
     let page = await textOf(jakub.get(routes.meetings.show.href({ key })))
-    assert.match(page, /Další akce schůzky Redakční rada · prosinec/)
+    assert.match(
+      page,
+      /<div data-detail-header-actions=""[^>]*>(?:(?!<\/div>).)*Další akce schůzky Redakční rada · prosinec/s,
+    )
     assert.match(page, /Zapnout otevřený odkaz…/)
     assert.doesNotMatch(page, /Otevřený odkaz<\/h2>/)
 
@@ -157,6 +160,10 @@ describe('The open link (17a, 17b, 17g)', () => {
     let key = keyOf(await create(jakub, { invitee: ['eva.mala@vednemesicnik.test'] }))
     let eva = await signedIn(EVA)
     assert.equal((await eva.get(routes.meetings.askSharedOn.href({ key }))).status, 403)
+    assert.doesNotMatch(
+      await textOf(eva.get(routes.meetings.show.href({ key }))),
+      /<div data-detail-header-actions/,
+    )
     let csrf = await eva.csrfToken(routes.meetings.show.href({ key }))
     let sent = await eva.post(routes.meetings.sharedOn.href({ key }), { _csrf: csrf })
     assert.equal(sent.status, 403)

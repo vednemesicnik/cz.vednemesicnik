@@ -6,6 +6,10 @@ import { Button } from '@vednemesicnik/ui/public/button/component.tsx'
 import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
 import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
 import { CopyButton } from '@vednemesicnik/ui/public/copy-button/component.tsx'
+import { DetailHeader } from '@vednemesicnik/ui/public/detail-header/component.tsx'
+import { DetailHeaderAbout } from '@vednemesicnik/ui/public/detail-header-about/component.tsx'
+import { DetailHeaderActions } from '@vednemesicnik/ui/public/detail-header-actions/component.tsx'
+import { DetailHeaderFacts } from '@vednemesicnik/ui/public/detail-header-facts/component.tsx'
 import { DetailSection } from '@vednemesicnik/ui/public/detail-section/component.tsx'
 import { DetailSectionActions } from '@vednemesicnik/ui/public/detail-section-actions/component.tsx'
 import { DetailSectionHead } from '@vednemesicnik/ui/public/detail-section-head/component.tsx'
@@ -231,7 +235,11 @@ const columnStyle = css({
   },
 })
 
-const headStyle = css({ display: 'flex', flexDirection: 'column', gap: '8px' })
+const headStyle = css({ display: 'flex', flexDirection: 'column', gap: '12px' })
+
+const linesStyle = css({ display: 'flex', flexDirection: 'column', gap: '8px' })
+
+const dateLinesStyle = css({ display: 'flex', flexDirection: 'column', gap: '4px' })
 
 /* The confirmed date under the title, the largest line after it (`14e`). */
 const dateStyle = css({
@@ -262,26 +270,6 @@ const lineStyle = css({ display: 'block' })
 const addressesStyle = css({ display: 'block', marginTop: '8px' })
 
 const onceStyle = css({ display: 'block', fontSize: 'var(--font-size-sm)', marginTop: '8px' })
-
-/* The state beside the title while both fit, under it otherwise (`13a`, `13c`): a long title and
-   the tag with its detail never share a phone's line. */
-const titleRowStyle = css({
-  alignItems: 'center',
-  display: 'flex',
-  flexWrap: 'wrap',
-  gap: '8px 16px',
-})
-
-const factsStyle = css({
-  color: 'var(--text-secondary)',
-  display: 'flex',
-  flexDirection: 'column',
-  fontFamily: 'var(--font-family)',
-  fontSize: 'var(--font-size-sm)',
-  gap: '4px',
-  lineHeight: 1.5,
-  margin: 0,
-})
 
 /* Plain text as typed: its line breaks kept, nothing turned into a link (`security.md`). */
 const descriptionStyle = css({
@@ -325,6 +313,17 @@ const metaStyle = css({
   fontSize: 'var(--font-size-sm)',
   lineHeight: 1.5,
   margin: 0,
+})
+
+/* A line of facts under the date, drawn as the header's own facts (`14e`). */
+const dateFactsStyle = css({
+  color: 'var(--text-secondary)',
+  fontFamily: 'var(--font-family)',
+  fontSize: '13px',
+  lineHeight: 1.5,
+  margin: 0,
+  overflowWrap: 'anywhere',
+  textWrap: 'pretty',
 })
 
 /* `13e`'s two sentences where the overview would stand: a fact about the meeting, no callout. */
@@ -656,6 +655,24 @@ export function MeetingPage(handle: Handle<MeetingPageProps>) {
     let hasWaiting = waiting.domain.length + waiting.guests.length > 0
     let ownId = ballot.inviteeId
 
+    let organiserFact =
+      organiserParts === undefined ? tied`Organizuje ${organiserName}` : 'Organizujete vy'
+    let facts = (
+      event === null && formerDate === null
+        ? [organiserFact, where, durationText(meeting.durationMinutes)]
+        : [
+            organiserParts === undefined ? organiserFact : null,
+            meeting.place === '' ? null : meeting.place,
+            viewer.kind === 'domain' && event !== null ? CONFIRMED_TEXT.calendar : null,
+            invitedText(meeting.invitees.length),
+          ]
+    )
+      .filter((fact) => fact !== null)
+      .join(' · ')
+    /* The facts belong to the date or to _Schůzka se nekoná._, so they stand under that line, and in
+       the header only where there is none (`14e`, `14v`). */
+    let hasDateBlock = event !== null || isCancelled
+
     let content = (
       <div mix={columnStyle}>
         <div mix={headStyle}>
@@ -664,50 +681,44 @@ export function MeetingPage(handle: Handle<MeetingPageProps>) {
           ) : (
             <ParentLink href={routes.home.href()}>Schůzky</ParentLink>
           )}
-          <div mix={titleRowStyle}>
-            <PageTitle>{meeting.title}</PageTitle>
-            <StatusTag detail={status.detail} isInline tone={status.tone}>
-              {status.label}
-            </StatusTag>
+          <DetailHeader>
+            <DetailHeaderAbout>
+              <PageTitle>{meeting.title}</PageTitle>
+              <StatusTag detail={status.detail} tone={status.tone}>
+                {status.label}
+              </StatusTag>
+              {hasDateBlock ? null : <DetailHeaderFacts>{facts}</DetailHeaderFacts>}
+            </DetailHeaderAbout>
             {menuItems.length === 0 ? null : (
-              <ActionMenu items={menuItems} label={`Další akce schůzky ${meeting.title}`} />
+              <DetailHeaderActions>
+                <ActionMenu
+                  items={menuItems}
+                  label={`Další akce schůzky ${meeting.title}`}
+                  size="md"
+                />
+              </DetailHeaderActions>
             )}
-          </div>
-          {event === null ? null : (
-            <div>
-              <p mix={dateStyle}>{datedWindow(event)}</p>
-              {event.isMoved ? <p mix={metaStyle}>{CONFIRMED_TEXT.moved}</p> : null}
-            </div>
-          )}
-          {!isCancelled ? null : (
-            <div>
-              <p mix={dateStyle}>{CANCEL_TEXT.notHeld}</p>
-              {formerDate === null ? null : (
-                <p mix={formerDateStyle}>{cancelledDateText(datedWindow(formerDate))}</p>
+          </DetailHeader>
+          {!hasDateBlock ? null : (
+            <div mix={linesStyle}>
+              {event === null ? null : (
+                <div mix={dateLinesStyle}>
+                  <p mix={dateStyle}>{datedWindow(event)}</p>
+                  {event.isMoved ? <p mix={dateFactsStyle}>{CONFIRMED_TEXT.moved}</p> : null}
+                </div>
               )}
+              {!isCancelled ? null : (
+                <div mix={dateLinesStyle}>
+                  <p mix={dateStyle}>{CANCEL_TEXT.notHeld}</p>
+                  {formerDate === null ? null : (
+                    <p mix={formerDateStyle}>{cancelledDateText(datedWindow(formerDate))}</p>
+                  )}
+                </div>
+              )}
+              <p mix={dateFactsStyle}>{facts}</p>
             </div>
           )}
         </div>
-        {event === null && formerDate === null ? (
-          <p mix={factsStyle}>
-            <span>
-              {organiserParts === undefined ? tied`Organizuje ${organiserName}` : 'Organizujete vy'}
-            </span>
-            {where === null ? null : <span>{where}</span>}
-            <span>{durationText(meeting.durationMinutes)}</span>
-          </p>
-        ) : (
-          <p mix={factsStyle}>
-            {[
-              organiserParts === undefined ? tied`Organizuje ${organiserName}` : null,
-              meeting.place === '' ? null : meeting.place,
-              viewer.kind === 'domain' && event !== null ? CONFIRMED_TEXT.calendar : null,
-              invitedText(meeting.invitees.length),
-            ]
-              .filter((fact) => fact !== null)
-              .join(' · ')}
-          </p>
-        )}
         {organiserParts?.cancelAttempt == null ? null : (
           <CancelAttemptCallout
             attempt={organiserParts.cancelAttempt}
@@ -716,7 +727,7 @@ export function MeetingPage(handle: Handle<MeetingPageProps>) {
           />
         )}
         {event === null ? null : (
-          <div mix={headStyle}>
+          <div mix={linesStyle}>
             <div mix={linksStyle}>
               {viewer.kind !== 'domain' || event.htmlLink === null ? null : (
                 <ButtonLink
@@ -782,7 +793,7 @@ export function MeetingPage(handle: Handle<MeetingPageProps>) {
         )}
 
         {!isLineShown || ownId === null ? null : (
-          <div mix={headStyle}>
+          <div mix={linesStyle}>
             {ownVoteLine(
               meeting,
               ownId,
