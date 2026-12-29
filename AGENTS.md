@@ -107,6 +107,10 @@ Each application's own commands are in its guide.
 Every dependency is named by its exact version, never a range: `saveExact` in `pnpm-workspace.yaml`
 makes `pnpm add` write it so, and `server/exact-dependency-versions.test.ts` fails on a range.
 
+Every action in a workflow is pinned to the full SHA of its commit, GitHub's own too, with the
+whole version alone in the comment behind it (`# v7.0.1`), since Dependabot rewrites only a comment
+that ends in the version; `server/pinned-actions.test.ts` fails on anything else.
+
 When the dedupe check fails, often on a Dependabot PR, run `pnpm dedupe` and commit the
 lockfile: two copies of a package such as ProseMirror break at runtime.
 

@@ -16,8 +16,8 @@ jobs:
   drill:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: superfly/flyctl-actions/setup-flyctl@1.6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: superfly/flyctl-actions/setup-flyctl@ed8efb33836e8b2096c7fd3ba1c8afe303ebbff1 # 1.6
       - name: Pre-migration database backup (simulated failure)
         id: backup
         # Drill-only: continue-on-error lets the job inspect the outcome and assert
