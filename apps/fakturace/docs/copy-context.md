@@ -27,12 +27,14 @@ o který ze tří případů jde; když to neříká, je to chyba otázky — ze
 ## Co má Fakturace společné s ostatními aplikacemi
 
 Tíž lidé pracují i v Publikaci, Žádostech, Schůzkách, Portálu a Úkolech. Panel, přihlášení, odhlášení,
-chybové stránky a tvar Nastavení mají všechny stejné a **jejich slova se nemění jen tady**. Takhle je
-Fakturace nakreslená. Kód ji dohání v #1954 a do té doby na některých místech mluví ještě po svém:
+chybové stránky a tvar Nastavení mají všechny stejné a **jejich slova se nemění jen tady**:
 
 - Z dialogu se odchází tlačítkem **Zpět**. _Zrušit_ v těchhle aplikacích pojmenovává čin.
 - `Přihlásit se přes Google`, `Odhlásit se`, `Jste odhlášeni`, `Stránka nenalezena`,
   `Stránku se nepodařilo načíst`, `Akce se neprovedla`, `Výsledek akce není jistý`, `Úlohy na pozadí`.
+
+Takhle je Fakturace nakreslená. Kód ji dohání v #1954 a do té doby na některých místech mluví ještě
+po svém.
 
 **Dovnitř smějí členové jedné skupiny Google** a všichni v ní mohou všechno: role ani správce aplikace
 tu nejsou. Která skupina to je, určuje nasazení, v aplikaci se změnit nedá. Její členy mění správce

@@ -24,7 +24,7 @@ otherwise. Log 0222 drew one Settings page for every app and did not weigh a sig
   administration keeps its own choice, stored with the account.
 - **Settings is one page in every app.** A long topic is a section with a sentence on its state and
   a link to its own page, as _Úlohy na pozadí_ already is. In Fakturace that is the texts of the
-  e-mails, the lists and one's own account (its canvas, `9a`, `9i` to `9l`).
+  e-mails, the lists and one's own account (its canvas, `9a`, `9i` to `9k`).
 - **Fakturace signs out at once** (`3g`), as the others do, where it used to ask.
 
 ## What follows
