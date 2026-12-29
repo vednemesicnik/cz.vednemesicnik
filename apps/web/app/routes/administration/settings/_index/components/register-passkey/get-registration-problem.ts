@@ -1,7 +1,5 @@
 export type RegistrationProblem =
-  | 'already-registered'
-  | 'failed'
-  | 'reauthenticate'
+  'already-registered' | 'failed' | 'reauthenticate'
 
 /**
  * Maps an error from the passkey prompt to what the page tells the user.

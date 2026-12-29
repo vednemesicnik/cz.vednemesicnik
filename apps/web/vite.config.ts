@@ -26,7 +26,7 @@ const sentryConfig: SentryReactRouterBuildOptions = {
   project: sentryProject,
   sourcemaps: {
     // Upload the maps, then delete them from the output so they are never served.
-    filesToDeleteAfterUpload: ['./build/**/*.map'],
+    delete: true,
   },
 }
 

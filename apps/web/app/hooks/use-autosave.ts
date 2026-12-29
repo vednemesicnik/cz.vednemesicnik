@@ -11,13 +11,7 @@ import { canSendWithKeepalive } from '~/utils/autosave/can-send-with-keepalive'
  * `stopped` lost the edit hold and sends nothing more.
  */
 export type AutosaveStatus =
-  | 'idle'
-  | 'pending'
-  | 'saving'
-  | 'saved'
-  | 'offline'
-  | 'failed'
-  | 'stopped'
+  'idle' | 'pending' | 'saving' | 'saved' | 'offline' | 'failed' | 'stopped'
 
 /** How one save ended, as the page's `send` reports it. */
 export type AutosaveSendResult = 'saved' | 'offline' | 'failed' | 'stopped'

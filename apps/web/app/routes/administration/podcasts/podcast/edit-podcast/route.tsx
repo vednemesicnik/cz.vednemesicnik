@@ -19,6 +19,7 @@ import {
   useState,
 } from 'react'
 import { href, useBlocker, useNavigate, useRevalidator } from 'react-router'
+import type { z } from 'zod'
 import { AdminModalDescription } from '~/components/admin/admin-modal-description'
 import { AdminModalTitle } from '~/components/admin/admin-modal-title'
 import { AdminPage } from '~/components/admin/admin-page'
@@ -84,6 +85,7 @@ import { getPodcastDisplayTitle } from '~/utils/podcast/get-podcast-display-titl
 import { slugify } from '~/utils/slugify'
 import { useAutoSlug } from '~/utils/use-auto-slug'
 
+import type { schema } from './_schema'
 import styles from './_styles.module.css'
 import type { Route } from './+types/route'
 import { createEditorSchema } from './utils/create-editor-schema'
@@ -237,7 +239,10 @@ export default function RouteComponent({
   // turns them into the field's error.
   const takenSlugs = useTakenValues([podcast.takenSlug])
 
-  const [form, fields] = useForm({
+  const [form, fields] = useForm<
+    z.input<typeof schema>,
+    z.output<typeof schema>
+  >({
     defaultValue: loadedValues,
     id: 'edit-podcast',
     // Parsed here, so a taken address is said at its field; it saves (27e).
