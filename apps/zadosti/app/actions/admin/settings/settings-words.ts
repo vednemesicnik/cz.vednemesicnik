@@ -34,12 +34,12 @@ export function deciderLine(kind: RequestKind, hasGroup: boolean): string | null
   return hasGroup ? null : tied`Formulář je zavřený, dokud skupinu nenastavíte.`
 }
 
-/** `20f`: the note under a kind whose group the membership service does not know. */
+/** `20f`: the note under a kind whose group is not on the domain. */
 export function unknownGroupNote(kind: RequestKind, group: string): string {
   let first = unknownGroupMessage(group)
   return kind.isDecidedByAdministrator
-    ? tied`${first} Bez ověření členství může o žádostech o ${kind.queueObject} rozhodovat jen správce.`
-    : tied`${first} Bez ověření členství žádosti o ${kind.queueObject} nikdo nevidí.`
+    ? tied`${first} O žádostech o ${kind.queueObject} teď může rozhodovat jen správce.`
+    : tied`${first} Žádosti o ${kind.queueObject} teď nikdo nevidí.`
 }
 
 /** What a kind's group is for, after _pro_. */

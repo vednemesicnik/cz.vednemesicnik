@@ -58,8 +58,9 @@ export function administratorAddedMessage(email: string): string {
 
 /**
  * What to do about an address that is no group of the domain (`unknown_group`): the error at the
- * field that adds one, and the first sentence under one that is listed, where the app adds what it
- * means there (`6btmuh6e`, worded by the copywriter).
+ * field that adds one, and the first sentences under one that is listed, where the app adds what it
+ * means there (`abmj8qaj`, worded by the copywriter). It names no cause, since the service does not
+ * tell a mistyped address from a deleted group or an account's address.
  *
  * @param options.mayBeAccount The address may be one account's, which the service answers the same
  *   way and for which there is nothing to do.
@@ -68,10 +69,9 @@ export function unknownGroupMessage(
   email: string,
   options: { mayBeAccount?: boolean } = {},
 ): string {
-  let step = tied`správce domény o povolení ověřování členství ve skupině ${email}.`
   return options.mayBeAccount === true
-    ? `Pokud je to adresa skupiny, požádejte ${step}`
-    : `Požádejte ${step}`
+    ? tied`Pokud má být ${email} adresou skupiny, zkontrolujte ji. Na této adrese žádná skupina není.`
+    : tied`Zkontrolujte adresu. Na adrese ${email} není žádná skupina.`
 }
 
 /**

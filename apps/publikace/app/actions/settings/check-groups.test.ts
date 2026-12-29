@@ -20,9 +20,9 @@ const BOARD = 'vybor@vednemesicnik.test'
 const PROOFREADERS = 'korektura@vednemesicnik.test'
 
 const BOARD_NOTE =
-  'Požádejte správce domény o povolení ověřování členství ve skupině vybor@vednemesicnik.test. Bez ověření členství tato skupina nezajistí přístup k Publikaci.'
+  'Zkontrolujte adresu. Na adrese vybor@vednemesicnik.test není žádná skupina. Přes tuto skupinu teď nikdo nemá přístup k Publikaci.'
 const PROOFREADERS_NOTE =
-  'Pokud je to adresa skupiny, požádejte správce domény o povolení ověřování členství ve skupině korektura@vednemesicnik.test. Dokud nebude možné ověřit členství, samotné členství ve skupině k přístupu nestačí.'
+  'Pokud má být korektura@vednemesicnik.test adresou skupiny, zkontrolujte ji. Na této adrese žádná skupina není. Pokud jde o účet, nemusíte nic měnit.'
 
 let app: TestApp
 /** Every group the service was asked about. */

@@ -559,8 +559,8 @@ fly secrets set ZADOSTI_ROSTER_SOURCE_URL=https://publikace.vednemesicnik.cz ZAD
 ```
 
 The form still answers 404 after that: it opens when the administrator gives the enrolments their
-group in Žádosti's Settings. That group must take mail from `zadosti@`, which sends it the notices. It need not take mail from outside the domain: the people
-it accepts or refuses answer to `redakce@`.
+group in Žádosti's Settings. That group must take mail from `zadosti@`, which sends it the notices.
+It need not take mail from outside the domain: the people it accepts or refuses answer to `redakce@`.
 
 ### Before the go-live
 
@@ -676,8 +676,8 @@ After that release:
    účet_, and choose `zadosti.app@` in Google. A changed key disconnects the account, which is then
    connected again.
 2. **Open the form**: Settings › _Přihlášky do spolku_, set the group that decides them. It must take mail
-   from `zadosti@`. Until then `/form/membership` answers 404, and
-   so does the web's old address, which leads there.
+   from `zadosti@`. Until then `/form/membership` answers 404, and so does the web's old address, which
+   leads there.
 3. **Delete the web's old secrets once going back to the image before this release is ruled out**: its web
    refuses to start without them. The script they name was retired on 25 Dec 2026 (#1809), so after going
    back the web's old form would not send until the script is deployed again.
@@ -870,8 +870,8 @@ into `main`, whose smoke test fails the deploy on a Portál that cannot start:
    `PORTAL_SOURCE_SECRET_PUBLIKACE` with `PUBLIKACE_SOURCE_SECRET_PORTAL` in one `fly secrets set`.
    With them set, Portál starts, and its gate still answers 404 on `/sign-in` until that release.
 
-The production setup itself (the OAuth client and the secrets) and the go-live (the gate's removal, the deploy's smoke test
-and the steps below) are #1508, the last step of the epic #1497.
+The production setup itself (the OAuth client and the secrets) and the go-live (the gate's
+removal, the deploy's smoke test and the steps below) are #1508, the last step of the epic #1497.
 
 ### After the first deploy
 
@@ -880,8 +880,8 @@ What the gate hid until `portal-v1.0.0`, once, in production:
 1. Sign in at `https://portal.vednemesicnik.cz` as `PORTAL_INITIAL_ADMIN_EMAIL`, the first
    administrator.
 2. Settings: the sections _Členstvo spolku_ (the group `vsichni@`), _Šéfredaktorstvo_
-   (`sefredaktorstvo@`), _Vedení spolku_ (`vedeni@`) and _Korektura_ (`korektura@`); mark _Členstvo spolku_ as the section whose
-   members keep the links, and set the order. The names went through the copywriter.
+   (`sefredaktorstvo@`), _Vedení spolku_ (`vedeni@`) and _Korektura_ (`korektura@`); mark
+   _Členstvo spolku_ as the section whose members keep the links, and set the order. The names went through the copywriter.
 3. On `/links`, put the links of each section and of _Pro všechny_ in place.
 4. Make sure Publikace has an issue in progress, then sign in as an editor-in-chief: its card
    shows on the overview. On a first deploy a failing source shows no card at all, since nothing
@@ -941,17 +941,16 @@ fails the deploy on an Úkoly that cannot start. The first two can be done at an
    the production image tried with 1 GB used about 497 MB with Úkoly and 454 MB without it.
 
 The pair with Portál comes last, right before the merge (§ Portál above). The production setup itself
-(the OAuth client and the secrets) and the
-go-live (the gate's removal, the deploy's smoke test, the pair with Portál and the steps below) are
-#1856 and the epic #1842.
+(the OAuth client and the secrets) and the go-live (the gate's removal, the deploy's smoke test, the
+pair with Portál and the steps below) are #1856 and the epic #1842.
 
 ### After the first deploy
 
 What the gate hid until `ukoly-v1.0.0`, once, in production:
 
 1. Sign in at `https://ukoly.vednemesicnik.cz` as `UKOLY_INITIAL_ADMIN_EMAIL`, the first administrator.
-2. Settings: the boards _Spolek_ (the group `vsichni@`) and _Redakce_ (`redakce@`). A board's key, part of its
-   address, is given once and never changes.
+2. Settings: the boards _Spolek_ (the group `vsichni@`) and _Redakce_ (`redakce@`). A
+   board's key, part of its address, is given once and never changes.
 3. As a member of a board's group, add a task, take it on, start it and finish it: it stands in
    _Hotovo_, and in the archive 30 days later. Somebody signed in who is neither in the group nor an
    administrator gets 404 for the board's address and the task's; an administrator reads every board.

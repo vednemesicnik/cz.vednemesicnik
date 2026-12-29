@@ -69,12 +69,13 @@ describe('Settings', () => {
     let response = await addSection({ group: 'nikdo@vednemesicnik.test', name: 'Nikdo' })
 
     assert.equal(response.status, 400)
+    assert.match(await response.text(), /Na adrese nikdo@vednemesicnik\.test není žádná skupina\./)
     assert.doesNotMatch(await settingsPage(), /Nikdo/)
   })
 
   it('tells of a group the membership script stopped knowing, not of a script that is down', async () => {
     await addSection({ group: 'vsichni@vednemesicnik.test', name: 'Spolek' })
-    let note = /Požádejte správce domény o povolení ověřování členství ve skupině vsichni@/
+    let note = /Na adrese vsichni@/
     assert.doesNotMatch(await settingsPage(), note)
 
     /* Another administrator each time, for whom no answer is kept yet. */

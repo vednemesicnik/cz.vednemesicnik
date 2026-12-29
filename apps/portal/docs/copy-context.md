@@ -49,9 +49,10 @@ co je pro všechny.
   jehož sekce dostane jinou skupinu, to pozná do 10 minut, ne hned.
 - **Když služba skupin neodpovídá, Portál neví, ve kterých skupinách člověk je.** Neřekne, že
   v žádné není; sekce, které nejde ověřit, se neukážou, a nikoho to neodhlásí.
-- **Skupinu musí znát služba ověřování.** Skupina sekce funguje, až ji správce domény
-  povolí pro ověřování členství; dokud to neudělá, sekci nikdo neuvidí a Nastavení skupinu
-  nepřijme.
+- **Skupina musí na zadané adrese existovat.** Jinak ji Nastavení nepřijme. Když později na té
+  adrese skupina přestane existovat, sekci na přehledu nikdo neuvidí a Nastavení na to upozorní
+  u řádku. Portál nepozná, jestli jde o překlep, smazání skupiny, změnu její adresy nebo adresu
+  účtu.
 - **Přihlášení není sdílené s ostatními aplikacemi spolku, ale Google ho zařídí bez klikání.**
   Každá aplikace má vlastní přihlášení. Kdo ji otevře nepřihlášený, toho pošle nejdřív potichu
   na Google: je-li v prohlížeči přihlášený ke Googlu jediným účtem na doméně, je po přesměrování
@@ -105,7 +106,7 @@ objeví jen jako kontext:
   přihlášení, o odhlášení) je stejná jako v Schůzkách a v aplikaci Žádosti;
 - seznam správců v Nastavení a jeho chyby (_Použijte adresu na doméně spolku._, _Účet … už je
   přidaný._, poslední správce, odebrání) jsou stejné jako v Schůzkách;
-- chyby skupiny, kterou služba ověřování nezná nebo kterou teď nejde ověřit, jsou stejné jako
+- chyby skupiny, která na zadané adrese není nebo kterou teď nejde ověřit, jsou stejné jako
   v Schůzkách.
 
 ## Formáty a typografie

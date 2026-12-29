@@ -94,9 +94,9 @@ function accessIntro(domain: string): string {
   return tied`Přihlásit se může každý s účtem @${domain}. Uvidí schůzky, které organizuje nebo na které má pozvánku. Schůzky mohou zakládat členové níže uvedených skupin. Přístup mění správci.`
 }
 
-/** Under a group the membership service does not know: what to do, and what it means here. */
+/** Under a group that is no longer on the domain: what to do, and what it means here. */
 function unknownGroupNote(email: string): string {
-  return tied`${unknownGroupMessage(email)} Bez ověření členství tato skupina neumožní zakládat schůzky.`
+  return tied`${unknownGroupMessage(email)} Přes tuto skupinu teď nikdo schůzku nezaloží.`
 }
 
 function groupRemovalText(isLast: boolean): string {
