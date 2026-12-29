@@ -50,7 +50,7 @@ function readItem(sheetRow: SheetRow, notices: Finding[], problems: Finding[]): 
   if (difference > toleranceOf(quantity, unitPrice)) {
     reader.refuse(
       'Celkem',
-      'it is not the quantity times the price. Show both whole, the quantity with three decimal places.',
+      'it is not the quantity times the price. Show the price whole, and write the quantity whole if it was rounded.',
     )
     return null
   }

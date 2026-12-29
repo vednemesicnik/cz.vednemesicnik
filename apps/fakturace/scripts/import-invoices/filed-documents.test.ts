@@ -112,7 +112,16 @@ describe('the PDFs of the spreadsheet', () => {
     }
     let { problems } = await readFiledDocuments(invoices, page)
 
+    let named: typeof page = {
+      async fetchPdf(fileId) {
+        let answer = await createDrive().pdf.fetchPdf(fileId)
+        return answer.ok ? { ...answer, name: 'Faktura 2027001.html' } : answer
+      },
+    }
+    problems.push(...(await readFiledDocuments(invoices, named)).problems)
+
     assert.deepEqual(problems.map(describeFinding), [
+      'Faktury, row 2, ID souboru: the file is not a PDF.',
       'Faktury, row 2, ID souboru: the file is not a PDF.',
     ])
   })

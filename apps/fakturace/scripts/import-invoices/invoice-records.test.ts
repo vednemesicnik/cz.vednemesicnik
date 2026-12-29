@@ -148,7 +148,7 @@ describe('an invoice of the spreadsheet', () => {
     let price = { 'Cena za jednotku': '1 000', Množství: '4' }
     let line = itemCells('2027001', { ...price, Celkem: '4 002,00' })
     assert.deepEqual(problemsWith({ Celkem: '4 002,00' }, [line]), [
-      'Položky, row 2, Celkem: it is not the quantity times the price. Show both whole, the quantity with three decimal places.',
+      'Položky, row 2, Celkem: it is not the quantity times the price. Show the price whole, and write the quantity whole if it was rounded.',
     ])
   })
 
