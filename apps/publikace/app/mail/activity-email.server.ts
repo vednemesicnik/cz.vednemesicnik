@@ -1,4 +1,3 @@
-import { emailButton } from '@vednemesicnik/server-kit/mail/body.server.ts'
 import type { MailMessage } from '@vednemesicnik/server-kit/mail/mailer.server.ts'
 import { newsroomMailbox, personalDataMailbox } from '@vednemesicnik/server-kit/mailboxes.ts'
 
@@ -14,10 +13,11 @@ import {
 import { CONFIRM_LABEL, GREETING, OTHER_ANSWER, recordKept } from '../domain/activity-text.ts'
 import { routes } from '../routes.ts'
 import {
+  emailButton,
+  emailParagraph,
   escapeHtml,
   houseEnding,
   htmlDocument,
-  PARAGRAPH_STYLE,
   SENDER_NAME,
 } from './association.server.ts'
 
@@ -31,14 +31,13 @@ export type ActivityEmailSetup = {
 }
 
 const QUESTION_STYLE = 'margin:24px 0 8px;font-size:18px;line-height:1.4;font-weight:700'
-const PAUSE_STYLE = 'margin:0 0 8px;font-size:15px;line-height:1.6'
 
 function paragraph(text: Emphasized | string): string {
   let html =
     typeof text === 'string'
       ? escapeHtml(text)
       : `${escapeHtml(text.before)}<strong>${escapeHtml(text.strong)}</strong>${escapeHtml(text.after)}`
-  return `<p style="${PARAGRAPH_STYLE}">${html}</p>`
+  return emailParagraph(html)
 }
 
 /**
@@ -61,8 +60,8 @@ export function activityEmail(
     ? [emailButton(hrefOf('return'), CONFIRM_LABEL.return)]
     : [
         emailButton(hrefOf('stay'), CONFIRM_LABEL.stay),
-        `<p style="${PAUSE_STYLE}">${escapeHtml(OTHER_ANSWER.stay.text)}</p>`,
-        emailButton(hrefOf('leave'), OTHER_ANSWER.stay.label, 'outline'),
+        emailParagraph(escapeHtml(OTHER_ANSWER.stay.text), 'label'),
+        emailButton(hrefOf('leave'), OTHER_ANSWER.stay.label, { variant: 'outline' }),
       ]
   let body = [
     paragraph(GREETING),

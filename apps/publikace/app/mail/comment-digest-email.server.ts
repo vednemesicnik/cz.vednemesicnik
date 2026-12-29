@@ -1,7 +1,6 @@
 import { createHash } from 'node:crypto'
 
 import type { MailMessage } from '@vednemesicnik/server-kit/mail/mailer.server.ts'
-import { keepOneLetterWords } from '@vednemesicnik/ui/public/typography.ts'
 
 import { documentUrl } from '../domain/article.ts'
 import {
@@ -11,10 +10,12 @@ import {
 } from '../domain/comment-digests.ts'
 import { formatDate } from '../domain/time.ts'
 import {
+  EMAIL_COLORS,
+  emailButton,
+  emailText,
   escapeHtml,
   houseEnding,
   htmlDocument,
-  PARAGRAPH_STYLE,
   SENDER_NAME,
 } from './association.server.ts'
 import { WELCOME_QUESTION_LINE } from './welcome-email.server.ts'
@@ -34,11 +35,9 @@ const OPEN_DOCUMENT_LABEL = 'Otevřít dokument'
 const REASON_LINE =
   'Souhrnné upozornění posíláme jen tehdy, když v některém z vašich článků přibudou nové připomínky.'
 
-const CELL_STYLE = 'border-top:1px solid #cad5e2;padding:16px 0'
+const CELL_STYLE = `border-top:1px solid ${EMAIL_COLORS.line};padding:16px 0`
 const NAME_STYLE = 'margin:0;font-size:16px;line-height:1.4;font-weight:600;overflow-wrap:anywhere'
 const ISSUE_STYLE = 'margin:0 0 12px;font-size:13px;line-height:1.6'
-const BUTTON_STYLE =
-  'display:inline-block;padding:10px 16px;border-radius:8px;font-weight:600;font-size:14px;text-decoration:none;background:#7c3aed;color:#ffffff'
 
 /**
  * The mail service remembers a key for three days, so a change of the prefix or of what is hashed
@@ -55,12 +54,14 @@ function subjectOf([first, ...others]: readonly CommentedArticle[], at: Temporal
 }
 
 function articleRow({ docId, issueName, name }: CommentedArticle): string {
-  let label = escapeHtml(`${OPEN_DOCUMENT_LABEL} „${name}“`)
   return [
     `<tr><td style="${CELL_STYLE}">`,
     `<p style="${NAME_STYLE}">${escapeHtml(name)}</p>`,
     `<p style="${ISSUE_STYLE}">Vydání ${escapeHtml(issueName)}</p>`,
-    `<a href="${escapeHtml(documentUrl(docId))}" aria-label="${label}" style="${BUTTON_STYLE}">${OPEN_DOCUMENT_LABEL}</a>`,
+    emailButton(documentUrl(docId), OPEN_DOCUMENT_LABEL, {
+      ariaLabel: `${OPEN_DOCUMENT_LABEL} „${name}“`,
+      isLast: true,
+    }),
     '</td></tr>',
   ].join('')
 }
@@ -68,15 +69,13 @@ function articleRow({ docId, issueName, name }: CommentedArticle): string {
 export function commentDigestEmail(digest: CommentDigest, at: Temporal.Instant): MailMessage {
   let articles = digest.articles.map((read) => read.article)
   let subject = subjectOf(articles, at)
-  let paragraph = (text: string) =>
-    `<p style="${PARAGRAPH_STYLE}">${escapeHtml(keepOneLetterWords(text))}</p>`
   let body = [
-    paragraph('Dobrý den,'),
-    paragraph(articles.length === 1 ? ONE_ARTICLE_LEAD : MORE_ARTICLES_LEAD),
+    emailText('Dobrý den,'),
+    emailText(articles.length === 1 ? ONE_ARTICLE_LEAD : MORE_ARTICLES_LEAD),
     '<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="margin:0 0 16px">',
     ...articles.map(articleRow),
     '</table>',
-    paragraph(CLOSING_LINE),
+    emailText(CLOSING_LINE),
     houseEnding({
       question: WELCOME_QUESTION_LINE,
       reason: REASON_LINE,

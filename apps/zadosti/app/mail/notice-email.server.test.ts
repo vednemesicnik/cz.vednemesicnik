@@ -21,7 +21,7 @@ const HREF = 'https://zadosti.vednemesicnik.test/requests/cm4k9w2xq7h5n3p8r6t1v0
 function unpairedColours(html: string): string[] {
   return [...html.matchAll(/style="([^"]*)"/g)]
     .map((match) => match[1] ?? '')
-    .filter((style) => /(^|;)color:/.test(style) !== /(^|;)background:/.test(style))
+    .filter((style) => /(^|;)color:/.test(style) !== /(^|;)background(-color)?:/.test(style))
 }
 
 describe('the notice to the administrator', () => {
@@ -112,6 +112,6 @@ describe('the notice to the administrator', () => {
       to: 'admin@vednemesicnik.test',
     }).htmlBody
     assert.deepEqual(unpairedColours(html), [])
-    assert.ok(html.includes('background:#7c3aed;'))
+    assert.ok(html.includes('background-color:#7c3aed;'))
   })
 })

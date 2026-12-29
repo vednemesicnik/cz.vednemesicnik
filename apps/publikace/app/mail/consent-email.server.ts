@@ -7,28 +7,28 @@ import {
 import { keepOneLetterWords } from '@vednemesicnik/ui/public/typography.ts'
 import {
   ASSOCIATION_ID,
+  emailCard,
+  emailParagraph,
+  emailText,
   escapeHtml,
   houseEnding,
   htmlDocument,
-  PARAGRAPH_STYLE,
   SENDER_NAME,
 } from './association.server.ts'
+import { hashValue, sourceValue, storedNameValue } from './contract-values.server.ts'
 import type { MailAttachment, MailMessage } from '@vednemesicnik/server-kit/mail/mailer.server.ts'
 
 /**
- * The consent request a provider gets for one batch (`21c`): the licence terms in the body, in a
- * frame of their own, and one licence PDF per artwork attached.
+ * The consent request a provider gets for one batch (`21c`): the licence terms in the body, on a
+ * card of their own, and one licence PDF per artwork attached.
  *
  * **The terms are a contract and stay word for word as the script sends them**
  * (`SCRIPT__Publication__Artwork_Upload/consent-email.html`), in the same structure: the numbered
  * list with the stored file name, _Autor_, _Zdroj_ and _Ověřovací otisk přílohy_, and the sentence
- * on the attachments below the frame. The sentences around them are the app's own: they are in the
- * formal voice, and above the frame they name the provider the terms speak of. A one-letter word is
+ * on the attachments below the card. The sentences around them are the app's own: they are in the
+ * formal voice, and above the card they name the provider the terms speak of. A one-letter word is
  * kept with the next one by a no-break space, in the terms too: that changes how a line breaks, not
  * a word, a letter or a mark of the terms. The values a person typed go in afterwards, as typed.
- *
- * The frame is a border and nothing else: the e-mail sets no text or background colour anywhere,
- * so a client in dark mode has nothing to invert.
  */
 
 export type ConsentArtwork = {
@@ -58,48 +58,56 @@ export const CONSENT_QUESTION_LINE = 'Máte dotaz? Odpovězte na tento e-mail.'
 export const CONSENT_REASON_LINE =
   'Tento e-mail jste obdrželi na základě nahrání obrazových děl pro Vedneměsíčník.'
 
-const FRAME = 'border:1px solid #6B7280;border-radius:8px;padding:16px;margin:0 0 16px'
-const TERM = 'margin:0 0 12px;font-size:14px;line-height:1.6'
-
-function artworkList(artworks: readonly ConsentArtwork[]): string {
-  return artworks
-    .map(
-      (artwork, index) =>
-        `<p style="margin:10px 0;font-size:14px;line-height:1.6">${index + 1}. <strong>${escapeHtml(artwork.storedName)}</strong><br>` +
-        `<span style="font-size:13px">Autor: ${escapeHtml(artwork.author || 'neuveden')}</span><br>` +
-        `<span style="font-size:13px;word-break:break-all">Zdroj: ${escapeHtml(artwork.source || 'neuveden')}</span><br>` +
-        `<span style="font-size:12px">Ověřovací otisk přílohy: ${escapeHtml(artwork.pdfHash)}</span></p>`,
-    )
-    .join('')
+function artworkRecord(artwork: ConsentArtwork, index: number): { record: string } {
+  return {
+    record: [
+      `${index + 1}. ${storedNameValue(artwork.storedName)}`,
+      `Autor: ${escapeHtml(artwork.author || 'neuveden')}`,
+      `Zdroj: ${sourceValue(artwork.source || 'neuveden')}`,
+      `Ověřovací otisk přílohy: ${hashValue(artwork.pdfHash)}`,
+    ].join('<br>'),
+  }
 }
 
 /** The terms, word for word as the script's template has them. */
 function terms(issueName: string, artworks: readonly ConsentArtwork[]): string {
-  return [
-    `<p style="${TERM};font-weight:700">${keepOneLetterWords('Souhlas s užitím obrazových děl')}</p>`,
-    `<p style="${TERM}">${keepOneLetterWords('Poskytovatel potvrzuje, že je oprávněn udělit licenci k užití následujících obrazových děl určených k publikaci v časopisu Vedneměsíčník, číslo vydání')} <strong>${escapeHtml(issueName)}</strong>:</p>`,
-    `<div style="margin:0 0 12px 12px">${artworkList(artworks)}</div>`,
-    `<p style="${TERM}">${keepOneLetterWords('a že k dílům neváznou práva třetích osob bránící jejich užití podle této licence.')}</p>`,
-    `<p style="${TERM}">${keepOneLetterWords('Poskytovatel prohlašuje, že je oprávněn tuto licenci udělit a že v případě, že by se ukázalo, že k dílům váznou práva třetích osob, nese za takovou skutečnost odpovědnost.')}</p>`,
-    `<p style="${TERM}">${keepOneLetterWords(`Poskytovatel tímto uděluje spolku Vedneměsíčník, z. s., IČO ${ASSOCIATION_ID}, bezúplatnou nevýhradní licenci k užití výše uvedených děl pro účely vydávání časopisu Vedneměsíčník, a to v tištěné i digitální podobě, ke zveřejnění na webových stránkách, v online archivu a pro propagaci časopisu, včetně sociálních sítí.`)}</p>`,
-    `<p style="${TERM}">${keepOneLetterWords('Poskytovatel souhlasí s technickými úpravami nezbytnými pro publikaci (ořez, změna rozlišení, barevné korekce), přičemž díla nebudou měněna způsobem snižujícím jejich hodnotu.')}</p>`,
-    `<p style="${TERM}">${keepOneLetterWords('Poskytovatel prohlašuje, že údaje o autorech uvedené u jednotlivých děl výše jsou správné a že je oprávněn sjednat způsob označení děl uvedený v tomto odstavci. U děl s uvedeným autorem souhlasí s uvedením autora ve znění uvedeném u příslušného díla. U děl označených výše údajem „Autor: neuveden“ souhlasí s jejich užitím bez uvedení autora a prohlašuje, že je oprávněn takové užití sjednat. Tento způsob označení se vztahuje i na další užití děl podle této licence.')}</p>`,
-    `<p style="${TERM}">${keepOneLetterWords('Licence se poskytuje bez územního omezení a na dobu trvání majetkových autorských práv k dílům.')}</p>`,
-    `<p style="margin:0;font-size:14px;line-height:1.6">${keepOneLetterWords('Potvrzení souhlasu bude redakcí uchováno jako doklad o udělení licence.')}</p>`,
-  ].join('')
+  return emailCard(
+    [
+      `${keepOneLetterWords('Poskytovatel potvrzuje, že je oprávněn udělit licenci k užití následujících obrazových děl určených k publikaci v časopisu Vedneměsíčník, číslo vydání')} <strong>${escapeHtml(issueName)}</strong>:`,
+      ...artworks.map(artworkRecord),
+      ...[
+        'a že k dílům neváznou práva třetích osob bránící jejich užití podle této licence.',
+        'Poskytovatel prohlašuje, že je oprávněn tuto licenci udělit a že v případě, že by se ukázalo, že k dílům váznou práva třetích osob, nese za takovou skutečnost odpovědnost.',
+        `Poskytovatel tímto uděluje spolku Vedneměsíčník, z. s., IČO ${ASSOCIATION_ID}, bezúplatnou nevýhradní licenci k užití výše uvedených děl pro účely vydávání časopisu Vedneměsíčník, a to v tištěné i digitální podobě, ke zveřejnění na webových stránkách, v online archivu a pro propagaci časopisu, včetně sociálních sítí.`,
+        'Poskytovatel souhlasí s technickými úpravami nezbytnými pro publikaci (ořez, změna rozlišení, barevné korekce), přičemž díla nebudou měněna způsobem snižujícím jejich hodnotu.',
+        'Poskytovatel prohlašuje, že údaje o autorech uvedené u jednotlivých děl výše jsou správné a že je oprávněn sjednat způsob označení děl uvedený v tomto odstavci. U děl s uvedeným autorem souhlasí s uvedením autora ve znění uvedeném u příslušného díla. U děl označených výše údajem „Autor: neuveden“ souhlasí s jejich užitím bez uvedení autora a prohlašuje, že je oprávněn takové užití sjednat. Tento způsob označení se vztahuje i na další užití děl podle této licence.',
+        'Licence se poskytuje bez územního omezení a na dobu trvání majetkových autorských práv k dílům.',
+        'Potvrzení souhlasu bude redakcí uchováno jako doklad o udělení licence.',
+      ].map(keepOneLetterWords),
+    ],
+    { heading: 'Souhlas s užitím obrazových děl' },
+  )
 }
 
 export function consentEmail(details: ConsentDetails): MailMessage {
   let subject = consentSubject(details.holder, details.issueName, details.tag)
   let body = [
-    `<p style="${PARAGRAPH_STYLE}">Dobrý den,</p>`,
-    `<p style="${PARAGRAPH_STYLE}">${keepOneLetterWords('v souvislosti s připravovanou publikací vašich obrazových děl v časopisu Vedneměsíčník vás prosíme o potvrzení níže uvedeného souhlasu s jejich užitím.')}</p>`,
-    `<p style="${PARAGRAPH_STYLE};overflow-wrap:anywhere">Jako poskytovatele uvádíme vás: <strong>${escapeHtml(details.providerName)}</strong>, ${escapeHtml(details.to)}.</p>`,
-    `<p style="${PARAGRAPH_STYLE}">${WRONG_NAME_TEXT}</p>`,
-    `<div style="${FRAME}">${terms(details.issueName, details.artworks)}</div>`,
-    `<p style="${PARAGRAPH_STYLE}">${keepOneLetterWords('Přílohy tohoto e-mailu s náhledy děl tvoří nedílnou součást tohoto souhlasu.')}</p>`,
-    `<p style="${PARAGRAPH_STYLE}">Prosím, potvrďte souhlas odpovědí na tento e-mail jediným slovem <strong>„Souhlasím“</strong>.</p>`,
-    `<p style="${PARAGRAPH_STYLE}">${keepOneLetterWords('Takovou odpověď zpracujeme automaticky, jiné znění vyžaduje ruční kontrolu. Pokud máte dotaz nebo připomínku, napište je do odpovědi.')}</p>`,
+    emailText('Dobrý den,'),
+    emailText(
+      'v souvislosti s připravovanou publikací vašich obrazových děl v časopisu Vedneměsíčník vás prosíme o potvrzení níže uvedeného souhlasu s jejich užitím.',
+    ),
+    emailParagraph(
+      `<span style="overflow-wrap:anywhere">Jako poskytovatele uvádíme vás: <strong>${escapeHtml(details.providerName)}</strong>, ${escapeHtml(details.to)}.</span>`,
+    ),
+    emailText(WRONG_NAME_TEXT),
+    terms(details.issueName, details.artworks),
+    emailText('Přílohy tohoto e-mailu s náhledy děl tvoří nedílnou součást tohoto souhlasu.'),
+    emailParagraph(
+      'Prosím, potvrďte souhlas odpovědí na tento e-mail jediným slovem <strong>„Souhlasím“</strong>.',
+    ),
+    emailText(
+      'Takovou odpověď zpracujeme automaticky, jiné znění vyžaduje ruční kontrolu. Pokud máte dotaz nebo připomínku, napište je do odpovědi.',
+    ),
     houseEnding({
       question: CONSENT_QUESTION_LINE,
       reason: CONSENT_REASON_LINE,
