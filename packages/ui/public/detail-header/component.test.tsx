@@ -63,7 +63,7 @@ describe('DetailHeader', () => {
     )
     assert.match(
       html,
-      /<div data-detail-header-actions="" class="rmxc-[^"]+">(<!--[^>]*-->)*<span class="rmxc-[^"]+"><details data-action-menu=""/,
+      /<div data-detail-header-actions="" class="rmxc-[^"]+">(<!--[^>]*-->)*<span class="rmxc-[^"]+"><details data-action-menu=""((?!<\/details>).)*<\/details><span [^>]+><\/span><\/span>(<!--[^>]*-->)*<\/div>/,
     )
   })
 

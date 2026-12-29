@@ -5,6 +5,8 @@ import { buttonAttributes, buttonStyle } from '../button-style.ts'
 import { CopyByHandDialog } from '../copy-by-hand-dialog/component.tsx'
 import { COPIED_LABEL, COPIED_MS } from '../copying.ts'
 import { tied } from '../typography.ts'
+import type { Place } from './place.ts'
+import { GAP, measuredPlace } from './place.ts'
 
 /** An item that removes or takes something away, drawn in the design system's danger colour. */
 export type ActionMenuItemTone = 'danger'
@@ -57,9 +59,6 @@ export type ActionMenuProps = {
   /** `sm` in a row of a list, `md` beside a page's buttons. */
   size?: 'md' | 'sm'
 }
-
-/** The gap between `⋯` and the menu, as `.vdm-menu` puts it below its trigger. */
-const GAP = 6
 
 /* The design system's `.vdm-actionmenu`, but for its `position`, which the `<details>` inside
    takes; `⋯` takes its look from `buttonStyle`, which reads the `<details>`' `data-action-menu`. */
@@ -141,22 +140,6 @@ const separatorStyle = css({
   height: '1px',
   margin: '4px 6px',
 })
-
-/**
- * Where the open menu stands, in the coordinates of its anchor, `⋯` or the group around it: the
- * menu's top, the anchor's edge the menu meets (the one `opensFrom` names, or the other where the
- * menu would run past the screen by more from the first) and the group's width. Nothing is
- * measured against the window, whose width and height a page wider than a phone's screen would
- * make wrong. `offset` is how far from there a browser draws a `fixed` box inside a size container
- * that it makes the box's containing block, as `DetailHeader` is; elsewhere it is 0.
- */
-type Place = {
-  edge: number
-  isFromStart: boolean
-  minWidth: number | null
-  offset: { left: number; top: number }
-  top: number
-}
 
 /**
  * The design system's `ActionMenu` on a row (`11a`): `⋯` opens a short list of shortcuts below
@@ -273,42 +256,28 @@ export const ActionMenu = clientEntry(
       })
       window.addEventListener('resize', () => close(false), { signal: outside.signal })
       handle.update()
-      /* Measured once drawn: above `⋯` only where it fits there and not below, and from the
-         anchor's other edge only where it runs past the screen by more than it would from there, as from a
-         `⋯` near the start of a narrow column. The visible part of the
-         page is the visual viewport, which a zoomed-out phone makes smaller. */
+      /* Measured once drawn. The visible part of the page is the visual viewport, which a
+         zoomed-out phone makes smaller. */
       handle.queueTask(() => {
         if (menu === null || place === null) return
-        let { height, left: drawnLeft, top: drawnTop, width } = menu.getBoundingClientRect()
-        let offset = {
-          left: drawnLeft - (place.isFromStart ? place.edge : place.edge - width),
-          top: drawnTop - place.top,
-        }
         let view = window.visualViewport
-        let visibleLeft = view?.offsetLeft ?? 0
-        let visibleRight = visibleLeft + (view?.width ?? window.innerWidth)
-        let visibleTop = view?.offsetTop ?? 0
-        let visibleBottom = visibleTop + (view?.height ?? window.innerHeight)
-        let isShortBelow = box.bottom + GAP + height > visibleBottom
-        let top =
-          isShortBelow && box.top - GAP - height >= visibleTop ? box.top - GAP - height : place.top
-        let overLeft = visibleLeft - (anchor.right - width)
-        let overRight = anchor.left + width - visibleRight
-        let isFromStart = startsFirst
-          ? !(overRight > 0 && overLeft < overRight)
-          : overLeft > 0 && overRight < overLeft
-        /* Less than half a pixel is rounding. */
-        let isOffset = Math.hypot(offset.left, offset.top) > 0.5
-        if (isOffset || top !== place.top || isFromStart !== place.isFromStart) {
-          place = {
-            ...place,
-            edge: isFromStart ? anchor.left : anchor.right,
-            isFromStart,
-            offset,
+        let left = view?.offsetLeft ?? 0
+        let top = view?.offsetTop ?? 0
+        let measured = measuredPlace({
+          anchor,
+          drawn: menu.getBoundingClientRect(),
+          place,
+          trigger: box,
+          visible: {
+            bottom: top + (view?.height ?? window.innerHeight),
+            left,
+            right: left + (view?.width ?? window.innerWidth),
             top,
-          }
-          handle.update()
-        }
+          },
+        })
+        if (measured === place) return
+        place = measured
+        handle.update()
       })
     }
 

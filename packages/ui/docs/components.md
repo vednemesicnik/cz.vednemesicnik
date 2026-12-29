@@ -169,8 +169,10 @@ shares (`public/waiting-ink.ts`), `TabularFigure`, a number in a table, and `Met
 `MetricLabel`, `MetricValue` and `MetricMeta`.
 
 The header of one record is a `DetailHeader` (`data-detail-header`), a `<header>` under the page's
-`ParentLink`. Its own width decides the layout, so it is a size container (`detail-header`) and its
-parent has to stretch it. In it stand:
+`ParentLink`. The space between the two is the page's own, 12 px in the design system unless the
+app's canvas draws another. Its own width decides the layout, so it is a size container
+(`detail-header`) and its parent has to stretch it. A `Dialog` stands outside it: older browsers
+place what is `fixed` inside a size container from that container. In it stand:
 
 - `DetailHeaderAbout` (`data-detail-header-about`, which `PageTitle` and `StatusTag` select as their
   container), always: the title, the state beside it, or under it when the two do not fit on one
