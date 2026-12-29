@@ -68,7 +68,7 @@ describe('replyParts', () => {
     }
   })
 
-  it('parts a reply to an artworks request the same way whether or not the request names the provider', () => {
+  it('folds an artworks request quoted under a reply, with the provider named in it or not', () => {
     let greeting = ['Dobrý den,', 'prosíme vás o potvrzení souhlasu.']
     let provider = 'Jako poskytovatele uvádíme vás: Jana Nováková, jana@external.test.'
     let terms = ['Souhlas s užitím obrazových děl', 'Poskytovatel potvrzuje, že je oprávněn…']

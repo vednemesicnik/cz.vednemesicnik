@@ -121,10 +121,9 @@ export function checkSource(value: string): string | null {
   return null
 }
 
-/* The provider's fields. Not drawn for this page: the article form's sentences where they fit. */
 export const EMPTY_PROVIDER_NAME_MESSAGE = tied`Vyplňte své jméno a příjmení.`
+/* Not drawn for this page: the article form's sentence. */
 export const LONG_PROVIDER_NAME_MESSAGE = 'Zkraťte jméno na nejvýš 200 znaků.'
-/* Not yet through the copywriter: the article's sentence names the author. */
 export const EMPTY_PROVIDER_EMAIL_MESSAGE = 'Vyplňte svůj e-mail.'
 /* A request without a single uploaded artwork cannot come from the page, which keeps _Odeslat
    díla_ until one has uploaded; not yet through the copywriter. */

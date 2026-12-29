@@ -97,10 +97,8 @@ const listStyle = css({
   '& small': { color: 'var(--text-secondary)', display: 'block', fontSize: '13px' },
 })
 
-/* A typed name runs to 200 characters, with or without a space to break at. */
 const calloutParagraphStyle = css({
   margin: 0,
-  overflowWrap: 'anywhere',
   '& + &': { marginTop: '8px' },
 })
 

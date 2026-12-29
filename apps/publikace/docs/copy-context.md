@@ -201,8 +201,8 @@ výslovně mluví o tabulce. Výjimka: _Dopsáno_ se v Evidenci jmenuje stejně.
 ## Hlas
 
 - **Aplikace vyká** a mluví neosobně, bez omluv. Nemá já ani osobnost.
-- **E-maily a stránky z odkazu mluví za redakci** a smějí mít _my_ („Na ‹e-mail› jsme poslali
-  žádost o souhlas.“). Hlášky aplikace _my_ nemají.
+- **E-maily a stránky z odkazu mluví za redakci** a smějí mít _my_ („Na ‹e-mail› jsme vám
+  poslali žádost o souhlas.“). Hlášky aplikace _my_ nemají.
 - **E-maily vykají, ale přátelsky.** Čtou je členové redakce, se kterými se známe, a zároveň
   mluví za časopis: tón je slušný, reprezentativní a trochu formální, ne úřední. Začínají „Dobrý
   den“ jako e-maily v návrhu: uvítání autorů, žádost o souhlas s díly, e-maily korektorům,
