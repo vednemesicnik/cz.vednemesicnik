@@ -30,7 +30,7 @@ const DECLINED: DecidedRequest = {
   rowid: 13,
 }
 
-/* A style that sets a text colour sets its ground too, and the other way round (`html.server.ts`). */
+/* A style that sets a text colour sets its ground too, and the other way round (the kit's `email-colors.ts`). */
 function unpairedColours(html: string): string[] {
   return [...html.matchAll(/style="([^"]*)"/g)]
     .map((match) => match[1] ?? '')

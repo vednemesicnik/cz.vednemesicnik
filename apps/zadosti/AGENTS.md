@@ -87,9 +87,10 @@ suite's `app/data/schema-conventions.server.test.ts` holds the migrated schema t
   defaults (`app/assets.ts`, `app/data/database.server.ts`). The mechanism of the Google
   sign-in and the session is in the kit's `sign-in/`; Žádosti keeps its policy in `app/auth/`
   (who may sign in, the seven days, the session's keys) and its pages in `app/actions/admin/`. The
-  signed envelope, the mail client, the e-mail's document with the logo and the ending every
-  e-mail carries are the kit's too (`signed-envelope.server.ts`, `mail/`); what each e-mail says
-  and how its body looks is Žádosti's (`app/mail/`). The policy stays here.
+  signed envelope, the mail client, the e-mail's document with the logo, the parts of its body (the
+  paragraph, the card, the button) and the ending every e-mail carries are the kit's too
+  (`signed-envelope.server.ts`, `mail/`); what each e-mail says, the table of details and the codes
+  are Žádosti's (`app/mail/`). The policy stays here.
 - **The app creates no account.** The administrator creates the user in Google's Admin console by
   hand and marks the request done; Google, not the app, delivers the first password. No password,
   no Workspace administrator's right and no Google token of any account but its own

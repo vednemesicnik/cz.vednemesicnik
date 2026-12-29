@@ -1,5 +1,4 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
-import { emailButton } from '@vednemesicnik/server-kit/mail/body.server.ts'
 import { describe, it } from 'remix/test'
 
 import { noticeEmail, type NoticeRequest } from './notice-email.server.ts'
@@ -18,7 +17,7 @@ const REQUEST: NoticeRequest = {
 
 const HREF = 'https://zadosti.vednemesicnik.test/requests/cm4k9w2xq7h5n3p8r6t1v0zb'
 
-/* A style that sets a text colour sets its ground too, and the other way round (`html.server.ts`). */
+/* A style that sets a text colour sets its ground too, and the other way round (the kit's `email-colors.ts`). */
 function unpairedColours(html: string): string[] {
   return [...html.matchAll(/style="([^"]*)"/g)]
     .map((match) => match[1] ?? '')
@@ -115,11 +114,6 @@ describe('the notice to the administrator', () => {
     })
 
     assert.match(htmlBody, new RegExp(`overflow-wrap:anywhere">${proposedAddress}</td>`))
-  })
-
-  it('leaves the space between the button and the sign-off to the ending', () => {
-    let { htmlBody } = noticeEmail({ href: HREF, request: REQUEST, to: 'admin@vednemesicnik.test' })
-    assert.ok(htmlBody.includes(emailButton(HREF, 'Otevřít žádost', { isLast: true })))
   })
 
   it('colours a filled area alone, and always its ground and text together', () => {

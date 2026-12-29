@@ -18,7 +18,7 @@ import {
  * one with the same key.
  *
  * Its Reply-To is `ADMIN_EMAIL`, the address the administrator reads. The reason is the one free
- * text and goes in as plain text with its line breaks.
+ * text: `typedParagraphs` escapes it and keeps its line breaks.
  */
 
 /** The request a decision e-mail is about, named by its `rowid` (`decisionIdempotencyKey`). */
