@@ -215,6 +215,25 @@ describe('what a backup run actually copies', () => {
 
     assert.deepEqual(readdirSync(directory.path), ['billing-2026-08-03-0300.sqlite'])
   })
+
+  /* The copy on this machine holds every invoice, so it may not outlive the run. */
+  it('leaves no copy behind, whether it was made or not', async () => {
+    using directory = temporaryDirectory()
+    let run = { backup: service({ latest: null }), temporaryFolder: directory.path }
+
+    let outcome = await runBackup({ ...run, database: await aDatabase() })
+    assert.equal(outcome.kind, 'filed')
+    assert.deepEqual(readdirSync(directory.path), [])
+
+    let broken = {
+      async exec() {
+        throw new Error('the disk is full')
+      },
+    } as unknown as Database
+    let failed = await runBackup({ ...run, database: broken })
+    assert.equal(failed.kind, 'failed')
+    assert.deepEqual(readdirSync(directory.path), [])
+  })
 })
 
 describe('what a snapshot is called', () => {

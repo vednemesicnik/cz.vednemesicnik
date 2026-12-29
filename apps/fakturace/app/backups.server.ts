@@ -62,6 +62,8 @@ export type BackupRunOptions = {
   database: Database
   /** Overridable so a test does not depend on the clock. */
   name?: string
+  /** Where the copy waits to be sent, the system's own folder by default. */
+  temporaryFolder?: string
 }
 
 /** `billing-2026-08-03-0300.sqlite` — the moment it was taken, in Prague. */
@@ -86,10 +88,10 @@ function hoursSince(on: string): number {
  *
  * `VACUUM INTO` writes a consistent copy, but cannot run while a transaction is open on the
  * connection, so it takes its turn between the writes. The copy holds every invoice, so it goes
- * into a folder only this user can read and is deleted whatever happens to it.
+ * into a folder only this user can read and is deleted as soon as it is read, or has failed.
  */
-async function takeSnapshot(database: Database): Promise<Buffer> {
-  let folder = await mkdtemp(join(tmpdir(), 'fakturace-backup-'))
+async function takeSnapshot(database: Database, temporaryFolder: string): Promise<Buffer> {
+  let folder = await mkdtemp(join(temporaryFolder, 'fakturace-backup-'))
   try {
     let path = join(folder, 'snapshot.sqlite')
     await oneAtATime(database, () => database.exec(sql`VACUUM INTO ${path}`))
@@ -118,7 +120,9 @@ export async function runBackup(options: BackupRunOptions): Promise<BackupOutcom
 
   let bytes: string
   try {
-    bytes = (await takeSnapshot(options.database)).toString('base64')
+    bytes = (await takeSnapshot(options.database, options.temporaryFolder ?? tmpdir())).toString(
+      'base64',
+    )
   } catch (error) {
     return { kind: 'failed', message: `Snímek databáze se nepodařilo pořídit: ${error}` }
   }
