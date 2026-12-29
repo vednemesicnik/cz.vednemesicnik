@@ -13,9 +13,9 @@ import { sectionColumnStyle } from './section-column.ts'
 /**
  * Údaje spolku — who the association is on the document, and who signs for it.
  *
- * Every field here but one is copied onto an invoice at the moment it is created and never
- * again, which is why the screen says so under its heading rather than leaving somebody to
- * discover it from a draft that printed an old address. *Za spolek podepisuje* is the one:
+ * Every field here but one is copied onto an invoice when it is created and onto every open
+ * draft when this is saved, and an issued invoice keeps its own. The screen says so under its
+ * heading rather than leaving somebody to wonder. *Za spolek podepisuje* is the one:
  * it is read at issue, and the subtitle carries that difference rather than hiding it under
  * a plural that would then be false.
  *

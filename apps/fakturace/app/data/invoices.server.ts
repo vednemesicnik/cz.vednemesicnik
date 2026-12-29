@@ -5,7 +5,7 @@ import { sql } from 'remix/data-table'
 import type { CustomerId } from '../domain/customer.ts'
 import { today } from '../domain/dates.ts'
 import type { ActKey, Invoice, InvoiceDraft, InvoiceId } from '../domain/invoice.ts'
-import { compareByNewest, issuerDiffers } from '../domain/invoice.ts'
+import { compareByNewest } from '../domain/invoice.ts'
 import type { Actor } from '../domain/person.ts'
 import type { Hellers } from '../domain/public/money.ts'
 import { findInvoice, readInvoices, requireInvoice } from './invoice-rows.server.ts'
@@ -23,7 +23,7 @@ import {
   buildDuplicate,
 } from './invoice-transitions.ts'
 import { changeInvoice, writeInvoice } from './invoice-writing.server.ts'
-import { draftIssuer, issuingBy, storeIssuer } from './issuing-parties.server.ts'
+import { draftIssuer, issuingBy } from './issuing-parties.server.ts'
 import { allocateNumber } from './number-ledger.server.ts'
 import { invoices } from './schema.generated.ts'
 import { readSettings } from './settings.server.ts'
@@ -33,11 +33,6 @@ import { readInTurn, writeInTurn } from './turn.server.ts'
 export type InvoiceStore = {
   /** Marks an invoice cancelled. Its number stays reserved forever. */
   cancelInvoice(id: InvoiceId, by: string): Promise<Invoice>
-  /**
-   * How many drafts would print something other than the current settings, which Settings says
-   * after the association's data change. Drafts only: an issued document is beyond reach by design.
-   */
-  countStaleDrafts(): Promise<number>
   /** Stores a new draft. No number is allocated and nothing is signed: see `issueInvoice`. */
   createDraft(draft: InvoiceDraft, by: string): Promise<Invoice>
   /** Discards a draft outright. Only ever a draft: an issued invoice is cancelled. */
@@ -86,13 +81,6 @@ export type InvoiceStore = {
   /** Years that have invoices, plus the current one, descending. */
   listYears(): Promise<number[]>
   /**
-   * Copies the current settings onto every draft anew, and answers how many changed.
-   *
-   * A draft would otherwise print old details on the day it is issued. Never on its own: the app
-   * offers it on the settings screen and the person decides. It touches nothing but drafts, ever.
-   */
-  restampOpenDrafts(): Promise<number>
-  /**
    * Records that the customer sent it back, which is what unlocks editing.
    *
    * A sent invoice is otherwise locked, so this is the one door into it, and it takes a reason
@@ -109,26 +97,16 @@ export type InvoiceStore = {
   updateInvoice(id: InvoiceId, draft: InvoiceDraft, by: string): Promise<Invoice>
 }
 
-/** The drafts whose stamped party is not what the settings say now. */
-async function readStaleDrafts(database: Database): Promise<Invoice[]> {
-  let settings = await readSettings(database)
-  let drafts = await readInvoices(database, sql`i.status = 'draft'`)
-  return drafts.filter((invoice) => issuerDiffers(invoice.issuer, settings))
-}
-
 export function createInvoiceStore(database: Database): InvoiceStore {
   return {
     cancelInvoice(id, by) {
       return changeInvoice(database, id, (invoice) => applyCancel(invoice, by))
     },
 
-    async countStaleDrafts() {
-      return (await readInTurn(database, readStaleDrafts)).length
-    },
-
     createDraft(draft, by) {
       return writeInTurn(database, async (transaction) => {
-        let invoice = buildDraft(draft, by, newRowId(), await draftIssuer(transaction))
+        let issuer = draftIssuer(await readSettings(transaction))
+        let invoice = buildDraft(draft, by, newRowId(), issuer)
         await writeInvoice(transaction, invoice)
         return invoice
       })
@@ -145,7 +123,8 @@ export function createInvoiceStore(database: Database): InvoiceStore {
       return writeInTurn(database, async (transaction) => {
         let original = await requireInvoice(transaction, id)
         // Stamped from the settings and not from the original: a copy is new work.
-        let copy = buildDuplicate(original, by, newRowId(), await draftIssuer(transaction))
+        let issuer = draftIssuer(await readSettings(transaction))
+        let copy = buildDuplicate(original, by, newRowId(), issuer)
         await writeInvoice(transaction, copy)
         return copy
       })
@@ -241,18 +220,6 @@ export function createInvoiceStore(database: Database): InvoiceStore {
         ...(result.rows ?? []).map((row) => Number(row['issue_year'])),
       ])
       return [...years].sort((left, right) => right - left)
-    },
-
-    restampOpenDrafts() {
-      return writeInTurn(database, async (transaction) => {
-        let stale = await readStaleDrafts(transaction)
-        // One party for them all, since a draft has no signature of its own.
-        let hash = await storeIssuer(transaction, await draftIssuer(transaction))
-        for (let invoice of stale) {
-          await transaction.update(invoices, invoice.id, { issuer_hash: hash })
-        }
-        return stale.length
-      })
     },
 
     returnForCorrection(id, returned, by) {

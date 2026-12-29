@@ -44,27 +44,20 @@ describe('the issuing party is frozen onto the document', () => {
     return repository
   }
 
-  /*
-   * The order is the whole test. Settings change *between* creating and issuing,
-   * so an implementation that reads them at issue — or at render — passes a test
-   * that changes them afterwards, and fails this one.
-   */
-  it('holds the values from creation, not from issuing', async () => {
+  /* Settings change *between* creating and issuing, so a draft that kept the copy it was created
+     with fails here, and passes a test that changes them after the issue. */
+  it('is issued with the settings saved since the draft was created', async () => {
     let repository = await emptyRepository()
     let created = await repository.createDraft(draft(), ISSUED_BY)
 
     await changeEverything(repository)
     let invoice = await repository.issueInvoice(created.id, EDITOR)
 
-    assert.equal(invoice.issuer.supplier.name, 'Vedneměsíčník, z. s.')
-    assert.equal(invoice.issuer.supplier.street, 'Ukázková 1')
-    assert.equal(invoice.issuer.vatNote, 'Nejsme plátci DPH.')
-    /*
-     * The switch is frozen like the rest, and it is the one whose drift a customer
-     * would see: the covering e-mail says the QR code is in the attachment, so a
-     * document rendered before somebody turned the switch off must keep printing one.
-     */
-    assert.equal(invoice.issuer.qrOnInvoice, true)
+    assert.equal(invoice.issuer.supplier.name, 'Přejmenovaný spolek')
+    assert.equal(invoice.issuer.supplier.street, 'Nová 1')
+    assert.equal(invoice.issuer.footer, 'Nová patička.')
+    assert.equal(invoice.issuer.vatNote, 'Nová věta o DPH.')
+    assert.equal(invoice.issuer.qrOnInvoice, false)
   })
 
   /** Somebody who has signed in and uploaded a signature. */
@@ -209,19 +202,14 @@ describe('the issuing party is frozen onto the document', () => {
     assert.equal((await repository.getPerson(hana.id))?.signature, null)
   })
 
-  /*
-   * Restamping copies the association's data onto open drafts, and there is nothing
-   * else on a draft to copy: what a restamped draft may not gain is a signature,
-   * because it is still a draft when the button is pressed.
-   */
-  it('leaves a restamped draft unsigned', async () => {
+  /* A draft is still a draft after the settings are saved, so nobody has signed it. */
+  it('leaves a draft unsigned when the settings change', async () => {
     let store = await openTestStore(emptyState())
     let { repository } = store
     let hana = await signedIn(store, 'hana@vednemesicnik.test', 'Hana Vzorová', HANAS_IMAGE)
     let created = await repository.createDraft(draft(), hana.displayName)
 
     await changeEverything(repository)
-    assert.equal(await repository.restampOpenDrafts(), 1)
 
     let stored = await repository.getInvoice(created.id)
     assert.equal(stored?.issuer.signature, null)
@@ -248,42 +236,24 @@ describe('the issuing party is frozen onto the document', () => {
     assert.equal(copy.issuer.supplier.name, 'Přejmenovaný spolek')
   })
 
-  it('counts the drafts that would print something stale, and only the drafts', async () => {
+  /* The switch is the part whose drift a customer would see: the covering e-mail says the QR code
+     is in the attachment, so a document issued with one keeps printing it. */
+  it('reaches every open draft and no issued document', async () => {
     let repository = await emptyRepository()
     let { invoice } = await issued(repository)
-    await repository.createDraft(draft(), ISSUED_BY)
-
-    assert.equal(await repository.countStaleDrafts(), 0, 'nothing has changed yet')
+    let drafts = [
+      await repository.createDraft(draft(), ISSUED_BY),
+      await repository.createDraft(draft(), ISSUED_BY),
+    ]
 
     await changeEverything(repository)
 
-    assert.equal(await repository.countStaleDrafts(), 1, 'the issued invoice does not count')
-    assert.equal(invoice.status, 'issued')
-  })
-
-  it('restamps drafts on request, and never touches an issued document', async () => {
-    let repository = await emptyRepository()
-    let { invoice } = await issued(repository)
-    let openDraft = await repository.createDraft(draft(), ISSUED_BY)
-
-    await changeEverything(repository)
-    assert.equal(await repository.restampOpenDrafts(), 1)
-
-    assert.equal(
-      (await repository.getInvoice(openDraft.id))?.issuer.supplier.name,
-      'Přejmenovaný spolek',
-    )
-    assert.equal(
-      (await repository.getInvoice(openDraft.id))?.issuer.qrOnInvoice,
-      false,
-      'a restamped draft takes the switch as it stands now',
-    )
-    assert.equal(
-      (await repository.getInvoice(invoice.id))?.issuer.supplier.name,
-      'Vedneměsíčník, z. s.',
-      'an issued document is beyond reach',
-    )
-    assert.equal(await repository.countStaleDrafts(), 0)
+    for (let { id } of drafts) {
+      let stored = await repository.getInvoice(id)
+      assert.equal(stored?.issuer.supplier.name, 'Přejmenovaný spolek')
+      assert.equal(stored?.issuer.qrOnInvoice, false)
+    }
+    assert.deepEqual((await repository.getInvoice(invoice.id))?.issuer, invoice.issuer)
   })
 
   it('prints the signature it was issued with after the person uploads another', async () => {
@@ -321,7 +291,7 @@ describe('the row an issuing party is kept in', () => {
   it('stays when the settings move, so old documents still print it', async () => {
     let { database, repository } = await openTestStore(emptyState())
 
-    let before = await repository.createDraft(draft(), ISSUED_BY)
+    let { invoice: before } = await issued(repository)
     let settings = await repository.getSettings()
     await repository.saveSettings({
       ...settings,
