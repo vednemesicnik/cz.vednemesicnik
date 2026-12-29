@@ -209,7 +209,7 @@ const HISTORY_ENTRIES: Record<InvoiceEvent['kind'], HistoryEntry> = {
  * a reader of the line would have nowhere to go and find out what it was.
  */
 const ACTOR_NAMES: Record<string, string> = {
-  [INVOICE_SPREADSHEET]: 'z tabulky faktur',
+  [INVOICE_SPREADSHEET]: 'z původní tabulky faktur',
   [SCHEDULER]: 'podle pravidla opakování',
 }
 
@@ -330,6 +330,9 @@ function historyLine(event: InvoiceEvent) {
       ? `${sentence} — zaznamenáno ručně`
       : `${sentence} — zaznamenáno ručně ${formatDate(wroteItDown)}`
   }
+
+  /* Its day is the one the money came on, while *Zapsána* speaks of the day somebody wrote it down. */
+  if (event.kind === 'paid' && event.by === INVOICE_SPREADSHEET) sentence = 'Platba'
 
   if (event.amount !== null && entry.where === 'sentence') {
     sentence = `${sentence} ${formatAmountWithCurrency(event.amount)}`

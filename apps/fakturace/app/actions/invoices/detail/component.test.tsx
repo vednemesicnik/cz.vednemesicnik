@@ -1200,8 +1200,8 @@ describe('who a history line ends with', () => {
       anEvent({ amount: 4500_00, by: INVOICE_SPREADSHEET, kind: 'paid', occurredOn }),
     )
 
-    assert.ok(card.includes('Vystaveno · z tabulky faktur'), card)
-    assert.match(card, /Zapsána platba 4.500,00.Kč · z tabulky faktur/)
+    assert.ok(card.includes('Vystaveno · z původní tabulky faktur'), card)
+    assert.match(card, /\d{4}Platba 4.500,00.Kč · z původní tabulky faktur/)
     assert.ok(!card.includes('ručně'), card)
   })
 

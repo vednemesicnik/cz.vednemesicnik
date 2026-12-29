@@ -133,7 +133,8 @@ Aplikace mluví **neosobně a bez omluv**. Nemá já a nemá osobnost.
 Z toho plyne zbytek:
 
 - **Nikdy nepojmenuje stroj.** Žádná tabulka, řádek, požadavek, server, validace, pole.
-  Člověk vyplňuje _e‑mail_, ne _pole e‑mail_.
+  Člověk vyplňuje _e‑mail_, ne _pole e‑mail_. Výjimka: _původní tabulka faktur_ je dokument, ve
+  kterém spolek faktury vedl před Fakturací a kde si lidé údaj ověří, takže se jmenovat smí.
 - **Důvod patří za pomlčku**, když věc bez něj nedává smysl. Ne do závorky a ne do druhé věty.
 - **Kratší vyhrává** a věta vyhrává nad souvětím — ale nikdy za cenu tvrzení, které není pravda.
 - Chybová věta říká, co udělat, ne co se stalo špatně. **Výjimka: když udělat nejde nic.**
