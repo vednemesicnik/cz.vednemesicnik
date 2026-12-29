@@ -231,6 +231,10 @@ sheet in an `iframe`.
 
 ## What is still its own
 
+The section _Přístup_ in Nastavení, its dialogs and the two pages that refuse invoices are drawn from
+`packages/ui` already. So every page links the shared token sheet before the app's own, and
+`app/ui/shared-look/` hands those parts the shared values back.
+
 | Part                                                                                        | Moves in |
 | ------------------------------------------------------------------------------------------- | -------- |
 | the shell, the tokens (`app/ui/tokens.ts`), the browser entry, every component of `app/ui/` | #1954    |

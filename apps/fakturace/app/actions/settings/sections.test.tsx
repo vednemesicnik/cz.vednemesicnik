@@ -61,7 +61,7 @@ async function seedSettings(): Promise<Settings> {
   return await (await createTestRepository()).getSettings()
 }
 
-async function hubHtml(nobodySigns = false): Promise<string> {
+async function settingsHtml(nobodySigns = false): Promise<string> {
   let settings = await seedSettings()
 
   return await pageHtml(
@@ -71,7 +71,6 @@ async function hubHtml(nobodySigns = false): Promise<string> {
       editor={EDITOR}
       groups={[]}
       groupsCheckLoad={null}
-      hasSigner={!nobodySigns}
       orgName={ORG}
       signpost={{
         dueDays: settings.invoice.dueDays,
@@ -116,7 +115,7 @@ describe('the rozcestník', () => {
    * `Nastavení` is the shape the rule exists to prevent.
    */
   it('draws no breadcrumb, because it is the panel item itself', async () => {
-    let html = await hubHtml()
+    let html = await settingsHtml()
 
     assert.match(html, /<h1[^>]*>Nastavení<\/h1>/)
     /*
@@ -128,7 +127,7 @@ describe('the rozcestník', () => {
   })
 
   it('opens all four sections', async () => {
-    let html = await hubHtml()
+    let html = await settingsHtml()
 
     for (let path of [
       '/settings/organization',
@@ -145,7 +144,7 @@ describe('the rozcestník', () => {
    * state of all four is visible at once.
    */
   it('carries live state and not just names', async () => {
-    let html = await hubHtml()
+    let html = await settingsHtml()
 
     assert.match(html, /splatnost \d+ (den|dny|dní)/)
     assert.match(html, /\d+ (jednotka|jednotky|jednotek)/)
@@ -154,7 +153,7 @@ describe('the rozcestník', () => {
   /* No tabs and no column of sections: `9a` counts what a second navigation would cost —
      panel, breadcrumb and tabs stacked over one another. */
   it('adds no second navigation', async () => {
-    assert.doesNotMatch(await hubHtml(), /role="tablist"/)
+    assert.doesNotMatch(await settingsHtml(), /role="tablist"/)
   })
 })
 
@@ -237,13 +236,13 @@ describe('QR platba on Fakturace', () => {
  */
 describe('when nobody signs for the association', () => {
   it('tags the row that leads to the field', async () => {
-    assert.match(await hubHtml(true), />Za spolek nikdo nepodepisuje</)
+    assert.match(await settingsHtml(true), />Za spolek nikdo nepodepisuje</)
   })
 
   /* Silent until it has a consequence: before the first standing order, whoever presses the
      button signs, so there is nothing to warn about. */
   it('says nothing while no rule is issuing', async () => {
-    assert.doesNotMatch(await hubHtml(), />Za spolek nikdo nepodepisuje</)
+    assert.doesNotMatch(await settingsHtml(), />Za spolek nikdo nepodepisuje</)
   })
 
   it('counts the rules in the banner over the section', async () => {

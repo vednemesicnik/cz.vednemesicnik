@@ -4,7 +4,6 @@ import { createAdministratorStore } from '@vednemesicnik/server-kit/sign-in/admi
 import { describe, it } from 'remix/test'
 
 import { createAccessGroupStore } from '../../../data/access-groups.server.ts'
-import { createInvoiceRepository } from '../../../data/invoice-repository.server.ts'
 import { FAKE_ACCOUNTS, FAKE_GROUP } from '../../../fake-people.ts'
 import { routes } from '../../../routes.ts'
 import { startTestApp } from '../../../test-app.server.ts'
@@ -100,25 +99,20 @@ describe('Přístup', () => {
     })
   })
 
-  it('says what the removal of the last group does, and does it', async () => {
+  it('says what the removal of the last group does, and takes a second click for the same', async () => {
     await inSettings(async ({ browser, database, send }) => {
       let groups = createAccessGroupStore(database())
       let [group] = await groups.list()
       let { id } = group!
-      let repository = createInvoiceRepository(database())
-      let settings = await repository.getSettings()
-      let ask = () => textOf(browser.get(access.askRemoveGroup.href({ id })))
 
-      await repository.saveSettings({ ...settings, signingPersonId: null })
-      let withoutSigner = await ask()
-      assert.match(withoutSigner, /Odebíráte poslední skupinu v seznamu/)
-      assert.doesNotMatch(withoutSigner, /z pravidel opakování/)
-      let [signer] = await repository.listPeople()
-      await repository.saveSettings({ ...settings, signingPersonId: signer!.id })
-      assert.match(await ask(), /Další faktury z pravidel opakování zůstanou jako koncepty/)
+      let question = await textOf(browser.get(access.askRemoveGroup.href({ id })))
+      assert.match(question, /Odebíráte poslední skupinu v seznamu/)
+      let removals = [
+        await send(access.removeGroup.href({ id })),
+        await send(access.removeGroup.href({ id })),
+      ]
 
-      await send(access.removeGroup.href({ id }))
-
+      for (let removal of removals) assert.equal(removal.headers.get('Location'), SETTINGS)
       assert.deepEqual(await groups.list(), [])
     })
   })

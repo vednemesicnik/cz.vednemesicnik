@@ -9,9 +9,7 @@ const sharedLookStyle = css({
   /* The one value that stays the app's: its dark page is lighter than the shared one, and the
      shared hairline would not show on it. */
   '--border': 'var(--color-divider)',
-  '--font-size-lg': 'calc(1rem * pow(var(--type-scale-ratio), 1))',
   '--font-size-sm': '0.875rem',
-  '--font-size-xl': 'calc(1rem * pow(var(--type-scale-ratio), 2))',
   '--font-size-xs': '0.75rem',
   '--line-height-lg': '1.5',
   '--line-height-md': '1.5',
@@ -25,6 +23,8 @@ const sharedLookStyle = css({
     '0 4px 6px -1px light-dark(rgba(0, 0, 0, 0.06), rgba(0, 0, 0, 0.5)), 0 2px 4px -1px light-dark(rgba(0, 0, 0, 0.04), rgba(0, 0, 0, 0.4))',
   '--shadow-sm':
     '0 1px 3px 0 light-dark(rgba(0, 0, 0, 0.06), rgba(0, 0, 0, 0.5)), 0 1px 2px 0 light-dark(rgba(0, 0, 0, 0.04), rgba(0, 0, 0, 0.4))',
+  /* The app's own rule for headings reads it, and the shared headings set no tracking. */
+  '--tracking-tight': '0',
 })
 
 /**

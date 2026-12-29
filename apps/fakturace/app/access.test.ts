@@ -70,8 +70,12 @@ function ask(browser: Browser, entry: Route, token: string): Promise<Response> {
 describe('every address of the app', () => {
   it('sends somebody who is not signed in to sign in', async () => {
     await withApp(async (app) => {
-      let browser = app.browser()
-      let token = await browser.csrfToken(routes.auth.signIn.href())
+      let browser = await signedInAs(app, FAKE_ACCOUNTS.colleague)
+      let token = await browser.csrfToken(routes.signature.index.href())
+      assert.notEqual(token, '')
+      /* Out of the groups, the person is nobody and the session with its token stays. */
+      app.membership.setMembers(FAKE_GROUP, [])
+      await app.restart()
       for (let entry of [...SETTINGS, ...MEMBERS]) {
         let answer = await ask(browser, entry, token)
         assert.equal(answer.status, 303, `${entry.method} ${hrefOf(entry)}`)
@@ -174,6 +178,21 @@ describe('the start of the app', () => {
         (await browser.get(routes.home.href())).headers.get('Location')
       assert.equal(await locationOf(member), routes.invoices.index.href())
       assert.equal(await locationOf(administrator), routes.settings.index.href())
+    })
+  })
+
+  it('brings an administrator outside the groups from a sign-in started there to Settings', async () => {
+    await withApp(async (app) => {
+      let browser = app.browser()
+      let asked = await browser.follow(routes.home.href())
+      let redirectTo = new URL(asked.path, 'http://app.test').searchParams.get('redirectTo')
+      assert.equal(redirectTo, routes.home.href())
+
+      let signedIn = await browser.signIn(FAKE_ACCOUNTS.administrator, redirectTo)
+      let { path, response } = await browser.follow(signedIn.headers.get('Location') ?? '')
+
+      assert.equal(path, routes.settings.index.href())
+      assert.equal(response.status, 200)
     })
   })
 

@@ -222,6 +222,42 @@ describe('validating Fakturace', () => {
   })
 })
 
+describe('a section saved over settings somebody changed meanwhile', () => {
+  let read = createSeedSettings()
+
+  it('keeps the bank account and the units under Údaje spolku', () => {
+    let stored = {
+      ...read,
+      supplier: { ...read.supplier, iban: 'CZ4403000000000987654321' },
+      units: ['výtisk'],
+    }
+    let result = validateOrganizationForm(readOrganizationForm(organizationForm(), read), [])
+
+    assert.ok(result.ok)
+    let { supplier, units } = result.change(stored)
+    assert.equal(supplier.name, 'Vedneměsíčník, z. s.')
+    assert.equal(supplier.iban, 'CZ4403000000000987654321')
+    assert.deepEqual(units, ['výtisk'])
+  })
+
+  it('keeps the name, the signer and the texts of e-mails under Fakturace', () => {
+    let stored = {
+      ...read,
+      invoice: { ...read.invoice, emailTemplate: 'Jiný text' },
+      signingPersonId: 'somebody',
+      supplier: { ...read.supplier, name: 'Jiný spolek' },
+    }
+    let result = validateInvoicingForm(readInvoicingForm(invoicingForm(), read))
+
+    assert.ok(result.ok)
+    let changed = result.change(stored)
+    assert.equal(changed.supplier.iban, 'CZ3303000000000123456789')
+    assert.equal(changed.supplier.name, 'Jiný spolek')
+    assert.equal(changed.signingPersonId, 'somebody')
+    assert.equal(changed.invoice.emailTemplate, 'Jiný text')
+  })
+})
+
 describe('applying E-maily', () => {
   let current = createSeedSettings()
 

@@ -80,8 +80,8 @@ export default function createAuthController({
        * `10a` (90 Adresy a routování) gives leaving its own path, and this is the page a browser
        * running no script reaches there. **No trail above it:** signing out belongs to no screen —
        * the panel offers it on all of them — so a crumb would have to name one and would name the
-       * wrong one as often as not. Staying signed in comes back to
-       * where the app opens.
+       * wrong one as often as not. Staying signed in comes
+       * back to where the app opens.
        *
        * Nobody signed in has nothing to be asked, so the sign-in screen answers instead.
        */

@@ -291,12 +291,12 @@ mechanism of your own; paths are relative to the package. The rules are in
     row, `GROUP_CHANGE_SHOWS`,
     `MEMBERSHIP_UNAVAILABLE_MESSAGE`, `groupRefusal()`, `addedGroupMessage()`, `administratorHint()`, `administratorAddedMessage()`);
   - `unknown-groups.server.ts` — `answerUnknownGroups()`, which answers a Settings page that asks,
-    once it stands, which of its groups the membership service does not know (Publikace, Schůzky;
+    once it stands, which of its groups the membership service does not know (Publikace, Schůzky, Fakturace;
     log 0227);
   - `administrators.server.ts` — `createAdministratorStore()`, the named accounts that administer an
     app, in its `administrators` table (its shape is in the module): who may add and remove whom,
     the first from `INITIAL_ADMIN_EMAIL` (`seedInitialAdministrator()`), and `administers()` for a store's own transaction
-    (Portál, Úkoly);
+    (Portál, Úkoly, Fakturace);
   - `listed-groups.server.ts` — `createListedGroupStore()`, a list of Google groups an app's
     administrators keep, in a table of the app's own (its shape is in the module): add, remove,
     the name last given, all checked against the app's own administrators. What a listed group may
@@ -304,11 +304,11 @@ mechanism of your own; paths are relative to the package. The rules are in
     Fakturace's access);
   - `administrator-rows.ts` — `administratorRows()`, an app's list of administrators as the rows
     `AdministratorRow` of `packages/ui` draws, and `isRemovable()`, whether one of them may be
-    removed: not oneself and not the last. A list that does not hold who added them leaves it out (Portál, Úkoly, Schůzky);
+    removed: not oneself and not the last. A list that does not hold who added them leaves it out (Portál, Úkoly, Schůzky, Fakturace);
   - `administrator-steps.server.ts` — `addAdministrator()`, `askedAdministrator()` and
     `removeAdministrator()`, what the three actions of Settings do between the app's own access check
     and its page. The first gives back a refused form for the app to draw again (Portál, Úkoly;
-    Schůzky, whose form adds a group too, takes the question alone);
+    where the form adds a group too, Fakturace takes the last two and Schůzky the question alone);
   - `fake-google.server.ts` — the fake Google an app's fake and suite sign in through
     (`createFakeGoogle()`), its accounts and what a silent attempt meets (`FAKE_GOOGLE_SESSIONS`)
     switched on `/_fake`;

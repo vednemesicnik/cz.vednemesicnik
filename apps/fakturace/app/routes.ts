@@ -235,9 +235,9 @@ export const routes = route({
    */
   settings: {
     /*
-     * _Přístup_ and under it the rozcestník, and a screen rather than a redirect onto the first section: the panel
-     * item needs an address that lights up, `Nastavení / …` needs a first crumb that opens,
-     * and this is the only place all four are visible at once.
+     * _Přístup_ and under it the rozcestník, and a screen rather than a redirect onto the first
+     * section: the panel item needs an address that lights up, `Nastavení / …` needs a first crumb
+     * that opens, and this is the only place all four are visible at once.
      */
     index: get('/settings'),
     /*

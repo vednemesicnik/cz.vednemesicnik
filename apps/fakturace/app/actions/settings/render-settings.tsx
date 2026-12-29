@@ -55,7 +55,6 @@ export function createRenderSettings({
         editor={editor}
         groups={groups}
         groupsCheckLoad={isAsked ? newKey() : null}
-        hasSigner={settings.signingPersonId !== null}
         orgName={organisationName(settings)}
         question={question}
         signpost={{

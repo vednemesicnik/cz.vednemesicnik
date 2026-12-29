@@ -29,8 +29,6 @@ export type SettingsPageProps = {
    * answer shows the notes drawn hidden under them. `null` without a group and under a dialog.
    */
   groupsCheckLoad: string | null
-  /** Somebody signs the invoices of the standing orders for the association. */
-  hasSigner: boolean
   orgName: string
   question?: RemovalQuestion
   signpost: SignpostProps
@@ -41,14 +39,14 @@ const signpostRowStyle = css({ marginTop: '28px' })
 /** Nastavení (`9a`): _Přístup_, and under it the way to the other sections. */
 export function SettingsPage(handle: Handle<SettingsPageProps>) {
   return () => {
-    let { groups, groupsCheckLoad, hasSigner, question, signpost, ...page } = handle.props
+    let { groups, groupsCheckLoad, question, signpost, ...page } = handle.props
 
     return (
       <Layout
         dialog={
           question === undefined ? undefined : (
             <SharedLook>
-              <RemovalDialog hasSigner={hasSigner} question={question} />
+              <RemovalDialog question={question} />
             </SharedLook>
           )
         }

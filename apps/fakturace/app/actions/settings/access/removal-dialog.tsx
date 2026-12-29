@@ -13,23 +13,14 @@ export type RemovalQuestion =
   | { administrator: Administrator; kind: 'administrator' }
   | { group: AccessGroup; isLast: boolean; kind: 'group' }
 
-export type RemovalDialogProps = {
-  /** Somebody signs for the association, so without a group the standing orders leave drafts. */
-  hasSigner: boolean
-  question: RemovalQuestion
-}
-
 const GROUP_REMOVAL = tied`Členové skupiny do 10 minut ztratí přístup k fakturám a odběratelům. Kdo je členem další skupiny v tomto seznamu, má přístup dál. Faktury, uložené podpisy i samotná skupina v Google Workspace zůstanou.`
 
-function lastGroupRemoval(hasSigner: boolean): string {
-  let drafts = hasSigner ? 'Další faktury z pravidel opakování zůstanou jako koncepty. ' : ''
-  return tied`Odebíráte poslední skupinu v seznamu. Do 10 minut už nebude moct s fakturami pracovat nikdo, ani správce. ${drafts}Uložené podpisy i samotná skupina v Google Workspace zůstanou.`
-}
+const LAST_GROUP_REMOVAL = tied`Odebíráte poslední skupinu v seznamu. Do 10 minut už nebude moct s fakturami pracovat nikdo, ani správce. Uložené podpisy i samotná skupina v Google Workspace zůstanou.`
 
 /** `9m`, the questions before a removal, at their own address over the page. */
-export function RemovalDialog(handle: Handle<RemovalDialogProps>) {
+export function RemovalDialog(handle: Handle<{ question: RemovalQuestion }>) {
   return () => {
-    let { hasSigner, question } = handle.props
+    let { question } = handle.props
     if (question.kind === 'administrator') {
       let { displayName, email, id } = question.administrator
       return (
@@ -51,7 +42,7 @@ export function RemovalDialog(handle: Handle<RemovalDialogProps>) {
         backHref={routes.settings.index.href()}
         subject={{ email, name }}
       >
-        <DialogText>{question.isLast ? lastGroupRemoval(hasSigner) : GROUP_REMOVAL}</DialogText>
+        <DialogText>{question.isLast ? LAST_GROUP_REMOVAL : GROUP_REMOVAL}</DialogText>
       </QuestionDialog>
     )
   }

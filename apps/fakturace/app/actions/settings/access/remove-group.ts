@@ -34,7 +34,10 @@ export function createRemoveGroupAction({
       let id = rowIdParam(context.params.id)
       if (id !== null) {
         let result = await accessGroups.remove(context.auth.identity.email, id)
-        if (!result.ok) return roleLost(context, routes.invoices.index.href())
+        /* A group somebody else has removed meanwhile is gone, which is what was asked for. */
+        if (!result.ok && result.reason === 'not-admin') {
+          return roleLost(context, routes.invoices.index.href())
+        }
       }
       return redirect(routes.settings.index.href(), 303)
     },

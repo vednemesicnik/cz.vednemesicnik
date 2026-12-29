@@ -19,8 +19,6 @@ export type SettingsStore = {
    * `null` when `actor` administers no more, and nothing is written.
    */
   changeSettings(actor: string, change: (current: Settings) => Settings): Promise<Settings | null>
-  /** Stores the settings whole, for a database being prepared. */
-  saveSettings(settings: Settings): Promise<Settings>
 }
 
 /**
@@ -80,7 +78,8 @@ export async function writeSettings(transaction: Database, settings: Settings): 
   })
 }
 
-async function storeSettings(transaction: Database, next: Settings): Promise<Settings> {
+/** Writes the settings and stamps every open draft with them, in the transaction it is given. */
+export async function storeSettings(transaction: Database, next: Settings): Promise<Settings> {
   await writeSettings(transaction, next)
   let saved = await readSettings(transaction)
   await stampOpenDrafts(transaction, saved)
@@ -98,10 +97,6 @@ export function createSettingsStore(database: Database): SettingsStore {
 
     getSettings() {
       return readInTurn(database, readSettings)
-    },
-
-    saveSettings(next) {
-      return writeInTurn(database, (transaction) => storeSettings(transaction, next))
     },
   }
 }

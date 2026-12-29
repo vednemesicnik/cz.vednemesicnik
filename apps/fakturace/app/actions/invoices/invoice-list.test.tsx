@@ -23,6 +23,8 @@ const EDITOR = {
   standing: 'member' as const,
 }
 
+const MEMBER = { ...EDITOR, isAdministrator: false }
+
 /** An issued invoice out of the fixtures — numbered, so it has a number cell to mark. */
 function anInvoice(overrides: Partial<Invoice> = {}): Invoice {
   let issued = createSeedState().invoices.find((invoice) => invoice.number !== null)
@@ -35,12 +37,14 @@ async function pageFor(
   invoices: Invoice[],
   {
     corrections = [],
+    editor = EDITOR,
     filter = 'all',
     isSupplierReady = true,
     query = '',
     years = [today().year],
   }: {
     corrections?: Invoice[]
+    editor?: typeof EDITOR
     filter?: InvoiceListFilter
     isSupplierReady?: boolean
     query?: string
@@ -61,7 +65,7 @@ async function pageFor(
     context.render(
       <InvoiceListPage
         corrections={corrections}
-        editor={EDITOR}
+        editor={editor}
         filter={filter}
         invoices={invoices}
         isSupplierReady={isSupplierReady}
@@ -280,5 +284,12 @@ describe('a year with no invoice', () => {
 
       assert.match(html, /href="\/settings"[^>]*>\s*Doplnit údaje dodavatele/)
     }
+  })
+
+  it('offers no way to Nastavení to somebody who may not open them', async () => {
+    let html = await pageFor([], { editor: MEMBER, isSupplierReady: false })
+
+    assert.ok(html.includes('Zatím tu není žádná faktura'))
+    assert.doesNotMatch(html, /href="\/settings"/)
   })
 })

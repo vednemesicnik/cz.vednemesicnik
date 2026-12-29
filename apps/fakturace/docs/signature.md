@@ -62,7 +62,7 @@ Two different consumers need two different forms, and neither one dictates stora
   browser           PDF (Apps Script)
   ────────          ─────────────────
   GET /signature/:key                 signatureDataUrl(key, store)
-  behind requireEditor()              → data:image/png;base64,…
+  behind requireMember()              → data:image/png;base64,…
   Cache-Control:                      built once, at render time
     private, max-age=31536000,
     immutable
@@ -70,7 +70,7 @@ Two different consumers need two different forms, and neither one dictates stora
 
 `immutable` for a year is honest here in a way it usually is not: the key _is_ the content,
 so a given URL can never answer with different bytes. `private` because the response sits
-behind `requireEditor()` and a shared cache has no business holding a copy.
+behind `requireMember()` and a shared cache has no business holding a copy.
 
 Google's HTML-to-PDF converter resolves no external images, so the printable document needs a
 `data:` URI. `signatureDataUrl()` builds one from the stored bytes; the form the renderer wants does
