@@ -125,7 +125,7 @@ design system's card _Button — provedení × tón_ draws them. They write them
 what a screen reader hears of it.
 
 The tag of a state is `public/status-tag/` (`StatusTag`: `data-tone`, `data-on-tint`,
-`data-inline`), a property is a `Badge` (`data-tone`, `outline`
+`data-inline`; in a `DetailHeaderAbout` its detail stands beside it), a property is a `Badge` (`data-tone`, `outline`
 for one such as _Sdílený_).
 
 **An icon** is a component of its own in `public/icon-<lucide name>/`, so those folders are the list
@@ -161,13 +161,34 @@ action stand under the title, `data-wraps`, and an action that `needsScript` is 
 one, `data-needs-script`), `CopyLinkHeader`, the island that is such a header with a button that
 copies one permanent address and _Sdílet_, the address standing under it when the clipboard
 refuses or there is no script, the page's `PageTitle` and `PageLead`, `Tabs` (`data-tabs`) of `Tab`s,
-the pages of one thing as links under its heading, `DetailHeader`
-(`data-detail-header`, which `PageTitle` and `StatusTag` select as their container), the detail
+the pages of one thing as links under its heading, `DetailHeader` and its parts (below), the detail
 section: `DetailSection`, named by its `DetailSectionTitle` through context, `DetailSectionHead`
 and `DetailSectionActions`, the counts `HeadingCount` and `WaitingCount`, whose ink `StateFilter`
 shares (`public/waiting-ink.ts`), `TabularFigure`, a number in a table, and `Metrics`
 (`data-metrics`), the figures over a list or an overview, a `<dl>` of `Metric`s (`data-metric`) with
 `MetricLabel`, `MetricValue` and `MetricMeta`.
+
+The header of one record is a `DetailHeader` (`data-detail-header`), a `<header>` under the page's
+`ParentLink`. The space between the two is the page's own, 12 px in the design system unless the
+app's canvas draws another. Its own width decides the layout, so it is a size container
+(`detail-header`) and its parent has to stretch it. A `Dialog` stands outside it: older browsers
+place what is `fixed` inside a size container from that container. In it stand:
+
+- `DetailHeaderAbout` (`data-detail-header-about`, which `PageTitle` and `StatusTag` select as their
+  container), always: the title, the state beside it, or under it when the two do not fit on one
+  line, and the `DetailHeaderFacts`;
+- `DetailHeaderFacts` (`data-detail-header-facts`), one line parted by „·“, left out where there is
+  none. Where the first fact comes while the page is open, it stands empty from the start with
+  `role="status"` and keeps its height; `isError` (`data-error`) says on it that a save failed;
+- `DetailHeaderActions` (`data-detail-header-actions`), left out where there is no action: the main
+  one, at most one beside it and `⋯` last, all `md` (an `ActionMenu` is `sm` unless told), the last
+  button and `⋯` in an `ActionMenuGroup`. They end the title's row from 732 px and fold under the
+  facts below it; a lone `⋯`, their only child, stays beside the title at every width;
+- `DetailHeaderNote` (`data-detail-header-note`) in the actions' place, the one sentence for a role
+  that can do nothing with the record.
+
+What a person comes to the page for, such as the date a meeting settled on, is no fact of the header
+and stands under it.
 
 A list whose rows can be picked is a `Selection` (`data-selection`) around `SelectionFilters`, the
 `SelectionBar` (`data-selection-bar`) that takes their place while a `SelectionCheck`
@@ -270,7 +291,8 @@ presses through the island `DialogDismiss` the dialog draws first in its backdro
 `<details data-action-menu>`, so it opens before and without the runtime, its items' `data-tone`;
 `keepsScroll` leaves the window where it is after an action; `size` `md` with `opensFrom` `group`
 for one at the end of a page's buttons, inside an `ActionMenuGroup` with the last of them,
-`data-action-menu-group`).
+`data-action-menu-group`, from whose left edge the menu opens, or from the right one at the end of a
+`DetailHeader`'s row).
 
 What an action needs to know before it runs is asked in a dialog, and a small thing is edited in a
 `FormDialog`. There is no split button and no panel that edits in place (log 0241).

@@ -55,9 +55,10 @@ artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fo
   and `public/list-header-action/`; `.vdm-page-title`,
   with its rules under `.vdm-list-header` and `.vdm-detail-header`, into `public/page-title/`;
   `.vdm-page-lead` into `public/page-lead/`; `.vdm-detail-header` into `public/detail-header/`,
-  its rules on `.vdm-status` into `public/status-tag/`, these two and the rule in
-  `public/page-title/` still in the shape before 29 December 2026, since the port moves the state on
-  Žádosti's pages and comes with them (#1972), and so do the height the line of facts keeps and `__facts--error`; `.vdm-detail-section` into
+  `__about` into `public/detail-header-about/`, `__facts` and `--error` into
+  `public/detail-header-facts/`, `__actions` into `public/detail-header-actions/`, `__note` into
+  `public/detail-header-note/`, its rules on `.vdm-status` into `public/status-tag/` and its rule on
+  the menu of a group into `public/action-menu/`; `.vdm-detail-section` into
   `public/detail-section/`, `__head` into `public/detail-section-head/`, `__title` into
   `public/detail-section-title/`, `__actions` into `public/detail-section-actions/`;
   `.vdm-settings` into `public/settings/`, its rule on a section into `public/detail-section/` and

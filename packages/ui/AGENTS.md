@@ -23,8 +23,8 @@ the change that adds it here.
   tests.
 - **`prototype/`** — a page that tries a component out before any app draws it (`pnpm
   ui:prototype`, http://127.0.0.1:44900), with a small server of its own. No app mounts it. It
-  shows what no app draws yet (`Selection`, `Metrics`, the named `RepeatedRows`, a dialog's third
-  button) and
+  shows what no app draws yet (a `DetailHeader` with facts and actions, `Selection`, `Metrics`, the
+  named `RepeatedRows`, a dialog's third button) and
   `RollingNumber` (`public/rolling-number/`), a number whose digits roll to a new value.
   The design system has no `RollingNumber` yet, so an app that wants it asks the design first
   (`/ask-design`).

@@ -2,6 +2,7 @@ import type { Handle } from 'remix/component'
 import { css } from 'remix/component'
 import { CsrfField } from '@vednemesicnik/ui/csrf-field/component.tsx'
 import { DetailHeader } from '@vednemesicnik/ui/public/detail-header/component.tsx'
+import { DetailHeaderAbout } from '@vednemesicnik/ui/public/detail-header-about/component.tsx'
 import { Dialog } from '@vednemesicnik/ui/public/dialog/component.tsx'
 import { PageTitle } from '@vednemesicnik/ui/public/page-title/component.tsx'
 import { History } from '@vednemesicnik/ui/public/history/component.tsx'
@@ -314,10 +315,11 @@ export function RequestPage(handle: Handle<RequestPageProps>) {
             <ParentLink href={wayBackHref(opened, { kind: kind.id, state: request.state })}>
               {kind.queueLabel}
             </ParentLink>
-            {/* The name and its state on one row at every width; the name wraps (`20r`). */}
             <DetailHeader>
-              <PageTitle>{name}</PageTitle>
-              <RequestStatus detail={`od ${calendarDate(since)}`} state={request.state} />
+              <DetailHeaderAbout>
+                <PageTitle>{name}</PageTitle>
+                <RequestStatus detail={`od ${calendarDate(since)}`} state={request.state} />
+              </DetailHeaderAbout>
             </DetailHeader>
             {frame.isUnsure ? (
               <MembershipUnsure about="queues" retryHref={frame.retryHref} />
