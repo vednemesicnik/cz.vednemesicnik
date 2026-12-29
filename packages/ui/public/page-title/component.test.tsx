@@ -15,7 +15,7 @@ describe('PageTitle', () => {
   it('places itself in a list header and in a detail header', async () => {
     let html = await renderToString(<PageTitle>Vydání</PageTitle>)
     assert.match(html, /<style data-rmx-style[^>]*>[^<]*\[data-list-header\] > &/)
-    assert.match(html, /<style data-rmx-style[^>]*>[^<]*\[data-detail-header\] > &/)
+    assert.match(html, /<style data-rmx-style[^>]*>[^<]*\[data-detail-header-about\] > &/)
   })
 
   it('takes focus where the page asks for it', async () => {

@@ -32,6 +32,7 @@ import { SelectionCheck } from '../public/selection-check/component.tsx'
 import { SelectionFilters } from '../public/selection-filters/component.tsx'
 import { SelectionStatus } from '../public/selection-status/component.tsx'
 import { Selection } from '../public/selection/component.tsx'
+import { DetailHeaders } from './public/detail-headers.tsx'
 import { RollingNumberDemo } from './public/rolling-number-demo.tsx'
 
 const box = css({
@@ -55,6 +56,7 @@ export function PrototypePage(handle: Handle<{ assets: DocumentAssets }>) {
     <Document appName="Prototyp" assets={handle.props.assets} title="Controls">
       <main mix={box}>
         <PageTitle>Prvky na zkoušku</PageTitle>
+        <DetailHeaders />
         <Metrics>
           <Metric>
             <MetricLabel>Nezaplaceno</MetricLabel>
