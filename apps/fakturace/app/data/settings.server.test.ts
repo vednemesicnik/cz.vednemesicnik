@@ -85,4 +85,21 @@ describe('settings', () => {
     assert.equal(changed, null)
     assert.deepEqual(await repository.getSettings(), before)
   })
+
+  it('appoint a signer for an administrator alone, and nobody who does not exist', async () => {
+    let { database, repository } = await openTestStore(emptyState())
+    let at = Temporal.Now.instant()
+    let hana = await repository.recordSignIn('hana@vednemesicnik.test', 'Hana Vzorová', at)
+    let signer = async () => (await repository.getSettings()).signingPersonId
+
+    assert.equal(await repository.appointSigner(ADMINISTRATOR, hana.id), 'not-admin')
+    assert.equal(await signer(), null)
+
+    await createAdministratorStore(database).seedFirst(ADMINISTRATOR, at)
+    assert.equal(await repository.appointSigner(ADMINISTRATOR, 'nobody'), 'gone')
+    assert.equal(await repository.appointSigner(ADMINISTRATOR, hana.id), 'appointed')
+    assert.equal(await signer(), hana.id)
+    assert.equal(await repository.appointSigner(ADMINISTRATOR, null), 'appointed')
+    assert.equal(await signer(), null)
+  })
 })

@@ -90,6 +90,13 @@ export type InvoiceEventKind =
   | 'written-off'
 
 /**
+ * Whom the scheduler could not issue under when it left a draft: the person who signed for the
+ * association that day. `outside` is in no access group. `unverified` could not be checked, for a
+ * whole day unless the event's `detail` names a reason of its own, which left the draft at once.
+ */
+export type RefusedSigner = { name: string; standing: 'outside' | 'unverified' }
+
+/**
  * One line of the document's history.
  *
  * Append-only by construction: nothing in the repository removes or rewrites an
@@ -135,6 +142,8 @@ export type InvoiceEvent = {
    * rather than with `at`, and the entry is a hand-made record precisely when there is one.
    */
   occurredOn: Temporal.PlainDate | null
+  /** On the line of a draft the scheduler left because of who signs; `null` on every other. */
+  signer: RefusedSigner | null
   /**
    * Which PDF version the entry is about, or null when it is about none.
    *

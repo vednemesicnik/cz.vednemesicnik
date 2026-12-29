@@ -274,6 +274,18 @@ export const routes = route({
       /* Which groups the membership service does not know, asked by the page once it stands. */
       checkGroups: post('/settings/groups/check'),
     },
+    /*
+     * _Podpisy_ (`9a`, `9n`), on the page above: who signs for the association, and the stored
+     * signatures. Both dialogs have addresses of their own, and a person is named by their id.
+     */
+    signatures: {
+      askSignatory: get('/settings/signatory'),
+      appointSignatory: post('/settings/signatory'),
+      /* Whether whoever signs is still in an access group, asked by the page once it stands. */
+      checkSignatory: post('/settings/signatory/check'),
+      askRemove: get('/settings/signatures/:id/remove'),
+      remove: post('/settings/signatures/:id/remove'),
+    },
   },
 
   /*

@@ -129,6 +129,7 @@ function historyOf({ issueDate, outcome, total }: SheetInvoice, at: Temporal.Pla
     detail: '',
     kind,
     occurredOn,
+    signer: null,
     versionNumber: null,
   })
 

@@ -2,6 +2,7 @@ import type { JobWork as WorkOfJobs } from '@vednemesicnik/server-kit/jobs/sched
 import type { ReportError } from '@vednemesicnik/server-kit/report.ts'
 import type { Database } from 'remix/data-table'
 
+import type { AskSignerStanding } from '../auth/signer-standing.server.ts'
 import type { InvoiceRepository } from '../data/invoice-repository.ts'
 import type { SignatureStore } from '../data/signatures.server.ts'
 import type { GasServices } from '../gas/services.server.ts'
@@ -15,12 +16,14 @@ import { runStandingOrders } from './standing-orders.server.ts'
 export type JobWork = WorkOfJobs<JobKey>
 
 export function createJobWork({
+  askSignerStanding,
   database,
   reportError,
   repository,
   services,
   signatures,
 }: {
+  askSignerStanding: AskSignerStanding
   database: Database
   reportError: ReportError
   repository: InvoiceRepository
@@ -35,6 +38,9 @@ export function createJobWork({
       return undefined
     },
     'standing-orders': (at) =>
-      runStandingOrders({ pdf: services.pdf, reportError, repository, signatures }, at),
+      runStandingOrders(
+        { askSignerStanding, pdf: services.pdf, reportError, repository, signatures },
+        at,
+      ),
   }
 }

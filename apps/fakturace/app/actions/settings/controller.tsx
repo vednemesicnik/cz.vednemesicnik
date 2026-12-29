@@ -30,7 +30,6 @@ import { CodeListsPage } from './code-lists.tsx'
 import { EmailPage } from './email.tsx'
 import { InvoicingPage } from './invoicing.tsx'
 import { OrganizationPage } from './organization.tsx'
-import { readUnsignedPlans } from './read-unsigned-plans.ts'
 import type { RenderSettings } from './render-settings.tsx'
 
 type SaveContext = Parameters<typeof flashToast>[0] & { auth: { identity: Editor } }
@@ -74,46 +73,29 @@ export default function createSettingsController({
       },
 
       async organization(context) {
-        let repository = context.get(Repository)
-        let [people, settings] = await Promise.all([
-          repository.listPeople(),
-          repository.getSettings(),
-        ])
+        let settings = await context.get(Repository).getSettings()
 
         return context.render(
           <OrganizationPage
-            people={people}
             editor={context.auth.identity}
             errors={noSettingsErrors()}
             orgName={organisationName(settings)}
-            unsignedPlans={await readUnsignedPlans(repository, settings)}
             values={toSettingsFormValues(settings)}
           />,
         )
       },
 
       async saveOrganization(context) {
-        let repository = context.get(Repository)
-        let [people, current] = await Promise.all([
-          repository.listPeople(),
-          repository.getSettings(),
-        ])
+        let current = await context.get(Repository).getSettings()
         let values = readOrganizationForm(context.formData, current)
 
-        /* The same list the picker was drawn from decides which id may be stored — read here
-           rather than trusted from the body, because a `<select>` is a suggestion. */
-        let result = validateOrganizationForm(
-          values,
-          people.map((person) => person.id),
-        )
+        let result = validateOrganizationForm(values)
         if (!result.ok) {
           return context.render(
             <OrganizationPage
-              people={people}
               editor={context.auth.identity}
               errors={result.errors}
               orgName={organisationName(current)}
-              unsignedPlans={await readUnsignedPlans(repository, current)}
               values={values}
             />,
             { status: 400 },

@@ -1,7 +1,6 @@
 import * as schema from 'remix/data-schema'
 import * as formSchema from 'remix/data-schema/form-data'
 
-import type { PersonId } from '../person.ts'
 import type { Settings } from '../invoice.ts'
 import { isEmailLike } from './email-address.ts'
 import { isWellFormedIco } from './registry.ts'
@@ -35,7 +34,6 @@ const organizationFormSchema = formSchema.object({
   ico: formSchema.field(TEXT, { name: 'supplier.ico' }),
   name: formSchema.field(TEXT, { name: 'supplier.name' }),
   registration: formSchema.field(TEXT, { name: 'supplier.registration' }),
-  signingPersonId: formSchema.field(TEXT, { name: 'signingPersonId' }),
   street: formSchema.field(TEXT, { name: 'supplier.street' }),
   vatNote: formSchema.field(TEXT, { name: 'invoice.vatNote' }),
   web: formSchema.field(TEXT, { name: 'supplier.web' }),
@@ -64,8 +62,6 @@ export type SettingsFormValues = {
     reminderTemplate: string
     vatNote: string
   }
-  /** The person's id, or `''` for *Zatím nikdo* — a `<select>` has no null to post. */
-  signingPersonId: string
   supplier: {
     accountNumber: string
     city: string
@@ -116,7 +112,6 @@ export function readOrganizationForm(
 
   return {
     invoice: { ...values.invoice, vatNote: raw.vatNote },
-    signingPersonId: raw.signingPersonId,
     supplier: {
       ...values.supplier,
       city: raw.city,
@@ -140,7 +135,6 @@ export function readInvoicingForm(
 
   return {
     invoice: { ...values.invoice, dueDays: raw.dueDays, footer: raw.footer },
-    signingPersonId: values.signingPersonId,
     supplier: { ...values.supplier, accountNumber: raw.accountNumber, iban: raw.iban },
   }
 }
@@ -158,7 +152,6 @@ export function readEmailForm(
       emailTemplate: raw.emailTemplate,
       reminderTemplate: raw.reminderTemplate,
     },
-    signingPersonId: values.signingPersonId,
     supplier: values.supplier,
   }
 }
@@ -173,7 +166,6 @@ export function toSettingsFormValues(settings: Settings): SettingsFormValues {
       reminderTemplate: settings.invoice.reminderTemplate,
       vatNote: settings.invoice.vatNote,
     },
-    signingPersonId: settings.signingPersonId ?? '',
     supplier: { ...settings.supplier },
   }
 }
@@ -184,19 +176,9 @@ export function toSettingsFormValues(settings: Settings): SettingsFormValues {
  * The signature is not part of this: it belongs to a person rather than to the association,
  * and it has its own screen, its own form and its own route — so a failed text validation
  * can never drop an uploaded image, and re-uploading an image never risks rewriting the
- * bank details. Who signs *for* the association is here, because that is a fact the
- * association states about itself.
- *
- * `personIds` is the set the picker was drawn from. The domain cannot ask a store which
- * people exist, and it must not take the caller's word for the value either — so the
- * caller passes the list it already had to load to draw the field. Required rather than
- * defaulted to empty: a caller who forgot it would not fail, it would quietly unappoint
- * whoever signs for the association on the next save.
+ * bank details. Who signs for the association stands on Nastavení itself.
  */
-export function validateOrganizationForm(
-  values: SettingsFormValues,
-  personIds: readonly PersonId[],
-): SettingsValidationResult {
+export function validateOrganizationForm(values: SettingsFormValues): SettingsValidationResult {
   let errors = noSettingsErrors()
 
   if (values.supplier.name === '') {
@@ -217,10 +199,6 @@ export function validateOrganizationForm(
     change: (stored) => ({
       ...stored,
       invoice: { ...stored.invoice, vatNote: values.invoice.vatNote },
-      /* An id the app does not know is nobody, which is also what the picker offers as
-         *Zatím nikdo*. It is no error for the person to fix: the form posts such an id
-         only when somebody tampered with it. */
-      signingPersonId: personIds.includes(values.signingPersonId) ? values.signingPersonId : null,
       supplier: {
         ...stored.supplier,
         city: values.supplier.city,

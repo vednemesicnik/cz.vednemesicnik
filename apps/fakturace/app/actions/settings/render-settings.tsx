@@ -3,13 +3,14 @@ import type { AdministratorStore } from '@vednemesicnik/server-kit/sign-in/admin
 
 import type { AccessGroupStore } from '../../data/access-groups.server.ts'
 import type { InvoiceRepository } from '../../data/invoice-repository.ts'
+import { today } from '../../domain/dates.ts'
 import { organisationName } from '../../domain/invoice.ts'
+import { countIssuingPlans } from '../../domain/recurrence.ts'
 import type { Editor } from '../../middleware/auth.server.ts'
 import { Repository } from '../../middleware/repository.server.ts'
 import type { AppContext } from '../../router.ts'
 import type { AddForm } from './access/access-section.tsx'
-import type { RemovalQuestion } from './access/removal-dialog.tsx'
-import { readUnsignedPlans } from './read-unsigned-plans.ts'
+import type { SettingsQuestion } from './settings-dialog.tsx'
 import { SettingsPage } from './settings-page.tsx'
 
 /** What the page reads of an action's context. Loose, since the actions' contexts differ. */
@@ -19,7 +20,7 @@ type PageContext = { get(key: unknown): unknown; render: AppContext['render'] }
 export type RenderSettings = (
   context: PageContext,
   editor: Editor,
-  state?: { addForm?: AddForm; question?: RemovalQuestion },
+  state?: { addForm?: AddForm; question?: SettingsQuestion },
   init?: ResponseInit,
 ) => Promise<Response>
 
@@ -38,14 +39,17 @@ export function createRenderSettings({
 }: RenderSettingsSources): RenderSettings {
   return async (context, editor, { addForm, question } = {}, init) => {
     let repository = context.get(Repository) as InvoiceRepository
-    let [groups, listed, settings] = await Promise.all([
+    let [groups, listed, people, plans, settings] = await Promise.all([
       accessGroups.list(),
       administrators.list(),
+      repository.listPeople(),
+      repository.listRecurrencePlans(),
       repository.getSettings(),
     ])
-    let unsignedPlans = await readUnsignedPlans(repository, settings)
-    /* The membership service is asked about the groups once a load, and not from under a dialog. */
-    let isAsked = question === undefined && groups.length > 0
+    let signer = people.find(({ id }) => id === settings.signingPersonId) ?? null
+    /* The membership service is asked about the groups and the signer once a load, and not from under
+       a dialog. */
+    let isAsked = question === undefined
 
     return context.render(
       <SettingsPage
@@ -54,12 +58,17 @@ export function createRenderSettings({
         domain={domain}
         editor={editor}
         groups={groups}
-        groupsCheckLoad={isAsked ? newKey() : null}
+        groupsCheckLoad={isAsked && groups.length > 0 ? newKey() : null}
         orgName={organisationName(settings)}
         question={question}
+        signatures={{
+          checkLoad: isAsked && signer !== null ? newKey() : null,
+          issuingPlans: countIssuingPlans(plans, today()),
+          signed: people.filter(({ signature }) => signature !== null),
+          signer,
+        }}
         signpost={{
           dueDays: settings.invoice.dueDays,
-          nobodySigns: unsignedPlans > 0,
           unitCount: settings.units.length,
         }}
       />,

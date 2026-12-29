@@ -86,6 +86,7 @@ describe('a document that replaces one the customer already has', () => {
                 detail: 'ucetni@external.test',
                 kind: 'sent' as const,
                 occurredOn: null,
+                signer: null,
                 versionNumber: sentVersion,
               },
             ]),

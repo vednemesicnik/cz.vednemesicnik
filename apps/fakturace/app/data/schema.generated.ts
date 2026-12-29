@@ -104,6 +104,8 @@ export const invoiceEvents = table({
     ] as const),
     occurred_on: column.text().nullable(),
     version: column.integer().nullable(),
+    signer_name: column.text().nullable(),
+    signer_standing: column.enum(['outside', 'unverified'] as const).nullable(),
   },
 })
 
@@ -313,6 +315,7 @@ export const recurrencePlans = table({
     paused_by: column.text().nullable(),
     period: column.enum(['half-yearly', 'monthly', 'quarterly', 'yearly'] as const),
     starts_on: column.text(),
+    waiting_since: column.text().nullable(),
   },
 })
 

@@ -3,13 +3,15 @@ import type { ReportError } from '@vednemesicnik/server-kit/report.ts'
 
 import { fileInvoiceDocument } from '../actions/invoices/document-filing.ts'
 import { renderInvoiceDocumentHtml } from '../actions/invoices/invoice-document.server.tsx'
+import type { AskSignerStanding } from '../auth/signer-standing.server.ts'
 import { type InvoiceRepository, isRepositoryError } from '../data/invoice-repository.ts'
 import type { SignatureStore } from '../data/signatures.server.ts'
 import { TIMEZONE } from '../domain/dates.ts'
 import type { Invoice } from '../domain/invoice.ts'
 import { SCHEDULER } from '../domain/recurrence.ts'
+import type { SignerCheck } from '../domain/scheduled-act.ts'
 import type { InvoicePdf } from '../gas/invoice-pdf.server.ts'
-import { writeStandingOrdersRun } from './standing-orders-run.ts'
+import { type StandingOrdersRun, writeStandingOrdersRun } from './standing-orders-run.ts'
 
 /**
  * The thing that makes a standing order more than a saved form: it writes the invoices that are
@@ -29,6 +31,13 @@ import { writeStandingOrdersRun } from './standing-orders-run.ts'
  * without a document, and nobody is there to notice. So a run files every document the scheduler's
  * invoices miss, not only those of the invoices it has just issued.
  *
+ * ## Who signs is asked about first
+ *
+ * An invoice goes out under the person who signs for the association only while they are in one of
+ * the access groups. The membership service is asked before the transaction, which holds the only
+ * connection, and only when there is something to issue. While it does not answer, the due invoices
+ * wait and the run counts as failed (`domain/scheduled-act.ts` has how long).
+ *
  * ## Delivery is deliberately not here
  *
  * The invoices this leaves behind are issued but unsent, which is the app's existing
@@ -37,7 +46,7 @@ import { writeStandingOrdersRun } from './standing-orders-run.ts'
  */
 
 export type RecurrenceTickResult = {
-  /** Left for somebody to look at: the plan asks for it, or the customer is incomplete. */
+  /** Left for somebody to look at; the first line of each one's history says why. */
   drafted: Invoice[]
   /** Numbered and ready to send. */
   issued: Invoice[]
@@ -52,8 +61,9 @@ export type RecurrenceTickResult = {
 export async function runRecurrenceTick(
   repository: InvoiceRepository,
   on: Temporal.PlainDate,
+  options?: { at?: Temporal.Instant; signer?: SignerCheck | null },
 ): Promise<RecurrenceTickResult> {
-  let written = await repository.runDueRecurrences(on)
+  let written = await repository.runDueRecurrences(on, options)
 
   return {
     drafted: written.filter((invoice) => invoice.status === 'draft'),
@@ -93,6 +103,7 @@ export async function fileMissingDocuments(
 }
 
 export type StandingOrders = {
+  askSignerStanding: AskSignerStanding
   /** The service the documents are filed through. */
   pdf: InvoicePdf
   reportError: ReportError
@@ -101,13 +112,42 @@ export type StandingOrders = {
   signatures: SignatureStore
 }
 
-/** The job: an invoice left without its document is a failed run that names it. */
+/**
+ * How many of the drafts were left because of who signs, by the reason. One left at once for its
+ * missing address waited for no check, so an unverified signer is not why it is there.
+ */
+function countSignerDrafts(drafted: readonly Invoice[]): StandingOrdersRun['drafts'] {
+  let drafts = { outside: 0, unverified: 0 }
+  for (let { history } of drafted) {
+    let [created] = history
+    let signer = created?.signer ?? null
+    if (signer === null || (signer.standing === 'unverified' && created?.detail !== '')) continue
+    drafts[signer.standing] += 1
+  }
+  return drafts
+}
+
+/**
+ * The job: a run that leaves an invoice without its document, or waiting for the signer's check, is
+ * a failed one that says so.
+ */
 export async function runStandingOrders(
-  { pdf, reportError, repository, signatures }: StandingOrders,
+  { askSignerStanding, pdf, reportError, repository, signatures }: StandingOrders,
   at: Temporal.Instant,
 ): Promise<JobReport> {
-  let result = await runRecurrenceTick(repository, at.toZonedDateTimeISO(TIMEZONE).toPlainDate())
+  let on = at.toZonedDateTimeISO(TIMEZONE).toPlainDate()
+  let person = await repository.findDueSigner(on)
+  let signer =
+    person === null
+      ? null
+      : { personId: person.id, standing: await askSignerStanding(person.email) }
+  let result = await runRecurrenceTick(repository, on, { at, signer })
   report(result)
+
+  let isWaiting =
+    signer?.standing === 'unverified' &&
+    (await repository.listRecurrencePlans()).some(({ waitingSince }) => waitingSince !== null)
+  let waitsFor = isWaiting ? (person?.displayName ?? null) : null
 
   let unfiled = await fileMissingDocuments(
     repository,
@@ -115,9 +155,17 @@ export async function runStandingOrders(
     (invoice) => renderInvoiceDocumentHtml(invoice, signatures),
     reportError,
   )
+  let errors = [
+    unfiled.length === 0 ? null : `No PDF was filed for ${unfiled.join(', ')}`,
+    waitsFor === null ? null : 'The membership of the signer could not be checked',
+  ].filter((error) => error !== null)
   return {
-    error: unfiled.length === 0 ? null : `No PDF was filed for ${unfiled.join(', ')}`,
-    summary: writeStandingOrdersRun({ unfiled }),
+    error: errors.length === 0 ? null : errors.join('; '),
+    summary: writeStandingOrdersRun({
+      drafts: countSignerDrafts(result.drafted),
+      unfiled,
+      waitsFor,
+    }),
   }
 }
 
@@ -149,9 +197,7 @@ function report(result: RecurrenceTickResult): void {
   }
 
   if (result.drafted.length > 0) {
-    console.log(
-      `Plánovač nechal ${describe(result.drafted)} jako koncept — chybí údaje, nebo si to pravidlo přeje.`,
-    )
+    console.log(`Plánovač nechal ${describe(result.drafted)} jako koncept — důvod je v historii.`)
   }
 }
 

@@ -2,13 +2,24 @@ import { administers } from '@vednemesicnik/server-kit/sign-in/administrators.se
 import type { Database } from 'remix/data-table'
 
 import type { Settings } from '../domain/invoice.ts'
+import type { PersonId } from '../domain/person.ts'
 import { DEFAULT_UNITS, readUnits } from '../domain/public/units.ts'
 import { stampOpenDrafts } from './issuing-parties.server.ts'
+import { findPerson } from './people.server.ts'
+import { forgetWaits } from './recurrence-rows.server.ts'
 import { type SettingsRow, settings as settingsTable } from './schema.generated.ts'
 import { supplierColumns, supplierFrom } from './supplier-columns.ts'
 import { readInTurn, writeInTurn } from './turn.server.ts'
 
 export type SettingsStore = {
+  /**
+   * Appoints who signs for the association, or nobody (`null`). What waited for the check of the last
+   * signer waits a day of its own for the new one's.
+   *
+   * @returns `not-admin` when `actor` administers no more and `gone` when the person does not exist;
+   *   nothing is written then.
+   */
+  appointSigner(actor: string, id: PersonId | null): Promise<'appointed' | 'gone' | 'not-admin'>
   getSettings(): Promise<Settings>
   /**
    * Stores the settings `change` makes of the stored ones, and stamps every open draft with the
@@ -88,6 +99,20 @@ export async function storeSettings(transaction: Database, next: Settings): Prom
 
 export function createSettingsStore(database: Database): SettingsStore {
   return {
+    appointSigner(actor, id) {
+      return writeInTurn(database, async (transaction) => {
+        if (!(await administers(transaction, actor))) return 'not-admin'
+        if (id !== null && (await findPerson(transaction, id)) === null) return 'gone'
+
+        let stored = await readSettings(transaction)
+        if (stored.signingPersonId !== id) {
+          await transaction.update(settingsTable, 1, { signing_person_id: id })
+          await forgetWaits(transaction)
+        }
+        return 'appointed'
+      })
+    },
+
     changeSettings(actor, change) {
       return writeInTurn(database, async (transaction) => {
         if (!(await administers(transaction, actor))) return null

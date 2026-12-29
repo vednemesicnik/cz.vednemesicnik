@@ -1,25 +1,27 @@
 import type { Handle } from 'remix/component'
 import { clientEntry, css } from 'remix/component'
-import { Callout } from '@vednemesicnik/ui/public/callout/component.tsx'
 
-export type CalendarCheckProps = {
+import { Callout } from '../callout/component.tsx'
+
+/** What the server answers a `NoticeCheck` with: at most one thing to mend. */
+export type NoticeAnswer = {
+  /** What the service calls the value now, for a check with a `nameId`; `null` when it did not say. */
+  name?: string | null
+  notice: { text: string; tone: 'error' | 'warning' } | null
+}
+
+export type NoticeCheckProps = {
   csrfToken: string
-  /** Where the check posts once the page stands. */
+  /** Where the check posts once the page stands. It answers with a `NoticeAnswer`. */
   href: string
   /**
-   * New on every load of Settings. A client entry's `key` never reaches the browser, and a load the
+   * New on every load of the page. A client entry's `key` never reaches the browser, and a load the
    * runtime reconciles into this document only updates the island's props, so this is how the
    * island tells a new load from a render of the same one.
    */
   load: string
-  /** The element with the calendar's name, which gets the one Google has now. */
-  nameId: string
-}
-
-/** What the server says of the picked calendar; `null` for what it does not know. */
-type Answer = {
-  name: string | null
-  notice: { text: string; tone: 'error' | 'warning' } | null
+  /** The element with the value's name, which gets the one the service has now. */
+  nameId?: string
 }
 
 /* The empty region is still a child of the section's column, so it takes back the 12 px gap over
@@ -27,36 +29,37 @@ type Answer = {
 const regionStyle = css({ '&:empty': { marginTop: '-12px' } })
 
 /**
- * Asks Google, through the server, how the association's calendar stands (`16j`), once on every
- * load of Settings and after the page stands. A notice shows in a region a screen reader follows,
- * which is on the page from the start; a calendar that works, or a Google that does not answer,
- * shows nothing.
+ * Asks, through the server, how something outside the app stands, once on every load and after the
+ * page stands, so the page never waits for a service. What is to be mended shows as a `Callout`
+ * under the row it is about, in a region a screen reader follows, which is on the page from the
+ * start; what is in order, or a service that does not answer, shows nothing. Stands in a
+ * `DetailSection`.
  *
  * Without the browser runtime nothing is asked.
  */
-export const CalendarCheck = clientEntry(
+export const NoticeCheck = clientEntry(
   import.meta.url,
-  function CalendarCheck(handle: Handle<CalendarCheckProps>) {
+  function NoticeCheck(handle: Handle<NoticeCheckProps>) {
     let asked: string | null = null
-    let notice: Answer['notice'] = null
+    let notice: NoticeAnswer['notice'] = null
     let pending: AbortController | null = null
     handle.signal.addEventListener('abort', () => pending?.abort())
 
-    async function ask(props: CalendarCheckProps, signal: AbortSignal): Promise<void> {
+    async function ask(props: NoticeCheckProps, signal: AbortSignal): Promise<void> {
       let body = new FormData()
       body.set('_csrf', props.csrfToken)
-      let answer: Answer = { name: null, notice: null }
+      let answer: NoticeAnswer = { notice: null }
       try {
         let response = await fetch(props.href, { body, method: 'POST', redirect: 'error', signal })
-        if (response.ok) answer = (await response.json()) as Answer
+        if (response.ok) answer = (await response.json()) as NoticeAnswer
       } catch {
-        /* A check that failed says nothing about the calendar. */
+        /* A check that failed says nothing. */
       }
       if (signal.aborted) return
-      let name = document.getElementById(props.nameId)
-      if (name !== null && answer.name !== null) name.textContent = answer.name
+      let name = props.nameId === undefined ? null : document.getElementById(props.nameId)
+      if (name !== null && answer.name != null) name.textContent = answer.name
       notice = answer.notice
-      handle.update()
+      void handle.update()
     }
 
     return () => {

@@ -24,6 +24,7 @@ function anEvent(overrides: Partial<InvoiceEvent> = {}): InvoiceEvent {
     detail: '',
     kind: 'sent',
     occurredOn: null,
+    signer: null,
     versionNumber: 1,
     ...overrides,
   }

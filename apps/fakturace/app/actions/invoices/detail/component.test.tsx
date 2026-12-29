@@ -554,6 +554,7 @@ describe('the totals of an invoice', () => {
           detail: '',
           kind: 'issued',
           occurredOn: null,
+          signer: null,
           versionNumber: null,
         },
       ],
@@ -993,6 +994,7 @@ describe('who a history line ends with', () => {
       detail: '',
       kind: 'issued',
       occurredOn: null,
+      signer: null,
       versionNumber: null,
       ...overrides,
     }
@@ -1105,6 +1107,7 @@ describe('who a history line ends with', () => {
         detail: 'ucetni@mesto.external.test',
         kind: 'sent',
         occurredOn: null,
+        signer: null,
         versionNumber: 1,
       }),
     )
@@ -1321,6 +1324,7 @@ describe('the card on a written-off invoice', () => {
           detail: 'Odběratel v likvidaci / insolvenci',
           kind: 'written-off',
           occurredOn: null,
+          signer: null,
           versionNumber: null,
         },
       ],

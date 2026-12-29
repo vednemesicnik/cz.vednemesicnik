@@ -62,6 +62,10 @@ function eventFrom(row: InvoiceEventsRow): InvoiceEvent {
     detail: row.detail,
     kind: row.kind,
     occurredOn: dayFrom(row.occurred_on),
+    signer:
+      row.signer_name === null || row.signer_standing === null
+        ? null
+        : { name: row.signer_name, standing: row.signer_standing },
     versionNumber: row.version,
   }
 }

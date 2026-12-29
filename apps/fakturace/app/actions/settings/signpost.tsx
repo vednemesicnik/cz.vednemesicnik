@@ -13,8 +13,7 @@ import { days, units } from '../../ui/public/plurals.ts'
  * A redirect onto the first section would be cheaper and `9a` rejects it: the panel item
  * would point at an address that never lights up, and *Nastavení / …* would have a first
  * crumb that opens nothing. But the real answer is that this is the only place settings are
- * visible whole. The tag is the point, not decoration — somebody who came to fix an e-mail
- * template still passes the one that says invoices go out with nobody's signature.
+ * visible whole.
  *
  * ## Rows, not cards
  *
@@ -89,10 +88,10 @@ const descriptionStyle = css({
 })
 
 /**
- * What a row reports, when it is a quantity rather than a state.
+ * What a row reports, a quantity.
  *
- * Quiet text, not a pill, which is the whole distinction: a pill says *somebody may have to do
- * something about this*. One on every row would say that about the payment term too.
+ * Quiet text, not a pill: a pill says *somebody may have to do something about this*, which one on
+ * every row would say about the payment term too.
  */
 const metaStyle = css({
   color: 'var(--color-ink-soft)',
@@ -107,34 +106,18 @@ const chevronStyle = css({
   lineHeight: 'var(--line-height-sm)',
 })
 
-const tagStyle = css({
-  background: 'var(--color-danger-fill)',
-  border: '1px solid var(--color-danger-line)',
-  borderRadius: 'var(--radius-pill)',
-  color: 'var(--color-danger-ink)',
-  fontSize: 'var(--font-size-2xs)',
-  fontWeight: 500,
-  letterSpacing: 'var(--tracking-normal)',
-  lineHeight: 'var(--line-height-2xs)',
-  padding: '3px 9px',
-  whiteSpace: 'nowrap',
-})
-
 function Row(
   handle: Handle<{
     description: string
     href: string
-    /** A quantity, in quiet text rather than a pill. */
     meta?: string
     name: string
     /** Whether that quantity has figures in it, which is what `num` lines up. */
     numeric?: boolean
-    /** What somebody has to look at, in a pill. */
-    tag?: string
   }>,
 ) {
   return () => {
-    let { description, href, meta, name, numeric, tag } = handle.props
+    let { description, href, meta, name, numeric } = handle.props
 
     return (
       <a href={href} mix={rowStyle}>
@@ -143,7 +126,6 @@ function Row(
           <span mix={descriptionStyle}>{description}</span>
         </span>
         <span>
-          {tag === undefined ? null : <span mix={tagStyle}>{tag}</span>}
           {meta === undefined ? null : (
             <span class={numeric === true ? 'num' : undefined} mix={metaStyle}>
               {meta}
@@ -160,34 +142,19 @@ function Row(
 
 export type SignpostProps = {
   dueDays: number
-  /**
-   * Whether the association has nobody appointed to sign **and** a rule that issues.
-   *
-   * Both halves, because the state only means something when it has a consequence: before
-   * the first standing order nobody is deprived of anything, and a warning that is on from
-   * the first day is one people learn to look past before it starts saying something.
-   */
-  nobodySigns: boolean
   unitCount: number
 }
 
 export function Signpost(handle: Handle<SignpostProps>) {
   return () => {
-    let { dueDays, nobodySigns, unitCount } = handle.props
+    let { dueDays, unitCount } = handle.props
 
     return (
       <div mix={listStyle}>
-        {/*
-            One tag in the slot, and this one wins whatever else wants it: `9a` decides
-            precedence by whether the consequence has already left the app. A draft carrying
-            an old address is repaired before it is issued; an invoice printed with no
-            signature strip has gone out on paper.
-          */}
         <Row
-          description="Název, adresa a IČO do každé nové faktury — a kdo za spolek podepisuje"
+          description="Název, adresa a IČO do každé nové faktury"
           href={routes.settings.organization.href()}
           name="Údaje spolku"
-          tag={nobodySigns ? 'Za spolek nikdo nepodepisuje' : undefined}
         />
         <Row
           description="Bankovní účet, IBAN a QR platba"

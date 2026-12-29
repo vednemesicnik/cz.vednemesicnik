@@ -27,6 +27,7 @@ import registryController from './actions/registry/controller.ts'
 import createAccessController from './actions/settings/access/controller.ts'
 import createSettingsController from './actions/settings/controller.tsx'
 import { createRenderSettings } from './actions/settings/render-settings.tsx'
+import createSignaturesController from './actions/settings/signatures/controller.ts'
 import createSignatureController from './actions/signature/controller.ts'
 import type { Assets } from './assets.ts'
 import { createAccess } from './auth/access.server.ts'
@@ -36,6 +37,7 @@ import {
   createSessionStorage,
   createSignedInUntilCookie,
 } from './auth/session.server.ts'
+import type { AskSignerStanding } from './auth/signer-standing.server.ts'
 import type { AccessGroupStore } from './data/access-groups.server.ts'
 import type { InvoiceRepository } from './data/invoice-repository.ts'
 import type { SignatureStore } from './data/signatures.server.ts'
@@ -95,6 +97,8 @@ export type AppDependencies = {
   /** The groups whose members work with invoices, kept by an administrator in Settings. */
   accessGroups: AccessGroupStore
   administrators: AdministratorStore
+  /** Whether the person who signs for the association is in one of those groups, asked anew. */
+  askSignerStanding: AskSignerStanding
   assets: Assets
   /** The membership service (`SCRIPT__Auth__Group_Membership`), or its fake, group names recorded. */
   checkMembership: MembershipCheck
@@ -216,12 +220,14 @@ export function createAppRouter(dependencies: AppDependencies) {
   let settingsDependencies = {
     accessGroups,
     administrators,
+    askSignerStanding: dependencies.askSignerStanding,
     checkMembership: dependencies.checkMembership,
     domain,
     renderSettings: createRenderSettings({ accessGroups, administrators, domain }),
   }
   router.map(routes.settings, createSettingsController(settingsDependencies))
   router.map(routes.settings.access, createAccessController(settingsDependencies))
+  router.map(routes.settings.signatures, createSignaturesController(settingsDependencies))
   router.map(routes.signature, createSignatureController({ themeCookie }))
 
   return router

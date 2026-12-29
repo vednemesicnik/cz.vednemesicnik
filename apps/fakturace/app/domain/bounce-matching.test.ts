@@ -16,6 +16,7 @@ function emailedAt(at: string, overrides: Partial<InvoiceEvent> = {}): InvoiceEv
     detail: 'ucetni@skolka9.external.test',
     kind: 'sent',
     occurredOn: null,
+    signer: null,
     versionNumber: 1,
     ...overrides,
   }

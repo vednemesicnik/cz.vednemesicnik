@@ -3,19 +3,17 @@ import type { Handle } from 'remix/component'
 import type { SettingsFormErrors, SettingsFormValues } from '../../domain/public/settings-form.ts'
 import { routes } from '../../routes.ts'
 import { CsrfField } from '../../ui/csrf-field.tsx'
-import { Field, gridStyle, SelectField, stackStyle } from '../../ui/field.tsx'
+import { Field, gridStyle, stackStyle } from '../../ui/field.tsx'
 import type { LayoutEditor } from '../../ui/layout-editor.ts'
 import { Layout } from '../../ui/layout/component.tsx'
 import { primaryButton } from '../../ui/public/button.ts'
-import { recurrencePlansIssuing } from '../../ui/public/plurals.ts'
 import { sectionColumnStyle } from './section-column.ts'
 
 /**
- * Údaje spolku — who the association is on the document, and who signs for it.
+ * Údaje spolku — who the association is on the document.
  *
- * Saving this copies every field but one onto the open drafts, and an issued invoice keeps its own
- * (`stampOpenDrafts`), which the line under the heading says. *Za spolek podepisuje* is the one:
- * it is read when a standing order issues an invoice, and its own hint says so.
+ * Saving this copies every field onto the open drafts, and an issued invoice keeps its own
+ * (`stampOpenDrafts`), which the line under the heading says.
  *
  * One flat list of fields and no `Fieldset`. `9a` gives a section screen a single heading —
  * its own — and a legend under it would name the screen twice. Grouping headings belong to
@@ -24,24 +22,8 @@ import { sectionColumnStyle } from './section-column.ts'
 
 const FORM_ID = 'settings-organization-form'
 
-/** Whom to pick from, in name order: everybody who has ever signed in. */
-export type SigningPerson = {
-  displayName: string
-  id: string
-}
-
 export type OrganizationPageProps = {
-  people: readonly SigningPerson[]
   editor?: LayoutEditor
-  /**
-   * How many standing orders would write an invoice with no signature strip on it — zero
-   * unless nobody is appointed to sign.
-   *
-   * A count rather than a flag because the sentence prints it: what makes the state worth
-   * a banner is that documents are already going out that way, and how many rules are doing
-   * it is the difference between an oversight and a habit.
-   */
-  unsignedPlans: number
   errors: SettingsFormErrors
   orgName: string
   values: SettingsFormValues
@@ -49,7 +31,7 @@ export type OrganizationPageProps = {
 
 export function OrganizationPage(handle: Handle<OrganizationPageProps>) {
   return () => {
-    let { editor, errors, orgName, people, unsignedPlans, values } = handle.props
+    let { editor, errors, orgName, values } = handle.props
 
     return (
       <Layout
@@ -57,13 +39,6 @@ export function OrganizationPage(handle: Handle<OrganizationPageProps>) {
           <button form={FORM_ID} mix={primaryButton} type="submit">
             Uložit
           </button>
-        }
-        /* No action link on it: the field that puts the banner out stands directly below,
-           and a link would lead to the screen somebody is already on. */
-        banner={
-          unsignedPlans === 0
-            ? undefined
-            : `Za spolek nikdo nepodepisuje — ${recurrencePlansIssuing(unsignedPlans)} faktury bez podpisového pruhu.`
         }
         breadcrumbs={[
           { href: routes.settings.index.href(), label: 'Nastavení' },
@@ -118,25 +93,6 @@ export function OrganizationPage(handle: Handle<OrganizationPageProps>) {
               label="Zápis ve spolkovém rejstříku"
               name="supplier.registration"
               value={values.supplier.registration}
-            />
-            {/*
-              *Zatím nikdo* is in the list always, not only when it is empty: without it an
-              appointment could be made and never taken back, and a field that only ratchets
-              one way is a field somebody has to ask us to reset.
-
-              The options are the people who have signed in — a person is written at their
-              first sign-in, so somebody who has never opened the app is not here to pick.
-              That is stated in the hint rather than left to be discovered.
-            */}
-            <SelectField
-              hint="Za koho se vystavují opakované faktury. Na faktuře se pak tiskne jeho jméno a podpis; dokud tu nikdo není, netiskne se ani jedno."
-              label="Za spolek podepisuje"
-              name="signingPersonId"
-              options={[
-                ...people.map((person) => ({ label: person.displayName, value: person.id })),
-                { label: 'Zatím nikdo', value: '' },
-              ]}
-              value={values.signingPersonId}
             />
             {/*
               A locked field rather than a heading and a paragraph: `9a` draws the mode as a

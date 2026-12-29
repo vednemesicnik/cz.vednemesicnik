@@ -2,6 +2,7 @@ import type { Handle } from 'remix/component'
 import { css } from 'remix/component'
 
 import type { Customer } from '../../../domain/customer.ts'
+import { isReadyToInvoice } from '../../../domain/customer.ts'
 import { formatDate, formatDateTime } from '../../../domain/dates.ts'
 import { documentHeading } from '../../../domain/document-name.ts'
 import type {
@@ -45,6 +46,7 @@ import { Band } from './band.tsx'
 import { DocumentData } from './document-data.tsx'
 import { DocumentVersions } from './document-versions.tsx'
 import { InternalNoteFrame } from './internal-note-frame.tsx'
+import { signerInHistory } from './signer-words.ts'
 import {
   inlineLinkStyle,
   itemsTableStyle,
@@ -350,6 +352,7 @@ function historyLine(event: InvoiceEvent) {
     )
   }
   if (event.detail !== '') data.push(event.detail)
+  if (event.signer !== null) data.push(signerInHistory(event.signer))
 
   return {
     actor: entry.actor === 'hidden' ? null : (ACTOR_NAMES[event.by] ?? event.by),
@@ -511,7 +514,14 @@ export function InvoiceDetailPage(handle: Handle<InvoiceDetailPageProps>) {
           />
         ) : null}
 
-        <Band invoice={invoice} missing={missing} state={state} today={today} />
+        <Band
+          isAddressMissing={customer !== null && !isReadyToInvoice(customer)}
+          invoice={invoice}
+          isAdministrator={editor?.isAdministrator === true}
+          missing={missing}
+          state={state}
+          today={today}
+        />
 
         <div mix={stackStyle}>
           <DetailCard>

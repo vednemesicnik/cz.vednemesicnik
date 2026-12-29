@@ -181,6 +181,13 @@ keeps the document of the edit. A PDF that could not be filed is a failed run th
 the next run tries again
 ([log 0239](../../../docs/work-log/0239-a-standing-orders-run-files-every-missing-pdf-and-a-returned-e-mail-is-matched-by-address-too.md)).
 
+**Whether the signer may sign is asked before that transaction and compared in it.** `scheduledAct()`
+(`app/domain/scheduled-act.ts`) decides from the answer whether to issue, leave a draft or wait. When
+somebody else was appointed while the service answered, the run issues nothing and the next one asks about
+them. `recurrence_plans.waiting_since` holds the first unanswered check. A run that waits has failed, and
+it still files the missing documents
+([log 0244](../../../docs/work-log/0244-a-standing-order-signs-only-for-somebody-the-groups-still-name-and-waits-a-day-for-the-answer.md)).
+
 **A returned e-mail finds its invoice by the number in its subject, or by its address and time**
 (`app/domain/bounce-matching.ts`). Gmail's own notice has no number, so the invoice is the only one
 e-mailed to that address in the days before it. Two of them, as after sending several invoices to one

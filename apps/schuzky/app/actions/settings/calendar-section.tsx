@@ -6,6 +6,7 @@ import { DetailRowLabel } from '@vednemesicnik/ui/public/detail-row-label/compon
 import { DetailRowValue } from '@vednemesicnik/ui/public/detail-row-value/component.tsx'
 import { DetailRow } from '@vednemesicnik/ui/public/detail-row/component.tsx'
 import { DetailRows } from '@vednemesicnik/ui/public/detail-rows/component.tsx'
+import { NoticeCheck } from '@vednemesicnik/ui/public/notice-check/component.tsx'
 import { SettingsAction } from '@vednemesicnik/ui/public/settings-action/component.tsx'
 import { AccessLead } from '@vednemesicnik/ui/public/access-lead/component.tsx'
 import { DetailSection } from '@vednemesicnik/ui/public/detail-section/component.tsx'
@@ -19,7 +20,6 @@ import {
   pickNeedsAccountText,
 } from '../../domain/association-calendar.ts'
 import { routes } from '../../routes.ts'
-import { CalendarCheck } from './public/calendar-check.tsx'
 
 /** The section's id, where the dialog leads back to. */
 export const CALENDAR_ID = 'calendar'
@@ -79,7 +79,7 @@ export function CalendarSection(handle: Handle<CalendarSectionProps>) {
           </DetailRow>
         </DetailRows>
         {checkLoad === null ? null : (
-          <CalendarCheck
+          <NoticeCheck
             csrfToken={getCsrfToken(getContext())}
             href={routes.settings.calendar.check.href()}
             load={checkLoad}

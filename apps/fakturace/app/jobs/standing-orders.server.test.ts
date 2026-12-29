@@ -74,6 +74,7 @@ function aPlan(overrides: Partial<RecurrencePlan> = {}): RecurrencePlan {
     paused: null,
     period: 'monthly',
     startsOn: day('2026-05-01'),
+    waitingSince: null,
     ...overrides,
   }
 }
@@ -204,12 +205,19 @@ function aConverter(refuses: string[] = []): { pdf: InvoicePdf; rendered: PdfReq
 }
 
 describe('a run of the standing orders', () => {
+  /* Whoever is appointed is in a group here; `standing-orders-signer.server.test.ts` has the rest. */
   async function aJob(state: Partial<RepositoryState> = {}) {
     let { repository, signatures } = await openTestStore(aState(state))
     let reported: unknown[] = []
     let run = (pdf: InvoicePdf) =>
       runStandingOrders(
-        { pdf, reportError: (error) => void reported.push(error), repository, signatures },
+        {
+          askSignerStanding: async () => 'member',
+          pdf,
+          reportError: (error) => void reported.push(error),
+          repository,
+          signatures,
+        },
         MORNING,
       )
     return { reported, repository, run, signatures }
@@ -264,7 +272,7 @@ describe('a run of the standing orders', () => {
       [second],
     )
     assert.ok(report.error?.includes(first!))
-    assert.deepEqual(JSON.parse(report.summary ?? ''), { unfiled: [first] })
+    assert.deepEqual(JSON.parse(report.summary ?? '').unfiled, [first])
     /* The service refused, which is its trouble and no bug of this app. */
     assert.equal(reported.length, 0)
 
