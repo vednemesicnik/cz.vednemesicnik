@@ -16,8 +16,8 @@ mechanism of your own; paths are relative to the package. The rules are in
   puts above its pages, `serveFavicons()`, which answers `/favicon.svg` and `/favicon.ico` from
   `packages/ui/favicon/` at the app's root, `serveManual(root)`, which answers `/manual` from the
   app's own `static/manual/` without a session and with `noindex`, with the stylesheet every manual shares under
-  `/manual/ui/` (`packages/ui/manual/`), `readForm({ maxTotalSize })`, the form parser of an app
-  that takes no uploads, which answers a form over its limit 413, and `logRequests()`, Remix's logger with what the
+  `/manual/ui/` (`packages/ui/manual/`), `readForm(limits)`, the form parser, which answers a form
+  or a file over the app's limit 413 and reads a garbled body as an empty form, and `logRequests()`, Remix's logger with what the
   app's `redaction` says left out of the line (`withoutQueryOf()` a callback's query, `withPath()` a
   shared link's key), `referrerPolicy()`, which sends `Referrer-Policy: same-origin` with every
   answer that has no such header of its own, so a linked site never learns a page's address, and

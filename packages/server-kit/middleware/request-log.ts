@@ -40,11 +40,21 @@ export function logRequests(
 /**
  * A redaction that drops the whole query of the paths given, Google's callbacks among them. The
  * path is compared decoded, as the router reads it.
+ *
+ * @param paths A segment such as `:id` stands for any one segment, as in a route's pattern.
  */
 export function withoutQueryOf(paths: Iterable<string>): LogRedaction {
-  let leftOut = new Set(paths)
+  let leftOut = [...paths].map((path) => path.split('/'))
+  function isLeftOut(pathname: string): boolean {
+    let segments = segmentsOf(pathname)
+    return leftOut.some(
+      (path) =>
+        path.length === segments.length &&
+        path.every((segment, index) => segment.startsWith(':') || segment === segments[index]),
+    )
+  }
   return ({ pathname, search }) =>
-    search !== '' && leftOut.has(segmentsOf(pathname).join('/'))
+    search !== '' && isLeftOut(pathname)
       ? (message) => message.replaceAll(pathname + search, () => pathname)
       : null
 }
