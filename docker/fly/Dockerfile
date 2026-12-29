@@ -137,6 +137,9 @@ ENV PORTAL_SOURCE_URL_UKOLY="https://ukoly.vednemesicnik.cz"
 ENV UKOLY_APP_ORIGIN="https://ukoly.vednemesicnik.cz"
 ENV UKOLY_AUTHORIZED_DOMAIN="vednemesicnik.cz"
 ENV UKOLY_DATABASE_PATH="/data/ukoly.sqlite"
+ENV FAKTURACE_APP_ORIGIN="https://fakturace.vednemesicnik.cz"
+ENV FAKTURACE_AUTHORIZED_DOMAIN="vednemesicnik.cz"
+ENV FAKTURACE_DATABASE_PATH="/data/fakturace.sqlite"
 # pnpm runs as the version installed above. Without this, and with no lockfile in the image,
 # it looks up the "packageManager" version in the npm registry at the start, even when it is
 # that version, and the machine doesn't start while the registry is out of reach. Only in
@@ -167,6 +170,7 @@ COPY --from=production-deps /srv/apps/zadosti/node_modules /srv/apps/zadosti/nod
 COPY --from=production-deps /srv/apps/schuzky/node_modules /srv/apps/schuzky/node_modules
 COPY --from=production-deps /srv/apps/portal/node_modules /srv/apps/portal/node_modules
 COPY --from=production-deps /srv/apps/ukoly/node_modules /srv/apps/ukoly/node_modules
+COPY --from=production-deps /srv/apps/fakturace/node_modules /srv/apps/fakturace/node_modules
 COPY --from=production-deps /srv/packages/server-kit/node_modules /srv/packages/server-kit/node_modules
 COPY --from=production-deps /srv/packages/ui/node_modules /srv/packages/ui/node_modules
 # pnpm-workspace.yaml carries verifyDepsBeforeRun: false, which stops pnpm
@@ -238,6 +242,18 @@ COPY apps/ukoly/app apps/ukoly/app
 COPY apps/ukoly/db/migrations apps/ukoly/db/migrations
 # The manual at /manual, a static page with its screenshots.
 COPY apps/ukoly/static apps/ukoly/static
+# Fakturace runs from its sources, which its own loader transforms at start; the loader reads
+# tsconfig.json for the JSX runtime and package.json for the module type. Its migrations run
+# at its start too, and remix.json points the `remix db` CLI at them. .browserslistrc is the
+# browser floor its asset server compiles for.
+COPY apps/fakturace/package.json apps/fakturace/tsconfig.json apps/fakturace/remix.json apps/fakturace/.browserslistrc apps/fakturace/
+COPY apps/fakturace/app apps/fakturace/app
+COPY apps/fakturace/db/migrations apps/fakturace/db/migrations
+# The favicon and the logos, served as they are.
+COPY apps/fakturace/public apps/fakturace/public
+# The import of the old invoices, run by hand on the machine at the go-live (#1956).
+COPY apps/fakturace/scripts/import-invoices.ts apps/fakturace/scripts/import-invoices.ts
+COPY apps/fakturace/scripts/import-invoices apps/fakturace/scripts/import-invoices
 # The design system's copy, the generic components the apps draw with and their favicons, run
 # from their sources like the apps' own, with the tsconfig.json that gives them the JSX runtime.
 COPY packages/ui packages/ui
@@ -245,9 +261,10 @@ COPY packages/ui packages/ui
 # its sources the same way.
 COPY packages/server-kit packages/server-kit
 
-# Publikace's, Žádosti's, Schůzky's, Portál's and Úkoly's tags and commits, from deploy.yml, last so
-# that every layer above stays cached when only the commit changes. Empty outside a deploy;
-# each app then shows the commit alone, or nothing, and Sentry's reports carry what there is.
+# Publikace's, Žádosti's, Schůzky's, Portál's, Úkoly's and Fakturace's tags and commits, from
+# deploy.yml, last so that every layer above stays cached when only the commit changes. Empty
+# outside a deploy; each app then shows the commit alone, or nothing, and Sentry's reports carry
+# what there is.
 ARG PUBLIKACE_VERSION=""
 ARG PUBLIKACE_COMMIT=""
 ARG ZADOSTI_VERSION=""
@@ -258,6 +275,8 @@ ARG PORTAL_VERSION=""
 ARG PORTAL_COMMIT=""
 ARG UKOLY_VERSION=""
 ARG UKOLY_COMMIT=""
+ARG FAKTURACE_VERSION=""
+ARG FAKTURACE_COMMIT=""
 ENV PUBLIKACE_VERSION=$PUBLIKACE_VERSION
 ENV PUBLIKACE_COMMIT=$PUBLIKACE_COMMIT
 ENV ZADOSTI_VERSION=$ZADOSTI_VERSION
@@ -268,5 +287,7 @@ ENV PORTAL_VERSION=$PORTAL_VERSION
 ENV PORTAL_COMMIT=$PORTAL_COMMIT
 ENV UKOLY_VERSION=$UKOLY_VERSION
 ENV UKOLY_COMMIT=$UKOLY_COMMIT
+ENV FAKTURACE_VERSION=$FAKTURACE_VERSION
+ENV FAKTURACE_COMMIT=$FAKTURACE_COMMIT
 
 ENTRYPOINT [ "/srv/scripts/docker-entry-point.sh" ]
