@@ -23,7 +23,7 @@ export type SectionCheck =
 /**
  * Checks what an administrator sent for a section (`20b`): a name, unique; a group on the domain,
  * which no other section has and the membership service knows. The service is asked on every save,
- * also when the group stays, so a group missing from its `allowedGroups` shows here and not as a
+ * also when the group stays, so a group that is no longer on the domain shows here and not as a
  * section nobody sees.
  *
  * @param input.actor Who asks the service: whether they are a member does not matter, only that the

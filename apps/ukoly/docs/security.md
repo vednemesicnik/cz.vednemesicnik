@@ -69,12 +69,14 @@ other answer ends on the sign-in screen without a message.
 - **Membership is the group's, asked again every 10 minutes**, fail-closed: an unreachable script
   denies the boards, never grants them, and the page says the check failed rather than that the
   person has none. The script takes the address, one group and its secret in the body over
-  HTTPS, the contract every app uses; its `allowedGroups` bounds what a leaked secret could ask.
+  HTTPS, the contract every app uses. It answers about any group of the domain, so a leaked secret
+  could ask about each, one address and one group at a time, but could list neither groups nor
+  members; the remedy is a new secret in the script and in every app that calls it.
   A person removed from a group loses the board within
   10 minutes, a suspended or deleted account at the end of its session at the latest, since it
   cannot sign in again.
-- **Settings refuses a group the script does not know**, at every save, and one it cannot answer
-  about now, so no board is saved that opens to nobody. A group it stops knowing later is flagged on
+- **Settings refuses a group that is not on the domain**, at every save, and one the script cannot
+  answer about now, so no board is saved that opens to nobody. A group deleted later is flagged on
   the board's row (`20d`).
 - **Every query is scoped by the board.** A task is found by board key and number, and the
   board's membership is checked before the task is read; there is no route by a task's database id.

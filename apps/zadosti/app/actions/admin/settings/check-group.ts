@@ -11,7 +11,7 @@ export type GroupCheck =
 /**
  * Checks the group sent for a kind (`20w`): empty only where the kind may have none, else an
  * address on the domain that the membership service knows. The service is asked on every save,
- * also when the group stays, so a group missing from its `allowedGroups` shows here and not as a
+ * also when the group stays, so a group that is no longer on the domain shows here and not as a
  * queue nobody sees.
  *
  * @param input.actor Who asks the service: whether they are a member does not matter, only that the

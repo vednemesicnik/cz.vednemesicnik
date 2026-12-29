@@ -48,10 +48,10 @@ const ANSWERS: readonly { key: AnswerKey; label: string }[] = [
 type MembershipKey = 'answers' | 'partly' | 'unavailable' | 'unknown-group'
 
 const MEMBERSHIP: readonly { key: MembershipKey; label: string }[] = [
-  { key: 'answers', label: 'Answers as its groups say; grafika@ is no longer in allowedGroups' },
+  { key: 'answers', label: 'Answers as its groups say; grafika@ is no longer on the domain' },
   { key: 'partly', label: 'Does not answer about sefredaktorstvo@ alone' },
   { key: 'unavailable', label: 'Does not answer (unavailable)' },
-  { key: 'unknown-group', label: 'Knows no group (none in allowedGroups)' },
+  { key: 'unknown-group', label: 'Knows no group (none is on the domain)' },
 ]
 
 export type FakeApp = {
@@ -105,10 +105,9 @@ function controlsPage(
       <section>
         <h2>Group-membership script</h2>
         <p>
-          The groups it knows; any other answers <code>unknown-group</code>, as one missing from its
-          <code>allowedGroups</code>. Úkoly keeps an answer 10 minutes, asked again in the
-          background from 5 on, and a failure 1 minute, so switch it before an account's first
-          sign-in.
+          The groups it knows; any other answers <code>unknown-group</code>, as one that is not on
+          the domain. Úkoly keeps an answer 10 minutes, asked again in the background from 5 on, and
+          a failure 1 minute, so switch it before an account's first sign-in.
         </p>
         <ul>
           ${groups}

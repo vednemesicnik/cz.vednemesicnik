@@ -149,11 +149,13 @@ an answer other than Google's four that only ask for a choice writes a log line.
 
 ### The group-membership script
 
-As Úkoly: the address, one group and the script's secret in the body over HTTPS. The script
-answers only for groups in its own `allowedGroups`, which bounds what a leaked secret could ask;
-every section's group goes there too. Saving a section whose group the script does not know is
-refused, and a group it stops knowing later is flagged on its row in Settings (`20a`), since such
-a section opens to nobody.
+As Úkoly: the address, one group and the script's secret in the body over HTTPS. The script answers
+about any group of the domain and keeps no list of them, so the secret is the only gate. Whoever
+holds a leaked one can ask whether an address is in a group, one address and one group at a time, and
+learns the group's name and a member's name; it lists no groups and no members and changes nothing.
+The remedy is a new secret in the script and in every app that calls it. Saving a section whose group
+is not on the domain is refused, and a group deleted later is flagged on its row in Settings (`20a`),
+since such a section opens to nobody.
 
 ### Startup and configuration
 

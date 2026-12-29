@@ -57,7 +57,7 @@ export function administratorAddedMessage(email: string): string {
 }
 
 /**
- * What to do about a group the membership service does not know (`unknown_group`): the error at the
+ * What to do about an address that is no group of the domain (`unknown_group`): the error at the
  * field that adds one, and the first sentence under one that is listed, where the app adds what it
  * means there (`6btmuh6e`, worded by the copywriter).
  *
@@ -86,9 +86,9 @@ export const MEMBERSHIP_UNAVAILABLE_MESSAGE =
 
 /**
  * Why a group cannot be saved, from what the membership service answers about it; `undefined` for
- * one it knows. Settings ask on every save, also when the group stays, so a group missing from the
- * service's `allowedGroups` shows at the field and not as something nobody can open. Whether the
- * account asked about is a member does not matter.
+ * one it knows. Settings ask on every save, also when the group stays, so a group that is not on the
+ * domain shows at the field and not as something nobody can open. Whether the account asked about is
+ * a member does not matter.
  */
 export function groupRefusal(answer: MembershipAnswer, email: string): string | undefined {
   if (answer.status === 'unknown-group') return unknownGroupMessage(email)

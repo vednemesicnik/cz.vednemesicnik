@@ -107,7 +107,7 @@ flowchart LR
 | The signed-in editor or proofreader                         | proving who they are at sign-in (OAuth code flow, userinfo)             | any Drive or Gmail call                                                  |
 | `publikace.app@` (stored refresh token, full `drive` scope) | folders, Docs, PDFs, uploads, the bin, the Registr and every Evidence   | mail; any drive other than _Publikace_ and its own _Můj disk_            |
 | `publikace@` (through the Mailer and the reply check)       | every e-mail; reading the replies                                       | — the app never holds its credentials                                    |
-| The membership service's secret                             | asking whether an account is in a listed group                          | anything else; it answers only for listed groups                         |
+| The membership service's secret                             | asking whether an account is in a group of the domain                   | anything else; it lists neither groups nor members                       |
 | Portál's secret (`SOURCE_SECRET_PORTAL`)                    | proving to `/api/v1/portal/waiting` that a call comes from Portál       | anything else; counts, times and links, never a title, a name or a reply |
 | The web's secret (`SOURCE_SECRET_WEB`)                      | proving to `/api/v1/web/roster` that a call comes from the web          | anything else; names, roles and the state, never an address or a date    |
 | Žádosti's secret (`SOURCE_SECRET_ZADOSTI`)                  | proving to `/api/v1/zadosti/enrolment/…` that a call comes from Žádosti | anything else; it adds to the roster and never takes from it             |
