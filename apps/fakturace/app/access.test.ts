@@ -22,7 +22,7 @@ type Browser = ReturnType<TestApp['browser']>
 
 const PAGE = { Accept: 'text/html' }
 
-/** The addresses for everybody signed in or not. */
+/** The addresses with no guard of a right; what `/` does has tests of its own below. */
 const OPEN = [routes.assets, routes.home, ...routesIn(routes.auth)]
 const SETTINGS = routesIn(routes.settings)
 const MEMBERS = routesIn(routes).filter(
