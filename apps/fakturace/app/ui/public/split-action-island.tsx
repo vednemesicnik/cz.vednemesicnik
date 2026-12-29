@@ -90,8 +90,8 @@ const detailsStyle = css({
  * The inner corners are square and the outer ones keep the button radius, so the pair reads as
  * one shape cut in two rather than as two buttons that happen to touch.
  *
- * Mixed after the tone on purpose: each `css({})` is its own cascade layer, so the tone's own
- * `border-radius` is beaten by order and not by specificity.
+ * Mixed after the button on purpose: its own `border-radius` weighs the same one class, so it is
+ * beaten by order.
  */
 const actStyle = css({
   borderBottomRightRadius: 0,
@@ -110,8 +110,8 @@ const arrowStyle = css({
 
 /*
  * The open tint, written from the summary's own block for the same reason `openTriggerStyle` in
- * `row-actions.tsx` is: the tone paints `background` flat, and a rule on the `<details>` would
- * win or lose depending on which block the page emitted first.
+ * `row-actions.tsx` is: it is the trigger's state. It outranks the tone, `:hover` and `:active`
+ * included, because the tones stand in the layer `defaults`.
  *
  * Border and background move together — the tone sets both, so tinting one would leave a ring of
  * the resting accent around a darker fill. Hover does not add itself on top and the arrow does

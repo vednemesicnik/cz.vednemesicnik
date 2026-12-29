@@ -73,10 +73,8 @@ const detailsStyle = css({
  * The caret does not turn and the hover does not add itself on top — the tint and the visible
  * panel already say it once. `Řádek tabulky → Spouštěč menu`.
  *
- * Written from the summary's own block, and mixed after the button tuple, because that is the
- * only thing that settles it: each `css({})` is its own cascade layer, and the tone paints
- * `background` flat. Declared on the `<details>` instead, it would win or lose depending on
- * which of the two the page happened to emit first.
+ * Written from the summary's own block. It outranks the tone, `:hover` and `:active` included,
+ * because `button.ts` keeps the tones in the layer `defaults`.
  */
 const openTriggerStyle = css({
   '&:is(details[open] > *)': {

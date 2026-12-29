@@ -69,6 +69,12 @@ const tableStyle = css({
   lineHeight: 'var(--line-height-xs)',
   width: '100%',
 
+  /* What a cell's own block takes over, though this selector weighs more. */
+  '@layer defaults': {
+    '& td': { padding: '3px 4px' },
+    '& th': { textAlign: 'start' },
+  },
+
   '& th': {
     borderBottom: '1px solid var(--color-line-control)',
     color: 'var(--color-ink-soft)',
@@ -76,12 +82,10 @@ const tableStyle = css({
     fontWeight: 400,
     lineHeight: 'var(--line-height-3xs)',
     padding: '0 4px 6px',
-    textAlign: 'start',
   },
 
   '& td': {
     borderBottom: '1px solid var(--color-divider)',
-    padding: '3px 4px',
     verticalAlign: 'middle',
   },
 

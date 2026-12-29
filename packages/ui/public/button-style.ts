@@ -1,4 +1,4 @@
-import { type MixValue, css } from 'remix/component'
+import { type MixInput, css } from 'remix/component'
 
 /** How a button is drawn: a filled shape, a 2px line, or neither. */
 export type ButtonVariant = 'ghost' | 'outline' | 'solid'
@@ -39,13 +39,13 @@ export function buttonAttributes(look: ButtonLook) {
 /**
  * `buttonStyle` beside the caller's own `mix`: an island's `on()` and `ref()`, or a `css()` that
  * sets only what `buttonStyle` leaves alone (a margin, a placement). Two `css()` on one element
- * rank by which the page inserted first, so a text size or a padding goes through `size`.
+ * rank by the weight of their selectors and then by which the page inserted first, so a text size
+ * or a padding goes through `size`.
  */
 export function withButtonStyle<node extends Element>(
-  mix: MixValue<node> | undefined,
-): MixValue<node> {
-  if (mix === undefined) return [buttonStyle]
-  return [buttonStyle, ...(Array.isArray(mix) ? mix : [mix])]
+  mix: MixInput<node> | undefined,
+): MixInput<node> {
+  return [buttonStyle, mix]
 }
 
 /* The tone sets the colours and the variant reads them. */

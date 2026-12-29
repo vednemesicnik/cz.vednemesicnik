@@ -58,8 +58,8 @@ const dangerStyle = css({
  * `Navigace a hlášky → Dialog`, *Třetí akt v kartě*: a word at the left edge of the footer, in the danger
  * ink, and not a third button — three buttons side by side do not show which one is the way out.
  * The type is `01 · Odkaz a akční slovo` with red for the accent, on a `<button>`, so it resets
- * what a button brings; its own block rather than a reset over `actionWord`, because each `css()`
- * is a cascade layer and a later one would take the hover with it.
+ * what a button brings; its own block rather than a reset over `actionWord`, because
+ * `actionWord`'s hover would outrank the reset.
  *
  * `margin-right: auto` is what pushes the pair to the right; the negative left margin gives back
  * the padding, so the word lines up with the fields above it rather than with its hit area.

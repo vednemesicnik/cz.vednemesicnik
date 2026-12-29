@@ -25,8 +25,8 @@ import { css } from 'remix/component'
  * The alternative is a browser module building a `<div>` and a `<style>` at runtime, which
  * puts one of the app's drawings outside the design tokens and outside `css()`. Rendered here
  * it is a component like any other, and `waiting.ts` only ever sets an attribute on it —
- * which is also why every state lives in **one** `css()` block: each block is its own cascade
- * layer, so a second block could not override the first by specificity.
+ * which is also why every state lives in **one** `css()` block, where the
+ * order they are written in settles them.
  *
  * ## Why the bar never stands still
  *
