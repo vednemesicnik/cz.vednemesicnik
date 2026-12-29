@@ -4,7 +4,7 @@ import { css } from 'remix/component'
 /**
  * The one mark in the app for *„čekáme na server"* — a background refresh, a partial update
  * and a confirmed dialog all get this one and nothing else. `9g` card 3 draws it over a
- * refreshing card, and `04 Navigace a hlášky.dc.html` holds its three states as the spec *Linka čekání*.
+ * refreshing card, and `04 Navigace a hlášky` holds its three states as the spec *Linka čekání*.
  *
  * ## Where it stands is one rule, not a list of cases
  *

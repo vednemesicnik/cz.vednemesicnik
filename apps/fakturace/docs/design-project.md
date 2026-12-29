@@ -4,14 +4,15 @@ The design that decides this app lives in two artifacts on claude.ai, reached th
 `Artifact` tool. `/ask-design` is the loop that puts questions to them and reads the answers back,
 and the `ux-designer` agent answers them.
 
-**This canvas is not yet in the format the other apps' canvases use, and #1945 brings it there.**
-Until then its files, its anchors and the script that cuts it are its own, and this document
-describes them as they are.
+| What              | Artifact                                          | Holds                                                                                                                                         |
+| ----------------- | ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Design canvas** | https://claude.ai/artifact/RBa5jSwM8xJRNSbzViKagJ | _VDM_FAKTURACE_APP_ — the pages (`Main.dc.html` is `00 Úvod a mapa`), `navrh.css`, `_most/`, the design-system copy, `questions/`, `uploads/` |
+| **Design system** | https://claude.ai/artifact/PqJtpBPrbbf3f9zEw3gMVD | _VDM_DESIGN_SYSTEM_ — tokens and components, shared with every app                                                                            |
 
-| What              | Artifact                                          | Holds                                                                                                                     |
-| ----------------- | ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| **App project**   | https://claude.ai/artifact/4GHfR4h3ssAAnw3wgfmDLf | _Fakturace._ — the screens (`21 Vytvoření faktury.dc.html` and the rest), the component specs, `questions/`               |
-| **Design system** | https://claude.ai/artifact/PqJtpBPrbbf3f9zEw3gMVD | _cz.vednemesicnik design system_ — tokens and components (`tokens/`, `components/`, `guidelines/`), shared with every app |
+The canvas was made on 29 Dec 2026 in the format every app's canvas uses, out of an older one whose
+type could not be changed in place (log 0231). The older one, _Fakturace._
+(https://claude.ai/artifact/4GHfR4h3ssAAnw3wgfmDLf), is the archive: kept as it was, and nothing is
+drawn or asked there any more.
 
 Each artifact keeps its content under `project/`. Paths in this document and in the skills are
 relative to that folder unless they say otherwise; the tool wants the whole path
@@ -19,17 +20,19 @@ relative to that folder unless they say otherwise; the tool wants the whole path
 
 **The design system is the magazine's, not this app's.** The administration of `cz.vednemesicnik`
 and the other Remix apps draw from it too, so a token or a component changed there changes them all.
-Every document loads the system from the canvas's own copy, `_ds/cz-vednemesicnik-design-system-4b484003-…/`. The
+Every page loads the system from the canvas's own copy, `ds/vednemsnkdesignsystem-4b4840/`. The
 component specs (`03 Základ a vstupy` to `07 Vystavení a historie`) point into the system instead
 of drawing, and keep only the rules of use that are Fakturace's. **The connection runs both ways:**
 whatever Fakturace needs and the system lacks is added to the system — the parts of the printed
 invoice included — rather than kept as a second one here.
 
+## The bridge
+
 Two files in `_most/` belong to the drawings and never to the code. `zaklad.css` is loaded by
-every document: `box-sizing: border-box`, the page's base type and the rule that a number never
+every page: `box-sizing: border-box`, the page's base type and the rule that a number never
 breaks inside itself. `broadsheet-tridy.css` keeps the class names of an older design system working
-on this one's tokens for the screens not yet redrawn, and a document that no longer uses them does
-not link it.
+on this one's tokens for the screens not yet redrawn. A redrawn page draws with the system's
+components and drops its link to the bridge, and the file goes with the last page that links it.
 
 ## The designer
 
@@ -41,22 +44,36 @@ the screens, the component specs and the tokens are the agent's.
 A chat kept its history and an agent starts empty, so what it should know stands in its file, in
 this document and in the design documents' dated notes.
 
-**A change to the design system goes in the source and in every `_ds/` copy that loads it** — each
+**A change to the design system goes in the source and in every copy that loads it** — each
 app's canvas carries one. In each `_ds_bundle.js` only the changed
 component's block is replaced, with its hash in the `@ds-bundle` header: the first 12 hex
 characters of the source file's SHA-256. Nobody has rebuilt a whole bundle yet.
 
-## Documents
+## Pages
 
-One document per screen or topic, named in Czech and numbered by area as the magazine's are: `00`
-Flow, `01`–`07` tokens and component specs, `10`–`12` access and settings, `20`–`27` the invoice,
-`30`–`31` sending, `40` the customer, `90`–`92` what belongs to no one screen. A document split off
-another keeps its parent's number (`23 Obrazovka faktury - historie a verze`).
-`92 Rejstřík kotev.dc.html` (`10d`) holds every anchor and the old → new name of every document
-that was renamed or split. Every screen has an **anchor**
-(`5a`, `7g`, …) that never gets renumbered, and notes with dated decisions. `00 Flow` is the one
-scenario index; the magazine's project dropped its own as a dead end, and nothing here adds to it.
+`Main.dc.html` holds the map, `00a`: every page, its screens, their addresses and the part of the app
+they draw. Read it first. `00b` walks four scenarios through the screens, and `00c` holds the canvas's
+rules.
 
+One page per screen or topic, named in Czech and numbered by area as the magazine's are: `01`–`02`
+the tokens as they stood before the shared system, a record kept because the code cites it, `03`–`07`
+component specs, `10`–`12` access and settings, `20`–`27` the invoice, `30`–`31` sending, `40` the
+customer, `90`–`92` what belongs to no one screen.
+
+**A page has a title and a file.** The title is what the code, the documents and the issues cite
+(`23 Obrazovka faktury - historie a verze`); the file is the same words without spaces and diacritics
+(`23-Obrazovka-faktury-historie-a-verze.dc.html`). A page that grew is several files under one number
+of the canvas's menu, and a file split off another keeps its parent's number.
+
+Every screen has an **anchor** (`5a`, `7g`, …) that never gets renumbered. A screen is a
+`<section id="7g" class="sec">` with its label in `.ht`, a `URL` line and a drawing; its dated
+decisions are in `.dec` blocks, its notes that do not print are `.anno`, and `--notes` below reads
+nothing outside the two. A component spec is a section too, with its name for an anchor (`popover`,
+`linka-cekani`). That page chrome lives in `project/navrh.css`. A new file gets its row in `00a`, its
+line in `10d` and its `boards` entry in `project/canvas.json`.
+
+`92 Rejstřík kotev` (`10d`) holds every screen's anchor and the old → new name of every page that was
+renamed or split. `1a`, `1b` and `3g` each stand in two pages, so a citation of them names the page.
 `app/design-anchors.test.ts` checks every anchor the code cites against its own copy of `10d`.
 
 ## Reading a screen cheaply
@@ -65,24 +82,16 @@ scenario index; the magazine's project dropped its own as a dead end, and nothin
 exploring agents have no `Artifact` tool. `Artifact` with `action: "list"`, `scope: "files"` and
 the `url` lists the files; `action: "read"` with `path`, or `paths` for several in one call, saves
 each under `<scratchpad>/artifact-files/<id>/` at its published path and says where. Only a small
-text file also comes back in the result.
-
-The script is Fakturace's own, since the repository's cuts the other canvases' format. Run it here in
-`apps/fakturace`, or from the root as `pnpm -s fakturace:design:screen`, with the file's whole path:
+text file also comes back in the result. The screen cutter, `scripts/design-screen.ts`, is the
+repository's and reads every app's canvas; run it from the root, or with `-w` here:
 
 ```sh
-pnpm -s design:screen "<saved file>"                 # the screens it holds: id, notes, label
+pnpm -s design:screen "<saved file>"                 # the screens it holds: anchor, notes, label
 pnpm -s design:screen "<saved file>" 7g              # one screen as text, notes included
-pnpm -s design:screen "<saved file>" 7g 9g --notes   # only their notes
+pnpm -s design:screen "<saved file>" 7g 7h --notes   # only their notes
 pnpm -s design:screen "<saved file>" 7g --html       # the markup, for a grid or a style
-pnpm -s design:screen "<saved file>" Popover         # a component card, by name or spec id
+pnpm -s design:screen "<saved file>" popover         # a component spec, by its anchor
 ```
-
-A screen is `<div class="dv-opt" id="7g">` and runs to the next screen or turn; its notes are the
-`<p class="dv-note">` inside that span. A component card is `<div class="spec">`, named by its
-`spec-nm`. `01 Primitiva a sémantika`, `00 Flow` and the design system's token files hold neither, so
-the script prints nothing for them however much they carry: grep the saved file instead. A
-document the script cannot cut is not a document missing its content.
 
 **A saved file is as old as its last read.** Reading again overwrites it, and edits in the
 artifact's editor save on their own, so read again before relying on a copy from earlier in the
@@ -95,26 +104,26 @@ user asked to hand over. The rest is the designer's. For either of them, first a
 the `url`, which prints the type's instructions and the version: a read with `path` does not
 count as having seen the artifact, and without this one the publish is refused even when nobody
 saved. Then read what you change and edit the saved copies. Keep that short, because a publish
-sends a file whole. Then one `Artifact` publish, with `root` the saved folder and `files` holding
-only what changed, `null` to delete:
+sends a file whole. Then one `Artifact` publish, with `root` the saved folder, `file_path` one changed
+file and `files` the others, `null` to delete:
 
 ```text
-url:       the artifact
+url:       the canvas
 root:      <scratchpad>/artifact-files/<id>
-file_path: <root>/project/compat.json     app project: read it too, send it unchanged
-files:     { "project/questions/k7m2x9qa-question.md": "project/questions/k7m2x9qa-question.md",
-             "project/questions/_index.json": "project/questions/_index.json",
+file_path: <root>/project/questions/k7m2x9qa-question.md
+files:     { "project/questions/_index.json": "project/questions/_index.json",
              "project/questions/gone-answer.md": null }
 ```
 
-`compat.json` carries the move's report, which is sent back exactly as it was read. In the design
-system `file_path` is the file being written and `project/design-system.json` stays out of it.
+`project/canvas.json` goes in only when the layout changes (a new file, a page, a moved board),
+read again right before, with every other key kept. In the design system
+`project/design-system.json` stays out of it.
 Neither artifact takes `index.html`, `SKILL.md` or `artifact-type/` at its root; those belong to
 the type. A publish refused because someone saved meanwhile: read the `url` and the files again
 and redo the edit, once.
 
-**The design system's `questions/` is the magazine's.** Fakturace's questions go to the app
-project, even when the answer changes the system; the designer writes the system's change and
+**The design system's `questions/` is the magazine's.** Fakturace's questions go to the app's
+canvas, even when the answer changes the system; the designer writes the system's change and
 the answer stays beside the question.
 
 ## The questions index
@@ -138,7 +147,7 @@ small file instead of every answer. It is keyed by the pair's name — the code,
     "names": [1945],
     "wroteTo": [
       {
-        "doc": "24 Platba a akce dokladu.dc.html",
+        "doc": "24-Platba-a-akce-dokladu.dc.html",
         "screen": "7g",
         "witness": "Určuje měsíc, ve kterém se platba počítá jako zaplacená."
       }

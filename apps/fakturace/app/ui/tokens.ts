@@ -10,8 +10,8 @@
  *
  * ## Where the values come from
  *
- * One address per value, on the design canvas: `01 Primitiva a sémantika.dc.html` carries the palette and
- * `02 Zkouška tvar a doklad.dc.html` in `04` and `02 Zkouška tvar a doklad - doklad.dc.html` in `05`
+ * One address per value, on the design canvas: `01 Primitiva a sémantika` carries the palette and
+ * `02 Zkouška tvar a doklad` in `04` and `02 Zkouška tvar a doklad - doklad` in `05`
  * the two type scales, with why
  * the app scale has two ratios under `04`'s *Dva poměry, dva zlomy*. The two are
  * halves of one token document and no value stands in both, which is what keeps

@@ -33,7 +33,6 @@ pnpm test:e2e         # the tests that drive a browser; needs `pnpm exec playwri
 pnpm app:doctor       # remix doctor, strict: a warning fails it
 pnpm db:status        # which migrations have run — also db:migrate, db:rollback
 pnpm db:types         # the row types from up.sql — also db:down, the generated down.sql, and db:rebuild
-pnpm design:screen    # one screen out of a saved design document (docs/design-project.md)
 pnpm lint             # oxlint
 pnpm format           # oxfmt --write
 pnpm format:check
@@ -99,9 +98,9 @@ What the repository's workflow skills read for Fakturace. Their map is the repos
   [docs/architecture.md](docs/architecture.md) and [docs/signature.md](docs/signature.md). They change
   in the PR that changes what they describe. `docs/security.md` comes with #1952.
 - **Manual** — none yet: #1956 writes it over the finished screens.
-- **Design project** — [docs/design-project.md](docs/design-project.md): the canvas (_Fakturace._), the
-  shared design system, and the anchors. Its format is its own until #1945, and so is the screen cutter:
-  `pnpm -s fakturace:design:screen "<saved file>" 10d` from the root.
+- **Design project** — [docs/design-project.md](docs/design-project.md): the canvas
+  (_VDM_FAKTURACE_APP_), the shared design system, and the anchors (`7g`). Screen cutter, the
+  repository's own: `pnpm -s design:screen "<saved file>" 7g` from the root, or with `-w` here.
 - **Copy context** — [docs/copy-context.md](docs/copy-context.md), which every thread to the
   copywriter opens with. A new string goes through `/ask-copy`.
 - **Commit scopes** — `fakturace` or `fakturace/<area>`: `invoices`, `customers`, `recurrence`,

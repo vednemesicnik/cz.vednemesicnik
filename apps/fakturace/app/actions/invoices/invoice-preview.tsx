@@ -21,7 +21,7 @@ import { SheetFrame } from './sheet-frame.tsx'
 /**
  * The screen the invoice is looked at on: an ordinary app page with a document in it.
  *
- * It is the app side of the boundary `02 Zkouška tvar a doklad - doklad.dc.html` 06 draws. Everything here reads
+ * It is the app side of the boundary `02 Zkouška tvar a doklad - doklad` 06 draws. Everything here reads
  * app tokens and uses app components, because the paper is a separate document that
  * cannot see any of them — `invoice-sheet.tsx` is handed `--doc-*` and nothing else, and
  * `SheetFrame` is what holds it.

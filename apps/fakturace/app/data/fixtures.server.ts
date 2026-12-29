@@ -626,7 +626,7 @@ function invoiceSeeds(): InvoiceSeed[] {
     },
 
     /*
-     * The one invoice that does not fit on a page — `27 Doklad.dc.html` 6c, drawn there
+     * The one invoice that does not fit on a page — `27 Doklad` 6c, drawn there
      * as two sheets. A season billed session by session is how this association actually
      * reaches that length, and it is the only fixture that exercises what the preview
      * does past the first A4: the page seam, the frame's height, and a print that has to
