@@ -28,6 +28,7 @@ import {
   formatSigned,
 } from '../../../domain/public/money.ts'
 import { SCHEDULER } from '../../../domain/recurrence.ts'
+import { INVOICE_SPREADSHEET } from '../../../domain/spreadsheet-source.ts'
 import { routes } from '../../../routes.ts'
 import { DetailCardTitle } from '../../../ui/detail-card-title/component.tsx'
 import { DetailCard } from '../../../ui/detail-card/component.tsx'
@@ -207,7 +208,10 @@ const HISTORY_ENTRIES: Record<InvoiceEvent['kind'], HistoryEntry> = {
  * A name for the machine itself would name nothing: no screen, tab or label carries one, so
  * a reader of the line would have nowhere to go and find out what it was.
  */
-const ACTOR_NAMES: Record<string, string> = { [SCHEDULER]: 'podle pravidla opakování' }
+const ACTOR_NAMES: Record<string, string> = {
+  [INVOICE_SPREADSHEET]: 'z tabulky faktur',
+  [SCHEDULER]: 'podle pravidla opakování',
+}
 
 /**
  * One history entry as the card sets it, in three zones and a fixed order:
@@ -316,8 +320,11 @@ function historyLine(event: InvoiceEvent) {
    * what differs is how the record was made, not which way the paper went (`8b`). It names the day
    * only when the two differ: the row already leads with the day it was sent, and a second copy of
    * the same date would read as two events.
+   *
+   * A line of the old spreadsheet has a day and no such suffix: nobody wrote it down here, and its
+   * actor says where it comes from.
    */
-  if (event.occurredOn !== null) {
+  if (event.occurredOn !== null && event.by !== INVOICE_SPREADSHEET) {
     let wroteItDown = event.at.toPlainDate()
     sentence = event.occurredOn.equals(wroteItDown)
       ? `${sentence} — zaznamenáno ručně`
