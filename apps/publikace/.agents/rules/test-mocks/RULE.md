@@ -14,7 +14,7 @@ description: |
   - Tests that substitute a collaborator by passing a fake in as an argument, which is how
     most of this suite works and needs no spy at all
 paths:
-  - 'apps/{publikace,zadosti,schuzky,portal,ukoly}/**/*.test.{ts,tsx}'
+  - 'apps/{publikace,zadosti,schuzky,portal,ukoly,fakturace}/**/*.test.{ts,tsx}'
   - 'packages/{ui,server-kit}/**/*.test.{ts,tsx}'
 ---
 

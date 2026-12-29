@@ -59,6 +59,12 @@ jobs:
       pull-requests: read
     uses: ./.github/workflows/ukoly.yml
 
+  fakturace-checks:
+    permissions:
+      contents: read
+      pull-requests: read
+    uses: ./.github/workflows/fakturace.yml
+
   ui-checks:
     permissions:
       contents: read
@@ -73,7 +79,7 @@ jobs:
 
   deploy:
     runs-on: ubuntu-latest
-    needs: [web-checks, repo-checks, publikace-checks, zadosti-checks, schuzky-checks, portal-checks, ukoly-checks, ui-checks, server-kit-checks]
+    needs: [web-checks, repo-checks, publikace-checks, zadosti-checks, schuzky-checks, portal-checks, ukoly-checks, fakturace-checks, ui-checks, server-kit-checks]
     # pull-requests: read finds the PR this push merged, for the apps' versions.
     permissions:
       contents: read

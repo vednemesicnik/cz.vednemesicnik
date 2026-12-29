@@ -58,7 +58,14 @@ const readRemixApps = async (): Promise<Map<string, string>> => {
 }
 
 // By name, so an app whose manifest went missing cannot pass by not being read.
-const REMIX_APPS = ['portal', 'publikace', 'schuzky', 'ukoly', 'zadosti']
+const REMIX_APPS = [
+  'fakturace',
+  'portal',
+  'publikace',
+  'schuzky',
+  'ukoly',
+  'zadosti',
+]
 
 // The Remix apps draw their pages with the components of @vednemesicnik/ui, whose islands
 // hydrate on the apps' component runtime, and run on the server code of

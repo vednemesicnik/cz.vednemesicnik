@@ -210,6 +210,46 @@ importers:
         specifier: 5.1.2
         version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.11)(jsdom@31.0.1(@noble/hashes@2.0.1))(vite@8.4.0(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15))
 
+  apps/fakturace:
+    dependencies:
+      '@vednemesicnik/server-kit':
+        specifier: workspace:*
+        version: link:../../packages/server-kit
+      '@vednemesicnik/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      qrcode:
+        specifier: 1.5.4
+        version: 1.5.4
+      remix:
+        specifier: 3.4.0
+        version: 3.4.0(@emnapi/core@1.11.0)(@emnapi/runtime@1.11.3)(mysql2@3.25.0(@types/node@26.6.11))(playwright@1.62.1)
+    devDependencies:
+      '@types/hast':
+        specifier: 3.0.5
+        version: 3.0.5
+      '@types/mdast':
+        specifier: 4.0.4
+        version: 4.0.4
+      '@types/node':
+        specifier: 26.6.11
+        version: 26.6.11
+      '@types/qrcode':
+        specifier: 1.5.6
+        version: 1.5.6
+      oxfmt:
+        specifier: 0.80.0
+        version: 0.80.0
+      oxlint:
+        specifier: 1.95.0
+        version: 1.95.0
+      playwright:
+        specifier: 1.62.1
+        version: 1.62.1
+      typescript:
+        specifier: 7.0.2
+        version: 7.0.2
+
   apps/portal:
     dependencies:
       '@vednemesicnik/server-kit':
@@ -220,7 +260,7 @@ importers:
         version: link:../../packages/ui
       remix:
         specifier: 3.4.0
-        version: 3.4.0(@emnapi/core@1.11.0)(@emnapi/runtime@1.11.3)(mysql2@3.25.0(@types/node@26.6.11))
+        version: 3.4.0(@emnapi/core@1.11.0)(@emnapi/runtime@1.11.3)(mysql2@3.25.0(@types/node@26.6.11))(playwright@1.62.1)
     devDependencies:
       '@types/hast':
         specifier: 3.0.5
@@ -254,7 +294,7 @@ importers:
         version: 8.1.1
       remix:
         specifier: 3.4.0
-        version: 3.4.0(@emnapi/core@1.11.0)(@emnapi/runtime@1.11.3)(mysql2@3.25.0(@types/node@26.6.11))
+        version: 3.4.0(@emnapi/core@1.11.0)(@emnapi/runtime@1.11.3)(mysql2@3.25.0(@types/node@26.6.11))(playwright@1.62.1)
     devDependencies:
       '@types/node':
         specifier: 26.6.11
@@ -279,7 +319,7 @@ importers:
         version: link:../../packages/ui
       remix:
         specifier: 3.4.0
-        version: 3.4.0(@emnapi/core@1.11.0)(@emnapi/runtime@1.11.3)(mysql2@3.25.0(@types/node@26.6.11))
+        version: 3.4.0(@emnapi/core@1.11.0)(@emnapi/runtime@1.11.3)(mysql2@3.25.0(@types/node@26.6.11))(playwright@1.62.1)
     devDependencies:
       '@types/node':
         specifier: 26.6.11
@@ -304,7 +344,7 @@ importers:
         version: link:../../packages/ui
       remix:
         specifier: 3.4.0
-        version: 3.4.0(@emnapi/core@1.11.0)(@emnapi/runtime@1.11.3)(mysql2@3.25.0(@types/node@26.6.11))
+        version: 3.4.0(@emnapi/core@1.11.0)(@emnapi/runtime@1.11.3)(mysql2@3.25.0(@types/node@26.6.11))(playwright@1.62.1)
     devDependencies:
       '@types/hast':
         specifier: 3.0.5
@@ -519,7 +559,7 @@ importers:
         version: link:../../packages/ui
       remix:
         specifier: 3.4.0
-        version: 3.4.0(@emnapi/core@1.11.0)(@emnapi/runtime@1.11.3)(mysql2@3.25.0(@types/node@26.6.11))
+        version: 3.4.0(@emnapi/core@1.11.0)(@emnapi/runtime@1.11.3)(mysql2@3.25.0(@types/node@26.6.11))(playwright@1.62.1)
     devDependencies:
       '@types/node':
         specifier: 26.6.11
@@ -547,7 +587,7 @@ importers:
         version: 4.29.6
       remix:
         specifier: 3.4.0
-        version: 3.4.0(@emnapi/core@1.11.0)(@emnapi/runtime@1.11.3)(mysql2@3.25.0(@types/node@26.6.11))
+        version: 3.4.0(@emnapi/core@1.11.0)(@emnapi/runtime@1.11.3)(mysql2@3.25.0(@types/node@26.6.11))(playwright@1.62.1)
     devDependencies:
       '@types/node':
         specifier: 26.6.11
@@ -566,7 +606,7 @@ importers:
     dependencies:
       remix:
         specifier: 3.4.0
-        version: 3.4.0(@emnapi/core@1.11.0)(@emnapi/runtime@1.11.3)(mysql2@3.25.0(@types/node@26.6.11))
+        version: 3.4.0(@emnapi/core@1.11.0)(@emnapi/runtime@1.11.3)(mysql2@3.25.0(@types/node@26.6.11))(playwright@1.62.1)
     devDependencies:
       '@types/node':
         specifier: 26.6.11
@@ -4015,6 +4055,11 @@ packages:
   fs-constants@1.0.0:
     resolution: {integrity: sha512-y6OAwoSIf7FyjMIv94u+b5rdheZEjzR63GTyZJm5qh4Bi+2YgwLCcI/fPFZkL5PSixOt6ZNKm+w+Hfp/Bciwow==}
 
+  fsevents@2.3.2:
+    resolution: {integrity: sha512-xiqMQR4xAeHTuB9uWm+fFRcIOgKBMiOBP+eXiyT7jsgVCq1bkVygt00oASowB7EdtpOHaaPgKt812P9ab+DDKA==}
+    engines: {node: ^8.16.0 || ^10.6.0 || >=11.0.0}
+    os: [darwin]
+
   fsevents@2.3.3:
     resolution: {integrity: sha512-5xoDfX+fL7faATnagmWPpbFtwh/R77WmMMqqHGS65C3vvB0YHrgF+B1YmZ3441tMj5n63k0212XNoJwzlhffQw==}
     engines: {node: ^8.16.0 || ^10.6.0 || >=11.0.0}
@@ -4594,6 +4639,16 @@ packages:
 
   pkg-types@2.3.1:
     resolution: {integrity: sha512-y+ichcgc2LrADuhLNAx8DFjVfgz91pRxfZdI3UDhxHvcVEZsenLO+7XaU5vOp0u/7V/wZ+plyuQxtrDlZJ+yeg==}
+
+  playwright-core@1.62.1:
+    resolution: {integrity: sha512-wPYSwEBJY9GHraISXqyqtx0na0LpO3XEX7jNDhntbex7tzUS7kLnZsOlFruFJB4Hi/rhDMjXGqHewDZ68nYZVw==}
+    engines: {node: '>=20'}
+    hasBin: true
+
+  playwright@1.62.1:
+    resolution: {integrity: sha512-0M+L3LAD8/nm554LOla9Ayx0j0tmFZ0FBcoQ7F1VuVHpM/XpiC8RcDzBQB8W5+hA8L22THxELzeF+2WcUzvcLg==}
+    engines: {node: '>=20'}
+    hasBin: true
 
   pngjs@5.0.0:
     resolution: {integrity: sha512-40QW5YalBNfQo5yRYmiw7Yz6TKKVr3h6970B2YE+3fQpsWcrbj1PzJgxeJ19DRQjhMbKPIuMY8rFaXc8moolVw==}
@@ -6814,7 +6869,7 @@ snapshots:
       '@remix-run/fetch-router': 1.1.0
       '@remix-run/session': 1.0.1
 
-  '@remix-run/cli@1.0.4(@emnapi/core@1.11.0)(@emnapi/runtime@1.11.3)(mysql2@3.25.0(@types/node@26.6.11))':
+  '@remix-run/cli@1.0.4(@emnapi/core@1.11.0)(@emnapi/runtime@1.11.3)(mysql2@3.25.0(@types/node@26.6.11))(playwright@1.62.1)':
     dependencies:
       '@remix-run/assets': 1.0.4(@emnapi/core@1.11.0)(@emnapi/runtime@1.11.3)
       '@remix-run/data-table': 1.2.0
@@ -6822,7 +6877,7 @@ snapshots:
       '@remix-run/data-table-postgres': 1.0.2
       '@remix-run/data-table-sqlite': 1.1.1
       '@remix-run/terminal': 1.0.0
-      '@remix-run/test': 1.2.1(@emnapi/core@1.11.0)(@emnapi/runtime@1.11.3)
+      '@remix-run/test': 1.2.1(@emnapi/core@1.11.0)(@emnapi/runtime@1.11.3)(playwright@1.62.1)
       jsonc-parser: 3.3.1
       semver: 7.8.6
     transitivePeerDependencies:
@@ -7035,7 +7090,7 @@ snapshots:
 
   '@remix-run/terminal@1.0.0': {}
 
-  '@remix-run/test@1.2.1(@emnapi/core@1.11.0)(@emnapi/runtime@1.11.3)':
+  '@remix-run/test@1.2.1(@emnapi/core@1.11.0)(@emnapi/runtime@1.11.3)(playwright@1.62.1)':
     dependencies:
       '@remix-run/node-tsx': 1.0.1(@emnapi/core@1.11.0)(@emnapi/runtime@1.11.3)
       '@remix-run/terminal': 1.0.0
@@ -7049,6 +7104,8 @@ snapshots:
       oxc-resolver: 11.21.2
       source-map-js: 1.3.0
       v8-to-istanbul: 9.3.0
+    optionalDependencies:
+      playwright: 1.62.1
     transitivePeerDependencies:
       - '@emnapi/core'
       - '@emnapi/runtime'
@@ -8335,6 +8392,9 @@ snapshots:
 
   fs-constants@1.0.0: {}
 
+  fsevents@2.3.2:
+    optional: true
+
   fsevents@2.3.3:
     optional: true
 
@@ -8994,6 +9054,14 @@ snapshots:
       exsolve: 1.1.1
       pathe: 2.0.3
 
+  playwright-core@1.62.1: {}
+
+  playwright@1.62.1:
+    dependencies:
+      playwright-core: 1.62.1
+    optionalDependencies:
+      fsevents: 2.3.2
+
   pngjs@5.0.0: {}
 
   postcss-calc@11.2.3(postcss@8.5.34):
@@ -9239,14 +9307,14 @@ snapshots:
 
   remeda@2.33.4: {}
 
-  remix@3.4.0(@emnapi/core@1.11.0)(@emnapi/runtime@1.11.3)(mysql2@3.25.0(@types/node@26.6.11)):
+  remix@3.4.0(@emnapi/core@1.11.0)(@emnapi/runtime@1.11.3)(mysql2@3.25.0(@types/node@26.6.11))(playwright@1.62.1):
     dependencies:
       '@remix-run/assert': 1.0.0
       '@remix-run/assets': 1.0.4(@emnapi/core@1.11.0)(@emnapi/runtime@1.11.3)
       '@remix-run/async-context-middleware': 1.0.2
       '@remix-run/auth': 1.0.3
       '@remix-run/auth-middleware': 1.0.3
-      '@remix-run/cli': 1.0.4(@emnapi/core@1.11.0)(@emnapi/runtime@1.11.3)(mysql2@3.25.0(@types/node@26.6.11))
+      '@remix-run/cli': 1.0.4(@emnapi/core@1.11.0)(@emnapi/runtime@1.11.3)(mysql2@3.25.0(@types/node@26.6.11))(playwright@1.62.1)
       '@remix-run/component': 1.4.0
       '@remix-run/component-hmr': 1.0.3(@emnapi/core@1.11.0)(@emnapi/runtime@1.11.3)
       '@remix-run/compression-middleware': 1.0.4
@@ -9289,9 +9357,10 @@ snapshots:
       '@remix-run/static-middleware': 1.0.4
       '@remix-run/tar-parser': 1.0.1
       '@remix-run/terminal': 1.0.0
-      '@remix-run/test': 1.2.1(@emnapi/core@1.11.0)(@emnapi/runtime@1.11.3)
+      '@remix-run/test': 1.2.1(@emnapi/core@1.11.0)(@emnapi/runtime@1.11.3)(playwright@1.62.1)
     optionalDependencies:
       mysql2: 3.25.0(@types/node@26.6.11)
+      playwright: 1.62.1
     transitivePeerDependencies:
       - '@emnapi/core'
       - '@emnapi/runtime'

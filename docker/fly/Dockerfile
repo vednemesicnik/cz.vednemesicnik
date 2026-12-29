@@ -35,6 +35,7 @@ ADD apps/publikace/package.json apps/publikace/package.json
 ADD apps/zadosti/package.json apps/zadosti/package.json
 ADD apps/schuzky/package.json apps/schuzky/package.json
 ADD apps/ukoly/package.json apps/ukoly/package.json
+ADD apps/fakturace/package.json apps/fakturace/package.json
 ADD packages/server-kit/package.json packages/server-kit/package.json
 ADD packages/ui/package.json packages/ui/package.json
 RUN pnpm install --frozen-lockfile
@@ -51,6 +52,7 @@ ADD apps/publikace/package.json apps/publikace/package.json
 ADD apps/zadosti/package.json apps/zadosti/package.json
 ADD apps/schuzky/package.json apps/schuzky/package.json
 ADD apps/ukoly/package.json apps/ukoly/package.json
+ADD apps/fakturace/package.json apps/fakturace/package.json
 ADD packages/server-kit/package.json packages/server-kit/package.json
 ADD packages/ui/package.json packages/ui/package.json
 RUN pnpm install --prod --frozen-lockfile

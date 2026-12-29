@@ -1,0 +1,99 @@
+# What Fakturace does
+
+Two or three people who run the association use it. It answers three questions: what to invoice,
+what has not been sent yet, and what has not been paid. How it is built is in
+[architecture.md](architecture.md); the words it uses are in [copy-context.md](copy-context.md).
+
+## People
+
+- **An editor** signs in with a Google account of the association that the access policy lets in, and
+  may do everything. There are no roles.
+- **A customer** (_odběratel_) never signs in. They receive the document and the e-mail with it.
+- **The accountant** never signs in either. They read a spreadsheet the app writes.
+
+## An invoice
+
+**Issuing and sending are two acts.** Issuing spends a number, freezes the amounts and starts the
+payment term. Sending is a message that may go a day later, by post, by hand, or never. The state
+that most needs watching stands between them: issued, and not sent yet (_K odeslání_).
+
+A draft (_Koncept_) has no number, can be changed freely and can be deleted. An issued invoice that
+nobody outside has seen can still be corrected: the number and the issue date stay, and the change is
+written into its history. Once it has gone, it is locked, and a correction is either a return
+(_Vrátit k opravě_), which unlocks it with a reason, or a corrective document.
+
+**Being paid is not a status.** Money adds up against a document, payment by payment, so it can be
+partial (_Částečně_) or more than was asked (_Přeplaceno_). Each payment can be edited or taken back
+on its own. Being overdue is worked out from the due date whenever it is shown and is stored nowhere.
+
+An invoice shows one tag, the one that asks for something to be done. The order is in
+`invoiceState()` (`app/domain/invoice.ts`): sent back for correction stands above the money, the money
+above an undelivered e-mail, and that above being overdue.
+
+| Tag                                     | When                                                             |
+| --------------------------------------- | ---------------------------------------------------------------- |
+| _Koncept_                               | not issued                                                       |
+| _K odeslání_                            | issued, not sent                                                 |
+| _Odeslaná_                              | sent, inside its term                                            |
+| _Po splatnosti_                         | the due date has passed and money is missing                     |
+| _Částečně_ · _Zaplacená_ · _Přeplaceno_ | by what has arrived                                              |
+| _Nedoručeno_                            | the e-mail came back                                             |
+| _K opravě_                              | returned to us with a reason                                     |
+| _Nedobytná_                             | written off; a payment that comes anyway takes the write-off off |
+| _Storno_                                | cancelled                                                        |
+| _Opravný doklad_                        | a corrective document that lowers the invoice                    |
+
+## What never changes
+
+- **What is issued is frozen.** The customer, our own details, the amounts, the rounding and the
+  signature are copied onto the document. A later change in Nastavení or on the customer's card never
+  reaches it, so a reprint two years on says what the customer received.
+- **A number is never given out twice**, even when the document that had it is gone. A gap in the
+  series is allowed. An invoice's number is `YYYYNNNN` and is its variable symbol; a corrective
+  document's is `ODDYYYYNNNN`. Both start again every January.
+- **Every version of the document is kept as a record** of what it said. A new one is made when
+  something printed changes, and when somebody has the file on Drive written again because it no
+  longer matches. The PDF on Drive is one file, which the new version overwrites.
+- **The history only grows.** Taking a payment back removes the payment, not its line.
+
+## Corrective documents
+
+A corrective document names the invoice it corrects and a reason, and either lowers or raises it. One
+that lowers it asks for nothing; that the money went back is recorded on it. One that raises it is
+paid like an invoice, under the invoice's variable symbol.
+
+## Customers
+
+A customer has the billing details, the e-mail addresses, a payment term, a way of delivery and of
+payment, a rounding, and a note nobody outside sees. The details can be filled from the business
+register (ARES) by the company number. A customer with an invoice or a standing order is archived, never deleted. An
+invoice can also be written for somebody who is not saved.
+
+## Standing orders
+
+_Opakování_ belongs to the customer, not to an invoice: it holds its own lines and prices, a period
+(a month, a quarter, half a year, a year), a start and an end (after a number of invoices, on a date,
+or when somebody switches it off). On the day it leaves an issued invoice, or a draft where somebody
+wants to read it first; with billing details missing it leaves a draft too. It never sends. Pausing
+one keeps who did it and when. After an outage it owes one invoice, the latest, and not the whole
+backlog.
+
+## Sending
+
+The e-mail goes from the association's own mailbox with the PDF attached, in the text of the template
+from Nastavení, which can be changed before it goes. The app reads the failures that come back to
+that mailbox, marks the invoice _Nedoručeno_, and offers to repair the address and send it again. A
+reminder is written the same way, and how many have gone is kept.
+
+## Nastavení
+
+Six sections: the organisation, invoicing (the account, the term, the footer, the QR code), the texts
+of the e-mails, the code lists (units), the person's own account (appearance, signature, sign-ins),
+and the backup, which says when the last copy was made.
+
+## Decisions
+
+- The database is the source of truth. The PDFs on Drive and the accountant's spreadsheet are what
+  the app writes, and neither is read back.
+- No VAT: the association does not pay it.
+- One currency, the Czech koruna, counted in hellers.

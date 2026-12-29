@@ -13,9 +13,9 @@ description: |
   - Server code that renders nothing: controllers, middleware, data and domain modules
   - Behaviour with no CSS form (the list under "Where JS stays")
 paths:
-  - 'apps/{publikace,zadosti,schuzky,portal,ukoly}/**/*.tsx'
+  - 'apps/{publikace,zadosti,schuzky,portal,ukoly,fakturace}/**/*.tsx'
   - 'packages/ui/**/*.tsx'
-  - 'apps/{publikace,zadosti,schuzky,portal,ukoly}/app/ui/**/*.ts'
+  - 'apps/{publikace,zadosti,schuzky,portal,ukoly,fakturace}/app/ui/**/*.ts'
   - 'packages/ui/public/**/*.ts'
 ---
 

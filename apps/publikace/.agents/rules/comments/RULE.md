@@ -11,7 +11,7 @@ description: |
   DO NOT trigger for:
   - Commit messages, PR bodies and issue text, which are exactly where history belongs
 paths:
-  - 'apps/{publikace,zadosti,schuzky,portal,ukoly}/**/*.{ts,tsx,sql}'
+  - 'apps/{publikace,zadosti,schuzky,portal,ukoly,fakturace}/**/*.{ts,tsx,sql}'
   - 'packages/{ui,server-kit}/**/*.{ts,tsx,css}'
 ---
 

@@ -12,7 +12,7 @@ description: |
   - A move the person caused and expects: opening a disclosure, expanding a row
   - Which mechanism holds the layout, which is `layout`
 paths:
-  - 'apps/{publikace,zadosti,schuzky,portal,ukoly}/**/*.tsx'
+  - 'apps/{publikace,zadosti,schuzky,portal,ukoly,fakturace}/**/*.tsx'
   - 'packages/ui/**/*.tsx'
 ---
 

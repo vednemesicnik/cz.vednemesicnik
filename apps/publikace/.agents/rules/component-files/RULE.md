@@ -11,9 +11,9 @@ description: |
   DO NOT trigger for:
   - Route-local components inside `app/actions/`, which stay with the controller that owns them
 paths:
-  - 'apps/{publikace,zadosti,schuzky,portal,ukoly}/**/*.tsx'
+  - 'apps/{publikace,zadosti,schuzky,portal,ukoly,fakturace}/**/*.tsx'
   - 'packages/ui/**/*.tsx'
-  - 'apps/{publikace,zadosti,schuzky,portal,ukoly}/app/ui/**/*.ts'
+  - 'apps/{publikace,zadosti,schuzky,portal,ukoly,fakturace}/app/ui/**/*.ts'
   - 'packages/ui/public/**/*.ts'
 ---
 
