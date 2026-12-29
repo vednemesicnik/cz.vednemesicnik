@@ -43,7 +43,7 @@ then listens.
 | `issuing_parties`                      | our details as printed, addressed by their own hash; rows are only added                      |
 | `payments`                             | money that arrived                                                                            |
 | `invoice_events`                       | the history; rows are only added                                                              |
-| `document_versions`                    | each filed PDF: its Drive file, its hash and the whole invoice as it stood                    |
+| `document_versions`                    | each filed PDF: its Drive file, its hash and the invoice as it stood                          |
 | `recurrence_plans`, `recurrence_items` | the standing orders                                                                           |
 | `number_ledger`                        | the highest number given out, by series and year; it never goes down                          |
 | `people`                               | who has signed in, by e-mail address, with their signature and the issuer's word              |

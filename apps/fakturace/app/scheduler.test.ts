@@ -3,7 +3,7 @@ import { describe, it } from 'remix/test'
 
 import { createSeedSettings, type RepositoryState } from './data/fixtures.server.ts'
 import type { SignatureStore } from './data/signatures.server.ts'
-import { createTestRepository } from './data/test-repository.server.ts'
+import { createTestRepository, openTestStore } from './data/test-repository.server.ts'
 import type { InvoiceRepository } from './data/invoice-repository.ts'
 import type { Customer } from './domain/customer.ts'
 import type { Invoice } from './domain/invoice.ts'
@@ -77,15 +77,19 @@ function aPlan(overrides: Partial<RecurrencePlan> = {}): RecurrencePlan {
   }
 }
 
-async function aRepository(state: Partial<RepositoryState> = {}): Promise<InvoiceRepository> {
-  return await createTestRepository({
+function aState(state: Partial<RepositoryState> = {}): RepositoryState {
+  return {
     customers: [aCustomer()],
     invoices: [],
     ledger: createNumberLedger(),
     recurrences: [aPlan()],
     settings: createSeedSettings(),
     ...state,
-  })
+  }
+}
+
+function aRepository(state: Partial<RepositoryState> = {}): Promise<InvoiceRepository> {
+  return createTestRepository(aState(state))
 }
 
 describe('runRecurrenceTick', () => {
@@ -223,6 +227,42 @@ describe('startRecurrenceScheduler', () => {
 
     assert.ok(afterStop > 1, `čekal jsem víc než jeden tik, byl ${afterStop}`)
     assert.equal(calls(), afterStop)
+  })
+
+  it('PDF nese podpis toho, kdo za spolek podepisuje', async () => {
+    let image = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1])
+    let { repository, signatures } = await openTestStore(aState())
+    let person = await repository.recordSignIn(
+      'hana@vednemesicnik.test',
+      'Hana Vzorová',
+      Temporal.Now.instant(),
+    )
+    let key = await signatures.store(image)
+    await repository.savePersonSignature(person.id, { fileName: 'podpis.png', key })
+    await repository.saveSettings({
+      ...(await repository.getSettings()),
+      signingPersonId: person.id,
+    })
+
+    let rendered = Promise.withResolvers<string>()
+    let stop = startRecurrenceScheduler({
+      pdf: {
+        async fetchPdf() {
+          throw new Error('not used here')
+        },
+        async render(document) {
+          rendered.resolve(document.html)
+          return { fileId: 'f1', fileUrl: 'https://drive.example/f1', ok: true, sha256: 'a' }
+        },
+      },
+      repository,
+      signatures,
+    })
+    let html = await rendered.promise
+    stop()
+
+    assert.ok(html.includes(`data:image/png;base64,${Buffer.from(image).toString('base64')}`))
+    assert.ok(html.includes('Hana Vzorová'))
   })
 
   it('selhání tiku nezhodí proces a schéma běží dál', async () => {

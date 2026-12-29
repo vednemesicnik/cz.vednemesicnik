@@ -62,7 +62,7 @@ export type BackupRunOptions = {
   database: Database
   /** Overridable so a test does not depend on the clock. */
   name?: string
-  /** Where the copy waits to be sent, the system's own folder by default. */
+  /** Where the copy is made, the system's own folder by default. */
   temporaryFolder?: string
 }
 

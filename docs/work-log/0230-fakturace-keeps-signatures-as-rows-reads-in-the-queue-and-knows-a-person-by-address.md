@@ -33,8 +33,10 @@ in the transaction that stores its document.
 - One backup file carries the whole state of Fakturace.
 - **An address handed on to a colleague hands on the whole row**: the signature until they replace it,
   under their own name, and the appointment to sign for the association, so the standing orders print
-  the new name over the old signature. The former holder's open sign-ins last until they expire, as in
-  the other apps. Whoever hands an address on uploads the new signature the same day.
+  the new name over the old signature. The former holder's open sign-ins stay open while they are
+  used, until the new holder ends them in _Váš účet_; from #1952 on they end seven days after the
+  sign-in, as in the other apps. The new holder uploads their signature before the next standing order
+  runs.
 - An address that changes starts a new person, who uploads theirs again and is chosen again as the one
   who signs for the association. An invoice already issued does not change with either.
 - Nothing deletes a person. Úkoly sweeps the ones nothing names; here it comes with the jobs (#1952).

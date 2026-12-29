@@ -44,7 +44,7 @@ here is in
 [log 0230](../../../docs/work-log/0230-fakturace-keeps-signatures-as-rows-reads-in-the-queue-and-knows-a-person-by-address.md).
 
 **In a table of its own, not in the rows that use it**, because the reference is copied and the image
-must not be. A snapshot in `document_versions` is the complete invoice as JSON, its issuer included,
+must not be. A snapshot in `document_versions` is the invoice as it stood, as JSON and with its issuer,
 so an image inside it would be stored again with every filed PDF.
 
 ## How it reaches the page
