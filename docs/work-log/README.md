@@ -273,3 +273,4 @@ Code comments cite an entry by its number (`log 0022`).
 | [0239](0239-a-standing-orders-run-files-every-missing-pdf-and-a-returned-e-mail-is-matched-by-address-too.md) | A standing orders run files every missing PDF, and a returned e-mail is matched by address too | 2026-12-29 |  |
 | [0240](0240-the-host-backs-up-fakturace-every-night-and-a-database-that-is-gone-fails-the-run.md) | The host backs up Fakturace every night, and a database that is gone fails the run | 2026-12-29 |  |
 | [0241](0241-what-an-action-needs-to-know-is-asked-in-a-dialog-not-under-a-split-button.md) | What an action needs to know is asked in a dialog, not under a split button | 2026-12-29 |  |
+| [0242](0242-every-action-in-a-workflow-is-pinned-to-a-commit-githubs-own-too.md) | Every action in a workflow is pinned to a commit, GitHub's own too | 2026-12-29 |  |

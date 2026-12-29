@@ -18,3 +18,9 @@ updates:
       interval: monthly
     labels:
       - dependencies
+    # The actions are pinned to commits, so every patch release is an update, not only a major.
+    groups:
+      minor-and-patch:
+        update-types:
+          - minor
+          - patch
