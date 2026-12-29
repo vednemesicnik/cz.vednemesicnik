@@ -269,8 +269,9 @@ Code comments cite an entry by its number (`log 0022`).
 | [0235](0235-one-appearance-switch-for-all-the-remix-apps-and-no-signpost-in-settings.md) | One appearance switch for all the Remix apps, and no signpost in Settings | 2026-12-29 |  |
 | [0236](0236-an-e-mail-fills-only-its-card-and-its-button-and-sets-their-text-colour-with-them.md) | An e-mail fills only its card and its button, and sets their text colour with them | 2026-12-29 |  |
 | [0237](0237-fakturace-takes-over-the-old-invoices-as-sent-and-only-what-the-spreadsheet-knows.md) | Fakturace takes over the old invoices as sent, and only what the spreadsheet knows | 2026-12-29 |  |
-| [0238](0238-fakturaces-release-gate-holds-its-background-work-too-and-an-unchecked-group-lets-nobody-in.md) | Fakturace's release gate holds its background work too, and an unchecked group lets nobody in | 2026-12-29 |  |
+| [0238](0238-fakturaces-release-gate-holds-its-background-work-too-and-an-unchecked-group-lets-nobody-in.md) | Fakturace's release gate holds its background work too, and an unchecked group lets nobody in | 2026-12-29 | 0243 |
 | [0239](0239-a-standing-orders-run-files-every-missing-pdf-and-a-returned-e-mail-is-matched-by-address-too.md) | A standing orders run files every missing PDF, and a returned e-mail is matched by address too | 2026-12-29 |  |
 | [0240](0240-the-host-backs-up-fakturace-every-night-and-a-database-that-is-gone-fails-the-run.md) | The host backs up Fakturace every night, and a database that is gone fails the run | 2026-12-29 |  |
 | [0241](0241-what-an-action-needs-to-know-is-asked-in-a-dialog-not-under-a-split-button.md) | What an action needs to know is asked in a dialog, not under a split button | 2026-12-29 |  |
 | [0242](0242-every-action-in-a-workflow-is-pinned-to-a-commit-githubs-own-too.md) | Every action in a workflow is pinned to a commit, GitHub's own too | 2026-12-29 |  |
+| [0243](0243-fakturace-has-administrators-and-its-groups-in-the-database-as-the-other-apps.md) | Fakturace has administrators and its groups in the database, as the other apps | 2026-12-29 |  |

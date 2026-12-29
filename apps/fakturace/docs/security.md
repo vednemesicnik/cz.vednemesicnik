@@ -53,23 +53,34 @@ flowchart TB
 
 ### Who gets in
 
-**The members of the one Google group of `AUTHORIZED_GROUP`, and nobody while the group cannot be
-checked** (`app/auth/access.server.ts`). The account has to be on `AUTHORIZED_DOMAIN` as well, by
-Google's `hd` and its verified address.
+**Two rights, each asked on its own** (`app/auth/access.server.ts`). Both need an account on
+`AUTHORIZED_DOMAIN`, by Google's `hd` and its verified address.
 
+| Right         | Who has it                                                  | What it opens                                  |
+| ------------- | ----------------------------------------------------------- | ---------------------------------------------- |
+| Member        | whoever is in one of the groups administrators added        | invoices, customers and one's own signature    |
+| Administrator | an address on the list, `INITIAL_ADMIN_EMAIL` the first one | Nastavení: access, the bank account, the texts |
+
+- **Neither brings the other.** An administrator in none of the groups sees no invoice, and a member who
+  does not administer gets a 404 from every page of Nastavení.
+- **An administrator always gets in**, also with no group set, with a wrong one and while the membership
+  service does not answer. A mistyped group is mended in Nastavení and locks nobody out of them.
+- **An unchecked group opens no invoice**, to somebody signed in and to an administrator too. A script
+  that does not answer, one that answers nonsense and a group it does not know all mean that nobody can
+  say. Such a request sees nothing and writes nothing. The session stays, so the next request asks again
+  and an outage signs nobody out. The kit's last "yes" about somebody counts until it is 10 minutes old.
 - **At a sign-in the script is asked anew**, whatever answer is kept, so a person just added gets in
   at once and one just removed does not. Only when it does not answer does a kept one still count.
-- **On every request the rule is asked again**, from answers the kit keeps for 10 minutes. Somebody
-  taken out of the group loses the app within that time, their identity leaves the session, and the
-  sign-in page names the address that was refused.
-- **An unchecked group refuses, somebody signed in included**: a script that does not answer, one
-  that answers nonsense, a group it does not know and an empty `AUTHORIZED_GROUP` all mean that
-  nobody can say. Such a request sees no invoice and writes nothing. The session stays, so the next
-  request asks again and an outage signs nobody out. Žádosti lets such a person stay and shows them
-  nothing; here every page is an invoice, a customer or a setting. The kit's last "yes" about
-  somebody counts until it is 10 minutes old, and only then are they refused.
-- **Everybody inside may do everything**: issue, send, cancel, write off and change the settings. The
-  group is the only right there is, and the history says who did what.
+- **On every request both are asked again**: the list of administrators from the database, so a right
+  taken away ends at once, and the groups from answers the kit keeps for 10 minutes. Whoever has neither
+  loses the app, their identity leaves the session, and the sign-in page names the refused address.
+- **The server holds it, not a missing button.** `requireMember()` and `requireAdministrator()` stand on
+  the routes, and `app/access.test.ts` walks the whole route map, so a new address without a guard
+  fails there. A refusal is the same for an invoice that exists and for one that does not.
+- **A write of Nastavení checks the administrator once more inside its transaction**, and changes only
+  its own section of what is stored.
+- **Nobody removes themselves or the last administrator**, also when two do it at once.
+- **Every member may issue, send, cancel and write off**, and the history says who did what.
 
 ### Signing in
 
@@ -80,16 +91,18 @@ client. A sign-in lasts 7 days from its start, fixed. The cookie is `HttpOnly`, 
 is a `POST`. A request without a sign-in tries Google silently first (log 0171), never after a sign-out
 here and at most once in 10 minutes.
 
-The way back after a sign-in is a path of this app; any other address ends on the invoices.
+The way back after a sign-in is a path of this app; any other address ends on `/`, which leads a member
+to the invoices and an administrator outside the groups to Nastavení.
 
 ### A person is their address
 
 A person is known by e-mail address alone (log 0230). **An address handed to a colleague hands on what
 belongs to it**: the signature, the word their documents are issued under, the appointment to sign for
-the association, and the sign-ins still open. Before an address is handed on, the person who leaves removes
-their signature on _Váš podpis_ and the appointment is changed in Nastavení, or the colleague's invoices carry the hand of somebody else. Google
-ends no session here, so an open sign-in lasts to the end of its 7 days while the address is in the
-group.
+the association, the right of an administrator and the sign-ins still open. Before an address is handed
+on, the person who leaves removes their signature on _Váš podpis_, and an administrator changes the
+appointment and takes the address off the list in Nastavení, or the colleague's invoices carry the hand
+of somebody else. Google ends no session here, so an open sign-in lasts to the end of its 7 days while
+the address is in a group or on the list.
 
 A session holds the address and the name; the rest is read from the person's row on every request, and
 a session whose person has no row is nobody's.
@@ -122,7 +135,8 @@ name, and the fakes are refused there. The fake app binds only to `127.0.0.1` an
 
 ## Accepted risks
 
-- **Up to 10 minutes after leaving the group** a person is still in, as in Publikace.
+- **Up to 10 minutes after leaving the groups** a person is still in, as in Publikace.
+- **An administrator who is a member changes the bank account alone**, and nobody confirms it.
 - **One member can issue and send a wrong invoice alone.** The association is small and nobody signs
   off another's invoice; a wrong one is corrected or cancelled, never deleted, and the history stays.
 - **The web's process holds Fakturace's secrets**, as it holds the other apps' (log 0084).
@@ -134,14 +148,15 @@ name, and the fakes are refused there. The fake app binds only to `127.0.0.1` an
 
 ## Personal data
 
-| Data                                     | Whose                                  | Why it is kept                           | Kept until                                                                                                                                                  |
-| ---------------------------------------- | -------------------------------------- | ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A saved customer                         | customers, some of them private people | to issue the next invoice                | an editor deletes them                                                                                                                                      |
-| An invoice with the customer's details   | the same                               | the books                                | for good; only a draft can be deleted                                                                                                                       |
-| Where an e-mail went, and that it failed | the same                               | to know whether an invoice was delivered | with the invoice                                                                                                                                            |
-| Address, name, signature, issuer's word  | members of the group                   | who issued and changed a document        | the night their last session ends, unless they set a signature or their word, or sign for the association; a name and a signature on an issued invoice stay |
-| Sessions                                 | the same                               | sign-in                                  | the night after they expire                                                                                                                                 |
-| Copies of the database                   | everybody above                        | the way back                             | 35 days for a nightly one, 2 years for one of a quarter or a migration, 5 days for a snapshot of the volume                                                 |
+| Data                                         | Whose                                  | Why it is kept                           | Kept until                                                                                                                                                                     |
+| -------------------------------------------- | -------------------------------------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| A saved customer                             | customers, some of them private people | to issue the next invoice                | an editor deletes them                                                                                                                                                         |
+| An invoice with the customer's details       | the same                               | the books                                | for good; only a draft can be deleted                                                                                                                                          |
+| Where an e-mail went, and that it failed     | the same                               | to know whether an invoice was delivered | with the invoice                                                                                                                                                               |
+| Address, name, signature, issuer's word      | members of the groups                  | who issued and changed a document        | the night their last session ends, unless they set a signature or their word, sign for the association or administer the app; a name and a signature on an issued invoice stay |
+| An administrator's address, and who added it | administrators                         | who may change Nastavení                 | another administrator removes it                                                                                                                                               |
+| Sessions                                     | the same                               | sign-in                                  | the night after they expire                                                                                                                                                    |
+| Copies of the database                       | everybody above                        | the way back                             | 35 days for a nightly one, 2 years for one of a quarter or a migration, 5 days for a snapshot of the volume                                                                    |
 
 The association is the controller. A customer's IČO goes to the public business register when an editor
 asks for their details, and nothing else about them does.

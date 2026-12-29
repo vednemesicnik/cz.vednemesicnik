@@ -2,7 +2,7 @@ import type { Cookie } from 'remix/cookie'
 import { createAction } from 'remix/router'
 
 import { readIssuerLabel } from '../../domain/invoice.ts'
-import { requireEditor } from '../../middleware/auth.server.ts'
+import { requireMember } from '../../middleware/member.server.tsx'
 import { Repository } from '../../middleware/repository.server.ts'
 import { serializeTheme } from '../../middleware/theme.server.ts'
 import { routes } from '../../routes.ts'
@@ -15,7 +15,7 @@ import { storedPreference, unknownPreference } from '../preference-answer.ts'
  */
 export function createSavePreferenceAction({ themeCookie }: { themeCookie: Cookie }) {
   return createAction(routes.signature.preference, {
-    middleware: [requireEditor()],
+    middleware: [requireMember()],
     async handler(context) {
       let back = routes.signature.index.href()
       let value = String(context.formData.get('value') ?? '')

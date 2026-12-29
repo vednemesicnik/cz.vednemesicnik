@@ -14,9 +14,9 @@ import { noSettingsErrors, toSettingsFormValues } from '../../domain/public/sett
 import { loadTheme } from '../../middleware/theme.server.ts'
 import { CodeListsPage } from './code-lists.tsx'
 import { EmailPage } from './email.tsx'
-import { HubPage } from './hub.tsx'
 import { InvoicingPage } from './invoicing.tsx'
 import { OrganizationPage } from './organization.tsx'
+import { SettingsPage } from './settings-page.tsx'
 import { renderPages, testThemeCookie } from '../../test-middleware.server.ts'
 import type { RemixNode } from 'remix/component'
 
@@ -29,7 +29,12 @@ import type { RemixNode } from 'remix/component'
  * thing the split was for.
  */
 
-const EDITOR = { displayName: 'Marek Vzorový', email: 'marek@vednemesicnik.test' }
+const EDITOR = {
+  displayName: 'Marek Vzorový',
+  email: 'marek@vednemesicnik.test',
+  isAdministrator: true,
+  standing: 'member' as const,
+}
 const ORG = 'Vedneměsíčník, z. s.'
 
 async function pageHtml(node: RemixNode): Promise<string> {
@@ -60,12 +65,19 @@ async function hubHtml(nobodySigns = false): Promise<string> {
   let settings = await seedSettings()
 
   return await pageHtml(
-    <HubPage
-      dueDays={settings.invoice.dueDays}
+    <SettingsPage
+      administrators={[]}
+      domain="vednemesicnik.test"
       editor={EDITOR}
+      groups={[]}
+      groupsCheckLoad={null}
+      hasSigner={!nobodySigns}
       orgName={ORG}
-      nobodySigns={nobodySigns}
-      unitCount={settings.units.length}
+      signpost={{
+        dueDays: settings.invoice.dueDays,
+        nobodySigns,
+        unitCount: settings.units.length,
+      }}
     />,
   )
 }

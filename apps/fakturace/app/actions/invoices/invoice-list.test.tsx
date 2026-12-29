@@ -16,7 +16,12 @@ import type { InvoiceListFilter } from './invoice-list.tsx'
 import { InvoiceListPage } from './invoice-list.tsx'
 import { renderPages } from '../../test-middleware.server.ts'
 
-const EDITOR = { displayName: 'Marek Vzorový', email: 'marek@vednemesicnik.test' }
+const EDITOR = {
+  displayName: 'Marek Vzorový',
+  email: 'marek@vednemesicnik.test',
+  isAdministrator: true,
+  standing: 'member' as const,
+}
 
 /** An issued invoice out of the fixtures — numbered, so it has a number cell to mark. */
 function anInvoice(overrides: Partial<Invoice> = {}): Invoice {

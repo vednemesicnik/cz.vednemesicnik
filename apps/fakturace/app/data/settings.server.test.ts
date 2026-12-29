@@ -1,7 +1,11 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
+import { createAdministratorStore } from '@vednemesicnik/server-kit/sign-in/administrators.server.ts'
 import { describe, it } from 'remix/test'
 
-import { emptyRepository } from './test-data.server.ts'
+import { emptyRepository, emptyState } from './test-data.server.ts'
+import { openTestStore } from './test-repository.server.ts'
+
+const ADMINISTRATOR = 'marek@vednemesicnik.test'
 
 describe('settings', () => {
   it('round-trips a change', async () => {
@@ -50,5 +54,35 @@ describe('settings', () => {
     settings.units.push('vymyšlená')
 
     assert.ok(!(await repository.getSettings()).units.includes('vymyšlená'))
+  })
+
+  it('keeps both of two sections saved at once', async () => {
+    let { database, repository } = await openTestStore(emptyState())
+    await createAdministratorStore(database).seedFirst(ADMINISTRATOR, Temporal.Now.instant())
+
+    await Promise.all([
+      repository.changeSettings(ADMINISTRATOR, (stored) => ({
+        ...stored,
+        supplier: { ...stored.supplier, name: 'Nový název' },
+      })),
+      repository.changeSettings(ADMINISTRATOR, (stored) => ({ ...stored, units: ['výtisk'] })),
+    ])
+
+    let { supplier, units } = await repository.getSettings()
+    assert.equal(supplier.name, 'Nový název')
+    assert.deepEqual(units, ['výtisk'])
+  })
+
+  it('changes nothing for somebody who administers no more', async () => {
+    let { repository } = await openTestStore(emptyState())
+    let before = await repository.getSettings()
+
+    let changed = await repository.changeSettings(ADMINISTRATOR, (stored) => ({
+      ...stored,
+      units: ['výtisk'],
+    }))
+
+    assert.equal(changed, null)
+    assert.deepEqual(await repository.getSettings(), before)
   })
 })

@@ -72,7 +72,7 @@ import type { RegistryNote } from '../../domain/public/registry.ts'
 import { LOOKUP_REGISTRY_INTENT, registryNote } from '../../domain/public/registry.ts'
 import { renderPaymentQrCodeDataUrl, renderPaymentQrCodeSvg } from '../../domain/qr-code.server.ts'
 import type { InvoicePdf } from '../../gas/invoice-pdf.server.ts'
-import { requireEditor } from '../../middleware/auth.server.ts'
+import { requireMember } from '../../middleware/member.server.tsx'
 import { Documents } from '../../middleware/documents.server.ts'
 import { Mail } from '../../middleware/mail.server.ts'
 import { AppOrigin } from '../../middleware/origin.server.ts'
@@ -808,7 +808,7 @@ function blockingIssueValues(
 }
 
 export default createController(routes.invoices, {
-  middleware: [requireEditor()],
+  middleware: [requireMember()],
   actions: {
     /*
      * The five questions, each at the address its answer posts to — see {@link askAboutInvoice}.

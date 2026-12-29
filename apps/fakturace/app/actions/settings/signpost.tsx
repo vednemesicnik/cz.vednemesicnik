@@ -2,8 +2,6 @@ import type { Handle } from 'remix/component'
 import { css } from 'remix/component'
 
 import { routes } from '../../routes.ts'
-import type { LayoutEditor } from '../../ui/layout-editor.ts'
-import { Layout } from '../../ui/layout/component.tsx'
 import { focusRing } from '../../ui/public/focus.ts'
 import { days, units } from '../../ui/public/plurals.ts'
 
@@ -31,8 +29,6 @@ import { days, units } from '../../ui/public/plurals.ts'
  * panel, breadcrumb and tabs would be three navigations stacked over each other.
  */
 
-/* No margin of its own: `9a` puts 20px between the subtitle and the first row, and the page
-   head already spends 22px on exactly that. Adding both is how the list ends up floating. */
 const listStyle = css({
   display: 'flex',
   flexDirection: 'column',
@@ -162,9 +158,8 @@ function Row(
   }
 }
 
-export type HubPageProps = {
+export type SignpostProps = {
   dueDays: number
-  editor?: LayoutEditor
   /**
    * Whether the association has nobody appointed to sign **and** a rule that issues.
    *
@@ -173,59 +168,47 @@ export type HubPageProps = {
    * the first day is one people learn to look past before it starts saying something.
    */
   nobodySigns: boolean
-  orgName: string
   unitCount: number
 }
 
-export function HubPage(handle: Handle<HubPageProps>) {
+export function Signpost(handle: Handle<SignpostProps>) {
   return () => {
-    let { dueDays, editor, nobodySigns, orgName, unitCount } = handle.props
+    let { dueDays, nobodySigns, unitCount } = handle.props
 
     return (
-      <Layout
-        /* No breadcrumbs: `10a` says a screen that is itself a panel item has a path one
-           step long, and a path of one step is not a path. */
-        editor={editor}
-        heading="Nastavení"
-        orgName={orgName}
-        section="settings"
-        subtitle="Čtyři oblasti. Každá je vlastní obrazovka s vlastní adresou."
-        title="Nastavení"
-      >
-        <div mix={listStyle}>
-          {/*
+      <div mix={listStyle}>
+        {/*
             One tag in the slot, and this one wins whatever else wants it: `9a` decides
             precedence by whether the consequence has already left the app. A draft carrying
             an old address is repaired before it is issued; an invoice printed with no
             signature strip has gone out on paper.
           */}
-          <Row
-            description="Název, adresa a IČO do každé nové faktury — a kdo za spolek podepisuje"
-            href={routes.settings.organization.href()}
-            name="Údaje spolku"
-            tag={nobodySigns ? 'Za spolek nikdo nepodepisuje' : undefined}
-          />
-          <Row
-            description="Bankovní účet, IBAN a QR platba"
-            href={routes.settings.invoicing.href()}
-            meta={`splatnost ${days(dueDays)}`}
-            name="Fakturace"
-            numeric
-          />
-          <Row
-            description="Text e‑mailu s fakturou a text upomínky"
-            href={routes.settings.email.href()}
-            name="E‑maily"
-          />
-          <Row
-            description="Měrné jednotky, které nabízí vystavení"
-            href={routes.settings.codeLists.href()}
-            meta={units(unitCount)}
-            name="Číselníky"
-            numeric
-          />
-        </div>
-      </Layout>
+        <Row
+          description="Název, adresa a IČO do každé nové faktury — a kdo za spolek podepisuje"
+          href={routes.settings.organization.href()}
+          name="Údaje spolku"
+          tag={nobodySigns ? 'Za spolek nikdo nepodepisuje' : undefined}
+        />
+        <Row
+          description="Bankovní účet, IBAN a QR platba"
+          href={routes.settings.invoicing.href()}
+          meta={`splatnost ${days(dueDays)}`}
+          name="Fakturace"
+          numeric
+        />
+        <Row
+          description="Text e‑mailu s fakturou a text upomínky"
+          href={routes.settings.email.href()}
+          name="E‑maily"
+        />
+        <Row
+          description="Měrné jednotky, které nabízí vystavení"
+          href={routes.settings.codeLists.href()}
+          meta={units(unitCount)}
+          name="Číselníky"
+          numeric
+        />
+      </div>
     )
   }
 }

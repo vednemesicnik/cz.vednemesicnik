@@ -71,7 +71,7 @@ describe('the fake app', () => {
 
     await choose('membership', 'mode', 'answers')
     let inside = await aBrowser().signIn()
-    assert.equal(inside.headers.get('Location'), routes.invoices.index.href())
+    assert.equal(inside.headers.get('Location'), routes.home.href())
     assert.equal((await choose('google', 'as', 'nobody-of-ours')).status, 400)
   })
 

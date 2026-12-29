@@ -1,12 +1,12 @@
 import { createController } from 'remix/router'
 
 import { isWellFormedIco } from '../../domain/public/registry.ts'
-import { requireEditor } from '../../middleware/auth.server.ts'
+import { requireMember } from '../../middleware/member.server.tsx'
 import { Registry } from '../../middleware/registry.server.ts'
 import { routes } from '../../routes.ts'
 
 export default createController(routes.registry, {
-  middleware: [requireEditor()],
+  middleware: [requireMember()],
   actions: {
     /**
      * The register's answer, as it came: `found` with the party, `not-found` or `unreachable`.

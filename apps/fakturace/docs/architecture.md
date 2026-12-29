@@ -62,6 +62,8 @@ then listens.
 | `people`                               | who has signed in, by e-mail address, with their signature and the issuer's word |
 | `signatures`                           | the images of signatures, addressed by their own hash; unused ones are deleted   |
 | `settings`                             | one row: our details, the texts of the e-mails, who signs for the association    |
+| `administrators`                       | who may change Nastavení, by e-mail address, and who added them                  |
+| `access_groups`                        | the Google groups whose members get in, with the name the service gave them      |
 | `sessions`                             | the server side of the session cookie                                            |
 | `job_runs`, `job_starts`               | the runs of the background jobs and who started one, in the server kit's shape   |
 
@@ -135,15 +137,18 @@ PDFs, so leave that one out of a message.
 
 ## Sign-in
 
-Google says who a person is, and membership in the one group of `AUTHORIZED_GROUP` whether they may
-come in. The server kit does the first (`createGoogleSignInController`, the silent sign-in included)
-and keeps the answers of the second (`createGroupAnswers`); `app/auth/access.server.ts` holds the rule,
+Google says who a person is, the list of administrators whether they may change Nastavení, and
+membership in the groups of `access_groups` whether they may work with invoices. The server kit does the
+first (`createGoogleSignInController`, the silent sign-in included), keeps both lists
+(`createAdministratorStore`, `createListedGroupStore`) and the answers about membership
+(`createGroupAnswers`); `app/auth/access.server.ts` holds the rule,
 and [security.md § Who gets in](security.md#who-gets-in) what follows from it. The rule is asked at the
-sign-in and again on every request (`app/middleware/auth.server.ts`). A sign-in lasts 7 days from its
+sign-in and again on every request (`app/middleware/auth.server.ts`), and `requireMember()` and
+`requireAdministrator()` guard the routes by its answer. A sign-in lasts 7 days from its
 start.
 
 The name an invoice is issued under is the one the membership service sends, or Google's when it sends
-none.
+none. While the service does not answer, a name already stored stays.
 
 A person is known by their e-mail address alone, as in the other apps. An address handed on to a
 colleague hands on the row with its signature, and an address that changes starts a new one.

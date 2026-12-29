@@ -27,7 +27,12 @@ import { routes } from '../../routes.ts'
 import controller from './controller.tsx'
 import { loadTestEditor, renderPages, testThemeCookie } from '../../test-middleware.server.ts'
 
-const EDITOR = { displayName: 'Marek Vzorový', email: 'marek@vednemesicnik.test' }
+const EDITOR = {
+  displayName: 'Marek Vzorový',
+  email: 'marek@vednemesicnik.test',
+  isAdministrator: true,
+  standing: 'member' as const,
+}
 const FIRST_IMAGE = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1])
 const SECOND_IMAGE = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 2])
 const SIGN_IN_PROBE = '/__seed-session'

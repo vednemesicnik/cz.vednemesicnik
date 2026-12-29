@@ -31,7 +31,12 @@ import { renderPages } from '../../test-middleware.server.ts'
  * that the mark stays off a value that is a word.
  */
 
-const EDITOR = { displayName: 'Marek Vzorový', email: 'marek@vednemesicnik.test' }
+const EDITOR = {
+  displayName: 'Marek Vzorový',
+  email: 'marek@vednemesicnik.test',
+  isAdministrator: true,
+  standing: 'member' as const,
+}
 
 const COPIES: Copy[] = [
   { address: 'reditel@external.test', source: 'customer' },

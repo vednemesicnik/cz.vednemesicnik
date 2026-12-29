@@ -17,8 +17,8 @@ const APP_NAME = 'Faktury Vedneměsíčník'
 
 /**
  * The HTML shell. `css({})` mixins used anywhere in the tree are collected
- * during SSR and emitted as a single <style> in <head>, so the only stylesheet
- * this file adds by hand is the token sheet.
+ * during SSR and emitted as a single <style> in <head>, so the only stylesheets
+ * this file adds by hand are the two token sheets.
  *
  * ## The theme
  *
@@ -35,7 +35,7 @@ export function Document(handle: Handle<DocumentProps>) {
   return () => {
     let { children, head, title } = handle.props
     let theme = getContext().get(Theme)
-    let { scriptEntry } = requestAssets()
+    let { scriptEntry, stylesheetHref } = requestAssets()
 
     return (
       <html data-theme={theme} lang="cs">
@@ -57,6 +57,9 @@ export function Document(handle: Handle<DocumentProps>) {
             rel="stylesheet"
             href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap"
           />
+          {/* The shared design system's tokens and fonts, for the parts of it a page draws inside
+              `SharedLook`. Before the app's own sheet, whose values win for everything else. */}
+          <link rel="stylesheet" href={stylesheetHref} />
           <style innerHTML={unsafeHTML(APP_TOKENS_CSS)} />
           {/* One map for the whole page: the renderer merges every island's mappings into it. */}
           <ImportMap value={scriptEntry.importMap} />

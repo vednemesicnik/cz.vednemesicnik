@@ -27,7 +27,7 @@ import {
   validateRecurrenceForm,
 } from '../../domain/recurrence-form.ts'
 import type { RecurrencePlan } from '../../domain/recurrence.ts'
-import { requireEditor } from '../../middleware/auth.server.ts'
+import { requireMember } from '../../middleware/member.server.tsx'
 import { Repository } from '../../middleware/repository.server.ts'
 import { routes } from '../../routes.ts'
 import { QuestionSurface } from '../../ui/question-surface/component.tsx'
@@ -211,7 +211,7 @@ function matchesFilter(summary: CustomerSummary, filter: CustomerFilter): boolea
 }
 
 export default createController(routes.customers, {
-  middleware: [requireEditor()],
+  middleware: [requireMember()],
   actions: {
     async archive(context) {
       let repository = context.get(Repository)

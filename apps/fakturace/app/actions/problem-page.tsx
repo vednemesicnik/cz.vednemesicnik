@@ -2,6 +2,7 @@ import type { Handle } from 'remix/component'
 import { css } from 'remix/component'
 
 import { routes } from '../routes.ts'
+import type { LayoutEditor } from '../ui/layout-editor.ts'
 import { Layout } from '../ui/layout/component.tsx'
 import { secondaryButton } from '../ui/public/button.ts'
 
@@ -55,13 +56,15 @@ const asideStyle = css({
 const actionsStyle = css({ display: 'flex', gap: '10px', marginTop: '18px' })
 
 export type ProblemPageProps = {
+  /** Whose panel stands beside it. */
+  editor?: LayoutEditor
   /** The refusal, in the words the rule used. */
   message: string
 }
 
 export function ProblemPage(handle: Handle<ProblemPageProps>) {
   return () => (
-    <Layout heading="Tohle nešlo" title="Tohle nešlo">
+    <Layout editor={handle.props.editor} heading="Tohle nešlo" title="Tohle nešlo">
       <div mix={cardStyle} role="alert">
         <p mix={messageStyle}>{handle.props.message}</p>
       </div>

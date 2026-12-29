@@ -29,10 +29,13 @@ export function renderPages(): ReturnType<typeof render> {
   }
 }
 
+/** Whoever signs in administers too, so one session reaches every screen. */
+export const everybodyAdministers = { isAdministrator: async () => true }
+
 /** A group everybody is in, so the only way out of a test is a session with nobody in it. */
 const everybody: AccessRule = {
   async decide() {
-    return { allowed: true, displayName: null }
+    return { displayName: null, standing: 'member' }
   },
 }
 
@@ -42,7 +45,7 @@ const everybody: AccessRule = {
  */
 export function loadTestEditor(people: Parameters<typeof loadEditor>[0]['people']) {
   return loadEditor(
-    { access: everybody, people },
+    { access: everybody, administrators: everybodyAdministers, people },
     {
       origin: 'http://localhost',
       signedInUntil: createSignedInUntilCookie(TEST_ENVIRONMENT),
@@ -51,7 +54,10 @@ export function loadTestEditor(people: Parameters<typeof loadEditor>[0]['people'
 }
 
 /** People with one person in them, whoever the session names. */
-export function onlyPerson({ displayName, email }: Omit<Editor, 'id'>, id = 'a1') {
+export function onlyPerson(
+  { displayName, email }: Pick<Editor, 'displayName' | 'email'>,
+  id = 'a1',
+) {
   return {
     async findPersonByEmail() {
       return { displayName, email, id, issuerLabel: 'Vystavil', signature: null } as const

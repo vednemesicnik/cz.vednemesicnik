@@ -226,6 +226,8 @@ export const routes = route({
   },
 
   /*
+   * An administrator's alone, all of it (`2b`).
+   *
    * Four sections, one address each, and `10a` decides that rather than preference: it keeps
    * one path per screen and the screen's own state in the query, and a settings section is
    * not the state of one screen — it has its own heading, its own content and its own way of
@@ -233,7 +235,7 @@ export const routes = route({
    */
   settings: {
     /*
-     * The rozcestník, and a screen rather than a redirect onto the first section: the panel
+     * _Přístup_ and under it the rozcestník, and a screen rather than a redirect onto the first section: the panel
      * item needs an address that lights up, `Nastavení / …` needs a first crumb that opens,
      * and this is the only place all four are visible at once.
      */
@@ -258,6 +260,20 @@ export const routes = route({
     /* The QR code on an invoice, which applies on the click instead of waiting for a button.
        `actions/preference-answer.ts` has the two answers it gives. */
     preference: post('/settings/preference'),
+    /*
+     * _Přístup_ (`9a`), on the page above: who administers and whose members work with invoices. A
+     * removal asks at an address of its own, a dialog over the page. A row is named by its id, so
+     * no e-mail address reaches a URL or the request log.
+     */
+    access: {
+      add: post('/settings/access'),
+      askRemoveAdministrator: get('/settings/administrators/:id/remove'),
+      removeAdministrator: post('/settings/administrators/:id/remove'),
+      askRemoveGroup: get('/settings/groups/:id/remove'),
+      removeGroup: post('/settings/groups/:id/remove'),
+      /* Which groups the membership service does not know, asked by the page once it stands. */
+      checkGroups: post('/settings/groups/check'),
+    },
   },
 
   /*

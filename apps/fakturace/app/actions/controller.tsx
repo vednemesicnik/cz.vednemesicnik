@@ -14,11 +14,15 @@ export default createController(routes, {
     },
 
     /*
-     * There is no landing page: this is an internal tool and the invoice list is
-     * what everyone comes here for.
+     * There is no landing page: this is an internal tool, and a member comes here for the list of
+     * invoices. An administrator who is no member goes to Settings, the one place that is theirs
+     * (`2b`); the list would refuse them at once. Somebody not signed in goes to the list too,
+     * which sends them to sign in and brings them back.
      */
-    home() {
-      return redirect(routes.invoices.index.href())
+    home(context) {
+      let { auth } = context
+      let isMember = !auth.ok || auth.identity.standing === 'member'
+      return redirect(isMember ? routes.invoices.index.href() : routes.settings.index.href())
     },
   },
 })

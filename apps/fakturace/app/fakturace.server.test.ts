@@ -18,7 +18,7 @@ import { createSignatureStore } from './data/signatures.server.ts'
 import { now } from './domain/dates.ts'
 import type { Environment } from './environment.server.ts'
 import { createFakturace, type FakturaceFakes } from './fakturace.server.ts'
-import { FAKE_ACCOUNTS, FAKE_GROUP, FAKE_GROUPS } from './fake-people.ts'
+import { FAKE_ACCOUNTS, FAKE_GROUPS } from './fake-people.ts'
 import { createFakeGasServices } from './gas/fake-services.server.ts'
 import { JOBS } from './jobs/jobs.ts'
 import { createFakeRegistry } from './registry/fake-registry.server.ts'
@@ -37,7 +37,7 @@ const SERVICES = [
 const PRODUCTION: Environment = {
   APP_ORIGIN: 'https://fakturace.vednemesicnik.test',
   AUTHORIZED_DOMAIN: 'vednemesicnik.test',
-  AUTHORIZED_GROUP: FAKE_GROUP,
+  INITIAL_ADMIN_EMAIL: FAKE_ACCOUNTS.editor.email,
   DATABASE_PATH: ':memory:',
   GOOGLE_CLIENT_ID: 'fake-client-id',
   GOOGLE_CLIENT_SECRET: 'fake-client-secret',
@@ -140,7 +140,7 @@ describe('createFakturace in production', () => {
     await inTemporaryDirectory(async (directory) => {
       let path = join(directory, 'fakturace.sqlite')
       let required = Object.keys(PRODUCTION).filter(
-        (name) => name !== 'DATABASE_PATH' && name !== 'NODE_ENV',
+        (name) => !['DATABASE_PATH', 'INITIAL_ADMIN_EMAIL', 'NODE_ENV'].includes(name),
       )
 
       for (let name of required) {
@@ -155,10 +155,31 @@ describe('createFakturace in production', () => {
     })
   })
 
+  it('needs its first administrator only until somebody administers', async () => {
+    await inTemporaryDirectory(async (directory) => {
+      let environment = { ...PRODUCTION, DATABASE_PATH: join(directory, 'fakturace.sqlite') }
+      let withoutOne = { ...environment, INITIAL_ADMIN_EMAIL: undefined }
+
+      await assert.rejects(createFakturace(withoutOne), /INITIAL_ADMIN_EMAIL/)
+      await (await createFakturace(environment)).close()
+      await (await createFakturace(withoutOne)).close()
+    })
+  })
+
+  it('refuses a first administrator outside the domain before it opens the database', async () => {
+    await inTemporaryDirectory(async (directory) => {
+      let path = join(directory, 'fakturace.sqlite')
+      let outside = { ...PRODUCTION, DATABASE_PATH: path, INITIAL_ADMIN_EMAIL: 'eva@external.test' }
+
+      await assert.rejects(createFakturace(outside), /INITIAL_ADMIN_EMAIL/)
+      assert.equal(existsSync(path), false)
+    })
+  })
+
   it('takes a missing NODE_ENV for production', async () => {
     await assert.rejects(
-      createFakturace({ ...PRODUCTION, AUTHORIZED_GROUP: undefined, NODE_ENV: undefined }),
-      /AUTHORIZED_GROUP/,
+      createFakturace({ ...PRODUCTION, AUTHORIZED_DOMAIN: undefined, NODE_ENV: undefined }),
+      /AUTHORIZED_DOMAIN/,
     )
   })
 

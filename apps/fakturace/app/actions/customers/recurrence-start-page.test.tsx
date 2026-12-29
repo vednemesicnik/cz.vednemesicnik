@@ -22,7 +22,12 @@ import { renderPages } from '../../test-middleware.server.ts'
  * and opened where the reader stands, while this one is a screen and has a route of its own.
  */
 
-const EDITOR = { displayName: 'Marek Vzorový', email: 'marek@vednemesicnik.test' }
+const EDITOR = {
+  displayName: 'Marek Vzorový',
+  email: 'marek@vednemesicnik.test',
+  isAdministrator: true,
+  standing: 'member' as const,
+}
 
 async function startPageWith(picking: boolean): Promise<string> {
   let seed = createSeedState()

@@ -5,11 +5,20 @@ import type { FakeAccount } from '@vednemesicnik/server-kit/sign-in/fake-google.
 /** The domain of the fake deployment. */
 export const FAKE_DOMAIN = 'vednemesicnik.test'
 
-/** The group of the fake deployment, `AUTHORIZED_GROUP`. */
+/** The one group the fake deployment lists in Settings. */
 export const FAKE_GROUP = `fakturace@${FAKE_DOMAIN}`
 
-/** Who the fake Google can come back as, by the key the controls send. */
+/**
+ * Who the fake Google can come back as, by the key the controls send. `editor` is the deployment's
+ * first administrator and in the group, `colleague` is only in the group and `administrator` only
+ * administers.
+ */
 export const FAKE_ACCOUNTS = {
+  administrator: {
+    email: 'tomas.benes@vednemesicnik.test',
+    hostedDomain: FAKE_DOMAIN,
+    name: 'Tomáš Beneš',
+  },
   editor: {
     email: 'marie.horakova@vednemesicnik.test',
     hostedDomain: FAKE_DOMAIN,

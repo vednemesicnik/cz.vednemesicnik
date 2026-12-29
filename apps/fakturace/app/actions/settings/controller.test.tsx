@@ -1,4 +1,5 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
+import { createAdministratorStore } from '@vednemesicnik/server-kit/sign-in/administrators.server.ts'
 import { describe, it } from 'remix/test'
 import { createCookie } from 'remix/cookie'
 import { asyncContext } from 'remix/middleware/async-context'
@@ -11,6 +12,7 @@ import { createRouter } from 'remix/router'
 
 import { createSessionStorage, EDITOR_SESSION_KEY } from '../../auth/session.server.ts'
 import type { StoredEditor } from '../../auth/session.server.ts'
+import { createAccessGroupStore } from '../../data/access-groups.server.ts'
 import { createInvoiceRepository } from '../../data/invoice-repository.server.ts'
 import type { SignatureStore } from '../../data/signatures.server.ts'
 import { openTestDatabase } from '../../data/test-repository.server.ts'
@@ -25,11 +27,12 @@ import { loadSignatures } from '../../middleware/signatures.server.ts'
 import { loadTheme } from '../../middleware/theme.server.ts'
 import { routes } from '../../routes.ts'
 import type { AppContext } from '../../router.ts'
-import settingsController from './controller.tsx'
+import createSettingsController from './controller.tsx'
+import { createRenderSettings } from './render-settings.tsx'
 import { loadTestEditor, renderPages, testThemeCookie } from '../../test-middleware.server.ts'
 
 /**
- * The settings actions, driven through the real controller and its `requireEditor()` —
+ * The settings actions, driven through the real controller and its `requireAdministrator()` —
  * because the middleware is as much the thing under test as the action is.
  *
  * ## The preference action answers two callers, and the difference is load-bearing
@@ -37,7 +40,7 @@ import { loadTestEditor, renderPages, testThemeCookie } from '../../test-middlew
  * A submitted form has to land somewhere, so it gets a 303. The island has already painted
  * the choice and wants nothing back, so it asks in `Accept` and gets a 204 — and that is
  * not a convenience. Every failure this route can have is *also* a redirect:
- * `requireEditor()` sends an expired session to the sign-in page with the same 303 the
+ * `requireAdministrator()` sends an expired session to the sign-in page with the same 303 the
  * success path uses. A fetch cannot see past a redirect it declines to follow, so with only
  * one shape of answer the island would report a save that never happened, move the switch,
  * and repaint — which is exactly the state `9g` forbids, because the position of the switch
@@ -51,7 +54,12 @@ import { loadTestEditor, renderPages, testThemeCookie } from '../../test-middlew
  * that shape changed.
  */
 
-const EDITOR = { displayName: 'Marek Vzorový', email: 'marek@vednemesicnik.test' }
+const EDITOR = {
+  displayName: 'Marek Vzorový',
+  email: 'marek@vednemesicnik.test',
+  isAdministrator: true,
+  standing: 'member' as const,
+}
 
 const SIGN_IN_PROBE = '/__seed-session'
 
@@ -90,7 +98,7 @@ async function testRouter() {
   /*
    * Opens a session and answers with its CSRF token, optionally signing an editor into
    * it. Both halves matter separately: a request with no session at all never reaches
-   * `requireEditor()`, because `csrf()` is router middleware and refuses it two layers
+   * `requireAdministrator()`, because `csrf()` is router middleware and refuses it two layers
    * earlier with a 403. The interesting failure is a session that is real but carries
    * nobody — an expired authorization, a sign-out in another tab — which is what the
    * browser was in when this bug first showed itself.
@@ -110,7 +118,17 @@ async function testRouter() {
     return new Response(getCsrfToken(context), { status: 200 })
   })
 
-  router.map(routes.settings, settingsController)
+  let accessGroups = createAccessGroupStore(database)
+  let administrators = createAdministratorStore(database)
+  /* The harness answers that whoever is signed in administers; the store of the settings asks the
+     table itself. */
+  await administrators.seedFirst(EDITOR.email, Temporal.Now.instant())
+  let renderSettings = createRenderSettings({
+    accessGroups,
+    administrators,
+    domain: 'vednemesicnik.test',
+  })
+  router.map(routes.settings, createSettingsController({ renderSettings }))
 
   return router
 }
@@ -249,7 +267,7 @@ describe('choosing QR platba', () => {
 
   /*
    * The failure the island could not otherwise see. A session with nobody in it still carries a
-   * CSRF token, so the POST gets past `csrf()` and is turned away by `requireEditor()` — with a
+   * CSRF token, so the POST gets past `csrf()` and is turned away by `requireAdministrator()` — with a
    * **303**, the same status a submitted form gets for a stored choice. Asking for a 204 is what
    * makes these two distinguishable to a `fetch`, and refusing to follow the redirect is what
    * keeps the sign-in page it points at from reporting `ok` on its behalf.

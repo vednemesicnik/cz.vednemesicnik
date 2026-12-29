@@ -6,8 +6,12 @@ what has not been sent yet, and what has not been paid. How it is built is in
 
 ## People
 
-- **An editor** signs in with a Google account of the association that is in the one Google group for
-  Fakturace, and may do everything. There are no roles.
+- **An editor** signs in with a Google account of the association that is in one of the Google groups an
+  administrator added in Nastavení. Every editor may issue, send, cancel, correct and record payments;
+  there is no difference among them.
+- **An administrator** (_správce_) changes Nastavení and nothing else by it: who gets in, the bank
+  account, who signs for the association. They see invoices and customers only when they are an editor
+  too. The first one is named by the deployment, the others are added in Nastavení.
 - **A customer** (_odběratel_) never signs in. They receive the document and the e-mail with it.
 - **The accountant** never signs in either. They read a spreadsheet the app writes.
 
@@ -90,18 +94,22 @@ reminder is written the same way, always by a person: none goes by itself. How m
 
 ## Nastavení
 
-One page with a section for each topic, as in the other Remix apps: which Google group gets in, set
-by the deployment and only shown here; the organisation; invoicing (the account, the term, the
-footer, the QR code); the texts of the e-mails; the lists (subjects and units); the accountant's
-spreadsheet; and the background jobs. A long topic is a section with a sentence on its state and a
-link to its own page: the texts of the e-mails, the lists and the jobs.
+Open to administrators alone. One page with a section for each topic, as in the other Remix apps:
+access (the Google groups whose members get in, and the administrators); the organisation; invoicing
+(the account, the term, the footer, the QR code); the texts of the e-mails; the lists (subjects and
+units); the accountant's spreadsheet; and the background jobs. A long topic is a section with a sentence
+on its state and a link to its own page: the texts of the e-mails, the lists and the jobs.
+
+Nobody can remove themselves or the last administrator. The last group can go, and then nobody works
+with invoices until another is added. An administrator who is in no group is told so on the page.
 
 What belongs to one person is not here: their signature and the word printed before their name are on
 _Váš podpis_, a page of its own that the panel leads to from under the name. Until the apps share one
 switch of light and dark (#1976), the person's choice stands there too.
 
-The canvas draws Nastavení as one page, and the code follows in #1954. Until then it is a signpost to four
-sections, without the group, the list of subjects, the accountant's spreadsheet and the jobs.
+The canvas draws Nastavení as one page, and the code follows in #1954. Until then the section on access
+stands on it with a signpost to four pages under it, without the list of subjects, the accountant's
+spreadsheet and the jobs.
 
 ## Decisions
 

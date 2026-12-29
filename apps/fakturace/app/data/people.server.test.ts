@@ -32,6 +32,19 @@ describe('people', () => {
     assert.equal(second.email, MAREK)
   })
 
+  it('take the name of the latest sign-in, unless it is to be kept', async () => {
+    let { repository } = await openTestStore(emptyState())
+    let keepsKnownName = true
+
+    let first = await repository.recordSignIn(MAREK, 'Marek z Googlu', MORNING, { keepsKnownName })
+    let named = await repository.recordSignIn(MAREK, 'Marek Vzorový', MORNING)
+    let kept = await repository.recordSignIn(MAREK, 'Marek z Googlu', MORNING, { keepsKnownName })
+
+    assert.equal(first.displayName, 'Marek z Googlu')
+    assert.equal(named.displayName, 'Marek Vzorový')
+    assert.equal(kept.displayName, 'Marek Vzorový')
+  })
+
   it('are two for two addresses', async () => {
     let { repository } = await openTestStore(emptyState())
 

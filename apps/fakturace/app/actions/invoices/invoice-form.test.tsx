@@ -14,7 +14,12 @@ import { createEmptyFormValues, noErrors } from '../../domain/invoice-form.ts'
 import { InvoiceFormPage } from './invoice-form.tsx'
 import { renderPages } from '../../test-middleware.server.ts'
 
-const EDITOR = { displayName: 'Marek Vzorový', email: 'marek@vednemesicnik.test' }
+const EDITOR = {
+  displayName: 'Marek Vzorový',
+  email: 'marek@vednemesicnik.test',
+  isAdministrator: true,
+  standing: 'member' as const,
+}
 
 async function blankForm(): Promise<string> {
   let router = createRouter({
