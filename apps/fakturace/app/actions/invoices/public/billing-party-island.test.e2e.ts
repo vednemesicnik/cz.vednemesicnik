@@ -1,13 +1,12 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import type { Page } from 'playwright'
-import { createTestServer } from 'remix/node-fetch-server/test'
-import { beforeAll, describe, it, type TestContext } from 'remix/test'
+import { afterAll, beforeAll, describe, it, type TestContext } from 'remix/test'
 
-import { startApp, type AppHarness } from '../../../e2e-harness.server.ts'
+import { startTestPages, type TestPages } from '../../../test-page.server.ts'
 import { routes } from '../../../routes.ts'
 
 /**
- * *Načíst z ARES* as somebody at the form meets it (`9c/5`), on the harness's local register —
+ * *Načíst z ARES* as somebody at the form meets it (`9c/5`), on the fake register —
  * `10101013` is found, `30303030` does not answer, and nothing leaves the machine.
  *
  * The route tests prove the round trip. What they cannot see is the island's half: that typing
@@ -19,18 +18,18 @@ const MARKER = 'the same document'
 
 const LOOKUP_PATH = routes.registry.lookup.href()
 
-let app: AppHarness
+let app: TestPages
 
 beforeAll(async () => {
-  app = await startApp()
+  app = await startTestPages()
 })
+
+afterAll(() => app.close())
 
 async function openNewInvoice(
   testContext: TestContext,
 ): Promise<{ lookups: string[]; page: Page }> {
-  let server = await createTestServer(app.handler)
-  let page = await testContext.serve(server)
-  await page.context().addCookies([{ ...app.signInCookie, url: server.baseUrl }])
+  let page = await app.openPage(testContext)
 
   let lookups: string[] = []
   page.on('request', (request) => {

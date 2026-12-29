@@ -1,10 +1,9 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import type { Page } from 'playwright'
-import { createTestServer } from 'remix/node-fetch-server/test'
-import { beforeAll, describe, it, type TestContext } from 'remix/test'
+import { afterAll, beforeAll, describe, it } from 'remix/test'
 
 import { now } from './domain/dates.ts'
-import { startApp, type AppHarness } from './e2e-harness.server.ts'
+import { startTestPages, type TestPages } from './test-page.server.ts'
 import { routes } from './routes.ts'
 
 /**
@@ -29,12 +28,12 @@ import { routes } from './routes.ts'
 /** Put on `window` before the act. Its survival is the assertion. */
 const MARKER = 'the same document'
 
-let app: AppHarness
+let app: TestPages
 /** A `sent` invoice, which `assertIssuable` refuses — a rule no screen offers a control for. */
 let sentInvoiceId: string
 
 beforeAll(async () => {
-  app = await startApp()
+  app = await startTestPages()
 
   let invoices = await app.repository.listInvoices(now().year)
   let refusable = invoices.find((invoice) => invoice.status === 'sent')
@@ -43,19 +42,7 @@ beforeAll(async () => {
   sentInvoiceId = refusable.id
 })
 
-/**
- * A page signed in as the seeded editor.
- *
- * The cookie goes onto the browser rather than through a sign-in route, so the app's handler
- * stays exactly `router.fetch` and the real `session()` middleware is proved to read a cookie
- * the browser actually stored. `t.serve` closes both the server and the page afterwards.
- */
-async function openApp(testContext: TestContext): Promise<Page> {
-  let server = await createTestServer(app.handler)
-  let page = await testContext.serve(server)
-  await page.context().addCookies([{ ...app.signInCookie, url: server.baseUrl }])
-  return page
-}
+afterAll(() => app.close())
 
 async function markDocument(page: Page): Promise<void> {
   await page.evaluate((marker) => Object.assign(window, { __e2eDocument: marker }), MARKER)
@@ -84,7 +71,7 @@ function watchStatuses(page: Page): { of: (method: string, path: string) => numb
 
 describe('the app in a browser', () => {
   it('keeps the document when a form is accepted', async (testContext) => {
-    let page = await openApp(testContext)
+    let page = await app.openPage(testContext)
     let statuses = watchStatuses(page)
 
     await page.goto(routes.customers.new.href())
@@ -101,7 +88,7 @@ describe('the app in a browser', () => {
   })
 
   it('renders a refusal as the page it happened on, at 400', async (testContext) => {
-    let page = await openApp(testContext)
+    let page = await app.openPage(testContext)
     let statuses = watchStatuses(page)
 
     await page.goto(routes.customers.new.href())
@@ -131,7 +118,7 @@ describe('the app in a browser', () => {
   })
 
   it('renders a rule nobody guarded as a page, at 422', async (testContext) => {
-    let page = await openApp(testContext)
+    let page = await app.openPage(testContext)
     let statuses = watchStatuses(page)
 
     let action = routes.invoices.issue.href({ id: sentInvoiceId })
@@ -164,7 +151,7 @@ describe('the app in a browser', () => {
   })
 
   it('puts a GET form in the URL', async (testContext) => {
-    let page = await openApp(testContext)
+    let page = await app.openPage(testContext)
 
     await page.goto(routes.invoices.index.href())
     await markDocument(page)
@@ -177,7 +164,7 @@ describe('the app in a browser', () => {
   })
 
   it('goes back out of an intercepted navigation', async (testContext) => {
-    let page = await openApp(testContext)
+    let page = await app.openPage(testContext)
 
     await page.goto(routes.invoices.index.href())
     await page.locator('[name="q"]').fill('Příklad')
@@ -239,7 +226,7 @@ describe('where an act leaves the reader', () => {
   }
 
   it('keeps the place a save was fired from', async (testContext) => {
-    let page = await openApp(testContext)
+    let page = await app.openPage(testContext)
     await page.setViewportSize({ height: 320, width: 1280 })
 
     await page.goto(routes.settings.organization.href())
@@ -252,7 +239,7 @@ describe('where an act leaves the reader', () => {
 
   /* The other half: a screen somebody arrives at opens where a screen opens. */
   it('opens a screen the act navigates to at the top', async (testContext) => {
-    let page = await openApp(testContext)
+    let page = await app.openPage(testContext)
     await page.setViewportSize({ height: 320, width: 1280 })
 
     await page.goto(routes.settings.organization.href())
@@ -311,7 +298,7 @@ async function watchTheLine(page: Page): Promise<() => Promise<boolean>> {
 
 describe('waiting for the server', () => {
   it('says nothing about a wait the reader never had', async (testContext) => {
-    let page = await openApp(testContext)
+    let page = await app.openPage(testContext)
 
     await page.goto(routes.invoices.index.href())
     let wasDrawn = await watchTheLine(page)
@@ -324,7 +311,7 @@ describe('waiting for the server', () => {
   })
 
   it('draws the line once the answer is late', async (testContext) => {
-    let page = await openApp(testContext)
+    let page = await app.openPage(testContext)
 
     await page.goto(routes.invoices.index.href())
     await delayNextRequest(page, '**/invoices/issued?*', 900)
@@ -344,7 +331,7 @@ describe('waiting for the server', () => {
    * nothing in the DOM carries it, and `router.fetch` never runs the stylesheet.
    */
   it('fills the track instead of parking partway when motion is refused', async (testContext) => {
-    let page = await openApp(testContext)
+    let page = await app.openPage(testContext)
     await page.emulateMedia({ reducedMotion: 'reduce' })
 
     await page.goto(routes.invoices.index.href())
@@ -375,7 +362,7 @@ describe('waiting for the server', () => {
   })
 
   it('drops a second submission of a form that is still in the air', async (testContext) => {
-    let page = await openApp(testContext)
+    let page = await app.openPage(testContext)
     let posts = 0
     page.on('request', (request) => {
       if (request.method() === 'POST') posts++

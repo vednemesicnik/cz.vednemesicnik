@@ -1,9 +1,8 @@
 import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import type { Page } from 'playwright'
-import { createTestServer } from 'remix/node-fetch-server/test'
-import { beforeAll, describe, it, type TestContext } from 'remix/test'
+import { afterAll, beforeAll, describe, it, type TestContext } from 'remix/test'
 
-import { startApp, type AppHarness } from '../../e2e-harness.server.ts'
+import { startTestPages, type TestPages } from '../../test-page.server.ts'
 import { routes } from '../../routes.ts'
 
 /**
@@ -17,11 +16,13 @@ import { routes } from '../../routes.ts'
 
 const MARKER = 'the same document'
 
-let app: AppHarness
+let app: TestPages
 
 beforeAll(async () => {
-  app = await startApp()
+  app = await startTestPages()
 })
+
+afterAll(() => app.close())
 
 /**
  * `beforeLoad` runs against the page that is about to be navigated, for the one thing that has
@@ -32,9 +33,7 @@ async function openNewInvoice(
   testContext: TestContext,
   beforeLoad?: (page: Page) => Promise<void>,
 ): Promise<Page> {
-  let server = await createTestServer(app.handler)
-  let page = await testContext.serve(server)
-  await page.context().addCookies([{ ...app.signInCookie, url: server.baseUrl }])
+  let page = await app.openPage(testContext)
   await beforeLoad?.(page)
 
   await page.goto(routes.invoices.new.href())
@@ -305,9 +304,7 @@ describe('leaving the editing of an issued invoice', () => {
     let issued = invoices.find((invoice) => invoice.status === 'issued')
     assert.ok(issued, 'the fixtures no longer contain an issued invoice')
 
-    let server = await createTestServer(app.handler)
-    let page = await testContext.serve(server)
-    await page.context().addCookies([{ ...app.signInCookie, url: server.baseUrl }])
+    let page = await app.openPage(testContext)
 
     await page.goto(routes.invoices.edit.href({ id: issued.id }))
     await page.waitForLoadState('networkidle')
