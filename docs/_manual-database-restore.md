@@ -142,12 +142,13 @@ sqlite3 "$FAKTURACE_DATABASE_PATH" ".backup /data/fakturace.before-restore.sqlit
 ```
 5. **Restore, raise the numbers and pause the standing orders in one command**, with a pair of brackets
    for each series and year of step 3, one with no document left out. A number already higher in the copy
-   stays.
+   stays. Keep what it prints: the numbers, and the customer and name of every standing order it paused.
 ```shell
 sqlite3 -bail "$FAKTURACE_DATABASE_PATH" ".restore /tmp/fakturace.db" \
   "INSERT INTO number_ledger (series, year, sequence) VALUES ('invoice', 2026, 14), ('correction', 2026, 3) ON CONFLICT (series, year) DO UPDATE SET sequence = max(sequence, excluded.sequence);" \
   "UPDATE recurrence_plans SET paused_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now'), paused_by = 'obnovou' WHERE ended_at IS NULL AND paused_at IS NULL;" \
-  "SELECT * FROM number_ledger;"
+  "SELECT * FROM number_ledger;" \
+  "SELECT customers.name, recurrence_plans.name FROM recurrence_plans JOIN customers ON customers.id = recurrence_plans.customer_id WHERE paused_by = 'obnovou' ORDER BY 1, 2;"
 rm -f /tmp/fakturace.db*
 ```
 6. **Restart the machine** from your own computer, which applies the migrations the copy does not have:
@@ -158,11 +159,12 @@ fly machine restart --app cz-vednemesicnik
    their rows in the copied spreadsheet, and Fakturace cannot enter one under a given number, so agree
    with the accountant how they are kept. Payments, deliveries and changes to customers made since are
    entered again, and a customer deleted since is deleted again.
-8. **Switch the standing orders on again**, one by one at their customers, those that say _pozastaveno
-   obnovou_. One switched on issues the invoice of its last date at the next full hour when the copy does
-   not have it. So when that invoice is among those of step 7, leave the plan paused until its next date
-   and switch it on that day. A plan that ends after a number of invoices does not count those of step 7
-   either: lower its number by them first, and when none is left, end the plan instead.
+8. **Switch the standing orders on again**, one by one at their customers, but only those step 5
+   printed: somebody paused the others on purpose. One switched on issues the invoice of its last date at
+   the next full hour when the copy does not have it. So when that invoice is among those of step 7, leave
+   the plan paused until its next date and switch it on that day. A plan that ends after a number of
+   invoices does not count those of step 7 either: lower its number by them first, and when none is left,
+   end the plan or delete it instead.
 9. When the books are right, delete `/data/fakturace.before-restore.sqlite`, which holds every customer.
 
 ## Restoring the object stores (volume driver)
