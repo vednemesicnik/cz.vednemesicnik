@@ -73,18 +73,11 @@ export const quietInputStyle = css({
   },
 
   /*
-   * The frame and ring are spelled out again rather than inherited from `inputStyle`,
-   * because a later mixin's plain rules beat an earlier one's `:focus` — the cascade here
-   * goes by the order the mixins are composed in, not by selector specificity. So the
-   * `borderColor: transparent` above was quietly cancelling the focus frame, and a focused
-   * field in the items table was signalled by nothing but a white background. Measured, not
-   * guessed: `getComputedStyle` on a focused field returned `rgba(0, 0, 0, 0)` and
-   * `box-shadow: none`.
+   * The background alone: the frame and the ring come from `inputStyle`, whose `:focus` weighs
+   * more than the plain rules above.
    */
   '&:focus': {
     background: 'var(--color-surface-raised)',
-    borderColor: 'var(--color-accent)',
-    boxShadow: '0 0 0 3px color-mix(in srgb, var(--color-focus) 18%, transparent)',
   },
 
   /*

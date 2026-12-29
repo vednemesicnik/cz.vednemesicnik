@@ -87,8 +87,8 @@ const amountInputStyle = css({ maxWidth: '180px' })
 /*
  * On the form rather than on the field, because the state is the form's and `css()` nests only
  * under `&`. The field's own shape is written here too and the field takes no block of its own, so
- * what shows it and what hides it stand in one place. Keyed to the decrease rather than the increase, so the field stays visible wherever
- * `:has()` is not understood.
+ * what shows it and what hides it stand in one place. Keyed to the decrease rather than the
+ * increase, so the field stays visible wherever `:has()` is not understood.
  */
 const dueDateToggleStyle = css({
   '& [data-due-date]': { display: 'flex', flexDirection: 'column', gap: '6px' },

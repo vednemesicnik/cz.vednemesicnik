@@ -103,6 +103,7 @@ const tableStyle = css({
 
   /* What a cell's own block takes over, though this selector weighs more. */
   '@layer defaults': {
+    '& td': { padding: '3px 4px' },
     '& th': { textAlign: 'start' },
   },
 
@@ -117,7 +118,6 @@ const tableStyle = css({
 
   '& td': {
     borderBottom: '1px solid var(--color-divider)',
-    padding: '3px 4px',
     verticalAlign: 'middle',
   },
 

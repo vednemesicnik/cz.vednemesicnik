@@ -5,8 +5,8 @@ import { PICKED_SELECTION } from '../selection-mark.ts'
 
 export type SelectionFiltersProps = Omit<Props<'div'>, 'class'>
 
-/* `!important`, since an app lays its filters out by a `mix` with a `display` of its own, and which
-   of two mixes wins is decided by the order the page inserted them in. */
+/* `!important`, since an app lays its filters out by a `mix` with a `display` of its own, which may
+   stand under a selector that weighs more than this one. */
 const filtersStyle = css({ [`${PICKED_SELECTION} &`]: { display: 'none !important' } })
 
 /**

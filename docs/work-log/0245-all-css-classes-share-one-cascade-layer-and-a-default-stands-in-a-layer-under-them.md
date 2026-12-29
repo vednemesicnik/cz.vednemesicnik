@@ -20,15 +20,24 @@ left and the tint of an issued invoice's row went away under the pointer.
 - Remix 3.5 is taken as it is, and our styles say what yields.
 - **A default another block takes over stands in `@layer defaults` inside its own `css()`.** The
   nested layer orders under everything else in `rmx`, whatever the selectors weigh. Fakturace's four
-  button tones stand there, and its tables' heading alignment and row hover.
+  button tones stand there, and what a cell's own block takes over in its tables: the alignment of a
+  heading, the padding of a cell and the row's tint under the pointer.
 - `packages/ui` keeps one `css()` per element (0115), so nothing in it needs the layer.
 
 ## What follows
 
 - The rule is in Publikace's `component-api` rule, § A package component styles itself.
-- Two things are drawn since as they were always written: the chosen row of the split button's menu
-  has its tint, and the mark of a new tab in the panel's foot has no margin beside the gap.
-- A Remix upgrade is compared in the running apps, whatever its notes call a change.
+- These are drawn since as they were always written, where the other block used to win:
+  - the chosen row of the split button's menu in Fakturace has its tint;
+  - the mark of a new tab in the panel's foot has no margin beside the gap;
+  - a date marked _Odebrat_ on Schůzky's _Upravit schůzku_ is grey and medium, not only struck
+    through;
+  - the text of a record's `FileRow` starts at 200 px, so in a narrow card its button goes under it;
+  - a `FileField` without scripting hides its _Vybrat soubor_ beside the browser's own chooser;
+  - the facts about another name in Žádosti's accept dialog are at 14 px.
+- A Remix upgrade is compared in the running apps, whatever its notes call a change. The crawl does
+  not reach a refused form, a marked row or a page without scripting: those are read in the code, a
+  descendant rule against the child's own `css()`.
 - Entry 0115 turned `@layer` inside a `css()` down because it ordered nothing. It does now.
 
 ## Turned down

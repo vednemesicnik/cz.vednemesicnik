@@ -246,6 +246,11 @@ describe('a row that a refused save had something to say about', () => {
    * the mark on a table that never drew it.
    */
   async function tableFor(rows: ItemRow[]): Promise<string> {
+    let html = await pageFor(rows)
+    return html.slice(html.indexOf('<tbody>'), html.indexOf('</tbody>'))
+  }
+
+  async function pageFor(rows: ItemRow[]): Promise<string> {
     let router = createRouter({ middleware: [renderPages()] })
 
     router.get('/page', (context) =>
@@ -255,8 +260,7 @@ describe('a row that a refused save had something to say about', () => {
     let response = await router.fetch(new Request('http://localhost/page'))
     assert.equal(response.status, 200)
 
-    let html = await response.text()
-    return html.slice(html.indexOf('<tbody>'), html.indexOf('</tbody>'))
+    return await response.text()
   }
 
   function rowWith(errors: ItemRow['errors'], overrides: Partial<ItemRow> = {}): ItemRow {
@@ -278,6 +282,15 @@ describe('a row that a refused save had something to say about', () => {
 
     assert.match(html, /colspan="6"/, 'the sentence sits in a cell of its own width')
     assert.ok(html.includes('Popis: Vyplňte popis položky.'), 'the sentence never rendered')
+  })
+
+  /* The table's rule about its cells weighs more than the sentence's own block, so it stands in
+     the layer under it. */
+  it('leaves the cell of the sentence its own room underneath', async () => {
+    let page = await pageFor([rowWith({ description: 'Vyplňte popis položky.' })])
+
+    assert.match(page, /@layer defaults \{\s*\.\S+ \{\s*& td \{\s*padding: 3px 4px;\s*\}/)
+    assert.equal(page.match(/padding: 3px 4px;/g)?.length, 1)
   })
 
   /* The prefix names the column for every sentence, without exception — which is why no

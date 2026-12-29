@@ -72,8 +72,8 @@ const shape = css({
 })
 
 /*
- * The four tones, each in a cascade layer of its own under every other `css()` block. All blocks
- * share one layer, where a tone's `:hover` and `:active` would outrank the plain colour of a
+ * The four tones, all in the layer `defaults`, under every other `css()` block. The blocks
+ * themselves share one layer, where a tone's `:hover` and `:active` would outrank the plain colour of a
  * block mixed in beside it; from `defaults` a tone yields to whatever that block sets.
  */
 const accent = css({
