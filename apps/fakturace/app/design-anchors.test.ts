@@ -148,6 +148,7 @@ const RETIRED: Record<string, string> = {
     '21 Vytvoření faktury (2a, 5a, 5e) and 21 Vytvoření faktury - kontroly (9c)',
   'Zpětná vazba CZ': '91 Zpětná vazba',
   'Flow CZ': '00 Úvod a mapa (00b)',
+  '00 Flow': '00 Úvod a mapa (00b)',
   'Detail Faktury':
     '23 Obrazovka faktury (7a, 7b, 7c), its - historie a verze (7l) and 24 Platba a akce dokladu (7d, 7g, 7h, 7k)',
   'Oprava a Zrušení':

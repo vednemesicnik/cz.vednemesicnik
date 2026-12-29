@@ -66,7 +66,7 @@ customer, `90`–`92` what belongs to no one screen.
 of the canvas's menu, and a file split off another keeps its parent's number.
 
 Every screen has an **anchor** (`5a`, `7g`, …) that never gets renumbered. A screen is a
-`<section id="7g" class="sec">` with its label in `.ht`, a `URL` line and a drawing; its dated
+`<section id="7g" class="sec">` with its label in `.ht`, a `URL` line where it says one, and a drawing; its dated
 decisions are in `.dec` blocks, its notes that do not print are `.anno`, and `--notes` below reads
 nothing outside the two. A component spec is a section too, with its name for an anchor (`popover`,
 `linka-cekani`). That page chrome lives in `project/navrh.css`. A new file gets its row in `00a`, its
