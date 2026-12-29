@@ -15,7 +15,7 @@ import {
 
 export type JobKey = 'accounting' | 'bounces' | 'session-sweep' | 'standing-orders'
 
-const STANDING_ORDERS_FAILED = tied`Úloha skončila s chybou. Některé opakované faktury se nemusely vystavit.`
+const STANDING_ORDERS_FAILED = tied`Úloha skončila s chybou. Některé opakované faktury se nemusely vystavit a vystaveným může chybět PDF.`
 
 export const JOBS: readonly ScheduledJob<JobKey>[] = [
   {
@@ -29,7 +29,7 @@ export const JOBS: readonly ScheduledJob<JobKey>[] = [
       title: null,
     }),
     failedEvent: tied`Skončila s chybou`,
-    failingBanner: tied`Opakované faktury se teď nemusejí vystavit nebo nemusejí mít PDF.`,
+    failingBanner: tied`Při vystavování opakovaných faktur nebo ukládání jejich PDF teď dochází k chybám.`,
     failureNote: standingOrdersNote,
     key: 'standing-orders',
     name: 'Opakované faktury',
@@ -40,9 +40,9 @@ export const JOBS: readonly ScheduledJob<JobKey>[] = [
     summary: tied`vystaví faktury podle pravidel opakování u odběratelů`,
   },
   {
-    failedCallout: tied`Úloha skončila s chybou. Nedoručené e‑maily s fakturami nemusejí být označené.`,
+    failedCallout: tied`Úloha skončila s chybou. U některých faktur může chybět štítek „Nedoručeno“.`,
     failedEvent: tied`Skončila s chybou`,
-    failingBanner: tied`Nedoručené e‑maily s fakturami se teď nemusejí označit.`,
+    failingBanner: tied`U některých faktur teď může chybět štítek „Nedoručeno“.`,
     key: 'bounces',
     name: 'Nedoručené e‑maily',
     schedule: { every: 15, unit: 'minute' },

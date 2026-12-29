@@ -3,7 +3,7 @@ import { tied } from '@vednemesicnik/ui/public/typography.ts'
 
 /**
  * What a run of _Opakované faktury_ leaves in `job_runs.summary`, and what _Úlohy na pozadí_ says
- * of it.
+ * of it (`i2ktq3uw`).
  */
 
 export type StandingOrdersRun = {
@@ -20,17 +20,17 @@ function unfiledOf({ summary }: JobRunRecord): string[] {
   return summary === null ? [] : (JSON.parse(summary) as StandingOrdersRun).unfiled
 }
 
-/** `PDF se nepodařilo uložit u faktur 20260014, 20260015`, in the history. */
+/** `U faktur 20260014, 20260015 se nepodařilo uložit PDF`, in the history. */
 export function standingOrdersEvent(run: JobRunRecord): string | null {
   let unfiled = unfiledOf(run)
   if (unfiled.length === 0) return null
-  return tied`PDF se nepodařilo uložit u ${unfiled.length === 1 ? 'faktury' : 'faktur'} ${unfiled.join(', ')}`
+  return tied`U ${unfiled.length === 1 ? 'faktury' : 'faktur'} ${unfiled.join(', ')} se nepodařilo uložit PDF`
 }
 
 /** The same over the history, with what the next run does about it. */
 export function standingOrdersCallout(run: JobRunRecord): string | null {
   let event = standingOrdersEvent(run)
-  return event === null ? null : tied`${event}. Další běh to zkusí znovu.`
+  return event === null ? null : tied`${event}. Úloha to automaticky zkusí znovu.`
 }
 
 /** `2 faktury bez PDF`, after the last run in the list of jobs. */
