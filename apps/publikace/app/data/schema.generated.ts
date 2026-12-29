@@ -9,7 +9,6 @@ export const accessAccounts = table({
     display_name: column.text().nullable(),
     is_admin: column.boolean(),
     added_at: column.text(),
-    last_signed_in_at: column.text().nullable(),
   },
 })
 
