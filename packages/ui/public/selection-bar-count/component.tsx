@@ -1,7 +1,7 @@
 import type { Handle, Props } from 'remix/component'
 import { css } from 'remix/component'
 
-export type SelectionBarCountProps = Omit<Props<'span'>, 'class' | 'role'>
+export type SelectionBarCountProps = Omit<Props<'span'>, 'class'>
 
 /* The design system's `.vdm-selectionbar__count`. */
 const countStyle = css({
@@ -10,10 +10,10 @@ const countStyle = css({
   whiteSpace: 'nowrap',
 })
 
-/** How many rows are picked, _Vybrány 2 faktury_, said by a screen reader as it changes. */
+/** How many rows are picked, _Vybrány 2 faktury_. `SelectionStatus` says it to a screen reader. */
 export function SelectionBarCount(handle: Handle<SelectionBarCountProps>) {
   return () => {
     let { mix, ...attributes } = handle.props
-    return <span {...attributes} mix={[countStyle, mix]} role="status" />
+    return <span {...attributes} mix={[countStyle, mix]} />
   }
 }

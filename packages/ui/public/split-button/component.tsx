@@ -26,6 +26,11 @@ export type SplitButtonProps = Pick<ButtonLook, 'size' | 'tone'> & {
   menuLabel: string
   /** The field the chosen variant is sent in. */
   name: string
+  /**
+   * Whose act it is, the invoice's or the customer's id, where the page can change to another's
+   * without a whole new load: the choice is for once, so another record starts over.
+   */
+  recordKey?: string
   /** A box last in the panel, such as _Zapamatovat u odběratele_, which keeps the choice. */
   remember?: { label: string; name: string; value: string }
   /** `outline` where the screen already has its main button. */
@@ -138,11 +143,14 @@ export const SplitButton = clientEntry(
     }
 
     return () => {
-      let { form, intent, menuLabel, name, remember, size, tone, variant, variants } = handle.props
+      let { form, intent, menuLabel, name, recordKey, remember } = handle.props
+      let { size, tone, variant, variants } = handle.props
       let look = buttonAttributes({ size, tone, variant })
       let acts = variants.filter((item) => 'value' in item)
       if (acts.length > MAX_VARIANTS)
         throw new Error(`SplitButton has over ${MAX_VARIANTS} variants`)
+      /* Another offer or another record starts over with its first variant and an empty box. */
+      let offerKey = JSON.stringify([recordKey, ...acts.map((item) => item.value)])
 
       return (
         <span
@@ -219,43 +227,43 @@ export const SplitButton = clientEntry(
               ]}
               style={panel.style()}
             >
-              {/* Another first variant is another offer, such as that of the customer just picked,
-                  so the choice starts over with it. */}
-              <fieldset aria-label={menuLabel} key={acts[0]?.value} mix={choicesStyle}>
-                {variants.map((item, position) => {
-                  if ('isSeparator' in item)
-                    return <hr key={`line-${position}`} mix={dividerStyle} />
-                  let index = acts.indexOf(item)
-                  return (
-                    <label key={item.value} mix={choiceStyle}>
-                      <input
-                        class="vdm-sr-only"
-                        data-split-choice={index}
-                        defaultChecked={index === 0}
-                        form={form}
-                        mix={on('click', () => {
-                          if (!isWalking) settle()
-                        })}
-                        name={name}
-                        type="radio"
-                        value={item.value}
-                      />
-                      {item.label}
-                      {item.note === undefined ? null : <span mix={noteStyle}> {item.note}</span>}
-                    </label>
-                  )
-                })}
-              </fieldset>
-              {remember === undefined ? null : (
-                <>
-                  <hr mix={dividerStyle} />
-                  <div mix={rememberStyle}>
-                    <Check form={form} name={remember.name} value={remember.value}>
-                      {remember.label}
-                    </Check>
-                  </div>
-                </>
-              )}
+              <div key={offerKey}>
+                <fieldset aria-label={menuLabel} mix={choicesStyle}>
+                  {variants.map((item, position) => {
+                    if ('isSeparator' in item)
+                      return <hr key={`line-${position}`} mix={dividerStyle} />
+                    let index = acts.indexOf(item)
+                    return (
+                      <label key={item.value} mix={choiceStyle}>
+                        <input
+                          class="vdm-sr-only"
+                          data-split-choice={index}
+                          defaultChecked={index === 0}
+                          form={form}
+                          mix={on('click', () => {
+                            if (!isWalking) settle()
+                          })}
+                          name={name}
+                          type="radio"
+                          value={item.value}
+                        />
+                        {item.label}
+                        {item.note === undefined ? null : <span mix={noteStyle}> {item.note}</span>}
+                      </label>
+                    )
+                  })}
+                </fieldset>
+                {remember === undefined ? null : (
+                  <>
+                    <hr mix={dividerStyle} />
+                    <div mix={rememberStyle}>
+                      <Check form={form} name={remember.name} value={remember.value}>
+                        {remember.label}
+                      </Check>
+                    </div>
+                  </>
+                )}
+              </div>
             </div>
           </details>
         </span>

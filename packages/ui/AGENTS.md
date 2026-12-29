@@ -23,8 +23,9 @@ the change that adds it here.
   tests.
 - **`prototype/`** — a page that tries a component out before any app draws it (`pnpm
   ui:prototype`, http://127.0.0.1:44900), with a small server of its own. No app mounts it. It
-  shows `RollingNumber` (`public/rolling-number/`), a number whose digits roll to a new value.
-  The design system has no such component yet, so an app that wants it asks the design first
+  shows the controls no app draws yet (`SplitButton`, `Popover`, `Selection`, `Metrics`) and
+  `RollingNumber` (`public/rolling-number/`), a number whose digits roll to a new value.
+  The design system has no `RollingNumber` yet, so an app that wants it asks the design first
   (`/ask-design`).
 - **`tokens/`** — `generate.ts`, which writes `public/tokens.css` from `ds/tokens.json` and the
   composites of `ds/components/bundle.css`, each value that differs by theme as one

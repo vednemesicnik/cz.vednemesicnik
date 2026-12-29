@@ -9,6 +9,7 @@ import { SelectionBarSum } from '../selection-bar-sum/component.tsx'
 import { SelectionBar } from '../selection-bar/component.tsx'
 import { SelectionCheck } from '../selection-check/component.tsx'
 import { SelectionFilters } from '../selection-filters/component.tsx'
+import { SelectionStatus } from '../selection-status/component.tsx'
 import { Selection } from './component.tsx'
 
 function drawn() {
@@ -21,6 +22,7 @@ function drawn() {
         <SelectionBarSeparator />
         <SelectionBarClear form="bulk" />
       </SelectionBar>
+      <SelectionStatus>Vybrány 2 faktury</SelectionStatus>
       <SelectionCheck form="bulk" label="Vybrat fakturu 20260014" name="selected" value="14" />
     </Selection>,
   )
@@ -47,7 +49,12 @@ describe('Selection', () => {
 
   it('says how many rows are picked and clears them by a reset of the form', async () => {
     let html = await drawn()
-    assert.match(html, /<span role="status" class="rmxc-[^"]+">Vybrány 2 faktury<\/span>/)
+    assert.match(html, /<span class="rmxc-[^"]+">Vybrány 2 faktury<\/span>/)
+    /* After the bar, which is not in the page for a screen reader until a row is picked. */
+    assert.match(
+      html,
+      /Zrušit výběr<\/button><\/span><\/div><span role="status" class="vdm-sr-only">Vybrány 2 faktury</,
+    )
     assert.match(html, /<span aria-hidden="true">· <\/span>116 400,00 Kč<\/span>/)
     assert.match(html, /<span aria-hidden="true" class="rmxc-[^"]+"><\/span>/)
     assert.match(

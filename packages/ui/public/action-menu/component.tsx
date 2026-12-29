@@ -135,7 +135,7 @@ const separatorStyle = css({
 
 /**
  * The design system's `ActionMenu` on a row (`11a`): `⋯` opens a short list of shortcuts below
- * it. Its items are links, a copy and a form or two, so it is a list that `Tab` walks rather than
+ * it. Its items are links, a copy, a panel to open and a form or two, so it is a list that `Tab` walks rather than
  * an arrow-key menu, and it carries no `menu` roles. A click elsewhere, Escape, following an item
  * that stays in the app or an action that went through closes it, Escape returning focus to `⋯`.
  *
@@ -210,14 +210,12 @@ export const ActionMenu = clientEntry(
       if (popover === null || trigger === null) return
       event.preventDefault()
       panel.close(true)
-      let name = popoverAnchor(handle.id)
-      let ownAnchor = popover.style.getPropertyValue('position-anchor')
-      trigger.style.setProperty('anchor-name', name)
-      popover.style.setProperty('position-anchor', name)
-      popover.showPopover()
+      popover.style.setProperty('position-anchor', popoverAnchor(handle.id))
+      /* The source puts the panel after `⋯` for `Tab`; an older browser ignores it. */
+      popover.showPopover({ source: trigger })
       popover.addEventListener(
         'beforetoggle',
-        () => popover.style.setProperty('position-anchor', ownAnchor),
+        () => popover.style.removeProperty('position-anchor'),
         { once: true },
       )
     }
@@ -297,6 +295,10 @@ export const ActionMenu = clientEntry(
     return () => {
       let { items, label, opensFrom = 'end', size = 'sm' } = handle.props
       if (items.length === 0) return null
+      /* By the panels' own names a browser hangs them here with no script too, and by the menu's
+         own the script tells it from a trigger that a panel has besides. */
+      let popoverIds = items.flatMap((item) => ('popoverId' in item ? [item.popoverId] : []))
+      let anchorName = [handle.id, ...popoverIds].map(popoverAnchor).join(', ')
 
       return (
         <span
@@ -332,6 +334,7 @@ export const ActionMenu = clientEntry(
                   trigger = node as HTMLElement
                 }),
               ]}
+              style={popoverIds.length === 0 ? undefined : { anchorName }}
             >
               ⋯
             </summary>

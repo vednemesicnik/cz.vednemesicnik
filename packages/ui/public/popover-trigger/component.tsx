@@ -1,7 +1,7 @@
 import type { Handle } from 'remix/component'
 
 import { Button, type ButtonProps } from '../button/component.tsx'
-import { popoverAnchor } from '../popover-anchor.ts'
+import { popoverTriggerAnchor } from '../popover-anchor.ts'
 import { Popover } from '../popover/component.tsx'
 
 export type PopoverTriggerProps = Omit<
@@ -19,7 +19,7 @@ export function PopoverTrigger(handle: Handle<PopoverTriggerProps>) {
         {...attributes}
         data-popover-trigger=""
         popovertarget={panelId}
-        style={{ anchorName: popoverAnchor(panelId) }}
+        style={{ anchorName: popoverTriggerAnchor(panelId) }}
         variant={variant}
       />
     )

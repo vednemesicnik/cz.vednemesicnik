@@ -26,9 +26,11 @@ import { SelectionBarSum } from '../public/selection-bar-sum/component.tsx'
 import { SelectionBar } from '../public/selection-bar/component.tsx'
 import { SelectionCheck } from '../public/selection-check/component.tsx'
 import { SelectionFilters } from '../public/selection-filters/component.tsx'
+import { SelectionStatus } from '../public/selection-status/component.tsx'
 import { Selection } from '../public/selection/component.tsx'
 import { SplitButton } from '../public/split-button/component.tsx'
 import { PostEcho } from './public/post-echo.tsx'
+import { RollingNumberDemo } from './public/rolling-number-demo.tsx'
 
 const VARIANTS = [
   { label: 'Vystavit a odeslat', value: 'send' },
@@ -68,11 +70,12 @@ function NotePanel(_handle: Handle) {
   )
 }
 
+/** The page of what no app draws yet. */
 export function PrototypePage(handle: Handle<{ assets: DocumentAssets }>) {
   return () => (
     <Document appName="Prototyp" assets={handle.props.assets} title="Controls">
       <main mix={box}>
-        <PageTitle>Čtyři prvky</PageTitle>
+        <PageTitle>Prvky na zkoušku</PageTitle>
         <Metrics>
           <Metric>
             <MetricLabel>Nezaplaceno</MetricLabel>
@@ -111,10 +114,14 @@ export function PrototypePage(handle: Handle<{ assets: DocumentAssets }>) {
             <PopoverTrigger variant="ghost">Druhý panel</PopoverTrigger>
             <NotePanel />
           </Popover>
+          <Popover id="note-2">
+            <NotePanel />
+          </Popover>
           <span mix={css({ marginLeft: 'auto' })}>
             <ActionMenu
               items={[
                 { label: 'Upravit interní poznámku', popoverId: 'note-1' },
+                { label: 'Poznámka jen z nabídky', popoverId: 'note-2' },
                 { copyText: 'https://external.test', label: 'Kopírovat odkaz' },
               ]}
               label="Další akce"
@@ -147,6 +154,7 @@ export function PrototypePage(handle: Handle<{ assets: DocumentAssets }>) {
               <SelectionBarClear />
             </SelectionBar>
           </form>
+          <SelectionStatus>Vybrány 2 faktury</SelectionStatus>
           <ul data-list="">
             {['20260014', '20260015', '20260016'].map((number) => (
               <li key={number} mix={row}>
@@ -162,6 +170,7 @@ export function PrototypePage(handle: Handle<{ assets: DocumentAssets }>) {
           </ul>
         </Selection>
         <PostEcho />
+        <RollingNumberDemo />
       </main>
     </Document>
   )

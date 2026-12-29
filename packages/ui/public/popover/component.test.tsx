@@ -2,6 +2,7 @@ import * as assert from 'remix/assert'
 import { renderToString } from 'remix/component/server'
 import { describe, it } from 'remix/test'
 
+import { ActionMenu } from '../action-menu/component.tsx'
 import { FieldTextarea } from '../field-textarea/component.tsx'
 import { Field } from '../field/component.tsx'
 import { PopoverActions } from '../popover-actions/component.tsx'
@@ -54,11 +55,31 @@ describe('Popover', () => {
       </div>,
     )
     let anchors = [...html.matchAll(/style="anchor-name: (--[\w-]+)/g)].map((match) => match[1])
-    let positions = [...html.matchAll(/style="position-anchor: (--[\w-]+)/g)].map(
+    let positions = [...html.matchAll(/--vdm-popover-trigger: (--[\w-]+)/g)].map(
       (match) => match[1],
     )
     assert.equal(new Set(anchors).size, 2)
     assert.deepEqual(positions, anchors)
+    assert.match(
+      html,
+      /&:has\(\[data-popover-trigger\]\) \{\s*--vdm-popover-anchor: var\(--vdm-popover-trigger\)/,
+    )
+  })
+
+  it('hangs under what opens it from outside where it has no trigger of its own', async () => {
+    let html = await renderToString(
+      <div>
+        <ActionMenu items={[{ label: 'Upravit', popoverId: 'note-14' }]} label="Další akce" />
+        <Popover id="note-14">
+          <PopoverPanel>
+            <PopoverTitle>Interní poznámka</PopoverTitle>
+          </PopoverPanel>
+        </Popover>
+      </div>,
+    )
+    assert.match(html, /<summary [^>]*style="anchor-name: --[\w-]+, --vdm-popover-note-14;?"/)
+    assert.match(html, /--vdm-popover-outside: --vdm-popover-note-14/)
+    assert.match(html, /--vdm-popover-anchor: var\(--vdm-popover-outside\)/)
   })
 
   it('leaves the place to a browser without anchors and is a sheet on a phone', async () => {

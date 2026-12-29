@@ -229,7 +229,7 @@ export const buttonStyle = css({
   },
   /* The halves of a `SplitButton` (`.vdm-split`): square where they meet, the arrow half narrow and
      as tall as the act, after the sizes so it outranks their padding. A solid one stays a step
-     darker while its panel is open. */
+     darker while its panel is open and the pointer is elsewhere. */
   '[data-split-button] > &': { borderEndEndRadius: 0, borderStartEndRadius: 0 },
   '[data-split-menu] > &': {
     borderEndStartRadius: 0,

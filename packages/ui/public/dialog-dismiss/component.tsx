@@ -84,6 +84,8 @@ export const DialogDismiss = clientEntry(import.meta.url, function DialogDismiss
           'keydown',
           (event) => {
             if (isSending || !isDialogEscape(event)) return
+            /* This Escape is that of a `Popover` open in the dialog, which the browser shuts. */
+            if (backdrop.querySelector('[popover="auto"]:popover-open') !== null) return
             let link = backdrop.querySelector<HTMLAnchorElement>(
               `a[${DIALOG_CANCEL_ATTRIBUTE}][href]`,
             )

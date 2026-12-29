@@ -1,7 +1,6 @@
 import type { Handle, Props } from 'remix/component'
 import { css } from 'remix/component'
 
-import { popoverAnchor } from '../popover-anchor.ts'
 import { Popover } from '../popover/component.tsx'
 
 export type PopoverPanelProps = Omit<
@@ -27,6 +26,7 @@ const panelStyle = css({
   gap: '10px',
   maxWidth: 'calc(100vw - 32px)',
   padding: '14px',
+  positionAnchor: 'var(--vdm-popover-anchor)',
   width: '300px',
   /* Only while it stands: `display` would show a closed one. */
   '&:popover-open': { display: 'flex' },
@@ -51,7 +51,8 @@ const panelStyle = css({
 /**
  * The panel of a `Popover`: a `PopoverTitle`, one field or a short choice, and `PopoverActions`.
  * Its attributes reach the element, a `mix` with an island's `ref()` included; what a close saves
- * is the caller's, from the panel's own `toggle` event.
+ * is the caller's, from the panel's own `toggle` event. The field takes `autofocus`: the browser
+ * moves the focus into an opened panel only to what asks for it.
  */
 export function PopoverPanel(handle: Handle<PopoverPanelProps>) {
   return () => {
@@ -66,7 +67,6 @@ export function PopoverPanel(handle: Handle<PopoverPanelProps>) {
         mix={[panelStyle, mix]}
         popover="auto"
         role="dialog"
-        style={{ positionAnchor: popoverAnchor(panelId) }}
       />
     )
   }
