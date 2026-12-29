@@ -20,9 +20,10 @@ describe('Button', () => {
     assert.match(html, /<style data-rmx-style[^>]*>[^<]*&\[data-variant="outline"\]/)
   })
 
-  it('stands off the tint of a Callout and of what just changed', async () => {
+  it('stands off the tint of a Callout, of a SelectionBar and of what just changed', async () => {
     let html = await renderToString(<Button variant="outline">Upravit</Button>)
-    let onTint = ':is\\(\\[data-callout\\], \\[data-changed\\]\\) &\\[data-variant="outline"\\]'
+    let tints = '\\[data-callout\\], \\[data-changed\\], \\[data-selection-bar\\]'
+    let onTint = `:is\\(${tints}\\) &\\[data-variant="outline"\\]`
     assert.match(html, new RegExp(`${onTint} \\{\\s*background-color: var\\(--bg-primary\\)`))
     assert.match(
       html,

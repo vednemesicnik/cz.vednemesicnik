@@ -97,7 +97,11 @@ artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fo
   `__actions` into `public/dialog-actions-style.ts`, which `public/dialog-actions/` and
   `dialog-actions-form/` draw with; `.vdm-actionmenu`, `.vdm-menu`, `--end`, `--start`, `__item`, `__item--danger` and `__sep` into
   `public/action-menu/`, `.vdm-actionmenu__group` into `public/action-menu-group/` and its rules on the menu into
-  `public/action-menu/`, the small `__trigger` into `public/button-style.ts`; `.vdm-copybutton`, `__value`
+  `public/action-menu/`, the small `__trigger` into `public/button-style.ts`; `.vdm-selectionbar` into `public/selection-bar/`, its rule on an outline button
+  into `public/button-style.ts`, `__count`, `__sum`, `__sep` and `__end` into `public/selection-bar-count/`,
+  `selection-bar-sum/`, `selection-bar-separator/` and `selection-bar-clear/`; `.vdm-metrics` into
+  `public/metrics/`, `.vdm-metric` into `public/metric/`, `__label`, `__value` and `__meta` into
+  `public/metric-label/`, `metric-value/` and `metric-meta/`; `.vdm-copybutton`, `__value`
   and `__failed` into `public/copy-button/`, `__content`, `__cell` and `__off` into `public/copy-button-face/`; `.vdm-sendlink` and its
   `__row` into `public/copy-link-header/`, `__row` around a `CopyButton` into `public/send-link-row/` and its
   rules on that button into `public/copy-button/`, all but the value's `line-height`, which would make the
@@ -174,7 +178,7 @@ artifact — `project/tokens.json`, `project/components/bundle.css`, `project/fo
   `__row--lifted` with its `::before` into `public/order-row/`, `__lead`, `__grip` and `__position` into
   `public/order-row-lead/`, `__moves` into `public/order-row-moves/` and its rules on the buttons into
   `public/button-style.ts`, `__slot` and `--dragging` into `public/order-list/`. A block
-  no component draws is ported nowhere until one does: `.vdm-sendlink__head`, `__title`, `__meta`, `__text` and `__acts`, the plain `.vdm-radio` and `.vdm-radiogroup`
+  no component draws is ported nowhere until one does (`.vdm-split` and `.vdm-popover` never, log 0241): `.vdm-layer`, `.vdm-sendlink__head`, `__title`, `__meta`, `__text` and `__acts`, the plain `.vdm-radio` and `.vdm-radiogroup`
   without `--tile` or `--row`, `.vdm-field--grow`, `__hint--error`,
   `__clear`, `__search` and `__search-icon`, the input's `--sm`, `--bare`, `--search` and `--focus`, `.vdm-sidebar__site`, `__account--active`, the rows' `__row + __row` and
   `__row + __form`, `.vdm-signin--page` and `--card`, `.vdm-avatar img`,

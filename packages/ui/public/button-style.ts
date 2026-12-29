@@ -149,14 +149,16 @@ export const buttonStyle = css({
     borderColor: 'var(--vdm-btn-line)',
     color: 'var(--vdm-btn-ink)',
   },
-  /* On the tint of a Callout or of what just changed an outline stands on the page's colour; a
-     neutral one takes the line drawn for a tint. Hover wins both, an open menu the background only. */
-  ':is([data-callout], [data-changed]) &[data-variant="outline"]': {
+  /* On the tint of a Callout, of a SelectionBar or of what just changed an outline stands on the
+     page's colour; a neutral one takes the line drawn for a tint. Hover wins both, an open menu the
+     background only. */
+  ':is([data-callout], [data-changed], [data-selection-bar]) &[data-variant="outline"]': {
     backgroundColor: 'var(--bg-primary)',
   },
-  ':is([data-callout], [data-changed]) &[data-variant="outline"][data-tone="neutral"]': {
-    borderColor: 'var(--border-on-tint)',
-  },
+  ':is([data-callout], [data-changed], [data-selection-bar]) &[data-variant="outline"][data-tone="neutral"]':
+    {
+      borderColor: 'var(--border-on-tint)',
+    },
   [OUTLINE_ACTIVE]: {
     backgroundColor: 'var(--vdm-btn-tint)',
     borderColor: 'var(--vdm-btn-line-hover)',

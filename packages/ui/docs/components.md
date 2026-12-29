@@ -162,7 +162,18 @@ the pages of one thing as links under its heading, `DetailHeader`
 (`data-detail-header`, which `PageTitle` and `StatusTag` select as their container), the detail
 section: `DetailSection`, named by its `DetailSectionTitle` through context, `DetailSectionHead`
 and `DetailSectionActions`, the counts `HeadingCount` and `WaitingCount`, whose ink `StateFilter`
-shares (`public/waiting-ink.ts`), `TabularFigure`, a number in a table.
+shares (`public/waiting-ink.ts`), `TabularFigure`, a number in a table, and `Metrics`
+(`data-metrics`), the figures over a list or an overview, a `<dl>` of `Metric`s (`data-metric`) with
+`MetricLabel`, `MetricValue` and `MetricMeta`.
+
+A list whose rows can be picked is a `Selection` (`data-selection`) around `SelectionFilters`, the
+`SelectionBar` (`data-selection-bar`) that takes their place while a `SelectionCheck`
+(`data-selection-check`) is ticked, and the list. The bar holds `SelectionBarCount`,
+`SelectionBarSum`, `SelectionBarSeparator`, the actions as small outline buttons and
+`SelectionBarClear`, a reset of the form the boxes belong to. The swap is CSS
+(`public/selection-mark.ts`); the count, the sum and their words are the app's. `SelectionStatus`
+says the count to a screen reader and stands outside the bar, which is not there until a row is
+picked.
 
 ## Reading text
 
@@ -255,6 +266,9 @@ presses through the island `DialogDismiss` the dialog draws first in its backdro
 `keepsScroll` leaves the window where it is after an action; `size` `md` with `opensFrom` `group`
 for one at the end of a page's buttons, inside an `ActionMenuGroup` with the last of them,
 `data-action-menu-group`).
+
+What an action needs to know before it runs is asked in a dialog, and a small thing is edited in a
+`FormDialog`. There is no split button and no panel that edits in place (log 0241).
 
 `DialogSubject` is the first thing in a question's body: the name of what it asks about over its
 address. `form-dialog/` (`FormDialog`), at the top, is a dialog that is one form, 480 px wide; its
