@@ -18,7 +18,7 @@ mechanism of your own; paths are relative to the package. The rules are in
   app's own `static/manual/` without a session and with `noindex`, with the stylesheet every manual shares under
   `/manual/ui/` (`packages/ui/manual/`), `readForm(limits)`, the form parser, which answers a form
   or a file over the app's limit 413 and reads a garbled body as an empty form, and `logRequests()`, Remix's logger with what the
-  app's `redaction` says left out of the line (`withoutQueryOf()` a callback's query, `withPath()` a
+  app's `redaction` says left out of the line (`withoutQueryOf()` a callback's query, `withoutQuery` any, `withPath()` a
   shared link's key), `referrerPolicy()`, which sends `Referrer-Policy: same-origin` with every
   answer that has no such header of its own, so a linked site never learns a page's address, and
   `provideRunningVersion()`, which leaves the app's `RunningVersion` in every request's context
