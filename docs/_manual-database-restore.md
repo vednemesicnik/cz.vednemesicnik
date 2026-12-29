@@ -146,7 +146,7 @@ sqlite3 "$FAKTURACE_DATABASE_PATH" ".backup /data/fakturace.before-restore.sqlit
 ```shell
 sqlite3 -bail "$FAKTURACE_DATABASE_PATH" ".restore /tmp/fakturace.db" \
   "INSERT INTO number_ledger (series, year, sequence) VALUES ('invoice', 2026, 14), ('correction', 2026, 3) ON CONFLICT (series, year) DO UPDATE SET sequence = max(sequence, excluded.sequence);" \
-  "UPDATE recurrence_plans SET paused_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now'), paused_by = 'obnovou ze zálohy' WHERE ended_at IS NULL AND paused_at IS NULL;" \
+  "UPDATE recurrence_plans SET paused_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now'), paused_by = 'obnovou' WHERE ended_at IS NULL AND paused_at IS NULL;" \
   "SELECT * FROM number_ledger;"
 rm -f /tmp/fakturace.db*
 ```
@@ -159,9 +159,10 @@ fly machine restart --app cz-vednemesicnik
    with the accountant how they are kept. Payments, deliveries and changes to customers made since are
    entered again, and a customer deleted since is deleted again.
 8. **Switch the standing orders on again**, one by one at their customers, those that say _pozastaveno
-   obnovou ze zálohy_. One switched on issues the invoice of its last date at once when the copy does not
-   have it. So when that invoice is among those of step 7, leave the plan paused until its next date and
-   switch it on that day.
+   obnovou_. One switched on issues the invoice of its last date at the next full hour when the copy does
+   not have it. So when that invoice is among those of step 7, leave the plan paused until its next date
+   and switch it on that day. A plan that ends after a number of invoices does not count those of step 7
+   either: lower its number by them first, and when none is left, end the plan instead.
 9. When the books are right, delete `/data/fakturace.before-restore.sqlite`, which holds every customer.
 
 ## Restoring the object stores (volume driver)
