@@ -24,7 +24,7 @@
   "dependencies": {
     "@vednemesicnik/server-kit": "workspace:*",
     "@vednemesicnik/ui": "workspace:*",
-    "remix": "3.4.0"
+    "remix": "3.5.0"
   },
   "devDependencies": {
     "@types/hast": "3.0.5",
