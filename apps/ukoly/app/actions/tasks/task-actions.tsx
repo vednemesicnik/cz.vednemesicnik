@@ -1,10 +1,10 @@
 import type { Handle } from 'remix/component'
-import { css } from 'remix/component'
 import { getContext } from 'remix/middleware/async-context'
 import { getCsrfToken } from 'remix/middleware/csrf'
 import { ActionMenuGroup } from '@vednemesicnik/ui/public/action-menu-group/component.tsx'
 import { ActionMenu, type ActionMenuItem } from '@vednemesicnik/ui/public/action-menu/component.tsx'
 import { ButtonLink } from '@vednemesicnik/ui/public/button-link/component.tsx'
+import { DetailHeaderActions } from '@vednemesicnik/ui/public/detail-header-actions/component.tsx'
 
 import type { Task } from '../../data/tasks.server.ts'
 import { canMove, type TaskMove } from '../../domain/task-moves.ts'
@@ -20,14 +20,13 @@ export type TaskActionsProps = {
   task: Task
 }
 
-/* `.acts`: what changes the state first, then _Upravit_ and `⋯`, which a phone wraps under it
-   together (`13f`). */
-const actionsStyle = css({ alignItems: 'center', display: 'flex', flexWrap: 'wrap', gap: '8px' })
-
 /**
- * What a member of an open board can do with the task, by its state and by whether they have it
- * (the table at `13b`): the next step as the main button. A question before a move is a link to its
- * dialog, loaded whole (`data-rmx-document`), and in the menu its label ends with „…“.
+ * What a member of an open board can do with the task, in its `DetailHeader`, by its state and by
+ * whether they have it (the table at `13b`): the next step as the main button, then what else
+ * changes the state, then _Upravit_ and `⋯`, which a phone wraps under them together (`13f`). Every
+ * step stays visible, however many, since moving the task is what its page is for. A question
+ * before a move is a link to its dialog, loaded whole (`data-rmx-document`), and in the menu its
+ * label ends with „…“.
  */
 export function TaskActions(handle: Handle<TaskActionsProps>) {
   return () => {
@@ -76,7 +75,7 @@ export function TaskActions(handle: Handle<TaskActionsProps>) {
     let menuLabel = 'Další akce úkolu'
 
     return (
-      <div mix={actionsStyle}>
+      <DetailHeaderActions>
         {can('take') ? (
           <MoveForm action={routes.tasks.take.href(address)} key="take">
             Vezmu si to
@@ -139,7 +138,7 @@ export function TaskActions(handle: Handle<TaskActionsProps>) {
           )}
           <ActionMenu items={menu} key="menu" label={menuLabel} opensFrom="group" size="md" />
         </ActionMenuGroup>
-      </div>
+      </DetailHeaderActions>
     )
   }
 }
