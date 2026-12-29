@@ -1,43 +1,15 @@
-import { createHmac, timingSafeEqual } from 'node:crypto'
+import { signEnvelope } from '@vednemesicnik/server-kit/signed-envelope.server.ts'
 
-/**
- * Talking to an Apps Script primitive that writes.
+/*
+ * Calling a script that files, reads or exports for this app. The envelope is the kit's, as every
+ * app's calls are; its own are the second try and the Czech sentence a failure carries.
  *
- * The kit's `createMembershipCheck()` puts the shared
- * secret in the body and lets the script compare it. That is adequate there: the worst a
- * replayed request can do is ask the same yes/no question again.
+ * A try is signed anew, so the script cannot tell a repeat by the envelope. Every write therefore
+ * carries an `idempotencyKey` of the caller's, and the script answers a repeat with the first
+ * result: without it a lost answer to a render that succeeded would file the document twice.
  *
- * It is not adequate for the primitives that **write**. A replayed request files a second
- * PDF or sends a second invoice, and a secret that travels in every request is a secret
- * that anything logging a request body has captured. So these sign instead:
- *
- *     { timestamp, payload, signature }
- *     signature = HMAC-SHA256(secret, `${timestamp}.${payload}`), lower-case hex
- *
- * `payload` is the request serialised **once**, and the signature covers that exact
- * string. It is deliberately not an object the far end re-serialises: JSON key order
- * would then have to agree between Node and Apps Script for a signature to verify, and
- * nothing guarantees it does. Verified on the other side by `Toolkit.verifySignature`.
- *
- * ## Retrying safely
- *
- * A retry is not free: these primitives write. `postSigned` stamps a **fresh timestamp per
- * attempt**, so a retry is a different signature and the far end cannot recognise it as
- * the same attempt — which is why every write carries an `idempotencyKey` in its payload
- * instead. The key is the caller's and must survive the retry; the scripts remember the
- * first result against it and hand it back rather than writing again.
- *
- * That property is what lets `postSigned` retry a transport failure **by itself**, which
- * it does once. Without the key it could not: a lost answer to a render that in fact
- * succeeded would file the document twice.
- *
- * ## The failure vocabulary
- *
- * Every call answers `GasResult`, never throws, and marks each failure `retryable` or
- * not — the same distinction `AuthorizationDecision` draws, and for the same reason. A
- * timeout is "don't know" and trying again is right; `unauthorized` is a settled answer
- * that will keep being the same answer until somebody fixes the configuration, and
- * retrying it just burns quota.
+ * Every call answers a `GasResult` and never throws. A failure says whether trying again can help:
+ * a timeout may pass, `unauthorized` stays the answer until somebody fixes the configuration.
  */
 
 export type GasFailure = {
@@ -104,22 +76,6 @@ export function gasFailure(error: string): GasFailure {
   }
 }
 
-export function signPayload(secret: string, timestamp: number, payload: string): string {
-  return createHmac('sha256', secret).update(`${timestamp}.${payload}`).digest('hex')
-}
-
-/**
- * Whether two hex signatures match, without leaking where they first differ.
- *
- * Only used by the tests and by anything that ever verifies a signature on this side —
- * the app is the signing end, so nothing in the request path calls it. It lives here so
- * that there is one implementation to be right about.
- */
-export function signaturesMatch(left: string, right: string): boolean {
-  if (left.length !== right.length) return false
-  return timingSafeEqual(Buffer.from(left), Buffer.from(right))
-}
-
 /**
  * Two attempts, not more.
  *
@@ -133,12 +89,12 @@ export function signaturesMatch(left: string, right: string): boolean {
  * another order of magnitude and cost somebody at a screen a third render's worth of
  * waiting on a request that was doomed anyway. A render is 4–11 seconds.
  */
-const MAX_ATTEMPTS = 2
+export const MAX_ATTEMPTS = 2
 
 /** Long enough for a blip to pass, short enough not to be felt on top of a render. */
-const DEFAULT_RETRY_DELAY_MS = 400
+export const DEFAULT_RETRY_DELAY_MS = 400
 
-function delay(ms: number): Promise<void> {
+export function delay(ms: number): Promise<void> {
   return ms <= 0 ? Promise.resolve() : new Promise((resolve) => setTimeout(resolve, ms))
 }
 
@@ -182,13 +138,7 @@ async function postThroughRedirect(
 
 /** One attempt: fresh timestamp, fresh signature, one answer. */
 async function attemptSigned<T>(endpoint: SignedEndpoint, payload: string): Promise<GasResult<T>> {
-  let timestamp = Math.floor(Date.now() / 1000)
-
-  let envelope = {
-    payload,
-    signature: signPayload(endpoint.secret, timestamp, payload),
-    timestamp,
-  }
+  let envelope = signEnvelope(endpoint.secret, payload, Math.floor(Date.now() / 1000))
 
   let response: Response
   try {

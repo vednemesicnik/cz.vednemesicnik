@@ -104,7 +104,7 @@ import type { CreditNoteRefusal } from './credit-note-page.tsx'
 import { CreditNotePage, creditNoteAddresses } from './credit-note-page.tsx'
 import { InvoiceDetailPage } from './detail/component.tsx'
 import { InternalNoteRow } from './detail/internal-note-row.tsx'
-import { attachmentDisposition, contentTypeFor, inlineDisposition } from './document-download.ts'
+import { attachmentDisposition, inlineDisposition } from './document-download.ts'
 import { fileInvoiceDocument } from './document-filing.ts'
 import { DocumentPanelError } from './document-panel.tsx'
 import { deliverInvoice } from './invoice-delivery.ts'
@@ -1848,7 +1848,8 @@ export default createController(routes.invoices, {
           'Content-Disposition': inline
             ? inlineDisposition(fetched.name)
             : attachmentDisposition(fetched.name),
-          'Content-Type': contentTypeFor(fetched.name),
+          'Content-Type': fetched.contentType,
+          'X-Content-Type-Options': 'nosniff',
         },
       })
     },

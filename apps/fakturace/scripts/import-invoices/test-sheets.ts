@@ -131,6 +131,7 @@ export function createDrive(missing: readonly string[] = []): {
         let bytes = pdfBytes(fileId)
         return {
           bytes: bytes.toString('base64'),
+          contentType: 'application/pdf',
           fileId,
           fileUrl: `https://drive.external.test/${fileId}`,
           name: `Faktura ${fileId.replace('soubor-', '')}.pdf`,

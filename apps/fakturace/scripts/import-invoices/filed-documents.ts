@@ -1,7 +1,6 @@
 import { createHash } from 'node:crypto'
 import { setTimeout } from 'node:timers/promises'
 
-import { contentTypeFor } from '../../app/actions/invoices/document-download.ts'
 import type { InvoicePdf } from '../../app/gas/invoice-pdf.server.ts'
 import type { Finding } from './finding.ts'
 import type { SheetInvoice } from './invoice-records.ts'
@@ -73,7 +72,7 @@ export async function readFiledDocuments(
       problems.push({ ...place, message: 'the PDF came damaged, run the import again.' })
       continue
     }
-    if (!bytes.subarray(0, 5).equals(PDF_MARK) || isServedAsPage(answer.name)) {
+    if (!bytes.subarray(0, 5).equals(PDF_MARK)) {
       problems.push({ ...place, message: 'the file is not a PDF.' })
       continue
     }
@@ -90,11 +89,6 @@ export async function readFiledDocuments(
     })
   }
   return { documents, notices, problems }
-}
-
-/** The app hands a document out by the ending of its name, and a page would run in the browser. */
-function isServedAsPage(name: string): boolean {
-  return contentTypeFor(name).startsWith('text/html')
 }
 
 /** What every PDF begins with. */

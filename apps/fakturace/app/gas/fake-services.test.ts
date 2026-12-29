@@ -74,7 +74,7 @@ describe('the fake mail', () => {
     await mail.send(message)
     let repeat = await mail.send(message)
 
-    assert.equal(repeat.ok && repeat.idempotent, true)
+    assert.equal(repeat.ok, true)
     assert.deepEqual(sent, [message])
   })
 })

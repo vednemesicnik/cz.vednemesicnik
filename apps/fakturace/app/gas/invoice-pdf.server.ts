@@ -33,6 +33,11 @@ export type RenderedPdf = {
 export type FetchedPdf = {
   /** base64, for handing to the mail primitive, which holds no Drive scope. */
   bytes: string
+  /**
+   * What the document is served as, said by the service and never read off the file's name, which
+   * anybody with access to the folder can change. Only the fake app files HTML.
+   */
+  contentType: 'application/pdf' | 'text/html; charset=utf-8'
   fileId: string
   fileUrl: string
   name: string
@@ -85,7 +90,11 @@ export type InvoicePdf = {
 export function createAppsScriptInvoicePdf(endpoint: SignedEndpoint | null): InvoicePdf {
   return {
     async fetchPdf(fileId) {
-      return postSigned<FetchedPdf>(endpoint, { fileId, op: 'fetch' })
+      let fetched = await postSigned<Omit<FetchedPdf, 'contentType'>>(endpoint, {
+        fileId,
+        op: 'fetch',
+      })
+      return fetched.ok ? { ...fetched, contentType: 'application/pdf' } : fetched
     },
 
     async render(document) {

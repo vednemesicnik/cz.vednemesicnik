@@ -31,15 +31,6 @@ function message(overrides: Partial<InvoiceMessage> = {}): InvoiceMessage {
 }
 
 describe('apps-script mail send', () => {
-  function withResponse(testContext: TestContext, body: unknown, init: ResponseInit = {}) {
-    testContext.mock.method(
-      globalThis,
-      'fetch',
-      async () => new Response(JSON.stringify(body), init),
-    )
-    return createAppsScriptMailSend(ENDPOINT)
-  }
-
   function capturing(testContext: TestContext, body: unknown = { ok: true }) {
     let sent: Record<string, unknown>[] = []
 
@@ -52,16 +43,6 @@ describe('apps-script mail send', () => {
     return { delivery: createAppsScriptMailSend(ENDPOINT), sent }
   }
 
-  it('reports success without inventing a daily allowance', async (testContext) => {
-    // The bespoke sender this replaces answered with `remainingQuota`. The Mailer is a
-    // general service and answers `{ ok: true }`; there is no number to surface, and
-    // making one up would be the one figure on screen that means nothing.
-    let result = await withResponse(testContext, { ok: true }).send(message())
-
-    assert.equal(result.ok, true)
-    assert.equal(result.ok && 'remainingQuota' in result, false)
-  })
-
   it('leaves out the optional fields it was not given', async (testContext) => {
     let { delivery, sent } = capturing(testContext)
     await delivery.send(message())
@@ -70,6 +51,7 @@ describe('apps-script mail send', () => {
     assert.deepEqual(Object.keys(sent[0]!).toSorted(), [
       'htmlBody',
       'idempotencyKey',
+      'name',
       'subject',
       'to',
     ])
@@ -132,16 +114,49 @@ describe('apps-script mail send', () => {
   })
 
   /*
-   * The reason the key exists. A retry after a timeout must not mail the customer a second
-   * copy, so the script answers with the first result and sends nothing.
+   * About one call in seven to `/exec` was measured to answer 404 while the script worked. The key
+   * is what makes the second try safe: the script mails nobody twice under one.
    */
-  it('passes a repeat through with the idempotent flag and mails nobody', async (testContext) => {
-    let result = await withResponse(testContext, { idempotent: true, ok: true }).send(
-      message({ idempotencyKey: 'send-fixed' }),
+  it('tries once more under the same key when no answer came', async (testContext) => {
+    testContext.mock.method(console, 'error', () => {})
+    let keys: unknown[] = []
+    testContext.mock.method(globalThis, 'fetch', async (_url: string, init: RequestInit) => {
+      let { payload } = JSON.parse(String(init.body)) as { payload: string }
+      keys.push((JSON.parse(payload) as InvoiceMessage).idempotencyKey)
+      return keys.length === 1 ? new Response('', { status: 404 }) : Response.json({ ok: true })
+    })
+
+    let result = await createAppsScriptMailSend(ENDPOINT).send(message({ idempotencyKey: 'once' }))
+
+    assert.deepEqual(result, { ok: true })
+    assert.deepEqual(keys, ['once', 'once'])
+  })
+
+  it('gives up after the second try, in words for the person at the screen', async (testContext) => {
+    testContext.mock.method(console, 'error', () => {})
+    let asked = testContext.mock.method(globalThis, 'fetch', async () => {
+      throw new TypeError('fetch failed')
+    })
+
+    let result = await createAppsScriptMailSend(ENDPOINT).send(message())
+
+    assert.equal(asked.mock.calls.length, 2)
+    assert.equal(
+      result.ok ? null : result.message,
+      'Služba Google teď není dostupná. Zkuste to prosím za chvíli znovu.',
+    )
+  })
+
+  it('does not repeat what the Mailer refused for good', async (testContext) => {
+    testContext.mock.method(console, 'error', () => {})
+    let asked = testContext.mock.method(globalThis, 'fetch', async () =>
+      Response.json({ error: 'invalid_recipient', ok: false }),
     )
 
-    assert.equal(result.ok, true)
-    assert.equal(result.ok && result.idempotent, true)
+    let result = await createAppsScriptMailSend(ENDPOINT).send(message())
+
+    assert.equal(asked.mock.calls.length, 1)
+    assert.match(result.ok ? '' : result.message, /adresa příjemce není platná/)
   })
 
   it('sends the key the caller gave, unchanged', async (testContext) => {
