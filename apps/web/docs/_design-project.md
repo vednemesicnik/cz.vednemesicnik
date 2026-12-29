@@ -47,7 +47,9 @@ rebuilt a whole bundle yet.
 draws. Read it first. Pages are numbered by area: `10`–`18` the public website, `20`–`29` the
 administration, `07` the content-state × role × own/any matrix, `30` routing and error states,
 `31`–`33` the administration on a wide screen and a phone and the focus ring, and
-`Ukladani-a-potvrzeni.dc.html` when a form saves by itself and when it asks. A page that grew is
+`Ukladani-a-potvrzeni.dc.html` where the web meets the rules for saving, confirming, actions and
+messages. The rules themselves are every app's and stand in the design system,
+`guidelines/ukladani-a-potvrzeni.md`. A page that grew is
 several files on one page of the canvas's menu (`22-Seznam-clanku.dc.html`,
 `22-Seznam-clanku-filtry.dc.html`); a file's name has no spaces and no diacritics.
 
