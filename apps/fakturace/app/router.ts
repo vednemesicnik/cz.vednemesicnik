@@ -25,7 +25,7 @@ import { loadRegistry } from './middleware/registry.server.ts'
 import { render } from './middleware/render.tsx'
 import { loadRepository } from './middleware/repository.server.ts'
 import { defaultSessionStorage, loadSignIns } from './middleware/sessions.server.ts'
-import { loadSignatureFiles } from './middleware/signature-files.server.ts'
+import { loadSignatures } from './middleware/signatures.server.ts'
 import { loadTheme } from './middleware/theme.server.ts'
 import { takeArrival, takeToasts } from './middleware/toasts.server.ts'
 import { routes } from './routes.ts'
@@ -47,7 +47,7 @@ export type AppContext = MiddlewareContext<
     ReturnType<typeof loadDocuments>,
     ReturnType<typeof loadMail>,
     ReturnType<typeof loadRegistry>,
-    ReturnType<typeof loadSignatureFiles>,
+    ReturnType<typeof loadSignatures>,
     ReturnType<typeof catchProblems>,
     ReturnType<typeof takeToasts>,
     ReturnType<typeof takeArrival>,
@@ -102,7 +102,7 @@ export const router = createRouter<AppContext>({
     loadDocuments(),
     loadMail(),
     loadRegistry(),
-    loadSignatureFiles(),
+    loadSignatures(),
     // Last, so it wraps every controller — and inside `render()`, whose
     // `context.render` it needs to draw the refusal as a page.
     catchProblems(),

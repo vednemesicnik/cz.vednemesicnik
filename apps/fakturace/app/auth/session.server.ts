@@ -1,6 +1,6 @@
 import { createCookie } from 'remix/cookie'
 
-import type { AccountId } from '../domain/account.ts'
+import type { PersonId } from '../domain/person.ts'
 import { sessionSecrets } from './environment.server.ts'
 
 /**
@@ -37,12 +37,9 @@ export const sessionCookie = createCookie('billing_session', {
 export const EDITOR_SESSION_KEY = 'editor'
 
 /**
- * Session key holding what the browser said about itself when it signed in.
- *
- * In the session bag rather than handed to the store, because a `SessionStorage` is given
- * the cookie and the session and never the request — and `asyncContext()` sits below
- * `session()`, so the request is not reachable from a save either. The store lifts these
- * two into their columns, which keeps the row a function of the session alone.
+ * Session key holding what the browser said about itself when it signed in, which the list of
+ * sign-ins names it by. In the session and not handed to the store, because a `SessionStorage` is
+ * given the cookie and the session and never the request.
  */
 export const DEVICE_SESSION_KEY = 'device'
 
@@ -72,11 +69,12 @@ export type StoredEditor = {
   authorizedUntil: number
   displayName: string
   email: string
-  id: AccountId
+  id: PersonId
 }
 
-/** What is stored under `DEVICE_SESSION_KEY`, and what the store projects into columns. */
+/** What is stored under `DEVICE_SESSION_KEY`. */
 export type StoredDevice = {
+  /** For tracing a sign-in afterwards. No screen shows it (`Nastavení 9a`). */
   ip: string | null
   userAgent: string | null
 }

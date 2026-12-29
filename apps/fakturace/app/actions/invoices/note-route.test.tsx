@@ -12,7 +12,8 @@ import { createRouter } from 'remix/router'
 import { AUTHORIZATION_TTL_MS, EDITOR_SESSION_KEY } from '../../auth/session.server.ts'
 import type { StoredEditor } from '../../auth/session.server.ts'
 import { createSeedState } from '../../data/fixtures.server.ts'
-import { createInMemoryInvoiceRepository } from '../../data/in-memory-invoice-repository.server.ts'
+import type { InvoiceRepository } from '../../data/invoice-repository.ts'
+import { createTestRepository } from '../../data/test-repository.server.ts'
 import type { Invoice } from '../../domain/invoice.ts'
 import type { InvoicePdf } from '../../gas/invoice-pdf.server.ts'
 import type { MailSend } from '../../gas/mail-send.server.ts'
@@ -45,7 +46,8 @@ const SIGN_IN_PROBE = '/__seed-session'
 /** The note's route touches neither, and the controller's context is typed as having both. */
 const PDF = {} as InvoicePdf
 
-function testRouter(repository = createInMemoryInvoiceRepository(createSeedState())) {
+async function testRouter(given?: InvoiceRepository) {
+  let repository = given ?? (await createTestRepository())
   let router = createRouter<AppContext>({
     middleware: [
       render(),
@@ -79,7 +81,7 @@ function testRouter(repository = createInMemoryInvoiceRepository(createSeedState
   return router
 }
 
-async function browserWithSession(router: ReturnType<typeof testRouter>) {
+async function browserWithSession(router: Awaited<ReturnType<typeof testRouter>>) {
   let seeded = await router.fetch(new Request(`http://localhost${SIGN_IN_PROBE}`))
   let setCookie = seeded.headers.get('Set-Cookie')
   assert.ok(setCookie, 'the probe route stored no session')
@@ -88,7 +90,11 @@ async function browserWithSession(router: ReturnType<typeof testRouter>) {
 }
 
 /** The token off the panel's own form, which is the one this action takes. */
-async function tokenFor(router: ReturnType<typeof testRouter>, cookie: string, invoice: Invoice) {
+async function tokenFor(
+  router: Awaited<ReturnType<typeof testRouter>>,
+  cookie: string,
+  invoice: Invoice,
+) {
   let page = await router.fetch(
     new Request(`http://localhost${routes.invoices.detail.href({ id: invoice.id })}`, {
       headers: { cookie },
@@ -101,22 +107,22 @@ async function tokenFor(router: ReturnType<typeof testRouter>, cookie: string, i
 }
 
 /** The fixtures' issued invoice, and the store it came from. */
-function anInvoice(overrides: Partial<Invoice> = {}) {
+async function anInvoice(overrides: Partial<Invoice> = {}) {
   let state = createSeedState()
   let issued = state.invoices.find((invoice) => invoice.number !== null)
   assert.ok(issued, 'the fixtures no longer contain an issued invoice')
 
   let invoice = { ...issued, ...overrides }
-  let repository = createInMemoryInvoiceRepository({
+  let repository = await createTestRepository({
     ...state,
     invoices: state.invoices.map((each) => (each.id === invoice.id ? invoice : each)),
   })
 
-  return { invoice, repository, router: testRouter(repository) }
+  return { invoice, repository, router: await testRouter(repository) }
 }
 
 async function saveNote(
-  router: ReturnType<typeof testRouter>,
+  router: Awaited<ReturnType<typeof testRouter>>,
   invoice: Invoice,
   { accept, from, note }: { accept?: string; from?: string; note: string },
 ) {
@@ -140,7 +146,7 @@ async function saveNote(
 
 describe('the note as a region of its own', () => {
   it('hands back the row and nothing around it', async () => {
-    let { invoice, router } = anInvoice({ internalNote: 'Volat Vzorové, platí až po komisi' })
+    let { invoice, router } = await anInvoice({ internalNote: 'Volat Vzorové, platí až po komisi' })
     let cookie = await browserWithSession(router)
 
     let response = await router.fetch(
@@ -160,7 +166,7 @@ describe('the note as a region of its own', () => {
   })
 
   it('has nothing to draw for a document that does not exist', async () => {
-    let { router } = anInvoice()
+    let { router } = await anInvoice()
     let cookie = await browserWithSession(router)
 
     let response = await router.fetch(
@@ -175,7 +181,7 @@ describe('the note as a region of its own', () => {
 
 describe('what a saved note answers', () => {
   it('writes the note and says nothing else to the island', async () => {
-    let { invoice, repository, router } = anInvoice({ internalNote: '' })
+    let { invoice, repository, router } = await anInvoice({ internalNote: '' })
 
     let response = await saveNote(router, invoice, {
       accept: 'application/json',
@@ -187,7 +193,7 @@ describe('what a saved note answers', () => {
   })
 
   it('sends a submitted form back to the doklad when nothing says otherwise', async () => {
-    let { invoice, router } = anInvoice({ internalNote: '' })
+    let { invoice, router } = await anInvoice({ internalNote: '' })
 
     let response = await saveNote(router, invoice, { note: 'Platí až po komisi' })
 
@@ -201,7 +207,7 @@ describe('what a saved note answers', () => {
    * what it was showing is the same loss in a different place.
    */
   it('sends it back to the table it was written in, filter and all', async () => {
-    let { invoice, router } = anInvoice({ internalNote: '' })
+    let { invoice, router } = await anInvoice({ internalNote: '' })
     let list = `${routes.invoices.index.href()}?year=2026&status=unpaid`
 
     let response = await saveNote(router, invoice, { from: list, note: 'Platí až po komisi' })
@@ -220,7 +226,7 @@ describe('what a saved note answers', () => {
     ['a screen outside the section', '/settings/account'],
   ] as const) {
     it(`refuses ${name} and lands on the doklad`, async () => {
-      let { invoice, router } = anInvoice({ internalNote: '' })
+      let { invoice, router } = await anInvoice({ internalNote: '' })
 
       let response = await saveNote(router, invoice, { from, note: 'Platí až po komisi' })
 

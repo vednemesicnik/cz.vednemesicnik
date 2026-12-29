@@ -19,7 +19,7 @@
  * the same stance `require-editor.gs` takes today.
  */
 
-import type { AccountId } from '../domain/account.ts'
+import type { PersonId } from '../domain/person.ts'
 
 /** The identity Google vouched for, after the ID token has been verified. */
 export type VerifiedGoogleProfile = {
@@ -28,8 +28,6 @@ export type VerifiedGoogleProfile = {
   /** Google Workspace hosted domain, or null for a personal account. */
   hostedDomain: string | null
   name: string | null
-  /** Google's stable account identifier. */
-  subject: string
 }
 
 /** Who is allowed in, and under what name they appear in the app. */
@@ -41,13 +39,13 @@ export type AuthorizedPerson = {
 /**
  * The same person, once the row that belongs to them is known.
  *
- * The group service answers about an address and knows nothing about accounts, so the id
- * is attached where the account is written — at sign-in — and carried in the session from
+ * The group service answers about an address and knows nothing about the app's people, so the id
+ * is attached where the person is written — at sign-in — and carried in the session from
  * there. That is also why the ten-minute re-check in `app/middleware/auth.server.ts` keeps
  * the id it already had rather than looking one up: a re-check is about permission, not
  * about identity.
  */
-export type Editor = AuthorizedPerson & { id: AccountId }
+export type Editor = AuthorizedPerson & { id: PersonId }
 
 export type AuthorizationDecision =
   | { allowed: false; reason: string; retryable: boolean }

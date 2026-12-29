@@ -1,12 +1,12 @@
-import { randomUUID } from 'node:crypto'
-
+import { isFormKey, newKey } from '@vednemesicnik/server-kit/key.server.ts'
 import { redirect } from 'remix/response/redirect'
 import { createController } from 'remix/router'
 import type { RemixNode } from 'remix/component'
 
 import type { InvoiceRepository } from '../../data/invoice-repository.ts'
+import type { SignatureStore } from '../../data/signatures.server.ts'
 import { isRepositoryError, repositoryError } from '../../data/invoice-repository.ts'
-import type { Actor } from '../../domain/account.ts'
+import type { Actor } from '../../domain/person.ts'
 import type { Customer } from '../../domain/customer.ts'
 import { isReadyToInvoice, missingBillingDetails, toCustomerDraft } from '../../domain/customer.ts'
 import { parseIsoDate, today } from '../../domain/dates.ts'
@@ -77,6 +77,7 @@ import { Documents } from '../../middleware/documents.server.ts'
 import { Mail } from '../../middleware/mail.server.ts'
 import { Registry } from '../../middleware/registry.server.ts'
 import { Repository } from '../../middleware/repository.server.ts'
+import { Signatures } from '../../middleware/signatures.server.ts'
 import type { Registry as BusinessRegistry } from '../../registry/registry.server.ts'
 import { routes } from '../../routes.ts'
 import { flashArrivalNotice } from '../../ui/arrival-banner/component.tsx'
@@ -287,7 +288,7 @@ async function drawQuestion(
       closeHref={detail}
       editor={context.auth.identity}
       orgName={organisationName(settings)}
-      question={{ ...question, actKey: randomUUID() }}
+      question={{ ...question, actKey: newKey() }}
       section="invoices"
     />,
     init,
@@ -315,7 +316,7 @@ async function drawCreditNote(
 
   return context.render(
     <CreditNotePage
-      actKey={randomUUID()}
+      actKey={newKey()}
       dueDate={today().add({ days: settings.invoice.dueDays })}
       editor={context.auth.identity}
       invoice={invoice}
@@ -490,14 +491,13 @@ function readPaymentAnswer(
 /**
  * Which press this submission is, or nothing when the form carried no key.
  *
- * Nothing parses or checks the value — it is only ever compared against one the server itself
- * minted, and CSRF already decides who may post at all. A form without one is answered as every
- * form was before the key existed: the act is performed.
+ * A value that is not a key the server makes counts as none, and the act is performed: CSRF
+ * already decides who may post, and the key only tells a repeated press from a new one.
  */
 function pressed(formData: FormData): ActKey {
-  let key = String(formData.get('actKey') ?? '').trim()
+  let key = formData.get('actKey')
 
-  return key === '' ? null : key
+  return isFormKey(key) ? key : null
 }
 
 /**
@@ -743,8 +743,9 @@ async function performIssue(options: {
   pdf: InvoicePdf
   remembers: boolean
   repository: InvoiceRepository
+  signatures: SignatureStore
 }): Promise<Response> {
-  let { customer, identity, invoice, landing, pdf, remembers, repository } = options
+  let { customer, identity, invoice, landing, pdf, remembers, repository, signatures } = options
   let by = identity.displayName
 
   let issued = await repository.issueInvoice(invoice.id, identity)
@@ -767,7 +768,7 @@ async function performIssue(options: {
     by,
     invoice: issued,
     pdf,
-    renderHtml: renderInvoiceDocumentHtml,
+    renderHtml: (printed) => renderInvoiceDocumentHtml(printed, signatures),
   })
 
   let recorded = await repository.recordDocumentVersion(issued.id, filed, by)
@@ -1046,6 +1047,7 @@ export default createController(routes.invoices, {
           pdf: context.get(Documents),
           remembers: remembersDelivery(context.formData),
           repository,
+          signatures: context.get(Signatures),
         })
       }
 
@@ -1167,7 +1169,7 @@ export default createController(routes.invoices, {
           by,
           invoice: correction,
           pdf: context.get(Documents),
-          renderHtml: renderInvoiceDocumentHtml,
+          renderHtml: (printed) => renderInvoiceDocumentHtml(printed, context.get(Signatures)),
         })
         correction = await repository.recordDocumentVersion(correction.id, filed, by)
       }
@@ -1497,6 +1499,7 @@ export default createController(routes.invoices, {
         pdf: context.get(Documents),
         remembers: remembersDelivery(context.formData),
         repository,
+        signatures: context.get(Signatures),
       })
     },
 
@@ -1521,7 +1524,7 @@ export default createController(routes.invoices, {
         by,
         invoice,
         pdf: context.get(Documents),
-        renderHtml: renderInvoiceDocumentHtml,
+        renderHtml: (printed) => renderInvoiceDocumentHtml(printed, context.get(Signatures)),
       })
 
       await repository.refileDocument(invoice.id, filed, by)
@@ -2316,6 +2319,7 @@ export default createController(routes.invoices, {
           pdf: context.get(Documents),
           remembers: remembersDelivery(context.formData),
           repository,
+          signatures: context.get(Signatures),
         })
       }
 
@@ -2344,7 +2348,7 @@ export default createController(routes.invoices, {
           by,
           invoice: updated,
           pdf: context.get(Documents),
-          renderHtml: renderInvoiceDocumentHtml,
+          renderHtml: (printed) => renderInvoiceDocumentHtml(printed, context.get(Signatures)),
         })
         updated = await repository.recordDocumentVersion(updated.id, filed, by)
       }

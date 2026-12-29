@@ -26,14 +26,14 @@ import { sectionColumnStyle } from './section-column.ts'
 
 const FORM_ID = 'settings-organization-form'
 
-/** The pickable accounts, display-name order — everybody who has ever signed in. */
-export type SigningAccount = {
+/** Whom to pick from, in name order: everybody who has ever signed in. */
+export type SigningPerson = {
   displayName: string
   id: string
 }
 
 export type OrganizationPageProps = {
-  accounts: readonly SigningAccount[]
+  people: readonly SigningPerson[]
   editor?: LayoutEditor
   /**
    * How many standing orders would write an invoice with no signature strip on it — zero
@@ -51,7 +51,7 @@ export type OrganizationPageProps = {
 
 export function OrganizationPage(handle: Handle<OrganizationPageProps>) {
   return () => {
-    let { accounts, editor, errors, orgName, unsignedPlans, values } = handle.props
+    let { editor, errors, orgName, people, unsignedPlans, values } = handle.props
 
     return (
       <Layout
@@ -126,19 +126,19 @@ export function OrganizationPage(handle: Handle<OrganizationPageProps>) {
               appointment could be made and never taken back, and a field that only ratchets
               one way is a field somebody has to ask us to reset.
 
-              The options are the accounts that have signed in — an account is written on
+              The options are the people who have signed in — a person is written at their
               first sign-in, so somebody who has never opened the app is not here to pick.
               That is stated in the hint rather than left to be discovered.
             */}
             <SelectField
               hint="Za koho se vystavují opakované faktury. Na faktuře se pak tiskne jeho jméno a podpis; dokud tu nikdo není, netiskne se ani jedno."
               label="Za spolek podepisuje"
-              name="signingAccountId"
+              name="signingPersonId"
               options={[
-                ...accounts.map((account) => ({ label: account.displayName, value: account.id })),
+                ...people.map((person) => ({ label: person.displayName, value: person.id })),
                 { label: 'Zatím nikdo', value: '' },
               ]}
-              value={values.signingAccountId}
+              value={values.signingPersonId}
             />
             {/*
               A locked field rather than a heading and a paragraph: `9a` draws the mode as a

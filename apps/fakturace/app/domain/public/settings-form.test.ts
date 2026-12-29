@@ -126,42 +126,42 @@ describe('validating Údaje spolku', () => {
     assert.equal(result.ok && result.settings.invoice.vatNote, 'Neplátce DPH.')
   })
 
-  it('names the account the picker chose', () => {
+  it('names the person the picker chose', () => {
     let result = validateOrganizationForm(
-      readOrganizationForm(organizationForm({ signingAccountId: 'a1' }), current),
+      readOrganizationForm(organizationForm({ signingPersonId: 'a1' }), current),
       current,
       ['a1', 'a2'],
     )
 
     assert.equal(result.ok, true)
-    assert.equal(result.ok && result.settings.signingAccountId, 'a1')
+    assert.equal(result.ok && result.settings.signingPersonId, 'a1')
   })
 
   /* *Zatím nikdo* is a real choice, not the absence of one — an appointment has to be
      revocable or the field only ever ratchets. */
   it('takes the appointment back when nobody is chosen', () => {
-    let appointed = { ...current, signingAccountId: 'a1' }
+    let appointed = { ...current, signingPersonId: 'a1' }
 
     let result = validateOrganizationForm(
-      readOrganizationForm(organizationForm({ signingAccountId: '' }), appointed),
+      readOrganizationForm(organizationForm({ signingPersonId: '' }), appointed),
       appointed,
       ['a1'],
     )
 
     assert.equal(result.ok, true)
-    assert.equal(result.ok && result.settings.signingAccountId, null)
+    assert.equal(result.ok && result.settings.signingPersonId, null)
   })
 
   /* A `<select>` is a suggestion: what may be stored is what the picker was drawn from. */
-  it('stores nobody when the posted account is not one the app knows', () => {
+  it('stores nobody when the posted person is not one the app knows', () => {
     let result = validateOrganizationForm(
-      readOrganizationForm(organizationForm({ signingAccountId: 'a9' }), current),
+      readOrganizationForm(organizationForm({ signingPersonId: 'a9' }), current),
       current,
       ['a1'],
     )
 
     assert.equal(result.ok, true)
-    assert.equal(result.ok && result.settings.signingAccountId, null)
+    assert.equal(result.ok && result.settings.signingPersonId, null)
   })
 
   it('round-trips through toSettingsFormValues', () => {

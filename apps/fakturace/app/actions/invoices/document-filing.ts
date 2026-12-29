@@ -1,4 +1,6 @@
-import { createHash, randomUUID } from 'node:crypto'
+import { createHash } from 'node:crypto'
+
+import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
 
 import { repositoryError } from '../../data/invoice-repository.ts'
 import type { DocumentVersionDraft } from '../../domain/document-version.ts'
@@ -52,7 +54,7 @@ export async function fileInvoiceDocument(filing: DocumentFiling): Promise<Docum
     throw repositoryError('Koncept nemá PDF — nejdřív ho vystavte.')
   }
 
-  let id = randomUUID()
+  let id = newRowId()
   /*
    * What the repository will almost certainly assign, and only the file name depends
    * on it. A concurrent render that wins the lock first would make this one off by

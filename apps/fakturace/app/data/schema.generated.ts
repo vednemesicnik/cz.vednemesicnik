@@ -53,8 +53,8 @@ export type DocumentVersionsRow = TableRow<typeof documentVersions>
 export const invoiceEvents = table({
   name: 'invoice_events',
   columns: {
+    id: column.text(),
     invoice_id: column.text(),
-    position: column.integer(),
     amount: column.integer().nullable(),
     at: column.text(),
     by: column.text(),
@@ -81,7 +81,6 @@ export const invoiceEvents = table({
     occurred_on: column.text().nullable(),
     version: column.integer().nullable(),
   },
-  primaryKey: ['invoice_id', 'position'],
 })
 
 export type InvoiceEventsRow = TableRow<typeof invoiceEvents>

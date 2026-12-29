@@ -16,7 +16,6 @@ function profile(overrides: Partial<VerifiedGoogleProfile> = {}): VerifiedGoogle
     emailVerified: true,
     hostedDomain: DOMAIN,
     name: 'Jan Vzorový',
-    subject: '1234567890',
     ...overrides,
   }
 }

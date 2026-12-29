@@ -1,7 +1,9 @@
 import * as http from 'node:http'
 import { createRequestListener } from 'remix/node-fetch-server'
 
-import { defaultDatabase, defaultRepository } from './app/middleware/repository.server.ts'
+import { defaultDatabase, prepareDefaultDatabase } from './app/middleware/database.server.ts'
+import { defaultRepository } from './app/middleware/repository.server.ts'
+import { defaultSignatureStore } from './app/middleware/signatures.server.ts'
 import { router } from './app/router.ts'
 import { startAccountingExporter } from './app/accounting.server.ts'
 import { startBackupScheduler } from './app/backups.server.ts'
@@ -34,6 +36,12 @@ const server = http.createServer(
   }),
 )
 
+/*
+ * Before the port opens and before any schedule starts: a request would otherwise read tables that
+ * are not there yet. A migration that fails ends the process with its message.
+ */
+await prepareDefaultDatabase()
+
 server.listen(port, () => {
   /*
    * Under HMR the parent waits for this before it tells the browser the server changed, so
@@ -51,7 +59,10 @@ server.listen(port, () => {
  * the same store the request path uses — a scheduler writing into its own database would
  * issue invoices nobody could see.
  */
-const stopScheduler = startRecurrenceScheduler({ repository: defaultRepository() })
+const stopScheduler = startRecurrenceScheduler({
+  repository: defaultRepository(),
+  signatures: defaultSignatureStore(),
+})
 
 /*
  * The other half of delivery: nothing tells this app an e-mail failed, so the mailbox
@@ -68,8 +79,7 @@ const stopSweeper = startBounceSweeper({
  * version history is what holding the data here gave up — so a snapshot goes to Drive,
  * into a folder nothing else in this app can reach or delete from.
  *
- * The connection rather than the repository: SQLite's online backup copies a live database
- * without blocking the writers above.
+ * The connection rather than the repository: the snapshot is of the whole database.
  */
 const stopBackups = startBackupScheduler({
   backup: defaultDatabaseBackup(),

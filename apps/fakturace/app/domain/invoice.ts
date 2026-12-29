@@ -1,4 +1,4 @@
-import type { AccountId } from './account.ts'
+import type { PersonId } from './person.ts'
 import type { CustomerId } from './customer.ts'
 import { formatDate } from './dates.ts'
 import type { DocumentVersion } from './document-version.ts'
@@ -173,7 +173,7 @@ export type BillingParty = {
  * Our side of the page, frozen onto the document — the mirror of `BillingParty`.
  *
  * Everything here is printed, and everything here otherwise lives somewhere mutable —
- * the association's data in `Settings`, the signature on the account of whoever issues.
+ * the association's data in `Settings`, the signature on whoever issues.
  * Without the copy, re-rendering a two-year-old invoice would print today's address,
  * today's footer and today's signature, and the document would quietly stop matching the
  * one the customer holds.
@@ -182,7 +182,7 @@ export type BillingParty = {
  * So a draft shows what it will print, and an issued document is beyond reach.
  * `restampOpenDrafts` is the one deliberate exception, and it only ever touches drafts.
  *
- * The signature is the one part stamped at issue instead, from the account that issues.
+ * The signature is the one part stamped at issue instead, from the person who issues.
  * It says a named person issued this document, so until one has, there is none: a draft
  * carries no signature at all, whoever wrote it.
  *
@@ -253,7 +253,7 @@ export type InvoiceDelivery = 'email' | 'print'
  */
 export type IssuerLabel = 'Vystavil' | 'Vystavila'
 
-/** What an account that has never chosen issues under, and what every invoice ever written printed. */
+/** What a person who has never chosen issues under, and what every invoice ever written printed. */
 export const DEFAULT_ISSUER_LABEL: IssuerLabel = 'Vystavil'
 
 /**
@@ -461,11 +461,11 @@ export type Invoice = {
   /**
    * The word printed in front of `issuedBy`, so that it agrees with the person it names.
    *
-   * Stamped at issue from the account that issues, in the same movement as the name and
+   * Stamped at issue from the person who issues, in the same movement as the name and
    * the signature: one datum in two fields, and the two can never disagree. A draft
    * carries the default and shows nothing — `showsSignStrip` prints no strip before issue.
    *
-   * On the invoice and not looked up from the account, for the reason every snapshot on
+   * On the invoice and not looked up from the person, for the reason every snapshot on
    * here exists: somebody correcting their own profile must not restate a document
    * already in a customer's hands.
    */
@@ -681,15 +681,13 @@ export type InvoiceDefaults = {
 
 /**
  * The signature printed above the issuer's name, uploaded on Váš účet and belonging to
- * the account that uploaded it — there is no organisation-wide one.
+ * the person who uploaded it — there is no organisation-wide one.
  *
- * A reference rather than the image. The bytes live in `db/blobs/` under the sha256 of
- * their own content — see `docs/signature.md` for why they are not in the database — and
- * this is the key that finds them.
+ * A reference rather than the image: the sha256 of its bytes, under which the image is kept
+ * (`docs/signature.md`).
  *
  * Google's HTML-to-PDF converter resolves no external images, so the printable document
- * needs a `data:` URI; `signatureDataUrl()` builds one at render time from the bytes on
- * disk. What the renderer wants does not decide what every row mentioning the issuer has
+ * needs a `data:` URI; `signatureDataUrl()` builds one at render time. What the renderer wants does not decide what every row mentioning the issuer has
  * to store.
  *
  * Note there is no stored width. The Apps Script version reads one out of the PNG's
@@ -705,17 +703,17 @@ export type SignatureImage = {
 export type Settings = {
   invoice: InvoiceDefaults
   /**
-   * Za spolek podepisuje — the account the scheduler issues under, since the invoices it
+   * Za spolek podepisuje — the person the scheduler issues under, since the invoices it
    * writes at four in the morning have nobody signed in to name.
    *
-   * An account rather than a name or a second signature: it is a person the app already
+   * A person rather than a name or a second signature: it is somebody the app already
    * knows, so the document gets their display name on *Vystavil* and their signature above
    * it, and a change of chairman is one edit here rather than a migration.
    *
    * Null before anybody has been named, and the tick issues anyway — holding up money for
    * a picture is the worse failure.
    */
-  signingAccountId: AccountId | null
+  signingPersonId: PersonId | null
   supplier: Supplier
   /**
    * The MJ column's vocabulary — see `app/domain/public/units.ts`.
@@ -735,7 +733,7 @@ export type Settings = {
  * cloned too, so a later edit of the settings cannot reach through into an invoice
  * that was already written.
  *
- * The signature comes in separately because it comes from somewhere else: the account
+ * The signature comes in separately because it comes from somewhere else: the person
  * doing the writing, not the association's row.
  */
 export function toIssuingParty(settings: Settings, signature: SignatureImage | null): IssuingParty {
@@ -1141,15 +1139,11 @@ export function organisationName(settings: Settings): string {
  * The order every list of invoices is shown in: newest first, drafts on top.
  *
  * Drafts have no number to sort by and are the thing most likely to be waiting on
- * someone, so they go above everything in the order they were created — which their
- * ids happen to encode.
- *
- * It lives here rather than in a repository so that every implementation sorts by
- * the same function instead of by its own idea of the same rule. A store may narrow
- * the set (one year, one customer) however it likes; the order is not its business.
+ * someone, so they go above everything, and among themselves stay in the order they came
+ * in: the store reads the one written last first.
  */
 export function compareByNewest(left: Invoice, right: Invoice): number {
-  if (left.number === null && right.number === null) return right.id.localeCompare(left.id)
+  if (left.number === null && right.number === null) return 0
   if (left.number === null) return -1
   if (right.number === null) return 1
   return right.number.localeCompare(left.number)
@@ -1267,7 +1261,7 @@ export function previewInvoice(
     internalNote: '',
     issuedBy,
     issuer,
-    // The default, because a preview has no issuing account to ask: the word is settled
+    // The default, because a preview has no issuing person to ask: the word is settled
     // by whoever presses Vystavit, and nobody has.
     issuerLabel: DEFAULT_ISSUER_LABEL,
     number,

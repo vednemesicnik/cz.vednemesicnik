@@ -1,0 +1,110 @@
+import { newRowId } from '@vednemesicnik/server-kit/row-id.server.ts'
+import { stamp } from '@vednemesicnik/server-kit/stamp.ts'
+import type { Database } from 'remix/data-table'
+
+import type { IssuerLabel, SignatureImage } from '../domain/invoice.ts'
+import type { Person, PersonId } from '../domain/person.ts'
+import { type PeopleRow, people } from './schema.generated.ts'
+import { readInTurn, writeInTurn } from './turn.server.ts'
+
+export type PeopleStore = {
+  /** The person behind a sign-in, with the signature they have uploaded. */
+  getPerson(id: PersonId): Promise<Person | null>
+  /** Everybody who has signed in, in name order: for naming who signs for the association. */
+  listPeople(): Promise<Person[]>
+  /**
+   * Writes a sign-in: the row if the address has none, and the name Google gave now.
+   *
+   * Called only after the group has said yes, so it decides nothing. The address is all a sign-in
+   * is matched by: one handed on to a colleague hands on the row with its signature, and one that
+   * changes starts a new row (log 0230).
+   */
+  recordSignIn(email: string, displayName: string, when: Temporal.Instant): Promise<Person>
+  /** Stores the word a document this person issues prints in front of their name. */
+  savePersonIssuerLabel(id: PersonId, issuerLabel: IssuerLabel): Promise<void>
+  /**
+   * Stores the signature a person signs with, or takes it off. The image itself has to be kept
+   * already (`signatures.server.ts`); no document issued before changes with it.
+   */
+  savePersonSignature(id: PersonId, signature: SignatureImage | null): Promise<void>
+}
+
+function personFrom(row: PeopleRow): Person {
+  return {
+    displayName: row.display_name,
+    email: row.email,
+    id: row.id,
+    issuerLabel: row.issuer_label,
+    signature: signatureFrom(row),
+  }
+}
+
+/** The signature of a person or of an issuing party, whose columns the schema keeps in a pair. */
+export function signatureFrom(
+  row: Pick<PeopleRow, 'signature_file_name' | 'signature_key'>,
+): SignatureImage | null {
+  return row.signature_key === null || row.signature_file_name === null
+    ? null
+    : { fileName: row.signature_file_name, key: row.signature_key }
+}
+
+export function signatureColumns(
+  signature: SignatureImage | null,
+): Pick<PeopleRow, 'signature_file_name' | 'signature_key'> {
+  return {
+    signature_file_name: signature?.fileName ?? null,
+    signature_key: signature?.key ?? null,
+  }
+}
+
+export async function findPerson(database: Database, id: PersonId): Promise<Person | null> {
+  let row = await database.find(people, id)
+  return row === null ? null : personFrom(row)
+}
+
+export function createPeopleStore(database: Database): PeopleStore {
+  return {
+    getPerson(id) {
+      return readInTurn(database, () => findPerson(database, id))
+    },
+
+    async listPeople() {
+      let rows = await readInTurn(database, () => database.findMany(people))
+      return rows
+        .map(personFrom)
+        .sort((left, right) => left.displayName.localeCompare(right.displayName, 'cs'))
+    },
+
+    recordSignIn(typedEmail, displayName, when) {
+      let email = typedEmail.toLowerCase()
+
+      return writeInTurn(database, async (transaction) => {
+        let known = await transaction.findOne(people, { where: { email } })
+        if (known !== null) {
+          return personFrom(
+            await transaction.update(people, known.id, { display_name: displayName }),
+          )
+        }
+
+        let created = await transaction.create(
+          people,
+          { display_name: displayName, email, first_seen_at: stamp(when), id: newRowId() },
+          { returnRow: true },
+        )
+        return personFrom(created)
+      })
+    },
+
+    async savePersonIssuerLabel(id, issuerLabel) {
+      await writeInTurn(database, (transaction) =>
+        transaction.updateMany(people, { issuer_label: issuerLabel }, { where: { id } }),
+      )
+    },
+
+    async savePersonSignature(id, signature) {
+      await writeInTurn(database, (transaction) =>
+        transaction.updateMany(people, signatureColumns(signature), { where: { id } }),
+      )
+    },
+  }
+}

@@ -14,7 +14,8 @@ import { AUTHORIZATION_TTL_MS, EDITOR_SESSION_KEY } from '../../auth/session.ser
 import type { StoredEditor } from '../../auth/session.server.ts'
 import { createSeedState } from '../../data/fixtures.server.ts'
 import { today } from '../../domain/dates.ts'
-import { createInMemoryInvoiceRepository } from '../../data/in-memory-invoice-repository.server.ts'
+import type { InvoiceRepository } from '../../data/invoice-repository.ts'
+import { createTestRepository } from '../../data/test-repository.server.ts'
 import type { CustomerDelivery } from '../../domain/customer.ts'
 import type { Invoice } from '../../domain/invoice.ts'
 import { toFormData, toFormValues } from '../../domain/invoice-form.ts'
@@ -60,10 +61,8 @@ const PDF: InvoicePdf = {
   },
 }
 
-function testRouter(
-  state = createSeedState(),
-  repository = createInMemoryInvoiceRepository(state),
-) {
+async function testRouter(state = createSeedState(), given?: InvoiceRepository) {
+  let repository = given ?? (await createTestRepository(state))
   let router = createRouter<AppContext>({
     middleware: [
       logger(),
@@ -98,7 +97,7 @@ function testRouter(
   return router
 }
 
-async function browserWithSession(router: ReturnType<typeof testRouter>) {
+async function browserWithSession(router: Awaited<ReturnType<typeof testRouter>>) {
   let seeded = await router.fetch(new Request(`http://localhost${SIGN_IN_PROBE}`))
   let setCookie = seeded.headers.get('Set-Cookie')
   assert.ok(setCookie, 'the probe route stored no session')
@@ -107,7 +106,7 @@ async function browserWithSession(router: ReturnType<typeof testRouter>) {
 }
 
 /** The token off a rendered form, which is the only proof the page ships one the action takes. */
-async function tokenFor(router: ReturnType<typeof testRouter>, cookie: string) {
+async function tokenFor(router: Awaited<ReturnType<typeof testRouter>>, cookie: string) {
   let form = await router.fetch(
     new Request(`http://localhost${routes.invoices.new.href()}`, { headers: { cookie } }),
   )
@@ -119,7 +118,7 @@ async function tokenFor(router: ReturnType<typeof testRouter>, cookie: string) {
 
 /** The doklad's own split button: one POST to `/issue` carrying the pressed half's value. */
 async function issue(
-  router: ReturnType<typeof testRouter>,
+  router: Awaited<ReturnType<typeof testRouter>>,
   invoice: Invoice,
   fields: Record<string, string> = {},
 ) {
@@ -139,7 +138,7 @@ async function issue(
 
 /** The form's split button: the same act, submitting the whole form with an `issue-` intent. */
 async function submitIssue(
-  router: ReturnType<typeof testRouter>,
+  router: Awaited<ReturnType<typeof testRouter>>,
   {
     action,
     invoice,
@@ -166,18 +165,18 @@ async function submitIssue(
 }
 
 /** The fixtures' draft, and the store it came from. */
-function aDraft(overrides: Partial<Invoice> = {}) {
+async function aDraft(overrides: Partial<Invoice> = {}) {
   let state = createSeedState()
   let draft = state.invoices.find((invoice) => invoice.number === null)
   assert.ok(draft, 'the fixtures no longer contain a draft')
 
   let invoice = { ...draft, ...overrides }
-  let repository = createInMemoryInvoiceRepository({
+  let repository = await createTestRepository({
     ...state,
     invoices: state.invoices.map((each) => (each.id === draft.id ? invoice : each)),
   })
 
-  return { invoice, repository, router: testRouter(state, repository) }
+  return { invoice, repository, router: await testRouter(state, repository) }
 }
 
 describe('where each of the four acts lands', () => {
@@ -196,7 +195,7 @@ describe('where each of the four acts lands', () => {
 
   for (let [landing, target] of landings) {
     it(`${landing} → ${target('…')}`, async () => {
-      let { invoice, repository, router } = aDraft()
+      let { invoice, repository, router } = await aDraft()
 
       let response = await issue(router, invoice, { landing })
 
@@ -213,7 +212,7 @@ describe('where each of the four acts lands', () => {
   /* Every `Vystavit` posted before the field existed carries none of it, and must keep meaning
      the act that only issues. */
   it('lands on the doklad when no half was named at all', async () => {
-    let { invoice, router } = aDraft()
+    let { invoice, router } = await aDraft()
 
     let response = await issue(router, invoice)
 
@@ -222,7 +221,7 @@ describe('where each of the four acts lands', () => {
 
   /* `routes.invoices.send` is the POST that records what left; a 303 onto it would be a 405. */
   it('sends the reader to the screen that writes the message, not to the one that records it', async () => {
-    let { invoice, router } = aDraft()
+    let { invoice, router } = await aDraft()
 
     let response = await issue(router, invoice, { landing: 'send' })
     let landed = await router.fetch(
@@ -241,14 +240,14 @@ describe('Zapamatovat u odběratele, and the one value it writes', () => {
     let draft = state.invoices.find((invoice) => invoice.number === null)
     assert.ok(draft?.customerId, 'the fixtures no longer contain a draft with a stored customer')
 
-    let repository = createInMemoryInvoiceRepository({
+    let repository = await createTestRepository({
       ...state,
       customers: state.customers.map((customer) =>
         customer.id === draft.customerId ? { ...customer, delivery } : customer,
       ),
     })
 
-    await issue(testRouter(state, repository), draft, fields)
+    await issue(await testRouter(state, repository), draft, fields)
 
     return (await repository.getCustomer(draft.customerId))?.delivery
   }
@@ -276,7 +275,7 @@ describe('Zapamatovat u odběratele, and the one value it writes', () => {
 
     /* The card says *Osobně* and this invoice prints, so the row was never drawn — and the one
        value the field could carry, `email`, is the one thing that must not land on that card. */
-    let repository = createInMemoryInvoiceRepository({
+    let repository = await createTestRepository({
       ...state,
       customers: state.customers.map((customer) =>
         customer.id === draft.customerId
@@ -288,7 +287,7 @@ describe('Zapamatovat u odběratele, and the one value it writes', () => {
       ),
     })
 
-    await issue(testRouter(state, repository), draft, { landing: 'print', remember: 'email' })
+    await issue(await testRouter(state, repository), draft, { landing: 'print', remember: 'email' })
 
     assert.equal((await repository.getCustomer(draft.customerId))?.delivery, 'in-person')
   })
@@ -300,7 +299,7 @@ describe('saving and issuing in one POST', () => {
    * head too.
    */
   it('issues a koncept from its own edit form', async () => {
-    let { invoice, repository, router } = aDraft()
+    let { invoice, repository, router } = await aDraft()
 
     let response = await submitIssue(router, {
       action: routes.invoices.update.href({ id: invoice.id }),
@@ -318,7 +317,7 @@ describe('saving and issuing in one POST', () => {
    * delivery the head happened to be drawn from. `5d`: *„Jednorázová výjimka."*
    */
   it('runs the variant that was picked, not the one the delivery would have chosen', async () => {
-    let { invoice, router } = aDraft({ delivery: 'email' })
+    let { invoice, router } = await aDraft({ delivery: 'email' })
 
     let response = await submitIssue(router, {
       action: routes.invoices.update.href({ id: invoice.id }),
@@ -334,7 +333,7 @@ describe('saving and issuing in one POST', () => {
 
   /* A form whose radios never reached the browser names the act and no variant. */
   it('does the least when the act arrives without a variant', async () => {
-    let { invoice, router } = aDraft({ delivery: 'email' })
+    let { invoice, router } = await aDraft({ delivery: 'email' })
 
     let response = await submitIssue(router, {
       action: routes.invoices.update.href({ id: invoice.id }),
@@ -349,8 +348,8 @@ describe('saving and issuing in one POST', () => {
     let draft = state.invoices.find((invoice) => invoice.number === null)
     assert.ok(draft)
 
-    let repository = createInMemoryInvoiceRepository(state)
-    let router = testRouter(state, repository)
+    let repository = await createTestRepository(state)
+    let router = await testRouter(state, repository)
     let before = (await repository.listInvoices(draft.issueDate.year)).length
 
     let body = toFormData(toFormValues(draft))
@@ -384,7 +383,7 @@ describe('saving and issuing in one POST', () => {
 
   /* The plain save keeps its own heading — a koncept may be put down half-written (`9c`). */
   it('still says the save failed when it was the save that failed', async () => {
-    let router = testRouter()
+    let router = await testRouter()
     let cookie = await browserWithSession(router)
 
     let body = new FormData()
@@ -412,7 +411,7 @@ describe('saving and issuing in one POST', () => {
  */
 describe('printing is not delivery', () => {
   async function post(
-    router: ReturnType<typeof testRouter>,
+    router: Awaited<ReturnType<typeof testRouter>>,
     path: string,
     fields: Record<string, string>,
   ) {
@@ -437,7 +436,7 @@ describe('printing is not delivery', () => {
   }
 
   async function printed(overrides: Partial<Invoice> = {}) {
-    let { invoice, repository, router } = aDraft({ delivery: 'print', ...overrides })
+    let { invoice, repository, router } = await aDraft({ delivery: 'print', ...overrides })
     await issue(router, invoice, { landing: 'print' })
 
     return { invoice, repository, router }
@@ -447,7 +446,7 @@ describe('printing is not delivery', () => {
     let { invoice, repository } = await printed()
     assert.notEqual((await repository.getInvoice(invoice.id))?.printedOn, null)
 
-    let plain = aDraft({ delivery: 'print' })
+    let plain = await aDraft({ delivery: 'print' })
     await issue(plain.router, plain.invoice, { landing: 'plain' })
     assert.equal((await plain.repository.getInvoice(plain.invoice.id))?.printedOn, null)
   })
@@ -536,7 +535,7 @@ describe('printing is not delivery', () => {
   /* The issued band's own button posts the record path; without `intent` it would be read as an
      e-mail to deliver, and the mailer this router has would throw. */
   it('records the send the issued band names without delivering anything', async () => {
-    let { invoice, repository, router } = aDraft()
+    let { invoice, repository, router } = await aDraft()
     await issue(router, invoice, { landing: 'plain' })
 
     let response = await post(router, routes.invoices.send.href({ id: invoice.id }), {

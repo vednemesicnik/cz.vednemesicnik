@@ -36,7 +36,6 @@ apps/ukoly/db/*.sqlite-wal
 apps/fakturace/db/*.sqlite
 apps/fakturace/db/*.sqlite-shm
 apps/fakturace/db/*.sqlite-wal
-apps/fakturace/db/blobs
 
 # Ignore local development files
 .idea

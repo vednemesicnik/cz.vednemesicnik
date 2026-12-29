@@ -15,7 +15,7 @@
  */
 
 /** The timezone that decides what "today" means, regardless of where the server runs. */
-const TIMEZONE = 'Europe/Prague'
+export const TIMEZONE = 'Europe/Prague'
 
 /** Today in Prague. */
 export function today(): Temporal.PlainDate {

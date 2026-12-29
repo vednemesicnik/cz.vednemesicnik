@@ -1,4 +1,9 @@
-import type { DatabaseSync } from 'node:sqlite'
+import { mkdtemp, readFile, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { oneAtATime } from '@vednemesicnik/server-kit/database.server.ts'
+import type { Database } from 'remix/data-table'
+import { sql } from 'remix/data-table'
 
 import { hoursSinceInstant, now } from './domain/dates.ts'
 import type { DatabaseBackup, Snapshot, StoredSnapshot } from './gas/database-backup.server.ts'
@@ -54,7 +59,7 @@ export type BackupOutcome =
 export type BackupRunOptions = {
   backup: DatabaseBackup
   /** The live connection the snapshot is taken from. */
-  database: DatabaseSync
+  database: Database
   /** Overridable so a test does not depend on the clock. */
   name?: string
 }
@@ -77,29 +82,29 @@ function hoursSince(on: string): number {
 }
 
 /**
+ * The whole database as the bytes of one SQLite file.
+ *
+ * `VACUUM INTO` writes a consistent copy, but cannot run while a transaction is open on the
+ * connection, so it takes its turn between the writes. The copy holds every invoice, so it goes
+ * into a folder only this user can read and is deleted whatever happens to it.
+ */
+async function takeSnapshot(database: Database): Promise<Buffer> {
+  let folder = await mkdtemp(join(tmpdir(), 'fakturace-backup-'))
+  try {
+    let path = join(folder, 'snapshot.sqlite')
+    await oneAtATime(database, () => database.exec(sql`VACUUM INTO ${path}`))
+    return await readFile(path)
+  } finally {
+    await rm(folder, { force: true, recursive: true })
+  }
+}
+
+/**
  * One pass: ask what is on Drive, and file a snapshot if the newest one has aged out.
  *
  * A service that cannot be reached ends the pass rather than being worked around. Taking a
  * snapshot anyway would mean filing one every hour for as long as Drive is unreachable —
  * and the answer would be lost in the same way, so nothing would be learned by it either.
- *
- * ## Why `serialize()` and not the online backup API
- *
- * `node:sqlite` offers both, and `backup()` is the one you would reach for: it is what
- * SQLite documents for copying a database that is being written to. It writes the copy to
- * a **file**, which then has to be staged somewhere, read back, and cleaned up — and every
- * one of those steps is a way to leave a stray `billing-…sqlite` on disk or to pay for an
- * `fsync` that has nothing to do with the backup. Measured under a loaded machine, that
- * `fsync` cost tens of seconds.
- *
- * `serialize()` produces the same image in memory, which is where it has to end up anyway:
- * the bytes travel as base64 in a POST body. And because it is **synchronous**, no other
- * work in this process can interleave with it — so the image is consistent with the app's
- * own writes without any locking argument at all.
- *
- * What it gives up is the ability to snapshot a database larger than memory. The
- * transport is the lower ceiling, since Apps Script refuses a large POST body. The way past
- * both is a resumable upload, at which point the file-based backup becomes the right tool.
  */
 export async function runBackup(options: BackupRunOptions): Promise<BackupOutcome> {
   let latest = await options.backup.latest()
@@ -113,7 +118,7 @@ export async function runBackup(options: BackupRunOptions): Promise<BackupOutcom
 
   let bytes: string
   try {
-    bytes = Buffer.from(options.database.serialize()).toString('base64')
+    bytes = (await takeSnapshot(options.database)).toString('base64')
   } catch (error) {
     return { kind: 'failed', message: `Snímek databáze se nepodařilo pořídit: ${error}` }
   }
@@ -131,7 +136,7 @@ export async function runBackup(options: BackupRunOptions): Promise<BackupOutcom
 
 export type BackupSchedulerOptions = {
   backup: DatabaseBackup
-  database: DatabaseSync
+  database: Database
   /** Overridable so a test does not have to wait an hour. */
   intervalMs?: number
 }

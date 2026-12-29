@@ -11,8 +11,7 @@ import { createRouter } from 'remix/router'
 
 import { AUTHORIZATION_TTL_MS, EDITOR_SESSION_KEY } from '../../auth/session.server.ts'
 import type { StoredEditor } from '../../auth/session.server.ts'
-import { createSeedState } from '../../data/fixtures.server.ts'
-import { createInMemoryInvoiceRepository } from '../../data/in-memory-invoice-repository.server.ts'
+import { createTestRepository } from '../../data/test-repository.server.ts'
 import type { InvoicePdf } from '../../gas/invoice-pdf.server.ts'
 import type { MailSend } from '../../gas/mail-send.server.ts'
 import { loadAuth } from '../../middleware/auth.server.ts'
@@ -44,7 +43,7 @@ const SIGN_IN_PROBE = '/__seed-session'
 /** Leaving touches neither, and the controller's context is typed as having both. */
 const PDF = {} as InvoicePdf
 
-function testRouter() {
+async function testRouter() {
   let router = createRouter<AppContext>({
     middleware: [
       render(),
@@ -53,7 +52,7 @@ function testRouter() {
       asyncContext(),
       csrf(),
       loadAuth(async () => ({ allowed: true, editor: EDITOR })),
-      loadRepository(createInMemoryInvoiceRepository(createSeedState())),
+      loadRepository(await createTestRepository()),
       loadDocuments(PDF),
       loadMail({} as MailSend),
       catchProblems(),
@@ -87,7 +86,7 @@ function testRouter() {
  * tab — which is the state a kept link lands in.
  */
 async function sessionFor(
-  router: ReturnType<typeof testRouter>,
+  router: Awaited<ReturnType<typeof testRouter>>,
   who: 'editor' | 'nobody',
 ): Promise<string> {
   let opened = await router.fetch(
@@ -100,7 +99,7 @@ async function sessionFor(
 }
 
 async function askToLeave(who: 'editor' | 'nobody' = 'editor'): Promise<Response> {
-  let router = testRouter()
+  let router = await testRouter()
   let cookie = await sessionFor(router, who)
 
   return await router.fetch(

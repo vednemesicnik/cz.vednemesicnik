@@ -13,7 +13,7 @@ import { createRouter } from 'remix/router'
 import { AUTHORIZATION_TTL_MS, EDITOR_SESSION_KEY } from '../../auth/session.server.ts'
 import type { StoredEditor } from '../../auth/session.server.ts'
 import { createSeedState } from '../../data/fixtures.server.ts'
-import { createInMemoryInvoiceRepository } from '../../data/in-memory-invoice-repository.server.ts'
+import { createTestRepository } from '../../data/test-repository.server.ts'
 import { today } from '../../domain/dates.ts'
 import type { InvoiceFormValues } from '../../domain/invoice-form.ts'
 import { createEmptyFormValues, toFormData, toFormValues } from '../../domain/invoice-form.ts'
@@ -68,9 +68,9 @@ function countingRegistry(answers: Record<string, RegistryLookup>) {
   return { asked, registry }
 }
 
-function setUp(answers: Record<string, RegistryLookup> = { '10101013': FOUND }) {
+async function setUp(answers: Record<string, RegistryLookup> = { '10101013': FOUND }) {
   let state = createSeedState()
-  let repository = createInMemoryInvoiceRepository(state)
+  let repository = await createTestRepository(state)
   let { asked, registry } = countingRegistry(answers)
 
   let router = createRouter<AppContext>({
@@ -108,7 +108,7 @@ function setUp(answers: Record<string, RegistryLookup> = { '10101013': FOUND }) 
   return { asked, repository, router, state }
 }
 
-type Setup = ReturnType<typeof setUp>
+type Setup = Awaited<ReturnType<typeof setUp>>
 
 async function signIn({ router }: Setup): Promise<string> {
   let seeded = await router.fetch(new Request(`http://localhost${SIGN_IN_PROBE}`))
@@ -161,7 +161,7 @@ function inputValue(html: string, name: string): string | undefined {
 
 describe('Načíst z ARES without JavaScript', () => {
   it('fills the billing block over what was typed, and says the DIČ came too', async () => {
-    let setup = setUp()
+    let setup = await setUp()
     let invoicesBefore = (await setup.repository.listInvoices(today().year)).length
 
     let { html, response } = await press(
@@ -195,7 +195,7 @@ describe('Načíst z ARES without JavaScript', () => {
   it('says a DIČ went only where one stood in the field before', async () => {
     let withoutTaxNumber = { ...FOUND, party: { ...FOUND.party, taxNumber: '' } } as RegistryLookup
 
-    let setup = setUp({ '10101013': withoutTaxNumber })
+    let setup = await setUp({ '10101013': withoutTaxNumber })
     let removed = await press(
       setup,
       'lookup-registry',
@@ -221,7 +221,7 @@ describe('Načíst z ARES without JavaScript', () => {
   })
 
   it('refuses an IČO that cannot be one at its field, and never asks the register', async () => {
-    let setup = setUp()
+    let setup = await setUp()
 
     let malformed = await press(
       setup,
@@ -241,7 +241,7 @@ describe('Načíst z ARES without JavaScript', () => {
   })
 
   it('says an IČO the register does not know in grey, and writes nothing', async () => {
-    let setup = setUp()
+    let setup = await setUp()
 
     let { html } = await press(
       setup,
@@ -255,7 +255,7 @@ describe('Načíst z ARES without JavaScript', () => {
   })
 
   it('offers Zkusit znovu when the register did not answer, and the invoice still saves', async () => {
-    let setup = setUp({ '10101013': { status: 'unreachable' } })
+    let setup = await setUp({ '10101013': { status: 'unreachable' } })
     let values = blankForm(setup, { identificationNumber: '10101013', name: 'Napsané jméno' })
 
     let lookup = await press(setup, 'lookup-registry', values)
@@ -267,7 +267,7 @@ describe('Načíst z ARES without JavaScript', () => {
   })
 
   it('leaves the link to a stored customer where it was', async () => {
-    let setup = setUp()
+    let setup = await setUp()
     let customer = setup.state.customers[0]
     assert.ok(customer)
 
@@ -280,7 +280,7 @@ describe('Načíst z ARES without JavaScript', () => {
   })
 
   it('works the same on a koncept being edited', async () => {
-    let setup = setUp()
+    let setup = await setUp()
     let draft = setup.state.invoices.find((invoice) => invoice.status === 'draft')
     assert.ok(draft)
 
@@ -300,7 +300,7 @@ describe('Načíst z ARES without JavaScript', () => {
 
 describe('what never asks the register', () => {
   it('is opening a form, picking a customer, or saving', async () => {
-    let setup = setUp()
+    let setup = await setUp()
     let cookie = await signIn(setup)
     let customer = setup.state.customers[0]
     assert.ok(customer)
@@ -320,7 +320,7 @@ describe('what never asks the register', () => {
   })
 
   it('draws the idle hint and the button on a fresh form', async () => {
-    let setup = setUp()
+    let setup = await setUp()
     let html = await get(setup, routes.invoices.new.href(), await signIn(setup))
 
     assert.match(html, /<button[^>]*formnovalidate[^>]*value="lookup-registry"[^>]*>Načíst z ARES/)

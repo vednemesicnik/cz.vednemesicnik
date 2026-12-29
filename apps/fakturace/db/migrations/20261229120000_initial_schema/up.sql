@@ -197,6 +197,7 @@ CREATE INDEX invoices_by_corrected ON invoices (corrects_id);
 CREATE INDEX invoices_by_recurrence ON invoices (recurrence_id);
 CREATE INDEX invoices_by_act_key ON invoices (act_key);
 
+-- The lines of an invoice. One has no ID: every save writes them anew, and nothing refers to a line.
 CREATE TABLE invoice_items (
   invoice_id TEXT NOT NULL REFERENCES invoices (id) ON DELETE CASCADE,
   position INTEGER NOT NULL,
@@ -224,10 +225,10 @@ CREATE TABLE payments (
 
 CREATE INDEX payments_by_day ON payments (paid_on);
 
--- What happened to a document, oldest first. Rows are only ever added.
+-- What happened to a document, in the order of writing. Rows are only ever added.
 CREATE TABLE invoice_events (
+  id TEXT PRIMARY KEY NOT NULL,
   invoice_id TEXT NOT NULL REFERENCES invoices (id) ON DELETE CASCADE,
-  position INTEGER NOT NULL,
   amount INTEGER,
   at TEXT NOT NULL,
   by TEXT NOT NULL,
@@ -243,9 +244,10 @@ CREATE TABLE invoice_events (
   -- The day it happened, where somebody wrote it down later.
   occurred_on TEXT,
   -- The version of the PDF it is about.
-  version INTEGER,
-  PRIMARY KEY (invoice_id, position)
+  version INTEGER
 ) STRICT;
+
+CREATE INDEX invoice_events_by_invoice ON invoice_events (invoice_id);
 
 -- The PDFs filed on Drive, with the whole invoice each was made from. Rows are only ever added.
 CREATE TABLE document_versions (

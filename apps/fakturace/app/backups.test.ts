@@ -2,10 +2,13 @@ import * as assert from '@vednemesicnik/server-kit/assert.ts'
 import { mkdtempSync, readdirSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { DatabaseSync } from 'node:sqlite'
+import { oneAtATime } from '@vednemesicnik/server-kit/database.server.ts'
+import type { Database } from 'remix/data-table'
+import { sql } from 'remix/data-table'
 import { describe, it } from 'remix/test'
 
 import { runBackup, snapshotName } from './backups.server.ts'
+import { openDatabase } from './data/database.server.ts'
 import type { DatabaseBackup, Snapshot } from './gas/database-backup.server.ts'
 import { createLocalDatabaseBackup } from './gas/database-backup.server.ts'
 
@@ -20,11 +23,17 @@ function temporaryDirectory() {
 }
 
 /** A database with something in it, so a snapshot can be checked for content. */
-function aDatabase(): DatabaseSync {
-  let database = new DatabaseSync(':memory:')
-  database.exec('CREATE TABLE invoices (number TEXT)')
-  database.exec("INSERT INTO invoices VALUES ('20260014')")
+async function aDatabase(): Promise<Database> {
+  let { database } = openDatabase(':memory:')
+  await database.exec(sql`CREATE TABLE invoices (number TEXT)`)
+  await database.exec(sql`INSERT INTO invoices VALUES ('20260014')`)
   return database
+}
+
+async function invoicesIn(path: string): Promise<string[]> {
+  let { database } = openDatabase(path)
+  let { rows = [] } = await database.exec(sql`SELECT number FROM invoices ORDER BY rowid`)
+  return rows.map((row) => String(row['number']))
 }
 
 function hoursAgo(hours: number): string {
@@ -82,7 +91,7 @@ describe('what a backup run decides', () => {
   it('files one when nothing has ever been filed', async () => {
     let backup = service({ latest: null })
 
-    let outcome = await runBackup({ backup, database: aDatabase(), name: 'billing-t.sqlite' })
+    let outcome = await runBackup({ backup, database: await aDatabase(), name: 'billing-t.sqlite' })
 
     assert.equal(outcome.kind, 'filed')
     assert.equal(backup.stored.length, 1)
@@ -96,7 +105,7 @@ describe('what a backup run decides', () => {
   it('leaves a recent one alone', async () => {
     let backup = service({ latest: aSnapshot(hoursAgo(3)) })
 
-    let outcome = await runBackup({ backup, database: aDatabase() })
+    let outcome = await runBackup({ backup, database: await aDatabase() })
 
     assert.equal(outcome.kind, 'recent')
     assert.equal(backup.stored.length, 0)
@@ -105,7 +114,7 @@ describe('what a backup run decides', () => {
   it('files again once the newest has aged out', async () => {
     let backup = service({ latest: aSnapshot(hoursAgo(21)) })
 
-    let outcome = await runBackup({ backup, database: aDatabase(), name: 'billing-t.sqlite' })
+    let outcome = await runBackup({ backup, database: await aDatabase(), name: 'billing-t.sqlite' })
 
     assert.equal(outcome.kind, 'filed')
   })
@@ -117,7 +126,7 @@ describe('what a backup run decides', () => {
   it('files nothing when the store cannot be asked, and says why', async () => {
     let backup = service({ latestFails: 'Disk teď není dostupný.' })
 
-    let outcome = await runBackup({ backup, database: aDatabase() })
+    let outcome = await runBackup({ backup, database: await aDatabase() })
 
     assert.equal(outcome.kind, 'failed')
     assert.match(outcome.kind === 'failed' ? outcome.message : '', /Disk/)
@@ -127,7 +136,7 @@ describe('what a backup run decides', () => {
   it('reports a refused write rather than pretending it landed', async () => {
     let backup = service({ latest: null, storeFails: 'Disk odmítl zápis.' })
 
-    let outcome = await runBackup({ backup, database: aDatabase(), name: 'billing-t.sqlite' })
+    let outcome = await runBackup({ backup, database: await aDatabase(), name: 'billing-t.sqlite' })
 
     assert.equal(outcome.kind, 'failed')
   })
@@ -140,7 +149,7 @@ describe('what a backup run decides', () => {
   it('keys the write to the snapshot it is filing', async () => {
     let backup = service({ latest: null })
 
-    await runBackup({ backup, database: aDatabase(), name: 'billing-2026-08-03-0300.sqlite' })
+    await runBackup({ backup, database: await aDatabase(), name: 'billing-2026-08-03-0300.sqlite' })
 
     assert.deepEqual(backup.stored[0], {
       idempotencyKey: 'snapshot:billing-2026-08-03-0300.sqlite',
@@ -161,29 +170,48 @@ describe('what a backup run actually copies', () => {
 
     let outcome = await runBackup({
       backup,
-      database: aDatabase(),
+      database: await aDatabase(),
       name: 'billing-2026-08-03-0300.sqlite',
     })
     assert.equal(outcome.kind, 'filed')
 
-    let restored = new DatabaseSync(join(directory.path, 'billing-2026-08-03-0300.sqlite'))
-    let rows = restored.prepare('SELECT number FROM invoices').all() as { number: string }[]
-    assert.deepEqual(
-      rows.map((row) => row.number),
-      ['20260014'],
-    )
+    assert.deepEqual(await invoicesIn(join(directory.path, 'billing-2026-08-03-0300.sqlite')), [
+      '20260014',
+    ])
   })
 
   /*
-   * The snapshot is taken in memory, so there is no staging file to leak — which is half
-   * the reason it is taken that way. This pins the other half: the bytes that land are a
-   * database, not a truncated copy of one.
+   * SQLite cannot copy the database while a transaction is open on its connection, so the
+   * snapshot waits for the write and holds it whole.
    */
+  it('waits for a write that is under way', async () => {
+    using directory = temporaryDirectory()
+    let backup = createLocalDatabaseBackup({ directory: directory.path })
+    let database = await aDatabase()
+
+    let writing = oneAtATime(database, () =>
+      database.transaction(async (transaction) => {
+        await transaction.exec(sql`INSERT INTO invoices VALUES ('20260015')`)
+        await new Promise((resolve) => setTimeout(resolve, 20))
+        await transaction.exec(sql`INSERT INTO invoices VALUES ('20260016')`)
+      }),
+    )
+    let outcome = await runBackup({ backup, database, name: 'billing-t.sqlite' })
+    await writing
+
+    assert.equal(outcome.kind, 'filed')
+    assert.deepEqual(await invoicesIn(join(directory.path, 'billing-t.sqlite')), [
+      '20260014',
+      '20260015',
+      '20260016',
+    ])
+  })
+
   it('writes nothing but the snapshot itself', async () => {
     using directory = temporaryDirectory()
     let backup = createLocalDatabaseBackup({ directory: directory.path })
 
-    await runBackup({ backup, database: aDatabase(), name: 'billing-2026-08-03-0300.sqlite' })
+    await runBackup({ backup, database: await aDatabase(), name: 'billing-2026-08-03-0300.sqlite' })
 
     assert.deepEqual(readdirSync(directory.path), ['billing-2026-08-03-0300.sqlite'])
   })

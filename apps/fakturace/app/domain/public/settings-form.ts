@@ -1,7 +1,7 @@
 import * as schema from 'remix/data-schema'
 import * as formSchema from 'remix/data-schema/form-data'
 
-import type { AccountId } from '../account.ts'
+import type { PersonId } from '../person.ts'
 import type { Settings } from '../invoice.ts'
 import { isEmailLike } from './email-address.ts'
 import { isWellFormedIco } from './registry.ts'
@@ -35,7 +35,7 @@ const organizationFormSchema = formSchema.object({
   ico: formSchema.field(TEXT, { name: 'supplier.ico' }),
   name: formSchema.field(TEXT, { name: 'supplier.name' }),
   registration: formSchema.field(TEXT, { name: 'supplier.registration' }),
-  signingAccountId: formSchema.field(TEXT, { name: 'signingAccountId' }),
+  signingPersonId: formSchema.field(TEXT, { name: 'signingPersonId' }),
   street: formSchema.field(TEXT, { name: 'supplier.street' }),
   vatNote: formSchema.field(TEXT, { name: 'invoice.vatNote' }),
   web: formSchema.field(TEXT, { name: 'supplier.web' }),
@@ -64,8 +64,8 @@ export type SettingsFormValues = {
     reminderTemplate: string
     vatNote: string
   }
-  /** The account id, or `''` for *Zatím nikdo* — a `<select>` has no null to post. */
-  signingAccountId: string
+  /** The person's id, or `''` for *Zatím nikdo* — a `<select>` has no null to post. */
+  signingPersonId: string
   supplier: {
     accountNumber: string
     city: string
@@ -115,7 +115,7 @@ export function readOrganizationForm(
 
   return {
     invoice: { ...values.invoice, vatNote: raw.vatNote },
-    signingAccountId: raw.signingAccountId,
+    signingPersonId: raw.signingPersonId,
     supplier: {
       ...values.supplier,
       city: raw.city,
@@ -139,7 +139,7 @@ export function readInvoicingForm(
 
   return {
     invoice: { ...values.invoice, dueDays: raw.dueDays, footer: raw.footer },
-    signingAccountId: values.signingAccountId,
+    signingPersonId: values.signingPersonId,
     supplier: { ...values.supplier, accountNumber: raw.accountNumber, iban: raw.iban },
   }
 }
@@ -157,7 +157,7 @@ export function readEmailForm(
       emailTemplate: raw.emailTemplate,
       reminderTemplate: raw.reminderTemplate,
     },
-    signingAccountId: values.signingAccountId,
+    signingPersonId: values.signingPersonId,
     supplier: values.supplier,
   }
 }
@@ -172,7 +172,7 @@ export function toSettingsFormValues(settings: Settings): SettingsFormValues {
       reminderTemplate: settings.invoice.reminderTemplate,
       vatNote: settings.invoice.vatNote,
     },
-    signingAccountId: settings.signingAccountId ?? '',
+    signingPersonId: settings.signingPersonId ?? '',
     supplier: { ...settings.supplier },
   }
 }
@@ -186,8 +186,8 @@ export function toSettingsFormValues(settings: Settings): SettingsFormValues {
  * bank details. Who signs *for* the association is here, because that is a fact the
  * association states about itself.
  *
- * `accountIds` is the set the picker was drawn from. The domain cannot ask a store which
- * accounts exist, and it must not take the caller's word for the value either — so the
+ * `personIds` is the set the picker was drawn from. The domain cannot ask a store which
+ * people exist, and it must not take the caller's word for the value either — so the
  * caller passes the list it already had to load to draw the field. Required rather than
  * defaulted to empty: a caller who forgot it would not fail, it would quietly unappoint
  * whoever signs for the association on the next save.
@@ -195,7 +195,7 @@ export function toSettingsFormValues(settings: Settings): SettingsFormValues {
 export function validateOrganizationForm(
   values: SettingsFormValues,
   current: Settings,
-  accountIds: readonly AccountId[],
+  personIds: readonly PersonId[],
 ): SettingsValidationResult {
   let errors = noSettingsErrors()
 
@@ -220,11 +220,9 @@ export function validateOrganizationForm(
       invoice: { ...current.invoice, vatNote: values.invoice.vatNote },
       /* An id the app does not know is nobody, which is also what the picker offers as
          *Zatím nikdo*. It cannot be an error the person has to fix: the only ways to post
-         one are a tampered form and an account deleted between drawing and saving, and
+         one are a tampered form and a person deleted between drawing and saving, and
          neither is something to explain in a field. */
-      signingAccountId: accountIds.includes(values.signingAccountId)
-        ? values.signingAccountId
-        : null,
+      signingPersonId: personIds.includes(values.signingPersonId) ? values.signingPersonId : null,
       supplier: {
         ...current.supplier,
         city: values.supplier.city,

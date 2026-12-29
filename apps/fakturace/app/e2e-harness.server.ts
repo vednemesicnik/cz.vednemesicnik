@@ -20,7 +20,7 @@ import type { InvoiceRepository } from './data/invoice-repository.ts'
  * instead of Google, and a session minted here instead of a sign-in nobody can automate.
  */
 
-/** In the allowlist and on the account row, so the two agree about who is signed in. */
+/** In the allowlist and on the person's row, so the two agree about who is signed in. */
 const EDITOR = { displayName: 'Jméno Editora', email: 'editor@vednemesicnik.test' }
 
 export type AppHarness = {
@@ -65,18 +65,20 @@ export async function startApp(): Promise<AppHarness> {
    */
   let { AUTHORIZATION_TTL_MS, EDITOR_SESSION_KEY, sessionCookie } =
     await import('./auth/session.server.ts')
+  let { prepareDefaultDatabase } = await import('./middleware/database.server.ts')
   let { defaultRepository } = await import('./middleware/repository.server.ts')
   let { defaultSessionStorage } = await import('./middleware/sessions.server.ts')
-  let { now } = await import('./domain/dates.ts')
   let { router } = await import('./router.ts')
 
+  await prepareDefaultDatabase()
   let repository = defaultRepository()
 
-  // Through the same call the Google callback makes, so the editor is an account row the
+  // Through the same call the Google callback makes, so the editor is a row the
   // app would recognise rather than a shape only this file believes in.
-  let account = await repository.upsertGoogleAccount(
-    { ...EDITOR, providerId: 'e2e-harness' },
-    now(),
+  let person = await repository.recordSignIn(
+    EDITOR.email,
+    EDITOR.displayName,
+    Temporal.Now.instant(),
   )
 
   /*
@@ -89,9 +91,9 @@ export async function startApp(): Promise<AppHarness> {
       // Inside the TTL, so `loadAuth` answers from the session instead of re-checking the
       // allowlist on every request.
       authorizedUntil: Date.now() + AUTHORIZATION_TTL_MS,
-      displayName: account.displayName,
-      email: account.email,
-      id: account.id,
+      displayName: person.displayName,
+      email: person.email,
+      id: person.id,
     } satisfies StoredEditor)
     return new Response()
   })

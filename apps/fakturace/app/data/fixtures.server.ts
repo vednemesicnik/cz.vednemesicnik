@@ -54,6 +54,14 @@ import type { RecurrencePlan } from '../domain/recurrence.ts'
  *   invoice was removed. The next number issued must not close it.
  */
 
+/**
+ * A row's ID the fixtures can name: the length and the shape of a real one, with a letter for what
+ * it stands for (a customer, an invoice, a payment, a rule).
+ */
+export function fixedId(letter: 'c' | 'i' | 'p' | 'r', number: number): string {
+  return `${letter}${String(number).padStart(23, '0')}`
+}
+
 export type RepositoryState = {
   customers: Customer[]
   invoices: Invoice[]
@@ -100,7 +108,7 @@ fakturu {cislo} na částku {castka} jsme zatím nedostali zaplacenou — splatn
 Pokud už platba odešla, berte prosím tento e-mail jako bezpředmětný.`,
       vatNote: 'Nejsme plátci DPH.',
     },
-    signingAccountId: null,
+    signingPersonId: null,
     supplier: {
       accountNumber: '123456789/0300',
       city: 'Praha 5',
@@ -160,7 +168,7 @@ function seedCustomers(): Customer[] {
       city: 'Praha 1',
       email: 'ucetni@skola1.external.test',
       identificationNumber: '10000001',
-      id: 'c1',
+      id: fixedId('c', 1),
       name: 'Gymnázium Příklad 1',
       phone: '+420 000 000 001',
       street: 'Příkladná 12',
@@ -172,7 +180,7 @@ function seedCustomers(): Customer[] {
       city: 'Praha 3',
       email: 'fakturace@firma2.external.test',
       identificationNumber: '10000002',
-      id: 'c2',
+      id: fixedId('c', 2),
       name: 'Nakladatelství Příklad 2, s. r. o.',
       note: 'Fakturovat vždy po vydání čísla, ne dopředu.',
       street: 'Příkladná 2',
@@ -184,7 +192,7 @@ function seedCustomers(): Customer[] {
       dueDays: 30,
       email: 'ekonomicke@knihovna3.external.test',
       identificationNumber: '10000008',
-      id: 'c3',
+      id: fixedId('c', 3),
       name: 'Městská knihovna Příklad 3',
       note: 'Splatnost 30 dní dohodnuta rámcovou smlouvou.',
       street: 'Příkladná 1',
@@ -195,7 +203,7 @@ function seedCustomers(): Customer[] {
       city: 'Praha 2',
       email: 'info@kavarna4.external.test',
       identificationNumber: '10000004',
-      id: 'c4',
+      id: fixedId('c', 4),
       name: 'Kavárna Příklad 4, s. r. o.',
       street: 'Příkladná 2',
       taxNumber: '',
@@ -205,7 +213,7 @@ function seedCustomers(): Customer[] {
       city: 'Brno',
       email: 'spolek@spolek5.external.test',
       identificationNumber: '10000005',
-      id: 'c5',
+      id: fixedId('c', 5),
       name: 'Spolek Příklad 5',
       street: 'Příkladná 50',
       taxNumber: '',
@@ -216,7 +224,7 @@ function seedCustomers(): Customer[] {
       email: 'hospodarka@skola6.external.test',
       founder: 'Zřizovatel Příklad',
       identificationNumber: '10000006',
-      id: 'c6',
+      id: fixedId('c', 6),
       name: 'Základní škola Příklad 6',
       street: 'Příkladná 6',
       taxNumber: '',
@@ -233,7 +241,7 @@ function seedCustomers(): Customer[] {
       delivery: 'in-person' as const,
       email: 'j.vzorova@external.test',
       identificationNumber: '',
-      id: 'c7',
+      id: fixedId('c', 7),
       name: 'Jana Vzorová',
       payment: 'cash' as const,
       street: 'Příkladná 7',
@@ -245,7 +253,7 @@ function seedCustomers(): Customer[] {
       city: '',
       email: 'centrum8@external.test',
       identificationNumber: '',
-      id: 'c8',
+      id: fixedId('c', 8),
       name: 'Rodinné centrum Příklad 8',
       street: '',
       taxNumber: '',
@@ -409,7 +417,7 @@ function buildInvoice(
       amount: sumItems(items),
       method: payment,
     }),
-    id: `i${index + 1}`,
+    id: fixedId('i', index + 1),
     internalNote: '',
     issueDate,
     issuedBy: ISSUED_BY,
@@ -429,7 +437,7 @@ function buildInvoice(
               actKey: null,
               amount: sumItems(items),
               confirmed: true,
-              id: `p${index + 1}`,
+              id: fixedId('p', index + 1),
               // Money arrives the way the document asked for it, so a counter payment is
               // not recorded as a transfer nobody made.
               method: payment,
@@ -467,7 +475,7 @@ function invoiceSeeds(): InvoiceSeed[] {
   return [
     // Last year, so the year filter has something to switch to.
     {
-      customerId: 'c1',
+      customerId: fixedId('c', 1),
       issuedDaysAgo: 320,
       items: [
         { description: 'Beseda o školním časopise', quantity: 1, unit: 'ks', unitPrice: 4200 },
@@ -481,7 +489,7 @@ function invoiceSeeds(): InvoiceSeed[] {
 
     // Paid, the ordinary case.
     {
-      customerId: 'c5',
+      customerId: fixedId('c', 5),
       issuedDaysAgo: 180,
       items: [
         { description: 'Autorské čtení — honoráře', quantity: 3, unit: 'h', unitPrice: 1800 },
@@ -492,7 +500,7 @@ function invoiceSeeds(): InvoiceSeed[] {
       status: 'sent',
     },
     {
-      customerId: 'c2',
+      customerId: fixedId('c', 2),
       issuedDaysAgo: 120,
       items: [
         { description: 'Redakční práce na sborníku', quantity: 22, unit: 'h', unitPrice: 450 },
@@ -507,7 +515,7 @@ function invoiceSeeds(): InvoiceSeed[] {
     // Cancelled, and the invoice that replaced it — 20260003 → 20260004.
     {
       cancelledDaysAgo: 84,
-      customerId: 'c4',
+      customerId: fixedId('c', 4),
       issuedDaysAgo: 90,
       items: [
         { description: 'Pronájem prostor — záloha', quantity: 1, unit: 'ks', unitPrice: 6500 },
@@ -518,7 +526,7 @@ function invoiceSeeds(): InvoiceSeed[] {
       status: 'cancelled',
     },
     {
-      customerId: 'c4',
+      customerId: fixedId('c', 4),
       issuedDaysAgo: 84,
       items: [
         { description: 'Pronájem prostor — záloha', quantity: 1, unit: 'ks', unitPrice: 4000 },
@@ -534,7 +542,7 @@ function invoiceSeeds(): InvoiceSeed[] {
 
     // Overdue, with a reminder already sent.
     {
-      customerId: 'c6',
+      customerId: fixedId('c', 6),
       issuedDaysAgo: 41,
       items: [
         { description: 'Přednáška o školních médiích', quantity: 1, unit: 'ks', unitPrice: 3500 },
@@ -547,7 +555,7 @@ function invoiceSeeds(): InvoiceSeed[] {
 
     // Sent by post — the channel is the only thing that explains the missing e-mail.
     {
-      customerId: 'c3',
+      customerId: fixedId('c', 3),
       issuedDaysAgo: 26,
       items: [
         { description: 'Literární večer — produkce', quantity: 1, unit: 'ks', unitPrice: 4200 },
@@ -570,7 +578,7 @@ function invoiceSeeds(): InvoiceSeed[] {
      * happens and the one the resend screen is there to fix.
      */
     {
-      customerId: 'c4',
+      customerId: fixedId('c', 4),
       deliveryEmail: 'ucetni@kavarna4.external.test',
       issuedDaysAgo: 9,
       items: [
@@ -590,7 +598,7 @@ function invoiceSeeds(): InvoiceSeed[] {
 
     // Sent and simply not due yet.
     {
-      customerId: 'c7',
+      customerId: fixedId('c', 7),
       issuedDaysAgo: 6,
       items: [
         { description: 'Fotografie pro číslo 3/2026', quantity: 8, unit: 'ks', unitPrice: 350 },
@@ -602,7 +610,7 @@ function invoiceSeeds(): InvoiceSeed[] {
 
     // Issued and sitting there — the one row the overview highlights.
     {
-      customerId: 'c2',
+      customerId: fixedId('c', 2),
       issuedDaysAgo: 3,
       items: [
         {
@@ -625,7 +633,7 @@ function invoiceSeeds(): InvoiceSeed[] {
      * come back as two pages rather than one clipped one.
      */
     {
-      customerId: 'c2',
+      customerId: fixedId('c', 2),
       issuedDaysAgo: 13,
       items: [
         {
@@ -691,7 +699,7 @@ function invoiceSeeds(): InvoiceSeed[] {
      * transfer to.
      */
     {
-      customerId: 'c4',
+      customerId: fixedId('c', 4),
       issuedDaysAgo: 4,
       items: [
         {
@@ -713,7 +721,7 @@ function invoiceSeeds(): InvoiceSeed[] {
      * only way to see that slot switch at all.
      */
     {
-      customerId: 'c7',
+      customerId: fixedId('c', 7),
       issuedDaysAgo: 9,
       items: [
         {
@@ -733,7 +741,7 @@ function invoiceSeeds(): InvoiceSeed[] {
 
     // A draft: no number, nothing counted, free to change.
     {
-      customerId: 'c5',
+      customerId: fixedId('c', 5),
       issuedDaysAgo: 0,
       items: [{ description: 'Workshop tvůrčího psaní', quantity: 1, unit: 'ks', unitPrice: 5400 }],
       status: 'draft',
@@ -752,10 +760,10 @@ function invoiceSeeds(): InvoiceSeed[] {
 function seedRecurrences(reference: Temporal.PlainDate): RecurrencePlan[] {
   return [
     {
-      customerId: 'c6',
+      customerId: fixedId('c', 6),
       end: { count: 12, kind: 'after-count' },
       ended: null,
-      id: 'r1',
+      id: fixedId('r', 1),
       issued: 3,
       items: [
         {
@@ -776,10 +784,10 @@ function seedRecurrences(reference: Temporal.PlainDate): RecurrencePlan[] {
       startsOn: reference.with({ day: 1 }).subtract({ months: 3 }),
     },
     {
-      customerId: 'c3',
+      customerId: fixedId('c', 3),
       end: { kind: 'when-switched-off' },
       ended: null,
-      id: 'r2',
+      id: fixedId('r', 2),
       issued: 2,
       items: [
         {
@@ -812,7 +820,7 @@ export function createSeedState(reference: Temporal.PlainDate = today()): Reposi
   let customers = seedCustomers()
   let settings = createSeedSettings()
   // Every seeded invoice was "written" under these settings, so it carries them —
-  // the same copy `createDraft` takes. Unsigned, because accounts start empty: nobody
+  // the same copy `createDraft` takes. Unsigned, because people start with none: nobody
   // has signed in to a fixture.
   let issuer = toIssuingParty(settings, null)
   let invoices = invoiceSeeds().map((seed, index) =>

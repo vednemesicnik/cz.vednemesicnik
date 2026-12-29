@@ -1,6 +1,7 @@
 import { fileInvoiceDocument } from './actions/invoices/document-filing.ts'
 import { renderInvoiceDocumentHtml } from './actions/invoices/invoice-document.server.tsx'
 import type { InvoiceRepository } from './data/invoice-repository.ts'
+import type { SignatureStore } from './data/signatures.server.ts'
 import { today } from './domain/dates.ts'
 import type { Invoice } from './domain/invoice.ts'
 import { SCHEDULER } from './domain/recurrence.ts'
@@ -10,9 +11,8 @@ import { defaultInvoicePdf } from './middleware/documents.server.ts'
 /**
  * The thing that makes a standing order more than a saved form.
  *
- * `runDueRecurrences` has existed for a while and nothing outside the contract tests
- * called it, which meant every recurrence screen in the design described invoices that
- * were never going to appear. This is the caller.
+ * `runDueRecurrences` writes the invoices that are due, and this is what calls it with nobody
+ * at a screen.
  *
  * ## Why a plain interval and not a run at midnight
  *
@@ -86,7 +86,7 @@ export async function fileIssuedDocuments(
   repository: InvoiceRepository,
   issued: readonly Invoice[],
   pdf: InvoicePdf,
-  renderHtml: (invoice: Invoice) => Promise<string> = renderInvoiceDocumentHtml,
+  renderHtml: (invoice: Invoice) => Promise<string>,
 ): Promise<void> {
   for (let invoice of issued) {
     try {
@@ -105,6 +105,8 @@ export type RecurrenceSchedulerOptions = {
   pdf?: InvoicePdf
   /** Injected rather than imported, so the process and its tests share one store. */
   repository: InvoiceRepository
+  /** The images the issued documents are signed with. */
+  signatures: SignatureStore
 }
 
 /**
@@ -119,14 +121,16 @@ export type RecurrenceSchedulerOptions = {
  * whole application, and the next tick is an hour away in any case.
  */
 export function startRecurrenceScheduler(options: RecurrenceSchedulerOptions): () => void {
-  let { intervalMs = TICK_INTERVAL_MS, pdf = defaultInvoicePdf(), repository } = options
+  let { intervalMs = TICK_INTERVAL_MS, pdf = defaultInvoicePdf(), repository, signatures } = options
 
   async function tick(): Promise<void> {
     try {
       let result = await runRecurrenceTick(repository, today())
       // Between the tick and the log line, which is where the file comment has always
       // said this kind of thing belongs.
-      await fileIssuedDocuments(repository, result.issued, pdf)
+      await fileIssuedDocuments(repository, result.issued, pdf, (invoice) =>
+        renderInvoiceDocumentHtml(invoice, signatures),
+      )
       report(result)
     } catch (error) {
       console.error('Plánovač opakovaných faktur selhal.', error)

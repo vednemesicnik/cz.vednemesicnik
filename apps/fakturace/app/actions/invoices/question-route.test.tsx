@@ -12,7 +12,7 @@ import { createRouter } from 'remix/router'
 import { AUTHORIZATION_TTL_MS, EDITOR_SESSION_KEY } from '../../auth/session.server.ts'
 import type { StoredEditor } from '../../auth/session.server.ts'
 import { createSeedState } from '../../data/fixtures.server.ts'
-import { createInMemoryInvoiceRepository } from '../../data/in-memory-invoice-repository.server.ts'
+import { createTestRepository } from '../../data/test-repository.server.ts'
 import type { InvoiceRepository } from '../../data/invoice-repository.ts'
 import { repositoryError } from '../../data/invoice-repository.ts'
 import { ADDRESSABLE_FIELDS } from '../../ui/invoice-questions.tsx'
@@ -74,7 +74,8 @@ const QUESTIONS = [
   ['write-off', 'Odepsat'],
 ] as const
 
-function testRouter(repository = createInMemoryInvoiceRepository(createSeedState())) {
+async function testRouter(given?: InvoiceRepository) {
+  let repository = given ?? (await createTestRepository())
   let router = createRouter<AppContext>({
     middleware: [
       render(),
@@ -108,7 +109,7 @@ function testRouter(repository = createInMemoryInvoiceRepository(createSeedState
   return router
 }
 
-async function browserWithSession(router: ReturnType<typeof testRouter>) {
+async function browserWithSession(router: Awaited<ReturnType<typeof testRouter>>) {
   let seeded = await router.fetch(new Request(`http://localhost${SIGN_IN_PROBE}`))
   let setCookie = seeded.headers.get('Set-Cookie')
   assert.ok(setCookie, 'the probe route stored no session')
@@ -130,7 +131,7 @@ function anInvoice(): Invoice {
 }
 
 async function askAt(path: string): Promise<Response> {
-  let router = testRouter()
+  let router = await testRouter()
   let cookie = await browserWithSession(router)
 
   return await router.fetch(new Request(`http://localhost${path}`, { headers: { cookie } }))
@@ -149,7 +150,7 @@ async function answerAt(
   repository?: InvoiceRepository,
   postTo = path,
 ): Promise<Response> {
-  let router = repository === undefined ? testRouter() : testRouter(repository)
+  let router = repository === undefined ? await testRouter() : await testRouter(repository)
   let cookie = await browserWithSession(router)
 
   let asked = await router.fetch(new Request(`http://localhost${path}`, { headers: { cookie } }))
@@ -622,7 +623,7 @@ describe('an act the rules refuse', () => {
    * on it carries takes the banner shape whatever the rule thought it was saying.
    */
   it('falls back to the banner when the named control is not on this card', async () => {
-    let repository = createInMemoryInvoiceRepository(createSeedState())
+    let repository = await createTestRepository()
     let refusing: InvoiceRepository = {
       ...repository,
       writeOff: () => {
@@ -711,7 +712,7 @@ describe('one payment’s card', () => {
   /** An issued invoice from the fixtures, paid in two instalments — 500 by transfer, then cash. */
   async function paidInTwo() {
     let seed = createSeedState()
-    let repository = createInMemoryInvoiceRepository(seed)
+    let repository = await createTestRepository(seed)
     let invoice = seed.invoices.find(
       (candidate) =>
         candidate.number !== null &&
@@ -742,7 +743,7 @@ describe('one payment’s card', () => {
   }
 
   async function askWith(repository: InvoiceRepository, path: string): Promise<Response> {
-    let router = testRouter(repository)
+    let router = await testRouter(repository)
     let cookie = await browserWithSession(router)
 
     return await router.fetch(new Request(`http://localhost${path}`, { headers: { cookie } }))
@@ -765,11 +766,8 @@ describe('one payment’s card', () => {
       html.includes(formatAmountWithCurrency(others)),
       'Celá částka does not offer what is owed without this payment',
     )
-    assert.match(html, /<form action="[^"]*\/payments\/p\d+\/edit"/)
-    assert.match(
-      html,
-      /<button[^>]*formaction="[^"]*\/payments\/p\d+\/remove"[^>]*>Odebrat platbu</,
-    )
+    assert.match(html, /<form action="[^"]*\/payments\/\w+\/edit"/)
+    assert.match(html, /<button[^>]*formaction="[^"]*\/payments\/\w+\/remove"[^>]*>Odebrat platbu</)
   })
 
   it('has no page for a payment the invoice does not have', async () => {
@@ -824,9 +822,9 @@ describe('one payment’s card', () => {
  * a different question — why it cannot go through, and the one step after which it can.
  */
 describe('a storno the payments stand in the way of', () => {
-  function anUnpaidInvoice() {
+  async function anUnpaidInvoice() {
     let seed = createSeedState()
-    let repository = createInMemoryInvoiceRepository(seed)
+    let repository = await createTestRepository(seed)
     let invoice = seed.invoices.find(
       (candidate) =>
         candidate.number !== null &&
@@ -842,7 +840,7 @@ describe('a storno the payments stand in the way of', () => {
 
   /** An issued invoice from the fixtures, settled by the payments given, each dated 24 July. */
   async function settledBy(...amounts: ((total: number) => number)[]) {
-    let { invoice, repository } = anUnpaidInvoice()
+    let { invoice, repository } = await anUnpaidInvoice()
 
     let paid = invoice
     for (let amount of amounts) {
@@ -863,7 +861,7 @@ describe('a storno the payments stand in the way of', () => {
   }
 
   async function askWith(repository: InvoiceRepository, path: string): Promise<Response> {
-    let router = testRouter(repository)
+    let router = await testRouter(repository)
     let cookie = await browserWithSession(router)
 
     return await router.fetch(new Request(`http://localhost${path}`, { headers: { cookie } }))
@@ -943,7 +941,7 @@ describe('a storno the payments stand in the way of', () => {
      settled invoice asks, its way forward still pressable. */
   it('answers a storno posted anyway with the settled card, not a dead one', async () => {
     let { invoice, repository } = await settledBy((total) => total)
-    let router = testRouter(repository)
+    let router = await testRouter(repository)
     let cookie = await browserWithSession(router)
     let address = `${addressOf(invoice, 'cancel')}?card`
 
@@ -971,7 +969,7 @@ describe('a storno the payments stand in the way of', () => {
   /* A corrective document that raises the invoice is a receivable and settles the same way, but
      it is not a faktura, and a further correction is issued from the invoice rather than from it. */
   it('names a settled corrective document as one, and sends nobody to a correction of it', async () => {
-    let { invoice, repository } = anUnpaidInvoice()
+    let { invoice, repository } = await anUnpaidInvoice()
     let increase = await repository.issueCorrection(
       invoice.id,
       {
@@ -999,7 +997,7 @@ describe('a storno the payments stand in the way of', () => {
   })
 
   it('asks to cancel an unpaid corrective document by its own name', async () => {
-    let { invoice, repository } = anUnpaidInvoice()
+    let { invoice, repository } = await anUnpaidInvoice()
     let decrease = await repository.issueCorrection(
       invoice.id,
       {
@@ -1017,7 +1015,7 @@ describe('a storno the payments stand in the way of', () => {
   })
 
   it('asks to write off a corrective document by its own name', async () => {
-    let { invoice, repository } = anUnpaidInvoice()
+    let { invoice, repository } = await anUnpaidInvoice()
     let increase = await repository.issueCorrection(
       invoice.id,
       {

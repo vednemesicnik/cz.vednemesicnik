@@ -1,6 +1,7 @@
 import { renderToString } from 'remix/component/server'
 
-import { signatureDataUrl } from '../../data/signature-storage.server.ts'
+import type { SignatureStore } from '../../data/signatures.server.ts'
+import { signatureDataUrl } from '../../data/signatures.server.ts'
 import type { Invoice } from '../../domain/invoice.ts'
 import { hasPaymentQrCode } from '../../domain/invoice.ts'
 import { renderPaymentQrCodeDataUrl } from '../../domain/qr-code.server.ts'
@@ -52,13 +53,14 @@ export function renderInvoiceSheetHtml(props: InvoiceSheetProps): Promise<string
  *
  * ## Why a missing signature is not an error
  *
- * `signatureDataUrl` answers null when the key names bytes that are no longer on disk
- * — a restored database without `db/blobs/`, most likely. The document then prints the
- * issuer's name without the image above it, which is what an invoice looked like
- * before anyone uploaded a signature. Refusing to render would be the worse answer:
- * it would block issuing over a decoration.
+ * `signatureDataUrl` answers null when the key names no image. The document then prints the
+ * issuer's name without the image above it, as it does for whoever has uploaded none.
+ * Refusing to render would be the worse answer: it would block issuing over a decoration.
  */
-export async function renderInvoiceDocumentHtml(invoice: Invoice): Promise<string> {
+export async function renderInvoiceDocumentHtml(
+  invoice: Invoice,
+  signatures: SignatureStore,
+): Promise<string> {
   let signature = invoice.issuer.signature
 
   let [qrCodeDataUrl, signatureUrl] = await Promise.all([
@@ -69,7 +71,7 @@ export async function renderInvoiceDocumentHtml(invoice: Invoice): Promise<strin
      * while a person's obeyed the switch.
      */
     hasPaymentQrCode(invoice) ? renderPaymentQrCodeDataUrl(invoice) : null,
-    signature === null ? null : signatureDataUrl(signature.key),
+    signature === null ? null : signatureDataUrl(signature.key, signatures),
   ])
 
   return renderInvoiceSheetHtml({

@@ -7,7 +7,7 @@ import { isRepositoryError, repositoryError } from './invoice-repository.ts'
  * The three things a refusal has to keep being, now that a function makes it rather than a
  * constructor.
  *
- * The contract suite proves the rules refuse; these prove the value they refuse *with*. It
+ * The store's tests prove the rules refuse; these prove the value they refuse *with*. It
  * is the cheapest of the two to get wrong: a refusal that stopped being an `Error` would
  * still read correctly at every call site and would only show itself in a log nobody is
  * reading at the time.

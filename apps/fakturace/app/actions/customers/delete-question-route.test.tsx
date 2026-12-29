@@ -11,8 +11,8 @@ import { createRouter } from 'remix/router'
 
 import { AUTHORIZATION_TTL_MS, EDITOR_SESSION_KEY } from '../../auth/session.server.ts'
 import type { StoredEditor } from '../../auth/session.server.ts'
-import { createSeedState } from '../../data/fixtures.server.ts'
-import { createInMemoryInvoiceRepository } from '../../data/in-memory-invoice-repository.server.ts'
+import { fixedId } from '../../data/fixtures.server.ts'
+import { createTestRepository } from '../../data/test-repository.server.ts'
 import type { InvoicePdf } from '../../gas/invoice-pdf.server.ts'
 import type { MailSend } from '../../gas/mail-send.server.ts'
 import { loadAuth } from '../../middleware/auth.server.ts'
@@ -45,10 +45,10 @@ const SIGN_IN_PROBE = '/__seed-session'
 const PDF = {} as InvoicePdf
 
 /** The fixtures' one customer nobody billed, and one they did. */
-const DELETABLE = 'c8'
-const HELD_BY_INVOICES = 'c1'
+const DELETABLE = fixedId('c', 8)
+const HELD_BY_INVOICES = fixedId('c', 1)
 
-function testRouter() {
+async function testRouter() {
   let router = createRouter<AppContext>({
     middleware: [
       render(),
@@ -57,7 +57,7 @@ function testRouter() {
       asyncContext(),
       csrf(),
       loadAuth(async () => ({ allowed: true, editor: EDITOR })),
-      loadRepository(createInMemoryInvoiceRepository(createSeedState())),
+      loadRepository(await createTestRepository()),
       loadDocuments(PDF),
       loadMail({} as MailSend),
       catchProblems(),
@@ -83,7 +83,7 @@ function testRouter() {
 }
 
 async function askAbout(id: string): Promise<Response> {
-  let router = testRouter()
+  let router = await testRouter()
   let seeded = await router.fetch(new Request(`http://localhost${SIGN_IN_PROBE}`))
   let setCookie = seeded.headers.get('Set-Cookie')
   assert.ok(setCookie, 'the probe route stored no session')

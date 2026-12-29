@@ -68,7 +68,7 @@ describe('the way to deleting a customer', () => {
   it('offers the act as a link the island can take over', async () => {
     let html = await detailsHtml()
 
-    assert.match(html, /<a[^>]*data-ask[^>]*href="\/customers\/c1\/smazat"/)
+    assert.match(html, /<a[^>]*data-ask[^>]*href="\/customers\/c0+1\/smazat"/)
   })
 
   it('draws no card and switches nothing off', async () => {

@@ -13,7 +13,8 @@ import { createRouter } from 'remix/router'
 import { AUTHORIZATION_TTL_MS, EDITOR_SESSION_KEY } from '../../auth/session.server.ts'
 import type { StoredEditor } from '../../auth/session.server.ts'
 import { createSeedState } from '../../data/fixtures.server.ts'
-import { createInMemoryInvoiceRepository } from '../../data/in-memory-invoice-repository.server.ts'
+import type { InvoiceRepository } from '../../data/invoice-repository.ts'
+import { createTestRepository } from '../../data/test-repository.server.ts'
 import type { DocumentVersion } from '../../domain/document-version.ts'
 import type { Invoice } from '../../domain/invoice.ts'
 import { editMode, invoiceState } from '../../domain/invoice.ts'
@@ -76,10 +77,8 @@ function seedWithAwkwardCustomer() {
  * below are about what the store did: `Uložit a náhled` is only half a save if the row
  * it redirects to is not there, and an invalid form is only refused if nothing appeared.
  */
-function testRouter(
-  state = createSeedState(),
-  repository = createInMemoryInvoiceRepository(state),
-) {
+async function testRouter(state = createSeedState(), given?: InvoiceRepository) {
+  let repository = given ?? (await createTestRepository(state))
   let router = createRouter<AppContext>({
     middleware: [
       logger(),
@@ -117,7 +116,7 @@ function testRouter(
 }
 
 /** A signed-in browser: the session cookie the probe route hands out. */
-async function browserWithSession(router: ReturnType<typeof testRouter>) {
+async function browserWithSession(router: Awaited<ReturnType<typeof testRouter>>) {
   let seeded = await router.fetch(new Request(`http://localhost${SIGN_IN_PROBE}`))
   let setCookie = seeded.headers.get('Set-Cookie')
   assert.ok(setCookie, 'the probe route stored no session')
@@ -133,7 +132,7 @@ async function browserWithSession(router: ReturnType<typeof testRouter>) {
  * a form that lost it looks perfectly fine until the first click.
  */
 async function submitForm(
-  router: ReturnType<typeof testRouter>,
+  router: Awaited<ReturnType<typeof testRouter>>,
   {
     action,
     fields = {},
@@ -162,7 +161,7 @@ async function submitForm(
 }
 
 /** A bare POST to one of the doklad's own actions, carrying nothing but the token. */
-async function postTo(router: ReturnType<typeof testRouter>, action: string) {
+async function postTo(router: Awaited<ReturnType<typeof testRouter>>, action: string) {
   let cookie = await browserWithSession(router)
 
   let form = await router.fetch(
@@ -180,7 +179,7 @@ async function postTo(router: ReturnType<typeof testRouter>, action: string) {
 }
 
 /** The rendered preview of an invoice already in the store. */
-async function previewOf(router: ReturnType<typeof testRouter>, invoice: Invoice) {
+async function previewOf(router: Awaited<ReturnType<typeof testRouter>>, invoice: Invoice) {
   let seeded = await router.fetch(new Request(`http://localhost${SIGN_IN_PROBE}`))
   let setCookie = seeded.headers.get('Set-Cookie')
   assert.ok(setCookie, 'the probe route stored no session')
@@ -294,7 +293,7 @@ describe('the preview screen', () => {
     }
     state.invoices = state.invoices.map((row) => (row.id === paper.id ? paper : row))
 
-    let html = await previewOf(testRouter(state), paper)
+    let html = await previewOf(await testRouter(state), paper)
 
     assert.equal(html.match(/>Tisknout</g)?.length, 1, 'printing stands twice on the bar')
     assert.ok(!html.includes('>Vytisknout<'), 'the bar links to the screen it is on')
@@ -303,7 +302,7 @@ describe('the preview screen', () => {
   })
 
   it('hangs the sheet in a frame that can be printed but cannot run anything', async () => {
-    let html = await previewOf(testRouter(), anIssuedInvoice())
+    let html = await previewOf(await testRouter(), anIssuedInvoice())
 
     assert.match(html, /<iframe[^>]*\ssrcdoc=/)
     /* `allow-same-origin` and `allow-modals` are what let the button beside the frame open
@@ -314,7 +313,7 @@ describe('the preview screen', () => {
   })
 
   it('replaces the way back rather than doubling it', async () => {
-    let html = await previewOf(testRouter(), anIssuedInvoice())
+    let html = await previewOf(await testRouter(), anIssuedInvoice())
 
     assert.ok(html.includes('Faktury vydané'), 'the trail lost the section it starts from')
     assert.ok(!html.includes('Zpět na přehled'), 'the breadcrumb and a button both go back')
@@ -334,7 +333,7 @@ describe('the preview screen', () => {
    */
   it('names a stored draft the way its own screen does, and links there', async () => {
     let draft = aStoredDraft()
-    let html = await previewOf(testRouter(), draft)
+    let html = await previewOf(await testRouter(), draft)
 
     assert.ok(
       html.includes(`href="${routes.invoices.detail.href({ id: draft.id })}"`),
@@ -351,7 +350,7 @@ describe('the preview screen', () => {
    */
   it('escapes what goes into the frame twice, and by nobody a third time', async () => {
     let { invoice, state } = seedWithAwkwardCustomer()
-    let html = await previewOf(testRouter(state), invoice)
+    let html = await previewOf(await testRouter(state), invoice)
 
     assert.ok(
       html.includes('Dílna &amp;amp; spol. &amp;lt;s.r.o.&amp;gt;'),
@@ -371,7 +370,7 @@ describe('the preview screen', () => {
    */
   it('promises a file once, and prints under its own name', async () => {
     let invoice = anIssuedInvoice()
-    let html = await previewOf(testRouter(seedWithVersion(invoice)), invoice)
+    let html = await previewOf(await testRouter(seedWithVersion(invoice)), invoice)
 
     assert.ok(html.includes('>Tisknout<'), 'the way to paper lost its name')
     assert.ok(!html.includes('uložit PDF'), 'printing still promises a file as well as paper')
@@ -391,7 +390,7 @@ describe('the preview screen', () => {
      drift apart. */
   it('promotes the action the state is asking for', async () => {
     let invoice = aSentInvoice()
-    let html = await previewOf(testRouter(seedWithVersion(invoice)), invoice)
+    let html = await previewOf(await testRouter(seedWithVersion(invoice)), invoice)
 
     assert.ok(
       html.includes('Označit jako zaplacenou'),
@@ -403,7 +402,7 @@ describe('the preview screen', () => {
      one because the space is free, and the detail's header behaves the same way. */
   it('leaves the bar without a primary where the state asks for nothing', async () => {
     let invoice = aCancelledInvoice()
-    let html = await previewOf(testRouter(seedWithVersion(invoice)), invoice)
+    let html = await previewOf(await testRouter(seedWithVersion(invoice)), invoice)
 
     assert.ok(html.includes('>Tisknout<'), 'a cancelled invoice can still be printed')
     assert.ok(
@@ -417,7 +416,7 @@ describe('the preview screen', () => {
      it nor anything in its place. */
   it('offers a written-off invoice the sheet and nothing to do with the debt', async () => {
     let invoice = aWrittenOffInvoice()
-    let html = await previewOf(testRouter(seedWithVersion(invoice)), invoice)
+    let html = await previewOf(await testRouter(seedWithVersion(invoice)), invoice)
 
     assert.equal(
       invoiceState(invoice, Temporal.Now.plainDateISO()),
@@ -437,7 +436,7 @@ describe('the preview screen', () => {
    */
   it('offers a draft no download, and still asks it to be issued', async () => {
     let draft = aStoredDraft()
-    let html = await previewOf(testRouter(), draft)
+    let html = await previewOf(await testRouter(), draft)
 
     assert.ok(!html.includes('Stáhnout PDF'), 'a draft is offered a document it does not have')
     assert.ok(
@@ -453,8 +452,8 @@ describe('the preview screen', () => {
    * changed string would pass a test that only looked for the new one.
    */
   it('says whether the work is saved, and only where that is still a question', async () => {
-    let draftHtml = await previewOf(testRouter(), aStoredDraft())
-    let issuedHtml = await previewOf(testRouter(), anIssuedInvoice())
+    let draftHtml = await previewOf(await testRouter(), aStoredDraft())
+    let issuedHtml = await previewOf(await testRouter(), anIssuedInvoice())
 
     assert.ok(draftHtml.includes('Uloženo. Číslo dostane při vystavení.'))
     assert.ok(
@@ -468,7 +467,7 @@ describe('the preview screen', () => {
      the screen opens, so there is nothing here to save and nothing to go back to that the
      breadcrumb does not already reach. */
   it('asks for none of the form’s acts', async () => {
-    let html = await previewOf(testRouter(), aStoredDraft())
+    let html = await previewOf(await testRouter(), aStoredDraft())
 
     assert.ok(!html.includes('Uložit koncept'), 'the bar carries the form’s save')
     assert.ok(!html.includes('Uložit změny'), 'the bar carries the form’s save')
@@ -481,7 +480,7 @@ describe('the preview screen', () => {
    * a hlavička stránky*.
    */
   it('says which part is the chrome and which part is the document', async () => {
-    let html = await previewOf(testRouter(), anIssuedInvoice())
+    let html = await previewOf(await testRouter(), anIssuedInvoice())
 
     assert.match(html, /<header[\s>]/)
     assert.match(html, /<main[\s>]/)
@@ -508,16 +507,13 @@ describe('saving from the form and landing on the preview', () => {
     return { values: toFormValues(draft), year: draft.issueDate.year }
   }
 
-  async function countInvoices(
-    repository: ReturnType<typeof createInMemoryInvoiceRepository>,
-    year: number,
-  ) {
+  async function countInvoices(repository: InvoiceRepository, year: number) {
     return (await repository.listInvoices(year)).length
   }
 
   it('stores the new invoice and redirects to the doklad it just wrote', async () => {
-    let repository = createInMemoryInvoiceRepository(createSeedState())
-    let router = testRouter(undefined, repository)
+    let repository = await createTestRepository()
+    let router = await testRouter(undefined, repository)
     let { values, year } = validValues()
     let before = await countInvoices(repository, year)
 
@@ -542,8 +538,8 @@ describe('saving from the form and landing on the preview', () => {
 
   it('saves an edit of a stored draft and lands on that same doklad', async () => {
     let draft = aStoredDraft()
-    let repository = createInMemoryInvoiceRepository(createSeedState())
-    let router = testRouter(undefined, repository)
+    let repository = await createTestRepository()
+    let router = await testRouter(undefined, repository)
     let values = toFormValues(draft)
 
     let response = await submitForm(router, {
@@ -562,8 +558,8 @@ describe('saving from the form and landing on the preview', () => {
   /* `6d`: *„neprojde-li, vrací se souhrn chyb a neuloží se nic."* The stricter half of the
      two buttons — a koncept with errors has its own, `Uložit jako koncept` (`9c`). */
   it('refuses an invalid form and leaves the store alone', async () => {
-    let repository = createInMemoryInvoiceRepository(createSeedState())
-    let router = testRouter(undefined, repository)
+    let repository = await createTestRepository()
+    let router = await testRouter(undefined, repository)
     let { values, year } = validValues()
     let before = await countInvoices(repository, year)
 
@@ -601,10 +597,7 @@ describe('putting a half-written invoice down', () => {
     }
   }
 
-  async function drafts(
-    repository: ReturnType<typeof createInMemoryInvoiceRepository>,
-    year: number,
-  ) {
+  async function drafts(repository: InvoiceRepository, year: number) {
     return (await repository.listInvoices(year)).filter((invoice) => invoice.number === null)
   }
 
@@ -615,7 +608,7 @@ describe('putting a half-written invoice down', () => {
    * check, which is why this is an attribute on one button and not a deleted `required`.
    */
   it('lets the koncept button past the browser’s own check, and not the other one', async () => {
-    let router = testRouter()
+    let router = await testRouter()
     let cookie = await browserWithSession(router)
 
     let response = await router.fetch(
@@ -643,8 +636,8 @@ describe('putting a half-written invoice down', () => {
   })
 
   it('saves the koncept and gives back what was typed, gap and all', async () => {
-    let repository = createInMemoryInvoiceRepository(createSeedState())
-    let router = testRouter(undefined, repository)
+    let repository = await createTestRepository()
+    let router = await testRouter(undefined, repository)
     let { values, year } = halfWritten()
     let before = await drafts(repository, year)
 
@@ -666,8 +659,8 @@ describe('putting a half-written invoice down', () => {
   /* The other button on the same values, so it is the pair that is held — otherwise both
      rules could drift to the same answer and nothing here would notice. */
   it('refuses the same values for Uložit a náhled', async () => {
-    let repository = createInMemoryInvoiceRepository(createSeedState())
-    let router = testRouter(undefined, repository)
+    let repository = await createTestRepository()
+    let router = await testRouter(undefined, repository)
     let { values, year } = halfWritten()
     let before = await drafts(repository, year)
 
@@ -684,8 +677,8 @@ describe('putting a half-written invoice down', () => {
   /* The one thing neither button may do: `invoices.issue_date` is NOT NULL, and a date
      invented to satisfy it is the date a number series would later stand on. */
   it('refuses a koncept with no issue date, which no row can hold', async () => {
-    let repository = createInMemoryInvoiceRepository(createSeedState())
-    let router = testRouter(undefined, repository)
+    let repository = await createTestRepository()
+    let router = await testRouter(undefined, repository)
     let { values, year } = halfWritten()
     let before = await drafts(repository, year)
 
@@ -718,8 +711,8 @@ describe('putting a half-written invoice down', () => {
   /* What `9c` permits, it permits a koncept. An issued invoice re-files its PDF on every
      save (`5b`), so the same values there would put the holes in the customer's hands. */
   it('refuses the same edit of an invoice already issued', async () => {
-    let repository = createInMemoryInvoiceRepository(createSeedState())
-    let router = testRouter(undefined, repository)
+    let repository = await createTestRepository()
+    let router = await testRouter(undefined, repository)
 
     /* Issued and not yet gone out: one the customer already holds is refused earlier and
        for a different reason, which would pass this test without proving anything. */
@@ -748,7 +741,7 @@ describe('putting a half-written invoice down', () => {
    * what tells them apart from the band above.
    */
   it('takes the reader to the first thing that stopped the save', async () => {
-    let router = testRouter()
+    let router = await testRouter()
     let { values } = halfWritten()
 
     let response = await submitForm(router, {
@@ -782,7 +775,7 @@ describe('putting a half-written invoice down', () => {
    * in code: a row nobody has touched, marked for lacking what it was never asked for.
    */
   it('leaves the blank row at the end of the table unmarked', async () => {
-    let router = testRouter()
+    let router = await testRouter()
     let { values } = halfWritten()
 
     let response = await submitForm(router, {
@@ -817,8 +810,8 @@ describe('putting a half-written invoice down', () => {
   describe('and opening it again', () => {
     /** The koncept the form saved, back out of the store. */
     async function savedKoncept(
-      router: ReturnType<typeof testRouter>,
-      repository: ReturnType<typeof createInMemoryInvoiceRepository>,
+      router: Awaited<ReturnType<typeof testRouter>>,
+      repository: InvoiceRepository,
       values: InvoiceFormValues,
       year: number,
     ) {
@@ -832,7 +825,7 @@ describe('putting a half-written invoice down', () => {
       return saved
     }
 
-    async function editPage(router: ReturnType<typeof testRouter>, id: string) {
+    async function editPage(router: Awaited<ReturnType<typeof testRouter>>, id: string) {
       let cookie = await browserWithSession(router)
       let response = await router.fetch(
         new Request(`http://localhost${routes.invoices.edit.href({ id })}`, {
@@ -845,8 +838,8 @@ describe('putting a half-written invoice down', () => {
     }
 
     it('carries the doklad’s band, with every bullet a link to its field', async () => {
-      let repository = createInMemoryInvoiceRepository(createSeedState())
-      let router = testRouter(undefined, repository)
+      let repository = await createTestRepository()
+      let router = await testRouter(undefined, repository)
       let { values, year } = halfWritten()
       let saved = await savedKoncept(router, repository, values, year)
 
@@ -875,8 +868,8 @@ describe('putting a half-written invoice down', () => {
     /* Without this the bullet lands on a field that looks perfectly fine — on a
        twelve-row invoice worse than silence, because it promised to show and did not. */
     it('opens the field itself loud, sentence and all', async () => {
-      let repository = createInMemoryInvoiceRepository(createSeedState())
-      let router = testRouter(undefined, repository)
+      let repository = await createTestRepository()
+      let router = await testRouter(undefined, repository)
       let { values, year } = halfWritten()
       let saved = await savedKoncept(router, repository, values, year)
 
@@ -892,8 +885,8 @@ describe('putting a half-written invoice down', () => {
     })
 
     it('opens a koncept with nothing missing without a red block', async () => {
-      let repository = createInMemoryInvoiceRepository(createSeedState())
-      let router = testRouter(undefined, repository)
+      let repository = await createTestRepository()
+      let router = await testRouter(undefined, repository)
       let { values, year } = halfWritten()
       let sound = {
         ...values,
@@ -909,7 +902,7 @@ describe('putting a half-written invoice down', () => {
     /* *„Prázdný formulář se nesmí otevřít červený — jinak aplikace vyčítá člověku, že ještě
        nezačal."* There is no record here to know anything about. */
     it('leaves a new invoice clean', async () => {
-      let router = testRouter()
+      let router = await testRouter()
       let cookie = await browserWithSession(router)
 
       let response = await router.fetch(
@@ -921,8 +914,8 @@ describe('putting a half-written invoice down', () => {
   })
 
   it('refuses to issue the koncept it saved, and says what is missing', async () => {
-    let repository = createInMemoryInvoiceRepository(createSeedState())
-    let router = testRouter(undefined, repository)
+    let repository = await createTestRepository()
+    let router = await testRouter(undefined, repository)
     let { values, year } = halfWritten()
     let before = await drafts(repository, year)
 
@@ -968,7 +961,7 @@ describe('the items table before it has a line', () => {
   }
 
   it('opens a new invoice on the empty table', async () => {
-    let router = testRouter()
+    let router = await testRouter()
     let cookie = await browserWithSession(router)
 
     let response = await router.fetch(
@@ -982,7 +975,7 @@ describe('the items table before it has a line', () => {
   })
 
   it('lets the last row go, and shows the empty table in its place', async () => {
-    let response = await submitForm(testRouter(), {
+    let response = await submitForm(await testRouter(), {
       action: routes.invoices.create.href(),
       intent: 'remove-item:0',
       values: oneRow(),
@@ -994,7 +987,7 @@ describe('the items table before it has a line', () => {
   })
 
   it('adds the first line to an empty table, with the ghost row under it', async () => {
-    let response = await submitForm(testRouter(), {
+    let response = await submitForm(await testRouter(), {
       action: routes.invoices.create.href(),
       intent: 'add-item',
       values: { ...oneRow(), items: [] },
@@ -1008,7 +1001,7 @@ describe('the items table before it has a line', () => {
 
   it('keeps what was typed into the ghost row as a line of its own', async () => {
     let values = oneRow()
-    let response = await submitForm(testRouter(), {
+    let response = await submitForm(await testRouter(), {
       action: routes.invoices.create.href(),
       fields: { 'item.new': 'Tisk letáků' },
       intent: 'add-item',

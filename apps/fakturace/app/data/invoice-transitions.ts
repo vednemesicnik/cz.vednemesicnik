@@ -48,18 +48,12 @@ import { recurringItems } from '../domain/recurrence.ts'
 import { repositoryError } from './invoice-repository.ts'
 
 /**
- * What every `InvoiceRepository` does to an invoice, independent of where it is kept.
+ * What the store does to an invoice, apart from how it is kept.
  *
- * A repository method is two things stuck together: the rules of the transition —
- * which states it may be reached from, what it records, what it refuses — and the
- * storage it reads and writes. Only the second half differs between an in-memory
- * store and SQLite. Keeping the first half here is what stops the rules from being
- * written twice and then drifting apart, which is the failure mode the storage epic
- * warns about: two implementations that pass different tests are two products.
- *
- * So the contract suite tests these rules once, through whichever repository it is
- * pointed at, and an adapter's own job shrinks to reading a record, calling one of
- * these, and storing what comes back.
+ * A method of `InvoiceRepository` is two things stuck together: the rules of the transition —
+ * which states it may be reached from, what it records, what it refuses — and the rows it
+ * reads and writes. The rules are here, so the store's own job is reading a record, calling
+ * one of these, and storing what comes back.
  *
  * ## Shape
  *
@@ -306,7 +300,7 @@ export function assertIssuable(invoice: Invoice, settings: Settings): void {
  * Who a document names and who actually issued it.
  *
  * The same person every time somebody presses the button, and two different answers on the
- * night the scheduler writes one: the document names the account appointed to sign for the
+ * night the scheduler writes one: the document names the person appointed to sign for the
  * association, because an invoice has to name a person a customer can ask for, while the
  * history records the machine that did it. Both are true and neither belongs in the other's
  * place.
@@ -730,7 +724,7 @@ export function applyDocumentVersion(
  *   a check that refuses a mismatch while erasing the evidence of it does not believe itself;
  * - `document_versions` is insert-only on purpose — *"the bytes it describes are already on
  *   Drive and already in somebody's hands"* — so a row with a new id and the same number is
- *   dropped by `INSERT OR IGNORE` in SQLite and replaced in memory. Two stores, two answers;
+ *   never written;
  * - "the customer is holding the same document" is not true at the moment this runs. The
  *   repair happens on the send screen, before anything has gone out — and where something
  *   *has*, a re-render is a different file anyway, because a PDF carries its creation time.

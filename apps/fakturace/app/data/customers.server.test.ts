@@ -1,0 +1,241 @@
+import * as assert from '@vednemesicnik/server-kit/assert.ts'
+import { describe, it } from 'remix/test'
+
+import type { CustomerDraft } from '../domain/customer.ts'
+import { createSeedState } from './fixtures.server.ts'
+import { draft, EDITOR, emptyRepository, ISSUED_BY, REFERENCE } from './test-data.server.ts'
+import { createTestRepository } from './test-repository.server.ts'
+
+describe('customers', () => {
+  /** A record with every field the *Údaje* tab can set, so nothing is left to a default. */
+  function detailed(overrides: Partial<CustomerDraft> = {}): CustomerDraft {
+    return {
+      ccEmail: 'reditelka@skola11.external.test',
+      city: 'Brno',
+      contactName: 'Klára Vzorová',
+      delivery: 'post',
+      dueDays: 21,
+      email: 'ucetni@skola11.external.test',
+      founder: '',
+      identificationNumber: '10000007',
+      name: 'ZŠ Příklad 11',
+      note: 'Fakturovat po pololetí.',
+      payment: 'cash',
+      phone: '000 000 002',
+      rounding: 'crowns',
+      street: 'Příkladná 11',
+      taxNumber: '',
+      zip: '000 11',
+      ...overrides,
+    }
+  }
+
+  /*
+   * The point of storing it: `total` is the amount due, so everything downstream —
+   * what is outstanding, what the QR code asks for, what a payment is matched
+   * against — is the rounded figure without knowing rounding exists.
+   */
+  it('keeps the payment method and the route across a round trip', async () => {
+    let repository = await emptyRepository()
+    let saved = await repository.createDraft(
+      draft({ delivery: 'print', payment: 'cash' }),
+      ISSUED_BY,
+    )
+
+    let read = await repository.getInvoice(saved.id)
+
+    assert.equal(read?.payment, 'cash')
+    assert.equal(read?.delivery, 'print')
+  })
+
+  /*
+   * The whole reason the invoice carries its own copy. Correcting somebody's standing
+   * preference is an ordinary thing to do; restating what an issued tax document asked
+   * for is not, and nothing in the app would show it had happened.
+   */
+  it('leaves an issued invoice alone when the customer changes how they pay', async () => {
+    let repository = await emptyRepository()
+    let customer = await repository.createCustomer(detailed({ payment: 'cash' }), ISSUED_BY)
+    let created = await repository.createDraft(
+      draft({ customerId: customer.id, payment: 'cash' }),
+      ISSUED_BY,
+    )
+    let invoice = await repository.issueInvoice(created.id, EDITOR)
+
+    await repository.updateCustomer(customer.id, detailed({ payment: 'bank' }), ISSUED_BY)
+
+    assert.equal((await repository.getInvoice(invoice.id))?.payment, 'cash')
+  })
+
+  it('makes the rounded figure the amount due, not a way of printing it', async () => {
+    let repository = await emptyRepository()
+    let lines = [
+      {
+        description: 'Práce',
+        position: 1,
+        quantity: 1,
+        total: 839960,
+        unit: 'ks',
+        unitPrice: 839960,
+      },
+    ]
+
+    let saved = await repository.createDraft(draft({ items: lines, rounding: 'crowns' }), ISSUED_BY)
+
+    let read = await repository.getInvoice(saved.id)
+    assert.equal(read?.total, 840000)
+    assert.equal(read?.rounding, 'crowns')
+  })
+
+  it('leaves the sum alone on an invoice that does not round', async () => {
+    let repository = await emptyRepository()
+    let lines = [
+      {
+        description: 'Práce',
+        position: 1,
+        quantity: 1,
+        total: 839960,
+        unit: 'ks',
+        unitPrice: 839960,
+      },
+    ]
+
+    let saved = await repository.createDraft(draft({ items: lines }), ISSUED_BY)
+
+    assert.equal((await repository.getInvoice(saved.id))?.total, 839960)
+  })
+
+  /* Editing must re-round: a line changed is a total changed, and half of one is a bug. */
+  it('rounds again when the lines are edited', async () => {
+    let repository = await emptyRepository()
+    let saved = await repository.createDraft(draft({ rounding: 'crowns' }), ISSUED_BY)
+
+    let edited = await repository.updateInvoice(
+      saved.id,
+      draft({
+        items: [
+          {
+            description: 'Práce',
+            position: 1,
+            quantity: 1,
+            total: 12345,
+            unit: 'ks',
+            unitPrice: 12345,
+          },
+        ],
+        rounding: 'crowns',
+      }),
+      ISSUED_BY,
+    )
+
+    assert.equal(edited.total, 12300)
+  })
+
+  it('carries a purchase order onto the document and back', async () => {
+    let repository = await emptyRepository()
+    let saved = await repository.createDraft(draft({ orderNumber: 'OBJ‑2026‑114' }), ISSUED_BY)
+
+    assert.equal((await repository.getInvoice(saved.id))?.orderNumber, 'OBJ‑2026‑114')
+  })
+
+  it('keeps every field of the details tab across a round trip', async () => {
+    let repository = await emptyRepository()
+    let saved = await repository.createCustomer(detailed(), ISSUED_BY)
+
+    let read = await repository.getCustomer(saved.id)
+
+    assert.equal(read?.contactName, 'Klára Vzorová')
+    assert.equal(read?.delivery, 'post')
+    assert.equal(read?.payment, 'cash')
+    assert.equal(read?.dueDays, 21)
+  })
+
+  /*
+   * The whole worth of *Založeno* is that nobody typed it, which is why the draft has
+   * no field for it and the repository takes a name of its own.
+   */
+  it('stamps who created the record, and when', async () => {
+    let repository = await emptyRepository()
+    let saved = await repository.createCustomer(detailed(), 'Marek Vzorový')
+
+    assert.equal(saved.created?.by, 'Marek Vzorový')
+    assert.ok(saved.created?.on instanceof Temporal.PlainDate)
+    // Stamped too, so "Změněno" never reads as untouched on a record somebody typed.
+    assert.equal(saved.updated?.by, 'Marek Vzorový')
+  })
+
+  it('moves Změněno on an edit and leaves Založeno where it was', async () => {
+    let repository = await emptyRepository()
+    let saved = await repository.createCustomer(detailed(), 'Marek Vzorový')
+
+    let edited = await repository.updateCustomer(saved.id, detailed({ dueDays: 30 }), 'Eva Vzorová')
+
+    assert.deepEqual(edited.created, saved.created)
+    assert.equal(edited.updated?.by, 'Eva Vzorová')
+  })
+
+  it('deletes a customer nobody ever billed', async () => {
+    let repository = await emptyRepository()
+    let saved = await repository.createCustomer(detailed(), ISSUED_BY)
+
+    await repository.deleteCustomer(saved.id)
+
+    assert.equal(await repository.getCustomer(saved.id), null)
+  })
+
+  /*
+   * The refusal lives here and not only on the screen, because the screen can be out of
+   * date by the time the button is pressed — an invoice may have been issued in another
+   * tab since it was drawn.
+   */
+  it('refuses to delete one with an invoice, whatever the screen said', async () => {
+    let repository = await emptyRepository()
+    let saved = await repository.createCustomer(detailed(), ISSUED_BY)
+    await repository.createDraft(draft({ customerId: saved.id }), ISSUED_BY)
+
+    await assert.rejects(() => repository.deleteCustomer(saved.id), /archivovat/)
+    assert.notEqual(await repository.getCustomer(saved.id), null)
+  })
+
+  /* A rule is the record of where its invoices came from, even after it has ended. */
+  it('refuses to delete one that holds a rule', async () => {
+    let repository = await emptyRepository()
+    let saved = await repository.createCustomer(detailed(), ISSUED_BY)
+    let created = await repository.createRecurrencePlan(saved.id, {
+      end: { kind: 'when-switched-off' },
+      items: [{ description: 'Nájem', position: 1, quantity: 1, unit: 'ks', unitPrice: 100000 }],
+      name: 'Nájem sálu',
+      orderNumber: '',
+      outcome: 'issued',
+      period: 'monthly',
+      startsOn: REFERENCE,
+    })
+    await repository.endRecurrence(created.id, ISSUED_BY)
+
+    await assert.rejects(() => repository.deleteCustomer(saved.id), /archivovat/)
+  })
+
+  it('archives rather than deletes, and drops the record from the pickers', async () => {
+    let repository = await createTestRepository(createSeedState(REFERENCE))
+    let [first] = await repository.listCustomers()
+
+    await repository.setCustomerArchived(first!.id, true, ISSUED_BY)
+
+    let names = (await repository.listCustomers()).map((customer) => customer.name)
+    assert.ok(!names.includes(first!.name))
+
+    // Still there, because its invoices have to stay findable.
+    assert.notEqual(await repository.getCustomer(first!.id), null)
+  })
+
+  it('sorts the summaries by what is owed, largest first', async () => {
+    let repository = await createTestRepository(createSeedState(REFERENCE))
+    let summaries = await repository.listCustomerSummaries(2026, REFERENCE)
+    let owed = summaries.map((summary) => summary.outstanding)
+
+    assert.deepEqual(
+      owed,
+      [...owed].sort((left, right) => right - left),
+    )
+  })
+})

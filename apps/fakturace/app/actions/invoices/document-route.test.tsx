@@ -13,7 +13,8 @@ import { createRouter } from 'remix/router'
 import { AUTHORIZATION_TTL_MS, EDITOR_SESSION_KEY } from '../../auth/session.server.ts'
 import type { StoredEditor } from '../../auth/session.server.ts'
 import { createSeedState } from '../../data/fixtures.server.ts'
-import { createInMemoryInvoiceRepository } from '../../data/in-memory-invoice-repository.server.ts'
+import type { InvoiceRepository } from '../../data/invoice-repository.ts'
+import { createTestRepository } from '../../data/test-repository.server.ts'
 import type { DocumentVersion } from '../../domain/document-version.ts'
 import type { Invoice } from '../../domain/invoice.ts'
 import type { FetchedPdf, InvoicePdf } from '../../gas/invoice-pdf.server.ts'
@@ -114,11 +115,12 @@ function aPdf(name: string, answer?: ReturnType<typeof gasFailure>) {
   return pdf
 }
 
-function testRouter(
+async function testRouter(
   state: ReturnType<typeof createSeedState>,
   pdf: InvoicePdf,
-  repository = createInMemoryInvoiceRepository(state),
+  given?: InvoiceRepository,
 ) {
+  let repository = given ?? (await createTestRepository(state))
   let router = createRouter<AppContext>({
     middleware: [
       logger(),
@@ -154,7 +156,7 @@ function testRouter(
   return router
 }
 
-async function signIn(router: ReturnType<typeof testRouter>): Promise<string> {
+async function signIn(router: Awaited<ReturnType<typeof testRouter>>): Promise<string> {
   let seeded = await router.fetch(new Request(`http://localhost${SIGN_IN_PROBE}`))
   let setCookie = seeded.headers.get('Set-Cookie')
   assert.ok(setCookie, 'the probe route stored no session')
@@ -176,14 +178,18 @@ function cookieAfter(response: Response, previous: string): string {
 }
 
 async function visit(
-  router: ReturnType<typeof testRouter>,
+  router: Awaited<ReturnType<typeof testRouter>>,
   href: string,
   cookie: string,
 ): Promise<Response> {
   return await router.fetch(new Request(`http://localhost${href}`, { headers: { cookie } }))
 }
 
-async function download(router: ReturnType<typeof testRouter>, invoice: Invoice, query = '') {
+async function download(
+  router: Awaited<ReturnType<typeof testRouter>>,
+  invoice: Invoice,
+  query = '',
+) {
   let cookie = await signIn(router)
 
   return await visit(router, `${routes.invoices.document.href({ id: invoice.id })}${query}`, cookie)
@@ -192,7 +198,7 @@ async function download(router: ReturnType<typeof testRouter>, invoice: Invoice,
 describe('downloading the filed document', () => {
   it('hands over the bytes as an attachment under the name the service gave', async () => {
     let { invoice, state } = seedWithFiledDocument()
-    let response = await download(testRouter(state, aPdf('Faktura 20260014.pdf')), invoice)
+    let response = await download(await testRouter(state, aPdf('Faktura 20260014.pdf')), invoice)
 
     assert.equal(response.status, 200)
     assert.equal(response.headers.get('Content-Type'), 'application/pdf')
@@ -209,7 +215,7 @@ describe('downloading the filed document', () => {
      it a PDF on the way out. */
   it('describes the local converter’s HTML as HTML', async () => {
     let { invoice, state } = seedWithFiledDocument()
-    let response = await download(testRouter(state, aPdf('20260014.html')), invoice)
+    let response = await download(await testRouter(state, aPdf('20260014.html')), invoice)
 
     assert.equal(response.headers.get('Content-Type'), 'text/html; charset=utf-8')
   })
@@ -218,7 +224,7 @@ describe('downloading the filed document', () => {
      behind the same address. */
   it('lets nothing keep a copy', async () => {
     let { invoice, state } = seedWithFiledDocument()
-    let response = await download(testRouter(state, aPdf('20260014.pdf')), invoice)
+    let response = await download(await testRouter(state, aPdf('20260014.pdf')), invoice)
 
     assert.equal(response.headers.get('Cache-Control'), 'private, no-store')
   })
@@ -227,7 +233,7 @@ describe('downloading the filed document', () => {
      404 reading "Faktura neexistuje." would send them hunting for a row that is there. */
   it('answers 404 where no document was ever filed', async () => {
     let { invoice, state } = seedWithFiledDocument({ filed: false })
-    let response = await download(testRouter(state, aPdf('20260014.pdf')), invoice)
+    let response = await download(await testRouter(state, aPdf('20260014.pdf')), invoice)
 
     assert.equal(response.status, 404)
     assert.equal(await response.text(), 'Faktura zatím nemá uložený dokument.')
@@ -241,7 +247,7 @@ describe('downloading the filed document', () => {
    */
   it('comes back to the doklad and leaves the banner waiting there', async () => {
     let { invoice, state } = seedWithFiledDocument()
-    let router = testRouter(state, aPdf('20260014.pdf', gasFailure('not_found')))
+    let router = await testRouter(state, aPdf('20260014.pdf', gasFailure('not_found')))
     let cookie = await signIn(router)
     let href = routes.invoices.document.href({ id: invoice.id })
     let detailHref = routes.invoices.detail.href({ id: invoice.id })
@@ -279,7 +285,7 @@ describe('downloading the filed document', () => {
 describe('making the filed document again', () => {
   /* The token comes off a rendered page rather than from the probe, as everywhere else
      here: a page that lost its `<CsrfField />` looks fine until the first click. */
-  async function refile(router: ReturnType<typeof testRouter>, invoice: Invoice) {
+  async function refile(router: Awaited<ReturnType<typeof testRouter>>, invoice: Invoice) {
     let seeded = await router.fetch(new Request(`http://localhost${SIGN_IN_PROBE}`))
     let setCookie = seeded.headers.get('Set-Cookie')
     assert.ok(setCookie, 'the probe route stored no session')
@@ -304,8 +310,8 @@ describe('making the filed document again', () => {
 
   it('files a new version and leaves the one that failed standing', async () => {
     let { invoice, state } = seedWithFiledDocument()
-    let repository = createInMemoryInvoiceRepository(state)
-    let router = testRouter(state, aPdf('20260014.pdf'), repository)
+    let repository = await createTestRepository(state)
+    let router = await testRouter(state, aPdf('20260014.pdf'), repository)
 
     let response = await refile(router, invoice)
     let stored = await repository.getInvoice(invoice.id)
@@ -326,7 +332,7 @@ describe('making the filed document again', () => {
   /* Back to sending, not to the doklad: the person was in the middle of it. */
   it('returns to the screen the person was on', async () => {
     let { invoice, state } = seedWithFiledDocument()
-    let response = await refile(testRouter(state, aPdf('20260014.pdf')), invoice)
+    let response = await refile(await testRouter(state, aPdf('20260014.pdf')), invoice)
 
     assert.match(response.headers.get('Location') ?? '', /\/send\?kind=invoice$/)
   })
@@ -345,7 +351,7 @@ describe('opening the filed document instead of downloading it', () => {
   it('asks the browser to show the file rather than save it', async () => {
     let { invoice, state } = seedWithFiledDocument()
     let response = await download(
-      testRouter(state, aPdf('Faktura 20260014.pdf')),
+      await testRouter(state, aPdf('Faktura 20260014.pdf')),
       invoice,
       '?mode=inline',
     )
@@ -360,7 +366,7 @@ describe('opening the filed document instead of downloading it', () => {
   it('still names the file', async () => {
     let { invoice, state } = seedWithFiledDocument()
     let response = await download(
-      testRouter(state, aPdf('Faktura 20260014.pdf')),
+      await testRouter(state, aPdf('Faktura 20260014.pdf')),
       invoice,
       '?mode=inline',
     )
@@ -378,7 +384,7 @@ describe('opening the filed document instead of downloading it', () => {
     let { invoice, state } = seedWithFiledDocument()
 
     for (let query of ['', '?mode=', '?mode=attachment', '?mode=Inline', '?inline']) {
-      let response = await download(testRouter(state, aPdf('20260014.pdf')), invoice, query)
+      let response = await download(await testRouter(state, aPdf('20260014.pdf')), invoice, query)
 
       assert.match(
         response.headers.get('Content-Disposition') ?? '',
@@ -396,7 +402,7 @@ describe('opening the filed document instead of downloading it', () => {
   it('answers a failed fetch with a page that has no way back into the app', async () => {
     let { invoice, state } = seedWithFiledDocument()
     let response = await download(
-      testRouter(state, aPdf('20260014.pdf', gasFailure('not_found'))),
+      await testRouter(state, aPdf('20260014.pdf', gasFailure('not_found'))),
       invoice,
       '?mode=inline',
     )
