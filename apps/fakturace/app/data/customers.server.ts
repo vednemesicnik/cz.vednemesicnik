@@ -189,7 +189,8 @@ export function createCustomerStore(database: Database): CustomerStore {
 
         if (archived) {
           for (let plan of await readPlans(transaction, sql`customer_id = ${id}`)) {
-            await writePlan(transaction, applyRecurrencePause(plan, by))
+            // An ended rule issues nothing and refuses a pause.
+            if (plan.ended === null) await writePlan(transaction, applyRecurrencePause(plan, by))
           }
         }
         return updated

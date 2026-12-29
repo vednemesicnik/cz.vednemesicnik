@@ -181,6 +181,18 @@ describe('the history of a customer with no invoice', () => {
     assert.ok(!html.includes('Chybí e‑mail'))
   })
 
+  it('says the archive paused only the rules that were not ended', async () => {
+    let ended = {
+      ...aPlan(),
+      ended: { at: Temporal.PlainDateTime.from('2026-07-30T10:24'), by: EDITOR.displayName },
+    }
+
+    let html = await pageFor([], { customer: { archived: true }, plans: [ended] })
+
+    assert.ok(html.includes('Nová faktura se založit nedá, historie zůstává celá.'))
+    assert.ok(!html.includes('Archivace pozastavila'))
+  })
+
   it('keeps the band and the table once there is history', async () => {
     let html = await pageFor([anInvoice('bank')])
 

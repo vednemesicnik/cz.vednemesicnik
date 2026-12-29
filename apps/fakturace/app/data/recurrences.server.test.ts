@@ -132,6 +132,20 @@ describe('recurrence', () => {
         ),
       )
     })
+
+    it('leaves an ended one as it is when the customer is archived', async () => {
+      let repository = await emptyRepository()
+      let saved = await repository.createCustomer(customer(), ISSUED_BY)
+      let over = await repository.createRecurrencePlan(saved.id, plan({ name: 'Kroužek' }))
+      let running = await repository.createRecurrencePlan(saved.id, plan({ name: 'Nájem sálu' }))
+      let ended = await repository.endRecurrence(over.id, ISSUED_BY)
+
+      let archived = await repository.setCustomerArchived(saved.id, true, ISSUED_BY)
+
+      assert.equal(archived.archived, true)
+      assert.deepEqual(await repository.getRecurrencePlan(over.id), ended)
+      assert.equal((await repository.getRecurrencePlan(running.id))?.paused?.by, ISSUED_BY)
+    })
   })
 
   it('refuses a plan with no name, because the panel lists it by one', async () => {

@@ -140,7 +140,10 @@ export function CustomerDetailsPage(handle: Handle<CustomerDetailsPageProps>) {
         recurrenceCount={plans.length}
         title={`Údaje — ${customer.name}`}
       >
-        <CustomerBanners customer={customer} recurrenceCount={plans.length} />
+        <CustomerBanners
+          customer={customer}
+          recurrenceCount={plans.filter((plan) => plan.ended === null).length}
+        />
 
         <div mix={groupsStyle}>
           <Group heading="Identifikace">
