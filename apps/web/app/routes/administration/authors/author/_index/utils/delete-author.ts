@@ -13,8 +13,7 @@ type Options = {
 }
 
 export type DeleteAuthorResult =
-  | { status: 'deleted' }
-  | { status: 'blocked'; deleteBlock: AuthorDeleteBlock }
+  { status: 'deleted' } | { status: 'blocked'; deleteBlock: AuthorDeleteBlock }
 
 /**
  * Deletes an author nothing holds (#767). The check and the delete share one

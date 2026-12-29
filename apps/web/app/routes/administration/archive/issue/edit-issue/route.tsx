@@ -19,6 +19,7 @@ import {
   useState,
 } from 'react'
 import { href, useBlocker, useNavigate, useRevalidator } from 'react-router'
+import type { z } from 'zod'
 import { AdminDetailAside } from '~/components/admin/admin-detail-aside'
 import { AdminDetailLayout } from '~/components/admin/admin-detail-layout'
 import { AdminDetailMain } from '~/components/admin/admin-detail-main'
@@ -271,7 +272,10 @@ export default function RouteComponent({
     issue.supplement === '' ? 'order' : 'supplement',
   )
 
-  const [form, fields] = useForm({
+  const [form, fields] = useForm<
+    z.input<typeof schema>,
+    z.output<typeof schema>
+  >({
     defaultValue: loadedValues,
     id: 'edit-issue',
     // Parsed here, so a year or an order that can't be read is said at its

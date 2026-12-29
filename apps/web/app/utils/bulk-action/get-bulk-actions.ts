@@ -5,11 +5,7 @@ import type { ArticleAction } from '~/routes/administration/articles/utils/artic
  * ji6n8th3), in the bar's order (07c).
  */
 export type BulkAction =
-  | 'publish'
-  | 'retract'
-  | 'archive'
-  | 'restore'
-  | 'delete'
+  'publish' | 'retract' | 'archive' | 'restore' | 'delete'
 
 // Every list's row actions are the article's or a subset of them (07c).
 type Options = {
